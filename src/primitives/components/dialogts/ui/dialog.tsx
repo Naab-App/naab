@@ -84,6 +84,7 @@ function useDialogReducedMotion() {
   const appReduceMotion = useUserPreferencesStore(
     (s) => s.appearance.reduceMotion
   );
+
   return !!(appReduceMotion || systemReducedMotion);
 }
 
@@ -196,17 +197,17 @@ function DialogOverlay(
   props: React.ComponentProps<typeof DialogPrimitive.Overlay>
 ) {
   const { className, ...overlayProps } = props;
-  const shouldReduceMotion = useDialogReducedMotion();
+  const dialogReducedMotion = useDialogReducedMotion();
 
   return (
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
       className={cn(
         'fixed inset-0 z-50 bg-black/40',
-        !shouldReduceMotion && 'backdrop-blur-[2px]',
-        !shouldReduceMotion &&
+        !dialogReducedMotion && 'backdrop-blur-[2px]',
+        !dialogReducedMotion &&
           'data-[state=open]:animate-[dialog-overlay-enter_180ms_cubic-bezier(0.16,1,0.3,1)_both]',
-        !shouldReduceMotion &&
+        !dialogReducedMotion &&
           'data-[state=closed]:animate-[dialog-overlay-exit_130ms_cubic-bezier(0.4,0,1,1)_both]',
         className
       )}
@@ -241,9 +242,9 @@ function DialogContent(
   const { isMobile } = useBreakpoint();
   const direction = useDirection();
   const shouldAutoFocus = canAutoFocus();
-  const shouldReduceMotion = useDialogReducedMotion();
+  const dialogReducedMotion = useDialogReducedMotion();
 
-  const loadingAnimation = shouldReduceMotion
+  const loadingAnimation = dialogReducedMotion
     ? REDUCED_LOADING_ANIMATION
     : LOADING_ANIMATION;
 
@@ -335,7 +336,7 @@ function DialogContent(
               <motion.div
                 className={cn(
                   'absolute inset-0 z-10 flex items-center justify-center rounded-t-2xl bg-background/60',
-                  !shouldReduceMotion && 'backdrop-blur-sm'
+                  !dialogReducedMotion && 'backdrop-blur-sm'
                 )}
                 role="status"
                 aria-live="polite"
@@ -368,9 +369,9 @@ function DialogContent(
         className={cn(
           'bg-background fixed z-50 flex min-h-0 w-full flex-col gap-6 overflow-y-auto border shadow-lg',
           'top-[50%] left-[50%] max-h-[85dvh] translate-x-[-50%] translate-y-[-50%] rounded-3xl',
-          !shouldReduceMotion &&
+          !dialogReducedMotion &&
             'data-[state=open]:animate-[dialog-content-enter_220ms_cubic-bezier(0.16,1,0.3,1)_both]',
-          !shouldReduceMotion &&
+          !dialogReducedMotion &&
             'data-[state=closed]:animate-[dialog-content-exit_150ms_cubic-bezier(0.4,0,1,1)_both]',
           className
         )}
@@ -394,7 +395,7 @@ function DialogContent(
             <motion.div
               className={cn(
                 'absolute inset-0 z-10 flex items-center justify-center rounded-3xl bg-background/60',
-                !shouldReduceMotion && 'backdrop-blur-sm'
+                !dialogReducedMotion && 'backdrop-blur-sm'
               )}
               role="status"
               aria-live="polite"

@@ -532,7 +532,9 @@ export function useColorPickerSection(props: UseColorPickerSectionProps) {
   const foregroundOverrideRef = useRef(props.foregroundOverride);
   foregroundOverrideRef.current = props.foregroundOverride;
 
-  const onForegroundOverrideChangeRef = useRef(props.onForegroundOverrideChange);
+  const onForegroundOverrideChangeRef = useRef(
+    props.onForegroundOverrideChange
+  );
   onForegroundOverrideChangeRef.current = props.onForegroundOverrideChange;
 
   const handleForegroundOverrideToggle = useCallback(() => {

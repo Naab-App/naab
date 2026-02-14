@@ -19,7 +19,9 @@ export function GlobalSearch(props: GlobalSearchProps) {
     <div onClick={openCommandPalette} className="cursor-pointer">
       <Input
         size="lg"
-        className={cn('text-sm justify-start transition-[padding,width] duration-300')}
+        className={cn(
+          'text-sm justify-start transition-[padding,width] duration-300'
+        )}
         placeholder={t('sidebar.globalSearch.placeholder')}
         aria-keyshortcuts="Ctrl+K"
         aria-label={t('sidebar.globalSearch.ariaLabel')}

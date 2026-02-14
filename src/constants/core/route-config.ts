@@ -25,7 +25,10 @@ export const ROUTE_CONFIG: Record<Route, RouteConfig> = {
     type: 'protected',
     anyOf: [PERMISSIONS.PAYMENTS_READ, PERMISSIONS.INVOICES_READ]
   },
-  '/reservations': { type: 'protected', permission: PERMISSIONS.OTHER_VISITS_READ },
+  '/reservations': {
+    type: 'protected',
+    permission: PERMISSIONS.OTHER_VISITS_READ
+  },
   '/sales': { type: 'protected', permission: PERMISSIONS.INVOICES_READ },
   '/schedule': {
     type: 'protected',

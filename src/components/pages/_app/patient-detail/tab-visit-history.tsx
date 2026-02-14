@@ -26,7 +26,10 @@ export function TabVisitHistory(props: TabVisitHistoryProps) {
   );
 
   const { hasAnyPermission } = usePermissions();
-  const canEditVisit = hasAnyPermission([PERMISSIONS.MY_VISITS_UPDATE, PERMISSIONS.OTHER_VISITS_UPDATE]);
+  const canEditVisit = hasAnyPermission([
+    PERMISSIONS.MY_VISITS_UPDATE,
+    PERMISSIONS.OTHER_VISITS_UPDATE
+  ]);
 
   return (
     <div className="flex flex-col h-full bg-background-base -mx-4">

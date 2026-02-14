@@ -4,11 +4,11 @@ import { useTranslation } from 'react-i18next';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { formatCurrency } from '@/utils/common/currency';
 import type {
   PriceOverrideState,
   TeethDiagramHook
 } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
+import { formatCurrency } from '@/utils/common/currency';
 
 interface PriceOverrideDialogInnerProps {
   diagram: TeethDiagramHook;

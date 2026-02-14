@@ -12,7 +12,6 @@ import { registerSW } from 'virtual:pwa-register';
 import './styles.css';
 import { NavigationProgress } from '@/components/core/navigation-progress';
 import { RootProviders } from '@/components/core/root-providers';
-import { DefaultPendingContent } from '@/components/core/route-pending-fallback';
 import { RouteErrorFallback } from '@/components/core/route-error-fallback';
 import { useAppUpdateStore } from '@/stores/app-update';
 import { clearLegacyApiCaches } from '@/utils/common/clear-legacy-api-caches';
@@ -26,7 +25,6 @@ const router = createRouter({
   defaultStaleTime: Infinity,
   defaultPendingMs: 1000,
   defaultPendingMinMs: 500,
-  defaultPendingComponent: DefaultPendingContent,
   defaultViewTransition: false,
   defaultErrorComponent: RouteErrorFallback,
   defaultOnCatch: (error) => {

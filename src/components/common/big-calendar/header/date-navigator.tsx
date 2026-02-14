@@ -22,7 +22,7 @@ export function DateNavigator() {
         calendar.setSelectedDate(date);
       }
     },
-    [calendar.setSelectedDate]
+    [calendar]
   );
 
   return (

@@ -102,8 +102,14 @@ export function useCreateVisitDialog(options: UseCreateVisitDialogOptions) {
   const sessionQuery = useSession();
   const visitLimit = useSubscriptionLimit('visits');
   const { hasAnyPermission } = usePermissions();
-  const canCreateVisit = hasAnyPermission([PERMISSIONS.MY_VISITS_CREATE, PERMISSIONS.OTHER_VISITS_CREATE]);
-  const canUpdateVisit = hasAnyPermission([PERMISSIONS.MY_VISITS_UPDATE, PERMISSIONS.OTHER_VISITS_UPDATE]);
+  const canCreateVisit = hasAnyPermission([
+    PERMISSIONS.MY_VISITS_CREATE,
+    PERMISSIONS.OTHER_VISITS_CREATE
+  ]);
+  const canUpdateVisit = hasAnyPermission([
+    PERMISSIONS.MY_VISITS_UPDATE,
+    PERMISSIONS.OTHER_VISITS_UPDATE
+  ]);
 
   const isOpen = useDialogsStore((state) => state.isOpen('createVisit'));
   const openFn = useDialogsStore((state) => state.open);

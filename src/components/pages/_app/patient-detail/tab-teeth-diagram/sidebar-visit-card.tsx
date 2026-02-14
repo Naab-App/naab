@@ -1,4 +1,6 @@
 import { memo, useMemo, useRef, useState } from 'react';
+import type { StockItemListItem } from '@/api/stock/types';
+import type { VisitResponse } from '@/api/visits/types';
 import {
   CalendarBlankIcon,
   CalendarIcon,
@@ -15,9 +17,6 @@ import {
 } from '@phosphor-icons/react';
 import { addMinutes } from 'date-fns';
 import type { TFunction } from 'i18next';
-
-import type { StockItemListItem } from '@/api/stock/types';
-import type { VisitResponse } from '@/api/visits/types';
 import { DateTimePicker } from '@/components/common/date-time-picker/date-time-picker';
 import { ProductImage } from '@/components/common/product-image/product-image';
 import { TruncateText } from '@/components/common/truncate-text';

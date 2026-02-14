@@ -1,6 +1,5 @@
-import { CalendarBlankIcon, PlusIcon, XIcon } from '@phosphor-icons/react';
-
 import type { StockItemListItem } from '@/api/stock/types';
+import { CalendarBlankIcon, PlusIcon, XIcon } from '@phosphor-icons/react';
 import { SidebarVisitCard } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-visit-card';
 import type { VisitStockItem } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/tab-teeth-diagram';
 import { Button } from '@/components/ui/button';

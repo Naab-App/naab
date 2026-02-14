@@ -1,5 +1,10 @@
 import { type PropsWithChildren, useCallback, useEffect, useRef } from 'react';
-import { AnimatePresence, motion, useMotionValue, useReducedMotion } from 'motion/react';
+import {
+  AnimatePresence,
+  motion,
+  useMotionValue,
+  useReducedMotion
+} from 'motion/react';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useSwipeToDismiss } from '@/hooks/common/use-swipe-to-dismiss';
 import { useDialogsStore } from '@/stores/dialogs/store';
@@ -125,6 +130,7 @@ function usePaletteReducedMotion() {
   const appReduceMotion = useUserPreferencesStore(
     (s) => s.appearance.reduceMotion
   );
+
   return !!(appReduceMotion || systemReducedMotion);
 }
 
@@ -133,7 +139,7 @@ export function CommandPaletteLayout(props: PropsWithChildren) {
   const isOpen = useDialogsStore((state) => state.isOpen('commandPalette'));
   const closeFn = useDialogsStore((state) => state.close);
   const contentRef = useRef<HTMLDivElement | null>(null);
-  const shouldReduceMotion = usePaletteReducedMotion();
+  const paletteReducedMotion = usePaletteReducedMotion();
 
   const close = useCallback(() => closeFn('commandPalette'), [closeFn]);
 
@@ -245,19 +251,19 @@ export function CommandPaletteLayout(props: PropsWithChildren) {
   const { dragProps } = useSwipeToDismiss({
     direction: 'down',
     onDismiss: close,
-    disabled: !isMobile || shouldReduceMotion
+    disabled: !isMobile || paletteReducedMotion
   });
 
-  const overlay = shouldReduceMotion
+  const overlay = paletteReducedMotion
     ? REDUCED_OVERLAY_ANIMATION
     : OVERLAY_ANIMATION;
 
-  const overlayClassName = shouldReduceMotion
+  const overlayClassName = paletteReducedMotion
     ? 'fixed inset-0 bg-black/40 pointer-events-auto'
     : 'fixed inset-0 bg-black/40 backdrop-blur-[2px] pointer-events-auto';
 
   if (isMobile) {
-    const mobileContent = shouldReduceMotion
+    const mobileContent = paletteReducedMotion
       ? REDUCED_CONTENT_ANIMATION_MOBILE
       : CONTENT_ANIMATION_MOBILE;
 
@@ -280,8 +286,8 @@ export function CommandPaletteLayout(props: PropsWithChildren) {
               animate={mobileContent.animate}
               exit={mobileContent.exit}
               transition={mobileContent.transition}
-              style={shouldReduceMotion ? undefined : { y: motionValue }}
-              {...(shouldReduceMotion ? {} : dragProps)}
+              style={paletteReducedMotion ? undefined : { y: motionValue }}
+              {...(paletteReducedMotion ? {} : dragProps)}
               role="dialog"
               aria-modal="true"
               aria-label="Command Palette"
@@ -295,7 +301,7 @@ export function CommandPaletteLayout(props: PropsWithChildren) {
     );
   }
 
-  const desktopContent = shouldReduceMotion
+  const desktopContent = paletteReducedMotion
     ? REDUCED_CONTENT_ANIMATION
     : CONTENT_ANIMATION;
 

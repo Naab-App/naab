@@ -37,6 +37,7 @@ function darkenHex(hex: string, amount: number): string {
   const dr = Math.round(r + (11 - r) * amount);
   const dg = Math.round(g + (13 - g) * amount);
   const db = Math.round(b + (17 - b) * amount);
+
   return `#${dr.toString(16).padStart(2, '0')}${dg.toString(16).padStart(2, '0')}${db.toString(16).padStart(2, '0')}`;
 }
 
@@ -225,9 +226,7 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
             ...props.style,
             ...(!isLate && doctorColor
               ? {
-                  color: isDark
-                    ? lightenHex(doctorColor, 0.4)
-                    : doctorColor,
+                  color: isDark ? lightenHex(doctorColor, 0.4) : doctorColor,
                   backgroundColor: isDark
                     ? darkenHex(doctorColor, isSelected ? 0.75 : 0.85)
                     : lightenHex(doctorColor, isSelected ? 0.8 : 0.88),
@@ -317,9 +316,7 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
           ...props.style,
           ...(!isLate && doctorColor
             ? {
-                color: isDark
-                  ? lightenHex(doctorColor, 0.4)
-                  : doctorColor,
+                color: isDark ? lightenHex(doctorColor, 0.4) : doctorColor,
                 backgroundColor: isDark
                   ? darkenHex(doctorColor, isSelected ? 0.75 : 0.85)
                   : lightenHex(doctorColor, isSelected ? 0.8 : 0.88),

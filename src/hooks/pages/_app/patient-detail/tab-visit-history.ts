@@ -73,9 +73,18 @@ export function useTabVisitHistory(
   const storedPreferences = useUserPreferencesStore((state) => state.calendar);
   const { hasPermission, hasAnyPermission } = usePermissions();
 
-  const canCreateVisit = hasAnyPermission([PERMISSIONS.MY_VISITS_CREATE, PERMISSIONS.OTHER_VISITS_CREATE]);
-  const canEditVisit = hasAnyPermission([PERMISSIONS.MY_VISITS_UPDATE, PERMISSIONS.OTHER_VISITS_UPDATE]);
-  const canDeleteVisit = hasAnyPermission([PERMISSIONS.MY_VISITS_DELETE, PERMISSIONS.OTHER_VISITS_DELETE]);
+  const canCreateVisit = hasAnyPermission([
+    PERMISSIONS.MY_VISITS_CREATE,
+    PERMISSIONS.OTHER_VISITS_CREATE
+  ]);
+  const canEditVisit = hasAnyPermission([
+    PERMISSIONS.MY_VISITS_UPDATE,
+    PERMISSIONS.OTHER_VISITS_UPDATE
+  ]);
+  const canDeleteVisit = hasAnyPermission([
+    PERMISSIONS.MY_VISITS_DELETE,
+    PERMISSIONS.OTHER_VISITS_DELETE
+  ]);
   const canReadDentists = hasPermission(PERMISSIONS.DENTISTS_READ);
   const canReadInvoices = hasPermission(PERMISSIONS.INVOICES_READ);
   const canCreatePayments = hasPermission(PERMISSIONS.PAYMENTS_CREATE);

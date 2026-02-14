@@ -118,7 +118,13 @@ export function useMobileInfiniteScroll<TData>(
     observer.observe(sentinel);
 
     return () => observer.disconnect();
-  }, [isMobile, hasMore, triggerLoadMore, scrollContainerRef, accumulatedLength]);
+  }, [
+    isMobile,
+    hasMore,
+    triggerLoadMore,
+    scrollContainerRef,
+    accumulatedLength
+  ]);
 
   if (!isMobile) {
     return {

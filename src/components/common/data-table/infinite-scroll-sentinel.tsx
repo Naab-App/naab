@@ -9,9 +9,7 @@ interface InfiniteScrollSentinelProps {
   hasMore: boolean;
 }
 
-export function InfiniteScrollSentinel(
-  props: InfiniteScrollSentinelProps
-) {
+export function InfiniteScrollSentinel(props: InfiniteScrollSentinelProps) {
   const { t } = useTranslation();
 
   if (!props.hasMore && !props.isLoading) {
@@ -21,10 +19,7 @@ export function InfiniteScrollSentinel(
   return (
     <div
       ref={props.sentinelRef}
-      className={cn(
-        'flex justify-center py-3',
-        !props.isLoading && 'h-1 py-0'
-      )}
+      className={cn('flex justify-center py-3', !props.isLoading && 'h-1 py-0')}
     >
       {props.isLoading && (
         <div
@@ -33,9 +28,7 @@ export function InfiniteScrollSentinel(
           aria-live="polite"
         >
           <LoadingSpinner size="xxs" color="primary" removePadding />
-          <span className="sr-only">
-            {t('common.dataTable.loadingMore')}
-          </span>
+          <span className="sr-only">{t('common.dataTable.loadingMore')}</span>
         </div>
       )}
     </div>
