@@ -34,7 +34,9 @@ export function UnsavedChangesSection(props: UnsavedChangesSectionProps) {
   return (
     <AppearanceSection
       title={t('settings.appearance.unsavedChangesBehaviour.title')}
-      description={t('settings.appearance.unsavedChangesBehaviour.description')}
+      description={t(
+        'settings.appearance.unsavedChangesBehaviour.description'
+      )}
     >
       <Tabs value={props.value} onValueChange={handleValueChange}>
         <TabsList>
