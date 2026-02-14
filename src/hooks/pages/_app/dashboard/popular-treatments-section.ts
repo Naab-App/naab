@@ -36,7 +36,7 @@ export function usePopularTreatmentsSection() {
   const query = api.dashboard.hooks.useGetPopularTreatments();
   const { hasPermission } = usePermissions();
 
-  const canViewTreatments = hasPermission(PERMISSIONS.VISITS_READ);
+  const canViewTreatments = hasPermission(PERMISSIONS.MY_VISITS_READ);
 
   const treatments = useMemo<TreatmentItem[]>(() => {
     if (!query.data?.data || query.data.data.length === 0) {

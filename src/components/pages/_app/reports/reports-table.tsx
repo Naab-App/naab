@@ -17,7 +17,6 @@ export function ReportsTable(props: ReportsTableProps) {
       action={props.reportsTable.action ?? undefined}
       rowActions={props.reportsTable.rowActions}
       labels={props.reportsTable.labels}
-      filterFields={props.reportsTable.filterFields}
       isFetching={props.reportsTable.isFetching}
       isLoading={props.reportsTable.isLoading}
       tabs={props.reportsTable.tabs}

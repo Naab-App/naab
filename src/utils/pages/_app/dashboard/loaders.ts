@@ -20,7 +20,7 @@ export async function loader(): Promise<void> {
       api.patients.queryOptions.list({ page: 1, limit: 10 })
     ],
     [
-      PERMISSIONS.VISITS_READ,
+      PERMISSIONS.MY_VISITS_READ,
       api.visits.queryOptions.list({
         date: todayStr,
         excludeFinished: true,

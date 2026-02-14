@@ -22,7 +22,6 @@ export function DentistsTable(props: DentistsTableProps) {
         tabs={props.dentists.tabs}
         rowActions={props.dentists.rowActions}
         labels={props.dentists.labels}
-        filterFields={props.dentists.filterFields}
         tabFilter={props.dentists.tabFilter}
         onTabFilterChange={props.dentists.handleTabFilterChange}
         onTabPrefetch={props.onTabPrefetch}
