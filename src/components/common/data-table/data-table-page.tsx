@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { FilterFieldDefinition } from '@/@types/common/advanced-filters';
 import type {
   DataTableAction,
@@ -12,6 +12,7 @@ import { DataTableActionBar } from '@/components/common/data-table/data-table-ac
 import { DataTableCore } from '@/components/common/data-table/data-table-core';
 import { DataTablePagination } from '@/components/common/data-table/data-table-pagination';
 import { DataTableTabs } from '@/components/common/data-table/data-table-tabs';
+import { InfiniteScrollSentinel } from '@/components/common/data-table/infinite-scroll-sentinel';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { TableLoadingOverlay } from '@/components/common/table-loading-overlay';
 import {
@@ -19,7 +20,12 @@ import {
   useDataTable
 } from '@/hooks/common/data-table';
 import { useAdvancedFilters } from '@/hooks/common/use-advanced-filters';
+import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useColumnSettings } from '@/hooks/common/use-column-settings';
+import {
+  MOBILE_CLIENT_PAGE_SIZE,
+  useMobileInfiniteScroll
+} from '@/hooks/common/use-mobile-infinite-scroll';
 import { useDataTablePageStore } from '@/stores/data-table-page';
 import { cn } from '@/utils/common/cn';
 
@@ -81,6 +87,7 @@ export function DataTablePage<
   TTab extends string = string
 >(props: DataTablePageProps<TData, TValue, TTab>) {
   const { t } = useTranslation();
+  const { isMobile } = useBreakpoint();
   const registerDataTablePage = useDataTablePageStore(
     (state) => state.register
   );
@@ -95,20 +102,36 @@ export function DataTablePage<
   }, [registerDataTablePage, unregisterDataTablePage]);
 
   const isDataFetching = props.isFetching ?? props.isLoading ?? false;
-  const [stableData, setStableData] = useState<TData[]>(props.data);
+  const defaultPageSize = props.pageSize ?? 10;
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+
+  const mobileScroll = useMobileInfiniteScroll({
+    data: props.data,
+    isMobile,
+    isFetching: isDataFetching,
+    pageSize: defaultPageSize,
+    serverPagination: props.serverPagination,
+    scrollContainerRef
+  });
+
+  const effectiveData = mobileScroll.displayData;
+  const [stableData, setStableData] = useState<TData[]>(effectiveData);
 
   const hasTabs = Boolean(props.tabs);
   const hasControlledTabs = hasTabs && typeof props.tabFilter !== 'undefined';
 
   useEffect(() => {
-    if (!isDataFetching || props.data.length > 0) {
-      setStableData(props.data);
+    if (!isDataFetching || effectiveData.length > 0) {
+      setStableData(effectiveData);
     }
-  }, [isDataFetching, props.data]);
+  }, [isDataFetching, effectiveData]);
 
   const shouldHoldData =
-    isDataFetching && props.data.length === 0 && stableData.length > 0;
-  const rawTableData = shouldHoldData ? stableData : props.data;
+    isDataFetching &&
+    props.data.length === 0 &&
+    stableData.length > 0 &&
+    !mobileScroll.isLoadingMore;
+  const rawTableData = shouldHoldData ? stableData : effectiveData;
 
   const advancedFilters = useAdvancedFilters({
     fields: props.filterFields ?? []
@@ -180,15 +203,35 @@ export function DataTablePage<
     columns: orderedColumns,
     data: tableData,
     tabs: props.tabs,
-    pageSize: props.pageSize,
+    pageSize: mobileScroll.effectivePageSize,
     initialTabFilter: props.tabFilter,
     onVisibleRowsChange: props.onVisibleRowsChange,
     customFilterFn: props.customFilterFn,
     searchFields: props.searchFields,
     initialSorting: props.initialSorting,
     onSortingChange: props.onSortingChange,
-    serverPagination: props.serverPagination
+    serverPagination: mobileScroll.effectiveServerPagination
   });
+
+  const { setPageSize: setDataTablePageSize } = dataTable;
+
+  useEffect(() => {
+    if (props.serverPagination) {
+      return;
+    }
+    const targetSize = isMobile ? MOBILE_CLIENT_PAGE_SIZE : defaultPageSize;
+    if (dataTable.pageSize === targetSize) {
+      return;
+    }
+    setDataTablePageSize(targetSize);
+  }, [
+    isMobile,
+    setDataTablePageSize,
+    props.serverPagination,
+    defaultPageSize,
+    dataTable.pageSize
+  ]);
+
   const {
     tabFilter: dataTableTabFilter,
     handleTabChange: dataTableHandleTabChange
@@ -233,7 +276,7 @@ export function DataTablePage<
   ]);
 
   const shouldShowLoadingState =
-    isDataFetching && stableData.length === 0 && props.data.length === 0;
+    isDataFetching && stableData.length === 0 && effectiveData.length === 0;
   const tabsConfig = props.tabs;
   const tableLabels = props.labels;
   const tableAction = props.action;
@@ -291,7 +334,13 @@ export function DataTablePage<
           columnSettings={tableId ? columnSettings : undefined}
         />
       </div>
-      <div className="mt-3 md:mt-6 flex-1 min-h-0 relative">
+      <div
+        ref={scrollContainerRef}
+        className={cn(
+          'mt-3 md:mt-6 flex-1 min-h-0 relative',
+          isMobile && 'overflow-y-auto scrollbar-hidden'
+        )}
+      >
         {shouldShowLoadingState ? (
           <div className="flex h-full items-center justify-center rounded-xl bg-background/40 animate-in fade-in duration-200">
             <LoadingSpinner color="primary" size="xs" removePadding />
@@ -302,24 +351,39 @@ export function DataTablePage<
             <div
               className={cn(
                 'h-full transition-opacity duration-300 ease-out',
+                isMobile && 'h-auto',
                 shouldHoldData && 'opacity-40 pointer-events-none'
               )}
             >
-              <DataTableCore {...dataTableCoreProps} />
+              <DataTableCore
+                {...dataTableCoreProps}
+                containerClassName={
+                  isMobile ? 'h-auto overflow-y-visible' : undefined
+                }
+              />
             </div>
             <TableLoadingOverlay isActive={shouldHoldData} />
+            {isMobile && (
+              <InfiniteScrollSentinel
+                sentinelRef={mobileScroll.sentinelRef}
+                isLoading={mobileScroll.isLoadingMore}
+                hasMore={mobileScroll.hasMore}
+              />
+            )}
           </>
         )}
       </div>
-      <div
-        className={cn(
-          'shrink-0 mt-auto transition-opacity duration-200',
-          shouldShowLoadingState && 'pointer-events-none opacity-50',
-          shouldHoldData && 'pointer-events-none'
-        )}
-      >
-        <DataTablePagination dataTable={dataTable} labels={tableLabels} />
-      </div>
+      {!isMobile && (
+        <div
+          className={cn(
+            'shrink-0 mt-auto transition-opacity duration-200',
+            shouldShowLoadingState && 'pointer-events-none opacity-50',
+            shouldHoldData && 'pointer-events-none'
+          )}
+        >
+          <DataTablePagination dataTable={dataTable} labels={tableLabels} />
+        </div>
+      )}
     </div>
   );
 }

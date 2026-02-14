@@ -95,7 +95,8 @@
       "autoSaveStatusSaved": "Changes saved",
       "clearSearchToReorder": "Clear search to reorder columns",
       "shownInTable": "Shown in table",
-      "hiddenFromTable": "Hidden from table"
+      "hiddenFromTable": "Hidden from table",
+      "loadingMore": "Loading more data"
     },
     "advancedFilter": {
       "where": "Where",
