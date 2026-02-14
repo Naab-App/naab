@@ -1,12 +1,7 @@
 import { queryOptions } from '@tanstack/react-query';
-
-import { GC_TIME, STALE_TIME } from '../common';
+import { GC_TIME, STALE_TIME } from '../common/constants';
 import { keys } from './keys';
-import {
-  getToothHistoryFn,
-  getVisitFn,
-  getVisitsFn
-} from './requests';
+import { getToothHistoryFn, getVisitFn, getVisitsFn } from './requests';
 import type { VisitListFilters } from './types';
 
 export function visitsListQueryOptions(filters: VisitListFilters) {

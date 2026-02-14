@@ -1,8 +1,7 @@
-import { i18n } from '@/integrations/i18n';
-
-import { ApiError } from './api-error';
-import { getErrorTranslation } from './error-mapper';
-import { sanitizeErrorMessage } from './message-sanitizer';
+import { i18n } from '@/integrations/i18n/config';
+import { ApiError } from '@/lib/errors/api-error';
+import { getErrorTranslation } from '@/lib/errors/error-mapper';
+import { sanitizeErrorMessage } from '@/lib/errors/message-sanitizer';
 
 export function mapErrorToFormFields(
   error: unknown,
@@ -35,6 +34,7 @@ export function mapErrorToFormFields(
     apiError.getCode()
   );
   result[mappedField] = translatedMessage;
+
   return { fields: result };
 }
 

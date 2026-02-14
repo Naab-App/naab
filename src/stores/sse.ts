@@ -1,6 +1,5 @@
-import { create } from 'zustand';
-
 import type { SSEConnectionStatus } from '@/lib/sse/types';
+import { create } from 'zustand';
 
 interface SSEState {
   connectionStatus: SSEConnectionStatus;

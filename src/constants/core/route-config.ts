@@ -1,6 +1,6 @@
 import type { Permission } from '@/@types/generated/permissions';
-import { PERMISSIONS } from '@/constants/core/permissions';
 import type { FileRouteTypes } from '@/routeTree.gen';
+import { PERMISSIONS } from '@/constants/core/permissions';
 
 export type Route = FileRouteTypes['fullPaths'];
 

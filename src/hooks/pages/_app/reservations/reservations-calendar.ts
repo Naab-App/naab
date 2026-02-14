@@ -1,11 +1,4 @@
 import { useCallback, useMemo, useState } from 'react';
-
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate, useSearch } from '@tanstack/react-router';
-import { addMinutes, startOfDay } from 'date-fns';
-import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
-
 import type {
   CalendarDoctor,
   CalendarEvent,
@@ -14,23 +7,26 @@ import type {
   WorkingHours
 } from '@/@types/common/big-calendar';
 import { api } from '@/api';
-import type { DentistListResponse } from '@/api/dentists';
+import type { DentistListResponse } from '@/api/dentists/types';
 import type { InvoiceListItem } from '@/api/invoices/types';
 import type { VisitListResponse } from '@/api/visits/types';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate, useSearch } from '@tanstack/react-router';
+import { addMinutes, startOfDay } from 'date-fns';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import { PERMISSIONS } from '@/constants/core/permissions';
-import { usePermissions } from '@/hooks/common';
-import { usePaymentDialog } from '@/hooks/pages/_app/sales';
-import {
-  type CreateVisitDialogOpenOptions,
-  openCreateVisitWithValidation
-} from '@/stores/dialogs';
+import { usePermissions } from '@/hooks/common/use-permissions';
+import { usePaymentDialog } from '@/hooks/pages/_app/sales/payment-dialog';
+import { openCreateVisitWithValidation } from '@/stores/dialogs/selectors';
+import type { CreateVisitDialogOpenOptions } from '@/stores/dialogs/store';
+import { resolveCreationSlot } from '@/utils/common/big-calendar';
+import { getApiErrorMessage } from '@/utils/common/handle-api-error';
 import {
   isVisitInvoiceLocked,
   isVisitLate,
   mapVisitStatusToColor
-} from '@/utils/common';
-import { resolveCreationSlot } from '@/utils/common/big-calendar';
-import { getApiErrorMessage } from '@/utils/common/handle-api-error';
+} from '@/utils/common/visit-status';
 
 const DOCTOR_COLORS = [
   '#4f46e5',
@@ -51,6 +47,7 @@ function buildMustIncludeParam(ids: Array<string | null | undefined>): string {
   const uniqueSortedIds = Array.from(
     new Set(ids.filter((id): id is string => Boolean(id)))
   ).sort();
+
   return uniqueSortedIds.join(',');
 }
 
@@ -171,6 +168,7 @@ export function useReservationsCalendar() {
       if (!currentUserDentistId || !targetDentistId) {
         return false;
       }
+
       return targetDentistId === currentUserDentistId;
     },
     [currentUserDentistId, isDentistRole]
@@ -243,6 +241,7 @@ export function useReservationsCalendar() {
     }
 
     const selectedDoctor = allDoctors[selectedIndex];
+
     return [
       selectedDoctor,
       ...allDoctors.slice(0, selectedIndex),
@@ -253,9 +252,11 @@ export function useReservationsCalendar() {
 
   const events = useMemo(() => {
     if (!visitsQuery.data) return [];
+
     return visitsQuery.data.data.map((visit) => {
       const isReadOnly =
         !canUpdateVisit || !canInteractWithDentist(visit.dentistId);
+
       return transformVisitToCalendarEvent(visit, isReadOnly);
     });
   }, [canInteractWithDentist, canUpdateVisit, visitsQuery.data]);
@@ -400,6 +401,7 @@ export function useReservationsCalendar() {
       const deletableEvents = eventsToDelete.filter((event) => {
         if (event.isReadOnly) return false;
         if (!canInteractWithDentist(event.dentistId)) return false;
+
         return Boolean(event.visitId && event.patientId);
       });
 
@@ -512,7 +514,10 @@ export function useReservationsCalendar() {
   const handlePayInvoicePress = useCallback(
     async (event: CalendarEvent) => {
       if (!event.invoiceId) return;
-      if (event.invoiceStatus === 'paid' || event.invoiceStatus === 'cancelled') {
+      if (
+        event.invoiceStatus === 'paid' ||
+        event.invoiceStatus === 'cancelled'
+      ) {
         return;
       }
 
@@ -570,6 +575,6 @@ export function useReservationsCalendar() {
     },
     patientsCount,
     visibleDentistsCount,
-    countLabel: t('bigCalendar.visibleDentists', 'Visible dentists')
+    countLabel: t('bigCalendar.visibleDentists')
   };
 }

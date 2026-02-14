@@ -1,25 +1,12 @@
-import { createFileRoute } from '@tanstack/react-router';
-
-import { api } from '@/api';
-import { salesStatsQueryOptions } from '@/api/dashboard/query-options';
-import { queryClient } from '@/integrations/tanstack-query/root-provider';
-import { SalesPage } from '@/pages/_app/sales';
 import { salesSearchSchema } from '@/schemas/routes/_app/sales';
-import { withRouteErrorHandling } from '@/utils/common';
+import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
+import { loader } from '@/utils/pages/_app/sales';
 
 export const Route = createFileRoute('/_app/sales')({
-  loader: withRouteErrorHandling(async () => {
-    await Promise.all([
-      queryClient.ensureQueryData(salesStatsQueryOptions()),
-      queryClient.ensureQueryData(
-        api.invoices.queryOptions.list({
-          include: 'payments,visitDetails',
-          page: 1,
-          limit: 10
-        })
-      )
-    ]);
-  }),
-  component: SalesPage,
+  loader,
+  component: lazyRouteComponent(
+    () => import('@/pages/_app/sales'),
+    'SalesPage'
+  ),
   validateSearch: salesSearchSchema
 });

@@ -1,6 +1,5 @@
 import { queryOptions as tanstackQueryOptions } from '@tanstack/react-query';
-
-import { GC_TIME, STALE_TIME } from '../common';
+import { GC_TIME, STALE_TIME } from '../common/constants';
 import { keys } from './keys';
 import { functions } from './requests';
 import type { GetBranchesQueryParams } from './types';

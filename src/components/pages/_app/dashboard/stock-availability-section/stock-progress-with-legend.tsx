@@ -1,7 +1,6 @@
+import { LegendItem } from '@/components/pages/_app/dashboard/stock-availability-section/legend-item';
 import { SegmentedProgress } from '@/components/ui/segmented-progress';
 import { STOCK_COLORS } from '@/constants/pages/_app/dashboard';
-
-import { LegendItem } from './legend-item';
 
 interface Segment {
   value: number;

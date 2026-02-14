@@ -1,11 +1,10 @@
 import { MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-
 import { Input } from '@/components/ui/input';
 import { Kbd, KbdGroup } from '@/components/ui/kbd';
-import type { SidebarHook } from '@/hooks/pages/_app';
-import { useDialogsStore } from '@/stores/dialogs';
-import { cn } from '@/utils/common';
+import type { SidebarHook } from '@/hooks/pages/_app/sidebar';
+import { useDialogsStore } from '@/stores/dialogs/store';
+import { cn } from '@/utils/common/cn';
 
 interface GlobalSearchProps {
   sidebar: SidebarHook;

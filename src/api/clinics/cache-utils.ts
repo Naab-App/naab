@@ -1,6 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
-
-import { auth } from '../auth';
+import { auth } from '../auth/index';
 import { dentistsKeys } from '../dentists/keys';
 import { clinicsKeys } from './keys';
 import type {
@@ -61,6 +60,7 @@ function saveStaffListQueries(
   const allStaffQueries = queryClient.getQueriesData<ListClinicStaffResponse>({
     queryKey: clinicsKeys.staff()
   });
+
   return new Map(
     allStaffQueries
       .filter(([, data]) => data !== undefined)
@@ -202,7 +202,9 @@ export function onSettledMember(queryClient: QueryClient): void {
   queryClient.invalidateQueries({ queryKey: dentistsKeys.all });
 }
 
-export function onSettledAcceptClinicInvitation(queryClient: QueryClient): void {
+export function onSettledAcceptClinicInvitation(
+  queryClient: QueryClient
+): void {
   onSettledInvitation(queryClient);
   onSettledClinic(queryClient);
 }

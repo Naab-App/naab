@@ -1,32 +1,25 @@
 import { useCallback, useMemo } from 'react';
-
-import {
-  PencilSimpleIcon,
-  TrashIcon,
-  UserIcon
-} from '@phosphor-icons/react';
-import type { ColumnDef, SortingState } from '@tanstack/react-table';
-import { useTranslation } from 'react-i18next';
-
 import type {
   DataTableRowActionsConfig,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
-import type { DentistListResponse } from '@/api/dentists';
-import { CopyableText } from '@/components/common';
+import type { DentistListResponse } from '@/api/dentists/types';
+import type { DentistTabFilter } from '@/schemas/routes/_app/dentists';
+import { PencilSimpleIcon, TrashIcon, UserIcon } from '@phosphor-icons/react';
+import type { ColumnDef, SortingState } from '@tanstack/react-table';
+import { useTranslation } from 'react-i18next';
+import { CopyableText } from '@/components/common/copyable-text/copyable-text';
 import { UserAvatar } from '@/components/ui/avatar';
 import { PERMISSIONS } from '@/constants/core/permissions';
-import { usePermissions } from '@/hooks/common';
 import type { ServerPaginationConfig } from '@/hooks/common/data-table';
-import type { DentistTabFilter } from '@/schemas/routes/_app/dentists';
-import { cn } from '@/utils/common';
-
-import { useDeleteDentistDialog } from './dentists/delete-dentist-dialog';
+import { usePermissions } from '@/hooks/common/use-permissions';
+import { useDeleteDentistDialog } from '@/hooks/pages/_app/dentists/delete-dentist-dialog';
 import {
   type EditDentistData,
   useEditDentistDialog
-} from './dentists/edit-dentist-dialog';
-import { useEditStaffDialog } from './staff/edit-staff-dialog';
+} from '@/hooks/pages/_app/dentists/edit-dentist-dialog';
+import { useEditStaffDialog } from '@/hooks/pages/_app/staff/edit-staff-dialog';
+import { cn } from '@/utils/common/cn';
 
 export interface Dentist {
   id: string;
@@ -84,6 +77,7 @@ export function useDentists(params: UseDentistsParams) {
     params.dentistsData.data?.map((dentist) => {
       const name = dentist.user.name?.trim() || t('dentists.defaults.name');
       const commissionRate = dentist.commissionRate ?? 0;
+
       return {
         id: dentist.id,
         odataId: dentist.id,
@@ -133,6 +127,7 @@ export function useDentists(params: UseDentistsParams) {
       meta: { align: 'start' },
       cell: (info) => {
         const dentist = info.row.original;
+
         return (
           <div className="flex items-center gap-3">
             <UserAvatar
@@ -158,6 +153,7 @@ export function useDentists(params: UseDentistsParams) {
         const emailValue = dentist.email.trim();
         const hasPhone = Boolean(phoneValue);
         const hasEmail = Boolean(emailValue);
+
         return (
           <div className="flex flex-col items-start">
             {hasPhone ? (
@@ -187,6 +183,7 @@ export function useDentists(params: UseDentistsParams) {
             meta: { align: 'center', hideOnMobile: true },
             cell: (info: { getValue: <T>() => T }) => {
               const rate = info.getValue<number>();
+
               return (
                 <span className="text-text-primary font-medium">{rate}%</span>
               );
@@ -225,6 +222,7 @@ export function useDentists(params: UseDentistsParams) {
     if (filterValue === 'without_commission') {
       return item.hasCommission === false;
     }
+
     return true;
   }, []);
 

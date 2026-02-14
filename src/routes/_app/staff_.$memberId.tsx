@@ -1,42 +1,10 @@
-import { createFileRoute } from '@tanstack/react-router';
-
-import { api } from '@/api';
-import type { MyPermissionsResponse } from '@/api/permissions';
-import { PERMISSIONS } from '@/constants/core/permissions';
-import { queryClient } from '@/integrations/tanstack-query/root-provider';
-import { StaffDetailPage } from '@/pages/_app/staff-detail';
-import { withRouteErrorHandling } from '@/utils/common';
-import { prefetchIfAllowed } from '@/utils/core';
+import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
+import { loader } from '@/utils/pages/_app/staff-detail';
 
 export const Route = createFileRoute('/_app/staff_/$memberId')({
-  loader: withRouteErrorHandling<{ params: { memberId: string } }>(
-    async ({ params }) => {
-      const session = queryClient.getQueryData(api.auth.keys.getSession) as
-        | Awaited<ReturnType<typeof api.auth.functions.getSession>>
-        | undefined;
-      const sessionData = session?.data?.session as
-        | { activeOrganizationId?: string | null }
-        | undefined;
-      const organizationId = sessionData?.activeOrganizationId ?? null;
-      const userId = session?.data?.user?.id ?? null;
-
-      const permissionsData = queryClient.getQueryData(
-        api.permissions.keys.my({ organizationId, userId })
-      ) as MyPermissionsResponse | null;
-
-      await Promise.all([
-        prefetchIfAllowed(
-          permissionsData,
-          PERMISSIONS.DENTISTS_READ,
-          api.dentists.queryOptions.list()
-        ),
-        queryClient.ensureQueryData(api.permissions.queryOptions.grouped()),
-        queryClient.ensureQueryData(
-          api.permissions.queryOptions.member(params.memberId)
-        ),
-        queryClient.ensureQueryData(api.clinics.queryOptions.staffList())
-      ]);
-    }
-  ),
-  component: StaffDetailPage
+  loader: (ctx) => loader(ctx),
+  component: lazyRouteComponent(
+    () => import('@/pages/_app/staff-detail'),
+    'StaffDetailPage'
+  )
 });

@@ -1,24 +1,19 @@
 import type { ReactNode } from 'react';
 import { useCallback, useMemo } from 'react';
-
 import { useTranslation } from 'react-i18next';
-
-import {
-  buildTreatmentCatalogMap,
-  TeethSchema
-} from '@/components/common/teeth-schema';
+import { TeethSchema } from '@/components/common/teeth-schema/teeth-schema';
+import { buildTreatmentCatalogMap } from '@/components/common/teeth-schema/treatment-colors';
 import type {
   TeethData,
   ToothTreatmentCatalogMap
 } from '@/components/common/teeth-schema/types';
+import { ToothPopoverContent } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/tooth-popover-content';
 import {
   Popover,
   PopoverContent,
   PopoverTrigger
 } from '@/components/ui/popover';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
-
-import { ToothPopoverContent } from './tooth-popover-content';
 
 interface CenterPanelProps {
   diagram: TeethDiagramHook;
@@ -27,11 +22,7 @@ interface CenterPanelProps {
 export function CenterPanel(props: CenterPanelProps) {
   const { diagram } = props;
   const { t } = useTranslation();
-  const translate = useCallback(
-    (key: string, fallback?: string) =>
-      t(key, { defaultValue: fallback ?? key }),
-    [t]
-  );
+  const translate = useCallback((key: string) => t(key), [t]);
 
   const teethData: TeethData = useMemo(() => {
     const data: TeethData = {};

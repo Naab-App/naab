@@ -1,8 +1,7 @@
 import { useTranslation } from 'react-i18next';
-
-import { CountDown } from '@/components/common';
+import { CountDown } from '@/components/common/count-down';
 import { Button } from '@/components/ui/button';
-import type { VerifyEmailHook } from '@/hooks/pages/_auth';
+import type { VerifyEmailHook } from '@/hooks/pages/_auth/verify-email';
 
 interface PageFooterProps {
   verifyEmail: VerifyEmailHook;
@@ -18,7 +17,8 @@ export function PageFooter(props: PageFooterProps) {
         variant="primary"
         size="xl"
         type="submit"
-        className="w-full font-medium"
+        layout="full"
+        weight="medium"
         disabled={!verifyEmail.isOtpComplete || verifyEmail.isVerifying}
         loading={verifyEmail.isVerifying}
       >
@@ -40,8 +40,7 @@ export function PageFooter(props: PageFooterProps) {
           <Button
             type="button"
             variant="link"
-            size="link"
-            className="text-sm"
+            size="linkSm"
             onClick={verifyEmail.onResend}
             disabled={verifyEmail.isResending}
             loading={verifyEmail.isResending}

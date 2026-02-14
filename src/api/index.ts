@@ -1,26 +1,26 @@
-import { accountDeletion } from './account-deletion';
-import { allergies } from './allergies';
-import { auth } from './auth';
-import { branches } from './branches';
-import { clinics } from './clinics';
-import { dashboard } from './dashboard';
-import { dentists } from './dentists';
-import { expenses } from './expenses';
-import { exportsApi } from './exports';
-import { health } from './health';
-import { invoices } from './invoices';
-import { notifications } from './notifications';
-import { patientAttachments } from './patient-attachments';
-import { patients } from './patients';
-import { permissions } from './permissions';
-import { stock } from './stock';
-import { subscriptions } from './subscriptions';
-import { treasury } from './treasury';
-import { treatments } from './treatments';
-import { uploads } from './uploads';
-import { userPreferences } from './user-preferences';
-import { users } from './users';
-import { visits } from './visits';
+import { accountDeletion } from './account-deletion/index';
+import { allergies } from './allergies/index';
+import { auth } from './auth/index';
+import { branches } from './branches/index';
+import { clinics } from './clinics/index';
+import { dashboard } from './dashboard/index';
+import { dentists } from './dentists/index';
+import { expenses } from './expenses/index';
+import { exportsApi } from './exports/index';
+import { health } from './health/index';
+import { invoices } from './invoices/index';
+import { notifications } from './notifications/index';
+import { patientAttachments } from './patient-attachments/index';
+import { patients } from './patients/index';
+import { permissions } from './permissions/index';
+import { stock } from './stock/index';
+import { subscriptions } from './subscriptions/index';
+import { treasury } from './treasury/index';
+import { treatments } from './treatments/index';
+import { uploads } from './uploads/index';
+import { userPreferences } from './user-preferences/index';
+import { users } from './users/index';
+import { visits } from './visits/index';
 
 export const api = {
   accountDeletion,
@@ -48,4 +48,10 @@ export const api = {
   users
 };
 
-export { apiClient } from './openapi-instance';
+export {
+  apiClient,
+  isLoggingOut,
+  isPermissionError,
+  resetUnauthorizedRedirectState,
+  setLoggingOutGlobal
+} from './openapi-instance';

@@ -1,17 +1,13 @@
-import type { PermissionGroup } from '@/api/permissions/types';
-
-import { PERMISSION_CATEGORIES } from './permission-constants';
-import { PermissionTable } from './permission-table';
+import { PERMISSION_CATEGORIES } from '@/components/pages/_app/staff-detail/permission-constants';
+import { PermissionTable } from '@/components/pages/_app/staff-detail/permission-table';
+import type { UseStaffDetailHook } from '@/hooks/pages/_app/staff-detail/staff-detail';
 
 interface PermissionMatrixProps {
-  groups: PermissionGroup[];
-  enabledPermissions: Set<string>;
-  onTogglePermission: (permissionId: string, permissionName: string) => void;
-  disabled: boolean;
+  staffDetail: UseStaffDetailHook;
 }
 
 export function PermissionMatrix(props: PermissionMatrixProps) {
-  const { groups, enabledPermissions, onTogglePermission, disabled } = props;
+  const { staffDetail } = props;
 
   return (
     <div className="flex flex-col gap-6">
@@ -19,10 +15,7 @@ export function PermissionMatrix(props: PermissionMatrixProps) {
         <PermissionTable
           key={category.key}
           category={category}
-          groups={groups}
-          enabledPermissions={enabledPermissions}
-          onTogglePermission={onTogglePermission}
-          disabled={disabled}
+          staffDetail={staffDetail}
         />
       ))}
     </div>

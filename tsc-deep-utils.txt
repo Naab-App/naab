@@ -1,0 +1,76 @@
+$ tsc --noEmit --pretty --pretty false
+src/@types/common/data-table.ts(3,3): error TS2440: Import declaration conflicts with local declaration of 'DataTableAction'.
+src/@types/common/data-table.ts(4,3): error TS2440: Import declaration conflicts with local declaration of 'DataTableRowActionsConfig'.
+src/@types/common/data-table.ts(5,3): error TS2440: Import declaration conflicts with local declaration of 'DataTableTabsConfig'.
+src/components/common/big-calendar/header/view-switcher.tsx(62,13): error TS2322: Type 'ElementType<any, keyof IntrinsicElements>' is not assignable to type 'ReactNode | Icon'.
+  Type 'ComponentClass<any, any>' is not assignable to type 'ReactNode | Icon'.
+    Property '$$typeof' is missing in type 'ComponentClass<any, any>' but required in type 'ForwardRefExoticComponent<IconProps>'.
+src/components/common/limited-action-button.tsx(57,14): error TS2322: Type 'Icon | (() => null)' is not assignable to type 'ReactNode | Icon'.
+  Type '() => null' is not assignable to type 'ReactNode | Icon'.
+    Property '$$typeof' is missing in type '() => null' but required in type 'ForwardRefExoticComponent<IconProps>'.
+src/components/common/phone-input.tsx(1,1): error TS6133: 'React' is declared but its value is never read.
+src/components/dialogts/core/create-visit-dialog-manager.tsx(18,30): error TS2304: Cannot find name 'api'.
+src/components/pages/_app/dashboard/all-patients-table-section/filters.tsx(33,24): error TS2339: Property 'searchTerm' does not exist on type 'AllPatientsTableHook'.
+src/components/pages/_app/dashboard/all-patients-table-section/filters.tsx(70,24): error TS2339: Property 'searchTerm' does not exist on type 'AllPatientsTableHook'.
+src/components/pages/_app/dashboard/all-patients-table-section/table-content.tsx(48,25): error TS2339: Property 'sorting' does not exist on type 'AllPatientsTableHook'.
+src/components/pages/_app/dashboard/all-patients-table-section/table-content.tsx(48,39): error TS7006: Parameter 'item' implicitly has an 'any' type.
+src/components/pages/_app/dashboard/all-patients-table-section/table-content.tsx(86,32): error TS2339: Property 'handleSortingChange' does not exist on type 'AllPatientsTableHook'.
+src/components/pages/_app/dashboard/all-patients-table-section/table-content.tsx(129,18): error TS2339: Property 'patients' does not exist on type 'AllPatientsTableHook'.
+src/components/pages/_app/dashboard/all-patients-table-section/table-content.tsx(129,32): error TS7006: Parameter 'patient' implicitly has an 'any' type.
+src/components/pages/_app/dashboard/all-patients-table-section/table-content.tsx(148,28): error TS7053: Element implicitly has an 'any' type because expression of type 'any' can't be used to index type 'Record<PatientStatus, { label: string; variant: BadgeVariant; }>'.
+src/components/pages/_app/dashboard/all-patients-table-section/table-content.tsx(149,25): error TS7053: Element implicitly has an 'any' type because expression of type 'any' can't be used to index type 'Record<PatientStatus, ReactNode>'.
+src/components/pages/_app/dashboard/all-patients-table-section/table-content.tsx(153,22): error TS7053: Element implicitly has an 'any' type because expression of type 'any' can't be used to index type 'Record<PatientStatus, { label: string; variant: BadgeVariant; }>'.
+src/components/pages/_app/dashboard/all-patients-table-section/table-content.tsx(159,19): error TS2339: Property 'patients' does not exist on type 'AllPatientsTableHook'.
+src/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-catalog-visit-treatments-section.tsx(25,16): error TS2339: Property 'toothTreatments' does not exist on type '() => VisitResponse | null'.
+src/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-catalog-visit-treatments-section.tsx(39,17): error TS2339: Property 'toothTreatments' does not exist on type '() => VisitResponse | null'.
+src/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-catalog-visit-treatments-section.tsx(39,38): error TS7006: Parameter 'toothTreatment' implicitly has an 'any' type.
+src/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-catalog-visit-treatments-section.tsx(61,27): error TS2339: Property 'id' does not exist on type '() => VisitResponse | null'.
+src/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-catalog-visit-treatments-section.tsx(73,27): error TS2339: Property 'id' does not exist on type '() => VisitResponse | null'.
+src/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-catalog-visit-treatments-section.tsx(83,16): error TS2339: Property 'toothTreatments' does not exist on type '() => VisitResponse | null'.
+src/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-catalog-visit-treatments-section.tsx(91,39): error TS2339: Property 'totalPrice' does not exist on type '() => VisitResponse | null'.
+src/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-catalog.tsx(37,9): error TS2774: This condition will always return true since this function is always defined. Did you mean to call it instead?
+src/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-catalog.tsx(72,46): error TS2339: Property 'toothTreatments' does not exist on type '() => VisitResponse | null'.
+src/components/pages/_app/sales/sales-table-section/invoice-payments-expansion-row.tsx(56,33): error TS2304: Cannot find name 'api'.
+src/components/pages/_app/sales/sales-table-section/invoice-payments-expansion-row.tsx(62,15): error TS7006: Parameter 'error' implicitly has an 'any' type.
+src/components/pages/_app/staff-detail/permission-header.tsx(31,34): error TS2339: Property 'role' does not exist on type '() => StaffMemberForList | null'.
+src/components/pages/_app/staff-detail/permission-header.tsx(38,36): error TS2339: Property 'image' does not exist on type '() => StaffMemberForList | null'.
+src/components/pages/_app/staff-detail/permission-header.tsx(50,48): error TS2339: Property 'role' does not exist on type '() => StaffMemberForList | null'.
+src/components/pages/_app/staff-detail/permission-header.tsx(52,29): error TS2339: Property 'isDentist' does not exist on type '() => StaffMemberForList | null'.
+src/components/pages/_app/staff-detail/permission-header.tsx(52,57): error TS2339: Property 'role' does not exist on type '() => StaffMemberForList | null'.
+src/components/pages/_app/staff-detail/permission-header.tsx(59,29): error TS2339: Property 'email' does not exist on type '() => StaffMemberForList | null'.
+src/components/pages/_app/staff-detail/permission-panel.tsx(14,47): error TS2339: Property 'role' does not exist on type '() => StaffMemberForList | null'.
+src/components/pages/_app/staff-detail/permission-table.tsx(56,48): error TS2339: Property 'role' does not exist on type '() => StaffMemberForList | null'.
+src/hooks/core/command-palette.ts(108,5): error TS2741: Property '$TFunctionBrand' is missing in type '(key: string, params?: Record<string, unknown> | undefined) => string' but required in type 'TFunction<"translation", undefined>'.
+src/hooks/pages/_app/dashboard/all-patients-table.tsx(204,8): error TS7006: Parameter 'updater' implicitly has an 'any' type.
+src/hooks/pages/_app/dashboard/kpi-cards-section.ts(9,22): error TS2304: Cannot find name 'api'.
+src/hooks/pages/_app/dashboard/kpi-cards-section.ts(11,29): error TS2304: Cannot find name 'api'.
+src/hooks/pages/_app/dashboard/popular-treatments-section.ts(34,17): error TS2304: Cannot find name 'api'.
+src/hooks/pages/_app/dashboard/popular-treatments-section.ts(45,38): error TS7006: Parameter 'sum' implicitly has an 'any' type.
+src/hooks/pages/_app/dashboard/popular-treatments-section.ts(45,43): error TS7006: Parameter 'item' implicitly has an 'any' type.
+src/hooks/pages/_app/dashboard/popular-treatments-section.ts(47,23): error TS7006: Parameter 'item' implicitly has an 'any' type.
+src/hooks/pages/_app/dashboard/popular-treatments-section.ts(47,29): error TS7006: Parameter 'index' implicitly has an 'any' type.
+src/hooks/pages/_app/dentists/delete-dentist-dialog.ts(20,33): error TS2304: Cannot find name 'api'.
+src/hooks/pages/_app/patient-detail/teeth-diagram.ts(424,38): error TS2339: Property 'toothTreatments' does not exist on type '() => VisitResponse | null'.
+src/hooks/pages/_app/patient-detail/teeth-diagram.ts(923,29): error TS2345: Argument of type '() => VisitResponse | null' is not assignable to parameter of type 'VisitResponse'.
+src/hooks/pages/_app/patients/add-patient-dialog.ts(83,7): error TS2304: Cannot find name 'refetchNotifications'.
+src/hooks/pages/_app/patients/delete-patient-dialog.ts(20,33): error TS2304: Cannot find name 'api'.
+src/hooks/pages/_app/patients/patient-dialog.ts(165,7): error TS2304: Cannot find name 'refetchNotifications'.
+src/hooks/pages/_app/sales/delete-invoice-dialog.ts(15,33): error TS2304: Cannot find name 'api'.
+src/hooks/pages/_app/sales/delete-invoice-dialog.ts(46,17): error TS7006: Parameter 'error' implicitly has an 'any' type.
+src/hooks/pages/_app/settings/billing.tsx(30,9): error TS2304: Cannot find name 'BillingPlanId'.
+src/hooks/pages/_app/settings/billing.tsx(40,58): error TS2304: Cannot find name 'BillingPlanId'.
+src/hooks/pages/_app/settings/billing.tsx(74,16): error TS2304: Cannot find name 'BillingPlan'.
+src/hooks/pages/_app/settings/billing.tsx(82,20): error TS2304: Cannot find name 'BillingPlanId'.
+src/hooks/pages/_app/settings/billing.tsx(179,27): error TS2304: Cannot find name 'BillingPlanId'.
+src/hooks/pages/_app/settings/billing.tsx(230,38): error TS2304: Cannot find name 'BillingPlanId'.
+src/hooks/pages/_app/settings/delete-account-dialog.ts(28,29): error TS2304: Cannot find name 'accountDeletion'.
+src/hooks/pages/_app/settings/delete-account-dialog.ts(31,31): error TS2304: Cannot find name 'accountDeletion'.
+src/hooks/pages/_app/settings/delete-account-dialog.ts(35,5): error TS2304: Cannot find name 'accountDeletion'.
+src/hooks/pages/_app/settings/delete-account-dialog.ts(60,27): error TS7006: Parameter 'response' implicitly has an 'any' type.
+src/hooks/pages/_app/settings/delete-account-dialog.ts(79,19): error TS7006: Parameter 'error' implicitly has an 'any' type.
+src/hooks/pages/_app/staff-detail/staff-detail.ts(147,17): error TS2304: Cannot find name 'DentistListResponse'.
+src/hooks/pages/_app/staff-detail/staff-detail.ts(189,39): error TS7006: Parameter 'dentist' implicitly has an 'any' type.
+src/hooks/pages/_app/staff/delete-staff-dialog.ts(27,29): error TS2304: Cannot find name 'api'.
+src/hooks/pages/_app/staff/delete-staff-dialog.ts(31,37): error TS2304: Cannot find name 'api'.
+src/hooks/pages/_app/staff/delete-staff-dialog.ts(76,19): error TS7006: Parameter 'error' implicitly has an 'any' type.
+src/schemas/routes/_app/index.ts(1,15): error TS2307: Cannot find module './dashboard' or its corresponding type declarations.

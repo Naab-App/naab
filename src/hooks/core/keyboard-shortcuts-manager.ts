@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
-
 import { useConnectionStore } from '@/stores/connection';
-import { useDialogsStore } from '@/stores/dialogs';
+import { useDialogsStore } from '@/stores/dialogs/store';
 import type { KeyboardShortcut } from '@/stores/keyboard-shortcuts';
 import { useKeyboardShortcutsStore } from '@/stores/keyboard-shortcuts';
 
@@ -15,6 +14,7 @@ function isEditableElement(element: HTMLElement | null) {
   if (!element) return false;
   if (EDITABLE_TAGS.has(element.tagName)) return true;
   if (element.isContentEditable) return true;
+
   return element.getAttribute('role') === 'textbox';
 }
 
@@ -62,6 +62,7 @@ function handleEnterKey(event: KeyboardEvent, target: HTMLElement | null) {
     dialogsStore.setEnterPressed(true);
     event.preventDefault();
     event.stopPropagation();
+
     return true;
   }
 
@@ -111,6 +112,7 @@ function createKeyDownHandler() {
       if (!matchesShortcut(shortcut, event)) continue;
 
       handleShortcut(event, shortcut, hasOpenDialogs);
+
       return;
     }
   };

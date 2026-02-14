@@ -1,2 +1,2 @@
-export * from './edit-staff-dialog';
-export * from './invite-member-dialog';
+export * from '@/schemas/pages/_app/staff/edit-staff-dialog';
+export * from '@/schemas/pages/_app/staff/invite-member-dialog';

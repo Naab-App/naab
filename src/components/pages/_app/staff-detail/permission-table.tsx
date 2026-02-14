@@ -1,6 +1,10 @@
-import { useTranslation } from 'react-i18next';
-
 import type { PermissionGroup, PermissionItem } from '@/api/permissions/types';
+import { useTranslation } from 'react-i18next';
+import {
+  ACTION_ORDER,
+  HIDDEN_PERMISSIONS,
+  type PermissionCategory
+} from '@/components/pages/_app/staff-detail/permission-constants';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
   Table,
@@ -10,20 +14,12 @@ import {
   TableHeader,
   TableRow
 } from '@/components/ui/table';
-import { cn } from '@/utils/common';
-
-import {
-  ACTION_ORDER,
-  HIDDEN_PERMISSIONS,
-  type PermissionCategory
-} from './permission-constants';
+import type { UseStaffDetailHook } from '@/hooks/pages/_app/staff-detail/staff-detail';
+import { cn } from '@/utils/common/cn';
 
 interface PermissionTableProps {
   category: PermissionCategory;
-  groups: PermissionGroup[];
-  enabledPermissions: Set<string>;
-  onTogglePermission: (permissionId: string, permissionName: string) => void;
-  disabled: boolean;
+  staffDetail: UseStaffDetailHook;
 }
 
 function getActionsForCategory(groups: PermissionGroup[]): string[] {
@@ -47,13 +43,17 @@ function getPermissionForCell(
   const permission = group.permissions.find(
     (p) => p.action === action && !HIDDEN_PERMISSIONS.includes(p.name)
   );
+
   return permission ?? null;
 }
 
 export function PermissionTable(props: PermissionTableProps) {
   const { t } = useTranslation();
-  const { category, groups, enabledPermissions, onTogglePermission, disabled } =
-    props;
+  const { category, staffDetail } = props;
+  const groups = staffDetail.permissionGroups;
+  const enabledPermissions = staffDetail.enabledPermissions;
+  const onTogglePermission = staffDetail.handleTogglePermission;
+  const disabled = staffDetail.selectedMember?.role === 'owner';
 
   const categoryGroups = groups.filter((g) =>
     category.resources.includes(g.resource)
@@ -66,6 +66,7 @@ export function PermissionTable(props: PermissionTableProps) {
   const sortedGroups = [...categoryGroups].sort((a, b) => {
     const aIndex = category.resources.indexOf(a.resource);
     const bIndex = category.resources.indexOf(b.resource);
+
     return aIndex - bIndex;
   });
 

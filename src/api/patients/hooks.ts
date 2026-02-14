@@ -4,17 +4,15 @@ import {
   useQuery,
   useQueryClient
 } from '@tanstack/react-query';
-
-import type { MutationCallbacks } from '@/api/common';
-import { keys as invoicesKeys } from '@/api/invoices/keys';
-import { keys as visitsKeys } from '@/api/visits/keys';
-
+import type { MutationCallbacks } from '../common/types';
+import { keys as invoicesKeys } from '../invoices/keys';
+import { keys as visitsKeys } from '../visits/keys';
 import {
+  type PatientOptimisticContext,
   onErrorPatient,
   onMutateCreatePatient,
   onMutateUpdatePatient,
-  onSettledPatient,
-  type PatientOptimisticContext
+  onSettledPatient
 } from './cache-utils';
 import { keys } from './keys';
 import { functions } from './requests';
@@ -106,12 +104,14 @@ export const hooks = {
     >
   ) => {
     const queryClient = useQueryClient();
+
     return useMutation({
       mutationKey: keys.create,
       mutationFn: functions.createPatient,
       onMutate: async (newPatient) => {
         const context = await onMutateCreatePatient(queryClient, newPatient);
         await options?.onMutate?.(newPatient);
+
         return context;
       },
       onError: (error, variables, context) => {
@@ -136,7 +136,11 @@ export const hooks = {
     >
   ) => {
     const queryClient = useQueryClient();
-    type Variables = { patientId: string; body: UpdatePatientRequest };
+    interface Variables {
+      patientId: string;
+      body: UpdatePatientRequest;
+    }
+
     return useMutation({
       mutationKey: keys.update,
       mutationFn: ({ patientId, body }: Variables) =>
@@ -148,6 +152,7 @@ export const hooks = {
           variables.body
         );
         await options?.onMutate?.(variables);
+
         return context;
       },
       onError: (error, variables, context) => {
@@ -168,6 +173,7 @@ export const hooks = {
     options?: MutationCallbacks<void, string, PatientOptimisticContext>
   ) => {
     const queryClient = useQueryClient();
+
     return useMutation({
       mutationKey: keys.delete,
       mutationFn: async (patientId: string) => {
@@ -178,6 +184,7 @@ export const hooks = {
           isActive: false
         });
         await options?.onMutate?.(patientId);
+
         return context;
       },
       onError: (error, patientId, context) => {
@@ -201,11 +208,13 @@ export const hooks = {
     options?: MutationCallbacks<RestorePatientResponse, string, undefined>
   ) => {
     const queryClient = useQueryClient();
+
     return useMutation({
       mutationKey: keys.restore,
       mutationFn: (patientId: string) => functions.restorePatient(patientId),
       onMutate: async (patientId) => {
         await options?.onMutate?.(patientId);
+
         return undefined;
       },
       onError: (error, patientId, context) => {
@@ -240,6 +249,7 @@ export const hooks = {
     options?: MutationCallbacks<RegenerateLinkResponse, string, undefined>
   ) => {
     const queryClient = useQueryClient();
+
     return useMutation<RegenerateLinkResponse, Error, string, undefined>({
       mutationFn: (patientId: string) => functions.regenerateLink(patientId),
       onMutate: options?.onMutate,

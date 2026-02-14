@@ -1,7 +1,6 @@
-import { authenticatedFetch } from '@/api/common/authenticated-fetch';
-import { ensureData } from '@/api/common';
-import { apiClient } from '@/api/openapi-instance';
-
+import { ensureData } from '../common/api-helpers';
+import { authenticatedFetch } from '../common/authenticated-fetch';
+import { apiClient } from '../openapi-instance';
 import type {
   CreateExportJobRequest,
   ExportDownloadResponse,
@@ -21,6 +20,7 @@ function inferDefaultFileName(
   if (contentType?.includes('sheet')) {
     return `export-${exportId}.xlsx`;
   }
+
   return `export-${exportId}.csv`;
 }
 

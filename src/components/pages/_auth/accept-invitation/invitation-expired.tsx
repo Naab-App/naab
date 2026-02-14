@@ -1,8 +1,7 @@
+import type { GetClinicInvitationResponse } from '@/api/clinics/types';
 import { ClockCountdownIcon } from '@phosphor-icons/react';
 import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-
-import type { GetClinicInvitationResponse } from '@/api/clinics/types';
 import { Button } from '@/components/ui/button';
 
 interface InvitationExpiredProps {
@@ -37,7 +36,7 @@ export function InvitationExpired(props: InvitationExpiredProps) {
           </p>
         )}
       </div>
-      <Button variant="outline" className="w-full" onClick={handleGoHome}>
+      <Button variant="outline" layout="full" onClick={handleGoHome}>
         {t('acceptInvitation.expired.goHome')}
       </Button>
     </div>

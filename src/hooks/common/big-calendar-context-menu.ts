@@ -1,5 +1,4 @@
 import type { CalendarEvent } from '@/@types/common/big-calendar';
-
 import { useCalendarContext } from '@/components/common/big-calendar/calendar-context';
 
 const LATE_TOGGLEABLE_STATUSES = [

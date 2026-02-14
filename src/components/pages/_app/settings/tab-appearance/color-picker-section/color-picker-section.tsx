@@ -1,32 +1,25 @@
 import { useTranslation } from 'react-i18next';
-
+import { AppearanceSection } from '@/components/pages/_app/settings/tab-appearance/appearance-section';
+import { AddColorButton } from '@/components/pages/_app/settings/tab-appearance/color-picker-section/add-color-button';
+import { ColorPickerPopover } from '@/components/pages/_app/settings/tab-appearance/color-picker-section/color-picker-popover';
+import { CustomSwatch } from '@/components/pages/_app/settings/tab-appearance/color-picker-section/custom-swatch';
+import { PresetSwatch } from '@/components/pages/_app/settings/tab-appearance/color-picker-section/preset-swatch';
 import { COLOR_OPTIONS } from '@/constants/pages/_app/settings';
-import { useColorPickerSection } from '@/hooks/pages/_app/settings';
-import type {
-  ColorTransitionCoords,
-  ForegroundOverride
-} from '@/utils/common/apply-preferences';
-
-import { AppearanceSection } from '../appearance-section';
-import { AddColorButton } from './add-color-button';
-import { ColorPickerPopover } from './color-picker-popover';
-import { CustomSwatch } from './custom-swatch';
-import { PresetSwatch } from './preset-swatch';
+import { useColorPickerSection } from '@/hooks/pages/_app/settings/color-picker-section';
+import type { SettingsHook } from '@/hooks/pages/_app/settings/settings';
 
 interface ColorPickerSectionProps {
-  value: string;
-  onChange: (color: string, coords?: ColorTransitionCoords) => void;
-  foregroundOverride: ForegroundOverride;
-  onForegroundOverrideChange: (override: ForegroundOverride) => void;
+  settings: SettingsHook;
 }
 
 export function ColorPickerSection(props: ColorPickerSectionProps) {
   const { t } = useTranslation();
+  const { settings } = props;
   const colorPickerSection = useColorPickerSection({
-    value: props.value,
-    onChange: props.onChange,
-    foregroundOverride: props.foregroundOverride,
-    onForegroundOverrideChange: props.onForegroundOverrideChange
+    value: settings.formState.primaryColor,
+    onChange: settings.handlePrimaryColorChange,
+    foregroundOverride: settings.formState.foregroundOverride,
+    onForegroundOverrideChange: settings.handleForegroundOverrideChange
   });
 
   return (
@@ -34,15 +27,22 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
       title={t('settings.appearance.systemColor.title')}
       description={t('settings.appearance.systemColor.description')}
     >
-      <div ref={colorPickerSection.containerRef} className="relative flex items-center gap-x-2">
+      <div
+        ref={colorPickerSection.containerRef}
+        className="relative flex items-center gap-x-2"
+      >
         {COLOR_OPTIONS.map((color) => (
           <PresetSwatch
             key={color.value}
-            color={color.value}
-            label={color.label}
-            isSelected={props.value.toLowerCase() === color.value.toLowerCase()}
-            onClick={(event) => {
-              colorPickerSection.handlePresetColorClick(color.value, event);
+            presetSwatch={{
+              color: color.value,
+              label: color.label,
+              isSelected:
+                settings.formState.primaryColor.toLowerCase() ===
+                color.value.toLowerCase(),
+              onClick: (event) => {
+                colorPickerSection.handlePresetColorClick(color.value, event);
+              }
             }}
           />
         ))}
@@ -50,34 +50,19 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
           <CustomSwatch
             key={customColor.anchorKey}
             customColor={customColor}
-            isSelected={props.value.toLowerCase() === customColor.color.toLowerCase()}
-            onClick={colorPickerSection.handleCustomColorClick}
-            onRemove={colorPickerSection.handleRemoveCustomColor}
-            onRegisterAnchor={colorPickerSection.registerAnchorElement}
+            isSelected={
+              settings.formState.primaryColor.toLowerCase() ===
+              customColor.color.toLowerCase()
+            }
+            colorPickerSection={colorPickerSection}
             starredTitle={t('settings.appearance.systemColor.starred')}
             customTitle={t('settings.appearance.systemColor.custom')}
             unstarTitle={t('settings.appearance.systemColor.unstar')}
             removeTitle={t('settings.appearance.systemColor.remove')}
           />
         ))}
-        <AddColorButton
-          isCustomColorLimitReached={colorPickerSection.isCustomColorLimitReached}
-          maxCustomColors={colorPickerSection.maxCustomColors}
-          onClick={colorPickerSection.handleAddNewClick}
-          onRegisterAnchor={colorPickerSection.registerAnchorElement}
-        />
-        <ColorPickerPopover
-          isOpen={colorPickerSection.isOpen}
-          anchorLeft={colorPickerSection.anchorPosition.left}
-          localColor={colorPickerSection.localColor}
-          editingStarredColor={colorPickerSection.editingStarredColor}
-          isCurrentColorStarred={colorPickerSection.isCurrentColorStarred}
-          foregroundOverride={colorPickerSection.foregroundOverride}
-          onOpenChange={colorPickerSection.handleOpenChange}
-          onColorChange={colorPickerSection.handleColorChange}
-          onStarClick={colorPickerSection.handleStarClick}
-          onForegroundOverrideToggle={colorPickerSection.handleForegroundOverrideToggle}
-        />
+        <AddColorButton colorPickerSection={colorPickerSection} />
+        <ColorPickerPopover colorPickerSection={colorPickerSection} />
       </div>
     </AppearanceSection>
   );

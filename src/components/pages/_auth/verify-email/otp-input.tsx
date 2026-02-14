@@ -1,14 +1,12 @@
 import { useEffect } from 'react';
-
 import { REGEXP_ONLY_DIGITS } from 'input-otp';
-
 import { FormControl, FormField, FormItem } from '@/components/ui/form';
 import {
   InputOTP,
   InputOTPGroup,
   InputOTPSlot
 } from '@/components/ui/input-otp';
-import type { VerifyEmailHook } from '@/hooks/pages/_auth';
+import type { VerifyEmailHook } from '@/hooks/pages/_auth/verify-email';
 
 interface OtpInputProps {
   verifyEmail: VerifyEmailHook;
@@ -23,10 +21,12 @@ export function OtpInput(props: OtpInputProps) {
       }
     };
     document.addEventListener('click', handleClick);
+
     return () => {
       document.removeEventListener('click', handleClick);
     };
   }, [verifyEmail.isVerifying, verifyEmail.inputRef]);
+
   return (
     <FormField
       control={verifyEmail.form.control}
@@ -52,17 +52,11 @@ export function OtpInput(props: OtpInputProps) {
               autoComplete="one-time-code"
               inputMode="numeric"
               pattern={REGEXP_ONLY_DIGITS}
-              containerClassName="flex w-full justify-center"
-              className="text-text-primary"
             >
-              <InputOTPGroup className="flex gap-x-4 !justify-center">
+              <InputOTPGroup spacing="roomy">
                 {Array.from({ length: verifyEmail.otpLength }).map(
                   (_, index) => (
-                    <InputOTPSlot
-                      key={index}
-                      index={index}
-                      className="flex h-14 w-14 items-center justify-center rounded-2xl border border-border-default bg-background-surface text-2xl font-semibold text-text-primary shadow-xs transition-all duration-150 data-[active=true]:border-border-dark data-[active=true]:bg-background-base data-[active=true]:shadow-[0_0_0_4px_rgba(10,10,10,0.05)]"
-                    />
+                    <InputOTPSlot key={index} index={index} size="xl" />
                   )
                 )}
               </InputOTPGroup>

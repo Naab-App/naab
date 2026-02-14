@@ -1,1 +1,1 @@
-export * from './popular-treatments-section';
+export * from '@/components/pages/_app/dashboard/popular-treatments-section/popular-treatments-section';

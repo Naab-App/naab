@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-
+import type {
+  DataTableAction,
+  DataTableRowActionsConfig,
+  DataTableTabsConfig
+} from '@/@types/common/data-table';
+import { api } from '@/api';
+import type { ExportEntityType, ExportJobResponse } from '@/api/exports/types';
 import {
   CheckCircleIcon,
   ClockIcon,
@@ -12,18 +18,10 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-
-import type {
-  DataTableAction,
-  DataTableRowActionsConfig,
-  DataTableTabsConfig
-} from '@/@types/common/data-table';
-import { api } from '@/api';
-import type { ExportEntityType, ExportJobResponse } from '@/api/exports';
 import { Badge } from '@/components/ui/badge';
 import { PERMISSIONS } from '@/constants/core/permissions';
-import { usePermissions } from '@/hooks/common';
-import { formatDate } from '@/utils/common';
+import { usePermissions } from '@/hooks/common/use-permissions';
+import { formatDate } from '@/utils/common/date-format';
 
 const DEFAULT_PAGE_SIZE = 10;
 const DEFAULT_TAB_FILTER = 'all';
@@ -200,6 +198,7 @@ export function useReportsTable(options: UseReportsTableOptions) {
               : status === 'cancelled'
                 ? 'secondary'
                 : 'warning';
+
         return (
           <Badge variant={variant} icon={icon}>
             {t(`reports.status.${status}`)}
@@ -337,27 +336,29 @@ export function useReportsTable(options: UseReportsTableOptions) {
     });
   };
 
-  const searchFields: (keyof ExportJobResponse)[] = [
-    'entityType',
-    'format',
-    'status',
-    'createdByName',
-    'branchName'
-  ];
+  const searchFields = useMemo<(keyof ExportJobResponse)[]>(
+    () => ['entityType', 'format', 'status', 'createdByName', 'branchName'],
+    []
+  );
 
-  const rawData = exportsQuery.data?.data ?? [];
+  const rawData = useMemo(
+    () => exportsQuery.data?.data ?? [],
+    [exportsQuery.data?.data]
+  );
 
   const filteredData = useMemo(() => {
     if (!searchQuery) return rawData;
     const lowerQuery = searchQuery.toLowerCase();
+
     return rawData.filter((row) =>
       searchFields.some((field) => {
         const value = row[field];
         if (value == null) return false;
+
         return String(value).toLowerCase().includes(lowerQuery);
       })
     );
-  }, [rawData, searchQuery]);
+  }, [rawData, searchFields, searchQuery]);
 
   const handleSearchChange = useCallback((value: string) => {
     setSearchQuery(value);

@@ -4,7 +4,6 @@ import {
   useQuery,
   useQueryClient
 } from '@tanstack/react-query';
-
 import { keys } from './keys';
 import { functions } from './requests';
 import type {
@@ -43,6 +42,7 @@ export const hooks = {
     >
   ) => {
     const queryClient = useQueryClient();
+
     return useMutation({
       mutationKey: keys.initiate,
       mutationFn: functions.initiateAccountDeletion,

@@ -1,10 +1,11 @@
 import { api } from '@/api';
 import type { InvoiceListItem, InvoicePayment } from '@/api/invoices/types';
-import type { InvoiceData } from '@/components/pages/_app/sales/invoice-pdf';
 import { appEnv } from '@/config/env';
+import type { InvoiceData } from '@/components/pages/_app/sales/invoice-pdf/invoice-pdf';
 
 function getPatientFullName(patient: InvoiceListItem['patient']): string {
   if (!patient) return '-';
+
   return `${patient.firstName} ${patient.lastName}`;
 }
 
@@ -19,6 +20,7 @@ function getPatientPhone(
   if (patientRecord?.phone && typeof patientRecord.phone === 'string') {
     return patientRecord.phone;
   }
+
   return null;
 }
 
@@ -41,7 +43,7 @@ function normalizeClinicLogoUrl(url: string): string {
       try {
         return new URL(trimmedUrl, apiBaseUrl).toString();
       } catch {
-        // fallback to current origin below
+        void 0;
       }
     }
 
@@ -148,11 +150,11 @@ async function fetchImageAsDataUri(url: string): Promise<string | null> {
           return dataUri;
         }
       } catch {
-        // try next fetch strategy
+        void 0;
       }
     }
   } catch {
-    // keep original URL as fallback below
+    void 0;
   }
 
   return normalizedUrl;
@@ -180,9 +182,7 @@ export async function downloadInvoice(invoice: InvoiceListItem) {
       ? fetchImageAsDataUri(activeClinic.logo)
       : Promise.resolve(null),
     invoice.patientId
-      ? api.patients.functions
-          .getPatient(invoice.patientId)
-          .catch(() => null)
+      ? api.patients.functions.getPatient(invoice.patientId).catch(() => null)
       : Promise.resolve(null),
     visitId
       ? api.visits.functions.getVisit(visitId).catch(() => null)
@@ -205,12 +205,12 @@ export async function downloadInvoice(invoice: InvoiceListItem) {
     effectiveInvoice.balance ?? invoice.balance ?? total - paidAmount,
     0
   );
-  type RawTreatment = {
+  interface RawTreatment {
     id: string;
     treatmentName: string;
     toothNumber: number;
     effectivePrice: number;
-  };
+  }
   const detailRecord = invoiceDetails as Record<string, unknown> | null;
   const invoiceRecord = invoice as Record<string, unknown>;
   const treatments: InvoiceData['treatments'] = (
@@ -231,6 +231,7 @@ export async function downloadInvoice(invoice: InvoiceListItem) {
   const latestPayment = payments.reduce<InvoicePayment | null>(
     (latest, current) => {
       if (!latest) return current;
+
       return new Date(current.receivedAt).getTime() >
         new Date(latest.receivedAt).getTime()
         ? current

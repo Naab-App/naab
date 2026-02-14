@@ -1,11 +1,9 @@
 import { useTranslation } from 'react-i18next';
-
+import { FilterGroupContent } from '@/components/common/data-table/advanced-filters/filter-group-content';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import type { UseAdvancedFiltersReturn } from '@/hooks/common/use-advanced-filters';
-
-import { FilterGroupContent } from './filter-group-content';
 
 interface AdvancedFilterBuilderProps {
   advancedFilters: UseAdvancedFiltersReturn;

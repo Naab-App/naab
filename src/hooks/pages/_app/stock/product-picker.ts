@@ -1,9 +1,7 @@
 import * as React from 'react';
-
-import { useVirtualizer } from '@tanstack/react-virtual';
-
 import { api } from '@/api';
 import type { StockItemListItem } from '@/api/stock/types';
+import { useVirtualizer } from '@tanstack/react-virtual';
 
 interface UseProductPickerOptions {
   branchId: string;
@@ -31,6 +29,7 @@ export function useProductPicker(options: UseProductPickerOptions) {
     },
     { enabled: isOpen && !!options.branchId, limit: PAGE_SIZE }
   );
+  const { fetchNextPage, hasNextPage, isFetchingNextPage } = stockItemsQuery;
 
   const filteredItems = React.useMemo(() => {
     return stockItemsQuery.data?.pages.flatMap((page) => page.data) ?? [];
@@ -47,27 +46,21 @@ export function useProductPicker(options: UseProductPickerOptions) {
 
   const handleScroll = React.useCallback(() => {
     if (!scrollElement) return;
-    if (!stockItemsQuery.hasNextPage || stockItemsQuery.isFetchingNextPage)
-      return;
+    if (!hasNextPage || isFetchingNextPage) return;
 
     const { scrollTop, scrollHeight, clientHeight } = scrollElement;
     const scrollPercentage = (scrollTop + clientHeight) / scrollHeight;
 
     if (scrollPercentage > SCROLL_THRESHOLD) {
-      stockItemsQuery.fetchNextPage();
+      void fetchNextPage();
     }
-  }, [
-    scrollElement,
-    stockItemsQuery.hasNextPage,
-    stockItemsQuery.isFetchingNextPage,
-    stockItemsQuery.fetchNextPage,
-    stockItemsQuery
-  ]);
+  }, [scrollElement, hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   React.useEffect(() => {
     if (!scrollElement) return;
 
     scrollElement.addEventListener('scroll', handleScroll);
+
     return () => scrollElement.removeEventListener('scroll', handleScroll);
   }, [scrollElement, handleScroll]);
 
@@ -91,6 +84,7 @@ export function useProductPicker(options: UseProductPickerOptions) {
         setHighlightedIndex((prev) => {
           const next = Math.min(prev + 1, filteredItems.length - 1);
           virtualizer.scrollToIndex(next);
+
           return next;
         });
       } else if (e.key === 'ArrowUp') {
@@ -98,6 +92,7 @@ export function useProductPicker(options: UseProductPickerOptions) {
         setHighlightedIndex((prev) => {
           const next = Math.max(prev - 1, 0);
           virtualizer.scrollToIndex(next);
+
           return next;
         });
       } else if (e.key === 'Enter') {
@@ -149,3 +144,5 @@ export function useProductPicker(options: UseProductPickerOptions) {
     handleKeyDown
   };
 }
+
+export type ProductPickerHook = ReturnType<typeof useProductPicker>;

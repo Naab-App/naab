@@ -1,13 +1,12 @@
-import type { TFunction } from 'i18next';
-
-import { getErrorTranslation } from './error-mapper';
+import { getErrorTranslation } from '@/lib/errors/error-mapper';
 import type {
   ApiErrorDetails,
   ErrorDetails,
   ExtractedErrorInfo,
   FieldError,
   HttpError
-} from './types';
+} from '@/lib/errors/types';
+import type { TFunction } from 'i18next';
 
 function extractFieldFromDetails(
   details: ErrorDetails | undefined
@@ -17,6 +16,7 @@ function extractFieldFromDetails(
   if (details.issues && details.issues.length > 0) {
     return details.issues[0].field;
   }
+
   return undefined;
 }
 
@@ -33,6 +33,7 @@ function extractFieldErrorsFromDetails(
       errors.push({ field: issue.field, message: issue.message || '' });
     }
   }
+
   return errors;
 }
 
@@ -57,6 +58,7 @@ export class ApiError extends Error {
 
   static from(error: unknown): ApiError {
     const info = ApiError.extractErrorInfo(error);
+
     return new ApiError(info, error);
   }
 
@@ -146,6 +148,7 @@ export class ApiError extends Error {
     if (t) {
       return getErrorTranslation(t, this.code);
     }
+
     return this.message;
   }
 

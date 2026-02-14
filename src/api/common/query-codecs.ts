@@ -36,5 +36,6 @@ export function encodeBooleanParam(
   value: boolean | undefined | null
 ): 'true' | 'false' | undefined {
   if (value === undefined || value === null) return undefined;
+
   return value ? 'true' : 'false';
 }

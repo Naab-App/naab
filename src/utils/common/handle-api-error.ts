@@ -1,14 +1,11 @@
+import { i18n } from '@/integrations/i18n/config';
+import { ApiError } from '@/lib/errors/api-error';
+import { ERROR_CODE_TO_DEFAULT_FIELD } from '@/lib/errors/constants';
+import { getErrorTranslation } from '@/lib/errors/error-mapper';
+import { sanitizeErrorMessage } from '@/lib/errors/message-sanitizer';
+import type { ErrorDisplayMode, HandleErrorOptions } from '@/lib/errors/types';
 import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
 import { toast } from 'sonner';
-
-import { i18n } from '@/integrations/i18n';
-import {
-  ApiError,
-  getErrorTranslation,
-  sanitizeErrorMessage
-} from '@/lib/errors';
-import { ERROR_CODE_TO_DEFAULT_FIELD } from '@/lib/errors/constants';
-import type { ErrorDisplayMode, HandleErrorOptions } from '@/lib/errors/types';
 
 const OAUTH_ERROR_CODE_TO_TRANSLATION_KEY: Record<string, string> = {
   access_denied: 'errors.oauth.access_denied',
@@ -25,6 +22,7 @@ export function getOAuthErrorMessage(
   if (translationKey) {
     return i18n.t(translationKey);
   }
+
   return description || i18n.t('errors.oauth.default');
 }
 
@@ -79,6 +77,7 @@ function handleFormError<
   const translatedMessage = getTranslatedMessage(apiError);
   try {
     setFormFieldError(form, mappedField, translatedMessage);
+
     return true;
   } catch {
     return false;
@@ -125,6 +124,7 @@ export function handleFormApiError<
 
 export function getApiErrorMessage(error: unknown): string {
   const apiError = ApiError.from(error);
+
   return getTranslatedMessage(apiError);
 }
 

@@ -1,5 +1,4 @@
 import { useTranslation } from 'react-i18next';
-
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 const MOCK_PATIENT_MIX = {
@@ -33,8 +32,8 @@ export function PatientMixSection() {
     returningPatientsPercentage.toFixed(2);
 
   return (
-    <Card className="gap-y-3 md:gap-y-4 w-full">
-      <CardHeader className="p-0 md:p-0">
+    <Card gap="dashboard" className="w-full">
+      <CardHeader>
         <CardTitle className="flex flex-col gap-y-0">
           <p className="text-text-primary text-sm md:text-base font-semibold">
             {t('dashboard.patientMix.title')}
@@ -44,7 +43,7 @@ export function PatientMixSection() {
           </p>
         </CardTitle>
       </CardHeader>
-      <CardContent className="p-0 md:p-0">
+      <CardContent>
         <div className="flex flex-col">
           <div className="flex w-full">
             <div

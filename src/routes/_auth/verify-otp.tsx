@@ -1,10 +1,15 @@
-import { createFileRoute, redirect } from '@tanstack/react-router';
-
-import { VerifyOtpPage } from '@/pages/_auth';
 import { verifyOtpSearchSchema } from '@/schemas/routes/_auth/verify-otp';
+import {
+  createFileRoute,
+  lazyRouteComponent,
+  redirect
+} from '@tanstack/react-router';
 
 export const Route = createFileRoute('/_auth/verify-otp')({
-  component: VerifyOtpPage,
+  component: lazyRouteComponent(
+    () => import('@/pages/_auth/verify-otp'),
+    'VerifyOtpPage'
+  ),
   validateSearch: verifyOtpSearchSchema,
   beforeLoad: ({ search }) => {
     const isTwoFactorFlow = search.type === 'two-factor';

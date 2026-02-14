@@ -1,6 +1,5 @@
 import { isValidPhoneNumber } from 'libphonenumber-js/mobile';
 import { z } from 'zod';
-
 import { COUNTRIES, type Country } from '@/constants/common/countries';
 
 export interface PhoneValidationConfig {
@@ -61,6 +60,7 @@ export function findCountryByDialCode(fullPhone: string): Country | undefined {
   const sortedCountries = [...COUNTRIES].sort(
     (a, b) => b.dialCode.length - a.dialCode.length
   );
+
   return sortedCountries.find((c) => fullPhone.startsWith(c.dialCode));
 }
 
@@ -79,6 +79,7 @@ export function validatePhone(
     if (isRequired) {
       return { valid: false, errorKey: 'validation.phoneRequired' };
     }
+
     return { valid: true };
   }
 
@@ -119,6 +120,7 @@ export function createPhoneSchema(options: {
     .refine(
       (value) => {
         if (!value || value.trim() === '') return true;
+
         return validatePhone(value).valid;
       },
       { message: options.invalidMessage }

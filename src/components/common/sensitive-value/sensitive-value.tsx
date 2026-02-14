@@ -1,10 +1,9 @@
-import { motion, useReducedMotion } from 'motion/react';
 import type { ReactNode } from 'react';
-
-import { useHideNumbers } from '@/hooks/common';
+import { motion, useReducedMotion } from 'motion/react';
+import { useSensitiveNumbers } from '@/hooks/common/use-sensitive-numbers';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 
-type HideNumbersState = ReturnType<typeof useHideNumbers>;
+type HideNumbersState = ReturnType<typeof useSensitiveNumbers>;
 
 interface SensitiveValueProps {
   value: ReactNode;
@@ -69,8 +68,8 @@ const REDUCED_VEIL_VARIANTS = {
 };
 
 export function SensitiveValue(props: SensitiveValueProps) {
-  const fallback = useHideNumbers();
-  const hideNumbers = props.hideNumbers ?? fallback;
+  const sensitiveNumbers = useSensitiveNumbers();
+  const hideNumbers = props.hideNumbers ?? sensitiveNumbers;
   const Tag = props.as ?? 'span';
   const systemReducedMotion = useReducedMotion();
   const appReduceMotion = useUserPreferencesStore(

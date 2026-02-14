@@ -1,8 +1,7 @@
 import { useTranslation } from 'react-i18next';
-
-import { CountDown } from '@/components/common';
+import { CountDown } from '@/components/common/count-down';
 import { Button } from '@/components/ui/button';
-import type { VerifyOtpHook } from '@/hooks/pages/_auth';
+import type { VerifyOtpHook } from '@/hooks/pages/_auth/verify-otp';
 
 interface PageFooterProps {
   verifyOtp: VerifyOtpHook;
@@ -14,13 +13,15 @@ export function PageFooter(props: PageFooterProps) {
   const buttonText = verifyOtp.isResetPasswordFlow
     ? t('verifyOtp.pageFooter.continueButton')
     : t('verifyOtp.pageFooter.verifyButton');
+
   return (
     <div className="flex w-full flex-col gap-y-4">
       <Button
         variant="primary"
         size="xl"
         type="submit"
-        className="w-full font-medium"
+        layout="full"
+        weight="medium"
         disabled={!verifyOtp.isOtpComplete || verifyOtp.isVerifying}
         loading={verifyOtp.isVerifying}
       >
@@ -41,8 +42,7 @@ export function PageFooter(props: PageFooterProps) {
           <Button
             type="button"
             variant="link"
-            size="link"
-            className="text-sm"
+            size="linkSm"
             onClick={verifyOtp.onResend}
             disabled={verifyOtp.isResending}
             loading={verifyOtp.isResending}

@@ -1,33 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-
+import { api } from '@/api';
+import { createEmptyPaginatedResponse } from '@/api/common/api-helpers';
+import type { GetStockItemsQueryParams, StockStatus } from '@/api/stock/types';
+import type { StockSearch } from '@/schemas/routes/_app/stock';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSearch } from '@tanstack/react-router';
 import type { SortingState } from '@tanstack/react-table';
-
-import { api } from '@/api';
-import { createEmptyPaginatedResponse } from '@/api/common';
-import type { GetStockItemsQueryParams, StockStatus } from '@/api/stock';
-import { PageLayout } from '@/components/common/page-layout';
-import { RestockDialog, StockTable } from '@/components/pages/_app/stock';
+import { RestockDialog } from '@/components/dialogts/pages/_app/stock/restock-dialog/restock-dialog';
+import { StockTable } from '@/components/pages/_app/stock/stock-table/stock-table';
 import { PERMISSIONS } from '@/constants/core/permissions';
-import {
-  buildQueryParams,
-  getSortingParams,
-  usePermissions
-} from '@/hooks/common';
-import {
-  useRestockDialog,
-  useStock,
-  useStockFilters
-} from '@/hooks/pages/_app/stock';
-import type { StockSearch } from '@/schemas/routes/_app/stock';
+import { buildQueryParams, getSortingParams } from '@/hooks/common/sorting';
+import { usePermissions } from '@/hooks/common/use-permissions';
+import { useStock } from '@/hooks/pages/_app/stock';
+import { useRestockDialog } from '@/hooks/pages/_app/stock/restock-dialog';
+import { useStockFilters } from '@/hooks/pages/_app/stock/stock-filters';
 
 const stockSortFieldMap = {
   name: 'name',
   category: 'category',
   sku: 'sku',
   vendor: 'vendor',
-  quantity: 'quantity',
   assetValue: 'assetValue'
 } as const;
 
@@ -37,7 +29,6 @@ type StockSortField =
   | 'category'
   | 'sku'
   | 'vendor'
-  | 'quantity'
   | 'assetValue';
 
 const DEFAULT_PAGE_SIZE = 10;
@@ -85,6 +76,7 @@ export function StockPage() {
     ): NonNullable<GetStockItemsQueryParams> => {
       const statusFilter =
         tabValue && tabValue !== 'all' ? (tabValue as StockStatus) : undefined;
+
       return {
         page: pageValue,
         limit: pageSize,
@@ -170,13 +162,13 @@ export function StockPage() {
   });
 
   return (
-    <PageLayout>
+    <>
       <StockTable
         stock={stock}
         stockFilters={stockFilters}
         onTabPrefetch={prefetchTabData}
       />
       <RestockDialog restockDialog={restockDialog} />
-    </PageLayout>
+    </>
   );
 }

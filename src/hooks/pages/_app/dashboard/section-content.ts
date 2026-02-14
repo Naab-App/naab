@@ -1,0 +1,200 @@
+import { useMemo, useRef } from 'react';
+import { api } from '@/api';
+import type { Format } from '@number-flow/react';
+import { keepPreviousData } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import type { ChartConfig } from '@/components/ui/chart';
+import { useBreakpoint } from '@/hooks/common/use-breakpoint';
+import { useDirection } from '@/hooks/common/use-direction';
+import type { TotalVisitorsSectionState } from '@/hooks/pages/_app/dashboard/total-visitors-section';
+
+export type SectionContentHook = ReturnType<typeof useSectionContent>;
+
+interface UseSectionContentOptions {
+  section: TotalVisitorsSectionState;
+}
+
+type DateFormatterOptions = Pick<
+  Intl.DateTimeFormatOptions,
+  'day' | 'month' | 'year'
+>;
+
+const CURRENCY_ZERO = '₪0';
+const ARABIC_LANGUAGE = 'ar';
+const CURRENCY_FORMAT: Format = {
+  style: 'currency',
+  currency: 'ILS',
+  maximumFractionDigits: 0
+};
+const EMPTY_CHART_DOMAIN: [number, number] = [0, 400];
+const EMPTY_CHART_TICKS = [100, 200, 300, 400];
+
+function createDateFormatter(
+  language: string,
+  options: DateFormatterOptions
+): Intl.DateTimeFormat {
+  return new Intl.DateTimeFormat(language, {
+    ...options,
+    numberingSystem: language === ARABIC_LANGUAGE ? 'arab' : undefined
+  });
+}
+
+function formatPeriodLabel(
+  periodStart: string,
+  fallbackLabel: string,
+  formatter: Intl.DateTimeFormat
+): string {
+  const date = new Date(`${periodStart}T00:00:00`);
+  if (Number.isNaN(date.getTime())) {
+    return fallbackLabel;
+  }
+
+  return formatter.format(date);
+}
+
+export function useSectionContent(options: UseSectionContentOptions) {
+  const { t, i18n } = useTranslation();
+  const direction = useDirection();
+  const { isMobile } = useBreakpoint();
+  const isRTL = direction === 'rtl';
+  const period = options.section.period;
+  const mousePosition = useRef({ x: 0, y: 0 });
+
+  const {
+    data: cashFlowData,
+    isLoading,
+    isFetching
+  } = api.dashboard.hooks.useGetCashFlow(period, {
+    placeholderData: keepPreviousData
+  });
+
+  const isRefetching = isFetching && !isLoading;
+
+  const chartConfig: ChartConfig = useMemo(
+    () => ({
+      profit: {
+        label: t('dashboard.cashFlow.metrics.income'),
+        color: 'var(--primary)'
+      },
+      expense: {
+        label: t('dashboard.cashFlow.metrics.expense'),
+        color: 'var(--error)'
+      }
+    }),
+    [t]
+  );
+
+  const formatCompactCurrency = useMemo(() => {
+    const compactFormatter = new Intl.NumberFormat('en', {
+      notation: 'compact',
+      maximumFractionDigits: 1
+    });
+
+    return (value: number) => {
+      if (value === 0) {
+        return CURRENCY_ZERO;
+      }
+      const parts = compactFormatter.formatToParts(value);
+      const numberPart = parts
+        .filter((part) => part.type !== 'compact')
+        .map((part) => part.value)
+        .join('');
+      const compactPart =
+        parts.find((part) => part.type === 'compact')?.value.toLowerCase() ??
+        '';
+
+      return `₪${numberPart}${compactPart}`;
+    };
+  }, []);
+
+  const dailyDateFormatter = useMemo(
+    () =>
+      createDateFormatter(i18n.language, { month: 'short', day: 'numeric' }),
+    [i18n.language]
+  );
+
+  const monthlyDateFormatter = useMemo(
+    () =>
+      createDateFormatter(i18n.language, { month: 'short', year: 'numeric' }),
+    [i18n.language]
+  );
+
+  const tooltipDailyDateFormatter = useMemo(
+    () => createDateFormatter(i18n.language, { month: 'long', day: 'numeric' }),
+    [i18n.language]
+  );
+
+  const tooltipMonthlyDateFormatter = useMemo(
+    () =>
+      createDateFormatter(i18n.language, { month: 'long', year: 'numeric' }),
+    [i18n.language]
+  );
+
+  const chartData = useMemo(() => {
+    if (!cashFlowData?.data) return [];
+    const isMonthlyPeriod = period === 'monthly';
+    const formatter = isMonthlyPeriod
+      ? monthlyDateFormatter
+      : dailyDateFormatter;
+    const data = cashFlowData.data.map((item) => {
+      return {
+        label: formatPeriodLabel(item.periodStart, item.label, formatter),
+        originalDate: item.periodStart,
+        isMonthly: isMonthlyPeriod,
+        profit: item.amount,
+        expense: item.expense
+      };
+    });
+
+    return isRTL ? [...data].reverse() : data;
+  }, [
+    cashFlowData?.data,
+    period,
+    dailyDateFormatter,
+    monthlyDateFormatter,
+    isRTL
+  ]);
+
+  const isAllZeros = useMemo(() => {
+    if (chartData.length === 0) return true;
+
+    return chartData.every((item) => item.profit === 0 && item.expense === 0);
+  }, [chartData]);
+
+  const yAxisDomain = useMemo((): [number, number] => {
+    if (chartData.length === 0 || isAllZeros) {
+      return EMPTY_CHART_DOMAIN;
+    }
+
+    const maxValue = chartData.reduce((highest, item) => {
+      return Math.max(highest, item.profit, item.expense);
+    }, 0);
+
+    return [0, maxValue > 0 ? maxValue : EMPTY_CHART_DOMAIN[1]];
+  }, [chartData, isAllZeros]);
+
+  const yAxisTicks = useMemo(() => {
+    if (isAllZeros) return EMPTY_CHART_TICKS;
+
+    return undefined;
+  }, [isAllZeros]);
+
+  return {
+    isLoading,
+    isRefetching,
+    isMobile,
+    isRTL,
+    period,
+    mousePosition,
+    cashFlowData,
+    chartConfig,
+    currencyFormat: CURRENCY_FORMAT,
+    formatCompactCurrency,
+    tooltipDailyDateFormatter,
+    tooltipMonthlyDateFormatter,
+    chartData,
+    isAllZeros,
+    yAxisDomain,
+    yAxisTicks
+  };
+}

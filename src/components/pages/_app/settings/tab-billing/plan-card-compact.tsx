@@ -1,8 +1,8 @@
-import { useTranslation } from 'react-i18next';
-
 import type { BillingPlan, BillingPlanId } from '@/@types/pages/_app/settings';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
-import { cn, openWhatsApp } from '@/utils/common';
+import { cn } from '@/utils/common/cn';
+import { openWhatsApp } from '@/utils/common/whatsapp';
 
 interface PlanCardCompactProps {
   plan: BillingPlan;

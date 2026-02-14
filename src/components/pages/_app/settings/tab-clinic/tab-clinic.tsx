@@ -1,15 +1,13 @@
 import { useTranslation } from 'react-i18next';
-
-import { usePermissions } from '@/hooks/common';
+import { CurrencyConversionDialog } from '@/components/dialogts/pages/_app/settings/tab-clinic/currency-conversion-dialog';
+import { EditClinicNameDialog } from '@/components/dialogts/pages/_app/settings/tab-clinic/edit-clinic-name-dialog';
+import { TransferOwnershipDialog } from '@/components/dialogts/pages/_app/settings/tab-clinic/transfer-ownership-dialog';
+import { ClinicLogo } from '@/components/pages/_app/settings/tab-clinic/clinic-logo';
+import { CurrencyConversionRow } from '@/components/pages/_app/settings/tab-clinic/currency-conversion-row';
+import { ProfileRow } from '@/components/pages/_app/settings/tab-profile/profile-row';
+import { usePermissions } from '@/hooks/common/use-permissions';
 import { useClinicSettings } from '@/hooks/pages/_app/settings/clinic-settings';
 import { useCurrencyConversionSettings } from '@/hooks/pages/_app/settings/currency-conversion-settings';
-
-import { ProfileRow } from '../tab-profile/profile-row';
-import { ClinicLogo } from './clinic-logo';
-import { CurrencyConversionDialog } from './currency-conversion-dialog';
-import { CurrencyConversionRow } from './currency-conversion-row';
-import { EditClinicNameDialog } from './edit-clinic-name-dialog';
-import { TransferOwnershipDialog } from './transfer-ownership-dialog';
 
 export function TabClinic() {
   const { t } = useTranslation();
@@ -19,11 +17,7 @@ export function TabClinic() {
 
   return (
     <div className="flex flex-col">
-      <ClinicLogo
-        logo={clinic.clinicData.logo}
-        name={clinic.clinicData.name}
-        logoUpload={clinic.logoUpload}
-      />
+      <ClinicLogo clinic={clinic} />
       <ProfileRow
         label={t('settings.clinic.clinicName')}
         value={clinic.clinicData.name || '-'}
@@ -69,11 +63,7 @@ export function TabClinic() {
           }}
         />
       )}
-      <EditClinicNameDialog
-        isOpen={clinic.isEditingName}
-        onClose={clinic.handleCloseEditName}
-        currentName={clinic.clinicData.name}
-      />
+      <EditClinicNameDialog clinic={clinic} />
       <TransferOwnershipDialog
         isOpen={clinic.isTransferringOwnership}
         onClose={clinic.handleCloseTransferOwnership}

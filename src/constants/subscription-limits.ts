@@ -60,6 +60,7 @@ export const isUnlimited = (limit: number): boolean => limit === -1;
 
 export const getPlanLimits = (plan: SubscriptionPlan): TierLimits => {
   const normalizedPlan = plan.toUpperCase() as Uppercase<SubscriptionPlan>;
+
   return SUBSCRIPTION_LIMITS[normalizedPlan] ?? SUBSCRIPTION_LIMITS.STARTER;
 };
 
@@ -69,5 +70,6 @@ export const getLimitForType = (
 ): number => {
   const limits = getPlanLimits(plan);
   const key = LIMIT_TYPE_TO_KEY[type];
+
   return limits[key];
 };

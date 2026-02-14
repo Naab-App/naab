@@ -4,11 +4,9 @@ import {
   SidebarSimpleIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-
+import { AppearanceSection } from '@/components/pages/_app/settings/tab-appearance/appearance-section';
 import { Tabs, TabsList, TabsTab } from '@/components/ui/tabs';
 import type { SidebarPreference } from '@/stores/user-preferences';
-
-import { AppearanceSection } from './appearance-section';
 
 interface SidebarSectionProps {
   value: SidebarPreference;

@@ -1,11 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-
+import { api } from '@/api';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-
-import { api } from '@/api';
-
-import { useClinicLogoUpload } from './clinic-logo-upload';
+import { useClinicLogoUpload } from '@/hooks/pages/_app/settings/clinic-logo-upload';
 
 interface UseClinicSettingsParams {
   isOwner: boolean;

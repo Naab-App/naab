@@ -1,15 +1,12 @@
-import { createFileRoute } from '@tanstack/react-router';
-
-import { api } from '@/api';
-import { queryClient } from '@/integrations/tanstack-query/root-provider';
-import { AllergiesPage } from '@/pages/_app/allergies';
 import { allergiesSearchSchema } from '@/schemas/routes/_app/allergies';
-import { withRouteErrorHandling } from '@/utils/common';
+import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
+import { loader } from '@/utils/pages/_app/allergies';
 
 export const Route = createFileRoute('/_app/allergies')({
-  loader: withRouteErrorHandling(async () => {
-    await queryClient.ensureQueryData(api.allergies.queryOptions.list());
-  }),
-  component: AllergiesPage,
+  loader,
+  component: lazyRouteComponent(
+    () => import('@/pages/_app/allergies'),
+    'AllergiesPage'
+  ),
   validateSearch: allergiesSearchSchema
 });

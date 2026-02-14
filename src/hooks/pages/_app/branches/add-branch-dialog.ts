@@ -1,36 +1,52 @@
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { useForm } from 'react-hook-form';
-import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
-
 import { api } from '@/api';
-import type { BranchListResponse } from '@/api/branches';
-import type { GetActiveClinicResponse } from '@/api/clinics';
-import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
+import type { BranchOptimisticContext } from '@/api/branches/cache-utils';
+import type { BranchListResponse } from '@/api/branches/types';
+import type { GetActiveClinicResponse } from '@/api/clinics/types';
 import {
   type AddBranchDialogFormSchema,
   createAddBranchFormSchema
 } from '@/schemas/pages/_app/branches/add-branch-dialog';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useQueryClient } from '@tanstack/react-query';
+import { useForm } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
+import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
 import { getApiErrorMessage } from '@/utils/common/handle-api-error';
 
 export type BranchToEdit = BranchListResponse['data'][number];
-
 export type UseAddBranchDialogHook = ReturnType<typeof useAddBranchDialog>;
+
+const EMPTY_BRANCH_OPTIMISTIC_CONTEXT: BranchOptimisticContext = {
+  previousDetail: undefined,
+  previousLists: new Map<string, BranchListResponse>(),
+  previousSummaries: undefined
+};
+
+function toOptionalTrimmedValue(value: string | undefined): string | undefined {
+  const trimmedValue = value?.trim();
+  if (!trimmedValue) {
+    return undefined;
+  }
+
+  return trimmedValue;
+}
 
 export function useAddBranchDialog() {
   const queryClient = useQueryClient();
   const { t } = useTranslation();
+
   const [isOpen, setIsOpen] = useState(false);
   const [editingBranch, setEditingBranch] = useState<BranchToEdit | null>(null);
+
   const previousActiveClinicRef = useRef<GetActiveClinicResponse | null>(null);
-  const isEditMode = !!editingBranch;
+  const isEditMode = Boolean(editingBranch);
+
   const branchLimit = useSubscriptionLimit('branches');
   const isLimitReached = !isEditMode && !branchLimit.allowed;
 
   const formSchema = useMemo(() => createAddBranchFormSchema(t), [t]);
-
   const form = useForm<AddBranchDialogFormSchema>({
     defaultValues: {
       name: '',
@@ -52,7 +68,7 @@ export function useAddBranchDialog() {
         ) ?? null;
 
       if (!previousActiveClinicRef.current) {
-        return undefined;
+        return EMPTY_BRANCH_OPTIMISTIC_CONTEXT;
       }
 
       const currentBranchCount = previousActiveClinicRef.current.branchesCount;
@@ -65,7 +81,8 @@ export function useAddBranchDialog() {
             1
         }
       );
-      return undefined;
+
+      return EMPTY_BRANCH_OPTIMISTIC_CONTEXT;
     },
     onSuccess: () => {
       toast.success(t('toast.success.branchCreated'));
@@ -125,15 +142,16 @@ export function useAddBranchDialog() {
   }, []);
 
   const onSubmit = form.handleSubmit((values) => {
+    const phone = toOptionalTrimmedValue(values.phone);
+    const address = toOptionalTrimmedValue(values.address);
+
     if (isEditMode && editingBranch) {
       updateBranchMutation.mutate({
         branchId: editingBranch.id,
         body: {
           name: values.name,
-          ...(values.phone?.trim() ? { phone: values.phone.trim() } : {}),
-          ...(values.address?.trim()
-            ? { address: values.address.trim() }
-            : {}),
+          ...(phone ? { phone } : {}),
+          ...(address ? { address } : {}),
           isActive: values.isActive
         }
       });
@@ -141,8 +159,8 @@ export function useAddBranchDialog() {
       createBranchMutation.mutate({
         name: values.name,
         code: values.name.toLowerCase().replace(/\s+/g, '-').slice(0, 20),
-        ...(values.phone?.trim() ? { phone: values.phone.trim() } : {}),
-        ...(values.address?.trim() ? { address: values.address.trim() } : {}),
+        ...(phone ? { phone } : {}),
+        ...(address ? { address } : {}),
         isActive: values.isActive
       });
     }

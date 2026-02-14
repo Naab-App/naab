@@ -1,7 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-
-import type { MutationCallbacks } from '@/api/common';
-
+import type { MutationCallbacks } from '../common/types';
 import {
   type InvoiceOptimisticContext,
   onErrorInvoice,
@@ -81,10 +79,12 @@ export const invoices = {
         if (created.status === 'draft') {
           return functions.issueInvoice(created.id);
         }
+
         return created;
       },
       onMutate: async (variables) => {
         await options?.onMutate?.(variables);
+
         return undefined;
       },
       onError: (error, variables, context) => {
@@ -120,6 +120,7 @@ export const invoices = {
         functions.updateInvoice(invoiceId, body),
       onMutate: async (variables) => {
         await options?.onMutate?.(variables);
+
         return undefined;
       },
       onError: (error, variables, context) => {
@@ -145,6 +146,7 @@ export const invoices = {
       mutationFn: functions.issueInvoice,
       onMutate: async (invoiceId) => {
         await options?.onMutate?.(invoiceId);
+
         return undefined;
       },
       onError: (error, invoiceId, context) => {
@@ -170,6 +172,7 @@ export const invoices = {
       mutationFn: functions.cancelInvoice,
       onMutate: async (invoiceId) => {
         await options?.onMutate?.(invoiceId);
+
         return undefined;
       },
       onError: (error, invoiceId, context) => {
@@ -205,6 +208,7 @@ export const invoices = {
         functions.addInvoicePayment(invoiceId, body),
       onMutate: async (variables) => {
         await options?.onMutate?.(variables);
+
         return undefined;
       },
       onError: (error, variables, context) => {
@@ -241,6 +245,7 @@ export const invoices = {
       },
       onMutate: async (variables) => {
         await options?.onMutate?.(variables);
+
         return undefined;
       },
       onError: (error, variables, context) => {
@@ -269,6 +274,7 @@ export const invoices = {
       onMutate: async (invoiceId) => {
         const context = await onMutateDeleteInvoice(queryClient, invoiceId);
         await options?.onMutate?.(invoiceId);
+
         return context;
       },
       onError: (error, invoiceId, context) => {

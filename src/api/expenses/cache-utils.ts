@@ -1,5 +1,4 @@
 import type { QueryClient } from '@tanstack/react-query';
-
 import { expenseKeys } from './keys';
 
 export function invalidateExpenses(queryClient: QueryClient) {

@@ -1,5 +1,4 @@
 import { useCallback, useMemo, useState } from 'react';
-
 import type {
   BadgeVariant,
   CalendarDoctor,
@@ -163,7 +162,15 @@ export function useBigCalendar(
       rangeDays,
       timeZone
     );
-  }, [events, rangeDays, selectedDate, selectedUserId, timeZone, view, weekStartsOn]);
+  }, [
+    events,
+    rangeDays,
+    selectedDate,
+    selectedUserId,
+    timeZone,
+    view,
+    weekStartsOn
+  ]);
 
   const goToToday = useCallback(() => {
     setSelectedDate(new Date());

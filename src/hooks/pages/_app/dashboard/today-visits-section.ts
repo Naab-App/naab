@@ -1,22 +1,20 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from '@tanstack/react-router';
-import { addMinutes, parseISO } from 'date-fns';
-import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
-
 import type { CalendarEvent } from '@/@types/common/big-calendar';
-import type { InvoiceListItem } from '@/api/invoices/types';
 import { api } from '@/api';
+import type { InvoiceListItem } from '@/api/invoices/types';
 import type {
   InvoiceStatus,
   VisitListResponse,
   VisitStatus
 } from '@/api/visits/types';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
+import { addMinutes, format, parseISO } from 'date-fns';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import { PERMISSIONS } from '@/constants/core/permissions';
-import { usePermissions } from '@/hooks/common';
-import { usePaymentDialog } from '@/hooks/pages/_app/sales';
+import { usePermissions } from '@/hooks/common/use-permissions';
+import { usePaymentDialog } from '@/hooks/pages/_app/sales/payment-dialog';
 import { getApiErrorMessage } from '@/utils/common/handle-api-error';
 
 type ApiVisit = VisitListResponse['data'][number];
@@ -104,7 +102,7 @@ export function useTodayVisitsSection() {
   const queryClient = useQueryClient();
   const paymentDialog = usePaymentDialog();
   const { hasPermission, dentistId } = usePermissions();
-  const todayStr = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const todayStr = useMemo(() => format(new Date(), 'yyyy-MM-dd'), []);
   const [now, setNow] = useState(() => Date.now());
   const [pendingDeleteVisits, setPendingDeleteVisits] = useState<TodayVisit[]>(
     []
@@ -142,6 +140,7 @@ export function useTodayVisitsSection() {
 
   const visits = useMemo(() => {
     if (!visitsQuery.data) return [];
+
     return visitsQuery.data.data
       .filter(
         (v) =>
@@ -163,6 +162,7 @@ export function useTodayVisitsSection() {
     const timeUntilNextStart = nextVisitStartTime - Date.now();
     if (timeUntilNextStart <= 0) {
       setNow(Date.now());
+
       return;
     }
 
@@ -225,7 +225,10 @@ export function useTodayVisitsSection() {
   const handlePayInvoice = useCallback(
     async (visit: TodayVisit) => {
       if (!visit.invoiceId) return;
-      if (visit.invoiceStatus === 'paid' || visit.invoiceStatus === 'cancelled') {
+      if (
+        visit.invoiceStatus === 'paid' ||
+        visit.invoiceStatus === 'cancelled'
+      ) {
         return;
       }
 

@@ -1,5 +1,4 @@
 import type { QueryClient } from '@tanstack/react-query';
-
 import { dashboardKeys } from './keys';
 import type { DashboardInitResponse } from './types';
 
@@ -108,6 +107,7 @@ export function optimisticallyAdjustDentistPatientCount(
   if (previous !== undefined) {
     queryClient.setQueryData(key, Math.max(0, previous + adjustment));
   }
+
   return previous;
 }
 

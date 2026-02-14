@@ -1,1 +1,1 @@
-export { CompactDateRangePicker } from './compact-date-range-picker';
+export { CompactDateRangePicker } from '@/components/common/compact-date-range-picker/compact-date-range-picker';

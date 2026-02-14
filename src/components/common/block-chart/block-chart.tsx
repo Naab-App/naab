@@ -1,15 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-
 import { useTranslation } from 'react-i18next';
-
-import { BlockChartColumn } from './block-chart-column';
-import { BlockChartXAxis } from './block-chart-x-axis';
-import { BlockChartYAxis } from './block-chart-y-axis';
-import type { BlockChartProps } from './types';
+import { BlockChartColumn } from '@/components/common/block-chart/block-chart-column';
+import { BlockChartXAxis } from '@/components/common/block-chart/block-chart-x-axis';
+import { BlockChartYAxis } from '@/components/common/block-chart/block-chart-y-axis';
+import type { BlockChartProps } from '@/components/common/block-chart/types';
 
 const DEFAULT_BLOCK_SIZE = 22;
 const DEFAULT_GAP = 3;
-const DEFAULT_SHOW_X_LABEL = () => true;
+const defaultShowXAxisLabel = () => true;
 
 const getNiceStep = (value: number) => {
   if (!Number.isFinite(value) || value <= 0) {
@@ -24,6 +22,7 @@ const getNiceStep = (value: number) => {
   if (fraction <= 2) return 2 * base;
   if (fraction <= 2.5) return 2.5 * base;
   if (fraction <= 5) return 5 * base;
+
   return 10 * base;
 };
 
@@ -75,6 +74,7 @@ export function BlockChart(props: BlockChartProps) {
     });
 
     observer.observe(element);
+
     return () => observer.disconnect();
   }, []);
 
@@ -101,6 +101,7 @@ export function BlockChart(props: BlockChartProps) {
     if (props.data.length <= maxVisibleColumns) {
       return props.data;
     }
+
     return props.data.slice(-maxVisibleColumns);
   }, [props.data, maxVisibleColumns]);
 
@@ -152,6 +153,7 @@ export function BlockChart(props: BlockChartProps) {
     () =>
       visibleData.reduce((acc, dp) => {
         const total = dp.segments.reduce((sum, seg) => sum + seg.value, 0);
+
         return Math.max(acc, total);
       }, 0),
     [visibleData]
@@ -163,12 +165,13 @@ export function BlockChart(props: BlockChartProps) {
 
   const chartHeight = maxBlocks * blockSize + (maxBlocks - 1) * gap;
 
-  const showXLabel = props.showXAxisLabel ?? DEFAULT_SHOW_X_LABEL;
+  const showXLabel = props.showXAxisLabel ?? defaultShowXAxisLabel;
 
   const flexDirection = useMemo(() => {
     if (yAxisPosition === 'start') {
       return isRtl ? 'row-reverse' : 'row';
     }
+
     return isRtl ? 'row' : 'row-reverse';
   }, [isRtl, yAxisPosition]);
 

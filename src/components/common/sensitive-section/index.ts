@@ -1,1 +1,1 @@
-export * from './sensitive-section';
+export * from '@/components/common/sensitive-section/sensitive-section';

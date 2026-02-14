@@ -1,13 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-
+import { api } from '@/api';
+import { executeClinicSwitch } from '@/api/clinics/switch-runtime';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-
-import { api } from '@/api';
-import { executeClinicSwitch } from '@/api/clinics/switch-runtime';
-import { useDialogsStore } from '@/stores/dialogs';
+import { useDialogsStore } from '@/stores/dialogs/store';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 export interface ModalUnifiedListItem {
@@ -77,6 +75,7 @@ export function useSwitchClinicModal() {
     }
     if (selectedClinicId === activeClinicId) {
       closeModal();
+
       return;
     }
     switchClinic.mutate(
@@ -119,6 +118,7 @@ export function useSwitchClinicModal() {
         const inviterEmail =
           (inv as { inviterEmail?: string; email?: string }).inviterEmail ??
           inv.email;
+
         return {
           id: inv.id,
           organizationName: inv.organizationName,
@@ -133,6 +133,7 @@ export function useSwitchClinicModal() {
     setLeavingIds((prev) => {
       const next = new Set(prev);
       next.delete(id);
+
       return next;
     });
   }, []);
@@ -154,6 +155,7 @@ export function useSwitchClinicModal() {
       setLeavingIds((prev) => {
         const next = new Set(prev);
         next.delete(invitationId);
+
         return next;
       });
     } finally {
@@ -177,6 +179,7 @@ export function useSwitchClinicModal() {
       setLeavingIds((prev) => {
         const next = new Set(prev);
         next.delete(invitationId);
+
         return next;
       });
     } finally {
@@ -240,6 +243,7 @@ export function useSwitchClinicModal() {
   const sortedUnifiedList = [...unifiedList].sort((a, b) => {
     const indexA = stableOrderRef.current.indexOf(a.organizationId);
     const indexB = stableOrderRef.current.indexOf(b.organizationId);
+
     return indexA - indexB;
   });
 

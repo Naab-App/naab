@@ -1,15 +1,13 @@
 import { useEffect, useMemo, useRef } from 'react';
-
+import { api } from '@/api';
+import {
+  type EditNameDialogFormSchema,
+  createEditNameFormSchema
+} from '@/schemas/pages/_app/settings/edit-name-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-
-import { api } from '@/api';
-import { useBreakpoint } from '@/hooks/common';
-import {
-  createEditNameFormSchema,
-  type EditNameDialogFormSchema
-} from '@/schemas/pages/_app/settings/edit-name-dialog';
+import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 export type EditNameDialogHook = ReturnType<typeof useEditNameDialog>;

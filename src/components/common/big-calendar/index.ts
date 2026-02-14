@@ -1,2 +1,2 @@
-export * from './big-calendar';
-export * from './calendar-context';
+export * from '@/components/common/big-calendar/big-calendar';
+export * from '@/components/common/big-calendar/calendar-context';

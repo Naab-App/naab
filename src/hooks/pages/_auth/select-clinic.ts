@@ -1,12 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-
+import { api } from '@/api';
+import { executeClinicSwitch } from '@/api/clinics/switch-runtime';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-
-import { api } from '@/api';
-import { executeClinicSwitch } from '@/api/clinics/switch-runtime';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 export interface UnifiedListItem {
@@ -52,6 +50,7 @@ export function useSelectClinic() {
       )?.hasAccess;
       if (activeClinicHasAccess) {
         setSelectedClinicId(activeClinicId);
+
         return;
       }
     }
@@ -94,6 +93,7 @@ export function useSelectClinic() {
     }
     if (selectedClinicId === activeClinicId) {
       router.navigate({ to: '/dashboard', replace: true });
+
       return;
     }
     setIsNavigating(true);
@@ -111,6 +111,7 @@ export function useSelectClinic() {
     setLeavingIds((prev) => {
       const next = new Set(prev);
       next.delete(id);
+
       return next;
     });
   }, []);
@@ -128,6 +129,7 @@ export function useSelectClinic() {
         setLeavingIds((prev) => {
           const next = new Set(prev);
           next.delete(invitationId);
+
           return next;
         });
       } finally {
@@ -150,6 +152,7 @@ export function useSelectClinic() {
         setLeavingIds((prev) => {
           const next = new Set(prev);
           next.delete(invitationId);
+
           return next;
         });
       } finally {
@@ -237,6 +240,7 @@ export function useSelectClinic() {
   const sortedUnifiedList = [...unifiedList].sort((a, b) => {
     const indexA = stableOrderRef.current.indexOf(a.organizationId);
     const indexB = stableOrderRef.current.indexOf(b.organizationId);
+
     return indexA - indexB;
   });
 

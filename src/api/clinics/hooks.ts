@@ -1,12 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-
-import type { MutationCallbacks } from '@/api/common';
-
-import { auth } from '../auth';
+import type { MutationCallbacks } from '../common/types';
 import {
   type ClinicOptimisticContext,
   type InvitationOptimisticContext,
   type MemberOptimisticContext,
+  type StaffOptimisticContext,
   onErrorClinic,
   onErrorInvitation,
   onErrorInviteStaff,
@@ -15,15 +13,14 @@ import {
   onMutateInvitationAction,
   onMutateInviteStaffAction,
   onMutateMemberAction,
+  onSettledAcceptClinicInvitation,
   onSettledClinic,
   onSettledConfirmTransfer,
-  onSettledAcceptClinicInvitation,
   onSettledInvitation,
   onSettledLeaveClinic,
-  onSettledMember,
-  type StaffOptimisticContext
+  onSettledMember
 } from './cache-utils';
-import { clinicsKeys, keys } from './keys';
+import { keys } from './keys';
 import { functions } from './requests';
 import type {
   AcceptClinicInvitationRequest,
@@ -100,12 +97,14 @@ export const hooks = {
     >
   ) => {
     const queryClient = useQueryClient();
+
     return useMutation({
       mutationKey: keys.create,
       mutationFn: functions.createClinic,
       onMutate: async (newClinic) => {
         const context = await onMutateClinicAction(queryClient);
         await options?.onMutate?.(newClinic);
+
         return context;
       },
       onError: (error, variables, context) => {
@@ -129,12 +128,14 @@ export const hooks = {
     >
   ) => {
     const queryClient = useQueryClient();
+
     return useMutation({
       mutationKey: keys.update,
       mutationFn: functions.updateClinic,
       onMutate: async (updates) => {
         const context = await onMutateClinicAction(queryClient);
         await options?.onMutate?.(updates);
+
         return context;
       },
       onError: (error, variables, context) => {
@@ -158,12 +159,14 @@ export const hooks = {
     >
   ) => {
     const queryClient = useQueryClient();
+
     return useMutation({
       mutationKey: keys.delete,
       mutationFn: functions.deleteClinic,
       onMutate: async (clinicId) => {
         const context = await onMutateClinicAction(queryClient);
         await options?.onMutate?.(clinicId);
+
         return context;
       },
       onError: (error, variables, context) => {
@@ -187,12 +190,14 @@ export const hooks = {
     >
   ) => {
     const queryClient = useQueryClient();
+
     return useMutation({
       mutationKey: keys.switch,
       mutationFn: functions.switchClinic,
       onMutate: async (request) => {
         const context = await onMutateClinicAction(queryClient);
         await options?.onMutate?.(request);
+
         return context;
       },
       onError: (error, variables, context) => {
@@ -225,6 +230,7 @@ export const hooks = {
     >
   ) => {
     const queryClient = useQueryClient();
+
     return useMutation({
       mutationKey: keys.inviteMember,
       mutationFn: functions.inviteClinicMember,
@@ -246,6 +252,7 @@ export const hooks = {
           optimisticInvitation
         );
         await options?.onMutate?.(request);
+
         return context;
       },
       onSettled: (data, error, variables, context) => {
@@ -269,12 +276,14 @@ export const hooks = {
     >
   ) => {
     const queryClient = useQueryClient();
+
     return useMutation({
       mutationKey: keys.cancelInvitation,
       mutationFn: functions.cancelClinicInvitation,
       onMutate: async (request) => {
         const context = await onMutateInvitationAction(queryClient);
         await options?.onMutate?.(request);
+
         return context;
       },
       onSettled: (data, error, variables, context) => {
@@ -298,6 +307,7 @@ export const hooks = {
     >
   ) => {
     const queryClient = useQueryClient();
+
     return useMutation({
       mutationKey: keys.acceptInvitation,
       mutationFn: functions.acceptClinicInvitation,
@@ -305,6 +315,7 @@ export const hooks = {
         await onMutateInvitationAction(queryClient);
         const context = await onMutateClinicAction(queryClient);
         await options?.onMutate?.(request);
+
         return context;
       },
       onError: (error, variables, context) => {
@@ -328,12 +339,14 @@ export const hooks = {
     >
   ) => {
     const queryClient = useQueryClient();
+
     return useMutation({
       mutationKey: keys.rejectInvitation,
       mutationFn: functions.rejectClinicInvitation,
       onMutate: async (request) => {
         const context = await onMutateInvitationAction(queryClient);
         await options?.onMutate?.(request);
+
         return context;
       },
       onSettled: (data, error, variables, context) => {
@@ -423,12 +436,14 @@ export const hooks = {
     >
   ) => {
     const queryClient = useQueryClient();
+
     return useMutation({
       mutationKey: keys.removeMember,
       mutationFn: functions.removeClinicMember,
       onMutate: async (request) => {
         const context = await onMutateMemberAction(queryClient);
         await options?.onMutate?.(request);
+
         return context;
       },
       onSettled: (data, error, variables, context) => {
@@ -452,6 +467,7 @@ export const hooks = {
     >
   ) => {
     const queryClient = useQueryClient();
+
     return useMutation<
       void,
       Error,
@@ -465,6 +481,7 @@ export const hooks = {
       onMutate: async (variables) => {
         const context = await onMutateMemberAction(queryClient);
         await options?.onMutate?.(variables);
+
         return context;
       },
       onSettled: (data, error, variables, context) => {
@@ -488,12 +505,14 @@ export const hooks = {
     >
   ) => {
     const queryClient = useQueryClient();
+
     return useMutation({
       mutationKey: keys.updateMemberRole,
       mutationFn: functions.updateClinicMemberRole,
       onMutate: async (request) => {
         const context = await onMutateMemberAction(queryClient);
         await options?.onMutate?.(request);
+
         return context;
       },
       onSettled: (data, error, variables, context) => {
@@ -517,6 +536,7 @@ export const hooks = {
     >
   ) => {
     const queryClient = useQueryClient();
+
     return useMutation({
       mutationKey: keys.leave,
       mutationFn: functions.leaveClinic,
@@ -525,6 +545,7 @@ export const hooks = {
         await onMutateMemberAction(queryClient);
         const context = await onMutateClinicAction(queryClient);
         await options?.onMutate?.(request);
+
         return context;
       },
       onError: (error, variables, context) => {
@@ -578,12 +599,14 @@ export const hooks = {
     >
   ) => {
     const queryClient = useQueryClient();
+
     return useMutation({
       mutationKey: keys.inviteByCode,
       mutationFn: functions.inviteByCode,
       onMutate: async (request) => {
         const context = await onMutateInvitationAction(queryClient);
         await options?.onMutate?.(request);
+
         return context;
       },
       onSettled: (data, error, variables, context) => {
@@ -631,6 +654,7 @@ export const hooks = {
     >
   ) => {
     const queryClient = useQueryClient();
+
     return useMutation({
       mutationKey: keys.confirmTransfer,
       mutationFn: functions.confirmTransfer,

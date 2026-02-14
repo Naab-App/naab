@@ -22,6 +22,7 @@ interface BreakpointState {
 export function useBreakpoint(): BreakpointState {
   const [width, setWidth] = useState(() => {
     if (typeof window === 'undefined') return BREAKPOINTS.xl;
+
     return window.innerWidth;
   });
 
@@ -31,6 +32,7 @@ export function useBreakpoint(): BreakpointState {
     };
 
     window.addEventListener('resize', handleResize);
+
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 

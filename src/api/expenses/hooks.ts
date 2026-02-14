@@ -1,7 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-
-import type { MutationCallbacks } from '@/api/common';
-
+import type { MutationCallbacks } from '../common/types';
 import { invalidateExpenses, onSettledExpenses } from './cache-utils';
 import { keys } from './keys';
 import { functions } from './requests';
@@ -44,6 +42,7 @@ export const hooks = {
     options?: MutationCallbacks<Expense, CreateExpenseRequest>
   ) => {
     const queryClient = useQueryClient();
+
     return useMutation({
       mutationKey: keys.create,
       mutationFn: functions.createExpense,
@@ -62,6 +61,7 @@ export const hooks = {
 
   useDeleteExpense: (options?: MutationCallbacks<void, string>) => {
     const queryClient = useQueryClient();
+
     return useMutation({
       mutationKey: keys.delete,
       mutationFn: functions.deleteExpense,

@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useRef } from 'react';
-
 import { MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { Command } from 'cmdk';
 import { useTranslation } from 'react-i18next';
-
+import { ItemRow } from '@/components/core/command-palette/content-section/item-row';
 import {
   Empty,
   EmptyHeader,
@@ -11,9 +10,7 @@ import {
   EmptyTitle
 } from '@/components/ui/empty';
 import type { CommandPaletteHook } from '@/hooks/core/command-palette';
-import { cn } from '@/utils/common';
-
-import { ItemRow } from './item-row';
+import { cn } from '@/utils/common/cn';
 
 interface ContentSectionProps {
   commandPalette: CommandPaletteHook;
@@ -35,6 +32,7 @@ function getItemLabel(
   ) {
     return labelKey;
   }
+
   return t(labelKey);
 }
 
@@ -68,6 +66,7 @@ export function ContentSection(props: ContentSectionProps) {
   useEffect(() => {
     if (shouldShowEmptyState) {
       hadVisibleEmptyStateRef.current = true;
+
       return;
     }
     if (props.commandPalette.hasResults) {
@@ -96,19 +95,25 @@ export function ContentSection(props: ContentSectionProps) {
             }
             className="flex flex-col"
           >
-            {group.items.map((item) => (
-              <ItemRow
-                key={item.id}
-                item={item}
-                label={getItemLabel(item.id, item.labelKey, (key) =>
-                  translation.t(key)
-                )}
-                onSelect={() => props.commandPalette.onSelectItem(item)}
-                onPointerMove={() =>
-                  props.commandPalette.setSelectedId(item.id)
-                }
-              />
-            ))}
+            {group.items.map((item) => {
+              const itemId = item.id;
+              const itemLabel = getItemLabel(itemId, item.labelKey, (key) =>
+                translation.t(key)
+              );
+
+              return (
+                <ItemRow
+                  key={itemId}
+                  itemRow={{
+                    item,
+                    label: itemLabel,
+                    onSelect: () => props.commandPalette.onSelectItem(item),
+                    onPointerMove: () =>
+                      props.commandPalette.setSelectedId(itemId)
+                  }}
+                />
+              );
+            })}
           </Command.Group>
         ))}
       {shouldShowEmptyState && (

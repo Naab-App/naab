@@ -1,8 +1,7 @@
 import { useState } from 'react';
-
 import { FunnelIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-
+import { AdvancedFilterBuilder } from '@/components/common/data-table/advanced-filters/advanced-filter-builder';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -11,9 +10,7 @@ import {
   PopoverTrigger
 } from '@/components/ui/popover';
 import type { UseAdvancedFiltersReturn } from '@/hooks/common/use-advanced-filters';
-import { cn } from '@/utils/common';
-
-import { AdvancedFilterBuilder } from './advanced-filter-builder';
+import { cn } from '@/utils/common/cn';
 
 interface AdvancedFilterTriggerProps {
   advancedFilters: UseAdvancedFiltersReturn;

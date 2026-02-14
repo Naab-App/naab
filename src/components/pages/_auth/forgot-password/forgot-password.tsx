@@ -1,9 +1,8 @@
 import { AuthPageWrapper } from '@/components/pages/_auth/auth-page-wrapper';
-import type { ForgotPasswordHook } from '@/hooks/pages/_auth';
-
-import { FormContent } from './form-content';
-import { FormFooter } from './form-footer';
-import { PageHeader } from './page-header';
+import { FormContent } from '@/components/pages/_auth/forgot-password/form-content';
+import { FormFooter } from '@/components/pages/_auth/forgot-password/form-footer';
+import { PageHeader } from '@/components/pages/_auth/forgot-password/page-header';
+import type { ForgotPasswordHook } from '@/hooks/pages/_auth/forgot-password';
 
 interface ForgotPasswordProps {
   forgotPassword: ForgotPasswordHook;

@@ -75,6 +75,7 @@ export function formatDateInput(date: Date): string {
   const month = (date.getMonth() + 1).toString().padStart(2, '0');
   const day = date.getDate().toString().padStart(2, '0');
   const year = date.getFullYear();
+
   return `${month} / ${day} / ${year}`;
 }
 
@@ -86,6 +87,7 @@ export function formatTimeInput(
   const displayHour = hours % 12 || 12;
   const isArabic = locale?.startsWith('ar');
   const ampm = hours >= 12 ? (isArabic ? 'م' : 'PM') : isArabic ? 'ص' : 'AM';
+
   return `${displayHour.toString().padStart(2, '0')} : ${minutes.toString().padStart(2, '0')} ${ampm}`;
 }
 
@@ -100,6 +102,7 @@ export function formatReadableDate(date: Date): string {
 export function formatReadableTime(hours: number, minutes: number): string {
   const displayHour = hours % 12 || 12;
   const ampm = hours >= 12 ? 'PM' : 'AM';
+
   return `${displayHour}:${minutes.toString().padStart(2, '0')} ${ampm}`;
 }
 
@@ -153,6 +156,7 @@ export function parseFlexibleDate(
         0
       ).getDate();
       result.setDate(Math.min(day, daysInMonth));
+
       return result;
     }
   }
@@ -169,9 +173,12 @@ export function parseFlexibleDate(
         if (format.includes('yyyy')) {
           resultDate.setFullYear(parsed.getFullYear());
         }
+
         return resultDate;
       }
-    } catch {}
+    } catch {
+      continue;
+    }
   }
 
   return null;
@@ -261,6 +268,7 @@ export function parseDateShortcut(input: string): number | null {
   if (!/^\d{1,2}$/.test(trimmed)) return null;
   const day = parseInt(trimmed, 10);
   if (day < 1 || day > 31) return null;
+
   return day;
 }
 
@@ -269,5 +277,6 @@ export function parseTimeShortcut(input: string): number | null {
   if (!/^\d{1,2}$/.test(trimmed)) return null;
   const hour = parseInt(trimmed, 10);
   if (hour < 1 || hour > 12) return null;
+
   return hour;
 }

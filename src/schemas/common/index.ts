@@ -1,2 +1,2 @@
-export * from './date-time-picker';
-export * from './phone';
+export * from '@/schemas/common/date-time-picker';
+export * from '@/schemas/common/phone';

@@ -1,17 +1,15 @@
 import { useCallback, useEffect } from 'react';
-
-import { useTranslation } from 'react-i18next';
-
 import type { StockItemListItem } from '@/api/stock/types';
+import { useTranslation } from 'react-i18next';
+import { PriceOverrideDialog } from '@/components/dialogts/pages/_app/patient-detail/tab-teeth-diagram/price-override-dialog';
+import { CenterPanel } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/center-panel';
+import { SidebarVisits } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-visits';
 import { Button } from '@/components/ui/button';
-import { useUnsavedChanges } from '@/hooks/common';
+import { useUnsavedChanges } from '@/hooks/common/use-unsaved-changes';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
+import { useSidebarVisits } from '@/hooks/pages/_app/patient-detail/sidebar-visits';
 import { useTeethDiagram } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 import { useTeethDiagramPageStore } from '@/stores/teeth-diagram-page';
-
-import { CenterPanel } from './center-panel';
-import { PriceOverrideDialog } from './price-override-dialog';
-import { SidebarVisits } from './sidebar-visits';
 
 export interface VisitStockItem {
   stockItemId: string;
@@ -26,6 +24,7 @@ interface TabTeethDiagramProps {
 
 export function TabTeethDiagram(props: TabTeethDiagramProps) {
   const diagram = useTeethDiagram(props.patientDetail);
+  const sidebarVisits = useSidebarVisits({ diagram });
   const { t } = useTranslation();
   const registerTeethDiagramPage = useTeethDiagramPageStore(
     (state) => state.register
@@ -36,6 +35,7 @@ export function TabTeethDiagram(props: TabTeethDiagramProps) {
 
   useEffect(() => {
     registerTeethDiagramPage();
+
     return unregisterTeethDiagramPage;
   }, [registerTeethDiagramPage, unregisterTeethDiagramPage]);
 
@@ -70,10 +70,13 @@ export function TabTeethDiagram(props: TabTeethDiagramProps) {
 
   const selectedStockIds = diagram.visits.reduce(
     (acc, visit) => {
-      const stockIds = new Set(visit.stockItems?.map((s) => s.stockItemId) ?? []);
+      const stockIds = new Set(
+        visit.stockItems?.map((s) => s.stockItemId) ?? []
+      );
       if (stockIds.size > 0) {
         acc[visit.id] = stockIds;
       }
+
       return acc;
     },
     {} as Record<string, Set<string>>
@@ -90,6 +93,7 @@ export function TabTeethDiagram(props: TabTeethDiagramProps) {
       if (items.length > 0) {
         acc[visit.id] = items;
       }
+
       return acc;
     },
     {} as Record<string, VisitStockItem[]>
@@ -100,7 +104,7 @@ export function TabTeethDiagram(props: TabTeethDiagramProps) {
       <div className="flex h-full w-full flex-col overflow-hidden bg-background-surface">
         <div className="flex flex-1 min-h-0">
           <SidebarVisits
-            diagram={diagram}
+            sidebarVisits={sidebarVisits}
             stockItemsMap={stockItemsMap}
             selectedStockIds={selectedStockIds}
             onSelectStockItem={handleSelectStockItem}
@@ -119,7 +123,7 @@ export function TabTeethDiagram(props: TabTeethDiagramProps) {
               onClick={diagram.discardChanges}
               disabled={diagram.isSaving}
             >
-              {t('common.discard', 'تجاهل')}
+              {t('common.discard')}
             </Button>
           )}
           <Button
@@ -130,18 +134,11 @@ export function TabTeethDiagram(props: TabTeethDiagramProps) {
             loading={diagram.isSaving}
             disabled={!diagram.hasUnsavedChanges}
           >
-            {t('teethDiagram.save', 'حفظ التغييرات')}
+            {t('teethDiagram.save')}
           </Button>
         </div>
       </div>
-
-      {diagram.priceOverrideDialog && (
-        <PriceOverrideDialog
-          state={diagram.priceOverrideDialog}
-          onSave={diagram.setPriceOverride}
-          onClose={diagram.closePriceOverrideDialog}
-        />
-      )}
+      {diagram.priceOverrideDialog && <PriceOverrideDialog diagram={diagram} />}
       {unsavedChangesDialog}
     </>
   );

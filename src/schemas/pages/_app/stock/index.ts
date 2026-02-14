@@ -1,1 +1,1 @@
-export * from './stock-form';
+export * from '@/schemas/pages/_app/stock/stock-form';

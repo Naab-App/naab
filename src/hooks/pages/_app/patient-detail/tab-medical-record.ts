@@ -141,6 +141,7 @@ const getToothStatusInfo = (toothNumber: number): ToothStatusInfo => {
       hasTreatments: toothData.treatments.length > 0
     };
   }
+
   return {
     number: toothNumber,
     status: 'healthy',

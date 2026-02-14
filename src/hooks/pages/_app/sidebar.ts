@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-
-import { useBreakpoint } from '@/hooks/common';
-import { useMobileSidebarDialog } from '@/stores/dialogs';
+import { useBreakpoint } from '@/hooks/common/use-breakpoint';
+import { useMobileSidebarDialog } from '@/stores/dialogs/selectors';
 import {
   type SidebarPreference,
   useUserPreferencesStore
@@ -41,6 +40,7 @@ export function useSidebar() {
   useEffect(() => {
     if (sidebarPreference === 'open') {
       setIsOpen(true);
+
       return;
     }
     if (sidebarPreference === 'closed') {
@@ -61,6 +61,7 @@ export function useSidebar() {
       if (!isTablet) {
         setAppearance({ sidebarLastOpen: next });
       }
+
       return next;
     });
   }, [isTablet, setAppearance]);

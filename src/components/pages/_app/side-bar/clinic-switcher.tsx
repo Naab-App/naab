@@ -1,14 +1,13 @@
+import { api } from '@/api';
 import { Buildings, CaretUpDownIcon } from '@phosphor-icons/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-
-import { api } from '@/api';
-import { TruncateText } from '@/components/common';
+import { TruncateText } from '@/components/common/truncate-text';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import type { SidebarHook } from '@/hooks/pages/_app';
 import { useSwitchClinicModal } from '@/hooks/pages/_app/side-bar/switch-clinic-modal';
-import { cn } from '@/utils/common';
+import type { SidebarHook } from '@/hooks/pages/_app/sidebar';
+import { cn } from '@/utils/common/cn';
 
 interface ClinicSwitcherProps {
   sidebar: SidebarHook;

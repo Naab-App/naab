@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '@/api';
-import type { PatientSummaryListResponse } from '@/api/patients';
+import type { PatientSummaryListResponse } from '@/api/patients/types';
 import {
   type CreateVisitDialogFormSchema,
   createVisitFormSchema
@@ -11,16 +10,15 @@ import { addMinutes, format } from 'date-fns';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-
 import { PERMISSIONS } from '@/constants/core/permissions';
-import { usePermissions } from '@/hooks/common';
+import { usePermissions } from '@/hooks/common/use-permissions';
 import { useSession } from '@/hooks/common/use-session';
 import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
-import {
-  type CreateVisitDialogOpenOptions,
-  type CreateVisitDialogPatient,
-  useDialogsStore
-} from '@/stores/dialogs';
+import type {
+  CreateVisitDialogOpenOptions,
+  CreateVisitDialogPatient
+} from '@/stores/dialogs/store';
+import { useDialogsStore } from '@/stores/dialogs/store';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 const DEFAULT_DURATION_MINUTES = 15;
@@ -34,6 +32,7 @@ interface UseCreateVisitDialogOptions {
 const buildDateTime = (dateValue: string, timeValue: string) => {
   const [year, month, day] = dateValue.split('-').map(Number);
   const [hour, minute] = timeValue.split(':').map(Number);
+
   return new Date(year, month - 1, day, hour, minute, 0, 0);
 };
 
@@ -52,6 +51,7 @@ const getDefaultValues = (
     const durationMinutes = Math.round(
       (endDate.getTime() - startDate.getTime()) / (1000 * 60)
     );
+
     return {
       patientId: editData.patientId,
       dentistId: editData.dentistId,
@@ -115,7 +115,8 @@ export function useCreateVisitDialog(options: UseCreateVisitDialogOptions) {
   const openDialog = (payload?: CreateVisitDialogOpenOptions) =>
     openFn('createVisit', payload);
   const editData = openOptions?.editData ?? null;
-  const defaultPatientId = options.defaultPatientId ?? options.defaultPatient?.id;
+  const defaultPatientId =
+    options.defaultPatientId ?? options.defaultPatient?.id;
 
   const currentUserId = sessionQuery.data?.user?.id;
   const [isDateTimePickerOpen, setIsDateTimePickerOpen] = useState(false);
@@ -141,12 +142,14 @@ export function useCreateVisitDialog(options: UseCreateVisitDialogOptions) {
 
   const currentUserDentist = useMemo(() => {
     if (!currentUserId) return null;
+
     return dentistOptions.find((d) => d.userId === currentUserId) ?? null;
   }, [currentUserId, dentistOptions]);
 
   const defaultBranchId = useMemo(() => {
     if (!branchOptions.length) return undefined;
     const mainBranch = branchOptions.find((branch) => branch.isMain);
+
     return mainBranch?.id ?? branchOptions[0]?.id;
   }, [branchOptions]);
 
@@ -157,7 +160,7 @@ export function useCreateVisitDialog(options: UseCreateVisitDialogOptions) {
       currentUserDentist?.id,
       defaultBranchId
     ),
-    resolver: zodResolver(formSchema),
+    resolver: zodResolver(formSchema) as never,
     mode: 'onSubmit',
     reValidateMode: 'onChange'
   });
@@ -172,14 +175,21 @@ export function useCreateVisitDialog(options: UseCreateVisitDialogOptions) {
         defaultBranchId
       )
     );
-  }, [form, isOpen, openOptions, defaultPatientId, currentUserDentist?.id, defaultBranchId]);
+  }, [
+    form,
+    isOpen,
+    openOptions,
+    defaultPatientId,
+    currentUserDentist?.id,
+    defaultBranchId
+  ]);
 
   const selectedPatientId = useWatch({
     control: form.control,
     name: 'patientId'
   });
 
-  const openPatient = useMemo(() => {
+  const openPatient = useCallback(() => {
     if (openOptions?.patient && openOptions.patient.id === selectedPatientId) {
       return openOptions.patient;
     }
@@ -189,6 +199,7 @@ export function useCreateVisitDialog(options: UseCreateVisitDialogOptions) {
     ) {
       return options.defaultPatient;
     }
+
     return null;
   }, [openOptions?.patient, options.defaultPatient, selectedPatientId]);
 
@@ -201,7 +212,7 @@ export function useCreateVisitDialog(options: UseCreateVisitDialogOptions) {
     selectedPatientId ?? '',
     { enabled: shouldFetchSelectedPatient }
   );
-  const selectedPatient = useMemo(
+  const selectedPatient = useCallback(
     () => selectedPatientQuery.data ?? openPatient ?? null,
     [selectedPatientQuery.data, openPatient]
   );
@@ -293,6 +304,7 @@ export function useCreateVisitDialog(options: UseCreateVisitDialogOptions) {
           'Patient is required'
         )
       );
+
       return;
     }
 
@@ -355,7 +367,8 @@ export function useCreateVisitDialog(options: UseCreateVisitDialogOptions) {
       selectedPatientQuery.isFetching &&
       !openPatient,
     hasPatientSelected: !!selectedPatientId,
-    isSubmitting: createVisitMutation.isPending || updateVisitMutation.isPending,
+    isSubmitting:
+      createVisitMutation.isPending || updateVisitMutation.isPending,
     isDateTimePickerOpen,
     setIsDateTimePickerOpen,
     dateTimePickerTriggerRef,

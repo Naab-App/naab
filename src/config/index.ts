@@ -1,2 +1,2 @@
-export * from './api-errors';
-export * from './env';
+export * from '@/config/api-errors';
+export * from '@/config/env';

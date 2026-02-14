@@ -1,6 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
-
-import { auth } from '../auth';
+import { auth } from '../auth/index';
 import { usersKeys } from './keys';
 import type { AccountInfoResponse } from './types';
 

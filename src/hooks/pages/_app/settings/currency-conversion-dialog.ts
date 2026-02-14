@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-
 import { useQuery } from '@tanstack/react-query';
-
 import {
   CLINIC_CURRENCY_FALLBACK_RATES,
   DEFAULT_CLINIC_CONVERSION_BASE_AMOUNT,
@@ -105,6 +103,7 @@ export function useCurrencyConversionDialog(
     staleTime: 5 * 60 * 1000,
     retry: 1
   });
+  const { refetch: refetchExchangeRate } = exchangeRateQuery;
 
   useEffect(() => {
     if (!props.isOpen) {
@@ -136,6 +135,7 @@ export function useCurrencyConversionDialog(
   const handleSuggestedPriceChange = useCallback((value: string) => {
     if (value === '') {
       setSuggestedPriceInput(value);
+
       return;
     }
 
@@ -150,10 +150,11 @@ export function useCurrencyConversionDialog(
     if (selectedCurrency === ORIGINAL_CLINIC_CURRENCY) {
       const suggestedPrice = getSuggestedPriceFromRate(1, selectedCurrency);
       setSuggestedPriceInput(formatPriceInputValue(suggestedPrice));
+
       return;
     }
 
-    const result = await exchangeRateQuery.refetch();
+    const result = await refetchExchangeRate();
     const nextRate =
       result.data?.rate ?? CLINIC_CURRENCY_FALLBACK_RATES[selectedCurrency];
     const suggestedPrice = getSuggestedPriceFromRate(
@@ -162,7 +163,7 @@ export function useCurrencyConversionDialog(
     );
 
     setSuggestedPriceInput(formatPriceInputValue(suggestedPrice));
-  }, [exchangeRateQuery, selectedCurrency]);
+  }, [refetchExchangeRate, selectedCurrency]);
 
   const handleOpenChange = useCallback(
     (open: boolean) => {

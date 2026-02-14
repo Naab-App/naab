@@ -1,5 +1,5 @@
 import * as React from 'react';
-
+import type { DateRange } from '@/@types/common/data-table-filters';
 import {
   CalendarIcon,
   CaretLeftIcon,
@@ -7,195 +7,20 @@ import {
   XIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-
-import type { DateRange } from '@/@types/common/data-table-filters';
+import { CalendarMonth } from '@/components/common/compact-date-range-picker/calendar-month';
 import { Button } from '@/components/ui/button';
 import {
   Popover,
   PopoverContent,
   PopoverTrigger
 } from '@/components/ui/popover';
-import { cn, formatDate } from '@/utils/common';
+import { cn } from '@/utils/common/cn';
+import { formatDate } from '@/utils/common/date-format';
 
 interface CompactDateRangePickerProps {
   label?: string;
   value: DateRange;
   onChange: (range: DateRange) => void;
-}
-
-const WEEK_DAY_KEYS = [
-  'sun',
-  'mon',
-  'tue',
-  'wed',
-  'thu',
-  'fri',
-  'sat'
-] as const;
-
-function getCalendarDays(month: Date) {
-  const year = month.getFullYear();
-  const m = month.getMonth();
-  const firstDayOfMonth = new Date(year, m, 1);
-  const lastDayOfMonth = new Date(year, m + 1, 0);
-  const startDayOfWeek = firstDayOfMonth.getDay();
-  const totalDaysInMonth = lastDayOfMonth.getDate();
-  const prevMonth = new Date(year, m, 0);
-  const prevMonthTotalDays = prevMonth.getDate();
-  const prevMonthTrailingDays: number[] = [];
-  for (let i = startDayOfWeek - 1; i >= 0; i--) {
-    prevMonthTrailingDays.push(prevMonthTotalDays - i);
-  }
-  const currentMonthDays = Array.from(
-    { length: totalDaysInMonth },
-    (_, i) => i + 1
-  );
-  const totalCells = 42;
-  const remainingCells =
-    totalCells - prevMonthTrailingDays.length - currentMonthDays.length;
-  const nextMonthLeadingDays = Array.from(
-    { length: remainingCells },
-    (_, i) => i + 1
-  );
-  return { prevMonthTrailingDays, currentMonthDays, nextMonthLeadingDays };
-}
-
-interface CalendarMonthProps {
-  month: Date;
-  tempFrom: Date | null;
-  tempTo: Date | null;
-  onDayClick: (day: number, month: Date) => void;
-}
-
-function CalendarMonth(props: CalendarMonthProps) {
-  const { t, i18n } = useTranslation();
-  const { month, tempFrom, tempTo, onDayClick } = props;
-  const calendarDays = React.useMemo(() => getCalendarDays(month), [month]);
-  const monthName = month.toLocaleString(i18n.language, {
-    month: 'long',
-    year: 'numeric'
-  });
-  const getDateForDay = (day: number, monthOffset: number = 0) => {
-    return new Date(month.getFullYear(), month.getMonth() + monthOffset, day);
-  };
-  const isFromDate = (day: number, monthOffset: number = 0) => {
-    if (!tempFrom) return false;
-    const date = getDateForDay(day, monthOffset);
-    return date.toDateString() === tempFrom.toDateString();
-  };
-  const isToDate = (day: number, monthOffset: number = 0) => {
-    if (!tempTo) return false;
-    const date = getDateForDay(day, monthOffset);
-    return date.toDateString() === tempTo.toDateString();
-  };
-  const isInRange = (day: number, monthOffset: number = 0) => {
-    if (!tempFrom || !tempTo) return false;
-    const date = getDateForDay(day, monthOffset);
-    return date > tempFrom && date < tempTo;
-  };
-  const isToday = (day: number, monthOffset: number = 0) => {
-    const today = new Date();
-    const date = getDateForDay(day, monthOffset);
-    return date.toDateString() === today.toDateString();
-  };
-  const getDayClasses = (
-    day: number,
-    monthOffset: number,
-    isOtherMonth: boolean
-  ) => {
-    const isFrom = isFromDate(day, monthOffset);
-    const isTo = isToDate(day, monthOffset);
-    const inRange = isInRange(day, monthOffset);
-    const today = isToday(day, monthOffset);
-    const baseClasses =
-      'size-8 flex items-center justify-center text-xs cursor-pointer transition-colors';
-    if (isFrom && isTo) {
-      return cn(
-        baseClasses,
-        'bg-primary text-primary-foreground font-medium rounded-md'
-      );
-    }
-    if (isFrom) {
-      return cn(
-        baseClasses,
-        'bg-primary text-primary-foreground font-medium rounded-s-md'
-      );
-    }
-    if (isTo) {
-      return cn(
-        baseClasses,
-        'bg-primary text-primary-foreground font-medium rounded-e-md'
-      );
-    }
-    if (inRange) {
-      return cn(baseClasses, 'bg-primary/10 text-primary rounded-none');
-    }
-    if (isOtherMonth) {
-      return cn(
-        baseClasses,
-        'text-text-tertiary/50 hover:bg-background-elevated rounded-md'
-      );
-    }
-    if (today) {
-      return cn(
-        baseClasses,
-        'text-primary font-medium ring-1 ring-primary/50 hover:bg-background-elevated rounded-md'
-      );
-    }
-    return cn(
-      baseClasses,
-      'text-text-primary hover:bg-background-elevated rounded-md'
-    );
-  };
-  return (
-    <div className="flex flex-col">
-      <div className="text-sm font-medium text-text-primary text-center mb-2">
-        {monthName}
-      </div>
-      <div className="grid grid-cols-7 gap-0">
-        {WEEK_DAY_KEYS.map((dayKey) => (
-          <div
-            key={dayKey}
-            className="size-8 flex items-center justify-center text-xs font-medium text-text-tertiary"
-          >
-            {t(`common.dateTimePicker.weekDays.${dayKey}`)}
-          </div>
-        ))}
-      </div>
-      <div className="grid grid-cols-7 gap-0">
-        {calendarDays.prevMonthTrailingDays.map((day) => (
-          <button
-            key={`prev-${day}`}
-            type="button"
-            onClick={() => onDayClick(day, getDateForDay(day, -1))}
-            className={getDayClasses(day, -1, true)}
-          >
-            {day}
-          </button>
-        ))}
-        {calendarDays.currentMonthDays.map((day) => (
-          <button
-            key={day}
-            type="button"
-            onClick={() => onDayClick(day, getDateForDay(day, 0))}
-            className={getDayClasses(day, 0, false)}
-          >
-            {day}
-          </button>
-        ))}
-        {calendarDays.nextMonthLeadingDays.map((day) => (
-          <button
-            key={`next-${day}`}
-            type="button"
-            onClick={() => onDayClick(day, getDateForDay(day, 1))}
-            className={getDayClasses(day, 1, true)}
-          >
-            {day}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
 }
 
 export function CompactDateRangePicker(props: CompactDateRangePickerProps) {
@@ -272,8 +97,10 @@ export function CompactDateRangePicker(props: CompactDateRangePickerProps) {
     if (props.value.from) {
       return formatDate(i18n.language, props.value.from);
     }
+
     return props.label || t('common.filters.dateRange.selectRange');
   }, [props.value, props.label, i18n.language, t]);
+
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger asChild>
@@ -309,8 +136,7 @@ export function CompactDateRangePicker(props: CompactDateRangePickerProps) {
             <Button
               type="button"
               variant="ghost"
-              size="equal"
-              className="size-7"
+              size="iconXs"
               onClick={goToPrevMonth}
             >
               <CaretLeftIcon className="size-4 rtl:rotate-180" />
@@ -334,8 +160,7 @@ export function CompactDateRangePicker(props: CompactDateRangePickerProps) {
             <Button
               type="button"
               variant="ghost"
-              size="equal"
-              className="size-7"
+              size="iconXs"
               onClick={goToNextMonth}
             >
               <CaretRightIcon className="size-4 rtl:rotate-180" />

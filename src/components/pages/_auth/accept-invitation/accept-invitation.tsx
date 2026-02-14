@@ -1,11 +1,10 @@
+import { InvitationActions } from '@/components/pages/_auth/accept-invitation/invitation-actions';
+import { InvitationCard } from '@/components/pages/_auth/accept-invitation/invitation-card';
+import { InvitationExpired } from '@/components/pages/_auth/accept-invitation/invitation-expired';
+import { InvitationLoading } from '@/components/pages/_auth/accept-invitation/invitation-loading';
+import { InvitationNotFound } from '@/components/pages/_auth/accept-invitation/invitation-not-found';
 import { AuthPageWrapper } from '@/components/pages/_auth/auth-page-wrapper';
 import type { AcceptInvitationHook } from '@/hooks/pages/_auth/accept-invitation';
-
-import { InvitationActions } from './invitation-actions';
-import { InvitationCard } from './invitation-card';
-import { InvitationExpired } from './invitation-expired';
-import { InvitationLoading } from './invitation-loading';
-import { InvitationNotFound } from './invitation-not-found';
 
 interface AcceptInvitationProps {
   acceptInvitation: AcceptInvitationHook;

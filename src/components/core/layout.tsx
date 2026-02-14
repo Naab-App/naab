@@ -1,20 +1,26 @@
+import { useEffect, useState } from 'react';
+import { scheduleAfterFirstPaint } from '@/lib/schedule-after-first-paint';
 import { useRouterState } from '@tanstack/react-router';
-
+import { ConnectionCheckOverlay } from '@/components/core/connection-check-overlay/connection-check-overlay';
+import { DeferredLayoutManagers } from '@/components/core/deferred-layout-managers';
 import { Toaster } from '@/components/ui/sonner';
 import { getRouteType } from '@/constants/core/route-config';
-import { useKeyboardShortcutsManager } from '@/hooks/core/keyboard-shortcuts-manager';
-
-import { CommandPalette } from './command-palette/command-palette';
-import { ConnectionCheckOverlay } from './connection-check-overlay';
-import { CreateVisitDialogManager } from './create-visit-dialog-manager';
-import { KeyboardShortcutsDialog } from './keyboard-shortcuts-dialog';
-import { PaymentDialogManager } from './payment-dialog-manager';
 
 export function Layout() {
-  useKeyboardShortcutsManager();
+  const [isLayoutManagersReady, setIsLayoutManagersReady] = useState(false);
+
+  useEffect(() => {
+    const cancelSchedule = scheduleAfterFirstPaint(() => {
+      setIsLayoutManagersReady(true);
+    });
+
+    return cancelSchedule;
+  }, []);
+
   const isAuthRoute = useRouterState({
     select: (state) => {
       const routeType = getRouteType(state.location.pathname);
+
       return routeType === 'guest' || routeType === 'setup';
     }
   });
@@ -25,10 +31,7 @@ export function Layout() {
       {!isAuthRoute && (
         <>
           <Toaster />
-          <CommandPalette />
-          <CreateVisitDialogManager />
-          <PaymentDialogManager />
-          <KeyboardShortcutsDialog />
+          {isLayoutManagersReady ? <DeferredLayoutManagers /> : null}
         </>
       )}
     </>

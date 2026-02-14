@@ -1,13 +1,10 @@
 import { useState } from 'react';
-
+import { api } from '@/api';
 import { useQuery } from '@tanstack/react-query';
 import { useParams } from '@tanstack/react-router';
-
-import { api } from '@/api';
-import { PageLayout } from '@/components/common/page-layout';
-import { StaffDetail } from '@/components/pages/_app/staff-detail';
-import { useDebounce } from '@/hooks/common';
-import { useStaffDetail } from '@/hooks/pages/_app/staff-detail';
+import { StaffDetail } from '@/components/pages/_app/staff-detail/staff-detail';
+import { useDebounce } from '@/hooks/common/use-debounce';
+import { useStaffDetail } from '@/hooks/pages/_app/staff-detail/staff-detail';
 
 const SEARCH_DEBOUNCE_MS = 300;
 
@@ -39,9 +36,5 @@ export function StaffDetailPage() {
     setSearchQuery
   });
 
-  return (
-    <PageLayout>
-      <StaffDetail staffDetail={staffDetail} />
-    </PageLayout>
-  );
+  return <StaffDetail staffDetail={staffDetail} />;
 }

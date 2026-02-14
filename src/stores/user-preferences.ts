@@ -1,8 +1,7 @@
-import { create } from 'zustand';
-import { createJSONStorage, persist } from 'zustand/middleware';
-
 import type { CalendarView, RangeDays } from '@/@types/common/big-calendar';
 import type { LanguagePreference } from '@/integrations/i18n/config';
+import { create } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
 import type { ForegroundOverride } from '@/utils/common/apply-preferences';
 import { getSystemTimeZone } from '@/utils/common/time-zone';
 
@@ -157,6 +156,7 @@ export const useUserPreferencesStore = create<UserPreferencesState>()(
       isColorStarred: (color): boolean => {
         const state = useUserPreferencesStore.getState();
         const normalizedColor = color.toLowerCase();
+
         return state.appearance.starredColors.some(
           (c: string) => c.toLowerCase() === normalizedColor
         );
@@ -199,6 +199,7 @@ export const useUserPreferencesStore = create<UserPreferencesState>()(
         const persisted = persistedState as
           | Partial<UserPreferencesState>
           | undefined;
+
         return {
           ...currentState,
           calendar: {

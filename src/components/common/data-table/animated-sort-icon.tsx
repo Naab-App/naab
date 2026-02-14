@@ -1,10 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-
 import { CaretDownIcon, CaretUpIcon } from '@phosphor-icons/react';
 import { motion, useReducedMotion } from 'motion/react';
-
 import { useUserPreferencesStore } from '@/stores/user-preferences';
-import { cn } from '@/utils/common';
 
 type SortDirection = 'asc' | 'desc' | false;
 
@@ -28,50 +25,52 @@ const ACTIVE_NEUTRAL_SCALE = 0.75;
 const STACK_OFFSET = 3;
 
 export function AnimatedSortIcon(props: AnimatedSortIconProps) {
+  const { direction, onTransitionComplete } = props;
   const [isNeutralCanonical, setIsNeutralCanonical] = useState(
-    props.direction === false
+    direction === false
   );
   const [isSilentSwap, setIsSilentSwap] = useState(false);
-  const previousDirectionRef = useRef<SortDirection>(props.direction);
+  const previousDirectionRef = useRef<SortDirection>(direction);
   const lastSortedDirectionRef = useRef<'asc' | 'desc'>(
-    props.direction === 'asc' ? 'asc' : 'desc'
+    direction === 'asc' ? 'asc' : 'desc'
   );
-  const completionDirectionRef = useRef<SortDirection>(props.direction);
+  const completionDirectionRef = useRef<SortDirection>(direction);
   const systemReducedMotion = useReducedMotion();
   const appReduceMotion = useUserPreferencesStore(
     (s) => s.appearance.reduceMotion
   );
   const shouldReduceMotion = appReduceMotion || systemReducedMotion;
-  const isNeutral = props.direction === false;
+  const isNeutral = direction === false;
   const directionForActive = isNeutral
     ? isNeutralCanonical
       ? 'desc'
       : lastSortedDirectionRef.current
-    : props.direction;
+    : direction;
   const activeRotation = directionForActive === 'asc' ? 180 : 0;
-  const activeNeutralY = directionForActive === 'asc' ? -STACK_OFFSET : STACK_OFFSET;
+  const activeNeutralY =
+    directionForActive === 'asc' ? -STACK_OFFSET : STACK_OFFSET;
   const shouldShowBottomCarryArrow =
     isNeutral && !isNeutralCanonical && directionForActive === 'asc';
   const activeTransition = shouldReduceMotion
     ? INSTANT_TRANSITION
     : isSilentSwap
       ? INSTANT_TRANSITION
-    : ACTIVE_TRANSITION;
+      : ACTIVE_TRANSITION;
   const stackTransition = shouldReduceMotion
     ? INSTANT_TRANSITION
     : isSilentSwap
       ? INSTANT_TRANSITION
-    : STACK_TRANSITION;
+      : STACK_TRANSITION;
 
   useEffect(() => {
-    if (props.direction !== false) {
-      lastSortedDirectionRef.current = props.direction;
+    if (direction !== false) {
+      lastSortedDirectionRef.current = direction;
       setIsNeutralCanonical(false);
     } else if (previousDirectionRef.current !== false) {
       setIsNeutralCanonical(false);
     }
-    previousDirectionRef.current = props.direction;
-  }, [props.direction]);
+    previousDirectionRef.current = direction;
+  }, [direction]);
 
   useEffect(() => {
     if (!isSilentSwap) {
@@ -80,6 +79,7 @@ export function AnimatedSortIcon(props: AnimatedSortIconProps) {
     const frameId = requestAnimationFrame(() => {
       setIsSilentSwap(false);
     });
+
     return () => {
       cancelAnimationFrame(frameId);
     };
@@ -87,18 +87,19 @@ export function AnimatedSortIcon(props: AnimatedSortIconProps) {
 
   useEffect(() => {
     if (!shouldReduceMotion) {
-      completionDirectionRef.current = props.direction;
+      completionDirectionRef.current = direction;
+
       return;
     }
-    if (completionDirectionRef.current !== props.direction) {
-      props.onTransitionComplete?.();
+    if (completionDirectionRef.current !== direction) {
+      onTransitionComplete?.();
     }
-    completionDirectionRef.current = props.direction;
-    if (props.direction === false) {
+    completionDirectionRef.current = direction;
+    if (direction === false) {
       setIsNeutralCanonical(true);
       setIsSilentSwap(false);
     }
-  }, [shouldReduceMotion, props.direction, props.onTransitionComplete]);
+  }, [shouldReduceMotion, direction, onTransitionComplete]);
 
   const handleActiveAnimationComplete = useCallback(() => {
     if (shouldReduceMotion) {
@@ -107,18 +108,14 @@ export function AnimatedSortIcon(props: AnimatedSortIconProps) {
     if (isNeutral && !isNeutralCanonical) {
       setIsSilentSwap(true);
       setIsNeutralCanonical(true);
-      props.onTransitionComplete?.();
+      onTransitionComplete?.();
+
       return;
     }
     if (!isNeutral) {
-      props.onTransitionComplete?.();
+      onTransitionComplete?.();
     }
-  }, [
-    shouldReduceMotion,
-    isNeutral,
-    isNeutralCanonical,
-    props.onTransitionComplete
-  ]);
+  }, [shouldReduceMotion, isNeutral, isNeutralCanonical, onTransitionComplete]);
 
   return (
     <span

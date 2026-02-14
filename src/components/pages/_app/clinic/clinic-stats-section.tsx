@@ -1,6 +1,6 @@
-import { StatCard } from '@/components/common';
-import { useClinic } from '@/hooks/pages/_app/clinic';
-import { cn } from '@/utils/common';
+import { StatCard } from '@/components/common/stat-card/stat-card';
+import { useClinic } from '@/hooks/pages/_app/clinic/clinic';
+import { cn } from '@/utils/common/cn';
 
 export function ClinicStatsSection() {
   const clinic = useClinic();

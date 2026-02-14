@@ -6,29 +6,30 @@ import {
   ArrowUpIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { Kbd, KbdGroup } from '@/components/ui/kbd';
-import { useBreakpoint } from '@/hooks/common';
+import { useBreakpoint } from '@/hooks/common/use-breakpoint';
+import type { CommandPaletteHook } from '@/hooks/core/command-palette';
 
 interface FooterSectionProps {
-  isFetching?: boolean;
-  canGoBack?: boolean;
-  canOpenSubLevel?: boolean;
-  drillInKey?: 'ArrowLeft' | 'ArrowRight';
-  backKey?: 'ArrowLeft' | 'ArrowRight';
+  commandPalette: CommandPaletteHook;
 }
 
 export function FooterSection(props: FooterSectionProps) {
   const translation = useTranslation();
   const { isMobile } = useBreakpoint();
-  const DrillInIcon =
-    props.drillInKey === 'ArrowLeft' ? ArrowLeftIcon : ArrowRightIcon;
-  const BackIcon =
-    props.backKey === 'ArrowLeft' ? ArrowLeftIcon : ArrowRightIcon;
+  const directionalIcons = {
+    ArrowLeft: ArrowLeftIcon,
+    ArrowRight: ArrowRightIcon
+  } as const;
+  const isFetching =
+    props.commandPalette.isFetchingVisibleResults ||
+    props.commandPalette.isFetchingNextPage;
+  const DrillInIcon = directionalIcons[props.commandPalette.drillInKey];
+  const BackIcon = directionalIcons[props.commandPalette.backKey];
 
   if (isMobile) {
-    return props.isFetching ? (
+    return isFetching ? (
       <div className="flex items-center justify-center border-t border-border-subtle px-5 py-3 bg-background-surface">
         <LoadingSpinner size="xxs" removePadding />
       </div>
@@ -68,7 +69,7 @@ export function FooterSection(props: FooterSectionProps) {
           </KbdGroup>
           <span>{translation.t('commandPalette.footer.close')}</span>
         </div>
-        {props.canOpenSubLevel && (
+        {props.commandPalette.canOpenSubLevel && (
           <div className="flex items-center gap-x-2">
             <KbdGroup>
               <Kbd variant="outline" size="md">
@@ -78,7 +79,7 @@ export function FooterSection(props: FooterSectionProps) {
             <span>{translation.t('commandPalette.footer.openSubLevel')}</span>
           </div>
         )}
-        {props.canGoBack && (
+        {props.commandPalette.canGoBack && (
           <div className="flex items-center gap-x-2">
             <KbdGroup>
               <Kbd variant="outline" size="md">
@@ -90,7 +91,7 @@ export function FooterSection(props: FooterSectionProps) {
         )}
       </div>
       <div className="flex items-center">
-        {props.isFetching && <LoadingSpinner size="xxs" removePadding />}
+        {isFetching && <LoadingSpinner size="xxs" removePadding />}
       </div>
     </div>
   );

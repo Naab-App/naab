@@ -1,17 +1,16 @@
 import { useCallback, useMemo } from 'react';
-
-import type { QueryKey } from '@tanstack/react-query';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useTranslation } from 'react-i18next';
-
 import { api } from '@/api';
 import {
   deleteFileFn,
   getPresignedUploadUrlFn,
   getPublicUrlFromPresignedUrl,
   uploadToPresignedUrlFn
-} from '@/api/uploads';
-import { updateUserFn, usersKeys } from '@/api/users';
+} from '@/api/uploads/requests';
+import { usersKeys } from '@/api/users/keys';
+import { updateUserFn } from '@/api/users/requests';
+import type { QueryKey } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { UPLOAD_CONFIG } from '@/constants/common/upload-config';
 
 interface UseUserAvatarUploadOptions {
@@ -111,8 +110,10 @@ function mapWithChangeDetection(
   const next = items.map((item) => {
     const updated = updateItemUserImage(item, userId, nextImage);
     if (updated !== item) didChange = true;
+
     return updated;
   });
+
   return didChange ? next : items;
 }
 
@@ -524,6 +525,7 @@ export function useUserAvatarUpload(options: UseUserAvatarUploadOptions) {
 
   const formatMaxSize = useCallback((bytes: number) => {
     const sizeMb = bytes / 1024 / 1024;
+
     return sizeMb % 1 === 0 ? `${sizeMb}` : sizeMb.toFixed(1);
   }, []);
 
@@ -546,7 +548,7 @@ export function useUserAvatarUpload(options: UseUserAvatarUploadOptions) {
 
       return null;
     },
-    [formatMaxSize, t]
+    [allowedTypes, formatMaxSize, maxImageSize, t]
   );
 
   const uploadAvatar = useCallback(
@@ -567,7 +569,7 @@ export function useUserAvatarUpload(options: UseUserAvatarUploadOptions) {
 
   const canUpload = Boolean(options.userId);
 
-  const accept = useMemo(() => [...allowedTypes].join(','), []);
+  const accept = useMemo(() => [...allowedTypes].join(','), [allowedTypes]);
 
   const deleteAvatar = useCallback(async () => {
     const currentImageUrl =

@@ -1,10 +1,8 @@
 import { useTranslation } from 'react-i18next';
-
+import { PermissionHeader } from '@/components/pages/_app/staff-detail/permission-header';
+import { PermissionMatrix } from '@/components/pages/_app/staff-detail/permission-matrix';
 import { Skeleton } from '@/components/ui/skeleton';
-import type { UseStaffDetailHook } from '@/hooks/pages/_app/staff-detail';
-
-import { PermissionHeader } from './permission-header';
-import { PermissionMatrix } from './permission-matrix';
+import type { UseStaffDetailHook } from '@/hooks/pages/_app/staff-detail/staff-detail';
 
 interface PermissionPanelProps {
   staffDetail: UseStaffDetailHook;
@@ -37,12 +35,7 @@ export function PermissionPanel(props: PermissionPanelProps) {
               </p>
             </div>
           ) : (
-            <PermissionMatrix
-              groups={staffDetail.permissionGroups}
-              enabledPermissions={staffDetail.enabledPermissions}
-              onTogglePermission={staffDetail.handleTogglePermission}
-              disabled={isOwner}
-            />
+            <PermissionMatrix staffDetail={staffDetail} />
           )}
         </div>
       </div>

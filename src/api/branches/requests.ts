@@ -1,6 +1,5 @@
-import { ensureData } from '@/api/common';
-import { apiClient } from '@/api/openapi-instance';
-
+import { ensureData } from '../common/api-helpers';
+import { apiClient } from '../openapi-instance';
 import type {
   CreateBranchRequest,
   CreateBranchResponse,
@@ -12,7 +11,7 @@ import type {
 async function getBranchesFn(params?: GetBranchesQueryParams) {
   const response = await apiClient.GET('/api/v1/branches', {
     params: {
-      query: params
+      query: params as Record<string, unknown>
     }
   });
 

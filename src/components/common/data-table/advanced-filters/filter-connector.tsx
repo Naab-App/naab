@@ -1,13 +1,12 @@
-import { useTranslation } from 'react-i18next';
-
 import type { FilterConnector as FilterConnectorType } from '@/@types/common/advanced-filters';
+import { useTranslation } from 'react-i18next';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger
 } from '@/components/ui/menu';
-import { cn } from '@/utils/common';
+import { cn } from '@/utils/common/cn';
 
 interface FilterConnectorProps {
   connector: FilterConnectorType;

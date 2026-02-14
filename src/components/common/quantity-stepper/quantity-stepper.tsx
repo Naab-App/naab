@@ -1,9 +1,8 @@
 import * as React from 'react';
-
 import { MinusIcon, PlusIcon } from '@phosphor-icons/react';
-import { cva, type VariantProps } from 'class-variance-authority';
-
-import { cn } from '@/utils/common';
+import { type VariantProps, cva } from 'class-variance-authority';
+import { useTranslation } from 'react-i18next';
+import { cn } from '@/utils/common/cn';
 
 const quantityStepperVariants = cva(
   'inline-flex items-center border border-border rounded-lg bg-background',
@@ -67,7 +66,8 @@ const stepperValueVariants = cva(
 );
 
 export interface QuantityStepperProps
-  extends Omit<React.ComponentProps<'div'>, 'onChange'>,
+  extends
+    Omit<React.ComponentProps<'div'>, 'onChange'>,
     VariantProps<typeof quantityStepperVariants> {
   value?: number;
   defaultValue?: number;
@@ -79,6 +79,7 @@ export interface QuantityStepperProps
 }
 
 function QuantityStepper(props: QuantityStepperProps) {
+  const { t } = useTranslation();
   const {
     className,
     size,
@@ -184,7 +185,7 @@ function QuantityStepper(props: QuantityStepperProps) {
         className={stepperButtonVariants({ size })}
         onClick={handleDecrement}
         disabled={isDecrementDisabled}
-        aria-label="Decrease quantity"
+        aria-label={t('common.tooltips.decreaseQuantity')}
       >
         <MinusIcon className={stepperIconVariants({ size })} weight="bold" />
       </button>
@@ -212,7 +213,7 @@ function QuantityStepper(props: QuantityStepperProps) {
             stepperValueVariants({ size }),
             'absolute inset-0 w-full bg-transparent border-none outline-none p-0 m-0'
           )}
-          aria-label="Quantity"
+          aria-label={t('common.tooltips.quantity')}
         />
       </div>
       <button
@@ -220,7 +221,7 @@ function QuantityStepper(props: QuantityStepperProps) {
         className={stepperButtonVariants({ size })}
         onClick={handleIncrement}
         disabled={isIncrementDisabled}
-        aria-label="Increase quantity"
+        aria-label={t('common.tooltips.increaseQuantity')}
       >
         <PlusIcon className={stepperIconVariants({ size })} weight="bold" />
       </button>

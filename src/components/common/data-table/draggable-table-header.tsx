@@ -1,8 +1,7 @@
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-
 import { TableHead } from '@/components/ui/table';
-import { cn } from '@/utils/common';
+import { cn } from '@/utils/common/cn';
 
 interface DraggableTableHeaderProps {
   id: string;

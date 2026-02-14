@@ -1,8 +1,6 @@
-import { useParams } from '@tanstack/react-router';
-
 import { api } from '@/api';
-import { PageLayout } from '@/components/common/page-layout';
-import { StockFormPage } from '@/components/pages/_app/stock';
+import { useParams } from '@tanstack/react-router';
+import { StockFormPage } from '@/components/pages/_app/stock/stock-form/stock-form-page';
 
 export function StockEditPage() {
   const { stockId } = useParams({ from: '/_app/stock_/$stockId/edit' });
@@ -12,9 +10,5 @@ export function StockEditPage() {
     return null;
   }
 
-  return (
-    <PageLayout>
-      <StockFormPage mode="edit" stockItem={stockItem} />
-    </PageLayout>
-  );
+  return <StockFormPage mode="edit" stockItem={stockItem} />;
 }

@@ -54,7 +54,6 @@ export interface CacheUtilsConfig<
   additionalInvalidations?: (queryClient: QueryClient) => void;
 }
 
-
 export function createCacheUtils<
   TDetail,
   TList extends PaginatedListResponse<TListItem>,
@@ -62,8 +61,8 @@ export function createCacheUtils<
   TUpdate,
   TListItem,
   TSummaryItem = unknown,
-  TSummaryList extends
-    SummaryListResponse<TSummaryItem> = SummaryListResponse<TSummaryItem>
+  TSummaryList extends SummaryListResponse<TSummaryItem> =
+    SummaryListResponse<TSummaryItem>
 >(config: CacheUtilsConfig<TListItem, TCreate, TUpdate, TSummaryItem>) {
   const {
     keys,
@@ -91,6 +90,7 @@ export function createCacheUtils<
       const optimisticItem = createOptimisticItem(newItem);
       queryClient.setQueriesData<TList>({ queryKey: keys.lists() }, (old) => {
         if (!old) return old;
+
         return {
           ...old,
           data: [optimisticItem, ...old.data],
@@ -104,6 +104,7 @@ export function createCacheUtils<
         { queryKey: summary.keys.summaries() },
         (old) => {
           if (!old) return old;
+
           return {
             ...old,
             data: [optimisticSummary, ...old.data]
@@ -111,7 +112,12 @@ export function createCacheUtils<
         }
       );
     }
-    return { previousDetail: undefined, previousLists: new Map(), previousSummaries: undefined };
+
+    return {
+      previousDetail: undefined,
+      previousLists: new Map(),
+      previousSummaries: undefined
+    };
   }
 
   async function onMutateUpdate(
@@ -137,6 +143,7 @@ export function createCacheUtils<
     }
     queryClient.setQueriesData<TList>({ queryKey: keys.lists() }, (old) => {
       if (!old) return old;
+
       return {
         ...old,
         data: old.data.map((item) =>
@@ -154,6 +161,7 @@ export function createCacheUtils<
         { queryKey: summary.keys.summaries() },
         (old) => {
           if (!old) return old;
+
           return {
             ...old,
             data: old.data.map((item) =>
@@ -167,7 +175,12 @@ export function createCacheUtils<
         }
       );
     }
-    return { previousDetail, previousLists: new Map(), previousSummaries: undefined };
+
+    return {
+      previousDetail,
+      previousLists: new Map(),
+      previousSummaries: undefined
+    };
   }
 
   async function onMutateDelete(
@@ -185,6 +198,7 @@ export function createCacheUtils<
     const previousDetail = queryClient.getQueryData<TDetail>(keys.detail(id));
     queryClient.setQueriesData<TList>({ queryKey: keys.lists() }, (old) => {
       if (!old) return old;
+
       return {
         ...old,
         data: old.data.filter((item) => getItemId(item) !== id),
@@ -196,6 +210,7 @@ export function createCacheUtils<
         { queryKey: summary.keys.summaries() },
         (old) => {
           if (!old) return old;
+
           return {
             ...old,
             data: old.data.filter((item) => getSummaryId(item) !== id)
@@ -204,7 +219,12 @@ export function createCacheUtils<
       );
     }
     queryClient.removeQueries({ queryKey: keys.detail(id) });
-    return { previousDetail, previousLists: new Map(), previousSummaries: undefined };
+
+    return {
+      previousDetail,
+      previousLists: new Map(),
+      previousSummaries: undefined
+    };
   }
 
   function onError(

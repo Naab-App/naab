@@ -3,7 +3,6 @@ import type {
   TouchEvent as ReactTouchEvent
 } from 'react';
 import { useCallback, useRef } from 'react';
-
 import type { PanInfo } from 'motion/react';
 
 type SwipeDirection = 'up' | 'down' | 'left' | 'right';
@@ -68,6 +67,57 @@ interface SwipePointerState extends SwipeGestureState {
   pointerId: number;
 }
 
+function getDirectionSign(direction: SwipeDirection): -1 | 1 {
+  return direction === 'up' || direction === 'left' ? -1 : 1;
+}
+
+function getPrimaryDelta(
+  state: SwipeGestureState,
+  currentX: number,
+  currentY: number,
+  isVertical: boolean
+): number {
+  return isVertical ? currentY - state.startY : currentX - state.startX;
+}
+
+function getCrossDelta(
+  state: SwipeGestureState,
+  currentX: number,
+  currentY: number,
+  isVertical: boolean
+): number {
+  return isVertical ? currentX - state.startX : currentY - state.startY;
+}
+
+function updateDirectionLock(
+  state: SwipeGestureState,
+  primaryDelta: number,
+  crossDelta: number,
+  matchesDirection: (offset: number) => boolean
+): void {
+  if (!state.directionLocked) {
+    if (Math.abs(primaryDelta) < POINTER_LOCK_THRESHOLD) {
+      return;
+    }
+    if (Math.abs(primaryDelta) < Math.abs(crossDelta)) {
+      return;
+    }
+    state.directionLocked = true;
+  }
+
+  state.directionMatches = matchesDirection(primaryDelta);
+}
+
+function getGestureVelocity(
+  primaryDelta: number,
+  startTime: number,
+  endTime: number
+): number {
+  const elapsedMs = Math.max(1, endTime - startTime);
+
+  return (primaryDelta / elapsedMs) * 1000;
+}
+
 export function useSwipeToDismiss(
   options: UseSwipeToDismissOptions
 ): SwipeToDismissResult {
@@ -84,6 +134,7 @@ export function useSwipeToDismiss(
   const touchStateRef = useRef<SwipeGestureState | null>(null);
 
   const isVertical = direction === 'up' || direction === 'down';
+  const directionSign = getDirectionSign(direction);
   const dragAxis = isVertical ? 'y' : 'x';
 
   const getScrollableAncestor = useCallback(
@@ -128,6 +179,7 @@ export function useSwipeToDismiss(
         if (direction === 'down') {
           return node.scrollTop <= SCROLL_EDGE_EPSILON;
         }
+
         return (
           node.scrollTop + node.clientHeight >=
           node.scrollHeight - SCROLL_EDGE_EPSILON
@@ -137,6 +189,7 @@ export function useSwipeToDismiss(
       if (direction === 'right') {
         return node.scrollLeft <= SCROLL_EDGE_EPSILON;
       }
+
       return (
         node.scrollLeft + node.clientWidth >=
         node.scrollWidth - SCROLL_EDGE_EPSILON
@@ -147,14 +200,11 @@ export function useSwipeToDismiss(
 
   const getDragConstraints = useCallback(() => {
     if (isVertical) {
-      return direction === 'down'
-        ? { top: 0, bottom: 0 }
-        : { top: 0, bottom: 0 };
+      return { top: 0, bottom: 0 };
     }
-    return direction === 'right'
-      ? { left: 0, right: 0 }
-      : { left: 0, right: 0 };
-  }, [direction, isVertical]);
+
+    return { left: 0, right: 0 };
+  }, [isVertical]);
 
   const getDragElastic = useCallback(() => {
     if (isVertical) {
@@ -162,6 +212,7 @@ export function useSwipeToDismiss(
         ? { top: 0, bottom: 0.6 }
         : { top: 0.6, bottom: 0 };
     }
+
     return direction === 'right'
       ? { left: 0, right: 0.6 }
       : { left: 0.6, right: 0 };
@@ -169,36 +220,19 @@ export function useSwipeToDismiss(
 
   const shouldDismiss = useCallback(
     (offset: number, velocity: number) => {
-      switch (direction) {
-        case 'down':
-          return velocity > velocityThreshold || offset > distanceThreshold;
-        case 'up':
-          return velocity < -velocityThreshold || offset < -distanceThreshold;
-        case 'right':
-          return velocity > velocityThreshold || offset > distanceThreshold;
-        case 'left':
-          return velocity < -velocityThreshold || offset < -distanceThreshold;
-      }
-      return false;
+      return (
+        directionSign * velocity > velocityThreshold ||
+        directionSign * offset > distanceThreshold
+      );
     },
-    [direction, distanceThreshold, velocityThreshold]
+    [directionSign, distanceThreshold, velocityThreshold]
   );
 
   const matchesDirection = useCallback(
     (offset: number) => {
-      switch (direction) {
-        case 'down':
-          return offset > 0;
-        case 'up':
-          return offset < 0;
-        case 'right':
-          return offset > 0;
-        case 'left':
-          return offset < 0;
-      }
-      return false;
+      return directionSign * offset > 0;
     },
-    [direction]
+    [directionSign]
   );
 
   const handleDismiss = useCallback(() => {
@@ -249,19 +283,20 @@ export function useSwipeToDismiss(
       const state = pointerStateRef.current;
       if (!state || state.pointerId !== event.pointerId) return;
 
-      const deltaX = event.clientX - state.startX;
-      const deltaY = event.clientY - state.startY;
-      const primaryDelta = isVertical ? deltaY : deltaX;
-      const crossDelta = isVertical ? deltaX : deltaY;
+      const primaryDelta = getPrimaryDelta(
+        state,
+        event.clientX,
+        event.clientY,
+        isVertical
+      );
+      const crossDelta = getCrossDelta(
+        state,
+        event.clientX,
+        event.clientY,
+        isVertical
+      );
 
-      if (!state.directionLocked) {
-        if (Math.abs(primaryDelta) < POINTER_LOCK_THRESHOLD) return;
-        if (Math.abs(primaryDelta) < Math.abs(crossDelta)) return;
-        state.directionLocked = true;
-        state.directionMatches = matchesDirection(primaryDelta);
-      } else {
-        state.directionMatches = matchesDirection(primaryDelta);
-      }
+      updateDirectionLock(state, primaryDelta, crossDelta, matchesDirection);
     },
     [isVertical, matchesDirection]
   );
@@ -274,11 +309,17 @@ export function useSwipeToDismiss(
 
       if (!state.directionLocked || !state.directionMatches) return;
 
-      const deltaX = event.clientX - state.startX;
-      const deltaY = event.clientY - state.startY;
-      const primaryDelta = isVertical ? deltaY : deltaX;
-      const elapsedMs = Math.max(1, event.timeStamp - state.startTime);
-      const velocity = (primaryDelta / elapsedMs) * 1000;
+      const primaryDelta = getPrimaryDelta(
+        state,
+        event.clientX,
+        event.clientY,
+        isVertical
+      );
+      const velocity = getGestureVelocity(
+        primaryDelta,
+        state.startTime,
+        event.timeStamp
+      );
 
       if (!isAtScrollBoundary(state.scrollContainer)) return;
 
@@ -303,6 +344,7 @@ export function useSwipeToDismiss(
       if (disabled) return;
       if (event.touches.length !== 1) {
         touchStateRef.current = null;
+
         return;
       }
       const touch = event.touches[0];
@@ -328,19 +370,20 @@ export function useSwipeToDismiss(
       if (event.touches.length !== 1) return;
 
       const touch = event.touches[0];
-      const deltaX = touch.clientX - state.startX;
-      const deltaY = touch.clientY - state.startY;
-      const primaryDelta = isVertical ? deltaY : deltaX;
-      const crossDelta = isVertical ? deltaX : deltaY;
+      const primaryDelta = getPrimaryDelta(
+        state,
+        touch.clientX,
+        touch.clientY,
+        isVertical
+      );
+      const crossDelta = getCrossDelta(
+        state,
+        touch.clientX,
+        touch.clientY,
+        isVertical
+      );
 
-      if (!state.directionLocked) {
-        if (Math.abs(primaryDelta) < POINTER_LOCK_THRESHOLD) return;
-        if (Math.abs(primaryDelta) < Math.abs(crossDelta)) return;
-        state.directionLocked = true;
-        state.directionMatches = matchesDirection(primaryDelta);
-      } else {
-        state.directionMatches = matchesDirection(primaryDelta);
-      }
+      updateDirectionLock(state, primaryDelta, crossDelta, matchesDirection);
     },
     [isVertical, matchesDirection]
   );
@@ -356,11 +399,17 @@ export function useSwipeToDismiss(
       const touch = event.changedTouches[0];
       if (!touch) return;
 
-      const deltaX = touch.clientX - state.startX;
-      const deltaY = touch.clientY - state.startY;
-      const primaryDelta = isVertical ? deltaY : deltaX;
-      const elapsedMs = Math.max(1, event.timeStamp - state.startTime);
-      const velocity = (primaryDelta / elapsedMs) * 1000;
+      const primaryDelta = getPrimaryDelta(
+        state,
+        touch.clientX,
+        touch.clientY,
+        isVertical
+      );
+      const velocity = getGestureVelocity(
+        primaryDelta,
+        state.startTime,
+        event.timeStamp
+      );
 
       if (!isAtScrollBoundary(state.scrollContainer)) return;
 

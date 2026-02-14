@@ -1,5 +1,12 @@
 import { useMemo, useState } from 'react';
-
+import { api } from '@/api';
+import type { StockItemResponse } from '@/api/stock/types';
+import { getPublicUrlFromPresignedUrl } from '@/api/uploads/requests';
+import {
+  type StockFormInputSchema,
+  type StockFormSchema,
+  createStockFormSchema
+} from '@/schemas/pages/_app/stock/stock-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { Icon } from '@phosphor-icons/react';
 import { ArrowLeftIcon, ArrowRightIcon } from '@phosphor-icons/react';
@@ -8,15 +15,6 @@ import type { UseFormReturn } from 'react-hook-form';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-
-import { api } from '@/api';
-import type { StockItemResponse } from '@/api/stock';
-import { getPublicUrlFromPresignedUrl } from '@/api/uploads/requests';
-import {
-  createStockFormSchema,
-  type StockFormInputSchema,
-  type StockFormSchema
-} from '@/schemas/pages/_app/stock/stock-form';
 
 interface UseStockFormImageParams {
   currentImageUrl: string;
@@ -141,6 +139,7 @@ export function useStockFormPage(props: StockFormPageProps): StockFormPageHook {
       const existing = existingBranchStocks.find(
         (bs) => bs.branchId === branch.id
       );
+
       return {
         branchId: branch.id,
         quantity: existing?.quantity ?? null

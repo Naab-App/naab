@@ -1,0 +1,66 @@
+import { PillIcon } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
+import { TruncateText } from '@/components/common/truncate-text';
+import type { InvoiceTreatment } from '@/hooks/pages/_app/sales/payment-dialog';
+import { formatCurrency } from '@/utils/common/currency';
+
+interface TreatmentsTableProps {
+  treatments: InvoiceTreatment[];
+}
+
+export function TreatmentsTable(props: TreatmentsTableProps) {
+  const { t } = useTranslation();
+
+  if (props.treatments.length === 0) {
+    return (
+      <p className="text-sm text-text-secondary text-center py-4">
+        {t('sales.paymentDialog.treatments.noTreatments')}
+      </p>
+    );
+  }
+
+  const total = props.treatments.reduce(
+    (sum, treatment) => sum + treatment.effectivePrice,
+    0
+  );
+
+  return (
+    <div className="border rounded-xl overflow-hidden">
+      <div className="grid grid-cols-[1fr_auto] gap-4 px-4 py-3 bg-background-surface border-b text-sm text-text-secondary">
+        <span>{t('sales.paymentDialog.treatments.treatment')}</span>
+        <span className="w-24 text-end">
+          {t('sales.paymentDialog.treatments.price')}
+        </span>
+      </div>
+      <div className="max-h-33.5 overflow-y-auto">
+        {props.treatments.map((treatment) => (
+          <div
+            key={treatment.id}
+            className="grid grid-cols-[1fr_auto] gap-4 items-center px-4 py-3 hover:bg-background-surface/50 transition-colors border-b border-border-subtle last:border-b-0"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <PillIcon
+                className="size-5 text-text-secondary shrink-0"
+                weight="duotone"
+              />
+              <TruncateText className="text-text-primary text-sm">
+                {treatment.treatmentName}
+              </TruncateText>
+            </div>
+            <span className="text-text-primary text-sm font-medium w-24 text-end">
+              {formatCurrency(treatment.effectivePrice)}
+            </span>
+          </div>
+        ))}
+      </div>
+      <div className="grid grid-cols-[1fr_auto] gap-4 px-4 py-3 bg-background-surface border-t text-sm font-medium">
+        <span className="text-text-primary">
+          {t('sales.paymentDialog.treatments.total')}
+        </span>
+        <span className="text-text-primary w-24 text-end">
+          {formatCurrency(total)}
+        </span>
+      </div>
+    </div>
+  );
+}

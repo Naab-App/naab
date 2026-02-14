@@ -1,8 +1,7 @@
+import { api } from '@/api';
 import type { QueryClient } from '@tanstack/react-query';
 import type { AnyRouter } from '@tanstack/react-router';
-
-import { api } from '@/api';
-import { clearQueryCacheExceptAuth } from '@/utils/common';
+import { clearQueryCacheExceptAuth } from '@/utils/common/clear-query-cache-except-auth';
 
 interface SwitchClinicRuntimeDeps {
   queryClient: QueryClient;

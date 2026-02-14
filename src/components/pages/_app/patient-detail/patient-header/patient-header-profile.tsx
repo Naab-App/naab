@@ -1,11 +1,11 @@
 import { NoteIcon, PencilSimpleIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
-
-import { AvatarUpload, TruncateText } from '@/components/common';
+import { AvatarUpload } from '@/components/common/avatar-upload';
+import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
-import type { PatientHeaderHook } from '@/hooks/pages/_app/patient-detail';
-import { cn } from '@/utils/common';
+import type { PatientHeaderHook } from '@/hooks/pages/_app/patient-detail/patient-header';
+import { cn } from '@/utils/common/cn';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 interface PatientHeaderProfileProps {

@@ -19,14 +19,14 @@ This document outlines all the steps to deploy the DMS frontend and backend appl
 
 ## Current Infrastructure
 
-| Resource | Name | Location | URL |
-|----------|------|----------|-----|
-| Resource Group | naab-italy-rg | Italy North | - |
-| Container Registry | naabacritaly | Italy North | naabacritaly.azurecr.io |
-| PostgreSQL | naab-postgres-italy | Italy North | naab-postgres-italy.postgres.database.azure.com |
-| App Service Plan | naab-plan-italy | Italy North | - |
-| Backend Web App | naab-app-be | Italy North | https://naab-app-be.azurewebsites.net |
-| Frontend Web App | naab-app-fe | Italy North | https://naab-app-fe.azurewebsites.net |
+| Resource           | Name                | Location    | URL                                             |
+| ------------------ | ------------------- | ----------- | ----------------------------------------------- |
+| Resource Group     | naab-italy-rg       | Italy North | -                                               |
+| Container Registry | naabacritaly        | Italy North | naabacritaly.azurecr.io                         |
+| PostgreSQL         | naab-postgres-italy | Italy North | naab-postgres-italy.postgres.database.azure.com |
+| App Service Plan   | naab-plan-italy     | Italy North | -                                               |
+| Backend Web App    | naab-app-be         | Italy North | https://naab-app-be.azurewebsites.net           |
+| Frontend Web App   | naab-app-fe         | Italy North | https://naab-app-fe.azurewebsites.net           |
 
 ## Performance Optimizations (Pre-configured)
 
@@ -259,11 +259,11 @@ az webapp restart --name naab-app-fe --resource-group naab-italy-rg
 
 Update the following secrets in both GitHub repositories:
 
-| Secret Name      | Value                                                     |
-| ---------------- | --------------------------------------------------------- |
-| ACR_LOGIN_SERVER | naabacritaly.azurecr.io                                   |
-| ACR_USERNAME     | naabacritaly                                              |
-| ACR_PASSWORD     | (Get from `az acr credential show --name naabacritaly`)   |
+| Secret Name      | Value                                                   |
+| ---------------- | ------------------------------------------------------- |
+| ACR_LOGIN_SERVER | naabacritaly.azurecr.io                                 |
+| ACR_USERNAME     | naabacritaly                                            |
+| ACR_PASSWORD     | (Get from `az acr credential show --name naabacritaly`) |
 
 ### Backend GitHub Actions Workflow
 

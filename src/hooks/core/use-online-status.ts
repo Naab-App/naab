@@ -1,5 +1,4 @@
 import { useEffect } from 'react';
-
 import { useConnectionStore } from '@/stores/connection';
 
 export function useOnlineStatus() {

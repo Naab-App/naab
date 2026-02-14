@@ -1,7 +1,5 @@
 import { queryOptions as tanstackQueryOptions } from '@tanstack/react-query';
-
-import { GC_TIME } from '@/api/common/constants';
-
+import { GC_TIME } from '../common/constants';
 import { keys } from './keys';
 import { functions } from './requests';
 import type { GetNotificationsQueryParams } from './types';

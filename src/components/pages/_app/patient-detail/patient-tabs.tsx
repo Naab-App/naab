@@ -1,15 +1,13 @@
 import { useTranslation } from 'react-i18next';
-
 import { type Tab, Tabs } from '@/components/common/custom-tabs';
+import { TabInvoices } from '@/components/pages/_app/patient-detail/tab-invoices';
+import { TabPatientInformation } from '@/components/pages/_app/patient-detail/tab-patient-information/tab-patient-information';
+import { TabTeethDiagram } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/tab-teeth-diagram';
+import { TabVisitHistory } from '@/components/pages/_app/patient-detail/tab-visit-history';
 import type {
   PatientDetailHook,
   PatientDetailTab
 } from '@/hooks/pages/_app/patient-detail';
-
-import { TabInvoices } from './tab-invoices';
-import { TabPatientInformation } from './tab-patient-information';
-import { TabTeethDiagram } from './tab-teeth-diagram';
-import { TabVisitHistory } from './tab-visit-history';
 
 interface PatientTabsProps {
   patientDetail: PatientDetailHook;
@@ -25,11 +23,11 @@ export function PatientTabs(props: PatientTabsProps) {
     },
     { label: t('patientDetail.tabs.invoices'), value: 'invoices' },
     {
-      label: t('patientDetail.tabs.visitHistory', 'Visit History'),
+      label: t('patientDetail.tabs.visitHistory'),
       value: 'visit-history'
     },
     {
-      label: t('patientDetail.tabs.teethDiagram', 'Teeth Diagram'),
+      label: t('patientDetail.tabs.teethDiagram'),
       value: 'teeth-diagram'
     }
   ];
@@ -50,6 +48,7 @@ export function PatientTabs(props: PatientTabsProps) {
         return <TabPatientInformation patientDetail={props.patientDetail} />;
     }
   };
+
   return (
     <div
       className={

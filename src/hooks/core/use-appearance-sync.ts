@@ -1,5 +1,4 @@
 import { useEffect } from 'react';
-
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import {
   applyFontSize,

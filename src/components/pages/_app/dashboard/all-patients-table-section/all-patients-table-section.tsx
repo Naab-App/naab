@@ -1,6 +1,9 @@
+import { FunnelSimpleIcon, UsersIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-
+import { DataTableActionBar } from '@/components/common/data-table/data-table-action-bar';
+import { DataTableCore } from '@/components/common/data-table/data-table-core';
 import { TableLoadingOverlay } from '@/components/common/table-loading-overlay';
+import { AllPatientsTableFooter } from '@/components/pages/_app/dashboard/all-patients-table-section/table-footer';
 import {
   Card,
   CardContent,
@@ -8,35 +11,102 @@ import {
   CardHeader,
   CardTitle
 } from '@/components/ui/card';
-import { useAllPatientsTable } from '@/hooks/pages/_app/dashboard/all-patients-table';
-import { cn } from '@/utils/common';
-
-import { AllPatientsTableFilters } from './filters';
-import { AllPatientsTableDataTable } from './table-content';
-import { AllPatientsTableFooter } from './table-footer';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '@/components/ui/select';
+import { useBreakpoint } from '@/hooks/common/use-breakpoint';
+import {
+  type PatientRow,
+  useAllPatientsTable
+} from '@/hooks/pages/_app/dashboard/all-patients-table';
+import { cn } from '@/utils/common/cn';
 
 export function AllPatientsTableSection() {
   const { t } = useTranslation();
+  const { isMobile } = useBreakpoint();
   const allPatientsTable = useAllPatientsTable();
   const isTransitioning = allPatientsTable.isPlaceholderData;
+  const handlePatientRowClick = (row: PatientRow) => {
+    allPatientsTable.handleRowClick(row.id);
+  };
 
   return (
-    <Card className="gap-y-2 md:gap-y-4 h-full" aria-busy={isTransitioning}>
-      <CardHeader className="gap-1 pb-0 p-0 md:p-0">
-        <CardTitle className="flex items-center gap-2 text-text-primary text-base md:text-base font-semibold">
-          {t('dashboard.allCustomers.title')}
-        </CardTitle>
+    <Card gap="dashboardDense" className="h-full" aria-busy={isTransitioning}>
+      <CardHeader>
+        <CardTitle>{t('dashboard.allCustomers.title')}</CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-col gap-2 md:gap-4 p-0 md:p-0">
-        <AllPatientsTableFilters allPatientsTable={allPatientsTable} />
+      <CardContent className="flex flex-col gap-2">
+        <DataTableActionBar
+          dataTable={allPatientsTable.dataTable}
+          searchPlaceholder={t(
+            'dashboard.allCustomers.filters.searchPlaceholder'
+          )}
+          onSearchChange={allPatientsTable.handleSearchChange}
+          customFilter={
+            <Select
+              value={allPatientsTable.statusFilter}
+              onValueChange={(value) => {
+                allPatientsTable.setStatusFilter(
+                  value as 'all' | 'active' | 'inactive'
+                );
+              }}
+            >
+              {isMobile ? (
+                <SelectTrigger className="h-9 w-9 px-0 justify-center shrink-0 [&>svg:last-child]:hidden">
+                  <FunnelSimpleIcon className="size-4" weight="bold" />
+                </SelectTrigger>
+              ) : (
+                <SelectTrigger className="min-w-45">
+                  <SelectValue
+                    placeholder={t(
+                      'dashboard.allCustomers.filters.statusPlaceholder'
+                    )}
+                  />
+                </SelectTrigger>
+              )}
+              <SelectContent
+                align={isMobile ? 'end' : undefined}
+                className="w-full"
+              >
+                <SelectItem value="all">
+                  {t('dashboard.allCustomers.filters.allStatuses')}
+                </SelectItem>
+                {Object.entries(allPatientsTable.statusMeta).map(
+                  ([value, meta]) => (
+                    <SelectItem key={value} value={value} className="w-full">
+                      <p>{meta.label}</p>
+                    </SelectItem>
+                  )
+                )}
+              </SelectContent>
+            </Select>
+          }
+        />
         <div className="relative">
           <div
             className={cn(
-              'transition-opacity duration-300 ease-out',
+              'rounded-lg md:rounded-xl overflow-hidden transition-opacity duration-300 ease-out',
               isTransitioning && 'opacity-40 pointer-events-none'
             )}
           >
-            <AllPatientsTableDataTable allPatientsTable={allPatientsTable} />
+            <DataTableCore
+              dataTable={allPatientsTable.dataTable}
+              headerClassName="bg-transparent [&_tr]:border-b [&_tr]:border-border-default"
+              headerRowClassName="bg-transparent border-b border-border-default hover:bg-transparent"
+              headerCellClassName="text-black"
+              labels={{
+                emptyTitle: t('dashboard.allCustomers.table.emptyMessage'),
+                emptyDescription: t(
+                  'dashboard.allCustomers.table.emptyDescription'
+                ),
+                emptyIcon: UsersIcon
+              }}
+              onRowClick={handlePatientRowClick}
+            />
           </div>
           <TableLoadingOverlay isActive={isTransitioning} />
         </div>

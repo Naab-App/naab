@@ -1,5 +1,4 @@
 import { useTranslation } from 'react-i18next';
-
 import { Button } from '@/components/ui/button';
 import type { CurrencyConversionSettingsHook } from '@/hooks/pages/_app/settings/currency-conversion-settings';
 

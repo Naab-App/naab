@@ -1,10 +1,5 @@
-import { PageLayout } from '@/components/common/page-layout';
-import { StockFormPage } from '@/components/pages/_app/stock';
+import { StockFormPage } from '@/components/pages/_app/stock/stock-form/stock-form-page';
 
 export function StockNewPage() {
-  return (
-    <PageLayout>
-      <StockFormPage mode="create" />
-    </PageLayout>
-  );
+  return <StockFormPage mode="create" />;
 }

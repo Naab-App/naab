@@ -1,3 +1,3 @@
-export * from './notification-item';
-export * from './notifications-popover';
-export * from './query-options';
+export * from '@/components/core/notifications-popover/notification-item';
+export * from '@/components/core/notifications-popover/notifications-popover';
+export * from '@/components/core/notifications-popover/query-options';

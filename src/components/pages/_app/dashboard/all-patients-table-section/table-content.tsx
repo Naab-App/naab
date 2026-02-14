@@ -7,8 +7,7 @@ import {
   UsersIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-
-import { TruncateText } from '@/components/common';
+import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -48,6 +47,7 @@ export function AllPatientsTableDataTable(
   const getSortDirection = (columnId: string) => {
     const entry = table.sorting.find((item) => item.id === columnId);
     if (!entry) return 'none';
+
     return entry.desc ? 'desc' : 'asc';
   };
   const renderSortIcon = (direction: 'asc' | 'desc' | 'none') => {
@@ -59,6 +59,7 @@ export function AllPatientsTableDataTable(
         <CaretDownIcon className="size-4 text-text-primary" weight="bold" />
       );
     }
+
     return (
       <CaretUpDownIcon className="size-4 text-text-tertiary/70" weight="bold" />
     );
@@ -75,6 +76,7 @@ export function AllPatientsTableDataTable(
         : direction === 'desc'
           ? 'descending'
           : 'none';
+
     return (
       <TableHead className={className} aria-sort={ariaSort}>
         <Button
@@ -92,6 +94,7 @@ export function AllPatientsTableDataTable(
   const getGenderLabel = (gender: string | null) => {
     if (!gender) return '-';
     const genderKey = `dashboard.allCustomers.gender.${gender}` as const;
+
     return t(genderKey);
   };
 

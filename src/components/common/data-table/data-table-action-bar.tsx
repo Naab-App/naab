@@ -1,53 +1,37 @@
 import { useEffect, useRef, useState } from 'react';
-
-import type { Icon } from '@phosphor-icons/react';
+import type { DataTableAction } from '@/@types/common/data-table';
 import { MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { useDebouncer } from '@tanstack/react-pacer';
 import { useTranslation } from 'react-i18next';
-
-import type { DataTableAction } from '@/@types/common/data-table';
+import { ColumnSettingsPopover } from '@/components/common/data-table/column-settings-popover';
 import { LimitedActionButton } from '@/components/common/limited-action-button';
-import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger
-} from '@/components/ui/tooltip';
-import { useBreakpoint } from '@/hooks/common';
 import type { DataTableHook } from '@/hooks/common/data-table';
-import type { UseAdvancedFiltersReturn } from '@/hooks/common/use-advanced-filters';
+import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import type { UseColumnSettingsReturn } from '@/hooks/common/use-column-settings';
-import { cn } from '@/utils/common';
+import { cn } from '@/utils/common/cn';
 
-import { AdvancedFilterTrigger } from './advanced-filters/advanced-filter-trigger';
-import { ColumnSettingsPopover } from './column-settings-popover';
+const DEBOUNCE_MS = 300;
 
 interface DataTableActionBarProps<TData> {
   dataTable: DataTableHook<TData>;
   action?: DataTableAction;
-  entriesKey?: string;
-  entriesIcon?: Icon;
+  customFilter?: React.ReactNode;
   searchPlaceholder?: string;
   onSearchChange?: (value: string) => void;
-  customFilter?: React.ReactNode;
   columnSettings?: UseColumnSettingsReturn;
-  advancedFilters?: UseAdvancedFiltersReturn;
 }
-
-const DEBOUNCE_MS = 300;
-const MAX_HEADER_ROWS_DISPLAY = 99;
 
 export function DataTableActionBar<TData>(
   props: DataTableActionBarProps<TData>
 ) {
-  const { i18n, t } = useTranslation();
+  const { t } = useTranslation();
   const { isMobile } = useBreakpoint();
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [inputValue, setInputValue] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
-  const searchDebouncer = useDebouncer(
+  const debouncer = useDebouncer(
     (value: string) => {
       props.dataTable.setSearchQuery(value);
       props.onSearchChange?.(value);
@@ -56,154 +40,74 @@ export function DataTableActionBar<TData>(
     () => null
   );
 
-  const entriesKey = props.entriesKey || 'common.dataTable.entries';
-  const EntriesIcon = props.entriesIcon;
   const placeholder =
-    props.searchPlaceholder || t('common.dataTable.searchPlaceholder');
-  const shouldShowTotalRowsTooltip =
-    props.dataTable.totalRows > MAX_HEADER_ROWS_DISPLAY;
-  const displayedTotalRows = shouldShowTotalRowsTooltip
-    ? `+${MAX_HEADER_ROWS_DISPLAY}`
-    : String(props.dataTable.totalRows);
-  const totalRowsTooltipLabel = props.dataTable.totalRows.toLocaleString(
-    i18n.language
-  );
-  const totalRowsElement = (
-    <p
-      className={cn(
-        'text-lg md:text-2xl font-semibold text-text-primary',
-        shouldShowTotalRowsTooltip && 'cursor-help'
-      )}
-    >
-      {displayedTotalRows}
-    </p>
-  );
+    props.searchPlaceholder ?? t('common.dataTable.searchPlaceholder');
 
   const handleToggleSearch = () => {
     if (isSearchOpen) {
-      handleCloseSearch();
+      debouncer.cancel();
+      setIsSearchOpen(false);
+      setInputValue('');
+      props.dataTable.setSearchQuery('');
+      props.onSearchChange?.('');
     } else {
       setIsSearchOpen(true);
     }
   };
 
-  const handleCloseSearch = () => {
-    searchDebouncer.cancel();
-    setIsSearchOpen(false);
-    setInputValue('');
-    props.dataTable.setSearchQuery('');
-    props.onSearchChange?.('');
-  };
-
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const value = event.target.value;
     setInputValue(value);
-    searchDebouncer.maybeExecute(value);
+    debouncer.maybeExecute(value);
   };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'Escape') {
-      handleCloseSearch();
+    if (event.key === 'Escape' && isMobile && isSearchOpen) {
+      handleToggleSearch();
     }
   };
 
   useEffect(() => {
-    if (isSearchOpen) {
+    if (isMobile && isSearchOpen) {
       inputRef.current?.focus();
     }
-  }, [isSearchOpen]);
-
-  const mobileSearchButton = (
-    <TooltipProvider>
-      <Tooltip>
-        <TooltipTrigger>
-          <Button
-            variant="secondary"
-            size="equal"
-            className="size-9"
-            onClick={handleToggleSearch}
-            aria-label={t('common.dataTable.search')}
-          >
-            <MagnifyingGlassIcon weight="regular" className="size-4.5" />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent>{t('common.dataTable.search')}</TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
-  );
-
-  const desktopSearchInput = (
-    <div className="w-70">
-      <Input
-        value={inputValue}
-        onChange={handleInputChange}
-        onKeyDown={handleKeyDown}
-        size="lg"
-        placeholder={placeholder}
-      />
-    </div>
-  );
+  }, [isMobile, isSearchOpen]);
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex flex-row items-center justify-between gap-2 md:gap-3">
-        <div className="flex items-center gap-2 md:gap-3">
-          {EntriesIcon && (
-            <div className="bg-background-elevated size-9 md:size-10 flex items-center justify-center rounded-lg shrink-0">
-              <EntriesIcon
-                className="size-5 md:size-6 text-text-secondary"
-                weight="bold"
+      <div className="flex items-center gap-2 md:gap-3">
+        {!isMobile || isSearchOpen ? (
+          <Input
+            ref={isMobile && isSearchOpen ? inputRef : undefined}
+            value={inputValue}
+            onChange={handleInputChange}
+            onKeyDown={handleKeyDown}
+            size="lg"
+            prefixIcon={
+              <MagnifyingGlassIcon
+                className="size-4 text-text-secondary"
+                weight="regular"
               />
-            </div>
-          )}
-          <div className="flex items-center gap-x-1.5 text-sm md:text-sm text-text-tertiary">
-            {shouldShowTotalRowsTooltip ? (
-              <Tooltip>
-                <TooltipTrigger render={totalRowsElement} />
-                <TooltipContent>{totalRowsTooltipLabel}</TooltipContent>
-              </Tooltip>
-            ) : (
-              totalRowsElement
-            )}
-            <p className="mt-0.5">
-              {t(entriesKey, { count: props.dataTable.totalRows })}
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2 md:gap-3">
-          {isMobile ? mobileSearchButton : desktopSearchInput}
-          {props.advancedFilters && (
-            <AdvancedFilterTrigger advancedFilters={props.advancedFilters} />
-          )}
-          {props.customFilter}
-          {props.columnSettings && (
-            <ColumnSettingsPopover columnSettings={props.columnSettings} />
-          )}
-          {props.action && <LimitedActionButton action={props.action} />}
-        </div>
+            }
+            placeholder={placeholder}
+            className={cn('min-w-0 flex-1', !isMobile && 'max-w-70')}
+          />
+        ) : (
+          <IconButton
+            variant="secondary"
+            size="iconMd"
+            icon={MagnifyingGlassIcon}
+            iconProps={{ weight: 'regular', className: 'size-4.5' }}
+            tooltip={t('common.dataTable.search')}
+            onClick={handleToggleSearch}
+          />
+        )}
+        {props.customFilter}
+        {props.columnSettings && (
+          <ColumnSettingsPopover columnSettings={props.columnSettings} />
+        )}
+        {props.action && <LimitedActionButton action={props.action} />}
       </div>
-
-      {isMobile && (
-        <div
-          className={cn(
-            'grid transition-all duration-200 ease-in-out',
-            isSearchOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
-          )}
-        >
-          <div className="overflow-hidden">
-            <Input
-              ref={inputRef}
-              value={inputValue}
-              onChange={handleInputChange}
-              onKeyDown={handleKeyDown}
-              placeholder={placeholder}
-              prefixIcon={
-                <MagnifyingGlassIcon className="size-4" weight="regular" />
-              }
-            />
-          </div>
-        </div>
-      )}
     </div>
   );
 }

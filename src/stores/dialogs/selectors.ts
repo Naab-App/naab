@@ -1,9 +1,4 @@
 import { useCallback, useMemo } from 'react';
-
-import type { QueryClient } from '@tanstack/react-query';
-import type { TFunction } from 'i18next';
-import { toast } from 'sonner';
-
 import type { CalendarEvent } from '@/@types/common/big-calendar';
 import { branchesKeys } from '@/api/branches/keys';
 import { getBranchesFn } from '@/api/branches/requests';
@@ -13,14 +8,16 @@ import { getPatientsSummaryFn } from '@/api/patients/requests';
 import type { PatientSummaryListResponse } from '@/api/patients/types';
 import { subscriptionsKeys } from '@/api/subscriptions/keys';
 import type { SubscriptionUsageResponse } from '@/api/subscriptions/types';
-
+import type { QueryClient } from '@tanstack/react-query';
+import type { TFunction } from 'i18next';
+import { toast } from 'sonner';
 import {
   type CreateVisitDialogOpenOptions,
   type PaymentDialogPayload,
   type SendSmsDialogPayload,
-  useDialogsStore,
-  type VisitDetails
-} from './store';
+  type VisitDetails,
+  useDialogsStore
+} from '@/stores/dialogs/store';
 
 export const useCommandPaletteDialog = () => {
   const isOpen = useDialogsStore((s) => s.isOpen('commandPalette'));
@@ -127,6 +124,7 @@ export async function openCreateVisitWithValidation(
         "You don't have permission to create visits."
       )
     );
+
     return false;
   }
 
@@ -158,6 +156,7 @@ export async function openCreateVisitWithValidation(
         'You currently do not have any patients.'
       )
     );
+
     return false;
   }
 
@@ -190,6 +189,7 @@ export async function openCreateVisitWithValidation(
         'No active branches available. Please add a branch first.'
       )
     );
+
     return false;
   }
 
@@ -206,11 +206,13 @@ export async function openCreateVisitWithValidation(
           limit: visitUsage.limit
         })
       );
+
       return false;
     }
   }
 
   useDialogsStore.getState().open('createVisit', options);
+
   return true;
 }
 

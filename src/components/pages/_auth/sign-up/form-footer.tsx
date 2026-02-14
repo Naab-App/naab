@@ -7,6 +7,7 @@ interface FormFooterProps {
 
 export function FormFooter(props: FormFooterProps) {
   const { t } = useTranslation();
+
   return (
     <div className="flex flex-col gap-y-8">
       <p className="text-center text-sm text-text-tertiary">

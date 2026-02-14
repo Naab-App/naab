@@ -1,10 +1,8 @@
 import { useState } from 'react';
-
-import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
-
 import { api } from '@/api';
 import type { InvoiceListItem } from '@/api/invoices/types';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 export type UseDeleteInvoiceDialogHook = ReturnType<
@@ -29,6 +27,7 @@ export function useDeleteInvoiceDialog() {
   };
   const canDelete = (inv: InvoiceListItem | null): boolean => {
     if (!inv) return false;
+
     return inv.paidAmount === 0;
   };
   const confirmDelete = () => {
@@ -37,6 +36,7 @@ export function useDeleteInvoiceDialog() {
     }
     if (!canDelete(invoice)) {
       toast.error(t('sales.deleteInvoiceDialog.hasPaymentsError'));
+
       return;
     }
     const invoiceId = invoice.id;
@@ -44,9 +44,10 @@ export function useDeleteInvoiceDialog() {
     setInvoice(null);
     deleteInvoiceMutation.mutate(invoiceId, {
       onSuccess: () => toast.success(t('sales.deleteInvoiceDialog.success')),
-      onError: (error) => handleApiError(error)
+      onError: (error: unknown) => handleApiError(error)
     });
   };
+
   return {
     isOpen,
     invoice,

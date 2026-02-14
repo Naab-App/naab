@@ -1,6 +1,5 @@
 import type { UseQueryOptions } from '@tanstack/react-query';
 import { useMutation, useQuery } from '@tanstack/react-query';
-
 import { keys } from './keys';
 import { functions } from './requests';
 import type { DetailedHealthResponse, HealthResponse } from './types';

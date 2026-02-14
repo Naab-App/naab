@@ -1,17 +1,9 @@
 import { useRef, useState } from 'react';
-
 import { MagnifyingGlassIcon, XIcon } from '@phosphor-icons/react';
 import { useDebouncer } from '@tanstack/react-pacer';
 import { useTranslation } from 'react-i18next';
-
-import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger
-} from '@/components/ui/tooltip';
 import type { DataTableHook } from '@/hooks/common/data-table';
 
 interface DataTableSearchProps<TData> {
@@ -72,27 +64,17 @@ export function DataTableSearch<TData>(props: DataTableSearchProps<TData>) {
         }
         suffixIcon={
           inputValue ? (
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <Button
-                      variant="ghost"
-                      size="equal"
-                      className="size-7"
-                      onClick={handleClear}
-                      aria-label={t('common.tooltips.clear')}
-                    />
-                  }
-                >
-                  <XIcon
-                    className="size-3.5 text-text-tertiary"
-                    weight="bold"
-                  />
-                </TooltipTrigger>
-                <TooltipContent>{t('common.tooltips.clear')}</TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
+            <IconButton
+              variant="ghost"
+              size="iconXs"
+              icon={XIcon}
+              iconProps={{
+                className: 'size-3.5 text-text-tertiary',
+                weight: 'bold'
+              }}
+              tooltip={t('common.tooltips.clear')}
+              onClick={handleClear}
+            />
           ) : undefined
         }
       />

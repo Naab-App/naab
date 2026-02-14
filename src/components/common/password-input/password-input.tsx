@@ -1,14 +1,13 @@
 import { useState } from 'react';
-
 import { EyeIcon, EyeSlashIcon } from '@phosphor-icons/react';
-
 import { Input } from '@/components/ui/input';
-import { cn } from '@/utils/common';
 
 type InputProps = React.ComponentProps<typeof Input>;
 
-interface PasswordInputProps
-  extends Omit<InputProps, 'type' | 'prefixIcon' | 'suffixIcon'> {}
+interface PasswordInputProps extends Omit<
+  InputProps,
+  'type' | 'prefixIcon' | 'suffixIcon'
+> {}
 
 export function PasswordInput(props: PasswordInputProps) {
   const [showPassword, setShowPassword] = useState(false);
@@ -40,7 +39,6 @@ export function PasswordInput(props: PasswordInputProps) {
     <Input
       {...props}
       type={showPassword ? 'text' : 'password'}
-      className={cn('[&_input]:password-input-hide-reveal', props.className)}
       prefixIcon={isRtl ? eyeIcon : undefined}
       suffixIcon={isRtl ? undefined : eyeIcon}
     />

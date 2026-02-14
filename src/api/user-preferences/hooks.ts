@@ -4,9 +4,7 @@ import {
   useQuery,
   useQueryClient
 } from '@tanstack/react-query';
-
-import type { MutationCallbacks } from '@/api/common';
-
+import type { MutationCallbacks } from '../common/types';
 import { keys } from './keys';
 import { functions } from './requests';
 import type {

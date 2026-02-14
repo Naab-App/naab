@@ -1,9 +1,8 @@
-import { DataTablePage } from '@/components/common/data-table';
-import { DeletePatientDialog } from '@/components/pages/_app/patient-detail/delete-patient-dialog';
+import { DataTablePage } from '@/components/common/data-table/data-table-page';
+import { DeletePatientDialog } from '@/components/dialogts/pages/_app/patient-detail/delete-patient-dialog';
+import { PatientDialog } from '@/components/dialogts/pages/_app/patients/patients-table/patient-dialog';
+import { TogglePatientStatusDialog } from '@/components/dialogts/pages/_app/patients/patients-table/toggle-patient-status-dialog';
 import type { PatientsHook } from '@/hooks/pages/_app/patients';
-
-import { PatientDialog } from './patient-dialog';
-import { TogglePatientStatusDialog } from './toggle-patient-status-dialog';
 
 interface PatientsTableProps {
   patients: PatientsHook;

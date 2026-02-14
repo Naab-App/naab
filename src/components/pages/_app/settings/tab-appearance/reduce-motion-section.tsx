@@ -1,9 +1,7 @@
 import { ProhibitIcon, SparkleIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-
+import { AppearanceSection } from '@/components/pages/_app/settings/tab-appearance/appearance-section';
 import { Tabs, TabsList, TabsTab } from '@/components/ui/tabs';
-
-import { AppearanceSection } from './appearance-section';
 
 interface ReduceMotionSectionProps {
   value: boolean;

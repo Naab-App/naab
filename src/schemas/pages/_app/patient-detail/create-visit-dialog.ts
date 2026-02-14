@@ -58,6 +58,7 @@ export function createVisitFormSchema(t: TFunction) {
         const [endHour, endMinute] = values.endTime.split(':').map(Number);
         const startTotal = startHour * 60 + startMinute;
         const endTotal = endHour * 60 + endMinute;
+
         return endTotal > startTotal;
       },
       {

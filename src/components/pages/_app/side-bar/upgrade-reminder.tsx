@@ -1,18 +1,12 @@
-import { Suspense, lazy, useEffect, useState } from 'react';
-
+import { Suspense, lazy } from 'react';
 import { CaretRightIcon, LightningIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
-
-import { api } from '@/api';
-import { PricingDialog } from '@/components/common';
+import { PricingDialog } from '@/components/dialogts/pages/_app/side-bar/pricing-dialog/pricing-dialog';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
-import { useBreakpoint } from '@/hooks/common';
-import { usePricingDialog } from '@/hooks/common/pricing-dialog';
-import { useSubscription } from '@/hooks/common/use-subscription';
-import type { SidebarHook } from '@/hooks/pages/_app';
+import type { UpgradeReminderHook } from '@/hooks/pages/_app/side-bar/upgrade-reminder';
 
 const cardAnimationVariants = {
   hidden: { opacity: 0, x: 16 },
@@ -25,95 +19,34 @@ const SparklesCore = lazy(() =>
 );
 
 interface UpgradeReminderProps {
-  sidebar: SidebarHook;
-}
-
-const TRIAL_DURATION_DAYS = 14;
-const MIN_VIEWPORT_HEIGHT = 700;
-
-function useShortViewportHeight(minHeight: number) {
-  const [isShort, setIsShort] = useState(() => {
-    if (typeof window === 'undefined') return false;
-    return window.innerHeight < minHeight;
-  });
-
-  useEffect(() => {
-    const handleResize = () => {
-      setIsShort(window.innerHeight < minHeight);
-    };
-
-    handleResize();
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, [minHeight]);
-
-  return isShort;
-}
-
-function useSparkleColor() {
-  const [color, setColor] = useState('');
-
-  useEffect(() => {
-    const sparkleColor = getComputedStyle(document.documentElement)
-      .getPropertyValue('--text-secondary')
-      .trim();
-    setColor(sparkleColor);
-  }, []);
-
-  return color;
+  upgradeReminder: UpgradeReminderHook;
 }
 
 export function UpgradeReminder(props: UpgradeReminderProps) {
   const { t } = useTranslation();
-  const { data: activeClinic, isLoading: isClinicLoading } =
-    api.clinics.hooks.useGetActiveClinic();
-  const organizationId = activeClinic?.id;
-  const pricingDialog = usePricingDialog();
-  const subscription = useSubscription(organizationId);
-  const { isMobile } = useBreakpoint();
-  const isShortViewport = useShortViewportHeight(MIN_VIEWPORT_HEIGHT);
-  const sparkleColor = useSparkleColor();
-
-  const handleOpenPricing = () => {
-    pricingDialog.setOpen(true);
-  };
-
-  if (isClinicLoading || subscription.isLoading || !organizationId) {
-    return null;
-  }
-
-  if (isMobile || isShortViewport) {
-    return null;
-  }
-
-  if (subscription.isActive && !subscription.cancelAtPeriodEnd) {
-    return null;
-  }
-
-  const trialDays = subscription.trialDaysRemaining ?? 0;
-  const showTrialInfo = subscription.isTrialing && trialDays > 0;
-  const showExpiredTrial = subscription.isTrialing && trialDays === 0;
-  const showNoSubscription = !subscription.subscription;
-  const showCanceledNotice = subscription.cancelAtPeriodEnd;
-
-  const shouldShow =
-    showTrialInfo ||
-    showExpiredTrial ||
-    showNoSubscription ||
-    showCanceledNotice;
+  const {
+    sidebar,
+    pricingDialog,
+    subscription,
+    sparkleColor,
+    handleOpenPricing,
+    shouldShow,
+    showTrialInfo,
+    showExpiredTrial,
+    showNoSubscription,
+    showCanceledNotice,
+    trialDays,
+    trialProgress
+  } = props.upgradeReminder;
 
   if (!shouldShow) {
     return null;
   }
 
-  const trialProgress = subscription.isTrialing
-    ? (trialDays / TRIAL_DURATION_DAYS) * 100
-    : 0;
-
   return (
     <>
       <AnimatePresence>
-        {props.sidebar.isOpen && (
+        {sidebar.isOpen && (
           <motion.div
             className="shrink-0 overflow-hidden mb-2"
             variants={cardAnimationVariants}

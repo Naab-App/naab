@@ -1,10 +1,6 @@
 import { useCallback, useMemo } from 'react';
-
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useTranslation } from 'react-i18next';
-
 import { api } from '@/api';
-import type { PatientOptimisticContext } from '@/api/patients';
+import type { PatientOptimisticContext } from '@/api/patients/cache-utils';
 import {
   onErrorPatient,
   onMutateUpdatePatient
@@ -14,7 +10,9 @@ import {
   getPresignedUploadUrlFn,
   getPublicUrlFromPresignedUrl,
   uploadToPresignedUrlFn
-} from '@/api/uploads';
+} from '@/api/uploads/requests';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { UPLOAD_CONFIG } from '@/constants/common/upload-config';
 
 interface UsePatientAvatarUploadOptions {
@@ -148,6 +146,7 @@ export function usePatientAvatarUpload(options: UsePatientAvatarUploadOptions) {
 
   const formatMaxSize = useCallback((bytes: number) => {
     const sizeMb = bytes / 1024 / 1024;
+
     return sizeMb % 1 === 0 ? `${sizeMb}` : sizeMb.toFixed(1);
   }, []);
 
@@ -170,7 +169,7 @@ export function usePatientAvatarUpload(options: UsePatientAvatarUploadOptions) {
 
       return null;
     },
-    [formatMaxSize, t]
+    [allowedTypes, formatMaxSize, maxImageSize, t]
   );
 
   const { mutateAsync: uploadMutateAsync } = uploadMutation;
@@ -194,7 +193,7 @@ export function usePatientAvatarUpload(options: UsePatientAvatarUploadOptions) {
     });
   }, [deleteMutateAsync, options.currentPhotoUrl]);
 
-  const accept = useMemo(() => [...allowedTypes].join(','), []);
+  const accept = useMemo(() => [...allowedTypes].join(','), [allowedTypes]);
 
   return {
     accept,

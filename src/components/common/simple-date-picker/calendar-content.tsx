@@ -1,31 +1,34 @@
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-
+import { CalendarGrid } from '@/components/common/simple-date-picker/calendar-grid';
 import { Button } from '@/components/ui/button';
-
-import { CalendarGrid } from './calendar-grid';
+import type { UseSimpleDatePickerHook } from '@/hooks/common/simple-date-picker';
 
 interface CalendarContentProps {
-  month: Date;
+  simpleDatePicker: UseSimpleDatePickerHook;
   selectedDate: Date | null;
-  onMonthChange: (month: Date) => void;
-  onDayClick: (date: Date) => void;
 }
 
 export function CalendarContent(props: CalendarContentProps) {
   const { i18n } = useTranslation();
-  const month = props.month;
+  const simpleDatePicker = props.simpleDatePicker;
+  const selectedDate = props.selectedDate;
+  const month = simpleDatePicker.month;
   const monthName = month.toLocaleString(i18n.language, {
     month: 'long',
     year: 'numeric'
   });
 
   const goToPrevMonth = () => {
-    props.onMonthChange(new Date(month.getFullYear(), month.getMonth() - 1, 1));
+    simpleDatePicker.setMonth(
+      new Date(month.getFullYear(), month.getMonth() - 1, 1)
+    );
   };
 
   const goToNextMonth = () => {
-    props.onMonthChange(new Date(month.getFullYear(), month.getMonth() + 1, 1));
+    simpleDatePicker.setMonth(
+      new Date(month.getFullYear(), month.getMonth() + 1, 1)
+    );
   };
 
   return (
@@ -34,8 +37,7 @@ export function CalendarContent(props: CalendarContentProps) {
         <Button
           type="button"
           variant="ghost"
-          size="equal"
-          className="size-9"
+          size="iconMd"
           onClick={goToPrevMonth}
         >
           <CaretLeftIcon className="size-5 rtl:rotate-180" />
@@ -46,17 +48,16 @@ export function CalendarContent(props: CalendarContentProps) {
         <Button
           type="button"
           variant="ghost"
-          size="equal"
-          className="size-9"
+          size="iconMd"
           onClick={goToNextMonth}
         >
           <CaretRightIcon className="size-5 rtl:rotate-180" />
         </Button>
       </div>
       <CalendarGrid
-        month={props.month}
-        selectedDate={props.selectedDate}
-        onDayClick={props.onDayClick}
+        month={simpleDatePicker.month}
+        selectedDate={selectedDate}
+        onDayClick={simpleDatePicker.handleDayClick}
       />
     </div>
   );

@@ -1,11 +1,9 @@
 import { MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-
+import { StaffListItem } from '@/components/pages/_app/staff-detail/staff-list-item';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import type { UseStaffDetailHook } from '@/hooks/pages/_app/staff-detail';
-
-import { StaffListItem } from './staff-list-item';
+import type { UseStaffDetailHook } from '@/hooks/pages/_app/staff-detail/staff-detail';
 
 interface StaffListPanelProps {
   staffDetail: UseStaffDetailHook;
@@ -31,19 +29,20 @@ export function StaffListPanel(props: StaffListPanelProps) {
       </div>
       <ScrollArea className="flex-1">
         <div className="p-2 flex flex-col gap-0.5">
-          {staffDetail.filteredMembers.map((member) => (
-            <StaffListItem
-              key={member.id}
-              id={member.id}
-              name={member.name}
-              email={member.email}
-              image={member.image}
-              role={member.role}
-              isSelected={member.id === staffDetail.selectedMemberId}
-              isDentist={member.isDentist}
-              onClick={() => staffDetail.selectMember(member.id)}
-            />
-          ))}
+          {staffDetail.filteredMembers.map((member) => {
+            const memberId = member.id;
+
+            return (
+              <StaffListItem
+                key={memberId}
+                staffListItem={{
+                  member,
+                  isSelected: memberId === staffDetail.selectedMemberId,
+                  onClick: () => staffDetail.selectMember(memberId)
+                }}
+              />
+            );
+          })}
           {staffDetail.filteredMembers.length === 0 && (
             <div className="py-8 text-center text-text-tertiary text-sm">
               {t('common.noResults')}

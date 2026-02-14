@@ -1,13 +1,11 @@
-import { useTranslation } from 'react-i18next';
-
 import type { SettingsTab } from '@/@types/pages/_app/settings';
+import { useTranslation } from 'react-i18next';
 import { type Tab, Tabs } from '@/components/common/custom-tabs';
-import type { SettingsHook } from '@/hooks/pages/_app/settings';
-
-import { TabAppearance } from './tab-appearance';
-import { TabBilling } from './tab-billing';
-import { TabClinic } from './tab-clinic';
-import { TabProfile } from './tab-profile';
+import { TabAppearance } from '@/components/pages/_app/settings/tab-appearance/tab-appearance';
+import { TabBilling } from '@/components/pages/_app/settings/tab-billing/tab-billing';
+import { TabClinic } from '@/components/pages/_app/settings/tab-clinic/tab-clinic';
+import { TabProfile } from '@/components/pages/_app/settings/tab-profile/tab-profile';
+import type { SettingsHook } from '@/hooks/pages/_app/settings/settings';
 
 interface SettingsTabsProps {
   settings: SettingsHook;
@@ -54,6 +52,7 @@ export function SettingsTabs(props: SettingsTabsProps) {
         return <TabProfile />;
     }
   };
+
   return (
     <div className="flex flex-col h-full overflow-hidden px-4">
       <Tabs

@@ -1,16 +1,14 @@
 import { memo } from 'react';
-
 import { UserIcon, XIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-
-import { DeleteConfirmationDialog } from '@/components/common/delete-confirmation-dialog';
-import { UploadOverlay } from '@/components/common/upload-overlay';
+import { UploadOverlay } from '@/components/common/upload-overlay/upload-overlay';
+import { DeleteConfirmationDialog } from '@/components/dialogts/common/delete-confirmation-dialog/delete-confirmation-dialog';
 import { Button } from '@/components/ui/button';
 import { PERMISSIONS } from '@/constants/core/permissions';
-import { usePermissions } from '@/hooks/common';
 import { useAvatarUpload } from '@/hooks/common/avatar-upload';
 import { useCachedImageSrc } from '@/hooks/common/use-cached-image-src';
-import { cn } from '@/utils/common';
+import { usePermissions } from '@/hooks/common/use-permissions';
+import { cn } from '@/utils/common/cn';
 
 interface AvatarUploadProps {
   name: string;
@@ -126,7 +124,7 @@ export const AvatarUpload = memo(function AvatarUpload(
               e.stopPropagation();
               avatarUpload.openDeleteDialog();
             }}
-            aria-label="Delete photo"
+            aria-label={t('common.tooltips.deletePhoto')}
           >
             <XIcon className="size-4 text-error" weight="bold" />
           </Button>

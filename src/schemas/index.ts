@@ -1,3 +1,3 @@
-export * from './common';
-export * from './pages';
-export * from './routes';
+export * from '@/schemas/common';
+export * from '@/schemas/pages';
+export * from '@/schemas/routes';

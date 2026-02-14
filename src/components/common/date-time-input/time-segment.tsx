@@ -1,6 +1,5 @@
 import * as React from 'react';
-
-import { cn } from '@/utils/common';
+import { cn } from '@/utils/common/cn';
 
 interface TimeSegmentProps {
   value: string;

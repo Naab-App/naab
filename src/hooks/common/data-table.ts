@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-
+import type { DataTableTabsConfig } from '@/@types/common/data-table';
 import type {
   ColumnDef,
   ColumnFiltersState,
@@ -13,8 +13,6 @@ import {
   getSortedRowModel,
   useReactTable
 } from '@tanstack/react-table';
-
-import type { DataTableTabsConfig } from '@/@types/common/data-table';
 
 export interface ServerPaginationConfig {
   page: number;
@@ -89,6 +87,7 @@ export function useDataTable<TData, TValue = unknown>(
       if (prev.pageIndex === newPageIndex && prev.pageSize === newPageSize) {
         return prev;
       }
+
       return { pageIndex: newPageIndex, pageSize: newPageSize };
     });
   }, [serverPagination?.page, serverPagination?.pageSize, serverPagination]);
@@ -122,6 +121,7 @@ export function useDataTable<TData, TValue = unknown>(
         searchFields.some((field) => {
           const value = row[field];
           if (value == null) return false;
+
           return String(value).toLowerCase().includes(lowerQuery);
         })
       );

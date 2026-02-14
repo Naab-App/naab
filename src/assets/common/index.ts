@@ -1,1 +1,1 @@
-export * from './app-logo';
+export * from '@/assets/common/app-logo';

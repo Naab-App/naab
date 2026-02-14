@@ -1,4 +1,4 @@
-import { DataTablePage } from '@/components/common/data-table';
+import { DataTablePage } from '@/components/common/data-table/data-table-page';
 import type { ReportsTableHook } from '@/hooks/pages/_app/reports/reports-table';
 
 interface ReportsTableProps {

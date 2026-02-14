@@ -1,7 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-
-import type { MutationCallbacks } from '@/api/common';
-
+import type { MutationCallbacks } from '../common/types';
 import {
   type NotificationOptimisticContext,
   onErrorNotification,
@@ -56,6 +54,7 @@ export const hooks = {
       onMutate: async (notificationId) => {
         const context = await onMutateMarkAsRead(queryClient, notificationId);
         await options?.onMutate?.(notificationId);
+
         return context;
       },
       onError: (error, variables, context) => {
@@ -92,6 +91,7 @@ export const hooks = {
       onMutate: async () => {
         const context = await onMutateMarkAllAsRead(queryClient);
         await options?.onMutate?.();
+
         return context;
       },
       onError: (error, variables, context) => {

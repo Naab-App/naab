@@ -1,15 +1,17 @@
 import { useCallback, useState } from 'react';
-
 import {
   PaperclipIcon,
   PhoneIcon,
   PlusIcon,
-  UserCircleIcon,
-  WarningDiamondIcon
+  UserCircleIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-
-import { Badge } from '@/components/ui/badge';
+import { UploadAttachmentsDialog } from '@/components/dialogts/pages/_app/patient-detail/tab-patient-information/upload-attachements-dialog/upload-attachments-dialog';
+import { AllergiesSection } from '@/components/pages/_app/patient-detail/tab-patient-information/allergies-section';
+import { AttachmentsSection } from '@/components/pages/_app/patient-detail/tab-patient-information/attachments-section';
+import { GlobalDropOverlay } from '@/components/pages/_app/patient-detail/tab-patient-information/global-drop-overlay';
+import { InformationItemsGrid } from '@/components/pages/_app/patient-detail/tab-patient-information/information-items-grid';
+import { InformationSection } from '@/components/pages/_app/patient-detail/tab-patient-information/information-section';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import {
@@ -18,135 +20,18 @@ import {
   TooltipTrigger
 } from '@/components/ui/tooltip';
 import { PERMISSIONS } from '@/constants/core/permissions';
-import { usePermissions, useSubscriptionLimit } from '@/hooks/common';
-import type {
-  PatientAllergyItem,
-  PatientDetailHook
-} from '@/hooks/pages/_app/patient-detail';
+import { usePermissions } from '@/hooks/common/use-permissions';
+import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
+import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
+import { useAttachmentsSection } from '@/hooks/pages/_app/patient-detail/attachments-section';
+import { useGlobalDropOverlay } from '@/hooks/pages/_app/patient-detail/global-drop-overlay';
 import { usePatientAttachments } from '@/hooks/pages/_app/patient-detail/patient-attachments';
-import {
-  type TabPatientInformationItem,
-  useTabPatientInformation
-} from '@/hooks/pages/_app/patient-detail/tab-patient-information';
+import { useTabPatientInformation } from '@/hooks/pages/_app/patient-detail/tab-patient-information';
 import { useUploadAttachmentsDialog } from '@/hooks/pages/_app/patient-detail/upload-attachments-dialog';
-
-import { AttachmentsSection } from './attachments-section';
-import { GlobalDropOverlay } from './global-drop-overlay';
-import { InformationSection } from './information-section';
-import { UploadAttachmentsDialog } from './upload-attachements-dialog/upload-attachments-dialog';
+import { useUploadAttachmentsDialogUi } from '@/hooks/pages/_app/patient-detail/upload-attachments-dialog-ui';
 
 interface TabPatientInformationProps {
   patientDetail: PatientDetailHook;
-}
-
-interface AllergiesSectionProps {
-  title: string;
-  items: PatientAllergyItem[];
-}
-
-interface InformationItemsGridProps {
-  items: TabPatientInformationItem[];
-  alignAvailableToEnd?: boolean;
-}
-
-function AllergiesSection(props: AllergiesSectionProps) {
-  const { t } = useTranslation();
-  const dangerItems = props.items.filter(
-    (item) => item.dangerLevel === 'danger'
-  );
-  const normalItems = props.items.filter(
-    (item) => item.dangerLevel === 'normal'
-  );
-
-  return (
-    <section className="flex flex-col gap-3">
-      <InformationSection
-        icon={
-          <WarningDiamondIcon
-            weight="duotone"
-            className="size-5 text-primary"
-          />
-        }
-        title={props.title}
-      />
-      <div className="flex flex-col gap-3">
-        {dangerItems.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
-            {dangerItems.map((item) => (
-              <Badge key={item.id} variant="destructive">
-                {item.name}
-              </Badge>
-            ))}
-          </div>
-        )}
-        {normalItems.length > 0 && (
-          <div className="flex flex-col gap-1.5">
-            <span className="text-xs font-medium text-text-secondary">
-              {t('allergies.dangerLevel.normal')}
-            </span>
-            <div className="flex flex-wrap gap-1.5">
-              {normalItems.map((item) => (
-                <Badge key={item.id} variant="secondary">
-                  {item.name}
-                </Badge>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
-    </section>
-  );
-}
-
-function InformationItemsGrid(props: InformationItemsGridProps) {
-  return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-x-6 gap-y-4">
-      {props.items.map((item) => {
-        const textAlignClass =
-          props.alignAvailableToEnd && !item.isPlaceholder
-            ? 'text-end'
-            : 'text-start';
-
-        return (
-          <div
-            key={item.label}
-            className={`flex flex-col gap-1 ${textAlignClass}`}
-          >
-            <span className="text-xs font-medium text-text-secondary text-start">
-              {item.label}
-            </span>
-            {item.href ? (
-              <a
-                href={item.href}
-                dir="ltr"
-                target={
-                  item.href.startsWith('http://') ||
-                  item.href.startsWith('https://')
-                    ? '_blank'
-                    : undefined
-                }
-                rel={
-                  item.href.startsWith('http://') ||
-                  item.href.startsWith('https://')
-                    ? 'noreferrer'
-                    : undefined
-                }
-                className="text-sm text-primary hover:underline"
-              >
-                {item.value}
-              </a>
-            ) : (
-              <span
-                className={`text-sm ${item.isPlaceholder ? 'text-text-tertiary' : 'text-text-primary'}`}
-              >
-                {item.value}
-              </span>
-            )}
-          </div>
-        );
-      })}
-    </div>
-  );
 }
 
 export function TabPatientInformation(props: TabPatientInformationProps) {
@@ -171,7 +56,14 @@ export function TabPatientInformation(props: TabPatientInformationProps) {
     setOpen: setIsUploadDialogOpen,
     canUpload: canUploadAttachments
   });
+  const uploadAttachmentsDialogUi = useUploadAttachmentsDialogUi({
+    uploadAttachmentsDialog
+  });
   const storageLimit = useSubscriptionLimit('storage');
+  const attachmentsSection = useAttachmentsSection({
+    patientAttachments,
+    storageLimit
+  });
   const sections = tabPatientInformation.sections;
   const isStorageFull = !storageLimit.allowed;
 
@@ -183,14 +75,15 @@ export function TabPatientInformation(props: TabPatientInformationProps) {
     },
     [canUploadAttachments, isStorageFull, uploadAttachmentsDialog]
   );
+  const globalDropOverlay = useGlobalDropOverlay({
+    onFilesDrop: handleGlobalFileDrop,
+    isEnabled: canUploadAttachments && !isUploadDialogOpen,
+    isStorageFull
+  });
 
   return (
     <>
-      <GlobalDropOverlay
-        onFilesDrop={handleGlobalFileDrop}
-        isEnabled={canUploadAttachments && !isUploadDialogOpen}
-        isStorageFull={isStorageFull}
-      />
+      <GlobalDropOverlay globalDropOverlay={globalDropOverlay} />
       <div className="flex flex-col overflow-y-auto h-full px-0.5 py-4">
         <section className="flex flex-col gap-3">
           <InformationSection
@@ -295,19 +188,19 @@ export function TabPatientInformation(props: TabPatientInformationProps) {
               }
             />
             <AttachmentsSection
+              attachmentsSection={attachmentsSection}
               patientAttachments={patientAttachments}
               onUploadClick={() => {
                 if (!canUploadAttachments) return;
                 setIsUploadDialogOpen(true);
               }}
-              storageLimit={storageLimit}
             />
           </section>
         )}
       </div>
       {canViewAttachments && (
         <UploadAttachmentsDialog
-          uploadAttachmentsDialog={uploadAttachmentsDialog}
+          uploadAttachmentsDialogUi={uploadAttachmentsDialogUi}
         />
       )}
     </>

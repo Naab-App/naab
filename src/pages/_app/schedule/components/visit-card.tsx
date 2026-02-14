@@ -1,13 +1,12 @@
 import { useMemo } from 'react';
-
 import { BuildingsIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-
-import { TruncateText } from '@/components/common';
+import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import type { ScheduleVisit } from '@/hooks/pages/_app/schedule';
-import { cn, formatTime } from '@/utils/common';
+import type { ScheduleVisit } from '@/hooks/pages/_app/schedule/use-schedule-page';
+import { cn } from '@/utils/common/cn';
+import { formatTime } from '@/utils/common/date-format';
 
 interface VisitCardProps {
   visit: ScheduleVisit;
@@ -48,6 +47,7 @@ export function VisitCard(props: VisitCardProps) {
   const timeRange = useMemo(() => {
     const start = formatTime(i18n.language, props.visit.startTime);
     const end = formatTime(i18n.language, props.visit.endTime);
+
     return `${start} - ${end}`;
   }, [i18n.language, props.visit.endTime, props.visit.startTime]);
 
@@ -88,27 +88,23 @@ export function VisitCard(props: VisitCardProps) {
           {statusLabel}
         </span>
       </div>
-
       <div className="flex items-start justify-between gap-3 mt-2">
         <p className="text-sm font-semibold text-text-primary leading-snug">
           {props.visit.title}
         </p>
         <Badge variant={badgeVariant}>{badgeLabel}</Badge>
       </div>
-
       {props.visit.treatmentInfo && (
         <p className="text-xs text-text-secondary mt-1 leading-relaxed">
           {props.visit.treatmentInfo}
         </p>
       )}
-
       {props.visit.branchName && (
         <div className="flex items-center gap-2 mt-3 text-xs text-text-secondary">
           <BuildingsIcon size={14} weight="duotone" />
           <TruncateText>{props.visit.branchName}</TruncateText>
         </div>
       )}
-
       {showInvoiceSection && (
         <div className="mt-4 rounded-lg border border-border-default bg-background-surface/60 p-3 flex items-center justify-between gap-3">
           <div className="min-w-0">

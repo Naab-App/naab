@@ -1,14 +1,12 @@
 import { useCallback, useState } from 'react';
-
+import { api, setLoggingOutGlobal } from '@/api';
+import type { InitiateAccountDeletionResponse } from '@/api/account-deletion/types';
+import { authClient } from '@/lib/auth-client';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-
-import { accountDeletion } from '@/api/account-deletion';
-import { setLoggingOutGlobal } from '@/api/openapi-instance';
 import { useSession } from '@/hooks/common/use-session';
-import { authClient } from '@/lib/auth-client';
 import { useAuthStore } from '@/stores/auth';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
@@ -26,17 +24,17 @@ export function useDeleteAccountDialog(options: DeleteAccountDialogOptions) {
   const setLoggingOut = useAuthStore((state) => state.setLoggingOut);
   const [confirmationEmail, setConfirmationEmail] = useState('');
   const [selectedOwnerId, setSelectedOwnerId] = useState<string | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
   const session = useSession();
   const userEmail = session.data?.user?.email ?? '';
-  const ownedClinicsQuery = accountDeletion.hooks.useGetOwnedClinics({
+  const ownedClinicsQuery = api.accountDeletion.hooks.useGetOwnedClinics({
     enabled: options.isOpen
   });
-  const eligibleOwnersQuery = accountDeletion.hooks.useGetEligibleOwners({
+  const eligibleOwnersQuery = api.accountDeletion.hooks.useGetEligibleOwners({
     enabled: options.isOpen
   });
   const initiateDeletionMutation =
-    accountDeletion.hooks.useInitiateAccountDeletion();
+    api.accountDeletion.hooks.useInitiateAccountDeletion();
+  const isDeleting = initiateDeletionMutation.isPending;
   const isOwner = ownedClinicsQuery.data?.isOwner ?? false;
   const eligibleOwners = eligibleOwnersQuery.data?.owners ?? [];
   const isLoadingData =
@@ -60,7 +58,7 @@ export function useDeleteAccountDialog(options: DeleteAccountDialogOptions) {
         newOwnerId: selectedOwnerId ?? undefined
       },
       {
-        onSuccess: async (response) => {
+        onSuccess: async (response: InitiateAccountDeletionResponse) => {
           setLoggingOutGlobal(true);
           setLoggingOut(true);
           await queryClient.cancelQueries();
@@ -95,6 +93,7 @@ export function useDeleteAccountDialog(options: DeleteAccountDialogOptions) {
   const isEmailConfirmationValid =
     confirmationEmail.toLowerCase() === userEmail.toLowerCase();
   const canDelete = isEmailConfirmationValid && !isDeleting && !isLoadingData;
+
   return {
     confirmationEmail,
     selectedOwnerId,

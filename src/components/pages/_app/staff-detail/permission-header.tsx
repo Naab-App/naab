@@ -3,12 +3,11 @@ import {
   FloppyDiskIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-
-import { TruncateText } from '@/components/common';
+import { TruncateText } from '@/components/common/truncate-text';
 import { UserAvatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import type { UseStaffDetailHook } from '@/hooks/pages/_app/staff-detail';
+import type { UseStaffDetailHook } from '@/hooks/pages/_app/staff-detail/staff-detail';
 
 interface PermissionHeaderProps {
   staffDetail: UseStaffDetailHook;

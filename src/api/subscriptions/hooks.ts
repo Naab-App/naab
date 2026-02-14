@@ -4,14 +4,12 @@ import {
   useQuery,
   useQueryClient
 } from '@tanstack/react-query';
-
-import type { MutationCallbacks } from '@/api/common';
-
+import type { MutationCallbacks } from '../common/types';
 import {
+  type SubscriptionOptimisticContext,
   onErrorSubscription,
   onMutateSubscriptionAction,
-  onSettledSubscription,
-  type SubscriptionOptimisticContext
+  onSettledSubscription
 } from './cache-utils';
 import { keys } from './keys';
 import { functions } from './requests';
@@ -65,12 +63,14 @@ export const hooks = {
     >
   ) => {
     const queryClient = useQueryClient();
+
     return useMutation({
       mutationKey: keys.upgrade,
       mutationFn: functions.upgradeSubscription,
       onMutate: async (request) => {
         const context = await onMutateSubscriptionAction(queryClient);
         await options?.onMutate?.(request);
+
         return context;
       },
       onError: (error, variables, context) => {
@@ -95,12 +95,14 @@ export const hooks = {
     >
   ) => {
     const queryClient = useQueryClient();
+
     return useMutation({
       mutationKey: keys.cancel,
       mutationFn: functions.cancelSubscription,
       onMutate: async (request) => {
         const context = await onMutateSubscriptionAction(queryClient);
         await options?.onMutate?.(request);
+
         return context;
       },
       onError: (error, variables, context) => {
@@ -125,12 +127,14 @@ export const hooks = {
     >
   ) => {
     const queryClient = useQueryClient();
+
     return useMutation({
       mutationKey: keys.restore,
       mutationFn: functions.restoreSubscription,
       onMutate: async (request) => {
         const context = await onMutateSubscriptionAction(queryClient);
         await options?.onMutate?.(request);
+
         return context;
       },
       onError: (error, variables, context) => {

@@ -1,22 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-
+import { api } from '@/api';
+import { createEmptyPaginatedResponse } from '@/api/common/api-helpers';
+import type { GetDentistsQueryParams } from '@/api/dentists/types';
+import type { DentistTabFilter } from '@/schemas/routes/_app/dentists';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { SortingState } from '@tanstack/react-table';
-
-import { api } from '@/api';
-import { createEmptyPaginatedResponse } from '@/api/common';
-import type { GetDentistsQueryParams } from '@/api/dentists';
-import { PageLayout } from '@/components/common/page-layout';
-import { DentistsTable } from '@/components/pages/_app/dentists';
+import { DentistsTable } from '@/components/pages/_app/dentists/dentists-table/dentists-table';
 import { PERMISSIONS } from '@/constants/core/permissions';
-import {
-  buildQueryParams,
-  getSortingParams,
-  usePermissions
-} from '@/hooks/common';
+import { buildQueryParams, getSortingParams } from '@/hooks/common/sorting';
+import { usePermissions } from '@/hooks/common/use-permissions';
 import { useDentists } from '@/hooks/pages/_app/dentists';
-import type { DentistTabFilter } from '@/schemas/routes/_app/dentists';
 
 const dentistSortFieldMap = {
   name: 'name',
@@ -38,6 +32,7 @@ function getHasCommissionParam(
   if (tab === 'without_commission') {
     return 'false';
   }
+
   return undefined;
 }
 
@@ -73,6 +68,7 @@ export function DentistsPage() {
       pageValue: number
     ): NonNullable<GetDentistsQueryParams> => {
       const hasCommission = getHasCommissionParam(tabValue);
+
       return {
         page: pageValue,
         limit: pageSize,
@@ -171,9 +167,5 @@ export function DentistsPage() {
     }
   });
 
-  return (
-    <PageLayout>
-      <DentistsTable dentists={dentists} onTabPrefetch={prefetchTabData} />
-    </PageLayout>
-  );
+  return <DentistsTable dentists={dentists} onTabPrefetch={prefetchTabData} />;
 }

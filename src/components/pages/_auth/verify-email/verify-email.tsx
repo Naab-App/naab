@@ -1,10 +1,9 @@
-import { Form } from '@/components/common';
+import { Form } from '@/components/common/form-wrapper';
 import { AuthPageWrapper } from '@/components/pages/_auth/auth-page-wrapper';
+import { OtpInput } from '@/components/pages/_auth/verify-email/otp-input';
+import { PageFooter } from '@/components/pages/_auth/verify-email/page-footer';
+import { PageHeader } from '@/components/pages/_auth/verify-email/page-header';
 import type { VerifyEmailHook } from '@/hooks/pages/_auth/verify-email';
-
-import { OtpInput } from './otp-input';
-import { PageFooter } from './page-footer';
-import { PageHeader } from './page-header';
 
 interface VerifyEmailProps {
   verifyEmail: VerifyEmailHook;

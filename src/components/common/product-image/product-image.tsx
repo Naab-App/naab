@@ -1,7 +1,6 @@
 import { PackageIcon } from '@phosphor-icons/react';
-import { cva, type VariantProps } from 'class-variance-authority';
-
-import { cn } from '@/utils/common';
+import { type VariantProps, cva } from 'class-variance-authority';
+import { cn } from '@/utils/common/cn';
 
 const productImageVariants = cva(
   'relative flex shrink-0 items-center justify-center overflow-hidden rounded-lg',

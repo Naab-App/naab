@@ -1,6 +1,5 @@
 import { FunnelSimpleIcon, MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -10,7 +9,7 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select';
-import { useBreakpoint } from '@/hooks/common';
+import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import type { AllPatientsTableHook } from '@/hooks/pages/_app/dashboard/all-patients-table';
 import { useAllPatientsTableFilters } from '@/hooks/pages/_app/dashboard/all-patients-table-filters';
 
@@ -30,6 +29,7 @@ export function AllPatientsTableFilters(props: AllPatientsTableFiltersProps) {
     return (
       <div className="flex items-center gap-2">
         <Input
+          size="md"
           value={table.searchTerm}
           onChange={filters.handleSearchChange}
           prefixIcon={
@@ -39,7 +39,7 @@ export function AllPatientsTableFilters(props: AllPatientsTableFiltersProps) {
             />
           }
           placeholder={t('dashboard.allCustomers.filters.searchPlaceholder')}
-          className="flex-1 h-9 text-sm"
+          className="flex-1"
         />
         <Select
           value={table.statusFilter}
@@ -103,7 +103,8 @@ export function AllPatientsTableFilters(props: AllPatientsTableFiltersProps) {
       </div>
       <Button
         variant="outline"
-        className="whitespace-nowrap h-10"
+        size="lgp"
+        className="whitespace-nowrap"
         prefixIcon={FunnelSimpleIcon}
         prefixIconProps={{ className: 'size-4', weight: 'bold' }}
         disabled={!table.filtersAreActive}

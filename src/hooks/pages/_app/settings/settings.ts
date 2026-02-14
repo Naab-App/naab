@@ -1,22 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-
 import type { SettingsTab } from '@/@types/pages/_app/settings';
-import { zodResolver } from '@hookform/resolvers/zod';
 import {
   type LanguagePreference,
   getDirection,
   resolveLanguagePreference
 } from '@/integrations/i18n/config';
-import {
-  type AppearanceFormSchema,
-  appearanceFormSchema
-} from '@/schemas/pages/_app/settings';
+import type { AppearanceFormSchema } from '@/schemas/pages/_app/settings/appearance';
+import { appearanceFormSchema } from '@/schemas/pages/_app/settings/appearance';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-
-import { useUnsavedChanges } from '@/hooks/common';
+import { useUnsavedChanges } from '@/hooks/common/use-unsaved-changes';
 import {
   type FontSize,
   type SidebarPreference,
@@ -87,7 +83,7 @@ export function useSettings() {
 
   const form = useForm<AppearanceFormSchema>({
     defaultValues: getAppearanceDefaults(store.appearance),
-    resolver: zodResolver(appearanceFormSchema),
+    resolver: zodResolver(appearanceFormSchema) as never,
     mode: 'onChange'
   });
 
@@ -131,7 +127,9 @@ export function useSettings() {
 
   const handleForegroundOverrideChange = useCallback(
     (foregroundOverride: ForegroundOverride) => {
-      form.setValue('foregroundOverride', foregroundOverride, { shouldDirty: true });
+      form.setValue('foregroundOverride', foregroundOverride, {
+        shouldDirty: true
+      });
       const currentColor = form.getValues('primaryColor');
       applyPrimaryColor(currentColor, foregroundOverride);
     },

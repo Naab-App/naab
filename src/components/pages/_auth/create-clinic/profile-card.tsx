@@ -1,6 +1,5 @@
 import { UserIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-
 import type { CreateClinicHook } from '@/hooks/pages/_auth/create-clinic';
 
 interface ProfileCardProps {

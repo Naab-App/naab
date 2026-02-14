@@ -1,10 +1,8 @@
 import { useMemo, useState } from 'react';
-
-import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
-
 import { api } from '@/api';
 import type { PatientAttachment as ApiPatientAttachment } from '@/api/patient-attachments/types';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 
 export type AttachmentType =
@@ -42,6 +40,7 @@ function getAttachmentType(contentType: string): AttachmentType {
   ) {
     return 'document';
   }
+
   return 'other';
 }
 
@@ -78,11 +77,13 @@ export function usePatientAttachments(options: UsePatientAttachmentsOptions) {
   const formatFileSize = (bytes: number): string => {
     if (bytes < 1024) return `${bytes} B`;
     if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   };
 
   const getFileExtension = (filename: string): string => {
     const parts = filename.split('.');
+
     return parts.length > 1 ? parts[parts.length - 1].toUpperCase() : '';
   };
 
@@ -123,7 +124,8 @@ export function usePatientAttachments(options: UsePatientAttachmentsOptions) {
     deleteAttachmentMutation.mutate(
       { attachmentId, patientId },
       {
-        onSuccess: () => toast.success(t('patientDetail.attachments.deleteSuccess')),
+        onSuccess: () =>
+          toast.success(t('patientDetail.attachments.deleteSuccess')),
         onError: () => toast.error(t('patientDetail.attachments.deleteFailed'))
       }
     );

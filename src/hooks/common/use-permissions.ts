@@ -1,8 +1,6 @@
 import { useMemo, useRef } from 'react';
-
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-
 import { api } from '@/api';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Permission } from '@/constants/core/permissions';
 import {
   hasAllPermission,
@@ -72,7 +70,7 @@ export function usePermissions() {
       : null;
 
   const permissionsData = isIdentityReady
-    ? permissionsQuery.data ?? cachedPermissionsData ?? sameIdentityFallback
+    ? (permissionsQuery.data ?? cachedPermissionsData ?? sameIdentityFallback)
     : null;
 
   const canUsePermissions = !!permissionsData;
@@ -91,6 +89,7 @@ export function usePermissions() {
     const permissions = Array.isArray(permissionsData?.permissions)
       ? permissionsData.permissions
       : [];
+
     return new Set(permissions);
   }, [canUsePermissions, permissionsData?.permissions]);
 
@@ -98,16 +97,10 @@ export function usePermissions() {
     return hasPermission(permissionsData, permission as Permission);
   };
   const canAny = (permissions: string[]): boolean => {
-    return hasAnyPermission(
-      permissionsData,
-      permissions as Permission[]
-    );
+    return hasAnyPermission(permissionsData, permissions as Permission[]);
   };
   const canAll = (permissions: string[]): boolean => {
-    return hasAllPermission(
-      permissionsData,
-      permissions as Permission[]
-    );
+    return hasAllPermission(permissionsData, permissions as Permission[]);
   };
   const isPermissionsReady = isIdentityReady && !!permissionsData;
 

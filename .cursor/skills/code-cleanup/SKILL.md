@@ -532,6 +532,63 @@ src/api/[domain]/
 
 ---
 
+### 19. Route Loader Prefetching (STRICT)
+
+All route loaders that prefetch query data MUST use `prefetchQueries` from `@/utils/core/route-guards`. Never use raw `queryClient.ensureQueryData` or `queryClient.prefetchQuery` in loaders except when a return value is required.
+
+#### API
+
+```ts
+await prefetchQueries(permissionsData, [
+  [PERMISSIONS.INVOICES_READ, apiDashboard.queryOptions.stats()],
+  [null, apiBranches.queryOptions.list()]
+]);
+```
+
+- **First element**: `Permission | null` — use `null` for ungated prefetches, or a permission constant for permission-gated prefetches
+- **Second element**: Query options from `api.*.queryOptions.*()` — supports params: `apiVisits.queryOptions.list({ date: todayStr })`
+
+#### When Inside `_app`
+
+Use `getCachedAppData()` for `permissionsData` (parent loader already fetches session + permissions):
+
+```ts
+const { permissionsData } = getCachedAppData();
+await prefetchQueries(permissionsData, [...]);
+```
+
+#### When Outside `_app` (e.g. `_auth` routes)
+
+Pass `null` for permissions:
+
+```ts
+await prefetchQueries(null, [
+  [null, apiClinics.queryOptions.list()],
+  [null, apiClinics.queryOptions.userInvitations()]
+]);
+```
+
+#### Exceptions
+
+- **Return value required**: Use `queryClient.ensureQueryData` when the loader needs the returned data (e.g. for redirect logic, dependent prefetches, or `handleResourceNotFound`)
+- **Root `_app` loader**: Sequential session → permissions flow and conditional fire-and-forget prefetches remain as-is
+
+```ts
+// ✅ Correct
+await prefetchQueries(permissionsData, [
+  [PERMISSIONS.PATIENTS_READ, apiPatients.queryOptions.list({ page: 1 })],
+  [null, apiBranches.queryOptions.list()]
+]);
+
+// ❌ Wrong
+await Promise.all([
+  queryClient.ensureQueryData(apiPatients.queryOptions.list()),
+  queryClient.ensureQueryData(apiBranches.queryOptions.list())
+]);
+```
+
+---
+
 ## Quick Verification Checklist
 
 After cleanup, confirm ALL items:
@@ -588,3 +645,4 @@ After cleanup, confirm ALL items:
 - [ ] Queries use `queryOptions` factory
 - [ ] Mutations invalidate relevant queries
 - [ ] Forms use TanStack Form + Zod validators
+- [ ] Route loaders use `prefetchQueries`, not raw `ensureQueryData`/`prefetchQuery` (except when return value needed)

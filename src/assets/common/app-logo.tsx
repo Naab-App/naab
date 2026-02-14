@@ -4,6 +4,7 @@ interface AppLogoProps extends React.SVGProps<SVGSVGElement> {
 
 export function AppLogo(props: AppLogoProps) {
   const { size = 24, ...restProps } = props;
+
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"

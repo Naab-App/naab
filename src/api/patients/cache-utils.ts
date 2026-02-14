@@ -1,8 +1,8 @@
-import { dashboardKeys } from '@/api/dashboard/keys';
-import { invoicesKeys } from '@/api/invoices/keys';
-import { visitsKeys } from '@/api/visits/keys';
-
-import { createCacheUtils, type OptimisticContext } from '../common';
+import type { OptimisticContext } from '../common/cache-utils-factory';
+import { createCacheUtils } from '../common/cache-utils-factory';
+import { dashboardKeys } from '../dashboard/keys';
+import { invoicesKeys } from '../invoices/keys';
+import { visitsKeys } from '../visits/keys';
 import { patientsKeys } from './keys';
 import type {
   CreatePatientRequest,
@@ -38,6 +38,8 @@ const cacheUtils = createCacheUtils<
   createOptimisticItem: (newPatient) => ({
     id: crypto.randomUUID(),
     organizationId: '',
+    linkCode: '',
+    linkToken: '',
     firstName: newPatient.firstName,
     lastName: newPatient.lastName,
     email: newPatient.email ?? null,
@@ -46,6 +48,8 @@ const cacheUtils = createCacheUtils<
     gender: newPatient.gender ?? null,
     address: newPatient.address ?? null,
     notes: newPatient.notes ?? null,
+    allergies: [],
+    hasDangerAllergy: false,
     totalPaid: 0,
     totalUnpaid: 0,
     isActive: true,

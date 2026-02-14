@@ -1,7 +1,9 @@
+import {
+  STAFF_ROLES,
+  type StaffRole
+} from '@/schemas/pages/_app/staff/edit-staff-dialog';
 import type { TFunction } from 'i18next';
 import z from 'zod';
-
-import { STAFF_ROLES, type StaffRole } from './edit-staff-dialog';
 
 export const INVITABLE_STAFF_ROLES: StaffRole[] = [
   'admin',

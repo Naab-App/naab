@@ -1,48 +1,41 @@
 import { StrictMode } from 'react';
-
+import { isPermissionError } from '@/api';
 import '@/config/env';
-
-import { createRouter, RouterProvider } from '@tanstack/react-router';
+import { getDirection, i18n, resolveLocale } from '@/integrations/i18n/config';
+import { setRouterInstance } from '@/lib/router';
+import { scheduleAfterFirstPaint } from '@/lib/schedule-after-first-paint';
+import { routeTree } from '@/routeTree.gen';
+import { RouterProvider, createRouter } from '@tanstack/react-router';
 import ReactDOM from 'react-dom/client';
 import { toast } from 'sonner';
-
-import { getDirection, i18n, resolveLocale } from '@/integrations/i18n';
-import { setRouterInstance } from '@/lib/router';
-import { useAppUpdateStore } from '@/stores/app-update';
-import { clearLegacyApiCaches } from '@/utils/common/clear-legacy-api-caches';
-
-import {
-  NavigationProgress,
-  RootProviders,
-  RouteErrorFallback,
-  RoutePending
-} from './components/core';
-import { routeTree } from './routeTree.gen';
 import { registerSW } from 'virtual:pwa-register';
 import './styles.css';
-
-const initialLocale = resolveLocale(i18n.resolvedLanguage ?? i18n.language);
-const initialDirection = getDirection(initialLocale);
-
-if (typeof document !== 'undefined') {
-  document.documentElement.lang = initialLocale;
-  document.documentElement.dir = initialDirection;
-  if (document.body) {
-    document.body.dir = initialDirection;
-  }
-}
+import { NavigationProgress } from '@/components/core/navigation-progress';
+import { RootProviders } from '@/components/core/root-providers';
+import { RouteErrorFallback } from '@/components/core/route-error-fallback';
+import { useAppUpdateStore } from '@/stores/app-update';
+import { clearLegacyApiCaches } from '@/utils/common/clear-legacy-api-caches';
 
 const router = createRouter({
   routeTree,
   defaultPreload: 'intent',
   scrollRestoration: true,
   defaultStructuralSharing: true,
-  defaultPreloadStaleTime: 1000 * 30,
+  defaultPreloadStaleTime: Infinity,
   defaultStaleTime: Infinity,
-  defaultPendingMs: 0,
+  defaultPendingMs: Number.POSITIVE_INFINITY,
   defaultPendingMinMs: 0,
-  defaultPendingComponent: RoutePending,
-  defaultErrorComponent: RouteErrorFallback
+  defaultErrorComponent: RouteErrorFallback,
+  defaultOnCatch: (error) => {
+    if (isPermissionError(error)) {
+      toast.error(i18n.t('errors.permissionDenied'));
+      void router.navigate({ to: '/dashboard', replace: true });
+
+      return;
+    }
+
+    toast.error(i18n.t('errors.default'));
+  }
 });
 
 setRouterInstance(router);
@@ -53,40 +46,72 @@ declare module '@tanstack/react-router' {
   }
 }
 
-async function initApp() {
-  void clearLegacyApiCaches();
-
-  if ('serviceWorker' in navigator) {
-    registerSW({
-      onNeedRefresh() {
-        useAppUpdateStore.getState().setUpdateAvailable(true);
-        toast(i18n.t('common.newVersionAvailable'), {
-          duration: Infinity,
-          action: {
-            label: i18n.t('common.refresh'),
-            onClick: () => window.location.reload()
-          }
-        });
-      },
-      onOfflineReady() {
-        toast(i18n.t('common.offlineReady'));
-      }
-    });
+function applyInitialDocumentLocale() {
+  if (typeof document === 'undefined') {
+    return;
   }
 
+  const locale = resolveLocale(i18n.resolvedLanguage ?? i18n.language);
+  const direction = getDirection(locale);
+
+  document.documentElement.lang = locale;
+  document.documentElement.dir = direction;
+
+  if (document.body) {
+    document.body.dir = direction;
+  }
+}
+
+function handleServiceWorkerNeedRefresh() {
+  useAppUpdateStore.getState().setUpdateAvailable(true);
+  toast(i18n.t('common.newVersionAvailable'), {
+    duration: Infinity,
+    action: {
+      label: i18n.t('common.refresh'),
+      onClick: () => window.location.reload()
+    }
+  });
+}
+
+function registerServiceWorker() {
+  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) {
+    return;
+  }
+
+  registerSW({
+    onNeedRefresh: handleServiceWorkerNeedRefresh,
+    onOfflineReady: () => toast(i18n.t('common.offlineReady'))
+  });
+}
+
+function scheduleNonCriticalStartupTasks() {
+  scheduleAfterFirstPaint(() => {
+    registerServiceWorker();
+    void clearLegacyApiCaches();
+  });
+}
+
+function mountApp() {
   const rootElement = document.getElementById('app');
-  if (rootElement) {
-    rootElement.innerHTML = '';
-    const root = ReactDOM.createRoot(rootElement);
-    root.render(
-      <StrictMode>
-        <RootProviders>
-          <NavigationProgress router={router} />
-          <RouterProvider router={router} />
-        </RootProviders>
-      </StrictMode>
-    );
+  if (!rootElement) {
+    return;
   }
+
+  rootElement.innerHTML = '';
+  ReactDOM.createRoot(rootElement).render(
+    <StrictMode>
+      <RootProviders>
+        <NavigationProgress router={router} />
+        <RouterProvider router={router} />
+      </RootProviders>
+    </StrictMode>
+  );
+}
+
+function initApp() {
+  applyInitialDocumentLocale();
+  mountApp();
+  scheduleNonCriticalStartupTasks();
 }
 
 initApp();

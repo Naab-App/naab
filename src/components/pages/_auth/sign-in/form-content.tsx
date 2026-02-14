@@ -1,9 +1,9 @@
 import type { SignInFormSchema } from '@/schemas/pages/_auth/sign-in';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-
-import { GoogleLogo } from '@/assets/pages/_auth/sign-in';
-import { Form, PasswordInput } from '@/components/common';
+import GoogleLogo from '@/assets/pages/_auth/sign-in/google.svg';
+import { Form } from '@/components/common/form-wrapper';
+import { PasswordInput } from '@/components/common/password-input/password-input';
 import { Button } from '@/components/ui/button';
 import {
   FormControl,
@@ -14,8 +14,8 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
-import type { SignInHook } from '@/hooks/pages/_auth';
-import { cn } from '@/utils/common';
+import type { SignInHook } from '@/hooks/pages/_auth/sign-in';
+import { cn } from '@/utils/common/cn';
 
 export interface FormContentProps {
   signIn: SignInHook;
@@ -38,7 +38,9 @@ export function FormContent(props: FormContentProps) {
           name="email"
           render={({ field }) => (
             <FormItem>
-              <FormLabel required>{t('signIn.formContent.emailLabel')}</FormLabel>
+              <FormLabel required>
+                {t('signIn.formContent.emailLabel')}
+              </FormLabel>
               <FormControl>
                 <Input
                   id="email"
@@ -62,7 +64,9 @@ export function FormContent(props: FormContentProps) {
           name="password"
           render={({ field }) => (
             <FormItem>
-              <FormLabel required>{t('signIn.formContent.passwordLabel')}</FormLabel>
+              <FormLabel required>
+                {t('signIn.formContent.passwordLabel')}
+              </FormLabel>
               <FormControl>
                 <PasswordInput
                   id="password"
@@ -87,7 +91,7 @@ export function FormContent(props: FormContentProps) {
       </div>
       <Button
         variant="primary"
-        className="font-medium"
+        weight="medium"
         size="lgp"
         disabled={isLoading}
         loading={props.signIn.isEmailLoading}
@@ -102,7 +106,8 @@ export function FormContent(props: FormContentProps) {
         prefixIcon={
           <img src={GoogleLogo} alt={t('signIn.formContent.googleLogoAlt')} />
         }
-        className="text-[14px] font-medium"
+        className="text-[14px]"
+        weight="medium"
         disabled={isLoading}
         loading={props.signIn.isGoogleLoading}
         onClick={() => props.signIn.onGoogleLogin()}

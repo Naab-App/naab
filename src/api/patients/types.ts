@@ -1,6 +1,5 @@
-import type { UseQueryOptions } from '@tanstack/react-query';
-
 import type { paths } from '@/@types/generated/api';
+import type { UseQueryOptions } from '@tanstack/react-query';
 
 export type PatientDashboardStatus =
   | 'active'
@@ -10,17 +9,7 @@ export type PatientDashboardStatus =
 
 type PatientBaseResponse =
   paths['/api/v1/patients/{patientId}']['get']['responses']['200']['content']['application/json'] & {
-    isActive: boolean;
-    status?: PatientDashboardStatus;
     lastVisitAt?: string | null;
-    allergies?: Array<{
-      id: string;
-      allergyId: string;
-      name: string;
-      description: string | null;
-      dangerLevel: 'danger' | 'normal';
-    }>;
-    hasDangerAllergy?: boolean;
     lateVisitCount?: number;
   };
 
@@ -66,7 +55,7 @@ export type PatientSortBy =
 
 export type GetPatientsQueryParams = Omit<
   NonNullable<paths['/api/v1/patients']['get']['parameters']['query']>,
-  'sortBy' | 'sortOrder'
+  'sortBy' | 'sortOrder' | 'isActive'
 > & {
   isActive?: boolean;
   status?: PatientDashboardStatus;

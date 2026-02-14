@@ -1,18 +1,11 @@
-import { useMemo, useRef } from 'react';
-
 import { ChartLineIcon } from '@phosphor-icons/react';
-import { keepPreviousData } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import type { TooltipProps } from 'recharts';
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from 'recharts';
-
-import { api } from '@/api';
-import type { CashFlowPeriod } from '@/api/dashboard/types';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { CardContent } from '@/components/ui/card';
 import {
-  type ChartConfig,
   ChartContainer,
   ChartTooltip,
   CursorFollowingChartTooltip
@@ -24,11 +17,10 @@ import {
   EmptyMedia,
   EmptyTitle
 } from '@/components/ui/empty';
-import { useBreakpoint } from '@/hooks/common';
-import { useDirection } from '@/hooks/common/use-direction';
+import type { SectionContentHook } from '@/hooks/pages/_app/dashboard/section-content';
 
 interface SectionContentProps {
-  period: CashFlowPeriod;
+  sectionContent: SectionContentHook;
 }
 
 const PROFIT_GRADIENT_ID = 'profitGradient';
@@ -49,158 +41,29 @@ const SPINNER_ANIMATION = {
 };
 
 export function SectionContent(props: SectionContentProps) {
-  const { t, i18n } = useTranslation();
-  const direction = useDirection();
-  const { isMobile } = useBreakpoint();
-  const isRTL = direction === 'rtl';
-  const period = props.period;
-  const mousePosition = useRef({ x: 0, y: 0 });
-
+  const { t } = useTranslation();
+  const sc = props.sectionContent;
   const {
-    data: cashFlowData,
     isLoading,
-    isFetching
-  } = api.dashboard.hooks.useGetCashFlow(period, {
-    placeholderData: keepPreviousData
-  });
-
-  const isRefetching = isFetching && !isLoading;
-
-  const chartConfig: ChartConfig = useMemo(
-    () => ({
-      profit: {
-        label: t('dashboard.cashFlow.metrics.income'),
-        color: 'var(--primary)'
-      },
-      expense: {
-        label: t('dashboard.cashFlow.metrics.expense'),
-        color: 'var(--error)'
-      }
-    }),
-    [t]
-  );
-
-  const currencyFormat = useMemo(
-    () => ({
-      style: 'currency' as const,
-      currency: 'ILS',
-      maximumFractionDigits: 0
-    }),
-    []
-  );
-
-  const formatCompactCurrency = useMemo(() => {
-    const isArabic = i18n.language === 'ar';
-    const compactFormatter = new Intl.NumberFormat('en', {
-      notation: 'compact',
-      maximumFractionDigits: 1
-    });
-
-    return (value: number) => {
-      if (value === 0) return isArabic ? '₪0' : '₪0';
-      const parts = compactFormatter.formatToParts(value);
-      const numberPart = parts
-        .filter((p) => p.type !== 'compact')
-        .map((p) => p.value)
-        .join('');
-      const compactPart =
-        parts.find((p) => p.type === 'compact')?.value.toLowerCase() ?? '';
-      return `₪${numberPart}${compactPart}`;
-    };
-  }, [i18n.language]);
-
-  const dailyDateFormatter = useMemo(
-    () =>
-      new Intl.DateTimeFormat(i18n.language, {
-        month: 'short',
-        day: 'numeric',
-        numberingSystem: i18n.language === 'ar' ? 'arab' : undefined
-      }),
-    [i18n.language]
-  );
-
-  const monthlyDateFormatter = useMemo(
-    () =>
-      new Intl.DateTimeFormat(i18n.language, {
-        month: 'short',
-        year: 'numeric',
-        numberingSystem: i18n.language === 'ar' ? 'arab' : undefined
-      }),
-    [i18n.language]
-  );
-
-  const tooltipDailyDateFormatter = useMemo(
-    () =>
-      new Intl.DateTimeFormat(i18n.language, {
-        month: 'long',
-        day: 'numeric',
-        numberingSystem: i18n.language === 'ar' ? 'arab' : undefined
-      }),
-    [i18n.language]
-  );
-
-  const tooltipMonthlyDateFormatter = useMemo(
-    () =>
-      new Intl.DateTimeFormat(i18n.language, {
-        month: 'long',
-        year: 'numeric',
-        numberingSystem: i18n.language === 'ar' ? 'arab' : undefined
-      }),
-    [i18n.language]
-  );
-
-  const chartData = useMemo(() => {
-    if (!cashFlowData?.data) return [];
-    const isMonthlyPeriod = period === 'monthly';
-    const formatter = isMonthlyPeriod
-      ? monthlyDateFormatter
-      : dailyDateFormatter;
-    const data = cashFlowData.data.map((item) => {
-      let formattedLabel = item.label;
-      try {
-        const date = new Date(`${item.periodStart}T00:00:00`);
-        formattedLabel = formatter.format(date);
-      } catch {
-        void 0;
-      }
-      return {
-        label: formattedLabel,
-        originalDate: item.periodStart,
-        isMonthly: isMonthlyPeriod,
-        profit: item.amount,
-        expense: item.expense
-      };
-    });
-    return isRTL ? [...data].reverse() : data;
-  }, [
-    cashFlowData?.data,
+    isRefetching,
+    isMobile,
+    isRTL,
     period,
-    dailyDateFormatter,
-    monthlyDateFormatter,
-    isRTL
-  ]);
-
-  const isAllZeros = useMemo(() => {
-    if (chartData.length === 0) return true;
-    return chartData.every((d) => d.profit === 0 && d.expense === 0);
-  }, [chartData]);
-
-  const yAxisDomain = useMemo((): [number, number] => {
-    if (chartData.length === 0 || isAllZeros) return [0, 400];
-    const maxProfit = Math.max(...chartData.map((d) => d.profit));
-    const maxExpense = Math.max(...chartData.map((d) => d.expense));
-    const maxValue = Math.max(maxProfit, maxExpense);
-    return [0, maxValue > 0 ? maxValue : 400];
-  }, [chartData, isAllZeros]);
-
-  const yAxisTicks = useMemo(() => {
-    if (isAllZeros) return [100, 200, 300, 400];
-    return undefined;
-  }, [isAllZeros]);
+    mousePosition,
+    cashFlowData,
+    chartConfig,
+    currencyFormat,
+    formatCompactCurrency,
+    tooltipDailyDateFormatter,
+    tooltipMonthlyDateFormatter,
+    chartData,
+    yAxisDomain,
+    yAxisTicks
+  } = sc;
 
   if (isLoading) {
     return (
-      <CardContent className="mt-2 md:mt-4 flex w-full flex-col items-center justify-center gap-4 p-0">
+      <CardContent className="flex w-full flex-col items-center justify-center gap-4 p-0">
         <div className="flex h-[200px] md:h-[280px] items-center justify-center">
           <LoadingSpinner color="primary" size="xxs" removePadding />
           <span className="sr-only">{t('common.loading')}</span>
@@ -216,7 +79,7 @@ export function SectionContent(props: SectionContentProps) {
         : 'dashboard.cashFlow.noDataMonthly';
 
     return (
-      <CardContent className="mt-2 md:mt-4 flex w-full flex-col items-center justify-center gap-4 p-0">
+      <CardContent className="flex w-full flex-col items-center justify-center gap-4 p-0">
         <Empty>
           <EmptyHeader>
             <EmptyMedia variant="icon">
@@ -231,8 +94,9 @@ export function SectionContent(props: SectionContentProps) {
   }
 
   return (
-    <CardContent className="relative mt-2 md:mt-4 flex w-full flex-col gap-4 p-0 ps-2 pe-2 2xl:pe-5">
-      <div
+    <CardContent className="relative flex w-full flex-col gap-4 p-0 2xl:ps-1 pe-0 2xl:pe-3">
+      <figure
+        aria-label={t('dashboard.cashFlow.title')}
         onMouseMove={(e) => {
           mousePosition.current = { x: e.clientX, y: e.clientY };
         }}
@@ -345,8 +209,10 @@ export function SectionContent(props: SectionContentProps) {
                       const formatter = isMonthly
                         ? tooltipMonthlyDateFormatter
                         : tooltipDailyDateFormatter;
+
                       return formatter.format(date);
                     }
+
                     return payload?.[0]?.payload?.label ?? '';
                   }}
                 />
@@ -370,7 +236,7 @@ export function SectionContent(props: SectionContentProps) {
             />
           </AreaChart>
         </ChartContainer>
-      </div>
+      </figure>
       <AnimatePresence>
         {isRefetching && (
           <motion.div

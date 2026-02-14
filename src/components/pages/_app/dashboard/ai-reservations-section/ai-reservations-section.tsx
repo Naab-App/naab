@@ -1,6 +1,5 @@
 import { WhatsappLogoIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Empty,
@@ -14,8 +13,8 @@ export function AIReservationsSection() {
   const { t } = useTranslation();
 
   return (
-    <Card className="gap-y-1.5 md:gap-y-4 flex-1 w-full">
-      <CardHeader className="p-0 md:p-0">
+    <Card gap="dashboardLoose" className="flex-1 w-full">
+      <CardHeader>
         <CardTitle className="flex justify-between items-center">
           <div className="flex flex-col gap-y-0">
             <p className="text-text-primary text-sm md:text-base font-semibold">

@@ -4,7 +4,6 @@ import {
   UserIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-
 import type { AcceptInvitationHook } from '@/hooks/pages/_auth/accept-invitation';
 
 interface InvitationCardProps {

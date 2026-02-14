@@ -1,5 +1,5 @@
 import * as React from 'react';
-
+import { hooks as visitHooks } from '@/api/visits/hooks';
 import {
   CalendarIcon,
   ClockIcon,
@@ -7,13 +7,11 @@ import {
   UserIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-
-import { hooks as visitHooks } from '@/api/visits/hooks';
 import type {
   FollowUpItem,
   VariableDefinition
 } from '@/hooks/common/use-variable-textarea';
-import { useSendSmsDialog as useSendSmsDialogStore } from '@/stores/dialogs';
+import { useSendSmsDialog as useSendSmsDialogStore } from '@/stores/dialogs/selectors';
 
 function formatVisitDate(dateStr: string | null | undefined): string {
   if (!dateStr) return '';
@@ -42,6 +40,7 @@ export function useSendSmsDialog() {
 
   const visitFollowUpItems: FollowUpItem[] = React.useMemo(() => {
     const visits = visitsQuery.data?.data ?? [];
+
     return visits
       .filter((v) => v.scheduledAt)
       .map((v) => ({
@@ -56,12 +55,12 @@ export function useSendSmsDialog() {
     () => [
       {
         id: 'patient_name',
-        label: t('variableTextarea.variables.patientName', 'Patient Name'),
+        label: t('variableTextarea.variables.patientName'),
         icon: React.createElement(UserIcon, { size: 14, weight: 'duotone' })
       },
       {
         id: 'clinic_name',
-        label: t('variableTextarea.variables.clinicName', 'Clinic Name'),
+        label: t('variableTextarea.variables.clinicName'),
         icon: React.createElement(HospitalIcon, {
           size: 14,
           weight: 'duotone'
@@ -69,7 +68,7 @@ export function useSendSmsDialog() {
       },
       {
         id: 'visit_date',
-        label: t('variableTextarea.variables.visitDate', 'Visit Date'),
+        label: t('variableTextarea.variables.visitDate'),
         icon: React.createElement(CalendarIcon, {
           size: 14,
           weight: 'duotone'
@@ -79,12 +78,12 @@ export function useSendSmsDialog() {
       },
       {
         id: 'current_date',
-        label: t('variableTextarea.variables.currentDate', 'Current Date'),
+        label: t('variableTextarea.variables.currentDate'),
         icon: React.createElement(ClockIcon, { size: 14, weight: 'duotone' })
       },
       {
         id: 'last_visit_date',
-        label: t('variableTextarea.variables.lastVisitDate', 'Last Visit Date'),
+        label: t('variableTextarea.variables.lastVisitDate'),
         icon: React.createElement(CalendarIcon, {
           size: 14,
           weight: 'duotone'

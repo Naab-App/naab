@@ -1,10 +1,9 @@
-export const computeTextDirection = (text: string) => {
-  if (!text || text.length === 0) {
+const LTR_STRONG_CHAR_REGEX = /[A-Za-z]/;
+
+export function computeTextDirection(text: string): 'ltr' | 'rtl' {
+  if (!text) {
     return 'rtl';
   }
-  const LTR_STRONG_CHAR_REGEX = /[A-Za-z]/;
-  if (LTR_STRONG_CHAR_REGEX.test(text)) {
-    return 'ltr';
-  }
-  return 'rtl';
-};
+
+  return LTR_STRONG_CHAR_REGEX.test(text) ? 'ltr' : 'rtl';
+}

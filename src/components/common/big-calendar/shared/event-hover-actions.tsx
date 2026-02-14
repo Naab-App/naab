@@ -1,3 +1,4 @@
+import type { CalendarEvent } from '@/@types/common/big-calendar';
 import {
   ClockIcon,
   ReceiptIcon,
@@ -5,17 +6,9 @@ import {
   UserIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-
-import type { CalendarEvent } from '@/@types/common/big-calendar';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger
-} from '@/components/ui/tooltip';
-import { cn } from '@/utils/common';
-
-import { useCalendarContext } from '../calendar-context';
+import { useCalendarContext } from '@/components/common/big-calendar/calendar-context';
+import { EventHoverActionButton } from '@/components/common/big-calendar/shared/event-hover-action-button';
+import { cn } from '@/utils/common/cn';
 
 const LATE_TOGGLEABLE_STATUSES = [
   'draft',
@@ -28,48 +21,6 @@ const LATE_TOGGLEABLE_STATUSES = [
 
 interface EventHoverActionsProps {
   event: CalendarEvent;
-}
-
-interface ActionButtonProps {
-  label: string;
-  icon: React.ReactNode;
-  onClick: () => void;
-}
-
-function ActionButton(props: ActionButtonProps) {
-  const handlePointerDown = (e: React.PointerEvent) => {
-    e.stopPropagation();
-    e.preventDefault();
-  };
-
-  const handleClick = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    e.preventDefault();
-    props.onClick();
-  };
-
-  return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <button
-            type="button"
-            aria-label={props.label}
-            className={cn(
-              'flex size-7 items-center justify-center rounded-md transition-colors',
-              'hover:bg-foreground/10 active:bg-foreground/15',
-              'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring'
-            )}
-            onPointerDown={handlePointerDown}
-            onClick={handleClick}
-          />
-        }
-      >
-        {props.icon}
-      </TooltipTrigger>
-      <TooltipContent side="top">{props.label}</TooltipContent>
-    </Tooltip>
-  );
 }
 
 export function EventHoverActions(props: EventHoverActionsProps) {
@@ -125,18 +76,18 @@ export function EventHoverActions(props: EventHoverActionsProps) {
   };
 
   return (
-    <TooltipProvider>
-      <div
-        className={cn(
-          'absolute -top-1 end-0 z-30 flex items-center gap-0.5 rounded-lg',
-          'border bg-background/95 px-0.5 py-0.5 shadow-md backdrop-blur-sm',
-          'opacity-0 transition-opacity duration-150',
-          'group-hover/badge:opacity-100',
-          'pointer-events-none group-hover/badge:pointer-events-auto'
-        )}
-      >
-        {(calendar.onMarkLate || calendar.onEventStatusToggle) && canToggleLate && (
-          <ActionButton
+    <div
+      className={cn(
+        'absolute -top-1 end-0 z-30 flex items-center gap-0.5 rounded-lg',
+        'border bg-background/95 px-0.5 py-0.5 shadow-md backdrop-blur-sm',
+        'opacity-0 transition-opacity duration-150',
+        'group-hover/badge:opacity-100',
+        'pointer-events-none group-hover/badge:pointer-events-auto'
+      )}
+    >
+      {(calendar.onMarkLate || calendar.onEventStatusToggle) &&
+        canToggleLate && (
+          <EventHoverActionButton
             label={t(
               isLate
                 ? 'bigCalendar.eventActions.markOnTime'
@@ -146,28 +97,27 @@ export function EventHoverActions(props: EventHoverActionsProps) {
             onClick={handleToggleLate}
           />
         )}
-        {calendar.onPayInvoicePress && canPayInvoice && (
-          <ActionButton
-            label={t('bigCalendar.eventActions.payInvoice', 'Pay Invoice')}
-            icon={<ReceiptIcon className="size-3.5" weight="bold" />}
-            onClick={handlePayInvoice}
-          />
-        )}
-        {calendar.onViewPatientPress && hasPatient && (
-          <ActionButton
-            label={t('bigCalendar.eventActions.viewPatient')}
-            icon={<UserIcon className="size-3.5" weight="bold" />}
-            onClick={handleViewPatient}
-          />
-        )}
-        {calendar.onShowDetails && hasVisitId && (
-          <ActionButton
-            label={t('bigCalendar.eventActions.showDetails')}
-            icon={<ToothIcon className="size-3.5" weight="bold" />}
-            onClick={handleShowDetails}
-          />
-        )}
-      </div>
-    </TooltipProvider>
+      {calendar.onPayInvoicePress && canPayInvoice && (
+        <EventHoverActionButton
+          label={t('bigCalendar.eventActions.payInvoice')}
+          icon={<ReceiptIcon className="size-3.5" weight="bold" />}
+          onClick={handlePayInvoice}
+        />
+      )}
+      {calendar.onViewPatientPress && hasPatient && (
+        <EventHoverActionButton
+          label={t('bigCalendar.eventActions.viewPatient')}
+          icon={<UserIcon className="size-3.5" weight="bold" />}
+          onClick={handleViewPatient}
+        />
+      )}
+      {calendar.onShowDetails && hasVisitId && (
+        <EventHoverActionButton
+          label={t('bigCalendar.eventActions.showDetails')}
+          icon={<ToothIcon className="size-3.5" weight="bold" />}
+          onClick={handleShowDetails}
+        />
+      )}
+    </div>
   );
 }

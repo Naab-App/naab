@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-
+import type { FilterFieldDefinition } from '@/@types/common/advanced-filters';
+import type {
+  DataTableAction,
+  DataTableRowActionsConfig,
+  DataTableTabsConfig
+} from '@/@types/common/data-table';
+import type { PatientListResponse } from '@/api/patients/types';
 import {
   CheckCircleIcon,
   MinusCircleIcon,
@@ -10,26 +16,17 @@ import {
 import { useNavigate, useRouter, useSearch } from '@tanstack/react-router';
 import type { ColumnDef, SortingState } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
-
-import type { FilterFieldDefinition } from '@/@types/common/advanced-filters';
-import type {
-  DataTableAction,
-  DataTableRowActionsConfig,
-  DataTableTabsConfig
-} from '@/@types/common/data-table';
-import type { PatientListResponse } from '@/api/patients';
-import { CopyableText } from '@/components/common';
+import { CopyableText } from '@/components/common/copyable-text/copyable-text';
 import { UserAvatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { PERMISSIONS } from '@/constants/core/permissions';
-import { usePermissions } from '@/hooks/common';
 import type { ServerPaginationConfig } from '@/hooks/common/data-table';
+import { usePermissions } from '@/hooks/common/use-permissions';
 import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
-import { formatCurrency } from '@/utils/common';
-
-import { useDeletePatientDialog } from './patients/delete-patient-dialog';
-import { usePatientDialog } from './patients/patient-dialog';
-import { useTogglePatientStatusDialog } from './patients/toggle-patient-status-dialog';
+import { useDeletePatientDialog } from '@/hooks/pages/_app/patients/delete-patient-dialog';
+import { usePatientDialog } from '@/hooks/pages/_app/patients/patient-dialog';
+import { useTogglePatientStatusDialog } from '@/hooks/pages/_app/patients/toggle-patient-status-dialog';
+import { formatCurrency } from '@/utils/common/currency';
 
 export type PatientStatus = 'active' | 'inactive';
 
@@ -135,6 +132,7 @@ export function usePatients(params: UsePatientsParams) {
       header: t('patients.columns.name'),
       cell: (info) => {
         const patient = info.row.original;
+
         return (
           <div className="flex items-center gap-3">
             <UserAvatar
@@ -157,6 +155,7 @@ export function usePatients(params: UsePatientsParams) {
         if (!phone) {
           return <span className="text-text-primary">-</span>;
         }
+
         return <CopyableText value={phone} textClassName="text-text-primary" />;
       }
     },
@@ -166,6 +165,7 @@ export function usePatients(params: UsePatientsParams) {
       meta: { align: 'center' },
       cell: (info) => {
         const patient = info.row.original;
+
         return (
           <Badge
             variant={patient.isActive ? 'success' : 'secondary'}
@@ -201,6 +201,7 @@ export function usePatients(params: UsePatientsParams) {
       meta: { align: 'center' },
       cell: (info) => {
         const value = info.getValue<number>();
+
         return (
           <span
             dir="ltr"

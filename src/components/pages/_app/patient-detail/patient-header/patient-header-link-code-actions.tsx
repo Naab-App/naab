@@ -5,11 +5,11 @@ import {
   QrCodeIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
 import { Tooltip, TooltipPopup, TooltipTrigger } from '@/components/ui/tooltip';
-import type { PatientHeaderHook } from '@/hooks/pages/_app/patient-detail';
+import type { PatientHeaderHook } from '@/hooks/pages/_app/patient-detail/patient-header';
 
 interface PatientHeaderLinkCodeActionsProps {
   patientHeader: PatientHeaderHook;
@@ -52,39 +52,27 @@ export function PatientHeaderLinkCodeActions(
         </TooltipTrigger>
         <TooltipPopup>{t('patientDetail.linkCode.copyTooltip')}</TooltipPopup>
       </Tooltip>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <Button
-              variant="outline"
-              size="equal"
-              onClick={props.patientHeader.openQrDialog}
-            />
-          }
-        >
-          <QrCodeIcon className="size-4" weight="duotone" />
-        </TooltipTrigger>
-        <TooltipPopup>{t('patientDetail.linkCode.showQr')}</TooltipPopup>
-      </Tooltip>
+      <IconButton
+        variant="outline"
+        size="equal"
+        icon={QrCodeIcon}
+        iconProps={{ className: 'size-4', weight: 'duotone' }}
+        tooltip={t('patientDetail.linkCode.showQr')}
+        onClick={props.patientHeader.openQrDialog}
+      />
       {props.patientHeader.canEditPatient && (
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Button
-                variant="outline"
-                size="equal"
-                onClick={props.patientHeader.handleRegenerateLink}
-                disabled={props.patientHeader.regenerateLinkMutation.isPending}
-              />
-            }
-          >
-            <ArrowsClockwiseIcon
-              className={`size-4 ${props.patientHeader.regenerateLinkMutation.isPending ? 'animate-spin' : ''}`}
-              weight="bold"
-            />
-          </TooltipTrigger>
-          <TooltipPopup>{t('patientDetail.linkCode.regenerate')}</TooltipPopup>
-        </Tooltip>
+        <IconButton
+          variant="outline"
+          size="equal"
+          icon={ArrowsClockwiseIcon}
+          iconProps={{
+            className: `size-4 ${props.patientHeader.regenerateLinkMutation.isPending ? 'animate-spin' : ''}`,
+            weight: 'bold'
+          }}
+          tooltip={t('patientDetail.linkCode.regenerate')}
+          onClick={props.patientHeader.handleRegenerateLink}
+          disabled={props.patientHeader.regenerateLinkMutation.isPending}
+        />
       )}
     </div>
   );

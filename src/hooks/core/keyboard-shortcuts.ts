@@ -1,5 +1,4 @@
 import { useEffect } from 'react';
-
 import type { KeyboardShortcut } from '@/stores/keyboard-shortcuts';
 import { useKeyboardShortcutsStore } from '@/stores/keyboard-shortcuts';
 

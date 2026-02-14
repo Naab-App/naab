@@ -1,15 +1,17 @@
-import type { EnsureQueryDataOptions, QueryKey } from '@tanstack/react-query';
+import { api } from '@/api';
+import type { SessionResponse } from '@/api/auth/types';
+import type { MyPermissionsResponse } from '@/api/permissions/types';
+import { i18n } from '@/integrations/i18n/config';
+import { queryClient } from '@/integrations/tanstack-query/root-provider';
+import type { EnsureQueryDataOptions } from '@tanstack/react-query';
 import { redirect } from '@tanstack/react-router';
 import { toast } from 'sonner';
-
-import { api } from '@/api';
-import type { SessionResponse } from '@/api/auth';
-import type { MyPermissionsResponse } from '@/api/permissions/types';
 import type { Permission } from '@/constants/core/permissions';
-import { getRouteType, type Route } from '@/constants/core/route-config';
-import { i18n } from '@/integrations/i18n';
-import { queryClient } from '@/integrations/tanstack-query/root-provider';
-import { canAccessRoute, hasPermission } from './permission-evaluator';
+import { type Route, getRouteType } from '@/constants/core/route-config';
+import {
+  canAccessRoute,
+  hasPermission
+} from '@/utils/core/permission-evaluator';
 
 export interface SessionProperties {
   user?: NonNullable<SessionResponse['data']>['user'];
@@ -51,11 +53,13 @@ export async function guardRoute(routePath: Route) {
           : '/select-clinic';
         throw redirect({ to: target, replace: true });
       }
+
       return;
     case 'setup':
       if (!session.isAuthenticated) {
         throw redirect({ to: '/sign-in', replace: true });
       }
+
       return;
     case 'protected':
       if (!session.isAuthenticated) {
@@ -99,16 +103,67 @@ async function checkRoutePermission(
   }
 }
 
-export async function prefetchIfAllowed<
-  TQueryFnData = unknown,
-  TError = Error,
-  TData = TQueryFnData,
-  TQueryKey extends QueryKey = QueryKey
->(
+export interface CachedAppData {
+  organizationId: string | null;
+  userId: string | null;
+  permissionsData: MyPermissionsResponse | null;
+}
+
+export function getCachedAppData(): CachedAppData {
+  const session = queryClient.getQueryData(api.auth.keys.getSession) as
+    | Awaited<ReturnType<typeof api.auth.functions.getSession>>
+    | undefined;
+  const sessionData = session?.data?.session as
+    | { activeOrganizationId?: string | null }
+    | undefined;
+  const organizationId = sessionData?.activeOrganizationId ?? null;
+  const userId = session?.data?.user?.id ?? null;
+
+  const permissionsData = (
+    organizationId && userId
+      ? queryClient.getQueryData(
+          api.permissions.keys.my({ organizationId, userId })
+        )
+      : null
+  ) as MyPermissionsResponse | null;
+
+  return { organizationId, userId, permissionsData };
+}
+
+type PrefetchEntry = [Permission | null, unknown];
+
+function shouldPrefetchEntry(
   permissionsData: MyPermissionsResponse | null,
-  permission: Permission,
-  queryOptions: EnsureQueryDataOptions<TQueryFnData, TError, TData, TQueryKey>
-): Promise<TData | undefined> {
-  if (permissionsData && hasPermission(permissionsData, permission))
-    return queryClient.ensureQueryData(queryOptions);
+  permission: Permission | null
+): boolean {
+  if (permission === null) {
+    return true;
+  }
+
+  return Boolean(permissionsData && hasPermission(permissionsData, permission));
+}
+
+export async function prefetchQueries(
+  permissionsData: MyPermissionsResponse | null,
+  entries: PrefetchEntry[]
+): Promise<void> {
+  const prefetches: Array<Promise<unknown>> = [];
+
+  for (const [permission, options] of entries) {
+    if (shouldPrefetchEntry(permissionsData, permission)) {
+      prefetches.push(
+        queryClient.ensureQueryData(options as EnsureQueryDataOptions)
+      );
+    }
+  }
+
+  await Promise.all(prefetches);
+}
+
+export async function prefetchCachedAppQueries(
+  entries: PrefetchEntry[]
+): Promise<void> {
+  const { permissionsData } = getCachedAppData();
+
+  await prefetchQueries(permissionsData, entries);
 }

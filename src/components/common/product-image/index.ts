@@ -1,1 +1,1 @@
-export * from './product-image';
+export * from '@/components/common/product-image/product-image';

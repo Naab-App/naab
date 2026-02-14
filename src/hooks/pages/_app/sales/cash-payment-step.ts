@@ -1,15 +1,13 @@
 import { useCallback, useMemo, useState } from 'react';
-
+import type { CashPaymentFormSchema } from '@/schemas/pages/_app/sales/cash-payment-step';
 import {
   CASH_PAYMENT_MAX_AMOUNT,
-  type CashPaymentFormSchema,
   createCashPaymentSchema
-} from '@/schemas/pages/_app/sales';
+} from '@/schemas/pages/_app/sales/cash-payment-step';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-
-import type { UsePaymentDialogHook } from './payment-dialog';
+import type { UsePaymentDialogHook } from '@/hooks/pages/_app/sales/payment-dialog';
 
 export type UseCashPaymentStepHook = ReturnType<typeof useCashPaymentStep>;
 
@@ -49,6 +47,7 @@ export function useCashPaymentStep(options: UseCashPaymentStepOptions) {
   const validate = useCallback(async (): Promise<boolean> => {
     const isValid = await form.trigger('amount');
     setHasError(!isValid);
+
     return isValid;
   }, [form]);
 

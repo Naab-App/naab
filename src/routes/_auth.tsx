@@ -1,15 +1,14 @@
+import { setLoggingOutGlobal } from '@/api';
+import { authClient } from '@/lib/auth-client';
 import { useQueryClient } from '@tanstack/react-query';
 import {
-  createFileRoute,
   Outlet,
+  createFileRoute,
   useNavigate,
   useRouterState
 } from '@tanstack/react-router';
 import { useShallow } from 'zustand/react/shallow';
-
-import { setLoggingOutGlobal } from '@/api/openapi-instance';
-import { QuickActions } from '@/components/common';
-import { authClient } from '@/lib/auth-client';
+import { QuickActions } from '@/components/common/quick-actions/quick-actions';
 import { useAuthStore } from '@/stores/auth';
 
 export const Route = createFileRoute('/_auth')({

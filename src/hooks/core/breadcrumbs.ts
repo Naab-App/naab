@@ -1,3 +1,7 @@
+import { api } from '@/api';
+import type { ListClinicStaffResponse } from '@/api/clinics/types';
+import type { PatientResponse } from '@/api/patients/types';
+import type { StockItemResponse } from '@/api/stock/types';
 import {
   BuildingsIcon,
   CalendarCheckIcon,
@@ -18,12 +22,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-
-import { api } from '@/api';
-import type { ListClinicStaffResponse } from '@/api/clinics';
-import type { PatientResponse } from '@/api/patients';
-import type { StockItemResponse } from '@/api/stock';
-import { useDirection } from '@/hooks/common';
+import { useDirection } from '@/hooks/common/use-direction';
 
 export interface BreadcrumbItem {
   href: string;
@@ -140,6 +139,7 @@ function resolvePatientName(
   if (!patientData) return { name: null, isLoading: true };
   const fullName =
     `${patientData.firstName || ''} ${patientData.lastName || ''}`.trim();
+
   return { name: fullName || null, isLoading: false };
 }
 
@@ -151,6 +151,7 @@ function resolveStockItemName(
     api.stock.keys.detail(stockId)
   );
   if (!stockData) return { name: null, isLoading: true };
+
   return { name: stockData.name || null, isLoading: false };
 }
 
@@ -166,17 +167,20 @@ function resolveStaffMemberName(
     const member = data.members.find((m) => m.id === memberId);
     if (member) return { name: member.user.name, isLoading: false };
   }
+
   return { name: null, isLoading: true };
 }
 
 function normalizePathname(pathname: string) {
   if (pathname === '/') return '/dashboard';
+
   return pathname.replace(/\/+$/, '');
 }
 
 function toTitleCase(value: string) {
   const spaced = value.replace(/[-_]+/g, ' ');
   if (!spaced) return spaced;
+
   return spaced.charAt(0).toUpperCase() + spaced.slice(1);
 }
 
@@ -242,6 +246,7 @@ export function useBreadcrumbs(): BreadcrumbsHook {
       const patientId = segments[1];
       if (!patientId) return [{ ...primaryItem, isCurrent: true }];
       const patient = resolvePatientName(queryClient, patientId);
+
       return [
         primaryItem,
         {
@@ -282,6 +287,7 @@ export function useBreadcrumbs(): BreadcrumbsHook {
 
     if (isStockNew) {
       const stockMetadata = ROUTE_METADATA['/stock'];
+
       return [
         {
           href: '/stock',

@@ -1,9 +1,8 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
-
 import type { LoadingSpinnerProps } from '@/components/common/loading-spinner';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
-import { cn } from '@/utils/common';
+import { cn } from '@/utils/common/cn';
 
 const EXIT_OVERLAY_TRANSITION = {
   duration: 0.45,

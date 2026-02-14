@@ -1,6 +1,6 @@
-import { useTranslation } from 'react-i18next';
-
 import type { RangeDays } from '@/@types/common/big-calendar';
+import { useTranslation } from 'react-i18next';
+import { useCalendarContext } from '@/components/common/big-calendar/calendar-context';
 import {
   Select,
   SelectContent,
@@ -8,8 +8,6 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select';
-
-import { useCalendarContext } from '../calendar-context';
 
 const RANGE_OPTIONS: RangeDays[] = [1, 2, 3, 4, 5, 6, 7];
 

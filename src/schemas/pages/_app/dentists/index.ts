@@ -1,1 +1,1 @@
-export * from './edit-dentist-dialog';
+export * from '@/schemas/pages/_app/dentists/edit-dentist-dialog';

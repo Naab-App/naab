@@ -1,4 +1,4 @@
-import type { BlockChartXAxisProps } from './types';
+import type { BlockChartXAxisProps } from '@/components/common/block-chart/types';
 
 export function BlockChartXAxis(props: BlockChartXAxisProps) {
   const blockPitch = props.blockSize + props.gap;

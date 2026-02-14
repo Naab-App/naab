@@ -1,19 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-
+import { api } from '@/api';
+import type { AllergyResponse } from '@/api/allergies/types';
+import {
+  type PatientFormSchema,
+  createPatientFormSchema
+} from '@/schemas/pages/_app/patients/patient-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-
-import { api } from '@/api';
-import type { AllergyResponse } from '@/api/allergies';
-import { refetchNotifications } from '@/api/notifications';
 import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
-import {
-  createPatientFormSchema,
-  type PatientFormSchema
-} from '@/schemas/pages/_app/patients/patient-dialog';
 import {
   getApiErrorMessage,
   handleApiError
@@ -44,12 +41,14 @@ function splitFullName(
   const firstName = parts[0] ?? '';
   if (!firstName) return null;
   const lastName = parts.slice(1).join(' ') || firstName;
+
   return { firstName, lastName };
 }
 
 function ageToDateOfBirth(age: number): string {
   const now = new Date();
   const birthYear = now.getFullYear() - age;
+
   return `${birthYear}-01-01`;
 }
 
@@ -66,6 +65,7 @@ function dateOfBirthToAge(dateStr: string | null | undefined): number | null {
   ) {
     age--;
   }
+
   return age;
 }
 
@@ -78,7 +78,10 @@ export function usePatientDialog(options?: PatientDialogOptions) {
   const patientPhone = patient?.patientPhone ?? '';
   const patientGender = patient?.patientGender ?? null;
   const patientDateOfBirth = patient?.patientDateOfBirth ?? null;
-  const currentAllergyIds = patient?.currentAllergyIds ?? [];
+  const currentAllergyIds = useMemo(
+    () => patient?.currentAllergyIds ?? [],
+    [patient?.currentAllergyIds]
+  );
   const [isOpen, setIsOpen] = useState(false);
   const [selectedAllergyIds, setSelectedAllergyIds] =
     useState<string[]>(currentAllergyIds);
@@ -93,7 +96,10 @@ export function usePatientDialog(options?: PatientDialogOptions) {
   const assignAllergiesMutation =
     api.allergies.hooks.useAssignPatientAllergies();
 
-  const allAllergies: AllergyResponse[] = allergiesQuery.data?.data ?? [];
+  const allAllergies = useMemo<AllergyResponse[]>(
+    () => allergiesQuery.data?.data ?? [],
+    [allergiesQuery.data?.data]
+  );
 
   const dangerAllergies = useMemo(
     () => allAllergies.filter((a) => a.dangerLevel === 'danger'),
@@ -115,6 +121,7 @@ export function usePatientDialog(options?: PatientDialogOptions) {
         age: dateOfBirthToAge(patientDateOfBirth)
       };
     }
+
     return {
       name: '',
       phone: '',
@@ -145,6 +152,7 @@ export function usePatientDialog(options?: PatientDialogOptions) {
         ) {
           return prev;
         }
+
         return [...currentAllergyIds];
       });
     } else {
@@ -154,7 +162,7 @@ export function usePatientDialog(options?: PatientDialogOptions) {
 
   const createPatientMutation = api.patients.hooks.useCreatePatient({
     onSuccess: () => {
-      refetchNotifications(queryClient);
+      api.notifications.cacheUtils.refetchNotifications(queryClient);
     },
     onError: (error) => {
       toast.error(getApiErrorMessage(error));
@@ -182,6 +190,7 @@ export function usePatientDialog(options?: PatientDialogOptions) {
           type: 'manual',
           message: t('patients.patientDialog.validation.nameRequired')
         });
+
         return;
       }
 
@@ -251,7 +260,7 @@ export function usePatientDialog(options?: PatientDialogOptions) {
     ]
   );
 
-  const onSubmit = useMemo(
+  const onSubmit = useCallback(
     () => handleFormSubmit(submitHandler),
     [handleFormSubmit, submitHandler]
   );

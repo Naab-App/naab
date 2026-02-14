@@ -1,5 +1,5 @@
-import { StatCard } from '@/components/common';
-import { useTreasury } from '@/hooks/pages/_app/treasury';
+import { StatCard } from '@/components/common/stat-card/stat-card';
+import { useTreasury } from '@/hooks/pages/_app/treasury/treasury';
 
 export function TreasuryStatsSection() {
   const treasury = useTreasury();

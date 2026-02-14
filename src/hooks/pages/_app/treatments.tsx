@@ -1,5 +1,17 @@
 import { useCallback, useMemo, useState } from 'react';
-
+import type {
+  DataTableAction,
+  DataTableRowActionsConfig,
+  DataTableTabsConfig
+} from '@/@types/common/data-table';
+import { api } from '@/api';
+import type { TreatmentListResponse } from '@/api/treatments/types';
+import {
+  type AddTreatmentDialogFormInputSchema,
+  type AddTreatmentDialogFormSchema,
+  createAddTreatmentFormSchema
+} from '@/schemas/pages/_app/treatments/add-treatment-dialog';
+import type { TreatmentTabFilter } from '@/schemas/routes/_app/treatments';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   CheckCircleIcon,
@@ -13,23 +25,10 @@ import type { UseFormReturn } from 'react-hook-form';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-
-import type {
-  DataTableAction,
-  DataTableRowActionsConfig,
-  DataTableTabsConfig
-} from '@/@types/common/data-table';
-import { api } from '@/api';
-import type { TreatmentListResponse } from '@/api/treatments';
 import { Badge } from '@/components/ui/badge';
 import { PERMISSIONS } from '@/constants/core/permissions';
-import { type ServerPaginationConfig, usePermissions } from '@/hooks/common';
-import {
-  type AddTreatmentDialogFormInputSchema,
-  type AddTreatmentDialogFormSchema,
-  createAddTreatmentFormSchema
-} from '@/schemas/pages/_app/treatments/add-treatment-dialog';
-import type { TreatmentTabFilter } from '@/schemas/routes/_app/treatments';
+import type { ServerPaginationConfig } from '@/hooks/common/data-table';
+import { usePermissions } from '@/hooks/common/use-permissions';
 import {
   getApiErrorMessage,
   handleApiError
@@ -107,6 +106,7 @@ export function useTreatments(params: UseTreatmentsParams) {
   const data: TreatmentRow[] =
     params.treatmentsData.data?.map((treatment) => {
       const isActive = treatment.isActive ?? true;
+
       return {
         id: treatment.id,
         name: treatment.name,
@@ -227,6 +227,7 @@ export function useTreatments(params: UseTreatmentsParams) {
       meta: { align: 'center' },
       cell: (info) => {
         const color = info.getValue<string>();
+
         return (
           <span
             className="mx-auto block size-5 rounded-[0.6rem] border border-black/10"
@@ -242,6 +243,7 @@ export function useTreatments(params: UseTreatmentsParams) {
       meta: { align: 'center' },
       cell: (info) => {
         const treatment = info.row.original;
+
         return (
           <Badge
             variant={treatment.isActive ? 'success' : 'secondary'}
@@ -291,6 +293,7 @@ export function useTreatments(params: UseTreatmentsParams) {
       if (filterValue === 'inactive') {
         return !item.isActive;
       }
+
       return true;
     },
     []
@@ -305,25 +308,26 @@ export function useTreatments(params: UseTreatmentsParams) {
       }
     : null;
 
-  const rowActions: DataTableRowActionsConfig<TreatmentRow> | undefined = useMemo(
-    () =>
-      canUpdateTreatments
-        ? {
-            mode: 'menu',
-            enableRowContextMenu: true,
-            menuWidthClassName: 'w-44',
-            getActions: (treatment) => [
-              {
-                key: 'edit',
-                label: t('common.edit'),
-                icon: PencilSimpleIcon,
-                onClick: () => handleEdit(treatment)
-              }
-            ]
-          }
-        : undefined,
-    [canUpdateTreatments, handleEdit, t]
-  );
+  const rowActions: DataTableRowActionsConfig<TreatmentRow> | undefined =
+    useMemo(
+      () =>
+        canUpdateTreatments
+          ? {
+              mode: 'menu',
+              enableRowContextMenu: true,
+              menuWidthClassName: 'w-44',
+              getActions: (treatment) => [
+                {
+                  key: 'edit',
+                  label: t('common.edit'),
+                  icon: PencilSimpleIcon,
+                  onClick: () => handleEdit(treatment)
+                }
+              ]
+            }
+          : undefined,
+      [canUpdateTreatments, handleEdit, t]
+    );
 
   const labels = {
     allTabLabel: t('treatments.tabs.all'),

@@ -17,6 +17,16 @@ export interface TimeZoneDateParts {
 const DEFAULT_TIME_ZONE = 'UTC';
 const DEFAULT_LOCALE = 'en-US';
 const DEFAULT_PARTS_LOCALE = 'en-US-u-nu-latn';
+const DATE_PARTS_FORMATTER_OPTIONS: Intl.DateTimeFormatOptions = {
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit'
+};
+const TIME_PARTS_FORMATTER_OPTIONS: Intl.DateTimeFormatOptions = {
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23'
+};
 
 const WEEKDAY_INDEX_BY_SHORT: Record<string, number> = {
   sun: 0,
@@ -50,10 +60,37 @@ function getPartValue(
       timeZone: resolveTimeZone(timeZone),
       ...formatterOptions
     }).formatToParts(date);
+
     return parts.find((part) => part.type === partType)?.value ?? null;
   } catch {
     return null;
   }
+}
+
+function getNumericPart(
+  date: Date,
+  timeZone: string | undefined,
+  formatterOptions: Intl.DateTimeFormatOptions,
+  partType: Intl.DateTimeFormatPartTypes
+): number {
+  const value = getPartValue(
+    date,
+    timeZone,
+    formatterOptions,
+    partType,
+    DEFAULT_PARTS_LOCALE
+  );
+  if (!value) {
+    return Number.NaN;
+  }
+
+  return Number(value);
+}
+
+function compareByLocale(left: string, right: string, locale: string): number {
+  return left.localeCompare(right, locale, {
+    sensitivity: 'base'
+  });
 }
 
 function normalizeOffsetLabel(rawLabel: string | null): string {
@@ -82,6 +119,7 @@ function offsetMinutesFromLabel(offsetLabel: string): number {
   const sign = match[1] === '-' ? -1 : 1;
   const hours = Number(match[2]);
   const minutes = Number(match[3]);
+
   return sign * (hours * 60 + minutes);
 }
 
@@ -104,6 +142,7 @@ export function getDateKeyFromDate(date: Date): string {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
+
   return `${year}-${month}-${day}`;
 }
 
@@ -131,7 +170,7 @@ export function getSupportedTimeZones(): string[] {
         return supported;
       }
     } catch {
-      // Fallback below.
+      void 0;
     }
   }
 
@@ -139,6 +178,7 @@ export function getSupportedTimeZones(): string[] {
   if (systemTimeZone === DEFAULT_TIME_ZONE) {
     return [DEFAULT_TIME_ZONE];
   }
+
   return [DEFAULT_TIME_ZONE, systemTimeZone];
 }
 
@@ -178,6 +218,7 @@ export function getCompactTimeZoneOffsetLabel(
 
 export function getTimeZoneCity(timeZone: string): string {
   const city = timeZone.split('/').at(-1) ?? timeZone;
+
   return city.replace(/_/g, ' ');
 }
 
@@ -209,6 +250,7 @@ export function getDateKeyInTimeZone(date: Date, timeZone?: string): string {
   const parts = getDatePartsInTimeZone(date, timeZone);
   const month = String(parts.month).padStart(2, '0');
   const day = String(parts.day).padStart(2, '0');
+
   return `${parts.year}-${month}-${day}`;
 }
 
@@ -216,32 +258,23 @@ export function getDatePartsInTimeZone(
   date: Date,
   timeZone?: string
 ): TimeZoneDateParts {
-  const year = Number(
-    getPartValue(
-      date,
-      timeZone,
-      { year: 'numeric', month: '2-digit', day: '2-digit' },
-      'year',
-      DEFAULT_PARTS_LOCALE
-    ) ?? Number.NaN
+  const year = getNumericPart(
+    date,
+    timeZone,
+    DATE_PARTS_FORMATTER_OPTIONS,
+    'year'
   );
-  const month = Number(
-    getPartValue(
-      date,
-      timeZone,
-      { year: 'numeric', month: '2-digit', day: '2-digit' },
-      'month',
-      DEFAULT_PARTS_LOCALE
-    ) ?? Number.NaN
+  const month = getNumericPart(
+    date,
+    timeZone,
+    DATE_PARTS_FORMATTER_OPTIONS,
+    'month'
   );
-  const day = Number(
-    getPartValue(
-      date,
-      timeZone,
-      { year: 'numeric', month: '2-digit', day: '2-digit' },
-      'day',
-      DEFAULT_PARTS_LOCALE
-    ) ?? Number.NaN
+  const day = getNumericPart(
+    date,
+    timeZone,
+    DATE_PARTS_FORMATTER_OPTIONS,
+    'day'
   );
 
   if (Number.isNaN(year) || Number.isNaN(month) || Number.isNaN(day)) {
@@ -259,34 +292,25 @@ export function createDateInTimeZone(
   parts: TimeZoneDateParts & { hour: number; minute: number },
   timeZone: string
 ): Date {
-  const baseUtc = Date.UTC(
-    parts.year,
-    parts.month - 1,
-    parts.day,
-    parts.hour,
-    parts.minute,
-    0,
-    0
-  );
+  const toUtcTime = () =>
+    Date.UTC(
+      parts.year,
+      parts.month - 1,
+      parts.day,
+      parts.hour,
+      parts.minute,
+      0,
+      0
+    );
+  const baseUtc = toUtcTime();
   let resolvedUtc = baseUtc;
 
-  // Iterate to converge around DST boundaries where offset may differ.
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const offsetMinutes = getTimeZoneOffsetMinutes(
       timeZone,
       new Date(resolvedUtc)
     );
-    const nextUtc =
-      Date.UTC(
-        parts.year,
-        parts.month - 1,
-        parts.day,
-        parts.hour,
-        parts.minute,
-        0,
-        0
-      ) -
-      offsetMinutes * 60_000;
+    const nextUtc = toUtcTime() - offsetMinutes * 60_000;
 
     if (nextUtc === resolvedUtc) {
       break;
@@ -301,34 +325,23 @@ export function getTimePartsInTimeZone(
   date: Date,
   timeZone?: string
 ): { hour: number; minute: number } {
-  const hour = Number(
-    getPartValue(
-      date,
-      timeZone,
-      {
-        hour: '2-digit',
-        minute: '2-digit',
-        hourCycle: 'h23'
-      },
-      'hour',
-      DEFAULT_PARTS_LOCALE
-    ) ?? '0'
+  const hour = getNumericPart(
+    date,
+    timeZone,
+    TIME_PARTS_FORMATTER_OPTIONS,
+    'hour'
   );
-  const minute = Number(
-    getPartValue(
-      date,
-      timeZone,
-      {
-        hour: '2-digit',
-        minute: '2-digit',
-        hourCycle: 'h23'
-      },
-      'minute',
-      DEFAULT_PARTS_LOCALE
-    ) ?? '0'
+  const minute = getNumericPart(
+    date,
+    timeZone,
+    TIME_PARTS_FORMATTER_OPTIONS,
+    'minute'
   );
 
-  return { hour, minute };
+  return {
+    hour: Number.isNaN(hour) ? 0 : hour,
+    minute: Number.isNaN(minute) ? 0 : minute
+  };
 }
 
 export function getWeekdayIndexInTimeZone(
@@ -374,10 +387,9 @@ export function formatTimeInTimeZone(
   }
 }
 
-export function getTimeZoneOptions(params: {
-  date?: Date;
-  locale?: string;
-} = {}): TimeZoneOption[] {
+export function getTimeZoneOptions(
+  params: { date?: Date; locale?: string } = {}
+): TimeZoneOption[] {
   const date = params.date ?? new Date();
   const locale = resolveLocale(params.locale);
 
@@ -408,23 +420,24 @@ export function getTimeZoneOptions(params: {
     })
     .sort((a, b) => {
       const offsetDiff = a.offsetMinutes - b.offsetMinutes;
-      if (offsetDiff !== 0) return offsetDiff;
+      if (offsetDiff !== 0) {
+        return offsetDiff;
+      }
 
-      const nameDiff = a.longName.localeCompare(b.longName, locale, {
-        sensitivity: 'base'
-      });
-      if (nameDiff !== 0) return nameDiff;
+      const nameDiff = compareByLocale(a.longName, b.longName, locale);
+      if (nameDiff !== 0) {
+        return nameDiff;
+      }
 
-      const cityDiff = a.city.localeCompare(b.city, locale, {
-        sensitivity: 'base'
-      });
-      if (cityDiff !== 0) return cityDiff;
+      const cityDiff = compareByLocale(a.city, b.city, locale);
+      if (cityDiff !== 0) {
+        return cityDiff;
+      }
 
-      return a.value.localeCompare(b.value, locale, {
-        sensitivity: 'base'
-      });
+      return compareByLocale(a.value, b.value, locale);
     });
 
   cachedOptionsByKey.set(cacheKey, options);
+
   return options;
 }

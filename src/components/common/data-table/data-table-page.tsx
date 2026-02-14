@@ -1,14 +1,17 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
-
-import type { Icon } from '@phosphor-icons/react';
-import type { ColumnDef, SortingState } from '@tanstack/react-table';
-
 import type { FilterFieldDefinition } from '@/@types/common/advanced-filters';
 import type {
   DataTableAction,
   DataTableRowActionsConfig,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
+import type { Icon } from '@phosphor-icons/react';
+import type { ColumnDef, SortingState } from '@tanstack/react-table';
+import { useTranslation } from 'react-i18next';
+import { DataTableActionBar } from '@/components/common/data-table/data-table-action-bar';
+import { DataTableCore } from '@/components/common/data-table/data-table-core';
+import { DataTablePagination } from '@/components/common/data-table/data-table-pagination';
+import { DataTableTabs } from '@/components/common/data-table/data-table-tabs';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { TableLoadingOverlay } from '@/components/common/table-loading-overlay';
 import {
@@ -18,12 +21,7 @@ import {
 import { useAdvancedFilters } from '@/hooks/common/use-advanced-filters';
 import { useColumnSettings } from '@/hooks/common/use-column-settings';
 import { useDataTablePageStore } from '@/stores/data-table-page';
-import { cn } from '@/utils/common';
-
-import { DataTableActionBar } from './data-table-action-bar';
-import { DataTableCore } from './data-table-core';
-import { DataTablePagination } from './data-table-pagination';
-import { DataTableTabs } from './data-table-tabs';
+import { cn } from '@/utils/common/cn';
 
 interface DataTablePageLabels {
   allTabLabel?: string;
@@ -66,7 +64,6 @@ interface DataTablePageProps<TData, TValue, TTab extends string = string> {
   filterFields?: FilterFieldDefinition[];
 }
 
-
 function getColumnId<TData, TValue>(column: ColumnDef<TData, TValue>): string {
   if ('accessorKey' in column && column.accessorKey) {
     return String(column.accessorKey);
@@ -74,6 +71,7 @@ function getColumnId<TData, TValue>(column: ColumnDef<TData, TValue>): string {
   if ('id' in column && column.id) {
     return column.id;
   }
+
   return '';
 }
 
@@ -82,6 +80,7 @@ export function DataTablePage<
   TValue = unknown,
   TTab extends string = string
 >(props: DataTablePageProps<TData, TValue, TTab>) {
+  const { t } = useTranslation();
   const registerDataTablePage = useDataTablePageStore(
     (state) => state.register
   );
@@ -91,6 +90,7 @@ export function DataTablePage<
 
   useEffect(() => {
     registerDataTablePage();
+
     return unregisterDataTablePage;
   }, [registerDataTablePage, unregisterDataTablePage]);
 
@@ -101,8 +101,6 @@ export function DataTablePage<
   const hasControlledTabs = hasTabs && typeof props.tabFilter !== 'undefined';
 
   useEffect(() => {
-    // Keep a stable snapshot so we can avoid flashing the empty state
-    // while new table data is being fetched.
     if (!isDataFetching || props.data.length > 0) {
       setStableData(props.data);
     }
@@ -115,18 +113,20 @@ export function DataTablePage<
   const advancedFilters = useAdvancedFilters({
     fields: props.filterFields ?? []
   });
+  const isAdvancedFilterActive = advancedFilters.isActive;
+  const applyAdvancedFilters = advancedFilters.filterData;
 
   const tableData = useMemo(() => {
-    if (!advancedFilters.isActive || !props.filterFields?.length) {
+    if (!isAdvancedFilterActive || !props.filterFields?.length) {
       return rawTableData;
     }
-    return advancedFilters.filterData(rawTableData);
+
+    return applyAdvancedFilters(rawTableData);
   }, [
+    applyAdvancedFilters,
+    isAdvancedFilterActive,
     rawTableData,
-    advancedFilters.isActive,
-    advancedFilters.filterData,
-    props.filterFields?.length,
-    advancedFilters
+    props.filterFields?.length
   ]);
 
   const columnSettings = useColumnSettings({
@@ -204,6 +204,7 @@ export function DataTablePage<
 
     if (hasControlledTabs) {
       props.onTabFilterChange?.(value as TTab);
+
       return;
     }
 
@@ -233,6 +234,24 @@ export function DataTablePage<
 
   const shouldShowLoadingState =
     isDataFetching && stableData.length === 0 && props.data.length === 0;
+  const tabsConfig = props.tabs;
+  const tableLabels = props.labels;
+  const tableAction = props.action;
+  const onSearchChange = props.onSearchChange;
+  const customFilter = props.customFilter;
+  const tableId = props.tableId;
+  const rowActions = props.rowActions;
+  const onRowClick = props.onRowClick;
+  const onRowHover = props.onRowHover;
+  const onTabPrefetch = props.onTabPrefetch;
+  const dataTableCoreProps = {
+    dataTable,
+    labels: tableLabels,
+    rowActions,
+    onRowClick: shouldHoldData ? undefined : onRowClick,
+    onRowHover: shouldHoldData ? undefined : onRowHover,
+    onColumnReorder: tableId ? columnSettings.reorderColumns : undefined
+  };
 
   return (
     <div
@@ -242,7 +261,7 @@ export function DataTablePage<
       )}
       aria-busy={isDataFetching}
     >
-      {props.tabs && (
+      {tabsConfig && (
         <DataTableTabs
           dataTable={{
             ...dataTable,
@@ -251,39 +270,32 @@ export function DataTablePage<
               : dataTable.tabFilter,
             handleTabChange
           }}
-          tabs={props.tabs.tabs}
           onTabPrefetch={
-            props.onTabPrefetch
+            onTabPrefetch
               ? async (value) => {
-                  await props.onTabPrefetch?.(value as TTab);
+                  await onTabPrefetch?.(value as TTab);
                 }
               : undefined
           }
-          allLabel={props.labels?.allTabLabel}
-          tabMinWidth={props.tabs.tabMinWidth}
-          tabMaxWidth={props.tabs.tabMaxWidth}
+          tabsConfig={tabsConfig}
+          allLabel={tableLabels?.allTabLabel}
         />
       )}
       <div className="mt-2 md:mt-4 max-md:mb-1 shrink-0">
         <DataTableActionBar
           dataTable={dataTable}
-          action={props.action}
-          entriesKey={props.labels?.entriesKey}
-          entriesIcon={props.labels?.entriesIcon}
-          searchPlaceholder={props.labels?.searchPlaceholder}
-          onSearchChange={props.onSearchChange}
-          customFilter={props.customFilter}
-          columnSettings={props.tableId ? columnSettings : undefined}
-          advancedFilters={
-            props.filterFields?.length ? advancedFilters : undefined
-          }
+          action={tableAction}
+          searchPlaceholder={tableLabels?.searchPlaceholder}
+          onSearchChange={onSearchChange}
+          customFilter={customFilter}
+          columnSettings={tableId ? columnSettings : undefined}
         />
       </div>
       <div className="mt-3 md:mt-6 flex-1 min-h-0 relative">
         {shouldShowLoadingState ? (
           <div className="flex h-full items-center justify-center rounded-xl bg-background/40 animate-in fade-in duration-200">
             <LoadingSpinner color="primary" size="xs" removePadding />
-            <span className="sr-only">Loading</span>
+            <span className="sr-only">{t('common.tooltips.loading')}</span>
           </div>
         ) : (
           <>
@@ -293,18 +305,7 @@ export function DataTablePage<
                 shouldHoldData && 'opacity-40 pointer-events-none'
               )}
             >
-              <DataTableCore
-                dataTable={dataTable}
-                emptyTitle={props.labels?.emptyTitle}
-                emptyDescription={props.labels?.emptyDescription}
-                emptyIcon={props.labels?.emptyIcon}
-                rowActions={props.rowActions}
-                onRowClick={shouldHoldData ? undefined : props.onRowClick}
-                onRowHover={shouldHoldData ? undefined : props.onRowHover}
-                onColumnReorder={
-                  props.tableId ? columnSettings.reorderColumns : undefined
-                }
-              />
+              <DataTableCore {...dataTableCoreProps} />
             </div>
             <TableLoadingOverlay isActive={shouldHoldData} />
           </>
@@ -317,12 +318,7 @@ export function DataTablePage<
           shouldHoldData && 'pointer-events-none'
         )}
       >
-        <DataTablePagination
-          dataTable={dataTable}
-          previousLabel={props.labels?.previousLabel}
-          nextLabel={props.labels?.nextLabel}
-          documentsKey={props.labels?.documentsKey}
-        />
+        <DataTablePagination dataTable={dataTable} labels={tableLabels} />
       </div>
     </div>
   );

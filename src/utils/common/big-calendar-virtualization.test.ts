@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
-
 import {
   eventIntersectsMinuteWindow,
   getVisibleMinuteWindow
-} from './big-calendar-virtualization';
+} from '@/utils/common/big-calendar-virtualization';
 
 describe('getVisibleMinuteWindow', () => {
   it('calculates the visible window with overscan', () => {

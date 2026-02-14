@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-
 import type { Icon } from '@phosphor-icons/react';
 import type {
   ColumnDef,
@@ -7,7 +6,6 @@ import type {
   SortingState,
   Table
 } from '@tanstack/react-table';
-
 import type { Permission } from '@/constants/core/permissions';
 
 export interface DataTableTab {
@@ -60,11 +58,10 @@ export interface DataTableRowAction<TData> {
   inlineButtonSize?: 'equal' | 'sm';
 }
 
-export interface ResolvedDataTableRowAction<TData>
-  extends Omit<
-    DataTableRowAction<TData>,
-    'disabled' | 'hidden' | 'hideInInline' | 'hideInDropdown'
-  > {
+export interface ResolvedDataTableRowAction<TData> extends Omit<
+  DataTableRowAction<TData>,
+  'disabled' | 'hidden' | 'hideInInline' | 'hideInDropdown'
+> {
   disabled: boolean;
   hideInInline: boolean;
   hideInDropdown: boolean;

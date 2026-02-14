@@ -1,8 +1,6 @@
 import * as React from 'react';
-
 import { useTranslation } from 'react-i18next';
-
-import { cn } from '@/utils/common';
+import { cn } from '@/utils/common/cn';
 
 interface CalendarGridProps {
   month: Date;
@@ -44,6 +42,7 @@ function getCalendarDays(month: Date) {
     { length: remainingCells },
     (_, i) => i + 1
   );
+
   return { prevMonthTrailingDays, currentMonthDays, nextMonthLeadingDays };
 }
 
@@ -61,12 +60,14 @@ export function CalendarGrid(props: CalendarGridProps) {
   const isSelected = (day: number, monthOffset: number = 0) => {
     if (!selectedDate) return false;
     const date = getDateForDay(day, monthOffset);
+
     return date.toDateString() === selectedDate.toDateString();
   };
 
   const isToday = (day: number, monthOffset: number = 0) => {
     const today = new Date();
     const date = getDateForDay(day, monthOffset);
+
     return date.toDateString() === today.toDateString();
   };
 
@@ -94,6 +95,7 @@ export function CalendarGrid(props: CalendarGridProps) {
         'text-primary font-medium ring-1 ring-primary/50 hover:bg-background-elevated'
       );
     }
+
     return cn(baseClasses, 'text-text-primary hover:bg-background-elevated');
   };
 

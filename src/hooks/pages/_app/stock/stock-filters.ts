@@ -1,8 +1,6 @@
 import { useEffect, useMemo } from 'react';
-
-import { useNavigate, useSearch } from '@tanstack/react-router';
-
 import { api } from '@/api';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 
 export type StockFiltersHook = ReturnType<typeof useStockFilters>;
 
@@ -24,6 +22,7 @@ export function useStockFilters() {
   const defaultBranchId = useMemo(() => {
     if (branches.length === 0) return undefined;
     const mainBranch = branches.find((b) => b.isMain);
+
     return mainBranch?.id ?? branches[0]?.id;
   }, [branches]);
 

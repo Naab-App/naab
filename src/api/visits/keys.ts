@@ -1,10 +1,14 @@
 import type { VisitListFilters } from './types';
 
-function normalizeFilters(filters?: VisitListFilters): VisitListFilters | undefined {
+function normalizeFilters(
+  filters?: VisitListFilters
+): VisitListFilters | undefined {
   if (!filters) return undefined;
 
   const normalized: Record<string, unknown> = {};
-  const entries = Object.entries(filters).sort(([a], [b]) => a.localeCompare(b));
+  const entries = Object.entries(filters).sort(([a], [b]) =>
+    a.localeCompare(b)
+  );
 
   for (const [key, value] of entries) {
     if (value !== undefined && value !== null && value !== '') {
@@ -23,6 +27,8 @@ export const keys = {
   lists: () => [...keys.all, 'list'] as const,
   list: (filters?: VisitListFilters) =>
     [...keys.lists(), normalizeFilters(filters)] as const,
+  byDateRange: () => [...keys.all, 'by-date-range'] as const,
+  byDate: () => [...keys.all, 'by-date'] as const,
 
   details: () => [...keys.all, 'detail'] as const,
   detail: (visitId: string) => [...keys.details(), visitId] as const,

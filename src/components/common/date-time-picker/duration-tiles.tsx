@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next';
-
 import { Button } from '@/components/ui/button';
-import { cn } from '@/utils/common';
+import { cn } from '@/utils/common/cn';
 
 interface DurationTilesProps {
   selectedDuration?: number;
@@ -27,6 +26,7 @@ export function DurationTiles(props: DurationTilesProps) {
       <div className="flex flex-col gap-2">
         {DURATIONS.map((duration) => {
           const isSelected = props.selectedDuration === duration.minutes;
+
           return (
             <Button
               key={duration.key}

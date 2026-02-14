@@ -1,13 +1,11 @@
 import { useState } from 'react';
-
+import { api } from '@/api';
+import type { StaffRole } from '@/schemas/pages/_app/staff/edit-staff-dialog';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-
-import { api } from '@/api';
 import { PERMISSIONS } from '@/constants/core/permissions';
-import { usePermissions } from '@/hooks/common';
+import { usePermissions } from '@/hooks/common/use-permissions';
 import { useSession } from '@/hooks/common/use-session';
-import type { StaffRole } from '@/schemas/pages/_app/staff/edit-staff-dialog';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 export type UseDeleteStaffDialogHook = ReturnType<typeof useDeleteStaffDialog>;
@@ -40,10 +38,12 @@ export function useDeleteStaffDialog() {
   const openDialog = (staff: DeleteStaffData) => {
     if (!canManageStaff) {
       toast.error(t('staff.deleteStaffDialog.adminOrOwnerOnly'));
+
       return;
     }
     if (staff.role === 'owner') {
       toast.error(t('staff.editStaffDialog.cannotEditOwnerRole'));
+
       return;
     }
     if (staff.odataUserId === currentUserId) {
@@ -74,7 +74,7 @@ export function useDeleteStaffDialog() {
         organizationId: activeClinicQuery.data.id,
         memberId: selectedStaff.memberId
       },
-      { onError: (error) => handleApiError(error) }
+      { onError: (error: unknown) => handleApiError(error) }
     );
   };
   const canDeleteStaff = (staff: DeleteStaffData) => {
@@ -82,8 +82,10 @@ export function useDeleteStaffDialog() {
     if (staff.role === 'owner') return false;
     if (staff.odataUserId === currentUserId) return false;
     if (currentUserRole === 'admin' && staff.role === 'admin') return false;
+
     return true;
   };
+
   return {
     isOpen,
     selectedStaff,

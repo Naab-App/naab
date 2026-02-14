@@ -1,5 +1,13 @@
 import { useCallback, useMemo, useState } from 'react';
-
+import type {
+  CalendarDoctor,
+  CalendarEvent,
+  CalendarUser,
+  CalendarView,
+  RangeDays
+} from '@/@types/common/big-calendar';
+import { api } from '@/api';
+import type { InvoiceListItem } from '@/api/invoices/types';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import {
@@ -11,26 +19,11 @@ import {
 } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-
-import type {
-  CalendarDoctor,
-  CalendarEvent,
-  CalendarUser,
-  CalendarView,
-  RangeDays
-} from '@/@types/common/big-calendar';
-import { api } from '@/api';
-import type { InvoiceListItem } from '@/api/invoices/types';
 import { PERMISSIONS } from '@/constants/core/permissions';
-import { usePermissions } from '@/hooks/common';
-import { usePaymentDialog } from '@/hooks/pages/_app/sales';
+import { usePermissions } from '@/hooks/common/use-permissions';
 import { useSession } from '@/hooks/common/use-session';
+import { usePaymentDialog } from '@/hooks/pages/_app/sales/payment-dialog';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
-import {
-  isVisitInvoiceLocked,
-  isVisitLate,
-  mapVisitStatusToColor
-} from '@/utils/common';
 import {
   getRangeEndDate,
   getRangeStartDate,
@@ -40,6 +33,11 @@ import {
   getApiErrorMessage,
   handleApiError
 } from '@/utils/common/handle-api-error';
+import {
+  isVisitInvoiceLocked,
+  isVisitLate,
+  mapVisitStatusToColor
+} from '@/utils/common/visit-status';
 
 const DOCTOR_COLORS = [
   '#4f46e5',
@@ -91,7 +89,7 @@ export function useTabVisitHistory(
   );
   const branchesQuery = api.branches.hooks.useGetBranches({
     limit: 100,
-    isActive: 'true'
+    isActive: true
   });
   const patientDentistsQuery = api.patients.hooks.useGetPatientDentists(
     patientId,
@@ -112,6 +110,7 @@ export function useTabVisitHistory(
 
   const defaultDentistId = useMemo(() => {
     if (!currentUserId) return dentistOptions[0]?.id ?? null;
+
     return (
       dentistOptions.find((dentist) => dentist.userId === currentUserId)?.id ??
       dentistOptions[0]?.id ??
@@ -122,6 +121,7 @@ export function useTabVisitHistory(
   const defaultBranchId = useMemo(() => {
     if (!branchOptions.length) return null;
     const mainBranch = branchOptions.find((branch) => branch.isMain);
+
     return mainBranch?.id ?? branchOptions[0]?.id ?? null;
   }, [branchOptions]);
 
@@ -164,6 +164,7 @@ export function useTabVisitHistory(
     if (view === 'month') {
       return startOfMonth(selectedDate);
     }
+
     return getRangeStartDate(selectedDate, rangeDays);
   }, [view, selectedDate, rangeDays]);
 
@@ -171,6 +172,7 @@ export function useTabVisitHistory(
     if (view === 'month') {
       return endOfMonth(selectedDate);
     }
+
     return getRangeEndDate(rangeStart, rangeDays);
   }, [view, selectedDate, rangeDays, rangeStart]);
 
@@ -448,21 +450,19 @@ export function useTabVisitHistory(
     [t, updateVisitMutation]
   );
 
-  const handleEventsDelete = useCallback(
-    (eventsToDelete: CalendarEvent[]) => {
-      const deletableEvents = eventsToDelete.filter((event) => {
-        if (event.isReadOnly) return false;
-        return Boolean(event.visitId && event.patientId);
-      });
+  const handleEventsDelete = useCallback((eventsToDelete: CalendarEvent[]) => {
+    const deletableEvents = eventsToDelete.filter((event) => {
+      if (event.isReadOnly) return false;
 
-      if (deletableEvents.length === 0) {
-        return;
-      }
+      return Boolean(event.visitId && event.patientId);
+    });
 
-      setPendingDeleteEvents(deletableEvents);
-    },
-    []
-  );
+    if (deletableEvents.length === 0) {
+      return;
+    }
+
+    setPendingDeleteEvents(deletableEvents);
+  }, []);
 
   const closeDeleteVisitDialog = useCallback(() => {
     if (deleteVisitMutation.isPending) {
@@ -494,7 +494,10 @@ export function useTabVisitHistory(
   const handlePayInvoicePress = useCallback(
     async (event: CalendarEvent) => {
       if (!event.invoiceId) return;
-      if (event.invoiceStatus === 'paid' || event.invoiceStatus === 'cancelled') {
+      if (
+        event.invoiceStatus === 'paid' ||
+        event.invoiceStatus === 'cancelled'
+      ) {
         return;
       }
 

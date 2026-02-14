@@ -1,5 +1,4 @@
 import { useTranslation } from 'react-i18next';
-
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Table,
@@ -9,8 +8,9 @@ import {
   TableHeader,
   TableRow
 } from '@/components/ui/table';
-import { useClinic } from '@/hooks/pages/_app/clinic';
-import { formatCurrency, formatDate } from '@/utils/common';
+import { useClinic } from '@/hooks/pages/_app/clinic/clinic';
+import { formatCurrency } from '@/utils/common/currency';
+import { formatDate } from '@/utils/common/date-format';
 
 export function ClinicRecentTransactions() {
   const { t, i18n } = useTranslation();

@@ -2,7 +2,7 @@ import {
   type UseVirtualNumberInputOptions,
   useVirtualNumberInput
 } from '@/hooks/common/virtual-number-input';
-import { cn } from '@/utils/common';
+import { cn } from '@/utils/common/cn';
 
 interface VirtualNumberInputProps {
   currencySymbol?: string;

@@ -1,24 +1,20 @@
 import { useEffect, useMemo } from 'react';
-
-import { PackageIcon, PlusIcon } from '@phosphor-icons/react';
-import { useNavigate, useSearch } from '@tanstack/react-router';
-import type { ColumnDef, SortingState } from '@tanstack/react-table';
-import { useTranslation } from 'react-i18next';
-
 import type { FilterFieldDefinition } from '@/@types/common/advanced-filters';
 import type {
   DataTableAction,
   DataTableRowActionsConfig,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
-import type { StockItemListResponse, StockStatus } from '@/api/stock';
+import type { StockItemListResponse, StockStatus } from '@/api/stock/types';
+import { PackageIcon, PlusIcon } from '@phosphor-icons/react';
+import { useNavigate, useSearch } from '@tanstack/react-router';
+import type { ColumnDef, SortingState } from '@tanstack/react-table';
+import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
 import { PERMISSIONS } from '@/constants/core/permissions';
-import { usePermissions } from '@/hooks/common';
 import type { ServerPaginationConfig } from '@/hooks/common/data-table';
-import { formatCurrency } from '@/utils/common';
-
-export * from './stock/index';
+import { usePermissions } from '@/hooks/common/use-permissions';
+import { formatCurrency } from '@/utils/common/currency';
 
 export type StockStatusTab = 'all' | StockStatus;
 
@@ -91,6 +87,7 @@ export function useStock(params: UseStockParams) {
       header: t('stock.columns.name'),
       cell: (info) => {
         const item = info.row.original;
+
         return (
           <div className="flex items-center gap-3">
             {item.imageUrl ? (
@@ -115,6 +112,7 @@ export function useStock(params: UseStockParams) {
       header: t('stock.columns.category'),
       cell: (info) => {
         const category = info.getValue<string | null>();
+
         return <span className="text-text-primary">{category ?? '-'}</span>;
       }
     },
@@ -123,6 +121,7 @@ export function useStock(params: UseStockParams) {
       header: t('stock.columns.sku'),
       cell: (info) => {
         const sku = info.getValue<string | null>();
+
         return <span className="text-text-primary">{sku ?? '-'}</span>;
       }
     },
@@ -131,6 +130,7 @@ export function useStock(params: UseStockParams) {
       header: t('stock.columns.vendor'),
       cell: (info) => {
         const vendor = info.getValue<string | null>();
+
         return <span className="text-text-primary">{vendor ?? '-'}</span>;
       }
     },

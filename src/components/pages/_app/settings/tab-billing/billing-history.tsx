@@ -1,4 +1,4 @@
-import { DataTablePage } from '@/components/common/data-table';
+import { DataTablePage } from '@/components/common/data-table/data-table-page';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import type { BillingHook } from '@/hooks/pages/_app/settings/billing';
 
@@ -14,6 +14,7 @@ export function BillingHistory(props: BillingHistoryProps) {
       </div>
     );
   }
+
   return (
     <DataTablePage
       tableId="billing-history"

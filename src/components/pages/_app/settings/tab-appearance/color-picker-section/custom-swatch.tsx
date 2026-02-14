@@ -1,22 +1,16 @@
 import { CheckIcon, PencilSimpleIcon, XIcon } from '@phosphor-icons/react';
-
 import { Button } from '@/components/ui/button';
-import type { VisibleCustomColor } from '@/hooks/pages/_app/settings/color-picker-section';
-import { cn } from '@/utils/common';
+import type {
+  ColorPickerSectionHook,
+  VisibleCustomColor
+} from '@/hooks/pages/_app/settings/color-picker-section';
 import { getContrastForeground } from '@/utils/common/apply-preferences';
+import { cn } from '@/utils/common/cn';
 
 interface CustomSwatchProps {
   customColor: VisibleCustomColor;
   isSelected: boolean;
-  onClick: (
-    customColor: VisibleCustomColor,
-    event: React.MouseEvent<HTMLButtonElement>
-  ) => void;
-  onRemove: (
-    customColor: VisibleCustomColor,
-    event: React.MouseEvent<HTMLButtonElement>
-  ) => void;
-  onRegisterAnchor: (anchorKey: string, element: HTMLElement | null) => void;
+  colorPickerSection: ColorPickerSectionHook;
   starredTitle: string;
   customTitle: string;
   unstarTitle: string;
@@ -27,11 +21,15 @@ export function CustomSwatch(props: CustomSwatchProps) {
   const isStarred = props.customColor.source === 'starred';
   const buttonTitle = isStarred ? props.starredTitle : props.customTitle;
   const customSwatchForeground = getContrastForeground(props.customColor.color);
+
   return (
     <div
       className="relative group"
       ref={(element) => {
-        props.onRegisterAnchor(props.customColor.anchorKey, element);
+        props.colorPickerSection.registerAnchorElement(
+          props.customColor.anchorKey,
+          element
+        );
       }}
     >
       <Button
@@ -40,7 +38,10 @@ export function CustomSwatch(props: CustomSwatchProps) {
         size="equal"
         roundness="full"
         onClick={(event) => {
-          props.onClick(props.customColor, event);
+          props.colorPickerSection.handleCustomColorClick(
+            props.customColor,
+            event
+          );
         }}
         className={cn(
           'size-8 p-0 transition-all duration-200 hover:scale-110',
@@ -82,7 +83,10 @@ export function CustomSwatch(props: CustomSwatchProps) {
           size="equal"
           roundness="full"
           onClick={(event) => {
-            props.onRemove(props.customColor, event);
+            props.colorPickerSection.handleRemoveCustomColor(
+              props.customColor,
+              event
+            );
           }}
           className="absolute -top-1 -end-1 size-4 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
           title={isStarred ? props.unstarTitle : props.removeTitle}

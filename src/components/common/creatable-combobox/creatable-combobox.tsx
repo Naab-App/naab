@@ -1,8 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-
 import { PlusCircleIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-
 import {
   Combobox,
   ComboboxContent,
@@ -11,7 +9,7 @@ import {
   ComboboxItem,
   ComboboxList
 } from '@/components/ui/combobox';
-import { useDebounce } from '@/hooks/common';
+import { useDebounce } from '@/hooks/common/use-debounce';
 
 interface CreatableComboboxProps {
   options: string[];

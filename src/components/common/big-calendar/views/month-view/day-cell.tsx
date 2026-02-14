@@ -1,20 +1,17 @@
 import { useCallback, useMemo } from 'react';
-
+import type { CalendarCell, CalendarEvent } from '@/@types/common/big-calendar';
 import { PlusIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-
-import type { CalendarCell, CalendarEvent } from '@/@types/common/big-calendar';
-import { cn } from '@/utils/common';
+import { useCalendarContext } from '@/components/common/big-calendar/calendar-context';
+import { EventBullet } from '@/components/common/big-calendar/shared/event-bullet';
+import { MonthEventBadge } from '@/components/common/big-calendar/shared/month-event-badge';
 import { getMonthCellEvents } from '@/utils/common/big-calendar';
+import { cn } from '@/utils/common/cn';
 import {
   createDateInTimeZone,
   getDateKeyFromDate,
   getDateKeyInTimeZone
 } from '@/utils/common/time-zone';
-
-import { useCalendarContext } from '../../calendar-context';
-import { EventBullet } from '../../shared/event-bullet';
-import { MonthEventBadge } from '../../shared/month-event-badge';
 
 interface DayCellProps {
   cell: CalendarCell;
@@ -37,6 +34,7 @@ export function DayCell(props: DayCellProps) {
   );
   const isTodayCell = useMemo(() => {
     const todayKey = getDateKeyInTimeZone(new Date(), selectedTimeZone);
+
     return getDateKeyFromDate(date) === todayKey;
   }, [date, selectedTimeZone]);
 
@@ -136,6 +134,7 @@ export function DayCell(props: DayCellProps) {
           const eventKey = event
             ? `event-${event.id}-${position}`
             : `empty-${position}`;
+
           return (
             <div key={eventKey} className="lg:flex-1">
               {event && (

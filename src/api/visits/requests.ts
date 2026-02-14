@@ -1,6 +1,5 @@
-import { ensureData } from '@/api/common';
-import { apiClient } from '@/api/openapi-instance';
-
+import { ensureData } from '../common/api-helpers';
+import { apiClient } from '../openapi-instance';
 import type {
   AddToothTreatmentRequest,
   BatchSyncRequest,
@@ -17,7 +16,9 @@ import type {
   VisitResponse
 } from './types';
 
-function toQueryParams(filters: VisitListFilters): Record<string, string | undefined> {
+function toQueryParams(
+  filters: VisitListFilters
+): Record<string, string | undefined> {
   const params: Record<string, string | undefined> = {};
 
   if (filters.patientId) params.patientId = filters.patientId;
@@ -26,8 +27,10 @@ function toQueryParams(filters: VisitListFilters): Record<string, string | undef
   if (filters.date) params.date = filters.date;
   if (filters.start) params.start = filters.start;
   if (filters.end) params.end = filters.end;
-  if (filters.excludeFinished !== undefined) params.excludeFinished = String(filters.excludeFinished);
-  if (filters.upcomingOnly !== undefined) params.upcomingOnly = String(filters.upcomingOnly);
+  if (filters.excludeFinished !== undefined)
+    params.excludeFinished = String(filters.excludeFinished);
+  if (filters.upcomingOnly !== undefined)
+    params.upcomingOnly = String(filters.upcomingOnly);
   if (filters.page !== undefined) params.page = String(filters.page);
   if (filters.limit !== undefined) params.limit = String(filters.limit);
   if (filters.sortBy) params.sortBy = filters.sortBy;
@@ -43,6 +46,7 @@ async function getVisitsFn(filters: VisitListFilters) {
       params: { query: toQueryParams(filters) }
     } as never
   );
+
   return ensureData(
     response.data as VisitListResponse | undefined,
     '/api/v1/visits'
@@ -56,6 +60,7 @@ async function getVisitFn(visitId: string) {
       params: { path: { visitId } }
     } as never
   );
+
   return ensureData(
     response.data as VisitResponse | undefined,
     `/api/v1/visits/${visitId}`
@@ -67,6 +72,7 @@ async function createVisitFn(body: CreateVisitRequest) {
     '/api/v1/visits' as never,
     { body } as never
   );
+
   return ensureData(
     response.data as VisitResponse | undefined,
     '/api/v1/visits'
@@ -81,6 +87,7 @@ async function updateVisitFn(visitId: string, body: UpdateVisitRequest) {
       body
     } as never
   );
+
   return ensureData(
     response.data as VisitResponse | undefined,
     `/api/v1/visits/${visitId}`
@@ -94,6 +101,7 @@ async function deleteVisitFn(visitId: string) {
       params: { path: { visitId } }
     } as never
   );
+
   return response;
 }
 
@@ -108,6 +116,7 @@ async function addToothTreatmentFn(
       body
     } as never
   );
+
   return ensureData(
     response.data as ToothTreatmentResponse | undefined,
     `/api/v1/visits/${visitId}/tooth-treatments`
@@ -126,6 +135,7 @@ async function updateToothTreatmentFn(
       body
     } as never
   );
+
   return ensureData(
     response.data as ToothTreatmentResponse | undefined,
     `/api/v1/visits/${visitId}/tooth-treatments/${toothTreatmentId}`
@@ -142,6 +152,7 @@ async function removeToothTreatmentFn(
       params: { path: { visitId, toothTreatmentId } }
     } as never
   );
+
   return response;
 }
 
@@ -152,6 +163,7 @@ async function getToothHistoryFn(patientId: string) {
       params: { path: { patientId } }
     } as never
   );
+
   return ensureData(
     response.data as ToothHistoryResponse | undefined,
     `/api/v1/visits/patient/${patientId}/tooth-history`
@@ -165,6 +177,7 @@ async function syncVisitInvoicesFn(body: SyncVisitInvoicesRequest) {
       body: body as never
     } as never
   );
+
   return ensureData(
     response.data as SyncVisitInvoicesResponse | undefined,
     '/api/v1/visits/sync-invoices'
@@ -178,6 +191,7 @@ async function batchSyncFn(body: BatchSyncRequest) {
       body: body as never
     } as never
   );
+
   return ensureData(
     response.data as BatchSyncResponse | undefined,
     '/api/v1/visits/batch-sync'

@@ -1,11 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-
 import { CheckIcon, CopyIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-
 import { Tooltip, TooltipPopup, TooltipTrigger } from '@/components/ui/tooltip';
-import { cn } from '@/utils/common';
+import { cn } from '@/utils/common/cn';
 
 const COPIED_FEEDBACK_DURATION = 1500;
 

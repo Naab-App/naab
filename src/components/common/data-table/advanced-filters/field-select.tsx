@@ -1,0 +1,59 @@
+import type { FilterFieldDefinition } from '@/@types/common/advanced-filters';
+import { TextAaIcon } from '@phosphor-icons/react';
+import { getFieldTypeIcon } from './field-type-icon';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger
+} from '@/components/ui/select';
+import { cn } from '@/utils/common/cn';
+
+const FIELD_TRIGGER_WIDTH_CLASS = 'w-44 min-w-44 max-w-44';
+
+interface FieldSelectProps {
+  fields: FilterFieldDefinition[];
+  value: string;
+  onChange: (value: string) => void;
+}
+
+export function FieldSelect(props: FieldSelectProps) {
+  const selectedField = props.fields.find((field) => field.id === props.value);
+  const SelectedIcon = selectedField?.icon
+    ? selectedField.icon
+    : selectedField
+      ? getFieldTypeIcon(selectedField.type)
+      : TextAaIcon;
+
+  return (
+    <Select value={props.value} onValueChange={props.onChange}>
+      <SelectTrigger
+        className={cn(
+          'h-9 gap-2 text-sm px-3 whitespace-nowrap',
+          FIELD_TRIGGER_WIDTH_CLASS
+        )}
+      >
+        <span className="flex min-w-0 items-center gap-2">
+          <SelectedIcon className="size-4 shrink-0 text-text-tertiary" />
+          <span className="min-w-0 truncate whitespace-nowrap">
+            {selectedField?.label ?? ''}
+          </span>
+        </span>
+      </SelectTrigger>
+      <SelectContent>
+        {props.fields.map((field) => {
+          const Icon = field.icon ?? getFieldTypeIcon(field.type);
+
+          return (
+            <SelectItem key={field.id} value={field.id}>
+              <div className="flex items-center gap-2">
+                <Icon className="size-4 text-text-tertiary shrink-0" />
+                <span>{field.label}</span>
+              </div>
+            </SelectItem>
+          );
+        })}
+      </SelectContent>
+    </Select>
+  );
+}

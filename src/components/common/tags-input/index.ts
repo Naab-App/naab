@@ -1,1 +1,1 @@
-export { TagsInput } from './tags-input';
+export { TagsInput } from '@/components/common/tags-input/tags-input';

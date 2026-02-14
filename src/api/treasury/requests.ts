@@ -1,5 +1,4 @@
-import { apiClient } from '@/api/openapi-instance';
-
+import { apiClient } from '../openapi-instance';
 import type {
   TreasuryBalanceResponse,
   TreasuryQueryParams,
@@ -31,7 +30,13 @@ async function getTreasurySummaryFn(
     throw new Error('No data returned from get treasury summary');
   }
 
-  return response.data as TreasurySummaryResponse;
+  return {
+    ...response.data,
+    byDentist: response.data.byDentist.map((dentist) => ({
+      ...dentist,
+      procedureCount: dentist.visitCount
+    }))
+  };
 }
 
 export const functions = {

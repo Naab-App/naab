@@ -31,5 +31,6 @@ export function isTextTruncated(
   maxWidth: number
 ): boolean {
   const actualWidth = measureTextWidth(text, classNames);
+
   return actualWidth > maxWidth;
 }

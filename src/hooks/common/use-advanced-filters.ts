@@ -1,5 +1,4 @@
 import { useCallback, useMemo, useState } from 'react';
-
 import type {
   FilterConnector,
   FilterFieldDefinition,
@@ -14,6 +13,13 @@ interface UseAdvancedFiltersOptions {
   fields: FilterFieldDefinition[];
 }
 
+const NO_VALUE_OPERATORS: FilterOperator[] = [
+  'isEmpty',
+  'isNotEmpty',
+  'isTrue',
+  'isFalse'
+];
+
 function createId(): string {
   return crypto.randomUUID();
 }
@@ -25,12 +31,14 @@ function getDefaultOperator(
   const field = fields.find((f) => f.id === fieldId);
   if (!field) return 'contains';
   const operators = OPERATORS_BY_TYPE[field.type];
+
   return operators[0]?.value ?? 'contains';
 }
 
 function createEmptyRule(fields: FilterFieldDefinition[]): FilterRule {
   const firstField = fields[0];
   const fieldId = firstField?.id ?? '';
+
   return {
     id: createId(),
     type: 'rule',
@@ -66,6 +74,7 @@ function deepCloneItem(item: FilterItem): FilterItem {
       value: Array.isArray(item.value) ? [...item.value] : item.value
     };
   }
+
   return {
     ...item,
     id: createId(),
@@ -81,12 +90,14 @@ function findAndUpdateInGroup(
   if (group.id === targetGroupId) {
     return { ...group, items: updater(group.items) };
   }
+
   return {
     ...group,
     items: group.items.map((item) => {
       if (item.type === 'group') {
         return findAndUpdateInGroup(item, targetGroupId, updater);
       }
+
       return item;
     })
   };
@@ -106,6 +117,7 @@ function updateRuleInGroup(
       if (item.type === 'group') {
         return updateRuleInGroup(item, ruleId, updates);
       }
+
       return item;
     })
   };
@@ -119,12 +131,14 @@ function updateGroupConnectorInTree(
   if (group.id === groupId) {
     return { ...group, connector };
   }
+
   return {
     ...group,
     items: group.items.map((item) => {
       if (item.type === 'group') {
         return updateGroupConnectorInTree(item, groupId, connector);
       }
+
       return item;
     })
   };
@@ -141,22 +155,18 @@ function countRulesInGroup(group: FilterGroup): number {
       count += countRulesInGroup(item);
     }
   }
+
   return count;
 }
 
 function isRuleValid(rule: FilterRule): boolean {
   if (!rule.field || !rule.operator) return false;
-  const noValueOperators = [
-    'isEmpty',
-    'isNotEmpty',
-    'isTrue',
-    'isFalse'
-  ] as FilterOperator[];
-  if (noValueOperators.includes(rule.operator)) return true;
+  if (NO_VALUE_OPERATORS.includes(rule.operator)) return true;
   if (Array.isArray(rule.value)) return rule.value.length > 0;
   if (typeof rule.value === 'string') return rule.value.trim().length > 0;
   if (typeof rule.value === 'number') return true;
   if (typeof rule.value === 'boolean') return true;
+
   return false;
 }
 
@@ -271,10 +281,12 @@ function evaluateEnumRule(
       return cellValue !== String(filterValue);
     case 'isAnyOf': {
       const values = Array.isArray(filterValue) ? filterValue : [filterValue];
+
       return values.some((v) => String(v) === cellValue);
     }
     case 'isNoneOf': {
       const values = Array.isArray(filterValue) ? filterValue : [filterValue];
+
       return !values.some((v) => String(v) === cellValue);
     }
     default:
@@ -289,17 +301,23 @@ function evaluateGroup<TData>(
 ): boolean {
   if (group.items.length === 0) return true;
 
-  const results = group.items.map((item) => {
+  if (group.connector === 'and') {
+    return group.items.every((item) => {
+      if (item.type === 'rule') {
+        return evaluateRule(row, item, fields);
+      }
+
+      return evaluateGroup(row, item, fields);
+    });
+  }
+
+  return group.items.some((item) => {
     if (item.type === 'rule') {
       return evaluateRule(row, item, fields);
     }
+
     return evaluateGroup(row, item, fields);
   });
-
-  if (group.connector === 'and') {
-    return results.every(Boolean);
-  }
-  return results.some(Boolean);
 }
 
 export type UseAdvancedFiltersReturn = ReturnType<typeof useAdvancedFilters>;
@@ -323,6 +341,7 @@ export function useAdvancedFilters(options: UseAdvancedFiltersOptions) {
       if (prev.items.length > 0) {
         return prev;
       }
+
       return {
         id: 'root',
         type: 'group',
@@ -372,6 +391,7 @@ export function useAdvancedFilters(options: UseAdvancedFiltersOptions) {
         const cloned = deepCloneItem(items[index]);
         const newItems = [...items];
         newItems.splice(index + 1, 0, cloned);
+
         return newItems;
       })
     );
@@ -393,6 +413,7 @@ export function useAdvancedFilters(options: UseAdvancedFiltersOptions) {
         };
         const newItems = [...items];
         newItems[index] = newGroup;
+
         return newItems;
       })
     );
@@ -407,7 +428,9 @@ export function useAdvancedFilters(options: UseAdvancedFiltersOptions) {
 
   const updateGroupConnector = useCallback(
     (groupId: string, connector: FilterConnector) => {
-      setDraftRoot((prev) => updateGroupConnectorInTree(prev, groupId, connector));
+      setDraftRoot((prev) =>
+        updateGroupConnectorInTree(prev, groupId, connector)
+      );
     },
     []
   );
@@ -424,7 +447,10 @@ export function useAdvancedFilters(options: UseAdvancedFiltersOptions) {
   const filterData = useCallback(
     <TData>(data: TData[]): TData[] => {
       if (!isActive || appliedRoot.items.length === 0) return data;
-      return data.filter((row) => evaluateGroup(row, appliedRoot, options.fields));
+
+      return data.filter((row) =>
+        evaluateGroup(row, appliedRoot, options.fields)
+      );
     },
     [isActive, appliedRoot, options.fields]
   );

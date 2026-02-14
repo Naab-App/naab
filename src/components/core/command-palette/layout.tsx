@@ -1,9 +1,8 @@
 import { type PropsWithChildren, useCallback, useEffect, useRef } from 'react';
-
 import { AnimatePresence, motion, useMotionValue } from 'motion/react';
-
-import { useBreakpoint, useSwipeToDismiss } from '@/hooks/common';
-import { useDialogsStore } from '@/stores/dialogs';
+import { useBreakpoint } from '@/hooks/common/use-breakpoint';
+import { useSwipeToDismiss } from '@/hooks/common/use-swipe-to-dismiss';
+import { useDialogsStore } from '@/stores/dialogs/store';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 
 const OVERLAY_ANIMATION = {
@@ -94,6 +93,7 @@ function isKeyReservedInDom(key: string) {
       return true;
     }
   }
+
   return false;
 }
 
@@ -112,6 +112,7 @@ export function CommandPaletteLayout(props: PropsWithChildren) {
     } else {
       unregisterDialog(COMMAND_PALETTE_DIALOG_ID);
     }
+
     return () => {
       unregisterDialog(COMMAND_PALETTE_DIALOG_ID);
     };
@@ -132,6 +133,7 @@ export function CommandPaletteLayout(props: PropsWithChildren) {
 
         if (dialogsStore.isOpen('commandPalette')) {
           dialogsStore.close('commandPalette');
+
           return;
         }
 
@@ -140,6 +142,7 @@ export function CommandPaletteLayout(props: PropsWithChildren) {
         }
 
         dialogsStore.open('commandPalette');
+
         return;
       }
 
@@ -147,6 +150,7 @@ export function CommandPaletteLayout(props: PropsWithChildren) {
         event.preventDefault();
         event.stopPropagation();
         dialogsStore.close('commandPalette');
+
         return;
       }
 
@@ -199,6 +203,7 @@ export function CommandPaletteLayout(props: PropsWithChildren) {
       }
     };
     document.addEventListener('pointerdown', handlePointerDown);
+
     return () => {
       document.removeEventListener('pointerdown', handlePointerDown);
     };

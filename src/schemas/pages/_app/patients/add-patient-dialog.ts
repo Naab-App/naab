@@ -1,7 +1,6 @@
+import { createPhoneSchema } from '@/schemas/common/phone';
 import type { TFunction } from 'i18next';
 import z from 'zod';
-
-import { createPhoneSchema } from '@/schemas/common/phone';
 
 export function createAddPatientFormSchema(t: TFunction) {
   return z.object({
@@ -21,6 +20,7 @@ export function createAddPatientFormSchema(t: TFunction) {
         (val) => {
           if (!val || val.trim() === '') return true;
           const num = Number(val);
+
           return !Number.isNaN(num) && Number.isInteger(num);
         },
         { message: t('patients.addPatientDialog.validation.ageInvalid') }
@@ -29,6 +29,7 @@ export function createAddPatientFormSchema(t: TFunction) {
         (val) => {
           if (!val || val.trim() === '') return true;
           const num = Number(val);
+
           return num >= 0;
         },
         { message: t('patients.addPatientDialog.validation.ageMin') }
@@ -37,6 +38,7 @@ export function createAddPatientFormSchema(t: TFunction) {
         (val) => {
           if (!val || val.trim() === '') return true;
           const num = Number(val);
+
           return num <= 150;
         },
         { message: t('patients.addPatientDialog.validation.ageMax') }

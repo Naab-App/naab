@@ -1,20 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-
+import { api } from '@/api';
+import { authClient } from '@/lib/auth-client';
+import {
+  EMAIL_OTP_LENGTH,
+  TWO_FACTOR_OTP_LENGTH,
+  type VerifyOtpFormSchema,
+  createVerifyOtpFormSchema
+} from '@/schemas/pages/_auth/verify-otp';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter, useSearch } from '@tanstack/react-router';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-
-import { api } from '@/api';
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/verify-otp';
-import { authClient } from '@/lib/auth-client';
-import {
-  createVerifyOtpFormSchema,
-  EMAIL_OTP_LENGTH,
-  TWO_FACTOR_OTP_LENGTH,
-  type VerifyOtpFormSchema
-} from '@/schemas/pages/_auth/verify-otp';
 import {
   handleApiError,
   handleFormApiError
@@ -58,6 +56,7 @@ export function useVerifyOtp() {
       }
     };
     document.addEventListener('click', handleClick);
+
     return () => {
       document.removeEventListener('click', handleClick);
     };
@@ -71,11 +70,13 @@ export function useVerifyOtp() {
     const msRemaining = resendAvailableAt.getTime() - Date.now();
     if (msRemaining <= 0) {
       setResendAvailableAt(null);
+
       return;
     }
     const timeoutId = window.setTimeout(() => {
       setResendAvailableAt(null);
     }, msRemaining + 1000);
+
     return () => {
       window.clearTimeout(timeoutId);
     };
@@ -107,6 +108,7 @@ export function useVerifyOtp() {
     async (otp: string) => {
       if (!email && !isTwoFactorFlow) {
         handleApiError(new Error('Email address is required for verification'));
+
         return;
       }
       setIsVerifying(true);
@@ -118,6 +120,7 @@ export function useVerifyOtp() {
           if (response.error) {
             handleFormApiError(response.error, form, { code: 'code' });
             setIsVerifying(false);
+
             return;
           }
           await queryClient.invalidateQueries({
@@ -130,6 +133,7 @@ export function useVerifyOtp() {
         } else if (isResetPasswordFlow) {
           if (!email) {
             setIsVerifying(false);
+
             return;
           }
 
@@ -144,6 +148,7 @@ export function useVerifyOtp() {
               otp: 'code'
             });
             setIsVerifying(false);
+
             return;
           }
           router.navigate({
@@ -154,6 +159,7 @@ export function useVerifyOtp() {
         } else {
           if (!email) {
             setIsVerifying(false);
+
             return;
           }
 
@@ -167,6 +173,7 @@ export function useVerifyOtp() {
               otp: 'code'
             });
             setIsVerifying(false);
+
             return;
           }
           await queryClient.invalidateQueries({
@@ -197,6 +204,7 @@ export function useVerifyOtp() {
         const response = await authClient.twoFactor.sendOtp();
         if (response.error) {
           handleApiError(response.error);
+
           return;
         }
       } else {
@@ -213,6 +221,7 @@ export function useVerifyOtp() {
         });
         if (response.error) {
           handleApiError(response.error);
+
           return;
         }
       }
@@ -224,6 +233,7 @@ export function useVerifyOtp() {
       setIsResending(false);
     }
   };
+
   return {
     form,
     onSubmit,

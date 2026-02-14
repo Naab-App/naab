@@ -1,10 +1,8 @@
-import { lazy, Suspense } from 'react';
-
+import { Suspense, lazy } from 'react';
 import { TrendUpIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { useInView } from 'react-intersection-observer';
-
-import { LoadingSpinner } from '@/components/common/loading-spinner';
+import { ChartLoading } from '@/components/pages/_app/dashboard/customer-breakdown-section/chart-loading';
 import {
   Card,
   CardContent,
@@ -15,18 +13,12 @@ import {
 import { useCustomerBreakdown } from '@/hooks/pages/_app/dashboard/customer-breakdown';
 
 const CustomerBreakdownChart = lazy(() =>
-  import('./radial-chart-content').then((m) => ({
-    default: m.RadialChartContent
-  }))
+  import('@/components/pages/_app/dashboard/customer-breakdown-section/radial-chart-content').then(
+    (m) => ({
+      default: m.RadialChartContent
+    })
+  )
 );
-
-function ChartLoading() {
-  return (
-    <div className="mx-auto aspect-square w-full max-w-[260px] min-h-[220px] flex items-center justify-center">
-      <LoadingSpinner size="md" />
-    </div>
-  );
-}
 
 export function CustomerBreakdownSection() {
   const { t } = useTranslation();
@@ -34,7 +26,7 @@ export function CustomerBreakdownSection() {
   const { ref, inView } = useInView({ triggerOnce: true, threshold: 0.1 });
 
   return (
-    <Card className="p-5">
+    <Card padding="roomy">
       <CardHeader className="gap-1 pb-0">
         <CardTitle className="flex flex-col gap-y-0.5">
           <p className="text-text-primary text-base font-semibold">

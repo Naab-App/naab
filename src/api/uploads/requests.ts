@@ -1,5 +1,4 @@
 import { appEnv } from '@/config/env';
-
 import { isLoggingOut } from '../openapi-instance';
 import type {
   DeleteFileInput,
@@ -126,6 +125,7 @@ function getPublicUrlFromPresignedUrl(uploadUrl: string): string {
     const url = new URL(uploadUrl);
     url.search = '';
     url.hash = '';
+
     return url.toString();
   } catch {
     return uploadUrl.split('?')[0] ?? uploadUrl;

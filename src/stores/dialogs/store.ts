@@ -1,9 +1,8 @@
-import { create } from 'zustand';
-
 import type { CalendarEvent } from '@/@types/common/big-calendar';
 import type { InvoiceListItem } from '@/api/invoices/types';
+import { create } from 'zustand';
 
-export type CreateVisitDialogPatient = {
+export interface CreateVisitDialogPatient {
   id: string;
   firstName: string;
   lastName: string;
@@ -11,17 +10,17 @@ export type CreateVisitDialogPatient = {
   photoUrl?: string | null;
   primaryDentistId?: string | null;
   organizationId?: string;
-};
+}
 
-export type VisitEditData = {
+export interface VisitEditData {
   id: string;
   patientId: string;
   dentistId: string;
   startTime: string;
   endTime: string;
-};
+}
 
-export type CreateVisitDialogOpenOptions = {
+export interface CreateVisitDialogOpenOptions {
   date?: Date;
   hour?: number;
   minute?: number;
@@ -29,7 +28,7 @@ export type CreateVisitDialogOpenOptions = {
   patient?: CreateVisitDialogPatient;
   dentistId?: string;
   editData?: VisitEditData;
-};
+}
 
 export type VisitStatus =
   | 'draft'
@@ -105,7 +104,7 @@ export type DialogId =
   | 'navigateToVisit'
   | 'sendSms';
 
-export type DialogPayloads = {
+export interface DialogPayloads {
   commandPalette: CommandPaletteOpenOptions | undefined;
   keyboardShortcuts: undefined;
   switchClinic: undefined;
@@ -115,23 +114,23 @@ export type DialogPayloads = {
   payment: PaymentDialogPayload;
   navigateToVisit: CalendarEvent;
   sendSms: SendSmsDialogPayload;
-};
+}
 
-export type DialogExtras = {
+export interface DialogExtras {
   createVisit: { isEditMode: boolean };
   payment: {
     defaultStep: number;
     source: 'sales' | 'visits';
     visitDetails: VisitDetails | null;
   };
-};
+}
 
-export type DialogSubmitHandler = {
+export interface DialogSubmitHandler {
   id: string;
   priority: number;
   onSubmit: () => void;
   isDisabled?: () => boolean;
-};
+}
 
 interface DialogEntry<T extends DialogId = DialogId> {
   payload: DialogPayloads[T];
@@ -217,6 +216,7 @@ export const useDialogsStore = create<DialogsState>()((set, get) => ({
         extras,
         closeCallback: existingEntry?.closeCallback
       });
+
       return { openDialogs: next };
     });
   },
@@ -226,6 +226,7 @@ export const useDialogsStore = create<DialogsState>()((set, get) => ({
       if (!state.openDialogs.has(id)) return state;
       const next = new Map(state.openDialogs);
       next.delete(id);
+
       return { openDialogs: next };
     });
   },
@@ -252,11 +253,13 @@ export const useDialogsStore = create<DialogsState>()((set, get) => ({
 
   getData: <T extends DialogId>(id: T) => {
     const entry = get().openDialogs.get(id);
+
     return entry?.payload as DialogPayloads[T] | undefined;
   },
 
   getExtras: <T extends keyof DialogExtras>(id: T) => {
     const entry = get().openDialogs.get(id);
+
     return entry?.extras as DialogExtras[T] | undefined;
   },
 
@@ -272,6 +275,7 @@ export const useDialogsStore = create<DialogsState>()((set, get) => ({
         ...entry,
         extras: { ...entry.extras, ...extras } as DialogExtras[T]
       });
+
       return { openDialogs: next };
     });
   },
@@ -283,10 +287,12 @@ export const useDialogsStore = create<DialogsState>()((set, get) => ({
       if (existingEntry) {
         const next = new Map(state.openDialogs);
         next.set(dialogId, { ...existingEntry, closeCallback });
+
         return { openDialogs: next };
       }
       const next = new Map(state.openDialogs);
       next.set(dialogId, { payload: undefined as never, closeCallback });
+
       return { openDialogs: next };
     });
   },
@@ -301,8 +307,10 @@ export const useDialogsStore = create<DialogsState>()((set, get) => ({
         const { closeCallback: _, ...rest } = entry;
         void _;
         next.set(dialogId, rest as DialogEntry);
+
         return { openDialogs: next };
       }
+
       return state;
     });
   },
@@ -311,6 +319,7 @@ export const useDialogsStore = create<DialogsState>()((set, get) => ({
     set((state) => {
       const next = new Map(state.submitHandlers);
       next.set(handler.id, handler);
+
       return { submitHandlers: next };
     });
   },
@@ -320,6 +329,7 @@ export const useDialogsStore = create<DialogsState>()((set, get) => ({
       if (!state.submitHandlers.has(id)) return state;
       const next = new Map(state.submitHandlers);
       next.delete(id);
+
       return { submitHandlers: next };
     });
   },
@@ -347,6 +357,7 @@ export const useDialogsStore = create<DialogsState>()((set, get) => ({
     if (topHandler.isDisabled?.()) return false;
 
     topHandler.onSubmit();
+
     return true;
   },
 

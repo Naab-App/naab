@@ -1,0 +1,4 @@
+$ tsc --noEmit --pretty --pretty false
+src/components/common/data-table/data-table-page.tsx(296,40): error TS2304: Cannot find name 't'.
+src/components/pages/_app/patient-detail/tab-patient-information/attachment-empty-state.tsx(2,36): error TS2307: Cannot find module './upload-attachements-dialog/upload-illustration' or its corresponding type declarations.
+src/components/pages/_app/patient-detail/tab-patient-information/attachments-section.tsx(4,40): error TS2307: Cannot find module './delete-attachment-dialog' or its corresponding type declarations.

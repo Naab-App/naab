@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-
 import { api } from '@/api';
 import { authClient } from '@/lib/auth-client';
 import {
@@ -12,9 +11,8 @@ import { useRouter, useSearch } from '@tanstack/react-router';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-
-import { useInvitationData } from './use-invitation-data';
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/sign-up';
+import { useInvitationData } from '@/hooks/pages/_auth/use-invitation-data';
 import {
   getOAuthErrorMessage,
   handleApiError,
@@ -43,6 +41,7 @@ export function useSignUp() {
       }
     };
     document.addEventListener('visibilitychange', handleVisibilityChange);
+
     return () => {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
@@ -89,6 +88,7 @@ export function useSignUp() {
       if (response.error) {
         handleFormApiError(response.error, form);
         setIsEmailLoading(false);
+
         return;
       }
       const emailVerified = response.data?.user?.emailVerified ?? false;
@@ -106,9 +106,12 @@ export function useSignUp() {
         if (otpResponse.error) {
           handleFormApiError(otpResponse.error, form);
           setIsEmailLoading(false);
+
           return;
         }
-        await queryClient.invalidateQueries({ queryKey: api.auth.keys.getSession });
+        await queryClient.invalidateQueries({
+          queryKey: api.auth.keys.getSession
+        });
         router.navigate({
           to: '/verify-otp',
           search: {

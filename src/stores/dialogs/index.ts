@@ -11,7 +11,7 @@ export {
   useSendSmsDialog,
   useSwitchClinicDialog,
   useVisitDetailsDialog
-} from './selectors';
+} from '@/stores/dialogs/selectors';
 export {
   type CreateVisitDialogOpenOptions,
   type CreateVisitDialogPatient,
@@ -28,4 +28,4 @@ export {
   type VisitEditData,
   type VisitStatus,
   type VisitWriteStatus
-} from './store';
+} from '@/stores/dialogs/store';

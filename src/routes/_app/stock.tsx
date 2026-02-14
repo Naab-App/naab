@@ -1,37 +1,12 @@
-import { createFileRoute } from '@tanstack/react-router';
-
-import { api } from '@/api';
-import { queryClient } from '@/integrations/tanstack-query/root-provider';
-import { StockPage } from '@/pages/_app/stock';
 import { stockSearchSchema } from '@/schemas/routes/_app/stock';
-import { withRouteErrorHandling } from '@/utils/common';
+import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
+import { loader } from '@/utils/pages/_app/stock';
 
 export const Route = createFileRoute('/_app/stock')({
   validateSearch: stockSearchSchema,
   loaderDeps: ({ search }) => ({
     branchId: search.branchId
   }),
-  loader: withRouteErrorHandling<{ deps: { branchId?: string } }>(
-    async ({ deps }) => {
-      const branchesData = await queryClient.ensureQueryData(
-        api.branches.queryOptions.list({ isActive: true })
-      );
-
-      const branches = branchesData?.data ?? [];
-      const mainBranch = branches.find((b) => b.isMain);
-      const defaultBranchId =
-        deps.branchId ?? mainBranch?.id ?? branches[0]?.id;
-
-      if (defaultBranchId) {
-        await queryClient.ensureQueryData(
-          api.stock.queryOptions.list({
-            branchId: defaultBranchId,
-            page: 1,
-            limit: 10
-          })
-        );
-      }
-    }
-  ),
-  component: StockPage
+  loader: (ctx) => loader(ctx),
+  component: lazyRouteComponent(() => import('@/pages/_app/stock'), 'StockPage')
 });

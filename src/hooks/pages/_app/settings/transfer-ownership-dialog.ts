@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-
 import { api } from '@/api';
 import type { EligibleOwner } from '@/api/clinics/types';
 import {
@@ -13,8 +12,7 @@ import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { z } from 'zod';
-
-import { useBreakpoint } from '@/hooks/common';
+import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 const RESEND_COOLDOWN_MS = 60_000;
@@ -108,6 +106,7 @@ export function useTransferOwnershipDialog(
       const timeoutId = setTimeout(() => {
         passwordInputRef.current?.focus();
       }, 100);
+
       return () => clearTimeout(timeoutId);
     }
   }, [shouldAutoFocus, step]);
@@ -118,6 +117,7 @@ export function useTransferOwnershipDialog(
         inputRef.current?.focus();
       };
       document.addEventListener('click', handleClick);
+
       return () => {
         document.removeEventListener('click', handleClick);
       };
@@ -131,11 +131,13 @@ export function useTransferOwnershipDialog(
     const msRemaining = resendAvailableAt.getTime() - Date.now();
     if (msRemaining <= 0) {
       setResendAvailableAt(null);
+
       return;
     }
     const timeoutId = window.setTimeout(() => {
       setResendAvailableAt(null);
     }, msRemaining + 1000);
+
     return () => {
       window.clearTimeout(timeoutId);
     };

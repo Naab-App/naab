@@ -1,13 +1,11 @@
 import * as React from 'react';
-
 import {
   formatReadableDate,
   formatReadableTime
 } from '@/schemas/common/date-time-picker';
-import { cn } from '@/utils/common';
-
-import { DateSegment } from './date-segment';
-import { TimeSegment } from './time-segment';
+import { DateSegment } from '@/components/common/date-time-input/date-segment';
+import { TimeSegment } from '@/components/common/date-time-input/time-segment';
+import { cn } from '@/utils/common/cn';
 
 interface DateTimeInputProps {
   date: Date | null;
@@ -30,6 +28,12 @@ export const DateTimeInput = React.forwardRef<
 >((props, ref) => {
   const showDate = props.showDate ?? true;
   const showTime = props.showTime ?? true;
+  const onDateInput = props.onDateInput;
+  const onTimeInput = props.onTimeInput;
+  const onTimeNext = props.onTimeNext;
+  const autoFocus = props.autoFocus;
+  const dateError = props.dateError;
+  const timeError = props.timeError;
 
   const dateDisplay = props.date ? formatReadableDate(props.date) : '';
   const timeDisplay = formatReadableTime(props.hours, props.minutes);
@@ -57,8 +61,7 @@ export const DateTimeInput = React.forwardRef<
     }
   };
 
-  const hasError =
-    (showDate && props.dateError) || (showTime && props.timeError);
+  const hasError = (showDate && dateError) || (showTime && timeError);
 
   return (
     <div className={cn('flex flex-col gap-1 w-full', props.className)}>
@@ -74,10 +77,10 @@ export const DateTimeInput = React.forwardRef<
           <DateSegment
             ref={dateSegmentRef}
             value={dateDisplay}
-            onInput={props.onDateInput}
+            onInput={onDateInput}
             onNext={handleDateNext}
-            autoFocus={props.autoFocus}
-            hasError={props.dateError}
+            autoFocus={autoFocus}
+            hasError={dateError}
             className="flex-1"
           />
         )}
@@ -86,11 +89,11 @@ export const DateTimeInput = React.forwardRef<
           <TimeSegment
             ref={timeSegmentRef}
             value={timeDisplay}
-            onInput={props.onTimeInput}
+            onInput={onTimeInput}
             onPrev={handleTimePrev}
-            onNext={props.onTimeNext}
-            hasError={props.timeError}
-            autoFocus={!showDate && props.autoFocus}
+            onNext={onTimeNext}
+            hasError={timeError}
+            autoFocus={!showDate && autoFocus}
             className="flex-1"
           />
         )}

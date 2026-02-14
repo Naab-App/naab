@@ -1,11 +1,11 @@
 import { useMemo } from 'react';
-
 import { api } from '@/api';
 import type {
   LimitType,
   SubscriptionPlan,
   SubscriptionUsageResponse
 } from '@/api/subscriptions/types';
+import { i18n } from '@/integrations/i18n/config';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import {
   type LimitType as ConstantLimitType,
@@ -13,7 +13,6 @@ import {
   isUnlimited
 } from '@/constants/subscription-limits';
 import { usePermissions } from '@/hooks/common/use-permissions';
-import { i18n } from '@/integrations/i18n';
 
 export interface LimitCheckResult {
   allowed: boolean;
@@ -58,6 +57,7 @@ function computeLimitCheck(
 
   if (tierUnlimited) {
     const detail = usage?.[LIMIT_TYPE_TO_USAGE_KEY[type]];
+
     return {
       allowed: true,
       used: detail?.used ?? 0,
@@ -88,6 +88,7 @@ function computeLimitCheck(
       const translationKey = LIMIT_TYPE_TO_TRANSLATION_KEY[
         type
       ] as 'subscriptionLimits.branches';
+
       return {
         allowed,
         used: detail.used,
@@ -128,6 +129,7 @@ export function useSubscriptionLimit(type: LimitType): LimitCheckResult {
     const subscription = (
       subscriptionList as { plan?: string }[] | undefined
     )?.[0];
+
     return subscription?.plan
       ? (subscription.plan.toLowerCase() as SubscriptionPlan)
       : null;

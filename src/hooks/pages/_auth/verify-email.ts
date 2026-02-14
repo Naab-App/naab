@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-
 import { api } from '@/api';
 import { authClient } from '@/lib/auth-client';
 import {
@@ -12,7 +11,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useRouter, useSearch } from '@tanstack/react-router';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/verify-email';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
@@ -55,11 +53,13 @@ export function useVerifyEmail() {
     const msRemaining = resendAvailableAt.getTime() - Date.now();
     if (msRemaining <= 0) {
       setResendAvailableAt(null);
+
       return;
     }
     const timeoutId = window.setTimeout(() => {
       setResendAvailableAt(null);
     }, msRemaining + 1000);
+
     return () => {
       window.clearTimeout(timeoutId);
     };
@@ -72,6 +72,7 @@ export function useVerifyEmail() {
     async (otp: string) => {
       if (!email) {
         handleApiError(new Error('Email address is required for verification'));
+
         return;
       }
       setIsVerifying(true);
@@ -83,9 +84,12 @@ export function useVerifyEmail() {
         if (response.error) {
           handleApiError(response.error);
           setIsVerifying(false);
+
           return;
         }
-        await queryClient.invalidateQueries({ queryKey: api.auth.keys.getSession });
+        await queryClient.invalidateQueries({
+          queryKey: api.auth.keys.getSession
+        });
         router.navigate({
           to: '/select-clinic',
           replace: true
@@ -114,6 +118,7 @@ export function useVerifyEmail() {
       });
       if (response.error) {
         handleApiError(response.error);
+
         return;
       }
       const nextAvailableAt = Date.now() + RESEND_COOLDOWN_MS;

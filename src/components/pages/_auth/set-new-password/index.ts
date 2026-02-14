@@ -1,3 +1,3 @@
-export * from './form-content';
-export * from './page-header';
-export * from './set-new-password';
+export * from '@/components/pages/_auth/set-new-password/form-content';
+export * from '@/components/pages/_auth/set-new-password/page-header';
+export * from '@/components/pages/_auth/set-new-password/set-new-password';

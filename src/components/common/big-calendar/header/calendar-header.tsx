@@ -1,22 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
-
 import { DatabaseIcon, TrashIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-
-import { Button } from '@/components/ui/button';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger
-} from '@/components/ui/tooltip';
-import { cn } from '@/utils/common';
-
-import { useCalendarContext } from '../calendar-context';
-import { DateNavigator } from './date-navigator';
-import { FullScreenButton } from './fullscreen-button';
-import { RangeDaysSelect } from './range-days-select';
-import { ViewSwitcher } from './view-switcher';
+import { useCalendarContext } from '@/components/common/big-calendar/calendar-context';
+import { DateNavigator } from '@/components/common/big-calendar/header/date-navigator';
+import { FullScreenButton } from '@/components/common/big-calendar/header/fullscreen-button';
+import { RangeDaysSelect } from '@/components/common/big-calendar/header/range-days-select';
+import { ViewSwitcher } from '@/components/common/big-calendar/header/view-switcher';
+import { IconButton } from '@/components/ui/icon-button';
+import { cn } from '@/utils/common/cn';
 
 export function CalendarHeader() {
   const { t } = useTranslation();
@@ -32,6 +23,7 @@ export function CalendarHeader() {
         if (!Number.isFinite(endDateTime)) {
           return count;
         }
+
         return endDateTime > now ? count + 1 : count;
       }, 0),
     [calendar.events, now]
@@ -43,6 +35,7 @@ export function CalendarHeader() {
     const intervalId = window.setInterval(() => {
       setNow(Date.now());
     }, 30000);
+
     return () => {
       window.clearInterval(intervalId);
     };
@@ -79,25 +72,17 @@ export function CalendarHeader() {
       </div>
       <div className="flex items-center gap-1.5 md:gap-2 shrink-0">
         {hasSelection && (
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <Button
-                    aria-label={t('bigCalendar.deleteSelected')}
-                    size="equal"
-                    variant="outline"
-                    disabled={!canDelete}
-                    onClick={calendar.deleteSelectedEvents}
-                    className="text-(--error) hover:bg-error-bg size-9 md:size-10"
-                  />
-                }
-              >
-                <TrashIcon weight="regular" className="size-4 md:size-5" />
-              </TooltipTrigger>
-              <TooltipContent>{t('bigCalendar.deleteSelected')}</TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
+          <IconButton
+            aria-label={t('bigCalendar.deleteSelected')}
+            size="equal"
+            variant="outline"
+            icon={TrashIcon}
+            iconProps={{ weight: 'regular', className: 'size-4 md:size-5' }}
+            tooltip={t('bigCalendar.deleteSelected')}
+            disabled={!canDelete}
+            onClick={calendar.deleteSelectedEvents}
+            className="text-(--error) hover:bg-error-bg size-9 md:size-10"
+          />
         )}
         <div className="hidden sm:block">
           <RangeDaysSelect />

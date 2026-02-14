@@ -1,9 +1,8 @@
-import { DataTablePage } from '@/components/common/data-table';
-import { EditStaffDialog } from '@/components/pages/_app/staff/staff-table/edit-staff-dialog';
+import { DataTablePage } from '@/components/common/data-table/data-table-page';
+import { DeleteDentistDialog } from '@/components/dialogts/pages/_app/dentists/dentists-table/delete-dentist-dialog';
+import { EditDentistDialog } from '@/components/dialogts/pages/_app/dentists/dentists-table/edit-dentist-dialog';
+import { EditStaffDialog } from '@/components/dialogts/pages/_app/staff/staff-table/edit-staff-dialog';
 import type { DentistsHook } from '@/hooks/pages/_app/dentists';
-
-import { DeleteDentistDialog } from './delete-dentist-dialog';
-import { EditDentistDialog } from './edit-dentist-dialog';
 
 interface DentistsTableProps {
   dentists: DentistsHook;

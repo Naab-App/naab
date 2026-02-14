@@ -1,2 +1,2 @@
-export * from './permission-evaluator';
-export * from './route-guards';
+export * from '@/utils/core/permission-evaluator';
+export * from '@/utils/core/route-guards';

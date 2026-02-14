@@ -1,3 +1,7 @@
+import type {
+  NotificationResponse,
+  NotificationType
+} from '@/api/notifications/types';
 import {
   CalendarPlusIcon,
   CoinsIcon,
@@ -9,12 +13,7 @@ import {
 import { formatDistanceToNow } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
-
-import type {
-  NotificationResponse,
-  NotificationType
-} from '@/api/notifications';
-import { cn } from '@/utils/common';
+import { cn } from '@/utils/common/cn';
 
 interface NotificationItemProps {
   notification: NotificationResponse;
@@ -57,6 +56,7 @@ export function NotificationItem(props: NotificationItemProps) {
       props.onMarkAsRead(props.notification.id);
     }
   };
+
   return (
     <button
       type="button"

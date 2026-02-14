@@ -1,15 +1,16 @@
-import { createFileRoute } from '@tanstack/react-router';
-
 import { api } from '@/api';
-import { queryClient } from '@/integrations/tanstack-query/root-provider';
-import { CreateClinicPage } from '@/pages/_auth';
+import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
+import { prefetchQueries } from '@/utils/core/route-guards';
 
 export const Route = createFileRoute('/_auth/create-clinic')({
   beforeLoad: async () => {
-    await Promise.all([
-      queryClient.ensureQueryData(api.clinics.queryOptions.list()),
-      queryClient.ensureQueryData(api.clinics.queryOptions.userInvitations())
+    await prefetchQueries(null, [
+      [null, api.clinics.queryOptions.list()],
+      [null, api.clinics.queryOptions.userInvitations()]
     ]);
   },
-  component: CreateClinicPage
+  component: lazyRouteComponent(
+    () => import('@/pages/_auth/create-clinic'),
+    'CreateClinicPage'
+  )
 });

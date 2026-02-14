@@ -1,8 +1,7 @@
-import { DataTablePage } from '@/components/common/data-table';
+import { DataTablePage } from '@/components/common/data-table/data-table-page';
+import { AddAllergyDialog } from '@/components/dialogts/pages/_app/allergies/add-allergy-dialog';
+import { DeleteAllergyDialog } from '@/components/dialogts/pages/_app/allergies/delete-allergy-dialog';
 import type { AllergiesHook } from '@/hooks/pages/_app/allergies';
-
-import { AddAllergyDialog } from './add-allergy-dialog';
-import { DeleteAllergyDialog } from './delete-allergy-dialog';
 
 interface AllergiesTableProps {
   allergies: AllergiesHook;

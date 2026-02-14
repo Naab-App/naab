@@ -24,8 +24,7 @@ export interface CommandPalettePatientsLevel extends CommandPaletteLevelBase {
   type: 'patients';
 }
 
-export interface CommandPalettePatientTabsLevel
-  extends CommandPaletteLevelBase {
+export interface CommandPalettePatientTabsLevel extends CommandPaletteLevelBase {
   type: 'patientTabs';
   patientId: string;
   patientName: string;
@@ -35,8 +34,7 @@ export interface CommandPaletteDentistsLevel extends CommandPaletteLevelBase {
   type: 'dentists';
 }
 
-export interface CommandPaletteDentistActionsLevel
-  extends CommandPaletteLevelBase {
+export interface CommandPaletteDentistActionsLevel extends CommandPaletteLevelBase {
   type: 'dentistActions';
   dentistId: string;
   dentistName: string;

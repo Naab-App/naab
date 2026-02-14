@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react';
-
-import { cn } from '@/utils/common';
-
-import { ToothSchema } from './tooth-schema';
-import { resolveToothPaletteFromTreatments } from './treatment-colors';
-import type { TeethData, ToothStatus, ToothTreatmentCatalogMap } from './types';
+import { ToothSchema } from '@/components/common/teeth-schema/tooth-schema';
+import { resolveToothPaletteFromTreatments } from '@/components/common/teeth-schema/treatment-colors';
+import type {
+  TeethData,
+  ToothStatus,
+  ToothTreatmentCatalogMap
+} from '@/components/common/teeth-schema/types';
+import { cn } from '@/utils/common/cn';
 
 interface TeethSchemaProps {
   selectedTooth?: number | null;
@@ -75,6 +77,7 @@ export function TeethSchema(props: TeethSchemaProps) {
     if (teethData?.[toothNumber]) {
       return teethData[toothNumber].status;
     }
+
     return getToothStatus ? getToothStatus(toothNumber) : 'healthy';
   };
 
@@ -93,27 +96,36 @@ export function TeethSchema(props: TeethSchemaProps) {
         )}
       >
         {TEETH_CONFIG.map((config) => {
-          const toothData = teethData?.[config.tooth];
+          const toothNumber = config.tooth;
+          const toothData = teethData?.[toothNumber];
           const customColors = resolveToothPaletteFromTreatments(
             toothData,
             treatmentCatalogMap
           );
-          const toothElement = (
+          if (renderToothWrapper) {
+            return renderToothWrapper(
+              toothNumber,
+              <ToothSchema
+                key={toothNumber}
+                config={config}
+                status={getStatus(toothNumber)}
+                customColors={customColors}
+                isSelected={selectedTooth === toothNumber}
+                onClick={onToothSelect}
+              />
+            );
+          }
+
+          return (
             <ToothSchema
-              key={config.tooth}
-              tooth={config.tooth}
-              size={config.size}
-              className={config.className}
-              status={getStatus(config.tooth)}
+              key={toothNumber}
+              config={config}
+              status={getStatus(toothNumber)}
               customColors={customColors}
-              isSelected={selectedTooth === config.tooth}
+              isSelected={selectedTooth === toothNumber}
               onClick={onToothSelect}
             />
           );
-          if (renderToothWrapper) {
-            return renderToothWrapper(config.tooth, toothElement);
-          }
-          return toothElement;
         })}
       </div>
     </div>

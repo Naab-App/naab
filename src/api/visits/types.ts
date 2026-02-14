@@ -63,7 +63,13 @@ export interface VisitResponse {
   updatedAt: string;
 }
 
-export type InvoiceStatus = 'draft' | 'pending' | 'partial' | 'paid' | 'overdue' | 'cancelled';
+export type InvoiceStatus =
+  | 'draft'
+  | 'pending'
+  | 'partial'
+  | 'paid'
+  | 'overdue'
+  | 'cancelled';
 
 export interface PaginationMeta {
   total: number;
@@ -143,6 +149,8 @@ export interface VisitListFilters {
   sortOrder?: 'asc' | 'desc';
 }
 
+export type GetVisitsQueryParams = VisitListFilters;
+
 export interface SyncVisitInvoicesRequest {
   patientId: string;
 }
@@ -157,7 +165,10 @@ export interface BatchSyncOperations {
   deleteVisitIds?: string[];
   addTreatments?: { visitId: string; body: AddToothTreatmentRequest }[];
   removeTreatmentIds?: string[];
-  updateTreatments?: { toothTreatmentId: string; priceOverride: number | null }[];
+  updateTreatments?: {
+    toothTreatmentId: string;
+    priceOverride: number | null;
+  }[];
   addStockItems?: { visitId: string; stockItemId: string; quantity: number }[];
   removeStockItemIds?: string[];
   updateStockItems?: { id: string; quantity: number }[];

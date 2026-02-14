@@ -1,35 +1,23 @@
 import { useCallback, useRef, useState } from 'react';
-
+import type { DataTableTabsConfig } from '@/@types/common/data-table';
+import { i18n } from '@/integrations/i18n/config';
 import { useThrottler } from '@tanstack/react-pacer';
 import { toast } from 'sonner';
-
-import type { DataTableTab } from '@/@types/common/data-table';
 import { Tabs } from '@/components/common/custom-tabs';
 import type { DataTableHook } from '@/hooks/common/data-table';
-import { i18n } from '@/integrations/i18n';
 
 interface DataTableTabsProps<TData> {
   dataTable: DataTableHook<TData>;
-  tabs: DataTableTab[];
+  tabsConfig: DataTableTabsConfig<TData>;
   onTabHover?: (value: string) => void;
   onTabPrefetch?: (value: string) => Promise<void>;
   allLabel?: string;
-  tabMinWidth?: number;
-  tabMaxWidth?: number;
 }
 
 const HOVER_PREFETCH_THROTTLE_MS = 120;
 
 export function DataTableTabs<TData>(props: DataTableTabsProps<TData>) {
-  const {
-    dataTable,
-    tabs,
-    onTabHover,
-    onTabPrefetch,
-    allLabel,
-    tabMinWidth,
-    tabMaxWidth
-  } = props;
+  const { dataTable, tabsConfig, onTabHover, onTabPrefetch, allLabel } = props;
   const [pendingTab, setPendingTab] = useState<string | null>(null);
   const inFlightPrefetches = useRef<Map<string, Promise<void>>>(new Map());
   const activeTab = dataTable.tabFilter;
@@ -50,6 +38,7 @@ export function DataTableTabs<TData>(props: DataTableTabsProps<TData>) {
         }
       );
       inFlightPrefetches.current.set(value, prefetchPromise);
+
       return prefetchPromise;
     },
     [activeTab, onTabPrefetch]
@@ -85,6 +74,7 @@ export function DataTableTabs<TData>(props: DataTableTabsProps<TData>) {
         onTabChange(value);
       } catch {
         toast.error(i18n.t('errors.default'));
+
         return;
       } finally {
         setPendingTab(null);
@@ -95,13 +85,13 @@ export function DataTableTabs<TData>(props: DataTableTabsProps<TData>) {
 
   return (
     <Tabs
-      tabs={tabs}
+      tabs={tabsConfig.tabs}
       activeTab={activeTab}
       onTabChange={handleTabChange}
       onTabHover={handleTabHover}
       allLabel={allLabel}
-      tabMinWidth={tabMinWidth}
-      tabMaxWidth={tabMaxWidth}
+      tabMinWidth={tabsConfig.tabMinWidth}
+      tabMaxWidth={tabsConfig.tabMaxWidth}
       isDisabled={pendingTab !== null}
       showAllTab
     />

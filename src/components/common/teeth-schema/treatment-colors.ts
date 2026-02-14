@@ -2,7 +2,7 @@ import type {
   ToothData,
   ToothTreatmentCatalogItem,
   ToothTreatmentCatalogMap
-} from './types';
+} from '@/components/common/teeth-schema/types';
 
 export interface ToothColorPalette {
   fill: string;
@@ -18,6 +18,7 @@ function normalizeHex(color: string): string {
   if (!trimmed.startsWith('#')) {
     return `#${trimmed}`.toUpperCase();
   }
+
   return trimmed.toUpperCase();
 }
 
@@ -34,12 +35,14 @@ function hexToRgb(hex: string): { r: number; g: number; b: number } | null {
   const r = Number.parseInt(value.slice(0, 2), 16);
   const g = Number.parseInt(value.slice(2, 4), 16);
   const b = Number.parseInt(value.slice(4, 6), 16);
+
   return { r, g, b };
 }
 
 function rgbToHex(r: number, g: number, b: number): string {
   const toHex = (value: number) =>
     clamp(value, 0, 255).toString(16).padStart(2, '0');
+
   return `#${toHex(r)}${toHex(g)}${toHex(b)}`.toUpperCase();
 }
 
@@ -60,6 +63,7 @@ function blend(hexA: string, hexB: string, ratio: number): string {
 
 export function createTreatmentToothPalette(color: string): ToothColorPalette {
   const accent = normalizeHex(color);
+
   return {
     fill: blend(accent, '#FFFFFF', 0.78),
     accent
@@ -71,6 +75,7 @@ export function buildTreatmentCatalogMap(
 ): ToothTreatmentCatalogMap {
   return treatments.reduce<ToothTreatmentCatalogMap>((map, treatment) => {
     map[treatment.id] = treatment;
+
     return map;
   }, {});
 }

@@ -1,17 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-
-import { useNavigate } from '@tanstack/react-router';
-import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
-
 import { api } from '@/api';
-import type { DentistListResponse } from '@/api/dentists';
+import type { DentistListResponse } from '@/api/dentists/types';
 import type {
   GroupedPermissionsResponse,
   MemberPermissionsResponse,
   PermissionGroup,
   PermissionItem
 } from '@/api/permissions/types';
+import { useNavigate } from '@tanstack/react-router';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 
 function areStringSetsEqual(a: Set<string>, b: Set<string>) {
   if (a === b) return true;
@@ -188,6 +186,7 @@ export function useStaffDetail(params: UseStaffDetailParams) {
     const dentistsArray = Array.isArray(params.dentistsData?.data)
       ? params.dentistsData.data
       : [];
+
     return new Set(dentistsArray.map((dentist) => dentist.userId));
   }, [params.dentistsData]);
 
@@ -227,6 +226,7 @@ export function useStaffDetail(params: UseStaffDetailParams) {
 
   const serverPermissions = useMemo(() => {
     const perms = params.memberPermissions?.permissions ?? [];
+
     return new Set(perms);
   }, [params.memberPermissions]);
 
@@ -236,6 +236,7 @@ export function useStaffDetail(params: UseStaffDetailParams) {
 
   const hasUnsavedChanges = useMemo(() => {
     if (!pendingPermissions) return false;
+
     return !areStringSetsEqual(pendingPermissions, serverPermissions);
   }, [pendingPermissions, serverPermissions]);
 

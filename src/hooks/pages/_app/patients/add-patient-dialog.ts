@@ -1,8 +1,6 @@
 import { useMemo, useState } from 'react';
-
 import { api } from '@/api';
-import type { AllergyResponse } from '@/api/allergies';
-import { refetchNotifications } from '@/api/notifications';
+import type { AllergyResponse } from '@/api/allergies/types';
 import {
   type AddPatientDialogFormSchema,
   createAddPatientFormSchema
@@ -12,7 +10,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-
 import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
 import { getApiErrorMessage } from '@/utils/common/handle-api-error';
 
@@ -27,6 +24,7 @@ function splitFullName(
   const firstName = parts[0] ?? '';
   if (!firstName) return null;
   const lastName = parts.slice(1).join(' ');
+
   return { firstName, lastName };
 }
 
@@ -35,6 +33,7 @@ function formatDateToISO(date: Date | null | undefined): string | undefined {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
+
   return `${year}-${month}-${day}`;
 }
 
@@ -47,11 +46,15 @@ export function useAddPatientDialog() {
   const isLimitReached = !patientLimit.allowed;
 
   const allergiesQuery = api.allergies.hooks.useGetAllergies(undefined, {
-    enabled: isOpen,
+    enabled: isOpen
   });
-  const assignAllergiesMutation = api.allergies.hooks.useAssignPatientAllergies();
+  const assignAllergiesMutation =
+    api.allergies.hooks.useAssignPatientAllergies();
 
-  const allAllergies: AllergyResponse[] = allergiesQuery.data?.data ?? [];
+  const allAllergies = useMemo<AllergyResponse[]>(
+    () => allergiesQuery.data?.data ?? [],
+    [allergiesQuery.data?.data]
+  );
   const dangerAllergies = useMemo(
     () => allAllergies.filter((a) => a.dangerLevel === 'danger'),
     [allAllergies]
@@ -77,12 +80,12 @@ export function useAddPatientDialog() {
 
   const createPatientMutation = api.patients.hooks.useCreatePatient({
     onSuccess: async (data) => {
-      refetchNotifications(queryClient);
+      api.notifications.cacheUtils.refetchNotifications(queryClient);
       if (selectedAllergyIds.length > 0 && data?.id) {
         try {
           await assignAllergiesMutation.mutateAsync({
             patientId: data.id,
-            body: { allergyIds: selectedAllergyIds },
+            body: { allergyIds: selectedAllergyIds }
           });
         } catch {
           void 0;
@@ -111,6 +114,7 @@ export function useAddPatientDialog() {
         type: 'manual',
         message: 'Invalid name format'
       });
+
       return;
     }
 
@@ -142,7 +146,7 @@ export function useAddPatientDialog() {
       normal: normalAllergies,
       selectedIds: selectedAllergyIds,
       setSelectedIds: setSelectedAllergyIds,
-      isLoading: allergiesQuery.isLoading,
-    },
+      isLoading: allergiesQuery.isLoading
+    }
   };
 }

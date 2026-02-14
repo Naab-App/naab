@@ -1,5 +1,4 @@
 import { createContext, useContext } from 'react';
-
 import type {
   BigCalendarProps,
   CalendarEvent
@@ -67,5 +66,6 @@ export function useCalendarContext(): CalendarContextValue {
       'useCalendarContext must be used within a CalendarProvider'
     );
   }
+
   return context;
 }

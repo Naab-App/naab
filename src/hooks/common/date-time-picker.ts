@@ -1,5 +1,4 @@
 import * as React from 'react';
-
 import {
   formatDateInput,
   formatTimeInput,
@@ -116,6 +115,7 @@ export function useDateTimePicker(options: UseDateTimePickerOptions) {
       }
       date.setSeconds(0);
       date.setMilliseconds(0);
+
       return date;
     },
     [selectedDate, hours, minutes, includesTime]
@@ -188,6 +188,7 @@ export function useDateTimePicker(options: UseDateTimePickerOptions) {
         currentMonth.getFullYear(),
         currentMonth.getMonth() + monthOffset
       );
+
       return (
         selectedDate.getDate() === day &&
         selectedDate.getMonth() === targetMonth.getMonth() &&
@@ -204,6 +205,7 @@ export function useDateTimePicker(options: UseDateTimePickerOptions) {
         currentMonth.getFullYear(),
         currentMonth.getMonth() + monthOffset
       );
+
       return (
         today.getDate() === day &&
         today.getMonth() === targetMonth.getMonth() &&
@@ -308,9 +310,11 @@ export function useDateTimePicker(options: UseDateTimePickerOptions) {
         setSelectedDate(parsed);
         setCurrentMonth(new Date(parsed.getFullYear(), parsed.getMonth()));
         setDateInputError(false);
+
         return true;
       }
       setDateInputError(true);
+
       return false;
     },
     [currentMonth]
@@ -323,9 +327,11 @@ export function useDateTimePicker(options: UseDateTimePickerOptions) {
         setHours(parsed.hours);
         setMinutes(parsed.minutes);
         setTimeInputError(false);
+
         return true;
       }
       setTimeInputError(true);
+
       return false;
     },
     []
@@ -337,11 +343,13 @@ export function useDateTimePicker(options: UseDateTimePickerOptions) {
 
   const durationHours = React.useMemo(() => {
     if (selectedDuration === undefined) return 0;
+
     return Math.floor(selectedDuration / 60);
   }, [selectedDuration]);
 
   const durationMinutes = React.useMemo(() => {
     if (selectedDuration === undefined) return 0;
+
     return selectedDuration % 60;
   }, [selectedDuration]);
 
@@ -353,6 +361,7 @@ export function useDateTimePicker(options: UseDateTimePickerOptions) {
       const m = parseInt(colonMatch[2], 10);
       if (h >= 0 && h <= 23 && m >= 0 && m <= 59) {
         setSelectedDuration(h * 60 + m);
+
         return true;
       }
     }
@@ -361,9 +370,11 @@ export function useDateTimePicker(options: UseDateTimePickerOptions) {
       const h = parseInt(hoursOnlyMatch[1], 10);
       if (h >= 0 && h <= 23) {
         setSelectedDuration(h * 60);
+
         return true;
       }
     }
+
     return false;
   }, []);
 

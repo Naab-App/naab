@@ -7,6 +7,7 @@ export function useInvitationData(invitationId: string | undefined) {
     api.clinics.hooks.useGetClinicInvitation(invitationId ?? '', {
       enabled: !!invitationId
     });
+
   return {
     invitation,
     isLoading,

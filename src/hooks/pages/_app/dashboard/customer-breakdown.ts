@@ -1,12 +1,10 @@
 import { useMemo } from 'react';
-
-import type { TFunction } from 'i18next';
-import { useTranslation } from 'react-i18next';
-
 import type {
   CustomerBreakdownChartDatum,
   CustomerBreakdownItem
 } from '@/@types/pages/_app/dashboard';
+import type { TFunction } from 'i18next';
+import { useTranslation } from 'react-i18next';
 import type { ChartConfig } from '@/components/ui/chart';
 import {
   CUSTOMER_BREAKDOWN_DEFAULT_COUNTS,
@@ -23,6 +21,7 @@ function createItems(t: TFunction): ReadonlyArray<CustomerBreakdownItem> {
     const meta = CUSTOMER_BREAKDOWN_META[status];
     const value = CUSTOMER_BREAKDOWN_DEFAULT_COUNTS[status];
     const formattedValue = NUMBER_FORMATTER.format(value);
+
     return {
       key: status,
       label: t(meta.labelKey),
@@ -42,6 +41,7 @@ function createChartData(
       const nextAccumulator = accumulator;
       const value = CUSTOMER_BREAKDOWN_DEFAULT_COUNTS[status];
       nextAccumulator[status] = value;
+
       return nextAccumulator;
     },
     {
@@ -65,6 +65,7 @@ function createChartConfig(t: TFunction): ChartConfig {
       label: t(meta.labelKey),
       color: meta.color
     };
+
     return nextAccumulator;
   }, {});
 }

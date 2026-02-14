@@ -1,6 +1,5 @@
 import { BuildingsIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-
 import {
   Select,
   SelectContent,
@@ -8,8 +7,8 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select';
-import { useBreakpoint } from '@/hooks/common';
-import type { StockFiltersHook } from '@/hooks/pages/_app/stock';
+import { useBreakpoint } from '@/hooks/common/use-breakpoint';
+import type { StockFiltersHook } from '@/hooks/pages/_app/stock/stock-filters';
 
 interface StockBranchFilterProps {
   stockFilters: StockFiltersHook;

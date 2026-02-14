@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-
-import { api } from '@/api';
 import {
+  api,
   resetUnauthorizedRedirectState,
   setLoggingOutGlobal
-} from '@/api/openapi-instance';
+} from '@/api';
 import { authClient } from '@/lib/auth-client';
 import {
   type SignInFormSchema,
@@ -16,9 +15,8 @@ import { useRouter, useSearch } from '@tanstack/react-router';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-
-import { useInvitationData } from './use-invitation-data';
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/sign-in';
+import { useInvitationData } from '@/hooks/pages/_auth/use-invitation-data';
 import { useAuthStore } from '@/stores/auth';
 import {
   getOAuthErrorMessage,
@@ -55,6 +53,7 @@ export function useSignIn() {
       }
     };
     document.addEventListener('visibilitychange', handleVisibilityChange);
+
     return () => {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
@@ -106,6 +105,7 @@ export function useSignIn() {
           if (otpResponse.error) {
             handleFormApiError(otpResponse.error, form);
             setIsEmailLoading(false);
+
             return;
           }
           router.navigate({
@@ -117,10 +117,12 @@ export function useSignIn() {
             },
             replace: true
           });
+
           return;
         }
         handleFormApiError(response.error, form);
         setIsEmailLoading(false);
+
         return;
       }
       if (
@@ -131,6 +133,7 @@ export function useSignIn() {
           search: { email: values.email, type: 'two-factor', invitationId },
           replace: true
         });
+
         return;
       }
       queryClient.removeQueries({ queryKey: api.auth.keys.getSession });

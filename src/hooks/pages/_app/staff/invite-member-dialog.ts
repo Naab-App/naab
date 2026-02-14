@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-
 import { api } from '@/api';
 import {
   INVITABLE_STAFF_ROLES,
@@ -12,7 +11,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-
 import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
@@ -56,6 +54,7 @@ export function useInviteMemberDialog() {
   const onSubmit = form.handleSubmit((values) => {
     if (!activeClinic?.id) {
       toast.error(t('errors.noOrganizationSelected'));
+
       return;
     }
 
@@ -66,7 +65,8 @@ export function useInviteMemberDialog() {
     setIsOpen(false);
 
     const callbacks = {
-      onSuccess: () => toast.success(t('staff.inviteMemberDialog.invitationSent')),
+      onSuccess: () =>
+        toast.success(t('staff.inviteMemberDialog.invitationSent')),
       onError: (error: Error) => handleApiError(error)
     };
 

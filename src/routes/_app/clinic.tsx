@@ -1,10 +1,6 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
 import { z } from 'zod';
-
-import { api } from '@/api';
-import { queryClient } from '@/integrations/tanstack-query/root-provider';
-import { ClinicPage } from '@/pages/_app/clinic';
-import { withRouteErrorHandling } from '@/utils/common';
+import { loader } from '@/utils/pages/_app/clinic';
 
 const clinicSearchSchema = z.object({
   tab: z.enum(['top-doctors', 'transactions', 'expenses']).optional()
@@ -12,11 +8,9 @@ const clinicSearchSchema = z.object({
 
 export const Route = createFileRoute('/_app/clinic')({
   validateSearch: clinicSearchSchema,
-  loader: withRouteErrorHandling(async () => {
-    await Promise.all([
-      queryClient.ensureQueryData(api.treasury.queryOptions.summary()),
-      queryClient.ensureQueryData(api.expenses.queryOptions.list({ limit: 50 }))
-    ]);
-  }),
-  component: ClinicPage
+  loader,
+  component: lazyRouteComponent(
+    () => import('@/pages/_app/clinic'),
+    'ClinicPage'
+  )
 });

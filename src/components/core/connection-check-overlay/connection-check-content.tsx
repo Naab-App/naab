@@ -1,11 +1,9 @@
+import { api } from '@/api';
 import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
-
-import { api } from '@/api';
+import { ConnectionCheckIcon } from '@/components/core/connection-check-overlay/connection-check-icon';
 import { Button } from '@/components/ui/button';
 import type { ConnectionIssue } from '@/stores/connection';
-
-import { ConnectionCheckIcon } from './connection-check-icon';
 
 interface ConnectionCheckContentProps {
   issue: NonNullable<ConnectionIssue>;
@@ -38,7 +36,8 @@ export function ConnectionCheckContent(props: ConnectionCheckContentProps) {
             <Button
               variant="primary"
               size="xl"
-              className="w-full text-md"
+              layout="full"
+              className="text-md"
               onClick={() => checkHealth.mutate()}
               loading={checkHealth.isPending}
             >

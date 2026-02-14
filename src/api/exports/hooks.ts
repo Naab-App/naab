@@ -1,7 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-
-import type { MutationCallbacks } from '@/api/common';
-
+import type { MutationCallbacks } from '../common/types';
 import { keys } from './keys';
 import { functions } from './requests';
 import type {
@@ -43,6 +41,7 @@ export const hooks = {
     options?: MutationCallbacks<ExportJobResponse, CreateExportJobRequest>
   ) => {
     const queryClient = useQueryClient();
+
     return useMutation({
       mutationKey: keys.create,
       mutationFn: functions.createExport,
@@ -63,6 +62,7 @@ export const hooks = {
 
   useCancelExport: (options?: MutationCallbacks<ExportJobResponse, string>) => {
     const queryClient = useQueryClient();
+
     return useMutation({
       mutationKey: keys.cancel,
       mutationFn: functions.cancelExport,

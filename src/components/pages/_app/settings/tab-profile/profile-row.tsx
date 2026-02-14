@@ -1,71 +1,14 @@
 import type { ReactNode } from 'react';
-
-import { TruncateText } from '@/components/common';
+import { TruncateText } from '@/components/common/truncate-text';
 import {
-  Button,
-  type ButtonProps,
-  buttonVariants
-} from '@/components/ui/button';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger
-} from '@/components/ui/tooltip';
-import { cn } from '@/utils/common';
-
-interface ProfileRowAction {
-  label: string;
-  onClick: () => void;
-  disabled?: boolean;
-  loading?: boolean;
-  disabledReason?: string | null;
-  variant?: ButtonProps['variant'];
-}
+  type ProfileRowAction,
+  ProfileRowActionButton
+} from '@/components/pages/_app/settings/tab-profile/profile-row-action-button';
 
 interface ProfileRowProps {
   label: string;
   value: ReactNode;
   action?: ProfileRowAction;
-}
-
-function ActionButton(props: { action: ProfileRowAction }) {
-  const isDisabledWithReason =
-    props.action.disabled && !!props.action.disabledReason;
-
-  if (isDisabledWithReason) {
-    return (
-      <Tooltip>
-        <TooltipTrigger
-          className={cn(
-            buttonVariants({
-              variant: props.action.variant ?? 'outline',
-              size: 'sm',
-              disabled: true
-            }),
-            'h-9 md:h-10 text-sm shrink-0 px-3 md:px-6 cursor-not-allowed pointer-events-auto'
-          )}
-        >
-          {props.action.label}
-        </TooltipTrigger>
-        <TooltipContent variant="error" className="max-w-xs">
-          {props.action.disabledReason}
-        </TooltipContent>
-      </Tooltip>
-    );
-  }
-
-  return (
-    <Button
-      variant={props.action.variant ?? 'outline'}
-      size="sm"
-      className="h-9 md:h-10 text-sm shrink-0 px-3 md:px-6"
-      onClick={props.action.onClick}
-      disabled={props.action.disabled}
-      loading={props.action.loading}
-    >
-      {props.action.label}
-    </Button>
-  );
 }
 
 export function ProfileRow(props: ProfileRowProps) {
@@ -85,7 +28,7 @@ export function ProfileRow(props: ProfileRowProps) {
           </div>
         )}
       </div>
-      {props.action && <ActionButton action={props.action} />}
+      {props.action && <ProfileRowActionButton action={props.action} />}
     </div>
   );
 }
