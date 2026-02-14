@@ -1593,6 +1593,7 @@
     "upcomingVisits": "Upcoming Visits",
     "visibleDentists": "Visible dentists",
     "deleteSelected": "Delete selected",
+    "goToDate": "Go to date",
     "weekViewNotAvailable": "Multi-day view is not available on smaller devices.",
     "switchToOtherView": "Please switch to the 1-day or monthly view.",
     "happeningNow": "Happening now",
