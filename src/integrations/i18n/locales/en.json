@@ -3936,7 +3936,19 @@
     "visitLocked": "Visit is locked due to payment",
     "invoiceStatus": {
       "partial": "Partially Paid"
-    }
+    },
+    "visitRows": {
+      "date": "Date",
+      "dentist": "Dentist",
+      "stockUsed": "Stock Used",
+      "treatmentsUsed": "Treatments"
+    },
+    "stockUnits_one": "{{count}} unit",
+    "stockUnits_other": "{{count}} units",
+    "treatmentCount_one": "{{count}} treatment",
+    "treatmentCount_other": "{{count}} treatments",
+    "noStockUsed": "No stock used",
+    "noTreatments": "No treatments"
   },
   "variableTextarea": {
     "noResults": "No variables found",
