@@ -1009,6 +1009,7 @@
       "registered": "Registered",
       "lastVisit": "Last Visit",
       "lastTreatment": "Last Treatment",
+      "totalAmount": "Total Amount",
       "totalPaid": "Total Paid",
       "totalUnpaid": "Unpaid",
       "status": "Status"

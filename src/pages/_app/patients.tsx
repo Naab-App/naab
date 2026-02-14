@@ -15,6 +15,7 @@ import { usePatients } from '@/hooks/pages/_app/patients';
 const patientSortFieldMap = {
   name: 'firstName',
   phone: 'phone',
+  totalAmount: 'totalInvoiced',
   totalPaid: 'totalPaid',
   totalUnpaid: 'totalUnpaid',
   status: 'status'
@@ -25,6 +26,7 @@ type PatientSortField =
   | 'firstName'
   | 'lastName'
   | 'phone'
+  | 'totalInvoiced'
   | 'totalPaid'
   | 'totalUnpaid'
   | 'status';
