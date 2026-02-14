@@ -48,6 +48,7 @@ export type PatientSortBy =
   | 'firstName'
   | 'lastName'
   | 'phone'
+  | 'totalInvoiced'
   | 'totalPaid'
   | 'totalUnpaid'
   | 'status'
