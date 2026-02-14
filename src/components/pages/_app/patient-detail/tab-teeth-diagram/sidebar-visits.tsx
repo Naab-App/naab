@@ -51,7 +51,12 @@ import { useBreakpoint, useDirection } from '@/hooks/common';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 import { usePaymentDialog } from '@/hooks/pages/_app/sales';
 import { useProductPicker } from '@/hooks/pages/_app/stock';
-import { cn, formatCurrency, formatDayMonth } from '@/utils/common';
+import {
+  cn,
+  formatCurrency,
+  formatDateTime,
+  formatDurationHumanReadable
+} from '@/utils/common';
 import { getApiErrorMessage } from '@/utils/common/handle-api-error';
 
 import type { VisitStockItem } from './tab-teeth-diagram';
@@ -128,6 +133,11 @@ const VisitCard = memo(function VisitCard(props: {
   const currentDentist = useMemo(
     () => props.dentists.find((d) => d.id === visit.dentistId),
     [props.dentists, visit.dentistId]
+  );
+
+  const stockUnitsUsed = useMemo(
+    () => props.stockItems.reduce((sum, item) => sum + item.quantity, 0),
+    [props.stockItems]
   );
 
   const hasStockItems = props.stockItems.length > 0;
@@ -214,7 +224,7 @@ const VisitCard = memo(function VisitCard(props: {
           <XIcon className="size-3.5 text-error" weight="bold" />
         </Button>
       )}
-      <div className="flex items-center gap-1 min-w-0">
+      <div className="flex flex-col gap-1">
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
@@ -222,7 +232,7 @@ const VisitCard = memo(function VisitCard(props: {
               type="button"
               variant="ghost"
               size="sm"
-              className="gap-1.5 px-2.5 h-8 text-text-secondary hover:text-text-primary shrink-0"
+              className="flex items-center justify-between w-full px-2.5 h-8 text-text-secondary hover:text-text-primary"
               disabled={isLocked}
               onClick={(e) => {
                 e.stopPropagation();
@@ -231,10 +241,18 @@ const VisitCard = memo(function VisitCard(props: {
                 }
               }}
             >
-              <CalendarIcon size={16} weight="duotone" className="shrink-0" />
-              <span className="text-sm font-medium truncate">
+              <span className="flex items-center gap-1.5 shrink-0">
+                <CalendarIcon size={16} weight="duotone" className="shrink-0" />
+                <span className="text-xs font-medium">
+                  {props.t('teethDiagram.visitRows.date')}
+                </span>
+              </span>
+              <span className="text-sm font-medium text-text-primary truncate text-end">
                 {visit.scheduledAt
-                  ? formatDayMonth(props.locale, visit.scheduledAt)
+                  ? [
+                      formatDateTime(props.locale, visit.scheduledAt),
+                      formatDurationHumanReadable(duration, props.locale as 'ar' | 'en')
+                    ].filter(Boolean).join(' · ')
                   : props.t('treatmentPlanPage.notScheduled')}
               </span>
             </Button>
@@ -256,30 +274,35 @@ const VisitCard = memo(function VisitCard(props: {
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="gap-1.5 px-2.5 h-8 text-text-secondary hover:text-text-primary min-w-0 flex-1 justify-start"
+                  className="flex items-center justify-between w-full px-2.5 h-8 text-text-secondary hover:text-text-primary"
                   disabled={isLocked}
                   onClick={(e) => e.stopPropagation()}
                 >
-                  {currentDentist ? (
-                    <>
-                      <UserAvatar
-                        name={currentDentist.user.name}
-                        imageUrl={currentDentist.user.image}
-                        size="xs"
-                        className="size-5"
-                      />
-                      <span className="text-sm font-medium truncate">
-                        {currentDentist.user.name}
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      <UserIcon size={16} weight="duotone" className="shrink-0" />
-                      <span className="text-sm font-medium truncate">
+                  <span className="flex items-center gap-1.5 shrink-0">
+                    <UserIcon size={16} weight="duotone" className="shrink-0" />
+                    <span className="text-xs font-medium">
+                      {props.t('teethDiagram.visitRows.dentist')}
+                    </span>
+                  </span>
+                  <span className="flex items-center gap-1.5 min-w-0">
+                    {currentDentist ? (
+                      <>
+                        <UserAvatar
+                          name={currentDentist.user.name}
+                          imageUrl={currentDentist.user.image}
+                          size="xs"
+                          className="size-5"
+                        />
+                        <span className="text-sm font-medium text-text-primary truncate">
+                          {currentDentist.user.name}
+                        </span>
+                      </>
+                    ) : (
+                      <span className="text-sm font-medium text-text-primary truncate">
                         {visit.dentistName ?? props.t('common.unknownDoctor')}
                       </span>
-                    </>
-                  )}
+                    )}
+                  </span>
                 </Button>
               </PopoverTrigger>
             </TooltipTrigger>
@@ -326,17 +349,6 @@ const VisitCard = memo(function VisitCard(props: {
             </div>
           </PopoverContent>
         </Popover>
-      </div>
-      <DateTimePicker
-        open={isDatePickerOpen}
-        onOpenChange={setIsDatePickerOpen}
-        value={dateValue}
-        onChange={handleDateChange}
-        duration={duration}
-        onDurationChange={handleDurationChange}
-        triggerRef={datePickerTriggerRef}
-      />
-      <div className="flex items-center gap-1 mt-1.5">
         <Popover
           open={productPicker.isOpen}
           onOpenChange={productPicker.handleOpenChange}
@@ -346,16 +358,20 @@ const VisitCard = memo(function VisitCard(props: {
               type="button"
               variant="ghost"
               size="sm"
-              className="relative overflow-visible gap-1.5 px-2.5 h-8 text-text-secondary hover:text-text-primary"
+              className="flex items-center justify-between w-full px-2.5 h-8 text-text-secondary hover:text-text-primary"
               onClick={(e) => e.stopPropagation()}
             >
-              <PackageIcon size={16} weight="duotone" className="shrink-0" />
-              <span className="text-sm font-medium truncate">
-                {props.t('teethDiagram.usedItems')}
+              <span className="flex items-center gap-1.5 shrink-0">
+                <PackageIcon size={16} weight="duotone" className="shrink-0" />
+                <span className="text-xs font-medium">
+                  {props.t('teethDiagram.visitRows.stockUsed')}
+                </span>
               </span>
-              {hasStockItems && (
-                <span className="absolute -top-0.5 -start-0.5 size-2 rounded-full bg-error" />
-              )}
+              <span className="text-sm font-medium text-text-primary">
+                {hasStockItems
+                  ? props.t('teethDiagram.stockUnits', { count: stockUnitsUsed })
+                  : props.t('teethDiagram.noStockUsed')}
+              </span>
             </Button>
           </PopoverTrigger>
           <PopoverContent
@@ -458,16 +474,20 @@ const VisitCard = memo(function VisitCard(props: {
               type="button"
               variant="ghost"
               size="sm"
-              className="relative overflow-visible gap-1.5 px-2.5 h-8 text-text-secondary hover:text-text-primary"
+              className="flex items-center justify-between w-full px-2.5 h-8 text-text-secondary hover:text-text-primary"
               onClick={(e) => e.stopPropagation()}
             >
-              <ToothIcon size={16} weight="duotone" className="shrink-0" />
-              <span className="text-sm font-medium truncate">
-                {props.t('teethDiagram.treatments')}
+              <span className="flex items-center gap-1.5 shrink-0">
+                <ToothIcon size={16} weight="duotone" className="shrink-0" />
+                <span className="text-xs font-medium">
+                  {props.t('teethDiagram.visitRows.treatmentsUsed')}
+                </span>
               </span>
-              {hasTreatments && (
-                <span className="absolute -top-0.5 -start-0.5 size-2 rounded-full bg-error" />
-              )}
+              <span className="text-sm font-medium text-text-primary">
+                {hasTreatments
+                  ? props.t('teethDiagram.treatmentCount', { count: visit.toothTreatments.length })
+                  : props.t('teethDiagram.noTreatments')}
+              </span>
             </Button>
           </PopoverTrigger>
           <PopoverContent
@@ -505,6 +525,15 @@ const VisitCard = memo(function VisitCard(props: {
           </PopoverContent>
         </Popover>
       </div>
+      <DateTimePicker
+        open={isDatePickerOpen}
+        onOpenChange={setIsDatePickerOpen}
+        value={dateValue}
+        onChange={handleDateChange}
+        duration={duration}
+        onDurationChange={handleDurationChange}
+        triggerRef={datePickerTriggerRef}
+      />
       <div className="flex items-center justify-between mt-3 pt-3 border-t border-border-default/40">
         <div className="flex items-center gap-1.5">
           {visit.invoiceStatus === 'paid' ? (

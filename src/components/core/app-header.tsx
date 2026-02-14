@@ -8,6 +8,7 @@ import {
   CaretRightIcon,
   GearIcon,
   ListIcon,
+  MagnifyingGlassIcon,
   SignOutIcon,
   XIcon
 } from '@phosphor-icons/react';
@@ -310,6 +311,10 @@ export function AppHeader() {
     () => openFn('mobileSidebar'),
     [openFn]
   );
+  const openCommandPalette = useCallback(
+    () => openFn('commandPalette'),
+    [openFn]
+  );
 
   const handlePanelChange = useCallback(
     (panelId: string | null) => {
@@ -338,6 +343,15 @@ export function AppHeader() {
           prefixIcon={ListIcon}
           prefixIconProps={{ className: 'size-5', weight: 'regular' }}
           aria-label={t('common.menu')}
+        />
+        <Button
+          variant="ghost"
+          size="equal"
+          className="md:hidden"
+          onClick={openCommandPalette}
+          prefixIcon={MagnifyingGlassIcon}
+          prefixIconProps={{ className: 'size-5', weight: 'regular' }}
+          aria-label={t('common.tooltips.search')}
         />
         <nav
           aria-label="Breadcrumb"

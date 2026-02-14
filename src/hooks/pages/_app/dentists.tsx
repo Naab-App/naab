@@ -8,6 +8,7 @@ import {
 import type { ColumnDef, SortingState } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 
+import type { FilterFieldDefinition } from '@/@types/common/advanced-filters';
 import type {
   DataTableRowActionsConfig,
   DataTableTabsConfig
@@ -294,11 +295,22 @@ export function useDentists(params: UseDentistsParams) {
     [onTabFilterChange]
   );
 
+  const filterFields: FilterFieldDefinition[] = [
+    { id: 'name', label: t('dentists.columns.name'), type: 'string' },
+    { id: 'phone', label: t('dentists.columns.contact'), type: 'string' },
+    {
+      id: 'commissionRate',
+      label: t('dentists.columns.commissionRate'),
+      type: 'number'
+    }
+  ];
+
   return {
     columns,
     data,
     tabs,
     labels,
+    filterFields,
     rowActions,
     editDentistDialog,
     deleteDentistDialog,

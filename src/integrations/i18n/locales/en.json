@@ -933,7 +933,8 @@
     "discardChanges": "Discard",
     "resources": {
       "patients": "Patients",
-      "visits": "Visits",
+      "my_visits": "My Visits",
+      "other_visits": "Other Visits",
       "dentists": "Dentists",
       "branches": "Branches",
       "appointments": "Appointments",

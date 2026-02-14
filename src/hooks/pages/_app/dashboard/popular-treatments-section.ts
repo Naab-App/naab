@@ -1,8 +1,11 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import type { KeyboardEvent } from 'react';
 
 import { api } from '@/api';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common';
+
+const COLLAPSED_COUNT = 4;
 
 export interface TreatmentItem {
   title: string;
@@ -34,9 +37,9 @@ const DEFAULT_TREATMENT_COLOR = 'var(--primary)';
 
 export function usePopularTreatmentsSection() {
   const query = api.dashboard.hooks.useGetPopularTreatments();
-  const { hasPermission } = usePermissions();
+  const { hasAnyPermission } = usePermissions();
 
-  const canViewTreatments = hasPermission(PERMISSIONS.VISITS_READ);
+  const canViewTreatments = hasAnyPermission([PERMISSIONS.MY_VISITS_READ, PERMISSIONS.OTHER_VISITS_READ]);
 
   const treatments = useMemo<TreatmentItem[]>(() => {
     if (!query.data?.data || query.data.data.length === 0) {
@@ -68,12 +71,33 @@ export function usePopularTreatmentsSection() {
     return treatments.reduce((sum, item) => sum + item.count, 0);
   }, [treatments]);
 
+  const [isExpanded, setIsExpanded] = useState(false);
+  const hasMore = treatments.length > COLLAPSED_COUNT;
+
+  const toggleExpanded = useCallback(() => {
+    setIsExpanded((prev) => !prev);
+  }, []);
+
+  const handleCardKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLDivElement>) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        setIsExpanded((prev) => !prev);
+      }
+    },
+    []
+  );
+
   return {
     treatments,
     gaugeSegments,
     totalCount,
     canViewTreatments,
     isLoading: query.isLoading,
-    isEmpty: treatments.length === 0
+    isEmpty: treatments.length === 0,
+    isExpanded,
+    hasMore,
+    toggleExpanded,
+    handleCardKeyDown
   };
 }

@@ -21,6 +21,7 @@ export function BranchesTable(props: BranchesTableProps) {
         tabs={props.branches.tabs}
         action={props.branches.action ?? undefined}
         labels={props.branches.labels}
+        filterFields={props.branches.filterFields}
         tabFilter={props.branches.tabFilter}
         onTabFilterChange={props.branches.handleTabFilterChange}
         onTabPrefetch={props.onTabPrefetch}

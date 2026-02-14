@@ -58,7 +58,7 @@ export function DashboardPage() {
           <div className="order-3 xl:col-start-2 xl:row-start-1 xl:row-span-3 flex flex-col gap-2.5 md:gap-4">
             <div className="flex flex-col sm:flex-row xl:flex-col gap-2.5 md:gap-4 sm:items-stretch">
               <div className="w-full sm:w-1/2 xl:w-full sm:flex">
-                <PermissionGate permission={PERMISSIONS.VISITS_READ}>
+                <PermissionGate permission={PERMISSIONS.MY_VISITS_READ}>
                   <TodayVisitsSection />
                 </PermissionGate>
               </div>

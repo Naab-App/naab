@@ -10,6 +10,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef, SortingState } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 
+import type { FilterFieldDefinition } from '@/@types/common/advanced-filters';
 import type {
   DataTableAction,
   DataTableTabsConfig
@@ -213,12 +214,28 @@ export function useBranches(params: UseBranchesParams) {
     [addBranchDialog, originalBranchesMap, canUpdateBranch]
   );
 
+  const filterFields: FilterFieldDefinition[] = [
+    { id: 'name', label: t('branches.columns.name'), type: 'string' },
+    { id: 'phone', label: t('branches.columns.phone'), type: 'string' },
+    { id: 'address', label: t('branches.columns.address'), type: 'string' },
+    {
+      id: 'status',
+      label: t('branches.columns.status'),
+      type: 'enum',
+      options: [
+        { label: t('branches.status.active'), value: 'active' },
+        { label: t('branches.status.inactive'), value: 'inactive' }
+      ]
+    }
+  ];
+
   return {
     columns,
     data,
     tabs,
     action,
     labels,
+    filterFields,
     addBranchDialog,
     isFetching: params.isFetching ?? false,
     tabFilter,

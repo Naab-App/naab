@@ -11,6 +11,7 @@ import { formatDistanceToNow } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
 
+import type { FilterFieldDefinition } from '@/@types/common/advanced-filters';
 import type {
   DataTableRowActionsConfig,
   DataTableTabsConfig
@@ -408,12 +409,38 @@ export function useStaff(params: UseStaffParams) {
     []
   );
 
+  const filterFields: FilterFieldDefinition[] = [
+    { id: 'name', label: t('staff.columns.name'), type: 'string' },
+    {
+      id: 'role',
+      label: t('staff.columns.role'),
+      type: 'enum',
+      options: [
+        { label: t('staff.roles.owner'), value: 'owner' },
+        { label: t('staff.roles.admin'), value: 'admin' },
+        { label: t('staff.roles.dentist'), value: 'dentist' },
+        { label: t('staff.roles.receptionist'), value: 'receptionist' },
+        { label: t('staff.roles.member'), value: 'member' }
+      ]
+    },
+    {
+      id: 'status',
+      label: t('staff.columns.status'),
+      type: 'enum',
+      options: [
+        { label: t('staff.status.active'), value: 'active' },
+        { label: t('staff.status.pending'), value: 'pending' }
+      ]
+    }
+  ];
+
   return {
     columns,
     data,
     tabs,
     action,
     labels,
+    filterFields,
     rowActions,
     editStaffDialog,
     deleteStaffDialog,

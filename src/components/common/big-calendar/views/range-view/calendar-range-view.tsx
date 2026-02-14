@@ -706,7 +706,7 @@ export function CalendarRangeView() {
                               {hourIndex !== 0 && (
                                 <div className="pointer-events-none absolute inset-x-0 top-0 border-b" />
                               )}
-                              {(calendar.patientsCount ?? 0) > 0 && (
+                              {calendar.onTimeSlotPress && (calendar.patientsCount ?? 0) > 0 && (
                                 <>
                                   <div
                                     className="group absolute inset-x-0 top-0 cursor-pointer transition-colors 2xl:hover:bg-accent active:bg-accent"

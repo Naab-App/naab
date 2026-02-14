@@ -21,6 +21,7 @@ export function TreatmentsTable(props: TreatmentsTableProps) {
         action={props.treatments.action ?? undefined}
         rowActions={props.treatments.rowActions}
         labels={props.treatments.labels}
+        filterFields={props.treatments.filterFields}
         tabFilter={props.treatments.tabFilter}
         onTabFilterChange={props.treatments.handleTabFilterChange}
         onTabPrefetch={props.onTabPrefetch}

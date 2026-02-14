@@ -1,5 +1,3 @@
-import { useState } from 'react';
-
 import { CaretDownIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
@@ -18,6 +16,7 @@ const BUTTON_EXPANDED_PADDING_TOP = 4;
 
 interface TreatmentListProps {
   treatments: TreatmentItem[];
+  isExpanded: boolean;
 }
 
 interface TreatmentListItemProps {
@@ -28,7 +27,6 @@ interface TreatmentListItemProps {
 export function TreatmentList(props: TreatmentListProps) {
   const { t } = useTranslation();
   const usedLabel = t('dashboard.popularTreatments.used');
-  const [isExpanded, setIsExpanded] = useState(false);
 
   if (props.treatments.length === 0) return null;
 
@@ -42,7 +40,7 @@ export function TreatmentList(props: TreatmentListProps) {
         className="flex flex-col gap-y-1.5 overflow-hidden"
         initial={false}
         animate={{
-          height: !hasMore || isExpanded ? 'auto' : collapsedHeight
+          height: !hasMore || props.isExpanded ? 'auto' : collapsedHeight
         }}
         transition={{ duration: 1, ease: [0.4, 0, 0.2, 1] }}
       >
@@ -57,16 +55,14 @@ export function TreatmentList(props: TreatmentListProps) {
         </div>
       </motion.div>
       {hasMore && (
-        <motion.button
-          type="button"
-          className="relative z-10 flex w-full items-center justify-center gap-x-1.5 pb-1 text-xs font-medium text-text-tertiary cursor-pointer"
-          onClick={() => setIsExpanded((prev) => !prev)}
+        <motion.div
+          className="relative z-10 flex w-full items-center justify-center gap-x-1.5 pb-1 text-xs font-medium text-text-tertiary"
           initial={false}
           animate={{
-            marginTop: isExpanded
+            marginTop: props.isExpanded
               ? BUTTON_EXPANDED_GAP
               : BUTTON_COLLAPSED_OVERLAP,
-            paddingTop: isExpanded
+            paddingTop: props.isExpanded
               ? BUTTON_EXPANDED_PADDING_TOP
               : BUTTON_COLLAPSED_PADDING_TOP
           }}
@@ -75,19 +71,19 @@ export function TreatmentList(props: TreatmentListProps) {
           <motion.div
             className="pointer-events-none absolute inset-0 bg-linear-to-t from-card from-40% to-transparent"
             initial={false}
-            animate={{ opacity: isExpanded ? 0 : 1 }}
+            animate={{ opacity: props.isExpanded ? 0 : 1 }}
             transition={{ duration: 0.5, ease: [0.4, 0, 0.2, 1] }}
           />
           <AnimatePresence mode="popLayout" initial={false}>
             <motion.span
-              key={isExpanded ? 'less' : 'more'}
-              className="relative"
+              key={props.isExpanded ? 'less' : 'more'}
+              className="relative whitespace-nowrap"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.3 }}
             >
-              {isExpanded
+              {props.isExpanded
                 ? t('dashboard.popularTreatments.showLess')
                 : t('dashboard.popularTreatments.showMore')}
             </motion.span>
@@ -95,12 +91,12 @@ export function TreatmentList(props: TreatmentListProps) {
           <motion.span
             className="relative flex items-center"
             initial={false}
-            animate={{ rotate: isExpanded ? 180 : 0 }}
+            animate={{ rotate: props.isExpanded ? 180 : 0 }}
             transition={{ duration: 0.5, ease: [0.4, 0, 0.2, 1] }}
           >
             <CaretDownIcon weight="bold" className="size-3" />
           </motion.span>
-        </motion.button>
+        </motion.div>
       )}
     </div>
   );
