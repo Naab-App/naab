@@ -136,7 +136,7 @@ export function DataTablePagination<TData>(
         value={String(props.dataTable.pageSize)}
         onValueChange={(value) => props.dataTable.setPageSize(Number(value))}
       >
-        <SelectTrigger className="w-auto h-9 md:h-10 text-sm md:text-sm px-2.5 md:px-3 min-w-[120px]">
+        <SelectTrigger className="w-auto h-9 md:h-10 text-sm md:text-sm px-2.5 md:px-3 min-w-[130px]">
           <SelectValue>
             <span className="sm:hidden">{props.dataTable.pageSize}</span>
             <span className="hidden sm:inline">
