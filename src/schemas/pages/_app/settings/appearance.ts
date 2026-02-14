@@ -9,7 +9,8 @@ export const appearanceFormSchema = z.object({
   sidebar: z.enum(['open', 'closed', 'remember']),
   hideNumbers: z.boolean(),
   openCommandPaletteOnType: z.boolean(),
-  reduceMotion: z.boolean()
+  reduceMotion: z.boolean(),
+  unsavedChangesBehaviour: z.enum(['ask', 'discard'])
 });
 
 export type AppearanceFormSchema = z.infer<typeof appearanceFormSchema>;

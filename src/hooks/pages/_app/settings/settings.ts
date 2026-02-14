@@ -17,6 +17,7 @@ import {
   type FontSize,
   type SidebarPreference,
   type ThemeMode,
+  type UnsavedChangesBehaviour,
   useUserPreferencesStore
 } from '@/stores/user-preferences';
 import {
@@ -45,7 +46,8 @@ function getAppearanceDefaults(
     sidebar: appearance.sidebar,
     hideNumbers: appearance.hideNumbers,
     openCommandPaletteOnType: appearance.openCommandPaletteOnType,
-    reduceMotion: appearance.reduceMotion
+    reduceMotion: appearance.reduceMotion,
+    unsavedChangesBehaviour: appearance.unsavedChangesBehaviour
   };
 }
 
@@ -208,6 +210,16 @@ export function useSettings() {
     [form, store]
   );
 
+  const handleUnsavedChangesBehaviourChange = useCallback(
+    (unsavedChangesBehaviour: UnsavedChangesBehaviour) => {
+      form.setValue('unsavedChangesBehaviour', unsavedChangesBehaviour, {
+        shouldDirty: true
+      });
+      store.setAppearance({ unsavedChangesBehaviour });
+    },
+    [form, store]
+  );
+
   const handleSave = useCallback(async () => {
     setIsSaving(true);
 
@@ -268,7 +280,8 @@ export function useSettings() {
       sidebarLastOpen: savedSidebarLastOpenRef.current,
       hideNumbers: defaults.hideNumbers,
       openCommandPaletteOnType: defaults.openCommandPaletteOnType,
-      reduceMotion: defaults.reduceMotion
+      reduceMotion: defaults.reduceMotion,
+      unsavedChangesBehaviour: defaults.unsavedChangesBehaviour
     });
 
     form.reset();
@@ -304,6 +317,7 @@ export function useSettings() {
     handleHideNumbersChange,
     handleOpenCommandPaletteOnTypeChange,
     handleReduceMotionChange,
+    handleUnsavedChangesBehaviourChange,
     handleSave,
     handleCancel,
     unsavedChangesDialog

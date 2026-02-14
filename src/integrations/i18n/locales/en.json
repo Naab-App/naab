@@ -2535,6 +2535,12 @@
         "description": "Disable all animations, transitions, and motion effects",
         "enabled": "Enabled",
         "reduced": "Disabled"
+      },
+      "unsavedChangesBehaviour": {
+        "title": "Unsaved changes",
+        "description": "Choose what happens when you leave a form with unsaved changes",
+        "ask": "Ask",
+        "discard": "Discard"
       }
     },
     "billing": {
