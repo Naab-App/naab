@@ -9,6 +9,7 @@ export * from '@/components/common/data-table/data-table-action-bar';
 export * from '@/components/common/data-table/data-table-core';
 export * from '@/components/common/data-table/data-table-filters';
 export * from '@/components/common/data-table/data-table-page';
+export * from '@/components/common/data-table/infinite-scroll-sentinel';
 export * from '@/components/common/data-table/data-table-pagination';
 export * from '@/components/common/data-table/data-table-search';
 export * from '@/components/common/data-table/data-table-tabs';

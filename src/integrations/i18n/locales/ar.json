@@ -103,7 +103,8 @@
       "autoSaveStatusSaved": "تم حفظ التغييرات",
       "clearSearchToReorder": "امسح البحث لإعادة ترتيب الأعمدة",
       "shownInTable": "معروض في الجدول",
-      "hiddenFromTable": "مخفي من الجدول"
+      "hiddenFromTable": "مخفي من الجدول",
+      "loadingMore": "جارٍ تحميل المزيد"
     },
     "advancedFilter": {
       "where": "حيث",
