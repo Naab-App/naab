@@ -1,4 +1,5 @@
-import { useMemo, useRef } from 'react';
+import type React from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { api } from '@/api';
 import type { Format } from '@number-flow/react';
 import { keepPreviousData } from '@tanstack/react-query';
@@ -28,6 +29,7 @@ const CURRENCY_FORMAT: Format = {
 };
 const EMPTY_CHART_DOMAIN: [number, number] = [0, 400];
 const EMPTY_CHART_TICKS = [100, 200, 300, 400];
+const TOUCH_SCROLL_THRESHOLD = 10;
 
 function createDateFormatter(
   language: string,
@@ -59,6 +61,33 @@ export function useSectionContent(options: UseSectionContentOptions) {
   const isRTL = direction === 'rtl';
   const period = options.section.period;
   const mousePosition = useRef({ x: 0, y: 0 });
+  const touchStartY = useRef(0);
+  const [isTouchScrolling, setIsTouchScrolling] = useState(false);
+
+  const handleFigureTouchStart = useCallback((e: React.TouchEvent) => {
+    const touch = e.touches[0];
+    if (touch) {
+      touchStartY.current = touch.clientY;
+      mousePosition.current = { x: touch.clientX, y: touch.clientY };
+      setIsTouchScrolling(false);
+    }
+  }, []);
+
+  const handleFigureTouchMove = useCallback((e: React.TouchEvent) => {
+    const touch = e.touches[0];
+    if (touch) {
+      mousePosition.current = { x: touch.clientX, y: touch.clientY };
+      if (
+        Math.abs(touch.clientY - touchStartY.current) > TOUCH_SCROLL_THRESHOLD
+      ) {
+        setIsTouchScrolling(true);
+      }
+    }
+  }, []);
+
+  const handleFigureTouchEnd = useCallback(() => {
+    setIsTouchScrolling(false);
+  }, []);
 
   const {
     data: cashFlowData,
@@ -186,6 +215,10 @@ export function useSectionContent(options: UseSectionContentOptions) {
     isRTL,
     period,
     mousePosition,
+    isTouchScrolling,
+    handleFigureTouchStart,
+    handleFigureTouchMove,
+    handleFigureTouchEnd,
     cashFlowData,
     chartConfig,
     currencyFormat: CURRENCY_FORMAT,

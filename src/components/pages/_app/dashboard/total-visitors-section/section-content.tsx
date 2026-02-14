@@ -50,6 +50,10 @@ export function SectionContent(props: SectionContentProps) {
     isRTL,
     period,
     mousePosition,
+    isTouchScrolling,
+    handleFigureTouchStart,
+    handleFigureTouchMove,
+    handleFigureTouchEnd,
     cashFlowData,
     chartConfig,
     currencyFormat,
@@ -100,18 +104,10 @@ export function SectionContent(props: SectionContentProps) {
         onMouseMove={(e) => {
           mousePosition.current = { x: e.clientX, y: e.clientY };
         }}
-        onTouchStart={(e) => {
-          const touch = e.touches[0];
-          if (touch) {
-            mousePosition.current = { x: touch.clientX, y: touch.clientY };
-          }
-        }}
-        onTouchMove={(e) => {
-          const touch = e.touches[0];
-          if (touch) {
-            mousePosition.current = { x: touch.clientX, y: touch.clientY };
-          }
-        }}
+        onTouchStart={handleFigureTouchStart}
+        onTouchMove={handleFigureTouchMove}
+        onTouchEnd={handleFigureTouchEnd}
+        onTouchCancel={handleFigureTouchEnd}
       >
         <ChartContainer
           config={chartConfig}
@@ -189,7 +185,7 @@ export function SectionContent(props: SectionContentProps) {
               cursor={false}
               content={(tooltipProps) => (
                 <CursorFollowingChartTooltip
-                  active={tooltipProps.active}
+                  active={tooltipProps.active && !isTouchScrolling}
                   payload={
                     tooltipProps.payload as TooltipProps<
                       number,
