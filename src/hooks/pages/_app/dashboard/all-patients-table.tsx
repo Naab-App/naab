@@ -203,7 +203,6 @@ export function useAllPatientsTable(): AllPatientsTableHook {
       onPageChange: setPage
     },
     initialSorting: sorting,
-    sortDescFirst: false,
     onSortingChange: useCallback(
       (updater: Updater<SortingState>) => {
         const next = typeof updater === 'function' ? updater(sorting) : updater;
@@ -223,10 +222,10 @@ export function useAllPatientsTable(): AllPatientsTableHook {
     setSorting((previousSorting) => {
       const currentSort = previousSorting.find((item) => item.id === columnId);
       if (!currentSort) {
-        return [{ id: columnId, desc: false }];
-      }
-      if (!currentSort.desc) {
         return [{ id: columnId, desc: true }];
+      }
+      if (currentSort.desc) {
+        return [{ id: columnId, desc: false }];
       }
 
       return [];
