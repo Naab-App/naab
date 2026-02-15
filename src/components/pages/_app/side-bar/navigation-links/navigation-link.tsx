@@ -68,6 +68,8 @@ export function NavigationLink(props: NavigationLinkProps) {
   const router = useRouter();
   const direction = useDirection();
   const hasMounted = useRef(false);
+  const suppressParentPointerClickRef = useRef(false);
+  const suppressChildPointerClickRef = useRef(false);
   const {
     href,
     label,
@@ -105,6 +107,15 @@ export function NavigationLink(props: NavigationLinkProps) {
   const isRtl = direction === 'rtl';
   const chevronRotation = props.isExpanded ? 90 : isRtl ? 180 : 0;
   const isSelfActive = isActive && !isChildActive;
+  const canHandlePointerNavigation = useCallback((event: React.MouseEvent) => {
+    return (
+      event.button === 0 &&
+      !event.metaKey &&
+      !event.ctrlKey &&
+      !event.shiftKey &&
+      !event.altKey
+    );
+  }, []);
 
   const prefetchRoute = useCallback(
     (to: string) => {
@@ -124,16 +135,50 @@ export function NavigationLink(props: NavigationLinkProps) {
     nestedLinks?.forEach((child) => prefetchRoute(child.href));
   }, [prefetchRoute, href, nestedLinks]);
 
-  const handleParentLinkClick = useCallback(
+  const handleParentLinkMouseDown = useCallback(
     (event: React.MouseEvent) => {
-      if (!hasChildren) {
-        onNavigate?.();
-
+      if (hasChildren) {
+        onToggleExpand();
+      }
+      if (isActive) {
+        event.preventDefault();
+        return;
+      }
+      if (!href || !canHandlePointerNavigation(event)) {
         return;
       }
 
-      onToggleExpand();
+      suppressParentPointerClickRef.current = true;
+      event.preventDefault();
+      onNavigate?.();
+      void router.navigate({ to: href });
+    },
+    [
+      canHandlePointerNavigation,
+      hasChildren,
+      href,
+      isActive,
+      onNavigate,
+      onToggleExpand,
+      router
+    ]
+  );
 
+  const handleParentLinkClick = useCallback(
+    (event: React.MouseEvent) => {
+      if (suppressParentPointerClickRef.current) {
+        suppressParentPointerClickRef.current = false;
+        event.preventDefault();
+        return;
+      }
+      if (event.detail !== 0) {
+        return;
+      }
+      if (!hasChildren) {
+        onNavigate?.();
+        return;
+      }
+      onToggleExpand();
       if (isActive) {
         event.preventDefault();
       }
@@ -141,7 +186,7 @@ export function NavigationLink(props: NavigationLinkProps) {
     [hasChildren, isActive, onNavigate, onToggleExpand]
   );
 
-  const handleParentButtonClick = useCallback(() => {
+  const handleParentButtonMouseDown = useCallback(() => {
     if (hasChildren) {
       onToggleExpand();
       return;
@@ -150,6 +195,44 @@ export function NavigationLink(props: NavigationLinkProps) {
     onNavigate?.();
   }, [hasChildren, onNavigate, onToggleExpand]);
 
+  const handleParentButtonClick = useCallback(
+    (event: React.MouseEvent<HTMLButtonElement>) => {
+      if (event.detail !== 0) {
+        return;
+      }
+      handleParentButtonMouseDown();
+    },
+    [handleParentButtonMouseDown]
+  );
+
+  const handleChildMouseDown = useCallback(
+    (event: React.MouseEvent<HTMLAnchorElement>, childHref: string) => {
+      if (!canHandlePointerNavigation(event)) {
+        return;
+      }
+      suppressChildPointerClickRef.current = true;
+      event.preventDefault();
+      onNavigate?.();
+      void router.navigate({ to: childHref });
+    },
+    [canHandlePointerNavigation, onNavigate, router]
+  );
+
+  const handleChildClick = useCallback(
+    (event: React.MouseEvent<HTMLAnchorElement>) => {
+      if (suppressChildPointerClickRef.current) {
+        suppressChildPointerClickRef.current = false;
+        event.preventDefault();
+        return;
+      }
+      if (event.detail !== 0) {
+        return;
+      }
+      onNavigate?.();
+    },
+    [onNavigate]
+  );
+
   const handlePointerEnter = useCallback(() => {
     prefetchCurrentLink();
   }, [prefetchCurrentLink]);
@@ -157,10 +240,6 @@ export function NavigationLink(props: NavigationLinkProps) {
   const handleFocusCapture = useCallback(() => {
     prefetchCurrentLink();
   }, [prefetchCurrentLink]);
-
-  const handleChildClick = useCallback(() => {
-    onNavigate?.();
-  }, [onNavigate]);
 
   const handleChildPointerEnter = useCallback(
     (childHref: string) => {
@@ -187,6 +266,7 @@ export function NavigationLink(props: NavigationLinkProps) {
         }),
         'justify-start rounded-lg overflow-hidden'
       )}
+      onMouseDown={handleParentLinkMouseDown}
       onClick={handleParentLinkClick}
       onPointerEnter={handlePointerEnter}
       onFocusCapture={handleFocusCapture}
@@ -221,6 +301,7 @@ export function NavigationLink(props: NavigationLinkProps) {
         }),
         'justify-start rounded-lg overflow-hidden w-full'
       )}
+      onMouseDown={handleParentButtonMouseDown}
       onClick={handleParentButtonClick}
       onPointerEnter={handlePointerEnter}
       onFocusCapture={handleFocusCapture}
@@ -314,6 +395,9 @@ export function NavigationLink(props: NavigationLinkProps) {
                           }),
                           'justify-start rounded-lg overflow-hidden h-[34px] px-2.5'
                         )}
+                        onMouseDown={(event) =>
+                          handleChildMouseDown(event, child.href)
+                        }
                         onClick={handleChildClick}
                         onPointerEnter={() =>
                           handleChildPointerEnter(child.href)
