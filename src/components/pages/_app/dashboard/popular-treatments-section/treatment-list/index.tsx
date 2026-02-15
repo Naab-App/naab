@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -12,19 +11,19 @@ import type { TreatmentItem } from '@/hooks/pages/_app/dashboard/popular-treatme
 
 interface TreatmentListProps {
   treatments: TreatmentItem[];
+  isExpanded: boolean;
 }
 
 export function TreatmentList(props: TreatmentListProps) {
   const { t } = useTranslation();
   const usedLabel = t('dashboard.popularTreatments.used');
-  const [isExpanded, setIsExpanded] = useState(false);
 
   if (props.treatments.length === 0) return null;
 
   const hasExpandableItems =
     props.treatments.length > VISIBLE_ITEM_COUNT_COLLAPSED;
   const listHeight =
-    hasExpandableItems && !isExpanded ? getCollapsedListHeight() : 'auto';
+    hasExpandableItems && !props.isExpanded ? getCollapsedListHeight() : 'auto';
 
   return (
     <div className="rounded-lg overflow-hidden">
@@ -48,10 +47,7 @@ export function TreatmentList(props: TreatmentListProps) {
         </div>
       </motion.div>
       {hasExpandableItems && (
-        <ExpandCollapseButton
-          isExpanded={isExpanded}
-          onToggle={() => setIsExpanded((prev) => !prev)}
-        />
+        <ExpandCollapseButton isExpanded={props.isExpanded} />
       )}
     </div>
   );

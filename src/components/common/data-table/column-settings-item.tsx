@@ -7,7 +7,7 @@ import {
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
-import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
 import { cn } from '@/utils/common/cn';
 
 interface ColumnSettingsItemProps {
@@ -76,7 +76,7 @@ export function ColumnSettingsItem(props: ColumnSettingsItemProps) {
       >
         {columnSettingsItem.column.header}
       </TruncateText>
-      <Button
+      <IconButton
         variant="ghost"
         size="equal"
         className={cn(
@@ -87,18 +87,22 @@ export function ColumnSettingsItem(props: ColumnSettingsItemProps) {
           e.stopPropagation();
           columnSettingsItem.onToggleVisibility();
         }}
-        aria-label={
+        tooltip={
           columnSettingsItem.column.visible
             ? t('common.dataTable.hideColumn')
             : t('common.dataTable.showColumn')
         }
-      >
-        {columnSettingsItem.column.visible ? (
-          <EyeIcon className="size-3.5 text-text-secondary" weight="bold" />
-        ) : (
-          <EyeSlashIcon className="size-3.5 text-text-tertiary" weight="bold" />
-        )}
-      </Button>
+        icon={
+          columnSettingsItem.column.visible ? (
+            <EyeIcon className="size-3.5 text-text-secondary" weight="bold" />
+          ) : (
+            <EyeSlashIcon
+              className="size-3.5 text-text-tertiary"
+              weight="bold"
+            />
+          )
+        }
+      />
     </div>
   );
 }

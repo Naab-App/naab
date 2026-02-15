@@ -77,7 +77,7 @@ export function PatientHeaderActions(props: PatientHeaderActionsProps) {
           <DotsThreeVerticalIcon className="size-5" />
         </MenuTrigger>
         <MenuPopup align="end" className="w-52">
-          {props.patientHeader.hasPhone && (
+          {/* {props.patientHeader.hasPhone && (
             <MenuItem
               className="cursor-pointer"
               onClick={props.patientHeader.handleOpenSendSmsDialog}
@@ -112,7 +112,7 @@ export function PatientHeaderActions(props: PatientHeaderActionsProps) {
                 {t('patientDetail.linkCode.copyInviteCode')}
               </MenuItem>
             </>
-          )}
+          )} */}
           {props.patientHeader.canEditPatient && (
             <MenuItem
               className="cursor-pointer"

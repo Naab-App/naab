@@ -1,6 +1,6 @@
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
 import type { UseDateTimePickerReturn } from '@/hooks/common/date-time-picker';
 import { cn } from '@/utils/common/cn';
 
@@ -20,22 +20,24 @@ export function CalendarPicker(props: CalendarPickerProps) {
           {props.dateTimePicker.monthName}
         </span>
         <div className="flex items-center gap-x-1">
-          <Button
+          <IconButton
             type="button"
             variant="ghost"
             size="iconXs"
             onClick={props.dateTimePicker.prevMonth}
-          >
-            <CaretLeftIcon className="w-4 h-4 rtl:rotate-180" />
-          </Button>
-          <Button
+            icon={CaretLeftIcon}
+            iconProps={{ weight: 'regular', className: 'w-4 h-4 rtl:rotate-180' }}
+            tooltip={t('common.tooltips.previousMonth')}
+          />
+          <IconButton
             type="button"
             variant="ghost"
             size="iconXs"
             onClick={props.dateTimePicker.nextMonth}
-          >
-            <CaretRightIcon className="w-4 h-4 rtl:rotate-180" />
-          </Button>
+            icon={CaretRightIcon}
+            iconProps={{ weight: 'regular', className: 'w-4 h-4 rtl:rotate-180' }}
+            tooltip={t('common.tooltips.nextMonth')}
+          />
         </div>
       </div>
       <div className="grid grid-cols-7 gap-1 mb-2">

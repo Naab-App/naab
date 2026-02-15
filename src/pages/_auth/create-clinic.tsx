@@ -13,7 +13,11 @@ export function CreateClinicPage() {
     <AuthPageWrapper>
       <PageHeader />
       <ProfileCard createClinic={createClinic} />
-      <Form form={createClinic.form} className="flex flex-col gap-y-6">
+      <Form
+        form={createClinic.form}
+        onSubmit={createClinic.onSubmit}
+        className="flex flex-col gap-y-6"
+      >
         <ClinicNameInput createClinic={createClinic} />
         <PageFooter createClinic={createClinic} />
       </Form>

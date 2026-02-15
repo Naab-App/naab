@@ -42,7 +42,6 @@ export function AddColorButton(props: AddColorButtonProps) {
               ? 'border-border-default text-text-tertiary opacity-60 cursor-not-allowed'
               : 'border-border-default hover:border-text-secondary hover:scale-110'
           )}
-          title={t('settings.appearance.systemColor.custom')}
         >
           <PlusIcon className="size-4 text-text-tertiary" weight="bold" />
         </Button>

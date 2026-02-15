@@ -20,14 +20,13 @@ import {
   PillIcon,
   PlusIcon
 } from '@phosphor-icons/react';
-import type { ColumnDef, SortingState } from '@tanstack/react-table';
+import type { ColumnDef } from '@tanstack/react-table';
 import type { UseFormReturn } from 'react-hook-form';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { PERMISSIONS } from '@/constants/core/permissions';
-import type { ServerPaginationConfig } from '@/hooks/common/data-table';
 import { usePermissions } from '@/hooks/common/use-permissions';
 import { formatCurrency, parseNumeric } from '@/utils/common/currency';
 import {
@@ -49,12 +48,8 @@ interface TreatmentRow {
 interface UseTreatmentsParams {
   treatmentsData: TreatmentListResponse;
   isFetching?: boolean;
-  onSearchChange?: (value: string) => void;
-  onSortingChange?: (sorting: SortingState) => void;
-  initialSorting?: SortingState;
   tabFilter?: TreatmentTabFilter;
   onTabFilterChange?: (value: TreatmentTabFilter) => void;
-  serverPagination?: ServerPaginationConfig;
 }
 
 interface TreatmentDialogState {
@@ -169,7 +164,7 @@ export function useTreatments(params: UseTreatmentsParams) {
   const onSubmit = form.handleSubmit((values) => {
     const payload = {
       name: values.name.trim(),
-      price: values.price,
+      price: String(values.price),
       color: values.color.toUpperCase(),
       isActive: selectedTreatment ? values.isActive : true
     };
@@ -363,6 +358,8 @@ export function useTreatments(params: UseTreatmentsParams) {
     onSubmit
   };
 
+  const searchFields: (keyof TreatmentRow)[] = ['name'];
+
   return {
     columns,
     data,
@@ -371,15 +368,12 @@ export function useTreatments(params: UseTreatmentsParams) {
     rowActions,
     labels,
     customFilterFn,
+    searchFields,
     isFetching: params.isFetching ?? false,
     tabFilter: params.tabFilter ?? 'all',
     handleTabFilterChange: params.onTabFilterChange,
     handleRowClick:
       canReadTreatments && canUpdateTreatments ? handleRowClick : undefined,
-    onSearchChange: params.onSearchChange,
-    onSortingChange: params.onSortingChange,
-    initialSorting: params.initialSorting,
-    serverPagination: params.serverPagination,
     addTreatmentDialog: dialogState
   };
 }

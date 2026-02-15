@@ -32,7 +32,6 @@ export function PresetSwatch(props: PresetSwatchProps) {
         backgroundColor: presetSwatch.color,
         ['--tw-ring-color' as string]: presetSwatch.color
       }}
-      title={presetSwatch.label}
     >
       {presetSwatch.isSelected && (
         <CheckIcon

@@ -62,10 +62,6 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
                 colorPickerSection.activeAnchorKey === customColor.anchorKey)
             }
             colorPickerSection={colorPickerSection}
-            starredTitle={t('settings.appearance.systemColor.starred')}
-            customTitle={t('settings.appearance.systemColor.custom')}
-            unstarTitle={t('settings.appearance.systemColor.unstar')}
-            removeTitle={t('settings.appearance.systemColor.remove')}
           />
         ))}
         <AddColorButton colorPickerSection={colorPickerSection} />

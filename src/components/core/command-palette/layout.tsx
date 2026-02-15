@@ -2,11 +2,10 @@ import { type PropsWithChildren, useCallback, useEffect, useRef } from 'react';
 import {
   AnimatePresence,
   motion,
-  useMotionValue,
   useReducedMotion
 } from 'motion/react';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
-import { useSwipeToDismiss } from '@/hooks/common/use-swipe-to-dismiss';
+import { Drawer, DrawerContent } from '@/components/ui/drawer';
 import { useDialogsStore } from '@/stores/dialogs/store';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 
@@ -37,20 +36,6 @@ const REDUCED_CONTENT_ANIMATION = {
   initial: { opacity: 1, scale: 1 },
   animate: { opacity: 1, scale: 1 },
   exit: { opacity: 0, scale: 1 },
-  transition: INSTANT_TRANSITION
-};
-
-const CONTENT_ANIMATION_MOBILE = {
-  initial: { opacity: 0, y: '100%' },
-  animate: { opacity: 1, y: 0 },
-  exit: { opacity: 0, y: '100%' },
-  transition: { duration: 0.2, ease: 'easeOut' as const }
-};
-
-const REDUCED_CONTENT_ANIMATION_MOBILE = {
-  initial: { opacity: 1, y: 0 },
-  animate: { opacity: 1, y: 0 },
-  exit: { opacity: 0, y: 0 },
   transition: INSTANT_TRANSITION
 };
 
@@ -247,13 +232,6 @@ export function CommandPaletteLayout(props: PropsWithChildren) {
     };
   }, [isOpen, close]);
 
-  const motionValue = useMotionValue(0);
-  const { dragProps } = useSwipeToDismiss({
-    direction: 'down',
-    onDismiss: close,
-    disabled: !isMobile || paletteReducedMotion
-  });
-
   const overlay = paletteReducedMotion
     ? REDUCED_OVERLAY_ANIMATION
     : OVERLAY_ANIMATION;
@@ -263,41 +241,26 @@ export function CommandPaletteLayout(props: PropsWithChildren) {
     : 'fixed inset-0 bg-black/40 backdrop-blur-[2px] pointer-events-auto';
 
   if (isMobile) {
-    const mobileContent = paletteReducedMotion
-      ? REDUCED_CONTENT_ANIMATION_MOBILE
-      : CONTENT_ANIMATION_MOBILE;
-
     return (
-      <AnimatePresence>
-        {isOpen && (
-          <div className="fixed inset-0 z-50 pointer-events-none">
-            <motion.div
-              className={overlayClassName}
-              onClick={close}
-              initial={overlay.initial}
-              animate={overlay.animate}
-              exit={overlay.exit}
-              transition={overlay.transition}
-            />
-            <motion.div
-              className="fixed inset-x-0 bottom-0 bg-background-base max-h-[85dvh] overflow-hidden rounded-t-2xl border-t border-border-default shadow-2xl pointer-events-auto"
-              data-dms-command-palette-root="true"
-              initial={mobileContent.initial}
-              animate={mobileContent.animate}
-              exit={mobileContent.exit}
-              transition={mobileContent.transition}
-              style={paletteReducedMotion ? undefined : { y: motionValue }}
-              {...(paletteReducedMotion ? {} : dragProps)}
-              role="dialog"
-              aria-modal="true"
-              aria-label="Command Palette"
-              ref={contentRef}
-            >
-              <div className="flex w-full flex-col">{props.children}</div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+      <Drawer
+        open={isOpen}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) {
+            close();
+          }
+        }}
+      >
+        <DrawerContent
+          side="bottom"
+          className="max-h-[85dvh] gap-0 rounded-t-2xl border-border-default bg-background-base p-0 shadow-2xl"
+          showCloseButton={false}
+          data-dms-command-palette-root="true"
+          aria-label="Command Palette"
+          ref={contentRef}
+        >
+          <div className="flex w-full flex-col">{props.children}</div>
+        </DrawerContent>
+      </Drawer>
     );
   }
 

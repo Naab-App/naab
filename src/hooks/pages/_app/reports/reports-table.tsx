@@ -27,7 +27,6 @@ import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/use-permissions';
 import { formatDate } from '@/utils/common/date-format';
 
-const DEFAULT_PAGE_SIZE = 10;
 const DEFAULT_TAB_FILTER = 'all';
 const ACTIVE_EXPORTS_POLL_INTERVAL_MS = 3000;
 
@@ -72,9 +71,6 @@ export function useReportsTable(options: UseReportsTableOptions) {
   const { tab } = useSearch({ from: '/_app/reports' });
   const tabFilter: ReportsTabFilter = tab ?? DEFAULT_TAB_FILTER;
 
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
-  const [searchQuery, setSearchQuery] = useState('');
   const [downloadingExportId, setDownloadingExportId] = useState<string | null>(
     null
   );
@@ -83,15 +79,8 @@ export function useReportsTable(options: UseReportsTableOptions) {
   const sessionQuery = api.auth.hooks.useGetSession();
   const currentUserId = sessionQuery.data?.data?.user?.id ?? null;
 
-  const entityTypeFilter: ExportEntityType | undefined =
-    tabFilter === 'all' ? undefined : tabFilter;
-
   const exportsQuery = api.exports.hooks.useGetExports(
-    {
-      page,
-      limit: pageSize,
-      entityType: entityTypeFilter
-    },
+    undefined,
     {
       refetchInterval: (query) => {
         const data = query.state.data as ExportJobListResponse | undefined;
@@ -345,7 +334,6 @@ export function useReportsTable(options: UseReportsTableOptions) {
   }, [navigate, tab]);
 
   const handleTabFilterChange = (value: ReportsTabFilter) => {
-    setPage(1);
     navigate({
       to: '/reports',
       search: (prev) => ({ ...prev, tab: value })
@@ -362,45 +350,17 @@ export function useReportsTable(options: UseReportsTableOptions) {
     [exportsQuery.data?.data]
   );
 
-  const filteredData = useMemo(() => {
-    if (!searchQuery) return rawData;
-    const lowerQuery = searchQuery.toLowerCase();
-
-    return rawData.filter((row) =>
-      searchFields.some((field) => {
-        const value = row[field];
-        if (value == null) return false;
-
-        return String(value).toLowerCase().includes(lowerQuery);
-      })
-    );
-  }, [rawData, searchFields, searchQuery]);
-
-  const handleSearchChange = useCallback((value: string) => {
-    setSearchQuery(value);
-  }, []);
-
   return {
     columns,
-    data: filteredData,
+    data: rawData,
     tabs,
     action,
     rowActions,
     labels,
+    searchFields,
     isLoading: exportsQuery.isLoading,
     isFetching: exportsQuery.isFetching,
     tabFilter,
-    handleTabFilterChange,
-    onSearchChange: handleSearchChange,
-    serverPagination: {
-      page,
-      pageSize,
-      total: exportsQuery.data?.meta?.total,
-      onPageChange: setPage,
-      onPageSizeChange: (size: number) => {
-        setPageSize(size);
-        setPage(1);
-      }
-    }
+    handleTabFilterChange
   };
 }

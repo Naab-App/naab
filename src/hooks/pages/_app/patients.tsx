@@ -14,13 +14,12 @@ import {
   StethoscopeIcon
 } from '@phosphor-icons/react';
 import { useNavigate, useRouter, useSearch } from '@tanstack/react-router';
-import type { ColumnDef, SortingState } from '@tanstack/react-table';
+import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { CopyableText } from '@/components/common/copyable-text/copyable-text';
 import { UserAvatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { PERMISSIONS } from '@/constants/core/permissions';
-import type { ServerPaginationConfig } from '@/hooks/common/data-table';
 import { usePermissions } from '@/hooks/common/use-permissions';
 import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
 import { useDeletePatientDialog } from '@/hooks/pages/_app/patients/delete-patient-dialog';
@@ -54,10 +53,6 @@ const DEFAULT_TAB_FILTER = 'all';
 interface UsePatientsParams {
   patientsData: PatientListResponse;
   isFetching?: boolean;
-  onSearchChange?: (value: string) => void;
-  onSortingChange?: (sorting: SortingState) => void;
-  initialSorting?: SortingState;
-  serverPagination?: ServerPaginationConfig;
 }
 
 export type PatientsHook = ReturnType<typeof usePatients>;
@@ -274,8 +269,7 @@ export function usePatients(params: UsePatientsParams) {
     () =>
       canUpdatePatient
         ? {
-            mode: 'inline',
-            inlineStyle: 'icon',
+            mode: 'menu',
             enableRowContextMenu: true,
             getActions: (patient) => [
               {
@@ -359,6 +353,8 @@ export function usePatients(params: UsePatientsParams) {
     { id: 'address', label: t('patients.columns.address'), type: 'string' }
   ];
 
+  const searchFields: (keyof Patient)[] = ['name', 'phone', 'email'];
+
   return {
     columns,
     data,
@@ -367,6 +363,7 @@ export function usePatients(params: UsePatientsParams) {
     rowActions,
     labels,
     filterFields,
+    searchFields,
     addPatientDialog,
     deletePatientDialog,
     editPatientDialog,
@@ -375,10 +372,6 @@ export function usePatients(params: UsePatientsParams) {
     tabFilter,
     handleTabFilterChange,
     handleRowClick: canReadPatient ? handleRowClick : undefined,
-    handleRowHover: canReadPatient ? handleRowHover : undefined,
-    onSearchChange: params.onSearchChange,
-    onSortingChange: params.onSortingChange,
-    initialSorting: params.initialSorting,
-    serverPagination: params.serverPagination
+    handleRowHover: canReadPatient ? handleRowHover : undefined
   };
 }

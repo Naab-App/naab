@@ -18,10 +18,9 @@ interface ProductImageUploadProps {
 
 export function ProductImageUpload(props: ProductImageUploadProps) {
   const { t } = useTranslation();
-  const { hasPermission, isPermissionsReady } = usePermissions();
+  const { hasPermission } = usePermissions();
   const canUpload = hasPermission(PERMISSIONS.UPLOADS_CREATE);
   const canDelete = hasPermission(PERMISSIONS.UPLOADS_DELETE);
-  const isUploadPermissionDenied = isPermissionsReady && !canUpload;
 
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -163,9 +162,6 @@ export function ProductImageUpload(props: ProductImageUploadProps) {
         tabIndex={isUploadDisabled ? -1 : 0}
         aria-label={t('stock.form.uploadImage')}
         aria-disabled={isUploadDisabled}
-        title={
-          isUploadPermissionDenied ? t('errors.permissionDenied') : undefined
-        }
         onClick={handlePickFile}
         onKeyDown={handleKeyDown}
         onDragOver={handleDragOver}

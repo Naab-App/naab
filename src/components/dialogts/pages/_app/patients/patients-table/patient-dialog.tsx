@@ -1,5 +1,6 @@
 import { PencilSimpleIcon, UsersIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import { DatePicker } from '@/components/common/date-picker/date-picker';
 import { Form } from '@/components/common/form-wrapper';
 import { GenderSelect } from '@/components/common/gender-select/gender-select';
 import { LimitedButton } from '@/components/common/limited-button';
@@ -116,23 +117,20 @@ export function PatientDialog(props: PatientDialogProps) {
           />
           <FormField
             control={dialog.form.control}
-            name="age"
+            name="dateOfBirth"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>{t('patients.patientDialog.ageLabel')}</FormLabel>
+                <FormLabel>
+                  {t('patients.patientDialog.dateOfBirthLabel')}
+                </FormLabel>
                 <FormControl>
-                  <Input
-                    type="number"
-                    min={0}
-                    max={150}
-                    placeholder={t('patients.patientDialog.agePlaceholder')}
+                  <DatePicker
+                    placeholder={t(
+                      'patients.patientDialog.dateOfBirthPlaceholder'
+                    )}
+                    value={field.value ?? null}
+                    onChange={field.onChange}
                     disabled={dialog.isSubmitting}
-                    {...field}
-                    value={field.value ?? ''}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      field.onChange(val === '' ? null : Number(val));
-                    }}
                   />
                 </FormControl>
                 <FormMessage />

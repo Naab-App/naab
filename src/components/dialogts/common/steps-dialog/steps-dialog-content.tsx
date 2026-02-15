@@ -174,7 +174,7 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
                 data-slot="steps-dialog-content"
                 layout={false}
                 className={cn(
-                  'bg-background fixed w-full border shadow-lg overflow-hidden p-0 outline-none pointer-events-auto flex flex-col',
+                  'bg-background fixed w-full border shadow-lg overflow-x-hidden overflow-y-auto hide-scrollbar p-0 outline-none pointer-events-auto flex flex-col',
                   'inset-x-0 bottom-0 top-auto rounded-t-2xl max-h-[95dvh]',
                   'md:inset-auto md:top-[50%] md:left-[50%] md:rounded-3xl md:max-h-[85dvh]',
                   maxWidth,
@@ -188,7 +188,7 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
                 transition={animation.transition}
               >
                 {effectiveConfig && (
-                  <div className="flex flex-row items-center gap-2 px-6 pt-4 pb-3 bg-background-surface border-b border-border-subtle shrink-0">
+                  <div className="flex flex-row items-center gap-2 px-6 pt-0 pb-3 bg-background-base border-b border-border-subtle md:pt-4 md:bg-background-surface shrink-0 sticky top-0 z-10">
                     <button
                       type="button"
                       disabled={shouldShowIcon}
@@ -269,35 +269,12 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
                     <span className="sr-only">Close</span>
                   </DialogPrimitive.Close>
                 )}
-                <div className="relative flex-1 min-h-0 overflow-y-auto">
-                  {children}
-                  <AnimatePresence>
-                    {isLoading && (
-                      <motion.div
-                        className="absolute inset-0 z-10 flex items-center justify-center bg-background/60 backdrop-blur-sm"
-                        role="status"
-                        aria-live="polite"
-                        layout={false}
-                        initial={LOADING_ANIMATION.initial}
-                        animate={LOADING_ANIMATION.animate}
-                        exit={LOADING_ANIMATION.exit}
-                        transition={LOADING_ANIMATION.transition}
-                      >
-                        <LoadingSpinner
-                          color="primary"
-                          size="sm"
-                          removePadding
-                        />
-                        <span className="sr-only">Loading</span>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
+                {children}
                 {effectiveConfig?.footer
-                  ? effectiveConfig.footer
+                  ? <div className="sticky bottom-0 z-10 bg-background">{effectiveConfig.footer}</div>
                   : effectiveConfig &&
                     !hideFooter && (
-                      <div className="flex flex-row gap-2 px-6 py-5 border-t border-border-subtle shrink-0">
+                      <div className="flex flex-row gap-2 px-6 py-5 border-t border-border-subtle shrink-0 sticky bottom-0 z-10 bg-background">
                         {showBackButton && !shouldShowIcon && (
                           <Button
                             type="button"
@@ -322,6 +299,27 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
                         </Button>
                       </div>
                     )}
+                <AnimatePresence>
+                  {isLoading && (
+                    <motion.div
+                      className="absolute inset-0 z-20 flex items-center justify-center bg-background/60 backdrop-blur-sm"
+                      role="status"
+                      aria-live="polite"
+                      layout={false}
+                      initial={LOADING_ANIMATION.initial}
+                      animate={LOADING_ANIMATION.animate}
+                      exit={LOADING_ANIMATION.exit}
+                      transition={LOADING_ANIMATION.transition}
+                    >
+                      <LoadingSpinner
+                        color="primary"
+                        size="sm"
+                        removePadding
+                      />
+                      <span className="sr-only">Loading</span>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </motion.div>
             </DialogPrimitive.Content>
           </div>

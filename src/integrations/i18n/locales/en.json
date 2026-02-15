@@ -7,6 +7,7 @@
     "save": "Save",
     "saving": "Saving...",
     "cancel": "Cancel",
+    "discard": "Discard",
     "delete": "Delete",
     "download": "Download",
     "edit": "Edit",
@@ -23,6 +24,7 @@
     "next": "Next",
     "done": "Done",
     "remove": "Remove",
+    "clearFilter": "Clear filter",
     "newVersionAvailable": "Update available",
     "refreshToUpdate": "Refresh to get the latest version",
     "refresh": "Refresh",
@@ -192,6 +194,8 @@
       "increaseQuantity": "Increase quantity",
       "quantity": "Quantity",
       "deletePhoto": "Delete photo",
+      "showNumbers": "Show numbers",
+      "hideNumbers": "Hide numbers",
       "loading": "Loading"
     }
   },
@@ -333,6 +337,8 @@
     "aiReservations": {
       "title": "Smart reservations",
       "subtitle": "Smart patient bookings",
+      "reject": "Reject",
+      "accept": "Accept",
       "empty": {
         "title": "No smart reservations",
         "description": "Smart reservations will appear here when available"
@@ -948,7 +954,8 @@
         "emailMax": "Email must be at most 255 characters",
         "emailOrCodeRequired": "Please enter an email address or invitation code",
         "emailOrCodeInvalid": "Please enter a valid email address or invitation code (format: ABC123)",
-        "roleRequired": "Please select a role"
+        "roleRequired": "Please select a role",
+        "cannotInviteSelf": "You cannot invite yourself"
       },
       "roleDescriptions": {
         "admin": "Full access to staff, branches, settings, and all clinic data.",
@@ -1096,6 +1103,8 @@
       "genderLabel": "Gender",
       "ageLabel": "Age",
       "agePlaceholder": "Enter age",
+      "dateOfBirthLabel": "Date of Birth",
+      "dateOfBirthPlaceholder": "Select date of birth",
       "saveButton": "Save",
       "saveChangesButton": "Save Changes",
       "validation": {
@@ -1105,7 +1114,9 @@
         "phoneInvalid": "Invalid phone number",
         "ageInvalid": "Please enter a valid age",
         "ageMin": "Age cannot be negative",
-        "ageMax": "Age must be at most 150"
+        "ageMax": "Age must be at most 150",
+        "dateOfBirthInvalid": "Please enter a valid date of birth",
+        "dateOfBirthFuture": "Date of birth cannot be in the future"
       }
     }
   },
@@ -2975,7 +2986,7 @@
       "addNote": "Add Note (Optional)",
       "notePlaceholder": "Type a message...",
       "subtotal": "Subtotal",
-      "tax": "Tax",
+      "discount": "Discount",
       "total": "Total",
       "secureMessage": "All your transactions are secure and fast.",
       "payWithCash": "Pay with Cash",
@@ -3126,7 +3137,6 @@
         "newExport": "New Export"
       },
       "submitLoading": "Starting export...",
-      "submitSuccess": "Export job started.",
       "submitFailed": "Failed to start export job.",
       "cancelFailed": "Failed to cancel export job.",
       "downloadFailed": "Failed to download export file.",
@@ -3985,6 +3995,7 @@
     "showAllVisits": "Show all visits",
     "noVisits": "No visits yet",
     "dropToCreate": "Drop a treatment on a tooth to start",
+    "dragToApply": "Drag a treatment onto a tooth to apply",
     "tooth": "Tooth",
     "treatmentsApplied": "{{count}} treatments applied",
     "activeTreatments": "Active",
@@ -4030,6 +4041,7 @@
     "payInvoice": "Pay Invoice",
     "visitLocked": "Visit is locked due to payment",
     "invoiceStatus": {
+      "paid": "Paid",
       "partial": "Partially Paid"
     },
     "visitRows": {

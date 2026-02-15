@@ -21,6 +21,7 @@ import {
   DynamicPopoverContent,
   DynamicPopoverPanel
 } from '@/components/ui/dynamic-popover';
+import { IconButton } from '@/components/ui/icon-button';
 import { Separator } from '@/components/ui/separator';
 import { usePrefetchRoute } from '@/hooks/common/use-prefetch-route';
 import { useSession } from '@/hooks/common/use-session';
@@ -98,23 +99,14 @@ export function AppHeader() {
   return (
     <div className="flex items-center justify-between ps-3 md:ps-6 border-b border-border-default bg-background-base">
       <div className="flex items-center gap-x-2">
-        <Button
-          variant="ghost"
-          size="equal"
-          className="md:hidden"
-          onClick={openCommandPalette}
-          prefixIcon={MagnifyingGlassIcon}
-          prefixIconProps={{ className: 'size-5', weight: 'regular' }}
-          aria-label={t('sidebar.globalSearch.ariaLabel')}
-        />
-        <Button
+        <IconButton
           variant="ghost"
           size="equal"
           className="md:hidden"
           onClick={openMobileSidebar}
-          prefixIcon={ListIcon}
-          prefixIconProps={{ className: 'size-5', weight: 'regular' }}
-          aria-label={t('common.menu')}
+          icon={ListIcon}
+          iconProps={{ className: 'size-5', weight: 'regular' }}
+          tooltip={t('common.menu')}
         />
         <nav
           aria-label="Breadcrumb"
@@ -143,7 +135,7 @@ export function AppHeader() {
                 }
                 aria-current={item.isCurrent ? 'page' : undefined}
               >
-                <TruncateText className="max-w-48" title={item.label}>
+                <TruncateText className="max-w-48">
                   {item.label}
                 </TruncateText>
               </Button>
@@ -164,8 +156,21 @@ export function AppHeader() {
       </div>
       <DynamicPopover onPanelChange={handlePanelChange}>
         <div className="flex items-center">
+          <IconButton
+            variant="ghost"
+            size="equal"
+            className="size-14 rounded-none hover:bg-primary/5 active:bg-primary/8 p-0 md:hidden"
+            onClick={openCommandPalette}
+            icon={MagnifyingGlassIcon}
+            iconProps={{ className: 'size-5', weight: 'regular' }}
+            tooltip={t('sidebar.globalSearch.ariaLabel')}
+          />
+          <Separator
+            orientation="vertical"
+            containerClassName="self-stretch md:hidden"
+          />
           <AppHeaderNotificationsTrigger />
-          <Separator orientation="vertical" containerClassName="h-12 md:h-16" />
+          <Separator orientation="vertical" containerClassName="self-stretch" />
           <AppHeaderProfileTrigger
             userName={userName}
             userImage={userImage}

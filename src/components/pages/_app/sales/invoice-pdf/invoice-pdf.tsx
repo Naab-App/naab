@@ -17,6 +17,13 @@ function formatCurrency(amount: number): string {
   })} ILS`;
 }
 
+const MAX_CLINIC_NAME_LENGTH = 25;
+
+function truncateText(text: string, maxLength: number): string {
+  if (text.length <= maxLength) return text;
+  return `${text.slice(0, maxLength).trimEnd()}...`;
+}
+
 let areInvoiceFontsRegistered = false;
 
 export interface InvoiceTreatmentItem {
@@ -93,7 +100,8 @@ const styles = StyleSheet.create({
   headerCenter: {
     alignItems: 'center',
     paddingHorizontal: 16,
-    maxWidth: 200
+    maxWidth: 200,
+    overflow: 'hidden'
   },
   headerRight: {
     flex: 1,
@@ -323,7 +331,9 @@ export function InvoicePDF(props: InvoicePDFProps) {
             {props.data.clinicLogo ? (
               <Image src={props.data.clinicLogo} style={styles.logoImage} />
             ) : (
-              <Text style={styles.clinicName}>{props.data.clinicName}</Text>
+              <Text style={styles.clinicName}>
+                {truncateText(props.data.clinicName, MAX_CLINIC_NAME_LENGTH)}
+              </Text>
             )}
           </View>
           <View style={styles.headerRight}>
@@ -358,8 +368,7 @@ export function InvoicePDF(props: InvoicePDFProps) {
             </Text>
           </View>
           <View style={[styles.infoColumn, styles.infoColumnBorder]}>
-            <Text style={styles.infoLabel}>Status</Text>
-            <Text style={styles.statusBadge}>{statusLabel}</Text>
+            <Text style={styles.infoLabel}>Status: {statusLabel}</Text>
             <Text style={styles.totalAmount}>
               {formatCurrency(props.data.total)}
             </Text>

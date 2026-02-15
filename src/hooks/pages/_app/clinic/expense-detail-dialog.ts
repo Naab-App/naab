@@ -1,32 +1,26 @@
 import * as React from 'react';
-import { api } from '@/api';
-import { useQuery } from '@tanstack/react-query';
+import type { Expense } from '@/api/expenses/types';
 
 export type ExpenseDetailDialogHook = ReturnType<typeof useExpenseDetailDialog>;
 
 export function useExpenseDetailDialog() {
   const [isOpen, setIsOpen] = React.useState(false);
-  const [expenseId, setExpenseId] = React.useState<string | null>(null);
+  const [expense, setExpense] = React.useState<Expense | null>(null);
 
-  const expenseQuery = useQuery({
-    ...api.expenses.queryOptions.detail(expenseId ?? ''),
-    enabled: !!expenseId && isOpen
-  });
-
-  const handleOpen = React.useCallback((id: string) => {
-    setExpenseId(id);
+  const handleOpen = React.useCallback((data: Expense) => {
+    setExpense(data);
     setIsOpen(true);
   }, []);
 
   const handleClose = React.useCallback(() => {
     setIsOpen(false);
-    setExpenseId(null);
+    setExpense(null);
   }, []);
 
   return {
     isOpen,
-    expense: expenseQuery.data,
-    isLoading: expenseQuery.isLoading,
+    expense,
+    isLoading: false,
     handleOpen,
     handleClose
   };

@@ -6,6 +6,7 @@ import { clearQueryCacheExceptAuth } from '@/utils/common/clear-query-cache-exce
 interface SwitchClinicRuntimeDeps {
   queryClient: QueryClient;
   router: AnyRouter;
+  skipRouterInvalidate?: boolean;
 }
 
 export async function executeClinicSwitch(
@@ -14,7 +15,7 @@ export async function executeClinicSwitch(
   activeOrganizationId: string;
   userId: string;
 }> {
-  const { queryClient, router } = deps;
+  const { queryClient, router, skipRouterInvalidate } = deps;
 
   queryClient.removeQueries({ queryKey: api.auth.keys.getSession });
   queryClient.removeQueries({ queryKey: api.clinics.keys.active });
@@ -42,7 +43,9 @@ export async function executeClinicSwitch(
     throw new Error('Failed to activate clinic');
   }
 
-  await clearQueryCacheExceptAuth(queryClient);
+  if (!skipRouterInvalidate) {
+    await clearQueryCacheExceptAuth(queryClient);
+  }
 
   await queryClient.invalidateQueries({
     queryKey: api.permissions.keys.all
@@ -56,8 +59,10 @@ export async function executeClinicSwitch(
     })
   );
 
-  router.clearCache();
-  await router.invalidate({ sync: true, forcePending: true });
+  if (!skipRouterInvalidate) {
+    router.clearCache();
+    await router.invalidate({ sync: true, forcePending: true });
+  }
 
   return {
     activeOrganizationId,

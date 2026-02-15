@@ -1,15 +1,15 @@
 import * as React from 'react';
 import { Popover as PopoverPrimitive } from 'radix-ui';
 import {
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetTrigger
-} from '@/components/ui/sheet';
+  Drawer,
+  DrawerClose,
+  DrawerContent,
+  DrawerTrigger
+} from '@/components/ui/drawer';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { cn } from '@/utils/common/cn';
 
-type PopoverMode = 'popover' | 'sheet';
+type PopoverMode = 'popover' | 'drawer';
 
 const PopoverModeContext = React.createContext<PopoverMode>('popover');
 
@@ -19,25 +19,25 @@ function usePopoverMode() {
 
 function Popover(props: React.ComponentProps<typeof PopoverPrimitive.Root>) {
   const { isMobile } = useBreakpoint();
-  const mode: PopoverMode = isMobile ? 'sheet' : 'popover';
-  const handleSheetOpenChange = React.useCallback(
+  const mode: PopoverMode = isMobile ? 'drawer' : 'popover';
+  const handleDrawerOpenChange = React.useCallback(
     (nextOpen: boolean) => {
       props.onOpenChange?.(nextOpen);
     },
     [props]
   );
 
-  if (mode === 'sheet') {
+  if (mode === 'drawer') {
     return (
       <PopoverModeContext.Provider value={mode}>
-        <Sheet
+        <Drawer
           modal={false}
           open={props.open}
           defaultOpen={props.defaultOpen}
-          onOpenChange={handleSheetOpenChange}
+          onOpenChange={handleDrawerOpenChange}
         >
           {props.children}
-        </Sheet>
+        </Drawer>
       </PopoverModeContext.Provider>
     );
   }
@@ -55,8 +55,8 @@ function PopoverTrigger(
   const { ...triggerProps } = props;
   const mode = usePopoverMode();
 
-  if (mode === 'sheet') {
-    return <SheetTrigger {...triggerProps} />;
+  if (mode === 'drawer') {
+    return <DrawerTrigger {...triggerProps} />;
   }
 
   return (
@@ -64,31 +64,29 @@ function PopoverTrigger(
   );
 }
 
-function PopoverContent(
-  props: React.ComponentProps<typeof PopoverPrimitive.Content> & {
-    showMobileCloseButton?: boolean;
-  }
-) {
+function PopoverContent(props: React.ComponentProps<typeof PopoverPrimitive.Content>) {
   const {
     className,
     align = 'center',
     sideOffset = 4,
-    showMobileCloseButton = true,
     children,
     ...contentProps
   } = props;
   const mode = usePopoverMode();
 
-  if (mode === 'sheet') {
+  if (mode === 'drawer') {
     return (
-      <SheetContent
+      <DrawerContent
         data-slot="popover-content"
         side="bottom"
-        className={cn('max-h-[85dvh] overflow-y-auto p-0', className)}
-        showCloseButton={showMobileCloseButton}
+        className={cn(
+          'max-h-[85dvh] !w-full !max-w-none overflow-y-auto p-0',
+          className
+        )}
+        showCloseButton={false}
       >
         {children}
-      </SheetContent>
+      </DrawerContent>
     );
   }
 
@@ -116,10 +114,10 @@ function PopoverClose(
   const { ...closeProps } = props;
   const mode = usePopoverMode();
 
-  if (mode === 'sheet') {
-    const { ref: _ref, ...sheetCloseProps } = closeProps;
+  if (mode === 'drawer') {
+    const { ref: _ref, ...drawerCloseProps } = closeProps;
 
-    return <SheetClose {...sheetCloseProps} />;
+    return <DrawerClose {...drawerCloseProps} />;
   }
 
   return <PopoverPrimitive.Close data-slot="popover-close" {...closeProps} />;
@@ -131,7 +129,7 @@ function PopoverAnchor(
   const { ...anchorProps } = props;
   const mode = usePopoverMode();
 
-  if (mode === 'sheet') {
+  if (mode === 'drawer') {
     return null;
   }
 
@@ -148,3 +146,4 @@ export {
   PopoverTrigger,
   usePopoverMode
 };
+

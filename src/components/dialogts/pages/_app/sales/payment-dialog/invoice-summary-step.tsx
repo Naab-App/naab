@@ -4,10 +4,7 @@ import { StepsDialogStep } from '@/components/dialogts/common/steps-dialog/steps
 import { TreatmentsTable } from '@/components/dialogts/pages/_app/sales/payment-dialog/treatments-table';
 import type { UsePaymentDialogHook } from '@/hooks/pages/_app/sales/payment-dialog';
 import { formatCurrency } from '@/utils/common/currency';
-import {
-  formatDate,
-  formatDurationHumanReadable
-} from '@/utils/common/date-format';
+import { formatDate } from '@/utils/common/date-format';
 
 interface InvoiceSummaryStepProps {
   paymentDialog: UsePaymentDialogHook;
@@ -59,17 +56,6 @@ export function InvoiceSummaryStep(props: InvoiceSummaryStepProps) {
         <div className="flex flex-col gap-2 pt-3 border-t border-border-subtle">
           <div className="flex justify-between items-center">
             <span className="text-sm text-text-secondary">
-              {t('sales.paymentDialog.successStep.hoursSpent')}
-            </span>
-            <span className="text-sm font-medium text-text-primary">
-              {formatDurationHumanReadable(
-                props.paymentDialog.totalDurationMinutes,
-                i18n.language as 'ar' | 'en'
-              )}
-            </span>
-          </div>
-          <div className="flex justify-between items-center">
-            <span className="text-sm text-text-secondary">
               {t('sales.paymentDialog.subtotal')}
             </span>
             <span className="text-sm font-medium text-text-primary">
@@ -78,10 +64,10 @@ export function InvoiceSummaryStep(props: InvoiceSummaryStepProps) {
           </div>
           <div className="flex justify-between items-center">
             <span className="text-sm text-text-secondary">
-              {t('sales.paymentDialog.tax')}
+              {t('sales.paymentDialog.discount')}
             </span>
             <span className="text-sm font-medium text-text-primary">
-              {formatCurrency(props.paymentDialog.tax)}
+              {formatCurrency(props.paymentDialog.discount)}
             </span>
           </div>
           <div className="border-t border-t-border-dark/60 border-dashed my-0.5" />
@@ -91,6 +77,23 @@ export function InvoiceSummaryStep(props: InvoiceSummaryStepProps) {
             </span>
             <span className="text-sm font-bold text-text-primary">
               {formatCurrency(props.paymentDialog.total)}
+            </span>
+          </div>
+          <div className="flex justify-between items-center">
+            <span className="text-sm text-text-secondary">
+              {t('sales.paymentDialog.successStep.totalPaid')}
+            </span>
+            <span className="text-sm font-medium text-text-primary">
+              {formatCurrency(props.paymentDialog.totalPaidAmount)}
+            </span>
+          </div>
+          <div className="border-t border-t-border-dark/60 border-dashed my-0.5" />
+          <div className="flex justify-between items-center">
+            <span className="text-sm font-medium text-text-primary">
+              {t('sales.paymentDialog.cashStep.totalPayment')}
+            </span>
+            <span className="text-sm font-bold text-text-primary">
+              {formatCurrency(props.paymentDialog.amountDue)}
             </span>
           </div>
         </div>

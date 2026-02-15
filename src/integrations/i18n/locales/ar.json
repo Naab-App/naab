@@ -7,6 +7,7 @@
     "save": "حفظ التعديلات",
     "saving": "جارٍ الحفظ...",
     "cancel": "إلغاء",
+    "discard": "تجاهل",
     "delete": "حذف",
     "download": "تنزيل",
     "edit": "تعديل",
@@ -23,6 +24,7 @@
     "next": "التالي",
     "done": "تم",
     "remove": "إزالة",
+    "clearFilter": "مسح الفلتر",
     "newVersionAvailable": "تحديث متاح",
     "refreshToUpdate": "حدّث الصفحة للحصول على أحدث نسخة",
     "refresh": "تحديث",
@@ -200,6 +202,8 @@
       "increaseQuantity": "زيادة الكمية",
       "quantity": "الكمية",
       "deletePhoto": "حذف الصورة",
+      "showNumbers": "إظهار الأرقام",
+      "hideNumbers": "إخفاء الأرقام",
       "loading": "جارٍ التحميل"
     }
   },
@@ -334,6 +338,8 @@
     "aiReservations": {
       "title": "الحجوزات الذكية",
       "subtitle": "حجوزات المرضى الذكية",
+      "reject": "رفض",
+      "accept": "قبول",
       "empty": {
         "title": "لا توجد حجوزات ذكية",
         "description": "ستظهر الحجوزات الذكية هنا عند توفرها"
@@ -1125,6 +1131,8 @@
       "genderLabel": "الجنس",
       "ageLabel": "العمر",
       "agePlaceholder": "أدخل العمر",
+      "dateOfBirthLabel": "تاريخ الميلاد",
+      "dateOfBirthPlaceholder": "اختر تاريخ الميلاد",
       "saveButton": "حفظ",
       "saveChangesButton": "حفظ التغييرات",
       "validation": {
@@ -1134,7 +1142,9 @@
         "phoneInvalid": "رقم الهاتف غير صالح",
         "ageInvalid": "الرجاء إدخال عمر صالح",
         "ageMin": "لا يمكن أن يكون العمر سالبًا",
-        "ageMax": "يجب ألا يتجاوز العمر 150"
+        "ageMax": "يجب ألا يتجاوز العمر 150",
+        "dateOfBirthInvalid": "الرجاء إدخال تاريخ ميلاد صالح",
+        "dateOfBirthFuture": "لا يمكن أن يكون تاريخ الميلاد في المستقبل"
       }
     }
   },
@@ -1664,7 +1674,8 @@
     },
     "conflicts": {
       "noAvailableSlot": "لم يتم العثور على وقت متاح. الموعد سيتداخل مع مواعيد موجودة.",
-      "appointmentMoved": "تم نقل الموعد إلى أقرب وقت متاح لتجنب التعارضات."
+      "appointmentMoved": "تم نقل الموعد إلى أقرب وقت متاح لتجنب التعارضات.",
+      "timeSlotConflict": "هذا الوقت يتعارض مع موعد موجود لنفس الطبيب أو المريض."
     },
     "addAppointment": "إضافة موعد",
     "addVisit": "إضافة زيارة",
@@ -3092,7 +3103,7 @@
       "addNote": "ملاحظة",
       "notePlaceholder": "أدخل الملاحظة",
       "subtotal": "المجموع الفرعي",
-      "tax": "الضريبة",
+      "discount": "الخصم",
       "total": "الإجمالي",
       "secureMessage": "جميع معاملاتك آمنة وسريعة.",
       "payWithCash": "تسديد الفاتورة",
@@ -3251,7 +3262,6 @@
         "newExport": "تصدير جديد"
       },
       "submitLoading": "جارٍ بدء التصدير...",
-      "submitSuccess": "تم بدء عملية التصدير.",
       "submitFailed": "فشل بدء عملية التصدير.",
       "cancelFailed": "تعذر إلغاء عملية التصدير.",
       "downloadFailed": "تعذر تنزيل ملف التصدير.",
@@ -4177,6 +4187,7 @@
     "showAllVisits": "عرض جميع الزيارات",
     "noVisits": "لا توجد زيارات بعد",
     "dropToCreate": "انقر على سن لإضافة علاج",
+    "dragToApply": "اسحب العلاج وأفلته على السن لتطبيقه",
     "tooth": "سن",
     "treatmentsApplied": "{{count}} علاج مُطبّق",
     "addTreatment": "إضافة علاج",
@@ -4227,6 +4238,7 @@
     "payInvoice": "دفع الفاتورة",
     "visitLocked": "الزيارة مقفلة بسبب الدفع",
     "invoiceStatus": {
+      "paid": "مدفوع",
       "partial": "مدفوع جزئياً"
     },
     "visitRows": {

@@ -4,7 +4,7 @@ import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import { getAttachmentAppearance } from '@/components/pages/_app/patient-detail/tab-patient-information/attachment-file-appearance';
-import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
 import type { PendingUpload } from '@/hooks/pages/_app/patient-detail/upload-attachments-dialog';
 import { cn } from '@/utils/common/cn';
 
@@ -100,7 +100,7 @@ export function PendingUploadRow(props: PendingUploadRowProps) {
           )}
         </div>
       </div>
-      <Button
+      <IconButton
         variant="ghost"
         size="sm"
         className={cn(
@@ -111,13 +111,15 @@ export function PendingUploadRow(props: PendingUploadRowProps) {
         )}
         onClick={props.onRemove}
         disabled={isUploading}
-      >
-        {isUploaded ? (
-          <TrashIcon className="size-4" weight="duotone" />
-        ) : (
-          <XIcon className="size-4" weight="bold" />
-        )}
-      </Button>
+        icon={
+          isUploaded ? (
+            <TrashIcon className="size-4" weight="duotone" />
+          ) : (
+            <XIcon className="size-4" weight="bold" />
+          )
+        }
+        tooltip={isUploaded ? t('common.remove') : t('common.cancel')}
+      />
     </motion.div>
   );
 }

@@ -67,7 +67,7 @@ export function CalendarHeader() {
           </div>
         </div>
       )}
-      <div className="flex items-center gap-2 md:gap-3 flex-1 justify-center">
+      <div className="flex items-center gap-2 md:gap-3 flex-1 justify-start md:justify-center">
         {calendar.showDateNavigator && <DateNavigator />}
       </div>
       <div className="flex items-center gap-1.5 md:gap-2 shrink-0">

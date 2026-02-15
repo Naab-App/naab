@@ -4,9 +4,9 @@ import type {
   CreateExportJobRequest,
   ExportDuration,
   ExportEntityType,
-  ExportFileFormat
+  ExportFileFormat,
+  ExportJobResponse
 } from '@/api/exports/types';
-import { loadingToast } from '@/lib/loading-toast';
 import {
   CoinsIcon,
   FileTextIcon,
@@ -14,6 +14,7 @@ import {
   ReceiptIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import type { CardSelectOption } from '@/components/common/card-select/card-select';
 
 export type UseExportDialogHook = ReturnType<typeof useExportDialog>;
@@ -31,6 +32,37 @@ const DURATION_OPTIONS: ExportDuration[] = [
   'last_year',
   'all_time'
 ];
+const EXPORT_STATUS_POLL_INTERVAL_MS = 3000;
+const EXPORT_STATUS_MAX_WAIT_MS = 10 * 60 * 1000;
+
+const TERMINAL_EXPORT_STATUSES = new Set<ExportJobResponse['status']>([
+  'completed',
+  'failed',
+  'cancelled'
+]);
+
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
+async function waitForExportCompletion(
+  exportId: string
+): Promise<ExportJobResponse> {
+  const startedAt = Date.now();
+
+  while (Date.now() - startedAt < EXPORT_STATUS_MAX_WAIT_MS) {
+    const exportJob = await api.exports.functions.getExport(exportId);
+    if (TERMINAL_EXPORT_STATUSES.has(exportJob.status)) {
+      return exportJob;
+    }
+
+    await wait(EXPORT_STATUS_POLL_INTERVAL_MS);
+  }
+
+  throw new Error('Timed out while waiting for export completion.');
+}
 
 export function useExportDialog(params?: UseExportDialogParams) {
   const { t } = useTranslation();
@@ -106,13 +138,45 @@ export function useExportDialog(params?: UseExportDialogParams) {
     };
     setIsOpen(false);
     resetForm();
-    const toastId = loadingToast.show(t('reports.exportDialog.submitLoading'));
+    const toastId = toast.loading(t('reports.exportDialog.states.pending.title'), {
+      duration: Number.POSITIVE_INFINITY
+    });
+
     createExportMutation.mutate(payload, {
-      onSuccess: () => {
-        loadingToast.success(toastId, t('reports.exportDialog.submitSuccess'));
+      onSuccess: (exportJob) => {
+        void waitForExportCompletion(exportJob.id)
+          .then((finalJob) => {
+            if (finalJob.status === 'completed') {
+              toast.success(t('reports.exportDialog.states.finished.title'), {
+                id: toastId
+              });
+
+              return;
+            }
+
+            if (finalJob.status === 'cancelled') {
+              toast.error(t('reports.exportDialog.states.cancelled.title'), {
+                id: toastId,
+                description: t('reports.exportDialog.states.cancelled.description')
+              });
+
+              return;
+            }
+
+            toast.error(t('reports.exportDialog.states.failed.title'), {
+              id: toastId,
+              description: t('reports.exportDialog.states.failed.description')
+            });
+          })
+          .catch(() => {
+            toast.error(t('reports.exportDialog.states.failed.title'), {
+              id: toastId,
+              description: t('reports.exportDialog.states.failed.description')
+            });
+          });
       },
       onError: () => {
-        loadingToast.error(toastId, t('reports.exportDialog.submitFailed'));
+        toast.error(t('reports.exportDialog.submitFailed'), { id: toastId });
       }
     });
   };

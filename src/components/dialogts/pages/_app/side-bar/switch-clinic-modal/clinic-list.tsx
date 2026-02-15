@@ -38,7 +38,7 @@ export function ClinicList(props: ClinicListProps) {
 
   return (
     <ScrollArea className="max-h-[50dvh] md:max-h-[300px] px-6 overflow-y-auto">
-      <div className="flex flex-col gap-y-3">
+      <div className="flex min-w-0 flex-col gap-y-3 overflow-hidden">
         {switchClinicModal.unifiedList.map((item) => {
           if (item.type === 'invitation') {
             return (

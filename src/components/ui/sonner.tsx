@@ -6,63 +6,118 @@ import {
   WarningIcon,
   XCircleIcon
 } from '@phosphor-icons/react';
+import { motion } from 'motion/react';
 import { useTheme } from 'next-themes';
 import { Toaster as Sonner, type ToasterProps } from 'sonner';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useDirection } from '@/hooks/common/use-direction';
 
-const ICON_WRAPPER =
-  'flex items-center justify-center size-8 rounded-lg shrink-0 transition-colors duration-300';
+const WRAPPER_BASE =
+  'flex items-center justify-center size-8 rounded-lg shrink-0';
 
-const ICON_ANIMATION = 'animate-in fade-in zoom-in-75 duration-300';
+const WRAPPER_SPRING = { type: 'spring', duration: 0.4, bounce: 0.15 } as const;
+const ICON_SPRING = {
+  type: 'spring',
+  duration: 0.4,
+  bounce: 0.2,
+  delay: 0.06
+} as const;
 
 const TOAST_ICONS = {
   success: (
-    <span className={`${ICON_WRAPPER} bg-primary/10`}>
-      <CheckCircleIcon
-        className={`size-4.5 text-primary ${ICON_ANIMATION}`}
-        weight="duotone"
-      />
-    </span>
+    <motion.span
+      key="toast-success"
+      className={`${WRAPPER_BASE} bg-primary/10`}
+      initial={{ opacity: 0, scale: 0.5 }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={WRAPPER_SPRING}
+    >
+      <motion.span
+        className="flex items-center justify-center"
+        initial={{ opacity: 0, scale: 0.4 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={ICON_SPRING}
+      >
+        <CheckCircleIcon className="size-4.5 text-primary" weight="duotone" />
+      </motion.span>
+    </motion.span>
   ),
   error: (
-    <span className={`${ICON_WRAPPER} bg-error/10 self-start`}>
-      <XCircleIcon
-        className={`size-4.5 text-error ${ICON_ANIMATION}`}
-        weight="duotone"
-      />
-    </span>
+    <motion.span
+      key="toast-error"
+      className={`${WRAPPER_BASE} bg-error/10 self-start`}
+      initial={{ opacity: 0, scale: 0.5 }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={WRAPPER_SPRING}
+    >
+      <motion.span
+        className="flex items-center justify-center"
+        initial={{ opacity: 0, scale: 0.4 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={ICON_SPRING}
+      >
+        <XCircleIcon className="size-4.5 text-error" weight="duotone" />
+      </motion.span>
+    </motion.span>
   ),
   warning: (
-    <span className={`${ICON_WRAPPER} bg-warning/10`}>
-      <WarningIcon
-        className={`size-4.5 text-warning ${ICON_ANIMATION}`}
-        weight="duotone"
-      />
-    </span>
+    <motion.span
+      key="toast-warning"
+      className={`${WRAPPER_BASE} bg-warning/10`}
+      initial={{ opacity: 0, scale: 0.5 }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={WRAPPER_SPRING}
+    >
+      <motion.span
+        className="flex items-center justify-center"
+        initial={{ opacity: 0, scale: 0.4 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={ICON_SPRING}
+      >
+        <WarningIcon className="size-4.5 text-warning" weight="duotone" />
+      </motion.span>
+    </motion.span>
   ),
   info: (
-    <span className={`${ICON_WRAPPER} bg-primary/10`}>
-      <InfoIcon
-        className={`size-4.5 text-primary ${ICON_ANIMATION}`}
-        weight="duotone"
-      />
-    </span>
+    <motion.span
+      key="toast-info"
+      className={`${WRAPPER_BASE} bg-primary/10`}
+      initial={{ opacity: 0, scale: 0.5 }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={WRAPPER_SPRING}
+    >
+      <motion.span
+        className="flex items-center justify-center"
+        initial={{ opacity: 0, scale: 0.4 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={ICON_SPRING}
+      >
+        <InfoIcon className="size-4.5 text-primary" weight="duotone" />
+      </motion.span>
+    </motion.span>
   ),
   loading: (
-    <span className={`${ICON_WRAPPER} bg-primary/10`}>
+    <motion.span
+      key="toast-loading"
+      className={`${WRAPPER_BASE} bg-primary/10`}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.2 }}
+    >
       <CircleNotchIcon
         className="size-4.5 animate-spin text-primary"
         weight="bold"
       />
-    </span>
+    </motion.span>
   )
 };
 
 const TOAST_CLASS_NAMES = {
-  toast: '!items-center !gap-0 !py-3 !px-3',
-  content: '!flex-1',
-  title: '!font-medium !text-text-primary !leading-5',
+  toast: '!items-center !gap-2 !py-3 !px-3',
+  icon: '!size-8 !m-0 !shrink-0 !items-center !justify-center',
+  content: '!flex-1 !min-w-0',
+  title: '!font-medium !text-text-primary !leading-5 !break-words',
+  description: '!text-text-secondary !leading-5 !break-words',
   actionButton: '!hidden',
   cancelButton: '!hidden',
   closeButton: '!hidden'

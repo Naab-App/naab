@@ -2,21 +2,11 @@ import { useCallback, useMemo, useState } from 'react';
 import { api } from '@/api';
 import { CheckCircleIcon, MinusCircleIcon } from '@phosphor-icons/react';
 import { useRouter } from '@tanstack/react-router';
-import type { ColumnDef, SortingState, Updater } from '@tanstack/react-table';
+import type { ColumnDef, SortingState } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
 import { type DataTableHook, useDataTable } from '@/hooks/common/data-table';
-import { getSortingParams } from '@/hooks/common/sorting';
-
-const ROWS_PER_PAGE = 10;
-const allPatientsSortFieldMap = {
-  name: 'firstName',
-  phone: 'phone',
-  status: 'status'
-} as const;
-
-type AllPatientsSortField = 'firstName' | 'phone' | 'status';
 
 export type PatientGender = 'male' | 'female' | 'other';
 
@@ -71,37 +61,17 @@ export function useAllPatientsTable(): AllPatientsTableHook {
   const router = useRouter();
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<FilterStatus>('all');
-  const [page, setPage] = useState(1);
   const [sorting, setSorting] = useState<SortingState>([]);
   const [resetKey, setResetKey] = useState(0);
 
-  const normalizedSearchTerm = searchTerm.trim();
-  const sortingParams = getSortingParams<AllPatientsSortField>(
-    sorting,
-    allPatientsSortFieldMap
-  );
-  const statusQueryParam =
-    statusFilter === 'active'
-      ? { isActive: true as const }
-      : statusFilter === 'inactive'
-        ? { isActive: false as const }
-        : {};
   const patientsQuery = api.patients.hooks.useGetPatients(
-    {
-      page,
-      limit: ROWS_PER_PAGE,
-      ...(normalizedSearchTerm ? { search: normalizedSearchTerm } : {}),
-      ...statusQueryParam,
-      ...(sortingParams.sortBy
-        ? { sortBy: sortingParams.sortBy, sortOrder: sortingParams.sortOrder }
-        : {})
-    },
+    undefined,
     {
       placeholderData: (previousData) => previousData
     }
   );
 
-  const patients = useMemo<PatientRow[]>(() => {
+  const allPatients = useMemo<PatientRow[]>(() => {
     if (!patientsQuery.data?.data) return [];
 
     return patientsQuery.data.data.map((patient) => {
@@ -118,6 +88,15 @@ export function useAllPatientsTable(): AllPatientsTableHook {
     });
   }, [patientsQuery.data]);
 
+  const patients = useMemo(() => {
+    let filtered = allPatients;
+    if (statusFilter !== 'all') {
+      filtered = filtered.filter((p) => p.status === statusFilter);
+    }
+
+    return filtered;
+  }, [allPatients, statusFilter]);
+
   const statusMeta = useMemo(() => {
     return (Object.keys(PATIENT_STATUS_META) as PatientStatus[]).reduce(
       (acc, key) => {
@@ -129,9 +108,6 @@ export function useAllPatientsTable(): AllPatientsTableHook {
       {} as Record<PatientStatus, { label: string; variant: BadgeVariant }>
     );
   }, [t]);
-
-  const patientsMeta = patientsQuery.data?.meta;
-  const totalEntries = patientsMeta?.total ?? 0;
 
   const columns = useMemo<ColumnDef<PatientRow>[]>(
     () => [
@@ -192,30 +168,18 @@ export function useAllPatientsTable(): AllPatientsTableHook {
     [t, statusMeta]
   );
 
+  const searchFields: (keyof PatientRow)[] = ['name', 'phone'];
+
   const dataTable = useDataTable({
     columns,
     data: patients,
-    pageSize: ROWS_PER_PAGE,
-    serverPagination: {
-      page,
-      pageSize: ROWS_PER_PAGE,
-      total: totalEntries,
-      onPageChange: setPage
-    },
+    searchFields,
     initialSorting: sorting,
-    onSortingChange: useCallback(
-      (updater: Updater<SortingState>) => {
-        const next = typeof updater === 'function' ? updater(sorting) : updater;
-        setSorting(next);
-        setPage(1);
-      },
-      [sorting]
-    )
+    onSortingChange: setSorting
   });
 
   const handleSearchChange = useCallback((value: string) => {
     setSearchTerm(value);
-    setPage(1);
   }, []);
 
   const handleSortingChange = useCallback((columnId: string) => {
@@ -230,13 +194,11 @@ export function useAllPatientsTable(): AllPatientsTableHook {
 
       return [];
     });
-    setPage(1);
   }, []);
 
   const handleResetFilters = useCallback(() => {
     setSearchTerm('');
     setStatusFilter('all');
-    setPage(1);
     dataTable.setSearchQuery('');
     setResetKey((k) => k + 1);
   }, [dataTable]);
@@ -248,6 +210,7 @@ export function useAllPatientsTable(): AllPatientsTableHook {
     [router]
   );
 
+  const normalizedSearchTerm = searchTerm.trim();
   const filtersAreActive =
     normalizedSearchTerm.length > 0 || statusFilter !== 'all';
 

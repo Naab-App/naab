@@ -55,7 +55,7 @@ export function DoctorHeaderRow(props: DoctorHeaderRowProps) {
                 size="sm"
                 style={{ backgroundColor: doctor.color }}
               />
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0">
                 <TruncateText
                   as="p"
                   className="text-sm font-medium text-text-primary"

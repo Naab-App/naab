@@ -242,7 +242,7 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
           <EventHoverActions event={props.event} />
           <div className="flex min-h-0 w-full flex-col gap-0.5 overflow-hidden">
             <div className="flex items-center gap-1">
-              <TruncateText as="p" className="min-w-0 flex-1 font-semibold">
+              <TruncateText as="p" className="min-w-0 font-semibold">
                 {displayTitle}
               </TruncateText>
               <div

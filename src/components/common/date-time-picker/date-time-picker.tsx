@@ -8,11 +8,11 @@ import { DurationInput } from '@/components/common/date-time-picker/duration-inp
 import { DurationTiles } from '@/components/common/date-time-picker/duration-tiles';
 import { Button } from '@/components/ui/button';
 import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle
-} from '@/components/ui/sheet';
+  Drawer,
+  DrawerContent,
+  DrawerHeader,
+  DrawerTitle
+} from '@/components/ui/drawer';
 import { useDateTimePicker } from '@/hooks/common/date-time-picker';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useDialogSubmit } from '@/hooks/common/use-dialog-submit';
@@ -44,7 +44,6 @@ const PICKER_HEIGHT_DATETIME = 480;
 const PICKER_HEIGHT_DATE = 380;
 const PICKER_HEIGHT_TIME = 340;
 const PICKER_GAP = 8;
-const CENTER_OFFSET = 40;
 const EDGE_PADDING = 24;
 
 type MobileTab = 'date' | 'time' | 'duration';
@@ -112,7 +111,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
   const [position, setPosition] = React.useState<{
     top?: number;
     bottom?: number;
-    right: number;
+    left: number;
   } | null>(null);
 
   const dateTimePicker = useDateTimePicker({
@@ -137,35 +136,39 @@ export function DateTimePicker(props: DateTimePickerProps) {
         const triggerRect = triggerRef.current.getBoundingClientRect();
         const spaceAbove = triggerRect.top;
         const spaceBelow = window.innerHeight - triggerRect.bottom;
-        const right = window.innerWidth - triggerRect.right;
+        const triggerCenter = triggerRect.left + triggerRect.width / 2;
         if (
           spaceAbove >= pickerHeight + PICKER_GAP ||
           spaceAbove > spaceBelow
         ) {
           const calculatedBottom =
-            window.innerHeight - triggerRect.top + PICKER_GAP - CENTER_OFFSET;
+            window.innerHeight - triggerRect.top + PICKER_GAP;
           const maxBottom = window.innerHeight - pickerHeight - EDGE_PADDING;
           setPosition({
             bottom: Math.max(
               EDGE_PADDING,
               Math.min(calculatedBottom, maxBottom)
             ),
-            right
+            left: triggerCenter
           });
         } else {
-          const calculatedTop = triggerRect.bottom + PICKER_GAP + CENTER_OFFSET;
+          const calculatedTop = triggerRect.bottom + PICKER_GAP;
           const maxTop = window.innerHeight - pickerHeight - EDGE_PADDING;
           setPosition({
             top: Math.max(EDGE_PADDING, Math.min(calculatedTop, maxTop)),
-            right
+            left: triggerCenter
           });
         }
       } else {
-        const centeredTop = window.innerHeight / 2 - 200;
-        const maxTop = window.innerHeight - pickerHeight - EDGE_PADDING;
         setPosition({
-          top: Math.max(EDGE_PADDING, Math.min(centeredTop, maxTop)),
-          right: window.innerWidth / 2 - 250
+          top: Math.max(
+            EDGE_PADDING,
+            Math.min(
+              window.innerHeight / 2 - 200,
+              window.innerHeight - pickerHeight - EDGE_PADDING
+            )
+          ),
+          left: window.innerWidth / 2
         });
       }
     }
@@ -295,17 +298,17 @@ export function DateTimePicker(props: DateTimePickerProps) {
 
   if (isMobile) {
     return (
-      <Sheet open={open} onOpenChange={onOpenChange}>
-        <SheetContent
+      <Drawer open={open} onOpenChange={onOpenChange}>
+        <DrawerContent
           side="bottom"
           className="p-0 rounded-t-2xl max-h-[85dvh]"
           showCloseButton={false}
         >
-          <SheetHeader className="px-4 py-3 border-b border-border-default">
-            <SheetTitle className="text-base">
+          <DrawerHeader className="px-4 py-3 border-b border-border-default">
+            <DrawerTitle className="text-base">
               {t('common.dateTimePicker.title')}
-            </SheetTitle>
-          </SheetHeader>
+            </DrawerTitle>
+          </DrawerHeader>
           {mobileTabs.length > 1 && (
             <div className="flex border-b border-border-default">
               {mobileTabs.map((tab) => (
@@ -415,8 +418,8 @@ export function DateTimePicker(props: DateTimePickerProps) {
               {t('common.dateTimePicker.apply')}
             </Button>
           </div>
-        </SheetContent>
-      </Sheet>
+        </DrawerContent>
+      </Drawer>
     );
   }
 
@@ -425,7 +428,8 @@ export function DateTimePicker(props: DateTimePickerProps) {
   }
 
   const positionStyle: React.CSSProperties = {
-    right: position.right
+    left: position.left,
+    transform: 'translateX(-50%)'
   };
   if (position.top !== undefined) {
     positionStyle.top = position.top;
@@ -534,3 +538,4 @@ export function DateTimePicker(props: DateTimePickerProps) {
     document.body
   );
 }
+

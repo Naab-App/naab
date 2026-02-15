@@ -2,17 +2,12 @@ import { useCallback } from 'react';
 import {
   BuildingOfficeIcon,
   GearIcon,
-  SignOutIcon,
-  XIcon
+  SignOutIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import { UserAvatar } from '@/components/ui/avatar';
-import { Button } from '@/components/ui/button';
-import {
-  DynamicPopoverClose,
-  useDynamicPopover
-} from '@/components/ui/dynamic-popover';
+import { useDynamicPopover } from '@/components/ui/dynamic-popover';
 
 interface AppHeaderProfileMenuContentProps {
   userName: string;
@@ -48,19 +43,10 @@ export function AppHeaderProfileMenuContent(
   return (
     <div className="bg-linear-to-b from-background-overlay via-background-overlay to-background-surface/50">
       {isMobile && (
-        <div className="flex items-center justify-between px-4 py-4 border-b border-border">
+        <div className="px-4 py-4 border-b border-border">
           <h3 className="text-base font-semibold text-text-primary">
             {t('header.profile')}
           </h3>
-          <DynamicPopoverClose asChild>
-            <Button
-              variant="ghost"
-              size="iconSm"
-              aria-label={t('common.close')}
-            >
-              <XIcon className="size-5 text-text-secondary" weight="bold" />
-            </Button>
-          </DynamicPopoverClose>
         </div>
       )}
       <div className="flex items-center gap-3 px-3 py-3 border-b border-border">

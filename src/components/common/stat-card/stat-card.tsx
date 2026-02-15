@@ -12,6 +12,7 @@ export interface StatCardProps {
   icon: Icon;
   sensitive?: boolean;
   variant?: 'default' | 'success' | 'error';
+  className?: string;
 }
 
 export function StatCard(props: StatCardProps) {
@@ -33,10 +34,12 @@ export function StatCard(props: StatCardProps) {
   return (
     <Card
       className={cn(
-        'group border flex-1 min-w-65 transition-transform duration-300 p-3 md:p-4',
+        'group border shrink-0 transition-transform duration-300 p-3 md:p-4',
+        'min-w-[230px] flex-[1_0_230px]',
         isSensitive && sensitiveNumbers.hideByDefault
           ? 'cursor-pointer'
-          : 'cursor-default'
+          : 'cursor-default',
+        props.className
       )}
       onClick={
         isSensitive && sensitiveNumbers.hideByDefault

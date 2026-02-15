@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 interface LegendItemProps {
   color: string;
   tLabel: string;
+  value?: number;
 }
 
 export function LegendItem(props: LegendItemProps) {
@@ -14,7 +15,12 @@ export function LegendItem(props: LegendItemProps) {
         className="size-2.5 rounded-sm"
         style={{ backgroundColor: props.color }}
       />
-      <span className="text-text-secondary text-xs">{t(props.tLabel)}</span>
+      <span className="text-text-secondary text-xs">
+        {props.value !== undefined && (
+          <span className="font-medium text-foreground">{props.value} </span>
+        )}
+        {t(props.tLabel)}
+      </span>
     </div>
   );
 }

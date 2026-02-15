@@ -1,15 +1,16 @@
 import type { StockItemListItem } from '@/api/stock/types';
-import { CalendarBlankIcon, PlusIcon, XIcon } from '@phosphor-icons/react';
+import { CalendarBlankIcon, PlusIcon } from '@phosphor-icons/react';
 import { SidebarVisitCard } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-visit-card';
 import type { VisitStockItem } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/tab-teeth-diagram';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import {
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetTrigger
-} from '@/components/ui/sheet';
+  Drawer,
+  DrawerContent,
+  DrawerHeader,
+  DrawerTitle,
+  DrawerTrigger
+} from '@/components/ui/drawer';
 import type { SidebarVisitsHook } from '@/hooks/pages/_app/patient-detail/sidebar-visits';
 
 interface SidebarVisitsProps {
@@ -100,8 +101,12 @@ export function SidebarVisits(props: SidebarVisitsProps) {
   }
 
   return (
-    <Sheet open={isMobileSidebarOpen} onOpenChange={setIsMobileSidebarOpen}>
-      <SheetTrigger asChild>
+    <Drawer
+      open={isMobileSidebarOpen}
+      onOpenChange={setIsMobileSidebarOpen}
+      direction={direction === 'rtl' ? 'right' : 'left'}
+    >
+      <DrawerTrigger asChild>
         <Button
           type="button"
           variant="primary"
@@ -116,34 +121,23 @@ export function SidebarVisits(props: SidebarVisitsProps) {
             {t('patientDetail.tabs.visitHistory')}
           </span>
         </Button>
-      </SheetTrigger>
-      <SheetContent
+      </DrawerTrigger>
+      <DrawerContent
         side={direction === 'rtl' ? 'right' : 'left'}
         className="p-0 w-full max-w-none sm:max-w-none border-0"
-        showCloseButton={false}
       >
         <div className="flex h-full min-h-0 flex-col bg-background-base safe-top safe-bottom">
-          <div className="flex shrink-0 items-center border-b border-border-default">
-            <h2 className="px-4 text-base font-semibold text-text-primary">
+          <DrawerHeader className="px-4 py-3 border-b border-border-default">
+            <DrawerTitle className="text-base">
               {t('teethDiagram.visits')}
-            </h2>
-            <SheetClose asChild>
-              <Button
-                type="button"
-                variant="ghost"
-                size="equal"
-                className="ms-auto size-12 rounded-none border-0 border-s border-border-default shadow-none hover:bg-background-surface"
-                aria-label={t('common.close')}
-              >
-                <XIcon className="size-5 text-text-secondary" weight="bold" />
-              </Button>
-            </SheetClose>
-          </div>
+            </DrawerTitle>
+          </DrawerHeader>
           <ScrollArea className="flex-1 min-h-0">
             {renderVisitsListContent(props)}
           </ScrollArea>
         </div>
-      </SheetContent>
-    </Sheet>
+      </DrawerContent>
+    </Drawer>
   );
 }
+

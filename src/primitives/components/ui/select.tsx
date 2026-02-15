@@ -9,14 +9,12 @@ import {
 import {
   CaretDownIcon,
   CaretUpIcon,
-  CheckIcon,
-  XIcon
+  CheckIcon
 } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Select as SelectPrimitive } from 'radix-ui';
-import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
-import { Sheet, SheetClose, SheetContent } from '@/components/ui/sheet';
+import { Drawer, DrawerContent } from '@/components/ui/drawer';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useDirection } from '@/hooks/common/use-direction';
 import { cn } from '@/utils/common/cn';
@@ -148,9 +146,9 @@ function Select(props: React.ComponentProps<typeof SelectPrimitive.Root>) {
           registerItem
         }}
       >
-        <Sheet open={mobileOpen} onOpenChange={handleSetOpen}>
+        <Drawer open={mobileOpen} onOpenChange={handleSetOpen}>
           {children}
-        </Sheet>
+        </Drawer>
       </MobileSelectContext.Provider>
     );
   }
@@ -290,20 +288,14 @@ function SelectTrigger(
   );
 }
 
-function SelectContent(
-  props: React.ComponentProps<typeof SelectPrimitive.Content> & {
-    title?: string;
-  }
-) {
+function SelectContent(props: React.ComponentProps<typeof SelectPrimitive.Content>) {
   const {
     className,
     children,
     position = 'popper',
     align = 'center',
-    title,
     ...contentProps
   } = props;
-  const { t } = useTranslation();
   const mobileContext = useMobileSelect();
   const direction = useDirection();
   const [highlightRect, setHighlightRect] = useState<HighlightRect | null>(
@@ -318,27 +310,13 @@ function SelectContent(
 
   if (mobileContext) {
     return (
-      <SheetContent
+      <DrawerContent
         data-slot="select-content-mobile"
         side="bottom"
         className="max-h-[70dvh] overflow-hidden flex flex-col p-0"
-        showCloseButton={false}
       >
-        <div className="flex items-center justify-between px-4 py-2 border-b border-border shrink-0">
-          <h3 className="text-base font-semibold text-text-primary">
-            {title || t('common.select')}
-          </h3>
-          <SheetClose asChild>
-            <button
-              type="button"
-              className="flex items-center justify-center cursor-pointer size-8 rounded-lg hover:bg-background-subtle transition-colors"
-            >
-              <XIcon className="size-5 text-text-secondary" weight="bold" />
-            </button>
-          </SheetClose>
-        </div>
         <div className="flex-1 p-2 overflow-y-auto">{children}</div>
-      </SheetContent>
+      </DrawerContent>
     );
   }
 
@@ -578,3 +556,4 @@ export {
   SelectTrigger,
   SelectValue
 };
+

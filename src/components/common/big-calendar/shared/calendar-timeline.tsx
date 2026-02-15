@@ -12,6 +12,8 @@ interface CalendarTimelineProps {
   lastVisibleHour: number;
   days?: Date[];
   timeZone?: string;
+  markerStickyOffsetPx?: number;
+  lineStickyOffsetPx?: number;
 }
 
 export function CalendarTimeline(props: CalendarTimelineProps) {
@@ -44,19 +46,35 @@ export function CalendarTimeline(props: CalendarTimelineProps) {
 
   return (
     <div
-      className="pointer-events-none absolute inset-x-0 z-[15] flex"
+      className="pointer-events-none absolute inset-x-0 flex"
       style={{ top: `${getCurrentTimePosition()}%` }}
     >
-      <div className="sticky start-0 z-[16] flex w-0 shrink-0">
-        <div className="absolute start-0 top-0 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary rtl:translate-x-1/2" />
-        <div className="absolute end-full top-0 me-2 -translate-y-1/2 whitespace-nowrap rounded bg-primary px-1.5 py-0.5 text-xs font-medium text-[var(--text-inverted)]">
+      <div
+        className="sticky start-0 z-[16] flex w-0 shrink-0 self-stretch"
+        style={
+          props.markerStickyOffsetPx !== undefined
+            ? { insetInlineStart: `${props.markerStickyOffsetPx}px` }
+            : undefined
+        }
+      >
+        <div className="absolute start-0 top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary rtl:translate-x-1/2" />
+        <div className="absolute end-full top-1/2 me-2 -translate-y-1/2 whitespace-nowrap rounded bg-primary px-1.5 py-0.5 text-xs font-medium text-[var(--text-inverted)]">
           {formatCurrentTime()}
         </div>
       </div>
       <div
-        className="grid min-w-0 flex-1"
+        className={cn(
+          'grid min-w-0 flex-1 z-[11]',
+          props.lineStickyOffsetPx !== undefined && 'sticky shrink-0'
+        )}
         style={{
-          gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))`
+          gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))`,
+          ...(props.lineStickyOffsetPx !== undefined
+            ? {
+                insetInlineStart: `${props.lineStickyOffsetPx}px`,
+                width: `calc(100% - ${props.lineStickyOffsetPx}px)`
+              }
+            : {})
         }}
       >
         {days.map((day) => {

@@ -2,7 +2,7 @@ import { memo } from 'react';
 import { ListBulletsIcon, TrashIcon } from '@phosphor-icons/react';
 import { SidebarCatalogInlinePrice } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-catalog-inline-price';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
 import { Separator } from '@/components/ui/separator';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 import { formatCurrency } from '@/utils/common/currency';
@@ -64,7 +64,7 @@ export const SidebarCatalogVisitTreatmentsSection = memo(
                   )
                 }
               />
-              <Button
+              <IconButton
                 variant="ghost"
                 size="equal"
                 className="size-6 opacity-0 group-hover:opacity-100 transition-opacity duration-100"
@@ -74,9 +74,9 @@ export const SidebarCatalogVisitTreatmentsSection = memo(
                     toothTreatment.id
                   )
                 }
-              >
-                <TrashIcon className="size-3.5 text-error" />
-              </Button>
+                icon={<TrashIcon className="size-3.5 text-error" />}
+                tooltip={props.t('common.remove')}
+              />
             </div>
           ))
         )}

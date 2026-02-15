@@ -51,7 +51,13 @@ function useContextMenuItemHighlight() {
 function ContextMenu(
   props: React.ComponentProps<typeof ContextMenuPrimitive.Root>
 ) {
-  return <ContextMenuPrimitive.Root data-slot="context-menu" {...props} />;
+  return (
+    <ContextMenuPrimitive.Root
+      data-slot="context-menu"
+      dir={(document.documentElement.dir as 'ltr' | 'rtl') || undefined}
+      {...props}
+    />
+  );
 }
 
 function ContextMenuTrigger(

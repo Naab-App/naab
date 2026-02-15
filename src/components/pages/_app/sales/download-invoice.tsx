@@ -4,6 +4,7 @@ import { appEnv } from '@/config/env';
 import { pdf } from '@react-pdf/renderer';
 import { InvoicePDF, registerInvoiceFonts } from '@/components/pages/_app/sales/invoice-pdf';
 import type { InvoiceData } from '@/components/pages/_app/sales/invoice-pdf/invoice-pdf';
+import { parseNumeric } from '@/utils/common/currency';
 
 function getPatientFullName(patient: InvoiceListItem['patient']): string {
   if (!patient) return '-';
@@ -192,19 +193,25 @@ export async function downloadInvoice(invoice: InvoiceListItem) {
     dentistNames.push(visitDetail.dentistName);
   }
 
-  const subtotal = effectiveInvoice.totalAmount ?? invoice.totalAmount;
+  const subtotal = parseNumeric(
+    effectiveInvoice.totalAmount ?? invoice.totalAmount
+  );
   const tax = 0;
   const total = subtotal + tax;
-  const paidAmount = effectiveInvoice.paidAmount ?? invoice.paidAmount ?? 0;
+  const paidAmount = parseNumeric(
+    effectiveInvoice.paidAmount ?? invoice.paidAmount
+  );
   const remainingAmount = Math.max(
-    effectiveInvoice.balance ?? invoice.balance ?? total - paidAmount,
+    parseNumeric(
+      effectiveInvoice.balance ?? invoice.balance ?? total - paidAmount
+    ),
     0
   );
   interface RawTreatment {
     id: string;
     treatmentName: string;
     toothNumber: number;
-    effectivePrice: number;
+    effectivePrice: number | string | null | undefined;
   }
   const detailRecord = invoiceDetails as Record<string, unknown> | null;
   const invoiceRecord = invoice as Record<string, unknown>;
@@ -216,7 +223,7 @@ export async function downloadInvoice(invoice: InvoiceListItem) {
     id: t.id,
     treatmentName: t.treatmentName,
     toothNumber: t.toothNumber,
-    effectivePrice: t.effectivePrice
+    effectivePrice: parseNumeric(t.effectivePrice)
   }));
 
   const effectiveStatus = effectiveInvoice.status ?? invoice.status;

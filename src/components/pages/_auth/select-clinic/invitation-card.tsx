@@ -30,13 +30,13 @@ export function InvitationCard(props: InvitationCardProps) {
           transition={{ duration: 0.3, ease: 'easeOut' }}
           className="flex items-center justify-between bg-background-surface/50 rounded-2xl px-5 border py-4 w-full overflow-hidden"
         >
-          <div className="flex items-center gap-x-3 min-w-0 flex-1">
+          <div className="flex items-center gap-x-3 min-w-0">
             <Avatar className="size-11 shrink-0">
               <AvatarFallback className="bg-purple-bg">
                 <Buildings className="size-6 text-purple" weight="regular" />
               </AvatarFallback>
             </Avatar>
-            <div className="flex flex-col gap-y-1 min-w-0 flex-1">
+            <div className="flex flex-col gap-y-1 min-w-0">
               <div className="flex items-center gap-x-2 min-w-0">
                 <TruncateText
                   as="p"
@@ -50,7 +50,7 @@ export function InvitationCard(props: InvitationCardProps) {
               </div>
               <p className="text-text-secondary text-xs capitalize">
                 {t('selectClinic.invitations.roleLabel', {
-                  role: props.item.role
+                  role: t(`staff.roles.${props.item.role}`)
                 })}
               </p>
             </div>

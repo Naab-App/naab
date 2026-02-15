@@ -30,14 +30,13 @@ import {
   WarningCircleIcon
 } from '@phosphor-icons/react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import type { ColumnDef, SortingState } from '@tanstack/react-table';
+import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import { downloadInvoice } from '@/components/pages/_app/sales/download-invoice';
 import { UserAvatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { PERMISSIONS } from '@/constants/core/permissions';
-import { getSortingParams } from '@/hooks/common/sorting';
 import { usePermissions } from '@/hooks/common/use-permissions';
 import { formatCurrency } from '@/utils/common/currency';
 import { formatDate } from '@/utils/common/date-format';
@@ -86,26 +85,6 @@ function isNewInvoice(createdAt: string): boolean {
 }
 
 const DEFAULT_TAB_FILTER: InvoiceTabFilter = 'all';
-const DEFAULT_PAGE_SIZE = 10;
-
-const invoiceSortFieldMap = {
-  invoiceNumber: 'invoiceNumber',
-  patient: 'patientName',
-  address: 'address',
-  createdAt: 'createdAt',
-  totalAmount: 'totalAmount',
-  balance: 'balance',
-  status: 'status'
-} as const;
-
-type InvoiceSortField =
-  | 'createdAt'
-  | 'invoiceNumber'
-  | 'totalAmount'
-  | 'balance'
-  | 'status'
-  | 'patientName'
-  | 'address';
 
 export type SalesTableHook = ReturnType<typeof useSalesTable>;
 
@@ -114,7 +93,6 @@ export type InvoicesTableHook = ReturnType<typeof useInvoicesTable>;
 interface UseInvoicesTableOptions {
   onDeleteInvoice?: (invoice: InvoiceListItem) => void;
   patientId?: string;
-  statusFilter?: InvoiceStatus;
 }
 
 interface UseSalesTableOptions {
@@ -126,10 +104,6 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
-  const [sorting, setSorting] = useState<SortingState>([]);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const { hasPermission, hasAnyPermission } = usePermissions();
   const canCancelInvoice = hasPermission(PERMISSIONS.INVOICES_CANCEL);
   const canReadPatient = hasPermission(PERMISSIONS.PATIENTS_READ);
@@ -138,47 +112,19 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
     PERMISSIONS.OTHER_VISITS_READ
   ]);
 
-  const sortingParams = getSortingParams<InvoiceSortField>(
-    sorting,
-    invoiceSortFieldMap
-  );
   const onDeleteInvoice = options?.onDeleteInvoice;
-  const statusFilter = options?.statusFilter;
-  const normalizedSearchTerm = searchTerm.trim();
 
-  useEffect(() => {
-    setPage(1);
-  }, []);
   const queryParams = useMemo(() => {
     const params: GetInvoicesQueryParams = {
-      include: 'payments,visitDetails',
-      page,
-      limit: pageSize
+      include: 'payments,visitDetails'
     };
-    if (statusFilter) {
-      params.status = statusFilter;
-    }
     if (options?.patientId) {
       params.patientId = options.patientId;
     }
-    if (normalizedSearchTerm) {
-      params.search = normalizedSearchTerm;
-    }
-    if (sortingParams.sortBy) {
-      params.sortBy = sortingParams.sortBy;
-      params.sortOrder = sortingParams.sortOrder;
-    }
 
     return params;
-  }, [
-    statusFilter,
-    options?.patientId,
-    sortingParams.sortBy,
-    sortingParams.sortOrder,
-    normalizedSearchTerm,
-    page,
-    pageSize
-  ]);
+  }, [options?.patientId]);
+
   const shouldFetch = options?.patientId ? Boolean(options.patientId) : true;
   const invoicesQuery = api.invoices.hooks.useGetInvoices(queryParams, {
     enabled: shouldFetch
@@ -294,7 +240,6 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
         return (
           <TruncateText
             className="text-text-secondary block max-w-48"
-            title={address ?? undefined}
           >
             {address || '-'}
           </TruncateText>
@@ -521,21 +466,6 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
   const searchFields: (keyof InvoiceListItem)[] = ['invoiceNumber', 'title'];
 
   const invoices = invoicesQuery.data?.data ?? [];
-  const handleSortingChange = (newSorting: SortingState) => {
-    setSorting(newSorting);
-    setPage(1);
-  };
-  const handleSearchChange = (value: string) => {
-    setSearchTerm(value);
-    setPage(1);
-  };
-  const handlePageChange = (nextPage: number) => {
-    setPage(nextPage);
-  };
-  const handlePageSizeChange = (nextSize: number) => {
-    setPageSize(nextSize);
-    setPage(1);
-  };
 
   return {
     columns,
@@ -552,17 +482,7 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
     isFetching: invoicesQuery.isFetching,
     isError: invoicesQuery.isError,
     error: invoicesQuery.error,
-    refetch: invoicesQuery.refetch,
-    onSortingChange: handleSortingChange,
-    initialSorting: sorting,
-    onSearchChange: handleSearchChange,
-    serverPagination: {
-      page,
-      pageSize,
-      total: invoicesQuery.data?.meta?.total,
-      onPageChange: handlePageChange,
-      onPageSizeChange: handlePageSizeChange
-    }
+    refetch: invoicesQuery.refetch
   };
 }
 
@@ -588,10 +508,8 @@ export function useSalesTable(options?: UseSalesTableOptions) {
     });
   }, [navigate, tab]);
 
-  const statusFilter = tabFilter === 'all' ? undefined : tabFilter;
   const invoicesTable = useInvoicesTable({
-    onDeleteInvoice: options?.onDeleteInvoice,
-    statusFilter
+    onDeleteInvoice: options?.onDeleteInvoice
   });
 
   const handleTabFilterChange = (value: string) => {

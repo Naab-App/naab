@@ -8,11 +8,10 @@ import type {
 import type { StockItemListResponse, StockStatus } from '@/api/stock/types';
 import { PackageIcon, PlusIcon } from '@phosphor-icons/react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import type { ColumnDef, SortingState } from '@tanstack/react-table';
+import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
 import { PERMISSIONS } from '@/constants/core/permissions';
-import type { ServerPaginationConfig } from '@/hooks/common/data-table';
 import { usePermissions } from '@/hooks/common/use-permissions';
 import { formatCurrency } from '@/utils/common/currency';
 
@@ -35,11 +34,7 @@ const DEFAULT_TAB_FILTER = 'all';
 interface UseStockParams {
   stockData: StockItemListResponse;
   isFetching?: boolean;
-  onSearchChange?: (value: string) => void;
-  onSortingChange?: (sorting: SortingState) => void;
-  initialSorting?: SortingState;
   onRestockClick?: (item: StockItem) => void;
-  serverPagination?: ServerPaginationConfig;
 }
 
 export type StockHook = ReturnType<typeof useStock>;
@@ -165,7 +160,7 @@ export function useStock(params: UseStockParams) {
           {
             id: 'actions',
             header: t('stock.columns.actions'),
-            meta: { align: 'center' }
+            meta: { align: 'center' as const }
           }
         ]
       : [])
@@ -261,6 +256,8 @@ export function useStock(params: UseStockParams) {
     { id: 'assetValue', label: t('stock.columns.assetValue'), type: 'number' }
   ];
 
+  const searchFields: (keyof StockItem)[] = ['name', 'category', 'sku', 'vendor'];
+
   return {
     columns,
     data,
@@ -269,13 +266,10 @@ export function useStock(params: UseStockParams) {
     rowActions,
     labels,
     filterFields,
+    searchFields,
     isFetching: params.isFetching ?? false,
     tabFilter,
     handleTabFilterChange,
-    handleRowClick: canUpdateStock ? handleRowClick : undefined,
-    onSearchChange: params.onSearchChange,
-    onSortingChange: params.onSortingChange,
-    initialSorting: params.initialSorting,
-    serverPagination: params.serverPagination
+    handleRowClick: canUpdateStock ? handleRowClick : undefined
   };
 }

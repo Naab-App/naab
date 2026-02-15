@@ -24,11 +24,8 @@ export function TreatmentsTable(props: TreatmentsTableProps) {
         onTabFilterChange={props.treatments.handleTabFilterChange}
         onTabPrefetch={props.onTabPrefetch}
         onRowClick={props.treatments.handleRowClick}
-        onSearchChange={props.treatments.onSearchChange}
-        onSortingChange={props.treatments.onSortingChange}
-        initialSorting={props.treatments.initialSorting}
         customFilterFn={props.treatments.customFilterFn}
-        serverPagination={props.treatments.serverPagination}
+        searchFields={props.treatments.searchFields}
       />
       <AddTreatmentDialog
         addTreatmentDialog={props.treatments.addTreatmentDialog}

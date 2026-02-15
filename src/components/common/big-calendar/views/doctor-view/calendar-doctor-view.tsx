@@ -25,7 +25,6 @@ import {
   PIXELS_PER_HOUR,
   calculateSnappedMoveMinutes,
   calculateSnappedResizeMinutes,
-  findNearestAvailableSlot,
   getConflictingEvents,
   getMaxResizeEndTime,
   getVisibleHours
@@ -60,6 +59,7 @@ export function CalendarDoctorView() {
   const [activeEvent, setActiveEvent] = useState<CalendarEvent | null>(null);
   const [dragType, setDragType] = useState<'move' | 'resize' | null>(null);
   const [snappedDeltaMinutes, setSnappedDeltaMinutes] = useState(0);
+  const [hasDragConflict, setHasDragConflict] = useState(false);
   const [resizingEventId, setResizingEventId] = useState<
     CalendarEvent['id'] | null
   >(null);
@@ -201,7 +201,7 @@ export function CalendarDoctorView() {
           originalEndDate,
           originalStartDate
         );
-        let snapped = calculateSnappedMinutes(event.delta.y, originalStartDate);
+        const snapped = calculateSnappedMinutes(event.delta.y, originalStartDate);
 
         const activatorEvent = event.activatorEvent;
         let effectiveDentistId = calendarEvent.dentistId;
@@ -249,22 +249,7 @@ export function CalendarDoctorView() {
           calendarEvent.id
         );
 
-        if (conflicts.length > 0) {
-          const adjustedStart = findNearestAvailableSlot(
-            calendar.events,
-            proposedStart,
-            duration,
-            effectiveDentistId,
-            calendarEvent.patientId,
-            calendarEvent.id,
-            'both'
-          );
-
-          if (adjustedStart) {
-            snapped = differenceInMinutes(adjustedStart, originalStartDate);
-          }
-        }
-
+        setHasDragConflict(conflicts.length > 0);
         setSnappedDeltaMinutes(snapped);
       } else if (type === 'resize' && calendarEvent) {
         let snapped = calculateResizeMinutes(event.delta.y, calendarEvent);
@@ -324,6 +309,7 @@ export function CalendarDoctorView() {
       setActiveEvent(null);
       setDragType(null);
       setSnappedDeltaMinutes(0);
+      setHasDragConflict(false);
       setResizingEventId(null);
       setResizeDeltaMinutes(0);
       setDragOverDoctorId(null);
@@ -333,6 +319,7 @@ export function CalendarDoctorView() {
       setActiveEvent(null);
       setDragType(null);
       setSnappedDeltaMinutes(0);
+      setHasDragConflict(false);
       setResizingEventId(null);
       setResizeDeltaMinutes(0);
       setDragOverDoctorId(null);
@@ -752,14 +739,8 @@ export function CalendarDoctorView() {
               </div>
             </div>
             <div className="relative flex">
-              <CalendarTimeline
-                firstVisibleHour={earliestEventHour}
-                lastVisibleHour={latestEventHour}
-                days={[selectedDateInTimeZone]}
-                timeZone={selectedTimeZone}
-              />
               <div
-                className="sticky start-0 z-10 shrink-0 border-e bg-background"
+                className="sticky start-0 z-[12] shrink-0 border-e bg-background"
                 style={{ width: `${TIME_COLUMN_WIDTH}px` }}
               >
                 <div
@@ -795,6 +776,14 @@ export function CalendarDoctorView() {
                   height: `${totalRowsHeight}px`
                 }}
               >
+                <CalendarTimeline
+                  firstVisibleHour={earliestEventHour}
+                  lastVisibleHour={latestEventHour}
+                  days={[selectedDateInTimeZone]}
+                  timeZone={selectedTimeZone}
+                  markerStickyOffsetPx={TIME_COLUMN_WIDTH}
+                  lineStickyOffsetPx={TIME_COLUMN_WIDTH}
+                />
                 {doctors.map((doctor, doctorIndex) => {
                   const doctorId = doctor.id;
                   const doctorEvents =
@@ -828,6 +817,7 @@ export function CalendarDoctorView() {
                         activeEvent={activeEvent}
                         dragType={dragType}
                         snappedDeltaMinutes={snappedDeltaMinutes}
+                        hasDragConflict={hasDragConflict}
                         resizingEventId={resizingEventId}
                         resizeDeltaMinutes={resizeDeltaMinutes}
                         dragOverDoctorId={dragOverDoctorId}

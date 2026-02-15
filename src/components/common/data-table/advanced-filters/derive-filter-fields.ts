@@ -1,16 +1,8 @@
 import type {
   FilterFieldDefinition,
-  FilterFieldOption,
   FilterFieldType
 } from '@/@types/common/advanced-filters';
 import type { ColumnDef } from '@tanstack/react-table';
-
-interface ColumnFilterMeta {
-  filterable?: boolean;
-  filterType?: FilterFieldType;
-  filterLabel?: string;
-  filterOptions?: FilterFieldOption[];
-}
 
 const EXCLUDED_COLUMN_IDS = new Set(['actions', 'select', 'expand', 'drag']);
 
@@ -93,7 +85,7 @@ export function deriveFilterFields<TData, TValue>(
     if (!colId) continue;
     if (EXCLUDED_COLUMN_IDS.has(colId)) continue;
 
-    const meta = (column.meta ?? {}) as ColumnFilterMeta;
+    const meta = column.meta ?? {};
 
     if (meta.filterable === false) continue;
 
@@ -110,6 +102,9 @@ export function deriveFilterFields<TData, TValue>(
       };
       if (meta.filterOptions) {
         field.options = meta.filterOptions;
+      }
+      if (meta.filterIcon) {
+        field.icon = meta.filterIcon;
       }
       fields.push(field);
       continue;

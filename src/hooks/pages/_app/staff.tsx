@@ -12,14 +12,13 @@ import {
   UserPlusIcon
 } from '@phosphor-icons/react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import type { ColumnDef, SortingState } from '@tanstack/react-table';
+import type { ColumnDef } from '@tanstack/react-table';
 import { formatDistanceToNow } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
 import { UserAvatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { PERMISSIONS } from '@/constants/core/permissions';
-import type { ServerPaginationConfig } from '@/hooks/common/data-table';
 import { usePermissions } from '@/hooks/common/use-permissions';
 import {
   type EditDentistData,
@@ -79,9 +78,6 @@ interface UseStaffParams {
   invitationsData: UseInvitationsData[] | unknown;
   dentistsData?: DentistListResponse | null;
   isFetching?: boolean;
-  onSortingChange?: (sorting: SortingState) => void;
-  initialSorting?: SortingState;
-  serverPagination?: ServerPaginationConfig;
 }
 
 export type StaffHook = ReturnType<typeof useStaff>;
@@ -95,7 +91,7 @@ export function useStaff(params: UseStaffParams) {
   const dateLocale = locale === 'ar' ? ar : enUS;
 
   const { hasPermission } = usePermissions();
-  const canReadStaff = hasPermission(PERMISSIONS.STAFF_READ);
+  const canReadDentists = hasPermission(PERMISSIONS.DENTISTS_READ);
   const canUpdateDentist = hasPermission(PERMISSIONS.DENTISTS_UPDATE);
 
   const editStaffDialog = useEditStaffDialog({
@@ -239,19 +235,6 @@ export function useStaff(params: UseStaffParams) {
     [deleteStaffDialog]
   );
 
-  const openPermissions = useCallback(
-    (staff: StaffMember) => {
-      if (staff.status === 'pending' || staff.role === 'owner') {
-        return;
-      }
-      navigate({
-        to: '/staff/$memberId',
-        params: { memberId: staff.memberId }
-      });
-    },
-    [navigate]
-  );
-
   const openEditDentistDialog = useCallback(
     (staff: StaffMember) => {
       if (!staff.dentistId || !canUpdateDentist) {
@@ -338,7 +321,7 @@ export function useStaff(params: UseStaffParams) {
         );
       }
     },
-    ...(canUpdateDentist
+    ...(canReadDentists
       ? [
           {
             accessorKey: 'commissionRate',
@@ -346,11 +329,13 @@ export function useStaff(params: UseStaffParams) {
             meta: { align: 'center', hideOnMobile: true },
             cell: (info: { row: { original: StaffMember } }) => {
               const staff = info.row.original;
-              const rate = staff.commissionRate;
+              const isDentist = Boolean(staff.dentistId);
 
               return (
                 <span className="text-text-secondary text-sm">
-                  {typeof rate === 'number' ? `${rate}%` : '-'}
+                  {isDentist && typeof staff.commissionRate === 'number'
+                    ? `${staff.commissionRate}%`
+                    : '-'}
                 </span>
               );
             }
@@ -420,8 +405,6 @@ export function useStaff(params: UseStaffParams) {
       enableRowContextMenu: true,
       menuWidthClassName: 'w-48',
       getActions: (staff) => {
-        const canOpenPermissions =
-          canReadStaff && staff.status !== 'pending' && staff.role !== 'owner';
         const canDelete = deleteStaffDialog.canDeleteStaff({
           memberId: staff.memberId,
           odataUserId: staff.odataUserId,
@@ -433,16 +416,6 @@ export function useStaff(params: UseStaffParams) {
         const canEditDentist = isDentist && canUpdateDentist;
 
         return [
-          ...(canOpenPermissions
-            ? [
-                {
-                  key: 'permissions',
-                  label: t('staffPermissions.title'),
-                  icon: IdentificationBadgeIcon,
-                  onClick: () => openPermissions(staff)
-                }
-              ]
-            : []),
           ...(canEditDentist
             ? [
                 {
@@ -468,12 +441,10 @@ export function useStaff(params: UseStaffParams) {
       }
     }),
     [
-      canReadStaff,
       canUpdateDentist,
       deleteStaffDialog,
       openDeleteDialog,
       openEditDentistDialog,
-      openPermissions,
       t
     ]
   );
@@ -533,9 +504,6 @@ export function useStaff(params: UseStaffParams) {
     customFilterFn,
     searchFields,
     isFetching: params.isFetching ?? false,
-    onSortingChange: params.onSortingChange,
-    initialSorting: params.initialSorting,
-    serverPagination: params.serverPagination,
     onRowClick: canUpdateDentist ? handleRowClick : undefined
   };
 }

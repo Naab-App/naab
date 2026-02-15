@@ -25,12 +25,12 @@ export const SidebarCatalogCard = memo(function SidebarCatalogCard(
       type="button"
       onClick={props.onClickCard}
       className={cn(
-        'group flex w-full items-center gap-2.5 rounded-lg border px-3 py-2.5 text-start',
+        'group flex w-full items-center gap-3 rounded-xl border px-3.5 py-3 text-start',
         'border-border-default/60 bg-background-default hover:border-border-default hover:bg-background-surface/50 transition-all duration-100'
       )}
     >
       <span
-        className="size-3.5 rounded-full shrink-0 ring-1 ring-black/5"
+        className="size-4 rounded-[10px] shrink-0 ring-1 ring-black/5"
         style={{ backgroundColor: props.treatment.color }}
       />
       <div className="flex-1 min-w-0">
@@ -45,7 +45,7 @@ export const SidebarCatalogCard = memo(function SidebarCatalogCard(
       </div>
       <div className="flex items-center gap-1.5 shrink-0">
         {props.overriddenPrice !== undefined && (
-          <PencilSimpleIcon className="size-3.5 text-primary" />
+          <PencilSimpleIcon className="size-4 text-primary" />
         )}
         <span className="text-sm font-medium text-text-secondary tabular-nums">
           {formatCurrency(displayPrice)}

@@ -32,7 +32,7 @@ export function ClinicCard(props: ClinicCardProps) {
             : 'cursor-pointer hover:bg-background-surface active:bg-background-surface/70 focus-within:bg-background-elevated/80 focus-visible:border-border-dark'
       )}
     >
-      <div className="flex items-center gap-x-3 min-w-0 flex-1">
+      <div className="flex items-center gap-x-3 min-w-0">
         <Avatar className="size-11 shrink-0">
           {props.logo && <AvatarImage src={props.logo} alt={props.name} />}
           <AvatarFallback className="bg-background-elevated">
@@ -42,8 +42,8 @@ export function ClinicCard(props: ClinicCardProps) {
             />
           </AvatarFallback>
         </Avatar>
-        <div className="flex flex-col gap-y-1 min-w-0 flex-1">
-          <div className="flex items-center gap-x-2 min-w-0">
+        <div className="flex flex-col gap-y-1 min-w-0">
+          <div className="flex items-center gap-x-2 min-w-0 overflow-hidden">
             <TruncateText
               as="p"
               className="text-text-primary text-sm font-medium w-full max-w-full"

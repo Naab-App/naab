@@ -67,7 +67,7 @@ export function Visit(props: VisitProps) {
             timing={timing}
             onDisplaySegmentsChange={handleDisplaySegmentsChange}
           />
-          <div className="flex flex-col ms-1 min-w-0 flex-1">
+          <div className="flex flex-col ms-1 min-w-0">
             <div className="flex items-center gap-1.5 min-w-0">
               <TruncateText
                 as="p"
@@ -113,7 +113,7 @@ export function Visit(props: VisitProps) {
               timing={timing}
               onDisplaySegmentsChange={handleDisplaySegmentsChange}
             />
-            <div className="flex flex-col ms-1 min-w-0 flex-1">
+            <div className="flex flex-col ms-1 min-w-0">
               <div className="flex items-center gap-1.5 min-w-0">
                 <TruncateText
                   as="p"

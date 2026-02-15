@@ -12,9 +12,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef, SortingState } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
-import { deriveFilterFields } from '@/components/common/data-table/advanced-filters/derive-filter-fields';
 import { TruncateText } from '@/components/common/truncate-text';
-import { useAdvancedFilters } from '@/hooks/common/use-advanced-filters';
 import { formatCurrency } from '@/utils/common/currency';
 import { formatDate } from '@/utils/common/date-format';
 
@@ -353,41 +351,6 @@ export function useClinicTables() {
   const transactionsData = summaryQuery.data?.recentTransactions ?? [];
   const expensesData = expensesQuery.data?.data ?? [];
 
-  const dentistFilterFields = useMemo(
-    () => deriveFilterFields(dentistColumns, dentistsData),
-    [dentistColumns, dentistsData]
-  );
-  const transactionFilterFields = useMemo(
-    () => deriveFilterFields(transactionColumns, transactionsData),
-    [transactionColumns, transactionsData]
-  );
-  const expenseFilterFields = useMemo(
-    () => deriveFilterFields(expenseColumns, expensesData),
-    [expenseColumns, expensesData]
-  );
-
-  const dentistAdvancedFilters = useAdvancedFilters({ fields: dentistFilterFields });
-  const transactionAdvancedFilters = useAdvancedFilters({ fields: transactionFilterFields });
-  const expenseAdvancedFilters = useAdvancedFilters({ fields: expenseFilterFields });
-
-  const filteredDentistsData = useMemo(() => {
-    if (!dentistAdvancedFilters.isActive || dentistFilterFields.length === 0) return dentistsData;
-
-    return dentistAdvancedFilters.filterData(dentistsData);
-  }, [dentistAdvancedFilters.isActive, dentistAdvancedFilters.filterData, dentistsData, dentistFilterFields.length]);
-
-  const filteredTransactionsData = useMemo(() => {
-    if (!transactionAdvancedFilters.isActive || transactionFilterFields.length === 0) return transactionsData;
-
-    return transactionAdvancedFilters.filterData(transactionsData);
-  }, [transactionAdvancedFilters.isActive, transactionAdvancedFilters.filterData, transactionsData, transactionFilterFields.length]);
-
-  const filteredExpensesData = useMemo(() => {
-    if (!expenseAdvancedFilters.isActive || expenseFilterFields.length === 0) return expensesData;
-
-    return expenseAdvancedFilters.filterData(expensesData);
-  }, [expenseAdvancedFilters.isActive, expenseAdvancedFilters.filterData, expensesData, expenseFilterFields.length]);
-
   return {
     tabFilter,
     tabs,
@@ -396,12 +359,9 @@ export function useClinicTables() {
     dentistColumns,
     transactionColumns,
     expenseColumns,
-    dentistsData: filteredDentistsData,
-    transactionsData: filteredTransactionsData,
-    expensesData: filteredExpensesData,
-    dentistAdvancedFilters: dentistFilterFields.length > 0 ? dentistAdvancedFilters : undefined,
-    transactionAdvancedFilters: transactionFilterFields.length > 0 ? transactionAdvancedFilters : undefined,
-    expenseAdvancedFilters: expenseFilterFields.length > 0 ? expenseAdvancedFilters : undefined,
+    dentistsData,
+    transactionsData,
+    expensesData,
     dentistSorting,
     onDentistSortingChange: setDentistSorting,
     transactionSorting,

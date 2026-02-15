@@ -45,28 +45,21 @@ function splitFullName(
   return { firstName, lastName };
 }
 
-function ageToDateOfBirth(age: number): string {
-  const now = new Date();
-  const birthYear = now.getFullYear() - age;
+function formatDateToISO(date: Date | null | undefined): string | null {
+  if (!date) return null;
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
 
-  return `${birthYear}-01-01`;
+  return `${year}-${month}-${day}`;
 }
 
-function dateOfBirthToAge(dateStr: string | null | undefined): number | null {
+function parseDateOfBirth(dateStr: string | null | undefined): Date | null {
   if (!dateStr) return null;
-  const birthDate = new Date(dateStr);
-  if (Number.isNaN(birthDate.getTime())) return null;
-  const today = new Date();
-  let age = today.getFullYear() - birthDate.getFullYear();
-  const monthDiff = today.getMonth() - birthDate.getMonth();
-  if (
-    monthDiff < 0 ||
-    (monthDiff === 0 && today.getDate() < birthDate.getDate())
-  ) {
-    age--;
-  }
+  const date = new Date(dateStr);
+  if (Number.isNaN(date.getTime())) return null;
 
-  return age;
+  return date;
 }
 
 export function usePatientDialog(options?: PatientDialogOptions) {
@@ -118,7 +111,7 @@ export function usePatientDialog(options?: PatientDialogOptions) {
         name: patientName,
         phone: patientPhone,
         gender: patientGender === 'other' ? null : patientGender,
-        age: dateOfBirthToAge(patientDateOfBirth)
+        dateOfBirth: parseDateOfBirth(patientDateOfBirth)
       };
     }
 
@@ -126,7 +119,7 @@ export function usePatientDialog(options?: PatientDialogOptions) {
       name: '',
       phone: '',
       gender: null as 'male' | 'female' | null,
-      age: null as number | null
+      dateOfBirth: null as Date | null
     };
   }, [patientDateOfBirth, patientGender, patientId, patientName, patientPhone]);
 
@@ -194,8 +187,7 @@ export function usePatientDialog(options?: PatientDialogOptions) {
         return;
       }
 
-      const dateOfBirth =
-        values.age != null ? ageToDateOfBirth(values.age) : null;
+      const dateOfBirth = formatDateToISO(values.dateOfBirth);
 
       if (isEditMode && patientId) {
         const allergyIds = [...selectedAllergyIds];
@@ -260,10 +252,7 @@ export function usePatientDialog(options?: PatientDialogOptions) {
     ]
   );
 
-  const onSubmit = useCallback(
-    () => handleFormSubmit(submitHandler),
-    [handleFormSubmit, submitHandler]
-  );
+  const onSubmit = handleFormSubmit(submitHandler);
 
   const isSubmitting = isEditMode
     ? updatePatientMutation.isPending || assignAllergiesMutation.isPending

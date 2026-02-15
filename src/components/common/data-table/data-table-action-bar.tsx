@@ -4,9 +4,10 @@ import type { Icon } from '@phosphor-icons/react';
 import { MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { useDebouncer } from '@tanstack/react-pacer';
 import { useTranslation } from 'react-i18next';
-import { AdvancedFilterTrigger } from '@/components/common/data-table/advanced-filters/advanced-filter-trigger';
 import { ColumnSettingsPopover } from '@/components/common/data-table/column-settings-popover';
 import { LimitedActionButton } from '@/components/common/limited-action-button';
+import { Button } from '@/components/ui/button';
+import { Drawer, DrawerContent } from '@/components/ui/drawer';
 import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
 import {
@@ -35,6 +36,7 @@ interface DataTableActionBarProps<TData> {
   columnSettings?: UseColumnSettingsReturn;
   advancedFilters?: UseAdvancedFiltersReturn;
   hideEntries?: boolean;
+  mobileSearchMode?: 'drawer' | 'inline';
 }
 
 export function DataTableActionBar<TData>(
@@ -43,12 +45,20 @@ export function DataTableActionBar<TData>(
   const { i18n, t } = useTranslation();
   const { isMobile } = useBreakpoint();
   const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const [inputValue, setInputValue] = useState('');
+  const [isSearchDrawerOpen, setIsSearchDrawerOpen] = useState(false);
+  const [inputValue, setInputValue] = useState(props.dataTable.searchQuery);
   const inputRef = useRef<HTMLInputElement>(null);
+  const mobileSearchMode = props.mobileSearchMode ?? 'drawer';
+  const isMobileDrawerSearch = isMobile && mobileSearchMode === 'drawer';
+
+  const applySearch = (value: string) => {
+    props.dataTable.setSearchQuery(value);
+    props.onSearchChange?.(value);
+  };
+
   const debouncer = useDebouncer(
     (value: string) => {
-      props.dataTable.setSearchQuery(value);
-      props.onSearchChange?.(value);
+      applySearch(value);
     },
     { wait: DEBOUNCE_MS },
     () => null
@@ -77,32 +87,73 @@ export function DataTableActionBar<TData>(
     </p>
   );
 
+  useEffect(() => {
+    setInputValue(props.dataTable.searchQuery);
+  }, [props.dataTable.searchQuery]);
+
   const handleToggleSearch = () => {
     if (isSearchOpen) {
       debouncer.cancel();
       setIsSearchOpen(false);
       setInputValue('');
-      props.dataTable.setSearchQuery('');
-      props.onSearchChange?.('');
+      applySearch('');
     } else {
       setIsSearchOpen(true);
     }
   };
 
+  const handleOpenSearchDrawer = () => {
+    setInputValue(props.dataTable.searchQuery);
+    setIsSearchDrawerOpen(true);
+  };
+
+  const handleSearchDrawerOpenChange = (open: boolean) => {
+    setIsSearchDrawerOpen(open);
+    if (!open) {
+      setInputValue(props.dataTable.searchQuery);
+    }
+  };
+
+  const handleSearchSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    debouncer.cancel();
+    applySearch(inputValue);
+    setIsSearchDrawerOpen(false);
+  };
+
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const value = event.target.value;
     setInputValue(value);
+    if (isMobileDrawerSearch) {
+      return;
+    }
     debouncer.maybeExecute(value);
   };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'Escape' && isMobile && isSearchOpen) {
+    if (event.key !== 'Escape' || !isMobile) {
+      return;
+    }
+
+    if (isMobileDrawerSearch && isSearchDrawerOpen) {
+      setIsSearchDrawerOpen(false);
+
+      return;
+    }
+
+    if (isSearchOpen) {
       handleToggleSearch();
     }
   };
 
   const focusSearchRef = useRef<() => void>(() => void 0);
   focusSearchRef.current = () => {
+    if (isMobileDrawerSearch) {
+      handleOpenSearchDrawer();
+
+      return;
+    }
+
     if (isMobile && !isSearchOpen) {
       setIsSearchOpen(true);
     } else {
@@ -124,84 +175,136 @@ export function DataTableActionBar<TData>(
   }, [setFocusSearch, clearFocusSearch]);
 
   useEffect(() => {
-    if (isMobile && isSearchOpen) {
-      inputRef.current?.focus();
+    if (!isMobile || (!isSearchOpen && !isSearchDrawerOpen)) {
+      return;
     }
-  }, [isMobile, isSearchOpen]);
+
+    const animationFrameId = window.requestAnimationFrame(() => {
+      inputRef.current?.focus();
+    });
+
+    return () => {
+      window.cancelAnimationFrame(animationFrameId);
+    };
+  }, [isMobile, isSearchDrawerOpen, isSearchOpen]);
+
+  const shouldShowInlineSearchInput =
+    !isMobile || (isMobile && mobileSearchMode === 'inline' && isSearchOpen);
+  const handleSearchButtonClick = isMobileDrawerSearch
+    ? handleOpenSearchDrawer
+    : handleToggleSearch;
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-row items-center justify-between gap-2 md:gap-3">
-        {!props.hideEntries && (
-          <div className="flex items-center gap-2 md:gap-3">
-            {EntriesIcon && (
-              <div className="bg-background-elevated size-9 md:size-10 flex items-center justify-center rounded-lg shrink-0">
-                <EntriesIcon
-                  className="size-5 md:size-6 text-text-secondary"
-                  weight="bold"
-                />
+    <>
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-row items-center justify-between gap-2 md:gap-3">
+          {!props.hideEntries && (
+            <div className="flex items-center gap-2 md:gap-3">
+              {EntriesIcon && (
+                <div className="bg-background-elevated size-9 md:size-10 flex items-center justify-center rounded-lg shrink-0">
+                  <EntriesIcon
+                    className="size-5 md:size-6 text-text-secondary"
+                    weight="bold"
+                  />
+                </div>
+              )}
+              <div className="flex items-center gap-x-1.5 text-sm md:text-sm text-text-tertiary">
+                {shouldShowTotalRowsTooltip ? (
+                  <Tooltip>
+                    <TooltipTrigger render={totalRowsElement} />
+                    <TooltipContent>{totalRowsTooltipLabel}</TooltipContent>
+                  </Tooltip>
+                ) : (
+                  totalRowsElement
+                )}
+                <p className="mt-0.5">
+                  {t(entriesKey, { count: props.dataTable.totalRows })}
+                </p>
               </div>
-            )}
-            <div className="flex items-center gap-x-1.5 text-sm md:text-sm text-text-tertiary">
-              {shouldShowTotalRowsTooltip ? (
-                <Tooltip>
-                  <TooltipTrigger render={totalRowsElement} />
-                  <TooltipContent>{totalRowsTooltipLabel}</TooltipContent>
-                </Tooltip>
-              ) : (
-                totalRowsElement
-              )}
-              <p className="mt-0.5">
-                {t(entriesKey, { count: props.dataTable.totalRows })}
-              </p>
             </div>
+          )}
+          <div
+            className={cn(
+              'flex items-center gap-2 md:gap-3',
+              props.hideEntries && 'flex-1'
+            )}
+          >
+            {shouldShowInlineSearchInput ? (
+              <Input
+                ref={inputRef}
+                value={inputValue}
+                onChange={handleInputChange}
+                onKeyDown={handleKeyDown}
+                size="lg"
+                prefixIcon={
+                  <MagnifyingGlassIcon
+                    className="size-4 text-text-secondary"
+                    weight="regular"
+                  />
+                }
+                placeholder={placeholder}
+                className={cn(
+                  'min-w-0 flex-1',
+                  !isMobile && !props.hideEntries && 'max-w-70'
+                )}
+              />
+            ) : (
+              <IconButton
+                variant="outline"
+                size="equal"
+                className="relative min-w-10 max-md:px-3 transition-colors size-9 md:size-10"
+                icon={MagnifyingGlassIcon}
+                iconProps={{ weight: 'regular', className: 'size-4.5' }}
+                tooltip={t('common.dataTable.search')}
+                onClick={handleSearchButtonClick}
+              />
+            )}
+            {props.customFilter}
+            {props.columnSettings && (
+              <ColumnSettingsPopover columnSettings={props.columnSettings} />
+            )}
+            {props.action && <LimitedActionButton action={props.action} />}
           </div>
-        )}
-        <div
-          className={cn(
-            'flex items-center gap-2 md:gap-3',
-            props.hideEntries && 'flex-1'
-          )}
-        >
-          {!isMobile || isSearchOpen ? (
-            <Input
-              ref={inputRef}
-              value={inputValue}
-              onChange={handleInputChange}
-              onKeyDown={handleKeyDown}
-              size="lg"
-              prefixIcon={
-                <MagnifyingGlassIcon
-                  className="size-4 text-text-secondary"
-                  weight="regular"
-                />
-              }
-              placeholder={placeholder}
-              className={cn(
-                'min-w-0 flex-1',
-                !isMobile && !props.hideEntries && 'max-w-70'
-              )}
-            />
-          ) : (
-            <IconButton
-              variant="secondary"
-              size="iconMd"
-              icon={MagnifyingGlassIcon}
-              iconProps={{ weight: 'regular', className: 'size-4.5' }}
-              tooltip={t('common.dataTable.search')}
-              onClick={handleToggleSearch}
-            />
-          )}
-          {props.advancedFilters && (
-            <AdvancedFilterTrigger advancedFilters={props.advancedFilters} />
-          )}
-          {props.customFilter}
-          {props.columnSettings && (
-            <ColumnSettingsPopover columnSettings={props.columnSettings} />
-          )}
-          {props.action && <LimitedActionButton action={props.action} />}
         </div>
       </div>
-    </div>
+      {isMobileDrawerSearch && (
+        <Drawer
+          open={isSearchDrawerOpen}
+          onOpenChange={handleSearchDrawerOpenChange}
+        >
+          <DrawerContent side="bottom" showCloseButton={false} className="gap-0 p-0">
+            <form
+              className="grid grid-cols-1 gap-2 p-4"
+              onSubmit={handleSearchSubmit}
+            >
+              <Input
+                ref={inputRef}
+                value={inputValue}
+                onChange={handleInputChange}
+                onKeyDown={handleKeyDown}
+                autoFocus
+                size="lg"
+                prefixIcon={
+                  <MagnifyingGlassIcon
+                    className="size-4 text-text-secondary"
+                    weight="regular"
+                  />
+                }
+                placeholder={placeholder}
+                className="min-w-0 flex-1"
+              />
+              <Button
+                type="submit"
+                variant="primary"
+                size="lg"
+                layout="full"
+              >
+                {t('common.dataTable.search')}
+              </Button>
+            </form>
+          </DrawerContent>
+        </Drawer>
+      )}
+    </>
   );
 }

@@ -51,15 +51,15 @@ export const PATIENT_LINKS: NavigationLinkConfig[] = [
 
 export const CLINIC_LINKS: NavigationLinkConfig[] = [
   {
-    icon: IdentificationBadgeIcon,
-    labelKey: 'commandPalette.items.staff',
-    href: '/staff'
-  },
-  {
     icon: StethoscopeIcon,
     labelKey: 'commandPalette.items.clinic',
     href: '/clinic',
     children: [
+      {
+        icon: IdentificationBadgeIcon,
+        labelKey: 'commandPalette.items.staff',
+        href: '/staff'
+      },
       {
         icon: BuildingsIcon,
         labelKey: 'commandPalette.items.branches',

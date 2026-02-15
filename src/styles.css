@@ -79,6 +79,14 @@ html[data-reduce-motion='true'] *::after {
   .animate-dialog-drag-glow {
     animation: dialog-drag-glow 2s ease-in-out infinite;
   }
+
+  .animate-scroll-hint-left {
+    animation: scroll-hint-left 1.6s ease-in-out infinite;
+  }
+
+  .animate-scroll-hint-right {
+    animation: scroll-hint-right 1.6s ease-in-out infinite;
+  }
 }
 
 @keyframes highlight-pulse {
@@ -114,6 +122,30 @@ html[data-reduce-motion='true'] *::after {
       )
       drop-shadow(0 0 32px color-mix(in srgb, var(--primary) 15%, transparent));
     border-color: color-mix(in srgb, var(--primary) 75%, transparent);
+  }
+}
+
+@keyframes scroll-hint-left {
+  0%,
+  100% {
+    transform: translateX(0);
+    opacity: 0.72;
+  }
+  50% {
+    transform: translateX(-4px);
+    opacity: 1;
+  }
+}
+
+@keyframes scroll-hint-right {
+  0%,
+  100% {
+    transform: translateX(0);
+    opacity: 0.72;
+  }
+  50% {
+    transform: translateX(4px);
+    opacity: 1;
   }
 }
 

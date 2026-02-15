@@ -6,6 +6,7 @@ import type {
 import { DotsThreeVerticalIcon } from '@phosphor-icons/react';
 import { renderActionIcon } from '@/components/common/data-table/data-table-row-action-utils';
 import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
 import {
   Menu,
   MenuItem,
@@ -86,42 +87,47 @@ export function DataTableRowActionsCell<TData>(
         isIconStyle ? 'justify-end gap-1' : 'justify-center gap-2'
       )}
     >
-      {inlineActions.map((action) => (
-        <Button
-          key={action.key}
-          variant={
-            action.inlineButtonVariant ?? (isIconStyle ? 'ghost' : 'outline')
-          }
-          size={action.inlineButtonSize ?? (isIconStyle ? 'equal' : 'sm')}
-          className={cn(
-            isIconStyle && 'size-9',
-            isIconStyle &&
+      {inlineActions.map((action) =>
+        isIconStyle ? (
+          <IconButton
+            key={action.key}
+            variant={action.inlineButtonVariant ?? 'ghost'}
+            size={action.inlineButtonSize ?? 'equal'}
+            className={cn(
+              'size-9',
               !action.destructive &&
-              'text-text-secondary hover:text-secondary-foreground hover:bg-secondary/50',
-            isIconStyle &&
+                'text-text-secondary hover:text-secondary-foreground hover:bg-secondary/50',
               action.destructive &&
-              'text-destructive hover:text-destructive hover:bg-destructive/10',
-            action.inlineButtonClassName
-          )}
-          title={action.label}
-          aria-label={action.label}
-          disabled={action.disabled}
-          onClick={(event) => {
-            event.stopPropagation();
-            action.onClick(props.row);
-          }}
-          onPointerDown={(event) => event.stopPropagation()}
-        >
-          {isIconStyle ? (
-            renderActionIcon(action.icon, 'size-5')
-          ) : (
-            <>
-              {renderActionIcon(action.icon)}
-              <span>{action.label}</span>
-            </>
-          )}
-        </Button>
-      ))}
+                'text-destructive hover:text-destructive hover:bg-destructive/10',
+              action.inlineButtonClassName
+            )}
+            tooltip={action.label}
+            disabled={action.disabled}
+            onClick={(event) => {
+              event.stopPropagation();
+              action.onClick(props.row);
+            }}
+            onPointerDown={(event) => event.stopPropagation()}
+            icon={renderActionIcon(action.icon, 'size-5')}
+          />
+        ) : (
+          <Button
+            key={action.key}
+            variant={action.inlineButtonVariant ?? 'outline'}
+            size={action.inlineButtonSize ?? 'sm'}
+            className={action.inlineButtonClassName}
+            disabled={action.disabled}
+            onClick={(event) => {
+              event.stopPropagation();
+              action.onClick(props.row);
+            }}
+            onPointerDown={(event) => event.stopPropagation()}
+          >
+            {renderActionIcon(action.icon)}
+            <span>{action.label}</span>
+          </Button>
+        )
+      )}
     </div>
   );
 }

@@ -36,7 +36,7 @@ export function PatientPickerItem(props: PatientPickerItemProps) {
         imageUrl={props.item.photoUrl}
         size="sm"
       />
-      <div className="flex min-w-0 flex-1 flex-col items-start">
+      <div className="flex min-w-0 flex-col items-start">
         <TruncateText
           as="span"
           className="text-start text-sm font-medium text-text-primary"

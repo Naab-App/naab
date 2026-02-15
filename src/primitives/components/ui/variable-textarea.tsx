@@ -213,7 +213,7 @@ function VariableTextarea(props: VariableTextareaProps) {
           <button
             key={variable.id}
             type="button"
-            className="flex items-center gap-1 rounded-md border border-border-default bg-background-base px-2.5 py-1 text-xs font-medium text-text-secondary hover:bg-secondary hover:text-text-primary transition-colors shrink-0"
+            className="flex items-center gap-1.5 rounded-md border border-border-default bg-background-base px-3 py-1.5 text-sm font-medium text-text-secondary hover:bg-secondary hover:text-text-primary transition-colors shrink-0"
             onMouseDown={(e) => {
               e.preventDefault();
               vt.insertVariableFromToolbar(variable.id, e.currentTarget);

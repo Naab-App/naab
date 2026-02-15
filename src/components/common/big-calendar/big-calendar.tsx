@@ -17,6 +17,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { addDays, addMinutes, differenceInMinutes, parseISO } from 'date-fns';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import { CalendarContext } from '@/components/common/big-calendar/calendar-context';
 import { DragMoveMonitor } from '@/components/common/big-calendar/drag-move-monitor';
 import { CalendarHeader } from '@/components/common/big-calendar/header/calendar-header';
@@ -36,7 +37,6 @@ import {
   calculateSnappedMoveMinutes,
   calculateSnappedResizeMinutes,
   filterEventsByView,
-  findNearestAvailableSlot,
   getConflictingEvents,
   getMaxResizeEndTime
 } from '@/utils/common/big-calendar';
@@ -119,8 +119,7 @@ export function BigCalendar(props: BigCalendarProps) {
     setTargetDoctorIdState((prev) => (prev === doctorId ? prev : doctorId));
   }, []);
 
-  const getTargetDoctorId = useCallback(() => targetDoctorIdRef.current, []);
-  const getEventsForDrag = useCallback(() => eventsForDragRef.current, []);
+  
 
   useEffect(() => {
     registerBigCalendarPage();
@@ -262,11 +261,11 @@ export function BigCalendar(props: BigCalendarProps) {
         if (calendarEvent && (hasTimeChange || doctorChanged)) {
           const events = eventsForDragRef.current;
           const duration = getMoveDurationMinutes(calendarEvent);
-          let newStartDate = addMinutes(
+          const newStartDate = addMinutes(
             addDays(originalStart, dayOffset),
             snappedMinutes
           );
-          let newEndDate = addMinutes(newStartDate, duration);
+          const newEndDate = addMinutes(newStartDate, duration);
 
           const effectiveDentistId = doctorChanged
             ? currentTargetDoctorId
@@ -282,26 +281,12 @@ export function BigCalendar(props: BigCalendarProps) {
           );
 
           if (conflicts.length > 0) {
-            const adjustedStart = findNearestAvailableSlot(
-              events,
-              newStartDate,
-              duration,
-              effectiveDentistId,
-              calendarEvent.patientId,
-              calendarEvent.id,
-              'both'
-            );
+            toast.error(t('bigCalendar.conflicts.timeSlotConflict'));
+            setActiveEvent(null);
+            setTargetDoctorId(null);
+            setPreviewDeltaMinutes(0);
 
-            if (!adjustedStart) {
-              setActiveEvent(null);
-              setTargetDoctorId(null);
-              setPreviewDeltaMinutes(0);
-
-              return;
-            }
-
-            newStartDate = adjustedStart;
-            newEndDate = addMinutes(adjustedStart, duration);
+            return;
           }
 
           if (doctorChanged && onEventDoctorChange) {
@@ -329,7 +314,7 @@ export function BigCalendar(props: BigCalendarProps) {
               newStartDate,
               newEndDate
             );
-          } else if (hasTimeChange || conflicts.length > 0) {
+          } else if (hasTimeChange) {
             setPendingResizes((prev) => {
               if (!prev.has(calendarEvent.id)) return prev;
               const next = new Map(prev);
@@ -996,8 +981,6 @@ export function BigCalendar(props: BigCalendarProps) {
           <DragMoveMonitor
             onPreviewDeltaChange={handlePreviewDeltaChange}
             calculateSnappedMinutes={calculateSnappedMinutes}
-            getEvents={getEventsForDrag}
-            getTargetDoctorId={getTargetDoctorId}
           />
           {props.isFullScreen && !isBelow('2xl') && (
             <AnimatePresence>
@@ -1021,8 +1004,11 @@ export function BigCalendar(props: BigCalendarProps) {
         <DragOverlay dropAnimation={null}>
           {activeEvent && draggedHeight > 0 ? (
             <motion.div
-              initial={{ scale: 1 }}
-              animate={{ scale: isMobile ? 1.05 : 1 }}
+              initial={{ scale: 1, rotate: 0 }}
+              animate={{
+                scale: isMobile ? 1.05 : 1,
+                rotate: isMobile ? -2 : 0
+              }}
               style={{ height: draggedHeight }}
             >
               <MonthEventBadge

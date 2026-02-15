@@ -9,6 +9,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { CalendarMonth } from '@/components/common/compact-date-range-picker/calendar-month';
 import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
 import {
   Popover,
   PopoverContent,
@@ -133,14 +134,15 @@ export function CompactDateRangePicker(props: CompactDateRangePickerProps) {
       >
         <div className="p-3">
           <div className="flex items-center gap-2">
-            <Button
+            <IconButton
               type="button"
               variant="ghost"
               size="iconXs"
               onClick={goToPrevMonth}
-            >
-              <CaretLeftIcon className="size-4 rtl:rotate-180" />
-            </Button>
+              icon={CaretLeftIcon}
+              iconProps={{ className: 'size-4 rtl:rotate-180' }}
+              tooltip={t('common.tooltips.previousMonth')}
+            />
             <div className="flex flex-col sm:flex-row gap-4 flex-1">
               <CalendarMonth
                 month={leftMonth}
@@ -157,14 +159,15 @@ export function CompactDateRangePicker(props: CompactDateRangePickerProps) {
                 onDayClick={handleDayClick}
               />
             </div>
-            <Button
+            <IconButton
               type="button"
               variant="ghost"
               size="iconXs"
               onClick={goToNextMonth}
-            >
-              <CaretRightIcon className="size-4 rtl:rotate-180" />
-            </Button>
+              icon={CaretRightIcon}
+              iconProps={{ className: 'size-4 rtl:rotate-180' }}
+              tooltip={t('common.tooltips.nextMonth')}
+            />
           </div>
           {selectingTo && tempFrom && (
             <div className="mt-2 text-xs text-text-secondary text-center">

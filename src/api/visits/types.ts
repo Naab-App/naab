@@ -48,6 +48,7 @@ export interface VisitResponse {
   organizationId: string;
   title?: string | null;
   notes?: string | null;
+  treatmentPriceOverrides: Record<string, number>;
   status: VisitStatus;
   scheduledAt?: string | null;
   endTime?: string | null;
@@ -110,6 +111,7 @@ export interface CreateVisitRequest {
   branchId: string;
   title?: string | null;
   notes?: string | null;
+  treatmentPriceOverrides?: Record<string, number>;
   scheduledAt?: string | null;
   endTime?: string | null;
 }
@@ -117,6 +119,7 @@ export interface CreateVisitRequest {
 export interface UpdateVisitRequest {
   title?: string | null;
   notes?: string | null;
+  treatmentPriceOverrides?: Record<string, number>;
   status?: VisitWriteStatus;
   scheduledAt?: string | null;
   endTime?: string | null;

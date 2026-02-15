@@ -11,15 +11,10 @@ interface CustomSwatchProps {
   customColor: VisibleCustomColor;
   isSelected: boolean;
   colorPickerSection: ColorPickerSectionHook;
-  starredTitle: string;
-  customTitle: string;
-  unstarTitle: string;
-  removeTitle: string;
 }
 
 export function CustomSwatch(props: CustomSwatchProps) {
   const isStarred = props.customColor.source === 'starred';
-  const buttonTitle = isStarred ? props.starredTitle : props.customTitle;
   const customSwatchForeground = getContrastForeground(props.customColor.color);
 
   return (
@@ -58,7 +53,6 @@ export function CustomSwatch(props: CustomSwatchProps) {
           backgroundColor: props.customColor.color,
           ['--tw-ring-color' as string]: props.customColor.color
         }}
-        title={buttonTitle}
       >
         {props.isSelected ? (
           <CheckIcon
@@ -89,7 +83,6 @@ export function CustomSwatch(props: CustomSwatchProps) {
             );
           }}
           className="absolute -top-1 -end-1 size-4 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
-          title={isStarred ? props.unstarTitle : props.removeTitle}
         >
           <XIcon className="size-2.5 text-text-secondary" weight="bold" />
         </Button>

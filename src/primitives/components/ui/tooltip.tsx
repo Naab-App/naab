@@ -3,6 +3,7 @@
 import { Tooltip as TooltipPrimitive } from '@base-ui/react/tooltip';
 import { type VariantProps, cva } from 'class-variance-authority';
 import { AnimatePresence, motion } from 'motion/react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { cn } from '@/utils/common/cn';
 
 const TooltipCreateHandle = TooltipPrimitive.createHandle;
@@ -35,6 +36,11 @@ const CONTENT_TRANSITION = {
   ease: [0.22, 1, 0.36, 1] as const
 };
 
+const SIZE_TRANSITION = {
+  duration: 0.2,
+  ease: [0.22, 1, 0.36, 1] as const
+};
+
 const tooltipPopupVariants = cva(
   'relative flex h-(--popup-height,auto) w-(--popup-width,auto) origin-(--transform-origin) text-balance rounded-md border bg-clip-padding text-xs shadow-black/5 shadow-md transition-[width,height,scale,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-md)-1px)] before:shadow-[0_1px_--theme(--color-black/4%)] data-ending-style:scale-98 data-starting-style:scale-98 data-ending-style:opacity-0 data-starting-style:opacity-0 data-instant:duration-0 dark:bg-clip-border dark:before:shadow-[0_-1px_--theme(--color-white/8%)]',
   {
@@ -49,6 +55,45 @@ const tooltipPopupVariants = cva(
     }
   }
 );
+
+function AnimatedTooltipContent({
+  contentKey,
+  children
+}: {
+  contentKey: string | number | boolean;
+  children: ReactNode;
+}) {
+  const [width, setWidth] = useState<number | undefined>(undefined);
+
+  const measureRef = useCallback((node: HTMLSpanElement | null) => {
+    if (node) {
+      setWidth(node.getBoundingClientRect().width);
+    }
+  }, []);
+
+  return (
+    <motion.div
+      animate={width !== undefined ? { width } : undefined}
+      initial={false}
+      transition={SIZE_TRANSITION}
+      className="relative min-h-5 overflow-clip"
+    >
+      <AnimatePresence mode="sync" initial={false}>
+        <motion.span
+          key={String(contentKey)}
+          ref={measureRef}
+          initial={{ opacity: 1 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={CONTENT_TRANSITION}
+          className="absolute top-0 left-0 block w-max"
+        >
+          {children}
+        </motion.span>
+      </AnimatePresence>
+    </motion.div>
+  );
+}
 
 function TooltipPopup(
   props: TooltipPrimitive.Popup.Props & {
@@ -71,18 +116,9 @@ function TooltipPopup(
 
   const content =
     contentKey !== undefined ? (
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.span
-          key={String(contentKey)}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={CONTENT_TRANSITION}
-          className="block"
-        >
-          {children}
-        </motion.span>
-      </AnimatePresence>
+      <AnimatedTooltipContent contentKey={contentKey}>
+        {children}
+      </AnimatedTooltipContent>
     ) : (
       children
     );

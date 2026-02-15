@@ -32,7 +32,7 @@ export function AttachmentsSection(props: AttachmentsSectionProps) {
   }
 
   return (
-    <div>
+    <div className="flex flex-col flex-1 min-h-0">
       {hasAttachments ? (
         <AttachmentsList
           attachments={props.patientAttachments.attachments}

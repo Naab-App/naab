@@ -11,6 +11,7 @@ import type {
   VisitDetails
 } from '@/stores/dialogs/store';
 import { useDialogsStore } from '@/stores/dialogs/store';
+import { parseNumeric } from '@/utils/common/currency';
 import { downloadInvoice } from '@/utils/pages/sales';
 import { getApiErrorMessage } from '@/utils/common/handle-api-error';
 
@@ -204,12 +205,12 @@ export function usePaymentDialog() {
     const currentCashAmount = cashAmountRef.current;
     const parsed = parseFloat(currentCashAmount);
     const amountReceived =
-      currentCashAmount === '' || Number.isNaN(parsed) ? total : parsed;
+      currentCashAmount === '' || Number.isNaN(parsed) ? amountDue : parsed;
     const amountPaid = Math.min(
-      amountReceived > 0 ? amountReceived : total,
-      total
+      amountReceived > 0 ? amountReceived : amountDue,
+      amountDue
     );
-    const changeMoney = Math.max(0, amountReceived - total);
+    const changeMoney = Math.max(0, amountReceived - amountDue);
     const paymentMethodToSend: NonNullable<
       AddInvoicePaymentRequest['paymentMethod']
     > = paymentMethod === 'credit_card' ? 'credit_card' : 'cash';
@@ -331,13 +332,23 @@ export function usePaymentDialog() {
     setShowDetails(!showDetails);
   };
 
-  const subtotal = invoice
-    ? invoice.status === 'paid'
-      ? invoice.totalAmount
-      : invoice.balance
+  const subtotal = invoice ? parseNumeric(invoice.totalAmount) : 0;
+  const discount = 0;
+  const total = Math.max(0, subtotal - discount);
+  const paidAmount = invoice ? parseNumeric(invoice.paidAmount) : 0;
+  const remainingAmount = invoice
+    ? Math.max(
+        0,
+        invoice.balance === null || invoice.balance === undefined
+          ? total - paidAmount
+          : parseNumeric(invoice.balance)
+      )
     : 0;
-  const tax = 0;
-  const total = subtotal + tax;
+  const amountDue = invoice?.status === 'paid' ? 0 : remainingAmount;
+  const totalPaidAmount = Math.min(
+    total,
+    paidAmount + (paymentResult?.amountPaid ?? 0)
+  );
 
   const derivedPaymentResult = useMemo((): PaymentResult | null => {
     if (paymentResult) {
@@ -366,13 +377,13 @@ export function usePaymentDialog() {
       : new Date(invoice.updatedAt);
 
     return {
-      amountPaid: invoice.paidAmount,
-      amountReceived: invoice.paidAmount,
+      amountPaid: paidAmount,
+      amountReceived: paidAmount,
       changeMoney: 0,
       paymentMethod: null,
       paidAt
     };
-  }, [invoice, invoiceDetailQuery.data?.payments, paymentResult]);
+  }, [invoice, invoiceDetailQuery.data?.payments, paidAmount, paymentResult]);
 
   const setCashAmountWithRef = (value: string) => {
     cashAmountRef.current = value;
@@ -417,7 +428,7 @@ export function usePaymentDialog() {
       id: string;
       treatmentName: string;
       toothNumber: number;
-      effectivePrice: number;
+      effectivePrice: number | string | null | undefined;
     }
     const invoiceRecord = invoice as Record<string, unknown> | null;
     const detailRecord = invoiceDetailQuery.data as
@@ -434,7 +445,7 @@ export function usePaymentDialog() {
       id: t.id,
       treatmentName: t.treatmentName,
       toothNumber: t.toothNumber,
-      effectivePrice: t.effectivePrice
+      effectivePrice: parseNumeric(t.effectivePrice)
     }));
   }, [invoice, invoiceDetailQuery.data]);
 
@@ -463,8 +474,11 @@ export function usePaymentDialog() {
     setNotes,
     showDetails,
     subtotal,
-    tax,
+    discount,
     total,
+    paidAmount,
+    totalPaidAmount,
+    amountDue,
     paymentMethod,
     cashAmount,
     setCashAmount: setCashAmountWithRef,

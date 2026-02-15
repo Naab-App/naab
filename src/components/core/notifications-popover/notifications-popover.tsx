@@ -44,7 +44,7 @@ export function NotificationsContent() {
       />
       <ScrollArea className="md:max-h-96 overflow-auto">
         {notifications.length > 0 ? (
-          <div className="p-2 flex flex-col gap-2 bg-background-surface">
+          <div className="p-2 flex flex-col gap-2 bg-background-base">
             {notifications.map((notification) => (
               <NotificationItem
                 key={notification.id}

@@ -50,7 +50,7 @@ export function StepsDialogStepWrapper(props: StepsDialogStepWrapperProps) {
 
   return (
     <StepsDialogStep className="p-0" title={props.title} icon={props.icon}>
-      <StepsDialogHeader className="flex flex-row items-center gap-2 px-6 pt-4 pb-3 bg-background-surface border-b border-border-subtle">
+      <StepsDialogHeader className="flex flex-row items-center gap-2 px-6 pt-0 pb-3 bg-background-base border-b border-border-subtle md:pt-4 md:bg-background-surface">
         {isFirstStep ? (
           <div className="rounded-xl bg-background-base p-2 border">
             <IconComponent size={24} weight={iconWeight} />

@@ -99,7 +99,11 @@ export function useSelectClinic() {
     setIsNavigating(true);
     try {
       await switchClinic.mutateAsync({ organizationId: selectedClinicId });
-      await executeClinicSwitch({ queryClient, router });
+      await executeClinicSwitch({
+        queryClient,
+        router,
+        skipRouterInvalidate: true
+      });
       router.navigate({ to: '/dashboard', replace: true });
     } catch (error) {
       setIsNavigating(false);

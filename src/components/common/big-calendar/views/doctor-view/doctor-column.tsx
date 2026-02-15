@@ -5,15 +5,18 @@ import type {
   WorkingHours
 } from '@/@types/common/big-calendar';
 import { PlusIcon } from '@phosphor-icons/react';
+import { parseISO } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 import { DraggableEventBadge } from '@/components/common/big-calendar/dnd/draggable-event-badge';
 import { EventDropIndicator } from '@/components/common/big-calendar/dnd/event-drop-indicator';
 import {
+  MINUTES_PER_SNAP,
   PIXELS_PER_HOUR,
   calculateOverlapPositions,
   getOverlappingEventStyle
 } from '@/utils/common/big-calendar';
 import { cn } from '@/utils/common/cn';
+import { getTimePartsInTimeZone } from '@/utils/common/time-zone';
 
 interface DoctorColumnProps {
   doctor: CalendarDoctor;
@@ -30,6 +33,7 @@ interface DoctorColumnProps {
   activeEvent: CalendarEvent | null;
   dragType: 'move' | 'resize' | null;
   snappedDeltaMinutes: number;
+  hasDragConflict?: boolean;
   resizingEventId: CalendarEvent['id'] | null;
   resizeDeltaMinutes: number;
   dragOverDoctorId: string | null;
@@ -54,6 +58,29 @@ export const DoctorColumn = memo(function DoctorColumn(
     () => calculateOverlapPositions(props.events),
     [props.events]
   );
+
+  const occupiedSlots = useMemo(() => {
+    const occupied = new Set<number>();
+    for (const event of props.events) {
+      const start = parseISO(event.startDate);
+      const end = parseISO(event.endDate);
+      const { hour: startHour, minute: startMinute } = props.timeZone
+        ? getTimePartsInTimeZone(start, props.timeZone)
+        : { hour: start.getHours(), minute: start.getMinutes() };
+      const { hour: endHour, minute: endMinute } = props.timeZone
+        ? getTimePartsInTimeZone(end, props.timeZone)
+        : { hour: end.getHours(), minute: end.getMinutes() };
+      const startMinutes = startHour * 60 + startMinute;
+      const endMinutes = endHour * 60 + endMinute;
+      const firstSlot =
+        Math.floor(startMinutes / MINUTES_PER_SNAP) * MINUTES_PER_SNAP;
+      for (let m = firstSlot; m < endMinutes; m += MINUTES_PER_SNAP) {
+        occupied.add(m);
+      }
+    }
+    return occupied;
+  }, [props.events, props.timeZone]);
+
   const canCreateInThisColumn = Boolean(
     props.onTimeSlotClick && props.canCreateInThisColumn
   );
@@ -102,61 +129,44 @@ export const DoctorColumn = memo(function DoctorColumn(
               {hourIndex !== 0 && (
                 <div className="pointer-events-none absolute inset-x-0 top-0 border-b" />
               )}
-              <div
-                className={cn(
-                  'absolute inset-x-0 top-0 transition-colors',
-                  canCreateInThisColumn
-                    ? 'group cursor-pointer 2xl:hover:bg-accent active:bg-accent'
-                    : 'cursor-default'
-                )}
-                style={{ height: `${PIXELS_PER_HOUR / 2}px` }}
-                onClick={
-                  canCreateInThisColumn
-                    ? () => handleTimeSlotClick(hour, 0)
-                    : undefined
-                }
-              >
-                {canCreateInThisColumn && (
-                  <div className="hidden h-full items-center justify-center gap-1.5 opacity-0 transition-opacity group-hover:opacity-100 2xl:flex">
-                    <PlusIcon
-                      className="size-4 text-muted-foreground"
-                      weight="bold"
-                    />
-                    <span className="hidden sm:inline text-xs font-medium text-muted-foreground">
-                      {t('bigCalendar.addVisit')}
-                    </span>
+              {[0, 15, 30, 45].map((minute) => {
+                const slotMinute = hour * 60 + minute;
+                const isOccupied = occupiedSlots.has(slotMinute);
+                const isClickable = canCreateInThisColumn && !isOccupied;
+
+                return (
+                  <div
+                    key={minute}
+                    className={cn(
+                      'absolute inset-x-0 transition-colors',
+                      isClickable
+                        ? 'group cursor-pointer 2xl:hover:bg-accent active:bg-accent'
+                        : 'cursor-default'
+                    )}
+                    style={{
+                      top: `${(minute / 60) * PIXELS_PER_HOUR}px`,
+                      height: `${PIXELS_PER_HOUR / 4}px`
+                    }}
+                    onClick={
+                      isClickable
+                        ? () => handleTimeSlotClick(hour, minute)
+                        : undefined
+                    }
+                  >
+                    {isClickable && (
+                      <div className="hidden h-full items-center justify-center gap-1.5 opacity-0 transition-opacity group-hover:opacity-100 2xl:flex">
+                        <PlusIcon
+                          className="size-4 text-muted-foreground"
+                          weight="bold"
+                        />
+                        <span className="hidden sm:inline text-xs font-medium text-muted-foreground">
+                          {t('bigCalendar.addVisit')}
+                        </span>
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
-              <div
-                className={cn(
-                  'absolute inset-x-0 transition-colors',
-                  canCreateInThisColumn
-                    ? 'group cursor-pointer 2xl:hover:bg-accent active:bg-accent'
-                    : 'cursor-default'
-                )}
-                style={{
-                  top: `${PIXELS_PER_HOUR / 2}px`,
-                  height: `${PIXELS_PER_HOUR / 2}px`
-                }}
-                onClick={
-                  canCreateInThisColumn
-                    ? () => handleTimeSlotClick(hour, 30)
-                    : undefined
-                }
-              >
-                {canCreateInThisColumn && (
-                  <div className="hidden h-full items-center justify-center gap-1.5 opacity-0 transition-opacity group-hover:opacity-100 2xl:flex">
-                    <PlusIcon
-                      className="size-4 text-muted-foreground"
-                      weight="bold"
-                    />
-                    <span className="hidden sm:inline text-xs font-medium text-muted-foreground">
-                      {t('bigCalendar.addVisit')}
-                    </span>
-                  </div>
-                )}
-              </div>
+                );
+              })}
               <div className="pointer-events-none absolute inset-x-0 top-1/2 border-b border-dashed opacity-30" />
             </div>
           );
@@ -194,6 +204,7 @@ export const DoctorColumn = memo(function DoctorColumn(
                 <EventDropIndicator
                   snappedOffsetY={props.snappedDeltaMinutes * PIXELS_PER_MINUTE}
                   dayOffset={0}
+                  hasConflict={props.hasDragConflict}
                 />
               )}
             </div>
@@ -215,6 +226,7 @@ export const DoctorColumn = memo(function DoctorColumn(
             <EventDropIndicator
               snappedOffsetY={props.snappedDeltaMinutes * PIXELS_PER_MINUTE}
               dayOffset={0}
+              hasConflict={props.hasDragConflict}
             />
           </div>
         )}

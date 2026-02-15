@@ -13,7 +13,7 @@ export function TreatmentListItem(props: TreatmentListItemProps) {
 
   return (
     <div className="@container flex items-center justify-between gap-x-3 rounded-lg bg-background-surface px-3 py-2.5">
-      <div className="flex items-center gap-x-2.5 min-w-0 flex-1">
+      <div className="flex items-center gap-x-2.5 min-w-0">
         <div
           className="size-2.5 shrink-0 rounded-sm"
           style={{ backgroundColor: badgeColor }}

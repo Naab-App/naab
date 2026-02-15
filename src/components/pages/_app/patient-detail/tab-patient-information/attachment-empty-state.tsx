@@ -21,7 +21,7 @@ export function AttachmentEmptyState(props: AttachmentEmptyStateProps) {
       <Tooltip>
         <TooltipTrigger
           render={
-            <div className="flex flex-col items-center justify-center py-12 px-4 cursor-not-allowed opacity-60">
+            <div className="flex flex-1 flex-col items-center justify-center py-12 px-4 cursor-not-allowed opacity-60">
               <div className="relative">
                 <div className="absolute -inset-4 bg-primary/5 rounded-full blur-xl" />
                 <UploadIllustration className="relative size-24" />
@@ -47,7 +47,7 @@ export function AttachmentEmptyState(props: AttachmentEmptyStateProps) {
       <Tooltip>
         <TooltipTrigger
           render={
-            <div className="flex flex-col items-center justify-center py-12 px-4 cursor-not-allowed opacity-60">
+            <div className="flex flex-1 flex-col items-center justify-center py-12 px-4 cursor-not-allowed opacity-60">
               <div className="relative">
                 <div className="absolute -inset-4 bg-primary/5 rounded-full blur-xl" />
                 <UploadIllustration className="relative size-24" />
@@ -79,7 +79,7 @@ export function AttachmentEmptyState(props: AttachmentEmptyStateProps) {
           props.onUploadClick();
         }
       }}
-      className="flex flex-col items-center justify-center py-12 px-4 cursor-pointer rounded-lg transition-colors hover:bg-muted/50"
+      className="flex flex-1 flex-col items-center justify-center py-12 px-4 cursor-pointer rounded-lg transition-colors hover:bg-muted/50"
     >
       <div className="relative">
         <div className="absolute -inset-4 bg-primary/5 rounded-full blur-xl" />

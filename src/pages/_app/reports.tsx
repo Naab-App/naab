@@ -14,16 +14,9 @@ export function ReportsPage() {
     onOpenExportDialog: exportDialog.openDialog
   });
 
-  const handleTabPrefetch = async (
-    value: Parameters<typeof reportsTable.handleTabFilterChange>[0]
-  ) => {
-    const entityType = value === 'all' ? undefined : value;
+  const handleTabPrefetch = async () => {
     await queryClient.ensureQueryData(
-      api.exports.queryOptions.list({
-        page: 1,
-        limit: 10,
-        entityType
-      })
+      api.exports.queryOptions.list(undefined)
     );
   };
 

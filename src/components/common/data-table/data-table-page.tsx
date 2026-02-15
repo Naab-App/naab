@@ -1,3 +1,4 @@
+import type { MouseEvent, ReactNode } from 'react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { FilterFieldDefinition } from '@/@types/common/advanced-filters';
 import type {
@@ -12,7 +13,6 @@ import { DataTableActionBar } from '@/components/common/data-table/data-table-ac
 import { DataTableCore } from '@/components/common/data-table/data-table-core';
 import { DataTablePagination } from '@/components/common/data-table/data-table-pagination';
 import { DataTableTabs } from '@/components/common/data-table/data-table-tabs';
-import { deriveFilterFields } from '@/components/common/data-table/advanced-filters/derive-filter-fields';
 import { InfiniteScrollSentinel } from '@/components/common/data-table/infinite-scroll-sentinel';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { TableLoadingOverlay } from '@/components/common/table-loading-overlay';
@@ -20,9 +20,9 @@ import {
   type ServerPaginationConfig,
   useDataTable
 } from '@/hooks/common/data-table';
-import { useAdvancedFilters } from '@/hooks/common/use-advanced-filters';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useColumnSettings } from '@/hooks/common/use-column-settings';
+import { useTableAdvancedFilters } from '@/hooks/common/use-table-advanced-filters';
 import { useKeyboardShortcut } from '@/hooks/core/keyboard-shortcuts';
 import {
   MOBILE_CLIENT_PAGE_SIZE,
@@ -56,6 +56,15 @@ interface DataTablePageProps<TData, TValue, TTab extends string = string> {
   pageSize?: number;
   labels?: DataTablePageLabels;
   onRowClick?: (row: TData) => void;
+  isRowClickable?: (row: TData) => boolean;
+  shouldIgnoreRowClick?: (
+    row: TData,
+    event: MouseEvent<HTMLTableRowElement>
+  ) => boolean;
+  getRowClassName?: (row: TData) => string;
+  isRowExpanded?: (row: TData) => boolean;
+  canExpand?: (row: TData) => boolean;
+  renderExpandedRow?: (row: TData, colSpan: number) => ReactNode;
   onRowHover?: (row: TData) => void;
   onVisibleRowsChange?: (rows: TData[]) => void;
   onSearchChange?: (value: string) => void;
@@ -146,31 +155,10 @@ export function DataTablePage<
     !mobileScroll.isLoadingMore;
   const rawTableData = shouldHoldData ? stableData : effectiveData;
 
-  const resolvedFilterFields = useMemo(
-    () =>
-      props.filterFields ??
-      deriveFilterFields(props.columns, rawTableData),
-    [props.filterFields, props.columns, rawTableData]
-  );
-
-  const advancedFilters = useAdvancedFilters({
-    fields: resolvedFilterFields
-  });
-  const isAdvancedFilterActive = advancedFilters.isActive;
-  const applyAdvancedFilters = advancedFilters.filterData;
-
-  const tableData = useMemo(() => {
-    if (!isAdvancedFilterActive || resolvedFilterFields.length === 0) {
-      return rawTableData;
-    }
-
-    return applyAdvancedFilters(rawTableData);
-  }, [
-    applyAdvancedFilters,
-    isAdvancedFilterActive,
-    rawTableData,
-    resolvedFilterFields.length
-  ]);
+  const {
+    data: tableData,
+    advancedFilters
+  } = useTableAdvancedFilters(props.columns, rawTableData, props.filterFields);
 
   const columnSettings = useColumnSettings({
     tableId: props.tableId ?? 'default',
@@ -307,11 +295,24 @@ export function DataTablePage<
   const onRowClick = props.onRowClick;
   const onRowHover = props.onRowHover;
   const onTabPrefetch = props.onTabPrefetch;
+  const isRowClickable = props.isRowClickable;
+  const shouldIgnoreRowClick = props.shouldIgnoreRowClick;
+  const getRowClassName = props.getRowClassName;
+  const isRowExpanded = props.isRowExpanded;
+  const canExpandRow = props.canExpand;
+  const renderExpandedRow = props.renderExpandedRow;
+
   const dataTableCoreProps = {
     dataTable,
     labels: tableLabels,
     rowActions,
     onRowClick: shouldHoldData ? undefined : onRowClick,
+    isRowClickable,
+    shouldIgnoreRowClick,
+    getRowClassName,
+    isRowExpanded,
+    canExpand: canExpandRow,
+    renderExpandedRow,
     onRowHover: shouldHoldData ? undefined : onRowHover,
     onColumnReorder: tableId ? columnSettings.reorderColumns : undefined
   };
@@ -319,7 +320,7 @@ export function DataTablePage<
   return (
     <div
       className={cn(
-        'flex flex-col h-full min-h-0 w-full overflow-hidden px-4 pb-4',
+        'flex flex-col h-full min-h-0 w-full overflow-hidden px-4 pb-0 md:pb-4',
         props.containerClassName
       )}
       aria-busy={isDataFetching}
@@ -354,9 +355,7 @@ export function DataTablePage<
           onSearchChange={onSearchChange}
           customFilter={customFilter}
           columnSettings={tableId ? columnSettings : undefined}
-          advancedFilters={
-            resolvedFilterFields.length > 0 ? advancedFilters : undefined
-          }
+          advancedFilters={advancedFilters}
         />
       </div>
       <div
@@ -375,9 +374,9 @@ export function DataTablePage<
           <>
             <div
               className={cn(
-                'h-full transition-opacity duration-500 ease-in-out',
+                'h-full transition-opacity duration-1000 ease-in-out',
                 isMobile && 'h-auto',
-                shouldHoldData && 'opacity-60 pointer-events-none'
+                shouldHoldData && 'opacity-80 pointer-events-none'
               )}
             >
               <DataTableCore
@@ -401,7 +400,7 @@ export function DataTablePage<
       {!isMobile && (
         <div
           className={cn(
-            'shrink-0 mt-auto transition-opacity duration-500 ease-in-out',
+            'shrink-0 mt-auto transition-opacity duration-1000 ease-in-out',
             shouldShowLoadingState && 'pointer-events-none opacity-60',
             shouldHoldData && 'pointer-events-none'
           )}

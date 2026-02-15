@@ -1,4 +1,4 @@
-import type { FormEventHandler } from 'react';
+import { useCallback, type FormEventHandler } from 'react';
 import type { FieldValues, UseFormReturn } from 'react-hook-form';
 import { Form as ReactHookForm } from '@/components/ui/form';
 
@@ -10,9 +10,24 @@ interface FormWrapperProps<T extends FieldValues> {
 }
 
 export function Form<T extends FieldValues>(props: FormWrapperProps<T>) {
+  const handleKeyDown = useCallback(
+    (event: React.KeyboardEvent<HTMLFormElement>) => {
+      if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+        event.preventDefault();
+        event.currentTarget.requestSubmit();
+      }
+    },
+    []
+  );
+
   return (
     <ReactHookForm {...props.form}>
-      <form onSubmit={props.onSubmit} className={props.className} noValidate>
+      <form
+        onSubmit={props.onSubmit}
+        onKeyDown={handleKeyDown}
+        className={props.className}
+        noValidate
+      >
         {props.children}
       </form>
     </ReactHookForm>

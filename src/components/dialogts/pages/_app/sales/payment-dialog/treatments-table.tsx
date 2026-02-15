@@ -2,7 +2,7 @@ import { PillIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import type { InvoiceTreatment } from '@/hooks/pages/_app/sales/payment-dialog';
-import { formatCurrency } from '@/utils/common/currency';
+import { formatCurrency, parseNumeric } from '@/utils/common/currency';
 
 interface TreatmentsTableProps {
   treatments: InvoiceTreatment[];
@@ -20,7 +20,7 @@ export function TreatmentsTable(props: TreatmentsTableProps) {
   }
 
   const total = props.treatments.reduce(
-    (sum, treatment) => sum + treatment.effectivePrice,
+    (sum, treatment) => sum + parseNumeric(treatment.effectivePrice),
     0
   );
 
@@ -48,7 +48,7 @@ export function TreatmentsTable(props: TreatmentsTableProps) {
               </TruncateText>
             </div>
             <span className="text-text-primary text-sm font-medium w-24 text-end">
-              {formatCurrency(treatment.effectivePrice)}
+              {formatCurrency(parseNumeric(treatment.effectivePrice))}
             </span>
           </div>
         ))}

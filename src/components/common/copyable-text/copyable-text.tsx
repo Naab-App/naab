@@ -69,7 +69,7 @@ export function CopyableText(props: CopyableTextProps) {
             <CopyIcon className="size-4" />
           )}
         </TooltipTrigger>
-        <TooltipPopup className="whitespace-nowrap" contentKey={isCopied}>
+        <TooltipPopup className="whitespace-nowrap">
           {isCopied ? t('common.copied') : t('common.copy')}
         </TooltipPopup>
       </Tooltip>

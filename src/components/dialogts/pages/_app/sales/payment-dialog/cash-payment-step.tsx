@@ -26,8 +26,8 @@ export function CashPaymentStep(props: CashPaymentStepProps) {
   });
 
   const cashAmount = parseFloat(props.paymentDialog.cashAmount) || 0;
-  const total = props.paymentDialog.total;
-  const change = Math.max(0, cashAmount - total);
+  const amountDue = props.paymentDialog.amountDue;
+  const change = Math.max(0, cashAmount - amountDue);
 
   const handlePayClick = async () => {
     const isValid = await cashPaymentStep.validate();
@@ -78,7 +78,7 @@ export function CashPaymentStep(props: CashPaymentStepProps) {
               {t('sales.paymentDialog.cashStep.totalPayment')}
             </span>
             <span className="text-md font-medium text-text-primary">
-              {formatCurrency(total)}
+              {formatCurrency(amountDue)}
             </span>
           </div>
           <div className="flex justify-between items-center">

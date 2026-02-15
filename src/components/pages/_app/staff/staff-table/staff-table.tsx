@@ -29,9 +29,6 @@ export function StaffTable(props: StaffTableProps) {
         onTabPrefetch={props.onTabPrefetch}
         customFilterFn={props.staff.customFilterFn}
         searchFields={props.staff.searchFields}
-        onSortingChange={props.staff.onSortingChange}
-        initialSorting={props.staff.initialSorting}
-        serverPagination={props.staff.serverPagination}
         onRowClick={props.staff.onRowClick}
       />
       <EditStaffDialog editStaffDialog={props.staff.editStaffDialog} />

@@ -16,11 +16,7 @@ import {
   AccordionTrigger
 } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput
-} from '@/components/ui/input-group';
+import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 
@@ -43,14 +39,6 @@ export function SidebarCatalog(props: SidebarCatalogProps) {
 
   return (
     <div className="flex flex-col w-90 shrink-0 bg-background-base">
-      <div className="flex items-center justify-between px-4 py-3.5 border-b border-border-default/60">
-        <h3 className="text-sm font-semibold text-text-primary flex items-center gap-2">
-          {t('teethDiagram.treatmentCatalog')}
-          <Badge variant="secondary" className="text-[10px] tabular-nums">
-            {diagram.treatmentsCatalog.length}
-          </Badge>
-        </h3>
-      </div>
       <ScrollArea className="flex-1 min-h-0">
         <div className="px-3 py-2">
           <Accordion defaultValue={defaultOpenSections} multiple>
@@ -95,23 +83,19 @@ export function SidebarCatalog(props: SidebarCatalogProps) {
               </AccordionTrigger>
               <AccordionPanel className="pb-2">
                 <div className="space-y-2.5">
-                  <InputGroup className="h-8">
-                    <InputGroupAddon>
-                      <MagnifyingGlassIcon className="size-4" />
-                    </InputGroupAddon>
-                    <InputGroupInput
-                      value={diagram.catalogSearch}
-                      onChange={(event) =>
-                        diagram.setCatalogSearch(event.target.value)
-                      }
-                      placeholder={t(
-                        'teethDiagram.searchTreatments',
-                        'Search treatments...'
-                      )}
-                      className="text-sm"
-                    />
-                  </InputGroup>
-                  <div className="space-y-1.5">
+                  <Input
+                    value={diagram.catalogSearch}
+                    onChange={(event) =>
+                      diagram.setCatalogSearch(event.target.value)
+                    }
+                    placeholder={t(
+                      'teethDiagram.searchTreatments',
+                      'Search treatments...'
+                    )}
+                    size="md"
+                    prefixIcon={<MagnifyingGlassIcon className="size-4" />}
+                  />
+                  <div className="space-y-2">
                     {diagram.filteredCatalog.map(
                       (treatment: {
                         id: string;
@@ -126,15 +110,17 @@ export function SidebarCatalog(props: SidebarCatalogProps) {
                           overriddenPrice={diagram.priceOverrides.get(
                             treatment.id
                           )}
-                          onClickCard={() =>
+                          onClickCard={() => {
+                            if (!diagram.selectedVisit) return;
+
                             diagram.openPriceOverrideDialog({
                               treatmentId: treatment.id,
                               treatmentName: treatment.name,
                               originalPrice: treatment.price ?? 0,
                               overriddenPrice:
                                 diagram.priceOverrides.get(treatment.id) ?? null
-                            })
-                          }
+                            });
+                          }}
                         />
                       )
                     )}

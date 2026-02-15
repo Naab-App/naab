@@ -20,14 +20,11 @@ export function BranchesTable(props: BranchesTableProps) {
         tabs={props.branches.tabs}
         action={props.branches.action ?? undefined}
         labels={props.branches.labels}
+        searchFields={props.branches.searchFields}
         tabFilter={props.branches.tabFilter}
         onTabFilterChange={props.branches.handleTabFilterChange}
         onTabPrefetch={props.onTabPrefetch}
         onRowClick={props.branches.handleRowClick}
-        onSearchChange={props.branches.onSearchChange}
-        onSortingChange={props.branches.onSortingChange}
-        initialSorting={props.branches.initialSorting}
-        serverPagination={props.branches.serverPagination}
       />
       <AddBranchDialog addBranchDialog={props.branches.addBranchDialog} />
     </>

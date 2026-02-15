@@ -53,7 +53,7 @@ export function PatientPicker(props: PatientPickerProps) {
                 size="xs"
                 className="size-6"
               />
-              <span className="min-w-0 flex-1 truncate text-text-primary">
+              <span className="min-w-0 truncate text-text-primary">
                 {displayName}
               </span>
               {patientPicker.displayedPatient.customId && (

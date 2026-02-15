@@ -17,6 +17,13 @@ interface UseSidebarVisitsOptions {
   diagram: TeethDiagramHook;
 }
 
+function getVisitSortTimestamp(visit: VisitResponse): number {
+  const source = visit.scheduledAt ?? visit.createdAt;
+  const parsed = new Date(source).getTime();
+
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
 export function useSidebarVisits(options: UseSidebarVisitsOptions) {
   const { t, i18n } = useTranslation();
   const { diagram } = options;
@@ -50,10 +57,7 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
 
   const sortedVisits = useMemo(() => {
     return [...diagram.visits].sort((a, b) => {
-      const dateA = new Date(a.createdAt).getTime();
-      const dateB = new Date(b.createdAt).getTime();
-
-      return dateA - dateB;
+      return getVisitSortTimestamp(a) - getVisitSortTimestamp(b);
     });
   }, [diagram.visits]);
 

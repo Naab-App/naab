@@ -46,9 +46,6 @@ export function ThemeModeSection(props: ThemeModeSectionProps) {
                 key={option.value}
                 value={option.value}
                 disabled={isPermissionDenied}
-                title={
-                  isPermissionDenied ? t('errors.permissionDenied') : undefined
-                }
               >
                 <IconComponent className="size-4" weight="duotone" />
                 <span>{t(option.labelKey)}</span>

@@ -27,7 +27,7 @@ export function DateNavigator() {
 
   return (
     <div className="flex flex-col gap-y-6.5">
-      <div className="flex items-center gap-2">
+      <div className="flex items-center">
         <IconButton
           variant="outline"
           size="equal"
@@ -37,7 +37,7 @@ export function DateNavigator() {
             weight: 'regular'
           }}
           tooltip={t('common.tooltips.previous')}
-          className="size-10 xl:border-transparent xl:bg-transparent xl:hover:bg-secondary xl:active:bg-secondary-active"
+          className="size-9 md:size-10 xl:border-transparent xl:bg-transparent xl:hover:bg-secondary xl:active:bg-secondary-active"
           onClick={calendar.goToPrevious}
         />
         <Button
@@ -74,7 +74,7 @@ export function DateNavigator() {
             weight: 'regular'
           }}
           tooltip={t('common.tooltips.next')}
-          className="size-10 xl:border-transparent xl:bg-transparent xl:hover:bg-secondary xl:active:bg-secondary-active"
+          className="size-9 md:size-10 xl:border-transparent xl:bg-transparent xl:hover:bg-secondary xl:active:bg-secondary-active"
           onClick={calendar.goToNext}
         />
       </div>

@@ -309,10 +309,10 @@ function insertChipAtCaret(
     selection.rangeCount === 0 ||
     !editor.contains(selection.anchorNode)
   ) {
-    const space = document.createTextNode(' ');
+    const anchor = document.createTextNode('\u200B');
     editor.appendChild(chip);
-    editor.appendChild(space);
-    placeCaretAfter(space);
+    editor.appendChild(anchor);
+    placeCaretAfter(anchor);
 
     return;
   }
@@ -322,11 +322,11 @@ function insertChipAtCaret(
 
   const frag = document.createDocumentFragment();
   frag.appendChild(chip);
-  const space = document.createTextNode(' ');
-  frag.appendChild(space);
+  const anchor = document.createTextNode('\u200B');
+  frag.appendChild(anchor);
 
   range.insertNode(frag);
-  placeCaretAfter(space);
+  placeCaretAfter(anchor);
 }
 
 export function useVariableTextarea(params: UseVariableTextareaParams) {

@@ -12,6 +12,7 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
+import { useSession } from '@/hooks/common/use-session';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 export type UseInviteMemberDialogHook = ReturnType<
@@ -24,12 +25,17 @@ export function useInviteMemberDialog() {
   const [isSuccessClosing, setIsSuccessClosing] = useState(false);
   const teamMemberLimit = useSubscriptionLimit('teamMembers');
   const isLimitReached = !teamMemberLimit.allowed;
+  const session = useSession();
+  const userEmail = session.data?.user?.email;
 
   const { data: activeClinic } = api.clinics.hooks.useGetActiveClinic();
   const inviteMutation = api.clinics.hooks.useInviteClinicMember();
   const inviteByCodeMutation = api.clinics.hooks.useInviteByCode();
 
-  const formSchema = useMemo(() => createInviteMemberFormSchema(t), [t]);
+  const formSchema = useMemo(
+    () => createInviteMemberFormSchema(t, userEmail ?? undefined),
+    [t, userEmail]
+  );
 
   const form = useForm<InviteMemberDialogFormSchema>({
     defaultValues: {
@@ -51,7 +57,7 @@ export function useInviteMemberDialog() {
     setIsOpen(false);
   };
 
-  const onSubmit = form.handleSubmit((values) => {
+  const onSubmit = form.handleSubmit(async (values) => {
     if (!activeClinic?.id) {
       toast.error(t('errors.noOrganizationSelected'));
 
@@ -62,34 +68,28 @@ export function useInviteMemberDialog() {
     const isEmail = isValidEmail(inputValue);
     const isCode = isValidInvitationCode(inputValue);
 
-    setIsOpen(false);
-
-    const callbacks = {
-      onSuccess: () =>
-        toast.success(t('staff.inviteMemberDialog.invitationSent')),
-      onError: (error: Error) => handleApiError(error)
-    };
-
-    if (isEmail) {
-      inviteMutation.mutate(
-        {
+    try {
+      if (isEmail) {
+        await inviteMutation.mutateAsync({
           email: inputValue,
           role: values.role,
           organizationId: activeClinic.id,
           teamId: activeClinic.id
-        },
-        callbacks
-      );
-    } else if (isCode) {
-      inviteByCodeMutation.mutate(
-        {
+        });
+      } else if (isCode) {
+        await inviteByCodeMutation.mutateAsync({
           invitationCode: inputValue.toUpperCase(),
           role: values.role,
           organizationId: activeClinic.id,
           teamId: activeClinic.id
-        },
-        callbacks
-      );
+        });
+      }
+
+      setIsSuccessClosing(true);
+      setIsOpen(false);
+      toast.success(t('staff.inviteMemberDialog.invitationSent'));
+    } catch (error) {
+      handleApiError(error);
     }
   });
 

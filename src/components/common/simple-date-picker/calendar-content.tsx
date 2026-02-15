@@ -1,7 +1,7 @@
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { CalendarGrid } from '@/components/common/simple-date-picker/calendar-grid';
-import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
 import type { UseSimpleDatePickerHook } from '@/hooks/common/simple-date-picker';
 
 interface CalendarContentProps {
@@ -10,7 +10,7 @@ interface CalendarContentProps {
 }
 
 export function CalendarContent(props: CalendarContentProps) {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const simpleDatePicker = props.simpleDatePicker;
   const selectedDate = props.selectedDate;
   const month = simpleDatePicker.month;
@@ -34,25 +34,27 @@ export function CalendarContent(props: CalendarContentProps) {
   return (
     <div className="p-4">
       <div className="flex items-center justify-between mb-4">
-        <Button
+        <IconButton
           type="button"
           variant="ghost"
           size="iconMd"
           onClick={goToPrevMonth}
-        >
-          <CaretLeftIcon className="size-5 rtl:rotate-180" />
-        </Button>
+          icon={CaretLeftIcon}
+          iconProps={{ className: 'size-5 rtl:rotate-180' }}
+          tooltip={t('common.tooltips.previousMonth')}
+        />
         <span className="text-base font-medium text-text-primary">
           {monthName}
         </span>
-        <Button
+        <IconButton
           type="button"
           variant="ghost"
           size="iconMd"
           onClick={goToNextMonth}
-        >
-          <CaretRightIcon className="size-5 rtl:rotate-180" />
-        </Button>
+          icon={CaretRightIcon}
+          iconProps={{ className: 'size-5 rtl:rotate-180' }}
+          tooltip={t('common.tooltips.nextMonth')}
+        />
       </div>
       <CalendarGrid
         month={simpleDatePicker.month}

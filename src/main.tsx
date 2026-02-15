@@ -102,10 +102,12 @@ function mountApp() {
 
   rootElement.innerHTML = '';
   ReactDOM.createRoot(rootElement).render(
+    <StrictMode>
       <RootProviders>
         <NavigationProgress router={router} />
         <RouterProvider router={router} />
       </RootProviders>
+    </StrictMode>
   );
 }
 

@@ -83,7 +83,11 @@ export function ColorPickerPopover(props: ColorPickerPopoverProps) {
         className="absolute top-0 h-8 w-0 pointer-events-none transition-[left] duration-300 ease-out"
         style={{ left: colorPickerSection.anchorPosition.left }}
       />
-      <PopoverContent className="w-72 p-0" align="center">
+      <PopoverContent
+        className="w-72 p-0"
+        align="center"
+        onFocusOutside={(event) => event.preventDefault()}
+      >
         <div className="flex flex-col">
           <div className="p-3">
             <HexColorPicker
@@ -113,7 +117,6 @@ export function ColorPickerPopover(props: ColorPickerPopoverProps) {
                       colorPickerSection.foregroundOverride !== 'auto' &&
                         'border-primary bg-primary-light dark:bg-primary-light'
                     )}
-                    title={foregroundOverrideTooltip}
                   >
                     <div
                       className={cn(
@@ -144,13 +147,6 @@ export function ColorPickerPopover(props: ColorPickerPopoverProps) {
                     colorPickerSection.editingStarredColor) &&
                     'border-amber-400 bg-amber-50 dark:bg-amber-950/30'
                 )}
-                title={
-                  colorPickerSection.editingStarredColor
-                    ? t('settings.appearance.systemColor.star')
-                    : colorPickerSection.isCurrentColorStarred
-                      ? t('settings.appearance.systemColor.unstar')
-                      : t('settings.appearance.systemColor.star')
-                }
               >
                 <StarIcon
                   className={cn(

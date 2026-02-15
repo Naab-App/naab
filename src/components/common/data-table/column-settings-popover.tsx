@@ -1,11 +1,10 @@
 import { useState } from 'react';
-import { SlidersHorizontalIcon, XIcon } from '@phosphor-icons/react';
+import { SlidersHorizontalIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { ColumnSettingsContent } from './column-settings-content';
 import { Button } from '@/components/ui/button';
 import {
   Popover,
-  PopoverClose,
   PopoverContent,
   PopoverTrigger
 } from '@/components/ui/popover';
@@ -37,24 +36,12 @@ export function ColumnSettingsPopover(props: ColumnSettingsPopoverProps) {
       </PopoverTrigger>
       <PopoverContent
         align="end"
-        showMobileCloseButton={false}
         className="w-[calc(100vw-2rem)] p-0 overflow-hidden md:w-70"
       >
-        <div className="md:hidden flex items-center justify-between px-4 py-3 border-b border-border-default">
+        <div className="md:hidden px-4 py-3 border-b border-border-default">
           <span className="text-base font-semibold text-text-primary">
             {t('common.dataTable.columnSettings')}
           </span>
-          <PopoverClose asChild>
-            <Button
-              type="button"
-              variant="ghost"
-              size="iconSm"
-              aria-label={t('common.close')}
-              onClick={() => setIsOpen(false)}
-            >
-              <XIcon className="size-4.5 text-text-secondary" weight="bold" />
-            </Button>
-          </PopoverClose>
         </div>
         <ColumnSettingsContent columnSettings={props.columnSettings} />
       </PopoverContent>

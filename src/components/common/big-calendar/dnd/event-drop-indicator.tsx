@@ -1,6 +1,9 @@
+import { cn } from '@/utils/common/cn';
+
 interface EventDropIndicatorProps {
   snappedOffsetY: number;
   dayOffset: number;
+  hasConflict?: boolean;
 }
 
 export function EventDropIndicator(props: EventDropIndicatorProps) {
@@ -13,7 +16,14 @@ export function EventDropIndicator(props: EventDropIndicatorProps) {
         pointerEvents: 'none'
       }}
     >
-      <div className="mx-1 h-full rounded-md border-2 border-dashed border-primary bg-primary/20" />
+      <div
+        className={cn(
+          'mx-1 h-full rounded-md border-2 border-dashed',
+          props.hasConflict
+            ? 'border-(--error) bg-error-bg'
+            : 'border-primary bg-primary/20'
+        )}
+      />
     </div>
   );
 }

@@ -3,7 +3,7 @@ import { UserIcon, XIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { UploadOverlay } from '@/components/common/upload-overlay/upload-overlay';
 import { DeleteConfirmationDialog } from '@/components/dialogts/common/delete-confirmation-dialog/delete-confirmation-dialog';
-import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { useAvatarUpload } from '@/hooks/common/avatar-upload';
 import { useCachedImageSrc } from '@/hooks/common/use-cached-image-src';
@@ -35,11 +35,10 @@ export const AvatarUpload = memo(function AvatarUpload(
   props: AvatarUploadProps
 ) {
   const { t } = useTranslation();
-  const { hasPermission, isPermissionsReady } = usePermissions();
+  const { hasPermission } = usePermissions();
   const canUpload = hasPermission(PERMISSIONS.UPLOADS_CREATE);
   const canDelete = hasPermission(PERMISSIONS.UPLOADS_DELETE);
   const isUploadDisabled = !canUpload;
-  const isUploadPermissionDenied = isPermissionsReady && !canUpload;
 
   const avatarUpload = useAvatarUpload({
     name: props.name,
@@ -56,9 +55,6 @@ export const AvatarUpload = memo(function AvatarUpload(
   const accept = props.accept ?? 'image/*';
   const isUploading = props.isUploading ?? false;
   const showUploadOverlay = avatarUpload.isLocallyProcessing || isUploading;
-  const label = isUploadPermissionDenied
-    ? t('errors.permissionDenied')
-    : (props.disabledReason ?? actionLabel);
   const currentImageSrc = useCachedImageSrc(avatarUpload.currentImage, {
     keepPreviousWhileLoading: true
   });
@@ -77,7 +73,6 @@ export const AvatarUpload = memo(function AvatarUpload(
         tabIndex={avatarUpload.isDisabled ? -1 : 0}
         aria-label={actionLabel}
         aria-disabled={avatarUpload.isDisabled}
-        title={label}
         onClick={avatarUpload.handlePickFile}
         onKeyDown={avatarUpload.handleKeyDown}
       >
@@ -115,7 +110,7 @@ export const AvatarUpload = memo(function AvatarUpload(
         props.onDelete &&
         !showUploadOverlay &&
         canDelete && (
-          <Button
+          <IconButton
             variant="ghost"
             size="equal"
             roundness="full"
@@ -124,10 +119,9 @@ export const AvatarUpload = memo(function AvatarUpload(
               e.stopPropagation();
               avatarUpload.openDeleteDialog();
             }}
-            aria-label={t('common.tooltips.deletePhoto')}
-          >
-            <XIcon className="size-4 text-error" weight="bold" />
-          </Button>
+            icon={<XIcon className="size-4 text-error" weight="bold" />}
+            tooltip={t('common.tooltips.deletePhoto')}
+          />
         )}
       <DeleteConfirmationDialog
         open={avatarUpload.isDeleteDialogOpen}

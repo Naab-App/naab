@@ -44,10 +44,7 @@ export function usePatientInvoicesTable(props: UsePatientInvoicesTableProps) {
     columns: invoicesTable.columns,
     data: filteredData,
     autoResetPageIndex: false,
-    searchFields: invoicesTable.searchFields,
-    initialSorting: invoicesTable.initialSorting,
-    onSortingChange: invoicesTable.onSortingChange,
-    serverPagination: invoicesTable.serverPagination
+    searchFields: invoicesTable.searchFields
   });
 
   const handleRowClick = (invoice: InvoiceListItem) => {

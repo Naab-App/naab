@@ -13,7 +13,7 @@ export function TableLoadingOverlay(props: TableLoadingOverlayProps) {
   return (
     <div
       className={cn(
-        'absolute inset-0 z-10 flex items-center justify-center pointer-events-none transition-opacity duration-500 ease-in-out',
+        'absolute inset-0 z-10 flex items-center justify-center pointer-events-none transition-opacity duration-1000 ease-in-out',
         props.isActive ? 'opacity-100' : 'opacity-0',
         props.className
       )}

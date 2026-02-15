@@ -15,7 +15,7 @@ export function SalesPage() {
   return (
     <PermissionGate permission={PERMISSIONS.INVOICES_READ}>
       <div className="flex flex-col h-full overflow-hidden">
-        <div className="flex gap-y-6 px-6 pt-6 w-full shrink-0 mb-3">
+        <div className="flex gap-y-6 pt-6 w-full shrink-0 mb-3">
           <SalesStatsSection />
         </div>
         <div className="flex-1 min-h-0">

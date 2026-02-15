@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { Sheet, SheetContent } from '@/components/ui/sheet';
+import { Drawer, DrawerContent } from '@/components/ui/drawer';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useDirection } from '@/hooks/common/use-direction';
 import { cn } from '@/utils/common/cn';
@@ -711,24 +711,24 @@ function DynamicPopoverMobileContent(
   );
 
   return (
-    <Sheet
+    <Drawer
       modal={false}
       open={state.activePanel !== null}
       onOpenChange={(open) => {
         if (!open) close();
       }}
     >
-      <SheetContent
+      <DrawerContent
         side="bottom"
         className={cn(
-          'max-h-[85dvh] overflow-y-auto p-0',
+          'max-h-[85dvh] !w-full !max-w-none overflow-y-auto p-0',
           activePanelElement?.props.className
         )}
         showCloseButton={false}
       >
         {activePanelElement?.props.children}
-      </SheetContent>
-    </Sheet>
+      </DrawerContent>
+    </Drawer>
   );
 }
 
@@ -740,3 +740,4 @@ export {
   useDynamicPopover,
   useDynamicPopoverTrigger
 };
+

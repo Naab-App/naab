@@ -35,7 +35,7 @@ export function StaffListItem(props: StaffListItemProps) {
         size="sm"
         variant={staffListItem.isSelected ? 'default' : 'soft'}
       />
-      <div className="flex-1 min-w-0">
+      <div className="min-w-0">
         <TruncateText
           as="p"
           className={cn(

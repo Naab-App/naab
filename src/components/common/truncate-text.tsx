@@ -80,7 +80,7 @@ export function TruncateText<T extends TruncateTextElement = 'span'>(
         ref={ref}
         dir={dir}
         className={cn(
-          'block truncate w-fit',
+          'block min-w-0 truncate w-fit',
           dir === 'ltr' && 'truncate-ltr',
           props.className
         )}
@@ -100,7 +100,7 @@ export function TruncateText<T extends TruncateTextElement = 'span'>(
               ref={ref}
               dir={dir}
               className={cn(
-                'block truncate w-fit',
+                'block min-w-0 truncate',
                 dir === 'ltr' && 'truncate-ltr',
                 props.className
               )}

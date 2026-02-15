@@ -28,6 +28,7 @@ export function RootProviders(props: RootProvidersProps) {
           attribute="class"
           defaultTheme="light"
           enableSystem
+          disableTransitionOnChange
           storageKey={THEME_STORAGE_KEY}
         >
           <I18nProvider>

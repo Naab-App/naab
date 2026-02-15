@@ -26,6 +26,7 @@ import type {
   VisitStatus,
   VisitsQueryOptions
 } from './types';
+import { parseNumeric } from '@/utils/common/currency';
 
 interface MutationCallbacks<TData, TVariables> {
   onSuccess?: (data: TData, variables: TVariables) => void;
@@ -182,6 +183,7 @@ export const hooks = {
           organizationId: '',
           title: optimisticTitle,
           notes: variables.notes ?? null,
+          treatmentPriceOverrides: {},
           status: optimisticStatus,
           scheduledAt: variables.scheduledAt ?? null,
           endTime: variables.endTime ?? null,
@@ -586,9 +588,9 @@ export const hooks = {
                 id: t.id,
                 treatmentName: t.treatmentName,
                 toothNumber: t.toothNumber,
-                effectivePrice: t.effectivePrice
+                effectivePrice: parseNumeric(t.effectivePrice)
               })),
-              totalPrice: v.totalPrice
+              totalPrice: parseNumeric(v.totalPrice)
             });
           }
         }
@@ -612,7 +614,8 @@ export const hooks = {
                   ...inv,
                   treatments: visitData.treatments,
                   totalAmount: visitData.totalPrice,
-                  balance: visitData.totalPrice - inv.paidAmount
+                  balance:
+                    visitData.totalPrice - parseNumeric(inv.paidAmount)
                 };
               })
             };

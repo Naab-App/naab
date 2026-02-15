@@ -5,7 +5,7 @@ export function TreasuryStatsSection() {
   const treasury = useTreasury();
 
   return (
-    <div className="grid grid-cols-2 md:flex md:flex-row gap-2 md:gap-4 md:flex-wrap [&>*:nth-child(n+3)]:hidden md:[&>*:nth-child(n+3)]:flex">
+    <div className="@container flex w-full min-w-0 overflow-x-auto hide-scrollbar [--stat-gap:0.375rem] md:[--stat-gap:1rem] gap-[var(--stat-gap)]">
       {treasury.cards.map((card) => (
         <StatCard
           key={card.title}

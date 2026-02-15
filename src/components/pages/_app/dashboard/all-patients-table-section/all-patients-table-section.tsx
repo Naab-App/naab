@@ -37,6 +37,7 @@ export function AllPatientsTableSection() {
             'dashboard.allCustomers.filters.searchPlaceholder'
           )}
           onSearchChange={allPatientsTable.handleSearchChange}
+          mobileSearchMode="inline"
           hideEntries
           customFilter={
             <Select

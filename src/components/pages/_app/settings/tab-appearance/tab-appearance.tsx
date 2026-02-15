@@ -7,7 +7,6 @@ import { LanguageSection } from '@/components/pages/_app/settings/tab-appearance
 import { ReduceMotionSection } from '@/components/pages/_app/settings/tab-appearance/reduce-motion-section';
 import { SidebarSection } from '@/components/pages/_app/settings/tab-appearance/sidebar-section';
 import { ThemeModeSection } from '@/components/pages/_app/settings/tab-appearance/theme-mode-section';
-import { UnsavedChangesSection } from '@/components/pages/_app/settings/tab-appearance/unsaved-changes-section';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
@@ -57,11 +56,11 @@ export function TabAppearance(props: TabAppearanceProps) {
           onChange={props.settings.handleReduceMotionChange}
         />
         <Separator />
-        <UnsavedChangesSection
+        {/* <UnsavedChangesSection
           value={props.settings.formState.unsavedChangesBehaviour}
           onChange={props.settings.handleUnsavedChangesBehaviourChange}
         />
-        <Separator />
+        <Separator /> */}
         {showSidebarPreference && (
           <>
             <SidebarSection

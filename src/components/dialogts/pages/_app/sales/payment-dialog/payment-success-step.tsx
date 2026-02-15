@@ -7,10 +7,7 @@ import { Button } from '@/components/ui/button';
 import type { UsePaymentDialogHook } from '@/hooks/pages/_app/sales/payment-dialog';
 import { usePaymentSuccessStep } from '@/hooks/pages/_app/sales/payment-success-step';
 import { formatCurrency } from '@/utils/common/currency';
-import {
-  formatDateLong,
-  formatDurationHumanReadable
-} from '@/utils/common/date-format';
+import { formatDateLong } from '@/utils/common/date-format';
 
 interface PaymentSuccessStepProps {
   paymentDialog: UsePaymentDialogHook;
@@ -58,12 +55,7 @@ export function PaymentSuccessStep(props: PaymentSuccessStepProps) {
           </div>
           <div className="flex flex-col items-center gap-1">
             <p className="text-2xl font-bold text-text-primary">
-              {formatCurrency(
-                Math.min(
-                  props.paymentDialog.paymentResult?.amountReceived ?? 0,
-                  props.paymentDialog.total
-                )
-              )}
+              {formatCurrency(props.paymentDialog.paymentResult?.amountPaid ?? 0)}
             </p>
             <p className="text-sm text-text-secondary">
               {t('sales.paymentDialog.successStep.datePrefix')}{' '}
@@ -81,17 +73,6 @@ export function PaymentSuccessStep(props: PaymentSuccessStepProps) {
           <div className="flex flex-col gap-2">
             <div className="flex justify-between items-center">
               <span className="text-sm text-text-secondary">
-                {t('sales.paymentDialog.successStep.hoursSpent')}
-              </span>
-              <span className="text-sm font-medium text-text-primary">
-                {formatDurationHumanReadable(
-                  props.paymentDialog.totalDurationMinutes,
-                  i18n.language as 'ar' | 'en'
-                )}
-              </span>
-            </div>
-            <div className="flex justify-between items-center">
-              <span className="text-sm text-text-secondary">
                 {t('sales.paymentDialog.subtotal')}
               </span>
               <span className="text-sm font-medium text-text-primary">
@@ -100,10 +81,10 @@ export function PaymentSuccessStep(props: PaymentSuccessStepProps) {
             </div>
             <div className="flex justify-between items-center">
               <span className="text-sm text-text-secondary">
-                {t('sales.paymentDialog.tax')}
+                {t('sales.paymentDialog.discount')}
               </span>
               <span className="text-sm font-medium text-text-primary">
-                {formatCurrency(props.paymentDialog.tax)}
+                {formatCurrency(props.paymentDialog.discount)}
               </span>
             </div>
             <div className="border-t border-t-border-dark/60 border-dashed my-1" />
@@ -120,9 +101,16 @@ export function PaymentSuccessStep(props: PaymentSuccessStepProps) {
                 {t('sales.paymentDialog.successStep.totalPaid')}
               </span>
               <span className="text-sm font-medium text-text-primary">
+                {formatCurrency(props.paymentDialog.totalPaidAmount)}
+              </span>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="text-sm font-medium text-text-primary">
+                {t('sales.paymentDialog.successStep.amountPaid')}
+              </span>
+              <span className="text-sm font-bold text-text-primary">
                 {formatCurrency(
-                  props.paymentDialog.paymentResult?.amountReceived ??
-                    props.paymentDialog.total
+                  props.paymentDialog.paymentResult?.amountPaid ?? 0
                 )}
               </span>
             </div>

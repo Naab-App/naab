@@ -1,8 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { MutationCallbacks } from '../common/types';
 import {
+  type AddPaymentOptimisticContext,
   type InvoiceOptimisticContext,
+  onErrorAddPayment,
   onErrorInvoice,
+  onMutateAddPayment,
   onMutateDeleteInvoice,
   onSettledInvoice
 } from './cache-utils';
@@ -192,7 +195,7 @@ export const invoices = {
     options?: MutationCallbacks<
       AddInvoicePaymentResponse,
       { invoiceId: string; body: AddInvoicePaymentRequest },
-      undefined
+      AddPaymentOptimisticContext
     >
   ) => {
     const queryClient = useQueryClient();
@@ -201,17 +204,26 @@ export const invoices = {
       AddInvoicePaymentResponse,
       Error,
       { invoiceId: string; body: AddInvoicePaymentRequest },
-      undefined
+      AddPaymentOptimisticContext
     >({
       mutationKey: invoicesKeys.addPayment,
       mutationFn: ({ invoiceId, body }) =>
         functions.addInvoicePayment(invoiceId, body),
       onMutate: async (variables) => {
+        const paymentAmount = parseFloat(
+          String(variables.body.amount)
+        );
+        const context = await onMutateAddPayment(
+          queryClient,
+          variables.invoiceId,
+          paymentAmount
+        );
         await options?.onMutate?.(variables);
 
-        return undefined;
+        return context;
       },
       onError: (error, variables, context) => {
+        onErrorAddPayment(queryClient, variables.invoiceId, context);
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {

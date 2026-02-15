@@ -50,22 +50,21 @@ export function DatePicker(props: DatePickerProps) {
       const triggerRect = triggerRef.current.getBoundingClientRect();
       const spaceAbove = triggerRect.top;
       const spaceBelow = window.innerHeight - triggerRect.bottom;
-      const left = triggerRect.left;
+      const minSpace = PICKER_HEIGHT + PICKER_GAP;
+      const canOpenDown = spaceBelow >= minSpace;
+      const canOpenUp = spaceAbove >= minSpace;
 
-      if (
-        spaceBelow >= PICKER_HEIGHT + PICKER_GAP ||
-        spaceBelow >= spaceAbove
-      ) {
+      if (canOpenDown && (!canOpenUp || spaceBelow >= spaceAbove)) {
         setOpensUpward(false);
         setPosition({
           top: triggerRect.bottom + PICKER_GAP,
-          left
+          left: triggerRect.left
         });
       } else {
         setOpensUpward(true);
         setPosition({
           bottom: window.innerHeight - triggerRect.top + PICKER_GAP,
-          left
+          left: triggerRect.left
         });
       }
     } else if (!open) {

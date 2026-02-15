@@ -14,12 +14,6 @@ type ColumnAlign = 'start';
 type SortState = 'asc' | 'desc' | false;
 type HeaderAriaSort = 'ascending' | 'descending' | 'none' | undefined;
 
-interface ColumnMeta {
-  hideOnMobile?: boolean;
-  actionsWidth?: number;
-  minWidth?: number;
-}
-
 interface ColumnSizingResult {
   widths: Record<string, string>;
   minWidths: Record<string, string>;
@@ -61,10 +55,6 @@ function isPositiveFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value > 0;
 }
 
-function getColumnMeta(meta?: unknown): ColumnMeta {
-  return (meta as ColumnMeta) ?? {};
-}
-
 function isActionsColumn<TData>(column: Column<TData, unknown>) {
   return column.id === 'actions';
 }
@@ -81,7 +71,7 @@ function getActionsColumnWidth<TData>(
   column: Column<TData, unknown>,
   sharedActionsWidth?: number
 ): number {
-  const metaWidth = getColumnMeta(column.columnDef.meta).actionsWidth;
+  const metaWidth = column.columnDef.meta?.actionsWidth;
   if (isPositiveFiniteNumber(metaWidth)) {
     return metaWidth;
   }
@@ -117,7 +107,7 @@ function getDataColumnWeight<TData>(
 }
 
 function getDataColumnMinWidth<TData>(column: Column<TData, unknown>): number {
-  const metaMinWidth = getColumnMeta(column.columnDef.meta).minWidth;
+  const metaMinWidth = column.columnDef.meta?.minWidth;
   if (isPositiveFiniteNumber(metaMinWidth)) {
     return metaMinWidth;
   }
@@ -133,7 +123,9 @@ function getDataColumnMinWidth<TData>(column: Column<TData, unknown>): number {
 }
 
 export function isHiddenOnMobile(meta?: unknown): boolean {
-  return Boolean(getColumnMeta(meta).hideOnMobile);
+  if (!meta || typeof meta !== 'object') return false;
+
+  return Boolean((meta as { hideOnMobile?: boolean }).hideOnMobile);
 }
 
 function filterMobileHiddenColumns<TItem>(

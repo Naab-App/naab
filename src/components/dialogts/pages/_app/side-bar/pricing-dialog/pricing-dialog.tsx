@@ -7,11 +7,11 @@ import {
   DialogTitle
 } from '@/components/dialogts/ui/dialog';
 import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle
-} from '@/components/ui/sheet';
+  Drawer,
+  DrawerContent,
+  DrawerHeader,
+  DrawerTitle
+} from '@/components/ui/drawer';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import type { PricingDialogHook } from '@/hooks/pages/_app/side-bar/pricing-dialog';
 
@@ -45,23 +45,21 @@ export function PricingDialog(props: PricingDialogProps) {
 
   if (!isDesktop) {
     return (
-      <Sheet open={open} onOpenChange={handleOpenChange}>
-        <SheetContent
+      <Drawer open={open} onOpenChange={handleOpenChange}>
+        <DrawerContent
           side="bottom"
           className="h-[85vh] flex flex-col p-0 rounded-t-2xl"
         >
-          <SheetHeader className="border-b border-border-default py-4 px-5 shrink-0">
-            <SheetTitle className="flex items-center justify-center text-text-primary">
-              <span className="text-base font-medium tracking-tight">
-                {t('pricingDialog.title')}
-              </span>
-            </SheetTitle>
-          </SheetHeader>
+          <DrawerHeader className="border-b border-border-default py-4 px-5 shrink-0">
+            <DrawerTitle className="text-base font-medium tracking-tight text-text-primary">
+              {t('pricingDialog.title')}
+            </DrawerTitle>
+          </DrawerHeader>
           <div className="flex-1 overflow-y-auto p-4 pb-8">
             {renderPlanCards(true)}
           </div>
-        </SheetContent>
-      </Sheet>
+        </DrawerContent>
+      </Drawer>
     );
   }
 
@@ -83,3 +81,4 @@ export function PricingDialog(props: PricingDialogProps) {
     </Dialog>
   );
 }
+

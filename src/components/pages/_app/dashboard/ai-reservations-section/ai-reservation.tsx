@@ -5,7 +5,7 @@ import {
   XIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
 import { Card, CardContent } from '@/components/ui/card';
 
 export function AIReservation() {
@@ -29,17 +29,19 @@ export function AIReservation() {
           </p>
         </div>
         <div className="ms-auto flex items-center gap-x-1">
-          <Button
+          <IconButton
             size="equal"
             variant="ghost"
             className="p-1"
-            prefixIcon={<XIcon className="size-5 text-text-tertiary" />}
+            icon={<XIcon className="size-5 text-text-tertiary" />}
+            tooltip={t('dashboard.aiReservations.reject')}
           />
-          <Button
+          <IconButton
             size="equal"
             variant="ghost"
             className="p-1"
-            prefixIcon={<CheckIcon className="size-5 text-text-tertiary" />}
+            icon={<CheckIcon className="size-5 text-text-tertiary" />}
+            tooltip={t('dashboard.aiReservations.accept')}
           />
         </div>
       </CardContent>

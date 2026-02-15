@@ -23,8 +23,7 @@ export function ReportsTable(props: ReportsTableProps) {
       tabFilter={props.reportsTable.tabFilter}
       onTabFilterChange={props.reportsTable.handleTabFilterChange}
       onTabPrefetch={props.onTabPrefetch}
-      onSearchChange={props.reportsTable.onSearchChange}
-      serverPagination={props.reportsTable.serverPagination}
+      searchFields={props.reportsTable.searchFields}
     />
   );
 }

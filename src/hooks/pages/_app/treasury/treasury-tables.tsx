@@ -7,8 +7,7 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
-import { deriveFilterFields } from '@/components/common/data-table/advanced-filters/derive-filter-fields';
-import { useAdvancedFilters } from '@/hooks/common/use-advanced-filters';
+import { useTableAdvancedFilters } from '@/hooks/common/use-table-advanced-filters';
 import { formatCurrency } from '@/utils/common/currency';
 import { formatDate } from '@/utils/common/date-format';
 
@@ -237,33 +236,8 @@ export function useTreasuryTables() {
   const dentistsData = summaryQuery.data.byDentist;
   const transactionsData = summaryQuery.data.recentTransactions;
 
-  const dentistFilterFields = useMemo(
-    () => deriveFilterFields(dentistColumns, dentistsData),
-    [dentistColumns, dentistsData]
-  );
-  const transactionFilterFields = useMemo(
-    () => deriveFilterFields(transactionColumns, transactionsData),
-    [transactionColumns, transactionsData]
-  );
-
-  const dentistAdvancedFilters = useAdvancedFilters({ fields: dentistFilterFields });
-  const transactionAdvancedFilters = useAdvancedFilters({ fields: transactionFilterFields });
-
-  const filteredDentistsData = useMemo(() => {
-    if (!dentistAdvancedFilters.isActive || dentistFilterFields.length === 0) {
-      return dentistsData;
-    }
-
-    return dentistAdvancedFilters.filterData(dentistsData);
-  }, [dentistAdvancedFilters.isActive, dentistAdvancedFilters.filterData, dentistsData, dentistFilterFields.length]);
-
-  const filteredTransactionsData = useMemo(() => {
-    if (!transactionAdvancedFilters.isActive || transactionFilterFields.length === 0) {
-      return transactionsData;
-    }
-
-    return transactionAdvancedFilters.filterData(transactionsData);
-  }, [transactionAdvancedFilters.isActive, transactionAdvancedFilters.filterData, transactionsData, transactionFilterFields.length]);
+  const dentistFilters = useTableAdvancedFilters(dentistColumns, dentistsData);
+  const transactionFilters = useTableAdvancedFilters(transactionColumns, transactionsData);
 
   return {
     tabFilter,
@@ -272,9 +246,9 @@ export function useTreasuryTables() {
     handleTabFilterChange,
     dentistColumns,
     transactionColumns,
-    dentistsData: filteredDentistsData,
-    transactionsData: filteredTransactionsData,
-    dentistAdvancedFilters: dentistFilterFields.length > 0 ? dentistAdvancedFilters : undefined,
-    transactionAdvancedFilters: transactionFilterFields.length > 0 ? transactionAdvancedFilters : undefined
+    dentistsData: dentistFilters.data,
+    transactionsData: transactionFilters.data,
+    dentistAdvancedFilters: dentistFilters.advancedFilters,
+    transactionAdvancedFilters: transactionFilters.advancedFilters
   };
 }

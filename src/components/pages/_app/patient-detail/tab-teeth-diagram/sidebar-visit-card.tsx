@@ -1,4 +1,4 @@
-import { memo, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import type { StockItemListItem } from '@/api/stock/types';
 import type { VisitResponse } from '@/api/visits/types';
 import {
@@ -71,6 +71,26 @@ const STATUS_CONFIG = {
 
 const DEFAULT_DURATION_MINUTES = 30;
 
+function resolveDurationMinutes(
+  scheduledAt: string | null | undefined,
+  endTime: string | null | undefined
+): number {
+  if (!scheduledAt || !endTime) {
+    return DEFAULT_DURATION_MINUTES;
+  }
+
+  const start = new Date(scheduledAt).getTime();
+  const end = new Date(endTime).getTime();
+
+  if (!Number.isFinite(start) || !Number.isFinite(end)) {
+    return DEFAULT_DURATION_MINUTES;
+  }
+
+  const diff = Math.round((end - start) / 60000);
+
+  return diff > 0 ? diff : DEFAULT_DURATION_MINUTES;
+}
+
 export const SidebarVisitCard = memo(function SidebarVisitCard(
   props: SidebarVisitCardProps
 ) {
@@ -90,20 +110,28 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
     onRemove: props.onRemoveStockItem
   });
 
-  const dateValue = useMemo(
-    () => (visit.scheduledAt ? new Date(visit.scheduledAt) : null),
-    [visit.scheduledAt]
+  const dateValue = useMemo(() => {
+    if (!visit.scheduledAt) return null;
+    const parsed = new Date(visit.scheduledAt);
+
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
+  }, [visit.scheduledAt]);
+
+  const initialDuration = useMemo(
+    () => resolveDurationMinutes(visit.scheduledAt, visit.endTime),
+    [visit.scheduledAt, visit.endTime]
   );
 
-  const initialDuration = useMemo(() => {
-    if (!visit.scheduledAt || !visit.endTime) return DEFAULT_DURATION_MINUTES;
-    const start = new Date(visit.scheduledAt);
-    const end = new Date(visit.endTime);
-
-    return Math.round((end.getTime() - start.getTime()) / 60000);
-  }, [visit.scheduledAt, visit.endTime]);
-
   const [duration, setDuration] = useState(initialDuration);
+  const pendingScheduledAtRef = useRef<Date | null>(dateValue);
+
+  useEffect(() => {
+    setDuration(initialDuration);
+  }, [initialDuration]);
+
+  useEffect(() => {
+    pendingScheduledAtRef.current = dateValue;
+  }, [dateValue]);
 
   const currentDentist = useMemo(
     () => props.dentists.find((dentist) => dentist.id === visit.dentistId),
@@ -121,6 +149,7 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
 
   const handleDateChange = (date: Date | null) => {
     if (!date) {
+      pendingScheduledAtRef.current = null;
       props.onUpdateVisit(visit.id, {
         scheduledAt: null,
         endTime: null
@@ -128,6 +157,9 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
 
       return;
     }
+
+    pendingScheduledAtRef.current = date;
+
     const endDate = addMinutes(date, duration);
     props.onUpdateVisit(visit.id, {
       scheduledAt: date.toISOString(),
@@ -136,10 +168,16 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
   };
 
   const handleDurationChange = (minutes: number) => {
-    setDuration(minutes);
-    if (dateValue) {
-      const endDate = addMinutes(dateValue, minutes);
+    const nextDuration = Number.isFinite(minutes)
+      ? Math.max(1, Math.round(minutes))
+      : DEFAULT_DURATION_MINUTES;
+    setDuration(nextDuration);
+
+    const baseScheduledAt = pendingScheduledAtRef.current ?? dateValue;
+    if (baseScheduledAt) {
+      const endDate = addMinutes(baseScheduledAt, nextDuration);
       props.onUpdateVisit(visit.id, {
+        scheduledAt: baseScheduledAt.toISOString(),
         endTime: endDate.toISOString()
       });
     }
@@ -304,7 +342,7 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
                     imageUrl={dentist.user.image}
                     size="sm"
                   />
-                  <span className="text-sm font-medium text-text-primary flex-1 min-w-0 truncate">
+                  <span className="text-sm font-medium text-text-primary min-w-0 truncate">
                     {dentist.user.name}
                   </span>
                   {dentist.id === visit.dentistId && (
@@ -420,7 +458,7 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
                             />
                             <TruncateText
                               as="p"
-                              className="min-w-0 flex-1 text-start text-sm font-medium text-text-primary"
+                              className="min-w-0 text-start text-sm font-medium text-text-primary"
                             >
                               {item.name}
                             </TruncateText>
@@ -485,7 +523,7 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
                           backgroundColor: toothTreatment.treatmentColor
                         }}
                       />
-                      <span className="text-sm text-text-primary flex-1 min-w-0 truncate">
+                      <span className="text-sm text-text-primary min-w-0 truncate">
                         #{toothTreatment.toothNumber}{' '}
                         {toothTreatment.treatmentName}
                       </span>
@@ -531,7 +569,6 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
               variant="outline"
               size="sm"
               className="h-7 gap-1.5 px-2.5 text-xs"
-              loading={isPayingInvoice}
               onClick={handlePayInvoice}
             >
               <ReceiptIcon className="size-3.5" weight="duotone" />

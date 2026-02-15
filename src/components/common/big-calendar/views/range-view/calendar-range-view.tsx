@@ -32,7 +32,6 @@ import {
   calculateOverlapPositions,
   calculateSnappedMoveMinutes,
   calculateSnappedResizeMinutes,
-  findNearestAvailableSlot,
   getConflictingEvents,
   getMaxResizeEndTime,
   getRangeStartDate,
@@ -104,6 +103,7 @@ export function CalendarRangeView() {
   const [snappedDeltaMinutes, setSnappedDeltaMinutes] = useState(0);
   const [dayOffset, setDayOffset] = useState(0);
   const [columnWidth, setColumnWidth] = useState(0);
+  const [hasDragConflict, setHasDragConflict] = useState(false);
   const [resizingEventId, setResizingEventId] = useState<
     CalendarEvent['id'] | null
   >(null);
@@ -244,7 +244,7 @@ export function CalendarRangeView() {
 
       if (type === 'move' && calendarEvent) {
         const newDayOffset = calculateDayOffset(event.delta.x);
-        let snapped = calculateSnappedMinutes(
+        const snapped = calculateSnappedMinutes(
           event.delta.y,
           calendarEvent,
           newDayOffset
@@ -272,25 +272,7 @@ export function CalendarRangeView() {
           calendarEvent.id
         );
 
-        if (conflicts.length > 0) {
-          const adjustedStart = findNearestAvailableSlot(
-            calendar.events,
-            proposedStart,
-            duration,
-            calendarEvent.dentistId,
-            calendarEvent.patientId,
-            calendarEvent.id,
-            'both'
-          );
-
-          if (adjustedStart) {
-            snapped = differenceInMinutes(
-              adjustedStart,
-              addDays(originalStartDate, newDayOffset)
-            );
-          }
-        }
-
+        setHasDragConflict(conflicts.length > 0);
         setSnappedDeltaMinutes(snapped);
         setDayOffset(newDayOffset);
       } else if (type === 'resize' && calendarEvent) {
@@ -318,6 +300,7 @@ export function CalendarRangeView() {
       setDragType(null);
       setSnappedDeltaMinutes(0);
       setDayOffset(0);
+      setHasDragConflict(false);
       setResizingEventId(null);
       setResizeDeltaMinutes(0);
     },
@@ -326,6 +309,7 @@ export function CalendarRangeView() {
       setDragType(null);
       setSnappedDeltaMinutes(0);
       setDayOffset(0);
+      setHasDragConflict(false);
       setResizingEventId(null);
       setResizeDeltaMinutes(0);
     }
@@ -642,7 +626,7 @@ export function CalendarRangeView() {
       >
         <div>
           <div className="relative z-20 flex border-b">
-            <div className="w-18 shrink-0">
+            <div className="w-12 md:w-18 shrink-0">
               <TimeZoneSelector
                 value={calendar.timeZone}
                 onChange={calendar.setTimeZone}
@@ -686,7 +670,7 @@ export function CalendarRangeView() {
             <div className="flex flex-col">
               <div className="flex overflow-hidden">
                 <div
-                  className="relative w-18 shrink-0"
+                  className="relative w-12 md:w-18 shrink-0"
                   style={{ height: `${totalRowsHeight}px` }}
                 >
                   {hours.map((hour, hourIndex) => (
@@ -698,7 +682,7 @@ export function CalendarRangeView() {
                         transform: `translateY(${hourIndex * PIXELS_PER_HOUR}px)`
                       }}
                     >
-                      <div className="absolute -top-3 end-2 flex h-6 items-center">
+                      <div className="absolute -top-3 end-1 md:end-2 flex h-6 items-center">
                         {hourIndex !== 0 && (
                           <span className="text-xs text-muted-foreground">
                             {format(
@@ -761,49 +745,40 @@ export function CalendarRangeView() {
                                 {hourIndex !== 0 && (
                                   <div className="pointer-events-none absolute inset-x-0 top-0 border-b" />
                                 )}
-                                {(calendar.patientsCount ?? 0) > 0 && (
-                                  <>
-                                    <div
-                                      className="group absolute inset-x-0 top-0 cursor-pointer transition-colors 2xl:hover:bg-accent active:bg-accent"
-                                      style={{
-                                        height: `${PIXELS_PER_HOUR / 2}px`
-                                      }}
-                                      onClick={() =>
-                                        handleTimeSlotClick(day, hour, 0)
-                                      }
-                                    >
-                                      <div className="hidden h-full items-center justify-center gap-1.5 opacity-0 transition-opacity group-hover:opacity-100 2xl:flex">
-                                        <PlusIcon
-                                          className="size-4 text-muted-foreground"
-                                          weight="bold"
-                                        />
-                                        <span className="hidden sm:inline text-xs font-medium text-muted-foreground">
-                                          {t('bigCalendar.addVisit')}
-                                        </span>
+                                {(calendar.patientsCount ?? 0) > 0 &&
+                                  [0, 15, 30, 45].map((minute) => {
+                                    const slotMinute = hour * 60 + minute;
+                                    if (dayOccupiedSlots?.has(slotMinute))
+                                      return null;
+
+                                    return (
+                                      <div
+                                        key={minute}
+                                        className="group absolute inset-x-0 cursor-pointer transition-colors 2xl:hover:bg-accent active:bg-accent"
+                                        style={{
+                                          top: `${(minute / 60) * PIXELS_PER_HOUR}px`,
+                                          height: `${PIXELS_PER_HOUR / 4}px`
+                                        }}
+                                        onClick={() =>
+                                          handleTimeSlotClick(
+                                            day,
+                                            hour,
+                                            minute
+                                          )
+                                        }
+                                      >
+                                        <div className="hidden h-full items-center justify-center gap-1.5 opacity-0 transition-opacity group-hover:opacity-100 2xl:flex">
+                                          <PlusIcon
+                                            className="size-4 text-muted-foreground"
+                                            weight="bold"
+                                          />
+                                          <span className="hidden sm:inline text-xs font-medium text-muted-foreground">
+                                            {t('bigCalendar.addVisit')}
+                                          </span>
+                                        </div>
                                       </div>
-                                    </div>
-                                    <div
-                                      className="group absolute inset-x-0 cursor-pointer transition-colors 2xl:hover:bg-accent active:bg-accent"
-                                      style={{
-                                        top: `${PIXELS_PER_HOUR / 2}px`,
-                                        height: `${PIXELS_PER_HOUR / 2}px`
-                                      }}
-                                      onClick={() =>
-                                        handleTimeSlotClick(day, hour, 30)
-                                      }
-                                    >
-                                      <div className="hidden h-full items-center justify-center gap-1.5 opacity-0 transition-opacity group-hover:opacity-100 2xl:flex">
-                                        <PlusIcon
-                                          className="size-4 text-muted-foreground"
-                                          weight="bold"
-                                        />
-                                        <span className="hidden sm:inline text-xs font-medium text-muted-foreground">
-                                          {t('bigCalendar.addVisit')}
-                                        </span>
-                                      </div>
-                                    </div>
-                                  </>
-                                )}
+                                    );
+                                  })}
                                 <div className="pointer-events-none absolute inset-x-0 top-1/2 border-b border-dashed" />
                               </div>
                             );
@@ -847,6 +822,7 @@ export function CalendarRangeView() {
                                       PIXELS_PER_HOUR
                                     }
                                     dayOffset={dayOffset}
+                                    hasConflict={hasDragConflict}
                                   />
                                 )}
                               </div>
@@ -869,7 +845,7 @@ export function CalendarRangeView() {
                 className="sticky bottom-0 z-20 pointer-events-none"
               >
                 <div className="flex">
-                  <div className="w-18 shrink-0" />
+                  <div className="w-12 md:w-18 shrink-0" />
                   <div className="grid flex-1 border-s" style={gridStyle}>
                     {rangeDates.map((day, dayIndex) => {
                       const dayKey = rangeDateKeys[dayIndex];

@@ -12,30 +12,25 @@ interface PatientsTableProps {
 }
 
 export function PatientsTable(props: PatientsTableProps) {
-  const dataTableProps = {
-    tableId: 'patients',
-    columns: props.patients.columns,
-    data: props.patients.data,
-    isFetching: props.patients.isFetching,
-    tabs: props.patients.tabs,
-    action: props.patients.action ?? undefined,
-    rowActions: props.patients.rowActions,
-    labels: props.patients.labels,
-    filterFields: props.patients.filterFields,
-    onRowClick: props.patients.handleRowClick,
-    onRowHover: props.patients.handleRowHover,
-    tabFilter: props.patients.tabFilter,
-    onTabFilterChange: props.patients.handleTabFilterChange,
-    onTabPrefetch: props.onTabPrefetch,
-    onSearchChange: props.patients.onSearchChange,
-    onSortingChange: props.patients.onSortingChange,
-    initialSorting: props.patients.initialSorting,
-    serverPagination: props.patients.serverPagination
-  };
-
   return (
     <>
-      <DataTablePage {...dataTableProps} />
+      <DataTablePage
+        tableId="patients"
+        columns={props.patients.columns}
+        data={props.patients.data}
+        isFetching={props.patients.isFetching}
+        tabs={props.patients.tabs}
+        action={props.patients.action ?? undefined}
+        rowActions={props.patients.rowActions}
+        labels={props.patients.labels}
+        filterFields={props.patients.filterFields}
+        searchFields={props.patients.searchFields}
+        onRowClick={props.patients.handleRowClick}
+        onRowHover={props.patients.handleRowHover}
+        tabFilter={props.patients.tabFilter}
+        onTabFilterChange={props.patients.handleTabFilterChange}
+        onTabPrefetch={props.onTabPrefetch}
+      />
       <PatientDialog patientDialog={props.patients.addPatientDialog} />
       <DeletePatientDialog
         isOpen={props.patients.deletePatientDialog.isOpen}

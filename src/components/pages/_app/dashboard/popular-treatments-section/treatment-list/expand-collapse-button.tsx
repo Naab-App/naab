@@ -8,7 +8,6 @@ import {
 
 interface ExpandCollapseButtonProps {
   isExpanded: boolean;
-  onToggle: () => void;
 }
 
 export function ExpandCollapseButton(props: ExpandCollapseButtonProps) {
@@ -22,10 +21,8 @@ export function ExpandCollapseButton(props: ExpandCollapseButtonProps) {
     : EXPAND_BUTTON.collapsed;
 
   return (
-    <motion.button
-      type="button"
-      className="relative z-10 flex w-full items-center justify-center gap-x-1.5 pb-1 text-xs font-medium text-text-tertiary cursor-pointer"
-      onClick={props.onToggle}
+    <motion.div
+      className="relative z-10 flex w-full items-center justify-center gap-x-1.5 pb-1 text-xs font-medium text-text-tertiary"
       initial={false}
       animate={buttonLayout}
       transition={{
@@ -65,6 +62,6 @@ export function ExpandCollapseButton(props: ExpandCollapseButtonProps) {
       >
         <CaretDownIcon weight="bold" className="size-3" />
       </motion.span>
-    </motion.button>
+    </motion.div>
   );
 }

@@ -60,7 +60,6 @@ export function Tabs(props: TabsProps) {
               key={tab.value}
               ref={(element) => tabIndicator.registerTab(tab.value, element)}
               type="button"
-              title={hasWidthConstraints ? tab.label : undefined}
               onClick={() => props.onTabChange(tab.value)}
               onMouseEnter={() => props.onTabHover?.(tab.value)}
               onFocus={() => props.onTabHover?.(tab.value)}

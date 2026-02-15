@@ -1,7 +1,7 @@
 import { memo, useMemo } from 'react';
 import { ClockCounterClockwiseIcon, XIcon } from '@phosphor-icons/react';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 import { formatCurrency } from '@/utils/common/currency';
 
@@ -46,14 +46,14 @@ export const SidebarCatalogTreatmentHistorySection = memo(
             <span className="text-xs text-primary flex-1">
               {t('teethDiagram.filteringByTooth')}
             </span>
-            <Button
+            <IconButton
               variant="ghost"
               size="equal"
               className="size-6"
               onClick={() => diagram.selectTooth(selectedToothNumber)}
-            >
-              <XIcon className="size-3.5" weight="bold" />
-            </Button>
+              icon={<XIcon className="size-3.5" weight="bold" />}
+              tooltip={t('common.clearFilter')}
+            />
           </div>
         )}
         {history.length === 0 ? (

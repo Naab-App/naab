@@ -8,6 +8,12 @@ import type {
 } from '@/components/common/teeth-schema/types';
 import { cn } from '@/utils/common/cn';
 
+export interface ToothConfig {
+  tooth: number;
+  size: number;
+  className: string;
+}
+
 interface TeethSchemaProps {
   selectedTooth?: number | null;
   onToothSelect?: (toothNumber: number) => void;
@@ -20,7 +26,8 @@ interface TeethSchemaProps {
 
   renderToothWrapper?: (
     toothNumber: number,
-    toothElement: ReactNode
+    toothElement: ReactNode,
+    config: ToothConfig
   ) => ReactNode;
 }
 
@@ -107,12 +114,13 @@ export function TeethSchema(props: TeethSchemaProps) {
               toothNumber,
               <ToothSchema
                 key={toothNumber}
-                config={config}
+                config={{ tooth: config.tooth, size: config.size }}
                 status={getStatus(toothNumber)}
                 customColors={customColors}
                 isSelected={selectedTooth === toothNumber}
                 onClick={onToothSelect}
-              />
+              />,
+              config
             );
           }
 

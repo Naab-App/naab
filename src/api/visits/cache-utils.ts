@@ -9,6 +9,7 @@ import { invoicesKeys } from '../invoices/keys';
 import type { InvoiceListItem, InvoiceListResponse } from '../invoices/types';
 import { patientsKeys } from '../patients/keys';
 import type { PatientResponse } from '../patients/types';
+import { parseNumeric } from '@/utils/common/currency';
 import { keys } from './keys';
 import type {
   CreateVisitRequest,
@@ -126,6 +127,7 @@ export async function onMutateCreateVisit(
     organizationId: '',
     title: variables.title ?? null,
     notes: variables.notes ?? null,
+    treatmentPriceOverrides: {},
     status: 'draft',
     scheduledAt: variables.scheduledAt ?? null,
     endTime: variables.endTime ?? null,
@@ -421,9 +423,9 @@ export function seedInvoiceCachesFromSyncedVisits(
         id: treatment.id,
         treatmentName: treatment.treatmentName,
         toothNumber: treatment.toothNumber,
-        effectivePrice: treatment.effectivePrice
+        effectivePrice: parseNumeric(treatment.effectivePrice)
       })),
-      totalPrice: visit.totalPrice
+      totalPrice: parseNumeric(visit.totalPrice)
     });
   }
 
@@ -445,7 +447,7 @@ export function seedInvoiceCachesFromSyncedVisits(
             ...invoice,
             treatments: visitData.treatments,
             totalAmount: visitData.totalPrice,
-            balance: visitData.totalPrice - invoice.paidAmount
+            balance: visitData.totalPrice - parseNumeric(invoice.paidAmount)
           };
         })
       };

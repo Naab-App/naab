@@ -3,7 +3,7 @@ import { XIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
-import { SheetContent, SheetContext } from '@/components/ui/sheet';
+import { Drawer, DrawerContent } from '@/components/ui/drawer';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useDialogSubmit } from '@/hooks/common/use-dialog-submit';
 import { useDirection } from '@/hooks/common/use-direction';
@@ -313,22 +313,29 @@ function DialogContent(
   );
 
   if (isMobile) {
-    const { ref: _sheetRef, ...sheetContentProps } = contentProps;
+    const { ref: _drawerRef, ...drawerContentProps } = contentProps;
 
     return (
-      <SheetContext.Provider value={{ sheetId: dialogId, open, onClose }}>
-        <SheetContent
-          key={dialogId}
+      <Drawer
+        open={open}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) {
+            onClose();
+          }
+        }}
+      >
+        <DrawerContent
+          key={`${dialogId}-drawer-content`}
           data-slot="dialog-content"
           data-dms-dialog-open="true"
           side="bottom"
-          className={cn('max-h-[95dvh] gap-3.5 overflow-hidden p-0', className)}
-          showCloseButton={showCloseButton}
+          className={cn('max-h-[95dvh] gap-3.5 overflow-x-hidden p-0', className)}
+          showCloseButton={false}
           showDragHandle={showDragHandle}
           onOpenAutoFocus={handleOpenAutoFocus}
           onInteractOutside={handleInteractOutside}
           onPointerDownOutside={handlePointerDownOutside}
-          {...sheetContentProps}
+          {...drawerContentProps}
         >
           {children}
           <AnimatePresence>
@@ -351,8 +358,8 @@ function DialogContent(
               </motion.div>
             )}
           </AnimatePresence>
-        </SheetContent>
-      </SheetContext.Provider>
+        </DrawerContent>
+      </Drawer>
     );
   }
 
@@ -367,7 +374,7 @@ function DialogContent(
         onInteractOutside={handleInteractOutside}
         onPointerDownOutside={handlePointerDownOutside}
         className={cn(
-          'bg-background fixed z-50 flex min-h-0 w-full flex-col gap-6 overflow-hidden border shadow-lg',
+          'bg-background fixed z-50 flex min-h-0 w-full flex-col gap-6 overflow-x-hidden overflow-y-auto border shadow-lg',
           'top-[50%] left-[50%] max-h-[85dvh] translate-x-[-50%] translate-y-[-50%] rounded-3xl',
           !dialogReducedMotion &&
             'data-[state=open]:animate-[dialog-content-enter_220ms_cubic-bezier(0.16,1,0.3,1)_both]',
@@ -422,7 +429,7 @@ function DialogHeader(props: React.ComponentProps<'div'>) {
     <div
       data-slot="dialog-header"
       className={cn(
-        'bg-background z-20 shrink-0 flex flex-col gap-2 text-center sm:text-start',
+        'bg-background z-20 shrink-0 sticky top-0 flex flex-col gap-2 text-center sm:text-start',
         className
       )}
       {...headerProps}
@@ -437,7 +444,7 @@ function DialogFooter(props: React.ComponentProps<'div'>) {
     <div
       data-slot="dialog-footer"
       className={cn(
-        'bg-background z-20 shrink-0 flex flex-col-reverse gap-2 border-t border-border-default sm:flex-row sm:justify-center',
+        'bg-background z-20 shrink-0 sticky bottom-0 flex flex-col-reverse gap-2 border-t border-border-default sm:flex-row sm:justify-center',
         className
       )}
       {...footerProps}
@@ -548,3 +555,4 @@ export {
   DialogTrigger,
   useDialog
 };
+
