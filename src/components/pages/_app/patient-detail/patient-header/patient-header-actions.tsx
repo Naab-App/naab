@@ -1,12 +1,8 @@
 import {
-  BellRingingIcon,
-  ChatCircleDotsIcon,
-  CopyIcon,
   DotsThreeVerticalIcon,
   FileArrowUpIcon,
   PencilSimpleIcon,
   PhoneIcon,
-  QrCodeIcon,
   TrashIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';

@@ -120,6 +120,9 @@ export function useSettings() {
 
   const handlePrimaryColorChange = useCallback(
     (color: string, coords?: ColorTransitionCoords) => {
+      // #region agent log
+      fetch('http://127.0.0.1:7257/ingest/b2c160e3-6ca1-49c3-9299-ff72fafc5b62',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'settings.ts:handlePrimaryColorChange',message:'colorUpdate',data:{color},timestamp:Date.now(),hypothesisId:'C,E'})}).catch(()=>{});
+      // #endregion
       form.setValue('primaryColor', color, { shouldDirty: true });
       const foregroundOverride = form.getValues('foregroundOverride');
       applyPrimaryColorWithTransition(color, coords, foregroundOverride);

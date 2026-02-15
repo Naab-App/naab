@@ -18,16 +18,6 @@ export function TreasuryTableSection() {
     data: treasuryTables.transactionsData
   });
 
-  const currentLabels = isTopDoctorsTab
-    ? treasuryTables.labels.topDoctors
-    : treasuryTables.labels.transactions;
-  const currentDataTable = isTopDoctorsTab
-    ? dentistsDataTable
-    : transactionsDataTable;
-  const currentAdvancedFilters = isTopDoctorsTab
-    ? treasuryTables.dentistAdvancedFilters
-    : treasuryTables.transactionAdvancedFilters;
-
   return (
     <div className="flex flex-col flex-1 min-h-0 w-full px-4 md:px-6 pt-3 md:pt-4 pb-4 md:pb-6">
       <Tabs
@@ -35,17 +25,41 @@ export function TreasuryTableSection() {
         activeTab={treasuryTables.tabFilter}
         onTabChange={treasuryTables.handleTabFilterChange}
       />
-      <div className="mt-2 md:mt-4 max-md:mb-1 shrink-0">
-        <DataTableActionBar
-          dataTable={currentDataTable}
-          entriesKey={currentLabels.entriesKey}
-          entriesIcon={currentLabels.entriesIcon}
-          advancedFilters={currentAdvancedFilters}
-        />
-      </div>
-      <div className="mt-3 md:mt-6 flex-1 min-h-0 overflow-hidden">
-        <DataTableCore dataTable={currentDataTable} labels={currentLabels} />
-      </div>
+      {isTopDoctorsTab ? (
+        <>
+          <div className="mt-2 md:mt-4 max-md:mb-1 shrink-0">
+            <DataTableActionBar
+              dataTable={dentistsDataTable}
+              entriesKey={treasuryTables.labels.topDoctors.entriesKey}
+              entriesIcon={treasuryTables.labels.topDoctors.entriesIcon}
+              advancedFilters={treasuryTables.dentistAdvancedFilters}
+            />
+          </div>
+          <div className="mt-3 md:mt-6 flex-1 min-h-0 overflow-hidden">
+            <DataTableCore
+              dataTable={dentistsDataTable}
+              labels={treasuryTables.labels.topDoctors}
+            />
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="mt-2 md:mt-4 max-md:mb-1 shrink-0">
+            <DataTableActionBar
+              dataTable={transactionsDataTable}
+              entriesKey={treasuryTables.labels.transactions.entriesKey}
+              entriesIcon={treasuryTables.labels.transactions.entriesIcon}
+              advancedFilters={treasuryTables.transactionAdvancedFilters}
+            />
+          </div>
+          <div className="mt-3 md:mt-6 flex-1 min-h-0 overflow-hidden">
+            <DataTableCore
+              dataTable={transactionsDataTable}
+              labels={treasuryTables.labels.transactions}
+            />
+          </div>
+        </>
+      )}
     </div>
   );
 }

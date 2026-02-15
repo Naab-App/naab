@@ -185,10 +185,10 @@ export function DatePicker(props: DatePickerProps) {
       </Button>
       {open &&
         ReactDOM.createPortal(
-          <>
+          <div data-variable-dropdown>
             <div
               className={cn(
-                'fixed inset-0 z-9998 transition-opacity duration-150 ease-out',
+                'fixed inset-0 bg-black/20 backdrop-blur-[1px] z-9998 transition-opacity duration-150 ease-out',
                 isVisible ? 'opacity-100' : 'opacity-0'
               )}
               onClick={handleBackdropClick}
@@ -377,7 +377,7 @@ export function DatePicker(props: DatePickerProps) {
                 </div>
               </div>
             )}
-          </>,
+          </div>,
           document.body
         )}
     </>

@@ -1675,7 +1675,7 @@
     "conflicts": {
       "noAvailableSlot": "لم يتم العثور على وقت متاح. الموعد سيتداخل مع مواعيد موجودة.",
       "appointmentMoved": "تم نقل الموعد إلى أقرب وقت متاح لتجنب التعارضات.",
-      "timeSlotConflict": "هذا الوقت يتعارض مع موعد موجود لنفس الطبيب أو المريض."
+      "timeSlotConflict": "هذا الوقت يتعارض مع موعد اخر."
     },
     "addAppointment": "إضافة موعد",
     "addVisit": "إضافة زيارة",
@@ -1703,6 +1703,14 @@
       "confirm": "الذهاب إلى الزيارة",
       "date": "التاريخ",
       "time": "الوقت"
+    },
+    "deleteVisitDialog": {
+      "title": "حذف الزيارة",
+      "titleMultiple": "حذف {{count}} زيارات",
+      "description": "هل أنت متأكد من حذف زيارة {{name}}؟ لا يمكن التراجع عن هذا الإجراء.",
+      "descriptionMultiple": "هل أنت متأكد من حذف {{count}} زيارة؟ لا يمكن التراجع عن هذا الإجراء.",
+      "confirmButton": "حذف الزيارة",
+      "confirmButtonMultiple": "حذف {{count}} زيارات"
     },
     "eventActions": {
       "viewPatient": "عرض المريض",
@@ -1853,6 +1861,11 @@
       "editTitle": "تعديل الزيارة",
       "patientLabel": "المريض",
       "patientPlaceholder": "اختر مريض",
+      "patientPicker": {
+        "searchPlaceholder": "ابحث عن المرضى...",
+        "noResults": "لا يوجد مرضى",
+        "empty": "لا يوجد مرضى بعد"
+      },
       "loadingPatient": "جارٍ تحميل المريض...",
       "noPatientsToast": "لا يوجد لديك أي مرضى حاليًا.",
       "noPermissionToast": "ليس لديك صلاحية لإنشاء الزيارات.",
@@ -4208,6 +4221,7 @@
     "searchTreatments": "البحث في العلاجات...",
     "noTreatmentsFound": "لا توجد علاجات",
     "noTreatmentsInVisit": "لا توجد علاجات في هذه الزيارة",
+    "noUsedItems": "لا توجد مواد مستخدمة",
     "total": "المجموع",
     "filteringByTooth": "تصفية حسب السن",
     "noHistory": "لا يوجد سجل علاجات",
@@ -4230,7 +4244,7 @@
       "save": "حفظ",
       "reset": "إعادة تعيين السعر الأصلي"
     },
-    "save": "حفظ",
+    "save": "حفظ التغيرات",
     "saveSuccess": "تم حفظ الفواتير بنجاح",
     "saveError": "فشل حفظ الفواتير",
     "usedItems": "المواد المستخدمة",

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { api } from '@/api';
 import type { StockItemResponse } from '@/api/stock/types';
+import { parseNumeric } from '@/utils/common/currency';
 import { getPublicUrlFromPresignedUrl } from '@/api/uploads/requests';
 import {
   type StockFormInputSchema,
@@ -182,7 +183,7 @@ export function useStockFormPage(props: StockFormPageProps): StockFormPageHook {
       sku: data.sku || null,
       vendor: data.vendor || null,
       description: data.description || null,
-      assetValue: data.assetValue ?? 0,
+      assetValue: parseNumeric(data.assetValue ?? 0),
       lowStockThreshold: data.lowStockThreshold ?? 5
     };
 

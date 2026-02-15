@@ -164,7 +164,7 @@ export function useTreatments(params: UseTreatmentsParams) {
   const onSubmit = form.handleSubmit((values) => {
     const payload = {
       name: values.name.trim(),
-      price: String(values.price),
+      price: values.price,
       color: values.color.toUpperCase(),
       isActive: selectedTreatment ? values.isActive : true
     };

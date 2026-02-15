@@ -7,7 +7,12 @@ import {
   useState
 } from 'react';
 import type { CalendarEvent } from '@/@types/common/big-calendar';
-import { ClockIcon, ToothIcon, UserCircleIcon } from '@phosphor-icons/react';
+import {
+  ClockIcon,
+  LockIcon,
+  ToothIcon,
+  UserCircleIcon
+} from '@phosphor-icons/react';
 import { addMinutes, differenceInMinutes, parseISO } from 'date-fns';
 import { useTheme } from 'next-themes';
 import { useTranslation } from 'react-i18next';
@@ -195,8 +200,12 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
     return doctor?.color ?? null;
   }, [calendar.view, calendar.doctors, props.event.dentistId, isLate]);
 
+  const isReadOnly = props.event.isReadOnly ?? false;
+
   if (variant === 'month-cell') {
-    const monthCellIcon = isLate ? (
+    const monthCellIcon = isReadOnly ? (
+      <LockIcon weight="fill" color="white" />
+    ) : isLate ? (
       <ClockIcon weight="fill" color="white" />
     ) : (
       <ToothIcon weight="fill" color="white" />
@@ -241,7 +250,7 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
         >
           <EventHoverActions event={props.event} />
           <div className="flex min-h-0 w-full flex-col gap-0.5 overflow-hidden">
-            <div className="flex items-center gap-1">
+            <div className="flex items-center justify-between gap-1">
               <TruncateText as="p" className="min-w-0 font-semibold">
                 {displayTitle}
               </TruncateText>
@@ -286,7 +295,9 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
     ? props.event.patientName || t('bigCalendar.unknownPatient')
     : props.event.user.name;
 
-  const topEndIcon = isLate ? (
+  const topEndIcon = isReadOnly ? (
+    <LockIcon weight="fill" color="white" />
+  ) : isLate ? (
     <ClockIcon weight="fill" color="white" />
   ) : (
     <ToothIcon weight="fill" color="white" />
@@ -334,7 +345,7 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
           ref={contentRef}
           className="flex min-h-0 w-full flex-col gap-0.5 overflow-hidden"
         >
-          <div className="flex w-full items-start gap-x-1">
+          <div className="flex w-full items-start justify-between gap-x-1">
             <div className="flex-1 flex flex-row gap-x-1.5 items-center min-w-0">
               <TruncateText as="p" className="min-w-fit font-semibold">
                 {displayTitle}
@@ -434,21 +445,23 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
               </>
             ))}
         </div>
-        <span
-          className={cn(
-            'pointer-events-none absolute inset-x-2 bottom-0 rounded-b-lg border-b-2 border-dashed opacity-0 group-hover:opacity-100',
-            isLate ? 'border-slate-400' : !doctorColor && 'border-primary/50'
-          )}
-          style={
-            !isLate && doctorColor
-              ? {
-                  borderColor: isDark
-                    ? darkenHex(doctorColor, 0.5)
-                    : lightenHex(doctorColor, 0.5)
-                }
-              : undefined
-          }
-        />
+        {!isReadOnly && (
+          <span
+            className={cn(
+              'pointer-events-none absolute inset-x-2 bottom-0 rounded-b-lg border-b-2 border-dashed opacity-0 group-hover:opacity-100',
+              isLate ? 'border-slate-400' : !doctorColor && 'border-primary/50'
+            )}
+            style={
+              !isLate && doctorColor
+                ? {
+                    borderColor: isDark
+                      ? darkenHex(doctorColor, 0.5)
+                      : lightenHex(doctorColor, 0.5)
+                  }
+                : undefined
+            }
+          />
+        )}
       </div>
     </EventContextMenu>
   );

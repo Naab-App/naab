@@ -29,6 +29,7 @@ import { useTeethDiagramPageStore } from '@/stores/teeth-diagram-page';
 export interface VisitStockItem {
   stockItemId: string;
   name: string;
+  imageUrl?: string | null;
   quantity: number;
   maxQuantity?: number;
 }
@@ -161,6 +162,7 @@ export function TabTeethDiagram(props: TabTeethDiagramProps) {
         visit.stockItems?.map((s) => ({
           stockItemId: s.stockItemId,
           name: s.stockItemName,
+          imageUrl: s.stockItemImageUrl,
           quantity: s.quantity
         })) ?? [];
       if (items.length > 0) {

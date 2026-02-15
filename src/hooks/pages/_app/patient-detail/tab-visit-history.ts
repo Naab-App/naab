@@ -52,7 +52,7 @@ const DOCTOR_COLORS = [
   '#2563eb'
 ];
 
-const DEFAULT_VISIT_DURATION_MINUTES = 30;
+const DEFAULT_VISIT_DURATION_MINUTES = 15;
 
 function generateDoctorColor(index: number): string {
   return DOCTOR_COLORS[index % DOCTOR_COLORS.length];

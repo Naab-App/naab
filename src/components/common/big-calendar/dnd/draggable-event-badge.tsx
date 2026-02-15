@@ -78,7 +78,9 @@ export function DraggableEventBadge(props: DraggableEventBadgeProps) {
         className={cn(
           'h-full touch-none',
           disableDragDrop || isReadOnly
-            ? 'cursor-pointer'
+            ? isReadOnly
+              ? 'cursor-default'
+              : 'cursor-pointer'
             : 'cursor-grab active:cursor-grabbing',
           isMoving && 'cursor-grabbing'
         )}

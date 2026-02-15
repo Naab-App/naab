@@ -10,6 +10,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
+import { cn } from '@/utils/common/cn';
 
 interface SidebarTreatmentsDndProps {
   diagram: TeethDiagramHook;
@@ -18,9 +19,21 @@ interface SidebarTreatmentsDndProps {
 export function SidebarTreatmentsDnd(props: SidebarTreatmentsDndProps) {
   const { diagram } = props;
   const { t } = useTranslation();
+  const isViewOnly = diagram.isSelectedVisitLocked;
 
   return (
-    <div className="flex w-80 shrink-0 flex-col border-s border-border-default/60 bg-background-base">
+    <div
+      className={cn(
+        'relative flex w-80 shrink-0 flex-col border-s border-border-default/60 bg-background-base',
+        isViewOnly && 'pointer-events-none'
+      )}
+    >
+      {isViewOnly && (
+        <div
+          className="absolute inset-0 z-10 bg-black/10 dark:bg-black/25"
+          aria-hidden
+        />
+      )}
       <div className="border-b border-border-default/60 px-3 py-3">
         <Input
           value={diagram.catalogSearch}

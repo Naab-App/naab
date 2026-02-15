@@ -8,7 +8,10 @@ import { invoicesKeys } from '../invoices/keys';
 import type { InvoiceListResponse } from '../invoices/types';
 import { patientsKeys } from '../patients/keys';
 import type { PatientResponse } from '../patients/types';
-import { invalidateVisitDomain } from './cache-utils';
+import {
+  invalidateVisitDomain,
+  setVisitListDataFromBatchSync
+} from './cache-utils';
 import { keys } from './keys';
 import { functions } from './requests';
 import type {
@@ -650,6 +653,7 @@ export const hooks = {
         return { previousLists, previousDentistPatientCounts };
       },
       onSuccess: (data, variables) => {
+        setVisitListDataFromBatchSync(queryClient, variables.patientId, data.data);
         invalidateVisitDomain(queryClient, variables.patientId);
         queryClient.invalidateQueries({ queryKey: invoicesKeys.lists() });
         options?.onSuccess?.(data, variables);

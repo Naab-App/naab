@@ -6,7 +6,6 @@ import {
   ChartLineUpIcon,
   GearIcon,
   IdentificationBadgeIcon,
-  StethoscopeIcon,
   UserIcon
 } from '@phosphor-icons/react';
 import type { TFunction } from 'i18next';

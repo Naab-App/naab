@@ -1655,6 +1655,14 @@
       "date": "Date",
       "time": "Time"
     },
+    "deleteVisitDialog": {
+      "title": "Delete Visit",
+      "titleMultiple": "Delete {{count}} Visits",
+      "description": "Are you sure you want to delete the visit for {{name}}? This action cannot be undone.",
+      "descriptionMultiple": "Are you sure you want to delete {{count}} visits? This action cannot be undone.",
+      "confirmButton": "Delete Visit",
+      "confirmButtonMultiple": "Delete {{count}} Visits"
+    },
     "eventActions": {
       "viewPatient": "View Patient",
       "markLate": "Late",
@@ -1796,6 +1804,11 @@
       "editTitle": "Edit Visit",
       "patientLabel": "Patient",
       "patientPlaceholder": "Select a patient",
+      "patientPicker": {
+        "searchPlaceholder": "Search patients...",
+        "noResults": "No patients found",
+        "empty": "No patients yet"
+      },
       "loadingPatient": "Loading patient...",
       "noPatientsToast": "You currently do not have any patients.",
       "noPermissionToast": "You don't have permission to create visits.",
@@ -4011,6 +4024,7 @@
     "searchTreatments": "Search treatments...",
     "noTreatmentsFound": "No treatments found",
     "noTreatmentsInVisit": "No treatments in this visit",
+    "noUsedItems": "No used items",
     "total": "Total",
     "filteringByTooth": "Filtering by tooth",
     "noHistory": "No treatment history",

@@ -146,6 +146,9 @@ export function useColorPickerSection(props: UseColorPickerSectionProps) {
   const isCustomColorLimitReached = customColorCount >= MAX_CUSTOM_COLORS;
 
   useEffect(() => {
+    // #region agent log
+    fetch('http://127.0.0.1:7257/ingest/b2c160e3-6ca1-49c3-9299-ff72fafc5b62',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'color-picker-section.ts:useEffect',message:'syncLocalColorFromProps',data:{propsValue:props.value},timestamp:Date.now(),hypothesisId:'C'})}).catch(()=>{});
+    // #endregion
     setLocalColor(props.value);
   }, [props.value]);
 
@@ -271,19 +274,15 @@ export function useColorPickerSection(props: UseColorPickerSectionProps) {
 
         if (existingTemp) {
           editingTempColorRef.current = existingTemp.id;
-          setActiveAnchorKey(`temp-${existingTemp.id}`);
         } else if (existingStarred) {
           editingTempColorRef.current = null;
           setEditingStarredColor(existingStarred);
-          setActiveAnchorKey(`starred-${existingStarred}`);
         } else if (!isCustomColorLimitReached) {
           const newTempColor = createTempCustomColor(color);
           setTempCustomColors((previous) => [...previous, newTempColor]);
           editingTempColorRef.current = newTempColor.id;
-          setActiveAnchorKey(`temp-${newTempColor.id}`);
         } else {
           editingTempColorRef.current = null;
-          setActiveAnchorKey(null);
         }
 
         pendingAddColorRef.current = null;
@@ -305,6 +304,9 @@ export function useColorPickerSection(props: UseColorPickerSectionProps) {
 
   const handleOpenChange = useCallback(
     (open: boolean) => {
+      // #region agent log
+      fetch('http://127.0.0.1:7257/ingest/b2c160e3-6ca1-49c3-9299-ff72fafc5b62',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'color-picker-section.ts:handleOpenChange',message:'onOpenChange',data:{open},timestamp:Date.now(),hypothesisId:'A,B'})}).catch(()=>{});
+      // #endregion
       setIsOpen(open);
       if (!open) {
         setTempCustomColors((previous) => {
@@ -356,6 +358,9 @@ export function useColorPickerSection(props: UseColorPickerSectionProps) {
 
   const handleStarredColorClick = useCallback(
     (color: string, coords?: ColorTransitionCoords) => {
+      // #region agent log
+      if (!isOpen) fetch('http://127.0.0.1:7257/ingest/b2c160e3-6ca1-49c3-9299-ff72fafc5b62',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'color-picker-section.ts:handleStarredColorClick',message:'openRequest',data:{color},timestamp:Date.now(),hypothesisId:'B'})}).catch(()=>{});
+      // #endregion
       editingTempColorRef.current = null;
       pendingAddColorRef.current = null;
       setLocalColor(color);
@@ -371,6 +376,9 @@ export function useColorPickerSection(props: UseColorPickerSectionProps) {
 
   const handleTempColorClick = useCallback(
     (tempColorId: string, color: string, coords?: ColorTransitionCoords) => {
+      // #region agent log
+      if (!isOpen) fetch('http://127.0.0.1:7257/ingest/b2c160e3-6ca1-49c3-9299-ff72fafc5b62',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'color-picker-section.ts:handleTempColorClick',message:'openRequest',data:{tempColorId,color},timestamp:Date.now(),hypothesisId:'B'})}).catch(()=>{});
+      // #endregion
       editingTempColorRef.current = tempColorId;
       pendingAddColorRef.current = null;
       setLocalColor(color);
@@ -392,6 +400,9 @@ export function useColorPickerSection(props: UseColorPickerSectionProps) {
   );
 
   const handleAddNewClick = useCallback(() => {
+    // #region agent log
+    fetch('http://127.0.0.1:7257/ingest/b2c160e3-6ca1-49c3-9299-ff72fafc5b62',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'color-picker-section.ts:handleAddNewClick',message:'openRequest',data:{},timestamp:Date.now(),hypothesisId:'B'})}).catch(()=>{});
+    // #endregion
     if (isCustomColorLimitReached) {
       toast.error(
         t('settings.appearance.systemColor.maxColorsReached', {

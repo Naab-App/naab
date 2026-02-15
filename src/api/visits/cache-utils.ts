@@ -482,6 +482,36 @@ function invalidateVisitRelatedDashboard(queryClient: QueryClient): void {
   invalidateDentistPatients(queryClient);
 }
 
+export function setVisitListDataFromBatchSync(
+  queryClient: QueryClient,
+  patientId: string,
+  visits: VisitResponse[]
+): void {
+  const listQueries = queryClient.getQueriesData<VisitListResponse>({
+    queryKey: keys.lists()
+  });
+  for (const [queryKey, existingData] of listQueries) {
+    const params = (queryKey as readonly unknown[])[2] as
+      | GetVisitsQueryParams
+      | undefined;
+    if (params?.patientId !== patientId) {
+      continue;
+    }
+    const listData: VisitListResponse = {
+      data: visits,
+      meta: existingData?.meta ?? {
+        page: 1,
+        limit: 10,
+        total: visits.length,
+        totalPages: 1,
+        hasNextPage: false,
+        hasPrevPage: false
+      }
+    };
+    queryClient.setQueryData<VisitListResponse>(queryKey, listData);
+  }
+}
+
 export function invalidateVisitDomain(
   queryClient: QueryClient,
   patientId?: string,

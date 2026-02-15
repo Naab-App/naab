@@ -100,6 +100,8 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
   const [isDentistPopoverOpen, setIsDentistPopoverOpen] = useState(false);
   const [isTreatmentsPopoverOpen, setIsTreatmentsPopoverOpen] = useState(false);
+  const [isViewOnlyItemsPopoverOpen, setIsViewOnlyItemsPopoverOpen] =
+    useState(false);
   const [isPayingInvoice, setIsPayingInvoice] = useState(false);
   const datePickerTriggerRef = useRef<HTMLButtonElement>(null);
 
@@ -368,121 +370,183 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
         triggerRef={datePickerTriggerRef}
       />
       <div className="flex items-center gap-1 mt-1.5">
-        <Popover
-          open={productPicker.isOpen}
-          onOpenChange={productPicker.handleOpenChange}
-        >
-          <PopoverTrigger asChild>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="relative overflow-visible gap-1.5 px-2.5 h-8 text-text-secondary hover:text-text-primary"
+        {isLocked ? (
+          <Popover
+            open={isViewOnlyItemsPopoverOpen}
+            onOpenChange={setIsViewOnlyItemsPopoverOpen}
+          >
+            <PopoverTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="relative overflow-visible gap-1.5 px-2.5 h-8 text-text-secondary hover:text-text-primary"
+                onClick={(event) => event.stopPropagation()}
+              >
+                <PackageIcon size={16} weight="duotone" className="shrink-0" />
+                <span className="text-sm font-medium truncate">
+                  {props.t('teethDiagram.usedItems')}
+                </span>
+                {hasStockItems && (
+                  <span className="absolute -top-0.5 -start-0.5 size-2 rounded-full bg-error" />
+                )}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent
+              align="start"
+              sideOffset={8}
+              className="w-64 p-2"
               onClick={(event) => event.stopPropagation()}
             >
-              <PackageIcon size={16} weight="duotone" className="shrink-0" />
-              <span className="text-sm font-medium truncate">
-                {props.t('teethDiagram.usedItems')}
-              </span>
-              {hasStockItems && (
-                <span className="absolute -top-0.5 -start-0.5 size-2 rounded-full bg-error" />
-              )}
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent
-            align="start"
-            sideOffset={8}
-            className="w-80 overflow-hidden p-0"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="flex items-center gap-2 border-b border-border-default px-3 py-2.5">
-              <MagnifyingGlassIcon
-                className="size-4 text-text-tertiary"
-                weight="regular"
-              />
-              <input
-                ref={productPicker.searchInputRef}
-                type="text"
-                value={productPicker.searchQuery}
-                onChange={(event) =>
-                  productPicker.setSearchQuery(event.target.value)
-                }
-                onKeyDown={productPicker.handleKeyDown}
-                placeholder={props.t('stock.restockDialog.searchPlaceholder')}
-                className="flex-1 bg-transparent text-sm text-text-primary outline-none placeholder:text-text-tertiary"
-              />
-            </div>
-            <div
-              ref={productPicker.setScrollElement}
-              onWheel={(event) => event.stopPropagation()}
-              className="max-h-64 overflow-auto overscroll-contain"
-            >
-              {productPicker.isLoading ? (
-                <div className="flex items-center justify-center gap-2 py-6 text-sm text-text-secondary">
-                  <SpinnerIcon className="size-4 animate-spin" />
-                  <span>{props.t('common.loading')}</span>
-                </div>
-              ) : productPicker.filteredItems.length === 0 ? (
-                <div className="py-6 text-center text-sm text-text-secondary">
-                  {props.t('stock.restockDialog.noProducts')}
-                </div>
-              ) : (
-                <>
-                  <div
-                    className="relative w-full"
-                    style={{
-                      height: `${productPicker.virtualizer.getTotalSize()}px`
-                    }}
-                  >
-                    {productPicker.virtualizer
-                      .getVirtualItems()
-                      .map((virtualItem) => {
-                        const item =
-                          productPicker.filteredItems[virtualItem.index];
-
-                        return (
-                          <button
-                            key={item.id}
-                            type="button"
-                            onClick={() => productPicker.handleSelect(item)}
-                            style={{
-                              height: `${virtualItem.size}px`,
-                              transform: `translateY(${virtualItem.start}px)`
-                            }}
-                            className="absolute inset-x-1 top-1 flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 transition-colors hover:bg-secondary/40"
-                          >
-                            <ProductImage
-                              name={item.name}
-                              imageUrl={item.imageUrl}
-                              size="md"
-                            />
-                            <TruncateText
-                              as="p"
-                              className="min-w-0 text-start text-sm font-medium text-text-primary"
-                            >
-                              {item.name}
-                            </TruncateText>
-                            {productPicker.selectedIds.has(item.id) && (
-                              <CheckIcon
-                                className="size-4 shrink-0 text-primary"
-                                weight="bold"
-                              />
-                            )}
-                          </button>
-                        );
-                      })}
+              {hasStockItems ? (
+                <ScrollArea className="max-h-60">
+                  <div className="flex flex-col gap-0.5">
+                    {props.stockItems.map((item) => (
+                      <div
+                        key={item.stockItemId}
+                        className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg"
+                      >
+                        <ProductImage
+                          name={item.name}
+                          imageUrl={item.imageUrl}
+                          size="sm"
+                        />
+                        <span className="text-sm text-text-primary min-w-0 truncate">
+                          {item.name}
+                          {item.quantity > 1 && (
+                            <span className="text-text-tertiary ml-1">
+                              ×{item.quantity}
+                            </span>
+                          )}
+                        </span>
+                      </div>
+                    ))}
                   </div>
-                  {productPicker.isFetchingNextPage && (
-                    <div className="flex items-center justify-center gap-2 py-3 text-sm text-text-secondary">
-                      <SpinnerIcon className="size-4 animate-spin" />
-                      <span>{props.t('common.loading')}</span>
-                    </div>
-                  )}
-                </>
+                </ScrollArea>
+              ) : (
+                <p className="text-sm text-text-tertiary text-center py-3">
+                  {props.t('teethDiagram.noUsedItems')}
+                </p>
               )}
-            </div>
-          </PopoverContent>
-        </Popover>
+            </PopoverContent>
+          </Popover>
+        ) : (
+          <Popover
+            open={productPicker.isOpen}
+            onOpenChange={productPicker.handleOpenChange}
+          >
+            <PopoverTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="relative overflow-visible gap-1.5 px-2.5 h-8 text-text-secondary hover:text-text-primary"
+                onClick={(event) => event.stopPropagation()}
+              >
+                <PackageIcon size={16} weight="duotone" className="shrink-0" />
+                <span className="text-sm font-medium truncate">
+                  {props.t('teethDiagram.usedItems')}
+                </span>
+                {hasStockItems && (
+                  <span className="absolute -top-0.5 -start-0.5 size-2 rounded-full bg-error" />
+                )}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent
+              align="start"
+              sideOffset={8}
+              className="w-80 overflow-hidden p-0"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <div className="flex items-center gap-2 border-b border-border-default px-3 py-2.5">
+                <MagnifyingGlassIcon
+                  className="size-4 text-text-tertiary"
+                  weight="regular"
+                />
+                <input
+                  ref={productPicker.searchInputRef}
+                  type="text"
+                  value={productPicker.searchQuery}
+                  onChange={(event) =>
+                    productPicker.setSearchQuery(event.target.value)
+                  }
+                  onKeyDown={productPicker.handleKeyDown}
+                  placeholder={props.t('stock.restockDialog.searchPlaceholder')}
+                  className="flex-1 bg-transparent text-sm text-text-primary outline-none placeholder:text-text-tertiary"
+                />
+              </div>
+              <div
+                ref={productPicker.setScrollElement}
+                onWheel={(event) => event.stopPropagation()}
+                className="max-h-64 overflow-auto overscroll-contain"
+              >
+                {productPicker.isLoading ? (
+                  <div className="flex items-center justify-center gap-2 py-6 text-sm text-text-secondary">
+                    <SpinnerIcon className="size-4 animate-spin" />
+                    <span>{props.t('common.loading')}</span>
+                  </div>
+                ) : productPicker.filteredItems.length === 0 ? (
+                  <div className="py-6 text-center text-sm text-text-secondary">
+                    {props.t('stock.restockDialog.noProducts')}
+                  </div>
+                ) : (
+                  <>
+                    <div
+                      className="relative w-full"
+                      style={{
+                        height: `${productPicker.virtualizer.getTotalSize()}px`
+                      }}
+                    >
+                      {productPicker.virtualizer
+                        .getVirtualItems()
+                        .map((virtualItem) => {
+                          const item =
+                            productPicker.filteredItems[virtualItem.index];
+
+                          return (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() => productPicker.handleSelect(item)}
+                              style={{
+                                height: `${virtualItem.size}px`,
+                                transform: `translateY(${virtualItem.start}px)`
+                              }}
+                              className="absolute inset-x-1 top-1 flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 transition-colors hover:bg-secondary/40"
+                            >
+                              <ProductImage
+                                name={item.name}
+                                imageUrl={item.imageUrl}
+                                size="md"
+                              />
+                              <TruncateText
+                                as="p"
+                                className="min-w-0 text-start text-sm font-medium text-text-primary"
+                              >
+                                {item.name}
+                              </TruncateText>
+                              {productPicker.selectedIds.has(item.id) && (
+                                <CheckIcon
+                                  className="size-4 shrink-0 text-primary"
+                                  weight="bold"
+                                />
+                              )}
+                            </button>
+                          );
+                        })}
+                    </div>
+                    {productPicker.isFetchingNextPage && (
+                      <div className="flex items-center justify-center gap-2 py-3 text-sm text-text-secondary">
+                        <SpinnerIcon className="size-4 animate-spin" />
+                        <span>{props.t('common.loading')}</span>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            </PopoverContent>
+          </Popover>
+        )}
         <Popover
           open={isTreatmentsPopoverOpen}
           onOpenChange={setIsTreatmentsPopoverOpen}
