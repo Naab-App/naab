@@ -17,8 +17,8 @@ export function PopularTreatmentsSection() {
   const popularTreatmentsSection = usePopularTreatmentsSection();
 
   return (
-    <Card gap="dashboardCompact" className="w-full">
-      <CardHeader className="flex flex-row items-center justify-between gap-2 p-0 md:p-0">
+    <Card className="w-full">
+      <CardHeader className="flex flex-row items-center justify-between p-0 md:p-0">
         <CardTitle className="flex flex-col gap-y-0">
           <p className="text-text-primary text-sm md:text-base font-semibold">
             {t('dashboard.popularTreatments.title')}

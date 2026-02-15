@@ -60,13 +60,13 @@ export function createPatientFormSchema(
       originalPhone
     ),
     gender: z.enum(['male', 'female']).nullable().optional(),
-    age: z
-      .number({
-        message: t('patients.patientDialog.validation.ageInvalid')
+    dateOfBirth: z
+      .date({
+        message: t('patients.patientDialog.validation.dateOfBirthInvalid')
       })
-      .int({ message: t('patients.patientDialog.validation.ageInvalid') })
-      .min(0, { message: t('patients.patientDialog.validation.ageMin') })
-      .max(150, { message: t('patients.patientDialog.validation.ageMax') })
+      .refine((d) => d <= new Date(), {
+        message: t('patients.patientDialog.validation.dateOfBirthFuture')
+      })
       .nullable()
       .optional()
   });

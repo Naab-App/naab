@@ -15,7 +15,7 @@ export function ClinicPage() {
   return (
     <Suspense fallback={<ClinicPageFallback />}>
       <div className="flex flex-col h-full min-h-0 w-full">
-        <div className="hidden md:flex md:flex-col md:gap-y-6 md:px-6 md:pt-6 w-full shrink-0">
+        <div className="flex gap-y-6 px-6 pt-6 w-full shrink-0">
           <ClinicStatsSection />
         </div>
         <ClinicTableSection />

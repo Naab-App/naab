@@ -4,8 +4,6 @@ export type CommandPaletteLevelType =
   | 'root'
   | 'patients'
   | 'patientTabs'
-  | 'dentists'
-  | 'dentistActions'
   | 'settings'
   | 'sales'
   | 'staff';
@@ -30,16 +28,6 @@ export interface CommandPalettePatientTabsLevel extends CommandPaletteLevelBase 
   patientName: string;
 }
 
-export interface CommandPaletteDentistsLevel extends CommandPaletteLevelBase {
-  type: 'dentists';
-}
-
-export interface CommandPaletteDentistActionsLevel extends CommandPaletteLevelBase {
-  type: 'dentistActions';
-  dentistId: string;
-  dentistName: string;
-}
-
 export interface CommandPaletteSettingsLevel extends CommandPaletteLevelBase {
   type: 'settings';
 }
@@ -56,8 +44,6 @@ export type CommandPaletteLevelState =
   | CommandPaletteRootLevel
   | CommandPalettePatientsLevel
   | CommandPalettePatientTabsLevel
-  | CommandPaletteDentistsLevel
-  | CommandPaletteDentistActionsLevel
   | CommandPaletteSettingsLevel
   | CommandPaletteSalesLevel
   | CommandPaletteStaffLevel;

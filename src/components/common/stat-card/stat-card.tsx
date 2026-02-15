@@ -33,7 +33,7 @@ export function StatCard(props: StatCardProps) {
   return (
     <Card
       className={cn(
-        'group border flex-1 min-w-0 md:min-w-65 transition-transform duration-300 p-3 md:p-4',
+        'group border flex-1 min-w-65 transition-transform duration-300 p-3 md:p-4',
         isSensitive && sensitiveNumbers.hideByDefault
           ? 'cursor-pointer'
           : 'cursor-default'
@@ -48,7 +48,7 @@ export function StatCard(props: StatCardProps) {
         <div className="flex items-center justify-center size-10 md:size-12 rounded-lg md:rounded-xl bg-secondary/50 shrink-0">
           <IconComponent className="size-5 md:size-6 text-secondary-foreground" />
         </div>
-        <div className="flex flex-col gap-y-0.5 md:gap-y-1 min-w-0">
+        <div className="flex flex-col gap-y-0.5 md:gap-y-1">
           <TruncateText
             as="p"
             className="text-text-secondary text-sm md:text-sm font-medium"

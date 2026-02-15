@@ -1,0 +1,171 @@
+import * as React from 'react';
+import { api } from '@/api';
+import type { PatientSummaryListResponse } from '@/api/patients/types';
+import { useVirtualizer } from '@tanstack/react-virtual';
+
+export type PatientPickerItem =
+  PatientSummaryListResponse['data'][number];
+
+interface SelectedPatientDisplay {
+  id: string;
+  firstName: string;
+  lastName: string;
+  photoUrl: string | null;
+  customId: string | null;
+}
+
+interface UsePatientPickerOptions {
+  onSelect: (patient: PatientPickerItem) => void;
+  selectedPatientId: string;
+  seedPatient?: SelectedPatientDisplay | null;
+}
+
+const SCROLL_THRESHOLD = 0.8;
+const PAGE_SIZE = 20;
+
+export function usePatientPicker(options: UsePatientPickerOptions) {
+  const [isOpen, setIsOpen] = React.useState(false);
+  const [searchQuery, setSearchQuery] = React.useState('');
+  const [scrollElement, setScrollElement] =
+    React.useState<HTMLDivElement | null>(null);
+  const [highlightedIndex, setHighlightedIndex] = React.useState(0);
+  const [selectedDisplay, setSelectedDisplay] =
+    React.useState<SelectedPatientDisplay | null>(null);
+
+  const searchInputRef = React.useRef<HTMLInputElement>(null);
+
+  const patientsQuery = api.patients.hooks.useInfinitePatientsSummary(
+    searchQuery,
+    { enabled: isOpen, limit: PAGE_SIZE }
+  );
+  const { fetchNextPage, hasNextPage, isFetchingNextPage } = patientsQuery;
+
+  const items = React.useMemo(() => {
+    return patientsQuery.data?.pages.flatMap((page) => page.data) ?? [];
+  }, [patientsQuery.data?.pages]);
+
+  const virtualizer = useVirtualizer({
+    count: items.length,
+    getScrollElement: () => scrollElement,
+    estimateSize: () => 52,
+    overscan: 5,
+    paddingStart: 4,
+    paddingEnd: 4
+  });
+
+  const handleScroll = React.useCallback(() => {
+    if (!scrollElement) return;
+    if (!hasNextPage || isFetchingNextPage) return;
+
+    const { scrollTop, scrollHeight, clientHeight } = scrollElement;
+    const scrollPercentage = (scrollTop + clientHeight) / scrollHeight;
+
+    if (scrollPercentage > SCROLL_THRESHOLD) {
+      void fetchNextPage();
+    }
+  }, [scrollElement, hasNextPage, isFetchingNextPage, fetchNextPage]);
+
+  React.useEffect(() => {
+    if (!scrollElement) return;
+
+    scrollElement.addEventListener('scroll', handleScroll);
+
+    return () => scrollElement.removeEventListener('scroll', handleScroll);
+  }, [scrollElement, handleScroll]);
+
+  const handleSelect = React.useCallback(
+    (patient: PatientPickerItem) => {
+      setSelectedDisplay({
+        id: patient.id,
+        firstName: patient.firstName,
+        lastName: patient.lastName,
+        photoUrl: patient.photoUrl ?? null,
+        customId: patient.customId ?? null
+      });
+      options.onSelect(patient);
+      setIsOpen(false);
+      setSearchQuery('');
+      setHighlightedIndex(0);
+    },
+    [options]
+  );
+
+  const handleKeyDown = React.useCallback(
+    (e: React.KeyboardEvent) => {
+      if (!isOpen) return;
+
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        setHighlightedIndex((prev) => {
+          const next = Math.min(prev + 1, items.length - 1);
+          virtualizer.scrollToIndex(next);
+
+          return next;
+        });
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        setHighlightedIndex((prev) => {
+          const next = Math.max(prev - 1, 0);
+          virtualizer.scrollToIndex(next);
+
+          return next;
+        });
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        const item = items[highlightedIndex];
+        if (item) {
+          handleSelect(item);
+        }
+      }
+    },
+    [isOpen, items, highlightedIndex, handleSelect, virtualizer]
+  );
+
+  const handleOpenChange = React.useCallback((open: boolean) => {
+    setIsOpen(open);
+    if (!open) {
+      setSearchQuery('');
+      setHighlightedIndex(0);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    if (isOpen && searchInputRef.current) {
+      setTimeout(() => {
+        searchInputRef.current?.focus();
+      }, 0);
+    }
+  }, [isOpen]);
+
+  const displayedPatient = React.useMemo<SelectedPatientDisplay | null>(() => {
+    if (selectedDisplay && selectedDisplay.id === options.selectedPatientId) {
+      return selectedDisplay;
+    }
+    if (options.seedPatient?.id === options.selectedPatientId) {
+      return options.seedPatient;
+    }
+
+    return null;
+  }, [selectedDisplay, options.seedPatient, options.selectedPatientId]);
+
+  return {
+    isOpen,
+    searchQuery,
+    items,
+    virtualizer,
+    isLoading: patientsQuery.isLoading,
+    isFetchingNextPage: patientsQuery.isFetchingNextPage,
+    hasNextPage: patientsQuery.hasNextPage,
+    selectedPatientId: options.selectedPatientId,
+    displayedPatient,
+    setScrollElement,
+    searchInputRef,
+    setSearchQuery,
+    handleSelect,
+    handleOpenChange,
+    highlightedIndex,
+    handleKeyDown
+  };
+}
+
+export type PatientPickerHook = ReturnType<typeof usePatientPicker>;

@@ -1,13 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '@/api';
-import type { PatientSummaryListResponse } from '@/api/patients/types';
 import {
   type CreateVisitDialogFormSchema,
   createVisitFormSchema
 } from '@/schemas/pages/_app/patient-detail/create-visit-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { addMinutes, format } from 'date-fns';
-import { useForm, useWatch } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { PERMISSIONS } from '@/constants/core/permissions';
@@ -35,8 +34,6 @@ const buildDateTime = (dateValue: string, timeValue: string) => {
 
   return new Date(year, month - 1, day, hour, minute, 0, 0);
 };
-
-type PatientOption = PatientSummaryListResponse['data'][number];
 
 const getDefaultValues = (
   options?: CreateVisitDialogOpenOptions,
@@ -190,101 +187,18 @@ export function useCreateVisitDialog(options: UseCreateVisitDialogOptions) {
     defaultBranchId
   ]);
 
-  const selectedPatientId = useWatch({
-    control: form.control,
-    name: 'patientId'
-  });
+  const seedPatient = useMemo(() => {
+    const patient = openOptions?.patient ?? options.defaultPatient ?? null;
+    if (!patient) return null;
 
-  const openPatient = useCallback(() => {
-    if (openOptions?.patient && openOptions.patient.id === selectedPatientId) {
-      return openOptions.patient;
-    }
-    if (
-      options.defaultPatient &&
-      options.defaultPatient.id === selectedPatientId
-    ) {
-      return options.defaultPatient;
-    }
-
-    return null;
-  }, [openOptions?.patient, options.defaultPatient, selectedPatientId]);
-
-  const shouldFetchSelectedPatient = isOpen && !!selectedPatientId;
-  const patientsSummaryQuery = api.patients.hooks.useGetPatientsSummary(
-    { page: 1, limit: 100 },
-    { enabled: isOpen }
-  );
-  const selectedPatientQuery = api.patients.hooks.useGetPatient(
-    selectedPatientId ?? '',
-    { enabled: shouldFetchSelectedPatient }
-  );
-  const selectedPatient = useCallback(
-    () => selectedPatientQuery.data ?? openPatient ?? null,
-    [selectedPatientQuery.data, openPatient]
-  );
-
-  const patientOptions = useMemo<PatientOption[]>(() => {
-    const summary = patientsSummaryQuery.data?.data ?? [];
-    const seeded: PatientOption[] = [];
-
-    const addPatient = (patient?: CreateVisitDialogPatient | null) => {
-      if (!patient) return;
-      if (seeded.some((item) => item.id === patient.id)) return;
-      seeded.push({
-        id: patient.id,
-        firstName: patient.firstName,
-        lastName: patient.lastName,
-        customId: patient.customId ?? null,
-        photoUrl: patient.photoUrl ?? null
-      });
+    return {
+      id: patient.id,
+      firstName: patient.firstName,
+      lastName: patient.lastName,
+      photoUrl: patient.photoUrl ?? null,
+      customId: patient.customId ?? null
     };
-
-    addPatient(openOptions?.patient ?? null);
-    addPatient(options.defaultPatient ?? null);
-    addPatient(
-      selectedPatientQuery.data
-        ? {
-            id: selectedPatientQuery.data.id,
-            firstName: selectedPatientQuery.data.firstName,
-            lastName: selectedPatientQuery.data.lastName,
-            customId: selectedPatientQuery.data.customId ?? null,
-            photoUrl: selectedPatientQuery.data.photoUrl ?? null
-          }
-        : null
-    );
-
-    const combined = [...seeded];
-    summary.forEach((patient) => {
-      if (!combined.some((item) => item.id === patient.id)) {
-        combined.push(patient);
-      }
-    });
-
-    if (
-      selectedPatientId &&
-      !combined.some((item) => item.id === selectedPatientId)
-    ) {
-      combined.unshift({
-        id: selectedPatientId,
-        firstName: t(
-          'patientDetail.createVisitDialog.loadingPatient',
-          'Loading patient...'
-        ),
-        lastName: '',
-        customId: null,
-        photoUrl: null
-      });
-    }
-
-    return combined;
-  }, [
-    openOptions?.patient,
-    options.defaultPatient,
-    patientsSummaryQuery.data,
-    selectedPatientId,
-    selectedPatientQuery.data,
-    t
-  ]);
+  }, [openOptions?.patient, options.defaultPatient]);
 
   const createVisitMutation = api.visits.hooks.useCreateVisit({
     onSuccess: () => {
@@ -303,7 +217,7 @@ export function useCreateVisitDialog(options: UseCreateVisitDialogOptions) {
   };
 
   const onSubmit = form.handleSubmit((values) => {
-    if (!selectedPatient) {
+    if (!values.patientId) {
       toast.error(
         t(
           'patientDetail.createVisitDialog.validation.patientRequired',
@@ -362,17 +276,11 @@ export function useCreateVisitDialog(options: UseCreateVisitDialogOptions) {
     closeDialog,
     form,
     onSubmit: canModifyVisit ? onSubmit : undefined,
-    patients: patientOptions,
+    seedPatient,
     dentists: dentistOptions,
     branches: branchOptions,
-    isPatientsLoading: patientsSummaryQuery.isFetching,
     isDentistsLoading: dentistsSummaryQuery.isFetching,
     isBranchesLoading: branchesQuery.isFetching,
-    isPatientLoading:
-      shouldFetchSelectedPatient &&
-      selectedPatientQuery.isFetching &&
-      !openPatient,
-    hasPatientSelected: !!selectedPatientId,
     isSubmitting:
       createVisitMutation.isPending || updateVisitMutation.isPending,
     isDateTimePickerOpen,

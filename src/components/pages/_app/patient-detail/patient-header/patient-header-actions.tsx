@@ -63,7 +63,7 @@ export function PatientHeaderActions(props: PatientHeaderActionsProps) {
         <Button
           variant="outline"
           size="equal"
-          className="sm:w-auto sm:px-3"
+          className="sm:w-auto sm:px-3 max-md:hidden"
           prefixIcon={FileArrowUpIcon}
           onClick={props.patientHeader.openUploadDialog}
         >

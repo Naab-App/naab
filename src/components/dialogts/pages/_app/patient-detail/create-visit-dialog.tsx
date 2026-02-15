@@ -2,6 +2,7 @@ import { CalendarPlusIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { Form } from '@/components/common/form-wrapper';
 import { DialogStackWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-stack-wrapper';
+import { PatientPicker } from '@/components/dialogts/pages/_app/patient-detail/patient-picker';
 import { DialogStack } from '@/components/dialogts/vendor/kibo-ui/dialog-stack/dialog-stack';
 import { DialogStackBody } from '@/components/dialogts/vendor/kibo-ui/dialog-stack/dialog-stack-body';
 import { DialogStackOverlay } from '@/components/dialogts/vendor/kibo-ui/dialog-stack/dialog-stack-overlay';
@@ -12,13 +13,6 @@ import {
   FormLabel,
   FormMessage
 } from '@/components/ui/form';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue
-} from '@/components/ui/select';
 import type { CreateVisitDialogHook } from '@/hooks/pages/_app/patient-detail/create-visit-dialog';
 
 interface CreateVisitDialogProps {
@@ -78,7 +72,7 @@ export function CreateVisitDialog(props: CreateVisitDialogProps) {
                 <FormField
                   control={createVisitDialog.form.control as never}
                   name="patientId"
-                  render={({ field }) => (
+                  render={() => (
                     <FormItem>
                       <FormLabel required>
                         {t(
@@ -86,46 +80,9 @@ export function CreateVisitDialog(props: CreateVisitDialogProps) {
                           'Patient'
                         )}
                       </FormLabel>
-                      <Select
-                        value={field.value ?? ''}
-                        onValueChange={field.onChange}
-                      >
-                        <FormControl>
-                          <SelectTrigger className="w-full">
-                            <SelectValue
-                              placeholder={t(
-                                'patientDetail.createVisitDialog.patientPlaceholder',
-                                'Select a patient'
-                              )}
-                            />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {createVisitDialog.patients.length ? (
-                            createVisitDialog.patients.map((patient) => {
-                              const patientName =
-                                `${patient.firstName} ${patient.lastName}`.trim();
-                              const label = patient.customId
-                                ? `${patientName} (${patient.customId})`
-                                : patientName;
-
-                              return (
-                                <SelectItem key={patient.id} value={patient.id}>
-                                  {label}
-                                </SelectItem>
-                              );
-                            })
-                          ) : createVisitDialog.isPatientsLoading ? (
-                            <SelectItem value="loading" disabled>
-                              {t('commandPalette.loading')}
-                            </SelectItem>
-                          ) : (
-                            <SelectItem value="empty" disabled>
-                              {t('commandPalette.empty')}
-                            </SelectItem>
-                          )}
-                        </SelectContent>
-                      </Select>
+                      <FormControl>
+                        <PatientPicker createVisitDialog={createVisitDialog} />
+                      </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}

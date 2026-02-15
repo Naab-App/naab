@@ -12,6 +12,7 @@ import { DataTableActionBar } from '@/components/common/data-table/data-table-ac
 import { DataTableCore } from '@/components/common/data-table/data-table-core';
 import { DataTablePagination } from '@/components/common/data-table/data-table-pagination';
 import { DataTableTabs } from '@/components/common/data-table/data-table-tabs';
+import { deriveFilterFields } from '@/components/common/data-table/advanced-filters/derive-filter-fields';
 import { InfiniteScrollSentinel } from '@/components/common/data-table/infinite-scroll-sentinel';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { TableLoadingOverlay } from '@/components/common/table-loading-overlay';
@@ -22,6 +23,7 @@ import {
 import { useAdvancedFilters } from '@/hooks/common/use-advanced-filters';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useColumnSettings } from '@/hooks/common/use-column-settings';
+import { useKeyboardShortcut } from '@/hooks/core/keyboard-shortcuts';
 import {
   MOBILE_CLIENT_PAGE_SIZE,
   useMobileInfiniteScroll
@@ -101,6 +103,17 @@ export function DataTablePage<
     return unregisterDataTablePage;
   }, [registerDataTablePage, unregisterDataTablePage]);
 
+  useKeyboardShortcut({
+    id: 'data-table.focus-search',
+    key: 'f',
+    mod: true,
+    preventDefault: true,
+    allowInInput: true,
+    handler: () => {
+      useDataTablePageStore.getState().focusSearch?.();
+    }
+  });
+
   const isDataFetching = props.isFetching ?? props.isLoading ?? false;
   const defaultPageSize = props.pageSize ?? 10;
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
@@ -133,14 +146,21 @@ export function DataTablePage<
     !mobileScroll.isLoadingMore;
   const rawTableData = shouldHoldData ? stableData : effectiveData;
 
+  const resolvedFilterFields = useMemo(
+    () =>
+      props.filterFields ??
+      deriveFilterFields(props.columns, rawTableData),
+    [props.filterFields, props.columns, rawTableData]
+  );
+
   const advancedFilters = useAdvancedFilters({
-    fields: props.filterFields ?? []
+    fields: resolvedFilterFields
   });
   const isAdvancedFilterActive = advancedFilters.isActive;
   const applyAdvancedFilters = advancedFilters.filterData;
 
   const tableData = useMemo(() => {
-    if (!isAdvancedFilterActive || !props.filterFields?.length) {
+    if (!isAdvancedFilterActive || resolvedFilterFields.length === 0) {
       return rawTableData;
     }
 
@@ -149,7 +169,7 @@ export function DataTablePage<
     applyAdvancedFilters,
     isAdvancedFilterActive,
     rawTableData,
-    props.filterFields?.length
+    resolvedFilterFields.length
   ]);
 
   const columnSettings = useColumnSettings({
@@ -334,6 +354,9 @@ export function DataTablePage<
           onSearchChange={onSearchChange}
           customFilter={customFilter}
           columnSettings={tableId ? columnSettings : undefined}
+          advancedFilters={
+            resolvedFilterFields.length > 0 ? advancedFilters : undefined
+          }
         />
       </div>
       <div
@@ -352,9 +375,9 @@ export function DataTablePage<
           <>
             <div
               className={cn(
-                'h-full transition-opacity duration-300 ease-out',
+                'h-full transition-opacity duration-500 ease-in-out',
                 isMobile && 'h-auto',
-                shouldHoldData && 'opacity-40 pointer-events-none'
+                shouldHoldData && 'opacity-60 pointer-events-none'
               )}
             >
               <DataTableCore
@@ -378,8 +401,8 @@ export function DataTablePage<
       {!isMobile && (
         <div
           className={cn(
-            'shrink-0 mt-auto transition-opacity duration-200',
-            shouldShowLoadingState && 'pointer-events-none opacity-50',
+            'shrink-0 mt-auto transition-opacity duration-500 ease-in-out',
+            shouldShowLoadingState && 'pointer-events-none opacity-60',
             shouldHoldData && 'pointer-events-none'
           )}
         >

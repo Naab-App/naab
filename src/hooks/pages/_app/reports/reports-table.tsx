@@ -5,7 +5,11 @@ import type {
   DataTableTabsConfig
 } from '@/@types/common/data-table';
 import { api } from '@/api';
-import type { ExportEntityType, ExportJobResponse } from '@/api/exports/types';
+import type {
+  ExportEntityType,
+  ExportJobListResponse,
+  ExportJobResponse
+} from '@/api/exports/types';
 import {
   CheckCircleIcon,
   ClockIcon,
@@ -25,6 +29,7 @@ import { formatDate } from '@/utils/common/date-format';
 
 const DEFAULT_PAGE_SIZE = 10;
 const DEFAULT_TAB_FILTER = 'all';
+const ACTIVE_EXPORTS_POLL_INTERVAL_MS = 3000;
 
 type ReportsTabFilter = 'all' | ExportEntityType;
 
@@ -81,11 +86,22 @@ export function useReportsTable(options: UseReportsTableOptions) {
   const entityTypeFilter: ExportEntityType | undefined =
     tabFilter === 'all' ? undefined : tabFilter;
 
-  const exportsQuery = api.exports.hooks.useGetExports({
-    page,
-    limit: pageSize,
-    entityType: entityTypeFilter
-  });
+  const exportsQuery = api.exports.hooks.useGetExports(
+    {
+      page,
+      limit: pageSize,
+      entityType: entityTypeFilter
+    },
+    {
+      refetchInterval: (query) => {
+        const data = query.state.data as ExportJobListResponse | undefined;
+        const hasActiveExports = data?.data?.some(
+          (job) => job.status === 'pending' || job.status === 'processing'
+        );
+        return hasActiveExports ? ACTIVE_EXPORTS_POLL_INTERVAL_MS : false;
+      }
+    }
+  );
 
   const cancelMutation = api.exports.hooks.useCancelExport({
     onSuccess: () => {

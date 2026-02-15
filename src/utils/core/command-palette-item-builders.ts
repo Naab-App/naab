@@ -21,13 +21,6 @@ export interface CommandPalettePatientSummary {
   customId?: string | null;
 }
 
-export interface CommandPaletteDentistSummary {
-  id: string;
-  user: {
-    name: string;
-  };
-}
-
 export interface CommandPaletteStaffMemberSummary {
   id: string;
   user: {
@@ -96,10 +89,6 @@ export function getCommandPaletteBreadcrumb(
       return t('commandPalette.items.patients');
     case 'patientTabs':
       return `${t('commandPalette.items.patients')} › ${currentLevel.patientName}`;
-    case 'dentists':
-      return t('commandPalette.items.dentists');
-    case 'dentistActions':
-      return `${t('commandPalette.items.dentists')} › ${currentLevel.dentistName}`;
     case 'settings':
       return t('commandPalette.items.settings');
     case 'sales':
@@ -134,30 +123,6 @@ export function buildPatientItems(
     getKeywords: (patient) => {
       return [patient.firstName, patient.lastName, patient.customId ?? ''];
     }
-  });
-}
-
-interface BuildDentistItemsParams {
-  dentists: CommandPaletteDentistSummary[];
-  idPrefix: string;
-  limit?: number;
-  onSelect: (dentist: CommandPaletteDentistSummary) => void;
-  onOpenSubLevel?: (dentist: CommandPaletteDentistSummary) => void;
-}
-
-export function buildDentistItems(
-  params: BuildDentistItemsParams
-): CommandPaletteItem[] {
-  return buildEntityItems({
-    items: params.dentists,
-    idPrefix: params.idPrefix,
-    limit: params.limit,
-    icon: StethoscopeIcon,
-    onSelect: params.onSelect,
-    onOpenSubLevel: params.onOpenSubLevel,
-    getItemId: (dentist) => dentist.id,
-    getLabel: (dentist) => dentist.user.name,
-    getKeywords: (dentist) => [dentist.user.name]
   });
 }
 
@@ -282,27 +247,3 @@ export function buildPatientTabsItems(params: {
   }));
 }
 
-export function buildDentistActionItems(params: {
-  dentistId: string;
-  onSelectReservations: (dentistId: string) => void;
-  onSelectDentists: () => void;
-}): CommandPaletteItem[] {
-  return [
-    {
-      id: `dentistActions.${params.dentistId}.reservations`,
-      labelKey: 'commandPalette.items.reservations',
-      icon: CalendarCheckIcon,
-      onSelect: () => {
-        params.onSelectReservations(params.dentistId);
-      }
-    },
-    {
-      id: `dentistActions.${params.dentistId}.dentists`,
-      labelKey: 'commandPalette.items.dentists',
-      icon: StethoscopeIcon,
-      onSelect: () => {
-        params.onSelectDentists();
-      }
-    }
-  ];
-}

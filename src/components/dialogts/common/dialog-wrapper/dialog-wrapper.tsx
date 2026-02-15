@@ -3,6 +3,7 @@ import type { Icon } from '@phosphor-icons/react';
 import { TruncateText } from '@/components/common/truncate-text';
 import {
   Dialog,
+  DialogBody,
   DialogCancelButton,
   DialogContent,
   DialogDescription,
@@ -76,18 +77,20 @@ export function DialogWrapper(props: DialogWrapperProps) {
             <TruncateText>{props.title}</TruncateText>
           </DialogTitle>
         </DialogHeader>
-        {props.description && (
-          <div className="grid gap-2 px-6">
-            <DialogDescription className="text-base font-medium text-text-secondary">
-              {props.description}
-            </DialogDescription>
-          </div>
-        )}
-        {props?.children}
+        <DialogBody className="flex flex-col gap-6">
+          {props.description && (
+            <div className="grid gap-2 px-6">
+              <DialogDescription className="text-base font-medium text-text-secondary">
+                {props.description}
+              </DialogDescription>
+            </div>
+          )}
+          {props.children}
+        </DialogBody>
         {props.footer ? (
           props.footer
         ) : props.footerHint ? (
-          <div className="px-6 py-3 border-t border-border-subtle bg-background-surface">
+          <div className="px-6 py-3 border-t border-border-subtle bg-background-surface shrink-0">
             <p className="text-xs text-text-tertiary text-center">
               {props.footerHint}
             </p>

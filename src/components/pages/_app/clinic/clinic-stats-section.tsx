@@ -7,15 +7,14 @@ export function ClinicStatsSection() {
   return (
     <div className="flex flex-row gap-4 overflow-x-auto hide-scrollbar">
       {clinic.cards.map((card) => (
-        <div key={card.title} className="flex shrink-0 flex-1 min-w-52">
-          <StatCard
-            title={card.title}
-            value={card.value}
-            icon={card.icon}
-            variant={card.variant}
-            sensitive
-          />
-        </div>
+        <StatCard
+          key={card.title}
+          title={card.title}
+          value={card.value}
+          icon={card.icon}
+          variant={card.variant}
+          sensitive
+        />
       ))}
     </div>
   );

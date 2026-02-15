@@ -92,7 +92,8 @@ const styles = StyleSheet.create({
   },
   headerCenter: {
     alignItems: 'center',
-    paddingHorizontal: 16
+    paddingHorizontal: 16,
+    maxWidth: 200
   },
   headerRight: {
     flex: 1,

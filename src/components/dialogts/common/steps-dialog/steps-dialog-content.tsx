@@ -174,8 +174,8 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
                 data-slot="steps-dialog-content"
                 layout={false}
                 className={cn(
-                  'bg-background fixed w-full border shadow-lg overflow-hidden p-0 outline-none pointer-events-auto',
-                  'inset-x-0 bottom-0 top-auto rounded-t-2xl max-h-[95dvh] overflow-y-auto hide-scrollbar',
+                  'bg-background fixed w-full border shadow-lg overflow-hidden p-0 outline-none pointer-events-auto flex flex-col',
+                  'inset-x-0 bottom-0 top-auto rounded-t-2xl max-h-[95dvh]',
                   'md:inset-auto md:top-[50%] md:left-[50%] md:rounded-3xl md:max-h-[85dvh]',
                   maxWidth,
                   className
@@ -188,7 +188,7 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
                 transition={animation.transition}
               >
                 {effectiveConfig && (
-                  <div className="flex flex-row items-center gap-2 px-6 pt-4 pb-3 bg-background-surface border-b border-border-subtle">
+                  <div className="flex flex-row items-center gap-2 px-6 pt-4 pb-3 bg-background-surface border-b border-border-subtle shrink-0">
                     <button
                       type="button"
                       disabled={shouldShowIcon}
@@ -269,7 +269,7 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
                     <span className="sr-only">Close</span>
                   </DialogPrimitive.Close>
                 )}
-                <div className="relative">
+                <div className="relative flex-1 min-h-0 overflow-y-auto">
                   {children}
                   <AnimatePresence>
                     {isLoading && (
@@ -297,7 +297,7 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
                   ? effectiveConfig.footer
                   : effectiveConfig &&
                     !hideFooter && (
-                      <div className="flex flex-row gap-2 px-6 py-5 border-t border-border-subtle">
+                      <div className="flex flex-row gap-2 px-6 py-5 border-t border-border-subtle shrink-0">
                         {showBackButton && !shouldShowIcon && (
                           <Button
                             type="button"

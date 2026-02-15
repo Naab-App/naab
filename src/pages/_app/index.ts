@@ -1,6 +1,5 @@
 export * from '@/pages/_app/branches';
 export * from '@/pages/_app/dashboard';
-export * from '@/pages/_app/dentists';
 export * from '@/pages/_app/patient-detail';
 export * from '@/pages/_app/patients';
 export * from '@/pages/_app/profile';

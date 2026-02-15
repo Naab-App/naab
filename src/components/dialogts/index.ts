@@ -33,7 +33,6 @@ export * from './pages/_app/allergies/add-allergy-dialog';
 export * from './pages/_app/allergies/delete-allergy-dialog';
 export * from './pages/_app/branches/add-branch-dialog';
 export * from './pages/_app/clinic/expense-detail-dialog';
-export * from './pages/_app/dentists/dentists-table/delete-dentist-dialog';
 export * from './pages/_app/dentists/dentists-table/edit-dentist-dialog';
 export * from './pages/_app/patient-detail/create-visit-dialog';
 export * from './pages/_app/patient-detail/delete-patient-dialog';

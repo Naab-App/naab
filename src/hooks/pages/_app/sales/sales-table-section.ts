@@ -1,7 +1,9 @@
 import { type MouseEvent, useEffect, useMemo, useRef, useState } from 'react';
 import type { InvoiceListItem } from '@/api/invoices/types';
 import type { ColumnDef } from '@tanstack/react-table';
+import { deriveFilterFields } from '@/components/common/data-table/advanced-filters/derive-filter-fields';
 import { useDataTable } from '@/hooks/common/data-table';
+import { useAdvancedFilters } from '@/hooks/common/use-advanced-filters';
 import { useColumnSettings } from '@/hooks/common/use-column-settings';
 import { useDeleteInvoiceDialog } from '@/hooks/pages/_app/sales/delete-invoice-dialog';
 import { usePaymentDialog } from '@/hooks/pages/_app/sales/payment-dialog';
@@ -58,7 +60,7 @@ export function useSalesTableSection(options: UseSalesTableSectionOptions) {
 
   const shouldHoldData =
     isDataFetching && salesTable.data.length === 0 && stableData.length > 0;
-  const tableData = shouldHoldData ? stableData : salesTable.data;
+  const rawTableData = shouldHoldData ? stableData : salesTable.data;
   const runtimeColumns = salesTable.columns as ColumnDef<
     InvoiceListItem,
     unknown
@@ -127,6 +129,21 @@ export function useSalesTableSection(options: UseSalesTableSectionOptions) {
     return orderedCols;
   }, [columnSettings.columns, columnSettings.isLoading, runtimeColumns]);
 
+  const resolvedFilterFields = useMemo(
+    () => deriveFilterFields(runtimeColumns, rawTableData),
+    [runtimeColumns, rawTableData]
+  );
+
+  const advancedFilters = useAdvancedFilters({ fields: resolvedFilterFields });
+
+  const tableData = useMemo(() => {
+    if (!advancedFilters.isActive || resolvedFilterFields.length === 0) {
+      return rawTableData;
+    }
+
+    return advancedFilters.filterData(rawTableData);
+  }, [advancedFilters.isActive, advancedFilters.filterData, rawTableData, resolvedFilterFields.length]);
+
   const dataTable = useDataTable({
     columns: orderedColumns,
     data: tableData,
@@ -189,6 +206,7 @@ export function useSalesTableSection(options: UseSalesTableSectionOptions) {
     salesTable,
     dataTable,
     columnSettings,
+    advancedFilters: resolvedFilterFields.length > 0 ? advancedFilters : undefined,
     isDataFetching,
     shouldHoldData,
     shouldShowLoadingState,

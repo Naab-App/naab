@@ -10,7 +10,6 @@ import {
   IdentificationBadgeIcon,
   PaletteIcon,
   StethoscopeIcon,
-  UserIcon,
   UsersIcon
 } from '@phosphor-icons/react';
 
@@ -54,13 +53,6 @@ export const COMMAND_PALETTE_GROUPS: CommandPaletteGroup[] = [
         icon: UsersIcon,
         keywordsKey: 'commandPalette.keywords.patients',
         to: '/patients'
-      },
-      {
-        id: 'navigation.dentists',
-        labelKey: 'commandPalette.items.dentists',
-        icon: UserIcon,
-        keywordsKey: 'commandPalette.keywords.dentists',
-        to: '/dentists'
       },
       {
         id: 'navigation.staff',

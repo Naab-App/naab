@@ -59,12 +59,18 @@ export const hooks = {
 
   useInfinitePatientsSummary: (
     search: string,
-    options?: { enabled?: boolean }
+    options?: { enabled?: boolean; limit?: number }
   ) => {
+    const limit = options?.limit ?? 10;
+
     return useInfiniteQuery({
-      queryKey: keys.infiniteSummary(search),
+      queryKey: keys.infiniteSummary({ search, limit }),
       queryFn: ({ pageParam }) =>
-        functions.getPatientsSummary({ search, page: pageParam, limit: 10 }),
+        functions.getPatientsSummary({
+          search: search || undefined,
+          page: pageParam,
+          limit
+        }),
       initialPageParam: 1,
       getNextPageParam: (lastPage) =>
         lastPage.meta.hasNextPage ? lastPage.meta.page + 1 : undefined,

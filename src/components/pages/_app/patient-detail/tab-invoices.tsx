@@ -57,6 +57,7 @@ export function TabInvoices(props: TabInvoicesProps) {
               patientInvoicesTable.invoicesTable.labels.searchPlaceholder
             }
             onSearchChange={patientInvoicesTable.invoicesTable.onSearchChange}
+            advancedFilters={patientInvoicesTable.advancedFilters}
           />
         </div>
         <div className="mt-3 md:mt-6 flex-1 min-h-0">

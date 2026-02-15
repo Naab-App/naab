@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { KeyboardIcon } from '@phosphor-icons/react';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -50,6 +51,16 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
   }
 ];
 
+const TABLE_SHORTCUT_GROUP: ShortcutGroup = {
+  titleKey: 'keyboardShortcuts.groups.tables',
+  shortcuts: [
+    {
+      labelKey: 'keyboardShortcuts.shortcuts.focusTableSearch',
+      keys: ['ctrl', 'F']
+    }
+  ]
+};
+
 export function KeyboardShortcutsDialog() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -62,6 +73,13 @@ export function KeyboardShortcutsDialog() {
   const isTablePage = useIsTablePage();
   const isBigCalendarPage = useIsBigCalendarPage();
   const isTeethDiagramPage = useIsTeethDiagramPage();
+  const visibleGroups = useMemo(
+    () =>
+      isTablePage
+        ? [...SHORTCUT_GROUPS, TABLE_SHORTCUT_GROUP]
+        : SHORTCUT_GROUPS,
+    [isTablePage]
+  );
 
   useKeyboardShortcut({
     id: 'global.keyboard-shortcuts-dialog',
@@ -151,7 +169,7 @@ export function KeyboardShortcutsDialog() {
       >
         <ScrollArea className="max-h-[60vh]">
           <div className="px-6 py-0">
-            {SHORTCUT_GROUPS.map((group, groupIndex) => (
+            {visibleGroups.map((group, groupIndex) => (
               <div
                 key={group.titleKey}
                 className={groupIndex > 0 ? 'mt-6' : undefined}

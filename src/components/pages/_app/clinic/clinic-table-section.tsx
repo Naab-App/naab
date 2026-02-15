@@ -1,5 +1,6 @@
 import type { Expense } from '@/api/expenses/types';
 import { Tabs } from '@/components/common/custom-tabs';
+import { DataTableActionBar } from '@/components/common/data-table/data-table-action-bar';
 import { DataTableCore } from '@/components/common/data-table/data-table-core';
 import { DataTablePagination } from '@/components/common/data-table/data-table-pagination';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
@@ -44,70 +45,29 @@ export function ClinicTableSection() {
     expenseDetailDialog.handleOpen(expense.id);
   };
 
-  const activeTable = (() => {
+  const currentTabConfig = (() => {
     switch (clinicTables.tabFilter) {
-      case 'top-doctors':
-        return (
-          <DataTableCore
-            dataTable={dentistsDataTable}
-            labels={clinicTables.labels.topDoctors}
-          />
-        );
       case 'transactions':
-        return (
-          <DataTableCore
-            dataTable={transactionsDataTable}
-            labels={clinicTables.labels.transactions}
-          />
-        );
+        return {
+          dataTable: transactionsDataTable,
+          labels: clinicTables.labels.transactions,
+          advancedFilters: clinicTables.transactionAdvancedFilters,
+          onRowClick: undefined as ((row: never) => void) | undefined
+        };
       case 'expenses':
-        return (
-          <DataTableCore
-            dataTable={expensesDataTable}
-            labels={clinicTables.labels.expenses}
-            onRowClick={handleExpenseRowClick}
-          />
-        );
+        return {
+          dataTable: expensesDataTable,
+          labels: clinicTables.labels.expenses,
+          advancedFilters: clinicTables.expenseAdvancedFilters,
+          onRowClick: handleExpenseRowClick as (row: never) => void
+        };
       default:
-        return (
-          <DataTableCore
-            dataTable={dentistsDataTable}
-            labels={clinicTables.labels.topDoctors}
-          />
-        );
-    }
-  })();
-
-  const activePagination = (() => {
-    switch (clinicTables.tabFilter) {
-      case 'top-doctors':
-        return (
-          <DataTablePagination
-            dataTable={dentistsDataTable}
-            labels={clinicTables.labels.topDoctors}
-          />
-        );
-      case 'transactions':
-        return (
-          <DataTablePagination
-            dataTable={transactionsDataTable}
-            labels={clinicTables.labels.transactions}
-          />
-        );
-      case 'expenses':
-        return (
-          <DataTablePagination
-            dataTable={expensesDataTable}
-            labels={clinicTables.labels.expenses}
-          />
-        );
-      default:
-        return (
-          <DataTablePagination
-            dataTable={dentistsDataTable}
-            labels={clinicTables.labels.topDoctors}
-          />
-        );
+        return {
+          dataTable: dentistsDataTable,
+          labels: clinicTables.labels.topDoctors,
+          advancedFilters: clinicTables.dentistAdvancedFilters,
+          onRowClick: undefined as ((row: never) => void) | undefined
+        };
     }
   })();
 
@@ -118,15 +78,32 @@ export function ClinicTableSection() {
         activeTab={clinicTables.tabFilter}
         onTabChange={clinicTables.handleTabFilterChange}
       />
+      <div className="mt-2 md:mt-4 max-md:mb-1 shrink-0">
+        <DataTableActionBar
+          dataTable={currentTabConfig.dataTable}
+          entriesKey={currentTabConfig.labels.entriesKey}
+          entriesIcon={currentTabConfig.labels.entriesIcon}
+          advancedFilters={currentTabConfig.advancedFilters}
+        />
+      </div>
       <div
         className={cn(
-          'mt-4 md:mt-6 flex-1 min-h-0 overflow-hidden transition-opacity',
+          'mt-3 md:mt-6 flex-1 min-h-0 overflow-hidden transition-opacity',
           clinicTables.isFetching && 'opacity-50'
         )}
       >
-        {activeTable}
+        <DataTableCore
+          dataTable={currentTabConfig.dataTable}
+          labels={currentTabConfig.labels}
+          onRowClick={currentTabConfig.onRowClick}
+        />
       </div>
-      <div className="shrink-0 mt-auto">{activePagination}</div>
+      <div className="shrink-0 mt-auto">
+        <DataTablePagination
+          dataTable={currentTabConfig.dataTable}
+          labels={currentTabConfig.labels}
+        />
+      </div>
       <ExpenseDetailDialog expenseDetailDialog={expenseDetailDialog} />
     </div>
   );

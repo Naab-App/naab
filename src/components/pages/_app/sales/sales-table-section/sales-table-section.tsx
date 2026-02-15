@@ -21,6 +21,7 @@ export function SalesTableSection(props: SalesTableSectionProps) {
     salesTable,
     dataTable,
     columnSettings,
+    advancedFilters,
     isDataFetching,
     shouldHoldData,
     shouldShowLoadingState,
@@ -61,6 +62,7 @@ export function SalesTableSection(props: SalesTableSectionProps) {
             searchPlaceholder={salesTable.labels.searchPlaceholder}
             onSearchChange={salesTable.onSearchChange}
             columnSettings={columnSettings}
+            advancedFilters={advancedFilters}
           />
         </div>
         <div className="mt-3 md:mt-6 flex-1 min-h-0 relative">

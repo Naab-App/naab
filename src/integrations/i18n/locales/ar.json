@@ -859,7 +859,11 @@
       "email": "البريد الإلكتروني",
       "role": "الدور",
       "status": "الحالة",
+      "commission": "العمولة",
       "joinedAt": "تاريخ الانضمام"
+    },
+    "rowActions": {
+      "editDentist": "تعديل الطبيب"
     },
     "tabs": {
       "all": "جميع الأعضاء",
@@ -1727,7 +1731,7 @@
     "createTreatmentPlan": "إنشاء خطة علاجية",
     "callAction": "اتصال",
     "smsAction": "إرسال رسالة نصية",
-    "sendAppointmentReminder": "إرسال تذكير بالموعد القادم",
+    "sendAppointmentReminder": "تذكير بالموعد القادم",
     "appointmentReminderTemplate": "مرحبًا $patient_name، نود تذكيرك بموعدك القادم في $clinic_name. نرجو الحضور في الوقت المحدد. شكرًا لك.",
     "emailAction": "بريد إلكتروني",
     "uploadFilesAction": "رفع ملفات",
@@ -3390,14 +3394,16 @@
     },
     "groups": {
       "general": "عام",
-      "actions": "الإجراءات"
+      "actions": "الإجراءات",
+      "tables": "الجداول"
     },
     "shortcuts": {
       "openSearch": "فتح البحث",
       "openKeyboardShortcuts": "فتح اختصارات لوحة المفاتيح",
       "toggleTheme": "تبديل المظهر",
       "createTreatmentPlan": "إنشاء خطة علاجية",
-      "switchClinic": "تبديل العيادة"
+      "switchClinic": "تبديل العيادة",
+      "focusTableSearch": "التركيز على بحث الجدول"
     }
   },
   "notifications": {

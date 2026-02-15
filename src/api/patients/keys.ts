@@ -15,8 +15,8 @@ export const keys = {
     [...keys.summaries(), params] as const,
 
   infiniteSummaries: () => [...keys.all, 'infinite-summary'] as const,
-  infiniteSummary: (search?: string) =>
-    [...keys.infiniteSummaries(), { search }] as const,
+  infiniteSummary: (params?: { search?: string; limit?: number }) =>
+    [...keys.infiniteSummaries(), params] as const,
 
   details: () => [...keys.all, 'detail'] as const,
   detail: (patientId: string) => [...keys.details(), patientId] as const,

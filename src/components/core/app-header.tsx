@@ -1,7 +1,12 @@
 import { useCallback } from 'react';
 import { api, setLoggingOutGlobal } from '@/api';
 import { authClient } from '@/lib/auth-client';
-import { CaretLeftIcon, CaretRightIcon, ListIcon } from '@phosphor-icons/react';
+import {
+  CaretLeftIcon,
+  CaretRightIcon,
+  ListIcon,
+  MagnifyingGlassIcon
+} from '@phosphor-icons/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -69,6 +74,10 @@ export function AppHeader() {
     () => openFn('mobileSidebar'),
     [openFn]
   );
+  const openCommandPalette = useCallback(
+    () => openFn('commandPalette'),
+    [openFn]
+  );
 
   const handlePanelChange = useCallback(
     (panelId: string | null) => {
@@ -89,6 +98,15 @@ export function AppHeader() {
   return (
     <div className="flex items-center justify-between ps-3 md:ps-6 border-b border-border-default bg-background-base">
       <div className="flex items-center gap-x-2">
+        <Button
+          variant="ghost"
+          size="equal"
+          className="md:hidden"
+          onClick={openCommandPalette}
+          prefixIcon={MagnifyingGlassIcon}
+          prefixIconProps={{ className: 'size-5', weight: 'regular' }}
+          aria-label={t('sidebar.globalSearch.ariaLabel')}
+        />
         <Button
           variant="ghost"
           size="equal"

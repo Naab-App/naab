@@ -846,7 +846,11 @@
       "email": "Email",
       "role": "Role",
       "status": "Status",
+      "commission": "Commission",
       "joinedAt": "Joined"
+    },
+    "rowActions": {
+      "editDentist": "Edit Dentist"
     },
     "tabs": {
       "all": "All Staff",
@@ -3241,14 +3245,16 @@
     },
     "groups": {
       "general": "General",
-      "actions": "Actions"
+      "actions": "Actions",
+      "tables": "Tables"
     },
     "shortcuts": {
       "openSearch": "Open search",
       "openKeyboardShortcuts": "Open keyboard shortcuts",
       "toggleTheme": "Toggle theme",
       "switchClinic": "Switch clinic",
-      "createTreatmentPlan": "Create treatment plan"
+      "createTreatmentPlan": "Create treatment plan",
+      "focusTableSearch": "Focus table search"
     }
   },
   "notifications": {

@@ -252,7 +252,7 @@ function SelectTrigger(
             {children}
           </TruncateText>
         ) : (
-          <span className="flex-1 min-w-0 text-start truncate">{children}</span>
+          <span className="text-start truncate">{children}</span>
         )}
         <CaretDownIcon
           className="size-4 opacity-50 shrink-0"
@@ -278,7 +278,7 @@ function SelectTrigger(
           {children}
         </TruncateText>
       ) : (
-        <span className="flex-1 min-w-0 text-start truncate">{children}</span>
+        <span className="text-start truncate">{children}</span>
       )}
       <SelectPrimitive.Icon asChild>
         <CaretDownIcon

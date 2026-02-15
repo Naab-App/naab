@@ -41,7 +41,6 @@ interface BreadcrumbsHook {
 
 type BreadcrumbLabelKey =
   | 'commandPalette.items.patients'
-  | 'commandPalette.items.dentists'
   | 'commandPalette.items.reservations'
   | 'commandPalette.items.sales'
   | 'commandPalette.items.reports'
@@ -69,10 +68,6 @@ const ROUTE_METADATA: Record<
   '/schedule': {
     labelKey: 'commandPalette.items.reservations',
     icon: CalendarIcon
-  },
-  '/dentists': {
-    labelKey: 'commandPalette.items.dentists',
-    icon: StethoscopeIcon
   },
   '/reservations': {
     labelKey: 'commandPalette.items.reservations',

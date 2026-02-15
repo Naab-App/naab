@@ -9,7 +9,6 @@ import {
   PackageIcon,
   PillIcon,
   StethoscopeIcon,
-  UserIcon,
   UsersIcon,
   WarningDiamondIcon
 } from '@phosphor-icons/react';
@@ -54,14 +53,7 @@ export const CLINIC_LINKS: NavigationLinkConfig[] = [
   {
     icon: IdentificationBadgeIcon,
     labelKey: 'commandPalette.items.staff',
-    href: '/staff',
-    children: [
-      {
-        icon: UserIcon,
-        labelKey: 'commandPalette.items.dentists',
-        href: '/dentists'
-      }
-    ]
+    href: '/staff'
   },
   {
     icon: StethoscopeIcon,

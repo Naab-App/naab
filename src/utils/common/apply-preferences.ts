@@ -22,14 +22,21 @@ function withoutTransitions(callback: () => void): void {
 
   const style = document.createElement('style');
   style.id = DISABLE_TRANSITIONS_STYLE_ID;
-  style.textContent = '*, *::before, *::after { transition: none !important; }';
+  style.textContent =
+    '*, *::before, *::after { transition: none !important; animation: none !important; }';
   document.head.appendChild(style);
 
   callback();
 
-  void document.body.offsetHeight;
+  if (document.body) {
+    void document.body.offsetHeight;
+  }
 
-  style.remove();
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      style.remove();
+    });
+  });
 }
 
 function getDocumentRoot(): HTMLElement | null {
@@ -39,8 +46,6 @@ function getDocumentRoot(): HTMLElement | null {
 
   return document.documentElement;
 }
-
-const THEME_FADE_DURATION_MS = 200;
 
 function resolveIsDark(theme: ThemeMode): boolean {
   return (
@@ -54,13 +59,6 @@ function applyDarkModeClass(isDark: boolean): void {
   document.documentElement.classList.toggle('dark', isDark);
 }
 
-function isReduceMotionActive(): boolean {
-  return (
-    document.documentElement.dataset.reduceMotion === 'true' ||
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  );
-}
-
 export function applyThemeMode(theme: ThemeMode) {
   if (typeof document === 'undefined' || typeof window === 'undefined') {
     return;
@@ -71,33 +69,6 @@ export function applyThemeMode(theme: ThemeMode) {
 
   if (isDark === isCurrentlyDark) {
     return;
-  }
-
-  if (document.startViewTransition && !isReduceMotionActive()) {
-    try {
-      const transition = document.startViewTransition(() => {
-        withoutTransitions(() => {
-          applyDarkModeClass(isDark);
-        });
-      });
-
-      transition.ready
-        .then(() => {
-          document.documentElement.animate(
-            { opacity: [0, 1] },
-            {
-              duration: THEME_FADE_DURATION_MS,
-              easing: 'ease-in-out',
-              pseudoElement: '::view-transition-new(root)'
-            }
-          );
-        })
-        .catch(() => undefined);
-
-      return;
-    } catch {
-      void 0;
-    }
   }
 
   withoutTransitions(() => {

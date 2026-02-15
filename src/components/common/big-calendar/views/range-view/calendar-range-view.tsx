@@ -596,6 +596,25 @@ export function CalendarRangeView() {
     visibleMinuteWindow.start
   ]);
 
+  const occupiedSlotsPerDay = useMemo(() => {
+    const result = new Map<string, Set<number>>();
+    for (const dayKey of rangeDateKeys) {
+      const allDayEvents = eventsByDayKey.get(dayKey) ?? [];
+      const occupied = new Set<number>();
+      for (const event of allDayEvents) {
+        const meta = eventMetaById.get(event.id);
+        if (!meta) continue;
+        const firstSlot =
+          Math.floor(meta.startMinutes / MINUTES_PER_SNAP) * MINUTES_PER_SNAP;
+        for (let m = firstSlot; m < meta.endMinutes; m += MINUTES_PER_SNAP) {
+          occupied.add(m);
+        }
+      }
+      result.set(dayKey, occupied);
+    }
+    return result;
+  }, [rangeDateKeys, eventsByDayKey, eventMetaById]);
+
   return (
     <>
       {showCompactNotice && (
@@ -709,10 +728,12 @@ export function CalendarRangeView() {
                       const dayKey = rangeDateKeys[dayIndex];
                       const dayEvents = visibleEventsByDayKey.get(dayKey) ?? [];
                       const timelineDay = rangeTimelineDays[dayIndex] ?? day;
-                      const overlapPositions =
-                        calculateOverlapPositions(dayEvents);
+                            const overlapPositions =
+                              calculateOverlapPositions(dayEvents);
+                            const dayOccupiedSlots =
+                              occupiedSlotsPerDay.get(dayKey);
 
-                      return (
+                            return (
                         <div
                           key={day.toISOString()}
                           className="relative h-full"
