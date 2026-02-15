@@ -78,7 +78,6 @@ export function usePatients(params: UsePatientsParams) {
           patientName: selectedPatient.name,
           patientPhone: selectedPatient.phone ?? null,
           patientGender: selectedPatient.gender ?? null,
-          patientDateOfBirth: selectedPatient.dateOfBirth ?? null,
           currentAllergyIds: selectedPatient.allergyIds
         }
       : null,

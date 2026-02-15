@@ -103,7 +103,8 @@ export function AppHeader() {
           variant="ghost"
           size="equal"
           className="md:hidden"
-          onClick={openMobileSidebar}
+          onMouseDown={(e) => e.button === 0 && openMobileSidebar()}
+          onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), openMobileSidebar())}
           icon={ListIcon}
           iconProps={{ className: 'size-5', weight: 'regular' }}
           tooltip={t('common.menu')}
@@ -122,7 +123,8 @@ export function AppHeader() {
                   item.isCurrent && 'text-secondary-foreground cursor-default'
                 )}
                 prefixIcon={item.icon}
-                onClick={() => breadcrumbs.navigate(item.href)}
+                onMouseDown={(e) => e.button === 0 && !item.isCurrent && breadcrumbs.navigate(item.href)}
+                onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && !item.isCurrent && (e.preventDefault(), breadcrumbs.navigate(item.href))}
                 onPointerEnter={
                   item.isCurrent
                     ? undefined
@@ -160,7 +162,8 @@ export function AppHeader() {
             variant="ghost"
             size="equal"
             className="size-14 rounded-none hover:bg-primary/5 active:bg-primary/8 p-0 md:hidden"
-            onClick={openCommandPalette}
+            onMouseDown={(e) => e.button === 0 && openCommandPalette()}
+            onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), openCommandPalette())}
             icon={MagnifyingGlassIcon}
             iconProps={{ className: 'size-5', weight: 'regular' }}
             tooltip={t('sidebar.globalSearch.ariaLabel')}

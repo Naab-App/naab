@@ -286,7 +286,7 @@
   "dashboard": {
     "popularTreatments": {
       "title": "العلاجات الأكثر شيوعاً",
-      "subtitle": "العلاجات الأكثر استخداماً حسب التكرار",
+      "subtitle": "علاجاتك الأكثر استخداماً",
       "emptyTitle": "لا توجد علاجات بعد",
       "emptyDescription": "ستظهر العلاجات الأكثر شيوعاً هنا",
       "used": "مستخدم",
@@ -298,12 +298,12 @@
     "greeting": "مرحباً بعودتك، د. أحمد",
     "kpiCards": {
       "revenue": {
-        "title": "الإيرادات",
-        "description": "إجمالي المقبوضات"
+        "title": "إيراداتك",
+        "description": "إجمالي ما قبضته"
       },
       "outstandingInvoices": {
-        "title": "الفواتير المستحقة",
-        "description": "إجمالي المبالغ المستحقة"
+        "title": "فواتيرك المستحقة",
+        "description": "المبالغ المستحقة لك"
       },
       "myPatients": {
         "title": "مرضاي",
@@ -384,8 +384,8 @@
       }
     },
     "todayVisits": {
-      "title": "زيارات اليوم",
-      "subtitle": "الزيارات القادمة لليوم",
+      "title": "زياراتي اليوم",
+      "subtitle": "زياراتك القادمة لليوم",
       "defaultTreatment": "فحص عام",
       "unknownDentist": "طبيب غير معروف",
       "happeningNow": "الآن",
@@ -415,7 +415,7 @@
     },
     "cashFlow": {
       "title": "التدفق النقدي",
-      "subtitle": "الدخل من المدفوعات بمرور الوقت",
+      "subtitle": "دخلك ومصروفاتك بمرور الوقت",
       "totalLabel": "الإجمالي",
       "noData": "لا توجد بيانات دفع متاحة لهذه الفترة",
       "noDataTitle": "لا توجد بيانات",
@@ -432,7 +432,7 @@
       }
     },
     "allCustomers": {
-      "title": "جميع المرضى",
+      "title": "مرضاي",
       "filters": {
         "searchPlaceholder": "أدخل اسم المريض أو رقم الهاتف",
         "statusPlaceholder": "كل الحالات",
@@ -1718,7 +1718,6 @@
       "markOnTime": "غير متأخر",
       "markComplete": "غير متأخر",
       "payInvoice": "دفع الفاتورة",
-      "showDetails": "عرض التفاصيل",
       "deleteAppointment": "حذف الموعد"
     },
     "overflow": {
@@ -4250,6 +4249,10 @@
     "usedItems": "المواد المستخدمة",
     "addItems": "إضافة مواد",
     "payInvoice": "دفع الفاتورة",
+    "contextMenu": {
+      "goToCalendar": "عرض سجل الزيارات",
+      "goToPatientInformation": "عرض المريض"
+    },
     "visitLocked": "الزيارة مقفلة بسبب الدفع",
     "invoiceStatus": {
       "paid": "مدفوع",

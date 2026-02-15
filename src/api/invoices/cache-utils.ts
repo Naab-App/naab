@@ -5,6 +5,7 @@ import { invalidateSalesRelatedStats } from '../dashboard/cache-utils';
 import { patientsKeys } from '../patients/keys';
 import { treasuryKeys } from '../treasury/keys';
 import { visitsKeys } from '../visits/keys';
+import type { VisitListResponse } from '../visits/types';
 import { invoicesKeys } from './keys';
 import type {
   CreateInvoiceRequest,
@@ -31,6 +32,15 @@ function normalizeAmount(value: number | string | null | undefined): number {
   return 0;
 }
 
+function getInvoicePatientId(invoice: InvoiceResponse | undefined): string | null {
+  if (!invoice) return null;
+  const withPatientId = invoice as { patientId?: string };
+  if (withPatientId.patientId) return withPatientId.patientId;
+  const patient = (invoice as { patient?: { id?: string } }).patient;
+
+  return patient?.id ?? null;
+}
+
 const cacheUtils = createCacheUtils<
   InvoiceResponse,
   InvoiceListResponse,
@@ -53,6 +63,7 @@ export const onErrorInvoice = cacheUtils.onError;
 export interface AddPaymentOptimisticContext {
   previousLists: [readonly unknown[], InvoiceListResponse | undefined][];
   previousDetail: InvoiceResponse | undefined;
+  previousVisits: [readonly unknown[], VisitListResponse | undefined][];
 }
 
 export async function onMutateAddPayment(
@@ -80,6 +91,11 @@ export async function onMutateAddPayment(
       [key, data] as [readonly unknown[], InvoiceListResponse | undefined]
   );
 
+  const newStatus: InvoiceResponse['status'] =
+    previousDetail && normalizeAmount(previousDetail.balance) - paymentAmount <= 0
+      ? 'paid'
+      : 'partial';
+
   queryClient.setQueriesData<InvoiceListResponse>(
     { queryKey: invoicesKeys.lists() },
     (old) => {
@@ -96,14 +112,14 @@ export async function onMutateAddPayment(
             0,
             normalizeAmount(invoice.balance) - paymentAmount
           );
-          const newStatus: InvoiceListItem['status'] =
+          const listStatus: InvoiceListItem['status'] =
             newBalance <= 0 ? 'paid' : 'partial';
 
           return {
             ...invoice,
             paidAmount: newPaidAmount,
             balance: newBalance,
-            status: newStatus
+            status: listStatus
           };
         })
       };
@@ -117,8 +133,6 @@ export async function onMutateAddPayment(
       0,
       normalizeAmount(previousDetail.balance) - paymentAmount
     );
-    const newStatus: InvoiceResponse['status'] =
-      newBalance <= 0 ? 'paid' : 'partial';
 
     queryClient.setQueryData<InvoiceResponse>(
       invoicesKeys.detail(invoiceId),
@@ -131,7 +145,60 @@ export async function onMutateAddPayment(
     );
   }
 
-  return { previousLists, previousDetail };
+  const patientId = getInvoicePatientId(previousDetail);
+  let previousVisits: [readonly unknown[], VisitListResponse | undefined][] = [];
+
+  if (patientId) {
+    await queryClient.cancelQueries({
+      queryKey: visitsKeys.lists(),
+      predicate: (query) => {
+        const filters = query.queryKey[2] as { patientId?: string } | undefined;
+
+        return filters?.patientId === patientId;
+      }
+    });
+
+    const visitQueries = queryClient.getQueriesData<VisitListResponse>({
+      queryKey: visitsKeys.lists(),
+      predicate: (query) => {
+        const filters = query.queryKey[2] as { patientId?: string } | undefined;
+
+        return filters?.patientId === patientId;
+      }
+    });
+    previousVisits = visitQueries.map(
+      ([key, data]) =>
+        [key, data] as [readonly unknown[], VisitListResponse | undefined]
+    );
+
+    queryClient.setQueriesData<VisitListResponse>(
+      {
+        queryKey: visitsKeys.lists(),
+        predicate: (query) => {
+          const filters = query.queryKey[2] as { patientId?: string } | undefined;
+
+          return filters?.patientId === patientId;
+        }
+      },
+      (old) => {
+        if (!old) return old;
+
+        return {
+          ...old,
+          data: old.data.map((visit) => {
+            if (visit.invoiceId !== invoiceId) return visit;
+
+            return {
+              ...visit,
+              invoiceStatus: newStatus
+            };
+          })
+        };
+      }
+    );
+  }
+
+  return { previousLists, previousDetail, previousVisits };
 }
 
 export function onErrorAddPayment(
@@ -150,6 +217,10 @@ export function onErrorAddPayment(
       invoicesKeys.detail(invoiceId),
       context.previousDetail
     );
+  }
+
+  for (const [key, data] of context.previousVisits) {
+    queryClient.setQueryData(key, data);
   }
 }
 

@@ -1,6 +1,8 @@
 import { ChecksIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
+import { useInDrawer } from '@/components/ui/drawer';
+import { cn } from '@/utils/common/cn';
 
 interface NotificationsHeaderProps {
   unreadCount: number;
@@ -9,9 +11,15 @@ interface NotificationsHeaderProps {
 
 export function NotificationsHeader(props: NotificationsHeaderProps) {
   const { t } = useTranslation();
+  const inDrawer = useInDrawer();
 
   return (
-    <div className="flex items-center justify-between px-4 py-3 border-b border-border-subtle bg-background-base">
+    <div
+      className={cn(
+        'flex items-center justify-between px-4 border-b border-border-subtle bg-background-base',
+        inDrawer ? 'pb-3 pt-0' : 'py-3'
+      )}
+    >
       <div className="flex items-center gap-3">
         <h3 className="text-base font-semibold text-text-primary">
           {t('notifications.title')}

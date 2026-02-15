@@ -1,8 +1,20 @@
 import type { StockItemListItem } from '@/api/stock/types';
-import { CalendarBlankIcon, PlusIcon } from '@phosphor-icons/react';
+import {
+  CalendarBlankIcon,
+  CalendarIcon,
+  PlusIcon,
+  ReceiptIcon,
+  UserIcon
+} from '@phosphor-icons/react';
 import { SidebarVisitCard } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-visit-card';
 import type { VisitStockItem } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/tab-teeth-diagram';
 import { Button } from '@/components/ui/button';
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuTrigger
+} from '@/components/ui/context-menu';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import {
   Drawer,
@@ -21,9 +33,25 @@ interface SidebarVisitsProps {
   onRemoveStockItem?: (visitId: string, itemId: string) => void;
 }
 
+function canPayVisitInvoice(visit: { invoiceId?: string | null; invoiceStatus?: string | null; id: string }): boolean {
+  return (
+    Boolean(visit.invoiceId) &&
+    visit.invoiceStatus !== 'paid' &&
+    visit.invoiceStatus !== 'cancelled' &&
+    !visit.id.startsWith('temp-')
+  );
+}
+
 function renderVisitsListContent(props: SidebarVisitsProps) {
-  const { t, locale, diagram, sortedVisits, handlePayInvoice } =
-    props.sidebarVisits;
+  const {
+    t,
+    locale,
+    diagram,
+    sortedVisits,
+    handlePayInvoice,
+    handleGoToCalendar,
+    handleGoToPatientInformation
+  } = props.sidebarVisits;
 
   return (
     <div className="p-2 space-y-1.5">
@@ -34,7 +62,7 @@ function renderVisitsListContent(props: SidebarVisitsProps) {
         onClick={diagram.createVisit}
         disabled={diagram.isCreatingVisit}
       >
-        <PlusIcon className="size-4" weight="bold" />
+        <PlusIcon className="size-4" weight="duotone" />
         {t('teethDiagram.newVisit')}
       </Button>
       {sortedVisits.length === 0 && !diagram.isLoading && (
@@ -55,27 +83,54 @@ function renderVisitsListContent(props: SidebarVisitsProps) {
         </div>
       )}
       {sortedVisits.map((visit) => (
-        <SidebarVisitCard
-          key={visit.id}
-          visit={visit}
-          isSelected={diagram.selectedVisitId === visit.id}
-          isLocked={diagram.isVisitLocked(visit)}
-          onSelect={() => diagram.selectVisit(visit.id)}
-          onDelete={() => diagram.deleteVisit(visit.id)}
-          onPayInvoice={() => handlePayInvoice(visit)}
-          onUpdateVisit={diagram.updateVisit}
-          selectedStockIds={props.selectedStockIds?.[visit.id] ?? new Set()}
-          onSelectStockItem={(item) =>
-            props.onSelectStockItem?.(visit.id, item)
-          }
-          onRemoveStockItem={(itemId) =>
-            props.onRemoveStockItem?.(visit.id, itemId)
-          }
-          stockItems={props.stockItemsMap?.[visit.id] ?? []}
-          dentists={diagram.dentistOptions}
-          t={t}
-          locale={locale}
-        />
+        <ContextMenu key={visit.id}>
+          <ContextMenuTrigger asChild>
+            <div>
+              <SidebarVisitCard
+                visit={visit}
+                isSelected={diagram.selectedVisitId === visit.id}
+                isLocked={diagram.isVisitLocked(visit)}
+                onSelect={() => diagram.selectVisit(visit.id)}
+                onDelete={() => diagram.deleteVisit(visit.id)}
+                onPayInvoice={() => handlePayInvoice(visit)}
+                onUpdateVisit={diagram.updateVisit}
+                selectedStockIds={props.selectedStockIds?.[visit.id] ?? new Set()}
+                onSelectStockItem={(item) =>
+                  props.onSelectStockItem?.(visit.id, item)
+                }
+                onRemoveStockItem={(itemId) =>
+                  props.onRemoveStockItem?.(visit.id, itemId)
+                }
+                stockItems={props.stockItemsMap?.[visit.id] ?? []}
+                dentists={diagram.dentistOptions}
+                t={t}
+                locale={locale}
+              />
+            </div>
+          </ContextMenuTrigger>
+          <ContextMenuContent>
+            <ContextMenuItem
+              icon={<CalendarIcon weight="duotone" />}
+              onSelect={handleGoToCalendar}
+            >
+              {t('teethDiagram.contextMenu.goToCalendar')}
+            </ContextMenuItem>
+            <ContextMenuItem
+              icon={<UserIcon weight="duotone" />}
+              onSelect={handleGoToPatientInformation}
+            >
+              {t('teethDiagram.contextMenu.goToPatientInformation')}
+            </ContextMenuItem>
+            {canPayVisitInvoice(visit) && (
+              <ContextMenuItem
+                icon={<ReceiptIcon weight="duotone" />}
+                onSelect={() => handlePayInvoice(visit)}
+              >
+                {t('teethDiagram.payInvoice')}
+              </ContextMenuItem>
+            )}
+          </ContextMenuContent>
+        </ContextMenu>
       ))}
     </div>
   );

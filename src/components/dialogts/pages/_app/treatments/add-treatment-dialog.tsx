@@ -85,13 +85,19 @@ export function AddTreatmentDialog(props: AddTreatmentDialogProps) {
                   </FormLabel>
                   <FormControl>
                     <Input
-                      type="number"
-                      min={0}
-                      step={1}
+                      type="text"
+                      inputMode="decimal"
                       disabled={dialog.isSubmitting}
-                      value={field.value ?? ''}
+                      value={
+                        field.value === undefined || field.value === null
+                          ? ''
+                          : String(field.value)
+                      }
                       onChange={(event) => {
-                        const nextValue = event.target.value;
+                        const nextValue = event.target.value.replace(
+                          /[^0-9]/g,
+                          ''
+                        );
                         field.onChange(
                           nextValue === '' ? undefined : Number(nextValue)
                         );

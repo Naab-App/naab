@@ -32,7 +32,7 @@ export function renderActionIcon(
   if (typeof icon === 'function' || typeof icon === 'object') {
     const IconComponent = icon as Icon;
 
-    return <IconComponent className={className} />;
+    return <IconComponent className={className} weight="duotone" />;
   }
 
   return icon;

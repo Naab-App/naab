@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useDirection } from '@/hooks/common/use-direction';
+import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 import { usePaymentDialog } from '@/hooks/pages/_app/sales/payment-dialog';
 import { getApiErrorMessage } from '@/utils/common/handle-api-error';
@@ -15,6 +16,7 @@ export type SidebarVisitsHook = ReturnType<typeof useSidebarVisits>;
 
 interface UseSidebarVisitsOptions {
   diagram: TeethDiagramHook;
+  patientDetail: PatientDetailHook;
 }
 
 function getVisitSortTimestamp(visit: VisitResponse): number {
@@ -26,12 +28,20 @@ function getVisitSortTimestamp(visit: VisitResponse): number {
 
 export function useSidebarVisits(options: UseSidebarVisitsOptions) {
   const { t, i18n } = useTranslation();
-  const { diagram } = options;
+  const { diagram, patientDetail } = options;
   const queryClient = useQueryClient();
   const paymentDialog = usePaymentDialog();
   const { isMobile } = useBreakpoint();
   const direction = useDirection();
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+
+  const handleGoToCalendar = useCallback(() => {
+    patientDetail.setActiveTab('visit-history');
+  }, [patientDetail]);
+
+  const handleGoToPatientInformation = useCallback(() => {
+    patientDetail.setActiveTab('patient-information');
+  }, [patientDetail]);
 
   const handlePayInvoice = useCallback(
     async (visit: VisitResponse) => {
@@ -70,6 +80,8 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
     isMobileSidebarOpen,
     setIsMobileSidebarOpen,
     handlePayInvoice,
+    handleGoToCalendar,
+    handleGoToPatientInformation,
     sortedVisits
   };
 }

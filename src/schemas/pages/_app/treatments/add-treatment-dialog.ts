@@ -24,22 +24,27 @@ export function createAddTreatmentFormSchema(t: TFunction) {
         message: t('treatments.addTreatmentDialog.validation.nameMax')
       }),
     price: z
-      .number({
+      .union([
+        z.literal(''),
+        z.undefined(),
+        z
+          .number({
+            message: priceRequiredMessage
+          })
+          .int({
+            message: t('treatments.addTreatmentDialog.validation.priceInteger')
+          })
+          .min(0, {
+            message: t('treatments.addTreatmentDialog.validation.priceMin')
+          })
+          .max(1_000_000, {
+            message: t('treatments.addTreatmentDialog.validation.priceMax')
+          })
+      ])
+      .refine((v) => v !== '' && v !== undefined, {
         message: priceRequiredMessage
       })
-      .int({
-        message: t('treatments.addTreatmentDialog.validation.priceInteger')
-      })
-      .min(0, {
-        message: t('treatments.addTreatmentDialog.validation.priceMin')
-      })
-      .max(1_000_000, {
-        message: t('treatments.addTreatmentDialog.validation.priceMax')
-      })
-      .nullable()
-      .refine((value) => value !== null, {
-        message: priceRequiredMessage
-      }),
+      .transform((v) => (typeof v === 'number' ? v : 0)),
     color: z
       .string({
         message: t('treatments.addTreatmentDialog.validation.colorRequired')

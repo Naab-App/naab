@@ -25,12 +25,28 @@ interface DatePickerProps {
 const PICKER_HEIGHT = 340;
 const PICKER_GAP = 8;
 const WEEK_DAY_KEYS = ['su', 'mo', 'tu', 'we', 'th', 'fr', 'sa'] as const;
+const OVERLAY_ROOT_ID = 'date-picker-overlay-root';
 
 export function DatePicker(props: DatePickerProps) {
   const { t, i18n } = useTranslation();
   const [open, setOpen] = React.useState(false);
   const triggerRef = React.useRef<HTMLButtonElement>(null);
   const pickerRef = React.useRef<HTMLDivElement>(null);
+  const overlayRootRef = React.useRef<HTMLDivElement | null>(null);
+
+  React.useEffect(() => {
+    let root = document.getElementById(OVERLAY_ROOT_ID) as HTMLDivElement | null;
+    if (!root) {
+      root = document.createElement('div');
+      root.id = OVERLAY_ROOT_ID;
+      document.body.appendChild(root);
+    }
+    overlayRootRef.current = root;
+
+    return () => {
+      overlayRootRef.current = null;
+    };
+  }, []);
   const [position, setPosition] = React.useState<{
     top?: number;
     bottom?: number;
@@ -99,11 +115,14 @@ export function DatePicker(props: DatePickerProps) {
     };
   }, [open]);
 
-  const handleBackdropClick = React.useCallback((e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setOpen(false);
-  }, []);
+  const handleBackdropClick = React.useCallback(
+    (e: React.MouseEvent | React.PointerEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      setOpen(false);
+    },
+    []
+  );
 
   const handleApply = React.useCallback(() => {
     setOpen(false);
@@ -185,21 +204,31 @@ export function DatePicker(props: DatePickerProps) {
       </Button>
       {open &&
         ReactDOM.createPortal(
-          <div data-variable-dropdown>
+          <div
+            data-variable-dropdown
+            className="fixed inset-0"
+            style={{ zIndex: 9998, pointerEvents: 'none' }}
+          >
             <div
               className={cn(
-                'fixed inset-0 bg-black/20 backdrop-blur-[1px] z-9998 transition-opacity duration-150 ease-out',
+                'absolute inset-0 bg-black/20 backdrop-blur-[1px] transition-opacity duration-150 ease-out',
                 isVisible ? 'opacity-100' : 'opacity-0'
               )}
+              style={{ pointerEvents: 'auto' }}
               onClick={handleBackdropClick}
+              onPointerDown={handleBackdropClick}
               onMouseDown={(e) => e.preventDefault()}
             />
             {position && (
               <div
                 ref={pickerRef}
-                style={positionStyle}
+                style={{
+                  ...positionStyle,
+                  zIndex: 9999,
+                  pointerEvents: 'auto'
+                }}
                 className={cn(
-                  'fixed z-9999 bg-background-base rounded-xl shadow-xl border-2 border-border-dark w-fit transition-all duration-150 ease-out pointer-events-auto',
+                  'fixed bg-background-base rounded-xl shadow-xl border-2 border-border-dark w-fit transition-all duration-150 ease-out',
                   opensUpward ? 'origin-bottom' : 'origin-top',
                   isVisible
                     ? 'opacity-100 translate-y-0 scale-100'
@@ -378,7 +407,7 @@ export function DatePicker(props: DatePickerProps) {
               </div>
             )}
           </div>,
-          document.body
+          overlayRootRef.current ?? document.body
         )}
     </>
   );

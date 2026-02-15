@@ -59,16 +59,7 @@ export function createPatientFormSchema(
       allowUnchangedLegacyPhone,
       originalPhone
     ),
-    gender: z.enum(['male', 'female']).nullable().optional(),
-    dateOfBirth: z
-      .date({
-        message: t('patients.patientDialog.validation.dateOfBirthInvalid')
-      })
-      .refine((d) => d <= new Date(), {
-        message: t('patients.patientDialog.validation.dateOfBirthFuture')
-      })
-      .nullable()
-      .optional()
+    gender: z.enum(['male', 'female']).nullable().optional()
   });
 }
 

@@ -70,10 +70,10 @@ interface TreatmentDialogState {
 
 export type TreatmentsHook = ReturnType<typeof useTreatments>;
 
-function getInitialFormValues(): AddTreatmentDialogFormSchema {
+function getInitialFormValues(): AddTreatmentDialogFormInputSchema {
   return {
     name: '',
-    price: 0,
+    price: undefined,
     color: '#3B82F6',
     isActive: true,
     sortOrder: 0
@@ -164,7 +164,7 @@ export function useTreatments(params: UseTreatmentsParams) {
   const onSubmit = form.handleSubmit((values) => {
     const payload = {
       name: values.name.trim(),
-      price: values.price,
+      price: String(values.price ?? 0),
       color: values.color.toUpperCase(),
       isActive: selectedTreatment ? values.isActive : true
     };

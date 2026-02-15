@@ -31,7 +31,6 @@ function Popover(props: React.ComponentProps<typeof PopoverPrimitive.Root>) {
     return (
       <PopoverModeContext.Provider value={mode}>
         <Drawer
-          modal={false}
           open={props.open}
           defaultOpen={props.defaultOpen}
           onOpenChange={handleDrawerOpenChange}

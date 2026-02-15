@@ -285,7 +285,7 @@
   "dashboard": {
     "popularTreatments": {
       "title": "Popular Treatments",
-      "subtitle": "Most used treatments by frequency",
+      "subtitle": "Your most used treatments",
       "emptyTitle": "No treatments yet",
       "emptyDescription": "Popular treatments will appear here once you add appointments.",
       "used": "used",
@@ -297,12 +297,12 @@
     "greeting": "Welcome back, Dr. Ahmed",
     "kpiCards": {
       "revenue": {
-        "title": "Revenue",
-        "description": "Total received"
+        "title": "Your Revenue",
+        "description": "Total you received"
       },
       "outstandingInvoices": {
-        "title": "Outstanding Invoices",
-        "description": "Total amounts due"
+        "title": "Your Outstanding Invoices",
+        "description": "Amounts due to you"
       },
       "myPatients": {
         "title": "My Patients",
@@ -383,8 +383,8 @@
       }
     },
     "todayVisits": {
-      "title": "Today's Visits",
-      "subtitle": "Upcoming visits for today",
+      "title": "My Visits Today",
+      "subtitle": "Your upcoming visits for today",
       "defaultTreatment": "General checkup",
       "unknownDentist": "Unknown Dentist",
       "happeningNow": "happening now",
@@ -414,7 +414,7 @@
     },
     "cashFlow": {
       "title": "Cash Flow",
-      "subtitle": "Payment income over time",
+      "subtitle": "Your income and expenses over time",
       "totalLabel": "total",
       "noData": "No payment data available for this period",
       "noDataTitle": "No data available",
@@ -431,7 +431,7 @@
       }
     },
     "allCustomers": {
-      "title": "All patients",
+      "title": "My patients",
       "filters": {
         "searchPlaceholder": "Search by patient name or phone number",
         "statusPlaceholder": "All statuses",
@@ -1669,7 +1669,6 @@
       "markOnTime": "Not Late",
       "markComplete": "Not Late",
       "payInvoice": "Pay Invoice",
-      "showDetails": "Show Details",
       "deleteAppointment": "Delete Appointment"
     },
     "overflow": {
@@ -4053,6 +4052,10 @@
     "usedItems": "Used Items",
     "addItems": "Add items",
     "payInvoice": "Pay Invoice",
+    "contextMenu": {
+      "goToCalendar": "Go to Patient Calendar",
+      "goToPatientInformation": "Go to Patient Information"
+    },
     "visitLocked": "Visit is locked due to payment",
     "invoiceStatus": {
       "paid": "Paid",

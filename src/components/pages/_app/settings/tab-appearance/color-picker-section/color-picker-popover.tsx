@@ -87,6 +87,8 @@ export function ColorPickerPopover(props: ColorPickerPopoverProps) {
         className="w-72 p-0"
         align="center"
         onFocusOutside={(event) => event.preventDefault()}
+        onPointerDownOutside={(event) => event.preventDefault()}
+        onInteractOutside={(event) => event.preventDefault()}
       >
         <div className="flex flex-col">
           <div className="p-3">

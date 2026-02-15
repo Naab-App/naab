@@ -160,7 +160,7 @@ function ContextMenuItem(
       ref={itemRef}
       data-slot="context-menu-item"
       className={cn(
-        'relative z-10 flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm outline-hidden select-none',
+        'group relative z-10 flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm outline-hidden select-none',
         'data-disabled:pointer-events-none data-disabled:opacity-50',
         destructive
           ? 'text-destructive focus:text-destructive'
@@ -173,8 +173,10 @@ function ContextMenuItem(
       {icon && (
         <span
           className={cn(
-            'flex size-4.5 shrink-0 items-center justify-center [&_svg]:size-4.5',
-            destructive ? 'text-destructive' : 'text-muted-foreground'
+            'flex size-4.5 shrink-0 items-center justify-center transition-colors duration-150 [&_svg]:size-4.5',
+            destructive
+              ? 'text-destructive'
+              : 'text-muted-foreground group-data-highlighted:text-accent-foreground'
           )}
         >
           {icon}

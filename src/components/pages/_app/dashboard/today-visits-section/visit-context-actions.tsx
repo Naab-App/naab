@@ -44,8 +44,8 @@ function getVisitContextActions(
   if (actions.canShowDetails) {
     items.push({
       key: 'show-details',
-      icon: <ToothIcon weight="bold" />,
-      label: t('bigCalendar.eventActions.showDetails'),
+      icon: <ToothIcon weight="duotone" />,
+      label: t('bigCalendar.navigateToVisit.confirm'),
       onSelect: () => todayVisits.handleVisitClick(visit)
     });
   }
@@ -53,7 +53,7 @@ function getVisitContextActions(
   if (actions.canViewPatient) {
     items.push({
       key: 'view-patient',
-      icon: <UserIcon weight="bold" />,
+      icon: <UserIcon weight="duotone" />,
       label: t('bigCalendar.eventActions.viewPatient'),
       onSelect: () => todayVisits.handleViewPatient(visit)
     });
@@ -62,7 +62,7 @@ function getVisitContextActions(
   if (actions.canToggleLate) {
     items.push({
       key: 'toggle-late',
-      icon: <ClockIcon weight="bold" />,
+      icon: <ClockIcon weight="duotone" />,
       label: t(
         isLate
           ? 'bigCalendar.eventActions.markOnTime'
@@ -75,7 +75,7 @@ function getVisitContextActions(
   if (actions.canPayInvoice) {
     items.push({
       key: 'pay-invoice',
-      icon: <ReceiptIcon weight="bold" />,
+      icon: <ReceiptIcon weight="duotone" />,
       label: t('bigCalendar.eventActions.payInvoice'),
       onSelect: () => todayVisits.handlePayInvoice(visit)
     });
@@ -84,7 +84,7 @@ function getVisitContextActions(
   if (actions.canDelete) {
     items.push({
       key: 'delete',
-      icon: <TrashIcon weight="bold" />,
+      icon: <TrashIcon weight="duotone" />,
       label: t('bigCalendar.eventActions.deleteAppointment'),
       onSelect: () => todayVisits.handleDeleteVisit(visit),
       destructive: true,

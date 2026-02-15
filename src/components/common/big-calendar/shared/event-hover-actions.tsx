@@ -85,6 +85,13 @@ export function EventHoverActions(props: EventHoverActionsProps) {
         'pointer-events-none group-hover/badge:pointer-events-auto'
       )}
     >
+      {calendar.onShowDetails && hasVisitId && (
+        <EventHoverActionButton
+          label={t('bigCalendar.navigateToVisit.confirm')}
+          icon={<ToothIcon className="size-3.5" weight="bold" />}
+          onClick={handleShowDetails}
+        />
+      )}
       {(calendar.onMarkLate || calendar.onEventStatusToggle) &&
         canToggleLate && (
           <EventHoverActionButton
@@ -109,13 +116,6 @@ export function EventHoverActions(props: EventHoverActionsProps) {
           label={t('bigCalendar.eventActions.viewPatient')}
           icon={<UserIcon className="size-3.5" weight="bold" />}
           onClick={handleViewPatient}
-        />
-      )}
-      {calendar.onShowDetails && hasVisitId && (
-        <EventHoverActionButton
-          label={t('bigCalendar.eventActions.showDetails')}
-          icon={<ToothIcon className="size-3.5" weight="bold" />}
-          onClick={handleShowDetails}
         />
       )}
     </div>

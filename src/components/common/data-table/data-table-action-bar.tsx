@@ -37,6 +37,7 @@ interface DataTableActionBarProps<TData> {
   advancedFilters?: UseAdvancedFiltersReturn;
   hideEntries?: boolean;
   mobileSearchMode?: 'drawer' | 'inline';
+  alwaysVisibleSearch?: boolean;
 }
 
 export function DataTableActionBar<TData>(
@@ -189,7 +190,9 @@ export function DataTableActionBar<TData>(
   }, [isMobile, isSearchDrawerOpen, isSearchOpen]);
 
   const shouldShowInlineSearchInput =
-    !isMobile || (isMobile && mobileSearchMode === 'inline' && isSearchOpen);
+    props.alwaysVisibleSearch ||
+    !isMobile ||
+    (isMobile && mobileSearchMode === 'inline' && isSearchOpen);
   const handleSearchButtonClick = isMobileDrawerSearch
     ? handleOpenSearchDrawer
     : handleToggleSearch;
@@ -235,7 +238,7 @@ export function DataTableActionBar<TData>(
                 value={inputValue}
                 onChange={handleInputChange}
                 onKeyDown={handleKeyDown}
-                size="lg"
+                size="md"
                 prefixIcon={
                   <MagnifyingGlassIcon
                     className="size-4 text-text-secondary"
@@ -245,7 +248,10 @@ export function DataTableActionBar<TData>(
                 placeholder={placeholder}
                 className={cn(
                   'min-w-0 flex-1',
-                  !isMobile && !props.hideEntries && 'max-w-70'
+                  !props.alwaysVisibleSearch &&
+                    !isMobile &&
+                    !props.hideEntries &&
+                    'max-w-70'
                 )}
               />
             ) : (

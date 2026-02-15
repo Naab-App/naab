@@ -380,17 +380,6 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
         const expanded = expandedRows.has(invoice.id);
 
         return [
-          ...(canOpenPatientDetails
-            ? [
-                {
-                  key: 'viewPatient',
-                  label: t('bigCalendar.eventActions.viewPatient'),
-                  icon: UserIcon,
-                  hideInInline: true,
-                  onClick: () => handleNavigateToPatient(invoice)
-                }
-              ]
-            : []),
           ...(canOpenVisit
             ? [
                 {
@@ -399,6 +388,17 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
                   icon: CalendarCheckIcon,
                   hideInInline: true,
                   onClick: () => handleNavigateToVisit(invoice)
+                }
+              ]
+            : []),
+          ...(canOpenPatientDetails
+            ? [
+                {
+                  key: 'viewPatient',
+                  label: t('bigCalendar.eventActions.viewPatient'),
+                  icon: UserIcon,
+                  hideInInline: true,
+                  onClick: () => handleNavigateToPatient(invoice)
                 }
               ]
             : []),

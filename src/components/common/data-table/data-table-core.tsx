@@ -261,7 +261,7 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
     <Table
       className="table-fixed"
       containerClassName={cn(
-        'rounded-xl h-full overflow-y-auto scrollbar-hidden hover:scrollbar-visible scrollbar-gutter-stable',
+        'rounded-xl h-full overflow-y-auto overflow-x-auto hide-scrollbar',
         props.containerClassName
       )}
     >

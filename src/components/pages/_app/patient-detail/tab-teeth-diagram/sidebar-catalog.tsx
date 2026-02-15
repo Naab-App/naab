@@ -19,7 +19,6 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
-import { cn } from '@/utils/common/cn';
 
 interface SidebarCatalogProps {
   diagram: TeethDiagramHook;
@@ -41,15 +40,10 @@ export function SidebarCatalog(props: SidebarCatalogProps) {
   const isViewOnly = diagram.isSelectedVisitLocked;
 
   return (
-    <div
-      className={cn(
-        'relative flex flex-col w-90 shrink-0 bg-background-base',
-        isViewOnly && 'pointer-events-none'
-      )}
-    >
+    <div className="relative flex flex-col w-90 shrink-0 bg-background-base">
       {isViewOnly && (
         <div
-          className="absolute inset-0 z-10 bg-black/10 dark:bg-black/25"
+          className="absolute inset-0 z-10 cursor-not-allowed"
           aria-hidden
         />
       )}

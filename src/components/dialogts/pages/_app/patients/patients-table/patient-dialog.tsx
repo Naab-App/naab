@@ -1,6 +1,5 @@
 import { PencilSimpleIcon, UsersIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import { DatePicker } from '@/components/common/date-picker/date-picker';
 import { Form } from '@/components/common/form-wrapper';
 import { GenderSelect } from '@/components/common/gender-select/gender-select';
 import { LimitedButton } from '@/components/common/limited-button';
@@ -109,28 +108,6 @@ export function PatientDialog(props: PatientDialogProps) {
                     placeholder={t('patients.patientDialog.phonePlaceholder')}
                     disabled={dialog.isSubmitting}
                     {...field}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={dialog.form.control}
-            name="dateOfBirth"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>
-                  {t('patients.patientDialog.dateOfBirthLabel')}
-                </FormLabel>
-                <FormControl>
-                  <DatePicker
-                    placeholder={t(
-                      'patients.patientDialog.dateOfBirthPlaceholder'
-                    )}
-                    value={field.value ?? null}
-                    onChange={field.onChange}
-                    disabled={dialog.isSubmitting}
                   />
                 </FormControl>
                 <FormMessage />

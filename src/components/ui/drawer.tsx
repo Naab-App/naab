@@ -5,6 +5,12 @@ import { Drawer as DrawerPrimitive } from 'vaul';
 import { useDialogsStore } from '@/stores/dialogs/store';
 import { cn } from '@/utils/common/cn';
 
+const InDrawerContext = React.createContext(false);
+
+export function useInDrawer() {
+  return React.useContext(InDrawerContext);
+}
+
 type DrawerSide = 'top' | 'bottom' | 'left' | 'right';
 
 interface RgbaColor {
@@ -244,8 +250,10 @@ const DrawerContent = React.forwardRef<
         className={cn(drawerVariants({ side: side as DrawerSide }), className)}
         {...primitiveContentProps}
       >
-        {showDragHandle && isBottomDrawer && <DrawerHandle />}
-        {children}
+        <InDrawerContext.Provider value={true}>
+          {showDragHandle && isBottomDrawer && <DrawerHandle />}
+          {children}
+        </InDrawerContext.Provider>
         {showCloseButton && (
           <DrawerClose
             type="button"

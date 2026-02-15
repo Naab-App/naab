@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Drawer, DrawerContent } from '@/components/ui/drawer';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useDirection } from '@/hooks/common/use-direction';
+import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { cn } from '@/utils/common/cn';
 
 type PanelId = string;
@@ -320,6 +321,12 @@ const CONTENT_VARIANTS = {
   })
 };
 
+const REDUCED_MOTION_VARIANTS = {
+  initial: { opacity: 1, x: 0, filter: 'blur(0px)' },
+  animate: { opacity: 1, x: 0, filter: 'blur(0px)' },
+  exit: { opacity: 1, x: 0, filter: 'blur(0px)' }
+};
+
 const CONTENT_TRANSITION = {
   duration: 0.2,
   ease: [0.4, 0, 0.2, 1] as [number, number, number, number]
@@ -372,6 +379,9 @@ function DynamicPopoverDesktopContent(
   const { state, triggersRef, close } = useDynamicPopover();
   const textDirection = useDirection();
   const isRTL = textDirection === 'rtl';
+  const reduceMotion = useUserPreferencesStore(
+    (s) => s.appearance.reduceMotion
+  );
 
   const containerRef = React.useRef<HTMLDivElement>(null);
   const activePanelRef = React.useRef<HTMLDivElement | null>(null);
@@ -637,8 +647,8 @@ function DynamicPopoverDesktopContent(
             internalProps.props.className
           )}
           initial={{
-            opacity: 0,
-            y: ENTER_Y_OFFSET,
+            opacity: reduceMotion ? 1 : 0,
+            y: reduceMotion ? 0 : ENTER_Y_OFFSET,
             left: position.left,
             top: position.top
           }}
@@ -652,12 +662,12 @@ function DynamicPopoverDesktopContent(
               : {})
           }}
           exit={{
-            opacity: 0,
+            opacity: reduceMotion ? 1 : 0,
             y: 0
           }}
           transition={{
-            opacity: { duration: 0.18, ease: CONTENT_TRANSITION.ease },
-            y: { duration: 0.18, ease: CONTENT_TRANSITION.ease },
+            opacity: reduceMotion ? INSTANT_TRANSITION : { duration: 0.18, ease: CONTENT_TRANSITION.ease },
+            y: reduceMotion ? INSTANT_TRANSITION : { duration: 0.18, ease: CONTENT_TRANSITION.ease },
             left: isLayoutReady ? CONTENT_TRANSITION : INSTANT_TRANSITION,
             top: isLayoutReady ? CONTENT_TRANSITION : INSTANT_TRANSITION,
             width: isLayoutReady ? CONTENT_TRANSITION : INSTANT_TRANSITION,
@@ -679,11 +689,11 @@ function DynamicPopoverDesktopContent(
                 ref={activePanelRef}
                 custom={state.direction}
                 className={activePanelElement.props.className}
-                variants={CONTENT_VARIANTS}
+                variants={reduceMotion ? REDUCED_MOTION_VARIANTS : CONTENT_VARIANTS}
                 initial="initial"
                 animate="animate"
                 exit="exit"
-                transition={CONTENT_TRANSITION}
+                transition={reduceMotion ? INSTANT_TRANSITION : CONTENT_TRANSITION}
               >
                 {activePanelElement.props.children}
               </motion.div>
@@ -712,16 +722,15 @@ function DynamicPopoverMobileContent(
 
   return (
     <Drawer
-      modal={false}
       open={state.activePanel !== null}
       onOpenChange={(open) => {
         if (!open) close();
       }}
     >
-      <DrawerContent
+<DrawerContent
         side="bottom"
         className={cn(
-          'max-h-[85dvh] !w-full !max-w-none overflow-y-auto p-0',
+          '!w-full !max-w-none p-0',
           activePanelElement?.props.className
         )}
         showCloseButton={false}

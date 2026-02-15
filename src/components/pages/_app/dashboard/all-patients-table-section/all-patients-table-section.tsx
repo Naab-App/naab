@@ -38,6 +38,7 @@ export function AllPatientsTableSection() {
           )}
           onSearchChange={allPatientsTable.handleSearchChange}
           mobileSearchMode="inline"
+          alwaysVisibleSearch
           hideEntries
           customFilter={
             <Select

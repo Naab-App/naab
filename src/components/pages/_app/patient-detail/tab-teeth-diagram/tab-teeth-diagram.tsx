@@ -52,7 +52,10 @@ const snapCenterToCursorWithOffset: Modifier = (args) => {
 
 export function TabTeethDiagram(props: TabTeethDiagramProps) {
   const diagram = useTeethDiagram(props.patientDetail);
-  const sidebarVisits = useSidebarVisits({ diagram });
+  const sidebarVisits = useSidebarVisits({
+    diagram,
+    patientDetail: props.patientDetail
+  });
   const { t } = useTranslation();
   const { isMobile } = useBreakpoint();
   const registerTeethDiagramPage = useTeethDiagramPageStore(

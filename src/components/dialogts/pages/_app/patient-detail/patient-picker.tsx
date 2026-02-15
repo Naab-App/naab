@@ -43,15 +43,15 @@ export function PatientPicker(props: PatientPickerProps) {
           type="button"
           role="combobox"
           aria-expanded={patientPicker.isOpen}
-          className="flex h-9 w-full items-center gap-2.5 rounded-md border border-input bg-background px-3 text-start text-sm shadow-xs transition-colors hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          className="flex h-11 w-full items-center justify-between gap-2.5 rounded-md border border-input bg-background px-4 text-start text-base shadow-xs transition-colors hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
           {patientPicker.displayedPatient ? (
-            <>
+            <div className="flex min-w-0 flex-1 items-center gap-2.5">
               <UserAvatar
                 name={displayName ?? ''}
                 imageUrl={patientPicker.displayedPatient.photoUrl}
                 size="xs"
-                className="size-6"
+                className="size-6 shrink-0"
               />
               <span className="min-w-0 truncate text-text-primary">
                 {displayName}
@@ -61,7 +61,7 @@ export function PatientPicker(props: PatientPickerProps) {
                   {patientPicker.displayedPatient.customId}
                 </span>
               )}
-            </>
+            </div>
           ) : (
             <span className="min-w-0 flex-1 text-text-tertiary">
               {t(
@@ -71,7 +71,7 @@ export function PatientPicker(props: PatientPickerProps) {
             </span>
           )}
           <CaretUpDownIcon
-            className="size-4 shrink-0 text-text-tertiary"
+            className="size-5 shrink-0 text-text-tertiary"
             weight="regular"
           />
         </button>
@@ -81,9 +81,9 @@ export function PatientPicker(props: PatientPickerProps) {
         sideOffset={4}
         className="w-[var(--radix-popover-trigger-width)] overflow-hidden p-0"
       >
-        <div className="flex items-center gap-2 border-b border-border-default px-3 py-2.5">
+        <div className="flex items-center gap-2.5 border-b border-border-default px-4 py-3">
           <MagnifyingGlassIcon
-            className="size-4 text-text-tertiary"
+            className="size-5 text-text-tertiary"
             weight="regular"
           />
           <input
@@ -96,7 +96,7 @@ export function PatientPicker(props: PatientPickerProps) {
               'patientDetail.createVisitDialog.patientPicker.searchPlaceholder',
               'Search patients...'
             )}
-            className="flex-1 bg-transparent text-sm text-text-primary outline-none placeholder:text-text-tertiary"
+            className="flex-1 min-w-0 bg-transparent text-base text-text-primary outline-none placeholder:text-text-tertiary"
           />
         </div>
         <div

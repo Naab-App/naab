@@ -50,7 +50,7 @@ export function PatientHeaderProfile(props: PatientHeaderProfileProps) {
         {badgeStack.total > 0 && badgeStack.activeBadge && (
           <motion.div
             className={cn(
-              'absolute -bottom-1.5 start-1/2 -translate-x-1/2 rounded-md',
+              'absolute -bottom-1.5 inset-x-0 flex justify-center rounded-md',
               badgeStack.hasMultiple &&
                 'cursor-pointer focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2'
             )}

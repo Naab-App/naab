@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
 import { type DataTableHook, useDataTable } from '@/hooks/common/data-table';
+import { usePermissions } from '@/hooks/common/use-permissions';
 
 export type PatientGender = 'male' | 'female' | 'other';
 
@@ -59,13 +60,21 @@ export interface AllPatientsTableHook {
 export function useAllPatientsTable(): AllPatientsTableHook {
   const { t } = useTranslation();
   const router = useRouter();
+  const permissions = usePermissions();
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<FilterStatus>('all');
   const [sorting, setSorting] = useState<SortingState>([]);
   const [resetKey, setResetKey] = useState(0);
 
+  const patientsQueryParams = useMemo(
+    () => ({
+      visitedByDentistId: permissions.dentistId ?? undefined
+    }),
+    [permissions.dentistId]
+  );
+
   const patientsQuery = api.patients.hooks.useGetPatients(
-    undefined,
+    patientsQueryParams,
     {
       placeholderData: (previousData) => previousData
     }

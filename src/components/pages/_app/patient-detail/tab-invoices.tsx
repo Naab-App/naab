@@ -1,9 +1,11 @@
+import type { MouseEvent } from 'react';
 import type { InvoiceListItem } from '@/api/invoices/types';
 import { DataTablePage } from '@/components/common/data-table/data-table-page';
 import { DeleteInvoiceDialog } from '@/components/dialogts/pages/_app/sales/sales-table-section/delete-invoice-dialog';
 import { InvoicePaymentsExpansionRow } from '@/components/pages/_app/sales/sales-table-section/invoice-payments-expansion-row';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { usePatientInvoicesTable } from '@/hooks/pages/_app/patient-detail/invoices-table';
+import { cn } from '@/utils/common/cn';
 
 interface TabInvoicesProps {
   patientDetail: PatientDetailHook;
@@ -13,6 +15,8 @@ export function TabInvoices(props: TabInvoicesProps) {
   const patientInvoicesTable = usePatientInvoicesTable({
     patientDetail: props.patientDetail
   });
+
+  const { invoicesTable } = patientInvoicesTable;
 
   const renderExpandedInvoiceRow = (
     invoice: InvoiceListItem,
@@ -25,18 +29,33 @@ export function TabInvoices(props: TabInvoicesProps) {
     />
   );
 
+  const shouldIgnoreRowClick = (
+    _invoice: InvoiceListItem,
+    event: MouseEvent<HTMLTableRowElement>
+  ) => (event.target as HTMLElement).closest('button') !== null;
+
+  const getRowClassName = (invoice: InvoiceListItem) =>
+    cn(
+      'hover:bg-background-surface/30',
+      invoice.status === 'cancelled' && 'opacity-60',
+      invoicesTable.isRowExpanded(invoice.id) && 'bg-background-surface/20'
+    );
+
   return (
     <>
       <DataTablePage
-        columns={patientInvoicesTable.invoicesTable.columns}
-        data={patientInvoicesTable.invoicesTable.data}
-        isFetching={patientInvoicesTable.invoicesTable.isFetching}
-        rowActions={patientInvoicesTable.invoicesTable.rowActions}
-        labels={patientInvoicesTable.invoicesTable.labels}
+        columns={invoicesTable.columns}
+        data={invoicesTable.data}
+        isFetching={invoicesTable.isFetching}
+        rowActions={invoicesTable.rowActions}
+        labels={invoicesTable.labels}
         onRowClick={patientInvoicesTable.handleRowClick}
-        canExpand={patientInvoicesTable.invoicesTable.canExpand}
+        canExpand={invoicesTable.canExpand}
+        isRowExpanded={(invoice) => invoicesTable.isRowExpanded(invoice.id)}
         renderExpandedRow={renderExpandedInvoiceRow}
-        searchFields={patientInvoicesTable.invoicesTable.searchFields}
+        shouldIgnoreRowClick={shouldIgnoreRowClick}
+        getRowClassName={getRowClassName}
+        searchFields={invoicesTable.searchFields}
         containerClassName="px-0"
       />
       <DeleteInvoiceDialog

@@ -27,7 +27,8 @@ const dangerLevelOptions = [
   {
     value: 'danger' as const,
     label: '',
-    icon: WarningIcon
+    icon: WarningIcon,
+    variant: 'danger' as const
   },
   {
     value: 'normal' as const,

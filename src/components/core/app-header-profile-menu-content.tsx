@@ -7,7 +7,9 @@ import {
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import { UserAvatar } from '@/components/ui/avatar';
+import { useInDrawer } from '@/components/ui/drawer';
 import { useDynamicPopover } from '@/components/ui/dynamic-popover';
+import { cn } from '@/utils/common/cn';
 
 interface AppHeaderProfileMenuContentProps {
   userName: string;
@@ -40,10 +42,17 @@ export function AppHeaderProfileMenuContent(
     props.onSignOut();
   }, [close, props]);
 
+  const inDrawer = useInDrawer();
+
   return (
     <div className="bg-linear-to-b from-background-overlay via-background-overlay to-background-surface/50">
       {isMobile && (
-        <div className="px-4 py-4 border-b border-border">
+        <div
+          className={cn(
+            'px-4 border-b border-border',
+            inDrawer ? 'pb-4 pt-0' : 'py-4'
+          )}
+        >
           <h3 className="text-base font-semibold text-text-primary">
             {t('header.profile')}
           </h3>

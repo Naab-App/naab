@@ -1004,11 +1004,8 @@ export function BigCalendar(props: BigCalendarProps) {
         <DragOverlay dropAnimation={null}>
           {activeEvent && draggedHeight > 0 ? (
             <motion.div
-              initial={{ scale: 1, rotate: 0 }}
-              animate={{
-                scale: isMobile ? 1.05 : 1,
-                rotate: isMobile ? -2 : 0
-              }}
+              initial={{ scale: 1 }}
+              animate={{ scale: 1.05 }}
               style={{ height: draggedHeight }}
             >
               <MonthEventBadge

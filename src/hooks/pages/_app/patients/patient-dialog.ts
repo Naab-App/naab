@@ -23,7 +23,6 @@ interface PatientData {
   patientName: string;
   patientPhone: string | null;
   patientGender: 'male' | 'female' | 'other' | null;
-  patientDateOfBirth: string | null;
   currentAllergyIds?: string[];
 }
 
@@ -45,23 +44,6 @@ function splitFullName(
   return { firstName, lastName };
 }
 
-function formatDateToISO(date: Date | null | undefined): string | null {
-  if (!date) return null;
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-
-  return `${year}-${month}-${day}`;
-}
-
-function parseDateOfBirth(dateStr: string | null | undefined): Date | null {
-  if (!dateStr) return null;
-  const date = new Date(dateStr);
-  if (Number.isNaN(date.getTime())) return null;
-
-  return date;
-}
-
 export function usePatientDialog(options?: PatientDialogOptions) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -70,7 +52,6 @@ export function usePatientDialog(options?: PatientDialogOptions) {
   const patientName = patient?.patientName ?? '';
   const patientPhone = patient?.patientPhone ?? '';
   const patientGender = patient?.patientGender ?? null;
-  const patientDateOfBirth = patient?.patientDateOfBirth ?? null;
   const currentAllergyIds = useMemo(
     () => patient?.currentAllergyIds ?? [],
     [patient?.currentAllergyIds]
@@ -110,18 +91,16 @@ export function usePatientDialog(options?: PatientDialogOptions) {
       return {
         name: patientName,
         phone: patientPhone,
-        gender: patientGender === 'other' ? null : patientGender,
-        dateOfBirth: parseDateOfBirth(patientDateOfBirth)
+        gender: patientGender === 'other' ? null : patientGender
       };
     }
 
     return {
       name: '',
       phone: '',
-      gender: null as 'male' | 'female' | null,
-      dateOfBirth: null as Date | null
+      gender: null as 'male' | 'female' | null
     };
-  }, [patientDateOfBirth, patientGender, patientId, patientName, patientPhone]);
+  }, [patientGender, patientId, patientName, patientPhone]);
 
   const form = useForm<PatientFormSchema>({
     defaultValues: defaultFormValues,
@@ -187,8 +166,6 @@ export function usePatientDialog(options?: PatientDialogOptions) {
         return;
       }
 
-      const dateOfBirth = formatDateToISO(values.dateOfBirth);
-
       if (isEditMode && patientId) {
         const allergyIds = [...selectedAllergyIds];
         setIsOpen(false);
@@ -199,8 +176,7 @@ export function usePatientDialog(options?: PatientDialogOptions) {
               firstName: names.firstName,
               lastName: names.lastName,
               phone: values.phone?.trim() || null,
-              gender: values.gender ?? null,
-              dateOfBirth
+              gender: values.gender ?? null
             }
           },
           {
@@ -222,8 +198,7 @@ export function usePatientDialog(options?: PatientDialogOptions) {
             firstName: names.firstName,
             lastName: names.lastName,
             ...(values.phone?.trim() ? { phone: values.phone.trim() } : {}),
-            ...(values.gender ? { gender: values.gender } : {}),
-            ...(dateOfBirth ? { dateOfBirth } : {})
+            ...(values.gender ? { gender: values.gender } : {})
           },
           {
             onSuccess: (created) => {

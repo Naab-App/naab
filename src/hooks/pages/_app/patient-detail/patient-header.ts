@@ -91,7 +91,6 @@ export function usePatientHeader(options: UsePatientHeaderOptions) {
       patientName: patient?.name ?? '',
       patientPhone: patient?.phone ?? null,
       patientGender: patient?.gender ?? null,
-      patientDateOfBirth: patient?.dateOfBirth ?? null,
       currentAllergyIds
     }
   });

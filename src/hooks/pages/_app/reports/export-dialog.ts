@@ -148,7 +148,8 @@ export function useExportDialog(params?: UseExportDialogParams) {
           .then((finalJob) => {
             if (finalJob.status === 'completed') {
               toast.success(t('reports.exportDialog.states.finished.title'), {
-                id: toastId
+                id: toastId,
+                duration: 4000
               });
 
               return;
@@ -157,6 +158,7 @@ export function useExportDialog(params?: UseExportDialogParams) {
             if (finalJob.status === 'cancelled') {
               toast.error(t('reports.exportDialog.states.cancelled.title'), {
                 id: toastId,
+                duration: 4000,
                 description: t('reports.exportDialog.states.cancelled.description')
               });
 
@@ -165,18 +167,23 @@ export function useExportDialog(params?: UseExportDialogParams) {
 
             toast.error(t('reports.exportDialog.states.failed.title'), {
               id: toastId,
+              duration: 4000,
               description: t('reports.exportDialog.states.failed.description')
             });
           })
           .catch(() => {
             toast.error(t('reports.exportDialog.states.failed.title'), {
               id: toastId,
+              duration: 4000,
               description: t('reports.exportDialog.states.failed.description')
             });
           });
       },
       onError: () => {
-        toast.error(t('reports.exportDialog.submitFailed'), { id: toastId });
+        toast.error(t('reports.exportDialog.submitFailed'), {
+          id: toastId,
+          duration: 4000
+        });
       }
     });
   };

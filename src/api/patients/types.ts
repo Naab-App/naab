@@ -63,6 +63,7 @@ export type GetPatientsQueryParams = Omit<
   mustInclude?: string;
   sortBy?: PatientSortBy;
   sortOrder?: 'asc' | 'desc';
+  visitedByDentistId?: string;
 };
 
 export type GetPatientsSummaryQueryParams =

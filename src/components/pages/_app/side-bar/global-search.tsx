@@ -16,7 +16,13 @@ export function GlobalSearch(props: GlobalSearchProps) {
   const openCommandPalette = () => openFn('commandPalette');
 
   return (
-    <div onClick={openCommandPalette} className="cursor-pointer">
+    <div
+      role="button"
+      tabIndex={0}
+      className="cursor-pointer"
+      onMouseDown={(e) => e.button === 0 && openCommandPalette()}
+      onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), openCommandPalette())}
+    >
       <Input
         size="lg"
         className={cn(

@@ -113,7 +113,7 @@ export function MobileSidebar() {
               <div className="flex items-center p-3 border-b border-border-default">
                 <SideBarHeader sidebar={mobileSidebarHook} />
               </div>
-              <div className="flex flex-1 flex-col p-3 gap-y-3 overflow-y-auto">
+              <div className="flex flex-1 flex-col p-3 gap-y-3 overflow-y-auto hide-scrollbar">
                 <NavigationLinks
                   navigationLinks={navigationLinks}
                   sidebar={mobileSidebarHook}

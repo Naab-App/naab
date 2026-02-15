@@ -36,15 +36,15 @@ export function EventContextMenu(props: EventContextMenuProps) {
       <ContextMenuContent>
         {eventContextMenu.canShowDetails && (
           <ContextMenuItem
-            icon={<ToothIcon weight="bold" />}
+            icon={<ToothIcon weight="duotone" />}
             onSelect={eventContextMenu.handleShowDetails}
           >
-            {t('bigCalendar.eventActions.showDetails')}
+            {t('bigCalendar.navigateToVisit.confirm')}
           </ContextMenuItem>
         )}
         {eventContextMenu.canViewPatient && (
           <ContextMenuItem
-            icon={<UserIcon weight="bold" />}
+            icon={<UserIcon weight="duotone" />}
             onSelect={eventContextMenu.handleViewPatient}
           >
             {t('bigCalendar.eventActions.viewPatient')}
@@ -52,7 +52,7 @@ export function EventContextMenu(props: EventContextMenuProps) {
         )}
         {eventContextMenu.canToggleLate && (
           <ContextMenuItem
-            icon={<ClockIcon weight="bold" />}
+            icon={<ClockIcon weight="duotone" />}
             onSelect={eventContextMenu.handleToggleLate}
           >
             {t(
@@ -64,7 +64,7 @@ export function EventContextMenu(props: EventContextMenuProps) {
         )}
         {eventContextMenu.canPayInvoice && (
           <ContextMenuItem
-            icon={<ReceiptIcon weight="bold" />}
+            icon={<ReceiptIcon weight="duotone" />}
             onSelect={eventContextMenu.handlePayInvoice}
           >
             {t('bigCalendar.eventActions.payInvoice')}
@@ -74,7 +74,7 @@ export function EventContextMenu(props: EventContextMenuProps) {
           <>
             <ContextMenuSeparator />
             <ContextMenuItem
-              icon={<TrashIcon weight="bold" />}
+              icon={<TrashIcon weight="duotone" />}
               destructive
               onSelect={eventContextMenu.handleDelete}
             >
