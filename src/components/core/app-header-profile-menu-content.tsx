@@ -1,15 +1,23 @@
-import { useCallback } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import {
   BuildingOfficeIcon,
   GearIcon,
   SignOutIcon
 } from '@phosphor-icons/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import { UserAvatar } from '@/components/ui/avatar';
 import { useInDrawer } from '@/components/ui/drawer';
 import { useDynamicPopover } from '@/components/ui/dynamic-popover';
 import { cn } from '@/utils/common/cn';
+
+interface HighlightRect {
+  top: number;
+  left: number;
+  width: number;
+  height: number;
+}
 
 interface AppHeaderProfileMenuContentProps {
   userName: string;
@@ -26,6 +34,8 @@ export function AppHeaderProfileMenuContent(
 ) {
   const { t } = useTranslation();
   const { isMobile, close } = useDynamicPopover();
+  const [highlightRect, setHighlightRect] = useState<HighlightRect | null>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   const handleSettings = useCallback(() => {
     close();
@@ -41,6 +51,25 @@ export function AppHeaderProfileMenuContent(
     close();
     props.onSignOut();
   }, [close, props]);
+
+  const handleMouseEnter = useCallback(
+    (e: React.MouseEvent<HTMLButtonElement>) => {
+      if (!containerRef.current) return;
+      const itemRect = e.currentTarget.getBoundingClientRect();
+      const containerRect = containerRef.current.getBoundingClientRect();
+      setHighlightRect({
+        top: itemRect.top - containerRect.top + containerRef.current.scrollTop,
+        left: itemRect.left - containerRect.left + containerRef.current.scrollLeft,
+        width: itemRect.width,
+        height: itemRect.height
+      });
+    },
+    []
+  );
+
+  const handleMouseLeave = useCallback(() => {
+    setHighlightRect(null);
+  }, []);
 
   const inDrawer = useInDrawer();
 
@@ -76,17 +105,50 @@ export function AppHeaderProfileMenuContent(
           </TruncateText>
         </div>
       </div>
-      <div className="p-1.5 flex flex-col">
+      <div
+        ref={containerRef}
+        className="relative p-1.5 flex flex-col"
+        onMouseLeave={handleMouseLeave}
+      >
+        <AnimatePresence>
+          {highlightRect && !inDrawer && (
+            <motion.div
+              key="profile-menu-highlight"
+              className="pointer-events-none absolute z-0 rounded-lg bg-secondary"
+              initial={false}
+              animate={{
+                x: highlightRect.left,
+                y: highlightRect.top,
+                width: highlightRect.width,
+                height: highlightRect.height,
+                opacity: 1
+              }}
+              exit={{ opacity: 0 }}
+              transition={{
+                type: 'spring',
+                stiffness: 400,
+                damping: 25,
+                mass: 1,
+                opacity: { duration: 0.15 }
+              }}
+              style={{
+                top: 0,
+                left: 0
+              }}
+            />
+          )}
+        </AnimatePresence>
         <button
           type="button"
           className={cn(
-            'flex w-full items-center rounded-lg text-text-primary hover:bg-secondary transition-colors duration-200 cursor-pointer',
+            'relative z-10 flex w-full items-center rounded-lg text-text-primary cursor-pointer',
             inDrawer
-              ? 'gap-3 px-4 py-2.5 text-sm'
+              ? 'gap-3 px-4 py-2.5 text-sm hover:bg-secondary transition-colors duration-200'
               : 'gap-2.5 px-3 py-2 text-sm'
           )}
           onClick={handleSettings}
           onPointerEnter={props.onPrefetchSettings}
+          onMouseEnter={handleMouseEnter}
         >
           <GearIcon
             className={inDrawer ? 'size-5.5' : 'size-5'}
@@ -97,12 +159,13 @@ export function AppHeaderProfileMenuContent(
         <button
           type="button"
           className={cn(
-            'flex w-full items-center rounded-lg text-text-primary hover:bg-secondary transition-colors duration-200 cursor-pointer',
+            'relative z-10 flex w-full items-center rounded-lg text-text-primary cursor-pointer',
             inDrawer
-              ? 'gap-3 px-4 py-2.5 text-sm'
+              ? 'gap-3 px-4 py-2.5 text-sm hover:bg-secondary transition-colors duration-200'
               : 'gap-2.5 px-3 py-2 text-sm'
           )}
           onClick={handleSwitchClinic}
+          onMouseEnter={handleMouseEnter}
         >
           <BuildingOfficeIcon
             className={inDrawer ? 'size-5.5' : 'size-5'}
@@ -113,12 +176,13 @@ export function AppHeaderProfileMenuContent(
         <button
           type="button"
           className={cn(
-            'flex w-full items-center rounded-lg text-error hover:bg-secondary transition-colors duration-200 cursor-pointer',
+            'relative z-10 flex w-full items-center rounded-lg text-error cursor-pointer',
             inDrawer
-              ? 'gap-3 px-4 py-2.5 text-sm'
+              ? 'gap-3 px-4 py-2.5 text-sm hover:bg-secondary transition-colors duration-200'
               : 'gap-2.5 px-3 py-2 text-sm'
           )}
           onClick={handleSignOut}
+          onMouseEnter={handleMouseEnter}
         >
           <SignOutIcon
             className={inDrawer ? 'size-5.5' : 'size-5'}

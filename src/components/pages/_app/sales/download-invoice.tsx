@@ -9,7 +9,7 @@ import { parseNumeric } from '@/utils/common/currency';
 function getPatientFullName(patient: InvoiceListItem['patient']): string {
   if (!patient) return '-';
 
-  return `${patient.firstName} ${patient.lastName}`;
+  return patient.fullName;
 }
 
 function getPatientPhone(

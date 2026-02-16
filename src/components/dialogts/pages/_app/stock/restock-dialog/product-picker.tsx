@@ -3,6 +3,7 @@ import { MagnifyingGlassIcon, SpinnerIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { ProductPickerItem } from '@/components/dialogts/pages/_app/stock/restock-dialog/product-picker-item';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import {
   Popover,
   PopoverContent,
@@ -48,19 +49,22 @@ export function ProductPicker(props: ProductPickerProps) {
         sideOffset={8}
         className="w-80 overflow-hidden p-0"
       >
-        <div className="flex items-center gap-2 border-b border-border-default px-3 py-2.5">
-          <MagnifyingGlassIcon
-            className="size-4 text-text-tertiary"
-            weight="regular"
-          />
-          <input
-            ref={productPicker.searchInputRef}
-            type="text"
+        <div className="px-3 pt-2.5 pb-1.5">
+          <Input
+            size="md"
             value={productPicker.searchQuery}
             onChange={(e) => productPicker.setSearchQuery(e.target.value)}
             onKeyDown={productPicker.handleKeyDown}
             placeholder={t('stock.restockDialog.searchPlaceholder')}
-            className="flex-1 bg-transparent text-sm text-text-primary outline-none placeholder:text-text-tertiary"
+            prefixIcon={
+              <MagnifyingGlassIcon className="size-4.5" weight="regular" />
+            }
+            suffixIcon={
+              productPicker.isFetching ? (
+                <SpinnerIcon className="size-4 animate-spin text-text-tertiary" />
+              ) : undefined
+            }
+            autoFocus
           />
         </div>
         <div

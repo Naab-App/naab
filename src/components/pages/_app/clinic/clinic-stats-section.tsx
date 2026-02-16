@@ -13,7 +13,7 @@ export function ClinicStatsSection() {
     <div className="relative w-full">
       <div
         ref={scrollContainerRef}
-        className="@container flex w-full min-w-0 overflow-x-auto hide-scrollbar [--stat-gap:0.375rem] md:[--stat-gap:1rem] gap-[var(--stat-gap)] px-2.5 md:px-6 scroll-ps-2.5 md:scroll-ps-6 scroll-pe-2.5 md:scroll-pe-6"
+        className="@container flex w-full min-w-0 overflow-x-auto snap-x snap-proximity hide-scrollbar [--stat-gap:0.375rem] md:[--stat-gap:1rem] gap-[var(--stat-gap)] px-2.5 md:px-6 scroll-ps-2.5 md:scroll-ps-6 scroll-pe-2.5 md:scroll-pe-6"
       >
         {clinic.cards.map((card) => (
           <StatCard

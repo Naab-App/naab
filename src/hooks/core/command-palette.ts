@@ -298,7 +298,16 @@ export function useCommandPalette() {
   );
 
   const patientsData = useMemo(
-    () => patientsSummaryQuery.data?.pages.flatMap((page) => page.data) ?? [],
+    () =>
+      (patientsSummaryQuery.data?.pages.flatMap((page) => page.data) ?? []).map(
+        (p) => ({
+          ...p,
+          fullName:
+            'fullName' in p
+              ? (p as { fullName: string }).fullName
+              : `${(p as { firstName: string }).firstName} ${(p as { lastName: string }).lastName}`.trim()
+        })
+      ),
     [patientsSummaryQuery.data]
   );
 
@@ -316,7 +325,7 @@ export function useCommandPalette() {
       onOpenSubLevel: (patient) => {
         openPatientTabsLevel({
           patientId: patient.id,
-          patientName: `${patient.firstName} ${patient.lastName}`
+          patientName: patient.fullName
         });
       }
     });
@@ -341,7 +350,7 @@ export function useCommandPalette() {
       onOpenSubLevel: (patient) => {
         openPatientTabsLevel({
           patientId: patient.id,
-          patientName: `${patient.firstName} ${patient.lastName}`
+          patientName: patient.fullName
         });
       }
     });

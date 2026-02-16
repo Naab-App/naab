@@ -36,7 +36,7 @@ export function AdvancedFilterTrigger(props: AdvancedFilterTriggerProps) {
           variant="outline"
           size="equal"
           className={cn(
-            'relative min-w-10 max-md:px-3 transition-colors size-9 md:size-10 shrink-0 overflow-visible',
+            'relative max-md:px-3 transition-colors size-10 shrink-0 overflow-visible',
             (isOpen || isActive) && 'border-primary/40 bg-background-elevated'
           )}
           aria-label={t('common.advancedFilter.filter')}

@@ -10,6 +10,8 @@ import { useTranslation } from 'react-i18next';
 import { DraggableEventBadge } from '@/components/common/big-calendar/dnd/draggable-event-badge';
 import { EventDropIndicator } from '@/components/common/big-calendar/dnd/event-drop-indicator';
 import {
+  CLICK_SLOTS_PER_HOUR,
+  CLICK_SLOT_MINUTES,
   MINUTES_PER_SNAP,
   PIXELS_PER_HOUR,
   calculateOverlapPositions,
@@ -36,10 +38,53 @@ interface DoctorColumnProps {
   hasDragConflict?: boolean;
   resizingEventId: CalendarEvent['id'] | null;
   resizeDeltaMinutes: number;
-  dragOverDoctorId: string | null;
+  isDragOverThisColumn: boolean;
 }
 
 const PIXELS_PER_MINUTE = PIXELS_PER_HOUR / 60;
+
+function areHoursEqual(previous: number[], next: number[]) {
+  if (previous === next) {
+    return true;
+  }
+  if (previous.length !== next.length) {
+    return false;
+  }
+  for (let i = 0; i < previous.length; i += 1) {
+    if (previous[i] !== next[i]) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+function areDoctorColumnPropsEqual(
+  previous: DoctorColumnProps,
+  next: DoctorColumnProps
+) {
+  return (
+    previous.doctor.id === next.doctor.id &&
+    areHoursEqual(previous.hours, next.hours) &&
+    previous.totalHeight === next.totalHeight &&
+    previous.events === next.events &&
+    previous.hasNoVisits === next.hasNoVisits &&
+    previous.workingHours === next.workingHours &&
+    previous.selectedDayIndex === next.selectedDayIndex &&
+    previous.columnWidth === next.columnWidth &&
+    previous.timeZone === next.timeZone &&
+    previous.onTimeSlotClick === next.onTimeSlotClick &&
+    previous.canCreateInThisColumn === next.canCreateInThisColumn &&
+    previous.activeEvent?.id === next.activeEvent?.id &&
+    previous.activeEvent?.dentistId === next.activeEvent?.dentistId &&
+    previous.dragType === next.dragType &&
+    previous.snappedDeltaMinutes === next.snappedDeltaMinutes &&
+    previous.hasDragConflict === next.hasDragConflict &&
+    previous.resizingEventId === next.resizingEventId &&
+    previous.resizeDeltaMinutes === next.resizeDeltaMinutes &&
+    previous.isDragOverThisColumn === next.isDragOverThisColumn
+  );
+}
 
 export const DoctorColumn = memo(function DoctorColumn(
   props: DoctorColumnProps
@@ -47,7 +92,7 @@ export const DoctorColumn = memo(function DoctorColumn(
   const { t } = useTranslation();
   const firstHour = props.hours[0] ?? 0;
   const isEventOwner = props.activeEvent?.dentistId === props.doctor.id;
-  const isDragOverThisColumn = props.dragOverDoctorId === props.doctor.id;
+  const isDragOverThisColumn = props.isDragOverThisColumn;
   const isCrossDoctorDrag =
     props.activeEvent &&
     props.dragType === 'move' &&
@@ -78,6 +123,7 @@ export const DoctorColumn = memo(function DoctorColumn(
         occupied.add(m);
       }
     }
+
     return occupied;
   }, [props.events, props.timeZone]);
 
@@ -129,7 +175,7 @@ export const DoctorColumn = memo(function DoctorColumn(
               {hourIndex !== 0 && (
                 <div className="pointer-events-none absolute inset-x-0 top-0 border-b" />
               )}
-              {[0, 15, 30, 45].map((minute) => {
+              {CLICK_SLOT_MINUTES.map((minute) => {
                 const slotMinute = hour * 60 + minute;
                 const isOccupied = occupiedSlots.has(slotMinute);
                 const isClickable = canCreateInThisColumn && !isOccupied;
@@ -145,9 +191,9 @@ export const DoctorColumn = memo(function DoctorColumn(
                     )}
                     style={{
                       top: `${(minute / 60) * PIXELS_PER_HOUR}px`,
-                      height: `${PIXELS_PER_HOUR / 4}px`
+                      height: `${PIXELS_PER_HOUR / CLICK_SLOTS_PER_HOUR}px`
                     }}
-                    onClick={
+                    onMouseDown={
                       isClickable
                         ? () => handleTimeSlotClick(hour, minute)
                         : undefined
@@ -231,15 +277,6 @@ export const DoctorColumn = memo(function DoctorColumn(
           </div>
         )}
       </div>
-      {props.hasNoVisits && (
-        <div className="pointer-events-none absolute inset-0">
-          <div className="sticky top-20 z-[5] flex justify-center">
-            <div className="w-fit rounded-md border border-border-default bg-background-surface px-3 py-1.5 text-xs text-text-secondary shadow-sm">
-              {t('bigCalendar.doctorNoVisitsToday')}
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
-});
+}, areDoctorColumnPropsEqual);

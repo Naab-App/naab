@@ -382,26 +382,15 @@ export function useReservationsCalendar() {
       const toDoctor = doctors.find((d) => d.id === newDoctorId);
       if (!toDoctor) return;
 
-      updateVisit.mutate(
-        {
-          visitId: String(event.visitId),
-          body: {
-            dentistId: newDoctorId,
-            scheduledAt: newStartDate.toISOString(),
-            endTime: newEndDate.toISOString()
-          },
-          patientId: event.patientId
+      updateVisit.mutate({
+        visitId: String(event.visitId),
+        body: {
+          dentistId: newDoctorId,
+          scheduledAt: newStartDate.toISOString(),
+          endTime: newEndDate.toISOString()
         },
-        {
-          onSuccess: () => {
-            toast.success(
-              t('reservations.transferToast.success', {
-                doctorName: toDoctor.name
-              })
-            );
-          }
-        }
-      );
+        patientId: event.patientId
+      });
     },
     [canInteractWithDentist, doctors, updateVisit, t]
   );

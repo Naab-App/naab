@@ -34,7 +34,7 @@ export function AllPatientsTableSection() {
         <DataTableActionBar
           dataTable={allPatientsTable.dataTable}
           searchPlaceholder={t(
-            'dashboard.allCustomers.filters.searchPlaceholder'
+            'common.dataTable.searchPlaceholders.patients'
           )}
           onSearchChange={allPatientsTable.handleSearchChange}
           mobileSearchMode="inline"
@@ -50,7 +50,7 @@ export function AllPatientsTableSection() {
               }}
             >
               {isMobile ? (
-                <SelectTrigger className="h-9 w-9 px-0 justify-center shrink-0 [&>svg:last-child]:hidden">
+                <SelectTrigger className="size-10 px-0 justify-center shrink-0 [&>svg:last-child]:hidden">
                   <FunnelSimpleIcon className="size-4" weight="bold" />
                 </SelectTrigger>
               ) : (

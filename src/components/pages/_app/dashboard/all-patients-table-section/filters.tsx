@@ -38,7 +38,7 @@ export function AllPatientsTableFilters(props: AllPatientsTableFiltersProps) {
               weight="regular"
             />
           }
-          placeholder={t('dashboard.allCustomers.filters.searchPlaceholder')}
+          placeholder={t('common.dataTable.searchPlaceholders.patients')}
           className="flex-1"
         />
         <Select
@@ -75,7 +75,7 @@ export function AllPatientsTableFilters(props: AllPatientsTableFiltersProps) {
               weight="regular"
             />
           }
-          placeholder={t('dashboard.allCustomers.filters.searchPlaceholder')}
+          placeholder={t('common.dataTable.searchPlaceholders.patients')}
           className="flex-1 min-w-0"
         />
         <Select

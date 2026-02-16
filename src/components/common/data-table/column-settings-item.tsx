@@ -21,11 +21,12 @@ interface ColumnSettingsItemProps {
     sortableDisabled?: boolean;
     onToggleVisibility: () => void;
   };
+  inDrawer?: boolean;
 }
 
 export function ColumnSettingsItem(props: ColumnSettingsItemProps) {
   const { t } = useTranslation();
-  const { columnSettingsItem } = props;
+  const { columnSettingsItem, inDrawer } = props;
 
   const sortable = useSortable({
     id: columnSettingsItem.column.id,
@@ -43,7 +44,8 @@ export function ColumnSettingsItem(props: ColumnSettingsItemProps) {
       ref={sortable.setNodeRef}
       style={style}
       className={cn(
-        'group flex items-center gap-2 rounded-md px-2 py-1.5 touch-none transition-colors',
+        'group flex items-center gap-2 rounded-md touch-none transition-colors',
+        inDrawer ? 'px-3 py-2.5 gap-3' : 'px-2 py-1.5',
         sortable.isDragging
           ? 'bg-background-surface'
           : 'hover:bg-background-surface',
@@ -64,11 +66,15 @@ export function ColumnSettingsItem(props: ColumnSettingsItemProps) {
           sortable.isDragging && 'text-text-primary'
         )}
       >
-        <DotsSixVerticalIcon className="size-4" weight="bold" />
+        <DotsSixVerticalIcon
+          className={inDrawer ? 'size-5' : 'size-4'}
+          weight="bold"
+        />
       </span>
       <TruncateText
         className={cn(
-          'flex-1 text-sm font-medium',
+          'flex-1 font-medium',
+          inDrawer ? 'text-base' : 'text-sm',
           columnSettingsItem.column.visible
             ? 'text-text-primary'
             : 'text-text-tertiary'
@@ -80,7 +86,8 @@ export function ColumnSettingsItem(props: ColumnSettingsItemProps) {
         variant="ghost"
         size="equal"
         className={cn(
-          'size-7 shrink-0 rounded-sm p-0',
+          'shrink-0 rounded-sm p-0',
+          inDrawer ? 'size-9' : 'size-7',
           columnSettingsItem.toggleDisabled && 'opacity-60'
         )}
         onClick={(e) => {
@@ -94,10 +101,19 @@ export function ColumnSettingsItem(props: ColumnSettingsItemProps) {
         }
         icon={
           columnSettingsItem.column.visible ? (
-            <EyeIcon className="size-3.5 text-text-secondary" weight="bold" />
+            <EyeIcon
+              className={cn(
+                'text-text-secondary',
+                inDrawer ? 'size-4.5' : 'size-3.5'
+              )}
+              weight="bold"
+            />
           ) : (
             <EyeSlashIcon
-              className="size-3.5 text-text-tertiary"
+              className={cn(
+                'text-text-tertiary',
+                inDrawer ? 'size-4.5' : 'size-3.5'
+              )}
               weight="bold"
             />
           )

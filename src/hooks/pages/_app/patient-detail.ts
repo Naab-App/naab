@@ -24,8 +24,7 @@ export interface PatientAllergyItem {
 export interface PatientData {
   id: string;
   customId?: string | null;
-  firstName: string;
-  lastName: string;
+  fullName: string;
   name: string;
   dateOfBirth?: string | null;
   age?: number | null;
@@ -97,9 +96,8 @@ export function usePatientDetail(params: UsePatientDetailParams) {
     () => ({
       id: patientData.id,
       customId: patientData.customId ?? null,
-      firstName: patientData.firstName,
-      lastName: patientData.lastName,
-      name: `${patientData.firstName} ${patientData.lastName}`.trim(),
+      fullName: patientData.fullName,
+      name: patientData.fullName,
       dateOfBirth: patientData.dateOfBirth ?? null,
       age: patientData.age ?? null,
       gender: patientData.gender ?? null,

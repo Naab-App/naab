@@ -43,7 +43,14 @@ export const DEFAULT_WORKING_HOURS: WorkingHours = {
 export const DEFAULT_VISIBLE_HOURS: VisibleHours = { from: 0, to: 24 };
 
 export const PIXELS_PER_HOUR = 216;
-export const MINUTES_PER_SNAP = 15;
+export const MINUTES_PER_SNAP = 5;
+export const SLOTS_PER_HOUR = 60 / MINUTES_PER_SNAP;
+export const TIME_SLOT_MINUTES = Array.from(
+  { length: SLOTS_PER_HOUR },
+  (_, i) => i * MINUTES_PER_SNAP
+);
+export const CLICK_SLOT_MINUTES = [0, 15, 30, 45];
+export const CLICK_SLOTS_PER_HOUR = 4;
 const MINUTES_PER_HOUR = 60;
 const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR;
 const TOTAL_MONTH_CELLS = 42;

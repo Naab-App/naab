@@ -29,6 +29,7 @@ interface ClinicTableLabels {
   entriesKey: string;
   documentsKey: string;
   entriesIcon: typeof UsersIcon;
+  searchPlaceholder: string;
   previousLabel: string;
   nextLabel: string;
   emptyTitle: string;
@@ -303,6 +304,7 @@ export function useClinicTables() {
         entriesKey: 'clinic.tables.topDoctors.entriesLabel',
         documentsKey: 'clinic.tables.topDoctors.documentsLabel',
         entriesIcon: UsersIcon,
+        searchPlaceholder: t('common.dataTable.searchPlaceholders.dentists'),
         previousLabel,
         nextLabel,
         emptyTitle: t('clinic.tables.topDoctors.empty'),
@@ -313,6 +315,7 @@ export function useClinicTables() {
         entriesKey: 'clinic.tables.transactions.entriesLabel',
         documentsKey: 'clinic.tables.transactions.documentsLabel',
         entriesIcon: ReceiptIcon,
+        searchPlaceholder: t('common.dataTable.searchPlaceholders.transactions'),
         previousLabel,
         nextLabel,
         emptyTitle: t('clinic.tables.transactions.empty'),
@@ -323,6 +326,7 @@ export function useClinicTables() {
         entriesKey: 'clinic.tables.expenses.entriesLabel',
         documentsKey: 'clinic.tables.expenses.documentsLabel',
         entriesIcon: ShoppingCartIcon,
+        searchPlaceholder: t('common.dataTable.searchPlaceholders.expenses'),
         previousLabel,
         nextLabel,
         emptyTitle: t('clinic.tables.expenses.empty'),

@@ -204,9 +204,9 @@ export function DataTableActionBar<TData>(
           {!props.hideEntries && (
             <div className="flex items-center gap-2 md:gap-3">
               {EntriesIcon && (
-                <div className="bg-background-elevated size-9 md:size-10 flex items-center justify-center rounded-lg shrink-0">
+                <div className="bg-background-elevated size-10 flex items-center justify-center rounded-lg shrink-0">
                   <EntriesIcon
-                    className="size-5 md:size-6 text-text-secondary"
+                    className="size-5.5 md:size-6 text-text-secondary"
                     weight="bold"
                   />
                 </div>
@@ -238,7 +238,7 @@ export function DataTableActionBar<TData>(
                 value={inputValue}
                 onChange={handleInputChange}
                 onKeyDown={handleKeyDown}
-                size="md"
+                size="lg"
                 prefixIcon={
                   <MagnifyingGlassIcon
                     className="size-4 text-text-secondary"
@@ -258,7 +258,7 @@ export function DataTableActionBar<TData>(
               <IconButton
                 variant="outline"
                 size="equal"
-                className="relative min-w-10 max-md:px-3 transition-colors size-9 md:size-10"
+                className="relative max-md:px-3 transition-colors size-10"
                 icon={MagnifyingGlassIcon}
                 iconProps={{ weight: 'regular', className: 'size-4.5' }}
                 tooltip={t('common.dataTable.search')}

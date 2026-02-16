@@ -32,6 +32,7 @@ export function TreasuryTableSection() {
               dataTable={dentistsDataTable}
               entriesKey={treasuryTables.labels.topDoctors.entriesKey}
               entriesIcon={treasuryTables.labels.topDoctors.entriesIcon}
+              searchPlaceholder={treasuryTables.labels.topDoctors.searchPlaceholder}
               advancedFilters={treasuryTables.dentistAdvancedFilters}
             />
           </div>
@@ -49,6 +50,7 @@ export function TreasuryTableSection() {
               dataTable={transactionsDataTable}
               entriesKey={treasuryTables.labels.transactions.entriesKey}
               entriesIcon={treasuryTables.labels.transactions.entriesIcon}
+              searchPlaceholder={treasuryTables.labels.transactions.searchPlaceholder}
               advancedFilters={treasuryTables.transactionAdvancedFilters}
             />
           </div>

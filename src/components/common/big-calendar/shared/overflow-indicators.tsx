@@ -52,11 +52,15 @@ interface UseColumnOverflowOptions {
 interface ColumnOverflowState {
   columnsWithAbove: Set<string>;
   columnsWithBelow: Set<string>;
+  hasAnyAbove: boolean;
+  hasAnyBelow: boolean;
 }
 
 const EMPTY_STATE: ColumnOverflowState = {
   columnsWithAbove: new Set<string>(),
-  columnsWithBelow: new Set<string>()
+  columnsWithBelow: new Set<string>(),
+  hasAnyAbove: false,
+  hasAnyBelow: false
 };
 
 export function useColumnOverflow(
@@ -104,13 +108,8 @@ export function useColumnOverflow(
 
     updateScrollState();
 
-    let rafId: number | null = null;
     const handleScroll = () => {
-      if (rafId !== null) return;
-      rafId = requestAnimationFrame(() => {
-        rafId = null;
-        updateScrollState();
-      });
+      updateScrollState();
     };
 
     const THROTTLE_MS = 150;
@@ -144,7 +143,6 @@ export function useColumnOverflow(
     return () => {
       viewport.removeEventListener('scroll', handleScroll);
       resizeObserver.disconnect();
-      if (rafId !== null) cancelAnimationFrame(rafId);
       if (resizeTimeoutId !== null) clearTimeout(resizeTimeoutId);
     };
   }, [getViewport, updateScrollState]);
@@ -200,6 +198,11 @@ export function useColumnOverflow(
       if (hasBelow) below.add(columnId);
     }
 
-    return { columnsWithAbove: above, columnsWithBelow: below };
+    return {
+      columnsWithAbove: above,
+      columnsWithBelow: below,
+      hasAnyAbove: above.size > 0,
+      hasAnyBelow: below.size > 0
+    };
   }, [pixelBoundsByColumn, scrollState, headerOffset]);
 }

@@ -257,6 +257,7 @@ export function ColumnSettingsContent(props: ColumnSettingsContentProps) {
                       {visibleColumns.map((column) => (
                         <ColumnSettingsItem
                           key={column.id}
+                          inDrawer={inDrawer}
                           columnSettingsItem={{
                             column,
                             toggleDisabled:
@@ -290,6 +291,7 @@ export function ColumnSettingsContent(props: ColumnSettingsContentProps) {
                       {hiddenColumns.map((column) => (
                         <ColumnSettingsItem
                           key={column.id}
+                          inDrawer={inDrawer}
                           columnSettingsItem={{
                             column,
                             toggleDisabled: false,

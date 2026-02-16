@@ -19,6 +19,7 @@ const TAB_FILTERS: TreasuryTabFilter[] = ['top-doctors', 'transactions'];
 interface TreasuryTableLabels {
   entriesKey: string;
   entriesIcon: typeof UsersIcon;
+  searchPlaceholder: string;
   previousLabel: string;
   nextLabel: string;
   emptyTitle: string;
@@ -200,6 +201,7 @@ export function useTreasuryTables() {
       topDoctors: {
         entriesKey: 'treasury.tables.topDoctors.entriesLabel',
         entriesIcon: UsersIcon,
+        searchPlaceholder: t('common.dataTable.searchPlaceholders.dentists'),
         previousLabel,
         nextLabel,
         emptyTitle: t('treasury.tables.topDoctors.empty'),
@@ -209,6 +211,7 @@ export function useTreasuryTables() {
       transactions: {
         entriesKey: 'treasury.tables.transactions.entriesLabel',
         entriesIcon: ReceiptIcon,
+        searchPlaceholder: t('common.dataTable.searchPlaceholders.transactions'),
         previousLabel,
         nextLabel,
         emptyTitle: t('treasury.tables.transactions.empty'),

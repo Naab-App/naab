@@ -1,6 +1,6 @@
 import type { paths } from '@/@types/generated/api';
 import { appEnv } from '@/config/env';
-import { navigateTo } from '@/lib/router';
+import { performFullLogout, registerSetLoggingOutGlobal } from '@/lib/logout';
 import createClient from 'openapi-fetch';
 import { useConnectionStore } from '@/stores/connection';
 
@@ -82,6 +82,8 @@ export function setLoggingOutGlobal(value: boolean): void {
   isLoggingOutGlobal = value;
 }
 
+registerSetLoggingOutGlobal(setLoggingOutGlobal);
+
 export function isLoggingOut(): boolean {
   return isLoggingOutGlobal;
 }
@@ -103,7 +105,7 @@ export function isPermissionError(error: unknown): boolean {
 function handleUnauthorized(): void {
   if (isRedirectingToSignIn || isOnAuthRoute()) return;
   isRedirectingToSignIn = true;
-  navigateTo('/sign-in', { replace: true });
+  performFullLogout();
 }
 
 async function verifySession(): Promise<boolean> {

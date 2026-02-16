@@ -396,7 +396,7 @@ export function useStaff(params: UseStaffParams) {
     emptyTitle: t('staff.labels.emptyMessage'),
     emptyDescription: t('staff.labels.emptyDescription'),
     emptyIcon: IdentificationBadgeIcon,
-    searchPlaceholder: t('common.dataTable.searchPlaceholder')
+    searchPlaceholder: t('common.dataTable.searchPlaceholders.staff')
   };
 
   const rowActions: DataTableRowActionsConfig<StaffMember> = useMemo(

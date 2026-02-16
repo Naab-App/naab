@@ -24,7 +24,7 @@ export function FullScreenButton() {
       }
       tooltip={tooltipText}
       className={cn(
-        'size-9 md:size-10',
+        'size-10',
         calendar.isFullScreen &&
           'bg-primary/10 hover:bg-primary/15 border-primary/20'
       )}

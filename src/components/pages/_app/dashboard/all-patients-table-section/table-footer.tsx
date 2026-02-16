@@ -30,7 +30,7 @@ export function AllPatientsTableFooter(props: AllPatientsTableFooterProps) {
           onClick={dataTable.goToPreviousPage}
         >
           <CaretLeftIcon
-            className="size-4 shrink-0 rtl:rotate-180"
+            className="size-4 -ms-1 shrink-0 rtl:rotate-180"
             weight="regular"
           />
           <span>{t('dashboard.allCustomers.pagination.previous')}</span>
@@ -45,7 +45,7 @@ export function AllPatientsTableFooter(props: AllPatientsTableFooterProps) {
         >
           <span>{t('dashboard.allCustomers.pagination.next')}</span>
           <CaretRightIcon
-            className="size-4 shrink-0 rtl:rotate-180"
+            className="size-4 shrink-0 -me-1 rtl:rotate-180"
             weight="regular"
           />
         </Button>

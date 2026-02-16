@@ -1,10 +1,7 @@
-import type { paths } from '@/@types/generated/api';
+import type { paths } from './api';
 
-type BasePermission =
+export type Permission =
   paths['/api/v1/roles/me/permissions']['get']['responses']['200']['content']['application/json']['permissions'][number];
-
-/** Extended with split visits permissions (BE updated, pending API typegen) */
-export type Permission = BasePermission | `${'my_visits' | 'other_visits'}:${'create' | 'read' | 'update' | 'delete'}`;
 
 export const ALL_PERMISSIONS = [
   'patients:create',
@@ -59,5 +56,5 @@ export const ALL_PERMISSIONS = [
   'allergies:create',
   'allergies:read',
   'allergies:update',
-  'allergies:delete'
+  'allergies:delete',
 ] as const satisfies readonly Permission[];

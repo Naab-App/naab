@@ -1,5 +1,6 @@
 import {
   type CSSProperties,
+  memo,
   useCallback,
   useEffect,
   useMemo,
@@ -59,10 +60,11 @@ interface MonthEventBadgeProps {
 
 type BadgeLayout = 'full' | 'compact' | 'minimal';
 
-export function MonthEventBadge(props: MonthEventBadgeProps) {
+export const MonthEventBadge = memo(function MonthEventBadge(props: MonthEventBadgeProps) {
   const { t, i18n } = useTranslation();
   const calendar = useCalendarContext();
   const theme = useTheme();
+
   const isDark = theme.resolvedTheme === 'dark';
   const variant = props.variant ?? 'default';
   const locale = i18n.language === 'ar' ? 'ar-EG' : 'en-US';
@@ -465,4 +467,4 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
       </div>
     </EventContextMenu>
   );
-}
+});

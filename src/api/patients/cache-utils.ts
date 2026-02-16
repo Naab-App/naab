@@ -40,8 +40,7 @@ const cacheUtils = createCacheUtils<
     organizationId: '',
     linkCode: '',
     linkToken: '',
-    firstName: newPatient.firstName,
-    lastName: newPatient.lastName,
+    fullName: newPatient.fullName,
     email: newPatient.email ?? null,
     phone: newPatient.phone ?? null,
     dateOfBirth: newPatient.dateOfBirth ?? null,
@@ -60,15 +59,12 @@ const cacheUtils = createCacheUtils<
     keys: { summaries: patientsKeys.summaries },
     createOptimisticSummary: (newPatient) => ({
       id: crypto.randomUUID(),
-      firstName: newPatient.firstName,
-      lastName: newPatient.lastName
+      fullName: newPatient.fullName
     }),
-    shouldUpdateSummary: (updates) =>
-      updates.firstName !== undefined || updates.lastName !== undefined,
+    shouldUpdateSummary: (updates) => updates.fullName !== undefined,
     updateSummaryItem: (item, updates) => ({
       ...item,
-      ...(updates.firstName && { firstName: updates.firstName }),
-      ...(updates.lastName && { lastName: updates.lastName })
+      ...(updates.fullName && { fullName: updates.fullName })
     })
   },
   additionalInvalidations: (queryClient) => {

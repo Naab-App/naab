@@ -70,7 +70,7 @@ export function ViewSwitcher() {
             }}
             tooltip={viewLabel}
             className={cn(
-              'size-9 md:size-10',
+              'size-10',
               roundedClass,
               'duration-100',
               'xl:border-transparent xl:bg-transparent xl:hover:bg-secondary xl:active:bg-secondary-active',

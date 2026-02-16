@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { useDebouncer } from '@tanstack/react-pacer';
 import { api } from '@/api';
 import type { StockItemListItem } from '@/api/stock/types';
 import { useVirtualizer } from '@tanstack/react-virtual';
@@ -12,19 +13,29 @@ interface UseProductPickerOptions {
 
 const SCROLL_THRESHOLD = 0.8;
 const PAGE_SIZE = 10;
+const DEBOUNCE_MS = 200;
 
 export function useProductPicker(options: UseProductPickerOptions) {
   const [isOpen, setIsOpen] = React.useState(false);
-  const [searchQuery, setSearchQuery] = React.useState('');
+  const [inputValue, setInputValue] = React.useState('');
+  const [debouncedSearch, setDebouncedSearch] = React.useState('');
   const [scrollElement, setScrollElement] =
     React.useState<HTMLDivElement | null>(null);
   const [highlightedIndex, setHighlightedIndex] = React.useState(0);
 
   const searchInputRef = React.useRef<HTMLInputElement>(null);
 
+  const searchDebouncer = useDebouncer(
+    (value: string) => {
+      setDebouncedSearch(value);
+    },
+    { wait: DEBOUNCE_MS },
+    () => null
+  );
+
   const stockItemsQuery = api.stock.hooks.useInfiniteStockItems(
     {
-      search: searchQuery || undefined,
+      search: debouncedSearch || undefined,
       branchId: options.branchId || undefined
     },
     { enabled: isOpen && !!options.branchId, limit: PAGE_SIZE }
@@ -106,13 +117,27 @@ export function useProductPicker(options: UseProductPickerOptions) {
     [isOpen, filteredItems, highlightedIndex, handleSelect, virtualizer]
   );
 
-  const handleOpenChange = React.useCallback((open: boolean) => {
-    setIsOpen(open);
-    if (!open) {
-      setSearchQuery('');
+  const handleOpenChange = React.useCallback(
+    (open: boolean) => {
+      setIsOpen(open);
+      if (!open) {
+        setInputValue('');
+        setDebouncedSearch('');
+        searchDebouncer.cancel();
+        setHighlightedIndex(0);
+      }
+    },
+    [searchDebouncer]
+  );
+
+  const setSearchQuery = React.useCallback(
+    (value: string) => {
+      setInputValue(value);
+      searchDebouncer.maybeExecute(value);
       setHighlightedIndex(0);
-    }
-  }, []);
+    },
+    [searchDebouncer]
+  );
 
   React.useEffect(() => {
     setHighlightedIndex(0);
@@ -126,12 +151,15 @@ export function useProductPicker(options: UseProductPickerOptions) {
     }
   }, [isOpen]);
 
+  const isSearching = inputValue !== debouncedSearch;
+
   return {
     isOpen,
-    searchQuery,
+    searchQuery: inputValue,
     filteredItems,
     virtualizer,
-    isLoading: stockItemsQuery.isLoading,
+    isLoading: stockItemsQuery.isLoading && filteredItems.length === 0,
+    isFetching: stockItemsQuery.isFetching || isSearching,
     isFetchingNextPage: stockItemsQuery.isFetchingNextPage,
     hasNextPage: stockItemsQuery.hasNextPage,
     selectedIds: options.selectedIds,

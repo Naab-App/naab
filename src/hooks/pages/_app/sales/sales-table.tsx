@@ -72,7 +72,7 @@ export interface PaymentRecord {
 function getPatientFullName(patient: InvoiceListItem['patient']): string {
   if (!patient) return '-';
 
-  return `${patient.firstName} ${patient.lastName}`;
+  return patient.fullName;
 }
 
 function isNewInvoice(createdAt: string): boolean {
@@ -200,9 +200,12 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
 
         return (
           <div className="flex items-center gap-2">
-            <span className="text-text-primary font-medium">
+            <TruncateText
+              dir="ltr"
+              className="text-text-primary max-w-32 font-medium"
+            >
               {invoice.invoiceNumber}
-            </span>
+            </TruncateText>
             {isNew && (
               <Badge variant="secondary" icon={<StarIcon weight="fill" />}>
                 {t('sales.table.newBadge')}
@@ -354,7 +357,7 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
     emptyTitle: t('sales.table.labels.emptyMessage'),
     emptyDescription: t('sales.table.labels.emptyDescription'),
     emptyIcon: ReceiptIcon,
-    searchPlaceholder: t('sales.table.labels.searchPlaceholder')
+    searchPlaceholder: t('common.dataTable.searchPlaceholders.invoices')
   };
 
   const rowActions: DataTableRowActionsConfig<InvoiceListItem> = useMemo(

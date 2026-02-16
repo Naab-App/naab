@@ -15,19 +15,6 @@ import { getApiErrorMessage } from '@/utils/common/handle-api-error';
 
 export type UseAddPatientDialogHook = ReturnType<typeof useAddPatientDialog>;
 
-function splitFullName(
-  fullName: string
-): { firstName: string; lastName: string } | null {
-  const trimmed = fullName.trim();
-  if (!trimmed) return null;
-  const parts = trimmed.split(/\s+/);
-  const firstName = parts[0] ?? '';
-  if (!firstName) return null;
-  const lastName = parts.slice(1).join(' ');
-
-  return { firstName, lastName };
-}
-
 function formatDateToISO(date: Date | null | undefined): string | undefined {
   if (!date) return undefined;
   const year = date.getFullYear();
@@ -108,8 +95,8 @@ export function useAddPatientDialog() {
   };
 
   const onSubmit = form.handleSubmit((values) => {
-    const names = splitFullName(values.name);
-    if (!names) {
+    const fullName = values.name.trim();
+    if (!fullName) {
       form.setError('name', {
         type: 'manual',
         message: 'Invalid name format'
@@ -119,8 +106,7 @@ export function useAddPatientDialog() {
     }
 
     createPatientMutation.mutate({
-      firstName: names.firstName,
-      lastName: names.lastName,
+      fullName,
       ...(values.phone?.trim() ? { phone: values.phone.trim() } : {}),
       ...(values.gender ? { gender: values.gender } : {}),
       ...(values.dateOfBirth

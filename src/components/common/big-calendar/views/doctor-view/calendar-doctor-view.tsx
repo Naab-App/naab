@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CalendarEvent } from '@/@types/common/big-calendar';
 import { useDndMonitor } from '@dnd-kit/core';
 import { UsersIcon } from '@phosphor-icons/react';
@@ -9,6 +9,7 @@ import { useCalendarContext } from '@/components/common/big-calendar/calendar-co
 import { TimeZoneSelector } from '@/components/common/big-calendar/header/time-zone-selector';
 import { CalendarTimeline } from '@/components/common/big-calendar/shared/calendar-timeline';
 import { useColumnOverflow } from '@/components/common/big-calendar/shared/overflow-indicators';
+import { VerticalScrollHints } from '@/components/common/big-calendar/shared/vertical-scroll-hints';
 import { DoctorColumn } from '@/components/common/big-calendar/views/doctor-view/doctor-column';
 import { DoctorHeaderRow } from '@/components/common/big-calendar/views/doctor-view/doctor-header-row';
 import {
@@ -47,8 +48,9 @@ const MIN_COLUMN_WIDTH = 240;
 const DOCTOR_HEADER_HEIGHT = 56;
 const DOCTOR_EVENT_WINDOW_OVERSCAN_MINUTES = 0;
 const VIEWPORT_SELECTOR = '[data-slot="scroll-area-viewport"]';
+const EMPTY_EVENTS: CalendarEvent[] = [];
 
-export function CalendarDoctorView() {
+const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
   const { t, i18n } = useTranslation();
   useBreakpoint();
   const calendar = useCalendarContext();
@@ -72,7 +74,9 @@ export function CalendarDoctorView() {
     scrollTop: 0,
     viewportHeight: 0
   });
+  const scrollStateRef = useRef(scrollState);
   const lastPointerXRef = useRef<number | null>(null);
+  const isDraggingRef = useRef(false);
 
   const locale = i18n.language === 'ar' ? ar : enUS;
   const isRtlLayout = i18n.dir() === 'rtl';
@@ -110,6 +114,9 @@ export function CalendarDoctorView() {
     [selectedDateInTimeZone, selectedTimeZone]
   );
   const onTimeSlotWithDoctorPress = calendar.onTimeSlotWithDoctorPress;
+  const onEventDoctorChange = calendar.onEventDoctorChange;
+  const setTargetDoctorId = calendar.setTargetDoctorId;
+  const canCreateInDoctorColumnRule = calendar.canCreateInDoctorColumn;
   const isTodaySelected = useMemo(
     () =>
       selectedDateKey === getDateKeyInTimeZone(new Date(), selectedTimeZone),
@@ -142,15 +149,11 @@ export function CalendarDoctorView() {
     (clientX: number): string | null => {
       const viewport = viewportElement;
       if (!viewport) return null;
-      const isRtl =
-        document.dir === 'rtl' || document.documentElement.dir === 'rtl';
       const rect = viewport.getBoundingClientRect();
       const scrollLeft = viewport.scrollLeft;
       let relativeX: number;
-      if (isRtl) {
-        const scrollRight =
-          viewport.scrollWidth - viewport.clientWidth + scrollLeft;
-        relativeX = rect.right - clientX - TIME_COLUMN_WIDTH + scrollRight;
+      if (isRtlLayout) {
+        relativeX = rect.right - clientX - TIME_COLUMN_WIDTH - scrollLeft;
       } else {
         relativeX = clientX - rect.left - TIME_COLUMN_WIDTH + scrollLeft;
       }
@@ -162,7 +165,7 @@ export function CalendarDoctorView() {
 
       return null;
     },
-    [columnWidth, doctors, viewportElement]
+    [columnWidth, doctors, isRtlLayout, viewportElement]
   );
 
   useDndMonitor({
@@ -175,6 +178,7 @@ export function CalendarDoctorView() {
         | 'resize'
         | undefined;
       if (calendarEvent && type) {
+        isDraggingRef.current = true;
         setDragType(type);
         if (type === 'move') {
           setActiveEvent(calendarEvent);
@@ -220,14 +224,14 @@ export function CalendarDoctorView() {
             lastPointerXRef.current = currentX;
             const hoveredDoctorId = getDoctorIdFromPosition(currentX);
             const canTransferBetweenDoctors = Boolean(
-              calendar.onEventDoctorChange
+              onEventDoctorChange
             );
             const effectiveHoverDoctorId = canTransferBetweenDoctors
               ? hoveredDoctorId
               : (calendarEvent.dentistId ?? null);
 
             setDragOverDoctorId(effectiveHoverDoctorId);
-            calendar.setTargetDoctorId(
+            setTargetDoctorId(
               canTransferBetweenDoctors ? hoveredDoctorId : null
             );
 
@@ -296,9 +300,9 @@ export function CalendarDoctorView() {
             const currentX = clientX + event.delta.x;
             const finalDoctorId = getDoctorIdFromPosition(currentX);
             const canTransferBetweenDoctors = Boolean(
-              calendar.onEventDoctorChange
+              onEventDoctorChange
             );
-            calendar.setTargetDoctorId(
+            setTargetDoctorId(
               canTransferBetweenDoctors ? finalDoctorId : null
             );
           }
@@ -306,6 +310,7 @@ export function CalendarDoctorView() {
       }
 
       lastPointerXRef.current = null;
+      isDraggingRef.current = false;
       setActiveEvent(null);
       setDragType(null);
       setSnappedDeltaMinutes(0);
@@ -316,6 +321,7 @@ export function CalendarDoctorView() {
     },
     onDragCancel() {
       lastPointerXRef.current = null;
+      isDraggingRef.current = false;
       setActiveEvent(null);
       setDragType(null);
       setSnappedDeltaMinutes(0);
@@ -323,7 +329,7 @@ export function CalendarDoctorView() {
       setResizingEventId(null);
       setResizeDeltaMinutes(0);
       setDragOverDoctorId(null);
-      calendar.setTargetDoctorId(null);
+      setTargetDoctorId(null);
     }
   });
 
@@ -338,10 +344,10 @@ export function CalendarDoctorView() {
         const pointerX = lastPointerXRef.current;
         if (pointerX === null) return;
         const hoveredDoctorId = getDoctorIdFromPosition(pointerX);
-        const canTransfer = Boolean(calendar.onEventDoctorChange);
+        const canTransfer = Boolean(onEventDoctorChange);
         const effective = canTransfer ? hoveredDoctorId : null;
         setDragOverDoctorId(effective);
-        calendar.setTargetDoctorId(effective);
+        setTargetDoctorId(effective);
       });
     };
 
@@ -355,9 +361,8 @@ export function CalendarDoctorView() {
     dragType,
     viewportElement,
     getDoctorIdFromPosition,
-    calendar.onEventDoctorChange,
-    calendar.setTargetDoctorId,
-    calendar
+    onEventDoctorChange,
+    setTargetDoctorId
   ]);
 
   const doctorViewEvents = useMemo(() => {
@@ -369,10 +374,10 @@ export function CalendarDoctorView() {
     });
   }, [calendar.events, selectedDateKey, selectedTimeZone]);
 
-  const { hours, earliestEventHour, latestEventHour } = getVisibleHours(
-    calendar.visibleHours,
-    doctorViewEvents,
-    selectedTimeZone
+  const { hours, earliestEventHour, latestEventHour } = useMemo(
+    () =>
+      getVisibleHours(calendar.visibleHours, doctorViewEvents, selectedTimeZone),
+    [calendar.visibleHours, doctorViewEvents, selectedTimeZone]
   );
 
   const totalRowsHeight = hours.length * PIXELS_PER_HOUR;
@@ -466,6 +471,42 @@ export function CalendarDoctorView() {
     return result;
   }, [doctorViewEvents, eventMetaById, forcedEventIds, visibleMinuteWindow]);
 
+  const previousVisibleEventsByDoctorIdRef = useRef<Map<string, CalendarEvent[]>>(
+    new Map()
+  );
+  const stableVisibleEventsByDoctorId = useMemo(() => {
+    const previous = previousVisibleEventsByDoctorIdRef.current;
+    const result = new Map<string, CalendarEvent[]>();
+    let hasChanges = false;
+
+    for (const [doctorId, events] of visibleEventsByDoctorId) {
+      const prevEvents = previous.get(doctorId);
+      if (prevEvents && prevEvents.length === events.length) {
+        const sameEvents = events.every((e, i) => prevEvents[i]?.id === e.id);
+        if (sameEvents) {
+          result.set(doctorId, prevEvents);
+          continue;
+        }
+      }
+      hasChanges = true;
+      result.set(doctorId, events);
+    }
+
+    for (const doctorId of previous.keys()) {
+      if (!visibleEventsByDoctorId.has(doctorId)) {
+        hasChanges = true;
+      }
+    }
+
+    if (!hasChanges && result.size === previous.size) {
+      return previous;
+    }
+
+    previousVisibleEventsByDoctorIdRef.current = result;
+
+    return result;
+  }, [visibleEventsByDoctorId]);
+
   const doctorsWithNoVisits = useMemo(() => {
     const result = new Set<string>();
     for (const doctor of doctors) {
@@ -478,7 +519,7 @@ export function CalendarDoctorView() {
     return result;
   }, [doctors, eventsByDoctorId]);
 
-  const { columnsWithAbove, columnsWithBelow } = useColumnOverflow({
+  const { hasAnyAbove, hasAnyBelow } = useColumnOverflow({
     scrollAreaRef,
     eventsByColumnId: eventsByDoctorId,
     earliestEventHour,
@@ -513,10 +554,14 @@ export function CalendarDoctorView() {
         return false;
       }
 
-      return calendar.canCreateInDoctorColumn?.(doctorId) ?? true;
+      return canCreateInDoctorColumnRule?.(doctorId) ?? true;
     },
-    [calendar, onTimeSlotWithDoctorPress]
+    [canCreateInDoctorColumnRule, onTimeSlotWithDoctorPress]
   );
+
+  useEffect(() => {
+    scrollStateRef.current = scrollState;
+  }, [scrollState]);
 
   useEffect(() => {
     const scrollArea = scrollAreaRef.current;
@@ -532,44 +577,27 @@ export function CalendarDoctorView() {
       return;
     }
 
-    const THROTTLE_MS = 150;
-    let scrollLastRun = 0;
-    let scrollTimeoutId: ReturnType<typeof setTimeout> | null = null;
+    const SCROLL_THRESHOLD_PX = 50;
 
     const runScrollUpdate = () => {
-      setScrollState((previous) => {
-        const next = {
-          scrollTop: viewport.scrollTop,
-          viewportHeight: viewport.clientHeight
-        };
-        if (
-          previous.scrollTop === next.scrollTop &&
-          previous.viewportHeight === next.viewportHeight
-        ) {
-          return previous;
-        }
-
-        return next;
-      });
-    };
-
-    const updateScrollState = () => {
-      const now = Date.now();
-      const elapsed = now - scrollLastRun;
-      if (elapsed >= THROTTLE_MS || scrollLastRun === 0) {
-        scrollLastRun = now;
-        runScrollUpdate();
-        if (scrollTimeoutId !== null) {
-          clearTimeout(scrollTimeoutId);
-          scrollTimeoutId = null;
-        }
-      } else if (scrollTimeoutId === null) {
-        scrollTimeoutId = setTimeout(() => {
-          scrollTimeoutId = null;
-          scrollLastRun = Date.now();
-          runScrollUpdate();
-        }, THROTTLE_MS - elapsed);
+      const next = {
+        scrollTop: viewport.scrollTop,
+        viewportHeight: viewport.clientHeight
+      };
+      const previous = scrollStateRef.current;
+      const scrollDelta = Math.abs(next.scrollTop - previous.scrollTop);
+      const viewportChanged = previous.viewportHeight !== next.viewportHeight;
+      const isDragging = isDraggingRef.current;
+      const skipped =
+        !isDragging &&
+        scrollDelta < SCROLL_THRESHOLD_PX &&
+        !viewportChanged;
+      if (skipped) {
+        return;
       }
+
+      scrollStateRef.current = next;
+      setScrollState(next);
     };
 
     runScrollUpdate();
@@ -583,13 +611,12 @@ export function CalendarDoctorView() {
       });
     };
 
-    const observer = new ResizeObserver(updateScrollState);
+    const observer = new ResizeObserver(runScrollUpdate);
     observer.observe(viewport);
     viewport.addEventListener('scroll', handleScroll, { passive: true });
 
     return () => {
       if (rafId !== null) cancelAnimationFrame(rafId);
-      if (scrollTimeoutId !== null) clearTimeout(scrollTimeoutId);
       observer.disconnect();
       viewport.removeEventListener('scroll', handleScroll);
     };
@@ -733,7 +760,6 @@ export function CalendarDoctorView() {
                   eventsByDoctorId={eventsByDoctorId}
                   columnWidth={columnWidth}
                   totalWidth={totalColumnsWidth}
-                  columnsWithHiddenAbove={columnsWithAbove}
                   isRtl={isRtlLayout}
                 />
               </div>
@@ -787,11 +813,26 @@ export function CalendarDoctorView() {
                 {doctors.map((doctor, doctorIndex) => {
                   const doctorId = doctor.id;
                   const doctorEvents =
-                    visibleEventsByDoctorId.get(doctorId) ?? [];
+                    stableVisibleEventsByDoctorId.get(doctorId) ?? EMPTY_EVENTS;
                   const hasNoVisits = doctorsWithNoVisits.has(doctorId);
                   const canCreateColumn = canCreateInDoctorColumn(doctorId);
                   const columnOffset =
                     doctorIndex * columnWidth * columnOffsetMultiplier;
+                  const isDropTarget =
+                    dragType === 'move' && dragOverDoctorId === doctorId;
+                  const columnSnappedDeltaMinutes = isDropTarget
+                    ? snappedDeltaMinutes
+                    : 0;
+                  const columnHasDragConflict = isDropTarget
+                    ? hasDragConflict
+                    : false;
+                  const isResizeTarget =
+                    dragType === 'resize' &&
+                    resizingEventId !== null &&
+                    doctorEvents.some((e) => e.id === resizingEventId);
+                  const columnResizeDeltaMinutes = isResizeTarget
+                    ? resizeDeltaMinutes
+                    : 0;
 
                   return (
                     <div
@@ -816,58 +857,30 @@ export function CalendarDoctorView() {
                         canCreateInThisColumn={canCreateColumn}
                         activeEvent={activeEvent}
                         dragType={dragType}
-                        snappedDeltaMinutes={snappedDeltaMinutes}
-                        hasDragConflict={hasDragConflict}
+                        snappedDeltaMinutes={columnSnappedDeltaMinutes}
+                        hasDragConflict={columnHasDragConflict}
                         resizingEventId={resizingEventId}
-                        resizeDeltaMinutes={resizeDeltaMinutes}
-                        dragOverDoctorId={dragOverDoctorId}
+                        resizeDeltaMinutes={columnResizeDeltaMinutes}
+                        isDragOverThisColumn={isDropTarget}
                       />
                     </div>
                   );
                 })}
               </div>
             </div>
-            <div
-              aria-hidden="true"
-              className="sticky bottom-0 z-20 pointer-events-none"
-            >
-              <div className="flex">
-                <div
-                  className="shrink-0"
-                  style={{ width: `${TIME_COLUMN_WIDTH}px` }}
-                />
-                <div
-                  className="relative shrink-0"
-                  style={{ width: `${totalColumnsWidth}px` }}
-                >
-                  {doctors.map((doctor, doctorIndex) => {
-                    const hasBelow = columnsWithBelow.has(doctor.id);
-                    const columnOffset =
-                      doctorIndex * columnWidth * columnOffsetMultiplier;
-
-                    return (
-                      <div
-                        key={doctor.id}
-                        className={cn(
-                          'absolute top-0 h-0.5 transition-opacity duration-200',
-                          hasBelow ? 'opacity-70' : 'opacity-0'
-                        )}
-                        style={{
-                          width: `${columnWidth}px`,
-                          transform: `translateX(${columnOffset}px)`,
-                          backgroundColor: doctor.color
-                        }}
-                      />
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
           </div>
           <ScrollBar orientation="horizontal" />
           <ScrollBar orientation="vertical" />
         </ScrollArea>
+        <VerticalScrollHints
+          showAbove={hasAnyAbove}
+          showBelow={hasAnyBelow}
+          topOffset="4.5rem"
+          bottomOffset="1rem"
+        />
       </div>
     </div>
   );
-}
+};
+
+export const CalendarDoctorView = memo(CalendarDoctorViewInner);

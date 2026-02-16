@@ -17,6 +17,7 @@ import { EventDropIndicator } from '@/components/common/big-calendar/dnd/event-d
 import { TimeZoneSelector } from '@/components/common/big-calendar/header/time-zone-selector';
 import { CalendarTimeline } from '@/components/common/big-calendar/shared/calendar-timeline';
 import { useColumnOverflow } from '@/components/common/big-calendar/shared/overflow-indicators';
+import { VerticalScrollHints } from '@/components/common/big-calendar/shared/vertical-scroll-hints';
 import {
   Empty,
   EmptyDescription,
@@ -26,6 +27,8 @@ import {
 } from '@/components/ui/empty';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import {
+  CLICK_SLOTS_PER_HOUR,
+  CLICK_SLOT_MINUTES,
   MINUTES_PER_SNAP,
   type OverlapPosition,
   PIXELS_PER_HOUR,
@@ -528,7 +531,7 @@ export function CalendarRangeView() {
     return result;
   }, [calendar.filteredEvents, eventMetaById]);
 
-  const { columnsWithAbove, columnsWithBelow } = useColumnOverflow({
+  const { hasAnyAbove, hasAnyBelow } = useColumnOverflow({
     scrollAreaRef,
     eventsByColumnId: eventsByDayKey,
     earliestEventHour,
@@ -626,7 +629,7 @@ export function CalendarRangeView() {
       >
         <div>
           <div className="relative z-20 flex border-b">
-            <div className="w-12 md:w-18 shrink-0">
+            <div className="min-w-[60px] w-12 md:w-18 shrink-0">
               <TimeZoneSelector
                 value={calendar.timeZone}
                 onChange={calendar.setTimeZone}
@@ -635,7 +638,6 @@ export function CalendarRangeView() {
             <div className="grid flex-1 divide-x border-s" style={gridStyle}>
               {rangeDates.map((day, dayIndex) => {
                 const dayKey = rangeDateKeys[dayIndex];
-                const hasAbove = dayKey ? columnsWithAbove.has(dayKey) : false;
 
                 return (
                   <div
@@ -652,13 +654,6 @@ export function CalendarRangeView() {
                     >
                       {format(day, 'd', { locale })}
                     </span>
-                    <div
-                      aria-hidden="true"
-                      className={cn(
-                        'absolute inset-x-0 bottom-0 h-0.5 bg-primary transition-opacity duration-200',
-                        hasAbove ? 'opacity-50' : 'opacity-0'
-                      )}
-                    />
                   </div>
                 );
               })}
@@ -670,7 +665,7 @@ export function CalendarRangeView() {
             <div className="flex flex-col">
               <div className="flex overflow-hidden">
                 <div
-                  className="relative w-12 md:w-18 shrink-0"
+                  className="relative min-w-[60px] w-12 md:w-18 shrink-0"
                   style={{ height: `${totalRowsHeight}px` }}
                 >
                   {hours.map((hour, hourIndex) => (
@@ -746,7 +741,7 @@ export function CalendarRangeView() {
                                   <div className="pointer-events-none absolute inset-x-0 top-0 border-b" />
                                 )}
                                 {(calendar.patientsCount ?? 0) > 0 &&
-                                  [0, 15, 30, 45].map((minute) => {
+                                  CLICK_SLOT_MINUTES.map((minute) => {
                                     const slotMinute = hour * 60 + minute;
                                     if (dayOccupiedSlots?.has(slotMinute))
                                       return null;
@@ -757,9 +752,9 @@ export function CalendarRangeView() {
                                         className="group absolute inset-x-0 cursor-pointer transition-colors 2xl:hover:bg-accent active:bg-accent"
                                         style={{
                                           top: `${(minute / 60) * PIXELS_PER_HOUR}px`,
-                                          height: `${PIXELS_PER_HOUR / 4}px`
+                                          height: `${PIXELS_PER_HOUR / CLICK_SLOTS_PER_HOUR}px`
                                         }}
-                                        onClick={() =>
+                                        onMouseDown={() =>
                                           handleTimeSlotClick(
                                             day,
                                             hour,
@@ -840,34 +835,13 @@ export function CalendarRangeView() {
                   />
                 </div>
               </div>
-              <div
-                aria-hidden="true"
-                className="sticky bottom-0 z-20 pointer-events-none"
-              >
-                <div className="flex">
-                  <div className="w-12 md:w-18 shrink-0" />
-                  <div className="grid flex-1 border-s" style={gridStyle}>
-                    {rangeDates.map((day, dayIndex) => {
-                      const dayKey = rangeDateKeys[dayIndex];
-                      const hasBelow = dayKey
-                        ? columnsWithBelow.has(dayKey)
-                        : false;
-
-                      return (
-                        <div
-                          key={day.toISOString()}
-                          className={cn(
-                            'h-0.5 bg-primary transition-opacity duration-200',
-                            hasBelow ? 'opacity-50' : 'opacity-0'
-                          )}
-                        />
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
             </div>
           </ScrollArea>
+          <VerticalScrollHints
+            showAbove={hasAnyAbove}
+            showBelow={hasAnyBelow}
+            bottomOffset="1rem"
+          />
         </div>
       </div>
     </>

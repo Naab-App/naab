@@ -120,7 +120,7 @@ export function TimeZoneSelector(props: TimeZoneSelectorProps) {
       <PopoverContent
         align="start"
         sideOffset={8}
-        className="w-[min(72rem,calc(100vw-1.5rem))] max-w-[min(72rem,calc(100vw-1.5rem))] p-0"
+        className="sm:w-[min(84rem,calc(100vw-1.5rem))] p-0"
       >
         <div className="border-b p-3">
           <input

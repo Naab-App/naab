@@ -187,7 +187,7 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
                 exit={animation.exit}
                 transition={animation.transition}
               >
-                {effectiveConfig && (
+                {effectiveConfig && !isMobile && (
                   <div className="flex flex-row items-center gap-2 px-6 pt-0 pb-3 bg-background-base border-b border-border-subtle md:pt-4 md:bg-background-surface shrink-0 sticky top-0 z-10">
                     <button
                       type="button"
@@ -251,6 +251,14 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
                       </DialogPrimitive.Close>
                     )}
                   </div>
+                )}
+                {effectiveConfig && isMobile && (
+                  <DialogPrimitive.Title
+                    data-slot="steps-dialog-title"
+                    className="sr-only"
+                  >
+                    {effectiveConfig.title}
+                  </DialogPrimitive.Title>
                 )}
                 {!effectiveConfig && (
                   <DialogPrimitive.Title

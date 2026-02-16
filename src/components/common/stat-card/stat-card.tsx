@@ -35,7 +35,7 @@ export function StatCard(props: StatCardProps) {
     <Card
       className={cn(
         'group border shrink-0 transition-transform duration-300 p-3 md:p-4',
-        'min-w-[230px] flex-[1_0_230px]',
+        'min-w-[200px] flex-1',
         isSensitive && sensitiveNumbers.hideByDefault
           ? 'cursor-pointer'
           : 'cursor-default',

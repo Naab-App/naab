@@ -7,27 +7,22 @@ interface EventHoverActionButtonProps {
 }
 
 export function EventHoverActionButton(props: EventHoverActionButtonProps) {
-  const handlePointerDown = (event: React.PointerEvent) => {
-    event.stopPropagation();
-    event.preventDefault();
-  };
-
-  const handleClick = (event: React.MouseEvent) => {
+  const handleMouseDown = (event: React.MouseEvent) => {
     event.stopPropagation();
     event.preventDefault();
     props.onClick();
   };
 
   return (
-    <IconButton
-      variant="ghost"
-      size="iconXs"
-      icon={props.icon}
-      tooltip={props.label}
-      tooltipContentProps={{ side: 'top' }}
-      className="size-7"
-      onPointerDown={handlePointerDown}
-      onClick={handleClick}
-    />
+    <div onMouseDown={handleMouseDown}>
+      <IconButton
+        variant="ghost"
+        size="iconXs"
+        icon={props.icon}
+        tooltip={props.label}
+        tooltipContentProps={{ side: 'top' }}
+        className="size-7 pointer-events-none"
+      />
+    </div>
   );
 }

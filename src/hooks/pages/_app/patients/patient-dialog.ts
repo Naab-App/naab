@@ -31,19 +31,6 @@ interface PatientDialogOptions {
   onSuccess?: () => void;
 }
 
-function splitFullName(
-  fullName: string
-): { firstName: string; lastName: string } | null {
-  const trimmed = fullName.trim();
-  if (!trimmed) return null;
-  const parts = trimmed.split(/\s+/);
-  const firstName = parts[0] ?? '';
-  if (!firstName) return null;
-  const lastName = parts.slice(1).join(' ') || firstName;
-
-  return { firstName, lastName };
-}
-
 export function usePatientDialog(options?: PatientDialogOptions) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -156,8 +143,8 @@ export function usePatientDialog(options?: PatientDialogOptions) {
 
   const submitHandler = useCallback(
     (values: PatientFormSchema) => {
-      const names = splitFullName(values.name);
-      if (!names) {
+      const fullName = values.name.trim();
+      if (!fullName) {
         setFormError('name', {
           type: 'manual',
           message: t('patients.patientDialog.validation.nameRequired')
@@ -173,8 +160,7 @@ export function usePatientDialog(options?: PatientDialogOptions) {
           {
             patientId,
             body: {
-              firstName: names.firstName,
-              lastName: names.lastName,
+              fullName,
               phone: values.phone?.trim() || null,
               gender: values.gender ?? null
             }
@@ -195,8 +181,7 @@ export function usePatientDialog(options?: PatientDialogOptions) {
         setIsOpen(false);
         createPatientMutation.mutate(
           {
-            firstName: names.firstName,
-            lastName: names.lastName,
+            fullName,
             ...(values.phone?.trim() ? { phone: values.phone.trim() } : {}),
             ...(values.gender ? { gender: values.gender } : {})
           },

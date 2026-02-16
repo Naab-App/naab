@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { AvatarUpload } from '@/components/common/avatar-upload';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
+import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import type { PatientHeaderHook } from '@/hooks/pages/_app/patient-detail/patient-header';
 import { cn } from '@/utils/common/cn';
 import { handleApiError } from '@/utils/common/handle-api-error';
@@ -14,6 +15,7 @@ interface PatientHeaderProfileProps {
 
 export function PatientHeaderProfile(props: PatientHeaderProfileProps) {
   const { t } = useTranslation();
+  const { isMobile } = useBreakpoint();
   const patient = props.patientHeader.patient;
   const badgeStack = props.patientHeader.badgeStack;
 
@@ -125,35 +127,47 @@ export function PatientHeaderProfile(props: PatientHeaderProfileProps) {
           className="flex items-center gap-2 text-xs md:text-sm text-text-secondary bg-background-surface border border-border-default rounded-lg px-2 md:px-3 py-1 md:py-1.5 cursor-pointer"
           initial="idle"
           animate="idle"
-          whileHover="hover"
-          whileTap="tap"
-          variants={{
-            idle: { scale: 1 },
-            hover: { scale: 1.02 },
-            tap: { scale: 0.98 }
-          }}
+          whileHover={isMobile ? undefined : 'hover'}
+          whileTap={isMobile ? undefined : 'tap'}
+          variants={
+            isMobile
+              ? undefined
+              : {
+                  idle: { scale: 1 },
+                  hover: { scale: 1.02 },
+                  tap: { scale: 0.98 }
+                }
+          }
           transition={{ type: 'spring', stiffness: 400, damping: 25 }}
           onClick={props.patientHeader.patientDetail.openEditNotesDialog}
         >
           <motion.div className="relative size-4 overflow-hidden shrink-0">
             <motion.div
               className="absolute inset-0 flex items-center justify-center"
-              variants={{
-                idle: { y: 0, opacity: 1 },
-                hover: { y: -16, opacity: 0 },
-                tap: { y: -16, opacity: 0 }
-              }}
+              variants={
+                isMobile
+                  ? undefined
+                  : {
+                      idle: { y: 0, opacity: 1 },
+                      hover: { y: -16, opacity: 0 },
+                      tap: { y: -16, opacity: 0 }
+                    }
+              }
               transition={{ type: 'spring', stiffness: 500, damping: 28 }}
             >
               <NoteIcon className="size-4 text-text-tertiary" />
             </motion.div>
             <motion.div
               className="absolute inset-0 flex items-center justify-center"
-              variants={{
-                idle: { y: 16, opacity: 0, rotate: 10 },
-                hover: { y: 0, opacity: 1, rotate: 0 },
-                tap: { y: 0, opacity: 1, rotate: 0 }
-              }}
+              variants={
+                isMobile
+                  ? undefined
+                  : {
+                      idle: { y: 16, opacity: 0, rotate: 10 },
+                      hover: { y: 0, opacity: 1, rotate: 0 },
+                      tap: { y: 0, opacity: 1, rotate: 0 }
+                    }
+              }
               transition={{ type: 'spring', stiffness: 500, damping: 25 }}
             >
               <PencilSimpleIcon className="size-4 text-primary" />

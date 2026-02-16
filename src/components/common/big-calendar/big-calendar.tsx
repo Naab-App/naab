@@ -144,7 +144,7 @@ export function BigCalendar(props: BigCalendarProps) {
       activationConstraint: { distance: 8 }
     }),
     useSensor(TouchSensor, {
-      activationConstraint: { delay: 100, tolerance: 8 }
+      activationConstraint: { delay: 200, tolerance: 10 }
     })
   );
 
@@ -217,9 +217,11 @@ export function BigCalendar(props: BigCalendarProps) {
       setIsDraggingEvent(false);
 
       if (calendarEvent && isEventEditLocked(calendarEvent)) {
-        setActiveEvent(null);
-        setTargetDoctorId(null);
-        setPreviewDeltaMinutes(0);
+        setTimeout(() => {
+          setActiveEvent(null);
+          setTargetDoctorId(null);
+          setPreviewDeltaMinutes(0);
+        }, 300);
 
         return;
       }
@@ -282,9 +284,11 @@ export function BigCalendar(props: BigCalendarProps) {
 
           if (conflicts.length > 0) {
             toast.error(t('bigCalendar.conflicts.timeSlotConflict'));
-            setActiveEvent(null);
-            setTargetDoctorId(null);
-            setPreviewDeltaMinutes(0);
+            setTimeout(() => {
+              setActiveEvent(null);
+              setTargetDoctorId(null);
+              setPreviewDeltaMinutes(0);
+            }, 300);
 
             return;
           }
@@ -336,9 +340,11 @@ export function BigCalendar(props: BigCalendarProps) {
           }
         }
 
-        setActiveEvent(null);
-        setTargetDoctorId(null);
-        setPreviewDeltaMinutes(0);
+        setTimeout(() => {
+          setActiveEvent(null);
+          setTargetDoctorId(null);
+          setPreviewDeltaMinutes(0);
+        }, 300);
       } else if (type === 'resize') {
         const snappedMinutes = calculateResizeMinutes(
           event.delta.y,
@@ -387,7 +393,8 @@ export function BigCalendar(props: BigCalendarProps) {
       onEventDoctorChange,
       props.rangeDays,
       direction,
-      setTargetDoctorId
+      setTargetDoctorId,
+      t
     ]
   );
 
@@ -690,46 +697,124 @@ export function BigCalendar(props: BigCalendarProps) {
     [navigate, onEventPress]
   );
 
-  const contextValue = {
-    ...calendarState,
-    events: eventsWithOverrides,
-    filteredEvents: filteredEventsWithOverrides,
-    activeEventId: activeEvent?.id ?? null,
-    disableDragDrop: props.disableDragDrop ?? false,
-    onEventPress: handleInternalEventPress,
-    onEventConfirm: props.onEventConfirm,
-    onEventStatusToggle: props.onEventStatusToggle,
-    onViewPatientPress: props.onViewPatientPress,
-    onMarkLate: props.onMarkLate,
-    onPayInvoicePress: props.onPayInvoicePress,
-    onShowDetails: props.onShowDetails,
-    onEventDrop: props.onEventDrop,
-    onEventDoctorChange: props.onEventDoctorChange,
-    onEventResize: props.onEventResize,
-    onEventsDelete: props.onEventsDelete,
-    onDatePress: props.onDatePress,
-    onTimeSlotPress: props.onTimeSlotPress,
-    onTimeSlotWithDoctorPress: props.onTimeSlotWithDoctorPress,
-    canCreateInDoctorColumn: props.canCreateInDoctorColumn,
-    onFullScreenToggle: props.onFullScreenToggle,
-    isFullScreen: props.isFullScreen,
-    classNames: props.classNames,
-    renderers: props.renderers,
-    showViewSwitcher: props.showViewSwitcher ?? true,
-    showDateNavigator: props.showDateNavigator ?? true,
-    showFullScreenButton: props.showFullScreenButton ?? false,
-    showCountSection: props.showCountSection,
-    countValue: props.countValue,
-    countLabel: props.countLabel,
-    patientsCount: props.patientsCount,
-    selectedEventIds,
-    isEventSelected,
-    toggleEventSelection,
-    clearSelectedEvents,
-    deleteSelectedEvents,
-    targetDoctorId,
-    setTargetDoctorId
-  };
+  const contextValue = useMemo(
+    () => ({
+      view: calendarState.view,
+      setView: calendarState.setView,
+      rangeDays: calendarState.rangeDays,
+      setRangeDays: calendarState.setRangeDays,
+      selectedDate: calendarState.selectedDate,
+      setSelectedDate: calendarState.setSelectedDate,
+      selectedUserId: calendarState.selectedUserId,
+      setSelectedUserId: calendarState.setSelectedUserId,
+      filteredEvents: filteredEventsWithOverrides,
+      users: calendarState.users,
+      doctors: calendarState.doctors,
+      events: eventsWithOverrides,
+      workingHours: calendarState.workingHours,
+      visibleHours: calendarState.visibleHours,
+      badgeVariant: calendarState.badgeVariant,
+      weekStartsOn: calendarState.weekStartsOn,
+      timeZone: calendarState.timeZone,
+      setTimeZone: calendarState.setTimeZone,
+      goToToday: calendarState.goToToday,
+      goToPrevious: calendarState.goToPrevious,
+      goToNext: calendarState.goToNext,
+      activeEventId: activeEvent?.id ?? null,
+      disableDragDrop: props.disableDragDrop ?? false,
+      onEventPress: handleInternalEventPress,
+      onEventConfirm: props.onEventConfirm,
+      onEventStatusToggle: props.onEventStatusToggle,
+      onViewPatientPress: props.onViewPatientPress,
+      onMarkLate: props.onMarkLate,
+      onPayInvoicePress: props.onPayInvoicePress,
+      onShowDetails: props.onShowDetails,
+      onEventDrop: props.onEventDrop,
+      onEventDoctorChange: props.onEventDoctorChange,
+      onEventResize: props.onEventResize,
+      onEventsDelete: props.onEventsDelete,
+      onDatePress: props.onDatePress,
+      onTimeSlotPress: props.onTimeSlotPress,
+      onTimeSlotWithDoctorPress: props.onTimeSlotWithDoctorPress,
+      canCreateInDoctorColumn: props.canCreateInDoctorColumn,
+      onFullScreenToggle: props.onFullScreenToggle,
+      isFullScreen: props.isFullScreen,
+      classNames: props.classNames,
+      renderers: props.renderers,
+      showViewSwitcher: props.showViewSwitcher ?? true,
+      showDateNavigator: props.showDateNavigator ?? true,
+      showFullScreenButton: props.showFullScreenButton ?? false,
+      showCountSection: props.showCountSection,
+      countValue: props.countValue,
+      countLabel: props.countLabel,
+      patientsCount: props.patientsCount,
+      selectedEventIds,
+      isEventSelected,
+      toggleEventSelection,
+      clearSelectedEvents,
+      deleteSelectedEvents,
+      targetDoctorId,
+      setTargetDoctorId
+    }),
+    [
+      calendarState.view,
+      calendarState.setView,
+      calendarState.rangeDays,
+      calendarState.setRangeDays,
+      calendarState.selectedDate,
+      calendarState.setSelectedDate,
+      calendarState.selectedUserId,
+      calendarState.setSelectedUserId,
+      filteredEventsWithOverrides,
+      calendarState.users,
+      calendarState.doctors,
+      eventsWithOverrides,
+      calendarState.workingHours,
+      calendarState.visibleHours,
+      calendarState.badgeVariant,
+      calendarState.weekStartsOn,
+      calendarState.timeZone,
+      calendarState.setTimeZone,
+      calendarState.goToToday,
+      calendarState.goToPrevious,
+      calendarState.goToNext,
+      activeEvent?.id,
+      props.disableDragDrop,
+      handleInternalEventPress,
+      props.onEventConfirm,
+      props.onEventStatusToggle,
+      props.onViewPatientPress,
+      props.onMarkLate,
+      props.onPayInvoicePress,
+      props.onShowDetails,
+      props.onEventDrop,
+      props.onEventDoctorChange,
+      props.onEventResize,
+      props.onEventsDelete,
+      props.onDatePress,
+      props.onTimeSlotPress,
+      props.onTimeSlotWithDoctorPress,
+      props.canCreateInDoctorColumn,
+      props.onFullScreenToggle,
+      props.isFullScreen,
+      props.classNames,
+      props.renderers,
+      props.showViewSwitcher,
+      props.showDateNavigator,
+      props.showFullScreenButton,
+      props.showCountSection,
+      props.countValue,
+      props.countLabel,
+      props.patientsCount,
+      selectedEventIds,
+      isEventSelected,
+      toggleEventSelection,
+      clearSelectedEvents,
+      deleteSelectedEvents,
+      targetDoctorId,
+      setTargetDoctorId
+    ]
+  );
 
   useEffect(() => {
     if (isFullScreen) {
@@ -1001,12 +1086,43 @@ export function BigCalendar(props: BigCalendarProps) {
             </AnimatePresence>
           )}
         </div>
-        <DragOverlay dropAnimation={null}>
+        <DragOverlay
+          dropAnimation={{
+            duration: 300,
+            easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+            keyframes: ({ transform }) => [
+              { 
+                transform: `${transform.initial} scale(1.03)`, 
+                opacity: 1 
+              },
+              { 
+                transform: `${transform.final} scale(0.95)`, 
+                opacity: 0.8 
+              },
+              { 
+                transform: `${transform.final} scale(1)`, 
+                opacity: 1 
+              }
+            ]
+          }}
+        >
           {activeEvent && draggedHeight > 0 ? (
             <motion.div
-              initial={{ scale: 1 }}
-              animate={{ scale: 1.05 }}
-              style={{ height: draggedHeight }}
+              initial={{ scale: 1, opacity: 0.9 }}
+              animate={{
+                scale: 1.03,
+                opacity: 1
+              }}
+              style={{
+                height: draggedHeight,
+                filter: 'drop-shadow(0 12px 24px rgba(0, 0, 0, 0.15))'
+              }}
+              transition={{
+                type: 'spring',
+                stiffness: 350,
+                damping: 25,
+                mass: 0.8
+              }}
             >
               <MonthEventBadge
                 event={activeEvent}

@@ -47,7 +47,7 @@ interface DataTableCoreLogicResult<TData> {
 }
 
 const SORT_TRANSITION_LOCK_FALLBACK_MS = 420;
-const ICON_ACTIONS_WIDTH = 100;
+const ICON_ACTIONS_WIDTH = 70;
 const ACTIONS_WIDTH = 140;
 const ALIGN_CLASSES = { text: 'text-start', justify: 'justify-start' } as const;
 

@@ -257,7 +257,7 @@ export function useReportsTable(options: UseReportsTableOptions) {
     emptyTitle: t('reports.labels.emptyTitle'),
     emptyDescription: t('reports.labels.emptyDescription'),
     emptyIcon: FileArrowDownIcon,
-    searchPlaceholder: t('reports.labels.searchPlaceholder')
+    searchPlaceholder: t('common.dataTable.searchPlaceholders.exports')
   };
 
   const rowActions: DataTableRowActionsConfig<ExportJobResponse> | undefined =

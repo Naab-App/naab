@@ -110,7 +110,7 @@ export function CreateVisitDialog(props: CreateVisitDialogProps) {
               createVisitDialog.isSubmitting && 'pointer-events-none'
             )}
           >
-            <DrawerHeader className="flex flex-row items-center gap-2 px-6 pt-4 pb-3 border-b border-border-subtle shrink-0">
+            <DrawerHeader className="flex flex-row items-center gap-2 px-6 pt-0 pb-3 border-b border-border-subtle shrink-0">
               <div className="rounded-xl bg-background-base p-2 border">
                 <CalendarPlusIcon size={24} weight="regular" />
               </div>

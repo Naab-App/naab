@@ -133,7 +133,9 @@ function resolvePatientName(
   );
   if (!patientData) return { name: null, isLoading: true };
   const fullName =
-    `${patientData.firstName || ''} ${patientData.lastName || ''}`.trim();
+    'fullName' in patientData
+      ? (patientData as { fullName: string }).fullName
+      : `${(patientData as { firstName: string }).firstName || ''} ${(patientData as { lastName: string }).lastName || ''}`.trim();
 
   return { name: fullName || null, isLoading: false };
 }

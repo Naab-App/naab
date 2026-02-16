@@ -214,7 +214,7 @@ export function useBranches(params: UseBranchesParams) {
       emptyTitle: t('branches.labels.emptyMessage'),
       emptyDescription: t('branches.labels.emptyDescription'),
       emptyIcon: BuildingsIcon,
-      searchPlaceholder: t('branches.labels.searchPlaceholder')
+      searchPlaceholder: t('common.dataTable.searchPlaceholders.branches')
     }),
     [t]
   );

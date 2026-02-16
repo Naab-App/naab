@@ -194,7 +194,7 @@ export function useStock(params: UseStockParams) {
     emptyTitle: t('stock.labels.emptyMessage'),
     emptyDescription: t('stock.labels.emptyDescription'),
     emptyIcon: PackageIcon,
-    searchPlaceholder: t('stock.labels.searchPlaceholder')
+    searchPlaceholder: t('common.dataTable.searchPlaceholders.stockItems')
   };
 
   const rowActions: DataTableRowActionsConfig<StockItem> | undefined = useMemo(

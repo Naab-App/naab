@@ -44,7 +44,7 @@ export function ColumnSettingsPopover(props: ColumnSettingsPopoverProps) {
           variant="outline"
           size="equal"
           className={cn(
-            'relative min-w-10 max-md:px-3 transition-colors size-9 md:size-10',
+            'relative max-md:px-3 transition-colors size-10',
             isOpen && 'border-primary/40 bg-background-elevated'
           )}
           aria-label={t('common.dataTable.columnSettings')}

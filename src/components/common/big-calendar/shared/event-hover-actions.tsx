@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import type { CalendarEvent } from '@/@types/common/big-calendar';
 import {
   ClockIcon,
@@ -23,7 +24,7 @@ interface EventHoverActionsProps {
   event: CalendarEvent;
 }
 
-export function EventHoverActions(props: EventHoverActionsProps) {
+export const EventHoverActions = memo(function EventHoverActions(props: EventHoverActionsProps) {
   const { t } = useTranslation();
   const calendar = useCalendarContext();
 
@@ -120,4 +121,4 @@ export function EventHoverActions(props: EventHoverActionsProps) {
       )}
     </div>
   );
-}
+});

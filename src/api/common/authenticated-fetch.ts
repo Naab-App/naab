@@ -1,5 +1,5 @@
 import { appEnv } from '@/config/env';
-import { navigateTo } from '@/lib/router';
+import { performFullLogout } from '@/lib/logout';
 import { useConnectionStore } from '@/stores/connection';
 
 interface AuthenticatedFetchError extends Error {
@@ -51,7 +51,7 @@ export async function authenticatedFetch(
   }
 
   if (response.status === 401) {
-    navigateTo('/sign-in', { replace: true });
+    performFullLogout();
   }
 
   return response;

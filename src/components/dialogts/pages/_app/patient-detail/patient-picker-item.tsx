@@ -15,13 +15,13 @@ interface PatientPickerItemProps {
 
 export function PatientPickerItem(props: PatientPickerItemProps) {
   const isSelected = props.item.id === props.patientPicker.selectedPatientId;
-  const patientName =
-    `${props.item.firstName} ${props.item.lastName}`.trim();
+  const patientName = props.item.fullName;
 
   return (
     <button
       type="button"
       onClick={() => props.patientPicker.handleSelect(props.item)}
+      data-selected={isSelected}
       data-highlighted={
         props.virtualItem.index === props.patientPicker.highlightedIndex
       }
@@ -29,25 +29,20 @@ export function PatientPickerItem(props: PatientPickerItemProps) {
         height: `${props.virtualItem.size}px`,
         transform: `translateY(${props.virtualItem.start}px)`
       }}
-      className="absolute inset-x-1 top-0 flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 transition-colors hover:bg-secondary/40 data-[highlighted=true]:bg-secondary/40"
+      className="absolute inset-x-1 top-0 flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 transition-colors hover:bg-secondary/40 data-[highlighted=true]:bg-secondary/40 data-[selected=true]:bg-secondary"
     >
       <UserAvatar
         name={patientName}
         imageUrl={props.item.photoUrl}
         size="sm"
       />
-      <div className="flex min-w-0 flex-col items-start">
+      <div className="flex min-w-0 flex-1 flex-col items-start">
         <TruncateText
           as="span"
           className="text-start text-sm font-medium text-text-primary"
         >
           {patientName}
         </TruncateText>
-        {props.item.customId && (
-          <span className="text-xs text-text-tertiary">
-            {props.item.customId}
-          </span>
-        )}
       </div>
       {isSelected && (
         <CheckIcon className="size-4 shrink-0 text-primary" weight="bold" />

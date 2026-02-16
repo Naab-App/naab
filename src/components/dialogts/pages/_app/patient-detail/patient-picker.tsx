@@ -1,7 +1,8 @@
-import { CaretUpDownIcon, MagnifyingGlassIcon, SpinnerIcon } from '@phosphor-icons/react';
+import { CaretDownIcon, MagnifyingGlassIcon, SpinnerIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { PatientPickerItem } from '@/components/dialogts/pages/_app/patient-detail/patient-picker-item';
 import { UserAvatar } from '@/components/ui/avatar';
+import { Input } from '@/components/ui/input';
 import {
   Popover,
   PopoverContent,
@@ -29,9 +30,7 @@ export function PatientPicker(props: PatientPickerProps) {
     seedPatient: createVisitDialog.seedPatient
   });
 
-  const displayName = patientPicker.displayedPatient
-    ? `${patientPicker.displayedPatient.firstName} ${patientPicker.displayedPatient.lastName}`.trim()
-    : null;
+  const displayName = patientPicker.displayedPatient?.fullName ?? null;
 
   return (
     <Popover
@@ -43,7 +42,7 @@ export function PatientPicker(props: PatientPickerProps) {
           type="button"
           role="combobox"
           aria-expanded={patientPicker.isOpen}
-          className="flex h-11 w-full items-center justify-between gap-2.5 rounded-md border border-input bg-background px-4 text-start text-base shadow-xs transition-colors hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          className="flex h-10 w-full items-center justify-between gap-x-3 rounded-lg border border-border-default bg-background-base px-3 text-start transition-all duration-200 outline-none focus-visible:ring-0.4 cursor-pointer overflow-hidden"
         >
           {patientPicker.displayedPatient ? (
             <div className="flex min-w-0 flex-1 items-center gap-2.5">
@@ -56,11 +55,6 @@ export function PatientPicker(props: PatientPickerProps) {
               <span className="min-w-0 truncate text-text-primary">
                 {displayName}
               </span>
-              {patientPicker.displayedPatient.customId && (
-                <span className="shrink-0 text-xs text-text-tertiary">
-                  {patientPicker.displayedPatient.customId}
-                </span>
-              )}
             </div>
           ) : (
             <span className="min-w-0 flex-1 text-text-tertiary">
@@ -70,8 +64,8 @@ export function PatientPicker(props: PatientPickerProps) {
               )}
             </span>
           )}
-          <CaretUpDownIcon
-            className="size-5 shrink-0 text-text-tertiary"
+          <CaretDownIcon
+            className="size-4 shrink-0 opacity-50"
             weight="regular"
           />
         </button>
@@ -81,14 +75,9 @@ export function PatientPicker(props: PatientPickerProps) {
         sideOffset={4}
         className="w-[var(--radix-popover-trigger-width)] overflow-hidden p-0"
       >
-        <div className="flex items-center gap-2.5 border-b border-border-default px-4 py-3">
-          <MagnifyingGlassIcon
-            className="size-5 text-text-tertiary"
-            weight="regular"
-          />
-          <input
-            ref={patientPicker.searchInputRef}
-            type="text"
+        <div className="px-3 pt-2.5 pb-1.5">
+          <Input
+            size="md"
             value={patientPicker.searchQuery}
             onChange={(e) => patientPicker.setSearchQuery(e.target.value)}
             onKeyDown={patientPicker.handleKeyDown}
@@ -96,7 +85,15 @@ export function PatientPicker(props: PatientPickerProps) {
               'patientDetail.createVisitDialog.patientPicker.searchPlaceholder',
               'Search patients...'
             )}
-            className="flex-1 min-w-0 bg-transparent text-base text-text-primary outline-none placeholder:text-text-tertiary"
+            prefixIcon={
+              <MagnifyingGlassIcon className="size-4.5" weight="regular" />
+            }
+            suffixIcon={
+              patientPicker.isFetching ? (
+                <SpinnerIcon className="size-4 animate-spin text-text-tertiary" />
+              ) : undefined
+            }
+            autoFocus
           />
         </div>
         <div

@@ -33,7 +33,7 @@ export function SalesStatsSection() {
     <div className="relative w-full">
       <div
         ref={scrollContainerRef}
-        className="flex @container w-full min-w-0 overflow-x-auto hide-scrollbar [--stat-gap:1rem] gap-[var(--stat-gap)] px-2.5 md:px-6 scroll-ps-2.5 md:scroll-ps-6 scroll-pe-2.5 md:scroll-pe-6"
+        className="flex @container w-full min-w-0 overflow-x-auto snap-x snap-proximity hide-scrollbar [--stat-gap:1rem] gap-[var(--stat-gap)] px-2.5 md:px-6 scroll-ps-2.5 md:scroll-ps-6 scroll-pe-2.5 md:scroll-pe-6"
       >
         {salesStatsSection.cards.map((card) => (
           <StatCard

@@ -16,16 +16,15 @@ export function StaffListPanel(props: StaffListPanelProps) {
   return (
     <div className="flex flex-col h-full border-e border-border-default bg-background-base">
       <div className="p-4 border-b border-border-default">
-        <div className="relative">
-          <MagnifyingGlassIcon className="absolute start-3 top-1/2 -translate-y-1/2 size-4 text-text-tertiary" />
-          <Input
-            type="text"
-            placeholder={t('staffPermissions.searchPlaceholder')}
-            value={staffDetail.searchQuery}
-            onChange={(e) => staffDetail.setSearchQuery(e.target.value)}
-            className="ps-9"
-          />
-        </div>
+        <Input
+          type="text"
+          placeholder={t('staffPermissions.searchPlaceholder')}
+          value={staffDetail.searchQuery}
+          onChange={(e) => staffDetail.setSearchQuery(e.target.value)}
+          prefixIcon={
+            <MagnifyingGlassIcon className="size-4" weight="regular" />
+          }
+        />
       </div>
       <ScrollArea className="flex-1">
         <div className="p-2 flex flex-col gap-0.5">

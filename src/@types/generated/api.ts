@@ -5296,7 +5296,9 @@ export interface paths {
         /** Get all allergies for active organization */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    dangerLevel?: "danger" | "normal";
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -7263,11 +7265,19 @@ export interface paths {
                     content: {
                         "application/json": {
                             revenue: {
-                                total: number;
+                                /**
+                                 * @description Monetary value as a decimal string
+                                 * @example 150.50
+                                 */
+                                total: string;
                                 paymentsCount: number;
                             };
                             outstandingInvoices: {
-                                total: number;
+                                /**
+                                 * @description Monetary value as a decimal string
+                                 * @example 150.50
+                                 */
+                                total: string;
                                 count: number;
                             };
                             activeVisits: {
@@ -7614,11 +7624,27 @@ export interface paths {
                                 periodStart: string;
                                 periodEnd: string;
                                 label: string;
-                                amount: number;
-                                expense: number;
+                                /**
+                                 * @description Monetary value as a decimal string
+                                 * @example 150.50
+                                 */
+                                amount: string;
+                                /**
+                                 * @description Monetary value as a decimal string
+                                 * @example 150.50
+                                 */
+                                expense: string;
                             }[];
-                            total: number;
-                            totalExpense: number;
+                            /**
+                             * @description Monetary value as a decimal string
+                             * @example 150.50
+                             */
+                            total: string;
+                            /**
+                             * @description Monetary value as a decimal string
+                             * @example 150.50
+                             */
+                            totalExpense: string;
                         };
                     };
                 };
@@ -7727,12 +7753,18 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            /** @description Total amount received this month in agorot/cents */
-                            totalSales: number;
+                            /**
+                             * @description Monetary value as a decimal string
+                             * @example 150.50
+                             */
+                            totalSales: string;
                             /** @description Number of payments received this month */
                             totalPayments: number;
-                            /** @description Total unpaid balance in agorot/cents */
-                            totalUnpaid: number;
+                            /**
+                             * @description Monetary value as a decimal string
+                             * @example 150.50
+                             */
+                            totalUnpaid: string;
                             period: {
                                 start: string;
                                 end: string;
@@ -7857,7 +7889,11 @@ export interface paths {
                                 branchId: string;
                                 branchName: string;
                                 quantity: number;
-                                assetValue: number;
+                                /**
+                                 * @description Monetary value as a decimal string
+                                 * @example 150.50
+                                 */
+                                assetValue: string;
                                 /** @enum {string} */
                                 status: "low_stock" | "out_of_stock";
                             }[];
@@ -7977,11 +8013,19 @@ export interface paths {
                         "application/json": {
                             stats: {
                                 revenue: {
-                                    total: number;
+                                    /**
+                                     * @description Monetary value as a decimal string
+                                     * @example 150.50
+                                     */
+                                    total: string;
                                     paymentsCount: number;
                                 };
                                 outstandingInvoices: {
-                                    total: number;
+                                    /**
+                                     * @description Monetary value as a decimal string
+                                     * @example 150.50
+                                     */
+                                    total: string;
                                     count: number;
                                 };
                                 activeVisits: {
@@ -7993,11 +8037,27 @@ export interface paths {
                                     periodStart: string;
                                     periodEnd: string;
                                     label: string;
-                                    amount: number;
-                                    expense: number;
+                                    /**
+                                     * @description Monetary value as a decimal string
+                                     * @example 150.50
+                                     */
+                                    amount: string;
+                                    /**
+                                     * @description Monetary value as a decimal string
+                                     * @example 150.50
+                                     */
+                                    expense: string;
                                 }[];
-                                total: number;
-                                totalExpense: number;
+                                /**
+                                 * @description Monetary value as a decimal string
+                                 * @example 150.50
+                                 */
+                                total: string;
+                                /**
+                                 * @description Monetary value as a decimal string
+                                 * @example 150.50
+                                 */
+                                totalExpense: string;
                             };
                             popularTreatments: {
                                 data: {
@@ -8108,11 +8168,12 @@ export interface paths {
                     search?: string;
                     /** @description JSON-encoded filter expression. Supports nested AND/OR groups with operators: eq, neq, contains, notContains, startsWith, endsWith, gt, gte, lt, lte, between, in, notIn, isEmpty, isNotEmpty. */
                     filter?: string;
-                    /** @description Field to sort by: firstName, lastName, phone, createdAt, status, totalPaid, totalUnpaid, lastVisitAt */
-                    sortBy?: "firstName" | "lastName" | "phone" | "createdAt" | "status" | "totalPaid" | "totalUnpaid" | "lastVisitAt";
+                    /** @description Field to sort by: firstName, lastName, phone, createdAt, status, totalPaid, totalUnpaid, totalInvoiced, lastVisitAt */
+                    sortBy?: "firstName" | "lastName" | "phone" | "createdAt" | "status" | "totalPaid" | "totalUnpaid" | "totalInvoiced" | "lastVisitAt";
                     /** @description Sort order (asc or desc, defaults to desc) */
                     sortOrder?: "asc" | "desc";
                     primaryDentistId?: string;
+                    visitedByDentistId?: string;
                     isActive?: "true" | "false";
                     status?: "active" | "followUp" | "completed" | "inactive";
                     mustInclude?: string;
@@ -11571,12 +11632,27 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List visits for a patient */
+        /**
+         * List visits with filters
+         * @description Canonical visit list endpoint. Supports patient, dentist, date, date-range, status, and pagination filters.
+         */
         get: {
             parameters: {
-                query: {
-                    patientId: string;
-                    status?: "draft" | "scheduled" | "confirmed" | "in_progress" | "completed" | "cancelled" | "no_show" | "late";
+                query?: {
+                    patientId?: string;
+                    dentistId?: string;
+                    status?: "draft" | "scheduled" | "in_progress" | "completed" | "cancelled";
+                    date?: string;
+                    start?: string;
+                    end?: string;
+                    excludeFinished?: "true" | "false";
+                    upcomingOnly?: "true" | "false";
+                    page?: number;
+                    limit?: number;
+                    /** @description Field to sort by: createdAt, scheduledAt, status */
+                    sortBy?: "createdAt" | "scheduledAt" | "status";
+                    /** @description Sort order (asc or desc, defaults to desc) */
+                    sortOrder?: "asc" | "desc";
                 };
                 header?: never;
                 path?: never;
@@ -11603,12 +11679,20 @@ export interface paths {
                                 organizationId: string;
                                 title?: string | null;
                                 notes?: string | null;
+                                /** @default {} */
+                                treatmentPriceOverrides: {
+                                    [key: string]: number | null;
+                                };
                                 /** @enum {string} */
                                 status: "draft" | "scheduled" | "confirmed" | "in_progress" | "completed" | "cancelled" | "no_show" | "late";
                                 scheduledAt?: string | unknown;
                                 endTime?: string | unknown;
                                 completedAt?: string | unknown;
-                                totalPrice: number;
+                                /**
+                                 * @description Monetary value as a decimal string
+                                 * @example 150.50
+                                 */
+                                totalPrice: string;
                                 dentistName?: string | null;
                                 toothTreatments: {
                                     /** Format: uuid */
@@ -11621,9 +11705,21 @@ export interface paths {
                                     treatmentName: string;
                                     treatmentColor: string;
                                     treatmentCode?: string | null;
-                                    catalogPrice: number;
-                                    priceOverride?: number | null;
-                                    effectivePrice: number;
+                                    /**
+                                     * @description Monetary value as a decimal string
+                                     * @example 150.50
+                                     */
+                                    catalogPrice: string;
+                                    /**
+                                     * @description Monetary value as a decimal string
+                                     * @example 150.50
+                                     */
+                                    priceOverride?: string | null;
+                                    /**
+                                     * @description Monetary value as a decimal string
+                                     * @example 150.50
+                                     */
+                                    effectivePrice: string;
                                     createdAt: string;
                                     updatedAt: string;
                                 }[];
@@ -11642,9 +11738,21 @@ export interface paths {
                                     createdAt: string;
                                     updatedAt: string;
                                 }[];
+                                /** Format: uuid */
+                                invoiceId?: string | null;
+                                /** @enum {string|null} */
+                                invoiceStatus?: "draft" | "pending" | "partial" | "paid" | "overdue" | "cancelled" | null;
                                 createdAt: string;
                                 updatedAt: string;
                             }[];
+                            meta: {
+                                total: number;
+                                page: number;
+                                limit: number;
+                                totalPages: number;
+                                hasNextPage: boolean;
+                                hasPrevPage: boolean;
+                            };
                         };
                     };
                 };
@@ -11738,6 +11846,9 @@ export interface paths {
                         branchId: string;
                         title?: string | null;
                         notes?: string | null;
+                        treatmentPriceOverrides?: {
+                            [key: string]: number | null;
+                        };
                         /** Format: date */
                         scheduledAt?: string | null;
                         /** Format: date */
@@ -11764,12 +11875,20 @@ export interface paths {
                             organizationId: string;
                             title?: string | null;
                             notes?: string | null;
+                            /** @default {} */
+                            treatmentPriceOverrides: {
+                                [key: string]: number | null;
+                            };
                             /** @enum {string} */
                             status: "draft" | "scheduled" | "confirmed" | "in_progress" | "completed" | "cancelled" | "no_show" | "late";
                             scheduledAt?: string | unknown;
                             endTime?: string | unknown;
                             completedAt?: string | unknown;
-                            totalPrice: number;
+                            /**
+                             * @description Monetary value as a decimal string
+                             * @example 150.50
+                             */
+                            totalPrice: string;
                             dentistName?: string | null;
                             toothTreatments: {
                                 /** Format: uuid */
@@ -11782,9 +11901,21 @@ export interface paths {
                                 treatmentName: string;
                                 treatmentColor: string;
                                 treatmentCode?: string | null;
-                                catalogPrice: number;
-                                priceOverride?: number | null;
-                                effectivePrice: number;
+                                /**
+                                 * @description Monetary value as a decimal string
+                                 * @example 150.50
+                                 */
+                                catalogPrice: string;
+                                /**
+                                 * @description Monetary value as a decimal string
+                                 * @example 150.50
+                                 */
+                                priceOverride?: string | null;
+                                /**
+                                 * @description Monetary value as a decimal string
+                                 * @example 150.50
+                                 */
+                                effectivePrice: string;
                                 createdAt: string;
                                 updatedAt: string;
                             }[];
@@ -11803,6 +11934,10 @@ export interface paths {
                                 createdAt: string;
                                 updatedAt: string;
                             }[];
+                            /** Format: uuid */
+                            invoiceId?: string | null;
+                            /** @enum {string|null} */
+                            invoiceStatus?: "draft" | "pending" | "partial" | "paid" | "overdue" | "cancelled" | null;
                             createdAt: string;
                             updatedAt: string;
                         };
@@ -11958,12 +12093,20 @@ export interface paths {
                                 organizationId: string;
                                 title?: string | null;
                                 notes?: string | null;
+                                /** @default {} */
+                                treatmentPriceOverrides: {
+                                    [key: string]: number | null;
+                                };
                                 /** @enum {string} */
                                 status: "draft" | "scheduled" | "confirmed" | "in_progress" | "completed" | "cancelled" | "no_show" | "late";
                                 scheduledAt?: string | unknown;
                                 endTime?: string | unknown;
                                 completedAt?: string | unknown;
-                                totalPrice: number;
+                                /**
+                                 * @description Monetary value as a decimal string
+                                 * @example 150.50
+                                 */
+                                totalPrice: string;
                                 dentistName?: string | null;
                                 toothTreatments: {
                                     /** Format: uuid */
@@ -11976,9 +12119,21 @@ export interface paths {
                                     treatmentName: string;
                                     treatmentColor: string;
                                     treatmentCode?: string | null;
-                                    catalogPrice: number;
-                                    priceOverride?: number | null;
-                                    effectivePrice: number;
+                                    /**
+                                     * @description Monetary value as a decimal string
+                                     * @example 150.50
+                                     */
+                                    catalogPrice: string;
+                                    /**
+                                     * @description Monetary value as a decimal string
+                                     * @example 150.50
+                                     */
+                                    priceOverride?: string | null;
+                                    /**
+                                     * @description Monetary value as a decimal string
+                                     * @example 150.50
+                                     */
+                                    effectivePrice: string;
                                     createdAt: string;
                                     updatedAt: string;
                                 }[];
@@ -11997,6 +12152,10 @@ export interface paths {
                                     createdAt: string;
                                     updatedAt: string;
                                 }[];
+                                /** Format: uuid */
+                                invoiceId?: string | null;
+                                /** @enum {string|null} */
+                                invoiceStatus?: "draft" | "pending" | "partial" | "paid" | "overdue" | "cancelled" | null;
                                 createdAt: string;
                                 updatedAt: string;
                             }[];
@@ -12122,12 +12281,20 @@ export interface paths {
                                 organizationId: string;
                                 title?: string | null;
                                 notes?: string | null;
+                                /** @default {} */
+                                treatmentPriceOverrides: {
+                                    [key: string]: number | null;
+                                };
                                 /** @enum {string} */
                                 status: "draft" | "scheduled" | "confirmed" | "in_progress" | "completed" | "cancelled" | "no_show" | "late";
                                 scheduledAt?: string | unknown;
                                 endTime?: string | unknown;
                                 completedAt?: string | unknown;
-                                totalPrice: number;
+                                /**
+                                 * @description Monetary value as a decimal string
+                                 * @example 150.50
+                                 */
+                                totalPrice: string;
                                 dentistName?: string | null;
                                 toothTreatments: {
                                     /** Format: uuid */
@@ -12140,9 +12307,21 @@ export interface paths {
                                     treatmentName: string;
                                     treatmentColor: string;
                                     treatmentCode?: string | null;
-                                    catalogPrice: number;
-                                    priceOverride?: number | null;
-                                    effectivePrice: number;
+                                    /**
+                                     * @description Monetary value as a decimal string
+                                     * @example 150.50
+                                     */
+                                    catalogPrice: string;
+                                    /**
+                                     * @description Monetary value as a decimal string
+                                     * @example 150.50
+                                     */
+                                    priceOverride?: string | null;
+                                    /**
+                                     * @description Monetary value as a decimal string
+                                     * @example 150.50
+                                     */
+                                    effectivePrice: string;
                                     createdAt: string;
                                     updatedAt: string;
                                 }[];
@@ -12161,6 +12340,10 @@ export interface paths {
                                     createdAt: string;
                                     updatedAt: string;
                                 }[];
+                                /** Format: uuid */
+                                invoiceId?: string | null;
+                                /** @enum {string|null} */
+                                invoiceStatus?: "draft" | "pending" | "partial" | "paid" | "overdue" | "cancelled" | null;
                                 createdAt: string;
                                 updatedAt: string;
                             }[];
@@ -12290,12 +12473,20 @@ export interface paths {
                                 organizationId: string;
                                 title?: string | null;
                                 notes?: string | null;
+                                /** @default {} */
+                                treatmentPriceOverrides: {
+                                    [key: string]: number | null;
+                                };
                                 /** @enum {string} */
                                 status: "draft" | "scheduled" | "confirmed" | "in_progress" | "completed" | "cancelled" | "no_show" | "late";
                                 scheduledAt?: string | unknown;
                                 endTime?: string | unknown;
                                 completedAt?: string | unknown;
-                                totalPrice: number;
+                                /**
+                                 * @description Monetary value as a decimal string
+                                 * @example 150.50
+                                 */
+                                totalPrice: string;
                                 dentistName?: string | null;
                                 toothTreatments: {
                                     /** Format: uuid */
@@ -12308,9 +12499,21 @@ export interface paths {
                                     treatmentName: string;
                                     treatmentColor: string;
                                     treatmentCode?: string | null;
-                                    catalogPrice: number;
-                                    priceOverride?: number | null;
-                                    effectivePrice: number;
+                                    /**
+                                     * @description Monetary value as a decimal string
+                                     * @example 150.50
+                                     */
+                                    catalogPrice: string;
+                                    /**
+                                     * @description Monetary value as a decimal string
+                                     * @example 150.50
+                                     */
+                                    priceOverride?: string | null;
+                                    /**
+                                     * @description Monetary value as a decimal string
+                                     * @example 150.50
+                                     */
+                                    effectivePrice: string;
                                     createdAt: string;
                                     updatedAt: string;
                                 }[];
@@ -12329,6 +12532,10 @@ export interface paths {
                                     createdAt: string;
                                     updatedAt: string;
                                 }[];
+                                /** Format: uuid */
+                                invoiceId?: string | null;
+                                /** @enum {string|null} */
+                                invoiceStatus?: "draft" | "pending" | "partial" | "paid" | "overdue" | "cancelled" | null;
                                 createdAt: string;
                                 updatedAt: string;
                             }[];
@@ -12482,12 +12689,20 @@ export interface paths {
                             organizationId: string;
                             title?: string | null;
                             notes?: string | null;
+                            /** @default {} */
+                            treatmentPriceOverrides: {
+                                [key: string]: number | null;
+                            };
                             /** @enum {string} */
                             status: "draft" | "scheduled" | "confirmed" | "in_progress" | "completed" | "cancelled" | "no_show" | "late";
                             scheduledAt?: string | unknown;
                             endTime?: string | unknown;
                             completedAt?: string | unknown;
-                            totalPrice: number;
+                            /**
+                             * @description Monetary value as a decimal string
+                             * @example 150.50
+                             */
+                            totalPrice: string;
                             dentistName?: string | null;
                             toothTreatments: {
                                 /** Format: uuid */
@@ -12500,9 +12715,21 @@ export interface paths {
                                 treatmentName: string;
                                 treatmentColor: string;
                                 treatmentCode?: string | null;
-                                catalogPrice: number;
-                                priceOverride?: number | null;
-                                effectivePrice: number;
+                                /**
+                                 * @description Monetary value as a decimal string
+                                 * @example 150.50
+                                 */
+                                catalogPrice: string;
+                                /**
+                                 * @description Monetary value as a decimal string
+                                 * @example 150.50
+                                 */
+                                priceOverride?: string | null;
+                                /**
+                                 * @description Monetary value as a decimal string
+                                 * @example 150.50
+                                 */
+                                effectivePrice: string;
                                 createdAt: string;
                                 updatedAt: string;
                             }[];
@@ -12521,6 +12748,10 @@ export interface paths {
                                 createdAt: string;
                                 updatedAt: string;
                             }[];
+                            /** Format: uuid */
+                            invoiceId?: string | null;
+                            /** @enum {string|null} */
+                            invoiceStatus?: "draft" | "pending" | "partial" | "paid" | "overdue" | "cancelled" | null;
                             createdAt: string;
                             updatedAt: string;
                         };
@@ -12777,6 +13008,9 @@ export interface paths {
                     "application/json": {
                         title?: string | null;
                         notes?: string | null;
+                        treatmentPriceOverrides?: {
+                            [key: string]: number | null;
+                        };
                         /** @enum {string} */
                         status?: "draft" | "scheduled" | "confirmed" | "in_progress" | "completed" | "cancelled" | "no_show" | "late";
                         /** Format: date */
@@ -12807,12 +13041,20 @@ export interface paths {
                             organizationId: string;
                             title?: string | null;
                             notes?: string | null;
+                            /** @default {} */
+                            treatmentPriceOverrides: {
+                                [key: string]: number | null;
+                            };
                             /** @enum {string} */
                             status: "draft" | "scheduled" | "confirmed" | "in_progress" | "completed" | "cancelled" | "no_show" | "late";
                             scheduledAt?: string | unknown;
                             endTime?: string | unknown;
                             completedAt?: string | unknown;
-                            totalPrice: number;
+                            /**
+                             * @description Monetary value as a decimal string
+                             * @example 150.50
+                             */
+                            totalPrice: string;
                             dentistName?: string | null;
                             toothTreatments: {
                                 /** Format: uuid */
@@ -12825,9 +13067,21 @@ export interface paths {
                                 treatmentName: string;
                                 treatmentColor: string;
                                 treatmentCode?: string | null;
-                                catalogPrice: number;
-                                priceOverride?: number | null;
-                                effectivePrice: number;
+                                /**
+                                 * @description Monetary value as a decimal string
+                                 * @example 150.50
+                                 */
+                                catalogPrice: string;
+                                /**
+                                 * @description Monetary value as a decimal string
+                                 * @example 150.50
+                                 */
+                                priceOverride?: string | null;
+                                /**
+                                 * @description Monetary value as a decimal string
+                                 * @example 150.50
+                                 */
+                                effectivePrice: string;
                                 createdAt: string;
                                 updatedAt: string;
                             }[];
@@ -12846,6 +13100,10 @@ export interface paths {
                                 createdAt: string;
                                 updatedAt: string;
                             }[];
+                            /** Format: uuid */
+                            invoiceId?: string | null;
+                            /** @enum {string|null} */
+                            invoiceStatus?: "draft" | "pending" | "partial" | "paid" | "overdue" | "cancelled" | null;
                             createdAt: string;
                             updatedAt: string;
                         };
@@ -13038,9 +13296,21 @@ export interface paths {
                             treatmentName: string;
                             treatmentColor: string;
                             treatmentCode?: string | null;
-                            catalogPrice: number;
-                            priceOverride?: number | null;
-                            effectivePrice: number;
+                            /**
+                             * @description Monetary value as a decimal string
+                             * @example 150.50
+                             */
+                            catalogPrice: string;
+                            /**
+                             * @description Monetary value as a decimal string
+                             * @example 150.50
+                             */
+                            priceOverride?: string | null;
+                            /**
+                             * @description Monetary value as a decimal string
+                             * @example 150.50
+                             */
+                            effectivePrice: string;
                             createdAt: string;
                             updatedAt: string;
                         };
@@ -13367,9 +13637,21 @@ export interface paths {
                             treatmentName: string;
                             treatmentColor: string;
                             treatmentCode?: string | null;
-                            catalogPrice: number;
-                            priceOverride?: number | null;
-                            effectivePrice: number;
+                            /**
+                             * @description Monetary value as a decimal string
+                             * @example 150.50
+                             */
+                            catalogPrice: string;
+                            /**
+                             * @description Monetary value as a decimal string
+                             * @example 150.50
+                             */
+                            priceOverride?: string | null;
+                            /**
+                             * @description Monetary value as a decimal string
+                             * @example 150.50
+                             */
+                            effectivePrice: string;
                             createdAt: string;
                             updatedAt: string;
                         };
@@ -13550,7 +13832,11 @@ export interface paths {
                                 treatmentName: string;
                                 treatmentColor: string;
                                 treatmentCode?: string | null;
-                                effectivePrice: number;
+                                /**
+                                 * @description Monetary value as a decimal string
+                                 * @example 150.50
+                                 */
+                                effectivePrice: string;
                                 /** Format: uuid */
                                 visitId: string;
                                 visitTitle?: string | null;
@@ -14191,6 +14477,9 @@ export interface paths {
                                 branchId: string;
                                 title?: string | null;
                                 notes?: string | null;
+                                treatmentPriceOverrides?: {
+                                    [key: string]: number | null;
+                                };
                                 /** Format: date */
                                 scheduledAt?: string | null;
                                 /** Format: date */
@@ -14203,6 +14492,9 @@ export interface paths {
                                 body: {
                                     title?: string | null;
                                     notes?: string | null;
+                                    treatmentPriceOverrides?: {
+                                        [key: string]: number | null;
+                                    };
                                     /** @enum {string} */
                                     status?: "draft" | "scheduled" | "confirmed" | "in_progress" | "completed" | "cancelled" | "no_show" | "late";
                                     /** Format: date */
@@ -14217,8 +14509,7 @@ export interface paths {
                             deleteVisitIds?: string[];
                             /** @default [] */
                             addTreatments?: {
-                                /** Format: uuid */
-                                visitId: string;
+                                visitId: string | number;
                                 body: {
                                     toothNumber: number;
                                     /** Format: uuid */
@@ -14236,8 +14527,7 @@ export interface paths {
                             }[];
                             /** @default [] */
                             addStockItems?: {
-                                /** Format: uuid */
-                                visitId: string;
+                                visitId: string | number;
                                 /** Format: uuid */
                                 stockItemId: string;
                                 quantity: number;
@@ -14276,12 +14566,20 @@ export interface paths {
                                 organizationId: string;
                                 title?: string | null;
                                 notes?: string | null;
+                                /** @default {} */
+                                treatmentPriceOverrides: {
+                                    [key: string]: number | null;
+                                };
                                 /** @enum {string} */
                                 status: "draft" | "scheduled" | "confirmed" | "in_progress" | "completed" | "cancelled" | "no_show" | "late";
                                 scheduledAt?: string | unknown;
                                 endTime?: string | unknown;
                                 completedAt?: string | unknown;
-                                totalPrice: number;
+                                /**
+                                 * @description Monetary value as a decimal string
+                                 * @example 150.50
+                                 */
+                                totalPrice: string;
                                 dentistName?: string | null;
                                 toothTreatments: {
                                     /** Format: uuid */
@@ -14294,9 +14592,21 @@ export interface paths {
                                     treatmentName: string;
                                     treatmentColor: string;
                                     treatmentCode?: string | null;
-                                    catalogPrice: number;
-                                    priceOverride?: number | null;
-                                    effectivePrice: number;
+                                    /**
+                                     * @description Monetary value as a decimal string
+                                     * @example 150.50
+                                     */
+                                    catalogPrice: string;
+                                    /**
+                                     * @description Monetary value as a decimal string
+                                     * @example 150.50
+                                     */
+                                    priceOverride?: string | null;
+                                    /**
+                                     * @description Monetary value as a decimal string
+                                     * @example 150.50
+                                     */
+                                    effectivePrice: string;
                                     createdAt: string;
                                     updatedAt: string;
                                 }[];
@@ -14315,6 +14625,10 @@ export interface paths {
                                     createdAt: string;
                                     updatedAt: string;
                                 }[];
+                                /** Format: uuid */
+                                invoiceId?: string | null;
+                                /** @enum {string|null} */
+                                invoiceStatus?: "draft" | "pending" | "partial" | "paid" | "overdue" | "cancelled" | null;
                                 createdAt: string;
                                 updatedAt: string;
                             }[];
@@ -14478,7 +14792,11 @@ export interface paths {
                                 code?: string | null;
                                 description?: string | null;
                                 color: string;
-                                price: number;
+                                /**
+                                 * @description Monetary value as a decimal string
+                                 * @example 150.50
+                                 */
+                                price: string;
                                 sortOrder: number;
                                 isActive: boolean;
                                 createdAt: string;
@@ -14581,7 +14899,11 @@ export interface paths {
                         code?: string | null;
                         description?: string | null;
                         color: string;
-                        price: number;
+                        /**
+                         * @description Monetary value as a decimal string or number
+                         * @example 150.50
+                         */
+                        price: string | number;
                         sortOrder?: number;
                         isActive?: boolean;
                     };
@@ -14602,7 +14924,11 @@ export interface paths {
                             code?: string | null;
                             description?: string | null;
                             color: string;
-                            price: number;
+                            /**
+                             * @description Monetary value as a decimal string
+                             * @example 150.50
+                             */
+                            price: string;
                             sortOrder: number;
                             isActive: boolean;
                             createdAt: string;
@@ -14787,7 +15113,11 @@ export interface paths {
                                 name: string;
                                 code?: string | null;
                                 color: string;
-                                price: number;
+                                /**
+                                 * @description Monetary value as a decimal string
+                                 * @example 150.50
+                                 */
+                                price: string;
                                 isActive: boolean;
                                 sortOrder: number;
                             }[];
@@ -14905,7 +15235,11 @@ export interface paths {
                             code?: string | null;
                             description?: string | null;
                             color: string;
-                            price: number;
+                            /**
+                             * @description Monetary value as a decimal string
+                             * @example 150.50
+                             */
+                            price: string;
                             sortOrder: number;
                             isActive: boolean;
                             createdAt: string;
@@ -15039,7 +15373,11 @@ export interface paths {
                         code?: string | null;
                         description?: string | null;
                         color?: string;
-                        price?: number;
+                        /**
+                         * @description Monetary value as a decimal string or number
+                         * @example 150.50
+                         */
+                        price?: string | number;
                         sortOrder?: number;
                         isActive?: boolean;
                     };
@@ -15060,7 +15398,11 @@ export interface paths {
                             code?: string | null;
                             description?: string | null;
                             color: string;
-                            price: number;
+                            /**
+                             * @description Monetary value as a decimal string
+                             * @example 150.50
+                             */
+                            price: string;
                             sortOrder: number;
                             isActive: boolean;
                             createdAt: string;
@@ -15296,13 +15638,25 @@ export interface paths {
                                 visitId?: string | null;
                                 organizationId: string;
                                 title: string;
-                                totalAmount: number;
-                                paidAmount: number;
+                                /**
+                                 * @description Monetary value as a decimal string
+                                 * @example 150.50
+                                 */
+                                totalAmount: string;
+                                /**
+                                 * @description Monetary value as a decimal string
+                                 * @example 150.50
+                                 */
+                                paidAmount: string;
                                 /** @enum {string} */
                                 status: "draft" | "pending" | "partial" | "paid" | "overdue" | "cancelled";
                                 dueDate?: string | unknown;
                                 notes?: string | null;
-                                balance: number;
+                                /**
+                                 * @description Monetary value as a decimal string
+                                 * @example 150.50
+                                 */
+                                balance: string;
                                 patient?: {
                                     /** Format: uuid */
                                     id: string;
@@ -15322,7 +15676,11 @@ export interface paths {
                                     invoiceId: string;
                                     organizationId: string;
                                     paymentNumber: number;
-                                    amount: number;
+                                    /**
+                                     * @description Monetary value as a decimal string
+                                     * @example 150.50
+                                     */
+                                    amount: string;
                                     paymentMethod: string;
                                     reference?: string | null;
                                     receivedAt: string;
@@ -15335,7 +15693,11 @@ export interface paths {
                                     id: string;
                                     treatmentName: string;
                                     toothNumber: number;
-                                    effectivePrice: number;
+                                    /**
+                                     * @description Monetary value as a decimal string
+                                     * @example 150.50
+                                     */
+                                    effectivePrice: string;
                                 }[];
                                 createdAt: string;
                                 updatedAt: string;
@@ -15441,7 +15803,11 @@ export interface paths {
                         /** Format: uuid */
                         visitId?: string | null;
                         title: string;
-                        totalAmount: number;
+                        /**
+                         * @description Monetary value as a decimal string or number
+                         * @example 150.50
+                         */
+                        totalAmount: string | number;
                         /** Format: date-time */
                         dueDate?: string | null;
                         notes?: string | null;
@@ -15465,13 +15831,25 @@ export interface paths {
                             visitId?: string | null;
                             organizationId: string;
                             title: string;
-                            totalAmount: number;
-                            paidAmount: number;
+                            /**
+                             * @description Monetary value as a decimal string
+                             * @example 150.50
+                             */
+                            totalAmount: string;
+                            /**
+                             * @description Monetary value as a decimal string
+                             * @example 150.50
+                             */
+                            paidAmount: string;
                             /** @enum {string} */
                             status: "draft" | "pending" | "partial" | "paid" | "overdue" | "cancelled";
                             dueDate?: string | unknown;
                             notes?: string | null;
-                            balance: number;
+                            /**
+                             * @description Monetary value as a decimal string
+                             * @example 150.50
+                             */
+                            balance: string;
                             patient?: {
                                 /** Format: uuid */
                                 id: string;
@@ -15491,7 +15869,11 @@ export interface paths {
                                 invoiceId: string;
                                 organizationId: string;
                                 paymentNumber: number;
-                                amount: number;
+                                /**
+                                 * @description Monetary value as a decimal string
+                                 * @example 150.50
+                                 */
+                                amount: string;
                                 paymentMethod: string;
                                 reference?: string | null;
                                 receivedAt: string;
@@ -15504,7 +15886,11 @@ export interface paths {
                                 id: string;
                                 treatmentName: string;
                                 toothNumber: number;
-                                effectivePrice: number;
+                                /**
+                                 * @description Monetary value as a decimal string
+                                 * @example 150.50
+                                 */
+                                effectivePrice: string;
                             }[];
                             createdAt: string;
                             updatedAt: string;
@@ -15625,13 +16011,25 @@ export interface paths {
                             visitId?: string | null;
                             organizationId: string;
                             title: string;
-                            totalAmount: number;
-                            paidAmount: number;
+                            /**
+                             * @description Monetary value as a decimal string
+                             * @example 150.50
+                             */
+                            totalAmount: string;
+                            /**
+                             * @description Monetary value as a decimal string
+                             * @example 150.50
+                             */
+                            paidAmount: string;
                             /** @enum {string} */
                             status: "draft" | "pending" | "partial" | "paid" | "overdue" | "cancelled";
                             dueDate?: string | unknown;
                             notes?: string | null;
-                            balance: number;
+                            /**
+                             * @description Monetary value as a decimal string
+                             * @example 150.50
+                             */
+                            balance: string;
                             patient?: {
                                 /** Format: uuid */
                                 id: string;
@@ -15651,7 +16049,11 @@ export interface paths {
                                 invoiceId: string;
                                 organizationId: string;
                                 paymentNumber: number;
-                                amount: number;
+                                /**
+                                 * @description Monetary value as a decimal string
+                                 * @example 150.50
+                                 */
+                                amount: string;
                                 paymentMethod: string;
                                 reference?: string | null;
                                 receivedAt: string;
@@ -15664,7 +16066,11 @@ export interface paths {
                                 id: string;
                                 treatmentName: string;
                                 toothNumber: number;
-                                effectivePrice: number;
+                                /**
+                                 * @description Monetary value as a decimal string
+                                 * @example 150.50
+                                 */
+                                effectivePrice: string;
                             }[];
                             createdAt: string;
                             updatedAt: string;
@@ -15990,7 +16396,11 @@ export interface paths {
                 content: {
                     "application/json": {
                         title?: string;
-                        totalAmount?: number;
+                        /**
+                         * @description Monetary value as a decimal string or number
+                         * @example 150.50
+                         */
+                        totalAmount?: string | number;
                         /** Format: date-time */
                         dueDate?: string | null;
                         /** @enum {string} */
@@ -16016,13 +16426,25 @@ export interface paths {
                             visitId?: string | null;
                             organizationId: string;
                             title: string;
-                            totalAmount: number;
-                            paidAmount: number;
+                            /**
+                             * @description Monetary value as a decimal string
+                             * @example 150.50
+                             */
+                            totalAmount: string;
+                            /**
+                             * @description Monetary value as a decimal string
+                             * @example 150.50
+                             */
+                            paidAmount: string;
                             /** @enum {string} */
                             status: "draft" | "pending" | "partial" | "paid" | "overdue" | "cancelled";
                             dueDate?: string | unknown;
                             notes?: string | null;
-                            balance: number;
+                            /**
+                             * @description Monetary value as a decimal string
+                             * @example 150.50
+                             */
+                            balance: string;
                             patient?: {
                                 /** Format: uuid */
                                 id: string;
@@ -16042,7 +16464,11 @@ export interface paths {
                                 invoiceId: string;
                                 organizationId: string;
                                 paymentNumber: number;
-                                amount: number;
+                                /**
+                                 * @description Monetary value as a decimal string
+                                 * @example 150.50
+                                 */
+                                amount: string;
                                 paymentMethod: string;
                                 reference?: string | null;
                                 receivedAt: string;
@@ -16055,7 +16481,11 @@ export interface paths {
                                 id: string;
                                 treatmentName: string;
                                 toothNumber: number;
-                                effectivePrice: number;
+                                /**
+                                 * @description Monetary value as a decimal string
+                                 * @example 150.50
+                                 */
+                                effectivePrice: string;
                             }[];
                             createdAt: string;
                             updatedAt: string;
@@ -16242,13 +16672,25 @@ export interface paths {
                             visitId?: string | null;
                             organizationId: string;
                             title: string;
-                            totalAmount: number;
-                            paidAmount: number;
+                            /**
+                             * @description Monetary value as a decimal string
+                             * @example 150.50
+                             */
+                            totalAmount: string;
+                            /**
+                             * @description Monetary value as a decimal string
+                             * @example 150.50
+                             */
+                            paidAmount: string;
                             /** @enum {string} */
                             status: "draft" | "pending" | "partial" | "paid" | "overdue" | "cancelled";
                             dueDate?: string | unknown;
                             notes?: string | null;
-                            balance: number;
+                            /**
+                             * @description Monetary value as a decimal string
+                             * @example 150.50
+                             */
+                            balance: string;
                             patient?: {
                                 /** Format: uuid */
                                 id: string;
@@ -16268,7 +16710,11 @@ export interface paths {
                                 invoiceId: string;
                                 organizationId: string;
                                 paymentNumber: number;
-                                amount: number;
+                                /**
+                                 * @description Monetary value as a decimal string
+                                 * @example 150.50
+                                 */
+                                amount: string;
                                 paymentMethod: string;
                                 reference?: string | null;
                                 receivedAt: string;
@@ -16281,7 +16727,11 @@ export interface paths {
                                 id: string;
                                 treatmentName: string;
                                 toothNumber: number;
-                                effectivePrice: number;
+                                /**
+                                 * @description Monetary value as a decimal string
+                                 * @example 150.50
+                                 */
+                                effectivePrice: string;
                             }[];
                             createdAt: string;
                             updatedAt: string;
@@ -16438,13 +16888,25 @@ export interface paths {
                             visitId?: string | null;
                             organizationId: string;
                             title: string;
-                            totalAmount: number;
-                            paidAmount: number;
+                            /**
+                             * @description Monetary value as a decimal string
+                             * @example 150.50
+                             */
+                            totalAmount: string;
+                            /**
+                             * @description Monetary value as a decimal string
+                             * @example 150.50
+                             */
+                            paidAmount: string;
                             /** @enum {string} */
                             status: "draft" | "pending" | "partial" | "paid" | "overdue" | "cancelled";
                             dueDate?: string | unknown;
                             notes?: string | null;
-                            balance: number;
+                            /**
+                             * @description Monetary value as a decimal string
+                             * @example 150.50
+                             */
+                            balance: string;
                             patient?: {
                                 /** Format: uuid */
                                 id: string;
@@ -16464,7 +16926,11 @@ export interface paths {
                                 invoiceId: string;
                                 organizationId: string;
                                 paymentNumber: number;
-                                amount: number;
+                                /**
+                                 * @description Monetary value as a decimal string
+                                 * @example 150.50
+                                 */
+                                amount: string;
                                 paymentMethod: string;
                                 reference?: string | null;
                                 receivedAt: string;
@@ -16477,11 +16943,19 @@ export interface paths {
                                 id: string;
                                 treatmentName: string;
                                 toothNumber: number;
-                                effectivePrice: number;
+                                /**
+                                 * @description Monetary value as a decimal string
+                                 * @example 150.50
+                                 */
+                                effectivePrice: string;
                             }[];
                             createdAt: string;
                             updatedAt: string;
-                            refundedAmount: number;
+                            /**
+                             * @description Monetary value as a decimal string
+                             * @example 150.50
+                             */
+                            refundedAmount: string;
                         };
                     };
                 };
@@ -16620,7 +17094,11 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        amount: number;
+                        /**
+                         * @description Monetary value as a decimal string or number
+                         * @example 150.50
+                         */
+                        amount: string | number;
                         paymentMethod: string;
                         reference?: string | null;
                         /** Format: date-time */
@@ -16643,7 +17121,11 @@ export interface paths {
                             invoiceId: string;
                             organizationId: string;
                             paymentNumber: number;
-                            amount: number;
+                            /**
+                             * @description Monetary value as a decimal string
+                             * @example 150.50
+                             */
+                            amount: string;
                             paymentMethod: string;
                             reference?: string | null;
                             receivedAt: string;
@@ -18327,9 +18809,10 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            permissions: ("patients:create" | "patients:read" | "patients:update" | "patients:delete" | "dentists:create" | "dentists:read" | "dentists:update" | "dentists:delete" | "branches:create" | "branches:read" | "branches:update" | "branches:delete" | "visits:create" | "visits:read" | "visits:update" | "visits:delete" | "invoices:create" | "invoices:read" | "invoices:update" | "invoices:delete" | "invoices:issue" | "invoices:cancel" | "payments:create" | "payments:read" | "payments:delete" | "uploads:create" | "uploads:read" | "uploads:delete" | "roles:create" | "roles:read" | "roles:update" | "roles:delete" | "staff:read" | "treasury:read" | "stock:create" | "stock:read" | "stock:update" | "stock:delete" | "expenses:create" | "expenses:read" | "expenses:delete" | "subscription:read" | "subscription:manage" | "notifications:read" | "notifications:update" | "allergies:create" | "allergies:read" | "allergies:update" | "allergies:delete")[];
+                            permissions: ("patients:create" | "patients:read" | "patients:update" | "patients:delete" | "dentists:create" | "dentists:read" | "dentists:update" | "dentists:delete" | "branches:create" | "branches:read" | "branches:update" | "branches:delete" | "my_visits:create" | "my_visits:read" | "my_visits:update" | "my_visits:delete" | "other_visits:create" | "other_visits:read" | "other_visits:update" | "other_visits:delete" | "invoices:create" | "invoices:read" | "invoices:update" | "invoices:delete" | "invoices:issue" | "invoices:cancel" | "payments:create" | "payments:read" | "payments:delete" | "uploads:create" | "uploads:read" | "uploads:delete" | "roles:create" | "roles:read" | "roles:update" | "roles:delete" | "staff:read" | "treasury:read" | "stock:create" | "stock:read" | "stock:update" | "stock:delete" | "expenses:create" | "expenses:read" | "expenses:delete" | "subscription:read" | "subscription:manage" | "notifications:read" | "notifications:update" | "allergies:create" | "allergies:read" | "allergies:update" | "allergies:delete")[];
                             role: string;
                             isOwner: boolean;
+                            dentistId: string | null;
                         };
                     };
                 };
@@ -18625,8 +19108,8 @@ export interface paths {
                             memberId: string;
                             role: string;
                             hasCustomPermissions: boolean;
-                            permissions: ("patients:create" | "patients:read" | "patients:update" | "patients:delete" | "dentists:create" | "dentists:read" | "dentists:update" | "dentists:delete" | "branches:create" | "branches:read" | "branches:update" | "branches:delete" | "visits:create" | "visits:read" | "visits:update" | "visits:delete" | "invoices:create" | "invoices:read" | "invoices:update" | "invoices:delete" | "invoices:issue" | "invoices:cancel" | "payments:create" | "payments:read" | "payments:delete" | "uploads:create" | "uploads:read" | "uploads:delete" | "roles:create" | "roles:read" | "roles:update" | "roles:delete" | "staff:read" | "treasury:read" | "stock:create" | "stock:read" | "stock:update" | "stock:delete" | "expenses:create" | "expenses:read" | "expenses:delete" | "subscription:read" | "subscription:manage" | "notifications:read" | "notifications:update" | "allergies:create" | "allergies:read" | "allergies:update" | "allergies:delete")[];
-                            rolePermissions: ("patients:create" | "patients:read" | "patients:update" | "patients:delete" | "dentists:create" | "dentists:read" | "dentists:update" | "dentists:delete" | "branches:create" | "branches:read" | "branches:update" | "branches:delete" | "visits:create" | "visits:read" | "visits:update" | "visits:delete" | "invoices:create" | "invoices:read" | "invoices:update" | "invoices:delete" | "invoices:issue" | "invoices:cancel" | "payments:create" | "payments:read" | "payments:delete" | "uploads:create" | "uploads:read" | "uploads:delete" | "roles:create" | "roles:read" | "roles:update" | "roles:delete" | "staff:read" | "treasury:read" | "stock:create" | "stock:read" | "stock:update" | "stock:delete" | "expenses:create" | "expenses:read" | "expenses:delete" | "subscription:read" | "subscription:manage" | "notifications:read" | "notifications:update" | "allergies:create" | "allergies:read" | "allergies:update" | "allergies:delete")[];
+                            permissions: ("patients:create" | "patients:read" | "patients:update" | "patients:delete" | "dentists:create" | "dentists:read" | "dentists:update" | "dentists:delete" | "branches:create" | "branches:read" | "branches:update" | "branches:delete" | "my_visits:create" | "my_visits:read" | "my_visits:update" | "my_visits:delete" | "other_visits:create" | "other_visits:read" | "other_visits:update" | "other_visits:delete" | "invoices:create" | "invoices:read" | "invoices:update" | "invoices:delete" | "invoices:issue" | "invoices:cancel" | "payments:create" | "payments:read" | "payments:delete" | "uploads:create" | "uploads:read" | "uploads:delete" | "roles:create" | "roles:read" | "roles:update" | "roles:delete" | "staff:read" | "treasury:read" | "stock:create" | "stock:read" | "stock:update" | "stock:delete" | "expenses:create" | "expenses:read" | "expenses:delete" | "subscription:read" | "subscription:manage" | "notifications:read" | "notifications:update" | "allergies:create" | "allergies:read" | "allergies:update" | "allergies:delete")[];
+                            rolePermissions: ("patients:create" | "patients:read" | "patients:update" | "patients:delete" | "dentists:create" | "dentists:read" | "dentists:update" | "dentists:delete" | "branches:create" | "branches:read" | "branches:update" | "branches:delete" | "my_visits:create" | "my_visits:read" | "my_visits:update" | "my_visits:delete" | "other_visits:create" | "other_visits:read" | "other_visits:update" | "other_visits:delete" | "invoices:create" | "invoices:read" | "invoices:update" | "invoices:delete" | "invoices:issue" | "invoices:cancel" | "payments:create" | "payments:read" | "payments:delete" | "uploads:create" | "uploads:read" | "uploads:delete" | "roles:create" | "roles:read" | "roles:update" | "roles:delete" | "staff:read" | "treasury:read" | "stock:create" | "stock:read" | "stock:update" | "stock:delete" | "expenses:create" | "expenses:read" | "expenses:delete" | "subscription:read" | "subscription:manage" | "notifications:read" | "notifications:update" | "allergies:create" | "allergies:read" | "allergies:update" | "allergies:delete")[];
                         };
                     };
                 };
@@ -18765,8 +19248,8 @@ export interface paths {
                             memberId: string;
                             role: string;
                             hasCustomPermissions: boolean;
-                            permissions: ("patients:create" | "patients:read" | "patients:update" | "patients:delete" | "dentists:create" | "dentists:read" | "dentists:update" | "dentists:delete" | "branches:create" | "branches:read" | "branches:update" | "branches:delete" | "visits:create" | "visits:read" | "visits:update" | "visits:delete" | "invoices:create" | "invoices:read" | "invoices:update" | "invoices:delete" | "invoices:issue" | "invoices:cancel" | "payments:create" | "payments:read" | "payments:delete" | "uploads:create" | "uploads:read" | "uploads:delete" | "roles:create" | "roles:read" | "roles:update" | "roles:delete" | "staff:read" | "treasury:read" | "stock:create" | "stock:read" | "stock:update" | "stock:delete" | "expenses:create" | "expenses:read" | "expenses:delete" | "subscription:read" | "subscription:manage" | "notifications:read" | "notifications:update" | "allergies:create" | "allergies:read" | "allergies:update" | "allergies:delete")[];
-                            rolePermissions: ("patients:create" | "patients:read" | "patients:update" | "patients:delete" | "dentists:create" | "dentists:read" | "dentists:update" | "dentists:delete" | "branches:create" | "branches:read" | "branches:update" | "branches:delete" | "visits:create" | "visits:read" | "visits:update" | "visits:delete" | "invoices:create" | "invoices:read" | "invoices:update" | "invoices:delete" | "invoices:issue" | "invoices:cancel" | "payments:create" | "payments:read" | "payments:delete" | "uploads:create" | "uploads:read" | "uploads:delete" | "roles:create" | "roles:read" | "roles:update" | "roles:delete" | "staff:read" | "treasury:read" | "stock:create" | "stock:read" | "stock:update" | "stock:delete" | "expenses:create" | "expenses:read" | "expenses:delete" | "subscription:read" | "subscription:manage" | "notifications:read" | "notifications:update" | "allergies:create" | "allergies:read" | "allergies:update" | "allergies:delete")[];
+                            permissions: ("patients:create" | "patients:read" | "patients:update" | "patients:delete" | "dentists:create" | "dentists:read" | "dentists:update" | "dentists:delete" | "branches:create" | "branches:read" | "branches:update" | "branches:delete" | "my_visits:create" | "my_visits:read" | "my_visits:update" | "my_visits:delete" | "other_visits:create" | "other_visits:read" | "other_visits:update" | "other_visits:delete" | "invoices:create" | "invoices:read" | "invoices:update" | "invoices:delete" | "invoices:issue" | "invoices:cancel" | "payments:create" | "payments:read" | "payments:delete" | "uploads:create" | "uploads:read" | "uploads:delete" | "roles:create" | "roles:read" | "roles:update" | "roles:delete" | "staff:read" | "treasury:read" | "stock:create" | "stock:read" | "stock:update" | "stock:delete" | "expenses:create" | "expenses:read" | "expenses:delete" | "subscription:read" | "subscription:manage" | "notifications:read" | "notifications:update" | "allergies:create" | "allergies:read" | "allergies:update" | "allergies:delete")[];
+                            rolePermissions: ("patients:create" | "patients:read" | "patients:update" | "patients:delete" | "dentists:create" | "dentists:read" | "dentists:update" | "dentists:delete" | "branches:create" | "branches:read" | "branches:update" | "branches:delete" | "my_visits:create" | "my_visits:read" | "my_visits:update" | "my_visits:delete" | "other_visits:create" | "other_visits:read" | "other_visits:update" | "other_visits:delete" | "invoices:create" | "invoices:read" | "invoices:update" | "invoices:delete" | "invoices:issue" | "invoices:cancel" | "payments:create" | "payments:read" | "payments:delete" | "uploads:create" | "uploads:read" | "uploads:delete" | "roles:create" | "roles:read" | "roles:update" | "roles:delete" | "staff:read" | "treasury:read" | "stock:create" | "stock:read" | "stock:update" | "stock:delete" | "expenses:create" | "expenses:read" | "expenses:delete" | "subscription:read" | "subscription:manage" | "notifications:read" | "notifications:update" | "allergies:create" | "allergies:read" | "allergies:update" | "allergies:delete")[];
                         };
                     };
                 };
@@ -18934,8 +19417,8 @@ export interface paths {
                             memberId: string;
                             role: string;
                             hasCustomPermissions: boolean;
-                            permissions: ("patients:create" | "patients:read" | "patients:update" | "patients:delete" | "dentists:create" | "dentists:read" | "dentists:update" | "dentists:delete" | "branches:create" | "branches:read" | "branches:update" | "branches:delete" | "visits:create" | "visits:read" | "visits:update" | "visits:delete" | "invoices:create" | "invoices:read" | "invoices:update" | "invoices:delete" | "invoices:issue" | "invoices:cancel" | "payments:create" | "payments:read" | "payments:delete" | "uploads:create" | "uploads:read" | "uploads:delete" | "roles:create" | "roles:read" | "roles:update" | "roles:delete" | "staff:read" | "treasury:read" | "stock:create" | "stock:read" | "stock:update" | "stock:delete" | "expenses:create" | "expenses:read" | "expenses:delete" | "subscription:read" | "subscription:manage" | "notifications:read" | "notifications:update" | "allergies:create" | "allergies:read" | "allergies:update" | "allergies:delete")[];
-                            rolePermissions: ("patients:create" | "patients:read" | "patients:update" | "patients:delete" | "dentists:create" | "dentists:read" | "dentists:update" | "dentists:delete" | "branches:create" | "branches:read" | "branches:update" | "branches:delete" | "visits:create" | "visits:read" | "visits:update" | "visits:delete" | "invoices:create" | "invoices:read" | "invoices:update" | "invoices:delete" | "invoices:issue" | "invoices:cancel" | "payments:create" | "payments:read" | "payments:delete" | "uploads:create" | "uploads:read" | "uploads:delete" | "roles:create" | "roles:read" | "roles:update" | "roles:delete" | "staff:read" | "treasury:read" | "stock:create" | "stock:read" | "stock:update" | "stock:delete" | "expenses:create" | "expenses:read" | "expenses:delete" | "subscription:read" | "subscription:manage" | "notifications:read" | "notifications:update" | "allergies:create" | "allergies:read" | "allergies:update" | "allergies:delete")[];
+                            permissions: ("patients:create" | "patients:read" | "patients:update" | "patients:delete" | "dentists:create" | "dentists:read" | "dentists:update" | "dentists:delete" | "branches:create" | "branches:read" | "branches:update" | "branches:delete" | "my_visits:create" | "my_visits:read" | "my_visits:update" | "my_visits:delete" | "other_visits:create" | "other_visits:read" | "other_visits:update" | "other_visits:delete" | "invoices:create" | "invoices:read" | "invoices:update" | "invoices:delete" | "invoices:issue" | "invoices:cancel" | "payments:create" | "payments:read" | "payments:delete" | "uploads:create" | "uploads:read" | "uploads:delete" | "roles:create" | "roles:read" | "roles:update" | "roles:delete" | "staff:read" | "treasury:read" | "stock:create" | "stock:read" | "stock:update" | "stock:delete" | "expenses:create" | "expenses:read" | "expenses:delete" | "subscription:read" | "subscription:manage" | "notifications:read" | "notifications:update" | "allergies:create" | "allergies:read" | "allergies:update" | "allergies:delete")[];
+                            rolePermissions: ("patients:create" | "patients:read" | "patients:update" | "patients:delete" | "dentists:create" | "dentists:read" | "dentists:update" | "dentists:delete" | "branches:create" | "branches:read" | "branches:update" | "branches:delete" | "my_visits:create" | "my_visits:read" | "my_visits:update" | "my_visits:delete" | "other_visits:create" | "other_visits:read" | "other_visits:update" | "other_visits:delete" | "invoices:create" | "invoices:read" | "invoices:update" | "invoices:delete" | "invoices:issue" | "invoices:cancel" | "payments:create" | "payments:read" | "payments:delete" | "uploads:create" | "uploads:read" | "uploads:delete" | "roles:create" | "roles:read" | "roles:update" | "roles:delete" | "staff:read" | "treasury:read" | "stock:create" | "stock:read" | "stock:update" | "stock:delete" | "expenses:create" | "expenses:read" | "expenses:delete" | "subscription:read" | "subscription:manage" | "notifications:read" | "notifications:update" | "allergies:create" | "allergies:read" | "allergies:update" | "allergies:delete")[];
                         };
                     };
                 };
@@ -20674,6 +21157,8 @@ export interface paths {
                             name: string;
                             slug: string;
                             logo: string | null;
+                            /** @enum {string} */
+                            currency: "ILS" | "USD";
                             ownerName: string | null;
                             createdAt: string;
                             /** @description Whether the organization has active subscription access */
@@ -20937,6 +21422,197 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/invite-by-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Invite a member by invitation code
+         * @description Looks up a user by their invitation code and creates an invitation for them
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        invitationCode: string;
+                        role: string;
+                        organizationId: string;
+                        teamId?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Invitation created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            email: string;
+                            organizationId: string;
+                            role: string;
+                            status: string;
+                            expiresAt: string;
+                        };
+                    };
+                };
+                /** @description Bad request (cannot invite yourself) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description User not found with the provided invitation code */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description User is already a member or has a pending invitation */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -21603,6 +22279,344 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/currency-conversions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a currency conversion job
+         * @description Starts an async currency conversion for the active organization. Owner-only. All monetary values will be multiplied by the provided rate.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Target currency to convert to
+                         * @example USD
+                         * @enum {string}
+                         */
+                        targetCurrency: "ILS" | "USD";
+                        /**
+                         * @description Conversion rate as target_per_source multiplier
+                         * @example 3.08
+                         */
+                        rate: string;
+                        /** @description Optional idempotency key to prevent duplicate conversions */
+                        idempotencyKey?: string;
+                        /** @description Optional note for the conversion */
+                        note?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Conversion job created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            organizationId: string;
+                            fromCurrency: string;
+                            toCurrency: string;
+                            rate: string;
+                            /** @enum {string} */
+                            status: "pending" | "processing" | "completed" | "failed";
+                            requestedAt: string;
+                            startedAt: string | null;
+                            completedAt: string | null;
+                            errorMessage: string | null;
+                            affectedRowCounts: {
+                                [key: string]: number;
+                            } | null;
+                            note: string | null;
+                        };
+                    };
+                };
+                /** @description Bad request (invalid rate, unsupported pair, or already set) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Forbidden (not the owner) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Conflict (conversion already in progress) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/currency-conversions/{conversionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get currency conversion status
+         * @description Retrieves the status of a specific currency conversion job
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    conversionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Conversion job details */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            organizationId: string;
+                            fromCurrency: string;
+                            toCurrency: string;
+                            rate: string;
+                            /** @enum {string} */
+                            status: "pending" | "processing" | "completed" | "failed";
+                            requestedAt: string;
+                            startedAt: string | null;
+                            completedAt: string | null;
+                            errorMessage: string | null;
+                            affectedRowCounts: {
+                                [key: string]: number;
+                            } | null;
+                            note: string | null;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Conversion not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -22491,8 +23505,8 @@ export interface paths {
                     dentistSortBy?: "dentistName" | "commissionRate" | "visitCount" | "totalEarnings";
                     /** @description Sort order (asc or desc, defaults to desc) */
                     dentistSortOrder?: "asc" | "desc";
-                    /** @description Field to sort by: receivedAt, invoiceNumber, totalAmount, clinicShare, dentistShare */
-                    transactionSortBy?: "receivedAt" | "invoiceNumber" | "totalAmount" | "clinicShare" | "dentistShare";
+                    /** @description Field to sort by: createdAt, receivedAt, invoiceNumber, totalAmount, clinicShare, dentistShare */
+                    transactionSortBy?: "createdAt" | "receivedAt" | "invoiceNumber" | "totalAmount" | "clinicShare" | "dentistShare";
                     /** @description Sort order (asc or desc, defaults to desc) */
                     transactionSortOrder?: "asc" | "desc";
                 };
@@ -22509,11 +23523,31 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            totalRevenue: number;
-                            clinicRevenue: number;
-                            dentistPayouts: number;
-                            totalExpenses: number;
-                            netClinicRevenue: number;
+                            /**
+                             * @description Monetary value as a decimal string
+                             * @example 150.50
+                             */
+                            totalRevenue: string;
+                            /**
+                             * @description Monetary value as a decimal string
+                             * @example 150.50
+                             */
+                            clinicRevenue: string;
+                            /**
+                             * @description Monetary value as a decimal string
+                             * @example 150.50
+                             */
+                            dentistPayouts: string;
+                            /**
+                             * @description Monetary value as a decimal string
+                             * @example 150.50
+                             */
+                            totalExpenses: string;
+                            /**
+                             * @description Monetary value as a decimal string
+                             * @example 150.50
+                             */
+                            netClinicRevenue: string;
                             period: {
                                 start: string;
                                 end: string;
@@ -22619,8 +23653,8 @@ export interface paths {
                     dentistSortBy?: "dentistName" | "commissionRate" | "visitCount" | "totalEarnings";
                     /** @description Sort order (asc or desc, defaults to desc) */
                     dentistSortOrder?: "asc" | "desc";
-                    /** @description Field to sort by: receivedAt, invoiceNumber, totalAmount, clinicShare, dentistShare */
-                    transactionSortBy?: "receivedAt" | "invoiceNumber" | "totalAmount" | "clinicShare" | "dentistShare";
+                    /** @description Field to sort by: createdAt, receivedAt, invoiceNumber, totalAmount, clinicShare, dentistShare */
+                    transactionSortBy?: "createdAt" | "receivedAt" | "invoiceNumber" | "totalAmount" | "clinicShare" | "dentistShare";
                     /** @description Sort order (asc or desc, defaults to desc) */
                     transactionSortOrder?: "asc" | "desc";
                 };
@@ -22637,17 +23671,41 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            totalRevenue: number;
-                            clinicRevenue: number;
-                            dentistPayouts: number;
-                            totalExpenses: number;
-                            netClinicRevenue: number;
+                            /**
+                             * @description Monetary value as a decimal string
+                             * @example 150.50
+                             */
+                            totalRevenue: string;
+                            /**
+                             * @description Monetary value as a decimal string
+                             * @example 150.50
+                             */
+                            clinicRevenue: string;
+                            /**
+                             * @description Monetary value as a decimal string
+                             * @example 150.50
+                             */
+                            dentistPayouts: string;
+                            /**
+                             * @description Monetary value as a decimal string
+                             * @example 150.50
+                             */
+                            totalExpenses: string;
+                            /**
+                             * @description Monetary value as a decimal string
+                             * @example 150.50
+                             */
+                            netClinicRevenue: string;
                             byDentist: {
                                 /** Format: uuid */
                                 dentistId: string;
                                 dentistName: string;
                                 commissionRate: number;
-                                totalEarnings: number;
+                                /**
+                                 * @description Monetary value as a decimal string
+                                 * @example 150.50
+                                 */
+                                totalEarnings: string;
                                 visitCount: number;
                             }[];
                             recentTransactions: {
@@ -22657,9 +23715,21 @@ export interface paths {
                                 invoiceId: string;
                                 invoiceNumber: string;
                                 patientName: string;
-                                totalAmount: number;
-                                clinicShare: number;
-                                dentistShare: number;
+                                /**
+                                 * @description Monetary value as a decimal string
+                                 * @example 150.50
+                                 */
+                                totalAmount: string;
+                                /**
+                                 * @description Monetary value as a decimal string
+                                 * @example 150.50
+                                 */
+                                clinicShare: string;
+                                /**
+                                 * @description Monetary value as a decimal string
+                                 * @example 150.50
+                                 */
+                                dentistShare: string;
                                 receivedAt: string;
                             }[];
                         };
@@ -23408,7 +24478,11 @@ export interface paths {
                                 vendor?: string | null;
                                 description?: string | null;
                                 tags?: string[] | null;
-                                assetValue: number;
+                                /**
+                                 * @description Monetary value as a decimal string
+                                 * @example 150.50
+                                 */
+                                assetValue: string;
                                 lowStockThreshold: number;
                                 totalQuantity?: number;
                                 createdAt: string;
@@ -23521,8 +24595,12 @@ export interface paths {
                         vendor?: string | null;
                         description?: string | null;
                         tags?: string[] | null;
-                        /** @default 0 */
-                        assetValue?: number;
+                        /**
+                         * @description Monetary value as a decimal string or number
+                         * @default 0
+                         * @example 150.50
+                         */
+                        assetValue?: string | number;
                         /** @default 5 */
                         lowStockThreshold?: number;
                         branchStocks?: {
@@ -23551,7 +24629,11 @@ export interface paths {
                             vendor?: string | null;
                             description?: string | null;
                             tags?: string[] | null;
-                            assetValue: number;
+                            /**
+                             * @description Monetary value as a decimal string
+                             * @example 150.50
+                             */
+                            assetValue: string;
                             lowStockThreshold: number;
                             totalQuantity?: number;
                             branchStocks?: {
@@ -23688,7 +24770,11 @@ export interface paths {
                             vendor?: string | null;
                             description?: string | null;
                             tags?: string[] | null;
-                            assetValue: number;
+                            /**
+                             * @description Monetary value as a decimal string
+                             * @example 150.50
+                             */
+                            assetValue: string;
                             lowStockThreshold: number;
                             totalQuantity?: number;
                             branchStocks?: {
@@ -24036,8 +25122,12 @@ export interface paths {
                         vendor?: string | null;
                         description?: string | null;
                         tags?: string[] | null;
-                        /** @default 0 */
-                        assetValue?: number;
+                        /**
+                         * @description Monetary value as a decimal string or number
+                         * @default 0
+                         * @example 150.50
+                         */
+                        assetValue?: string | number;
                         /** @default 5 */
                         lowStockThreshold?: number;
                     };
@@ -24061,7 +25151,11 @@ export interface paths {
                             vendor?: string | null;
                             description?: string | null;
                             tags?: string[] | null;
-                            assetValue: number;
+                            /**
+                             * @description Monetary value as a decimal string
+                             * @example 150.50
+                             */
+                            assetValue: string;
                             lowStockThreshold: number;
                             totalQuantity?: number;
                             branchStocks?: {
@@ -24848,7 +25942,11 @@ export interface paths {
                                 branchName?: string;
                                 /** @enum {string} */
                                 category: "stock_purchase" | "other";
-                                totalAmount: number;
+                                /**
+                                 * @description Monetary value as a decimal string
+                                 * @example 150.50
+                                 */
+                                totalAmount: string;
                                 notes?: string | null;
                                 createdAt: string;
                                 updatedAt: string;
@@ -24956,13 +26054,21 @@ export interface paths {
                          * @enum {string}
                          */
                         category?: "stock_purchase" | "other";
-                        totalAmount: number;
+                        /**
+                         * @description Monetary value as a decimal string or number
+                         * @example 150.50
+                         */
+                        totalAmount: string | number;
                         notes?: string;
                         items?: {
                             /** Format: uuid */
                             stockItemId: string;
                             quantity: number;
-                            unitPrice: number;
+                            /**
+                             * @description Monetary value as a decimal string or number
+                             * @example 150.50
+                             */
+                            unitPrice: string | number;
                         }[];
                     };
                 };
@@ -24983,7 +26089,11 @@ export interface paths {
                             branchName?: string;
                             /** @enum {string} */
                             category: "stock_purchase" | "other";
-                            totalAmount: number;
+                            /**
+                             * @description Monetary value as a decimal string
+                             * @example 150.50
+                             */
+                            totalAmount: string;
                             notes?: string | null;
                             items?: {
                                 /** Format: uuid */
@@ -24994,8 +26104,16 @@ export interface paths {
                                 stockItemId: string;
                                 stockItemName?: string;
                                 quantity: number;
-                                unitPrice: number;
-                                totalPrice: number;
+                                /**
+                                 * @description Monetary value as a decimal string
+                                 * @example 150.50
+                                 */
+                                unitPrice: string;
+                                /**
+                                 * @description Monetary value as a decimal string
+                                 * @example 150.50
+                                 */
+                                totalPrice: string;
                                 createdAt: string;
                                 updatedAt: string;
                             }[];
@@ -25117,7 +26235,11 @@ export interface paths {
                             branchName?: string;
                             /** @enum {string} */
                             category: "stock_purchase" | "other";
-                            totalAmount: number;
+                            /**
+                             * @description Monetary value as a decimal string
+                             * @example 150.50
+                             */
+                            totalAmount: string;
                             notes?: string | null;
                             items?: {
                                 /** Format: uuid */
@@ -25128,8 +26250,16 @@ export interface paths {
                                 stockItemId: string;
                                 stockItemName?: string;
                                 quantity: number;
-                                unitPrice: number;
-                                totalPrice: number;
+                                /**
+                                 * @description Monetary value as a decimal string
+                                 * @example 150.50
+                                 */
+                                unitPrice: string;
+                                /**
+                                 * @description Monetary value as a decimal string
+                                 * @example 150.50
+                                 */
+                                totalPrice: string;
                                 createdAt: string;
                                 updatedAt: string;
                             }[];
@@ -26336,8 +27466,11 @@ export interface paths {
                             totalUsers: number;
                             freeTrialUsers: number;
                             totalPatients: number;
-                            /** @description Total paid amount from all invoices in agorot/cents */
-                            totalCashManaged: number;
+                            /**
+                             * @description Monetary value as a decimal string
+                             * @example 150.50
+                             */
+                            totalCashManaged: string;
                         };
                     };
                 };
@@ -27373,7 +28506,11 @@ export interface paths {
                             data: {
                                 id: string;
                                 paymentNumber: string;
-                                amount: number;
+                                /**
+                                 * @description Monetary value as a decimal string
+                                 * @example 150.50
+                                 */
+                                amount: string;
                                 paymentMethod: string | null;
                                 reference: string | null;
                                 receivedAt: string;

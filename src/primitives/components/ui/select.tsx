@@ -26,6 +26,7 @@ interface MobileSelectContextValue {
   onValueChange?: (value: string, label?: string) => void;
   selectedLabel?: string;
   registerItem: (value: string, label: string) => void;
+  setItemsForRegistration: (items: React.ReactNode) => void;
 }
 
 const MobileSelectContext = createContext<MobileSelectContextValue | null>(
@@ -93,7 +94,16 @@ function Select(props: React.ComponentProps<typeof SelectPrimitive.Root>) {
   const { isMobile } = useBreakpoint();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [selectedLabel, setSelectedLabel] = useState<string | undefined>();
+  const [itemsForRegistration, setItemsForRegistration] = useState<React.ReactNode>(null);
   const itemLabelsRef = useRef<Map<string, string>>(new Map());
+  const pendingValueRef = useRef<string | undefined>(value);
+
+  React.useEffect(() => {
+    pendingValueRef.current = value;
+    if (value && itemLabelsRef.current.has(value)) {
+      setSelectedLabel(itemLabelsRef.current.get(value));
+    }
+  }, [value]);
 
   const handleSetOpen = useCallback(
     (open: boolean) => {
@@ -119,20 +129,14 @@ function Select(props: React.ComponentProps<typeof SelectPrimitive.Root>) {
 
   const registerItem = useCallback(
     (itemValue: string, label: string) => {
-      const prevLabel = itemLabelsRef.current.get(itemValue);
       itemLabelsRef.current.set(itemValue, label);
-      if (itemValue === value && prevLabel !== label) {
+      const currentValue = pendingValueRef.current;
+      if (itemValue === currentValue && !selectedLabel) {
         setSelectedLabel(label);
       }
     },
-    [value]
+    [selectedLabel]
   );
-
-  React.useEffect(() => {
-    if (value && itemLabelsRef.current.has(value)) {
-      setSelectedLabel(itemLabelsRef.current.get(value));
-    }
-  }, [value]);
 
   if (isMobile) {
     return (
@@ -143,12 +147,18 @@ function Select(props: React.ComponentProps<typeof SelectPrimitive.Root>) {
           value,
           onValueChange: handleValueChange,
           selectedLabel,
-          registerItem
+          registerItem,
+          setItemsForRegistration
         }}
       >
         <Drawer open={mobileOpen} onOpenChange={handleSetOpen}>
           {children}
         </Drawer>
+        {itemsForRegistration && (
+          <div style={{ display: 'none' }} aria-hidden="true">
+            {itemsForRegistration}
+          </div>
+        )}
       </MobileSelectContext.Provider>
     );
   }
@@ -307,6 +317,12 @@ function SelectContent(props: React.ComponentProps<typeof SelectPrimitive.Conten
     () => ({ highlightRect, setHighlightRect, containerRef }),
     [highlightRect]
   );
+
+  React.useEffect(() => {
+    if (mobileContext) {
+      mobileContext.setItemsForRegistration(children);
+    }
+  }, [mobileContext, children]);
 
   if (mobileContext) {
     return (

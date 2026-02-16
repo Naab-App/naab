@@ -335,7 +335,7 @@ export function useTreatments(params: UseTreatmentsParams) {
     emptyTitle: t('treatments.labels.emptyTitle'),
     emptyDescription: t('treatments.labels.emptyDescription'),
     emptyIcon: PillIcon,
-    searchPlaceholder: t('treatments.labels.searchPlaceholder')
+    searchPlaceholder: t('common.dataTable.searchPlaceholders.treatments')
   };
 
   const handleRowClick = useCallback(

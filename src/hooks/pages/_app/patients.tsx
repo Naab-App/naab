@@ -89,7 +89,7 @@ export function usePatients(params: UsePatientsParams) {
 
   const data: Patient[] =
     params.patientsData.data?.map((p) => {
-      const name = `${p.firstName} ${p.lastName}`.trim();
+      const name = p.fullName;
       const address = p.address ?? '';
       const createdAt = p.createdAt;
       const isActive = p.isActive ?? true;
@@ -261,7 +261,7 @@ export function usePatients(params: UsePatientsParams) {
     emptyTitle: t('patients.labels.emptyMessage'),
     emptyDescription: t('patients.labels.emptyDescription'),
     emptyIcon: StethoscopeIcon,
-    searchPlaceholder: t('patients.labels.searchPlaceholder')
+    searchPlaceholder: t('common.dataTable.searchPlaceholders.patients')
   };
 
   const rowActions: DataTableRowActionsConfig<Patient> | undefined = useMemo(

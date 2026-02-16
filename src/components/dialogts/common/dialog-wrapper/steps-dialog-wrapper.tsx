@@ -13,6 +13,7 @@ import { StepsDialogPrevious } from '@/components/dialogts/common/steps-dialog/s
 import { StepsDialogStep } from '@/components/dialogts/common/steps-dialog/steps-dialog-step';
 import { StepsDialogTitle } from '@/components/dialogts/common/steps-dialog/steps-dialog-title';
 import { Button } from '@/components/ui/button';
+import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 
 interface StepsDialogStepWrapperProps {
   title: string;
@@ -46,30 +47,33 @@ export function StepsDialogStepWrapper(props: StepsDialogStepWrapperProps) {
   const hideFooter = props.hideFooter ?? false;
 
   const { activeStep } = useStepsDialog();
+  const { isMobile } = useBreakpoint();
   const isFirstStep = activeStep === 0;
 
   return (
     <StepsDialogStep className="p-0" title={props.title} icon={props.icon}>
-      <StepsDialogHeader className="flex flex-row items-center gap-2 px-6 pb-3 bg-background-base border-b border-border-subtle md:pt-4 md:bg-background-surface">
-        {isFirstStep ? (
-          <div className="rounded-xl bg-background-base p-2 border">
-            <IconComponent size={24} weight={iconWeight} />
-          </div>
-        ) : (
-          <StepsDialogPrevious
-            className="rounded-xl bg-background-base p-2 border cursor-pointer hover:bg-secondary-hover/50 transition-colors"
-            onClick={props.onBack}
-          >
-            <ArrowLeftIcon
-              size={24}
-              weight="regular"
-              className="rtl:rotate-180"
-            />
-          </StepsDialogPrevious>
-        )}
-        <StepsDialogTitle className="flex-1">{props.title}</StepsDialogTitle>
-        {props.headerAction}
-      </StepsDialogHeader>
+      {!isMobile && (
+        <StepsDialogHeader className="flex flex-row items-center gap-2 px-6 pb-3 bg-background-base border-b border-border-subtle md:pt-4 md:bg-background-surface">
+          {isFirstStep ? (
+            <div className="rounded-xl bg-background-base p-2 border">
+              <IconComponent size={24} weight={iconWeight} />
+            </div>
+          ) : (
+            <StepsDialogPrevious
+              className="rounded-xl bg-background-base p-2 border cursor-pointer hover:bg-secondary-hover/50 transition-colors"
+              onClick={props.onBack}
+            >
+              <ArrowLeftIcon
+                size={24}
+                weight="regular"
+                className="rtl:rotate-180"
+              />
+            </StepsDialogPrevious>
+          )}
+          <StepsDialogTitle className="flex-1">{props.title}</StepsDialogTitle>
+          {props.headerAction}
+        </StepsDialogHeader>
+      )}
       <div className="relative">
         {props.children}
         {isLoading && (

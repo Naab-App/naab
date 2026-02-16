@@ -341,7 +341,7 @@ export function useAllergies(params: UseAllergiesParams) {
     emptyTitle: t('allergies.labels.emptyMessage'),
     emptyDescription: t('allergies.labels.emptyDescription'),
     emptyIcon: WarningDiamondIcon,
-    searchPlaceholder: t('allergies.labels.searchPlaceholder')
+    searchPlaceholder: t('common.dataTable.searchPlaceholders.allergies')
   };
 
   const handleRowClick = useCallback(

@@ -88,7 +88,7 @@ export function useAllPatientsTable(): AllPatientsTableHook {
 
       return {
         id: patient.id,
-        name: `${patient.firstName} ${patient.lastName}`.trim(),
+        name: patient.fullName,
         phone: patient.phone ?? '',
         gender: (patient.gender as PatientGender | null) ?? null,
         isActive,

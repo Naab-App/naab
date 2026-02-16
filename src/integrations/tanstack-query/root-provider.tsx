@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect } from 'react';
 import { GC_TIME, STALE_TIME } from '@/api/common/constants';
+import { registerQueryClient } from '@/lib/logout';
 import {
   type DehydratedState,
   type Query,
@@ -74,6 +75,8 @@ export const queryClient = new QueryClient({
     }
   }
 });
+
+registerQueryClient(queryClient);
 
 let hasRestoredPersistedQueryCache = false;
 let persistTimer: ReturnType<typeof setTimeout> | null = null;

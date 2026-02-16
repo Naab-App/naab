@@ -164,9 +164,7 @@ export const hooks = {
         const cachedPatientDetail = queryClient.getQueryData<PatientResponse>(
           patientsKeys.detail(variables.patientId)
         );
-        const cachedPatientName = cachedPatientDetail
-          ? `${cachedPatientDetail.firstName} ${cachedPatientDetail.lastName}`.trim()
-          : null;
+        const cachedPatientName = cachedPatientDetail?.fullName ?? null;
         const trimmedInputTitle =
           typeof variables.title === 'string' ? variables.title.trim() : '';
         const optimisticTitle =

@@ -1,3 +1,9 @@
+import { scan } from 'react-scan';
+
+scan({
+  enabled: import.meta.env.DEV,
+});
+
 import { StrictMode } from 'react';
 import { isPermissionError } from '@/api';
 import '@/config/env';
@@ -82,8 +88,7 @@ function registerServiceWorker() {
   }
 
   registerSW({
-    onNeedRefresh: handleServiceWorkerNeedRefresh,
-    onOfflineReady: () => toast(i18n.t('common.offlineReady'))
+    onNeedRefresh: handleServiceWorkerNeedRefresh
   });
 }
 

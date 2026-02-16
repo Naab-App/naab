@@ -354,26 +354,15 @@ export function useTabVisitHistory(
       const toDoctor = doctors.find((doctor) => doctor.id === newDoctorId);
       if (!toDoctor) return;
 
-      updateVisitMutation.mutate(
-        {
-          visitId: event.visitId,
-          body: {
-            dentistId: newDoctorId,
-            scheduledAt: newStartDate.toISOString(),
-            endTime: newEndDate.toISOString()
-          },
-          patientId: event.patientId
+      updateVisitMutation.mutate({
+        visitId: event.visitId,
+        body: {
+          dentistId: newDoctorId,
+          scheduledAt: newStartDate.toISOString(),
+          endTime: newEndDate.toISOString()
         },
-        {
-          onSuccess: () => {
-            toast.success(
-              t('reservations.transferToast.success', {
-                doctorName: toDoctor.name
-              })
-            );
-          }
-        }
-      );
+        patientId: event.patientId
+      });
     },
     [doctors, updateVisitMutation, t]
   );

@@ -4,8 +4,7 @@ import { create } from 'zustand';
 
 export interface CreateVisitDialogPatient {
   id: string;
-  firstName: string;
-  lastName: string;
+  fullName: string;
   customId?: string | null;
   photoUrl?: string | null;
   primaryDentistId?: string | null;

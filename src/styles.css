@@ -99,6 +99,14 @@ html[data-reduce-motion='true'] .animate-spin {
   .animate-scroll-hint-right {
     animation: scroll-hint-right 1.6s ease-in-out infinite;
   }
+
+  .animate-scroll-hint-up {
+    animation: scroll-hint-up 1.6s ease-in-out infinite;
+  }
+
+  .animate-scroll-hint-down {
+    animation: scroll-hint-down 1.6s ease-in-out infinite;
+  }
 }
 
 @keyframes highlight-pulse {
@@ -157,6 +165,30 @@ html[data-reduce-motion='true'] .animate-spin {
   }
   50% {
     transform: translateX(4px);
+    opacity: 1;
+  }
+}
+
+@keyframes scroll-hint-up {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.72;
+  }
+  50% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+
+@keyframes scroll-hint-down {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.72;
+  }
+  50% {
+    transform: translateY(4px);
     opacity: 1;
   }
 }

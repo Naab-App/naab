@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { useDebouncer } from '@tanstack/react-pacer';
 import { api } from '@/api';
 import type { PatientSummaryListResponse } from '@/api/patients/types';
 import { useVirtualizer } from '@tanstack/react-virtual';
@@ -8,8 +9,7 @@ export type PatientPickerItem =
 
 interface SelectedPatientDisplay {
   id: string;
-  firstName: string;
-  lastName: string;
+  fullName: string;
   photoUrl: string | null;
   customId: string | null;
 }
@@ -22,10 +22,12 @@ interface UsePatientPickerOptions {
 
 const SCROLL_THRESHOLD = 0.8;
 const PAGE_SIZE = 20;
+const DEBOUNCE_MS = 200;
 
 export function usePatientPicker(options: UsePatientPickerOptions) {
   const [isOpen, setIsOpen] = React.useState(false);
-  const [searchQuery, setSearchQuery] = React.useState('');
+  const [inputValue, setInputValue] = React.useState('');
+  const [debouncedSearch, setDebouncedSearch] = React.useState('');
   const [scrollElement, setScrollElement] =
     React.useState<HTMLDivElement | null>(null);
   const [highlightedIndex, setHighlightedIndex] = React.useState(0);
@@ -34,8 +36,16 @@ export function usePatientPicker(options: UsePatientPickerOptions) {
 
   const searchInputRef = React.useRef<HTMLInputElement>(null);
 
+  const searchDebouncer = useDebouncer(
+    (value: string) => {
+      setDebouncedSearch(value);
+    },
+    { wait: DEBOUNCE_MS },
+    () => null
+  );
+
   const patientsQuery = api.patients.hooks.useInfinitePatientsSummary(
-    searchQuery,
+    debouncedSearch,
     { enabled: isOpen, limit: PAGE_SIZE }
   );
   const { fetchNextPage, hasNextPage, isFetchingNextPage } = patientsQuery;
@@ -77,17 +87,18 @@ export function usePatientPicker(options: UsePatientPickerOptions) {
     (patient: PatientPickerItem) => {
       setSelectedDisplay({
         id: patient.id,
-        firstName: patient.firstName,
-        lastName: patient.lastName,
+        fullName: patient.fullName,
         photoUrl: patient.photoUrl ?? null,
         customId: patient.customId ?? null
       });
       options.onSelect(patient);
       setIsOpen(false);
-      setSearchQuery('');
+      setInputValue('');
+      setDebouncedSearch('');
+      searchDebouncer.cancel();
       setHighlightedIndex(0);
     },
-    [options]
+    [options, searchDebouncer]
   );
 
   const handleKeyDown = React.useCallback(
@@ -121,13 +132,27 @@ export function usePatientPicker(options: UsePatientPickerOptions) {
     [isOpen, items, highlightedIndex, handleSelect, virtualizer]
   );
 
-  const handleOpenChange = React.useCallback((open: boolean) => {
-    setIsOpen(open);
-    if (!open) {
-      setSearchQuery('');
+  const handleOpenChange = React.useCallback(
+    (open: boolean) => {
+      setIsOpen(open);
+      if (!open) {
+        setInputValue('');
+        setDebouncedSearch('');
+        searchDebouncer.cancel();
+        setHighlightedIndex(0);
+      }
+    },
+    [searchDebouncer]
+  );
+
+  const setSearchQuery = React.useCallback(
+    (value: string) => {
+      setInputValue(value);
+      searchDebouncer.maybeExecute(value);
       setHighlightedIndex(0);
-    }
-  }, []);
+    },
+    [searchDebouncer]
+  );
 
   React.useEffect(() => {
     if (isOpen && searchInputRef.current) {
@@ -148,12 +173,15 @@ export function usePatientPicker(options: UsePatientPickerOptions) {
     return null;
   }, [selectedDisplay, options.seedPatient, options.selectedPatientId]);
 
+  const isSearching = inputValue !== debouncedSearch;
+
   return {
     isOpen,
-    searchQuery,
+    searchQuery: inputValue,
     items,
     virtualizer,
-    isLoading: patientsQuery.isLoading,
+    isLoading: patientsQuery.isLoading && items.length === 0,
+    isFetching: patientsQuery.isFetching || isSearching,
     isFetchingNextPage: patientsQuery.isFetchingNextPage,
     hasNextPage: patientsQuery.hasNextPage,
     selectedPatientId: options.selectedPatientId,

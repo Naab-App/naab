@@ -15,8 +15,7 @@ import type { InvoiceTabFilter } from '@/hooks/pages/_app/sales/sales-table';
 
 export interface CommandPalettePatientSummary {
   id: string;
-  firstName: string;
-  lastName: string;
+  fullName: string;
   customId?: string | null;
 }
 
@@ -118,9 +117,9 @@ export function buildPatientItems(
     onSelect: params.onSelect,
     onOpenSubLevel: params.onOpenSubLevel,
     getItemId: (patient) => patient.id,
-    getLabel: (patient) => `${patient.firstName} ${patient.lastName}`,
+    getLabel: (patient) => patient.fullName,
     getKeywords: (patient) => {
-      return [patient.firstName, patient.lastName, patient.customId ?? ''];
+      return [patient.fullName, patient.customId ?? ''];
     }
   });
 }

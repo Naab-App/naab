@@ -193,8 +193,7 @@ export function useCreateVisitDialog(options: UseCreateVisitDialogOptions) {
 
     return {
       id: patient.id,
-      firstName: patient.firstName,
-      lastName: patient.lastName,
+      fullName: patient.fullName,
       photoUrl: patient.photoUrl ?? null,
       customId: patient.customId ?? null
     };

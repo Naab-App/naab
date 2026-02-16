@@ -89,7 +89,7 @@ export function DayCell(props: DayCellProps) {
     <div
       role={canAddVisit ? 'button' : undefined}
       tabIndex={canAddVisit ? -1 : undefined}
-      onClick={handleCellClick}
+      onMouseDown={handleCellClick}
       className={cn(
         'group relative flex h-[139px] flex-col gap-1 border-s border-t py-1.5 lg:pb-2 lg:pt-1',
         props.isFirstColumn && 'border-s-0',
@@ -110,7 +110,7 @@ export function DayCell(props: DayCellProps) {
       {canAddVisit && (
         <button
           type="button"
-          onClick={handleAddVisit}
+          onMouseDown={handleAddVisit}
           aria-label={t('bigCalendar.addVisit')}
           className={cn(
             'absolute top-1 end-1 z-10 hidden items-center gap-1 rounded-md px-1.5 py-1 text-xs font-medium text-muted-foreground opacity-0 pointer-events-none transition-opacity 2xl:flex',

@@ -16,9 +16,7 @@ export function TabVisitHistory(props: TabVisitHistoryProps) {
   const { isMobile } = useBreakpoint();
   const patientDetail = props.patientDetail;
   const patient = patientDetail.patient;
-  const patientName = patient
-    ? `${patient.firstName} ${patient.lastName}`.trim()
-    : undefined;
+  const patientName = patient?.fullName;
 
   const tabVisitHistory = useTabVisitHistory(
     patientDetail.patientId,

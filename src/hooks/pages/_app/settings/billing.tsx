@@ -284,6 +284,7 @@ export function useBilling() {
   const labels = {
     entriesKey: 'settings.billing.history.subscriptions',
     entriesIcon: ReceiptIcon,
+    searchPlaceholder: t('common.dataTable.searchPlaceholders.subscriptions'),
     previousLabel: t('settings.billing.history.previous'),
     nextLabel: t('settings.billing.history.next'),
     documentsKey: 'settings.billing.history.subscriptions',
