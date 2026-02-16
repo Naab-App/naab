@@ -22,6 +22,7 @@ export function UpgradeReminder(props: UpgradeReminderProps) {
   const { t } = useTranslation();
   const {
     sidebar,
+    shouldAnimateOnExpand,
     pricingDialog,
     subscription,
     sparkleColor,
@@ -46,14 +47,14 @@ export function UpgradeReminder(props: UpgradeReminderProps) {
           <motion.div
             className="shrink-0 overflow-hidden mb-2"
             variants={cardAnimationVariants}
-            initial={false}
+            initial={shouldAnimateOnExpand ? 'hidden' : false}
             animate="visible"
             exit="exit"
             transition={{ duration: 0.3, ease: 'easeOut' }}
           >
             <Card
               className="flex items-start px-4 w-[255px] gap-y-2 overflow-hidden group/upgrade bg-background-base relative cursor-pointer"
-              onClick={handleOpenPricing}
+              onMouseDown={handleOpenPricing}
             >
               <div className="absolute top-0 start-0 w-28 h-28 pointer-events-none opacity-60">
                 <SparklesCore

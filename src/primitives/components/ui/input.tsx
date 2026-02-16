@@ -5,17 +5,19 @@ import { cn } from '@/utils/common/cn';
 import { computeTextDirection } from '@/utils/common/compute-text-direction';
 
 const inputVariants = cva(
-  'flex justify-center cursor-text items-center bg-background-base focus-within:hover:bg-background-base transition-colors duration-150 border placeholder:text-text-tertiary',
+  'flex justify-center cursor-text items-center bg-background-base focus-within:hover:bg-background-base transition-colors duration-150 placeholder:text-text-tertiary',
   {
     variants: {
       variant: {
         default:
-          'border-border-default hover:border-secondary-foreground hover:bg-secondary-hover focus-within:border-border-dark',
-        error: 'border-error/90 hover:border-error focus-within:border-error'
+          'border border-border-default hover:border-secondary-foreground hover:bg-secondary-hover focus-within:border-border-dark',
+        error: 'border border-error/90 hover:border-error focus-within:border-error',
+        ghost: 'border-b border-border-default -mt-4'
       },
       roundness: {
         default: 'rounded-lg',
-        full: 'rounded-full'
+        full: 'rounded-full',
+        none: 'rounded-none'
       },
       size: {
         md: 'h-9',
@@ -28,6 +30,12 @@ const inputVariants = cva(
         true: 'flex items-center'
       }
     },
+    compoundVariants: [
+      {
+        variant: 'ghost',
+        className: 'rounded-none'
+      }
+    ],
     defaultVariants: {
       variant: 'default',
       roundness: 'default',

@@ -208,7 +208,7 @@
     }
   },
   "commandPalette": {
-    "searchPlaceholder": "أدخل البحث",
+    "searchPlaceholder": "ابحث عن أي شيء..",
     "groups": {
       "navigation": "انتقل إلى",
       "patients": "المرضى",
@@ -218,7 +218,7 @@
       "patientTabs": "تبويبات المريض",
       "doctorActions": "إجراءات الطبيب",
       "settings": "الإعدادات",
-      "sales": "المبيعات",
+      "sales": "الفواتير",
       "stock": "المخزون"
     },
     "items": {
@@ -227,7 +227,7 @@
       "appointments": "المواعيد",
       "dentists": "الأطباء",
       "branches": "الفروع",
-      "sales": "المبيعات",
+      "sales": "الفواتير",
       "clinic": "العيادة",
       "reservations": "الحجوزات",
       "staff": "الفريق",

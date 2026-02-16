@@ -79,10 +79,9 @@ export function ContentSection(props: ContentSectionProps) {
       ref={listRef}
       onScroll={handleScroll}
       className={cn(
-        'h-[42vh] overflow-y-auto px-3',
+        'min-h-[200px] max-h-[60dvh] flex-1 overflow-y-auto px-3',
         shouldShowEmptyState ? 'py-0' : 'py-2'
       )}
-      style={{ maxHeight: '507px' }}
     >
       {props.commandPalette.hasResults &&
         props.commandPalette.groups.map((group) => (

@@ -46,19 +46,19 @@ export function AppHeaderProfileMenuContent(
 
   return (
     <div className="bg-linear-to-b from-background-overlay via-background-overlay to-background-surface/50">
-      {isMobile && (
-        <div
-          className={cn(
-            'px-4 border-b border-border',
-            inDrawer ? 'pb-4 pt-0' : 'py-4'
-          )}
-        >
+      {isMobile && !inDrawer && (
+        <div className="px-4 py-4 border-b border-border">
           <h3 className="text-base font-semibold text-text-primary">
             {t('header.profile')}
           </h3>
         </div>
       )}
-      <div className="flex items-center gap-3 px-3 py-3 border-b border-border">
+      <div
+        className={cn(
+          'flex items-center gap-3 px-3 py-3 border-b border-border',
+          inDrawer && 'pt-0'
+        )}
+      >
         <UserAvatar
           name={props.userName}
           imageUrl={props.userImage}
@@ -79,27 +79,50 @@ export function AppHeaderProfileMenuContent(
       <div className="p-1.5 flex flex-col">
         <button
           type="button"
-          className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-text-primary hover:bg-secondary transition-colors duration-200 cursor-pointer"
+          className={cn(
+            'flex w-full items-center rounded-lg text-text-primary hover:bg-secondary transition-colors duration-200 cursor-pointer',
+            inDrawer
+              ? 'gap-3 px-4 py-2.5 text-sm'
+              : 'gap-2.5 px-3 py-2 text-sm'
+          )}
           onClick={handleSettings}
           onPointerEnter={props.onPrefetchSettings}
         >
-          <GearIcon className="size-5" weight="duotone" />
+          <GearIcon
+            className={inDrawer ? 'size-5.5' : 'size-5'}
+            weight="duotone"
+          />
           {t('header.settings')}
         </button>
         <button
           type="button"
-          className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-text-primary hover:bg-secondary transition-colors duration-200 cursor-pointer"
+          className={cn(
+            'flex w-full items-center rounded-lg text-text-primary hover:bg-secondary transition-colors duration-200 cursor-pointer',
+            inDrawer
+              ? 'gap-3 px-4 py-2.5 text-sm'
+              : 'gap-2.5 px-3 py-2 text-sm'
+          )}
           onClick={handleSwitchClinic}
         >
-          <BuildingOfficeIcon className="size-5" weight="duotone" />
+          <BuildingOfficeIcon
+            className={inDrawer ? 'size-5.5' : 'size-5'}
+            weight="duotone"
+          />
           {t('switchClinic.modal.title')}
         </button>
         <button
           type="button"
-          className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-error hover:bg-secondary transition-colors duration-200 cursor-pointer"
+          className={cn(
+            'flex w-full items-center rounded-lg text-error hover:bg-secondary transition-colors duration-200 cursor-pointer',
+            inDrawer
+              ? 'gap-3 px-4 py-2.5 text-sm'
+              : 'gap-2.5 px-3 py-2 text-sm'
+          )}
           onClick={handleSignOut}
         >
-          <SignOutIcon className="size-5" />
+          <SignOutIcon
+            className={inDrawer ? 'size-5.5' : 'size-5'}
+          />
           {t('header.signOut')}
         </button>
       </div>

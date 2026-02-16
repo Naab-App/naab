@@ -116,10 +116,27 @@ const drawerVariants = cva(
         bottom: 'inset-x-0 bottom-0 max-h-[95dvh] rounded-t-2xl border-t',
         left: 'inset-y-0 left-0 h-full w-3/4 border-e sm:max-w-sm',
         right: 'inset-y-0 right-0 h-full w-3/4 border-s sm:max-w-sm'
+      },
+      fitContent: {
+        true: 'h-auto',
+        false: ''
       }
     },
+    compoundVariants: [
+      {
+        side: 'bottom',
+        fitContent: true,
+        className: 'max-h-[90dvh]'
+      },
+      {
+        side: 'top',
+        fitContent: true,
+        className: 'max-h-[90dvh]'
+      }
+    ],
     defaultVariants: {
-      side: 'bottom'
+      side: 'bottom',
+      fitContent: false
     }
   }
 );
@@ -131,6 +148,7 @@ interface DrawerContentProps
   showCloseButton?: boolean;
   showDragHandle?: boolean;
   disableSwipe?: boolean;
+  fitContent?: boolean;
 }
 
 function DrawerHandle(
@@ -166,6 +184,7 @@ const DrawerContent = React.forwardRef<
     showCloseButton = true,
     showDragHandle: showDragHandleProp,
     disableSwipe: disableSwipeProp,
+    fitContent = false,
     ...primitiveContentProps
   } = contentProps;
 
@@ -247,7 +266,7 @@ const DrawerContent = React.forwardRef<
         ref={setContentRef}
         data-slot="drawer-content"
         data-vaul-no-drag={disableSwipe ? '' : undefined}
-        className={cn(drawerVariants({ side: side as DrawerSide }), className)}
+        className={cn(drawerVariants({ side: side as DrawerSide, fitContent }), className)}
         {...primitiveContentProps}
       >
         <InDrawerContext.Provider value={true}>

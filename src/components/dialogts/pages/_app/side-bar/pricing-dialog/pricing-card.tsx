@@ -174,12 +174,12 @@ export function PricingCard(props: PricingCardProps) {
         </p>
       </div>
       <div className="mb-6">
-        <div className="flex items-baseline gap-2">
+        <div className="flex items-end gap-1">
           <span className="text-5xl font-medium tracking-tight text-text-primary">
             ₪{props.plan.price}
           </span>
           {props.plan.price > 0 && (
-            <div className="flex flex-col text-sm text-text-secondary leading-tight">
+            <div className="flex flex-col mb-1.5 text-sm text-text-secondary leading-tight">
               <span>{t('pricingDialog.monthly')}</span>
             </div>
           )}

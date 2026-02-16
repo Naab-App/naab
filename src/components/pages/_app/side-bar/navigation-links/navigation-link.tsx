@@ -280,16 +280,19 @@ export function NavigationLink(props: NavigationLinkProps) {
       >
         {label}
       </p>
-      {hasChildren && isSidebarOpen && (
-        <motion.div
-          initial={false}
-          animate={{ rotate: chevronRotation }}
-          transition={chevronTransition}
-          className="shrink-0"
-        >
-          <CaretRightIcon className="size-4" weight="bold" />
-        </motion.div>
-      )}
+      <AnimatePresence initial={false}>
+        {hasChildren && isSidebarOpen && (
+          <motion.div
+            initial={false}
+            animate={{ rotate: chevronRotation, opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={chevronTransition}
+            className="shrink-0"
+          >
+            <CaretRightIcon className="size-4" weight="bold" />
+          </motion.div>
+        )}
+      </AnimatePresence>
     </Link>
   ) : (
     <button
@@ -315,16 +318,19 @@ export function NavigationLink(props: NavigationLinkProps) {
       >
         {label}
       </p>
-      {hasChildren && isSidebarOpen && (
-        <motion.div
-          initial={false}
-          animate={{ rotate: chevronRotation }}
-          transition={chevronTransition}
-          className="shrink-0"
-        >
-          <CaretRightIcon className="size-4" weight="bold" />
-        </motion.div>
-      )}
+      <AnimatePresence initial={false}>
+        {hasChildren && isSidebarOpen && (
+          <motion.div
+            initial={false}
+            animate={{ rotate: chevronRotation, opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={chevronTransition}
+            className="shrink-0"
+          >
+            <CaretRightIcon className="size-4" weight="bold" />
+          </motion.div>
+        )}
+      </AnimatePresence>
     </button>
   );
 

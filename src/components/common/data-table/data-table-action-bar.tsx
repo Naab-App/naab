@@ -278,9 +278,9 @@ export function DataTableActionBar<TData>(
           open={isSearchDrawerOpen}
           onOpenChange={handleSearchDrawerOpenChange}
         >
-          <DrawerContent side="bottom" showCloseButton={false} className="gap-0 p-0">
+          <DrawerContent side="bottom" showCloseButton={false} className="p-0">
             <form
-              className="grid grid-cols-1 gap-2 p-4"
+              className="grid grid-cols-1"
               onSubmit={handleSearchSubmit}
             >
               <Input
@@ -289,24 +289,27 @@ export function DataTableActionBar<TData>(
                 onChange={handleInputChange}
                 onKeyDown={handleKeyDown}
                 autoFocus
-                size="lg"
+                variant="ghost"
+                size="3xl"
                 prefixIcon={
                   <MagnifyingGlassIcon
-                    className="size-4 text-text-secondary"
+                    className="size-5 text-text-secondary"
                     weight="regular"
                   />
                 }
                 placeholder={placeholder}
                 className="min-w-0 flex-1"
               />
-              <Button
-                type="submit"
-                variant="primary"
-                size="lg"
-                layout="full"
-              >
-                {t('common.dataTable.search')}
-              </Button>
+              <div className="p-4 pt-2">
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="lg"
+                  layout="full"
+                >
+                  {t('common.dataTable.search')}
+                </Button>
+              </div>
             </form>
           </DrawerContent>
         </Drawer>

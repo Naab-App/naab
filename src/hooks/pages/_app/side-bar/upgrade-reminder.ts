@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api } from '@/api';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useSubscription } from '@/hooks/common/use-subscription';
@@ -87,8 +87,23 @@ export function useUpgradeReminder(options: UseUpgradeReminderOptions) {
     ? (trialDays / TRIAL_DURATION_DAYS) * 100
     : 0;
 
+  const hasBeenCollapsedRef = useRef(false);
+  const prevIsOpenRef = useRef(options.sidebar.isOpen);
+
+  useEffect(() => {
+    const isOpen = options.sidebar.isOpen;
+    if (prevIsOpenRef.current && !isOpen) {
+      hasBeenCollapsedRef.current = true;
+    }
+    prevIsOpenRef.current = isOpen;
+  }, [options.sidebar.isOpen]);
+
+  const shouldAnimateOnExpand =
+    hasBeenCollapsedRef.current && options.sidebar.isOpen;
+
   return {
     sidebar: options.sidebar,
+    shouldAnimateOnExpand,
     pricingDialog,
     subscription,
     sparkleColor,

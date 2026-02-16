@@ -16,13 +16,12 @@ function ColumnSettingsPopoverHeader() {
   const { t } = useTranslation();
   const isDrawer = usePopoverMode() === 'drawer';
 
+  if (isDrawer) {
+    return null;
+  }
+
   return (
-    <div
-      className={cn(
-        'md:hidden px-4 border-b border-border-default',
-        isDrawer ? 'pb-3 pt-0' : 'py-3'
-      )}
-    >
+    <div className="md:hidden px-4 py-3 border-b border-border-default">
       <span className="text-base font-semibold text-text-primary">
         {t('common.dataTable.columnSettings')}
       </span>

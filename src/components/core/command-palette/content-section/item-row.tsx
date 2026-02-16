@@ -24,7 +24,7 @@ export function ItemRow(props: ItemRowProps) {
       value={itemRow.item.id}
       onSelect={itemRow.onSelect}
       onPointerMove={itemRow.onPointerMove}
-      className="group flex items-center gap-x-3 rounded-lg px-3 py-3 text-md font-medium border border-transparent cursor-pointer data-[selected=true]:bg-secondary data-[selected=true]:border-[#0000000d]"
+      className="group flex items-center justify-between gap-x-3 rounded-lg px-3 py-3 text-md font-medium border border-transparent cursor-pointer data-[selected=true]:bg-secondary data-[selected=true]:border-[#0000000d]"
     >
       <span className="flex items-center gap-x-3 min-w-0">
         <span className="flex shrink-0">

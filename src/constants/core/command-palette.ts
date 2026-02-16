@@ -8,7 +8,7 @@ import {
   GearIcon,
   HouseIcon,
   IdentificationBadgeIcon,
-  PaletteIcon,
+  PillIcon,
   StethoscopeIcon,
   UsersIcon
 } from '@phosphor-icons/react';
@@ -92,7 +92,7 @@ export const COMMAND_PALETTE_GROUPS: CommandPaletteGroup[] = [
       {
         id: 'navigation.treatments',
         labelKey: 'commandPalette.items.treatments',
-        icon: PaletteIcon,
+        icon: PillIcon,
         keywordsKey: 'commandPalette.keywords.treatments',
         to: '/treatments'
       },

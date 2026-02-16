@@ -252,7 +252,8 @@ export function CommandPaletteLayout(props: PropsWithChildren) {
       >
         <DrawerContent
           side="bottom"
-          className="max-h-[85dvh] gap-0 rounded-t-2xl border-border-default bg-background-base p-0 shadow-2xl"
+          fitContent
+          className="gap-0 rounded-t-2xl border-border-default bg-background-base p-0 shadow-2xl"
           showCloseButton={false}
           data-dms-command-palette-root="true"
           aria-label="Command Palette"

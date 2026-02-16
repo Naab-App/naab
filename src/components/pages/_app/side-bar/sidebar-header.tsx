@@ -13,10 +13,12 @@ interface SideBarHeaderProps {
 }
 
 export function SideBarHeader(props: SideBarHeaderProps) {
+  const isExpanded = props.sidebar.isOpen || props.sidebar.isTablet;
+
   return (
     <div
-      className="flex justify-between items-center p-1 overflow-hidden cursor-pointer w-full"
-      onClick={props.sidebar.toggleOpen}
+      className="group/header flex justify-between items-center p-1 overflow-hidden cursor-pointer w-full"
+      onMouseDown={props.sidebar.toggleOpen}
     >
       <div className="p-0.5 flex flex-1 items-center justify-start gap-x-3">
         <div className="relative flex size-10 rounded-2xl bg-secondary text-secondary-foreground justify-center items-center">
@@ -46,7 +48,13 @@ export function SideBarHeader(props: SideBarHeaderProps) {
         size="equal"
         className="p-0.5 text-text-secondary pointer-events-none"
         prefixIcon={CaretDoubleRightIcon}
-        prefixIconProps={{ className: 'size-4.5', weight: 'regular' }}
+        prefixIconProps={{
+          className: cn(
+            'size-4.5 transition-transform duration-300',
+            isExpanded && 'group-hover/header:translate-x-0.5'
+          ),
+          weight: 'regular'
+        }}
       />
     </div>
   );

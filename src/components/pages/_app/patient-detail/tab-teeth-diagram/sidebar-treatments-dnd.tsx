@@ -1,6 +1,6 @@
 import {
   MagnifyingGlassIcon,
-  PaletteIcon
+  PillIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -50,7 +50,7 @@ export function SidebarTreatmentsDnd(props: SidebarTreatmentsDndProps) {
           )}
           {diagram.filteredCatalog.length === 0 && (
             <div className="flex flex-col items-center py-8 text-center">
-              <PaletteIcon
+              <PillIcon
                 className="size-8 text-text-tertiary/40 mb-2"
                 weight="duotone"
               />

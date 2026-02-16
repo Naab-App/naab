@@ -31,6 +31,7 @@ import { ColumnSettingsLoadingState } from './column-settings-loading-state';
 import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { useInDrawer } from '@/components/ui/drawer';
 import type { UseColumnSettingsReturn } from '@/hooks/common/use-column-settings';
 
 interface ColumnSettingsContentProps {
@@ -39,6 +40,7 @@ interface ColumnSettingsContentProps {
 
 export function ColumnSettingsContent(props: ColumnSettingsContentProps) {
   const { t } = useTranslation();
+  const inDrawer = useInDrawer();
   const [searchValue, setSearchValue] = useState('');
   const scrollViewportRef = useRef<HTMLElement | null>(null);
 
@@ -161,23 +163,24 @@ export function ColumnSettingsContent(props: ColumnSettingsContentProps) {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="px-3 pt-2.5 pb-1.5">
+      {inDrawer ? (
         <Input
           value={searchValue}
-          size="md"
+          variant="ghost"
+          size="3xl"
           onChange={(event) => setSearchValue(event.target.value)}
           placeholder={t('common.dataTable.columnSearchPlaceholder')}
           prefixIcon={
-            <MagnifyingGlassIcon className="size-4.5" weight="regular" />
+            <MagnifyingGlassIcon className="size-5" weight="regular" />
           }
           suffixIcon={
             searchValue ? (
               <IconButton
                 variant="ghost"
-                size="iconXs"
+                size="iconSm"
                 icon={XIcon}
                 iconProps={{
-                  className: 'size-3.5 text-text-tertiary',
+                  className: 'size-4 text-text-tertiary',
                   weight: 'bold'
                 }}
                 tooltip={t('common.dataTable.clearColumnSearch')}
@@ -186,7 +189,34 @@ export function ColumnSettingsContent(props: ColumnSettingsContentProps) {
             ) : undefined
           }
         />
-      </div>
+      ) : (
+        <div className="px-3 pt-2.5 pb-1.5">
+          <Input
+            value={searchValue}
+            size="md"
+            onChange={(event) => setSearchValue(event.target.value)}
+            placeholder={t('common.dataTable.columnSearchPlaceholder')}
+            prefixIcon={
+              <MagnifyingGlassIcon className="size-4.5" weight="regular" />
+            }
+            suffixIcon={
+              searchValue ? (
+                <IconButton
+                  variant="ghost"
+                  size="iconXs"
+                  icon={XIcon}
+                  iconProps={{
+                    className: 'size-3.5 text-text-tertiary',
+                    weight: 'bold'
+                  }}
+                  tooltip={t('common.dataTable.clearColumnSearch')}
+                  onClick={() => setSearchValue('')}
+                />
+              ) : undefined
+            }
+          />
+        </div>
+      )}
       <DndContext
         sensors={sensors}
         collisionDetection={closestCenter}

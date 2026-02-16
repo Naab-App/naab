@@ -45,7 +45,7 @@ export function ExportDialog(props: ExportDialogProps) {
               options={props.exportDialog.entityTypeOptions}
               value={props.exportDialog.entityType}
               onChange={props.exportDialog.setEntityType}
-              className="grid grid-cols-1 gap-2 sm:grid-cols-2"
+              className="grid gap-2 grid-cols-2"
             />
           </div>
           <div className="grid gap-2">
@@ -56,7 +56,7 @@ export function ExportDialog(props: ExportDialogProps) {
               options={props.exportDialog.formatOptions}
               value={props.exportDialog.format}
               onChange={props.exportDialog.setFormat}
-              className="grid grid-cols-1 gap-2 sm:grid-cols-2"
+              className="grid gap-2 grid-cols-2"
             />
           </div>
           <div className="flex flex-col gap-5 sm:flex-row">

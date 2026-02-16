@@ -12,7 +12,7 @@ import {
   HouseIcon,
   type Icon,
   PackageIcon,
-  PaletteIcon,
+  PillIcon,
   StethoscopeIcon,
   UserIcon,
   UsersIcon,
@@ -103,7 +103,7 @@ const ROUTE_METADATA: Record<
   },
   '/treatments': {
     labelKey: 'commandPalette.items.treatments',
-    icon: PaletteIcon
+    icon: PillIcon
   },
   '/allergies': {
     labelKey: 'commandPalette.items.allergies',

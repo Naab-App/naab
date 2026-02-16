@@ -48,7 +48,7 @@ const ROOT_LEVEL: CommandPaletteRootLevel = {
   selectedId: undefined
 };
 
-const MIN_SEARCH_LENGTH = 2;
+const MIN_SEARCH_LENGTH = 1;
 const DEBOUNCE_DELAY = 150;
 
 function getLevelSearchValue(
@@ -496,9 +496,8 @@ export function useCommandPalette() {
       return [];
     }
 
-    return COMMAND_PALETTE_GROUPS.map((group) => ({
-      ...group,
-      items: group.items
+    return COMMAND_PALETTE_GROUPS.map((group) => {
+      const filteredItems = group.items
         .filter((item) => {
           if (!item.to) {
             return true;
@@ -521,8 +520,24 @@ export function useCommandPalette() {
           }
 
           return item;
-        })
-    })).filter((group) => group.items.length > 0);
+        });
+
+      const sortedItems = filteredItems.sort((a, b) => {
+        const aIsDashboard = a.id === 'navigation.dashboard';
+        const bIsDashboard = b.id === 'navigation.dashboard';
+        if (aIsDashboard && !bIsDashboard) return -1;
+        if (!aIsDashboard && bIsDashboard) return 1;
+
+        const aHasSecondStep = Boolean(a.onOpenSubLevel);
+        const bHasSecondStep = Boolean(b.onOpenSubLevel);
+        if (aHasSecondStep && !bHasSecondStep) return -1;
+        if (!aHasSecondStep && bHasSecondStep) return 1;
+
+        return 0;
+      });
+
+      return { ...group, items: sortedItems };
+    }).filter((group) => group.items.length > 0);
   }, [
     isPermissionsReady,
     permissionsData,
