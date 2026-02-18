@@ -53,7 +53,6 @@ export interface CalendarContextValue extends UseBigCalendarReturn {
   toggleEventSelection: (event: CalendarEvent) => void;
   clearSelectedEvents: () => void;
   deleteSelectedEvents: () => void;
-  targetDoctorId: string | null;
   setTargetDoctorId: (doctorId: string | null) => void;
 }
 

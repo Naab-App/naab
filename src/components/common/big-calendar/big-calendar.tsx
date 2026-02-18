@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   BigCalendarProps,
   CalendarEvent,
@@ -82,7 +82,7 @@ function getMoveDurationMinutes(calendarEvent: CalendarEvent): number {
   return duration;
 }
 
-export function BigCalendar(props: BigCalendarProps) {
+function BigCalendarComponent(props: BigCalendarProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const direction = useDirection();
@@ -96,7 +96,7 @@ export function BigCalendar(props: BigCalendarProps) {
   const [hideEscapeHint, setHideEscapeHint] = useState(true);
   const [activeEvent, setActiveEvent] = useState<CalendarEvent | null>(null);
   const [draggedHeight, setDraggedHeight] = useState(0);
-  const [previewDeltaMinutes, setPreviewDeltaMinutes] = useState(0);
+  const previewDeltaMinutesRef = useRef(0);
   const [pendingMoves, setPendingMoves] = useState<
     Map<CalendarEvent['id'], PendingMoveOverride>
   >(new Map());
@@ -106,9 +106,6 @@ export function BigCalendar(props: BigCalendarProps) {
   const [selectedEventIds, setSelectedEventIds] = useState<
     Set<CalendarEvent['id']>
   >(() => new Set());
-  const [targetDoctorId, setTargetDoctorIdState] = useState<string | null>(
-    null
-  );
   const [isDraggingEvent, setIsDraggingEvent] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const targetDoctorIdRef = useRef<string | null>(null);
@@ -116,7 +113,6 @@ export function BigCalendar(props: BigCalendarProps) {
 
   const setTargetDoctorId = useCallback((doctorId: string | null) => {
     targetDoctorIdRef.current = doctorId;
-    setTargetDoctorIdState((prev) => (prev === doctorId ? prev : doctorId));
   }, []);
 
   
@@ -141,7 +137,7 @@ export function BigCalendar(props: BigCalendarProps) {
 
   const sensors = useSensors(
     useSensor(MouseSensor, {
-      activationConstraint: { distance: 8 }
+      activationConstraint: { distance: 3 }
     }),
     useSensor(TouchSensor, {
       activationConstraint: { delay: 200, tolerance: 10 }
@@ -200,7 +196,7 @@ export function BigCalendar(props: BigCalendarProps) {
     if (type === 'move') {
       setActiveEvent(calendarEvent);
       setDraggedHeight(getHeight?.() ?? 0);
-      setPreviewDeltaMinutes(0);
+      previewDeltaMinutesRef.current = 0;
     }
   }, []);
 
@@ -214,14 +210,11 @@ export function BigCalendar(props: BigCalendarProps) {
         | 'resize'
         | undefined;
 
-      setIsDraggingEvent(false);
-
       if (calendarEvent && isEventEditLocked(calendarEvent)) {
-        setTimeout(() => {
-          setActiveEvent(null);
-          setTargetDoctorId(null);
-          setPreviewDeltaMinutes(0);
-        }, 300);
+        setIsDraggingEvent(false);
+        setActiveEvent(null);
+        setTargetDoctorId(null);
+        previewDeltaMinutesRef.current = 0;
 
         return;
       }
@@ -260,6 +253,8 @@ export function BigCalendar(props: BigCalendarProps) {
           currentTargetDoctorId !== originalDoctorId;
         const hasTimeChange = snappedMinutes !== 0 || dayOffset !== 0;
 
+        let pendingCallback: (() => void) | null = null;
+
         if (calendarEvent && (hasTimeChange || doctorChanged)) {
           const events = eventsForDragRef.current;
           const duration = getMoveDurationMinutes(calendarEvent);
@@ -284,11 +279,10 @@ export function BigCalendar(props: BigCalendarProps) {
 
           if (conflicts.length > 0) {
             toast.error(t('bigCalendar.conflicts.timeSlotConflict'));
-            setTimeout(() => {
-              setActiveEvent(null);
-              setTargetDoctorId(null);
-              setPreviewDeltaMinutes(0);
-            }, 300);
+            setIsDraggingEvent(false);
+            setActiveEvent(null);
+            setTargetDoctorId(null);
+            previewDeltaMinutesRef.current = 0;
 
             return;
           }
@@ -312,12 +306,13 @@ export function BigCalendar(props: BigCalendarProps) {
 
               return next;
             });
-            onEventDoctorChange(
-              calendarEvent,
-              currentTargetDoctorId,
-              newStartDate,
-              newEndDate
-            );
+            pendingCallback = () =>
+              onEventDoctorChange(
+                calendarEvent,
+                currentTargetDoctorId,
+                newStartDate,
+                newEndDate
+              );
           } else if (hasTimeChange) {
             setPendingResizes((prev) => {
               if (!prev.has(calendarEvent.id)) return prev;
@@ -336,20 +331,24 @@ export function BigCalendar(props: BigCalendarProps) {
 
               return next;
             });
-            onEventDrop?.(calendarEvent, newStartDate, newEndDate);
+            pendingCallback = () =>
+              onEventDrop?.(calendarEvent, newStartDate, newEndDate);
           }
         }
 
-        setTimeout(() => {
-          setActiveEvent(null);
-          setTargetDoctorId(null);
-          setPreviewDeltaMinutes(0);
-        }, 300);
+        setIsDraggingEvent(false);
+        setActiveEvent(null);
+        setTargetDoctorId(null);
+        previewDeltaMinutesRef.current = 0;
+
+        pendingCallback?.();
       } else if (type === 'resize') {
         const snappedMinutes = calculateResizeMinutes(
           event.delta.y,
           calendarEvent ?? null
         );
+
+        let resizeCallback: (() => void) | null = null;
 
         if (calendarEvent && snappedMinutes !== 0) {
           const originalEnd = parseISO(calendarEvent.endDate);
@@ -369,6 +368,8 @@ export function BigCalendar(props: BigCalendarProps) {
 
           const originalStart = parseISO(calendarEvent.startDate);
           if (newEndDate <= originalStart) {
+            setIsDraggingEvent(false);
+
             return;
           }
 
@@ -381,8 +382,13 @@ export function BigCalendar(props: BigCalendarProps) {
 
             return next;
           });
-          onEventResize?.(calendarEvent, newEndDate);
+          resizeCallback = () => onEventResize?.(calendarEvent, newEndDate);
         }
+
+        setIsDraggingEvent(false);
+        resizeCallback?.();
+      } else {
+        setIsDraggingEvent(false);
       }
     },
     [
@@ -402,11 +408,11 @@ export function BigCalendar(props: BigCalendarProps) {
     setIsDraggingEvent(false);
     setActiveEvent(null);
     setTargetDoctorId(null);
-    setPreviewDeltaMinutes(0);
+    previewDeltaMinutesRef.current = 0;
   }, [setTargetDoctorId]);
 
   const handlePreviewDeltaChange = useCallback((delta: number) => {
-    setPreviewDeltaMinutes(delta);
+    previewDeltaMinutesRef.current = delta;
   }, []);
 
   useEffect(() => {
@@ -753,7 +759,6 @@ export function BigCalendar(props: BigCalendarProps) {
       toggleEventSelection,
       clearSelectedEvents,
       deleteSelectedEvents,
-      targetDoctorId,
       setTargetDoctorId
     }),
     [
@@ -811,7 +816,6 @@ export function BigCalendar(props: BigCalendarProps) {
       toggleEventSelection,
       clearSelectedEvents,
       deleteSelectedEvents,
-      targetDoctorId,
       setTargetDoctorId
     ]
   );
@@ -1086,52 +1090,25 @@ export function BigCalendar(props: BigCalendarProps) {
             </AnimatePresence>
           )}
         </div>
-        <DragOverlay
-          dropAnimation={{
-            duration: 300,
-            easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)',
-            keyframes: ({ transform }) => [
-              { 
-                transform: `${transform.initial} scale(1.03)`, 
-                opacity: 1 
-              },
-              { 
-                transform: `${transform.final} scale(0.95)`, 
-                opacity: 0.8 
-              },
-              { 
-                transform: `${transform.final} scale(1)`, 
-                opacity: 1 
-              }
-            ]
-          }}
-        >
+        <DragOverlay dropAnimation={null}>
           {activeEvent && draggedHeight > 0 ? (
-            <motion.div
-              initial={{ scale: 1, opacity: 0.9 }}
-              animate={{
-                scale: 1.03,
-                opacity: 1
-              }}
+            <div
               style={{
                 height: draggedHeight,
-                filter: 'drop-shadow(0 12px 24px rgba(0, 0, 0, 0.15))'
-              }}
-              transition={{
-                type: 'spring',
-                stiffness: 350,
-                damping: 25,
-                mass: 0.8
+                filter: 'drop-shadow(0 8px 16px rgba(0, 0, 0, 0.12))'
               }}
             >
               <MonthEventBadge
                 event={activeEvent}
-                previewDeltaMinutes={previewDeltaMinutes}
+                previewDeltaMinutes={previewDeltaMinutesRef.current}
               />
-            </motion.div>
+            </div>
           ) : null}
         </DragOverlay>
       </CalendarContext.Provider>
     </DndContext>
   );
 }
+
+export const BigCalendar = memo(BigCalendarComponent);
+BigCalendar.displayName = 'BigCalendar';

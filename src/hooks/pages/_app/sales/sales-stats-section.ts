@@ -21,19 +21,19 @@ function mapStatsToCards(
   return [
     {
       title: t('sales.stats.totalSales.title'),
-      value: stats.totalSales,
+      value: Number(stats.totalSales) || 0,
       icon: CoinsIcon,
       format: 'currency'
     },
     {
       title: t('sales.stats.totalPayments.title'),
-      value: stats.totalPayments,
+      value: Number(stats.totalPayments) || 0,
       icon: ReceiptIcon,
       format: 'integer'
     },
     {
       title: t('sales.stats.totalUnpaid.title'),
-      value: stats.totalUnpaid,
+      value: Number(stats.totalUnpaid) || 0,
       icon: WarningCircleIcon,
       format: 'currency'
     }

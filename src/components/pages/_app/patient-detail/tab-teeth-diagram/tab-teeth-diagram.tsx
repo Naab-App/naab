@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { StockItemListItem } from '@/api/stock/types';
-import type { DragEndEvent, DragStartEvent, Modifier } from '@dnd-kit/core';
+import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core';
 import {
   DndContext,
   DragOverlay,
@@ -11,16 +11,13 @@ import {
   useSensors
 } from '@dnd-kit/core';
 import { snapCenterToCursor } from '@dnd-kit/modifiers';
-import { useTranslation } from 'react-i18next';
 import { PriceOverrideDialog } from '@/components/dialogts/pages/_app/patient-detail/tab-teeth-diagram/price-override-dialog';
 import { CenterPanel } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/center-panel';
 import type { DraggableTreatment } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/draggable-treatment-card';
 import { TreatmentDragOverlay } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/draggable-treatment-card';
 import { SidebarTreatmentsDnd } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-treatments-dnd';
 import { SidebarVisits } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-visits';
-import { Button } from '@/components/ui/button';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
-import { useUnsavedChanges } from '@/hooks/common/use-unsaved-changes';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { useSidebarVisits } from '@/hooks/pages/_app/patient-detail/sidebar-visits';
 import { useTeethDiagram } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
@@ -38,25 +35,13 @@ interface TabTeethDiagramProps {
   patientDetail: PatientDetailHook;
 }
 
-const DRAG_CIRCLE_OFFSET_X = -950;
-const DRAG_CIRCLE_OFFSET_Y = 0;
-
-const snapCenterToCursorWithOffset: Modifier = (args) => {
-  const snapped = snapCenterToCursor(args);
-  return {
-    ...snapped,
-    x: snapped.x + DRAG_CIRCLE_OFFSET_X,
-    y: snapped.y + DRAG_CIRCLE_OFFSET_Y
-  };
-};
-
 export function TabTeethDiagram(props: TabTeethDiagramProps) {
   const diagram = useTeethDiagram(props.patientDetail);
   const sidebarVisits = useSidebarVisits({
     diagram,
-    patientDetail: props.patientDetail
+    patientDetail: props.patientDetail,
+    onFiltersChange: diagram.setVisitFilters
   });
-  const { t } = useTranslation();
   const { isMobile } = useBreakpoint();
   const registerTeethDiagramPage = useTeethDiagramPageStore(
     (state) => state.register
@@ -79,7 +64,9 @@ export function TabTeethDiagram(props: TabTeethDiagramProps) {
   useEffect(() => {
     registerTeethDiagramPage();
 
-    return unregisterTeethDiagramPage;
+    return () => {
+      unregisterTeethDiagramPage();
+    };
   }, [registerTeethDiagramPage, unregisterTeethDiagramPage]);
 
   const handleDragStart = useCallback((event: DragStartEvent) => {
@@ -124,7 +111,7 @@ export function TabTeethDiagram(props: TabTeethDiagramProps) {
         item.name,
         item.imageUrl,
         1,
-        item.assetValue ?? 0
+        parseFloat(String(item.assetValue ?? 0))
       );
     },
     [diagram]
@@ -137,44 +124,44 @@ export function TabTeethDiagram(props: TabTeethDiagramProps) {
     [diagram]
   );
 
-  const handleSave = useCallback(async () => {
-    await diagram.batchSave().catch(() => null);
-  }, [diagram]);
+  const selectedStockIds = useMemo(
+    () =>
+      diagram.visits.reduce(
+        (acc, visit) => {
+          const stockIds = new Set(
+            visit.stockItems?.map((s) => s.stockItemId) ?? []
+          );
+          if (stockIds.size > 0) {
+            acc[visit.id] = stockIds;
+          }
 
-  const { dialog: unsavedChangesDialog } = useUnsavedChanges({
-    isDirty: diagram.hasUnsavedChanges
-  });
-
-  const selectedStockIds = diagram.visits.reduce(
-    (acc, visit) => {
-      const stockIds = new Set(
-        visit.stockItems?.map((s) => s.stockItemId) ?? []
-      );
-      if (stockIds.size > 0) {
-        acc[visit.id] = stockIds;
-      }
-
-      return acc;
-    },
-    {} as Record<string, Set<string>>
+          return acc;
+        },
+        {} as Record<string, Set<string>>
+      ),
+    [diagram.visits]
   );
 
-  const stockItemsMap = diagram.visits.reduce(
-    (acc, visit) => {
-      const items =
-        visit.stockItems?.map((s) => ({
-          stockItemId: s.stockItemId,
-          name: s.stockItemName,
-          imageUrl: s.stockItemImageUrl,
-          quantity: s.quantity
-        })) ?? [];
-      if (items.length > 0) {
-        acc[visit.id] = items;
-      }
+  const stockItemsMap = useMemo(
+    () =>
+      diagram.visits.reduce(
+        (acc, visit) => {
+          const items =
+            visit.stockItems?.map((s) => ({
+              stockItemId: s.stockItemId,
+              name: s.stockItemName,
+              imageUrl: s.stockItemImageUrl,
+              quantity: s.quantity
+            })) ?? [];
+          if (items.length > 0) {
+            acc[visit.id] = items;
+          }
 
-      return acc;
-    },
-    {} as Record<string, VisitStockItem[]>
+          return acc;
+        },
+        {} as Record<string, VisitStockItem[]>
+      ),
+    [diagram.visits]
   );
 
   return (
@@ -195,7 +182,7 @@ export function TabTeethDiagram(props: TabTeethDiagramProps) {
               onSelectStockItem={handleSelectStockItem}
               onRemoveStockItem={handleRemoveStockItem}
             />
-            <div className="flex flex-1 min-w-0 flex-col border-s border-border-default/60 bg-background-default">
+            <div className="flex flex-1 min-w-0 flex-col bg-background-default">
               <div className="flex-1 min-h-0 overflow-auto">
                 <CenterPanel
                   diagram={diagram}
@@ -207,37 +194,15 @@ export function TabTeethDiagram(props: TabTeethDiagramProps) {
           </div>
           <DragOverlay
             dropAnimation={null}
-            modifiers={[snapCenterToCursorWithOffset]}
+            modifiers={[snapCenterToCursor]}
           >
             {activeTreatment && (
               <TreatmentDragOverlay treatment={activeTreatment} />
             )}
           </DragOverlay>
         </DndContext>
-        <div className="flex shrink-0 justify-end gap-2 border-t border-border-default/60 bg-background-base px-4 py-3.5">
-          {diagram.hasUnsavedChanges && (
-            <Button
-              variant="outline"
-              onClick={diagram.discardChanges}
-              disabled={diagram.isSaving}
-            >
-              {t('common.discard')}
-            </Button>
-          )}
-          <Button
-            variant="primary"
-            onClick={() => {
-              void handleSave();
-            }}
-            loading={diagram.isSaving}
-            disabled={!diagram.hasUnsavedChanges}
-          >
-            {t('teethDiagram.save')}
-          </Button>
-        </div>
       </div>
       {diagram.priceOverrideDialog && <PriceOverrideDialog diagram={diagram} />}
-      {unsavedChangesDialog}
     </>
   );
 }

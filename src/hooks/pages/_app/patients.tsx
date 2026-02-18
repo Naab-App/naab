@@ -89,7 +89,7 @@ export function usePatients(params: UsePatientsParams) {
 
   const data: Patient[] =
     params.patientsData.data?.map((p) => {
-      const name = p.fullName;
+      const name = `${p.firstName} ${p.lastName}`.trim();
       const address = p.address ?? '';
       const createdAt = p.createdAt;
       const isActive = p.isActive ?? true;

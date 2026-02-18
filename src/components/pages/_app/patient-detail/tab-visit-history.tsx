@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BigCalendar } from '@/components/common/big-calendar/big-calendar';
 import { DeleteVisitDialog } from '@/components/dialogts/common/delete-visit-dialog/delete-visit-dialog';
@@ -10,6 +11,11 @@ import { useTabVisitHistory } from '@/hooks/pages/_app/patient-detail/tab-visit-
 interface TabVisitHistoryProps {
   patientDetail: PatientDetailHook;
 }
+
+const VISIT_HISTORY_CALENDAR_CLASS_NAMES = {
+  header: 'px-4',
+  viewContainer: 'flex-1 overflow-hidden'
+} as const;
 
 export function TabVisitHistory(props: TabVisitHistoryProps) {
   const { t } = useTranslation();
@@ -28,6 +34,21 @@ export function TabVisitHistory(props: TabVisitHistoryProps) {
     PERMISSIONS.MY_VISITS_UPDATE,
     PERMISSIONS.OTHER_VISITS_UPDATE
   ]);
+  const visitHistoryRenderers = useMemo(
+    () => ({
+      doctorViewEmptyState: {
+        title: t(
+          'patientDetail.visitHistory.noVisits',
+          'No visits for this patient'
+        ),
+        description: t(
+          'patientDetail.visitHistory.noVisitsDescription',
+          'Create a visit to see it in the schedule.'
+        )
+      }
+    }),
+    [t]
+  );
 
   return (
     <div className="flex flex-col h-full bg-background-base -mx-4">
@@ -48,18 +69,7 @@ export function TabVisitHistory(props: TabVisitHistoryProps) {
         onTimeSlotWithDoctorPress={
           tabVisitHistory.handleTimeSlotWithDoctorPress
         }
-        renderers={{
-          doctorViewEmptyState: {
-            title: t(
-              'patientDetail.visitHistory.noVisits',
-              'No visits for this patient'
-            ),
-            description: t(
-              'patientDetail.visitHistory.noVisitsDescription',
-              'Create a visit to see it in the schedule.'
-            )
-          }
-        }}
+        renderers={visitHistoryRenderers}
         onEventPress={
           canEditVisit ? tabVisitHistory.handleShowDetails : undefined
         }
@@ -70,10 +80,7 @@ export function TabVisitHistory(props: TabVisitHistoryProps) {
         onShowDetails={tabVisitHistory.handleShowDetails}
         onViewPatientPress={tabVisitHistory.handleViewPatientPress}
         onPayInvoicePress={tabVisitHistory.handlePayInvoicePress}
-        classNames={{
-          header: 'px-4',
-          viewContainer: 'flex-1 overflow-hidden'
-        }}
+        classNames={VISIT_HISTORY_CALENDAR_CLASS_NAMES}
         showFullScreenButton
         showCountSection={!isMobile}
         isFullScreen={patientDetail.isFullScreen}

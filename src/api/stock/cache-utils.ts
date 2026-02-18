@@ -56,7 +56,7 @@ const cacheUtils = createCacheUtils<
     vendor: newStock.vendor ?? null,
     description: newStock.description ?? null,
     tags: newStock.tags ?? null,
-    assetValue: newStock.assetValue ?? 0,
+    assetValue: String(newStock.assetValue ?? '0'),
     lowStockThreshold:
       newStock.lowStockThreshold ?? DEFAULT_LOW_STOCK_THRESHOLD,
     totalQuantity: 0,
@@ -266,7 +266,7 @@ export async function onMutateBulkRestock(
         if (foundIds.has(item.id)) continue;
         const quantity = quantityMap.get(item.id);
         if (quantity !== undefined) {
-          totalAmount += (item.assetValue ?? 0) * quantity;
+          totalAmount += parseFloat(String(item.assetValue ?? 0)) * quantity;
           foundIds.add(item.id);
         }
       }
@@ -277,7 +277,7 @@ export async function onMutateBulkRestock(
       organizationId: '',
       branchId: variables.branchId,
       category: 'stock_purchase',
-      totalAmount,
+      totalAmount: String(totalAmount),
       notes: variables.notes ?? null,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()

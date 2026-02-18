@@ -33,6 +33,7 @@
     "toast": {},
     "clickToReveal": "انقر للكشف",
     "select": "اختر",
+    "dentist": "طبيب الأسنان",
     "language": {
       "english": "الإنجليزية",
       "arabic": "العربية"
@@ -446,7 +447,8 @@
       }
     },
     "allCustomers": {
-      "title": "مرضاي",
+      "title": "جميع المرضى",
+      "subtitle": "قائمة بجميع المرضى المسجلين",
       "filters": {
         "searchPlaceholder": "أدخل اسم المريض أو رقم الهاتف",
         "statusPlaceholder": "كل الحالات",
@@ -4207,6 +4209,12 @@
   },
   "teethDiagram": {
     "visits": "الزيارات",
+    "filters": {
+      "past": "زيارات سابقة",
+      "future": "زيارات قادمة",
+      "mine": "زياراتي",
+      "unpaid": "غير مكتملة"
+    },
     "newVisit": "زيارة جديدة",
     "treatments": "علاجات",
     "showAllVisits": "عرض جميع الزيارات",
@@ -4232,6 +4240,8 @@
     "treatmentHistory": "سجل العلاجات",
     "searchTreatments": "البحث في العلاجات...",
     "noTreatmentsFound": "لا توجد علاجات",
+    "noTreatmentsFoundDescription": "حاول تعديل البحث أو أضف علاجات إلى القائمة",
+    "noTreatmentsAdded": "لا توجد علاجات مضافة",
     "noTreatmentsInVisit": "لا توجد علاجات في هذه الزيارة",
     "noUsedItems": "لا توجد مواد مستخدمة",
     "total": "المجموع",
@@ -4253,6 +4263,7 @@
       "description": "تغيير سعر \"{{name}}\" لهذه الجلسة فقط.",
       "originalPrice": "السعر الأصلي",
       "sessionPrice": "سعر الجلسة",
+      "sessionPricePlaceholder": "أدخل سعر العلاج",
       "save": "حفظ",
       "reset": "إعادة تعيين السعر الأصلي"
     },
@@ -4267,6 +4278,11 @@
       "goToPatientInformation": "عرض المريض"
     },
     "visitLocked": "الزيارة مقفلة بسبب الدفع",
+    "visitLockedDescription": "تم دفع جزء من هذه الزيارة ولا يمكن تعديلها",
+    "visitLockedPaid": "تم دفع الفاتورة",
+    "visitLockedPaidDescription": "لا يمكن تعديل هذه الزيارة",
+    "visitLockedPartial": "تم دفع جزء من الفاتورة",
+    "visitLockedPartialDescription": "لا يمكن تعديل هذه الزيارة",
     "invoiceStatus": {
       "paid": "مدفوع",
       "partial": "مدفوع جزئياً"

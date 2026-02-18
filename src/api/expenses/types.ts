@@ -20,7 +20,7 @@ export interface Expense {
   branchId?: string | null;
   branchName?: string;
   category: ExpenseCategory;
-  totalAmount: number;
+  totalAmount: string;
   notes?: string | null;
   items?: ExpenseItem[];
   createdAt: string;

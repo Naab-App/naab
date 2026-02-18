@@ -2,7 +2,7 @@ import { WarningCircleIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { DeleteConfirmationDialog } from '@/components/dialogts/common/delete-confirmation-dialog/delete-confirmation-dialog';
 import type { UseDeleteInvoiceDialogHook } from '@/hooks/pages/_app/sales/delete-invoice-dialog';
-import { formatCurrency } from '@/utils/common/currency';
+import { formatCurrency, parseNumeric } from '@/utils/common/currency';
 
 interface DeleteInvoiceDialogProps {
   deleteInvoiceDialog: UseDeleteInvoiceDialogHook;
@@ -13,7 +13,7 @@ export function DeleteInvoiceDialog(props: DeleteInvoiceDialogProps) {
   const invoice = props.deleteInvoiceDialog.invoice;
   const invoiceNumber = invoice?.invoiceNumber ?? '-';
   const paidAmount = invoice?.paidAmount ?? 0;
-  const hasPayments = paidAmount > 0;
+  const hasPayments = parseNumeric(paidAmount) > 0;
   const description = hasPayments
     ? t('sales.deleteInvoiceDialog.descriptionWithPayments', {
         invoiceNumber,

@@ -408,7 +408,7 @@ export function seedInvoiceCachesFromSyncedVisits(
         id: string;
         treatmentName: string;
         toothNumber: number;
-        effectivePrice: number;
+        effectivePrice: string;
       }>;
       totalPrice: number;
     }
@@ -423,7 +423,7 @@ export function seedInvoiceCachesFromSyncedVisits(
         id: treatment.id,
         treatmentName: treatment.treatmentName,
         toothNumber: treatment.toothNumber,
-        effectivePrice: parseNumeric(treatment.effectivePrice)
+        effectivePrice: String(treatment.effectivePrice)
       })),
       totalPrice: parseNumeric(visit.totalPrice)
     });
@@ -446,8 +446,8 @@ export function seedInvoiceCachesFromSyncedVisits(
           return {
             ...invoice,
             treatments: visitData.treatments,
-            totalAmount: visitData.totalPrice,
-            balance: visitData.totalPrice - parseNumeric(invoice.paidAmount)
+            totalAmount: String(visitData.totalPrice),
+            balance: String(visitData.totalPrice - parseNumeric(invoice.paidAmount))
           };
         })
       };

@@ -41,7 +41,14 @@ export function StockPage() {
     stockData: stockItemsQuery.data ?? createEmptyPaginatedResponse(),
     isFetching: stockItemsQuery.isFetching,
     onRestockClick: (item) =>
-      restockDialog.handleOpenWithItem(item, stockFilters.selectedBranchId)
+      restockDialog.handleOpenWithItem(
+        {
+          id: item.id,
+          name: item.name,
+          assetValue: Number(item.assetValue) || 0
+        },
+        stockFilters.selectedBranchId
+      )
   });
 
   return (

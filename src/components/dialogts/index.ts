@@ -42,7 +42,6 @@ export * from './pages/_app/patient-detail/patient-header/patient-header-qr-dial
 export * from './pages/_app/patient-detail/tab-patient-information/delete-attachment-dialog';
 export * from './pages/_app/patient-detail/tab-patient-information/upload-attachements-dialog/upload-attachments-dialog';
 export * from './pages/_app/patient-detail/tab-teeth-diagram/price-override-dialog';
-export * from './pages/_app/patient-detail/tab-teeth-diagram/price-override-dialog-inner';
 export * from './pages/_app/patients/patients-table/add-patient-dialog';
 export * from './pages/_app/patients/patients-table/patient-dialog';
 export * from './pages/_app/patients/patients-table/toggle-patient-status-dialog';

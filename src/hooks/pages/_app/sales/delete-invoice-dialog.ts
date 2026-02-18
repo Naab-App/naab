@@ -4,6 +4,7 @@ import type { InvoiceListItem } from '@/api/invoices/types';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { handleApiError } from '@/utils/common/handle-api-error';
+import { parseNumeric } from '@/utils/common/currency';
 
 export type UseDeleteInvoiceDialogHook = ReturnType<
   typeof useDeleteInvoiceDialog
@@ -28,7 +29,7 @@ export function useDeleteInvoiceDialog() {
   const canDelete = (inv: InvoiceListItem | null): boolean => {
     if (!inv) return false;
 
-    return inv.paidAmount === 0;
+    return parseNumeric(inv.paidAmount) === 0;
   };
   const confirmDelete = () => {
     if (!invoice) {

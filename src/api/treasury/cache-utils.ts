@@ -1,4 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
+import { parseNumeric } from '@/utils/common/currency';
 import { treasuryKeys } from './keys';
 import type {
   RecentTransaction,
@@ -100,9 +101,9 @@ export function optimisticallyUpdateTreasury(
 
       return {
         ...old,
-        totalRevenue: old.totalRevenue + paymentData.totalAmount,
-        clinicRevenue: old.clinicRevenue + totalClinicShare,
-        dentistPayouts: old.dentistPayouts + totalDentistShare
+        totalRevenue: String(parseNumeric(old.totalRevenue) + paymentData.totalAmount),
+        clinicRevenue: String(parseNumeric(old.clinicRevenue) + totalClinicShare),
+        dentistPayouts: String(parseNumeric(old.dentistPayouts) + totalDentistShare)
       };
     }
   );
@@ -133,7 +134,7 @@ export function optimisticallyUpdateTreasury(
 
         return {
           ...dentist,
-          totalEarnings: dentist.totalEarnings + share.amount,
+          totalEarnings: String(parseNumeric(dentist.totalEarnings) + share.amount),
           procedureCount: dentist.procedureCount + share.count
         };
       });
@@ -147,7 +148,7 @@ export function optimisticallyUpdateTreasury(
             dentistId: dist.dentistId,
             dentistName: dist.dentistName,
             commissionRate: dist.commissionRate,
-            totalEarnings: dist.dentistShare,
+            totalEarnings: String(dist.dentistShare),
             procedureCount: dist.procedureId ? 1 : 0
           });
         }
@@ -158,17 +159,17 @@ export function optimisticallyUpdateTreasury(
         invoiceId: paymentData.invoiceId,
         invoiceNumber: paymentData.invoiceNumber,
         patientName: paymentData.patientName,
-        totalAmount: paymentData.totalAmount,
-        clinicShare: totalClinicShare,
-        dentistShare: totalDentistShare,
+        totalAmount: String(paymentData.totalAmount),
+        clinicShare: String(totalClinicShare),
+        dentistShare: String(totalDentistShare),
         receivedAt: new Date().toISOString()
       };
 
       return {
         ...old,
-        totalRevenue: old.totalRevenue + paymentData.totalAmount,
-        clinicRevenue: old.clinicRevenue + totalClinicShare,
-        dentistPayouts: old.dentistPayouts + totalDentistShare,
+        totalRevenue: String(parseNumeric(old.totalRevenue) + paymentData.totalAmount),
+        clinicRevenue: String(parseNumeric(old.clinicRevenue) + totalClinicShare),
+        dentistPayouts: String(parseNumeric(old.dentistPayouts) + totalDentistShare),
         byDentist: updatedByDentist,
         recentTransactions: [
           newTransaction,

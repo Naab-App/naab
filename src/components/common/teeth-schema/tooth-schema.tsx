@@ -20,6 +20,7 @@ interface ToothSchemaProps {
   status?: ToothStatus;
   customColors?: ToothColorPalette;
   isSelected?: boolean;
+  hasHoverEffect?: boolean;
   onClick?: (
     toothNumber: number,
     event?: MouseEvent<HTMLDivElement> | KeyboardEvent<HTMLDivElement>
@@ -29,6 +30,7 @@ interface ToothSchemaProps {
 export const ToothSchema = forwardRef<HTMLDivElement, ToothSchemaProps>(
   function toothSchemaComponent(props, ref) {
     const size = props.config.size ?? 30;
+    const hasHoverEffect = props.hasHoverEffect ?? true;
     const colors = getToothColors(
       props.status,
       props.isSelected,
@@ -58,11 +60,12 @@ export const ToothSchema = forwardRef<HTMLDivElement, ToothSchemaProps>(
         role="button"
         tabIndex={0}
         data-tooth={props.config.tooth}
+        data-has-hover={hasHoverEffect}
         aria-pressed={props.isSelected}
         className={cn(
-          'relative h-fit w-fit rounded-xl',
-          'cursor-pointer transition-transform duration-150 hover:scale-110 focus-visible:outline-none',
-          props.isSelected && 'scale-105',
+          'relative h-fit w-fit rounded-xl transition-transform duration-150 focus-visible:outline-none',
+          hasHoverEffect && 'cursor-pointer hover:scale-110',
+          props.isSelected && 'scale-110',
           props.config.className
         )}
         onClick={(event) => handleClick(event)}

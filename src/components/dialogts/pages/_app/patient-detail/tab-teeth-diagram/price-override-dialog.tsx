@@ -1,4 +1,10 @@
-import { PriceOverrideDialogInner } from '@/components/dialogts/pages/_app/patient-detail/tab-teeth-diagram/price-override-dialog-inner';
+import { useState } from 'react';
+import { CurrencyDollarIcon } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
+import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 
 interface PriceOverrideDialogProps {
@@ -9,5 +15,87 @@ export function PriceOverrideDialog(props: PriceOverrideDialogProps) {
   const state = props.diagram.priceOverrideDialog;
   if (!state) return null;
 
-  return <PriceOverrideDialogInner diagram={props.diagram} state={state} />;
+  return <PriceOverrideDialogContent diagram={props.diagram} state={state} />;
+}
+
+interface PriceOverrideDialogContentProps {
+  diagram: TeethDiagramHook;
+  state: NonNullable<TeethDiagramHook['priceOverrideDialog']>;
+}
+
+function PriceOverrideDialogContent(props: PriceOverrideDialogContentProps) {
+  const { t } = useTranslation();
+  const { isMobile, isTablet } = useBreakpoint();
+  const shouldAutoFocus = !isMobile && !isTablet;
+
+  const [price, setPrice] = useState(
+    props.state.overriddenPrice !== null
+      ? String(props.state.overriddenPrice)
+      : String(props.state.originalPrice)
+  );
+
+  const parsedPrice = Number(price);
+  const isValid = !Number.isNaN(parsedPrice) && parsedPrice >= 0;
+  const hasOverride = isValid && parsedPrice !== props.state.originalPrice;
+
+  const handleConfirm = () => {
+    if (!isValid) return;
+    props.diagram.setPriceOverride(
+      props.state.treatmentId,
+      hasOverride ? parsedPrice : null
+    );
+  };
+
+  const handleReset = () => {
+    setPrice(String(props.state.originalPrice));
+  };
+
+  return (
+    <DialogWrapper
+      open
+      onOpenChange={(open) => {
+        if (!open) props.diagram.closePriceOverrideDialog();
+      }}
+      title={props.state.treatmentName}
+      icon={CurrencyDollarIcon}
+      confirmLabel={t('common.save')}
+      cancelLabel={t('common.cancel')}
+      onConfirm={handleConfirm}
+      confirmDisabled={!isValid}
+      onEnterSubmit={handleConfirm}
+      isEnterDisabled={() => !isValid}
+    >
+      <div className="px-6">
+        <label
+          htmlFor="price-override-input"
+          className="text-sm font-medium text-text-primary mb-1.5 block"
+        >
+          {t('teethDiagram.priceOverride.sessionPrice')}
+        </label>
+        <Input
+          id="price-override-input"
+          type="number"
+          inputMode="decimal"
+          name="sessionPrice"
+          autoComplete="off"
+          placeholder={t('teethDiagram.priceOverride.sessionPricePlaceholder')}
+          value={price}
+          onChange={(event) => setPrice(event.target.value)}
+          className="tabular-nums"
+          autoFocus={shouldAutoFocus}
+        />
+        {hasOverride && (
+          <Button
+            type="button"
+            variant="link"
+            size="sm"
+            onClick={handleReset}
+            className="mt-1.5 h-auto p-0 text-[13px] text-primary"
+          >
+            {t('teethDiagram.priceOverride.reset')}
+          </Button>
+        )}
+      </div>
+    </DialogWrapper>
+  );
 }

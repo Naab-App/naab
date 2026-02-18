@@ -31,7 +31,7 @@ export function CreateVisitDialogManager() {
 
     return {
       id: patientData.id,
-      fullName: patientData.fullName,
+      fullName: `${patientData.firstName} ${patientData.lastName}`.trim(),
       customId: patientData.customId ?? null,
       photoUrl: patientData.photoUrl ?? null,
       primaryDentistId: patientData.primaryDentistId ?? null,

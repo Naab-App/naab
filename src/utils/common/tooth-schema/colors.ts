@@ -33,17 +33,12 @@ export function getToothColors(
     return customColors;
   }
 
-  const base = DEFAULT_TOOTH_COLORS[status];
-  if (!isSelected) {
-    return base;
-  }
-
-  if (status === 'healthy') {
+  if (isSelected && status === 'healthy') {
     return {
-      fill: '#e0e7ff',
-      accent: '#6366f1'
+      fill: 'var(--primary-light)',
+      accent: 'var(--primary)'
     };
   }
 
-  return base;
+  return DEFAULT_TOOTH_COLORS[status];
 }

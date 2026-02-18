@@ -8,6 +8,7 @@ import type { ChartConfig } from '@/components/ui/chart';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useDirection } from '@/hooks/common/use-direction';
 import type { TotalVisitorsSectionState } from '@/hooks/pages/_app/dashboard/total-visitors-section';
+import { parseNumeric } from '@/utils/common/currency';
 
 export type SectionContentHook = ReturnType<typeof useSectionContent>;
 
@@ -187,7 +188,7 @@ export function useSectionContent(options: UseSectionContentOptions) {
   const isAllZeros = useMemo(() => {
     if (chartData.length === 0) return true;
 
-    return chartData.every((item) => item.profit === 0 && item.expense === 0);
+    return chartData.every((item) => parseNumeric(item.profit) === 0 && parseNumeric(item.expense) === 0);
   }, [chartData]);
 
   const yAxisDomain = useMemo((): [number, number] => {
@@ -196,7 +197,7 @@ export function useSectionContent(options: UseSectionContentOptions) {
     }
 
     const maxValue = chartData.reduce((highest, item) => {
-      return Math.max(highest, item.profit, item.expense);
+      return Math.max(highest, parseNumeric(item.profit), parseNumeric(item.expense));
     }, 0);
 
     return [0, maxValue > 0 ? maxValue : EMPTY_CHART_DOMAIN[1]];

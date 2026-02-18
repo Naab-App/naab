@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { memo, type ReactNode } from 'react';
 import type { CalendarEvent } from '@/@types/common/big-calendar';
 import {
   ClockIcon,
@@ -20,11 +20,28 @@ import { useEventContextMenu } from '@/hooks/common/big-calendar-context-menu';
 interface EventContextMenuProps {
   event: CalendarEvent;
   children: ReactNode;
+  isDragging?: boolean;
 }
 
-export function EventContextMenu(props: EventContextMenuProps) {
+function areEventContextMenuPropsEqual(
+  prev: EventContextMenuProps,
+  next: EventContextMenuProps
+): boolean {
+  if (prev.isDragging && next.isDragging) {
+    return true;
+  }
+  return (
+    prev.event === next.event &&
+    prev.children === next.children &&
+    Boolean(prev.isDragging) === Boolean(next.isDragging)
+  );
+}
+
+export const EventContextMenu = memo(function EventContextMenu(
+  props: EventContextMenuProps
+) {
   const { t } = useTranslation();
-  const eventContextMenu = useEventContextMenu(props.event);
+  const eventContextMenu = useEventContextMenu(props.event, props.isDragging);
 
   if (!eventContextMenu.hasAnyAction || eventContextMenu.isDragging) {
     return <>{props.children}</>;
@@ -85,4 +102,4 @@ export function EventContextMenu(props: EventContextMenuProps) {
       </ContextMenuContent>
     </ContextMenu>
   );
-}
+}, areEventContextMenuPropsEqual);

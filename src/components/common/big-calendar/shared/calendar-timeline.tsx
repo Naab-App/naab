@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCurrentTime } from '@/hooks/common/use-current-time';
 import { cn } from '@/utils/common/cn';
@@ -16,7 +17,7 @@ interface CalendarTimelineProps {
   lineStickyOffsetPx?: number;
 }
 
-export function CalendarTimeline(props: CalendarTimelineProps) {
+export const CalendarTimeline = memo(function CalendarTimeline(props: CalendarTimelineProps) {
   const { i18n } = useTranslation();
   const currentTime = useCurrentTime();
   const locale = i18n.language === 'ar' ? 'ar-EG' : 'en-US';
@@ -96,4 +97,4 @@ export function CalendarTimeline(props: CalendarTimelineProps) {
       </div>
     </div>
   );
-}
+});

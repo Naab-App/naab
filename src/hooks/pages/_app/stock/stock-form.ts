@@ -158,7 +158,9 @@ export function useStockFormPage(props: StockFormPageProps): StockFormPageHook {
       sku: props.stockItem?.sku ?? '',
       vendor: props.stockItem?.vendor ?? '',
       description: props.stockItem?.description ?? '',
-      assetValue: props.stockItem?.assetValue ?? null,
+      assetValue: props.stockItem?.assetValue
+        ? parseNumeric(props.stockItem.assetValue)
+        : null,
       lowStockThreshold:
         (props.stockItem as StockItemResponse & { lowStockThreshold?: number })
           ?.lowStockThreshold ?? 5,

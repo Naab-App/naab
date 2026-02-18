@@ -10,7 +10,7 @@ import {
 } from '@phosphor-icons/react';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { formatCurrency } from '@/utils/common/currency';
+import { formatCurrency, parseNumeric } from '@/utils/common/currency';
 
 interface ClinicStatCard {
   title: string;
@@ -22,7 +22,7 @@ interface ClinicStatCard {
 interface ClinicCardDefinition {
   titleKey: string;
   icon: typeof BankIcon;
-  getRawValue: (summary: TreasurySummaryResponse) => number;
+  getRawValue: (summary: TreasurySummaryResponse) => string | number;
   getVariant?: (summary: TreasurySummaryResponse) => ClinicStatCard['variant'];
 }
 
@@ -51,9 +51,9 @@ const CARD_DEFINITIONS: ClinicCardDefinition[] = [
   {
     titleKey: 'clinic.stats.netClinicRevenue',
     icon: WalletIcon,
-    getRawValue: (summary) => Math.abs(summary.netClinicRevenue),
+    getRawValue: (summary) => Math.abs(parseNumeric(summary.netClinicRevenue)),
     getVariant: (summary) =>
-      summary.netClinicRevenue >= 0 ? 'success' : 'error'
+      parseNumeric(summary.netClinicRevenue) >= 0 ? 'success' : 'error'
   }
 ];
 

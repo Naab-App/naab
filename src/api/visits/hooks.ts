@@ -164,7 +164,9 @@ export const hooks = {
         const cachedPatientDetail = queryClient.getQueryData<PatientResponse>(
           patientsKeys.detail(variables.patientId)
         );
-        const cachedPatientName = cachedPatientDetail?.fullName ?? null;
+        const cachedPatientName = cachedPatientDetail
+          ? `${cachedPatientDetail.firstName} ${cachedPatientDetail.lastName}`.trim()
+          : null;
         const trimmedInputTitle =
           typeof variables.title === 'string' ? variables.title.trim() : '';
         const optimisticTitle =
@@ -577,7 +579,7 @@ export const hooks = {
               id: string;
               treatmentName: string;
               toothNumber: number;
-              effectivePrice: number;
+              effectivePrice: string;
             }>;
             totalPrice: number;
           }
@@ -589,7 +591,7 @@ export const hooks = {
                 id: t.id,
                 treatmentName: t.treatmentName,
                 toothNumber: t.toothNumber,
-                effectivePrice: parseNumeric(t.effectivePrice)
+                effectivePrice: String(t.effectivePrice)
               })),
               totalPrice: parseNumeric(v.totalPrice)
             });
@@ -614,9 +616,9 @@ export const hooks = {
                 return {
                   ...inv,
                   treatments: visitData.treatments,
-                  totalAmount: visitData.totalPrice,
+                  totalAmount: String(visitData.totalPrice),
                   balance:
-                    visitData.totalPrice - parseNumeric(inv.paidAmount)
+                    String(visitData.totalPrice - parseNumeric(inv.paidAmount))
                 };
               })
             };

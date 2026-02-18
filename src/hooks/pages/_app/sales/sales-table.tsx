@@ -38,7 +38,7 @@ import { UserAvatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/use-permissions';
-import { formatCurrency } from '@/utils/common/currency';
+import { formatCurrency, parseNumeric } from '@/utils/common/currency';
 import { formatDate } from '@/utils/common/date-format';
 
 export type { InvoiceStatus, InvoicePayment };
@@ -72,7 +72,7 @@ export interface PaymentRecord {
 function getPatientFullName(patient: InvoiceListItem['patient']): string {
   if (!patient) return '-';
 
-  return patient.fullName;
+  return `${patient.firstName} ${patient.lastName}`.trim();
 }
 
 function isNewInvoice(createdAt: string): boolean {
@@ -371,7 +371,7 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
           Boolean(onDeleteInvoice) &&
           invoice.status !== 'cancelled' &&
           invoice.status !== 'paid' &&
-          invoice.paidAmount === 0 &&
+          parseNumeric(invoice.paidAmount) === 0 &&
           canCancelInvoice;
         const canOpenPatientDetails =
           canReadPatient && Boolean(invoice.patientId);

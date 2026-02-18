@@ -24,6 +24,8 @@ interface TeethSchemaProps {
 
   orientation?: 'vertical' | 'horizontal';
 
+  getToothHasHoverEffect?: (toothNumber: number) => boolean;
+
   renderToothWrapper?: (
     toothNumber: number,
     toothElement: ReactNode,
@@ -74,6 +76,7 @@ export function TeethSchema(props: TeethSchemaProps) {
     getToothStatus,
     teethData,
     treatmentCatalogMap,
+    getToothHasHoverEffect,
     renderToothWrapper
   } = props;
 
@@ -91,7 +94,7 @@ export function TeethSchema(props: TeethSchemaProps) {
   return (
     <div
       className={cn(
-        'relative flex items-center justify-center overflow-hidden select-none',
+        'relative flex items-center justify-center scale-[1.2] overflow-hidden select-none',
         isHorizontal ? 'h-44 sm:h-52 md:h-64 w-full' : 'h-vw w-68'
       )}
     >
@@ -110,6 +113,10 @@ export function TeethSchema(props: TeethSchemaProps) {
             treatmentCatalogMap
           );
           if (renderToothWrapper) {
+            const hasHoverEffect = getToothHasHoverEffect
+              ? getToothHasHoverEffect(toothNumber)
+              : true;
+
             return renderToothWrapper(
               toothNumber,
               <ToothSchema
@@ -118,6 +125,7 @@ export function TeethSchema(props: TeethSchemaProps) {
                 status={getStatus(toothNumber)}
                 customColors={customColors}
                 isSelected={selectedTooth === toothNumber}
+                hasHoverEffect={hasHoverEffect}
                 onClick={onToothSelect}
               />,
               config

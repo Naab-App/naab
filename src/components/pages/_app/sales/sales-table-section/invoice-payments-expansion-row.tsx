@@ -33,7 +33,7 @@ function mapInvoicePaymentToRecord(payment: InvoicePayment): PaymentRecord {
 
   return {
     id: payment.id,
-    amount: payment.amount,
+    amount: parseFloat(String(payment.amount)),
     paymentDate: payment.receivedAt,
     paymentMethod: payment.paymentMethod,
     receiptNumber
@@ -70,7 +70,7 @@ export function InvoicePaymentsExpansionRow(
   const handleRefundClick = (paymentId: string) => {
     const payment = payments.find((p) => p.id === paymentId);
     if (payment) {
-      setPendingRefund({ paymentId, amount: payment.amount });
+      setPendingRefund({ paymentId, amount: parseFloat(String(payment.amount)) });
     }
   };
 

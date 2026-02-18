@@ -2,8 +2,6 @@ import type { CSSProperties } from 'react';
 import { memo, useCallback, useEffect, useRef } from 'react';
 import type { CalendarEvent } from '@/@types/common/big-calendar';
 import { useDraggable } from '@dnd-kit/core';
-import { motion } from 'motion/react';
-import { useCalendarContext } from '@/components/common/big-calendar/calendar-context';
 import { EventContextMenu } from '@/components/common/big-calendar/shared/event-context-menu';
 import { MonthEventBadge } from '@/components/common/big-calendar/shared/month-event-badge';
 import { PIXELS_PER_HOUR } from '@/utils/common/big-calendar';
@@ -17,6 +15,8 @@ interface DraggableEventBadgeProps {
   style?: CSSProperties;
   isResizing?: boolean;
   resizeDeltaMinutes?: number;
+  disableDragDrop?: boolean;
+  activeEventId?: CalendarEvent['id'] | null;
 }
 
 function areDraggableEventBadgePropsEqual(
@@ -27,16 +27,29 @@ function areDraggableEventBadgePropsEqual(
     previous.event === next.event &&
     previous.style === next.style &&
     Boolean(previous.isResizing) === Boolean(next.isResizing) &&
-    (previous.resizeDeltaMinutes ?? 0) === (next.resizeDeltaMinutes ?? 0)
+    (previous.resizeDeltaMinutes ?? 0) === (next.resizeDeltaMinutes ?? 0) &&
+    Boolean(previous.disableDragDrop) === Boolean(next.disableDragDrop) &&
+    (previous.activeEventId ?? null) === (next.activeEventId ?? null)
   );
 }
+
+const StableMonthEventBadge = memo(function StableMonthEventBadge(props: {
+  event: CalendarEvent;
+  previewResizeDeltaMinutes: number | undefined;
+}) {
+  return (
+    <MonthEventBadge
+      event={props.event}
+      previewResizeDeltaMinutes={props.previewResizeDeltaMinutes}
+    />
+  );
+});
 
 export const DraggableEventBadge = memo(function DraggableEventBadge(
   props: DraggableEventBadgeProps
 ) {
   const nodeRef = useRef<HTMLDivElement>(null);
-  const calendar = useCalendarContext();
-  const disableDragDrop = calendar.disableDragDrop;
+  const disableDragDrop = props.disableDragDrop ?? false;
   const isReadOnly = props.event.isReadOnly ?? false;
   const canDrag = !disableDragDrop && !isReadOnly;
 
@@ -155,7 +168,7 @@ export const DraggableEventBadge = memo(function DraggableEventBadge(
     }
   }, [isMoveDragging]);
 
-  const isMoving = calendar.activeEventId === props.event.id;
+  const isMoving = (props.activeEventId ?? null) === props.event.id;
   const isBeingResized = props.isResizing || isResizeDragging;
   const resizeHeightDelta = isBeingResized
     ? ((props.resizeDeltaMinutes ?? 0) / 60) * PIXELS_PER_HOUR
@@ -171,8 +184,10 @@ export const DraggableEventBadge = memo(function DraggableEventBadge(
     setMoveNodeRef(node);
   };
 
+  const previewResizeDeltaMinutes = isBeingResized ? props.resizeDeltaMinutes : undefined;
+
   return (
-    <motion.div
+    <div
       ref={combinedRef}
       className={cn(
         'group group/badge relative h-full',
@@ -180,28 +195,15 @@ export const DraggableEventBadge = memo(function DraggableEventBadge(
       )}
       style={{
         ...style,
-        visibility: isMoving ? 'hidden' : 'visible'
-      }}
-      initial={false}
-      animate={{
-        scale: isMoveDragging ? 1.02 : 1,
-        opacity: isMoving ? 0 : 1,
-        boxShadow: isMoveDragging
-          ? '0 8px 20px -4px rgba(0, 0, 0, 0.15)'
-          : '0 0 0 0 rgba(0, 0, 0, 0)'
-      }}
-      transition={{
-        type: 'spring',
-        stiffness: 400,
-        damping: 25,
-        mass: 0.8
+        visibility: isMoving ? 'hidden' : 'visible',
+        opacity: isMoving ? 0 : 1
       }}
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
       onTouchCancel={handleTouchEnd}
     >
-      <motion.div
+      <div
         className={cn(
           'h-full',
           disableDragDrop || isReadOnly
@@ -211,37 +213,27 @@ export const DraggableEventBadge = memo(function DraggableEventBadge(
             : 'cursor-grab active:cursor-grabbing',
           isMoving && 'cursor-grabbing'
         )}
-        whileHover={canDrag ? { scale: 1.01 } : undefined}
-        whileTap={canDrag ? { scale: 1.01 } : undefined}
-        transition={{
-          type: 'spring',
-          stiffness: 500,
-          damping: 30
-        }}
         {...moveListeners}
         {...moveAttributes}
       >
-        <MonthEventBadge
+        <StableMonthEventBadge
           event={props.event}
-          previewResizeDeltaMinutes={
-            isBeingResized ? props.resizeDeltaMinutes : undefined
-          }
+          previewResizeDeltaMinutes={previewResizeDeltaMinutes}
         />
-      </motion.div>
+      </div>
       {canDrag && (
-        <EventContextMenu event={props.event}>
-          <motion.div
+        <EventContextMenu event={props.event} isDragging={!!props.activeEventId}>
+          <div
             ref={setResizeNodeRef}
-            className="pointer-events-none group-hover:pointer-events-auto absolute inset-x-0 bottom-0 z-10 h-6 cursor-s-resize sm:h-3 touch-none after:absolute after:inset-x-0 after:bottom-0.5 after:mx-auto after:h-1 after:w-8 after:rounded-full after:bg-current after:opacity-30"
-            initial={{ opacity: 0 }}
-            whileHover={{ opacity: 1, scale: 1.1 }}
-            animate={{ opacity: isResizeDragging ? 1 : 0 }}
-            transition={{ duration: 0.15 }}
+            className={cn(
+              'pointer-events-none group-hover:pointer-events-auto absolute inset-x-0 bottom-0 z-10 h-6 cursor-s-resize sm:h-3 touch-none after:absolute after:inset-x-0 after:bottom-0.5 after:mx-auto after:h-1 after:w-8 after:rounded-full after:bg-current after:opacity-30',
+              isResizeDragging ? 'opacity-100' : 'opacity-0'
+            )}
             {...resizeListeners}
             {...resizeAttributes}
           />
         </EventContextMenu>
       )}
-    </motion.div>
+    </div>
   );
 }, areDraggableEventBadgePropsEqual);

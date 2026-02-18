@@ -6,11 +6,11 @@ export interface TreasuryQueryParams {
 }
 
 export interface TreasuryBalanceResponse {
-  totalRevenue: number;
-  clinicRevenue: number;
-  dentistPayouts: number;
-  totalExpenses: number;
-  netClinicRevenue: number;
+  totalRevenue: string;
+  clinicRevenue: string;
+  dentistPayouts: string;
+  totalExpenses: string;
+  netClinicRevenue: string;
   period: {
     start: string;
     end: string;
@@ -21,7 +21,7 @@ export interface DentistEarning {
   dentistId: string;
   dentistName: string;
   commissionRate: number;
-  totalEarnings: number;
+  totalEarnings: string;
   procedureCount: number;
 }
 
@@ -30,18 +30,18 @@ export interface RecentTransaction {
   invoiceId: string;
   invoiceNumber: string;
   patientName: string;
-  totalAmount: number;
-  clinicShare: number;
-  dentistShare: number;
+  totalAmount: string;
+  clinicShare: string;
+  dentistShare: string;
   receivedAt: string;
 }
 
 export interface TreasurySummaryResponse {
-  totalRevenue: number;
-  clinicRevenue: number;
-  dentistPayouts: number;
-  totalExpenses: number;
-  netClinicRevenue: number;
+  totalRevenue: string;
+  clinicRevenue: string;
+  dentistPayouts: string;
+  totalExpenses: string;
+  netClinicRevenue: string;
   byDentist: DentistEarning[];
   recentTransactions: RecentTransaction[];
 }

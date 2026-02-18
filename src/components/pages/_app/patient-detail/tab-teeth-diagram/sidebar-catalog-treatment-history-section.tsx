@@ -1,6 +1,7 @@
 import { memo, useMemo } from 'react';
 import { ClockCounterClockwiseIcon, XIcon } from '@phosphor-icons/react';
 import { Badge } from '@/components/ui/badge';
+import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { IconButton } from '@/components/ui/icon-button';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 import { formatCurrency } from '@/utils/common/currency';
@@ -57,14 +58,20 @@ export const SidebarCatalogTreatmentHistorySection = memo(
           </div>
         )}
         {history.length === 0 ? (
-          <div className="flex flex-col items-center py-6 text-center">
-            <ClockCounterClockwiseIcon
-              className="size-8 text-text-tertiary/40 mb-2"
-              weight="duotone"
-            />
-            <p className="text-sm text-text-tertiary">
-              {t('teethDiagram.noHistory')}
-            </p>
+          <div className="flex items-center justify-center py-6">
+            <Empty>
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <ClockCounterClockwiseIcon
+                    className="size-5"
+                    weight="duotone"
+                  />
+                </EmptyMedia>
+                <EmptyTitle>
+                  {t('teethDiagram.noHistory')}
+                </EmptyTitle>
+              </EmptyHeader>
+            </Empty>
           </div>
         ) : (
           Object.entries(grouped).map(([dateKey, items]) => (

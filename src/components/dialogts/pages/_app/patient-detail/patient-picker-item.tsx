@@ -15,7 +15,7 @@ interface PatientPickerItemProps {
 
 export function PatientPickerItem(props: PatientPickerItemProps) {
   const isSelected = props.item.id === props.patientPicker.selectedPatientId;
-  const patientName = props.item.fullName;
+  const patientName = `${props.item.firstName} ${props.item.lastName}`.trim();
 
   return (
     <button

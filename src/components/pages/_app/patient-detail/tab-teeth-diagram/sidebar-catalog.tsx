@@ -16,9 +16,11 @@ import {
   AccordionTrigger
 } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
+import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
+import { parseNumeric } from '@/utils/common/currency';
 
 interface SidebarCatalogProps {
   diagram: TeethDiagramHook;
@@ -40,14 +42,14 @@ export function SidebarCatalog(props: SidebarCatalogProps) {
   const isViewOnly = diagram.isSelectedVisitLocked;
 
   return (
-    <div className="relative flex flex-col w-90 shrink-0 bg-background-base">
+    <div className="relative flex flex-col w-90 shrink-0 m-2.5 border border-border-default rounded-lg bg-background-base overflow-hidden">
       {isViewOnly && (
         <div
           className="absolute inset-0 z-10 cursor-not-allowed"
           aria-hidden
         />
       )}
-      <ScrollArea className="flex-1 min-h-0">
+      <ScrollArea className="flex-1 min-h-0" hideScrollbar>
         <div className="px-3 py-2">
           <Accordion defaultValue={defaultOpenSections} multiple>
             {diagram.selectedVisit && (
@@ -104,46 +106,50 @@ export function SidebarCatalog(props: SidebarCatalogProps) {
                     prefixIcon={<MagnifyingGlassIcon className="size-4" />}
                   />
                   <div className="space-y-2">
-                    {diagram.filteredCatalog.map(
-                      (treatment: {
-                        id: string;
-                        name: string;
-                        color: string;
-                        code?: string | null;
-                        price?: number;
-                      }) => (
-                        <SidebarCatalogCard
-                          key={treatment.id}
-                          treatment={treatment}
-                          overriddenPrice={diagram.priceOverrides.get(
-                            treatment.id
-                          )}
-                          onClickCard={() => {
-                            if (!diagram.selectedVisit) return;
+                    {diagram.filteredCatalog.map((treatment) => (
+                      <SidebarCatalogCard
+                        key={treatment.id}
+                        treatment={{
+                          id: treatment.id,
+                          name: treatment.name,
+                          color: treatment.color,
+                          code: treatment.code,
+                          price: parseNumeric(treatment.price)
+                        }}
+                        overriddenPrice={diagram.priceOverrides.get(
+                          treatment.id
+                        )}
+                        onClickCard={() => {
+                          if (!diagram.selectedVisit) return;
 
-                            diagram.openPriceOverrideDialog({
-                              treatmentId: treatment.id,
-                              treatmentName: treatment.name,
-                              originalPrice: treatment.price ?? 0,
-                              overriddenPrice:
-                                diagram.priceOverrides.get(treatment.id) ?? null
-                            });
-                          }}
-                        />
-                      )
-                    )}
+                          diagram.openPriceOverrideDialog({
+                            treatmentId: treatment.id,
+                            treatmentName: treatment.name,
+                            originalPrice: parseNumeric(treatment.price),
+                            overriddenPrice:
+                              diagram.priceOverrides.get(treatment.id) ?? null
+                          });
+                        }}
+                      />
+                    ))}
                     {diagram.filteredCatalog.length === 0 && (
-                      <div className="flex flex-col items-center py-6 text-center">
-                        <CurrencyDollarIcon
-                          className="size-8 text-text-tertiary/40 mb-2"
-                          weight="duotone"
-                        />
-                        <p className="text-sm text-text-tertiary">
-                          {t(
-                            'teethDiagram.noTreatmentsFound',
-                            'No treatments found'
-                          )}
-                        </p>
+                      <div className="flex items-center justify-center py-6">
+                        <Empty>
+                          <EmptyHeader>
+                            <EmptyMedia variant="icon">
+                              <CurrencyDollarIcon
+                                className="size-5"
+                                weight="duotone"
+                              />
+                            </EmptyMedia>
+                            <EmptyTitle>
+                              {t(
+                                'teethDiagram.noTreatmentsFound',
+                                'No treatments found'
+                              )}
+                            </EmptyTitle>
+                          </EmptyHeader>
+                        </Empty>
                       </div>
                     )}
                   </div>

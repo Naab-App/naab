@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   TeethSchema,
@@ -28,6 +28,7 @@ export function CenterPanel(props: CenterPanelProps) {
   const { diagram, isDragActive } = props;
   const { t } = useTranslation();
   const translate = useCallback((key: string) => t(key), [t]);
+  const [openPopoverTooth, setOpenPopoverTooth] = useState<number | null>(null);
 
   const teethData: TeethData = useMemo(() => {
     const data: TeethData = {};
@@ -65,8 +66,42 @@ export function CenterPanel(props: CenterPanelProps) {
     );
   }, [diagram.treatmentsCatalog]);
 
+  const toothHasTreatments = useCallback(
+    (toothNumber: number) => {
+      const info = diagram.toothTreatmentMap[toothNumber];
+
+      return !!(info && info.treatmentIds.length > 0);
+    },
+    [diagram.toothTreatmentMap]
+  );
+
+  useEffect(() => {
+    if (openPopoverTooth !== null && !toothHasTreatments(openPopoverTooth)) {
+      setOpenPopoverTooth(null);
+    }
+  }, [openPopoverTooth, toothHasTreatments]);
+
+  const handlePopoverOpenChange = useCallback(
+    (toothNumber: number, isOpen: boolean) => {
+      if (isOpen) {
+        if (toothHasTreatments(toothNumber)) {
+          setOpenPopoverTooth(toothNumber);
+        }
+      } else {
+        setOpenPopoverTooth((prev) => (prev === toothNumber ? null : prev));
+        if (diagram.selectedToothNumber === toothNumber) {
+          diagram.selectTooth(toothNumber);
+        }
+      }
+    },
+    [toothHasTreatments, diagram]
+  );
+
   const renderToothWrapper = useCallback(
     (toothNumber: number, toothElement: ReactNode, config: ToothConfig) => {
+      const hasTreatments = toothHasTreatments(toothNumber);
+      const isPopoverOpen = openPopoverTooth === toothNumber && hasTreatments;
+
       return (
         <DroppableToothWrapper
           key={toothNumber}
@@ -76,48 +111,50 @@ export function CenterPanel(props: CenterPanelProps) {
         >
           {isDragActive ? (
             toothElement
-          ) : (
+          ) : hasTreatments ? (
             <Popover
-              onOpenChange={(isOpen) => {
-                if (
-                  !isOpen &&
-                  diagram.selectedToothNumber === toothNumber
-                ) {
-                  diagram.selectTooth(toothNumber);
-                }
-              }}
+              open={isPopoverOpen}
+              onOpenChange={(isOpen) =>
+                handlePopoverOpenChange(toothNumber, isOpen)
+              }
             >
               <PopoverTrigger asChild>{toothElement}</PopoverTrigger>
               <PopoverContent
-                className="z-50 w-96 max-h-[min(80vh,32rem)] overflow-hidden p-0"
+                className="z-50 w-72 max-h-[min(80vh,32rem)] overflow-hidden p-0"
                 sideOffset={8}
               >
                 <ToothPopoverContent
                   toothNumber={toothNumber}
                   diagram={diagram}
                   t={translate}
+                  onEmpty={() => setOpenPopoverTooth(null)}
                 />
               </PopoverContent>
             </Popover>
+          ) : (
+            toothElement
           )}
         </DroppableToothWrapper>
       );
     },
-    [diagram, translate, isDragActive]
+    [
+      diagram,
+      translate,
+      isDragActive,
+      toothHasTreatments,
+      openPopoverTooth,
+      handlePopoverOpenChange
+    ]
   );
 
   return (
     <div className="relative flex h-full flex-col items-center justify-center overflow-auto p-4">
-      {isDragActive && (
-        <div className="pointer-events-none absolute top-3 z-20 rounded-full border border-border-default/70 bg-background-default/95 px-3 py-1 text-xs font-medium text-text-secondary shadow-sm">
-          {t('teethDiagram.dragToApply')}
-        </div>
-      )}
       <TeethSchema
-        selectedTooth={diagram.selectedToothNumber}
+        selectedTooth={openPopoverTooth}
         onToothSelect={diagram.selectTooth}
         teethData={teethData}
         treatmentCatalogMap={treatmentCatalogMap}
+        getToothHasHoverEffect={toothHasTreatments}
         renderToothWrapper={renderToothWrapper}
       />
     </div>

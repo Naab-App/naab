@@ -9,7 +9,7 @@ import { parseNumeric } from '@/utils/common/currency';
 function getPatientFullName(patient: InvoiceListItem['patient']): string {
   if (!patient) return '-';
 
-  return patient.fullName;
+  return `${patient.firstName} ${patient.lastName}`.trim();
 }
 
 function getPatientPhone(
@@ -247,9 +247,9 @@ export async function downloadInvoice(invoice: InvoiceListItem) {
   const invoiceForPdf: InvoiceListItem = {
     ...invoice,
     status: effectiveStatus,
-    totalAmount: subtotal,
-    paidAmount,
-    balance: remainingAmount,
+    totalAmount: String(subtotal),
+    paidAmount: String(paidAmount),
+    balance: String(remainingAmount),
     dueDate: effectiveDueDate ?? null
   };
   const invoiceData: InvoiceData = {

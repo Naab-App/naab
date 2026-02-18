@@ -22,17 +22,17 @@ const TREASURY_CARD_DEFINITIONS: TreasuryCardDefinition[] = [
   {
     titleKey: 'treasury.stats.totalRevenue',
     icon: ChartLineUpIcon,
-    getValue: (summary) => summary.totalRevenue
+    getValue: (summary) => Number(summary.totalRevenue) || 0
   },
   {
     titleKey: 'treasury.stats.clinicRevenue',
     icon: BankIcon,
-    getValue: (summary) => summary.clinicRevenue
+    getValue: (summary) => Number(summary.clinicRevenue) || 0
   },
   {
     titleKey: 'treasury.stats.dentistPayouts',
     icon: UsersIcon,
-    getValue: (summary) => summary.dentistPayouts
+    getValue: (summary) => Number(summary.dentistPayouts) || 0
   }
 ];
 

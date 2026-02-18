@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '@/api';
 import type { PatientResponse } from '@/api/patients/types';
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
@@ -84,11 +84,11 @@ export function usePatientDetail(params: UsePatientDetailParams) {
     }
   });
 
-  const handleDeletePatient = () => {
+  const handleDeletePatient = useCallback(() => {
     if (patientId) {
       deletePatientMutation.mutate(patientId);
     }
-  };
+  }, [deletePatientMutation, patientId]);
 
   const patientData = patientQuery.data ?? params.patientData;
 
@@ -96,8 +96,8 @@ export function usePatientDetail(params: UsePatientDetailParams) {
     () => ({
       id: patientData.id,
       customId: patientData.customId ?? null,
-      fullName: patientData.fullName,
-      name: patientData.fullName,
+      fullName: `${patientData.firstName} ${patientData.lastName}`.trim(),
+      name: `${patientData.firstName} ${patientData.lastName}`.trim(),
       dateOfBirth: patientData.dateOfBirth ?? null,
       age: patientData.age ?? null,
       gender: patientData.gender ?? null,
@@ -141,9 +141,12 @@ export function usePatientDetail(params: UsePatientDetailParams) {
     [patientData]
   );
 
-  const openEditNotesDialog = () => setIsEditNotesOpen(true);
-  const closeEditNotesDialog = () => setIsEditNotesOpen(false);
-  const toggleFullScreen = () => setIsFullScreen((prev) => !prev);
+  const openEditNotesDialog = useCallback(() => setIsEditNotesOpen(true), []);
+  const closeEditNotesDialog = useCallback(() => setIsEditNotesOpen(false), []);
+  const toggleFullScreen = useCallback(
+    () => setIsFullScreen((prev) => !prev),
+    []
+  );
 
   useEffect(() => {
     if (tab || !patientId) {
@@ -161,17 +164,20 @@ export function usePatientDetail(params: UsePatientDetailParams) {
     setIsFullScreen(false);
   }, []);
 
-  const handleSetActiveTab = (nextTab: PatientDetailTab) => {
-    if (!patientId || nextTab === activeTab) {
-      return;
-    }
-    setIsFullScreen(false);
-    navigate({
-      to: '/patients/$patientId',
-      params: { patientId },
-      search: (prev) => ({ ...prev, tab: nextTab })
-    });
-  };
+  const handleSetActiveTab = useCallback(
+    (nextTab: PatientDetailTab) => {
+      if (!patientId || nextTab === activeTab) {
+        return;
+      }
+      setIsFullScreen(false);
+      navigate({
+        to: '/patients/$patientId',
+        params: { patientId },
+        search: (prev) => ({ ...prev, tab: nextTab })
+      });
+    },
+    [activeTab, navigate, patientId]
+  );
 
   return {
     patientId,

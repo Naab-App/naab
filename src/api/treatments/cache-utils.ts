@@ -39,7 +39,7 @@ const cacheUtils = createCacheUtils<
     code: newTreatment.code ?? null,
     description: newTreatment.description ?? null,
     color: newTreatment.color,
-    price: newTreatment.price,
+    price: String(newTreatment.price),
     sortOrder: newTreatment.sortOrder ?? 0,
     isActive: newTreatment.isActive ?? true,
     createdAt: new Date().toISOString(),
@@ -52,7 +52,7 @@ const cacheUtils = createCacheUtils<
       name: newTreatment.name,
       code: newTreatment.code ?? null,
       color: newTreatment.color,
-      price: newTreatment.price,
+      price: String(newTreatment.price),
       isActive: newTreatment.isActive ?? true,
       sortOrder: newTreatment.sortOrder ?? 0
     }),
@@ -68,7 +68,7 @@ const cacheUtils = createCacheUtils<
       ...(updates.name !== undefined && { name: updates.name }),
       ...(updates.code !== undefined && { code: updates.code }),
       ...(updates.color !== undefined && { color: updates.color }),
-      ...(updates.price !== undefined && { price: updates.price }),
+      ...(updates.price !== undefined && { price: String(updates.price) }),
       ...(updates.isActive !== undefined && { isActive: updates.isActive }),
       ...(updates.sortOrder !== undefined && { sortOrder: updates.sortOrder })
     })

@@ -10,7 +10,10 @@ const LATE_TOGGLEABLE_STATUSES = [
   'late'
 ];
 
-export function useEventContextMenu(event: CalendarEvent) {
+export function useEventContextMenu(
+  event: CalendarEvent,
+  isDraggingOverride?: boolean
+) {
   const calendar = useCalendarContext();
 
   const hasPatient = Boolean(event.patientId);
@@ -18,7 +21,10 @@ export function useEventContextMenu(event: CalendarEvent) {
   const status = event.status;
   const isReadOnly = event.isReadOnly ?? false;
   const isLate = status === 'late';
-  const isDragging = calendar.activeEventId !== null;
+  const isDragging =
+    isDraggingOverride !== undefined
+      ? isDraggingOverride
+      : calendar.activeEventId !== null;
 
   const canShowDetails = Boolean(calendar.onShowDetails && hasVisitId);
   const canViewPatient = Boolean(calendar.onViewPatientPress && hasPatient);

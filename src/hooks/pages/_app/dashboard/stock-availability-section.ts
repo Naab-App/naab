@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '@/api';
+import type { DashboardStockOverviewCriticalItem } from '@/api/dashboard/types';
 import { useTranslation } from 'react-i18next';
 import type { LowStockBranchItem } from '@/components/pages/_app/dashboard/stock-availability-section/stock-item';
 import { STOCK_COLORS } from '@/constants/pages/_app/dashboard';
@@ -8,6 +9,19 @@ import { useRestockDialog } from '@/hooks/pages/_app/stock/restock-dialog';
 export type StockAvailabilitySectionHook = ReturnType<
   typeof useStockAvailabilitySection
 >;
+
+function mapCriticalToLowStock(
+  items: DashboardStockOverviewCriticalItem[]
+): LowStockBranchItem[] {
+  return items.map((item) => ({
+    stockItemId: item.stockItemId,
+    stockItemName: item.stockItemName,
+    branchId: item.branchId,
+    branchName: item.branchName,
+    quantity: item.quantity,
+    assetValue: Number(item.assetValue) || 0
+  }));
+}
 
 export function useStockAvailabilitySection() {
   const { t } = useTranslation();
@@ -33,7 +47,11 @@ export function useStockAvailabilitySection() {
   const showQuantity = containerWidth === 0 || containerWidth >= 270;
 
   const stockOverviewQuery = api.dashboard.hooks.useGetStockOverview();
-  const criticalItems = stockOverviewQuery.data?.criticalItems ?? [];
+  const rawCriticalItems = stockOverviewQuery.data?.criticalItems ?? [];
+  const criticalItems = useMemo(
+    () => mapCriticalToLowStock(rawCriticalItems),
+    [rawCriticalItems]
+  );
   const branches = stockOverviewQuery.data?.branches;
 
   const lowStockCount = stockOverviewQuery.data?.counts.lowStock ?? 0;

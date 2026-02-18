@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import type {
   CalendarDoctor,
   CalendarEvent
@@ -14,7 +15,7 @@ interface DoctorHeaderRowProps {
   isRtl?: boolean;
 }
 
-export function DoctorHeaderRow(props: DoctorHeaderRowProps) {
+export const DoctorHeaderRow = memo(function DoctorHeaderRow(props: DoctorHeaderRowProps) {
   return (
     <div
       className="relative h-14 shrink-0"
@@ -69,4 +70,4 @@ export function DoctorHeaderRow(props: DoctorHeaderRowProps) {
       })}
     </div>
   );
-}
+});

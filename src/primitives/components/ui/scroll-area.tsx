@@ -29,7 +29,7 @@ function ScrollArea(props: ScrollAreaProps) {
       >
         {children}
       </ScrollAreaPrimitive.Viewport>
-      {!hideScrollbar && <ScrollBar />}
+      <ScrollBar className={hideScrollbar ? 'opacity-0 pointer-events-none' : undefined} />
       <ScrollAreaPrimitive.Corner />
     </ScrollAreaPrimitive.Root>
   );

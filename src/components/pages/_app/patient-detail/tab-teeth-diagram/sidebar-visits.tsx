@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import type { StockItemListItem } from '@/api/stock/types';
 import {
   CalendarBlankIcon,
@@ -6,8 +7,10 @@ import {
   ReceiptIcon,
   UserIcon
 } from '@phosphor-icons/react';
+import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { SidebarVisitCard } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-visit-card';
 import type { VisitStockItem } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/tab-teeth-diagram';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   ContextMenu,
@@ -15,7 +18,6 @@ import {
   ContextMenuItem,
   ContextMenuTrigger
 } from '@/components/ui/context-menu';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import {
   Drawer,
   DrawerContent,
@@ -23,7 +25,17 @@ import {
   DrawerTitle,
   DrawerTrigger
 } from '@/components/ui/drawer';
-import type { SidebarVisitsHook } from '@/hooks/pages/_app/patient-detail/sidebar-visits';
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle
+} from '@/components/ui/empty';
+import type {
+  SidebarVisitsHook,
+  VisitFilter
+} from '@/hooks/pages/_app/patient-detail/sidebar-visits';
 
 interface SidebarVisitsProps {
   sidebarVisits: SidebarVisitsHook;
@@ -33,7 +45,15 @@ interface SidebarVisitsProps {
   onRemoveStockItem?: (visitId: string, itemId: string) => void;
 }
 
-function canPayVisitInvoice(visit: { invoiceId?: string | null; invoiceStatus?: string | null; id: string }): boolean {
+interface VisitsListContentProps extends SidebarVisitsProps {
+  visitRefs: React.MutableRefObject<Map<string, HTMLDivElement>>;
+}
+
+function canPayVisitInvoice(visit: {
+  invoiceId?: string | null;
+  invoiceStatus?: string | null;
+  id: string;
+}): boolean {
   return (
     Boolean(visit.invoiceId) &&
     visit.invoiceStatus !== 'paid' &&
@@ -42,7 +62,37 @@ function canPayVisitInvoice(visit: { invoiceId?: string | null; invoiceStatus?: 
   );
 }
 
-function renderVisitsListContent(props: SidebarVisitsProps) {
+const FILTER_OPTIONS: VisitFilter[] = ['past', 'future', 'mine', 'unpaid'];
+
+function VisitFilterBadges(props: {
+  activeFilters: Set<VisitFilter>;
+  toggleFilter: (filter: VisitFilter) => void;
+  currentDentistId: string | null;
+  t: SidebarVisitsHook['t'];
+}) {
+  return (
+    <div className="flex gap-1.5 overflow-x-auto hide-scrollbar px-2 py-2 border-b border-border-default">
+      {FILTER_OPTIONS.map((filter) => {
+        if (filter === 'mine' && !props.currentDentistId) return null;
+
+        const isActive = props.activeFilters.has(filter);
+
+        return (
+          <Badge
+            key={filter}
+            variant={isActive ? 'default' : 'outline'}
+            className="cursor-pointer shrink-0 select-none px-3 py-1 text-sm"
+            onClick={() => props.toggleFilter(filter)}
+          >
+            {props.t(`teethDiagram.filters.${filter}`)}
+          </Badge>
+        );
+      })}
+    </div>
+  );
+}
+
+function VisitsListContent(props: VisitsListContentProps) {
   const {
     t,
     locale,
@@ -54,84 +104,84 @@ function renderVisitsListContent(props: SidebarVisitsProps) {
   } = props.sidebarVisits;
 
   return (
-    <div className="p-2 space-y-1.5">
-      <Button
-        variant="outline"
-        size="lgp"
-        className="w-full justify-center gap-1.5 border-dashed"
-        onClick={diagram.createVisit}
-        disabled={diagram.isCreatingVisit}
-      >
-        <PlusIcon className="size-4" weight="duotone" />
-        {t('teethDiagram.newVisit')}
-      </Button>
-      {sortedVisits.length === 0 && !diagram.isLoading && (
-        <div className="flex flex-col items-center justify-center py-8 text-center">
-          <CalendarBlankIcon
-            className="size-8 text-text-tertiary/50 mb-2"
-            weight="duotone"
-          />
-          <p className="text-xs text-text-tertiary">
-            {t('teethDiagram.noVisits')}
-          </p>
-          <p className="text-xs text-text-tertiary/60 mt-1">
-            {t(
-              'teethDiagram.dropToCreate',
-              'Drop a treatment on a tooth to start'
-            )}
-          </p>
-        </div>
-      )}
-      {sortedVisits.map((visit) => (
-        <ContextMenu key={visit.id}>
-          <ContextMenuTrigger asChild>
-            <div>
-              <SidebarVisitCard
-                visit={visit}
-                isSelected={diagram.selectedVisitId === visit.id}
-                isLocked={diagram.isVisitLocked(visit)}
-                onSelect={() => diagram.selectVisit(visit.id)}
-                onDelete={() => diagram.deleteVisit(visit.id)}
-                onPayInvoice={() => handlePayInvoice(visit)}
-                onUpdateVisit={diagram.updateVisit}
-                selectedStockIds={props.selectedStockIds?.[visit.id] ?? new Set()}
-                onSelectStockItem={(item) =>
-                  props.onSelectStockItem?.(visit.id, item)
-                }
-                onRemoveStockItem={(itemId) =>
-                  props.onRemoveStockItem?.(visit.id, itemId)
-                }
-                stockItems={props.stockItemsMap?.[visit.id] ?? []}
-                dentists={diagram.dentistOptions}
-                t={t}
-                locale={locale}
-              />
-            </div>
-          </ContextMenuTrigger>
-          <ContextMenuContent>
-            <ContextMenuItem
-              icon={<CalendarIcon weight="duotone" />}
-              onSelect={handleGoToCalendar}
-            >
-              {t('teethDiagram.contextMenu.goToCalendar')}
-            </ContextMenuItem>
-            <ContextMenuItem
-              icon={<UserIcon weight="duotone" />}
-              onSelect={handleGoToPatientInformation}
-            >
-              {t('teethDiagram.contextMenu.goToPatientInformation')}
-            </ContextMenuItem>
-            {canPayVisitInvoice(visit) && (
-              <ContextMenuItem
-                icon={<ReceiptIcon weight="duotone" />}
-                onSelect={() => handlePayInvoice(visit)}
+    <div className="space-y-1.5 h-full">
+      <div className="px-2 pt-2 pb-2 space-y-1.5 h-full overflow-y-auto hide-scrollbar">
+        {sortedVisits.length === 0 && !diagram.isLoading && (
+          <div className="flex items-center justify-center py-8 h-full">
+            <Empty>
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <CalendarBlankIcon className="size-5" weight="duotone" />
+                </EmptyMedia>
+                <EmptyTitle>{t('teethDiagram.noVisits')}</EmptyTitle>
+                <EmptyDescription>
+                  {t(
+                    'teethDiagram.dropToCreate',
+                    'Drop a treatment on a tooth to start'
+                  )}
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          </div>
+        )}
+        {sortedVisits.map((visit) => (
+          <ContextMenu key={visit.id}>
+            <ContextMenuTrigger asChild>
+              <div
+                ref={(el) => {
+                  if (el) props.visitRefs.current.set(visit.id, el);
+                  else props.visitRefs.current.delete(visit.id);
+                }}
               >
-                {t('teethDiagram.payInvoice')}
+                <SidebarVisitCard
+                  visit={visit}
+                  isSelected={diagram.selectedVisitId === visit.id}
+                  isLocked={diagram.isVisitLocked(visit)}
+                  onSelect={() => diagram.selectVisit(visit.id)}
+                  onDelete={() => diagram.deleteVisit(visit.id)}
+                  onPayInvoice={() => handlePayInvoice(visit)}
+                  onUpdateVisit={diagram.updateVisit}
+                  selectedStockIds={
+                    props.selectedStockIds?.[visit.id] ?? new Set()
+                  }
+                  onSelectStockItem={(item) =>
+                    props.onSelectStockItem?.(visit.id, item)
+                  }
+                  onRemoveStockItem={(itemId) =>
+                    props.onRemoveStockItem?.(visit.id, itemId)
+                  }
+                  stockItems={props.stockItemsMap?.[visit.id] ?? []}
+                  dentists={diagram.dentistOptions}
+                  t={t}
+                  locale={locale}
+                />
+              </div>
+            </ContextMenuTrigger>
+            <ContextMenuContent>
+              <ContextMenuItem
+                icon={<CalendarIcon weight="duotone" />}
+                onSelect={handleGoToCalendar}
+              >
+                {t('teethDiagram.contextMenu.goToCalendar')}
               </ContextMenuItem>
-            )}
-          </ContextMenuContent>
-        </ContextMenu>
-      ))}
+              <ContextMenuItem
+                icon={<UserIcon weight="duotone" />}
+                onSelect={handleGoToPatientInformation}
+              >
+                {t('teethDiagram.contextMenu.goToPatientInformation')}
+              </ContextMenuItem>
+              {canPayVisitInvoice(visit) && (
+                <ContextMenuItem
+                  icon={<ReceiptIcon weight="duotone" />}
+                  onSelect={() => handlePayInvoice(visit)}
+                >
+                  {t('teethDiagram.payInvoice')}
+                </ContextMenuItem>
+              )}
+            </ContextMenuContent>
+          </ContextMenu>
+        ))}
+      </div>
     </div>
   );
 }
@@ -139,18 +189,57 @@ function renderVisitsListContent(props: SidebarVisitsProps) {
 export function SidebarVisits(props: SidebarVisitsProps) {
   const {
     t,
+    diagram,
     isMobile,
     direction,
     isMobileSidebarOpen,
-    setIsMobileSidebarOpen
+    setIsMobileSidebarOpen,
+    activeFilters,
+    toggleFilter,
+    currentDentistId,
+    isFilterChanging
   } = props.sidebarVisits;
+
+  const visitRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+
+  useEffect(() => {
+    if (diagram.selectedVisitId) {
+      const element = visitRefs.current.get(diagram.selectedVisitId);
+      element?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }, [diagram.selectedVisitId]);
 
   if (!isMobile) {
     return (
-      <div className="flex flex-col w-90 shrink-0 bg-background-base">
-        <ScrollArea className="flex-1 min-h-0">
-          {renderVisitsListContent(props)}
-        </ScrollArea>
+      <div className="flex flex-col w-90 shrink-0 m-2.5 border border-border-default rounded-lg bg-background-base overflow-hidden">
+        <VisitFilterBadges
+          activeFilters={activeFilters}
+          toggleFilter={toggleFilter}
+          currentDentistId={currentDentistId}
+          t={t}
+        />
+        <div className="relative flex-1 min-h-0 h-full">
+          {isFilterChanging && (
+            <div className="absolute inset-0 z-10 flex items-center justify-center bg-background-base/60 backdrop-blur-[1px]">
+              <LoadingSpinner size="sm" />
+            </div>
+          )}
+          <div className="h-full">
+            <VisitsListContent {...props} visitRefs={visitRefs} />
+          </div>
+        </div>
+        <div className="p-2 border-t border-border-default">
+          <Button
+            variant="primary"
+            size="lgp"
+            className="w-full justify-center gap-1.5"
+            onClick={diagram.createVisit}
+            disabled={diagram.isCreatingVisit}
+          >
+            <PlusIcon className="size-4" weight="bold" />
+            {t('teethDiagram.newVisit')}
+          </Button>
+        </div>
       </div>
     );
   }
@@ -187,12 +276,24 @@ export function SidebarVisits(props: SidebarVisitsProps) {
               {t('teethDiagram.visits')}
             </DrawerTitle>
           </DrawerHeader>
-          <ScrollArea className="flex-1 min-h-0">
-            {renderVisitsListContent(props)}
-          </ScrollArea>
+          <VisitFilterBadges
+            activeFilters={activeFilters}
+            toggleFilter={toggleFilter}
+            currentDentistId={currentDentistId}
+            t={t}
+          />
+          <div className="relative flex-1 min-h-0">
+            {isFilterChanging && (
+              <div className="absolute inset-0 z-10 flex items-center justify-center bg-background-base/60 backdrop-blur-[1px]">
+                <LoadingSpinner size="sm" />
+              </div>
+            )}
+            <div className="h-full overflow-y-auto hide-scrollbar">
+              <VisitsListContent {...props} visitRefs={visitRefs} />
+            </div>
+          </div>
         </div>
       </DrawerContent>
     </Drawer>
   );
 }
-

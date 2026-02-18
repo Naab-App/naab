@@ -41,7 +41,7 @@ export interface DashboardStockOverviewCriticalItem {
   branchId: string;
   branchName: string;
   quantity: number;
-  assetValue: number;
+  assetValue: string;
   status: DashboardStockStatus;
 }
 

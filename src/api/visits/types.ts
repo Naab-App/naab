@@ -146,6 +146,7 @@ export interface VisitListFilters {
   end?: string;
   excludeFinished?: boolean;
   upcomingOnly?: boolean;
+  unpaidOnly?: boolean;
   page?: number;
   limit?: number;
   sortBy?: 'createdAt' | 'scheduledAt' | 'status';

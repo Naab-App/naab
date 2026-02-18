@@ -117,8 +117,8 @@ export async function onMutateAddPayment(
 
           return {
             ...invoice,
-            paidAmount: newPaidAmount,
-            balance: newBalance,
+            paidAmount: String(newPaidAmount),
+            balance: String(newBalance),
             status: listStatus
           };
         })
@@ -138,8 +138,8 @@ export async function onMutateAddPayment(
       invoicesKeys.detail(invoiceId),
       {
         ...previousDetail,
-        paidAmount: newPaidAmount,
-        balance: newBalance,
+        paidAmount: String(newPaidAmount),
+        balance: String(newBalance),
         status: newStatus
       }
     );

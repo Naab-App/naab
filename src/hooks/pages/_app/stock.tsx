@@ -26,7 +26,7 @@ export interface StockItem {
   vendor: string | null;
   quantity: number;
   status: StockStatus;
-  assetValue: number;
+  assetValue: string;
 }
 
 const DEFAULT_TAB_FILTER = 'all';

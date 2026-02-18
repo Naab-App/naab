@@ -76,7 +76,7 @@ export function useRestockDialog() {
           stockItemId: stockItem.id,
           name: stockItem.name,
           quantity: 1,
-          assetValue: stockItem.assetValue ?? 0
+          assetValue: Number(stockItem.assetValue) || 0
         });
       }
 

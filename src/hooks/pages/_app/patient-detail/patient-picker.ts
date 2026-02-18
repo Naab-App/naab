@@ -87,7 +87,7 @@ export function usePatientPicker(options: UsePatientPickerOptions) {
     (patient: PatientPickerItem) => {
       setSelectedDisplay({
         id: patient.id,
-        fullName: patient.fullName,
+        fullName: `${patient.firstName} ${patient.lastName}`.trim(),
         photoUrl: patient.photoUrl ?? null,
         customId: patient.customId ?? null
       });

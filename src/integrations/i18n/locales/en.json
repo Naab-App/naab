@@ -34,6 +34,7 @@
     "toast": {},
     "clickToReveal": "Click to reveal",
     "select": "Select",
+    "dentist": "Dentist",
     "language": {
       "english": "English",
       "arabic": "Arabic"
@@ -446,7 +447,8 @@
       }
     },
     "allCustomers": {
-      "title": "My patients",
+      "title": "All Patients",
+      "subtitle": "List of all registered patients",
       "filters": {
         "searchPlaceholder": "Search by patient name or phone number",
         "statusPlaceholder": "All statuses",
@@ -4011,6 +4013,12 @@
   },
   "teethDiagram": {
     "visits": "Visits",
+    "filters": {
+      "past": "Past visits",
+      "future": "Upcoming visits",
+      "mine": "My visits",
+      "unpaid": "Not completed"
+    },
     "newVisit": "New visit",
     "addTreatment": "Add treatment",
     "searchAddTreatment": "Search and add treatment...",
@@ -4036,6 +4044,8 @@
     "treatmentHistory": "Treatment History",
     "searchTreatments": "Search treatments...",
     "noTreatmentsFound": "No treatments found",
+    "noTreatmentsFoundDescription": "Try adjusting your search or add treatments to your catalog",
+    "noTreatmentsAdded": "No treatments added",
     "noTreatmentsInVisit": "No treatments in this visit",
     "noUsedItems": "No used items",
     "total": "Total",
@@ -4057,6 +4067,7 @@
       "description": "Override the price of \"{{name}}\" for this session only.",
       "originalPrice": "Original price",
       "sessionPrice": "Session price",
+      "sessionPricePlaceholder": "Enter treatment price",
       "save": "Save",
       "reset": "Reset to original price"
     },
@@ -4071,6 +4082,11 @@
       "goToPatientInformation": "Go to Patient Information"
     },
     "visitLocked": "Visit is locked due to payment",
+    "visitLockedDescription": "This visit has been partially paid and cannot be modified",
+    "visitLockedPaid": "Invoice paid",
+    "visitLockedPaidDescription": "This visit cannot be edited",
+    "visitLockedPartial": "Invoice partially paid",
+    "visitLockedPartialDescription": "This visit cannot be edited",
     "invoiceStatus": {
       "paid": "Paid",
       "partial": "Partially Paid"

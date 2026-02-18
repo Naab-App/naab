@@ -1,49 +1,28 @@
-import {
-  CheckCircleIcon,
-  MinusCircleIcon,
-  PlusCircleIcon
-} from '@phosphor-icons/react';
-import { type TreatmentItem } from '@/hooks/pages/_app/patient-detail/tooth-popover-content';
-import { cn } from '@/utils/common/cn';
+import { useState } from 'react';
+import { XCircleIcon } from '@phosphor-icons/react';
+import { motion } from 'motion/react';
+import { useToothPopoverItemHighlight } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/tooth-popover-content';
+import { type AddedTreatmentItem } from '@/hooks/pages/_app/patient-detail/tooth-popover-content';
 import { formatCurrency } from '@/utils/common/currency';
 
 interface ToothPopoverTreatmentRowProps {
-  treatment: TreatmentItem;
-  style: React.CSSProperties;
-  onToggle: (treatment: TreatmentItem) => void;
+  treatment: AddedTreatmentItem;
+  onRemove: (treatment: AddedTreatmentItem) => void;
   isLocked: boolean;
 }
 
 export function ToothPopoverTreatmentRow(props: ToothPopoverTreatmentRowProps) {
-  const { isLocked } = props;
+  const [isHovered, setIsHovered] = useState(false);
+  const { itemRef, onMouseEnter } = useToothPopoverItemHighlight();
 
-  if (isLocked) {
+  if (props.isLocked) {
     return (
-      <div
-        style={props.style}
-        className={cn(
-          'absolute start-0 top-0 flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-start',
-          props.treatment.isAdded ? 'bg-primary/5' : ''
-        )}
-      >
-        {props.treatment.isAdded && (
-          <CheckCircleIcon
-            className="size-5 shrink-0 text-primary"
-            weight="fill"
-          />
-        )}
+      <div className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-start">
         <span
-          className="size-2.5 shrink-0 rounded-full ring-1 ring-black/5"
+          className="size-5 shrink-0 rounded-full ring-1 ring-black/5"
           style={{ backgroundColor: props.treatment.color }}
         />
-        <span
-          className={cn(
-            'flex-1 truncate text-sm',
-            props.treatment.isAdded
-              ? 'font-medium text-text-primary'
-              : 'text-text-secondary'
-          )}
-        >
+        <span className="flex-1 truncate text-sm font-medium text-text-primary">
           {props.treatment.name}
         </span>
         <span className="shrink-0 text-xs tabular-nums text-text-tertiary">
@@ -53,47 +32,38 @@ export function ToothPopoverTreatmentRow(props: ToothPopoverTreatmentRowProps) {
     );
   }
 
+  const handleMouseEnter = () => {
+    setIsHovered(true);
+    onMouseEnter();
+  };
+
   return (
     <button
+      ref={itemRef}
       type="button"
-      onClick={() => props.onToggle(props.treatment)}
-      style={props.style}
-      className={cn(
-        'absolute start-0 top-0 flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-start group transition-colors duration-100',
-        props.treatment.isAdded
-          ? 'bg-primary/5 hover:bg-error/5'
-          : 'hover:bg-primary/5'
-      )}
+      onClick={() => props.onRemove(props.treatment)}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={() => setIsHovered(false)}
+      className="relative z-10 flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-start"
     >
-      {props.treatment.isAdded ? (
-        <>
-          <CheckCircleIcon
-            className="size-5 shrink-0 text-primary group-hover:hidden"
-            weight="fill"
-          />
-          <MinusCircleIcon
-            className="hidden size-5 shrink-0 text-error group-hover:block"
-            weight="fill"
-          />
-        </>
-      ) : (
-        <PlusCircleIcon
-          className="size-5 shrink-0 text-text-tertiary transition-colors duration-100 group-hover:text-primary"
-          weight="regular"
+      <span className="relative flex size-5 shrink-0 items-center justify-center">
+        <motion.span
+          initial={false}
+          animate={{ opacity: isHovered ? 0 : 1 }}
+          transition={{ duration: 0.15 }}
+          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 size-4 rounded-full ring-1 ring-black/5"
+          style={{ backgroundColor: props.treatment.color }}
         />
-      )}
-      <span
-        className="size-2.5 shrink-0 rounded-full ring-1 ring-black/5"
-        style={{ backgroundColor: props.treatment.color }}
-      />
-      <span
-        className={cn(
-          'flex-1 truncate text-sm transition-colors duration-100',
-          props.treatment.isAdded
-            ? 'font-medium text-text-primary'
-            : 'text-text-secondary group-hover:text-text-primary'
-        )}
-      >
+        <motion.span
+          initial={false}
+          animate={{ opacity: isHovered ? 1 : 0 }}
+          transition={{ duration: 0.15 }}
+          className="absolute inset-0 flex items-center justify-center"
+        >
+          <XCircleIcon className="size-5 text-error" weight="fill" />
+        </motion.span>
+      </span>
+      <span className="flex-1 truncate text-sm font-medium text-text-primary">
         {props.treatment.name}
       </span>
       <span className="shrink-0 text-xs tabular-nums text-text-tertiary">

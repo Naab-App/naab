@@ -493,13 +493,14 @@ export function CalendarRangeView() {
   }, [selectedTimeZone, viewportElement]);
 
   const visibleMinuteWindow = useMemo(
-    () =>
-      getVisibleMinuteWindow(
+    () => {
+      return getVisibleMinuteWindow(
         scrollState.scrollTop,
         scrollState.viewportHeight,
         earliestEventHour,
         EVENT_WINDOW_OVERSCAN_MINUTES
-      ),
+      );
+    },
     [earliestEventHour, scrollState.scrollTop, scrollState.viewportHeight]
   );
 
@@ -809,6 +810,8 @@ export function CalendarRangeView() {
                                   resizeDeltaMinutes={
                                     isBeingResized ? resizeDeltaMinutes : 0
                                   }
+                                  disableDragDrop={calendar.disableDragDrop}
+                                  activeEventId={calendar.activeEventId}
                                 />
                                 {isBeingMoved && (
                                   <EventDropIndicator

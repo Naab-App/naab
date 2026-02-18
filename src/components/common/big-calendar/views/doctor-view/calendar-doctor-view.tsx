@@ -11,6 +11,7 @@ import { CalendarTimeline } from '@/components/common/big-calendar/shared/calend
 import { useColumnOverflow } from '@/components/common/big-calendar/shared/overflow-indicators';
 import { VerticalScrollHints } from '@/components/common/big-calendar/shared/vertical-scroll-hints';
 import { DoctorColumn } from '@/components/common/big-calendar/views/doctor-view/doctor-column';
+import { ActiveDropOverlayLayer } from '@/components/common/big-calendar/views/doctor-view/doctor-drop-overlay';
 import { DoctorHeaderRow } from '@/components/common/big-calendar/views/doctor-view/doctor-header-row';
 import {
   Empty,
@@ -60,13 +61,13 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
   const [columnWidth, setColumnWidth] = useState(MIN_COLUMN_WIDTH);
   const [activeEvent, setActiveEvent] = useState<CalendarEvent | null>(null);
   const [dragType, setDragType] = useState<'move' | 'resize' | null>(null);
-  const [snappedDeltaMinutes, setSnappedDeltaMinutes] = useState(0);
-  const [hasDragConflict, setHasDragConflict] = useState(false);
+  const snappedDeltaMinutesRef = useRef(0);
+  const hasDragConflictRef = useRef(false);
   const [resizingEventId, setResizingEventId] = useState<
     CalendarEvent['id'] | null
   >(null);
   const [resizeDeltaMinutes, setResizeDeltaMinutes] = useState(0);
-  const [dragOverDoctorId, setDragOverDoctorId] = useState<string | null>(null);
+  const dragOverDoctorIdRef = useRef<string | null>(null);
   const [viewportElement, setViewportElement] = useState<HTMLElement | null>(
     null
   );
@@ -112,6 +113,10 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
   const selectedDayIndex = useMemo(
     () => getWeekdayIndexInTimeZone(selectedDateInTimeZone, selectedTimeZone),
     [selectedDateInTimeZone, selectedTimeZone]
+  );
+  const timelineDays = useMemo(
+    () => [selectedDateInTimeZone],
+    [selectedDateInTimeZone]
   );
   const onTimeSlotWithDoctorPress = calendar.onTimeSlotWithDoctorPress;
   const onEventDoctorChange = calendar.onEventDoctorChange;
@@ -182,8 +187,9 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
         setDragType(type);
         if (type === 'move') {
           setActiveEvent(calendarEvent);
-          setSnappedDeltaMinutes(0);
-          setDragOverDoctorId(calendarEvent.dentistId ?? null);
+          snappedDeltaMinutesRef.current = 0;
+          hasDragConflictRef.current = false;
+          dragOverDoctorIdRef.current = calendarEvent.dentistId ?? null;
         } else if (type === 'resize') {
           setResizingEventId(calendarEvent.id);
           setResizeDeltaMinutes(0);
@@ -230,7 +236,7 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
               ? hoveredDoctorId
               : (calendarEvent.dentistId ?? null);
 
-            setDragOverDoctorId(effectiveHoverDoctorId);
+            dragOverDoctorIdRef.current = effectiveHoverDoctorId;
             setTargetDoctorId(
               canTransferBetweenDoctors ? hoveredDoctorId : null
             );
@@ -253,8 +259,8 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
           calendarEvent.id
         );
 
-        setHasDragConflict(conflicts.length > 0);
-        setSnappedDeltaMinutes(snapped);
+        hasDragConflictRef.current = conflicts.length > 0;
+        snappedDeltaMinutesRef.current = snapped;
       } else if (type === 'resize' && calendarEvent) {
         let snapped = calculateResizeMinutes(event.delta.y, calendarEvent);
 
@@ -313,22 +319,22 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
       isDraggingRef.current = false;
       setActiveEvent(null);
       setDragType(null);
-      setSnappedDeltaMinutes(0);
-      setHasDragConflict(false);
+      snappedDeltaMinutesRef.current = 0;
+      hasDragConflictRef.current = false;
+      dragOverDoctorIdRef.current = null;
       setResizingEventId(null);
       setResizeDeltaMinutes(0);
-      setDragOverDoctorId(null);
     },
     onDragCancel() {
       lastPointerXRef.current = null;
       isDraggingRef.current = false;
       setActiveEvent(null);
       setDragType(null);
-      setSnappedDeltaMinutes(0);
-      setHasDragConflict(false);
+      snappedDeltaMinutesRef.current = 0;
+      hasDragConflictRef.current = false;
+      dragOverDoctorIdRef.current = null;
       setResizingEventId(null);
       setResizeDeltaMinutes(0);
-      setDragOverDoctorId(null);
       setTargetDoctorId(null);
     }
   });
@@ -346,7 +352,7 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
         const hoveredDoctorId = getDoctorIdFromPosition(pointerX);
         const canTransfer = Boolean(onEventDoctorChange);
         const effective = canTransfer ? hoveredDoctorId : null;
-        setDragOverDoctorId(effective);
+        dragOverDoctorIdRef.current = effective;
         setTargetDoctorId(effective);
       });
     };
@@ -805,7 +811,7 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
                 <CalendarTimeline
                   firstVisibleHour={earliestEventHour}
                   lastVisibleHour={latestEventHour}
-                  days={[selectedDateInTimeZone]}
+                  days={timelineDays}
                   timeZone={selectedTimeZone}
                   markerStickyOffsetPx={TIME_COLUMN_WIDTH}
                   lineStickyOffsetPx={TIME_COLUMN_WIDTH}
@@ -818,14 +824,6 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
                   const canCreateColumn = canCreateInDoctorColumn(doctorId);
                   const columnOffset =
                     doctorIndex * columnWidth * columnOffsetMultiplier;
-                  const isDropTarget =
-                    dragType === 'move' && dragOverDoctorId === doctorId;
-                  const columnSnappedDeltaMinutes = isDropTarget
-                    ? snappedDeltaMinutes
-                    : 0;
-                  const columnHasDragConflict = isDropTarget
-                    ? hasDragConflict
-                    : false;
                   const isResizeTarget =
                     dragType === 'resize' &&
                     resizingEventId !== null &&
@@ -857,15 +855,26 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
                         canCreateInThisColumn={canCreateColumn}
                         activeEvent={activeEvent}
                         dragType={dragType}
-                        snappedDeltaMinutes={columnSnappedDeltaMinutes}
-                        hasDragConflict={columnHasDragConflict}
                         resizingEventId={resizingEventId}
                         resizeDeltaMinutes={columnResizeDeltaMinutes}
-                        isDragOverThisColumn={isDropTarget}
+                        disableDragDrop={calendar.disableDragDrop}
                       />
                     </div>
                   );
                 })}
+                <ActiveDropOverlayLayer
+                  activeEvent={activeEvent}
+                  dragType={dragType}
+                  doctors={doctors}
+                  columnWidth={columnWidth}
+                  columnOffsetMultiplier={columnOffsetMultiplier}
+                  dragOverDoctorIdRef={dragOverDoctorIdRef}
+                  snappedDeltaMinutesRef={snappedDeltaMinutesRef}
+                  hasDragConflictRef={hasDragConflictRef}
+                  firstHour={hours[0] ?? 0}
+                  totalHeight={totalRowsHeight}
+                  timeZone={selectedTimeZone}
+                />
               </div>
             </div>
           </div>

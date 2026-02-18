@@ -66,6 +66,7 @@ export const MonthEventBadge = memo(function MonthEventBadge(props: MonthEventBa
   const theme = useTheme();
 
   const isDark = theme.resolvedTheme === 'dark';
+  const isDragging = calendar.activeEventId !== null;
   const variant = props.variant ?? 'default';
   const locale = i18n.language === 'ar' ? 'ar-EG' : 'en-US';
   const originalStart = parseISO(props.event.startDate);
@@ -214,7 +215,7 @@ export const MonthEventBadge = memo(function MonthEventBadge(props: MonthEventBa
     );
 
     return (
-      <EventContextMenu event={props.event}>
+      <EventContextMenu event={props.event} isDragging={isDragging}>
         <div
           role="button"
           tabIndex={0}

@@ -1,4 +1,4 @@
-import { memo, useMemo } from 'react';
+import { memo, useCallback, useMemo } from 'react';
 import type {
   CalendarDoctor,
   CalendarEvent,
@@ -8,7 +8,6 @@ import { PlusIcon } from '@phosphor-icons/react';
 import { parseISO } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 import { DraggableEventBadge } from '@/components/common/big-calendar/dnd/draggable-event-badge';
-import { EventDropIndicator } from '@/components/common/big-calendar/dnd/event-drop-indicator';
 import {
   CLICK_SLOTS_PER_HOUR,
   CLICK_SLOT_MINUTES,
@@ -34,14 +33,10 @@ interface DoctorColumnProps {
   canCreateInThisColumn?: boolean;
   activeEvent: CalendarEvent | null;
   dragType: 'move' | 'resize' | null;
-  snappedDeltaMinutes: number;
-  hasDragConflict?: boolean;
   resizingEventId: CalendarEvent['id'] | null;
   resizeDeltaMinutes: number;
-  isDragOverThisColumn: boolean;
+  disableDragDrop?: boolean;
 }
-
-const PIXELS_PER_MINUTE = PIXELS_PER_HOUR / 60;
 
 function areHoursEqual(previous: number[], next: number[]) {
   if (previous === next) {
@@ -78,26 +73,101 @@ function areDoctorColumnPropsEqual(
     previous.activeEvent?.id === next.activeEvent?.id &&
     previous.activeEvent?.dentistId === next.activeEvent?.dentistId &&
     previous.dragType === next.dragType &&
-    previous.snappedDeltaMinutes === next.snappedDeltaMinutes &&
-    previous.hasDragConflict === next.hasDragConflict &&
     previous.resizingEventId === next.resizingEventId &&
     previous.resizeDeltaMinutes === next.resizeDeltaMinutes &&
-    previous.isDragOverThisColumn === next.isDragOverThisColumn
+    Boolean(previous.disableDragDrop) === Boolean(next.disableDragDrop)
   );
 }
+
+interface TimeSlotGridProps {
+  hours: number[];
+  workingHours: WorkingHours;
+  selectedDayIndex: number;
+  occupiedSlots: Set<number>;
+  canCreateInThisColumn: boolean;
+  doctorId: string;
+  onTimeSlotClick?: (doctorId: string, hour: number, minute: number) => void;
+}
+
+const TimeSlotGrid = memo(function TimeSlotGrid(props: TimeSlotGridProps) {
+  const { t } = useTranslation();
+  const handleClick = useCallback(
+    (hour: number, minute: number) => {
+      if (!props.canCreateInThisColumn) return;
+      props.onTimeSlotClick?.(props.doctorId, hour, minute);
+    },
+    [props.canCreateInThisColumn, props.onTimeSlotClick, props.doctorId]
+  );
+
+  return (
+    <>
+      {props.hours.map((hour, hourIndex) => {
+        const dayHours = props.workingHours[props.selectedDayIndex];
+        const isOffHours =
+          !dayHours || hour < dayHours.from || hour >= dayHours.to;
+
+        return (
+          <div
+            key={hour}
+            className={cn('absolute inset-x-0', isOffHours && 'bg-muted/50')}
+            style={{
+              height: `${PIXELS_PER_HOUR}px`,
+              transform: `translateY(${hourIndex * PIXELS_PER_HOUR}px)`
+            }}
+          >
+            {hourIndex !== 0 && (
+              <div className="pointer-events-none absolute inset-x-0 top-0 border-b" />
+            )}
+            {CLICK_SLOT_MINUTES.map((minute) => {
+              const slotMinute = hour * 60 + minute;
+              const isOccupied = props.occupiedSlots.has(slotMinute);
+              const isClickable = props.canCreateInThisColumn && !isOccupied;
+
+              return (
+                <div
+                  key={minute}
+                  className={cn(
+                    'absolute inset-x-0 transition-colors',
+                    isClickable
+                      ? 'group cursor-pointer 2xl:hover:bg-accent active:bg-accent'
+                      : 'cursor-default'
+                  )}
+                  style={{
+                    top: `${(minute / 60) * PIXELS_PER_HOUR}px`,
+                    height: `${PIXELS_PER_HOUR / CLICK_SLOTS_PER_HOUR}px`
+                  }}
+                  onMouseDown={
+                    isClickable
+                      ? () => handleClick(hour, minute)
+                      : undefined
+                  }
+                >
+                  {isClickable && (
+                    <div className="hidden h-full items-center justify-center gap-1.5 opacity-0 transition-opacity group-hover:opacity-100 2xl:flex">
+                      <PlusIcon
+                        className="size-4 text-muted-foreground"
+                        weight="bold"
+                      />
+                      <span className="hidden sm:inline text-xs font-medium text-muted-foreground">
+                        {t('bigCalendar.addVisit')}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+            <div className="pointer-events-none absolute inset-x-0 top-1/2 border-b border-dashed opacity-30" />
+          </div>
+        );
+      })}
+    </>
+  );
+});
 
 export const DoctorColumn = memo(function DoctorColumn(
   props: DoctorColumnProps
 ) {
-  const { t } = useTranslation();
   const firstHour = props.hours[0] ?? 0;
-  const isEventOwner = props.activeEvent?.dentistId === props.doctor.id;
-  const isDragOverThisColumn = props.isDragOverThisColumn;
-  const isCrossDoctorDrag =
-    props.activeEvent &&
-    props.dragType === 'move' &&
-    isDragOverThisColumn &&
-    !isEventOwner;
 
   const overlapPositions = useMemo(
     () => calculateOverlapPositions(props.events),
@@ -131,13 +201,6 @@ export const DoctorColumn = memo(function DoctorColumn(
     props.onTimeSlotClick && props.canCreateInThisColumn
   );
 
-  const handleTimeSlotClick = (hour: number, minute: number) => {
-    if (!canCreateInThisColumn) {
-      return;
-    }
-    props.onTimeSlotClick?.(props.doctor.id, hour, minute);
-  };
-
   return (
     <div
       className="relative h-full border-e last:border-e-0"
@@ -158,68 +221,16 @@ export const DoctorColumn = memo(function DoctorColumn(
         />
       )}
       <div className="relative" style={{ height: `${props.totalHeight}px` }}>
-        {props.hours.map((hour, hourIndex) => {
-          const dayHours = props.workingHours[props.selectedDayIndex];
-          const isOffHours =
-            !dayHours || hour < dayHours.from || hour >= dayHours.to;
-
-          return (
-            <div
-              key={hour}
-              className={cn('absolute inset-x-0', isOffHours && 'bg-muted/50')}
-              style={{
-                height: `${PIXELS_PER_HOUR}px`,
-                transform: `translateY(${hourIndex * PIXELS_PER_HOUR}px)`
-              }}
-            >
-              {hourIndex !== 0 && (
-                <div className="pointer-events-none absolute inset-x-0 top-0 border-b" />
-              )}
-              {CLICK_SLOT_MINUTES.map((minute) => {
-                const slotMinute = hour * 60 + minute;
-                const isOccupied = occupiedSlots.has(slotMinute);
-                const isClickable = canCreateInThisColumn && !isOccupied;
-
-                return (
-                  <div
-                    key={minute}
-                    className={cn(
-                      'absolute inset-x-0 transition-colors',
-                      isClickable
-                        ? 'group cursor-pointer 2xl:hover:bg-accent active:bg-accent'
-                        : 'cursor-default'
-                    )}
-                    style={{
-                      top: `${(minute / 60) * PIXELS_PER_HOUR}px`,
-                      height: `${PIXELS_PER_HOUR / CLICK_SLOTS_PER_HOUR}px`
-                    }}
-                    onMouseDown={
-                      isClickable
-                        ? () => handleTimeSlotClick(hour, minute)
-                        : undefined
-                    }
-                  >
-                    {isClickable && (
-                      <div className="hidden h-full items-center justify-center gap-1.5 opacity-0 transition-opacity group-hover:opacity-100 2xl:flex">
-                        <PlusIcon
-                          className="size-4 text-muted-foreground"
-                          weight="bold"
-                        />
-                        <span className="hidden sm:inline text-xs font-medium text-muted-foreground">
-                          {t('bigCalendar.addVisit')}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-              <div className="pointer-events-none absolute inset-x-0 top-1/2 border-b border-dashed opacity-30" />
-            </div>
-          );
-        })}
+        <TimeSlotGrid
+          hours={props.hours}
+          workingHours={props.workingHours}
+          selectedDayIndex={props.selectedDayIndex}
+          occupiedSlots={occupiedSlots}
+          canCreateInThisColumn={canCreateInThisColumn}
+          doctorId={props.doctor.id}
+          onTimeSlotClick={props.onTimeSlotClick}
+        />
         {props.events.map((event) => {
-          const isBeingMoved =
-            props.activeEvent?.id === event.id && props.dragType === 'move';
           const isBeingResized =
             props.resizingEventId === event.id && props.dragType === 'resize';
           const position = overlapPositions.get(event.id) ?? {
@@ -245,37 +256,12 @@ export const DoctorColumn = memo(function DoctorColumn(
                 resizeDeltaMinutes={
                   isBeingResized ? props.resizeDeltaMinutes : 0
                 }
+                disableDragDrop={props.disableDragDrop}
+                activeEventId={props.activeEvent?.id ?? null}
               />
-              {isBeingMoved && isEventOwner && isDragOverThisColumn && (
-                <EventDropIndicator
-                  snappedOffsetY={props.snappedDeltaMinutes * PIXELS_PER_MINUTE}
-                  dayOffset={0}
-                  hasConflict={props.hasDragConflict}
-                />
-              )}
             </div>
           );
         })}
-        {isCrossDoctorDrag && props.activeEvent && (
-          <div
-            className="absolute z-[5] px-0.5 py-1"
-            style={getOverlappingEventStyle(
-              props.activeEvent,
-              firstHour,
-              {
-                column: 0,
-                totalColumns: 1
-              },
-              props.timeZone
-            )}
-          >
-            <EventDropIndicator
-              snappedOffsetY={props.snappedDeltaMinutes * PIXELS_PER_MINUTE}
-              dayOffset={0}
-              hasConflict={props.hasDragConflict}
-            />
-          </div>
-        )}
       </div>
     </div>
   );

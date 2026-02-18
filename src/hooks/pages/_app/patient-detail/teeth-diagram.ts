@@ -6,11 +6,11 @@ import type {
   CreateVisitRequest,
   InvoiceStatus,
   UpdateVisitRequest,
+  VisitListFilters,
   VisitResponse,
   VisitStockItemResponse
 } from '@/api/visits/types';
-import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
+import { keepPreviousData } from '@tanstack/react-query';
 import { useSession } from '@/hooks/common/use-session';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { parseNumeric } from '@/utils/common/currency';
@@ -99,7 +99,7 @@ interface TreatmentCatalogItem {
   id: string;
   name: string;
   color: string;
-  price: number;
+  price: string;
   code?: string | null;
 }
 
@@ -213,7 +213,6 @@ export type TeethDiagramHook = ReturnType<typeof useTeethDiagram>;
 
 export function useTeethDiagram(patientDetail: PatientDetailHook) {
   const patientId = patientDetail.patientId;
-  const { t } = useTranslation();
 
   const [selectedVisitId, setSelectedVisitId] = useState<string | null>(
     patientDetail.initialVisitId ?? null
@@ -227,6 +226,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
 
   const [pendingChanges, setPendingChanges] =
     useState<PendingChanges>(EMPTY_PENDING);
+  const [visitFilters, setVisitFilters] = useState<VisitListFilters>({});
   const tempIdMapRef = useRef<Map<string, string>>(new Map());
 
   const sessionQuery = useSession();
@@ -265,7 +265,15 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     [branchOptions]
   );
 
-  const visitsQuery = api.visits.hooks.useGetVisits({ patientId });
+  const visitsQuery = api.visits.hooks.useGetVisits(
+    {
+      patientId,
+      ...visitFilters
+    },
+    {
+      placeholderData: keepPreviousData
+    }
+  );
   const toothHistoryQuery = api.visits.hooks.useGetToothHistory(patientId);
   const treatmentsSummaryQuery = api.treatments.hooks.useGetTreatmentsSummary();
 
@@ -557,10 +565,6 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
 
       setPendingChanges(EMPTY_PENDING);
       tempIdMapRef.current.clear();
-      toast.success(t('teethDiagram.saveSuccess'));
-    },
-    onError: () => {
-      toast.error(t('teethDiagram.saveError'));
     }
   });
 
@@ -980,6 +984,8 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     );
   }, [pendingChanges]);
 
+  const isSaving = batchSyncMutation.isPending;
+
   const handleBatchSave = useCallback(() => {
     const operations: BatchSyncOperations = {
       createVisits: pendingChanges.createVisits.map((cv) => cv.data),
@@ -1014,6 +1020,13 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     });
   }, [pendingChanges, patientId, batchSyncMutation]);
 
+  useEffect(() => {
+    if (!hasUnsavedChanges) return;
+    if (isSaving) return;
+
+    handleBatchSave().catch(() => null);
+  }, [hasUnsavedChanges, isSaving, handleBatchSave]);
+
   const handleDiscardChanges = useCallback(() => {
     setPendingChanges(EMPTY_PENDING);
     const firstServerVisit = serverVisits[0];
@@ -1024,6 +1037,11 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
 
   const isSelectedVisitLocked = useMemo(
     () => isVisitEditLocked(selectedVisit),
+    [selectedVisit]
+  );
+
+  const selectedVisitInvoiceStatus = useMemo(
+    () => selectedVisit?.invoiceStatus ?? null,
     [selectedVisit]
   );
 
@@ -1040,6 +1058,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     deleteVisit: handleDeleteVisit,
     isCreatingVisit: false,
     isSelectedVisitLocked,
+    selectedVisitInvoiceStatus,
     isVisitLocked: isVisitEditLocked,
 
     selectedToothNumber,
@@ -1069,14 +1088,17 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     updateStockItemQuantity: handleUpdateStockItemQuantity,
 
     dentistOptions,
+    defaultDentistId,
     branchOptions,
+    setVisitFilters,
 
     pendingChanges,
     hasUnsavedChanges,
     batchSave: handleBatchSave,
     discardChanges: handleDiscardChanges,
-    isSaving: batchSyncMutation.isPending,
+    isSaving,
 
-    isLoading: visitsQuery.isLoading || toothHistoryQuery.isLoading
+    isLoading: visitsQuery.isLoading || toothHistoryQuery.isLoading,
+    isFetching: visitsQuery.isFetching
   };
 }

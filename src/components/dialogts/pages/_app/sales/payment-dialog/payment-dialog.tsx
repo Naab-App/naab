@@ -12,11 +12,11 @@ interface PaymentDialogProps {
 }
 
 function getPatientFullName(
-  patient: { fullName: string } | undefined
+  patient: { firstName: string; lastName: string } | undefined
 ): string {
   if (!patient) return '-';
 
-  return patient.fullName;
+  return `${patient.firstName} ${patient.lastName}`.trim();
 }
 
 export function PaymentDialog(props: PaymentDialogProps) {

@@ -44,9 +44,10 @@ export const SidebarCatalogCard = memo(function SidebarCatalogCard(
         )}
       </div>
       <div className="flex items-center gap-1.5 shrink-0">
-        {props.overriddenPrice !== undefined && (
-          <PencilSimpleIcon className="size-4 text-primary" />
-        )}
+        {props.overriddenPrice !== undefined &&
+          props.overriddenPrice !== props.treatment.price && (
+            <PencilSimpleIcon className="size-4 text-primary" />
+          )}
         <span className="text-sm font-medium text-text-secondary tabular-nums">
           {formatCurrency(displayPrice)}
         </span>

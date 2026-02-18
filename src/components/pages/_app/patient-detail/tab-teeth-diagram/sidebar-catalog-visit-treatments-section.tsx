@@ -2,6 +2,7 @@ import { memo } from 'react';
 import { ListBulletsIcon, TrashIcon } from '@phosphor-icons/react';
 import { SidebarCatalogInlinePrice } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-catalog-inline-price';
 import { Badge } from '@/components/ui/badge';
+import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { IconButton } from '@/components/ui/icon-button';
 import { Separator } from '@/components/ui/separator';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
@@ -23,17 +24,23 @@ export const SidebarCatalogVisitTreatmentsSection = memo(
     return (
       <div className="space-y-2">
         {visit.toothTreatments.length === 0 ? (
-          <div className="flex flex-col items-center py-6 text-center">
-            <ListBulletsIcon
-              className="size-8 text-text-tertiary/40 mb-2"
-              weight="duotone"
-            />
-            <p className="text-sm text-text-tertiary">
-              {props.t(
-                'teethDiagram.noTreatmentsInVisit',
-                'No treatments in this visit'
-              )}
-            </p>
+          <div className="flex items-center justify-center py-6">
+            <Empty>
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <ListBulletsIcon
+                    className="size-5"
+                    weight="duotone"
+                  />
+                </EmptyMedia>
+                <EmptyTitle>
+                  {props.t(
+                    'teethDiagram.noTreatmentsInVisit',
+                    'No treatments in this visit'
+                  )}
+                </EmptyTitle>
+              </EmptyHeader>
+            </Empty>
           </div>
         ) : (
           visit.toothTreatments.map((toothTreatment) => (

@@ -1,6 +1,6 @@
-import { memo } from 'react';
+import { memo, useCallback, useRef } from 'react';
 import { useDraggable } from '@dnd-kit/core';
-import { DotsSixVerticalIcon } from '@phosphor-icons/react';
+import { PencilSimpleIcon } from '@phosphor-icons/react';
 import { cn } from '@/utils/common/cn';
 import { formatCurrency } from '@/utils/common/currency';
 
@@ -14,12 +14,18 @@ export interface DraggableTreatment {
 
 interface DraggableTreatmentCardProps {
   treatment: DraggableTreatment;
+  overriddenPrice?: number;
+  onClickCard?: () => void;
 }
 
 export const DraggableTreatmentCard = memo(function DraggableTreatmentCard(
   props: DraggableTreatmentCardProps
 ) {
-  const { treatment } = props;
+  const { treatment, overriddenPrice, onClickCard } = props;
+  const displayPrice = overriddenPrice ?? treatment.price ?? 0;
+  const hasOverride = overriddenPrice !== undefined;
+  const wasDraggingRef = useRef(false);
+  const pointerDownPosRef = useRef<{ x: number; y: number } | null>(null);
 
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: `treatment-${treatment.id}`,
@@ -31,43 +37,94 @@ export const DraggableTreatmentCard = memo(function DraggableTreatmentCard(
     }
   });
 
+  if (isDragging) {
+    wasDraggingRef.current = true;
+  }
+
+  const handlePointerDown = useCallback(
+    (e: React.PointerEvent) => {
+      wasDraggingRef.current = false;
+      pointerDownPosRef.current = { x: e.clientX, y: e.clientY };
+      listeners?.onPointerDown?.(e);
+    },
+    [listeners]
+  );
+
+  const handlePointerUp = useCallback(
+    (e: React.PointerEvent) => {
+      const startPos = pointerDownPosRef.current;
+      const movedDistance = startPos
+        ? Math.sqrt(
+            Math.pow(e.clientX - startPos.x, 2) +
+              Math.pow(e.clientY - startPos.y, 2)
+          )
+        : 0;
+
+      if (!wasDraggingRef.current && movedDistance < 5 && onClickCard) {
+        onClickCard();
+      }
+      pointerDownPosRef.current = null;
+    },
+    [onClickCard]
+  );
+
+  const handleKeyDown = useCallback(
+    (e: React.KeyboardEvent) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        onClickCard?.();
+        return;
+      }
+      listeners?.onKeyDown?.(e);
+    },
+    [listeners, onClickCard]
+  );
+
   return (
     <div
       ref={setNodeRef}
       {...attributes}
       {...listeners}
+      onPointerDown={handlePointerDown}
+      onPointerUp={handlePointerUp}
+      onKeyDown={handleKeyDown}
       className={cn(
-        'group flex w-full select-none items-center gap-3 rounded-xl border px-3.5 py-3 text-start',
-        'border-border-default/60 bg-background-default transition-all duration-100',
+        'group flex flex-col gap-5 rounded-xl border px-3 py-2.5',
+        'border-border-default/60 bg-background-default',
         'hover:border-border-default hover:bg-background-surface/50',
-        'cursor-grab active:cursor-grabbing',
+        'transition-colors duration-100',
+        'cursor-pointer active:cursor-grabbing',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40',
         isDragging && 'opacity-40 shadow-none'
       )}
     >
-      <DotsSixVerticalIcon
-        className="size-4 shrink-0 text-text-tertiary/50 group-hover:text-text-tertiary"
-        weight="bold"
-      />
-      <span
-        className="size-4 rounded-[10px] shrink-0 ring-1 ring-black/5"
-        style={{ backgroundColor: treatment.color }}
-      />
-      <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium text-text-primary truncate leading-tight">
+      <div className="flex items-center gap-2 min-w-0">
+        <span
+          className="size-3 rounded-full shrink-0 ring-1 ring-black/5"
+          style={{ backgroundColor: treatment.color }}
+          aria-hidden="true"
+        />
+        <span className="text-xs font-medium text-text-primary truncate min-w-0">
           {treatment.name}
-        </p>
-        {treatment.code && (
-          <p className="text-[11px] text-text-tertiary truncate leading-tight">
-            {treatment.code}
-          </p>
+        </span>
+      </div>
+      <div className="flex items-center justify-between gap-1">
+        <span
+          className={cn(
+            'text-lg font-semibold tabular-nums',
+            hasOverride ? 'text-primary' : 'text-text-secondary'
+          )}
+        >
+          {formatCurrency(displayPrice)}
+        </span>
+        {hasOverride && (
+          <PencilSimpleIcon
+            className="size-3.5 text-primary shrink-0"
+            weight="bold"
+            aria-hidden="true"
+          />
         )}
       </div>
-      {treatment.price !== undefined && treatment.price > 0 && (
-        <span className="text-sm font-medium text-text-secondary tabular-nums shrink-0">
-          {formatCurrency(treatment.price)}
-        </span>
-      )}
     </div>
   );
 });
