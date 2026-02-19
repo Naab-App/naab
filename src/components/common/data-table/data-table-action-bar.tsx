@@ -7,7 +7,6 @@ import { useTranslation } from 'react-i18next';
 import { AdvancedFilterTrigger } from '@/components/common/data-table/advanced-filters/advanced-filter-trigger';
 import { ColumnSettingsPopover } from '@/components/common/data-table/column-settings-popover';
 import { LimitedActionButton } from '@/components/common/limited-action-button';
-import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
 import { Button } from '@/components/ui/button';
 import { Drawer, DrawerContent } from '@/components/ui/drawer';
 import { IconButton } from '@/components/ui/icon-button';
@@ -17,6 +16,7 @@ import {
   TooltipContent,
   TooltipTrigger
 } from '@/components/ui/tooltip';
+import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
 import type { DataTableHook } from '@/hooks/common/data-table';
 import type { UseAdvancedFiltersReturn } from '@/hooks/common/use-advanced-filters';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
@@ -284,11 +284,7 @@ export function DataTableActionBar<TData>(
           open={isSearchDrawerOpen}
           onOpenChange={handleSearchDrawerOpenChange}
         >
-          <DrawerContent
-            side="bottom"
-            showCloseButton={false}
-            className="p-0"
-          >
+          <DrawerContent side="bottom" showCloseButton={false} className="p-0">
             <form className="grid grid-cols-1" onSubmit={handleSearchSubmit}>
               <Input
                 ref={inputRef}

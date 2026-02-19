@@ -245,9 +245,8 @@ export function CommandPaletteLayout(props: PropsWithChildren) {
   useEffect(() => {
     if (!isOpen) return;
     const id = setTimeout(() => {
-      const input = contentRef.current?.querySelector<HTMLInputElement>(
-        'input'
-      );
+      const input =
+        contentRef.current?.querySelector<HTMLInputElement>('input');
       input?.focus();
     }, 0);
 

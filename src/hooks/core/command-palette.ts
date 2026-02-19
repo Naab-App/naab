@@ -14,11 +14,11 @@ import type {
 import { api } from '@/api';
 import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
 import type {
   CommandPaletteGroup,
   CommandPaletteItem
 } from '@/constants/core/command-palette';
-import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
 import { COMMAND_PALETTE_GROUPS } from '@/constants/core/command-palette';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { useDebounce } from '@/hooks/common/use-debounce';

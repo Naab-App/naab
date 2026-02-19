@@ -74,7 +74,9 @@ export function SegmentedProgress(props: SegmentedProgressProps) {
               key={index}
               className={cn(
                 'py-2',
-                showTooltip ? 'cursor-pointer' : 'cursor-default pointer-events-none'
+                showTooltip
+                  ? 'cursor-pointer'
+                  : 'cursor-default pointer-events-none'
               )}
               style={{
                 flex: `${segment.value} 1 0%`,
@@ -82,14 +84,18 @@ export function SegmentedProgress(props: SegmentedProgressProps) {
               }}
               {...(showTooltip && {
                 onMouseEnter: () => setHoveredIndex(index),
-                onMouseMove: (e: React.MouseEvent) => handleMouseMove(e, segment)
+                onMouseMove: (e: React.MouseEvent) =>
+                  handleMouseMove(e, segment)
               })}
             >
               <div
                 className="w-full rounded-sm h-2.5"
                 style={{
                   backgroundColor: segment.color,
-                  filter: showTooltip && isHovered ? 'brightness(1.25)' : 'brightness(1)',
+                  filter:
+                    showTooltip && isHovered
+                      ? 'brightness(1.25)'
+                      : 'brightness(1)',
                   transition: 'filter 75ms ease-out'
                 }}
               />

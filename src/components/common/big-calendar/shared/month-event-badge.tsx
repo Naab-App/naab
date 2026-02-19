@@ -295,9 +295,9 @@ export const MonthEventBadge = memo(function MonthEventBadge(
     ? 'h-4 px-1 text-[9px] gap-0.5 [&>svg]:size-2 [&>svg]:shrink-0'
     : heightTier === 'small'
       ? 'h-4.5 px-1.5 text-[10px] gap-0.5 [&>svg]:size-2.5 [&>svg]:shrink-0'
-    : heightTier === 'medium'
-      ? 'h-5 px-1.5 text-xs gap-0.75 [&>svg]:size-2.5 [&>svg]:shrink-0'
-      : 'h-5 px-1.5 text-sm gap-1 [&>svg]:size-3 [&>svg]:shrink-0';
+      : heightTier === 'medium'
+        ? 'h-5 px-1.5 text-xs gap-0.75 [&>svg]:size-2.5 [&>svg]:shrink-0'
+        : 'h-5 px-1.5 text-sm gap-1 [&>svg]:size-3 [&>svg]:shrink-0';
   const secondaryTextColorClass = isLate
     ? 'text-slate-500 dark:text-slate-400'
     : 'text-text-secondary';
