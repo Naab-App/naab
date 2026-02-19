@@ -4,6 +4,8 @@ export type DangerLevel = 'danger' | 'normal';
 
 export interface GetAllergiesQueryParams {
   dangerLevel?: DangerLevel;
+  search?: string;
+  filter?: string;
 }
 
 export interface AllergyResponse {

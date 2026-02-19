@@ -17,7 +17,9 @@ interface CalendarTimelineProps {
   lineStickyOffsetPx?: number;
 }
 
-export const CalendarTimeline = memo(function CalendarTimeline(props: CalendarTimelineProps) {
+export const CalendarTimeline = memo(function CalendarTimeline(
+  props: CalendarTimelineProps
+) {
   const { i18n } = useTranslation();
   const currentTime = useCurrentTime();
   const locale = i18n.language === 'ar' ? 'ar-EG' : 'en-US';

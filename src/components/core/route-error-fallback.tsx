@@ -1,5 +1,6 @@
 import { ArrowClockwiseIcon, ToothIcon } from '@phosphor-icons/react';
 import { useRouter } from '@tanstack/react-router';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import {
@@ -17,6 +18,21 @@ interface RouteErrorFallbackProps {
 export function RouteErrorFallback(props: RouteErrorFallbackProps) {
   const { t } = useTranslation();
   const router = useRouter();
+  const isLogoutAbort =
+    props.error?.name === 'AbortError' &&
+    props.error.message.includes('during logout');
+
+  useEffect(() => {
+    if (!isLogoutAbort) {
+      return;
+    }
+
+    void router.navigate({ to: '/sign-in', replace: true });
+  }, [isLogoutAbort, router]);
+
+  if (isLogoutAbort) {
+    return null;
+  }
 
   const handleRetry = () => {
     router.invalidate();

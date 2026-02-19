@@ -1,7 +1,6 @@
 import { memo } from 'react';
 import { UserIcon, XIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import { UploadOverlay } from '@/components/common/upload-overlay/upload-overlay';
 import { DeleteConfirmationDialog } from '@/components/dialogts/common/delete-confirmation-dialog/delete-confirmation-dialog';
 import { IconButton } from '@/components/ui/icon-button';
 import { PERMISSIONS } from '@/constants/core/permissions';
@@ -54,7 +53,7 @@ export const AvatarUpload = memo(function AvatarUpload(
   const actionLabel = props.actionLabel ?? 'Change photo';
   const accept = props.accept ?? 'image/*';
   const isUploading = props.isUploading ?? false;
-  const showUploadOverlay = avatarUpload.isLocallyProcessing || isUploading;
+  const isUploadInProgress = avatarUpload.isLocallyProcessing || isUploading;
   const currentImageSrc = useCachedImageSrc(avatarUpload.currentImage, {
     keepPreviousWhileLoading: true
   });
@@ -104,11 +103,10 @@ export const AvatarUpload = memo(function AvatarUpload(
             )}
           </div>
         )}
-        <UploadOverlay isVisible={showUploadOverlay} spinnerSize="xs" />
       </div>
       {avatarUpload.currentImage &&
         props.onDelete &&
-        !showUploadOverlay &&
+        !isUploadInProgress &&
         canDelete && (
           <IconButton
             variant="ghost"

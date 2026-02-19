@@ -1,13 +1,32 @@
-import { type UseMutationOptions, useMutation } from '@tanstack/react-query';
+import {
+  type UseMutationOptions,
+  type UseQueryOptions,
+  useMutation,
+  useQuery
+} from '@tanstack/react-query';
 import { keys } from './keys';
 import { functions } from './requests';
 import type {
   DeleteFileInput,
   PresignedUploadInput,
-  PresignedUploadResult
+  PresignedUploadResult,
+  UploadConfigResponse
 } from './types';
 
 export const hooks = {
+  useUploadConfig: (
+    options?: Omit<
+      UseQueryOptions<UploadConfigResponse, Error>,
+      'queryKey' | 'queryFn'
+    >
+  ) => {
+    return useQuery({
+      queryKey: keys.config,
+      queryFn: functions.getUploadConfig,
+      ...options
+    });
+  },
+
   usePresignedUploadUrl: (
     options?: UseMutationOptions<
       PresignedUploadResult,

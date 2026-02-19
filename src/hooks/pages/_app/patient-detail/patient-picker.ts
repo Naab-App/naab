@@ -1,11 +1,10 @@
 import * as React from 'react';
-import { useDebouncer } from '@tanstack/react-pacer';
 import { api } from '@/api';
 import type { PatientSummaryListResponse } from '@/api/patients/types';
+import { useDebouncer } from '@tanstack/react-pacer';
 import { useVirtualizer } from '@tanstack/react-virtual';
 
-export type PatientPickerItem =
-  PatientSummaryListResponse['data'][number];
+export type PatientPickerItem = PatientSummaryListResponse['data'][number];
 
 interface SelectedPatientDisplay {
   id: string;
@@ -87,7 +86,7 @@ export function usePatientPicker(options: UsePatientPickerOptions) {
     (patient: PatientPickerItem) => {
       setSelectedDisplay({
         id: patient.id,
-        fullName: `${patient.firstName} ${patient.lastName}`.trim(),
+        fullName: patient.fullName,
         photoUrl: patient.photoUrl ?? null,
         customId: patient.customId ?? null
       });

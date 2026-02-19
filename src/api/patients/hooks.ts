@@ -5,8 +5,6 @@ import {
   useQueryClient
 } from '@tanstack/react-query';
 import type { MutationCallbacks } from '../common/types';
-import { keys as invoicesKeys } from '../invoices/keys';
-import { keys as visitsKeys } from '../visits/keys';
 import {
   type PatientOptimisticContext,
   onErrorPatient,
@@ -200,8 +198,6 @@ export const hooks = {
       onSettled: (data, error, patientId, context) => {
         onSettledPatient(queryClient, patientId);
         queryClient.removeQueries({ queryKey: keys.detail(patientId) });
-        queryClient.invalidateQueries({ queryKey: visitsKeys.lists() });
-        queryClient.invalidateQueries({ queryKey: invoicesKeys.lists() });
         options?.onSettled?.(data, error, patientId, context);
       },
       onSuccess: (data, patientId, context) => {
@@ -228,8 +224,6 @@ export const hooks = {
       },
       onSettled: (data, error, patientId, context) => {
         onSettledPatient(queryClient, patientId);
-        queryClient.invalidateQueries({ queryKey: visitsKeys.lists() });
-        queryClient.invalidateQueries({ queryKey: invoicesKeys.lists() });
         options?.onSettled?.(data, error, patientId, context);
       },
       onSuccess: (data, patientId, context) => {

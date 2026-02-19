@@ -19,7 +19,7 @@ export function ClinicCard(props: ClinicCardProps) {
   return (
     <button
       type="button"
-      onClick={() => props.onSelect(props.id)}
+      onMouseDown={() => props.onSelect(props.id)}
       className={cn(
         'flex items-center outline-none justify-between bg-background-surface/50 rounded-2xl px-5 border py-4 transition-colors duration-150 text-start w-full',
         props.isSelected

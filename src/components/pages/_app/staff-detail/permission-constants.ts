@@ -1,3 +1,5 @@
+import { PERMISSIONS } from '@/constants/core/permissions';
+
 export const ACTION_ORDER = [
   'read',
   'create',
@@ -39,4 +41,7 @@ export const PERMISSION_CATEGORIES: PermissionCategory[] = [
   }
 ];
 
-export const HIDDEN_PERMISSIONS = ['invoices:issue', 'invoices:cancel'];
+export const HIDDEN_PERMISSIONS: readonly string[] = [
+  PERMISSIONS.INVOICES_ISSUE,
+  PERMISSIONS.INVOICES_CANCEL
+];

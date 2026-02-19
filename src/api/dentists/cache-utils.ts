@@ -79,8 +79,6 @@ const cacheUtils = createCacheUtils<
   },
   additionalInvalidations: (queryClient) => {
     queryClient.invalidateQueries({ queryKey: visitsKeys.lists() });
-    queryClient.invalidateQueries({ queryKey: visitsKeys.byDateRange() });
-    queryClient.invalidateQueries({ queryKey: visitsKeys.byDate() });
   }
 });
 

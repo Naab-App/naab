@@ -34,7 +34,9 @@ export function AppHeaderProfileMenuContent(
 ) {
   const { t } = useTranslation();
   const { isMobile, close } = useDynamicPopover();
-  const [highlightRect, setHighlightRect] = useState<HighlightRect | null>(null);
+  const [highlightRect, setHighlightRect] = useState<HighlightRect | null>(
+    null
+  );
   const containerRef = useRef<HTMLDivElement>(null);
 
   const handleSettings = useCallback(() => {
@@ -59,7 +61,8 @@ export function AppHeaderProfileMenuContent(
       const containerRect = containerRef.current.getBoundingClientRect();
       setHighlightRect({
         top: itemRect.top - containerRect.top + containerRef.current.scrollTop,
-        left: itemRect.left - containerRect.left + containerRef.current.scrollLeft,
+        left:
+          itemRect.left - containerRect.left + containerRef.current.scrollLeft,
         width: itemRect.width,
         height: itemRect.height
       });
@@ -146,7 +149,7 @@ export function AppHeaderProfileMenuContent(
               ? 'gap-3 px-4 py-2.5 text-sm hover:bg-secondary transition-colors duration-200'
               : 'gap-2.5 px-3 py-2 text-sm'
           )}
-          onClick={handleSettings}
+          onMouseDown={handleSettings}
           onPointerEnter={props.onPrefetchSettings}
           onMouseEnter={handleMouseEnter}
         >
@@ -164,7 +167,7 @@ export function AppHeaderProfileMenuContent(
               ? 'gap-3 px-4 py-2.5 text-sm hover:bg-secondary transition-colors duration-200'
               : 'gap-2.5 px-3 py-2 text-sm'
           )}
-          onClick={handleSwitchClinic}
+          onMouseDown={handleSwitchClinic}
           onMouseEnter={handleMouseEnter}
         >
           <BuildingOfficeIcon
@@ -181,12 +184,10 @@ export function AppHeaderProfileMenuContent(
               ? 'gap-3 px-4 py-2.5 text-sm hover:bg-secondary transition-colors duration-200'
               : 'gap-2.5 px-3 py-2 text-sm'
           )}
-          onClick={handleSignOut}
+          onMouseDown={handleSignOut}
           onMouseEnter={handleMouseEnter}
         >
-          <SignOutIcon
-            className={inDrawer ? 'size-5.5' : 'size-5'}
-          />
+          <SignOutIcon className={inDrawer ? 'size-5.5' : 'size-5'} />
           {t('header.signOut')}
         </button>
       </div>

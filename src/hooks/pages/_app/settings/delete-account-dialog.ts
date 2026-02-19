@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { api, setLoggingOutGlobal } from '@/api';
 import type { InitiateAccountDeletionResponse } from '@/api/account-deletion/types';
 import { authClient } from '@/lib/auth-client';
@@ -39,9 +39,14 @@ export function useDeleteAccountDialog(options: DeleteAccountDialogOptions) {
   const eligibleOwners = eligibleOwnersQuery.data?.owners ?? [];
   const isLoadingData =
     ownedClinicsQuery.isLoading || eligibleOwnersQuery.isLoading;
-  const handleClose = useCallback(() => {
+
+  useEffect(() => {
+    if (!options.isOpen) return;
     setConfirmationEmail('');
     setSelectedOwnerId(null);
+  }, [options.isOpen]);
+
+  const handleClose = useCallback(() => {
     options.onClose();
   }, [options]);
   const handleConfirmationEmailChange = useCallback((value: string) => {

@@ -34,11 +34,17 @@ export function SidebarTreatmentsDnd(props: SidebarTreatmentsDndProps) {
 
   const lockDescription =
     invoiceStatus === 'paid'
-      ? t('teethDiagram.visitLockedPaidDescription', 'This visit cannot be edited')
-      : t('teethDiagram.visitLockedPartialDescription', 'This visit cannot be edited');
+      ? t(
+          'teethDiagram.visitLockedPaidDescription',
+          'This visit cannot be edited'
+        )
+      : t(
+          'teethDiagram.visitLockedPartialDescription',
+          'This visit cannot be edited'
+        );
 
   return (
-    <div className="relative flex w-96 shrink-0 flex-col m-2.5 border border-border-default rounded-lg bg-background-base overflow-hidden">
+    <div className="relative flex max-2xl:w-60 w-96 shrink-0 flex-col m-2.5 border border-border-default rounded-lg bg-background-base overflow-hidden">
       <div
         className={cn(
           'absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 backdrop-blur-sm bg-black/20 transition-opacity duration-300 ease-out',
@@ -82,7 +88,7 @@ export function SidebarTreatmentsDnd(props: SidebarTreatmentsDndProps) {
         />
       </div>
       <div className="flex-1 min-h-0">
-        <div className="grid grid-cols-2 gap-3 p-2.5 h-full overflow-y-auto hide-scrollbar">
+        <div className="grid max-2xl:grid-cols-1 grid-cols-2 gap-3 p-2.5 h-full overflow-y-auto hide-scrollbar">
           {diagram.filteredCatalog.map((treatment) => (
             <DraggableTreatmentCard
               key={treatment.id}

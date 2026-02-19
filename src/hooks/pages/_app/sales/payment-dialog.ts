@@ -1,19 +1,21 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '@/api';
+import type { DentistContext } from '@/api/invoices/cache-utils';
 import type {
   AddInvoicePaymentRequest,
   InvoiceListItem
 } from '@/api/invoices/types';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { usePermissions } from '@/hooks/common/use-permissions';
 import type {
   PaymentDialogPayload,
   VisitDetails
 } from '@/stores/dialogs/store';
 import { useDialogsStore } from '@/stores/dialogs/store';
 import { parseNumeric } from '@/utils/common/currency';
-import { downloadInvoice } from '@/utils/pages/sales';
 import { getApiErrorMessage } from '@/utils/common/handle-api-error';
+import { downloadInvoice } from '@/utils/pages/sales';
 
 export interface Visit {
   id: string;
@@ -63,8 +65,32 @@ export interface PaymentDialogState {
 
 export type UsePaymentDialogHook = ReturnType<typeof usePaymentDialog>;
 
+function extractDentistContext(
+  invoice: InvoiceListItem | null,
+  myDentistId: string | null
+): DentistContext | undefined {
+  if (!invoice || !myDentistId) return undefined;
+
+  const visitData = (invoice as Record<string, unknown>).visit as
+    | { dentistId?: string | null; commissionRate?: number | null }
+    | null
+    | undefined;
+
+  const invoiceDentistId = visitData?.dentistId ?? null;
+  const commissionRate = visitData?.commissionRate ?? 0;
+
+  if (!invoiceDentistId) return undefined;
+
+  return {
+    myDentistId,
+    invoiceDentistId,
+    commissionRate
+  };
+}
+
 export function usePaymentDialog() {
   const queryClient = useQueryClient();
+  const permissions = usePermissions();
   const openFn = useDialogsStore((state) => state.open);
   const closeFn = useDialogsStore((state) => state.close);
   const setExtrasFn = useDialogsStore((state) => state.setExtras);
@@ -99,35 +125,30 @@ export function usePaymentDialog() {
     }
   );
 
-  const openDialog = (invoiceData: InvoiceListItem) => {
-    const shouldOpenOnSuccessStep = invoiceData.status === 'paid';
-    const payload: PaymentDialogPayload = {
-      invoice: invoiceData,
-      defaultStep: shouldOpenOnSuccessStep ? 2 : 0,
-      source: 'sales',
-      visitDetails: null
-    };
-    openFn('payment', payload);
-    setSelectedPatientId(invoiceData.patientId);
-    setNotes('');
-    setShowDetails(false);
-    setPaymentMethod(null);
-    cashAmountRef.current = '';
-    setCashAmount('');
-    setIsPaymentComplete(shouldOpenOnSuccessStep);
-    setPaymentResult(null);
-  };
+  const openDialog = useCallback(
+    (invoiceData: InvoiceListItem) => {
+      const shouldOpenOnSuccessStep = invoiceData.status === 'paid';
+      const payload: PaymentDialogPayload = {
+        invoice: invoiceData,
+        defaultStep: shouldOpenOnSuccessStep ? 2 : 0,
+        source: 'sales',
+        visitDetails: null
+      };
+      openFn('payment', payload);
+      setSelectedPatientId(invoiceData.patientId);
+      setNotes('');
+      setShowDetails(false);
+      setPaymentMethod(null);
+      cashAmountRef.current = '';
+      setCashAmount('');
+      setIsPaymentComplete(shouldOpenOnSuccessStep);
+      setPaymentResult(null);
+    },
+    [openFn]
+  );
 
   const closeDialog = () => {
     closeFn('payment');
-    setSelectedPatientId('');
-    setNotes('');
-    setShowDetails(false);
-    setPaymentMethod(null);
-    cashAmountRef.current = '';
-    setCashAmount('');
-    setIsPaymentComplete(false);
-    setPaymentResult(null);
   };
 
   const updateVisitDetails = (notes: string) => {
@@ -254,10 +275,16 @@ export function usePaymentDialog() {
 
     pendingPaymentInvoiceIdRef.current = payload.invoiceId;
 
+    const dentistContext = extractDentistContext(
+      invoice,
+      permissions.dentistId
+    );
+
     const paymentPromise = addPaymentMutation
       .mutateAsync({
         invoiceId: payload.invoiceId,
-        body: payload.body
+        body: payload.body,
+        dentistContext
       })
       .then(() => {
         api.notifications.cacheUtils.refetchNotifications(queryClient);
@@ -286,10 +313,16 @@ export function usePaymentDialog() {
     const payload = buildPaymentPayload();
     if (!payload) return false;
 
+    const dentistContext = extractDentistContext(
+      invoice,
+      permissions.dentistId
+    );
+
     try {
       await addPaymentMutation.mutateAsync({
         invoiceId: payload.invoiceId,
-        body: payload.body
+        body: payload.body,
+        dentistContext
       });
       api.notifications.cacheUtils.refetchNotifications(queryClient);
     } catch (error) {

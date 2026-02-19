@@ -4,6 +4,7 @@ import type { Icon } from '@phosphor-icons/react';
 import { MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { useDebouncer } from '@tanstack/react-pacer';
 import { useTranslation } from 'react-i18next';
+import { AdvancedFilterTrigger } from '@/components/common/data-table/advanced-filters/advanced-filter-trigger';
 import { ColumnSettingsPopover } from '@/components/common/data-table/column-settings-popover';
 import { LimitedActionButton } from '@/components/common/limited-action-button';
 import { Button } from '@/components/ui/button';
@@ -44,7 +45,7 @@ export function DataTableActionBar<TData>(
   props: DataTableActionBarProps<TData>
 ) {
   const { i18n, t } = useTranslation();
-  const { isMobile } = useBreakpoint();
+  const { isMobile, isDesktop } = useBreakpoint();
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isSearchDrawerOpen, setIsSearchDrawerOpen] = useState(false);
   const [inputValue, setInputValue] = useState(props.dataTable.searchQuery);
@@ -162,9 +163,7 @@ export function DataTableActionBar<TData>(
     }
   };
 
-  const setFocusSearch = useDataTablePageStore(
-    (state) => state.setFocusSearch
-  );
+  const setFocusSearch = useDataTablePageStore((state) => state.setFocusSearch);
   const clearFocusSearch = useDataTablePageStore(
     (state) => state.clearFocusSearch
   );
@@ -251,7 +250,7 @@ export function DataTableActionBar<TData>(
                   !props.alwaysVisibleSearch &&
                     !isMobile &&
                     !props.hideEntries &&
-                    'max-w-70'
+                    'max-w-100'
                 )}
               />
             ) : (
@@ -264,6 +263,13 @@ export function DataTableActionBar<TData>(
                 tooltip={t('common.dataTable.search')}
                 onClick={handleSearchButtonClick}
               />
+            )}
+            {props.advancedFilters && isDesktop && (
+              <div>
+                <AdvancedFilterTrigger
+                  advancedFilters={props.advancedFilters}
+                />
+              </div>
             )}
             {props.customFilter}
             {props.columnSettings && (
@@ -278,11 +284,8 @@ export function DataTableActionBar<TData>(
           open={isSearchDrawerOpen}
           onOpenChange={handleSearchDrawerOpenChange}
         >
-          <DrawerContent side="bottom" showCloseButton={false} className="p-0">
-            <form
-              className="grid grid-cols-1"
-              onSubmit={handleSearchSubmit}
-            >
+          <DrawerContent side="bottom" className="p-0">
+            <form className="grid grid-cols-1" onSubmit={handleSearchSubmit}>
               <Input
                 ref={inputRef}
                 value={inputValue}
@@ -301,12 +304,7 @@ export function DataTableActionBar<TData>(
                 className="min-w-0 flex-1"
               />
               <div className="p-4 pt-2">
-                <Button
-                  type="submit"
-                  variant="primary"
-                  size="lg"
-                  layout="full"
-                >
+                <Button type="submit" variant="primary" size="lg" layout="full">
                   {t('common.dataTable.search')}
                 </Button>
               </div>

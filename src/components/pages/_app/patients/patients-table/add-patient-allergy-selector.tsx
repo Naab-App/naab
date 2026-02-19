@@ -49,7 +49,7 @@ export function AddPatientAllergySelector(
             <button
               type="button"
               className="rounded-full p-0.5 hover:bg-black/10"
-              onClick={() => toggleAllergy(allergy.id)}
+              onMouseDown={() => toggleAllergy(allergy.id)}
               disabled={props.disabled}
             >
               <XIcon className="size-3" />

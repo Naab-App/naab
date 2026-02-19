@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CloudArrowUpIcon, PackageIcon, XIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import { UploadOverlay } from '@/components/common/upload-overlay/upload-overlay';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/use-permissions';
@@ -33,7 +33,7 @@ export function ProductImageUpload(props: ProductImageUploadProps) {
     props.disabled || isUploading || isLocallyProcessing || !canUpload;
   const isDeleteDisabled = props.disabled || isUploading || !canDelete;
   const currentImage = previewUrl ?? props.imageUrl ?? null;
-  const showUploadOverlay = isLocallyProcessing || isUploading;
+  const isUploadInProgress = isLocallyProcessing || isUploading;
 
   useEffect(() => {
     if (previousImageUrlRef.current !== props.imageUrl) {
@@ -76,15 +76,27 @@ export function ProductImageUpload(props: ProductImageUploadProps) {
       setPreviewUrl(nextPreviewUrl);
       setIsLocallyProcessing(true);
 
+      const toastId = toast.loading(t('fileUpload.uploadingImage'), {
+        duration: Number.POSITIVE_INFINITY
+      });
+
       try {
         await props.onUpload(file, nextPreviewUrl);
+        toast.success(t('fileUpload.imageUploaded'), {
+          id: toastId,
+          duration: 4000
+        });
       } catch {
         setPreviewUrl(null);
+        toast.error(t('fileUpload.imageUploadFailed'), {
+          id: toastId,
+          duration: 4000
+        });
       } finally {
         setIsLocallyProcessing(false);
       }
     },
-    [props]
+    [props, t]
   );
 
   const handleFileChange = useCallback(
@@ -204,16 +216,11 @@ export function ProductImageUpload(props: ProductImageUploadProps) {
             </div>
           </div>
         )}
-        <UploadOverlay
-          isVisible={showUploadOverlay}
-          spinnerSize="sm"
-          className="bg-background-base/80"
-        />
       </div>
       {currentImage &&
         props.onDelete &&
         !isDeleteDisabled &&
-        !showUploadOverlay && (
+        !isUploadInProgress && (
           <Button
             variant="outline"
             size="equal"

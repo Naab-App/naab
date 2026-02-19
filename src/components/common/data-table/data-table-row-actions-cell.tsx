@@ -91,14 +91,15 @@ export function DataTableRowActionsCell<TData>(
         isIconStyle ? (
           <IconButton
             key={action.key}
-            variant={action.inlineButtonVariant ?? 'ghost'}
+            variant={
+              action.inlineButtonVariant ??
+              (action.destructive ? 'lightDestructive' : 'ghost')
+            }
             size={action.inlineButtonSize ?? 'equal'}
             className={cn(
               'size-9',
               !action.destructive &&
                 'text-text-secondary hover:text-secondary-foreground hover:bg-secondary/50',
-              action.destructive &&
-                'text-destructive hover:text-destructive hover:bg-destructive/10',
               action.inlineButtonClassName
             )}
             tooltip={action.label}

@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { api } from '@/api';
 import type { StockItemResponse } from '@/api/stock/types';
-import { parseNumeric } from '@/utils/common/currency';
 import { getPublicUrlFromPresignedUrl } from '@/api/uploads/requests';
 import {
   type StockFormInputSchema,
@@ -16,6 +15,7 @@ import type { UseFormReturn } from 'react-hook-form';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { parseNumeric } from '@/utils/common/currency';
 
 interface UseStockFormImageParams {
   currentImageUrl: string;

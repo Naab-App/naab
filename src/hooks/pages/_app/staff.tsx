@@ -7,6 +7,7 @@ import type { DentistListResponse } from '@/api/dentists/types';
 import type { StaffRole } from '@/schemas/pages/_app/staff/edit-staff-dialog';
 import {
   IdentificationBadgeIcon,
+  LockKeyIcon,
   PencilSimpleIcon,
   TrashIcon,
   UserPlusIcon
@@ -101,45 +102,7 @@ export function useStaff(params: UseStaffParams) {
   const deleteStaffDialog = useDeleteStaffDialog();
   const inviteMemberDialog = useInviteMemberDialog();
 
-  const roleMeta: Record<
-    StaffRole,
-    { label: string; variant: 'default' | 'success' | 'warning' | 'secondary' }
-  > = {
-    owner: {
-      label: t('staff.roles.owner'),
-      variant: 'default'
-    },
-    admin: {
-      label: t('staff.roles.admin'),
-      variant: 'secondary'
-    },
-    dentist: {
-      label: t('staff.roles.dentist'),
-      variant: 'success'
-    },
-    receptionist: {
-      label: t('staff.roles.receptionist'),
-      variant: 'warning'
-    },
-    member: {
-      label: t('staff.roles.member'),
-      variant: 'secondary'
-    }
-  };
-
-  const statusMeta: Record<
-    StaffStatus,
-    { label: string; variant: 'default' | 'success' | 'warning' | 'secondary' }
-  > = {
-    active: {
-      label: t('staff.status.active'),
-      variant: 'success'
-    },
-    pending: {
-      label: t('staff.status.pending'),
-      variant: 'warning'
-    }
-  };
+  
 
   const membersArray = Array.isArray(params.membersData)
     ? params.membersData
@@ -173,54 +136,59 @@ export function useStaff(params: UseStaffParams) {
     [dentistByUserId]
   );
 
-  const membersData: StaffMember[] = membersArray.map(
-    (member: UseMembersData) => {
-      const dentistMeta = dentistByUserId.get(member.userId);
+  const data: StaffMember[] = useMemo(() => {
+    const members: StaffMember[] = membersArray.map(
+      (member: UseMembersData) => {
+        const dentistMeta = dentistByUserId.get(member.userId);
 
-      return {
-        id: member.id,
-        memberId: member.id,
-        odataUserId: member.userId,
-        name: member.user?.name ?? t('staff.defaults.name'),
-        email: member.user?.email ?? '',
-        image: member.user?.image ?? undefined,
-        role: (member.role as StaffRole) ?? 'dentist',
-        status: 'active' as StaffStatus,
-        createdAt: new Date(member.createdAt),
-        ...(dentistMeta
-          ? {
-              dentistId: dentistMeta.id,
-              commissionRate: dentistMeta.commissionRate,
-              color: dentistMeta.color
-            }
-          : {})
-      };
-    }
-  );
+        return {
+          id: member.id,
+          memberId: member.id,
+          odataUserId: member.userId,
+          name: member.user?.name ?? t('staff.defaults.name'),
+          email: member.user?.email ?? '',
+          image: member.user?.image ?? undefined,
+          role: (member.role as StaffRole) ?? 'dentist',
+          status: 'active' as StaffStatus,
+          createdAt: new Date(member.createdAt),
+          ...(dentistMeta
+            ? {
+                dentistId: dentistMeta.id,
+                commissionRate: dentistMeta.commissionRate,
+                color: dentistMeta.color
+              }
+            : {})
+        };
+      }
+    );
 
-  const memberEmailSet = new Set(membersData.map((m) => m.email.toLowerCase()));
+    const memberEmailSet = new Set(
+      members.map((m) => m.email.toLowerCase())
+    );
 
-  const invitationsData: StaffMember[] = invitationsArray
-    .filter((invitation: UseInvitationsData) => {
-      if (invitation.status !== 'pending') return false;
-      if (memberEmailSet.has(invitation.email.toLowerCase())) return false;
+    const invitations: StaffMember[] = invitationsArray
+      .filter((invitation: UseInvitationsData) => {
+        if (invitation.status !== 'pending') return false;
+        if (memberEmailSet.has(invitation.email.toLowerCase())) return false;
 
-      return true;
-    })
-    .map((invitation: UseInvitationsData) => ({
-      id: invitation.id,
-      memberId: invitation.id,
-      odataUserId: '',
-      name: t('staff.defaults.pendingName'),
-      email: invitation.email,
-      image: undefined,
-      role: (invitation.role as StaffRole) ?? 'member',
-      status: 'pending' as StaffStatus,
-      createdAt: new Date(invitation.expiresAt)
-    }));
+        return true;
+      })
+      .map((invitation: UseInvitationsData) => ({
+        id: invitation.id,
+        memberId: invitation.id,
+        odataUserId: '',
+        name: t('staff.defaults.pendingName'),
+        email: invitation.email,
+        image: undefined,
+        role: (invitation.role as StaffRole) ?? 'member',
+        status: 'pending' as StaffStatus,
+        createdAt: new Date(invitation.expiresAt)
+      }));
 
-  const data: StaffMember[] = [...membersData, ...invitationsData];
+    return [...members, ...invitations];
+  }, [dentistByUserId, invitationsArray, membersArray, t]);
 
+  const openDeleteDialogFn = deleteStaffDialog.openDialog;
   const openDeleteDialog = useCallback(
     (staff: StaffMember) => {
       const deleteData: DeleteStaffData = {
@@ -230,11 +198,12 @@ export function useStaff(params: UseStaffParams) {
         email: staff.email,
         role: staff.role
       };
-      deleteStaffDialog.openDialog(deleteData);
+      openDeleteDialogFn(deleteData);
     },
-    [deleteStaffDialog]
+    [openDeleteDialogFn]
   );
 
+  const openEditDentistDialogFn = editDentistDialog.openDialog;
   const openEditDentistDialog = useCallback(
     (staff: StaffMember) => {
       if (!staff.dentistId || !canUpdateDentist) {
@@ -249,163 +218,203 @@ export function useStaff(params: UseStaffParams) {
         commissionRate: staff.commissionRate ?? 0,
         color: staff.color ?? '#4f46e5'
       };
-      editDentistDialog.openDialog(editData);
+      openEditDentistDialogFn(editData);
     },
-    [canUpdateDentist, editDentistDialog]
+    [canUpdateDentist, openEditDentistDialogFn]
   );
 
-  const baseColumns: ColumnDef<StaffMember>[] = [
-    {
-      accessorKey: 'name',
-      header: t('staff.columns.name'),
-      meta: { align: 'start' },
-      cell: (info) => {
-        const staff = info.row.original;
-
-        return (
-          <div className="flex items-center gap-3">
-            <UserAvatar name={staff.name} imageUrl={staff.image} size="md" />
-            <div className="flex flex-col">
-              <span className="font-medium text-text-primary">
-                {staff.name}
-              </span>
-              <span className="text-sm text-text-secondary">{staff.email}</span>
-            </div>
-          </div>
-        );
+  const columns = useMemo<ColumnDef<StaffMember>[]>(() => {
+    const roleMeta: Record<
+      StaffRole,
+      {
+        label: string;
+        variant: 'default' | 'success' | 'warning' | 'secondary';
       }
-    },
-    {
-      accessorKey: 'role',
-      header: t('staff.columns.role'),
-      meta: { align: 'start' },
-      cell: (info) => {
-        const staff = info.row.original;
-        const isAlsoDentist =
-          staff.role !== 'dentist' && dentistUserIdSet.has(staff.odataUserId);
-        const rolesToShow: StaffRole[] = isAlsoDentist
-          ? [staff.role, 'dentist']
-          : [staff.role];
+    > = {
+      owner: { label: t('staff.roles.owner'), variant: 'default' },
+      admin: { label: t('staff.roles.admin'), variant: 'secondary' },
+      dentist: { label: t('staff.roles.dentist'), variant: 'success' },
+      receptionist: {
+        label: t('staff.roles.receptionist'),
+        variant: 'warning'
+      },
+      member: { label: t('staff.roles.member'), variant: 'secondary' }
+    };
 
-        return (
-          <div className="flex flex-wrap items-center justify-start gap-1.5">
-            {rolesToShow.map((roleKey) => {
-              const meta = roleMeta[roleKey] ?? roleMeta.dentist;
-
-              return (
-                <Badge
-                  key={`${staff.id}-${roleKey}`}
-                  variant={meta.variant}
-                  className="capitalize"
-                >
-                  {meta.label}
-                </Badge>
-              );
-            })}
-          </div>
-        );
+    const statusMeta: Record<
+      StaffStatus,
+      {
+        label: string;
+        variant: 'default' | 'success' | 'warning' | 'secondary';
       }
-    },
-    {
-      accessorKey: 'status',
-      header: t('staff.columns.status'),
-      meta: { align: 'center' },
-      cell: (info) => {
-        const staff = info.row.original;
-        const meta = statusMeta[staff.status];
+    > = {
+      active: { label: t('staff.status.active'), variant: 'success' },
+      pending: { label: t('staff.status.pending'), variant: 'warning' }
+    };
 
-        return (
-          <Badge variant={meta.variant} className="capitalize">
-            {meta.label}
-          </Badge>
-        );
-      }
-    },
-    ...(canReadDentists
-      ? [
-          {
-            accessorKey: 'commissionRate',
-            header: t('staff.columns.commission'),
-            meta: { align: 'center', hideOnMobile: true },
-            cell: (info: { row: { original: StaffMember } }) => {
-              const staff = info.row.original;
-              const isDentist = Boolean(staff.dentistId);
+    const baseColumns: ColumnDef<StaffMember>[] = [
+      {
+        accessorKey: 'name',
+        header: t('staff.columns.name'),
+        meta: { align: 'start' },
+        cell: (info) => {
+          const staff = info.row.original;
 
-              return (
-                <span className="text-text-secondary text-sm">
-                  {isDentist && typeof staff.commissionRate === 'number'
-                    ? `${staff.commissionRate}%`
-                    : '-'}
+          return (
+            <div className="flex items-center gap-3">
+              <UserAvatar name={staff.name} imageUrl={staff.image} size="md" />
+              <div className="flex flex-col">
+                <span className="font-medium text-text-primary">
+                  {staff.name}
                 </span>
-              );
-            }
-          } as ColumnDef<StaffMember>
-        ]
-      : []),
-    {
-      accessorKey: 'createdAt',
-      header: t('staff.columns.joinedAt'),
-      meta: { align: 'center' },
-      cell: (info) => {
-        const staff = info.row.original;
+                <span className="text-sm text-text-secondary">
+                  {staff.email}
+                </span>
+              </div>
+            </div>
+          );
+        }
+      },
+      {
+        accessorKey: 'role',
+        header: t('staff.columns.role'),
+        meta: { align: 'start' },
+        cell: (info) => {
+          const staff = info.row.original;
+          const isAlsoDentist =
+            staff.role !== 'dentist' && dentistUserIdSet.has(staff.odataUserId);
+          const rolesToShow: StaffRole[] = isAlsoDentist
+            ? [staff.role, 'dentist']
+            : [staff.role];
 
-        return (
-          <span className="text-text-secondary text-sm">
-            {formatDistanceToNow(staff.createdAt, {
-              addSuffix: true,
-              locale: dateLocale
-            })}
-          </span>
-        );
+          return (
+            <div className="flex flex-wrap items-center justify-start gap-1.5">
+              {rolesToShow.map((roleKey) => {
+                const meta = roleMeta[roleKey] ?? roleMeta.dentist;
+
+                return (
+                  <Badge
+                    key={`${staff.id}-${roleKey}`}
+                    variant={meta.variant}
+                    className="capitalize"
+                  >
+                    {meta.label}
+                  </Badge>
+                );
+              })}
+            </div>
+          );
+        }
+      },
+      {
+        accessorKey: 'status',
+        header: t('staff.columns.status'),
+        meta: { align: 'center' },
+        cell: (info) => {
+          const staff = info.row.original;
+          const meta = statusMeta[staff.status];
+
+          return (
+            <Badge variant={meta.variant} className="capitalize">
+              {meta.label}
+            </Badge>
+          );
+        }
+      },
+      ...(canReadDentists
+        ? [
+            {
+              accessorKey: 'commissionRate',
+              header: t('staff.columns.commission'),
+              meta: { align: 'center' },
+              cell: (info: { row: { original: StaffMember } }) => {
+                const staff = info.row.original;
+                const isDentist = Boolean(staff.dentistId);
+
+                return (
+                  <span className="text-text-secondary text-sm">
+                    {isDentist && typeof staff.commissionRate === 'number'
+                      ? `${staff.commissionRate}%`
+                      : '-'}
+                  </span>
+                );
+              }
+            } as ColumnDef<StaffMember>
+          ]
+        : []),
+      {
+        accessorKey: 'createdAt',
+        header: t('staff.columns.joinedAt'),
+        meta: { align: 'center' },
+        cell: (info) => {
+          const staff = info.row.original;
+
+          return (
+            <span className="text-text-secondary text-sm">
+              {formatDistanceToNow(staff.createdAt, {
+                addSuffix: true,
+                locale: dateLocale
+              })}
+            </span>
+          );
+        }
       }
-    }
-  ];
+    ];
 
-  const actionsColumn: ColumnDef<StaffMember> = {
-    id: 'actions',
-    header: '',
-    meta: { align: 'end' }
-  };
+    return [
+      ...baseColumns,
+      { id: 'actions', header: '', meta: { align: 'end' } } as ColumnDef<StaffMember>
+    ];
+  }, [canReadDentists, dateLocale, dentistUserIdSet, t]);
 
-  const columns: ColumnDef<StaffMember>[] = [...baseColumns, actionsColumn];
+  const tabs = useMemo<DataTableTabsConfig<StaffMember>>(
+    () => ({
+      field: 'role',
+      tabs: [
+        { label: t('staff.tabs.owner'), value: 'owner' },
+        { label: t('staff.tabs.admin'), value: 'admin' },
+        { label: t('staff.tabs.dentist'), value: 'dentist' },
+        { label: t('staff.tabs.receptionist'), value: 'receptionist' }
+      ]
+    }),
+    [t]
+  );
 
-  const tabs: DataTableTabsConfig<StaffMember> = {
-    field: 'role',
-    tabs: [
-      { label: t('staff.tabs.owner'), value: 'owner' },
-      { label: t('staff.tabs.admin'), value: 'admin' },
-      { label: t('staff.tabs.dentist'), value: 'dentist' },
-      { label: t('staff.tabs.receptionist'), value: 'receptionist' }
-    ]
-  };
+  const openInviteDialog = inviteMemberDialog.openDialog;
+  const action = useMemo(
+    () => ({
+      label: t('staff.action.inviteMember'),
+      icon: UserPlusIcon,
+      onClick: openInviteDialog,
+      permission: PERMISSIONS.ROLES_CREATE
+    }),
+    [openInviteDialog, t]
+  );
 
-  const action = {
-    label: t('staff.action.inviteMember'),
-    icon: UserPlusIcon,
-    onClick: inviteMemberDialog.openDialog,
-    permission: PERMISSIONS.ROLES_CREATE
-  };
+  const labels = useMemo(
+    () => ({
+      allTabLabel: t('staff.tabs.all'),
+      entriesKey: 'staff.labels.entries',
+      documentsKey: 'staff.labels.documents',
+      entriesIcon: IdentificationBadgeIcon,
+      previousLabel: t('staff.labels.previous'),
+      nextLabel: t('staff.labels.next'),
+      emptyTitle: t('staff.labels.emptyMessage'),
+      emptyDescription: t('staff.labels.emptyDescription'),
+      emptyIcon: IdentificationBadgeIcon,
+      searchPlaceholder: t('common.dataTable.searchPlaceholders.staff')
+    }),
+    [t]
+  );
 
-  const labels = {
-    allTabLabel: t('staff.tabs.all'),
-    entriesKey: 'staff.labels.entries',
-    documentsKey: 'staff.labels.documents',
-    entriesIcon: IdentificationBadgeIcon,
-    previousLabel: t('staff.labels.previous'),
-    nextLabel: t('staff.labels.next'),
-    emptyTitle: t('staff.labels.emptyMessage'),
-    emptyDescription: t('staff.labels.emptyDescription'),
-    emptyIcon: IdentificationBadgeIcon,
-    searchPlaceholder: t('common.dataTable.searchPlaceholders.staff')
-  };
-
+  const canDeleteStaffFn = deleteStaffDialog.canDeleteStaff;
   const rowActions: DataTableRowActionsConfig<StaffMember> = useMemo(
     () => ({
       mode: 'menu',
       enableRowContextMenu: true,
       menuWidthClassName: 'w-48',
       getActions: (staff) => {
-        const canDelete = deleteStaffDialog.canDeleteStaff({
+        const canDelete = canDeleteStaffFn({
           memberId: staff.memberId,
           odataUserId: staff.odataUserId,
           name: staff.name,
@@ -416,6 +425,16 @@ export function useStaff(params: UseStaffParams) {
         const canEditDentist = isDentist && canUpdateDentist;
 
         return [
+          {
+            key: 'editPermissions',
+            label: t('staff.rowActions.editPermissions'),
+            icon: LockKeyIcon,
+            onClick: () =>
+              navigate({
+                to: '/staff/$memberId',
+                params: { memberId: staff.memberId }
+              })
+          },
           ...(canEditDentist
             ? [
                 {
@@ -441,15 +460,14 @@ export function useStaff(params: UseStaffParams) {
       }
     }),
     [
+      canDeleteStaffFn,
       canUpdateDentist,
-      deleteStaffDialog,
+      navigate,
       openDeleteDialog,
       openEditDentistDialog,
       t
     ]
   );
-
-  const searchFields: (keyof StaffMember)[] = ['name', 'email'];
 
   useEffect(() => {
     if (tab) {
@@ -462,21 +480,14 @@ export function useStaff(params: UseStaffParams) {
     });
   }, [navigate, tab]);
 
-  const handleTabFilterChange = (value: string) => {
-    navigate({
-      to: '/staff',
-      search: { tab: value as typeof DEFAULT_TAB_FILTER }
-    });
-  };
-
-  const customFilterFn = useCallback(
-    (item: StaffMember, filterValue: string) => {
-      if (filterValue === 'all') return true;
-      if (filterValue === 'pending') return item.status === 'pending';
-
-      return item.role === filterValue;
+  const handleTabFilterChange = useCallback(
+    (value: string) => {
+      navigate({
+        to: '/staff',
+        search: { tab: value as typeof DEFAULT_TAB_FILTER }
+      });
     },
-    []
+    [navigate]
   );
 
   const handleRowClick = useCallback(
@@ -501,9 +512,12 @@ export function useStaff(params: UseStaffParams) {
     inviteMemberDialog,
     tabFilter,
     handleTabFilterChange,
-    customFilterFn,
-    searchFields,
-    isFetching: params.isFetching ?? false,
+    isFetching:
+      (params.isFetching ?? false) ||
+      editStaffDialog.isSubmitting ||
+      editDentistDialog.isSubmitting ||
+      deleteStaffDialog.isDeleting ||
+      inviteMemberDialog.isSubmitting,
     onRowClick: canUpdateDentist ? handleRowClick : undefined
   };
 }

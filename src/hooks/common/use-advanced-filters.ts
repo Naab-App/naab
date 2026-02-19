@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import type {
   FilterConnector,
   FilterFieldDefinition,
@@ -8,9 +8,56 @@ import type {
   FilterRule
 } from '@/@types/common/advanced-filters';
 import { OPERATORS_BY_TYPE } from '@/@types/common/advanced-filters';
+import { serializeFilterForBackend } from '@/utils/common/filter-serializer';
 
 interface UseAdvancedFiltersOptions {
   fields: FilterFieldDefinition[];
+  onApply?: (serializedFilter: string | undefined) => void;
+}
+
+interface AdvancedFiltersState {
+  draftRoot: FilterGroup;
+  appliedRoot: FilterGroup;
+  isActive: boolean;
+  fields: FilterFieldDefinition[];
+}
+
+export interface AdvancedFiltersSnapshot {
+  root: FilterGroup;
+  appliedRoot: FilterGroup;
+  isActive: boolean;
+  activeRuleCount: number;
+  hasPendingChanges: boolean;
+  serializedFilter: string | undefined;
+  fields: FilterFieldDefinition[];
+}
+
+type StoreListener = () => void;
+
+export interface UseAdvancedFiltersReturn {
+  readonly root: FilterGroup;
+  readonly isActive: boolean;
+  readonly activeRuleCount: number;
+  readonly hasPendingChanges: boolean;
+  readonly serializedFilter: string | undefined;
+  readonly fields: FilterFieldDefinition[];
+  initialize: () => void;
+  addRule: (groupId: string) => void;
+  addGroup: (parentGroupId: string) => void;
+  removeItem: (itemId: string, parentGroupId: string) => void;
+  duplicateItem: (itemId: string, parentGroupId: string) => void;
+  turnIntoGroup: (ruleId: string, parentGroupId: string) => void;
+  updateRule: (ruleId: string, updates: Partial<FilterRule>) => void;
+  updateGroupConnector: (groupId: string, connector: FilterConnector) => void;
+  clearAll: () => void;
+  apply: () => void;
+  filterData: <TData>(data: TData[]) => TData[];
+  subscribe: (listener: StoreListener) => () => void;
+  getSnapshot: () => AdvancedFiltersSnapshot;
+}
+
+interface AdvancedFiltersController extends UseAdvancedFiltersReturn {
+  setFields: (fields: FilterFieldDefinition[]) => void;
 }
 
 const NO_VALUE_OPERATORS: FilterOperator[] = [
@@ -63,6 +110,13 @@ function createRootGroup(): FilterGroup {
     type: 'group',
     connector: 'and',
     items: []
+  };
+}
+
+function cloneRootGroup(group: FilterGroup): FilterGroup {
+  return {
+    ...group,
+    items: [...group.items]
   };
 }
 
@@ -198,6 +252,8 @@ function evaluateRule<TData>(
       return evaluateBooleanRule(Boolean(rawValue), operator);
     case 'enum':
       return evaluateEnumRule(String(rawValue ?? ''), operator, rule.value);
+    case 'date':
+      return evaluateStringRule(String(rawValue ?? ''), operator, rule.value);
     default:
       return true;
   }
@@ -320,157 +376,255 @@ function evaluateGroup<TData>(
   });
 }
 
-export type UseAdvancedFiltersReturn = ReturnType<typeof useAdvancedFilters>;
+function areGroupsEqual(a: FilterGroup, b: FilterGroup): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
 
-export function useAdvancedFilters(options: UseAdvancedFiltersOptions) {
-  const [draftRoot, setDraftRoot] = useState<FilterGroup>(createRootGroup);
-  const [appliedRoot, setAppliedRoot] = useState<FilterGroup>(createRootGroup);
-  const [isActive, setIsActive] = useState(false);
+function createSnapshot(state: AdvancedFiltersState): AdvancedFiltersSnapshot {
+  const activeRuleCount = countRulesInGroup(state.appliedRoot);
+  const hasPendingChanges = !areGroupsEqual(state.draftRoot, state.appliedRoot);
 
-  const activeRuleCount = useMemo(
-    () => countRulesInGroup(appliedRoot),
-    [appliedRoot]
-  );
-  const hasPendingChanges = useMemo(
-    () => JSON.stringify(draftRoot) !== JSON.stringify(appliedRoot),
-    [draftRoot, appliedRoot]
-  );
+  return {
+    root: state.draftRoot,
+    appliedRoot: state.appliedRoot,
+    isActive: state.isActive,
+    activeRuleCount,
+    hasPendingChanges,
+    serializedFilter: state.isActive
+      ? serializeFilterForBackend(state.appliedRoot)
+      : undefined,
+    fields: state.fields
+  };
+}
 
-  const initialize = useCallback(() => {
-    setDraftRoot((prev) => {
-      if (prev.items.length > 0) {
-        return prev;
+function createAdvancedFiltersController(
+  initialFields: FilterFieldDefinition[],
+  getOnApply: () => ((serializedFilter: string | undefined) => void) | undefined
+): AdvancedFiltersController {
+  const listeners = new Set<StoreListener>();
+  let state: AdvancedFiltersState = {
+    draftRoot: createRootGroup(),
+    appliedRoot: createRootGroup(),
+    isActive: false,
+    fields: initialFields
+  };
+
+  const notify = () => {
+    listeners.forEach((listener) => listener());
+  };
+
+  const setState = (
+    updater: (previousState: AdvancedFiltersState) => AdvancedFiltersState
+  ) => {
+    const nextState = updater(state);
+    if (nextState === state) {
+      return;
+    }
+    state = nextState;
+    notify();
+  };
+
+  const updateDraftRoot = (updater: (previousRoot: FilterGroup) => FilterGroup) => {
+    setState((previousState) => {
+      const nextDraftRoot = updater(previousState.draftRoot);
+      if (nextDraftRoot === previousState.draftRoot) {
+        return previousState;
       }
 
       return {
-        id: 'root',
-        type: 'group',
-        connector: 'and',
-        items: [createEmptyRule(options.fields)]
+        ...previousState,
+        draftRoot: nextDraftRoot
       };
     });
-  }, [options.fields]);
+  };
 
-  const addRule = useCallback(
-    (groupId: string) => {
-      setDraftRoot((prev) =>
-        findAndUpdateInGroup(prev, groupId, (items) => [
-          ...items,
-          createEmptyRule(options.fields)
-        ])
-      );
+  const controller: AdvancedFiltersController = {
+    get root() {
+      return state.draftRoot;
     },
-    [options.fields]
-  );
-
-  const addGroup = useCallback(
-    (parentGroupId: string) => {
-      setDraftRoot((prev) =>
-        findAndUpdateInGroup(prev, parentGroupId, (items) => [
-          ...items,
-          createEmptyGroup(options.fields)
-        ])
-      );
+    get isActive() {
+      return state.isActive;
     },
-    [options.fields]
-  );
+    get activeRuleCount() {
+      return countRulesInGroup(state.appliedRoot);
+    },
+    get hasPendingChanges() {
+      return !areGroupsEqual(state.draftRoot, state.appliedRoot);
+    },
+    get serializedFilter() {
+      return state.isActive
+        ? serializeFilterForBackend(state.appliedRoot)
+        : undefined;
+    },
+    get fields() {
+      return state.fields;
+    },
+    initialize() {
+      updateDraftRoot((previousRoot) => {
+        if (previousRoot.items.length > 0) {
+          return previousRoot;
+        }
 
-  const removeItem = useCallback((itemId: string, parentGroupId: string) => {
-    setDraftRoot((prev) =>
-      findAndUpdateInGroup(prev, parentGroupId, (items) =>
-        items.filter((item) => item.id !== itemId)
-      )
-    );
-  }, []);
-
-  const duplicateItem = useCallback((itemId: string, parentGroupId: string) => {
-    setDraftRoot((prev) =>
-      findAndUpdateInGroup(prev, parentGroupId, (items) => {
-        const index = items.findIndex((item) => item.id === itemId);
-        if (index === -1) return items;
-        const cloned = deepCloneItem(items[index]);
-        const newItems = [...items];
-        newItems.splice(index + 1, 0, cloned);
-
-        return newItems;
-      })
-    );
-  }, []);
-
-  const turnIntoGroup = useCallback((ruleId: string, parentGroupId: string) => {
-    setDraftRoot((prev) =>
-      findAndUpdateInGroup(prev, parentGroupId, (items) => {
-        const index = items.findIndex(
-          (item) => item.id === ruleId && item.type === 'rule'
-        );
-        if (index === -1) return items;
-        const rule = items[index] as FilterRule;
-        const newGroup: FilterGroup = {
-          id: createId(),
-          type: 'group',
+        return {
+          ...previousRoot,
           connector: 'and',
-          items: [rule]
+          items: [createEmptyRule(state.fields)]
         };
-        const newItems = [...items];
-        newItems[index] = newGroup;
-
-        return newItems;
-      })
-    );
-  }, []);
-
-  const updateRule = useCallback(
-    (ruleId: string, updates: Partial<FilterRule>) => {
-      setDraftRoot((prev) => updateRuleInGroup(prev, ruleId, updates));
+      });
     },
-    []
-  );
-
-  const updateGroupConnector = useCallback(
-    (groupId: string, connector: FilterConnector) => {
-      setDraftRoot((prev) =>
-        updateGroupConnectorInTree(prev, groupId, connector)
+    addRule(groupId: string) {
+      updateDraftRoot((previousRoot) =>
+        findAndUpdateInGroup(previousRoot, groupId, (items) => [
+          ...items,
+          createEmptyRule(state.fields)
+        ])
       );
     },
-    []
-  );
+    addGroup(parentGroupId: string) {
+      updateDraftRoot((previousRoot) =>
+        findAndUpdateInGroup(previousRoot, parentGroupId, (items) => [
+          ...items,
+          createEmptyGroup(state.fields)
+        ])
+      );
+    },
+    removeItem(itemId: string, parentGroupId: string) {
+      updateDraftRoot((previousRoot) =>
+        findAndUpdateInGroup(previousRoot, parentGroupId, (items) =>
+          items.filter((item) => item.id !== itemId)
+        )
+      );
+    },
+    duplicateItem(itemId: string, parentGroupId: string) {
+      updateDraftRoot((previousRoot) =>
+        findAndUpdateInGroup(previousRoot, parentGroupId, (items) => {
+          const index = items.findIndex((item) => item.id === itemId);
+          if (index === -1) return items;
+          const cloned = deepCloneItem(items[index]);
+          const newItems = [...items];
+          newItems.splice(index + 1, 0, cloned);
 
-  const clearAll = useCallback(() => {
-    setDraftRoot(createRootGroup());
-  }, []);
+          return newItems;
+        })
+      );
+    },
+    turnIntoGroup(ruleId: string, parentGroupId: string) {
+      updateDraftRoot((previousRoot) =>
+        findAndUpdateInGroup(previousRoot, parentGroupId, (items) => {
+          const index = items.findIndex(
+            (item) => item.id === ruleId && item.type === 'rule'
+          );
+          if (index === -1) return items;
+          const rule = items[index] as FilterRule;
+          const newGroup: FilterGroup = {
+            id: createId(),
+            type: 'group',
+            connector: 'and',
+            items: [rule]
+          };
+          const newItems = [...items];
+          newItems[index] = newGroup;
 
-  const apply = useCallback(() => {
-    setAppliedRoot(draftRoot);
-    setIsActive(draftRoot.items.length > 0);
-  }, [draftRoot]);
+          return newItems;
+        })
+      );
+    },
+    updateRule(ruleId: string, updates: Partial<FilterRule>) {
+      updateDraftRoot((previousRoot) =>
+        updateRuleInGroup(previousRoot, ruleId, updates)
+      );
+    },
+    updateGroupConnector(groupId: string, connector: FilterConnector) {
+      updateDraftRoot((previousRoot) =>
+        updateGroupConnectorInTree(previousRoot, groupId, connector)
+      );
+    },
+    clearAll() {
+      setState((previousState) => ({
+        ...previousState,
+        draftRoot: createRootGroup(),
+        appliedRoot: createRootGroup(),
+        isActive: false
+      }));
+      getOnApply()?.(undefined);
+    },
+    apply() {
+      const nextAppliedRoot = cloneRootGroup(state.draftRoot);
+      const isActive = nextAppliedRoot.items.length > 0;
+      const serializedFilter = isActive
+        ? serializeFilterForBackend(nextAppliedRoot)
+        : undefined;
 
-  const filterData = useCallback(
-    <TData>(data: TData[]): TData[] => {
-      if (!isActive || appliedRoot.items.length === 0) return data;
+      setState((previousState) => ({
+        ...previousState,
+        appliedRoot: nextAppliedRoot,
+        isActive
+      }));
+      getOnApply()?.(serializedFilter);
+    },
+    filterData<TData>(data: TData[]): TData[] {
+      if (!state.isActive || state.appliedRoot.items.length === 0) {
+        return data;
+      }
 
       return data.filter((row) =>
-        evaluateGroup(row, appliedRoot, options.fields)
+        evaluateGroup(row, state.appliedRoot, state.fields)
       );
     },
-    [isActive, appliedRoot, options.fields]
-  );
+    subscribe(listener: StoreListener) {
+      listeners.add(listener);
 
-  return {
-    root: draftRoot,
-    isActive,
-    activeRuleCount,
-    hasPendingChanges,
-    fields: options.fields,
-    initialize,
-    addRule,
-    addGroup,
-    removeItem,
-    duplicateItem,
-    turnIntoGroup,
-    updateRule,
-    updateGroupConnector,
-    clearAll,
-    apply,
-    filterData
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    getSnapshot() {
+      return createSnapshot(state);
+    },
+    setFields(fields: FilterFieldDefinition[]) {
+      if (fields === state.fields) {
+        return;
+      }
+      setState((previousState) => ({
+        ...previousState,
+        fields
+      }));
+    }
   };
+
+  return controller;
+}
+
+export function useAdvancedFilters(
+  options: UseAdvancedFiltersOptions
+): UseAdvancedFiltersReturn {
+  const onApplyRef = useRef(options.onApply);
+  onApplyRef.current = options.onApply;
+
+  const controllerRef = useRef<AdvancedFiltersController | undefined>(
+    undefined
+  );
+  if (!controllerRef.current) {
+    controllerRef.current = createAdvancedFiltersController(
+      options.fields,
+      () => onApplyRef.current
+    );
+  }
+
+  useEffect(() => {
+    controllerRef.current?.setFields(options.fields);
+  }, [options.fields]);
+
+  return controllerRef.current;
+}
+
+export function useAdvancedFiltersSelector<TSelected>(
+  advancedFilters: UseAdvancedFiltersReturn,
+  selector: (snapshot: AdvancedFiltersSnapshot) => TSelected
+): TSelected {
+  return useSyncExternalStore(
+    advancedFilters.subscribe,
+    () => selector(advancedFilters.getSnapshot()),
+    () => selector(advancedFilters.getSnapshot())
+  );
 }

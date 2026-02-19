@@ -1,3 +1,4 @@
+import { appEnv } from '@/config/env';
 import { apiClient } from '../openapi-instance';
 import type {
   AddInvoicePaymentRequest,
@@ -101,6 +102,34 @@ async function addInvoicePaymentFn(
   return response.data as AddInvoicePaymentResponse;
 }
 
+async function updateInvoicePaymentFn(
+  invoiceId: string,
+  paymentId: string,
+  body: { amount: number | string }
+) {
+  // OpenAPI spec lacks PATCH for this path; backend supports it. Use fetch until spec is regenerated.
+  const res = await fetch(
+    `${appEnv.VITE_API_BASE_URL}/api/v1/invoices/${invoiceId}/payments/${paymentId}`,
+    {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(body)
+    }
+  );
+
+  if (!res.ok) {
+    const errData = await res.json().catch(() => ({}));
+    const err = new Error(errData?.error?.message ?? 'Failed to update payment');
+    (err as Error & { status?: number }).status = res.status;
+    throw err;
+  }
+
+  const data = (await res.json()) as AddInvoicePaymentResponse;
+
+  return data;
+}
+
 async function deleteInvoicePaymentFn(invoiceId: string, paymentId: string) {
   const response = await apiClient.DELETE(
     '/api/v1/invoices/{invoiceId}/payments/{paymentId}',
@@ -128,6 +157,7 @@ export const functions = {
   issueInvoice: issueInvoiceFn,
   cancelInvoice: cancelInvoiceFn,
   addInvoicePayment: addInvoicePaymentFn,
+  updateInvoicePayment: updateInvoicePaymentFn,
   deleteInvoicePayment: deleteInvoicePaymentFn,
   deleteInvoice: deleteInvoiceFn
 };
@@ -140,6 +170,7 @@ export {
   issueInvoiceFn,
   cancelInvoiceFn,
   addInvoicePaymentFn,
+  updateInvoicePaymentFn,
   deleteInvoicePaymentFn,
   deleteInvoiceFn
 };

@@ -1,6 +1,5 @@
 import { useCallback } from 'react';
 import { BackspaceIcon } from '@phosphor-icons/react';
-import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/utils/common/cn';
 
@@ -17,16 +16,8 @@ interface NumpadProps {
 }
 
 export function Numpad(props: NumpadProps) {
-  const { t } = useTranslation();
-
   const dispatchKey = useCallback((key: string) => {
     window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-  }, []);
-
-  const handleClear = useCallback(() => {
-    window.dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'Delete', bubbles: true })
-    );
   }, []);
 
   return (
@@ -54,15 +45,6 @@ export function Numpad(props: NumpadProps) {
           ))
         )}
       </div>
-      <Button
-        variant="secondary"
-        size="2xl"
-        disabled={props.disabled}
-        className="h-12 text-base font-medium select-none"
-        onClick={handleClear}
-      >
-        {t('common.tooltips.clear')}
-      </Button>
     </div>
   );
 }

@@ -1,7 +1,12 @@
 import { memo, useMemo } from 'react';
 import { ClockCounterClockwiseIcon, XIcon } from '@phosphor-icons/react';
 import { Badge } from '@/components/ui/badge';
-import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
+import {
+  Empty,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle
+} from '@/components/ui/empty';
 import { IconButton } from '@/components/ui/icon-button';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 import { formatCurrency } from '@/utils/common/currency';
@@ -67,9 +72,7 @@ export const SidebarCatalogTreatmentHistorySection = memo(
                     weight="duotone"
                   />
                 </EmptyMedia>
-                <EmptyTitle>
-                  {t('teethDiagram.noHistory')}
-                </EmptyTitle>
+                <EmptyTitle>{t('teethDiagram.noHistory')}</EmptyTitle>
               </EmptyHeader>
             </Empty>
           </div>

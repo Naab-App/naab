@@ -1,5 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
+import type { FilterFieldDefinition } from '@/@types/common/advanced-filters';
 import { api } from '@/api';
+import type { GetPatientsQueryParams } from '@/api/patients/types';
 import { CheckCircleIcon, MinusCircleIcon } from '@phosphor-icons/react';
 import { useRouter } from '@tanstack/react-router';
 import type { ColumnDef, SortingState } from '@tanstack/react-table';
@@ -7,7 +9,12 @@ import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
 import { type DataTableHook, useDataTable } from '@/hooks/common/data-table';
+import {
+  type UseAdvancedFiltersReturn,
+  useAdvancedFiltersSelector
+} from '@/hooks/common/use-advanced-filters';
 import { usePermissions } from '@/hooks/common/use-permissions';
+import { useServerAdvancedFilters } from '@/hooks/common/use-server-advanced-filters';
 
 export type PatientGender = 'male' | 'female' | 'other';
 
@@ -55,6 +62,7 @@ export interface AllPatientsTableHook {
   resetKey: number;
   isPlaceholderData: boolean;
   handleRowClick: (patientId: string) => void;
+  advancedFilters: UseAdvancedFiltersReturn;
 }
 
 export function useAllPatientsTable(): AllPatientsTableHook {
@@ -66,19 +74,65 @@ export function useAllPatientsTable(): AllPatientsTableHook {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [resetKey, setResetKey] = useState(0);
 
-  const patientsQueryParams = useMemo(
-    () => ({
-      visitedByDentistId: permissions.dentistId ?? undefined
-    }),
-    [permissions.dentistId]
+  const filterFields = useMemo<FilterFieldDefinition[]>(
+    () => [
+      {
+        id: 'fullName',
+        label: t('dashboard.allCustomers.table.headers.name'),
+        type: 'string'
+      },
+      {
+        id: 'phone',
+        label: t('dashboard.allCustomers.table.headers.phone'),
+        type: 'string'
+      },
+      {
+        id: 'gender',
+        label: t('dashboard.allCustomers.table.headers.gender'),
+        type: 'enum',
+        options: [
+          { label: t('dashboard.allCustomers.gender.male'), value: 'male' },
+          {
+            label: t('dashboard.allCustomers.gender.female'),
+            value: 'female'
+          },
+          { label: t('dashboard.allCustomers.gender.other'), value: 'other' }
+        ]
+      }
+    ],
+    [t]
   );
 
-  const patientsQuery = api.patients.hooks.useGetPatients(
-    patientsQueryParams,
-    {
-      placeholderData: (previousData) => previousData
+  const serverFilters = useServerAdvancedFilters(filterFields);
+
+  const patientsQueryParams = useMemo<GetPatientsQueryParams>(() => {
+    const params: GetPatientsQueryParams = {
+      visitedByDentistId: permissions.dentistId ?? undefined
+    };
+    const normalizedSearch = searchTerm.trim();
+    if (normalizedSearch) {
+      params.search = normalizedSearch;
     }
-  );
+    if (statusFilter === 'active') {
+      params.isActive = true;
+    } else if (statusFilter === 'inactive') {
+      params.isActive = false;
+    }
+    if (serverFilters.serializedFilter) {
+      params.filter = serverFilters.serializedFilter;
+    }
+
+    return params;
+  }, [
+    permissions.dentistId,
+    searchTerm,
+    statusFilter,
+    serverFilters.serializedFilter
+  ]);
+
+  const patientsQuery = api.patients.hooks.useGetPatients(patientsQueryParams, {
+    placeholderData: (previousData) => previousData
+  });
 
   const allPatients = useMemo<PatientRow[]>(() => {
     if (!patientsQuery.data?.data) return [];
@@ -88,7 +142,7 @@ export function useAllPatientsTable(): AllPatientsTableHook {
 
       return {
         id: patient.id,
-        name: `${patient.firstName} ${patient.lastName}`.trim(),
+        name: patient.fullName,
         phone: patient.phone ?? '',
         gender: (patient.gender as PatientGender | null) ?? null,
         isActive,
@@ -96,15 +150,6 @@ export function useAllPatientsTable(): AllPatientsTableHook {
       };
     });
   }, [patientsQuery.data]);
-
-  const patients = useMemo(() => {
-    let filtered = allPatients;
-    if (statusFilter !== 'all') {
-      filtered = filtered.filter((p) => p.status === statusFilter);
-    }
-
-    return filtered;
-  }, [allPatients, statusFilter]);
 
   const statusMeta = useMemo(() => {
     return (Object.keys(PATIENT_STATUS_META) as PatientStatus[]).reduce(
@@ -177,12 +222,9 @@ export function useAllPatientsTable(): AllPatientsTableHook {
     [t, statusMeta]
   );
 
-  const searchFields: (keyof PatientRow)[] = ['name', 'phone'];
-
   const dataTable = useDataTable({
     columns,
-    data: patients,
-    searchFields,
+    data: allPatients,
     initialSorting: sorting,
     onSortingChange: setSorting
   });
@@ -205,12 +247,18 @@ export function useAllPatientsTable(): AllPatientsTableHook {
     });
   }, []);
 
+  const clearAllFilters = serverFilters.advancedFilters.clearAll;
+  const isAdvancedFilterActive = useAdvancedFiltersSelector(
+    serverFilters.advancedFilters,
+    (snapshot) => snapshot.isActive
+  );
   const handleResetFilters = useCallback(() => {
     setSearchTerm('');
     setStatusFilter('all');
     dataTable.setSearchQuery('');
+    clearAllFilters();
     setResetKey((k) => k + 1);
-  }, [dataTable]);
+  }, [dataTable, clearAllFilters]);
 
   const handleRowClick = useCallback(
     (patientId: string) => {
@@ -221,11 +269,13 @@ export function useAllPatientsTable(): AllPatientsTableHook {
 
   const normalizedSearchTerm = searchTerm.trim();
   const filtersAreActive =
-    normalizedSearchTerm.length > 0 || statusFilter !== 'all';
+    normalizedSearchTerm.length > 0 ||
+    statusFilter !== 'all' ||
+    isAdvancedFilterActive;
 
   return {
     dataTable,
-    patients,
+    patients: allPatients,
     statusMeta,
     searchTerm,
     statusFilter,
@@ -237,6 +287,7 @@ export function useAllPatientsTable(): AllPatientsTableHook {
     handleSortingChange,
     resetKey,
     isPlaceholderData: patientsQuery.isPlaceholderData,
-    handleRowClick
+    handleRowClick,
+    advancedFilters: serverFilters.advancedFilters
   };
 }

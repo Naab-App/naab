@@ -122,7 +122,7 @@ const eslintTasks: Task[] = eslintChunks.map((chunk, i) => ({
     '--cache-strategy',
     'content',
     '--cache-location',
-    `.eslintcache.${i}`,
+    `dev-artifacts/cache/.eslintcache.${i}`,
     '--no-warn-ignored',
     ...(isCheck ? [] : ['--fix']),
     ...chunk

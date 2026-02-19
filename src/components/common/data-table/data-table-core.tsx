@@ -88,6 +88,7 @@ interface HeaderRenderModel<TData> {
   alignClasses: ReturnType<typeof getAlignClasses>;
   width: string | undefined;
   minWidth: string | undefined;
+  canSort: boolean;
   canDrag: boolean;
   isPlaceholder: boolean;
   ariaSort: 'ascending' | 'descending' | 'none' | undefined;
@@ -137,6 +138,7 @@ function buildHeaderRenderModel<TData>(
     alignClasses: getAlignClasses(align),
     width: options.widths[header.column.id] ?? options.fallbackColumnWidth,
     minWidth: options.minWidths[header.column.id],
+    canSort,
     canDrag: options.isDndEnabled && !isActionsColumn && !isPlaceholder,
     isPlaceholder,
     ariaSort: getAriaSort(canSort, sortState)
@@ -294,7 +296,8 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
               const baseClasses = cn(
                 HEADER_BASE_CLASSES,
                 headerModel.alignClasses.text,
-                props.headerCellClassName
+                props.headerCellClassName,
+                headerModel.canSort && 'p-0 cursor-pointer'
               );
 
               if (headerModel.isPlaceholder) {

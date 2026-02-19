@@ -189,7 +189,7 @@ export function ClockFace(props: ClockFaceProps) {
         <div className="flex items-center">
           <button
             type="button"
-            onClick={() => props.dateTimePicker.setSelectionMode('hour')}
+            onMouseDown={() => props.dateTimePicker.setSelectionMode('hour')}
             className={cn(
               'w-12 h-10 flex items-center justify-center text-2xl font-semibold rounded-md transition-colors',
               props.dateTimePicker.selectionMode === 'hour'

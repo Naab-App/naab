@@ -35,7 +35,9 @@ export function DatePicker(props: DatePickerProps) {
   const overlayRootRef = React.useRef<HTMLDivElement | null>(null);
 
   React.useEffect(() => {
-    let root = document.getElementById(OVERLAY_ROOT_ID) as HTMLDivElement | null;
+    let root = document.getElementById(
+      OVERLAY_ROOT_ID
+    ) as HTMLDivElement | null;
     if (!root) {
       root = document.createElement('div');
       root.id = OVERLAY_ROOT_ID;
@@ -189,7 +191,7 @@ export function DatePicker(props: DatePickerProps) {
           <span
             role="button"
             tabIndex={0}
-            onClick={handleClear}
+            onMouseDown={handleClear}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
@@ -215,9 +217,8 @@ export function DatePicker(props: DatePickerProps) {
                 isVisible ? 'opacity-100' : 'opacity-0'
               )}
               style={{ pointerEvents: 'auto' }}
-              onClick={handleBackdropClick}
+              onMouseDown={handleBackdropClick}
               onPointerDown={handleBackdropClick}
-              onMouseDown={(e) => e.preventDefault()}
             />
             {position && (
               <div
@@ -289,7 +290,7 @@ export function DatePicker(props: DatePickerProps) {
                         <button
                           key={`prev-${day}`}
                           type="button"
-                          onClick={() =>
+                          onMouseDown={() =>
                             datePicker.handleDateSelectWithOffset(day, -1)
                           }
                           className={cn(
@@ -325,7 +326,7 @@ export function DatePicker(props: DatePickerProps) {
                           <button
                             key={day}
                             type="button"
-                            onClick={() => datePicker.handleDateSelect(day)}
+                            onMouseDown={() => datePicker.handleDateSelect(day)}
                             className={cn(
                               'size-8.5 flex flex-col items-center justify-center text-sm rounded-xl cursor-pointer',
                               selected
@@ -358,7 +359,7 @@ export function DatePicker(props: DatePickerProps) {
                         <button
                           key={`next-${day}`}
                           type="button"
-                          onClick={() =>
+                          onMouseDown={() =>
                             datePicker.handleDateSelectWithOffset(day, 1)
                           }
                           className={cn(

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '@/api';
 import {
   type EditDentistDialogFormSchema,
@@ -39,8 +39,6 @@ export function useEditDentistDialog() {
   const canUpdateDentist = hasPermission(PERMISSIONS.DENTISTS_UPDATE);
   const canDeleteDentist = hasPermission(PERMISSIONS.DENTISTS_DELETE);
   const formSchema = useMemo(() => createEditDentistFormSchema(t), [t]);
-  const clearSelectedDentistTimeoutRef =
-    useRef<ReturnType<typeof setTimeout>>(undefined);
   const form = useForm<EditDentistDialogFormSchema>({
     defaultValues: EDIT_DENTIST_DEFAULT_VALUES,
     resolver: zodResolver(formSchema),
@@ -66,14 +64,6 @@ export function useEditDentistDialog() {
   });
 
   useEffect(() => {
-    return () => {
-      if (clearSelectedDentistTimeoutRef.current) {
-        clearTimeout(clearSelectedDentistTimeoutRef.current);
-      }
-    };
-  }, []);
-
-  useEffect(() => {
     if (selectedDentist) {
       reset({
         commissionRate: selectedDentist.commissionRate ?? 0,
@@ -89,6 +79,7 @@ export function useEditDentistDialog() {
 
         return;
       }
+      setShowDeleteConfirm(false);
       setSelectedDentist(dentist);
       setIsOpen(true);
     },
@@ -97,17 +88,7 @@ export function useEditDentistDialog() {
 
   const closeDialog = useCallback(() => {
     setIsOpen(false);
-    setShowDeleteConfirm(false);
-
-    if (clearSelectedDentistTimeoutRef.current) {
-      clearTimeout(clearSelectedDentistTimeoutRef.current);
-    }
-
-    clearSelectedDentistTimeoutRef.current = setTimeout(() => {
-      setSelectedDentist(null);
-      reset(EDIT_DENTIST_DEFAULT_VALUES);
-    }, 300);
-  }, [reset]);
+  }, []);
 
   const handleSubmitValues = useCallback(
     (values: EditDentistDialogFormSchema) => {
@@ -133,10 +114,7 @@ export function useEditDentistDialog() {
     [closeDialog, selectedDentist, updateDentistMutation]
   );
 
-  const onSubmit = useCallback(
-    () => form.handleSubmit(handleSubmitValues),
-    [form, handleSubmitValues]
-  );
+  const onSubmit = form.handleSubmit(handleSubmitValues);
 
   const handleDelete = useCallback(() => {
     if (!selectedDentist) return;

@@ -1,15 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { MutationCallbacks } from '../common/types';
 import {
-  optimisticallyAdjustDentistPatientCount,
-  restoreDentistPatientCount
-} from '../dashboard/cache-utils';
-import { dashboardKeys } from '../dashboard/keys';
-import { invoicesKeys } from '../invoices/keys';
-import type { InvoiceListResponse } from '../invoices/types';
-import { patientsKeys } from '../patients/keys';
-import type { PatientResponse } from '../patients/types';
-import {
+  type UpdateVisitMutationVariables,
+  type VisitOptimisticContext,
   invalidateVisitDomain,
+  onErrorVisit,
+  onMutateBatchSyncVisits,
+  onMutateCreateVisit,
+  onMutateDeleteVisit,
+  onMutateUpdateVisit,
+  onSettledSyncVisitInvoices,
+  onSettledVisit,
+  seedInvoiceCachesFromSyncedVisits,
   setVisitListDataFromBatchSync
 } from './cache-utils';
 import { keys } from './keys';
@@ -22,82 +24,18 @@ import type {
   SyncVisitInvoicesRequest,
   ToothTreatmentResponse,
   UpdateToothTreatmentRequest,
-  UpdateVisitRequest,
   VisitListFilters,
-  VisitListResponse,
   VisitResponse,
-  VisitStatus,
   VisitsQueryOptions
 } from './types';
-import { parseNumeric } from '@/utils/common/currency';
 
-interface MutationCallbacks<TData, TVariables> {
-  onSuccess?: (data: TData, variables: TVariables) => void;
-  onError?: (error: Error, variables: TVariables) => void;
-}
-
-interface UpdateVisitVariables {
-  visitId: string;
-  body: UpdateVisitRequest;
-  patientId: string;
-}
-
-interface UpdateVisitMutationOptions extends MutationCallbacks<
-  VisitResponse,
-  UpdateVisitVariables
-> {
+interface UpdateVisitMutationOptions
+  extends MutationCallbacks<
+    VisitResponse,
+    UpdateVisitMutationVariables,
+    VisitOptimisticContext
+  > {
   invalidateOnSuccess?: boolean;
-}
-
-interface VisitOptimisticContext {
-  previousLists: Map<string, VisitListResponse>;
-  previousDentistPatientCounts: Map<string, number | undefined>;
-  previousPatientData?: PatientResponse;
-}
-
-function saveVisitLists(
-  queryClient: ReturnType<typeof useQueryClient>
-): Map<string, VisitListResponse> {
-  const listQueries = queryClient.getQueriesData<VisitListResponse>({
-    queryKey: keys.lists()
-  });
-
-  return new Map(
-    listQueries
-      .filter(([, data]) => data !== undefined)
-      .map(([key, data]) => [JSON.stringify(key), data as VisitListResponse])
-  );
-}
-
-function restoreVisitLists(
-  queryClient: ReturnType<typeof useQueryClient>,
-  previousLists: Map<string, VisitListResponse>
-): void {
-  for (const [keyStr, data] of previousLists) {
-    const key = JSON.parse(keyStr) as readonly unknown[];
-    queryClient.setQueryData(key, data);
-  }
-}
-
-function findVisitInCachedLists(
-  previousLists: Map<string, VisitListResponse>,
-  visitId: string
-): VisitResponse | undefined {
-  for (const [, listData] of previousLists) {
-    const visit = listData.data.find((v) => v.id === visitId);
-    if (visit) return visit;
-  }
-
-  return undefined;
-}
-
-function restoreDentistPatientCounts(
-  queryClient: ReturnType<typeof useQueryClient>,
-  previousCounts: Map<string, number | undefined>
-): void {
-  for (const [dentistId, previousCount] of previousCounts) {
-    restoreDentistPatientCount(queryClient, dentistId, previousCount);
-  }
 }
 
 export const hooks = {
@@ -141,99 +79,38 @@ export const hooks = {
   },
 
   useCreateVisit: (
-    options?: MutationCallbacks<VisitResponse, CreateVisitRequest>
+    options?: MutationCallbacks<
+      VisitResponse,
+      CreateVisitRequest,
+      VisitOptimisticContext
+    >
   ) => {
     const queryClient = useQueryClient();
 
     return useMutation({
       mutationKey: keys.create,
       mutationFn: functions.createVisit,
-      onMutate: async (variables): Promise<VisitOptimisticContext> => {
-        await queryClient.cancelQueries({
-          queryKey: keys.lists(),
-          exact: false
-        });
-        await queryClient.cancelQueries({
-          queryKey: dashboardKeys.dentistPatients(variables.dentistId)
-        });
-        const previousLists = saveVisitLists(queryClient);
-        const previousDentistPatientCounts = new Map<
-          string,
-          number | undefined
-        >();
-        const cachedPatientDetail = queryClient.getQueryData<PatientResponse>(
-          patientsKeys.detail(variables.patientId)
-        );
-        const cachedPatientName = cachedPatientDetail
-          ? `${cachedPatientDetail.firstName} ${cachedPatientDetail.lastName}`.trim()
-          : null;
-        const trimmedInputTitle =
-          typeof variables.title === 'string' ? variables.title.trim() : '';
-        const optimisticTitle =
-          trimmedInputTitle.length > 0 ? trimmedInputTitle : cachedPatientName;
-        const optimisticDentistName =
-          Array.from(previousLists.values())
-            .flatMap((list) => list.data)
-            .find((visit) => visit.dentistId === variables.dentistId)
-            ?.dentistName ?? null;
-        const optimisticStatus: VisitStatus = 'draft';
+      onMutate: async (variables) => {
+        const context = await onMutateCreateVisit(queryClient, variables);
+        await options?.onMutate?.(variables);
 
-        const optimisticVisit: VisitResponse = {
-          id: crypto.randomUUID(),
-          patientId: variables.patientId,
-          dentistId: variables.dentistId,
-          branchId: variables.branchId,
-          organizationId: '',
-          title: optimisticTitle,
-          notes: variables.notes ?? null,
-          treatmentPriceOverrides: {},
-          status: optimisticStatus,
-          scheduledAt: variables.scheduledAt ?? null,
-          endTime: variables.endTime ?? null,
-          cancellationReason: null,
-          completedAt: null,
-          totalPrice: 0,
-          dentistName: optimisticDentistName,
-          toothTreatments: [],
-          stockItems: [],
-          invoiceId: null,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString()
-        };
-
-        queryClient.setQueriesData<VisitListResponse>(
-          { queryKey: keys.lists() },
-          (old) => {
-            if (!old) return old;
-
-            return { ...old, data: [optimisticVisit, ...old.data] };
-          }
-        );
-
-        const previousCount = optimisticallyAdjustDentistPatientCount(
-          queryClient,
-          variables.dentistId,
-          1
-        );
-        previousDentistPatientCounts.set(variables.dentistId, previousCount);
-
-        return { previousLists, previousDentistPatientCounts };
-      },
-      onSuccess: (data, variables) => {
-        invalidateVisitDomain(queryClient, variables.patientId);
-        options?.onSuccess?.(data, variables);
+        return context;
       },
       onError: (error, variables, context) => {
-        if (context?.previousLists) {
-          restoreVisitLists(queryClient, context.previousLists);
-        }
-        if (context?.previousDentistPatientCounts) {
-          restoreDentistPatientCounts(
-            queryClient,
-            context.previousDentistPatientCounts
-          );
-        }
-        options?.onError?.(error, variables);
+        onErrorVisit(
+          queryClient,
+          variables.patientId,
+          undefined,
+          context
+        );
+        options?.onError?.(error, variables, context);
+      },
+      onSettled: (data, error, variables, context) => {
+        onSettledVisit(queryClient, variables.patientId);
+        options?.onSettled?.(data, error, variables, context);
+      },
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
       }
     });
   },
@@ -243,136 +120,45 @@ export const hooks = {
 
     return useMutation({
       mutationKey: keys.update,
-      mutationFn: ({ visitId, body }: UpdateVisitVariables) =>
+      mutationFn: ({ visitId, body }: UpdateVisitMutationVariables) =>
         functions.updateVisit(visitId, body),
-      onMutate: async (variables): Promise<VisitOptimisticContext> => {
-        await queryClient.cancelQueries({ queryKey: keys.all, exact: false });
-        const previousLists = saveVisitLists(queryClient);
-        const previousDentistPatientCounts = new Map<
-          string,
-          number | undefined
-        >();
+      onMutate: async (variables) => {
+        const context = await onMutateUpdateVisit(queryClient, variables);
+        await options?.onMutate?.(variables);
 
-        const updater = (old: VisitListResponse | undefined) => {
-          if (!old) return old;
-
-          return {
-            ...old,
-            data: old.data.map((v) =>
-              v.id === variables.visitId
-                ? {
-                    ...v,
-                    ...variables.body,
-                    updatedAt: new Date().toISOString()
-                  }
-                : v
-            )
-          };
-        };
-
-        queryClient.setQueriesData<VisitListResponse>(
-          { queryKey: keys.lists() },
-          updater
-        );
-
-        if (variables.body.dentistId) {
-          const existingVisit = findVisitInCachedLists(
-            previousLists,
-            variables.visitId
-          );
-          const oldDentistId = existingVisit?.dentistId;
-          const newDentistId = variables.body.dentistId;
-
-          if (oldDentistId && oldDentistId !== newDentistId) {
-            await queryClient.cancelQueries({
-              queryKey: dashboardKeys.dentistPatients(oldDentistId)
-            });
-            await queryClient.cancelQueries({
-              queryKey: dashboardKeys.dentistPatients(newDentistId)
-            });
-
-            const prevOld = optimisticallyAdjustDentistPatientCount(
-              queryClient,
-              oldDentistId,
-              -1
-            );
-            previousDentistPatientCounts.set(oldDentistId, prevOld);
-
-            const prevNew = optimisticallyAdjustDentistPatientCount(
-              queryClient,
-              newDentistId,
-              1
-            );
-            previousDentistPatientCounts.set(newDentistId, prevNew);
-          }
-        }
-
-        let previousPatientData: PatientResponse | undefined;
-        if (variables.body.status) {
-          const existingVisitForStatus = findVisitInCachedLists(
-            previousLists,
-            variables.visitId
-          );
-          const oldStatus: VisitStatus | undefined =
-            existingVisitForStatus?.status;
-          const newStatus: VisitStatus = variables.body.status as VisitStatus;
-          const wasLate = oldStatus === 'late';
-          const isNowLate = newStatus === 'late';
-
-          if (wasLate !== isNowLate) {
-            const patientKey = patientsKeys.detail(variables.patientId);
-            previousPatientData =
-              queryClient.getQueryData<PatientResponse>(patientKey);
-            if (previousPatientData) {
-              const currentCount = previousPatientData.lateVisitCount ?? 0;
-              const delta = isNowLate ? 1 : -1;
-              queryClient.setQueryData<PatientResponse>(patientKey, {
-                ...previousPatientData,
-                lateVisitCount: Math.max(0, currentCount + delta)
-              });
-            }
-          }
-        }
-
-        return {
-          previousLists,
-          previousDentistPatientCounts,
-          previousPatientData
-        };
+        return context;
       },
-      onSuccess: (data, variables) => {
+      onError: (error, variables, context) => {
+        onErrorVisit(
+          queryClient,
+          variables.patientId,
+          variables.visitId,
+          context
+        );
+        options?.onError?.(error, variables, context);
+      },
+      onSettled: (data, error, variables, context) => {
         if (options?.invalidateOnSuccess !== false) {
-          invalidateVisitDomain(
+          onSettledVisit(
             queryClient,
             variables.patientId,
             variables.visitId
           );
         }
-        options?.onSuccess?.(data, variables);
+        options?.onSettled?.(data, error, variables, context);
       },
-      onError: (error, variables, context) => {
-        if (context?.previousLists) {
-          restoreVisitLists(queryClient, context.previousLists);
-        }
-        if (context?.previousDentistPatientCounts) {
-          restoreDentistPatientCounts(
-            queryClient,
-            context.previousDentistPatientCounts
-          );
-        }
-        if (context?.previousPatientData) {
-          queryClient.setQueryData(
-            patientsKeys.detail(variables.patientId),
-            context.previousPatientData
-          );
-        }
-        options?.onError?.(error, variables);
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
       }
     });
   },
 
   useDeleteVisit: (
-    options?: MutationCallbacks<unknown, { visitId: string; patientId: string }>
+    options?: MutationCallbacks<
+      unknown,
+      { visitId: string; patientId: string },
+      VisitOptimisticContext
+    >
   ) => {
     const queryClient = useQueryClient();
 
@@ -380,75 +166,31 @@ export const hooks = {
       mutationKey: keys.delete,
       mutationFn: ({ visitId }: { visitId: string; patientId: string }) =>
         functions.deleteVisit(visitId),
-      onMutate: async (variables): Promise<VisitOptimisticContext> => {
-        await queryClient.cancelQueries({
-          queryKey: keys.lists(),
-          exact: false
-        });
-        await queryClient.cancelQueries({
-          queryKey: keys.detail(variables.visitId)
-        });
-        const previousLists = saveVisitLists(queryClient);
-        const previousDentistPatientCounts = new Map<
-          string,
-          number | undefined
-        >();
+      onMutate: async (variables) => {
+        const context = await onMutateDeleteVisit(queryClient, variables);
+        await options?.onMutate?.(variables);
 
-        const deletedVisit = findVisitInCachedLists(
-          previousLists,
-          variables.visitId
-        );
-
-        queryClient.setQueriesData<VisitListResponse>(
-          { queryKey: keys.lists() },
-          (old) => {
-            if (!old) return old;
-
-            return {
-              ...old,
-              data: old.data.filter((v) => v.id !== variables.visitId)
-            };
-          }
-        );
-
-        queryClient.removeQueries({ queryKey: keys.detail(variables.visitId) });
-
-        if (deletedVisit) {
-          await queryClient.cancelQueries({
-            queryKey: dashboardKeys.dentistPatients(deletedVisit.dentistId)
-          });
-          const previousCount = optimisticallyAdjustDentistPatientCount(
-            queryClient,
-            deletedVisit.dentistId,
-            -1
-          );
-          previousDentistPatientCounts.set(
-            deletedVisit.dentistId,
-            previousCount
-          );
-        }
-
-        return { previousLists, previousDentistPatientCounts };
+        return context;
       },
-      onSuccess: (data, variables) => {
-        invalidateVisitDomain(
+      onError: (error, variables, context) => {
+        onErrorVisit(
+          queryClient,
+          variables.patientId,
+          variables.visitId,
+          context
+        );
+        options?.onError?.(error, variables, context);
+      },
+      onSettled: (data, error, variables, context) => {
+        onSettledVisit(
           queryClient,
           variables.patientId,
           variables.visitId
         );
-        options?.onSuccess?.(data, variables);
+        options?.onSettled?.(data, error, variables, context);
       },
-      onError: (error, variables, context) => {
-        if (context?.previousLists) {
-          restoreVisitLists(queryClient, context.previousLists);
-        }
-        if (context?.previousDentistPatientCounts) {
-          restoreDentistPatientCounts(
-            queryClient,
-            context.previousDentistPatientCounts
-          );
-        }
-        options?.onError?.(error, variables);
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
       }
     });
   },
@@ -471,19 +213,28 @@ export const hooks = {
         body: AddToothTreatmentRequest;
         patientId: string;
       }) => functions.addToothTreatment(visitId, body),
-      onSuccess: (data, variables) => {
+      onSettled: (data, error, variables, context) => {
         invalidateVisitDomain(
           queryClient,
           variables.patientId,
           variables.visitId
         );
-        options?.onSuccess?.(
-          data as unknown as ToothTreatmentResponse,
-          variables
+        options?.onSettled?.(
+          data as ToothTreatmentResponse | undefined,
+          error,
+          variables,
+          context
         );
       },
-      onError: (error, variables) => {
-        options?.onError?.(error, variables);
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(
+          data as unknown as ToothTreatmentResponse,
+          variables,
+          context
+        );
+      },
+      onError: (error, variables, context) => {
+        options?.onError?.(error, variables, context);
       }
     });
   },
@@ -513,16 +264,19 @@ export const hooks = {
         body: UpdateToothTreatmentRequest;
         patientId: string;
       }) => functions.updateToothTreatment(visitId, toothTreatmentId, body),
-      onSuccess: (data, variables) => {
+      onSettled: (data, error, variables, context) => {
         invalidateVisitDomain(
           queryClient,
           variables.patientId,
           variables.visitId
         );
-        options?.onSuccess?.(data, variables);
+        options?.onSettled?.(data, error, variables, context);
       },
-      onError: (error, variables) => {
-        options?.onError?.(error, variables);
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
+      },
+      onError: (error, variables, context) => {
+        options?.onError?.(error, variables, context);
       }
     });
   },
@@ -545,16 +299,19 @@ export const hooks = {
         toothTreatmentId: string;
         patientId: string;
       }) => functions.removeToothTreatment(visitId, toothTreatmentId),
-      onSuccess: (data, variables) => {
+      onSettled: (data, error, variables, context) => {
         invalidateVisitDomain(
           queryClient,
           variables.patientId,
           variables.visitId
         );
-        options?.onSuccess?.(data, variables);
+        options?.onSettled?.(data, error, variables, context);
       },
-      onError: (error, variables) => {
-        options?.onError?.(error, variables);
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
+      },
+      onError: (error, variables, context) => {
+        options?.onError?.(error, variables, context);
       }
     });
   },
@@ -570,105 +327,53 @@ export const hooks = {
     return useMutation({
       mutationKey: keys.syncInvoices,
       mutationFn: functions.syncVisitInvoices,
-      onSuccess: (data, variables) => {
-        const syncedVisits = data.data;
-        const visitTreatmentsMap = new Map<
-          string,
-          {
-            treatments: Array<{
-              id: string;
-              treatmentName: string;
-              toothNumber: number;
-              effectivePrice: string;
-            }>;
-            totalPrice: number;
-          }
-        >();
-        for (const v of syncedVisits) {
-          if (v.toothTreatments.length > 0) {
-            visitTreatmentsMap.set(v.id, {
-              treatments: v.toothTreatments.map((t) => ({
-                id: t.id,
-                treatmentName: t.treatmentName,
-                toothNumber: t.toothNumber,
-                effectivePrice: String(t.effectivePrice)
-              })),
-              totalPrice: parseNumeric(v.totalPrice)
-            });
-          }
-        }
-        queryClient.setQueriesData<InvoiceListResponse>(
-          { queryKey: invoicesKeys.lists() },
-          (old) => {
-            if (!old) return old;
-
-            return {
-              ...old,
-              data: old.data.map((inv) => {
-                const visitId = (inv as Record<string, unknown>).visitId as
-                  | string
-                  | null
-                  | undefined;
-                if (!visitId) return inv;
-                const visitData = visitTreatmentsMap.get(visitId);
-                if (!visitData) return inv;
-
-                return {
-                  ...inv,
-                  treatments: visitData.treatments,
-                  totalAmount: String(visitData.totalPrice),
-                  balance:
-                    String(visitData.totalPrice - parseNumeric(inv.paidAmount))
-                };
-              })
-            };
-          }
-        );
-        invalidateVisitDomain(queryClient, variables.patientId);
-        queryClient.invalidateQueries({ queryKey: invoicesKeys.lists() });
-        options?.onSuccess?.(data, variables);
+      onSuccess: (data, variables, context) => {
+        seedInvoiceCachesFromSyncedVisits(queryClient, data.data);
+        options?.onSuccess?.(data, variables, context);
       },
-      onError: (error, variables) => {
-        options?.onError?.(error, variables);
+      onSettled: (data, error, variables, context) => {
+        onSettledSyncVisitInvoices(queryClient, variables.patientId);
+        options?.onSettled?.(data, error, variables, context);
+      },
+      onError: (error, variables, context) => {
+        options?.onError?.(error, variables, context);
       }
     });
   },
 
   useBatchSyncVisits: (
-    options?: MutationCallbacks<BatchSyncResponse, BatchSyncRequest>
+    options?: MutationCallbacks<
+      BatchSyncResponse,
+      BatchSyncRequest,
+      VisitOptimisticContext
+    >
   ) => {
     const queryClient = useQueryClient();
 
     return useMutation({
       mutationKey: keys.batchSync,
       mutationFn: functions.batchSync,
-      onMutate: async (): Promise<VisitOptimisticContext> => {
-        await queryClient.cancelQueries({ queryKey: keys.all, exact: false });
-        const previousLists = saveVisitLists(queryClient);
-        const previousDentistPatientCounts = new Map<
-          string,
-          number | undefined
-        >();
+      onMutate: async (variables) => {
+        const context = await onMutateBatchSyncVisits(queryClient);
+        await options?.onMutate?.(variables);
 
-        return { previousLists, previousDentistPatientCounts };
+        return context;
       },
-      onSuccess: (data, variables) => {
-        setVisitListDataFromBatchSync(queryClient, variables.patientId, data.data);
-        invalidateVisitDomain(queryClient, variables.patientId);
-        queryClient.invalidateQueries({ queryKey: invoicesKeys.lists() });
-        options?.onSuccess?.(data, variables);
+      onSuccess: (data, variables, context) => {
+        setVisitListDataFromBatchSync(
+          queryClient,
+          variables.patientId,
+          data.data
+        );
+        options?.onSuccess?.(data, variables, context);
+      },
+      onSettled: (data, error, variables, context) => {
+        onSettledSyncVisitInvoices(queryClient, variables.patientId);
+        options?.onSettled?.(data, error, variables, context);
       },
       onError: (error, variables, context) => {
-        if (context?.previousLists) {
-          restoreVisitLists(queryClient, context.previousLists);
-        }
-        if (context?.previousDentistPatientCounts) {
-          restoreDentistPatientCounts(
-            queryClient,
-            context.previousDentistPatientCounts
-          );
-        }
-        options?.onError?.(error, variables);
+        onErrorVisit(queryClient, variables.patientId, undefined, context);
+        options?.onError?.(error, variables, context);
       }
     });
   }

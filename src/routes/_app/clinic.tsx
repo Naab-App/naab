@@ -1,14 +1,13 @@
-import { createFileRoute } from '@tanstack/react-router';
-import { ClinicPage } from '@/pages/_app/clinic';
-import { z } from 'zod';
-import { loader } from '@/utils/pages/_app/clinic';
+import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
 
-const clinicSearchSchema = z.object({
-  tab: z.enum(['top-doctors', 'transactions', 'expenses']).optional()
-});
+import { clinicSearchSchema } from '@/schemas/routes/_app/clinic';
+import { loader } from '@/utils/pages/_app/clinic';
 
 export const Route = createFileRoute('/_app/clinic')({
   validateSearch: clinicSearchSchema,
   loader,
-  component: ClinicPage
+  component: lazyRouteComponent(
+    () => import('@/pages/_app/clinic'),
+    'ClinicPage'
+  )
 });

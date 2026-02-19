@@ -1,4 +1,4 @@
-import type { MouseEvent } from 'react';
+import { type MouseEvent, useCallback } from 'react';
 import type { InvoiceListItem } from '@/api/invoices/types';
 import { useDeleteInvoiceDialog } from '@/hooks/pages/_app/sales/delete-invoice-dialog';
 import { usePaymentDialog } from '@/hooks/pages/_app/sales/payment-dialog';
@@ -19,31 +19,43 @@ export function useSalesTableSection(options: UseSalesTableSectionOptions) {
   });
   const paymentDialog = usePaymentDialog();
 
-  const handleRowClick = (invoice: InvoiceListItem) => {
-    paymentDialog.openDialog(invoice);
-  };
+  const openPaymentDialog = paymentDialog.openDialog;
+  const handleRowClick = useCallback(
+    (invoice: InvoiceListItem) => {
+      openPaymentDialog(invoice);
+    },
+    [openPaymentDialog]
+  );
 
-  const isInvoiceRowClickable = (invoice: InvoiceListItem) =>
-    invoice.status !== 'cancelled';
+  const isInvoiceRowClickable = useCallback(
+    (invoice: InvoiceListItem) => invoice.status !== 'cancelled',
+    []
+  );
 
-  const shouldIgnoreInvoiceRowClick = (
-    _invoice: InvoiceListItem,
-    event: MouseEvent<HTMLTableRowElement>
-  ) => {
-    const target = event.target as HTMLElement;
+  const shouldIgnoreInvoiceRowClick = useCallback(
+    (_invoice: InvoiceListItem, event: MouseEvent<HTMLTableRowElement>) => {
+      const target = event.target as HTMLElement;
 
-    return target.closest('button') !== null;
-  };
+      return target.closest('button') !== null;
+    },
+    []
+  );
 
-  const getInvoiceRowClassName = (invoice: InvoiceListItem) =>
-    cn(
-      'hover:bg-background-surface/30',
-      invoice.status === 'cancelled' && 'opacity-60',
-      salesTable.isRowExpanded(invoice.id) && 'bg-background-surface/20'
-    );
+  const isRowExpanded = salesTable.isRowExpanded;
+  const getInvoiceRowClassName = useCallback(
+    (invoice: InvoiceListItem) =>
+      cn(
+        'hover:bg-background-surface/30',
+        invoice.status === 'cancelled' && 'opacity-60',
+        isRowExpanded(invoice.id) && 'bg-background-surface/20'
+      ),
+    [isRowExpanded]
+  );
 
-  const isInvoiceRowExpanded = (invoice: InvoiceListItem) =>
-    salesTable.isRowExpanded(invoice.id);
+  const isInvoiceRowExpanded = useCallback(
+    (invoice: InvoiceListItem) => isRowExpanded(invoice.id),
+    [isRowExpanded]
+  );
 
   return {
     deleteInvoiceDialog,

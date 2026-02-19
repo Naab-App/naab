@@ -8,7 +8,14 @@ import {
 } from '@/api/uploads/requests';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { UPLOAD_CONFIG } from '@/constants/common/upload-config';
+
+const FALLBACK_MAX_IMAGE_SIZE = 5 * 1024 * 1024;
+const FALLBACK_ALLOWED_IMAGE_TYPES = [
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/gif'
+];
 
 interface UseClinicLogoUploadOptions {
   clinicId: string;
@@ -67,8 +74,9 @@ export function useClinicLogoUpload(options: UseClinicLogoUploadOptions) {
   const { mutateAsync: uploadLogoAsync, isPending: isUploading } =
     uploadMutation;
 
-  const allowedTypes = UPLOAD_CONFIG.ALLOWED_IMAGE_TYPES;
-  const maxImageSize = UPLOAD_CONFIG.MAX_IMAGE_SIZE;
+  const { data: uploadConfig } = api.uploads.hooks.useUploadConfig();
+  const allowedTypes = uploadConfig?.allowedImageTypes ?? FALLBACK_ALLOWED_IMAGE_TYPES;
+  const maxImageSize = uploadConfig?.maxImageSize ?? FALLBACK_MAX_IMAGE_SIZE;
 
   const formatMaxSize = useCallback((bytes: number) => {
     const sizeMb = bytes / 1024 / 1024;

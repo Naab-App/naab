@@ -1,6 +1,11 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { dashboardKeys } from './keys';
-import type { DashboardInitResponse } from './types';
+import type {
+  DashboardInitResponse,
+  DashboardStatsResponse,
+  SalesStatsResponse
+} from './types';
+import { parseNumeric } from '@/utils/common/currency';
 
 export function invalidateDashboardStats(queryClient: QueryClient): void {
   queryClient.invalidateQueries({ queryKey: dashboardKeys.stats() });
@@ -49,6 +54,7 @@ export function invalidateSalesStats(queryClient: QueryClient): void {
 }
 
 export function invalidateSalesRelatedStats(queryClient: QueryClient): void {
+  queryClient.invalidateQueries({ queryKey: dashboardKeys.init() });
   queryClient.invalidateQueries({ queryKey: dashboardKeys.stats() });
   queryClient.invalidateQueries({ queryKey: dashboardKeys.salesStats() });
   queryClient.invalidateQueries({
@@ -57,6 +63,7 @@ export function invalidateSalesRelatedStats(queryClient: QueryClient): void {
 }
 
 export function invalidateVisitRelatedStats(queryClient: QueryClient): void {
+  queryClient.invalidateQueries({ queryKey: dashboardKeys.init() });
   queryClient.invalidateQueries({ queryKey: dashboardKeys.stats() });
   queryClient.invalidateQueries({
     queryKey: dashboardKeys.popularTreatments()
@@ -121,5 +128,84 @@ export function restoreDentistPatientCount(
       dashboardKeys.dentistPatients(dentistId),
       previousCount
     );
+  }
+}
+
+export async function optimisticallyAdjustSalesStats(
+  queryClient: QueryClient,
+  dentistShareAmount: number,
+  fullPaymentAmount?: number
+): Promise<SalesStatsResponse | undefined> {
+  await queryClient.cancelQueries({ queryKey: dashboardKeys.salesStats() });
+
+  const previous = queryClient.getQueryData<SalesStatsResponse>(
+    dashboardKeys.salesStats()
+  );
+
+  if (previous) {
+    const currentSales = parseNumeric(previous.totalSales);
+    const currentUnpaid = parseNumeric(previous.totalUnpaid);
+    const unpaidDeduction = fullPaymentAmount ?? dentistShareAmount;
+    const newUnpaid = Math.max(0, currentUnpaid - unpaidDeduction);
+
+    queryClient.setQueryData<SalesStatsResponse>(dashboardKeys.salesStats(), {
+      ...previous,
+      totalSales: (currentSales + dentistShareAmount).toFixed(2),
+      totalPayments: previous.totalPayments + 1,
+      totalUnpaid: newUnpaid.toFixed(2)
+    });
+  }
+
+  return previous;
+}
+
+export function restoreSalesStats(
+  queryClient: QueryClient,
+  previous: SalesStatsResponse | undefined
+): void {
+  if (previous !== undefined) {
+    queryClient.setQueryData(dashboardKeys.salesStats(), previous);
+  }
+}
+
+export async function optimisticallyAdjustDashboardStats(
+  queryClient: QueryClient,
+  dentistShareAmount: number,
+  fullPaymentAmount?: number
+): Promise<DashboardStatsResponse | undefined> {
+  await queryClient.cancelQueries({ queryKey: dashboardKeys.stats() });
+
+  const previous = queryClient.getQueryData<DashboardStatsResponse>(
+    dashboardKeys.stats()
+  );
+
+  if (previous) {
+    const currentRevenue = parseNumeric(previous.revenue.total);
+    const currentOutstanding = parseNumeric(previous.outstandingInvoices.total);
+    const outstandingDeduction = fullPaymentAmount ?? dentistShareAmount;
+
+    queryClient.setQueryData<DashboardStatsResponse>(dashboardKeys.stats(), {
+      ...previous,
+      revenue: {
+        ...previous.revenue,
+        total: (currentRevenue + dentistShareAmount).toFixed(2),
+        paymentsCount: previous.revenue.paymentsCount + 1
+      },
+      outstandingInvoices: {
+        ...previous.outstandingInvoices,
+        total: Math.max(0, currentOutstanding - outstandingDeduction).toFixed(2)
+      }
+    });
+  }
+
+  return previous;
+}
+
+export function restoreDashboardStats(
+  queryClient: QueryClient,
+  previous: DashboardStatsResponse | undefined
+): void {
+  if (previous !== undefined) {
+    queryClient.setQueryData(dashboardKeys.stats(), previous);
   }
 }

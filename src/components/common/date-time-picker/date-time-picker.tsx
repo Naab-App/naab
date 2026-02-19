@@ -43,6 +43,9 @@ interface DateTimePickerProps {
 const PICKER_HEIGHT_DATETIME = 480;
 const PICKER_HEIGHT_DATE = 380;
 const PICKER_HEIGHT_TIME = 340;
+const PICKER_WIDTH_DATETIME = 504;
+const PICKER_WIDTH_DATE = 296;
+const PICKER_WIDTH_TIME = 296;
 const PICKER_GAP = 8;
 const EDGE_PADDING = 24;
 
@@ -112,6 +115,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
     top?: number;
     bottom?: number;
     left: number;
+    transformX: 'center' | 'left' | 'right';
   } | null>(null);
 
   const dateTimePicker = useDateTimePicker({
@@ -132,11 +136,39 @@ export function DateTimePicker(props: DateTimePickerProps) {
           : mode === 'time'
             ? PICKER_HEIGHT_TIME
             : PICKER_HEIGHT_DATETIME;
+      const pickerWidth =
+        mode === 'date'
+          ? PICKER_WIDTH_DATE
+          : mode === 'time'
+            ? PICKER_WIDTH_TIME
+            : showDuration
+              ? PICKER_WIDTH_DATETIME
+              : PICKER_WIDTH_DATE;
+
       if (triggerRef?.current) {
         const triggerRect = triggerRef.current.getBoundingClientRect();
         const spaceAbove = triggerRect.top;
         const spaceBelow = window.innerHeight - triggerRect.bottom;
         const triggerCenter = triggerRect.left + triggerRect.width / 2;
+
+        const halfPickerWidth = pickerWidth / 2;
+        const spaceLeft = triggerCenter;
+        const spaceRight = window.innerWidth - triggerCenter;
+
+        let left: number;
+        let transformX: 'center' | 'left' | 'right' = 'center';
+
+        if (spaceLeft < halfPickerWidth + EDGE_PADDING) {
+          left = EDGE_PADDING;
+          transformX = 'left';
+        } else if (spaceRight < halfPickerWidth + EDGE_PADDING) {
+          left = window.innerWidth - EDGE_PADDING;
+          transformX = 'right';
+        } else {
+          left = triggerCenter;
+          transformX = 'center';
+        }
+
         if (
           spaceAbove >= pickerHeight + PICKER_GAP ||
           spaceAbove > spaceBelow
@@ -149,14 +181,16 @@ export function DateTimePicker(props: DateTimePickerProps) {
               EDGE_PADDING,
               Math.min(calculatedBottom, maxBottom)
             ),
-            left: triggerCenter
+            left,
+            transformX
           });
         } else {
           const calculatedTop = triggerRect.bottom + PICKER_GAP;
           const maxTop = window.innerHeight - pickerHeight - EDGE_PADDING;
           setPosition({
             top: Math.max(EDGE_PADDING, Math.min(calculatedTop, maxTop)),
-            left: triggerCenter
+            left,
+            transformX
           });
         }
       } else {
@@ -168,11 +202,12 @@ export function DateTimePicker(props: DateTimePickerProps) {
               window.innerHeight - pickerHeight - EDGE_PADDING
             )
           ),
-          left: window.innerWidth / 2
+          left: window.innerWidth / 2,
+          transformX: 'center'
         });
       }
     }
-  }, [open, triggerRef, mode]);
+  }, [open, triggerRef, mode, showDuration]);
 
   React.useEffect(() => {
     if (!open) return;
@@ -302,7 +337,6 @@ export function DateTimePicker(props: DateTimePickerProps) {
         <DrawerContent
           side="bottom"
           className="p-0 rounded-t-2xl max-h-[85dvh]"
-          showCloseButton={false}
         >
           <DrawerHeader className="px-4 py-3 border-b border-border-default">
             <DrawerTitle className="text-base">
@@ -315,7 +349,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
                 <button
                   key={tab.id}
                   type="button"
-                  onClick={() => setMobileActiveTab(tab.id)}
+                  onMouseDown={() => setMobileActiveTab(tab.id)}
                   className={cn(
                     'flex-1 py-3 text-sm font-medium relative',
                     mobileActiveTab === tab.id
@@ -428,9 +462,15 @@ export function DateTimePicker(props: DateTimePickerProps) {
   }
 
   const positionStyle: React.CSSProperties = {
-    left: position.left,
-    transform: 'translateX(-50%)'
+    left: position.left
   };
+
+  if (position.transformX === 'center') {
+    positionStyle.transform = 'translateX(-50%)';
+  } else if (position.transformX === 'right') {
+    positionStyle.transform = 'translateX(-100%)';
+  }
+
   if (position.top !== undefined) {
     positionStyle.top = position.top;
   }
@@ -442,24 +482,24 @@ export function DateTimePicker(props: DateTimePickerProps) {
     <>
       <div
         data-state={open && shouldAnimate ? 'open' : 'closed'}
-        className="fixed inset-0 bg-black/20 backdrop-blur-[1px] z-9998 transition-opacity duration-150 data-[state=open]:opacity-100 data-[state=closed]:opacity-0"
-        onClick={handleBackdropClick}
-        onMouseDown={(e) => e.preventDefault()}
+        className="fixed inset-0 bg-black/20 backdrop-blur-[1px] transition-opacity duration-150 pointer-events-auto data-[state=open]:opacity-100 data-[state=closed]:opacity-0"
+        style={{ zIndex: 9998 }}
+        onMouseDown={handleBackdropClick}
       />
       <div
         ref={pickerRef}
         data-state={open && shouldAnimate ? 'open' : 'closed'}
-        style={positionStyle}
+        style={{ ...positionStyle, zIndex: 9999 }}
         className={cn(
-          'fixed z-9999 bg-background-base rounded-xl shadow-xl border-2 border-border-dark overflow-hidden w-fit pointer-events-auto',
+          'fixed bg-background-base rounded-xl shadow-xl border-2 border-border-dark overflow-hidden w-fit pointer-events-auto',
           'transition-all duration-150 data-[state=open]:opacity-100 data-[state=open]:translate-y-0 data-[state=closed]:opacity-0 data-[state=closed]:translate-y-2',
           className
         )}
         onMouseDown={(e) => e.stopPropagation()}
         onTransitionEnd={handleAnimationEnd}
       >
-        <div className="flex gap-x-2">
-          <div className="flex flex-col">
+        <div className="flex">
+          <div className="flex flex-col w-[296px] shrink-0">
             {(includesDate || includesTime) && (
               <div className="px-4 pt-4">
                 <DateTimeInput
@@ -484,7 +524,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
           {showDuration && (
             <>
               <div className="w-px bg-border my-4" />
-              <div className="flex flex-col p-4 max-h-94 overflow-y-auto">
+              <div className="flex flex-col p-4 w-[200px] shrink-0 max-h-94 overflow-y-auto">
                 <div className="flex flex-col gap-1 mb-4">
                   <div className="flex items-center gap-3 bg-background-base rounded-lg px-3 py-2 border border-border-default hover:border-border-dark focus-within:border-border-dark">
                     <DurationInput
@@ -538,4 +578,3 @@ export function DateTimePicker(props: DateTimePickerProps) {
     document.body
   );
 }
-

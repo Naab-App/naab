@@ -1,7 +1,6 @@
 import {
   type CSSProperties,
   memo,
-  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -14,7 +13,7 @@ import {
   ToothIcon,
   UserCircleIcon
 } from '@phosphor-icons/react';
-import { addMinutes, differenceInMinutes, parseISO } from 'date-fns';
+import { addMinutes, parseISO } from 'date-fns';
 import { useTheme } from 'next-themes';
 import { useTranslation } from 'react-i18next';
 import { useCalendarContext } from '@/components/common/big-calendar/calendar-context';
@@ -58,7 +57,23 @@ interface MonthEventBadgeProps {
   previewResizeDeltaMinutes?: number;
 }
 
+type BadgeHeightTier = 'tiny' | 'small' | 'medium' | 'large';
 type BadgeLayout = 'full' | 'compact' | 'minimal';
+
+function resolveBadgeHeightTier(height: number): BadgeHeightTier {
+  if (height <= 28) return 'tiny';
+  if (height <= 46) return 'small';
+  if (height <= 78) return 'medium';
+
+  return 'large';
+}
+
+function resolveBadgeLayout(heightTier: BadgeHeightTier): BadgeLayout {
+  if (heightTier === 'large') return 'full';
+  if (heightTier === 'medium') return 'compact';
+
+  return 'minimal';
+}
 
 export const MonthEventBadge = memo(function MonthEventBadge(props: MonthEventBadgeProps) {
   const { t, i18n } = useTranslation();
@@ -87,79 +102,27 @@ export const MonthEventBadge = memo(function MonthEventBadge(props: MonthEventBa
         : originalEnd;
 
   const isSelected = calendar.isEventSelected(props.event.id);
-  const contentRef = useRef<HTMLDivElement>(null);
-  const rafIdRef = useRef<number | null>(null);
-  const isRecalculatingRef = useRef(false);
-  const [layout, setLayout] = useState<BadgeLayout>('full');
-  const [_layoutTick, setLayoutTick] = useState(0);
-
-  const durationMinutes = differenceInMinutes(end, start);
-  const isShortEvent = durationMinutes <= 20;
-
-  const triggerLayoutRecalc = useCallback(() => {
-    isRecalculatingRef.current = true;
-    setLayout('full');
-    setLayoutTick((prev) => prev + 1);
-  }, []);
-
-  const scheduleLayoutRecalc = useCallback(() => {
-    if (rafIdRef.current !== null) return;
-    rafIdRef.current = requestAnimationFrame(() => {
-      rafIdRef.current = null;
-      triggerLayoutRecalc();
-    });
-  }, [triggerLayoutRecalc]);
+  const badgeRef = useRef<HTMLDivElement>(null);
+  const [heightTier, setHeightTier] = useState<BadgeHeightTier>('large');
 
   useEffect(() => {
     if (variant === 'month-cell') return;
-    triggerLayoutRecalc();
-  }, [triggerLayoutRecalc, variant]);
-
-  useEffect(() => {
-    if (variant === 'month-cell') return;
-    const element = contentRef.current;
+    const element = badgeRef.current;
     if (!element) return;
-    const observer = new ResizeObserver(() => {
-      scheduleLayoutRecalc();
-    });
+
+    const updateHeightTier = () => {
+      const nextTier = resolveBadgeHeightTier(element.clientHeight);
+      setHeightTier((previousTier) =>
+        previousTier === nextTier ? previousTier : nextTier
+      );
+    };
+
+    updateHeightTier();
+    const observer = new ResizeObserver(updateHeightTier);
     observer.observe(element);
 
     return () => observer.disconnect();
-  }, [scheduleLayoutRecalc, variant]);
-
-  useEffect(() => {
-    return () => {
-      if (rafIdRef.current !== null) {
-        cancelAnimationFrame(rafIdRef.current);
-      }
-    };
-  }, []);
-
-  useEffect(() => {
-    if (variant === 'month-cell') return;
-    if (!isRecalculatingRef.current) return;
-    const element = contentRef.current;
-    if (!element) {
-      isRecalculatingRef.current = false;
-
-      return;
-    }
-    const isOverflowing = element.scrollHeight - element.clientHeight > 1;
-
-    if (isOverflowing && layout === 'full') {
-      setLayout('compact');
-
-      return;
-    }
-
-    if (isOverflowing && layout === 'compact') {
-      setLayout('minimal');
-
-      return;
-    }
-
-    isRecalculatingRef.current = false;
-  }, [layout, variant]);
+  }, [props.event.id, variant]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -290,8 +253,45 @@ export const MonthEventBadge = memo(function MonthEventBadge(props: MonthEventBa
     );
   }
 
+  const layout = resolveBadgeLayout(heightTier);
   const isCompact = layout === 'compact';
-  const isMinimal = layout === 'minimal' || isShortEvent;
+  const isMinimal = layout === 'minimal';
+  const isVerySmall = heightTier === 'tiny';
+  const showTimeInMinimal = heightTier === 'small';
+
+  const rootSpacingClass = isVerySmall ? 'px-1 py-0.5' : 'px-1.5 py-1';
+  const rootTextClass = isVerySmall ? 'text-[10px]' : 'text-xs';
+  const contentGapClass = heightTier === 'large' ? 'gap-0.5' : 'gap-0.25';
+  const titleTextClass = isVerySmall
+    ? 'text-[10px] leading-[12px] font-semibold tracking-tight'
+    : heightTier === 'small'
+      ? 'text-[11px] leading-[14px] font-semibold'
+      : 'text-xs leading-[16px] font-semibold';
+  const metaTextClass = isVerySmall
+    ? 'text-[9px] leading-[12px] font-medium'
+    : heightTier === 'small'
+      ? 'text-[10px] leading-[13px] font-medium'
+      : 'text-[11px] leading-[15px]';
+  const iconContainerClass = isVerySmall
+    ? 'size-3.5 rounded-md'
+    : heightTier === 'small'
+      ? 'size-4 rounded-md'
+      : 'size-4.5 rounded-lg';
+  const iconClass = isVerySmall
+    ? 'size-2.5'
+    : heightTier === 'small'
+      ? 'size-3'
+      : 'size-3.5';
+  const personBadgeClass = isVerySmall
+    ? 'h-4 px-1 text-[9px] gap-0.5 [&>svg]:size-2 [&>svg]:shrink-0'
+    : heightTier === 'small'
+      ? 'h-4.5 px-1.5 text-[10px] gap-0.5 [&>svg]:size-2.5 [&>svg]:shrink-0'
+      : heightTier === 'medium'
+        ? 'h-5 px-1.5 text-[10px] gap-0.75 [&>svg]:size-2.5 [&>svg]:shrink-0'
+        : 'h-5 px-1.5 text-xs gap-1 [&>svg]:size-3 [&>svg]:shrink-0';
+  const secondaryTextColorClass = isLate
+    ? 'text-slate-500 dark:text-slate-400'
+    : 'text-text-secondary';
 
   const isDoctorView = calendar.view === 'doctor';
   const personBadgeName = isDoctorView
@@ -299,21 +299,24 @@ export const MonthEventBadge = memo(function MonthEventBadge(props: MonthEventBa
     : props.event.user.name;
 
   const topEndIcon = isReadOnly ? (
-    <LockIcon weight="fill" color="white" />
+    <LockIcon weight="fill" color="white" className={iconClass} />
   ) : isLate ? (
-    <ClockIcon weight="fill" color="white" />
+    <ClockIcon weight="fill" color="white" className={iconClass} />
   ) : (
-    <ToothIcon weight="fill" color="white" />
+    <ToothIcon weight="fill" color="white" className={iconClass} />
   );
 
   return (
     <EventContextMenu event={props.event}>
       <div
+        ref={badgeRef}
         role="button"
         tabIndex={0}
         aria-pressed={isSelected}
         className={cn(
-          'group/badge relative mx-1 flex h-full py-1.5 select-none rounded-md px-1.5 text-xs cursor-pointer transition-colors',
+          'group/badge relative mx-1 flex h-full select-none rounded-md cursor-pointer transition-colors',
+          rootSpacingClass,
+          rootTextClass,
           isLate
             ? 'text-slate-600 border border-slate-300 bg-slate-50 hover:bg-slate-100 dark:text-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800'
             : doctorColor
@@ -344,46 +347,52 @@ export const MonthEventBadge = memo(function MonthEventBadge(props: MonthEventBa
         onClick={handleClick}
       >
         <EventHoverActions event={props.event} />
-        <div
-          ref={contentRef}
-          className="flex min-h-0 w-full flex-col gap-0.5 overflow-hidden"
-        >
-          <div className="flex w-full items-start justify-between gap-x-1">
-            <div className="flex-1 flex flex-row gap-x-1.5 items-center min-w-0">
-              <TruncateText as="p" className="min-w-fit font-semibold">
+        <div className={cn('flex min-h-0 w-full flex-col overflow-hidden', contentGapClass)}>
+          <div
+            className={cn(
+              'flex w-full justify-between gap-x-1',
+              isMinimal ? 'items-center' : 'items-start'
+            )}
+          >
+            <div className="flex min-w-0 flex-1 items-center gap-1">
+              <TruncateText as="p" className={cn('min-w-0 shrink', titleTextClass)}>
                 {displayTitle}
               </TruncateText>
               {isMinimal && (
                 <>
-                  <span className="shrink-0">
-                    <TruncateText
-                      className={cn(
-                        isLate
-                          ? 'text-slate-500 dark:text-slate-400'
-                          : 'text-text-secondary',
-                        (isCompact || isMinimal) && 'min-w-0'
-                      )}
-                    >
-                      {timeLabel}
-                    </TruncateText>
+                  <span className={cn('shrink-0 opacity-60', secondaryTextColorClass)}>
+                    •
                   </span>
-                  <span className="min-w-0 shrink">
-                    <Badge
-                      variant="outline"
-                      icon={<UserCircleIcon weight="bold" />}
-                      className={cn(
-                        (isCompact || isMinimal) && 'max-w-full min-w-0 shrink'
-                      )}
-                    >
-                      <TruncateText>{personBadgeName}</TruncateText>
-                    </Badge>
-                  </span>
+                  <TruncateText
+                    className={cn('min-w-0 shrink', secondaryTextColorClass, metaTextClass)}
+                  >
+                    {personBadgeName}
+                  </TruncateText>
+                  {showTimeInMinimal && (
+                    <>
+                      <span
+                        className={cn('shrink-0 opacity-60', secondaryTextColorClass)}
+                      >
+                        •
+                      </span>
+                      <TruncateText
+                        className={cn(
+                          'min-w-0 shrink',
+                          secondaryTextColorClass,
+                          metaTextClass
+                        )}
+                      >
+                        {timeLabel}
+                      </TruncateText>
+                    </>
+                  )}
                 </>
               )}
             </div>
             <div
               className={cn(
-                'size-4.5 shrink-0 rounded-lg flex justify-center items-center',
+                'shrink-0 rounded-lg flex items-center justify-center',
+                iconContainerClass,
                 isLate ? 'bg-slate-500' : !doctorColor && 'bg-primary/80'
               )}
               style={
@@ -404,10 +413,9 @@ export const MonthEventBadge = memo(function MonthEventBadge(props: MonthEventBa
               <div className="flex min-w-0 items-center gap-1">
                 <TruncateText
                   className={cn(
-                    isLate
-                      ? 'text-slate-500 dark:text-slate-400'
-                      : 'text-text-secondary',
-                    (isCompact || isMinimal) && 'min-w-0'
+                    'min-w-0 shrink',
+                    secondaryTextColorClass,
+                    metaTextClass
                   )}
                 >
                   {timeLabel}
@@ -415,34 +423,29 @@ export const MonthEventBadge = memo(function MonthEventBadge(props: MonthEventBa
                 <Badge
                   variant="outline"
                   icon={<UserCircleIcon weight="bold" />}
-                  className={cn(
-                    (isCompact || isMinimal) && 'max-w-full min-w-0 shrink'
-                  )}
+                  className={cn('max-w-full min-w-0 shrink', personBadgeClass)}
                 >
-                  <TruncateText>{personBadgeName}</TruncateText>
+                  <TruncateText className="min-w-0">{personBadgeName}</TruncateText>
                 </Badge>
               </div>
             ) : (
               <>
                 <TruncateText
                   className={cn(
-                    isLate
-                      ? 'text-slate-500 dark:text-slate-400'
-                      : 'text-text-secondary',
-                    (isCompact || isMinimal) && 'min-w-0'
+                    'min-w-0',
+                    secondaryTextColorClass,
+                    metaTextClass
                   )}
                 >
                   {timeLabel}
                 </TruncateText>
-                <div className="mt-2">
+                <div className={cn(heightTier === 'large' ? 'mt-2' : 'mt-1')}>
                   <Badge
                     variant="outline"
                     icon={<UserCircleIcon weight="bold" />}
-                    className={cn(
-                      (isCompact || isMinimal) && 'max-w-full min-w-0 shrink'
-                    )}
+                    className={cn('max-w-full min-w-0 shrink', personBadgeClass)}
                   >
-                    <TruncateText>{personBadgeName}</TruncateText>
+                    <TruncateText className="min-w-0">{personBadgeName}</TruncateText>
                   </Badge>
                 </div>
               </>

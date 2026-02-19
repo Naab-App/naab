@@ -31,6 +31,8 @@ function toQueryParams(
     params.excludeFinished = String(filters.excludeFinished);
   if (filters.upcomingOnly !== undefined)
     params.upcomingOnly = String(filters.upcomingOnly);
+  if (filters.unpaidOnly !== undefined)
+    params.unpaidOnly = String(filters.unpaidOnly);
   if (filters.page !== undefined) params.page = String(filters.page);
   if (filters.limit !== undefined) params.limit = String(filters.limit);
   if (filters.sortBy) params.sortBy = filters.sortBy;

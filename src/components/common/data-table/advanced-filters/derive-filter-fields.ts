@@ -115,7 +115,11 @@ export function deriveFilterFields<TData, TValue>(
 
     if (!inferredType) continue;
 
-    if (inferredType === 'string' || inferredType === 'number' || inferredType === 'boolean') {
+    if (
+      inferredType === 'string' ||
+      inferredType === 'number' ||
+      inferredType === 'boolean'
+    ) {
       fields.push({ id: fieldId, label, type: inferredType });
     }
   }

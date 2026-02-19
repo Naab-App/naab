@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { api } from '@/api';
 import { addNotificationToCache } from '@/api/notifications/cache-utils';
 import type { NotificationResponse } from '@/api/notifications/types';
+import type { MyPermissionsResponse } from '@/api/permissions/types';
 import { appEnv } from '@/config/env';
 import { SSEClient } from '@/lib/sse/client';
 import type { SSEConnectionStatus, SSEEventMap } from '@/lib/sse/types';
@@ -15,13 +16,13 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useNotificationsStore } from '@/stores/notifications';
 import { useSSEStore } from '@/stores/sse';
+import { canAccessPathname } from '@/utils/core/permission-evaluator';
 
 const SSE_ENDPOINT = `${appEnv.VITE_API_BASE_URL}/api/v1/sse/stream`;
 
 const ENTITY_TO_QUERY_KEYS: Record<string, readonly (readonly unknown[])[]> = {
   patients: [api.patients.keys.all],
   visits: [api.visits.keys.all],
-  appointments: [api.visits.keys.all],
   invoices: [api.invoices.keys.all],
   stock: [api.stock.keys.all],
   branches: [api.branches.keys.all],
@@ -73,12 +74,39 @@ function handleNotificationEvent(
       }
     });
   }
+
+  if ((notification as Record<string, unknown>).type === 'clinic_invited') {
+    const metadata = notification.metadata as Record<string, string> | null;
+    toast.info(deps.t('notifications.types.clinicInvited.title'), {
+      description: deps.t('notifications.types.clinicInvited.description', {
+        inviterName: metadata?.inviterName ?? '',
+        organizationName: metadata?.organizationName ?? ''
+      })
+    });
+  }
 }
 
-function handlePermissionChangedEvent(deps: SSEHandlerDeps): void {
-  deps.queryClient.invalidateQueries({ queryKey: api.permissions.keys.all });
+async function handlePermissionChangedEvent(
+  deps: SSEHandlerDeps
+): Promise<void> {
   toast.info(deps.t('notifications.types.permissionChanged.title'));
-  deps.navigate({ to: '/dashboard', replace: true });
+  await deps.queryClient.refetchQueries({
+    queryKey: api.permissions.keys.all
+  });
+
+  const allPermissionData = deps.queryClient.getQueriesData<
+    MyPermissionsResponse | undefined
+  >({
+    queryKey: [...api.permissions.keys.all, 'my']
+  });
+
+  const permissionsData =
+    allPermissionData.find(([, data]) => data != null)?.[1] ?? null;
+  const currentPathname = window.location.pathname;
+
+  if (!canAccessPathname(currentPathname, permissionsData)) {
+    deps.navigate({ to: '/dashboard', replace: true });
+  }
 }
 
 function handleDataInvalidateEvent(
@@ -94,11 +122,13 @@ function handleDataInvalidateEvent(
 }
 
 function handleReconnectCatchUp(deps: SSEHandlerDeps): void {
-  deps.queryClient.invalidateQueries({ queryKey: api.notifications.keys.all });
+  for (const queryKeys of Object.values(ENTITY_TO_QUERY_KEYS)) {
+    for (const queryKey of queryKeys) {
+      deps.queryClient.invalidateQueries({ queryKey });
+    }
+  }
   deps.queryClient.invalidateQueries({ queryKey: api.permissions.keys.all });
   deps.queryClient.invalidateQueries({ queryKey: api.clinics.keys.active });
-  deps.queryClient.invalidateQueries({ queryKey: api.visits.keys.all });
-  deps.queryClient.invalidateQueries({ queryKey: api.exports.keys.all });
 }
 
 export function useSSE() {
@@ -156,7 +186,21 @@ export function useSSE() {
         ) {
           handleReconnectCatchUp(depsRef.current);
         }
+
+        if (status === 'failed') {
+          toast.error(depsRef.current.t('sse.connectionFailed'), {
+            duration: Infinity,
+            action: {
+              label: depsRef.current.t('sse.retry'),
+              onClick: () => client.reconnect()
+            }
+          });
+        }
       }
+    });
+
+    client.on('connected', () => {
+      void 0;
     });
 
     client.on('notification', (notification) => {

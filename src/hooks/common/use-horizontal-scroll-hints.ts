@@ -44,7 +44,10 @@ function detectRtlScrollBehavior(): RtlScrollBehavior {
 }
 
 function getNormalizedScrollLeft(container: HTMLElement): number {
-  const maxScrollLeft = Math.max(0, container.scrollWidth - container.clientWidth);
+  const maxScrollLeft = Math.max(
+    0,
+    container.scrollWidth - container.clientWidth
+  );
   if (maxScrollLeft <= SCROLL_EDGE_EPSILON) return 0;
 
   const direction = getComputedStyle(container).direction;
@@ -73,7 +76,10 @@ export function useHorizontalScrollHints(
     const container = containerRef.current;
     if (!container) return;
 
-    const maxScrollLeft = Math.max(0, container.scrollWidth - container.clientWidth);
+    const maxScrollLeft = Math.max(
+      0,
+      container.scrollWidth - container.clientWidth
+    );
     if (maxScrollLeft <= MIN_OVERFLOW_TO_SHOW_HINTS) {
       setState((prev) =>
         prev.showLeft || prev.showRight
@@ -94,7 +100,8 @@ export function useHorizontalScrollHints(
     };
 
     setState((prev) =>
-      prev.showLeft === nextState.showLeft && prev.showRight === nextState.showRight
+      prev.showLeft === nextState.showLeft &&
+      prev.showRight === nextState.showRight
         ? prev
         : nextState
     );

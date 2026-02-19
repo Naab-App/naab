@@ -13,14 +13,30 @@ interface PriceOverrideDialogProps {
 
 export function PriceOverrideDialog(props: PriceOverrideDialogProps) {
   const state = props.diagram.priceOverrideDialog;
-  if (!state) return null;
+  const [lastState, setLastState] = useState(state);
 
-  return <PriceOverrideDialogContent diagram={props.diagram} state={state} />;
+  if (state && state !== lastState) {
+    setLastState(state);
+  }
+
+  const isOpen = state !== null;
+  const displayState = state ?? lastState;
+
+  if (!displayState) return null;
+
+  return (
+    <PriceOverrideDialogContent
+      diagram={props.diagram}
+      state={displayState}
+      open={isOpen}
+    />
+  );
 }
 
 interface PriceOverrideDialogContentProps {
   diagram: TeethDiagramHook;
   state: NonNullable<TeethDiagramHook['priceOverrideDialog']>;
+  open: boolean;
 }
 
 function PriceOverrideDialogContent(props: PriceOverrideDialogContentProps) {
@@ -52,7 +68,7 @@ function PriceOverrideDialogContent(props: PriceOverrideDialogContentProps) {
 
   return (
     <DialogWrapper
-      open
+      open={props.open}
       onOpenChange={(open) => {
         if (!open) props.diagram.closePriceOverrideDialog();
       }}

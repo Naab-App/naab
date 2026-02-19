@@ -54,7 +54,7 @@ export function DialogStackNext(props: DialogStackNextProps) {
     <button
       className={cn(DIALOG_STACK_BUTTON_BASE_CLASS, className)}
       disabled={context.activeIndex >= context.totalDialogs - 1}
-      onClick={handleClick}
+      onMouseDown={handleClick}
       type="button"
       {...nextProps}
     >

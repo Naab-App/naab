@@ -5,8 +5,8 @@ import {
   XIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import { IconButton } from '@/components/ui/icon-button';
 import { Card, CardContent } from '@/components/ui/card';
+import { IconButton } from '@/components/ui/icon-button';
 
 export function AIReservation() {
   const { t } = useTranslation();

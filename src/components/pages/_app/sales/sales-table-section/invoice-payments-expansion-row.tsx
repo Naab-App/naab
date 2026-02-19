@@ -1,11 +1,16 @@
 import { useState } from 'react';
 import { api } from '@/api';
 import type { InvoicePayment } from '@/api/invoices/types';
-import { ArrowCounterClockwiseIcon } from '@phosphor-icons/react';
+import {
+  ArrowCounterClockwiseIcon,
+  PencilSimpleIcon
+} from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import { PaymentHistoryRow } from '@/components/pages/_app/sales/sales-table-section/payment-history-row';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/use-permissions';
 import type { PaymentRecord } from '@/hooks/pages/_app/sales/sales-table';
@@ -21,6 +26,11 @@ interface InvoicePaymentsExpansionRowProps {
 interface PendingRefund {
   paymentId: string;
   amount: number;
+}
+
+interface PendingUpdateAmount {
+  paymentId: string;
+  currentAmount: number;
 }
 
 function mapInvoicePaymentToRecord(payment: InvoicePayment): PaymentRecord {
@@ -47,10 +57,17 @@ export function InvoicePaymentsExpansionRow(
   const payments = props.payments ?? [];
   const { hasPermission } = usePermissions();
   const canDeletePayment = hasPermission(PERMISSIONS.PAYMENTS_DELETE);
+  const canUpdatePayment = hasPermission(PERMISSIONS.INVOICES_UPDATE);
   const [refundingPaymentId, setRefundingPaymentId] = useState<string | null>(
     null
   );
   const [pendingRefund, setPendingRefund] = useState<PendingRefund | null>(
+    null
+  );
+  const [pendingUpdateAmount, setPendingUpdateAmount] =
+    useState<PendingUpdateAmount | null>(null);
+  const [newAmount, setNewAmount] = useState('');
+  const [updatingPaymentId, setUpdatingPaymentId] = useState<string | null>(
     null
   );
 
@@ -67,10 +84,28 @@ export function InvoicePaymentsExpansionRow(
     }
   });
 
+  const updatePaymentMutation = api.invoices.hooks.useUpdateInvoicePayment({
+    onSuccess: () => {
+      toast.success(t('sales.table.paymentHistory.updateAmountSuccess'));
+      setUpdatingPaymentId(null);
+      setPendingUpdateAmount(null);
+      setNewAmount('');
+    },
+    onError: (error: unknown) => {
+      handleApiError(error);
+      setUpdatingPaymentId(null);
+      setPendingUpdateAmount(null);
+      setNewAmount('');
+    }
+  });
+
   const handleRefundClick = (paymentId: string) => {
     const payment = payments.find((p) => p.id === paymentId);
     if (payment) {
-      setPendingRefund({ paymentId, amount: parseFloat(String(payment.amount)) });
+      setPendingRefund({
+        paymentId,
+        amount: parseFloat(String(payment.amount))
+      });
     }
   };
 
@@ -88,6 +123,40 @@ export function InvoicePaymentsExpansionRow(
     setPendingRefund(null);
   };
 
+  const handleUpdateAmountClick = (paymentId: string) => {
+    const payment = payments.find((p) => p.id === paymentId);
+    if (payment) {
+      const currentAmount = parseFloat(String(payment.amount));
+      setPendingUpdateAmount({ paymentId, currentAmount });
+      setNewAmount(String(currentAmount));
+    }
+  };
+
+  const handleConfirmUpdateAmount = () => {
+    if (!pendingUpdateAmount) return;
+
+    const parsedAmount = parseFloat(newAmount);
+    if (isNaN(parsedAmount) || parsedAmount <= 0) return;
+
+    setUpdatingPaymentId(pendingUpdateAmount.paymentId);
+    updatePaymentMutation.mutate({
+      invoiceId: props.invoiceId,
+      paymentId: pendingUpdateAmount.paymentId,
+      body: { amount: parsedAmount }
+    });
+  };
+
+  const handleCancelUpdateAmount = () => {
+    setPendingUpdateAmount(null);
+    setNewAmount('');
+  };
+
+  const isUpdateAmountValid = () => {
+    const parsedAmount = parseFloat(newAmount);
+
+    return !isNaN(parsedAmount) && parsedAmount > 0;
+  };
+
   const records = payments
     .slice()
     .sort(
@@ -102,8 +171,11 @@ export function InvoicePaymentsExpansionRow(
         payments={records}
         colSpan={props.colSpan}
         onRefund={canDeletePayment ? handleRefundClick : undefined}
+        onUpdateAmount={canUpdatePayment ? handleUpdateAmountClick : undefined}
         isRefunding={deletePaymentMutation.isPending}
         refundingPaymentId={refundingPaymentId}
+        isUpdating={updatePaymentMutation.isPending}
+        updatingPaymentId={updatingPaymentId}
       />
       <DialogWrapper
         open={pendingRefund !== null}
@@ -122,6 +194,45 @@ export function InvoicePaymentsExpansionRow(
         confirmVariant="destructive"
         onConfirm={handleConfirmRefund}
       />
+      <DialogWrapper
+        open={pendingUpdateAmount !== null}
+        onOpenChange={(open) => {
+          if (!open) handleCancelUpdateAmount();
+        }}
+        title={t('sales.table.paymentHistory.updateAmountDialogTitle')}
+        description={t(
+          'sales.table.paymentHistory.updateAmountDialogDescription',
+          {
+            amount: pendingUpdateAmount
+              ? formatCurrency(pendingUpdateAmount.currentAmount)
+              : ''
+          }
+        )}
+        icon={PencilSimpleIcon}
+        isLoading={updatePaymentMutation.isPending}
+        showCloseButton={!updatePaymentMutation.isPending}
+        cancelLabel={t('sales.table.paymentHistory.updateAmountDialogCancel')}
+        confirmLabel={t('sales.table.paymentHistory.updateAmountDialogConfirm')}
+        confirmVariant="primary"
+        confirmDisabled={!isUpdateAmountValid()}
+        onConfirm={handleConfirmUpdateAmount}
+      >
+        <div className="grid gap-2 px-6">
+          <Label htmlFor="update-payment-amount">
+            {t('sales.table.paymentHistory.updateAmountLabel')}
+          </Label>
+          <Input
+            id="update-payment-amount"
+            type="number"
+            min={0}
+            step="0.01"
+            value={newAmount}
+            onChange={(e) => setNewAmount(e.target.value)}
+            autoFocus
+            dir="ltr"
+          />
+        </div>
+      </DialogWrapper>
     </>
   );
 }

@@ -8,6 +8,7 @@ import type { MutationCallbacks } from '../common/types';
 import {
   type UserOptimisticContext,
   onErrorUser,
+  onMutateUpdateUser,
   onMutateUserAction,
   onSettledUser
 } from './cache-utils';
@@ -55,7 +56,7 @@ export const hooks = {
       mutationKey: keys.update,
       mutationFn: functions.updateUser,
       onMutate: async (request) => {
-        const context = await onMutateUserAction(queryClient);
+        const context = await onMutateUpdateUser(queryClient, request);
         await options?.onMutate?.(request);
 
         return context;

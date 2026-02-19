@@ -18,9 +18,7 @@ export function ensureQueryDataWithRevalidation<
   TError = unknown,
   TData = TQueryFnData,
   TQueryKey extends QueryKey = QueryKey
->(
-  options: EnsureQueryDataOptions<TQueryFnData, TError, TData, TQueryKey>
-) {
+>(options: EnsureQueryDataOptions<TQueryFnData, TError, TData, TQueryKey>) {
   return queryClient.ensureQueryData({
     ...options,
     revalidateIfStale: true
@@ -34,6 +32,20 @@ export interface SessionProperties {
   activeOrganizationId?: string;
 }
 
+function getSessionPropertiesFromResponse(
+  sessionResponse: SessionResponse | undefined
+): SessionProperties {
+  const sessionData = sessionResponse?.data;
+  const sessionUser = sessionData?.user;
+
+  return {
+    user: sessionUser,
+    isAuthenticated: !!sessionUser,
+    isEmailVerified: !!sessionUser?.emailVerified,
+    activeOrganizationId: sessionData?.session?.activeOrganizationId ?? undefined
+  };
+}
+
 async function fetchSessionProperties(): Promise<SessionProperties> {
   const sessionResponse = await queryClient.fetchQuery({
     queryKey: api.auth.keys.getSession,
@@ -43,27 +55,29 @@ async function fetchSessionProperties(): Promise<SessionProperties> {
     retry: false
   });
 
-  const sessionData = sessionResponse?.data;
-  const sessionUser = sessionData?.user;
+  return getSessionPropertiesFromResponse(sessionResponse);
+}
 
-  return {
-    user: sessionUser,
-    isAuthenticated: !!sessionUser,
-    isEmailVerified: !!sessionUser?.emailVerified,
-    activeOrganizationId:
-      sessionData?.session?.activeOrganizationId ?? undefined
-  };
+function getCachedSessionProperties(): SessionProperties | null {
+  const cachedSession = queryClient.getQueryData(
+    api.auth.keys.getSession
+  ) as SessionResponse | undefined;
+  if (!cachedSession) {
+    return null;
+  }
+
+  return getSessionPropertiesFromResponse(cachedSession);
 }
 
 export async function guardRoute(routePath: Route) {
   if (isLoggingOut()) return;
 
-  const session = await fetchSessionProperties();
   const routeType = getRouteType(routePath);
 
   switch (routeType) {
-    case 'guest':
-      if (session.isAuthenticated && session.isEmailVerified) {
+    case 'guest': {
+      const session = getCachedSessionProperties();
+      if (session?.isAuthenticated && session.isEmailVerified) {
         const target = session.activeOrganizationId
           ? '/dashboard'
           : '/select-clinic';
@@ -71,13 +85,17 @@ export async function guardRoute(routePath: Route) {
       }
 
       return;
-    case 'setup':
+    }
+    case 'setup': {
+      const session = await fetchSessionProperties();
       if (!session.isAuthenticated) {
         throw redirect({ to: '/sign-in', replace: true });
       }
 
       return;
-    case 'protected':
+    }
+    case 'protected': {
+      const session = await fetchSessionProperties();
       if (!session.isAuthenticated) {
         throw redirect({ to: '/sign-in', replace: true });
       }
@@ -89,6 +107,7 @@ export async function guardRoute(routePath: Route) {
       }
 
       await checkRoutePermission(routePath, session);
+    }
   }
 }
 
@@ -168,9 +187,7 @@ export async function prefetchQueries(
   for (const [permission, options] of entries) {
     if (shouldPrefetchEntry(permissionsData, permission)) {
       prefetches.push(
-        ensureQueryDataWithRevalidation(
-          options as EnsureQueryDataOptions
-        )
+        ensureQueryDataWithRevalidation(options as EnsureQueryDataOptions)
       );
     }
   }

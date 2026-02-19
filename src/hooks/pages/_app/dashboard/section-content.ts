@@ -188,7 +188,10 @@ export function useSectionContent(options: UseSectionContentOptions) {
   const isAllZeros = useMemo(() => {
     if (chartData.length === 0) return true;
 
-    return chartData.every((item) => parseNumeric(item.profit) === 0 && parseNumeric(item.expense) === 0);
+    return chartData.every(
+      (item) =>
+        parseNumeric(item.profit) === 0 && parseNumeric(item.expense) === 0
+    );
   }, [chartData]);
 
   const yAxisDomain = useMemo((): [number, number] => {
@@ -197,7 +200,11 @@ export function useSectionContent(options: UseSectionContentOptions) {
     }
 
     const maxValue = chartData.reduce((highest, item) => {
-      return Math.max(highest, parseNumeric(item.profit), parseNumeric(item.expense));
+      return Math.max(
+        highest,
+        parseNumeric(item.profit),
+        parseNumeric(item.expense)
+      );
     }, 0);
 
     return [0, maxValue > 0 ? maxValue : EMPTY_CHART_DOMAIN[1]];

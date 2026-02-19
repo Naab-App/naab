@@ -3,6 +3,7 @@ import type { LanguagePreference } from '@/integrations/i18n/config';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { ForegroundOverride } from '@/utils/common/apply-preferences';
+import { snapCalendarZoom } from '@/utils/common/calendar-zoom';
 import { getSystemTimeZone } from '@/utils/common/time-zone';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
@@ -29,6 +30,7 @@ interface AppearancePreferences {
   openCommandPaletteOnType: boolean;
   reduceMotion: boolean;
   unsavedChangesBehaviour: UnsavedChangesBehaviour;
+  calendarZoom: number;
 }
 
 export interface DirtyAppearanceFields {
@@ -80,13 +82,18 @@ const DEFAULT_APPEARANCE: AppearancePreferences = {
   hideNumbers: false,
   openCommandPaletteOnType: true,
   reduceMotion: false,
-  unsavedChangesBehaviour: 'ask'
+  unsavedChangesBehaviour: 'ask',
+  calendarZoom: 1
 };
 
 const DEFAULT_DIRTY_FIELDS: DirtyAppearanceFields = {
   theme: false,
   language: false
 };
+
+function sanitizeCalendarZoom(zoom: number): number {
+  return snapCalendarZoom(zoom);
+}
 
 export const useUserPreferencesStore = create<UserPreferencesState>()(
   persist(
@@ -132,7 +139,13 @@ export const useUserPreferencesStore = create<UserPreferencesState>()(
         })),
       setAppearance: (appearance) =>
         set((state) => ({
-          appearance: { ...state.appearance, ...appearance }
+          appearance: {
+            ...state.appearance,
+            ...appearance,
+            ...(appearance.calendarZoom === undefined
+              ? {}
+              : { calendarZoom: sanitizeCalendarZoom(appearance.calendarZoom) })
+          }
         })),
       toggleStarredColor: (color) => {
         const normalizedColor = color.toLowerCase();
@@ -211,7 +224,11 @@ export const useUserPreferencesStore = create<UserPreferencesState>()(
           },
           appearance: {
             ...DEFAULT_APPEARANCE,
-            ...persisted?.appearance
+            ...persisted?.appearance,
+            calendarZoom: sanitizeCalendarZoom(
+              persisted?.appearance?.calendarZoom ??
+                DEFAULT_APPEARANCE.calendarZoom
+            )
           },
           dirtyFields: {
             ...DEFAULT_DIRTY_FIELDS,

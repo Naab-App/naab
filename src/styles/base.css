@@ -1,6 +1,6 @@
 @font-face {
   font-family: 'Tajawal';
-  src: url('@/assets/fonts/tajawal/Tajawal-ExtraLight.ttf') format('truetype');
+  src: url('@/assets/fonts/tajawal/Tajawal-ExtraLight.woff2') format('woff2');
   font-weight: 200;
   font-style: normal;
   font-display: swap;
@@ -8,7 +8,7 @@
 
 @font-face {
   font-family: 'Tajawal';
-  src: url('@/assets/fonts/tajawal/Tajawal-Light.ttf') format('truetype');
+  src: url('@/assets/fonts/tajawal/Tajawal-Light.woff2') format('woff2');
   font-weight: 300;
   font-style: normal;
   font-display: swap;
@@ -16,7 +16,7 @@
 
 @font-face {
   font-family: 'Tajawal';
-  src: url('@/assets/fonts/tajawal/Tajawal-Regular.ttf') format('truetype');
+  src: url('@/assets/fonts/tajawal/Tajawal-Regular.woff2') format('woff2');
   font-weight: 400;
   font-style: normal;
   font-display: block;
@@ -24,7 +24,7 @@
 
 @font-face {
   font-family: 'Tajawal';
-  src: url('@/assets/fonts/tajawal/Tajawal-Medium.ttf') format('truetype');
+  src: url('@/assets/fonts/tajawal/Tajawal-Medium.woff2') format('woff2');
   font-weight: 500;
   font-style: normal;
   font-display: block;
@@ -32,7 +32,7 @@
 
 @font-face {
   font-family: 'Tajawal';
-  src: url('@/assets/fonts/tajawal/Tajawal-Bold.ttf') format('truetype');
+  src: url('@/assets/fonts/tajawal/Tajawal-Bold.woff2') format('woff2');
   font-weight: 700;
   font-style: normal;
   font-display: block;
@@ -40,7 +40,7 @@
 
 @font-face {
   font-family: 'Tajawal';
-  src: url('@/assets/fonts/tajawal/Tajawal-ExtraBold.ttf') format('truetype');
+  src: url('@/assets/fonts/tajawal/Tajawal-ExtraBold.woff2') format('woff2');
   font-weight: 800;
   font-style: normal;
   font-display: swap;
@@ -48,7 +48,7 @@
 
 @font-face {
   font-family: 'Tajawal';
-  src: url('@/assets/fonts/tajawal/Tajawal-Black.ttf') format('truetype');
+  src: url('@/assets/fonts/tajawal/Tajawal-Black.woff2') format('woff2');
   font-weight: 900;
   font-style: normal;
   font-display: swap;

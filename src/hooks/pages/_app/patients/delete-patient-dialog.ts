@@ -38,9 +38,6 @@ export function useDeletePatientDialog() {
       return;
     }
     setIsOpen(false);
-    setTimeout(() => {
-      setSelectedPatient(null);
-    }, 300);
   };
 
   const confirmDelete = () => {

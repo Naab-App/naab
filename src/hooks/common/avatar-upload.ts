@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 
 interface UseAvatarUploadOptions {
   name: string;
@@ -19,6 +21,7 @@ function isBlobUrl(url: string | null | undefined): url is string {
 }
 
 export function useAvatarUpload(options: UseAvatarUploadOptions) {
+  const { t } = useTranslation();
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isLocallyProcessing, setIsLocallyProcessing] = useState(false);
@@ -111,21 +114,32 @@ export function useAvatarUpload(options: UseAvatarUploadOptions) {
       setPreviewUrl(nextPreviewUrl);
       setIsLocallyProcessing(true);
 
+      const toastId = toast.loading(t('fileUpload.uploadingPhoto'), {
+        duration: Number.POSITIVE_INFINITY
+      });
+
       try {
         await options.onUpload(file, nextPreviewUrl);
+        toast.success(t('fileUpload.photoUploaded'), {
+          id: toastId,
+          duration: 4000
+        });
         blobUrlRef.current = null;
         URL.revokeObjectURL(nextPreviewUrl);
-      } catch (error) {
+      } catch {
         setPreviewUrl(null);
         blobUrlRef.current = null;
         URL.revokeObjectURL(nextPreviewUrl);
-        options.onError?.(error);
+        toast.error(t('fileUpload.photoUploadFailed'), {
+          id: toastId,
+          duration: 4000
+        });
       } finally {
         setIsLocallyProcessing(false);
         event.target.value = '';
       }
     },
-    [isDisabled, options, revokePreviousBlob]
+    [isDisabled, options, revokePreviousBlob, t]
   );
 
   const openDeleteDialog = useCallback(() => {

@@ -256,17 +256,14 @@ export function useBranches(params: UseBranchesParams) {
     [addBranchDialog, canUpdateBranch, originalBranchesMap]
   );
 
-  const searchFields: (keyof Branch)[] = ['name', 'phone', 'address'];
-
   return {
     columns,
     data,
     tabs,
     action,
     labels,
-    searchFields,
     addBranchDialog,
-    isFetching: params.isFetching ?? false,
+    isFetching: (params.isFetching ?? false) || addBranchDialog.isSubmitting,
     tabFilter,
     handleTabFilterChange,
     handleRowClick: canUpdateBranch ? handleRowClick : undefined

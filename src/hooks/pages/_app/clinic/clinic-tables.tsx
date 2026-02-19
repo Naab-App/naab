@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { DataTableTabsConfig } from '@/@types/common/data-table';
 import { api } from '@/api';
-import type { Expense } from '@/api/expenses/types';
-import type { DentistEarning, RecentTransaction } from '@/api/treasury/types';
+import type { Expense, ExpenseQueryParams } from '@/api/expenses/types';
+import type {
+  DentistEarning,
+  RecentTransaction,
+  TreasuryQueryParams
+} from '@/api/treasury/types';
 import {
   ReceiptIcon,
   ShoppingCartIcon,
@@ -13,6 +17,12 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef, SortingState } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
+import { useServerAdvancedFilters } from '@/hooks/common/use-server-advanced-filters';
+import {
+  useClinicDentistFilterFields,
+  useClinicExpenseFilterFields,
+  useClinicTransactionFilterFields
+} from '@/hooks/pages/_app/clinic/filter-fields';
 import { formatCurrency } from '@/utils/common/currency';
 import { formatDate } from '@/utils/common/date-format';
 
@@ -74,6 +84,20 @@ export function useClinicTables() {
     []
   );
 
+  const [dentistSearch, setDentistSearch] = useState('');
+  const [transactionSearch, setTransactionSearch] = useState('');
+  const [expenseSearch, setExpenseSearch] = useState('');
+
+  const clinicDentistFilterFields = useClinicDentistFilterFields();
+  const clinicTransactionFilterFields = useClinicTransactionFilterFields();
+  const clinicExpenseFilterFields = useClinicExpenseFilterFields();
+
+  const dentistServerFilters = useServerAdvancedFilters(clinicDentistFilterFields);
+  const transactionServerFilters = useServerAdvancedFilters(
+    clinicTransactionFilterFields
+  );
+  const expenseServerFilters = useServerAdvancedFilters(clinicExpenseFilterFields);
+
   useEffect(() => {
     if (tab === tabFilter) {
       return;
@@ -86,13 +110,49 @@ export function useClinicTables() {
     });
   }, [navigate, tab, tabFilter]);
 
+  const summaryQueryParams = useMemo(() => {
+    const params: TreasuryQueryParams = {};
+    const activeSearch =
+      tabFilter === 'top-doctors' ? dentistSearch : transactionSearch;
+    const activeFilter =
+      tabFilter === 'top-doctors'
+        ? dentistServerFilters.serializedFilter
+        : transactionServerFilters.serializedFilter;
+    if (activeSearch) {
+      params.search = activeSearch;
+    }
+    if (activeFilter) {
+      params.filter = activeFilter;
+    }
+
+    return Object.keys(params).length > 0 ? params : undefined;
+  }, [
+    tabFilter,
+    dentistSearch,
+    transactionSearch,
+    dentistServerFilters.serializedFilter,
+    transactionServerFilters.serializedFilter
+  ]);
+
+  const expenseQueryParams = useMemo(() => {
+    const params: ExpenseQueryParams = { limit: 50 };
+    if (expenseSearch) {
+      params.search = expenseSearch;
+    }
+    if (expenseServerFilters.serializedFilter) {
+      params.filter = expenseServerFilters.serializedFilter;
+    }
+
+    return params;
+  }, [expenseSearch, expenseServerFilters.serializedFilter]);
+
   const summaryQuery = useQuery({
-    ...api.treasury.queryOptions.summary(),
+    ...api.treasury.queryOptions.summary(summaryQueryParams),
     placeholderData: keepPreviousData
   });
 
   const expensesQuery = useQuery({
-    ...api.expenses.queryOptions.list({ limit: 50 }),
+    ...api.expenses.queryOptions.list(expenseQueryParams),
     placeholderData: keepPreviousData
   });
 
@@ -315,7 +375,9 @@ export function useClinicTables() {
         entriesKey: 'clinic.tables.transactions.entriesLabel',
         documentsKey: 'clinic.tables.transactions.documentsLabel',
         entriesIcon: ReceiptIcon,
-        searchPlaceholder: t('common.dataTable.searchPlaceholders.transactions'),
+        searchPlaceholder: t(
+          'common.dataTable.searchPlaceholders.transactions'
+        ),
         previousLabel,
         nextLabel,
         emptyTitle: t('clinic.tables.transactions.empty'),
@@ -370,6 +432,12 @@ export function useClinicTables() {
     onDentistSortingChange: setDentistSorting,
     transactionSorting,
     onTransactionSortingChange: setTransactionSorting,
+    dentistAdvancedFilters: dentistServerFilters.advancedFilters,
+    onDentistSearchChange: setDentistSearch,
+    transactionAdvancedFilters: transactionServerFilters.advancedFilters,
+    onTransactionSearchChange: setTransactionSearch,
+    expenseAdvancedFilters: expenseServerFilters.advancedFilters,
+    onExpenseSearchChange: setExpenseSearch,
     isLoading: summaryQuery.isLoading || expensesQuery.isLoading,
     isFetching: summaryQuery.isFetching || expensesQuery.isFetching
   };

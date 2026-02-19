@@ -174,7 +174,7 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
                 data-slot="steps-dialog-content"
                 layout={false}
                 className={cn(
-                  'bg-background fixed w-full border shadow-lg overflow-x-hidden overflow-y-auto hide-scrollbar p-0 outline-none pointer-events-auto flex flex-col',
+                  'bg-background fixed w-full border shadow-lg overflow-hidden p-0 outline-none pointer-events-auto flex flex-col',
                   'inset-x-0 bottom-0 top-auto rounded-t-2xl max-h-[95dvh]',
                   'md:inset-auto md:top-[50%] md:left-[50%] md:rounded-3xl md:max-h-[85dvh]',
                   maxWidth,
@@ -198,7 +198,7 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
                           'cursor-pointer hover:bg-secondary-hover/50',
                         shouldShowIcon && 'cursor-default'
                       )}
-                      onClick={handleBack}
+                      onMouseDown={handleBack}
                     >
                       <AnimatePresence mode="popLayout">
                         {shouldShowIcon && displayIcon && (
@@ -277,36 +277,45 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
                     <span className="sr-only">Close</span>
                   </DialogPrimitive.Close>
                 )}
-                {children}
-                {effectiveConfig?.footer
-                  ? <div className="sticky bottom-0 z-10 bg-background">{effectiveConfig.footer}</div>
-                  : effectiveConfig &&
-                    !hideFooter && (
-                      <div className="flex flex-row gap-2 px-6 py-5 border-t border-border-subtle shrink-0 sticky bottom-0 z-10 bg-background">
-                        {showBackButton && !shouldShowIcon && (
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="xl"
-                            className="flex-1 text-base font-medium"
-                            disabled={isLoading}
-                            onClick={handleBack}
-                          >
-                            {backLabel}
-                          </Button>
-                        )}
+                <div
+                  data-slot="steps-dialog-body"
+                  className="flex-1 min-h-0 overflow-y-auto"
+                >
+                  {children}
+                </div>
+                {effectiveConfig?.footer ? (
+                  <div className="sticky bottom-0 z-10 bg-background">
+                    {effectiveConfig.footer}
+                  </div>
+                ) : (
+                  effectiveConfig &&
+                  !hideFooter && (
+                    <div className="flex flex-row gap-2 px-6 py-5 border-t border-border-subtle shrink-0 sticky bottom-0 z-10 bg-background">
+                      {showBackButton && !shouldShowIcon && (
                         <Button
                           type="button"
-                          variant="primary"
+                          variant="outline"
                           size="xl"
                           className="flex-1 text-base font-medium"
-                          disabled={nextDisabled || isLoading}
-                          onClick={handleNext}
+                          disabled={isLoading}
+                          onClick={handleBack}
                         >
-                          {nextLabel}
+                          {backLabel}
                         </Button>
-                      </div>
-                    )}
+                      )}
+                      <Button
+                        type="button"
+                        variant="primary"
+                        size="xl"
+                        className="flex-1 text-base font-medium"
+                        disabled={nextDisabled || isLoading}
+                        onClick={handleNext}
+                      >
+                        {nextLabel}
+                      </Button>
+                    </div>
+                  )
+                )}
                 <AnimatePresence>
                   {isLoading && (
                     <motion.div
@@ -319,11 +328,7 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
                       exit={LOADING_ANIMATION.exit}
                       transition={LOADING_ANIMATION.transition}
                     >
-                      <LoadingSpinner
-                        color="primary"
-                        size="sm"
-                        removePadding
-                      />
+                      <LoadingSpinner color="primary" size="sm" removePadding />
                       <span className="sr-only">Loading</span>
                     </motion.div>
                   )}

@@ -2,16 +2,10 @@ import { useMemo } from 'react';
 import { api } from '@/api';
 import type {
   LimitType,
-  SubscriptionPlan,
   SubscriptionUsageResponse
 } from '@/api/subscriptions/types';
-import { i18n } from '@/integrations/i18n/config';
 import { PERMISSIONS } from '@/constants/core/permissions';
-import {
-  type LimitType as ConstantLimitType,
-  getLimitForType,
-  isUnlimited
-} from '@/constants/subscription-limits';
+import { i18n } from '@/integrations/i18n/config';
 import { usePermissions } from '@/hooks/common/use-permissions';
 
 export interface LimitCheckResult {
@@ -23,16 +17,23 @@ export interface LimitCheckResult {
   message: string | null;
 }
 
-const LIMIT_TYPE_TO_USAGE_KEY: Record<
-  LimitType,
-  keyof SubscriptionUsageResponse
-> = {
+const FAIL_OPEN_RESULT: LimitCheckResult = {
+  allowed: true,
+  used: 0,
+  limit: 0,
+  remaining: 0,
+  unlimited: false,
+  message: null
+};
+
+type UsageKey = keyof SubscriptionUsageResponse;
+
+const LIMIT_TYPE_TO_USAGE_KEY: Partial<Record<LimitType, UsageKey>> = {
   branches: 'branches',
   dentists: 'dentists',
   patients: 'patients',
-  visits: 'visitsThisMonth',
-  teamMembers: 'teamMembers',
-  storage: 'storageMb'
+  visits: 'visits',
+  teamMembers: 'teamMembers'
 };
 
 const LIMIT_TYPE_TO_TRANSLATION_KEY: Record<LimitType, string> = {
@@ -44,74 +45,53 @@ const LIMIT_TYPE_TO_TRANSLATION_KEY: Record<LimitType, string> = {
   storage: 'subscriptionLimits.storage'
 };
 
-const DEFAULT_PLAN: SubscriptionPlan = 'starter';
-
 function computeLimitCheck(
   type: LimitType,
-  usage: SubscriptionUsageResponse | undefined,
-  plan: SubscriptionPlan | null
+  usage: SubscriptionUsageResponse | undefined
 ): LimitCheckResult {
-  const effectivePlan = plan ?? DEFAULT_PLAN;
-  const tierLimit = getLimitForType(effectivePlan, type as ConstantLimitType);
-  const tierUnlimited = isUnlimited(tierLimit);
+  const usageKey = LIMIT_TYPE_TO_USAGE_KEY[type];
 
-  if (tierUnlimited) {
-    const detail = usage?.[LIMIT_TYPE_TO_USAGE_KEY[type]];
+  if (!usageKey) {
+    return FAIL_OPEN_RESULT;
+  }
 
+  if (!usage) {
+    return FAIL_OPEN_RESULT;
+  }
+
+  const detail = usage[usageKey];
+  if (!detail) {
+    return FAIL_OPEN_RESULT;
+  }
+
+  if (detail.unlimited) {
     return {
       allowed: true,
-      used: detail?.used ?? 0,
-      limit: -1,
-      remaining: -1,
+      used: detail.used,
+      limit: detail.limit,
+      remaining: detail.remaining,
       unlimited: true,
       message: null
     };
   }
 
-  if (usage) {
-    const key = LIMIT_TYPE_TO_USAGE_KEY[type];
-    const detail = usage[key];
-
-    if (detail) {
-      if (detail.unlimited) {
-        return {
-          allowed: true,
-          used: detail.used,
-          limit: detail.limit,
-          remaining: detail.remaining,
-          unlimited: true,
-          message: null
-        };
-      }
-
-      const allowed = detail.remaining > 0;
-      const translationKey = LIMIT_TYPE_TO_TRANSLATION_KEY[
-        type
-      ] as 'subscriptionLimits.branches';
-
-      return {
-        allowed,
-        used: detail.used,
-        limit: detail.limit,
-        remaining: detail.remaining,
-        unlimited: false,
-        message: allowed
-          ? null
-          : i18n.t(translationKey, {
-              used: detail.used,
-              limit: detail.limit
-            })
-      };
-    }
-  }
+  const allowed = detail.remaining > 0;
+  const translationKey = LIMIT_TYPE_TO_TRANSLATION_KEY[
+    type
+  ] as 'subscriptionLimits.branches';
 
   return {
-    allowed: true,
-    used: 0,
-    limit: tierLimit,
-    remaining: tierLimit,
+    allowed,
+    used: detail.used,
+    limit: detail.limit,
+    remaining: detail.remaining,
     unlimited: false,
-    message: null
+    message: allowed
+      ? null
+      : i18n.t(translationKey, {
+          used: detail.used,
+          limit: detail.limit
+        })
   };
 }
 
@@ -121,27 +101,9 @@ export function useSubscriptionLimit(type: LimitType): LimitCheckResult {
   const { data: usage } = api.subscriptions.hooks.useSubscriptionUsage({
     enabled: isPermissionsReady && canReadSubscriptionUsage
   });
-  const { data: activeClinic } = api.clinics.hooks.useGetActiveClinic();
-  const { data: subscriptionList } =
-    api.subscriptions.hooks.useListSubscriptions(activeClinic?.id);
-
-  const plan = useMemo(() => {
-    const subscription = (
-      subscriptionList as { plan?: string }[] | undefined
-    )?.[0];
-
-    return subscription?.plan
-      ? (subscription.plan.toLowerCase() as SubscriptionPlan)
-      : null;
-  }, [subscriptionList]);
 
   return useMemo(
-    () =>
-      computeLimitCheck(
-        type,
-        canReadSubscriptionUsage ? usage : undefined,
-        plan
-      ),
-    [type, usage, plan, canReadSubscriptionUsage]
+    () => computeLimitCheck(type, canReadSubscriptionUsage ? usage : undefined),
+    [type, usage, canReadSubscriptionUsage]
   );
 }

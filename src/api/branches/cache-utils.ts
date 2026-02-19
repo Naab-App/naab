@@ -48,6 +48,5 @@ const cacheUtils = createCacheUtils<
 
 export const onMutateCreateBranch = cacheUtils.onMutateCreate;
 export const onMutateUpdateBranch = cacheUtils.onMutateUpdate;
-export const onMutateDeleteBranch = cacheUtils.onMutateDelete;
 export const onErrorBranch = cacheUtils.onError;
 export const onSettledBranch = cacheUtils.onSettled;

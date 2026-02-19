@@ -1,4 +1,5 @@
 export * from '@/hooks/pages/_auth/accept-invitation';
+export * from '@/hooks/pages/_auth/auth-layout';
 export * from '@/hooks/pages/_auth/create-clinic';
 export * from '@/hooks/pages/_auth/forgot-password';
 export * from '@/hooks/pages/_auth/select-clinic';

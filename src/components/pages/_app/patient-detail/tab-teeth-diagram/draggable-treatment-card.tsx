@@ -43,6 +43,8 @@ export const DraggableTreatmentCard = memo(function DraggableTreatmentCard(
 
   const handlePointerDown = useCallback(
     (e: React.PointerEvent) => {
+      if (document.querySelector('[data-dms-dialog-open="true"]')) return;
+
       wasDraggingRef.current = false;
       pointerDownPosRef.current = { x: e.clientX, y: e.clientY };
       listeners?.onPointerDown?.(e);
@@ -53,12 +55,12 @@ export const DraggableTreatmentCard = memo(function DraggableTreatmentCard(
   const handlePointerUp = useCallback(
     (e: React.PointerEvent) => {
       const startPos = pointerDownPosRef.current;
-      const movedDistance = startPos
-        ? Math.sqrt(
-            Math.pow(e.clientX - startPos.x, 2) +
-              Math.pow(e.clientY - startPos.y, 2)
-          )
-        : 0;
+      if (!startPos) return;
+
+      const movedDistance = Math.sqrt(
+        Math.pow(e.clientX - startPos.x, 2) +
+          Math.pow(e.clientY - startPos.y, 2)
+      );
 
       if (!wasDraggingRef.current && movedDistance < 5 && onClickCard) {
         onClickCard();
@@ -73,6 +75,7 @@ export const DraggableTreatmentCard = memo(function DraggableTreatmentCard(
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
         onClickCard?.();
+
         return;
       }
       listeners?.onKeyDown?.(e);
@@ -93,7 +96,7 @@ export const DraggableTreatmentCard = memo(function DraggableTreatmentCard(
         'border-border-default/60 bg-background-default',
         'hover:border-border-default hover:bg-background-surface/50',
         'transition-colors duration-100',
-        'cursor-pointer active:cursor-grabbing',
+        'cursor-pointer',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40',
         isDragging && 'opacity-40 shadow-none'
       )}

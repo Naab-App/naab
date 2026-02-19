@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { FilterFieldDefinition } from '@/@types/common/advanced-filters';
+import { useCallback, useMemo, useState } from 'react';
 import type {
   DataTableAction,
   DataTableRowActionsConfig,
@@ -87,182 +86,201 @@ export function usePatients(params: UsePatientsParams) {
   });
   const toggleStatusDialog = useTogglePatientStatusDialog();
 
-  const data: Patient[] =
-    params.patientsData.data?.map((p) => {
-      const name = `${p.firstName} ${p.lastName}`.trim();
-      const address = p.address ?? '';
-      const createdAt = p.createdAt;
-      const isActive = p.isActive ?? true;
+  const patientsDataItems = params.patientsData.data;
+  const data: Patient[] = useMemo(
+    () =>
+      patientsDataItems?.map((p) => {
+        const name = p.fullName;
+        const address = p.address ?? '';
+        const createdAt = p.createdAt;
+        const isActive = p.isActive ?? true;
 
-      return {
-        id: p.id,
-        customId: p.customId ?? undefined,
-        name,
-        phone: p.phone ?? '',
-        email: p.email ?? '',
-        address,
-        registered: createdAt,
-        totalPaid: p.totalPaid ?? 0,
-        totalUnpaid: p.totalUnpaid ?? 0,
-        totalAmount: (p.totalPaid ?? 0) + (p.totalUnpaid ?? 0),
-        isActive,
-        status: isActive ? 'active' : 'inactive',
-        gender: p.gender ?? null,
-        dateOfBirth: p.dateOfBirth ?? null,
-        avatar: p.photoUrl ?? undefined,
-        allergyIds: p.allergies?.map((a) => a.allergyId) ?? []
-      };
-    }) ?? [];
+        return {
+          id: p.id,
+          customId: p.customId ?? undefined,
+          name,
+          phone: p.phone ?? '',
+          email: p.email ?? '',
+          address,
+          registered: createdAt,
+          totalPaid: p.totalPaid ?? 0,
+          totalUnpaid: p.totalUnpaid ?? 0,
+          totalAmount: (p.totalPaid ?? 0) + (p.totalUnpaid ?? 0),
+          isActive,
+          status: isActive ? 'active' : 'inactive',
+          gender: p.gender ?? null,
+          dateOfBirth: p.dateOfBirth ?? null,
+          avatar: p.photoUrl ?? undefined,
+          allergyIds: p.allergies?.map((a) => a.allergyId) ?? []
+        };
+      }) ?? [],
+    [patientsDataItems]
+  );
 
+  const openEditDialog = editPatientDialog.openDialog;
   const handleEdit = useCallback(
     (patient: Patient) => {
       setSelectedPatient(patient);
-      editPatientDialog.openDialog();
+      openEditDialog();
     },
-    [editPatientDialog]
+    [openEditDialog]
   );
 
-  const baseColumns: ColumnDef<Patient>[] = [
-    {
-      accessorKey: 'name',
-      header: t('patients.columns.name'),
-      cell: (info) => {
-        const patient = info.row.original;
+  const columns: ColumnDef<Patient>[] = useMemo(() => {
+    const baseColumns: ColumnDef<Patient>[] = [
+      {
+        accessorKey: 'name',
+        header: t('patients.columns.name'),
+        cell: (info) => {
+          const patient = info.row.original;
 
-        return (
-          <div className="flex items-center gap-3">
-            <UserAvatar
-              name={patient.name}
-              imageUrl={patient.avatar}
-              size="md"
-            />
-            <span className="font-medium text-text-primary">
-              {patient.name}
-            </span>
-          </div>
-        );
-      }
-    },
-    {
-      accessorKey: 'phone',
-      header: t('patients.columns.phone'),
-      cell: (info) => {
-        const phone = info.getValue<string>();
-        if (!phone) {
-          return <span className="text-text-primary">-</span>;
+          return (
+            <div className="flex items-center gap-3">
+              <UserAvatar
+                name={patient.name}
+                imageUrl={patient.avatar}
+                size="md"
+              />
+              <span className="font-medium text-text-primary">
+                {patient.name}
+              </span>
+            </div>
+          );
         }
+      },
+      {
+        accessorKey: 'phone',
+        header: t('patients.columns.phone'),
+        cell: (info) => {
+          const phone = info.getValue<string>();
+          if (!phone) {
+            return <span className="text-text-primary">-</span>;
+          }
 
-        return <CopyableText value={phone} textClassName="text-text-primary" />;
-      }
-    },
-    {
-      accessorKey: 'status',
-      header: t('patients.columns.status'),
-      meta: { align: 'center' },
-      cell: (info) => {
-        const patient = info.row.original;
+          return (
+            <CopyableText value={phone} textClassName="text-text-primary" />
+          );
+        }
+      },
+      {
+        accessorKey: 'status',
+        header: t('patients.columns.status'),
+        meta: { align: 'center' },
+        cell: (info) => {
+          const patient = info.row.original;
 
-        return (
-          <Badge
-            variant={patient.isActive ? 'success' : 'secondary'}
-            icon={
-              patient.isActive ? (
-                <CheckCircleIcon weight="bold" />
-              ) : (
-                <MinusCircleIcon weight="bold" />
-              )
-            }
-            className="uppercase tracking-wide"
-          >
-            {patient.isActive
-              ? t('patients.status.active')
-              : t('patients.status.inactive')}
-          </Badge>
-        );
-      }
-    },
-    {
-      accessorKey: 'totalAmount',
-      header: t('patients.columns.totalAmount'),
-      meta: { align: 'center' },
-      cell: (info) => (
-        <span dir="ltr" className="font-medium text-text-primary">
-          {formatCurrency(info.getValue<number>())}
-        </span>
-      )
-    },
-    {
-      accessorKey: 'totalPaid',
-      header: t('patients.columns.totalPaid'),
-      meta: { align: 'center' },
-      cell: (info) => (
-        <span dir="ltr" className="text-success font-medium">
-          {formatCurrency(info.getValue<number>())}
-        </span>
-      )
-    },
-    {
-      accessorKey: 'totalUnpaid',
-      header: t('patients.columns.totalUnpaid'),
-      meta: { align: 'center' },
-      cell: (info) => {
-        const value = info.getValue<number>();
-
-        return (
-          <span
-            dir="ltr"
-            className={
-              value > 0 ? 'text-error font-medium' : 'text-text-primary'
-            }
-          >
-            {formatCurrency(value)}
+          return (
+            <Badge
+              variant={patient.isActive ? 'success' : 'secondary'}
+              icon={
+                patient.isActive ? (
+                  <CheckCircleIcon weight="bold" />
+                ) : (
+                  <MinusCircleIcon weight="bold" />
+                )
+              }
+              className="uppercase tracking-wide"
+            >
+              {patient.isActive
+                ? t('patients.status.active')
+                : t('patients.status.inactive')}
+            </Badge>
+          );
+        }
+      },
+      {
+        accessorKey: 'totalAmount',
+        header: t('patients.columns.totalAmount'),
+        meta: { align: 'center' },
+        cell: (info) => (
+          <span dir="ltr" className="font-medium text-text-primary">
+            {formatCurrency(info.getValue<number>())}
           </span>
-        );
+        )
+      },
+      {
+        accessorKey: 'totalPaid',
+        header: t('patients.columns.totalPaid'),
+        meta: { align: 'center' },
+        cell: (info) => (
+          <span dir="ltr" className="text-success font-medium">
+            {formatCurrency(info.getValue<number>())}
+          </span>
+        )
+      },
+      {
+        accessorKey: 'totalUnpaid',
+        header: t('patients.columns.totalUnpaid'),
+        meta: { align: 'center' },
+        cell: (info) => {
+          const value = info.getValue<number>();
+
+          return (
+            <span
+              dir="ltr"
+              className={
+                value > 0 ? 'text-error font-medium' : 'text-text-primary'
+              }
+            >
+              {formatCurrency(value)}
+            </span>
+          );
+        }
       }
-    }
-  ];
+    ];
 
-  const editColumn: ColumnDef<Patient> = {
-    id: 'actions',
-    header: '',
-    meta: { align: 'center' }
-  };
+    if (!canUpdatePatient) return baseColumns;
 
-  const columns: ColumnDef<Patient>[] = canUpdatePatient
-    ? [...baseColumns, editColumn]
-    : baseColumns;
+    return [
+      ...baseColumns,
+      { id: 'actions', header: '', meta: { align: 'center' } } as ColumnDef<Patient>
+    ];
+  }, [canUpdatePatient, t]);
 
-  const tabs: DataTableTabsConfig<Patient> = {
-    field: 'status',
-    tabs: [
-      { label: t('patients.tabs.active'), value: 'active' },
-      { label: t('patients.tabs.inactive'), value: 'inactive' }
-    ]
-  };
+  const tabs = useMemo<DataTableTabsConfig<Patient>>(
+    () => ({
+      field: 'status',
+      tabs: [
+        { label: t('patients.tabs.active'), value: 'active' },
+        { label: t('patients.tabs.inactive'), value: 'inactive' }
+      ]
+    }),
+    [t]
+  );
 
-  const action: DataTableAction | null = canCreatePatient
-    ? {
-        label: t('patients.action.addPatient'),
-        icon: PlusIcon,
-        onClick: () => addPatientDialog.openDialog(),
-        disabled: !patientLimit.allowed,
-        disabledReason: patientLimit.message ?? undefined,
-        permission: PERMISSIONS.PATIENTS_CREATE
-      }
-    : null;
+  const openAddDialog = addPatientDialog.openDialog;
+  const patientLimitAllowed = patientLimit.allowed;
+  const patientLimitMessage = patientLimit.message;
+  const action = useMemo<DataTableAction | null>(
+    () =>
+      canCreatePatient
+        ? {
+            label: t('patients.action.addPatient'),
+            icon: PlusIcon,
+            onClick: () => openAddDialog(),
+            disabled: !patientLimitAllowed,
+            disabledReason: patientLimitMessage ?? undefined,
+            permission: PERMISSIONS.PATIENTS_CREATE
+          }
+        : null,
+    [canCreatePatient, openAddDialog, patientLimitAllowed, patientLimitMessage, t]
+  );
 
-  const labels = {
-    allTabLabel: t('patients.tabs.all'),
-    entriesKey: 'patients.labels.entries',
-    documentsKey: 'patients.labels.documents',
-    entriesIcon: StethoscopeIcon,
-    previousLabel: t('patients.labels.previous'),
-    nextLabel: t('patients.labels.next'),
-    emptyTitle: t('patients.labels.emptyMessage'),
-    emptyDescription: t('patients.labels.emptyDescription'),
-    emptyIcon: StethoscopeIcon,
-    searchPlaceholder: t('common.dataTable.searchPlaceholders.patients')
-  };
+  const labels = useMemo(
+    () => ({
+      allTabLabel: t('patients.tabs.all'),
+      entriesKey: 'patients.labels.entries',
+      documentsKey: 'patients.labels.documents',
+      entriesIcon: StethoscopeIcon,
+      previousLabel: t('patients.labels.previous'),
+      nextLabel: t('patients.labels.next'),
+      emptyTitle: t('patients.labels.emptyMessage'),
+      emptyDescription: t('patients.labels.emptyDescription'),
+      emptyIcon: StethoscopeIcon,
+      searchPlaceholder: t('common.dataTable.searchPlaceholders.patients')
+    }),
+    [t]
+  );
 
   const rowActions: DataTableRowActionsConfig<Patient> | undefined = useMemo(
     () =>
@@ -283,29 +301,30 @@ export function usePatients(params: UsePatientsParams) {
     [canUpdatePatient, handleEdit, t]
   );
 
-  useEffect(() => {
-    if (tab) {
-      return;
-    }
-    navigate({
-      to: '/patients',
-      search: (prev) => ({ ...prev, tab: DEFAULT_TAB_FILTER }),
-      replace: true
-    });
-  }, [navigate, tab]);
-
-  const handleTabFilterChange = (value: 'all' | 'active' | 'inactive') => {
-    navigate({ to: '/patients', search: (prev) => ({ ...prev, tab: value }) });
-  };
+  const handleTabFilterChange = useCallback(
+    (value: 'all' | 'active' | 'inactive') => {
+      navigate({
+        to: '/patients',
+        search: (prev) => ({ ...prev, tab: value })
+      });
+    },
+    [navigate]
+  );
 
   const router = useRouter();
 
-  const handleRowClick = (patient: Patient) => {
-    if (!patient.isActive) {
-      return;
-    }
-    navigate({ to: '/patients/$patientId', params: { patientId: patient.id } });
-  };
+  const handleRowClick = useCallback(
+    (patient: Patient) => {
+      if (!patient.isActive) {
+        return;
+      }
+      navigate({
+        to: '/patients/$patientId',
+        params: { patientId: patient.id }
+      });
+    },
+    [navigate]
+  );
 
   const handleRowHover = useCallback(
     (patient: Patient) => {
@@ -320,40 +339,6 @@ export function usePatients(params: UsePatientsParams) {
     [router]
   );
 
-  const filterFields: FilterFieldDefinition[] = [
-    { id: 'name', label: t('patients.columns.name'), type: 'string' },
-    { id: 'phone', label: t('patients.columns.phone'), type: 'string' },
-    {
-      id: 'status',
-      label: t('patients.columns.status'),
-      type: 'enum',
-      options: [
-        { label: t('patients.status.active'), value: 'active' },
-        { label: t('patients.status.inactive'), value: 'inactive' }
-      ]
-    },
-    {
-      id: 'totalInvoiced',
-      label: t('patients.columns.totalAmount'),
-      type: 'number'
-    },
-    { id: 'totalPaid', label: t('patients.columns.totalPaid'), type: 'number' },
-    {
-      id: 'totalUnpaid',
-      label: t('patients.columns.totalUnpaid'),
-      type: 'number'
-    },
-    {
-      id: 'isActive',
-      label: t('patients.columns.status'),
-      type: 'boolean'
-    },
-    { id: 'email', label: t('patients.columns.email'), type: 'string' },
-    { id: 'address', label: t('patients.columns.address'), type: 'string' }
-  ];
-
-  const searchFields: (keyof Patient)[] = ['name', 'phone', 'email'];
-
   return {
     columns,
     data,
@@ -361,13 +346,16 @@ export function usePatients(params: UsePatientsParams) {
     action,
     rowActions,
     labels,
-    filterFields,
-    searchFields,
     addPatientDialog,
     deletePatientDialog,
     editPatientDialog,
     toggleStatusDialog,
-    isFetching: params.isFetching ?? false,
+    isFetching:
+      (params.isFetching ?? false) ||
+      addPatientDialog.isSubmitting ||
+      editPatientDialog.isSubmitting ||
+      deletePatientDialog.isDeleting ||
+      toggleStatusDialog.isLoading,
     tabFilter,
     handleTabFilterChange,
     handleRowClick: canReadPatient ? handleRowClick : undefined,

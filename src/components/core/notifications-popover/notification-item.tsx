@@ -5,6 +5,7 @@ import type {
 import {
   CalendarPlusIcon,
   CoinsIcon,
+  EnvelopeSimpleIcon,
   FileArrowDownIcon,
   ReceiptIcon,
   ShieldCheckIcon,
@@ -26,7 +27,8 @@ const NOTIFICATION_ICONS: Record<NotificationType, typeof ReceiptIcon> = {
   first_patient: TrophyIcon,
   visit_assigned: CalendarPlusIcon,
   permission_changed: ShieldCheckIcon,
-  export_ready: FileArrowDownIcon
+  export_ready: FileArrowDownIcon,
+  clinic_invited: EnvelopeSimpleIcon
 };
 
 const NOTIFICATION_COLORS: Record<NotificationType, string> = {
@@ -35,7 +37,8 @@ const NOTIFICATION_COLORS: Record<NotificationType, string> = {
   first_patient: 'text-amber-500 bg-amber-500/10',
   visit_assigned: 'text-violet-500 bg-violet-500/10',
   permission_changed: 'text-orange-500 bg-orange-500/10',
-  export_ready: 'text-cyan-600 bg-cyan-500/10'
+  export_ready: 'text-cyan-600 bg-cyan-500/10',
+  clinic_invited: 'text-teal-500 bg-teal-500/10'
 };
 
 export function NotificationItem(props: NotificationItemProps) {
@@ -60,7 +63,7 @@ export function NotificationItem(props: NotificationItemProps) {
   return (
     <button
       type="button"
-      onClick={handleClick}
+      onMouseDown={handleClick}
       className={cn(
         'flex w-full items-start gap-3 px-3 py-3 text-start rounded-lg border transition-colors',
         'bg-background-base border-border-default',

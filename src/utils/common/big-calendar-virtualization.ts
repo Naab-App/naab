@@ -1,6 +1,6 @@
 import type { CalendarEvent } from '@/@types/common/big-calendar';
 import { parseISO } from 'date-fns';
-import { PIXELS_PER_HOUR } from '@/utils/common/big-calendar';
+import { DEFAULT_PIXELS_PER_HOUR } from '@/utils/common/big-calendar';
 import {
   getDateKeyInTimeZone,
   getTimePartsInTimeZone
@@ -28,7 +28,8 @@ export function getVisibleMinuteWindow(
   scrollTop: number,
   viewportHeight: number,
   earliestEventHour: number,
-  overscanMinutes: number
+  overscanMinutes: number,
+  pixelsPerHour = DEFAULT_PIXELS_PER_HOUR
 ): MinuteWindow {
   const safeScrollTop = Math.max(0, scrollTop);
   const safeViewportHeight = Math.max(0, viewportHeight);
@@ -36,10 +37,10 @@ export function getVisibleMinuteWindow(
 
   const visibleStartMinutes =
     earliestEventHour * MINUTES_PER_HOUR +
-    (safeScrollTop / PIXELS_PER_HOUR) * MINUTES_PER_HOUR;
+    (safeScrollTop / pixelsPerHour) * MINUTES_PER_HOUR;
   const visibleEndMinutes =
     earliestEventHour * MINUTES_PER_HOUR +
-    ((safeScrollTop + safeViewportHeight) / PIXELS_PER_HOUR) * MINUTES_PER_HOUR;
+    ((safeScrollTop + safeViewportHeight) / pixelsPerHour) * MINUTES_PER_HOUR;
 
   return {
     start: Math.max(0, Math.floor(visibleStartMinutes - safeOverscan)),

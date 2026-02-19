@@ -46,6 +46,8 @@ export interface ExpenseQueryParams {
   branchId?: string;
   startDate?: string;
   endDate?: string;
+  search?: string;
+  filter?: string;
 }
 
 export interface CreateExpenseRequest {

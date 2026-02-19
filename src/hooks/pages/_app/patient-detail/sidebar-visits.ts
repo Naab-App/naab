@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { api } from '@/api';
 import type { InvoiceListItem } from '@/api/invoices/types';
 import type { VisitListFilters, VisitResponse } from '@/api/visits/types';
@@ -9,7 +10,7 @@ import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useDirection } from '@/hooks/common/use-direction';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
-import { usePaymentDialog } from '@/hooks/pages/_app/sales/payment-dialog';
+import { useDialogsStore } from '@/stores/dialogs/store';
 import { getApiErrorMessage } from '@/utils/common/handle-api-error';
 
 export type VisitFilter = 'past' | 'future' | 'mine' | 'unpaid';
@@ -58,9 +59,10 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
   const { t, i18n } = useTranslation();
   const { diagram, patientDetail, onFiltersChange } = options;
   const queryClient = useQueryClient();
-  const paymentDialog = usePaymentDialog();
-  const { isMobile } = useBreakpoint();
+  const openDialog = useDialogsStore((state) => state.open);
+  const { isMobile, isBelow } = useBreakpoint();
   const direction = useDirection();
+  const useDrawerMode = isBelow('xl');
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [activeFilters, setActiveFilters] = useState<Set<VisitFilter>>(
     new Set()
@@ -101,6 +103,24 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
     patientDetail.setActiveTab('patient-information');
   }, [patientDetail]);
 
+  const prefetchInvoice = useCallback(
+    (visit: VisitResponse) => {
+      if (
+        !visit.invoiceId ||
+        visit.invoiceStatus === 'paid' ||
+        visit.invoiceStatus === 'cancelled' ||
+        visit.id.startsWith('temp-')
+      ) {
+        return;
+      }
+
+      void queryClient.prefetchQuery(
+        api.invoices.queryOptions.detail(visit.invoiceId)
+      );
+    },
+    [queryClient]
+  );
+
   const handlePayInvoice = useCallback(
     async (visit: VisitResponse) => {
       if (!visit.invoiceId) return;
@@ -115,12 +135,18 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
         const invoice = await queryClient.ensureQueryData(
           api.invoices.queryOptions.detail(visit.invoiceId)
         );
-        paymentDialog.openDialog(invoice as InvoiceListItem);
+        flushSync(() => {
+          openDialog('payment', {
+            invoice: invoice as InvoiceListItem,
+            source: 'sales',
+            visitDetails: null
+          });
+        });
       } catch (error) {
         toast.error(getApiErrorMessage(error));
       }
     },
-    [paymentDialog, queryClient]
+    [openDialog, queryClient]
   );
 
   const sortedVisits = useMemo(() => {
@@ -134,10 +160,12 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
     locale: i18n.language,
     diagram,
     isMobile,
+    useDrawerMode,
     direction,
     isMobileSidebarOpen,
     setIsMobileSidebarOpen,
     handlePayInvoice,
+    prefetchInvoice,
     handleGoToCalendar,
     handleGoToPatientInformation,
     sortedVisits,

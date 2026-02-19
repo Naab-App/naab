@@ -1,4 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type {
   BigCalendarProps,
   CalendarEvent,
@@ -19,6 +20,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { CalendarContext } from '@/components/common/big-calendar/calendar-context';
+import { Kbd } from '@/components/ui/kbd';
 import { DragMoveMonitor } from '@/components/common/big-calendar/drag-move-monitor';
 import { CalendarHeader } from '@/components/common/big-calendar/header/calendar-header';
 import { MonthEventBadge } from '@/components/common/big-calendar/shared/month-event-badge';
@@ -29,17 +31,19 @@ import { useBigCalendar } from '@/hooks/common/big-calendar';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useDirection } from '@/hooks/common/use-direction';
 import { useBigCalendarPageStore } from '@/stores/big-calendar-page';
+import { useUserPreferencesStore } from '@/stores/user-preferences';
 import {
   DEFAULT_VISIBLE_HOURS,
   DEFAULT_WORKING_HOURS,
   MINUTES_PER_SNAP,
-  PIXELS_PER_HOUR,
   calculateSnappedMoveMinutes,
   calculateSnappedResizeMinutes,
   filterEventsByView,
   getConflictingEvents,
-  getMaxResizeEndTime
+  getMaxResizeEndTime,
+  getPixelsPerHour
 } from '@/utils/common/big-calendar';
+import { getAdjacentCalendarZoom } from '@/utils/common/calendar-zoom';
 import { cn } from '@/utils/common/cn';
 import { isVisitInvoiceLocked } from '@/utils/common/visit-status';
 
@@ -51,7 +55,7 @@ interface PendingMoveOverride {
 }
 
 const DEFAULT_DRAG_DURATION_MINUTES = MINUTES_PER_SNAP * 2;
-const PENDING_RESIZE_CONFIRMATION_MS = 2000;
+const PENDING_OVERRIDE_CONFIRMATION_MS = 5000;
 const PENDING_OVERRIDE_EXPIRATION_MS = 30000;
 
 function isEventEditLocked(event: CalendarEvent | null | undefined): boolean {
@@ -87,6 +91,11 @@ function BigCalendarComponent(props: BigCalendarProps) {
   const navigate = useNavigate();
   const direction = useDirection();
   const { isMobile, isBelow } = useBreakpoint();
+  const calendarZoom = useUserPreferencesStore(
+    (s) => s.appearance.calendarZoom
+  );
+  const setAppearance = useUserPreferencesStore((state) => state.setAppearance);
+  const pixelsPerHour = getPixelsPerHour(calendarZoom);
   const registerBigCalendarPage = useBigCalendarPageStore(
     (state) => state.register
   );
@@ -95,6 +104,9 @@ function BigCalendarComponent(props: BigCalendarProps) {
   );
   const [hideEscapeHint, setHideEscapeHint] = useState(true);
   const [activeEvent, setActiveEvent] = useState<CalendarEvent | null>(null);
+  const [activeEventId, setActiveEventId] = useState<
+    CalendarEvent['id'] | null
+  >(null);
   const [draggedHeight, setDraggedHeight] = useState(0);
   const previewDeltaMinutesRef = useRef(0);
   const [pendingMoves, setPendingMoves] = useState<
@@ -108,6 +120,9 @@ function BigCalendarComponent(props: BigCalendarProps) {
   >(() => new Set());
   const [isDraggingEvent, setIsDraggingEvent] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLDivElement>(null);
+  const headerShieldRectRef = useRef<DOMRect | null>(null);
+  const clearActiveEventIdRafRef = useRef<number | null>(null);
   const targetDoctorIdRef = useRef<string | null>(null);
   const eventsForDragRef = useRef<CalendarEvent[]>(props.events);
 
@@ -115,7 +130,31 @@ function BigCalendarComponent(props: BigCalendarProps) {
     targetDoctorIdRef.current = doctorId;
   }, []);
 
-  
+  const clearActiveEventIdImmediately = useCallback(() => {
+    if (clearActiveEventIdRafRef.current !== null) {
+      cancelAnimationFrame(clearActiveEventIdRafRef.current);
+      clearActiveEventIdRafRef.current = null;
+    }
+    setActiveEventId(null);
+  }, []);
+
+  const clearActiveEventIdNextFrame = useCallback(() => {
+    if (clearActiveEventIdRafRef.current !== null) {
+      cancelAnimationFrame(clearActiveEventIdRafRef.current);
+    }
+    clearActiveEventIdRafRef.current = requestAnimationFrame(() => {
+      clearActiveEventIdRafRef.current = null;
+      setActiveEventId(null);
+    });
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (clearActiveEventIdRafRef.current !== null) {
+        cancelAnimationFrame(clearActiveEventIdRafRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     registerBigCalendarPage();
@@ -155,24 +194,24 @@ function BigCalendarComponent(props: BigCalendarProps) {
 
   const calculateSnappedMinutes = useCallback(
     (deltaY: number, originalStartDate: Date): number => {
-      return calculateSnappedMoveMinutes(deltaY, originalStartDate);
+      return calculateSnappedMoveMinutes(deltaY, originalStartDate, pixelsPerHour);
     },
-    []
+    [pixelsPerHour]
   );
 
   const calculateResizeMinutes = useCallback(
     (deltaY: number, calendarEvent: CalendarEvent | null): number => {
       if (!calendarEvent) {
-        const rawMinutes = (deltaY / PIXELS_PER_HOUR) * 60;
+        const rawMinutes = (deltaY / pixelsPerHour) * 60;
 
         return Math.round(rawMinutes / MINUTES_PER_SNAP) * MINUTES_PER_SNAP;
       }
       const startDate = parseISO(calendarEvent.startDate);
       const endDate = parseISO(calendarEvent.endDate);
 
-      return calculateSnappedResizeMinutes(deltaY, endDate, startDate);
+      return calculateSnappedResizeMinutes(deltaY, endDate, startDate, pixelsPerHour);
     },
-    []
+    [pixelsPerHour]
   );
 
   const handleDragStart = useCallback((event: DragStartEvent) => {
@@ -191,10 +230,17 @@ function BigCalendarComponent(props: BigCalendarProps) {
       return;
     }
 
+    headerShieldRectRef.current =
+      headerRef.current?.getBoundingClientRect() ?? null;
     setIsDraggingEvent(true);
 
     if (type === 'move') {
+      if (clearActiveEventIdRafRef.current !== null) {
+        cancelAnimationFrame(clearActiveEventIdRafRef.current);
+        clearActiveEventIdRafRef.current = null;
+      }
       setActiveEvent(calendarEvent);
+      setActiveEventId(calendarEvent.id);
       setDraggedHeight(getHeight?.() ?? 0);
       previewDeltaMinutesRef.current = 0;
     }
@@ -202,6 +248,7 @@ function BigCalendarComponent(props: BigCalendarProps) {
 
   const handleDragEnd = useCallback(
     (event: DragEndEvent) => {
+      headerShieldRectRef.current = null;
       const calendarEvent = event.active.data.current?.event as
         | CalendarEvent
         | undefined;
@@ -213,6 +260,7 @@ function BigCalendarComponent(props: BigCalendarProps) {
       if (calendarEvent && isEventEditLocked(calendarEvent)) {
         setIsDraggingEvent(false);
         setActiveEvent(null);
+        clearActiveEventIdImmediately();
         setTargetDoctorId(null);
         previewDeltaMinutesRef.current = 0;
 
@@ -281,6 +329,7 @@ function BigCalendarComponent(props: BigCalendarProps) {
             toast.error(t('bigCalendar.conflicts.timeSlotConflict'));
             setIsDraggingEvent(false);
             setActiveEvent(null);
+            clearActiveEventIdNextFrame();
             setTargetDoctorId(null);
             previewDeltaMinutesRef.current = 0;
 
@@ -338,6 +387,7 @@ function BigCalendarComponent(props: BigCalendarProps) {
 
         setIsDraggingEvent(false);
         setActiveEvent(null);
+        clearActiveEventIdNextFrame();
         setTargetDoctorId(null);
         previewDeltaMinutesRef.current = 0;
 
@@ -386,14 +436,18 @@ function BigCalendarComponent(props: BigCalendarProps) {
         }
 
         setIsDraggingEvent(false);
+        clearActiveEventIdImmediately();
         resizeCallback?.();
       } else {
         setIsDraggingEvent(false);
+        clearActiveEventIdImmediately();
       }
     },
     [
       calculateSnappedMinutes,
       calculateResizeMinutes,
+      clearActiveEventIdImmediately,
+      clearActiveEventIdNextFrame,
       onEventDrop,
       onEventResize,
       onEventDoctorChange,
@@ -405,11 +459,13 @@ function BigCalendarComponent(props: BigCalendarProps) {
   );
 
   const handleDragCancel = useCallback(() => {
+    headerShieldRectRef.current = null;
     setIsDraggingEvent(false);
     setActiveEvent(null);
+    clearActiveEventIdImmediately();
     setTargetDoctorId(null);
     previewDeltaMinutesRef.current = 0;
-  }, [setTargetDoctorId]);
+  }, [clearActiveEventIdImmediately, setTargetDoctorId]);
 
   const handlePreviewDeltaChange = useCallback((delta: number) => {
     previewDeltaMinutesRef.current = delta;
@@ -705,6 +761,7 @@ function BigCalendarComponent(props: BigCalendarProps) {
 
   const contextValue = useMemo(
     () => ({
+      pixelsPerHour,
       view: calendarState.view,
       setView: calendarState.setView,
       rangeDays: calendarState.rangeDays,
@@ -726,7 +783,7 @@ function BigCalendarComponent(props: BigCalendarProps) {
       goToToday: calendarState.goToToday,
       goToPrevious: calendarState.goToPrevious,
       goToNext: calendarState.goToNext,
-      activeEventId: activeEvent?.id ?? null,
+      activeEventId,
       disableDragDrop: props.disableDragDrop ?? false,
       onEventPress: handleInternalEventPress,
       onEventConfirm: props.onEventConfirm,
@@ -762,6 +819,7 @@ function BigCalendarComponent(props: BigCalendarProps) {
       setTargetDoctorId
     }),
     [
+      pixelsPerHour,
       calendarState.view,
       calendarState.setView,
       calendarState.rangeDays,
@@ -783,7 +841,7 @@ function BigCalendarComponent(props: BigCalendarProps) {
       calendarState.goToToday,
       calendarState.goToPrevious,
       calendarState.goToNext,
-      activeEvent?.id,
+      activeEventId,
       props.disableDragDrop,
       handleInternalEventPress,
       props.onEventConfirm,
@@ -884,7 +942,8 @@ function BigCalendarComponent(props: BigCalendarProps) {
             override.dentistId === event.dentistId);
         if (
           override &&
-          (hasMatchingOverride ||
+          ((hasMatchingOverride &&
+            now - override.setAt >= PENDING_OVERRIDE_CONFIRMATION_MS) ||
             now - override.setAt >= PENDING_OVERRIDE_EXPIRATION_MS)
         ) {
           next.delete(event.id);
@@ -907,7 +966,7 @@ function BigCalendarComponent(props: BigCalendarProps) {
         if (
           override &&
           ((override.endDate === event.endDate &&
-            now - override.setAt >= PENDING_RESIZE_CONFIRMATION_MS) ||
+            now - override.setAt >= PENDING_OVERRIDE_CONFIRMATION_MS) ||
             now - override.setAt >= PENDING_OVERRIDE_EXPIRATION_MS)
         ) {
           next.delete(event.id);
@@ -982,6 +1041,43 @@ function BigCalendarComponent(props: BigCalendarProps) {
     },
     [clearSelectedEvents]
   );
+  const handleCalendarZoomWheel = useCallback(
+    (event: React.WheelEvent<HTMLDivElement>) => {
+      if (!event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) {
+        return;
+      }
+      if (isDraggingEvent) return;
+      if (view !== 'range' && view !== 'doctor') return;
+
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+
+      const viewport = target.closest('[data-slot="scroll-area-viewport"]');
+      const rootElement = rootRef.current;
+      if (!viewport || !rootElement || !rootElement.contains(viewport)) {
+        return;
+      }
+
+      const delta = event.deltaY !== 0 ? event.deltaY : event.deltaX;
+      if (delta === 0) return;
+
+      const currentZoom =
+        useUserPreferencesStore.getState().appearance.calendarZoom;
+      const nextZoom = getAdjacentCalendarZoom(
+        currentZoom,
+        delta < 0 ? 'in' : 'out'
+      );
+      if (nextZoom === currentZoom) {
+        event.preventDefault();
+
+        return;
+      }
+
+      setAppearance({ calendarZoom: nextZoom });
+      event.preventDefault();
+    },
+    [isDraggingEvent, setAppearance, view]
+  );
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -1048,18 +1144,21 @@ function BigCalendarComponent(props: BigCalendarProps) {
         <div
           ref={rootRef}
           className={cn(
-            'flex h-full min-h-0 flex-col overflow-hidden [contain:layout]',
+            'flex h-full min-h-0 flex-col overflow-hidden',
             props.isFullScreen && 'fixed inset-0 z-50 bg-background',
             props.className,
             props.classNames?.root
           )}
           data-dms-reserved-keys={reservedKeys}
           onClick={handleRootClick}
+          onWheel={handleCalendarZoomWheel}
         >
-          <CalendarHeader />
+          <div ref={headerRef}>
+            <CalendarHeader />
+          </div>
           <div
             className={cn(
-              'flex-1 min-h-0 overflow-hidden',
+              'flex-1 min-h-0 overflow-hidden contain-[layout]',
               props.classNames?.viewContainer
             )}
           >
@@ -1081,30 +1180,49 @@ function BigCalendarComponent(props: BigCalendarProps) {
                   transition={{ duration: 0.5, ease: 'easeOut' }}
                   className="absolute bottom-6 start-1/2 -translate-x-1/2 rtl:translate-x-1/2 flex items-center gap-2 rounded-lg bg-foreground/90 px-4 py-2.5 text-sm text-background shadow-lg backdrop-blur-sm"
                 >
-                  <kbd className="rounded bg-background/20 px-1.5 py-0.5 font-mono text-xs">
-                    Esc
-                  </kbd>
+                  <Kbd
+                    keyId="escape"
+                    className="rounded bg-background/20 px-1.5 py-0.5 font-mono text-xs"
+                  />
                   <span>{t('bigCalendar.fullScreen.escapeHint')}</span>
                 </motion.div>
               )}
             </AnimatePresence>
           )}
+          <DragOverlay dropAnimation={null} zIndex={40}>
+            {activeEvent && draggedHeight > 0 ? (
+              <motion.div
+                initial={{ scale: 1, rotate: 0 }}
+                animate={{ scale: 1.05, rotate: isBelow('xl') ? -2 : 0 }}
+                transition={{ duration: 0.2, ease: 'easeOut' }}
+                style={{
+                  height: draggedHeight,
+                  filter: 'drop-shadow(0 8px 16px rgba(0, 0, 0, 0.12))'
+                }}
+              >
+                <MonthEventBadge
+                  event={activeEvent}
+                  previewDeltaMinutes={previewDeltaMinutesRef.current}
+                />
+              </motion.div>
+            ) : null}
+          </DragOverlay>
+          {activeEvent && headerShieldRectRef.current &&
+            createPortal(
+              <div
+                className="pointer-events-none fixed z-[41] overflow-hidden bg-background"
+                style={{
+                  top: headerShieldRectRef.current.top,
+                  left: headerShieldRectRef.current.left,
+                  width: headerShieldRectRef.current.width,
+                  height: headerShieldRectRef.current.height,
+                }}
+              >
+                <CalendarHeader />
+              </div>,
+              document.body
+            )}
         </div>
-        <DragOverlay dropAnimation={null}>
-          {activeEvent && draggedHeight > 0 ? (
-            <div
-              style={{
-                height: draggedHeight,
-                filter: 'drop-shadow(0 8px 16px rgba(0, 0, 0, 0.12))'
-              }}
-            >
-              <MonthEventBadge
-                event={activeEvent}
-                previewDeltaMinutes={previewDeltaMinutesRef.current}
-              />
-            </div>
-          ) : null}
-        </DragOverlay>
       </CalendarContext.Provider>
     </DndContext>
   );

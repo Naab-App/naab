@@ -4,26 +4,29 @@ import type { TimeZoneOption } from '@/utils/common/time-zone';
 interface TimeZoneRowProps {
   option: TimeZoneOption;
   isSelected: boolean;
-  onSelect: (timeZone: string) => void;
+  isHighlighted: boolean;
   isArabic: boolean;
-  onHover: (target: HTMLButtonElement) => void;
+  onSelect: (timeZone: string) => void;
+  style: React.CSSProperties;
 }
 
 export function TimeZoneRow(props: TimeZoneRowProps) {
   const rowClassName = props.isArabic
-    ? 'relative z-10 grid w-full grid-cols-[7.25rem_minmax(0,1fr)] items-center gap-2 rounded-sm px-3 py-2 text-start text-sm transition-colors duration-200'
-    : 'relative z-10 grid w-full grid-cols-[7.25rem_minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 rounded-sm px-3 py-2 text-start text-sm transition-colors duration-200';
+    ? 'absolute start-0 top-0 z-10 grid w-full grid-cols-[7.25rem_minmax(0,1fr)] items-center gap-2 rounded-sm px-3 py-2 text-start text-sm transition-colors duration-150'
+    : 'absolute start-0 top-0 z-10 grid w-full grid-cols-[7.25rem_minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 rounded-sm px-3 py-2 text-start text-sm transition-colors duration-150';
 
   return (
     <button
       type="button"
+      style={props.style}
       className={cn(
         rowClassName,
-        'active:bg-secondary-active',
-        props.isSelected && 'bg-secondary font-medium'
+        props.isSelected && 'bg-secondary font-medium',
+        props.isHighlighted && !props.isSelected && 'bg-secondary',
+        !props.isSelected && !props.isHighlighted && 'hover:bg-secondary',
+        'active:bg-secondary-active'
       )}
-      onClick={() => props.onSelect(props.option.value)}
-      onMouseEnter={(event) => props.onHover(event.currentTarget)}
+      onMouseDown={() => props.onSelect(props.option.value)}
     >
       {props.isArabic ? (
         <>

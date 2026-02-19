@@ -1,9 +1,10 @@
 import { appEnv } from '@/config/env';
-import { isLoggingOut } from '../openapi-instance';
+import { apiClient, isLoggingOut } from '../openapi-instance';
 import type {
   DeleteFileInput,
   PresignedUploadInput,
-  PresignedUploadResult
+  PresignedUploadResult,
+  UploadConfigResponse
 } from './types';
 
 interface HttpError extends Error {
@@ -120,6 +121,15 @@ async function deleteFileFn(input: DeleteFileInput): Promise<void> {
   await parseJsonResponse<void>(response, 'Failed to delete uploaded file');
 }
 
+async function getUploadConfigFn(): Promise<UploadConfigResponse> {
+  const response = await apiClient.GET('/api/v1/uploads/config');
+  if (response.data === undefined) {
+    throw new Error('No data returned from upload config');
+  }
+
+  return response.data as UploadConfigResponse;
+}
+
 function getPublicUrlFromPresignedUrl(uploadUrl: string): string {
   try {
     const url = new URL(uploadUrl);
@@ -133,6 +143,7 @@ function getPublicUrlFromPresignedUrl(uploadUrl: string): string {
 }
 
 export const functions = {
+  getUploadConfig: getUploadConfigFn,
   getPresignedUploadUrl: getPresignedUploadUrlFn,
   uploadToPresignedUrl: uploadToPresignedUrlFn,
   deleteFile: deleteFileFn,
@@ -140,6 +151,7 @@ export const functions = {
 };
 
 export {
+  getUploadConfigFn,
   getPresignedUploadUrlFn,
   uploadToPresignedUrlFn,
   deleteFileFn,

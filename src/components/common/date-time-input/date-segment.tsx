@@ -105,7 +105,7 @@ export const DateSegment = React.forwardRef<
   return (
     <button
       type="button"
-      onClick={handleClick}
+      onMouseDown={handleClick}
       className={cn(
         'text-sm text-foreground text-start cursor-text',
         props.className

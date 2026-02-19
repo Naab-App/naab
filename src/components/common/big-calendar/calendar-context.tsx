@@ -6,6 +6,7 @@ import type {
 import type { UseBigCalendarReturn } from '@/hooks/common/big-calendar';
 
 export interface CalendarContextValue extends UseBigCalendarReturn {
+  pixelsPerHour: number;
   activeEventId: CalendarEvent['id'] | null;
   disableDragDrop: boolean;
   onEventPress?: (event: CalendarEvent) => void;

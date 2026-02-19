@@ -1,0 +1,49 @@
+import { DataTablePage } from '@/components/common/data-table/data-table-page';
+import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
+import { usePrescriptionsTable } from '@/hooks/pages/_app/patient-detail/prescriptions-table';
+import { PrescriptionDialog } from '@/components/dialogts/pages/_app/patients/patient-detail/prescription-dialog/prescription-dialog';
+import { DeletePrescriptionDialog } from '@/components/dialogts/pages/_app/patients/patient-detail/prescription-dialog/delete-prescription-dialog';
+
+interface TabPrescriptionsProps {
+  patientDetail: PatientDetailHook;
+}
+
+export function TabPrescriptions(props: TabPrescriptionsProps) {
+  const prescriptionsTable = usePrescriptionsTable({
+    patientDetail: props.patientDetail
+  });
+
+  return (
+    <>
+      <DataTablePage
+        tableId="patient-prescriptions"
+        columns={prescriptionsTable.columns}
+        data={prescriptionsTable.data}
+        isFetching={prescriptionsTable.isFetching}
+        action={prescriptionsTable.action}
+        rowActions={prescriptionsTable.rowActions}
+        labels={prescriptionsTable.labels}
+        advancedFilters={prescriptionsTable.advancedFilters}
+        onSearchChange={prescriptionsTable.onSearchChange}
+        containerClassName="px-0"
+      />
+      <PrescriptionDialog
+        open={prescriptionsTable.dialogOpen}
+        onOpenChange={(open) => {
+          if (!open) prescriptionsTable.closeDialog();
+        }}
+        patientId={props.patientDetail.patientId}
+        prescription={prescriptionsTable.editingPrescription}
+        onSuccess={prescriptionsTable.closeDialog}
+      />
+      <DeletePrescriptionDialog
+        open={!!prescriptionsTable.deleteTarget}
+        onOpenChange={(open) => {
+          if (!open) prescriptionsTable.closeDeleteDialog();
+        }}
+        onConfirm={prescriptionsTable.confirmDelete}
+        isDeleting={prescriptionsTable.isDeleting}
+      />
+    </>
+  );
+}

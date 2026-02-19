@@ -30,7 +30,9 @@ import { Route as AppSalesRouteImport } from './routes/_app/sales'
 import { Route as AppReservationsRouteImport } from './routes/_app/reservations'
 import { Route as AppReportsRouteImport } from './routes/_app/reports'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
+import { Route as AppPrescriptionsRouteImport } from './routes/_app/prescriptions'
 import { Route as AppPatientsRouteImport } from './routes/_app/patients'
+import { Route as AppMedicinesRouteImport } from './routes/_app/medicines'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppClinicRouteImport } from './routes/_app/clinic'
 import { Route as AppBranchesRouteImport } from './routes/_app/branches'
@@ -144,9 +146,19 @@ const AppProfileRoute = AppProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => AppRoute,
 } as any)
+const AppPrescriptionsRoute = AppPrescriptionsRouteImport.update({
+  id: '/prescriptions',
+  path: '/prescriptions',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppPatientsRoute = AppPatientsRouteImport.update({
   id: '/patients',
   path: '/patients',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMedicinesRoute = AppMedicinesRouteImport.update({
+  id: '/medicines',
+  path: '/medicines',
   getParentRoute: () => AppRoute,
 } as any)
 const AppDashboardRoute = AppDashboardRouteImport.update({
@@ -202,7 +214,9 @@ export interface FileRoutesByFullPath {
   '/branches': typeof AppBranchesRoute
   '/clinic': typeof AppClinicRoute
   '/dashboard': typeof AppDashboardRoute
+  '/medicines': typeof AppMedicinesRoute
   '/patients': typeof AppPatientsRoute
+  '/prescriptions': typeof AppPrescriptionsRoute
   '/profile': typeof AppProfileRoute
   '/reports': typeof AppReportsRoute
   '/reservations': typeof AppReservationsRoute
@@ -233,7 +247,9 @@ export interface FileRoutesByTo {
   '/branches': typeof AppBranchesRoute
   '/clinic': typeof AppClinicRoute
   '/dashboard': typeof AppDashboardRoute
+  '/medicines': typeof AppMedicinesRoute
   '/patients': typeof AppPatientsRoute
+  '/prescriptions': typeof AppPrescriptionsRoute
   '/profile': typeof AppProfileRoute
   '/reports': typeof AppReportsRoute
   '/reservations': typeof AppReservationsRoute
@@ -267,7 +283,9 @@ export interface FileRoutesById {
   '/_app/branches': typeof AppBranchesRoute
   '/_app/clinic': typeof AppClinicRoute
   '/_app/dashboard': typeof AppDashboardRoute
+  '/_app/medicines': typeof AppMedicinesRoute
   '/_app/patients': typeof AppPatientsRoute
+  '/_app/prescriptions': typeof AppPrescriptionsRoute
   '/_app/profile': typeof AppProfileRoute
   '/_app/reports': typeof AppReportsRoute
   '/_app/reservations': typeof AppReservationsRoute
@@ -300,7 +318,9 @@ export interface FileRouteTypes {
     | '/branches'
     | '/clinic'
     | '/dashboard'
+    | '/medicines'
     | '/patients'
+    | '/prescriptions'
     | '/profile'
     | '/reports'
     | '/reservations'
@@ -331,7 +351,9 @@ export interface FileRouteTypes {
     | '/branches'
     | '/clinic'
     | '/dashboard'
+    | '/medicines'
     | '/patients'
+    | '/prescriptions'
     | '/profile'
     | '/reports'
     | '/reservations'
@@ -364,7 +386,9 @@ export interface FileRouteTypes {
     | '/_app/branches'
     | '/_app/clinic'
     | '/_app/dashboard'
+    | '/_app/medicines'
     | '/_app/patients'
+    | '/_app/prescriptions'
     | '/_app/profile'
     | '/_app/reports'
     | '/_app/reservations'
@@ -545,11 +569,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppProfileRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/prescriptions': {
+      id: '/_app/prescriptions'
+      path: '/prescriptions'
+      fullPath: '/prescriptions'
+      preLoaderRoute: typeof AppPrescriptionsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/patients': {
       id: '/_app/patients'
       path: '/patients'
       fullPath: '/patients'
       preLoaderRoute: typeof AppPatientsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/medicines': {
+      id: '/_app/medicines'
+      path: '/medicines'
+      fullPath: '/medicines'
+      preLoaderRoute: typeof AppMedicinesRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/dashboard': {
@@ -623,7 +661,9 @@ interface AppRouteChildren {
   AppBranchesRoute: typeof AppBranchesRoute
   AppClinicRoute: typeof AppClinicRoute
   AppDashboardRoute: typeof AppDashboardRoute
+  AppMedicinesRoute: typeof AppMedicinesRoute
   AppPatientsRoute: typeof AppPatientsRoute
+  AppPrescriptionsRoute: typeof AppPrescriptionsRoute
   AppProfileRoute: typeof AppProfileRoute
   AppReportsRoute: typeof AppReportsRoute
   AppReservationsRoute: typeof AppReservationsRoute
@@ -645,7 +685,9 @@ const AppRouteChildren: AppRouteChildren = {
   AppBranchesRoute: AppBranchesRoute,
   AppClinicRoute: AppClinicRoute,
   AppDashboardRoute: AppDashboardRoute,
+  AppMedicinesRoute: AppMedicinesRoute,
   AppPatientsRoute: AppPatientsRoute,
+  AppPrescriptionsRoute: AppPrescriptionsRoute,
   AppProfileRoute: AppProfileRoute,
   AppReportsRoute: AppReportsRoute,
   AppReservationsRoute: AppReservationsRoute,

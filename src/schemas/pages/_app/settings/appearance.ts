@@ -10,7 +10,8 @@ export const appearanceFormSchema = z.object({
   hideNumbers: z.boolean(),
   openCommandPaletteOnType: z.boolean(),
   reduceMotion: z.boolean(),
-  unsavedChangesBehaviour: z.enum(['ask', 'discard'])
+  unsavedChangesBehaviour: z.enum(['ask', 'discard']),
+  calendarZoom: z.number().min(0.75).max(2)
 });
 
 export type AppearanceFormSchema = z.infer<typeof appearanceFormSchema>;

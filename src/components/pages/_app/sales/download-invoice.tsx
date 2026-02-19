@@ -2,14 +2,17 @@ import { api } from '@/api';
 import type { InvoiceListItem, InvoicePayment } from '@/api/invoices/types';
 import { appEnv } from '@/config/env';
 import { pdf } from '@react-pdf/renderer';
-import { InvoicePDF, registerInvoiceFonts } from '@/components/pages/_app/sales/invoice-pdf';
+import {
+  InvoicePDF,
+  registerInvoiceFonts
+} from '@/components/pages/_app/sales/invoice-pdf';
 import type { InvoiceData } from '@/components/pages/_app/sales/invoice-pdf/invoice-pdf';
 import { parseNumeric } from '@/utils/common/currency';
 
 function getPatientFullName(patient: InvoiceListItem['patient']): string {
   if (!patient) return '-';
 
-  return `${patient.firstName} ${patient.lastName}`.trim();
+  return patient.fullName;
 }
 
 function getPatientPhone(

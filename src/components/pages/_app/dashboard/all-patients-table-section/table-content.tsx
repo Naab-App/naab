@@ -130,7 +130,7 @@ export function AllPatientsTableDataTable(
             <TableRow
               key={patient.id}
               className="h-12 md:h-14 cursor-pointer"
-              onClick={() => table.handleRowClick(patient.id)}
+              onMouseDown={() => table.handleRowClick(patient.id)}
             >
               <TableCell className="text-start xl:text-center text-sm md:text-sm text-text-primary px-3 md:px-4 max-w-[120px] xl:max-w-none">
                 <TruncateText className="max-w-[120px]">

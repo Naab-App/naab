@@ -113,7 +113,7 @@ export const DurationInput = React.forwardRef<
   return (
     <button
       type="button"
-      onClick={handleClick}
+      onMouseDown={handleClick}
       dir="ltr"
       className={cn(
         'text-sm flex justify-end text-foreground text-center cursor-text w-full',

@@ -4,7 +4,8 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { deriveFilterFields } from '@/components/common/data-table/advanced-filters/derive-filter-fields';
 import {
   type UseAdvancedFiltersReturn,
-  useAdvancedFilters
+  useAdvancedFilters,
+  useAdvancedFiltersSelector
 } from '@/hooks/common/use-advanced-filters';
 
 interface UseTableAdvancedFiltersResult<TData> {
@@ -23,16 +24,29 @@ export function useTableAdvancedFilters<TData, TValue = unknown>(
   );
 
   const advancedFilters = useAdvancedFilters({ fields: resolvedFilterFields });
+  const isActive = useAdvancedFiltersSelector(
+    advancedFilters,
+    (snapshot) => snapshot.isActive
+  );
+  const appliedRoot = useAdvancedFiltersSelector(
+    advancedFilters,
+    (snapshot) => snapshot.appliedRoot
+  );
 
   const filteredData = useMemo(() => {
-    if (!advancedFilters.isActive || resolvedFilterFields.length === 0) {
+    if (
+      !isActive ||
+      appliedRoot.items.length === 0 ||
+      resolvedFilterFields.length === 0
+    ) {
       return data;
     }
 
     return advancedFilters.filterData(data);
   }, [
-    advancedFilters.isActive,
-    advancedFilters.filterData,
+    isActive,
+    appliedRoot,
+    advancedFilters,
     data,
     resolvedFilterFields.length
   ]);

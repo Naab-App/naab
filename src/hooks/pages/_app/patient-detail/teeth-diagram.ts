@@ -170,7 +170,9 @@ function createPendingStockItem(
   };
 }
 
-function getVisitSortTimestamp(visit: Pick<VisitResponse, 'scheduledAt' | 'createdAt'>): number {
+function getVisitSortTimestamp(
+  visit: Pick<VisitResponse, 'scheduledAt' | 'createdAt'>
+): number {
   const source = visit.scheduledAt ?? visit.createdAt;
   const parsed = new Date(source).getTime();
 
@@ -209,6 +211,61 @@ function getVisitTreatmentOverridePrice(
   return overrides[treatmentId] ?? null;
 }
 
+function subtractSyncedChanges(
+  current: PendingChanges,
+  synced: PendingChanges
+): PendingChanges {
+  const syncedCreateIds = new Set(synced.createVisits.map((v) => v.tempId));
+  const syncedDeleteIds = new Set(synced.deleteVisitIds);
+  const syncedUpdateVisitIds = new Set(
+    synced.updateVisits.map((u) => u.visitId)
+  );
+  const syncedAddTreatmentIds = new Set(
+    synced.addTreatments.map((t) => t.tempId)
+  );
+  const syncedRemoveTreatmentIds = new Set(synced.removeTreatmentIds);
+  const syncedUpdateTreatmentIds = new Set(
+    synced.updateTreatments.map((u) => u.toothTreatmentId)
+  );
+  const syncedAddStockIds = new Set(
+    synced.addStockItems.map((s) => s.tempId)
+  );
+  const syncedRemoveStockIds = new Set(synced.removeStockItemIds);
+  const syncedUpdateStockIds = new Set(
+    synced.updateStockItems.map((u) => u.id)
+  );
+
+  return {
+    createVisits: current.createVisits.filter(
+      (v) => !syncedCreateIds.has(v.tempId)
+    ),
+    updateVisits: current.updateVisits.filter(
+      (u) => !syncedUpdateVisitIds.has(u.visitId)
+    ),
+    deleteVisitIds: current.deleteVisitIds.filter(
+      (id) => !syncedDeleteIds.has(id)
+    ),
+    addTreatments: current.addTreatments.filter(
+      (t) => !syncedAddTreatmentIds.has(t.tempId)
+    ),
+    removeTreatmentIds: current.removeTreatmentIds.filter(
+      (id) => !syncedRemoveTreatmentIds.has(id)
+    ),
+    updateTreatments: current.updateTreatments.filter(
+      (u) => !syncedUpdateTreatmentIds.has(u.toothTreatmentId)
+    ),
+    addStockItems: current.addStockItems.filter(
+      (s) => !syncedAddStockIds.has(s.tempId)
+    ),
+    removeStockItemIds: current.removeStockItemIds.filter(
+      (id) => !syncedRemoveStockIds.has(id)
+    ),
+    updateStockItems: current.updateStockItems.filter(
+      (u) => !syncedUpdateStockIds.has(u.id)
+    )
+  };
+}
+
 export type TeethDiagramHook = ReturnType<typeof useTeethDiagram>;
 
 export function useTeethDiagram(patientDetail: PatientDetailHook) {
@@ -228,6 +285,8 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     useState<PendingChanges>(EMPTY_PENDING);
   const [visitFilters, setVisitFilters] = useState<VisitListFilters>({});
   const tempIdMapRef = useRef<Map<string, string>>(new Map());
+  const savingSnapshotRef = useRef<PendingChanges | null>(null);
+  const syncCompletedRef = useRef(false);
 
   const sessionQuery = useSession();
   const currentUserId = sessionQuery.data?.user?.id;
@@ -289,18 +348,23 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
   }, [treatmentsSummaryQuery.data]);
 
   const visits = useMemo((): VisitResponse[] => {
-    const deletedIds = new Set(pendingChanges.deleteVisitIds);
-    const removedTreatmentIds = new Set(pendingChanges.removeTreatmentIds);
-    const removedStockItemIds = new Set(pendingChanges.removeStockItemIds);
+    const effectiveChanges =
+      syncCompletedRef.current && savingSnapshotRef.current
+        ? subtractSyncedChanges(pendingChanges, savingSnapshotRef.current)
+        : pendingChanges;
+
+    const deletedIds = new Set(effectiveChanges.deleteVisitIds);
+    const removedTreatmentIds = new Set(effectiveChanges.removeTreatmentIds);
+    const removedStockItemIds = new Set(effectiveChanges.removeStockItemIds);
 
     const treatmentUpdatesMap = new Map(
-      pendingChanges.updateTreatments.map((u) => [u.toothTreatmentId, u])
+      effectiveChanges.updateTreatments.map((u) => [u.toothTreatmentId, u])
     );
     const stockItemUpdatesMap = new Map(
-      pendingChanges.updateStockItems.map((u) => [u.id, u])
+      effectiveChanges.updateStockItems.map((u) => [u.id, u])
     );
     const visitUpdatesMap = new Map(
-      pendingChanges.updateVisits.map((u) => [u.visitId, u])
+      effectiveChanges.updateVisits.map((u) => [u.visitId, u])
     );
 
     const mergedVisits = serverVisits
@@ -308,8 +372,21 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
       .map((visit) => {
         const visitUpdate = visitUpdatesMap.get(visit.id);
         const nowIso = new Date().toISOString();
-        const pendingTreatments = pendingChanges.addTreatments
+
+        const serverTreatmentKeys = new Set(
+          visit.toothTreatments
+            .filter((tt) => !removedTreatmentIds.has(tt.id))
+            .map((tt) => `${tt.treatmentId}:${tt.toothNumber}`)
+        );
+
+        const pendingTreatments = effectiveChanges.addTreatments
           .filter((t) => t.visitId === visit.id)
+          .filter(
+            (t) =>
+              !serverTreatmentKeys.has(
+                `${t.body.treatmentId}:${t.body.toothNumber}`
+              )
+          )
           .map((pendingTreatment) =>
             createPendingToothTreatment({
               pendingTreatment,
@@ -319,8 +396,15 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
             })
           );
 
-        const pendingStockItems = pendingChanges.addStockItems
+        const serverStockItemKeys = new Set(
+          (visit.stockItems ?? [])
+            .filter((si) => !removedStockItemIds.has(si.id))
+            .map((si) => si.stockItemId)
+        );
+
+        const pendingStockItems = effectiveChanges.addStockItems
           .filter((s) => s.visitId === visit.id)
+          .filter((s) => !serverStockItemKeys.has(s.stockItemId))
           .map((pendingStockItem) =>
             createPendingStockItem(pendingStockItem, visit.id, nowIso)
           );
@@ -412,9 +496,9 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
         };
       });
 
-    const newVisits = pendingChanges.createVisits.map((pv) => {
+    const newVisits = effectiveChanges.createVisits.map((pv) => {
       const nowIso = new Date().toISOString();
-      const pendingTreatments = pendingChanges.addTreatments
+      const pendingTreatments = effectiveChanges.addTreatments
         .filter((t) => t.visitId === pv.tempId)
         .map((pendingTreatment) =>
           createPendingToothTreatment({
@@ -425,7 +509,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
           })
         );
 
-      const pendingStockItems = pendingChanges.addStockItems
+      const pendingStockItems = effectiveChanges.addStockItems
         .filter((s) => s.visitId === pv.tempId)
         .map((pendingStockItem) =>
           createPendingStockItem(pendingStockItem, pv.tempId, nowIso)
@@ -453,7 +537,9 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
         treatmentPriceOverrides: normalizeVisitPriceOverrides(
           pv.data.treatmentPriceOverrides
         ),
-        status: pv.data.scheduledAt ? ('scheduled' as const) : ('draft' as const),
+        status: pv.data.scheduledAt
+          ? ('scheduled' as const)
+          : ('draft' as const),
         scheduledAt: pv.data.scheduledAt ?? null,
         completedAt: null,
         totalPrice: treatmentsTotal + stockItemsTotal,
@@ -548,8 +634,16 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
 
   const batchSyncMutation = api.visits.hooks.useBatchSyncVisits({
     onSuccess: (data) => {
+      const snapshot = savingSnapshotRef.current;
+      if (!snapshot) {
+        setPendingChanges(EMPTY_PENDING);
+        tempIdMapRef.current.clear();
+
+        return;
+      }
+
       const createdVisitIds = data.createdVisitIds ?? [];
-      pendingChanges.createVisits.forEach((pv, index) => {
+      snapshot.createVisits.forEach((pv, index) => {
         const realId = createdVisitIds[index];
         if (realId) {
           tempIdMapRef.current.set(pv.tempId, realId);
@@ -563,8 +657,20 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
         }
       }
 
-      setPendingChanges(EMPTY_PENDING);
-      tempIdMapRef.current.clear();
+      syncCompletedRef.current = true;
+
+      queueMicrotask(() => {
+        setPendingChanges((prev) =>
+          subtractSyncedChanges(prev, snapshot)
+        );
+        savingSnapshotRef.current = null;
+        syncCompletedRef.current = false;
+        tempIdMapRef.current.clear();
+      });
+    },
+    onError: () => {
+      savingSnapshotRef.current = null;
+      syncCompletedRef.current = false;
     }
   });
 
@@ -835,6 +941,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     (treatmentId: string, price: number | null) => {
       if (!selectedVisit) {
         setPriceOverrideDialog(null);
+
         return;
       }
 
@@ -986,7 +1093,12 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
 
   const isSaving = batchSyncMutation.isPending;
 
+  const batchSyncMutateAsync = batchSyncMutation.mutateAsync;
+
   const handleBatchSave = useCallback(() => {
+    savingSnapshotRef.current = pendingChanges;
+    syncCompletedRef.current = false;
+
     const operations: BatchSyncOperations = {
       createVisits: pendingChanges.createVisits.map((cv) => cv.data),
       updateVisits: pendingChanges.updateVisits.map((uv) => ({
@@ -1013,12 +1125,12 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
       updateStockItems: pendingChanges.updateStockItems
     };
 
-    return batchSyncMutation.mutateAsync({
+    return batchSyncMutateAsync({
       patientId,
       operations,
       syncInvoices: true
     });
-  }, [pendingChanges, patientId, batchSyncMutation]);
+  }, [pendingChanges, patientId, batchSyncMutateAsync]);
 
   useEffect(() => {
     if (!hasUnsavedChanges) return;
@@ -1029,6 +1141,9 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
 
   const handleDiscardChanges = useCallback(() => {
     setPendingChanges(EMPTY_PENDING);
+    savingSnapshotRef.current = null;
+    syncCompletedRef.current = false;
+    tempIdMapRef.current.clear();
     const firstServerVisit = serverVisits[0];
     if (firstServerVisit && selectedVisitId?.startsWith('temp-')) {
       setSelectedVisitId(firstServerVisit.id);

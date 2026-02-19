@@ -9,7 +9,8 @@ const routeApi = getRouteApi('/_app/patients_/$patientId');
 export function PatientDetailPage() {
   const loaderData = routeApi.useLoaderData();
   const patientDetail = usePatientDetail(loaderData);
-  const isPatientInformationTab = patientDetail.activeTab === 'patient-information';
+  const isPatientInformationTab =
+    patientDetail.activeTab === 'patient-information';
 
   return (
     <div className="flex flex-col h-full w-full">

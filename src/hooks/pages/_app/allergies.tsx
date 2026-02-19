@@ -37,8 +37,6 @@ export interface AllergyRow {
 interface UseAllergiesParams {
   allergiesData: AllergyResponse[];
   isFetching?: boolean;
-  onSearchChange?: (value: string) => void;
-  search?: string;
   tabFilter?: AllergyTabFilter;
   onTabFilterChange?: (value: AllergyTabFilter) => void;
 }
@@ -104,27 +102,13 @@ export function useAllergies(params: UseAllergiesParams) {
 
   const data: AllergyRow[] = useMemo(
     () =>
-      params.allergiesData
-        .filter((a) => {
-          if (params.search) {
-            const searchLower = params.search.toLowerCase();
-
-            return (
-              a.name.toLowerCase().includes(searchLower) ||
-              (a.description &&
-                a.description.toLowerCase().includes(searchLower))
-            );
-          }
-
-          return true;
-        })
-        .map((a) => ({
-          id: a.id,
-          name: a.name,
-          description: a.description,
-          dangerLevel: a.dangerLevel
-        })),
-    [params.allergiesData, params.search]
+      params.allergiesData.map((a) => ({
+        id: a.id,
+        name: a.name,
+        description: a.description,
+        dangerLevel: a.dangerLevel
+      })),
+    [params.allergiesData]
   );
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -383,11 +367,14 @@ export function useAllergies(params: UseAllergiesParams) {
     action,
     rowActions,
     labels,
-    isFetching: params.isFetching ?? false,
+    isFetching:
+      (params.isFetching ?? false) ||
+      createAllergyMutation.isPending ||
+      updateAllergyMutation.isPending ||
+      deleteAllergyMutation.isPending,
     tabFilter: params.tabFilter ?? 'all',
     handleTabFilterChange: params.onTabFilterChange,
     handleRowClick: canUpdateAllergies ? handleRowClick : undefined,
-    onSearchChange: params.onSearchChange,
     allergyDialog: allergyDialogState,
     deleteDialog: deleteDialogState
   };

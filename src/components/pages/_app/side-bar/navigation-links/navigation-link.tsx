@@ -142,6 +142,7 @@ export function NavigationLink(props: NavigationLinkProps) {
       }
       if (isActive) {
         event.preventDefault();
+
         return;
       }
       if (!href || !canHandlePointerNavigation(event)) {
@@ -169,6 +170,7 @@ export function NavigationLink(props: NavigationLinkProps) {
       if (suppressParentPointerClickRef.current) {
         suppressParentPointerClickRef.current = false;
         event.preventDefault();
+
         return;
       }
       if (event.detail !== 0) {
@@ -176,6 +178,7 @@ export function NavigationLink(props: NavigationLinkProps) {
       }
       if (!hasChildren) {
         onNavigate?.();
+
         return;
       }
       onToggleExpand();
@@ -189,6 +192,7 @@ export function NavigationLink(props: NavigationLinkProps) {
   const handleParentButtonMouseDown = useCallback(() => {
     if (hasChildren) {
       onToggleExpand();
+
       return;
     }
 
@@ -223,6 +227,7 @@ export function NavigationLink(props: NavigationLinkProps) {
       if (suppressChildPointerClickRef.current) {
         suppressChildPointerClickRef.current = false;
         event.preventDefault();
+
         return;
       }
       if (event.detail !== 0) {
@@ -304,8 +309,7 @@ export function NavigationLink(props: NavigationLinkProps) {
         }),
         'justify-start rounded-lg overflow-hidden w-full'
       )}
-      onMouseDown={handleParentButtonMouseDown}
-      onClick={handleParentButtonClick}
+      onMouseDown={handleParentButtonClick}
       onPointerEnter={handlePointerEnter}
       onFocusCapture={handleFocusCapture}
     >

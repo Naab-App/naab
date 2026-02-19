@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { FunnelIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { AdvancedFilterBuilder } from '@/components/common/data-table/advanced-filters/advanced-filter-builder';
@@ -9,7 +9,11 @@ import {
   PopoverContent,
   PopoverTrigger
 } from '@/components/ui/popover';
-import type { UseAdvancedFiltersReturn } from '@/hooks/common/use-advanced-filters';
+import {
+  type UseAdvancedFiltersReturn,
+  useAdvancedFiltersSelector
+} from '@/hooks/common/use-advanced-filters';
+import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { cn } from '@/utils/common/cn';
 
 interface AdvancedFilterTriggerProps {
@@ -18,9 +22,23 @@ interface AdvancedFilterTriggerProps {
 
 export function AdvancedFilterTrigger(props: AdvancedFilterTriggerProps) {
   const { t } = useTranslation();
+  const { isBelow } = useBreakpoint();
   const [isOpen, setIsOpen] = useState(false);
-  const isActive = props.advancedFilters.isActive;
-  const ruleCount = props.advancedFilters.activeRuleCount;
+  const isHiddenOnCurrentBreakpoint = isBelow('lg');
+  const isActive = useAdvancedFiltersSelector(
+    props.advancedFilters,
+    (snapshot) => snapshot.isActive
+  );
+  const ruleCount = useAdvancedFiltersSelector(
+    props.advancedFilters,
+    (snapshot) => snapshot.activeRuleCount
+  );
+
+  useEffect(() => {
+    if (isHiddenOnCurrentBreakpoint && isOpen) {
+      setIsOpen(false);
+    }
+  }, [isHiddenOnCurrentBreakpoint, isOpen]);
 
   const handleOpenChange = (open: boolean) => {
     setIsOpen(open);
@@ -28,6 +46,10 @@ export function AdvancedFilterTrigger(props: AdvancedFilterTriggerProps) {
       props.advancedFilters.initialize();
     }
   };
+
+  if (isHiddenOnCurrentBreakpoint) {
+    return null;
+  }
 
   return (
     <Popover open={isOpen} onOpenChange={handleOpenChange}>

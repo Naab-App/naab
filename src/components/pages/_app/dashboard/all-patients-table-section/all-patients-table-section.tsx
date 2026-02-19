@@ -4,7 +4,14 @@ import { DataTableActionBar } from '@/components/common/data-table/data-table-ac
 import { DataTableCore } from '@/components/common/data-table/data-table-core';
 import { TableLoadingOverlay } from '@/components/common/table-loading-overlay';
 import { AllPatientsTableFooter } from '@/components/pages/_app/dashboard/all-patients-table-section/table-footer';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle
+} from '@/components/ui/card';
 import {
   Select,
   SelectContent,
@@ -39,10 +46,9 @@ export function AllPatientsTableSection() {
       <CardContent className="flex flex-col gap-2">
         <DataTableActionBar
           dataTable={allPatientsTable.dataTable}
-          searchPlaceholder={t(
-            'common.dataTable.searchPlaceholders.patients'
-          )}
+          searchPlaceholder={t('common.dataTable.searchPlaceholders.patients')}
           onSearchChange={allPatientsTable.handleSearchChange}
+          advancedFilters={allPatientsTable.advancedFilters}
           mobileSearchMode="inline"
           alwaysVisibleSearch
           hideEntries
@@ -78,7 +84,7 @@ export function AllPatientsTableSection() {
                 {Object.entries(allPatientsTable.statusMeta).map(
                   ([value, meta]) => (
                     <SelectItem key={value} value={value} className="w-full">
-                      <p>{meta.label}</p>
+                      {meta.label}
                     </SelectItem>
                   )
                 )}

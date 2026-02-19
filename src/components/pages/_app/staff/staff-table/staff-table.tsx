@@ -3,10 +3,13 @@ import { EditDentistDialog } from '@/components/dialogts/pages/_app/dentists/den
 import { DeleteStaffDialog } from '@/components/dialogts/pages/_app/staff/staff-table/delete-staff-dialog';
 import { EditStaffDialog } from '@/components/dialogts/pages/_app/staff/staff-table/edit-staff-dialog';
 import { InviteMemberDialog } from '@/components/dialogts/pages/_app/staff/staff-table/invite-member-dialog';
+import type { UseAdvancedFiltersReturn } from '@/hooks/common/use-advanced-filters';
 import type { StaffHook } from '@/hooks/pages/_app/staff';
 
 interface StaffTableProps {
   staff: StaffHook;
+  advancedFilters: UseAdvancedFiltersReturn;
+  onSearchChange: (value: string) => void;
   onTabPrefetch?: (
     value: Parameters<StaffHook['handleTabFilterChange']>[0]
   ) => Promise<void>;
@@ -27,8 +30,8 @@ export function StaffTable(props: StaffTableProps) {
         tabFilter={props.staff.tabFilter}
         onTabFilterChange={props.staff.handleTabFilterChange}
         onTabPrefetch={props.onTabPrefetch}
-        customFilterFn={props.staff.customFilterFn}
-        searchFields={props.staff.searchFields}
+        advancedFilters={props.advancedFilters}
+        onSearchChange={props.onSearchChange}
         onRowClick={props.staff.onRowClick}
       />
       <EditStaffDialog editStaffDialog={props.staff.editStaffDialog} />

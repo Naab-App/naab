@@ -14,7 +14,6 @@ export function useExpenseDetailDialog() {
 
   const handleClose = React.useCallback(() => {
     setIsOpen(false);
-    setExpense(null);
   }, []);
 
   return {

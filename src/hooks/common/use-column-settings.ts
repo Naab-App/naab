@@ -30,12 +30,14 @@ interface ColumnInfo {
 interface UseColumnSettingsOptions<TData> {
   tableId: string;
   columns: ColumnDef<TData, unknown>[];
+  minVisibleColumns?: number;
 }
 
 export interface UseColumnSettingsReturn {
   columns: ColumnInfo[];
   visibleCount: number;
   totalCount: number;
+  minVisibleColumns: number;
   isDefaultLayout: boolean;
   isLoading: boolean;
   isSaving: boolean;
@@ -235,14 +237,15 @@ function areColumnLayoutsEqual(
   return true;
 }
 
-function isAtMinVisibleColumns(columns: ColumnInfo[]): boolean {
-  return columns.filter((column) => column.visible).length <= 1;
+function isAtMinVisibleColumns(columns: ColumnInfo[], min: number): boolean {
+  return columns.filter((column) => column.visible).length <= min;
 }
 
 export function useColumnSettings<TData>(
   options: UseColumnSettingsOptions<TData>
 ): UseColumnSettingsReturn {
   const { tableId, columns: rawColumns } = options;
+  const minVisible = options.minVisibleColumns ?? 1;
 
   const defaultColumns = useMemo(
     () => buildDefaultColumns(rawColumns),
@@ -302,11 +305,12 @@ export function useColumnSettings<TData>(
     },
     [persistDebouncer]
   );
-  const showKeepOneColumnVisibleToast = useCallback(() => {
-    toast.error(i18n.t('common.dataTable.keepOneColumnVisible'), {
-      id: MIN_VISIBLE_COLUMNS_TOAST_ID
-    });
-  }, []);
+  const showMinVisibleColumnsToast = useCallback(() => {
+    toast.error(
+      i18n.t('common.dataTable.minVisibleColumns', { count: minVisible }),
+      { id: MIN_VISIBLE_COLUMNS_TOAST_ID }
+    );
+  }, [minVisible]);
   const commitColumns = useCallback(
     (updater: (columns: ColumnInfo[]) => ColumnInfo[]) => {
       setLocalColumns((previousColumns) => {
@@ -332,8 +336,12 @@ export function useColumnSettings<TData>(
         return;
       }
 
-      if (!visible && target.visible && isAtMinVisibleColumns(currentColumns)) {
-        showKeepOneColumnVisibleToast();
+      if (
+        !visible &&
+        target.visible &&
+        isAtMinVisibleColumns(currentColumns, minVisible)
+      ) {
+        showMinVisibleColumnsToast();
 
         return;
       }
@@ -344,14 +352,14 @@ export function useColumnSettings<TData>(
         );
       });
     },
-    [commitColumns, showKeepOneColumnVisibleToast]
+    [commitColumns, minVisible, showMinVisibleColumnsToast]
   );
 
   const setAllVisibility = useCallback(
     (visible: boolean) => {
       const currentColumns = localColumnsRef.current;
-      if (!visible && isAtMinVisibleColumns(currentColumns)) {
-        showKeepOneColumnVisibleToast();
+      if (!visible && isAtMinVisibleColumns(currentColumns, minVisible)) {
+        showMinVisibleColumnsToast();
 
         return;
       }
@@ -361,12 +369,29 @@ export function useColumnSettings<TData>(
           return previousColumns;
         }
 
-        const keepVisibleId =
-          previousColumns.find((col) => col.visible)?.id ??
-          previousColumns[0]?.id;
+        if (visible) {
+          return previousColumns.map((col) =>
+            col.visible ? col : { ...col, visible: true }
+          );
+        }
+
+        const keepVisibleIds = new Set<string>();
+        for (const col of previousColumns) {
+          if (keepVisibleIds.size >= minVisible) break;
+          if (col.visible) {
+            keepVisibleIds.add(col.id);
+          }
+        }
+
+        if (keepVisibleIds.size < minVisible) {
+          for (const col of previousColumns) {
+            if (keepVisibleIds.size >= minVisible) break;
+            keepVisibleIds.add(col.id);
+          }
+        }
 
         return previousColumns.map((col) => {
-          const nextVisibility = visible ? true : col.id === keepVisibleId;
+          const nextVisibility = keepVisibleIds.has(col.id);
 
           return col.visible === nextVisibility
             ? col
@@ -374,7 +399,7 @@ export function useColumnSettings<TData>(
         });
       });
     },
-    [commitColumns, showKeepOneColumnVisibleToast]
+    [commitColumns, minVisible, showMinVisibleColumnsToast]
   );
 
   const toggleVisibility = useCallback(
@@ -431,6 +456,7 @@ export function useColumnSettings<TData>(
     columns: localColumns,
     visibleCount,
     totalCount,
+    minVisibleColumns: minVisible,
     isDefaultLayout,
     isLoading: false,
     isSaving,

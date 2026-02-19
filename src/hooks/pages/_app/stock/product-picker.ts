@@ -1,7 +1,7 @@
 import * as React from 'react';
-import { useDebouncer } from '@tanstack/react-pacer';
 import { api } from '@/api';
 import type { StockItemListItem } from '@/api/stock/types';
+import { useDebouncer } from '@tanstack/react-pacer';
 import { useVirtualizer } from '@tanstack/react-virtual';
 
 interface UseProductPickerOptions {

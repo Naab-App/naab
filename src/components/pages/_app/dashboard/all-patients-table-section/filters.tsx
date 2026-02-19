@@ -54,7 +54,7 @@ export function AllPatientsTableFilters(props: AllPatientsTableFiltersProps) {
             </SelectItem>
             {Object.entries(table.statusMeta).map(([value, meta]) => (
               <SelectItem key={value} value={value}>
-                <p>{meta.label}</p>
+                {meta.label}
               </SelectItem>
             ))}
           </SelectContent>
@@ -95,7 +95,7 @@ export function AllPatientsTableFilters(props: AllPatientsTableFiltersProps) {
             </SelectItem>
             {Object.entries(table.statusMeta).map(([value, meta]) => (
               <SelectItem key={value} value={value} className="w-full">
-                <p>{meta.label}</p>
+                {meta.label}
               </SelectItem>
             ))}
           </SelectContent>

@@ -1,5 +1,5 @@
-import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
 import { useRef } from 'react';
+import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
 import { StatCard } from '@/components/common/stat-card/stat-card';
 import { useHorizontalScrollHints } from '@/hooks/common/use-horizontal-scroll-hints';
 import { useClinic } from '@/hooks/pages/_app/clinic/clinic';
@@ -28,7 +28,7 @@ export function ClinicStatsSection() {
       </div>
       <div
         aria-hidden
-        className={`pointer-events-none absolute inset-y-0 left-2 z-10 flex items-center transition-opacity duration-300 ${
+        className={`pointer-events-none absolute inset-y-0 start-2 z-10 flex items-center transition-opacity duration-300 ${
           scrollHints.showLeft ? 'opacity-100' : 'opacity-0'
         }`}
       >
@@ -39,7 +39,7 @@ export function ClinicStatsSection() {
       </div>
       <div
         aria-hidden
-        className={`pointer-events-none absolute inset-y-0 right-2 z-10 flex items-center transition-opacity duration-300 ${
+        className={`pointer-events-none absolute inset-y-0 end-2 z-10 flex items-center transition-opacity duration-300 ${
           scrollHints.showRight ? 'opacity-100' : 'opacity-0'
         }`}
       >

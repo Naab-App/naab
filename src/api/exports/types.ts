@@ -51,6 +51,8 @@ export interface GetExportJobsQueryParams {
   limit?: number;
   status?: ExportJobStatus;
   entityType?: ExportEntityType;
+  search?: string;
+  filter?: string;
 }
 
 export interface ExportDownloadResponse {

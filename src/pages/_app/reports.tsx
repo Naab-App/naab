@@ -1,4 +1,6 @@
+import { useCallback } from 'react';
 import { api } from '@/api';
+import type { ExportEntityType } from '@/api/exports/types';
 import { queryClient } from '@/integrations/tanstack-query/root-provider';
 import { PermissionGate } from '@/components/common/permission-gate';
 import { ExportDialog } from '@/components/dialogts/pages/_app/reports/export-dialog';
@@ -14,11 +16,11 @@ export function ReportsPage() {
     onOpenExportDialog: exportDialog.openDialog
   });
 
-  const handleTabPrefetch = async () => {
-    await queryClient.ensureQueryData(
-      api.exports.queryOptions.list(undefined)
-    );
-  };
+  const handleTabPrefetch = useCallback(async (value: string) => {
+    const params =
+      value === 'all' ? undefined : { entityType: value as ExportEntityType };
+    await queryClient.ensureQueryData(api.exports.queryOptions.list(params));
+  }, []);
 
   return (
     <PermissionGate

@@ -16,7 +16,12 @@ import {
   AccordionTrigger
 } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
-import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
+import {
+  Empty,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle
+} from '@/components/ui/empty';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
@@ -44,10 +49,7 @@ export function SidebarCatalog(props: SidebarCatalogProps) {
   return (
     <div className="relative flex flex-col w-90 shrink-0 m-2.5 border border-border-default rounded-lg bg-background-base overflow-hidden">
       {isViewOnly && (
-        <div
-          className="absolute inset-0 z-10 cursor-not-allowed"
-          aria-hidden
-        />
+        <div className="absolute inset-0 z-10 cursor-not-allowed" aria-hidden />
       )}
       <ScrollArea className="flex-1 min-h-0" hideScrollbar>
         <div className="px-3 py-2">

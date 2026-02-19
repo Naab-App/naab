@@ -11,6 +11,13 @@ export const queryOptions = {
       staleTime: STALE_TIME.DEFAULT,
       gcTime: GC_TIME.DEFAULT
     }),
+  plans: () =>
+    tanstackQueryOptions({
+      queryKey: keys.plans,
+      queryFn: functions.getSubscriptionPlans,
+      staleTime: STALE_TIME.LONG,
+      gcTime: GC_TIME.LONG
+    }),
   list: (referenceId?: string) =>
     tanstackQueryOptions({
       queryKey: [...keys.list, referenceId],
@@ -22,4 +29,5 @@ export const queryOptions = {
 };
 
 export const subscriptionsUsageQueryOptions = queryOptions.usage;
+export const subscriptionsPlansQueryOptions = queryOptions.plans;
 export const subscriptionsListQueryOptions = queryOptions.list;

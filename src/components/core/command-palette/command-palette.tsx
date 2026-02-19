@@ -13,7 +13,7 @@ export function CommandPalette() {
       <Command
         filter={() => 1}
         loop
-        className="flex w-full flex-col"
+        className="flex min-h-0 w-full flex-1 flex-col"
         value={commandPalette.selectedId}
         onValueChange={commandPalette.setSelectedId}
         onKeyDown={commandPalette.onKeyDown}

@@ -1,11 +1,14 @@
-import { type PropsWithChildren, useCallback, useEffect, useRef } from 'react';
 import {
-  AnimatePresence,
-  motion,
-  useReducedMotion
-} from 'motion/react';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
+  type PropsWithChildren,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState
+} from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Drawer, DrawerContent } from '@/components/ui/drawer';
+import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useDialogsStore } from '@/stores/dialogs/store';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 
@@ -125,8 +128,15 @@ export function CommandPaletteLayout(props: PropsWithChildren) {
   const closeFn = useDialogsStore((state) => state.close);
   const contentRef = useRef<HTMLDivElement | null>(null);
   const paletteReducedMotion = usePaletteReducedMotion();
+  const [lockedHeight, setLockedHeight] = useState<number | null>(null);
 
   const close = useCallback(() => closeFn('commandPalette'), [closeFn]);
+
+  useLayoutEffect(() => {
+    if (isOpen && contentRef.current && lockedHeight === null) {
+      setLockedHeight(contentRef.current.offsetHeight);
+    }
+  }, [isOpen, lockedHeight]);
 
   useEffect(() => {
     const { registerDialog, unregisterDialog } = useDialogsStore.getState();
@@ -254,7 +264,6 @@ export function CommandPaletteLayout(props: PropsWithChildren) {
           side="bottom"
           fitContent
           className="gap-0 rounded-t-2xl border-border-default bg-background-base p-0 shadow-2xl"
-          showCloseButton={false}
           data-dms-command-palette-root="true"
           aria-label="Command Palette"
           ref={contentRef}
@@ -270,31 +279,38 @@ export function CommandPaletteLayout(props: PropsWithChildren) {
     : CONTENT_ANIMATION;
 
   return (
-    <AnimatePresence>
+    <AnimatePresence onExitComplete={() => setLockedHeight(null)}>
       {isOpen && (
         <div className="fixed inset-0 z-50 pointer-events-none">
           <motion.div
             className={overlayClassName}
-            onClick={close}
+            onMouseDown={close}
             initial={overlay.initial}
             animate={overlay.animate}
             exit={overlay.exit}
             transition={overlay.transition}
           />
-          <div className="fixed inset-0 flex items-start justify-center pt-[20vh] pointer-events-none">
+          <div className="fixed inset-0 flex items-center justify-center pointer-events-none">
             <motion.div
-              className="bg-background-base w-full max-w-2xl overflow-hidden rounded-3xl border border-border-default shadow-2xl pointer-events-auto"
+              className="bg-background-base flex w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-border-default shadow-2xl pointer-events-auto"
               data-dms-command-palette-root="true"
               initial={desktopContent.initial}
               animate={desktopContent.animate}
               exit={desktopContent.exit}
               transition={desktopContent.transition}
+              style={
+                lockedHeight !== null
+                  ? { height: lockedHeight, maxHeight: '85dvh' }
+                  : { maxHeight: '85dvh' }
+              }
               role="dialog"
               aria-modal="true"
               aria-label="Command Palette"
               ref={contentRef}
             >
-              <div className="flex w-full flex-col">{props.children}</div>
+              <div className="flex min-h-0 w-full flex-1 flex-col">
+                {props.children}
+              </div>
             </motion.div>
           </div>
         </div>

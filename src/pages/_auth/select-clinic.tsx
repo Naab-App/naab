@@ -10,7 +10,20 @@ export function SelectClinicPage() {
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Enter' && selectClinic.canContinue) {
+      if (event.key !== 'Enter') {
+        return;
+      }
+
+      const active = document.activeElement;
+      if (
+        active instanceof HTMLButtonElement ||
+        active instanceof HTMLInputElement ||
+        active instanceof HTMLAnchorElement
+      ) {
+        return;
+      }
+
+      if (selectClinic.canContinue) {
         event.preventDefault();
         selectClinic.handleContinue();
       }
@@ -19,7 +32,7 @@ export function SelectClinicPage() {
     window.addEventListener('keydown', handleKeyDown);
 
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectClinic.canContinue, selectClinic.handleContinue, selectClinic]);
+  }, [selectClinic.canContinue, selectClinic.handleContinue]);
 
   return (
     <AuthPageWrapper>

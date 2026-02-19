@@ -1,4 +1,4 @@
-import { memo, type ReactNode } from 'react';
+import { type ReactNode, memo } from 'react';
 import type { CalendarEvent } from '@/@types/common/big-calendar';
 import {
   ClockIcon,
@@ -30,6 +30,7 @@ function areEventContextMenuPropsEqual(
   if (prev.isDragging && next.isDragging) {
     return true;
   }
+
   return (
     prev.event === next.event &&
     prev.children === next.children &&
@@ -95,7 +96,7 @@ export const EventContextMenu = memo(function EventContextMenu(
               destructive
               onSelect={eventContextMenu.handleDelete}
             >
-              {t('bigCalendar.eventActions.deleteAppointment')}
+              {t('bigCalendar.eventActions.deleteVisit')}
             </ContextMenuItem>
           </>
         )}

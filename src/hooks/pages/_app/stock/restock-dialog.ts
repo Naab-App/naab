@@ -33,39 +33,40 @@ export function useRestockDialog() {
   });
 
   const handleOpen = React.useCallback(() => {
+    setSelectedBranchId('');
+    setItems(new Map());
+    setNotes('');
+    setRecordExpense(true);
+    setHasAttemptedSubmit(false);
     setIsOpen(true);
   }, []);
 
   const handleOpenWithItem = React.useCallback(
     (item: MinimalStockItem, branchId?: string) => {
+      setSelectedBranchId(branchId ?? '');
+      setNotes('');
+      setRecordExpense(true);
+      setHasAttemptedSubmit(false);
+      setItems(
+        new Map([
+          [
+            item.id,
+            {
+              stockItemId: item.id,
+              name: item.name,
+              quantity: 1,
+              assetValue: item.assetValue
+            }
+          ]
+        ])
+      );
       setIsOpen(true);
-      if (branchId) {
-        setSelectedBranchId(branchId);
-      }
-      setItems((prev) => {
-        const newItems = new Map(prev);
-        if (!newItems.has(item.id)) {
-          newItems.set(item.id, {
-            stockItemId: item.id,
-            name: item.name,
-            quantity: 1,
-            assetValue: item.assetValue
-          });
-        }
-
-        return newItems;
-      });
     },
     []
   );
 
   const handleClose = React.useCallback(() => {
     setIsOpen(false);
-    setSelectedBranchId('');
-    setItems(new Map());
-    setNotes('');
-    setRecordExpense(true);
-    setHasAttemptedSubmit(false);
   }, []);
 
   const addItem = React.useCallback((stockItem: StockItemListItem) => {

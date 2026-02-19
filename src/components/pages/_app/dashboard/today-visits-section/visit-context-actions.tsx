@@ -85,7 +85,7 @@ function getVisitContextActions(
     items.push({
       key: 'delete',
       icon: <TrashIcon weight="duotone" />,
-      label: t('bigCalendar.eventActions.deleteAppointment'),
+      label: t('bigCalendar.eventActions.deleteVisit'),
       onSelect: () => todayVisits.handleDeleteVisit(visit),
       destructive: true,
       separatorBefore: true

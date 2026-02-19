@@ -9,7 +9,6 @@ import { invoicesKeys } from '../invoices/keys';
 import type { InvoiceListItem, InvoiceListResponse } from '../invoices/types';
 import { patientsKeys } from '../patients/keys';
 import type { PatientResponse } from '../patients/types';
-import { parseNumeric } from '@/utils/common/currency';
 import { keys } from './keys';
 import type {
   CreateVisitRequest,
@@ -20,6 +19,7 @@ import type {
   VisitResponse,
   VisitStatus
 } from './types';
+import { parseNumeric } from '@/utils/common/currency';
 
 export interface UpdateVisitMutationVariables {
   visitId: string;
@@ -40,16 +40,9 @@ function saveVisitLists(
   const listQueries = queryClient.getQueriesData<VisitListResponse>({
     queryKey: keys.lists()
   });
-  const dateRangeQueries = queryClient.getQueriesData<VisitListResponse>({
-    queryKey: keys.byDateRange()
-  });
-  const dateQueries = queryClient.getQueriesData<VisitListResponse>({
-    queryKey: keys.byDate()
-  });
-  const allQueries = [...listQueries, ...dateRangeQueries, ...dateQueries];
 
   return new Map(
-    allQueries
+    listQueries
       .filter(([, data]) => data !== undefined)
       .map(([queryKey, data]) => [
         JSON.stringify(queryKey),
@@ -97,14 +90,6 @@ function updateAllVisitListFamilies(
     { queryKey: keys.lists() },
     updater
   );
-  queryClient.setQueriesData<VisitListResponse>(
-    { queryKey: keys.byDateRange() },
-    updater
-  );
-  queryClient.setQueriesData<VisitListResponse>(
-    { queryKey: keys.byDate() },
-    updater
-  );
 }
 
 export async function onMutateCreateVisit(
@@ -119,13 +104,28 @@ export async function onMutateCreateVisit(
   const previousVisitLists = saveVisitLists(queryClient);
   const previousDentistPatientCounts = new Map<string, number | undefined>();
 
+  const cachedPatientDetail = queryClient.getQueryData<PatientResponse>(
+    patientsKeys.detail(variables.patientId)
+  );
+  const cachedPatientName = cachedPatientDetail?.fullName ?? null;
+  const trimmedInputTitle =
+    typeof variables.title === 'string' ? variables.title.trim() : '';
+  const optimisticTitle =
+    trimmedInputTitle.length > 0 ? trimmedInputTitle : cachedPatientName;
+
+  const optimisticDentistName =
+    Array.from(previousVisitLists.values())
+      .flatMap((list) => list.data)
+      .find((visit) => visit.dentistId === variables.dentistId)
+      ?.dentistName ?? null;
+
   const optimisticVisit: VisitResponse = {
     id: crypto.randomUUID(),
     patientId: variables.patientId,
     dentistId: variables.dentistId,
     branchId: variables.branchId,
     organizationId: '',
-    title: variables.title ?? null,
+    title: optimisticTitle,
     notes: variables.notes ?? null,
     treatmentPriceOverrides: {},
     status: 'draft',
@@ -134,7 +134,7 @@ export async function onMutateCreateVisit(
     completedAt: null,
     cancellationReason: null,
     totalPrice: 0,
-    dentistName: null,
+    dentistName: optimisticDentistName,
     toothTreatments: [],
     stockItems: [],
     invoiceId: null,
@@ -364,8 +364,6 @@ export function onSettledVisit(
   visitId?: string
 ): void {
   queryClient.invalidateQueries({ queryKey: keys.lists() });
-  queryClient.invalidateQueries({ queryKey: keys.byDateRange() });
-  queryClient.invalidateQueries({ queryKey: keys.byDate() });
 
   if (visitId) {
     queryClient.invalidateQueries({ queryKey: keys.detail(visitId) });
@@ -447,7 +445,9 @@ export function seedInvoiceCachesFromSyncedVisits(
             ...invoice,
             treatments: visitData.treatments,
             totalAmount: String(visitData.totalPrice),
-            balance: String(visitData.totalPrice - parseNumeric(invoice.paidAmount))
+            balance: String(
+              Math.max(0, visitData.totalPrice - parseNumeric(invoice.paidAmount))
+            )
           };
         })
       };

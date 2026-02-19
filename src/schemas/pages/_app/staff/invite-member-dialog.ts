@@ -21,10 +21,7 @@ export function isValidInvitationCode(value: string): boolean {
   return INVITATION_CODE_REGEX.test(value);
 }
 
-export function createInviteMemberFormSchema(
-  t: TFunction,
-  userEmail?: string
-) {
+export function createInviteMemberFormSchema(t: TFunction, userEmail?: string) {
   return z.object({
     emailOrCode: z
       .string({
@@ -40,6 +37,7 @@ export function createInviteMemberFormSchema(
       .refine(
         (val) => {
           if (!userEmail || !isValidEmail(val)) return true;
+
           return val.trim().toLowerCase() !== userEmail.toLowerCase();
         },
         {

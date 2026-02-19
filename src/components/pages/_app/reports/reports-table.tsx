@@ -17,13 +17,15 @@ export function ReportsTable(props: ReportsTableProps) {
       action={props.reportsTable.action ?? undefined}
       rowActions={props.reportsTable.rowActions}
       labels={props.reportsTable.labels}
+      advancedFilters={props.reportsTable.advancedFilters}
+      onSearchChange={props.reportsTable.onSearchChange}
       isFetching={props.reportsTable.isFetching}
       isLoading={props.reportsTable.isLoading}
       tabs={props.reportsTable.tabs}
       tabFilter={props.reportsTable.tabFilter}
       onTabFilterChange={props.reportsTable.handleTabFilterChange}
       onTabPrefetch={props.onTabPrefetch}
-      searchFields={props.reportsTable.searchFields}
+      serverSideTabs
     />
   );
 }

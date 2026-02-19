@@ -14,6 +14,7 @@
   --color-text-tertiary: var(--text-tertiary);
   --color-text-table-header: var(--text-table-header);
   --color-text-state-primary: var(--text-state-primary);
+  --color-text-tooth: var(--text-tooth, #a5b1c0);
 
   --color-background-inverted: var(--background-inverted);
   --color-text-inverted: var(--text-inverted);

@@ -68,9 +68,6 @@ export function useTogglePatientStatusDialog() {
         return;
       }
       setIsOpen(false);
-      setTimeout(() => {
-        setSelectedPatient(null);
-      }, 300);
     },
     [archivePatientMutation.isPending, restorePatientMutation.isPending]
   );

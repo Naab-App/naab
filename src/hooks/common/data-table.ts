@@ -40,6 +40,8 @@ interface UseDataTableOptions<TData, TValue> {
   onSortingChange?: (sorting: SortingState) => void;
 
   serverPagination?: ServerPaginationConfig;
+
+  serverSideTabs?: boolean;
 }
 
 export type DataTableHook<TData> = ReturnType<typeof useDataTable<TData>>;
@@ -60,10 +62,12 @@ export function useDataTable<TData, TValue = unknown>(
     initialSorting = [],
     sortDescFirst = true,
     onSortingChange: onSortingChangeProp,
-    serverPagination
+    serverPagination,
+    serverSideTabs = false
   } = options;
 
   const isServerPaginated = Boolean(serverPagination);
+  const skipClientTabFilter = isServerPaginated || serverSideTabs;
 
   const [sorting, setSorting] = useState<SortingState>(initialSorting);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
@@ -105,7 +109,7 @@ export function useDataTable<TData, TValue = unknown>(
 
     let result = data;
 
-    if (tabFilter !== 'all') {
+    if (!skipClientTabFilter && tabFilter !== 'all') {
       if (customFilterFn) {
         result = result.filter((row) => customFilterFn(row, tabFilter));
       } else if (tabs) {
@@ -135,7 +139,8 @@ export function useDataTable<TData, TValue = unknown>(
     customFilterFn,
     searchQuery,
     searchFields,
-    isServerPaginated
+    isServerPaginated,
+    skipClientTabFilter
   ]);
 
   const handleSortingChange = useCallback(

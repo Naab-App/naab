@@ -1,9 +1,3 @@
-import { scan } from 'react-scan';
-
-scan({
-  enabled: import.meta.env.DEV,
-});
-
 import { StrictMode } from 'react';
 import { isPermissionError } from '@/api';
 import '@/config/env';
@@ -13,15 +7,56 @@ import { scheduleAfterFirstPaint } from '@/lib/schedule-after-first-paint';
 import { routeTree } from '@/routeTree.gen';
 import { RouterProvider, createRouter } from '@tanstack/react-router';
 import ReactDOM from 'react-dom/client';
+import { scan } from 'react-scan';
 import { toast } from 'sonner';
 import { registerSW } from 'virtual:pwa-register';
 import './styles.css';
 import { NavigationProgress } from '@/components/core/navigation-progress';
-import { RoutePending } from '@/components/core/route-pending';
 import { RootProviders } from '@/components/core/root-providers';
 import { RouteErrorFallback } from '@/components/core/route-error-fallback';
+import { RoutePending } from '@/components/core/route-pending';
 import { useAppUpdateStore } from '@/stores/app-update';
 import { clearLegacyApiCaches } from '@/utils/common/clear-legacy-api-caches';
+
+scan({
+  enabled: import.meta.env.DEV
+});
+
+function normalizePathname(pathname: string): string {
+  if (pathname !== '/' && pathname.endsWith('/')) {
+    return pathname.slice(0, -1);
+  }
+
+  return pathname;
+}
+
+function preloadInitialAuthPage() {
+  if (typeof window === 'undefined') {
+    return;
+  }
+
+  const pathname = normalizePathname(window.location.pathname);
+  switch (pathname) {
+    case '/sign-in':
+      void import('@/pages/_auth/sign-in');
+
+      return;
+    case '/sign-up':
+      void import('@/pages/_auth/sign-up');
+
+      return;
+    case '/forgot-password':
+      void import('@/pages/_auth/forgot-password');
+
+      return;
+    case '/set-new-password':
+      void import('@/pages/_auth/set-new-password');
+
+      return;
+    default:
+      break;
+  }
+}
 
 const router = createRouter({
   routeTree,
@@ -117,6 +152,7 @@ function mountApp() {
 }
 
 function initApp() {
+  preloadInitialAuthPage();
   applyInitialDocumentLocale();
   mountApp();
   scheduleNonCriticalStartupTasks();

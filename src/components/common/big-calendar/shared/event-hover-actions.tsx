@@ -24,7 +24,9 @@ interface EventHoverActionsProps {
   event: CalendarEvent;
 }
 
-export const EventHoverActions = memo(function EventHoverActions(props: EventHoverActionsProps) {
+export const EventHoverActions = memo(function EventHoverActions(
+  props: EventHoverActionsProps
+) {
   const { t } = useTranslation();
   const calendar = useCalendarContext();
 

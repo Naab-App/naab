@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { api } from '@/api';
 import type { StaffRole } from '@/schemas/pages/_app/staff/edit-staff-dialog';
 import { useTranslation } from 'react-i18next';
@@ -35,34 +35,34 @@ export function useDeleteStaffDialog() {
       closeDialog(true);
     }
   });
-  const openDialog = (staff: DeleteStaffData) => {
-    if (!canManageStaff) {
-      toast.error(t('staff.deleteStaffDialog.adminOrOwnerOnly'));
+  const openDialog = useCallback(
+    (staff: DeleteStaffData) => {
+      if (!canManageStaff) {
+        toast.error(t('staff.deleteStaffDialog.adminOrOwnerOnly'));
 
-      return;
-    }
-    if (staff.role === 'owner') {
-      toast.error(t('staff.editStaffDialog.cannotEditOwnerRole'));
+        return;
+      }
+      if (staff.role === 'owner') {
+        toast.error(t('staff.editStaffDialog.cannotEditOwnerRole'));
 
-      return;
-    }
-    if (staff.odataUserId === currentUserId) {
-      return;
-    }
-    if (currentUserRole === 'admin' && staff.role === 'admin') {
-      return;
-    }
-    setSelectedStaff(staff);
-    setIsOpen(true);
-  };
+        return;
+      }
+      if (staff.odataUserId === currentUserId) {
+        return;
+      }
+      if (currentUserRole === 'admin' && staff.role === 'admin') {
+        return;
+      }
+      setSelectedStaff(staff);
+      setIsOpen(true);
+    },
+    [canManageStaff, currentUserId, currentUserRole, t]
+  );
   const closeDialog = (force = false) => {
     if (!force && deleteStaffMemberMutation.isPending) {
       return;
     }
     setIsOpen(false);
-    setTimeout(() => {
-      setSelectedStaff(null);
-    }, 300);
   };
   const confirmDelete = () => {
     if (!selectedStaff || !activeClinicQuery.data?.id) {
@@ -77,14 +77,17 @@ export function useDeleteStaffDialog() {
       { onError: (error: unknown) => handleApiError(error) }
     );
   };
-  const canDeleteStaff = (staff: DeleteStaffData) => {
-    if (!canManageStaff) return false;
-    if (staff.role === 'owner') return false;
-    if (staff.odataUserId === currentUserId) return false;
-    if (currentUserRole === 'admin' && staff.role === 'admin') return false;
+  const canDeleteStaff = useCallback(
+    (staff: DeleteStaffData) => {
+      if (!canManageStaff) return false;
+      if (staff.role === 'owner') return false;
+      if (staff.odataUserId === currentUserId) return false;
+      if (currentUserRole === 'admin' && staff.role === 'admin') return false;
 
-    return true;
-  };
+      return true;
+    },
+    [canManageStaff, currentUserId, currentUserRole]
+  );
 
   return {
     isOpen,

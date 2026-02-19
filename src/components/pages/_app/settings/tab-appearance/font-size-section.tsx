@@ -1,7 +1,7 @@
 import { TextAaIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import { AppearanceOptionPicker } from '@/components/pages/_app/settings/tab-appearance/appearance-option-picker';
 import { AppearanceSection } from '@/components/pages/_app/settings/tab-appearance/appearance-section';
-import { Tabs, TabsList, TabsTab } from '@/components/ui/tabs';
 import { FONT_SIZE_OPTIONS } from '@/constants/pages/_app/settings';
 import type { FontSize } from '@/stores/user-preferences';
 
@@ -18,27 +18,27 @@ const FONT_SIZE_ICON_SIZES: Record<FontSize, string> = {
 
 export function FontSizeSection(props: FontSizeSectionProps) {
   const { t } = useTranslation();
-  const handleValueChange = (value: string | number | null) => {
-    if (value) {
-      props.onChange(value as FontSize);
-    }
+
+  const handleValueChange = (value: string) => {
+    props.onChange(value as FontSize);
   };
+
+  const options = FONT_SIZE_OPTIONS.map((option) => ({
+    value: option.value,
+    label: t(option.labelKey),
+    icon: <TextAaIcon className={FONT_SIZE_ICON_SIZES[option.value]} />
+  }));
 
   return (
     <AppearanceSection
       title={t('settings.appearance.fontSize.title')}
       description={t('settings.appearance.fontSize.description')}
     >
-      <Tabs value={props.value} onValueChange={handleValueChange}>
-        <TabsList>
-          {FONT_SIZE_OPTIONS.map((option) => (
-            <TabsTab key={option.value} value={option.value}>
-              <TextAaIcon className={FONT_SIZE_ICON_SIZES[option.value]} />
-              <span>{t(option.labelKey)}</span>
-            </TabsTab>
-          ))}
-        </TabsList>
-      </Tabs>
+      <AppearanceOptionPicker
+        value={props.value}
+        onValueChange={handleValueChange}
+        options={options}
+      />
     </AppearanceSection>
   );
 }

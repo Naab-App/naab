@@ -16,6 +16,7 @@ export const keys = {
   delete: ['invoices', 'delete'] as const,
 
   addPayment: ['invoices', 'payments', 'add'] as const,
+  updatePayment: ['invoices', 'payments', 'update'] as const,
   deletePayment: ['invoices', 'payments', 'delete'] as const
 };
 

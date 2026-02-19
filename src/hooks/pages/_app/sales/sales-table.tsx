@@ -38,6 +38,8 @@ import { UserAvatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/use-permissions';
+import { useServerAdvancedFilters } from '@/hooks/common/use-server-advanced-filters';
+import { useInvoiceFilterFields } from '@/hooks/pages/_app/sales/filter-fields';
 import { formatCurrency, parseNumeric } from '@/utils/common/currency';
 import { formatDate } from '@/utils/common/date-format';
 
@@ -72,7 +74,7 @@ export interface PaymentRecord {
 function getPatientFullName(patient: InvoiceListItem['patient']): string {
   if (!patient) return '-';
 
-  return `${patient.firstName} ${patient.lastName}`.trim();
+  return patient.fullName;
 }
 
 function isNewInvoice(createdAt: string): boolean {
@@ -93,6 +95,7 @@ export type InvoicesTableHook = ReturnType<typeof useInvoicesTable>;
 interface UseInvoicesTableOptions {
   onDeleteInvoice?: (invoice: InvoiceListItem) => void;
   patientId?: string;
+  status?: InvoiceStatus;
 }
 
 interface UseSalesTableOptions {
@@ -104,6 +107,7 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
+  const [search, setSearch] = useState('');
   const { hasPermission, hasAnyPermission } = usePermissions();
   const canCancelInvoice = hasPermission(PERMISSIONS.INVOICES_CANCEL);
   const canReadPatient = hasPermission(PERMISSIONS.PATIENTS_READ);
@@ -111,6 +115,8 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
     PERMISSIONS.MY_VISITS_READ,
     PERMISSIONS.OTHER_VISITS_READ
   ]);
+  const invoiceFilterFields = useInvoiceFilterFields();
+  const serverFilters = useServerAdvancedFilters(invoiceFilterFields);
 
   const onDeleteInvoice = options?.onDeleteInvoice;
 
@@ -121,9 +127,18 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
     if (options?.patientId) {
       params.patientId = options.patientId;
     }
+    if (options?.status) {
+      params.status = options.status;
+    }
+    if (search) {
+      params.search = search;
+    }
+    if (serverFilters.serializedFilter) {
+      params.filter = serverFilters.serializedFilter;
+    }
 
     return params;
-  }, [options?.patientId]);
+  }, [options?.patientId, options?.status, search, serverFilters.serializedFilter]);
 
   const shouldFetch = options?.patientId ? Boolean(options.patientId) : true;
   const invoicesQuery = api.invoices.hooks.useGetInvoices(queryParams, {
@@ -235,15 +250,12 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
     {
       accessorKey: 'address',
       header: t('sales.table.columns.address'),
-      meta: { hideOnMobile: true },
       cell: (info) => {
         const invoice = info.row.original;
         const address = invoice.patient?.address;
 
         return (
-          <TruncateText
-            className="text-text-secondary block max-w-48"
-          >
+          <TruncateText className="text-text-secondary block max-w-48">
             {address || '-'}
           </TruncateText>
         );
@@ -253,7 +265,6 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
       accessorKey: 'title',
       header: t('sales.table.columns.title'),
       enableSorting: false,
-      meta: { hideOnMobile: true },
       cell: (info) => (
         <span className="text-text-secondary">{info.getValue<string>()}</span>
       )
@@ -261,7 +272,6 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
     {
       accessorKey: 'createdAt',
       header: t('sales.table.columns.createdAt'),
-      meta: { hideOnMobile: true },
       cell: (info) => (
         <span className="text-text-primary">
           {formatDate(i18n.language, info.getValue<string>())}
@@ -271,7 +281,6 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
     {
       accessorKey: 'totalAmount',
       header: t('sales.table.columns.totalAmount'),
-      meta: { hideOnMobile: true },
       cell: (info) => (
         <span className="text-text-primary font-medium">
           {formatCurrency(info.getValue<number>())}
@@ -281,7 +290,6 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
     {
       accessorKey: 'balance',
       header: t('sales.table.columns.balance'),
-      meta: { hideOnMobile: true },
       cell: (info) => {
         const balance = info.getValue<number>();
         const colorClass = balance > 0 ? 'text-red-500' : 'text-green-600';
@@ -466,8 +474,6 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
     ]
   );
 
-  const searchFields: (keyof InvoiceListItem)[] = ['invoiceNumber', 'title'];
-
   const invoices = invoicesQuery.data?.data ?? [];
 
   return {
@@ -476,7 +482,8 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
     tabs,
     labels,
     rowActions,
-    searchFields,
+    advancedFilters: serverFilters.advancedFilters,
+    onSearchChange: setSearch,
     expandedRows,
     toggleRowExpansion,
     isRowExpanded,
@@ -511,8 +518,12 @@ export function useSalesTable(options?: UseSalesTableOptions) {
     });
   }, [navigate, tab]);
 
+  const statusParam =
+    tabFilter === 'all' ? undefined : (tabFilter as InvoiceStatus);
+
   const invoicesTable = useInvoicesTable({
-    onDeleteInvoice: options?.onDeleteInvoice
+    onDeleteInvoice: options?.onDeleteInvoice,
+    status: statusParam
   });
 
   const handleTabFilterChange = (value: string) => {

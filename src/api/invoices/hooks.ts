@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { MutationCallbacks } from '../common/types';
 import {
   type AddPaymentOptimisticContext,
+  type DentistContext,
   type InvoiceOptimisticContext,
   onErrorAddPayment,
   onErrorInvoice,
@@ -21,6 +22,8 @@ import type {
   InvoiceProcedure,
   InvoicesQueryOptions,
   IssueInvoiceResponse,
+  UpdateInvoicePaymentRequest,
+  UpdateInvoicePaymentResponse,
   UpdateInvoiceRequest,
   UpdateInvoiceResponse
 } from './types';
@@ -30,7 +33,7 @@ type CreateInvoiceVariables = CreateInvoiceRequest & {
   totalDurationMinutes?: number;
 };
 
-export const invoices = {
+export const hooks = {
   useGetInvoices: (
     params?: GetInvoicesQueryParams,
     options?: InvoicesQueryOptions<
@@ -194,7 +197,11 @@ export const invoices = {
   useAddInvoicePayment: (
     options?: MutationCallbacks<
       AddInvoicePaymentResponse,
-      { invoiceId: string; body: AddInvoicePaymentRequest },
+      {
+        invoiceId: string;
+        body: AddInvoicePaymentRequest;
+        dentistContext?: DentistContext;
+      },
       AddPaymentOptimisticContext
     >
   ) => {
@@ -203,20 +210,23 @@ export const invoices = {
     return useMutation<
       AddInvoicePaymentResponse,
       Error,
-      { invoiceId: string; body: AddInvoicePaymentRequest },
+      {
+        invoiceId: string;
+        body: AddInvoicePaymentRequest;
+        dentistContext?: DentistContext;
+      },
       AddPaymentOptimisticContext
     >({
       mutationKey: invoicesKeys.addPayment,
       mutationFn: ({ invoiceId, body }) =>
         functions.addInvoicePayment(invoiceId, body),
       onMutate: async (variables) => {
-        const paymentAmount = parseFloat(
-          String(variables.body.amount)
-        );
+        const paymentAmount = parseFloat(String(variables.body.amount));
         const context = await onMutateAddPayment(
           queryClient,
           variables.invoiceId,
-          paymentAmount
+          paymentAmount,
+          variables.dentistContext
         );
         await options?.onMutate?.(variables);
 
@@ -224,6 +234,42 @@ export const invoices = {
       },
       onError: (error, variables, context) => {
         onErrorAddPayment(queryClient, variables.invoiceId, context);
+        options?.onError?.(error, variables, context);
+      },
+      onSettled: (data, error, variables, context) => {
+        onSettledInvoice(queryClient, variables.invoiceId);
+        options?.onSettled?.(data, error, variables, context);
+      },
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
+      }
+    });
+  },
+
+  useUpdateInvoicePayment: (
+    options?: MutationCallbacks<
+      UpdateInvoicePaymentResponse,
+      { invoiceId: string; paymentId: string; body: UpdateInvoicePaymentRequest },
+      undefined
+    >
+  ) => {
+    const queryClient = useQueryClient();
+
+    return useMutation<
+      UpdateInvoicePaymentResponse,
+      Error,
+      { invoiceId: string; paymentId: string; body: UpdateInvoicePaymentRequest },
+      undefined
+    >({
+      mutationKey: invoicesKeys.updatePayment,
+      mutationFn: ({ invoiceId, paymentId, body }) =>
+        functions.updateInvoicePayment(invoiceId, paymentId, body),
+      onMutate: async (variables) => {
+        await options?.onMutate?.(variables);
+
+        return undefined;
+      },
+      onError: (error, variables, context) => {
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
@@ -305,4 +351,4 @@ export const invoices = {
   }
 };
 
-export const hooks = invoices;
+export const invoices = hooks;

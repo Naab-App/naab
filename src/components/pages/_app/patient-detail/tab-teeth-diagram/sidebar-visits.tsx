@@ -43,6 +43,11 @@ interface SidebarVisitsProps {
   selectedStockIds?: Record<string, Set<string>>;
   onSelectStockItem?: (visitId: string, item: StockItemListItem) => void;
   onRemoveStockItem?: (visitId: string, itemId: string) => void;
+  onUpdateStockItemQuantity?: (
+    visitId: string,
+    stockItemId: string,
+    quantity: number
+  ) => void;
 }
 
 interface VisitsListContentProps extends SidebarVisitsProps {
@@ -99,6 +104,7 @@ function VisitsListContent(props: VisitsListContentProps) {
     diagram,
     sortedVisits,
     handlePayInvoice,
+    prefetchInvoice,
     handleGoToCalendar,
     handleGoToPatientInformation
   } = props.sidebarVisits;
@@ -140,6 +146,7 @@ function VisitsListContent(props: VisitsListContentProps) {
                   onSelect={() => diagram.selectVisit(visit.id)}
                   onDelete={() => diagram.deleteVisit(visit.id)}
                   onPayInvoice={() => handlePayInvoice(visit)}
+                  onPrefetchInvoice={() => prefetchInvoice(visit)}
                   onUpdateVisit={diagram.updateVisit}
                   selectedStockIds={
                     props.selectedStockIds?.[visit.id] ?? new Set()
@@ -149,6 +156,13 @@ function VisitsListContent(props: VisitsListContentProps) {
                   }
                   onRemoveStockItem={(itemId) =>
                     props.onRemoveStockItem?.(visit.id, itemId)
+                  }
+                  onUpdateStockItemQuantity={(stockItemId, quantity) =>
+                    props.onUpdateStockItemQuantity?.(
+                      visit.id,
+                      stockItemId,
+                      quantity
+                    )
                   }
                   stockItems={props.stockItemsMap?.[visit.id] ?? []}
                   dentists={diagram.dentistOptions}
@@ -190,7 +204,7 @@ export function SidebarVisits(props: SidebarVisitsProps) {
   const {
     t,
     diagram,
-    isMobile,
+    useDrawerMode,
     direction,
     isMobileSidebarOpen,
     setIsMobileSidebarOpen,
@@ -209,7 +223,7 @@ export function SidebarVisits(props: SidebarVisitsProps) {
     }
   }, [diagram.selectedVisitId]);
 
-  if (!isMobile) {
+  if (!useDrawerMode) {
     return (
       <div className="flex flex-col w-90 shrink-0 m-2.5 border border-border-default rounded-lg bg-background-base overflow-hidden">
         <VisitFilterBadges
@@ -268,7 +282,7 @@ export function SidebarVisits(props: SidebarVisitsProps) {
       </DrawerTrigger>
       <DrawerContent
         side={direction === 'rtl' ? 'right' : 'left'}
-        className="p-0 w-full max-w-none sm:max-w-none border-0"
+        className="p-0 w-90 border-0"
       >
         <div className="flex h-full min-h-0 flex-col bg-background-base safe-top safe-bottom">
           <DrawerHeader className="px-4 py-3 border-b border-border-default">

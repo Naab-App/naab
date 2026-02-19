@@ -13,6 +13,8 @@ import { notifications } from './notifications/index';
 import { patientAttachments } from './patient-attachments/index';
 import { patients } from './patients/index';
 import { permissions } from './permissions/index';
+import { prescriptionTemplates } from './prescription-templates/index';
+import { prescriptions } from './prescriptions/index';
 import { stock } from './stock/index';
 import { subscriptions } from './subscriptions/index';
 import { treasury } from './treasury/index';
@@ -38,6 +40,8 @@ export const api = {
   patientAttachments,
   patients,
   permissions,
+  prescriptionTemplates,
+  prescriptions,
   stock,
   subscriptions,
   treatments,

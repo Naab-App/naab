@@ -36,11 +36,13 @@ export function SalesTableSection(props: SalesTableSectionProps) {
         tableId="sales"
         columns={salesTable.columns}
         data={salesTable.data}
-        isFetching={salesTable.isFetching}
+        isFetching={salesTable.isFetching || deleteInvoiceDialog.isDeleting}
         tabs={salesTable.tabs}
         action={salesTable.action ?? undefined}
         rowActions={salesTable.rowActions}
         labels={salesTable.labels}
+        advancedFilters={salesTable.advancedFilters}
+        onSearchChange={salesTable.onSearchChange}
         onRowClick={handleRowClick}
         isRowClickable={isInvoiceRowClickable}
         shouldIgnoreRowClick={shouldIgnoreInvoiceRowClick}
@@ -50,7 +52,7 @@ export function SalesTableSection(props: SalesTableSectionProps) {
         renderExpandedRow={renderExpandedInvoiceRow}
         tabFilter={salesTable.tabFilter}
         onTabFilterChange={salesTable.handleTabFilterChange}
-        searchFields={salesTable.searchFields}
+        serverSideTabs
       />
       <DeleteInvoiceDialog deleteInvoiceDialog={deleteInvoiceDialog} />
     </>

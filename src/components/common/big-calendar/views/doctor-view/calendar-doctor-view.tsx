@@ -8,7 +8,11 @@ import { useTranslation } from 'react-i18next';
 import { useCalendarContext } from '@/components/common/big-calendar/calendar-context';
 import { TimeZoneSelector } from '@/components/common/big-calendar/header/time-zone-selector';
 import { CalendarTimeline } from '@/components/common/big-calendar/shared/calendar-timeline';
-import { useColumnOverflow } from '@/components/common/big-calendar/shared/overflow-indicators';
+import { HorizontalScrollHints } from '@/components/common/big-calendar/shared/horizontal-scroll-hints';
+import {
+  useColumnOverflow,
+  useHorizontalColumnOverflow
+} from '@/components/common/big-calendar/shared/overflow-indicators';
 import { VerticalScrollHints } from '@/components/common/big-calendar/shared/vertical-scroll-hints';
 import { DoctorColumn } from '@/components/common/big-calendar/views/doctor-view/doctor-column';
 import { ActiveDropOverlayLayer } from '@/components/common/big-calendar/views/doctor-view/doctor-drop-overlay';
@@ -24,7 +28,6 @@ import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import {
   MINUTES_PER_SNAP,
-  PIXELS_PER_HOUR,
   calculateSnappedMoveMinutes,
   calculateSnappedResizeMinutes,
   getConflictingEvents,
@@ -55,6 +58,7 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
   const { t, i18n } = useTranslation();
   useBreakpoint();
   const calendar = useCalendarContext();
+  const pixelsPerHour = calendar.pixelsPerHour;
   const containerRef = useRef<HTMLDivElement>(null);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const hasScrolledToNow = useRef(false);
@@ -130,24 +134,24 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
 
   const calculateSnappedMinutes = useCallback(
     (deltaY: number, originalStartDate: Date): number => {
-      return calculateSnappedMoveMinutes(deltaY, originalStartDate);
+      return calculateSnappedMoveMinutes(deltaY, originalStartDate, pixelsPerHour);
     },
-    []
+    [pixelsPerHour]
   );
 
   const calculateResizeMinutes = useCallback(
     (deltaY: number, event: CalendarEvent | null): number => {
       if (!event) {
-        const rawMinutes = (deltaY / PIXELS_PER_HOUR) * 60;
+        const rawMinutes = (deltaY / pixelsPerHour) * 60;
 
         return Math.round(rawMinutes / MINUTES_PER_SNAP) * MINUTES_PER_SNAP;
       }
       const startDate = parseISO(event.startDate);
       const endDate = parseISO(event.endDate);
 
-      return calculateSnappedResizeMinutes(deltaY, endDate, startDate);
+      return calculateSnappedResizeMinutes(deltaY, endDate, startDate, pixelsPerHour);
     },
-    []
+    [pixelsPerHour]
   );
 
   const getDoctorIdFromPosition = useCallback(
@@ -211,7 +215,10 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
           originalEndDate,
           originalStartDate
         );
-        const snapped = calculateSnappedMinutes(event.delta.y, originalStartDate);
+        const snapped = calculateSnappedMinutes(
+          event.delta.y,
+          originalStartDate
+        );
 
         const activatorEvent = event.activatorEvent;
         let effectiveDentistId = calendarEvent.dentistId;
@@ -229,9 +236,7 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
             const currentX = clientX + event.delta.x;
             lastPointerXRef.current = currentX;
             const hoveredDoctorId = getDoctorIdFromPosition(currentX);
-            const canTransferBetweenDoctors = Boolean(
-              onEventDoctorChange
-            );
+            const canTransferBetweenDoctors = Boolean(onEventDoctorChange);
             const effectiveHoverDoctorId = canTransferBetweenDoctors
               ? hoveredDoctorId
               : (calendarEvent.dentistId ?? null);
@@ -305,12 +310,8 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
           if (clientX !== undefined) {
             const currentX = clientX + event.delta.x;
             const finalDoctorId = getDoctorIdFromPosition(currentX);
-            const canTransferBetweenDoctors = Boolean(
-              onEventDoctorChange
-            );
-            setTargetDoctorId(
-              canTransferBetweenDoctors ? finalDoctorId : null
-            );
+            const canTransferBetweenDoctors = Boolean(onEventDoctorChange);
+            setTargetDoctorId(canTransferBetweenDoctors ? finalDoctorId : null);
           }
         }
       }
@@ -382,11 +383,15 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
 
   const { hours, earliestEventHour, latestEventHour } = useMemo(
     () =>
-      getVisibleHours(calendar.visibleHours, doctorViewEvents, selectedTimeZone),
+      getVisibleHours(
+        calendar.visibleHours,
+        doctorViewEvents,
+        selectedTimeZone
+      ),
     [calendar.visibleHours, doctorViewEvents, selectedTimeZone]
   );
 
-  const totalRowsHeight = hours.length * PIXELS_PER_HOUR;
+  const totalRowsHeight = hours.length * pixelsPerHour;
   const totalColumnsWidth = doctors.length * columnWidth;
   const columnOffsetMultiplier = isRtlLayout ? -1 : 1;
 
@@ -400,9 +405,10 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
         scrollState.scrollTop,
         rowViewportHeight,
         earliestEventHour,
-        DOCTOR_EVENT_WINDOW_OVERSCAN_MINUTES
+        DOCTOR_EVENT_WINDOW_OVERSCAN_MINUTES,
+        pixelsPerHour
       ),
-    [earliestEventHour, rowViewportHeight, scrollState.scrollTop]
+    [earliestEventHour, rowViewportHeight, scrollState.scrollTop, pixelsPerHour]
   );
 
   const eventMetaById = useMemo(() => {
@@ -477,9 +483,9 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
     return result;
   }, [doctorViewEvents, eventMetaById, forcedEventIds, visibleMinuteWindow]);
 
-  const previousVisibleEventsByDoctorIdRef = useRef<Map<string, CalendarEvent[]>>(
-    new Map()
-  );
+  const previousVisibleEventsByDoctorIdRef = useRef<
+    Map<string, CalendarEvent[]>
+  >(new Map());
   const stableVisibleEventsByDoctorId = useMemo(() => {
     const previous = previousVisibleEventsByDoctorIdRef.current;
     const result = new Map<string, CalendarEvent[]>();
@@ -488,7 +494,24 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
     for (const [doctorId, events] of visibleEventsByDoctorId) {
       const prevEvents = previous.get(doctorId);
       if (prevEvents && prevEvents.length === events.length) {
-        const sameEvents = events.every((e, i) => prevEvents[i]?.id === e.id);
+        const sameEvents = events.every((event, index) => {
+          const previousEvent = prevEvents[index];
+          if (!previousEvent) return false;
+
+          if (previousEvent === event) {
+            return true;
+          }
+
+          return (
+            previousEvent.id === event.id &&
+            previousEvent.startDate === event.startDate &&
+            previousEvent.endDate === event.endDate &&
+            previousEvent.dentistId === event.dentistId &&
+            previousEvent.status === event.status &&
+            previousEvent.isReadOnly === event.isReadOnly &&
+            previousEvent.invoiceStatus === event.invoiceStatus
+          );
+        });
         if (sameEvents) {
           result.set(doctorId, prevEvents);
           continue;
@@ -530,7 +553,17 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
     eventsByColumnId: eventsByDoctorId,
     earliestEventHour,
     headerOffset: DOCTOR_HEADER_HEIGHT,
-    timeZone: selectedTimeZone
+    timeZone: selectedTimeZone,
+    pixelsPerHour
+  });
+
+  const { hasAnyLeft, hasAnyRight } = useHorizontalColumnOverflow({
+    scrollAreaRef,
+    doctors,
+    eventsByColumnId: eventsByDoctorId,
+    columnWidth,
+    stickyColumnWidth: TIME_COLUMN_WIDTH,
+    isRtl: isRtlLayout
   });
 
   const handleTimeSlotClick = useCallback(
@@ -595,9 +628,7 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
       const viewportChanged = previous.viewportHeight !== next.viewportHeight;
       const isDragging = isDraggingRef.current;
       const skipped =
-        !isDragging &&
-        scrollDelta < SCROLL_THRESHOLD_PX &&
-        !viewportChanged;
+        !isDragging && scrollDelta < SCROLL_THRESHOLD_PX && !viewportChanged;
       if (skipped) {
         return;
       }
@@ -702,11 +733,11 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
       selectedTimeZone
     ).hour;
     const targetHour = Math.max(0, currentHour - 1);
-    const scrollTop = targetHour * PIXELS_PER_HOUR;
+    const scrollTop = targetHour * pixelsPerHour;
 
     viewportElement.scrollTop = scrollTop;
     hasScrolledToNow.current = true;
-  }, [isTodaySelected, selectedTimeZone, viewportElement]);
+  }, [isTodaySelected, selectedTimeZone, viewportElement, pixelsPerHour]);
 
   if (allDoctors.length === 0) {
     const emptyOverride = calendar.renderers?.doctorViewEmptyState;
@@ -776,16 +807,16 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
                 style={{ width: `${TIME_COLUMN_WIDTH}px` }}
               >
                 <div
-                  className="relative"
+                  className="relative transition-[height] duration-200 ease-out"
                   style={{ height: `${totalRowsHeight}px` }}
                 >
                   {hours.map((hour, hourIndex) => (
                     <div
                       key={hour}
-                      className="absolute inset-x-0"
+                      className="absolute inset-x-0 transition-[height,transform] duration-200 ease-out"
                       style={{
-                        height: `${PIXELS_PER_HOUR}px`,
-                        transform: `translateY(${hourIndex * PIXELS_PER_HOUR}px)`
+                        height: `${pixelsPerHour}px`,
+                        transform: `translateY(${hourIndex * pixelsPerHour}px)`
                       }}
                     >
                       <div className="absolute -top-2.5 end-2 z-0 flex h-5 items-center">
@@ -802,7 +833,7 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
                 </div>
               </div>
               <div
-                className="relative shrink-0"
+                className="relative shrink-0 transition-[height] duration-200 ease-out"
                 style={{
                   width: `${totalColumnsWidth}px`,
                   height: `${totalRowsHeight}px`
@@ -850,6 +881,7 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
                         workingHours={calendar.workingHours}
                         selectedDayIndex={selectedDayIndex}
                         columnWidth={columnWidth}
+                        pixelsPerHour={pixelsPerHour}
                         timeZone={selectedTimeZone}
                         onTimeSlotClick={handleTimeSlotClick}
                         canCreateInThisColumn={canCreateColumn}
@@ -886,6 +918,13 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
           showBelow={hasAnyBelow}
           topOffset="4.5rem"
           bottomOffset="1rem"
+        />
+        <HorizontalScrollHints
+          showLeft={hasAnyLeft}
+          showRight={hasAnyRight}
+          leftOffset={isRtlLayout ? '0.5rem' : `${TIME_COLUMN_WIDTH + 8}px`}
+          rightOffset={isRtlLayout ? `${TIME_COLUMN_WIDTH + 8}px` : '0.5rem'}
+          topOffset={`${DOCTOR_HEADER_HEIGHT}px`}
         />
       </div>
     </div>

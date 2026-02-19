@@ -1,4 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
+import { invalidateSalesRelatedStats } from '../dashboard/cache-utils';
 import { expenseKeys } from './keys';
 
 export function invalidateExpenses(queryClient: QueryClient) {
@@ -20,4 +21,5 @@ export function onSettledExpenses(
   if (expenseId) {
     invalidateExpenseDetail(queryClient, expenseId);
   }
+  invalidateSalesRelatedStats(queryClient);
 }

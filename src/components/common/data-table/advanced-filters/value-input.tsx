@@ -76,6 +76,18 @@ export function ValueInput(props: ValueInputProps) {
     );
   }
 
+  if (props.field?.type === 'date') {
+    return (
+      <Input
+        type="date"
+        size="md"
+        className={VALUE_CONTROL_WIDTH_CLASS}
+        value={String(props.value ?? '')}
+        onChange={(event) => props.onChange(event.target.value)}
+      />
+    );
+  }
+
   return (
     <Input
       type="text"

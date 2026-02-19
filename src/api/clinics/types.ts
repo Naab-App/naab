@@ -210,6 +210,7 @@ export type SortOrder = 'asc' | 'desc';
 
 export interface ListClinicStaffParams {
   search?: string;
+  filter?: string;
   role?: string;
   page?: number;
   limit?: number;

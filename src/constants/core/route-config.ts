@@ -19,6 +19,8 @@ export const ROUTE_CONFIG: Record<Route, RouteConfig> = {
   '/clinic': { type: 'protected', permission: PERMISSIONS.TREASURY_READ },
   '/dashboard': { type: 'protected' },
   '/patients': { type: 'protected', permission: PERMISSIONS.PATIENTS_READ },
+  '/medicines': { type: 'protected' },
+  '/prescriptions': { type: 'protected' },
   '/profile': { type: 'protected' },
   '/reports': {
     type: 'protected',
@@ -62,9 +64,36 @@ export const ROUTE_CONFIG: Record<Route, RouteConfig> = {
   }
 };
 
+function matchPatternToPathname(pattern: string, pathname: string): boolean {
+  const patternParts = pattern.split('/');
+  const pathParts = pathname.split('/');
+  if (patternParts.length !== pathParts.length) return false;
+  for (let i = 0; i < patternParts.length; i++) {
+    const seg = patternParts[i];
+    if (seg?.startsWith('$')) continue;
+    if (seg !== pathParts[i]) return false;
+  }
+
+  return true;
+}
+
 export function getRouteConfig(path: string): RouteConfig {
   if (path in ROUTE_CONFIG) {
     return ROUTE_CONFIG[path as Route];
+  }
+
+  return { type: 'protected' };
+}
+
+export function getRouteConfigForPathname(pathname: string): RouteConfig {
+  if (pathname in ROUTE_CONFIG) {
+    return ROUTE_CONFIG[pathname as Route];
+  }
+
+  for (const pattern of Object.keys(ROUTE_CONFIG)) {
+    if (pattern.includes('$') && matchPatternToPathname(pattern, pathname)) {
+      return ROUTE_CONFIG[pattern as Route];
+    }
   }
 
   return { type: 'protected' };
@@ -81,3 +110,5 @@ export function getRoutePermission(path: string): Permission | undefined {
 export function getRouteAnyPermissions(path: string): Permission[] | undefined {
   return getRouteConfig(path).anyOf;
 }
+
+

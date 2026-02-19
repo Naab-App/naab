@@ -101,7 +101,7 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
             canUpload &&
               'cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-2'
           )}
-          onClick={canUpload ? triggerFileInput : undefined}
+          onMouseDown={canUpload ? triggerFileInput : undefined}
           onKeyDown={
             canUpload
               ? (e) => {

@@ -2,9 +2,9 @@ import type { CSSProperties } from 'react';
 import { memo, useCallback, useEffect, useRef } from 'react';
 import type { CalendarEvent } from '@/@types/common/big-calendar';
 import { useDraggable } from '@dnd-kit/core';
+import { useCalendarContext } from '@/components/common/big-calendar/calendar-context';
 import { EventContextMenu } from '@/components/common/big-calendar/shared/event-context-menu';
 import { MonthEventBadge } from '@/components/common/big-calendar/shared/month-event-badge';
-import { PIXELS_PER_HOUR } from '@/utils/common/big-calendar';
 import { cn } from '@/utils/common/cn';
 
 const DRAG_ACTIVATION_DELAY = 200;
@@ -58,6 +58,7 @@ export const DraggableEventBadge = memo(function DraggableEventBadge(
     startY: number;
     startTime: number;
     isScrolling: boolean;
+    lastX: number;
     lastY: number;
   } | null>(null);
 
@@ -90,73 +91,90 @@ export const DraggableEventBadge = memo(function DraggableEventBadge(
     }
   });
 
-  const findScrollableParent = useCallback((element: HTMLElement | null): HTMLElement | null => {
-    let current = element;
-    while (current) {
-      const style = window.getComputedStyle(current);
-      const overflowY = style.overflowY;
-      if (
-        (overflowY === 'auto' || overflowY === 'scroll') &&
-        current.scrollHeight > current.clientHeight
-      ) {
-        return current;
+  const findScrollableParent = useCallback(
+    (element: HTMLElement | null): HTMLElement | null => {
+      let current = element;
+      while (current) {
+        const style = window.getComputedStyle(current);
+        const overflowY = style.overflowY;
+        if (
+          (overflowY === 'auto' || overflowY === 'scroll') &&
+          current.scrollHeight > current.clientHeight
+        ) {
+          return current;
+        }
+
+        if (
+          current.hasAttribute('data-slot') &&
+          current.getAttribute('data-slot') === 'scroll-area-viewport'
+        ) {
+          return current;
+        }
+
+        current = current.parentElement;
       }
 
-      if (
-        current.hasAttribute('data-slot') &&
-        current.getAttribute('data-slot') === 'scroll-area-viewport'
-      ) {
-        return current;
+      return null;
+    },
+    []
+  );
+
+  const handleTouchStart = useCallback(
+    (e: React.TouchEvent) => {
+      if (!canDrag) return;
+      const touch = e.touches[0];
+      if (!touch) return;
+
+      touchStateRef.current = {
+        startX: touch.clientX,
+        startY: touch.clientY,
+        startTime: Date.now(),
+        isScrolling: false,
+        lastX: touch.clientX,
+        lastY: touch.clientY
+      };
+    },
+    [canDrag]
+  );
+
+  const handleTouchMove = useCallback(
+    (e: React.TouchEvent) => {
+      const state = touchStateRef.current;
+      if (!state || !canDrag) return;
+
+      const touch = e.touches[0];
+      if (!touch) return;
+
+      const deltaX = touch.clientX - state.startX;
+      const deltaY = touch.clientY - state.startY;
+      const elapsed = Date.now() - state.startTime;
+
+      if (!state.isScrolling && elapsed < DRAG_ACTIVATION_DELAY) {
+        const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+        if (distance > SCROLL_ACTIVATION_THRESHOLD) {
+          state.isScrolling = true;
+        }
       }
 
-      current = current.parentElement;
-    }
+      if (state.isScrolling) {
+        const scrollDeltaX = state.lastX - touch.clientX;
+        const scrollDeltaY = state.lastY - touch.clientY;
+        state.lastX = touch.clientX;
+        state.lastY = touch.clientY;
 
-    return null;
-  }, []);
-
-  const handleTouchStart = useCallback((e: React.TouchEvent) => {
-    if (!canDrag) return;
-    const touch = e.touches[0];
-    if (!touch) return;
-
-    touchStateRef.current = {
-      startX: touch.clientX,
-      startY: touch.clientY,
-      startTime: Date.now(),
-      isScrolling: false,
-      lastY: touch.clientY
-    };
-  }, [canDrag]);
-
-  const handleTouchMove = useCallback((e: React.TouchEvent) => {
-    const state = touchStateRef.current;
-    if (!state || !canDrag) return;
-
-    const touch = e.touches[0];
-    if (!touch) return;
-
-    const deltaX = touch.clientX - state.startX;
-    const deltaY = touch.clientY - state.startY;
-    const elapsed = Date.now() - state.startTime;
-
-    if (!state.isScrolling && elapsed < DRAG_ACTIVATION_DELAY) {
-      const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
-      if (distance > SCROLL_ACTIVATION_THRESHOLD) {
-        state.isScrolling = true;
+        const scrollable = findScrollableParent(nodeRef.current);
+        if (scrollable) {
+          if (scrollDeltaX !== 0) {
+            scrollable.scrollLeft += scrollDeltaX;
+          }
+          if (scrollDeltaY !== 0) {
+            scrollable.scrollTop += scrollDeltaY;
+          }
+        }
       }
-    }
-
-    if (state.isScrolling) {
-      const scrollDelta = state.lastY - touch.clientY;
-      state.lastY = touch.clientY;
-
-      const scrollable = findScrollableParent(nodeRef.current);
-      if (scrollable) {
-        scrollable.scrollTop += scrollDelta;
-      }
-    }
-  }, [canDrag, findScrollableParent]);
+    },
+    [canDrag, findScrollableParent]
+  );
 
   const handleTouchEnd = useCallback(() => {
     touchStateRef.current = null;
@@ -168,10 +186,11 @@ export const DraggableEventBadge = memo(function DraggableEventBadge(
     }
   }, [isMoveDragging]);
 
+  const { pixelsPerHour } = useCalendarContext();
   const isMoving = (props.activeEventId ?? null) === props.event.id;
   const isBeingResized = props.isResizing || isResizeDragging;
   const resizeHeightDelta = isBeingResized
-    ? ((props.resizeDeltaMinutes ?? 0) / 60) * PIXELS_PER_HOUR
+    ? ((props.resizeDeltaMinutes ?? 0) / 60) * pixelsPerHour
     : 0;
 
   const style: CSSProperties = {
@@ -184,7 +203,9 @@ export const DraggableEventBadge = memo(function DraggableEventBadge(
     setMoveNodeRef(node);
   };
 
-  const previewResizeDeltaMinutes = isBeingResized ? props.resizeDeltaMinutes : undefined;
+  const previewResizeDeltaMinutes = isBeingResized
+    ? props.resizeDeltaMinutes
+    : undefined;
 
   return (
     <div
@@ -222,7 +243,10 @@ export const DraggableEventBadge = memo(function DraggableEventBadge(
         />
       </div>
       {canDrag && (
-        <EventContextMenu event={props.event} isDragging={!!props.activeEventId}>
+        <EventContextMenu
+          event={props.event}
+          isDragging={!!props.activeEventId}
+        >
           <div
             ref={setResizeNodeRef}
             className={cn(

@@ -9,7 +9,8 @@ export type PatientDetailTab =
   | 'patient-information'
   | 'teeth-diagram'
   | 'visit-history'
-  | 'invoices';
+  | 'invoices'
+  | 'prescriptions';
 
 const DEFAULT_PATIENT_TAB: PatientDetailTab = 'patient-information';
 
@@ -96,8 +97,8 @@ export function usePatientDetail(params: UsePatientDetailParams) {
     () => ({
       id: patientData.id,
       customId: patientData.customId ?? null,
-      fullName: `${patientData.firstName} ${patientData.lastName}`.trim(),
-      name: `${patientData.firstName} ${patientData.lastName}`.trim(),
+      fullName: patientData.fullName,
+      name: patientData.fullName,
       dateOfBirth: patientData.dateOfBirth ?? null,
       age: patientData.age ?? null,
       gender: patientData.gender ?? null,

@@ -211,7 +211,9 @@ export function useTreasuryTables() {
       transactions: {
         entriesKey: 'treasury.tables.transactions.entriesLabel',
         entriesIcon: ReceiptIcon,
-        searchPlaceholder: t('common.dataTable.searchPlaceholders.transactions'),
+        searchPlaceholder: t(
+          'common.dataTable.searchPlaceholders.transactions'
+        ),
         previousLabel,
         nextLabel,
         emptyTitle: t('treasury.tables.transactions.empty'),
@@ -240,7 +242,10 @@ export function useTreasuryTables() {
   const transactionsData = summaryQuery.data.recentTransactions;
 
   const dentistFilters = useTableAdvancedFilters(dentistColumns, dentistsData);
-  const transactionFilters = useTableAdvancedFilters(transactionColumns, transactionsData);
+  const transactionFilters = useTableAdvancedFilters(
+    transactionColumns,
+    transactionsData
+  );
 
   return {
     tabFilter,

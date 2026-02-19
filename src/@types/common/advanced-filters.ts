@@ -1,4 +1,4 @@
-type FilterFieldType = 'string' | 'number' | 'boolean' | 'enum';
+type FilterFieldType = 'string' | 'number' | 'boolean' | 'enum' | 'date';
 
 type StringOperator =
   | 'contains'
@@ -160,17 +160,47 @@ const ENUM_OPERATORS: OperatorConfig[] = [
   }
 ];
 
+const DATE_OPERATORS: OperatorConfig[] = [
+  { value: 'equals', labelKey: 'common.advancedFilter.operators.equals' },
+  { value: 'notEquals', labelKey: 'common.advancedFilter.operators.notEquals' },
+  {
+    value: 'greaterThan',
+    labelKey: 'common.advancedFilter.operators.greaterThan'
+  },
+  {
+    value: 'greaterThanOrEqual',
+    labelKey: 'common.advancedFilter.operators.greaterThanOrEqual'
+  },
+  { value: 'lessThan', labelKey: 'common.advancedFilter.operators.lessThan' },
+  {
+    value: 'lessThanOrEqual',
+    labelKey: 'common.advancedFilter.operators.lessThanOrEqual'
+  },
+  {
+    value: 'isEmpty',
+    labelKey: 'common.advancedFilter.operators.isEmpty',
+    noValue: true
+  },
+  {
+    value: 'isNotEmpty',
+    labelKey: 'common.advancedFilter.operators.isNotEmpty',
+    noValue: true
+  }
+];
+
 const OPERATORS_BY_TYPE: Record<FilterFieldType, OperatorConfig[]> = {
   string: STRING_OPERATORS,
   number: NUMBER_OPERATORS,
   boolean: BOOLEAN_OPERATORS,
-  enum: ENUM_OPERATORS
+  enum: ENUM_OPERATORS,
+  date: DATE_OPERATORS
 };
 
 const MAX_NESTING_DEPTH = 2;
 
 export {
   BOOLEAN_OPERATORS,
+  DATE_OPERATORS,
   ENUM_OPERATORS,
   MAX_NESTING_DEPTH,
   NUMBER_OPERATORS,

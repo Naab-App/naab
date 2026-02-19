@@ -240,6 +240,11 @@ html[data-reduce-motion='true'] .animate-spin {
   margin-inline-end: 8px;
 }
 
+[data-sonner-toaster] .sonner-loader[data-visible='false'] {
+  opacity: 0;
+  transform: scale(0) translate(-50%, -50%);
+}
+
 [data-sonner-toaster] [data-sonner-toast] [data-content] {
   position: static;
 }

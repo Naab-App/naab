@@ -122,24 +122,6 @@ function getDataColumnMinWidth<TData>(column: Column<TData, unknown>): number {
   return align === 'start' ? 120 : 100;
 }
 
-export function isHiddenOnMobile(meta?: unknown): boolean {
-  if (!meta || typeof meta !== 'object') return false;
-
-  return Boolean((meta as { hideOnMobile?: boolean }).hideOnMobile);
-}
-
-function filterMobileHiddenColumns<TItem>(
-  items: TItem[],
-  isMobile: boolean,
-  getMeta: (item: TItem) => unknown
-): TItem[] {
-  if (!isMobile) {
-    return items;
-  }
-
-  return items.filter((item) => !isHiddenOnMobile(getMeta(item)));
-}
-
 function buildColumnSizing<TData>(
   columns: Column<TData, unknown>[],
   sharedActionsWidth?: number
@@ -336,16 +318,7 @@ export function useDataTableCoreLogic<TData>(
     setDocumentCursor('');
   }, [setDocumentCursor]);
 
-  const allLeafColumns = table.getAllLeafColumns();
-  const renderedLeafColumns = useMemo(
-    () =>
-      filterMobileHiddenColumns(
-        allLeafColumns,
-        isMobile,
-        (column) => column.columnDef.meta
-      ),
-    [allLeafColumns, isMobile]
-  );
+  const renderedLeafColumns = table.getAllLeafColumns();
 
   const sortableColumnIds = useMemo(
     () =>
@@ -356,26 +329,11 @@ export function useDataTableCoreLogic<TData>(
   );
 
   const filterHeaders = useCallback(
-    (headers: Header<TData, unknown>[]) => {
-      return filterMobileHiddenColumns(
-        headers,
-        isMobile,
-        (header) => header.column.columnDef.meta
-      );
-    },
-    [isMobile]
+    (headers: Header<TData, unknown>[]) => headers,
+    []
   );
 
-  const filterCells = useCallback(
-    (cells: Cell<TData, unknown>[]) => {
-      return filterMobileHiddenColumns(
-        cells,
-        isMobile,
-        (cell) => cell.column.columnDef.meta
-      );
-    },
-    [isMobile]
-  );
+  const filterCells = useCallback((cells: Cell<TData, unknown>[]) => cells, []);
 
   const columnSizing = useMemo(() => {
     return buildColumnSizing(

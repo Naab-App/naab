@@ -1,5 +1,8 @@
 import { Fragment } from 'react';
-import { ArrowCounterClockwiseIcon } from '@phosphor-icons/react';
+import {
+  ArrowCounterClockwiseIcon,
+  PencilSimpleIcon
+} from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { IconButton } from '@/components/ui/icon-button';
 import { TableCell, TableRow } from '@/components/ui/table';
@@ -14,8 +17,11 @@ interface PaymentHistoryRowProps {
   payments: PaymentRecord[];
   colSpan: number;
   onRefund?: (paymentId: string) => void;
+  onUpdateAmount?: (paymentId: string) => void;
   isRefunding?: boolean;
   refundingPaymentId?: string | null;
+  isUpdating?: boolean;
+  updatingPaymentId?: string | null;
 }
 
 export function PaymentHistoryRow(props: PaymentHistoryRowProps) {
@@ -28,7 +34,7 @@ export function PaymentHistoryRow(props: PaymentHistoryRowProps) {
     return label === key ? method : label;
   };
 
-  const hasActions = Boolean(props.onRefund);
+  const hasActions = Boolean(props.onRefund) || Boolean(props.onUpdateAmount);
   const baseColumnsCount = 4 + (hasActions ? 1 : 0);
   const fillerColSpan = Math.max(1, props.colSpan - baseColumnsCount);
 
@@ -67,6 +73,9 @@ export function PaymentHistoryRow(props: PaymentHistoryRowProps) {
       {props.payments.map((payment) => {
         const isCurrentlyRefunding =
           props.isRefunding && props.refundingPaymentId === payment.id;
+        const isCurrentlyUpdating =
+          props.isUpdating && props.updatingPaymentId === payment.id;
+        const isBusy = Boolean(props.isRefunding) || Boolean(props.isUpdating);
 
         return (
           <TableRow
@@ -87,25 +96,50 @@ export function PaymentHistoryRow(props: PaymentHistoryRowProps) {
                 {getPaymentMethodLabel(payment.paymentMethod)}
               </span>
             </TableCell>
-            {props.onRefund && (
+            {hasActions && (
               <TableCell className="text-[15px] py-3">
-                <IconButton
-                  variant="ghost"
-                  size="equal"
-                  className="size-7 text-text-secondary hover:text-destructive hover:bg-destructive/10"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    props.onRefund?.(payment.id);
-                  }}
-                  disabled={props.isRefunding}
-                  icon={
-                    <ArrowCounterClockwiseIcon
-                      className={`size-4 ${isCurrentlyRefunding ? 'animate-spin' : ''}`}
-                      weight="bold"
+                <div className="flex items-center gap-1">
+                  {props.onUpdateAmount && (
+                    <IconButton
+                      variant="ghost"
+                      size="equal"
+                      className="size-6 text-text-secondary hover:text-secondary-foreground hover:bg-secondary/50"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        props.onUpdateAmount?.(payment.id);
+                      }}
+                      disabled={isBusy}
+                      icon={
+                        <PencilSimpleIcon
+                          className={`size-3.5 ${isCurrentlyUpdating ? 'animate-pulse' : ''}`}
+                          weight="bold"
+                        />
+                      }
+                      tooltip={t(
+                        'sales.table.paymentHistory.updateAmountTooltip'
+                      )}
                     />
-                  }
-                  tooltip={t('sales.table.paymentHistory.refundTooltip')}
-                />
+                  )}
+                  {props.onRefund && (
+                    <IconButton
+                      variant="ghost"
+                      size="equal"
+                      className="size-6 text-text-secondary hover:text-destructive hover:bg-destructive/10"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        props.onRefund?.(payment.id);
+                      }}
+                      disabled={isBusy}
+                      icon={
+                        <ArrowCounterClockwiseIcon
+                          className={`size-3.5 ${isCurrentlyRefunding ? 'animate-spin' : ''}`}
+                          weight="bold"
+                        />
+                      }
+                      tooltip={t('sales.table.paymentHistory.refundTooltip')}
+                    />
+                  )}
+                </div>
               </TableCell>
             )}
             <TableCell className="text-[15px] py-3" colSpan={fillerColSpan} />

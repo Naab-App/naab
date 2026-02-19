@@ -1,15 +1,15 @@
 import type { GetAllergiesQueryParams } from './types';
 
-export const allergiesKeys = {
+export const keys = {
   all: ['allergies'] as const,
 
-  lists: () => [...allergiesKeys.all, 'list'] as const,
+  lists: () => [...keys.all, 'list'] as const,
   list: (params?: GetAllergiesQueryParams) =>
-    [...allergiesKeys.lists(), params] as const,
+    [...keys.lists(), params] as const,
 
-  patientAllergies: () => [...allergiesKeys.all, 'patient'] as const,
+  patientAllergies: () => [...keys.all, 'patient'] as const,
   patientAllergyList: (patientId: string) =>
-    [...allergiesKeys.patientAllergies(), patientId] as const,
+    [...keys.patientAllergies(), patientId] as const,
 
   create: ['allergies', 'create'] as const,
   update: ['allergies', 'update'] as const,
@@ -17,3 +17,5 @@ export const allergiesKeys = {
   assign: ['allergies', 'assign'] as const,
   remove: ['allergies', 'remove'] as const
 };
+
+export const allergiesKeys = keys;

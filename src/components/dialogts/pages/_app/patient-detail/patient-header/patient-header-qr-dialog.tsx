@@ -3,8 +3,8 @@ import { CheckIcon, CopyIcon, QrCodeIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import { Tooltip, TooltipPopup, TooltipTrigger } from '@/components/ui/tooltip';
-import { cn } from '@/utils/common/cn';
 import type { PatientHeaderHook } from '@/hooks/pages/_app/patient-detail/patient-header';
+import { cn } from '@/utils/common/cn';
 
 const COPIED_FEEDBACK_DURATION = 1500;
 
@@ -67,7 +67,7 @@ export function PatientHeaderQrDialog(props: PatientHeaderQrDialogProps) {
               render={
                 <button
                   type="button"
-                  onClick={handleCopy}
+                  onMouseDown={handleCopy}
                   className={cn(
                     'inline-flex items-center gap-2 rounded-lg border px-4 py-2 font-mono text-sm transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40',
                     isCopied
@@ -89,7 +89,7 @@ export function PatientHeaderQrDialog(props: PatientHeaderQrDialogProps) {
                 <CopyIcon className="size-4" />
               )}
             </TooltipTrigger>
-            <TooltipPopup className="whitespace-nowrap" contentKey={isCopied}>
+            <TooltipPopup>
               {isCopied
                 ? t('common.copied')
                 : t('patientDetail.linkCode.copyTooltip')}

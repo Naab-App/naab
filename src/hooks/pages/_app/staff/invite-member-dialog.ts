@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { api } from '@/api';
 import {
   INVITABLE_STAFF_ROLES,
@@ -11,9 +11,9 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
 import { useSession } from '@/hooks/common/use-session';
-import { handleApiError } from '@/utils/common/handle-api-error';
+import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
+import { handleFormApiError } from '@/utils/common/handle-api-error';
 
 export type UseInviteMemberDialogHook = ReturnType<
   typeof useInviteMemberDialog
@@ -47,17 +47,20 @@ export function useInviteMemberDialog() {
     reValidateMode: 'onChange'
   });
 
-  const openDialog = () => {
-    form.reset();
+  const resetForm = form.reset;
+  const openDialog = useCallback(() => {
+    resetForm();
     setIsSuccessClosing(false);
     setIsOpen(true);
-  };
+  }, [resetForm]);
 
   const closeDialog = () => {
     setIsOpen(false);
   };
 
   const onSubmit = form.handleSubmit(async (values) => {
+    form.clearErrors('emailOrCode');
+
     if (!activeClinic?.id) {
       toast.error(t('errors.noOrganizationSelected'));
 
@@ -89,7 +92,10 @@ export function useInviteMemberDialog() {
       setIsOpen(false);
       toast.success(t('staff.inviteMemberDialog.invitationSent'));
     } catch (error) {
-      handleApiError(error);
+      handleFormApiError(error, form, {
+        email: 'emailOrCode',
+        invitationCode: 'emailOrCode'
+      });
     }
   });
 

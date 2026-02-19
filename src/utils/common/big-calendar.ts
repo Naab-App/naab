@@ -42,9 +42,14 @@ export const DEFAULT_WORKING_HOURS: WorkingHours = {
 
 export const DEFAULT_VISIBLE_HOURS: VisibleHours = { from: 0, to: 24 };
 
-export const PIXELS_PER_HOUR = 80;
+export const DEFAULT_PIXELS_PER_HOUR = 200;
+export const PIXELS_PER_HOUR = DEFAULT_PIXELS_PER_HOUR;
 export const MINUTES_PER_SNAP = 5;
 export const SLOTS_PER_HOUR = 60 / MINUTES_PER_SNAP;
+
+export function getPixelsPerHour(zoom: number): number {
+  return DEFAULT_PIXELS_PER_HOUR * zoom;
+}
 export const TIME_SLOT_MINUTES = Array.from(
   { length: SLOTS_PER_HOUR },
   (_, i) => i * MINUTES_PER_SNAP
@@ -150,9 +155,10 @@ function snapDateMinutes(date: Date, mode: 'ceil' | 'floor'): Date {
 
 export function calculateSnappedMoveMinutes(
   deltaY: number,
-  originalStartDate: Date
+  originalStartDate: Date,
+  pixelsPerHour = PIXELS_PER_HOUR
 ): number {
-  const rawDeltaMinutes = (deltaY / PIXELS_PER_HOUR) * MINUTES_PER_HOUR;
+  const rawDeltaMinutes = (deltaY / pixelsPerHour) * MINUTES_PER_HOUR;
   const originalMinutesFromMidnight = getMinutesFromDate(originalStartDate);
   const newMinutesFromMidnight = originalMinutesFromMidnight + rawDeltaMinutes;
   const snappedMinutesFromMidnight = snapMinutes(
@@ -166,9 +172,10 @@ export function calculateSnappedMoveMinutes(
 export function calculateSnappedResizeMinutes(
   deltaY: number,
   originalEndDate: Date,
-  originalStartDate: Date
+  originalStartDate: Date,
+  pixelsPerHour = PIXELS_PER_HOUR
 ): number {
-  const rawDeltaMinutes = (deltaY / PIXELS_PER_HOUR) * MINUTES_PER_HOUR;
+  const rawDeltaMinutes = (deltaY / pixelsPerHour) * MINUTES_PER_HOUR;
   const originalEndMinutesFromMidnight = getMinutesFromDate(originalEndDate);
   const newEndMinutesFromMidnight =
     originalEndMinutesFromMidnight + rawDeltaMinutes;
@@ -352,7 +359,8 @@ export function getOverlappingEventStyle(
   event: CalendarEvent,
   firstHour: number,
   position: OverlapPosition,
-  timeZone?: string
+  timeZone?: string,
+  pixelsPerHour = PIXELS_PER_HOUR
 ): {
   top: string;
   height: string;
@@ -369,8 +377,8 @@ export function getOverlappingEventStyle(
   const firstHourMinutes = firstHour * MINUTES_PER_HOUR;
   const topMinutes = startMinutes - firstHourMinutes;
 
-  const top = (topMinutes / MINUTES_PER_HOUR) * PIXELS_PER_HOUR;
-  const height = (duration / MINUTES_PER_HOUR) * PIXELS_PER_HOUR;
+  const top = (topMinutes / MINUTES_PER_HOUR) * pixelsPerHour;
+  const height = (duration / MINUTES_PER_HOUR) * pixelsPerHour;
 
   const width = 100 / position.totalColumns;
   const left = position.column * width;

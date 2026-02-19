@@ -5,7 +5,7 @@ import { useRouterState } from '@tanstack/react-router';
 import NProgress from 'nprogress';
 import 'nprogress/nprogress.css';
 
-const PROGRESS_DELAY_MS = 300;
+const PROGRESS_DELAY_MS = 120;
 
 NProgress.configure({
   showSpinner: false,

@@ -28,10 +28,10 @@ import { useTranslation } from 'react-i18next';
 import { ColumnGroupHeader } from './column-group-header';
 import { ColumnSettingsItem } from './column-settings-item';
 import { ColumnSettingsLoadingState } from './column-settings-loading-state';
+import { useInDrawer } from '@/components/ui/drawer';
 import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { useInDrawer } from '@/components/ui/drawer';
 import type { UseColumnSettingsReturn } from '@/hooks/common/use-column-settings';
 
 interface ColumnSettingsContentProps {
@@ -229,6 +229,7 @@ export function ColumnSettingsContent(props: ColumnSettingsContentProps) {
       >
         <ScrollArea
           data-column-settings-scroll-area
+          data-vaul-no-drag=""
           className="max-h-96 flex-1 overscroll-y-contain"
         >
           <div className="px-1 pb-1">
@@ -248,7 +249,7 @@ export function ColumnSettingsContent(props: ColumnSettingsContentProps) {
                       onAction={() =>
                         props.columnSettings.setAllVisibility(false)
                       }
-                      actionDisabled={props.columnSettings.visibleCount <= 1}
+                      actionDisabled={props.columnSettings.visibleCount <= props.columnSettings.minVisibleColumns}
                     />
                     <SortableContext
                       items={visibleColumnIds}
@@ -262,7 +263,7 @@ export function ColumnSettingsContent(props: ColumnSettingsContentProps) {
                             column,
                             toggleDisabled:
                               column.visible &&
-                              props.columnSettings.visibleCount <= 1,
+                              props.columnSettings.visibleCount <= props.columnSettings.minVisibleColumns,
                             sortableDisabled: isReorderDisabled,
                             onToggleVisibility: () =>
                               props.columnSettings.setColumnVisibility(

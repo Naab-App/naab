@@ -79,6 +79,11 @@ export const CLINIC_LINKS: NavigationLinkConfig[] = [
         icon: WarningDiamondIcon,
         labelKey: 'commandPalette.items.allergies',
         href: '/allergies'
+      },
+      {
+        icon: PillIcon,
+        labelKey: 'commandPalette.items.prescriptions',
+        href: '/medicines'
       }
     ]
   }
@@ -138,3 +143,4 @@ export function NavigationLinks(props: NavigationLinksProps) {
     </div>
   );
 }
+

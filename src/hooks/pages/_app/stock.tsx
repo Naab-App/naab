@@ -1,5 +1,4 @@
 import { useEffect, useMemo } from 'react';
-import type { FilterFieldDefinition } from '@/@types/common/advanced-filters';
 import type {
   DataTableAction,
   DataTableRowActionsConfig,
@@ -93,7 +92,7 @@ export function useStock(params: UseStockParams) {
                 className="h-10 w-10 rounded-md object-cover"
               />
             ) : (
-              <div className="bg-muted flex h-10 w-10 items-center justify-center rounded-md">
+              <div className="bg-background-elevated shrink-0 flex h-10 w-10 items-center justify-center rounded-md">
                 <PackageIcon className="text-muted-foreground h-5 w-5" />
               </div>
             )}
@@ -237,27 +236,6 @@ export function useStock(params: UseStockParams) {
     navigate({ to: '/stock/$stockId/edit', params: { stockId: item.id } });
   };
 
-  const filterFields: FilterFieldDefinition[] = [
-    { id: 'name', label: t('stock.columns.name'), type: 'string' },
-    { id: 'category', label: t('stock.columns.category'), type: 'string' },
-    { id: 'sku', label: t('stock.columns.sku'), type: 'string' },
-    { id: 'vendor', label: t('stock.columns.vendor'), type: 'string' },
-    { id: 'quantity', label: t('stock.columns.quantity'), type: 'number' },
-    {
-      id: 'status',
-      label: t('stock.columns.status'),
-      type: 'enum',
-      options: [
-        { label: t('stock.tabs.inStock'), value: 'in_stock' },
-        { label: t('stock.tabs.lowStock'), value: 'low_stock' },
-        { label: t('stock.tabs.outOfStock'), value: 'out_of_stock' }
-      ]
-    },
-    { id: 'assetValue', label: t('stock.columns.assetValue'), type: 'number' }
-  ];
-
-  const searchFields: (keyof StockItem)[] = ['name', 'category', 'sku', 'vendor'];
-
   return {
     columns,
     data,
@@ -265,8 +243,6 @@ export function useStock(params: UseStockParams) {
     action,
     rowActions,
     labels,
-    filterFields,
-    searchFields,
     isFetching: params.isFetching ?? false,
     tabFilter,
     handleTabFilterChange,

@@ -8168,8 +8168,8 @@ export interface paths {
                     search?: string;
                     /** @description JSON-encoded filter expression. Supports nested AND/OR groups with operators: eq, neq, contains, notContains, startsWith, endsWith, gt, gte, lt, lte, between, in, notIn, isEmpty, isNotEmpty. */
                     filter?: string;
-                    /** @description Field to sort by: firstName, lastName, phone, createdAt, status, totalPaid, totalUnpaid, totalInvoiced, lastVisitAt */
-                    sortBy?: "firstName" | "lastName" | "phone" | "createdAt" | "status" | "totalPaid" | "totalUnpaid" | "totalInvoiced" | "lastVisitAt";
+                    /** @description Field to sort by: fullName, phone, createdAt, status, totalPaid, totalUnpaid, totalInvoiced, lastVisitAt */
+                    sortBy?: "fullName" | "phone" | "createdAt" | "status" | "totalPaid" | "totalUnpaid" | "totalInvoiced" | "lastVisitAt";
                     /** @description Sort order (asc or desc, defaults to desc) */
                     sortOrder?: "asc" | "desc";
                     primaryDentistId?: string;
@@ -8195,8 +8195,7 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 customId?: string | null;
-                                firstName: string;
-                                lastName: string;
+                                fullName: string;
                                 dateOfBirth?: string | null;
                                 age?: number | null;
                                 /** @enum {string|null} */
@@ -8337,8 +8336,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         customId?: string | null;
-                        firstName: string;
-                        lastName: string;
+                        fullName: string;
                         /** Format: date */
                         dateOfBirth?: string | null;
                         /** @enum {string|null} */
@@ -8371,8 +8369,7 @@ export interface paths {
                             /** Format: uuid */
                             id: string;
                             customId?: string | null;
-                            firstName: string;
-                            lastName: string;
+                            fullName: string;
                             dateOfBirth?: string | null;
                             age?: number | null;
                             /** @enum {string|null} */
@@ -8565,8 +8562,7 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 customId?: string | null;
-                                firstName: string;
-                                lastName: string;
+                                fullName: string;
                                 photoUrl?: string | null;
                             }[];
                             meta: {
@@ -8690,8 +8686,7 @@ export interface paths {
                             /** Format: uuid */
                             id: string;
                             customId?: string | null;
-                            firstName: string;
-                            lastName: string;
+                            fullName: string;
                             dateOfBirth?: string | null;
                             age?: number | null;
                             /** @enum {string|null} */
@@ -9056,8 +9051,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         customId?: string | null;
-                        firstName?: string;
-                        lastName?: string;
+                        fullName?: string;
                         /** Format: date */
                         dateOfBirth?: string | null;
                         /** @enum {string|null} */
@@ -9090,8 +9084,7 @@ export interface paths {
                             /** Format: uuid */
                             id: string;
                             customId?: string | null;
-                            firstName: string;
-                            lastName: string;
+                            fullName: string;
                             dateOfBirth?: string | null;
                             age?: number | null;
                             /** @enum {string|null} */
@@ -9345,8 +9338,7 @@ export interface paths {
                             /** Format: uuid */
                             id: string;
                             customId?: string | null;
-                            firstName: string;
-                            lastName: string;
+                            fullName: string;
                             dateOfBirth?: string | null;
                             age?: number | null;
                             /** @enum {string|null} */
@@ -15660,8 +15652,7 @@ export interface paths {
                                 patient?: {
                                     /** Format: uuid */
                                     id: string;
-                                    firstName: string;
-                                    lastName: string;
+                                    fullName: string;
                                     address?: string | null;
                                 };
                                 visit?: {
@@ -15853,8 +15844,7 @@ export interface paths {
                             patient?: {
                                 /** Format: uuid */
                                 id: string;
-                                firstName: string;
-                                lastName: string;
+                                fullName: string;
                                 address?: string | null;
                             };
                             visit?: {
@@ -16033,8 +16023,7 @@ export interface paths {
                             patient?: {
                                 /** Format: uuid */
                                 id: string;
-                                firstName: string;
-                                lastName: string;
+                                fullName: string;
                                 address?: string | null;
                             };
                             visit?: {
@@ -16448,8 +16437,7 @@ export interface paths {
                             patient?: {
                                 /** Format: uuid */
                                 id: string;
-                                firstName: string;
-                                lastName: string;
+                                fullName: string;
                                 address?: string | null;
                             };
                             visit?: {
@@ -16694,8 +16682,7 @@ export interface paths {
                             patient?: {
                                 /** Format: uuid */
                                 id: string;
-                                firstName: string;
-                                lastName: string;
+                                fullName: string;
                                 address?: string | null;
                             };
                             visit?: {
@@ -16910,8 +16897,7 @@ export interface paths {
                             patient?: {
                                 /** Format: uuid */
                                 id: string;
-                                firstName: string;
-                                lastName: string;
+                                fullName: string;
                                 address?: string | null;
                             };
                             visit?: {
@@ -29115,8 +29101,7 @@ export interface paths {
                             linkedPatients: {
                                 /** Format: uuid */
                                 patientId: string;
-                                firstName: string;
-                                lastName: string;
+                                fullName: string;
                                 clinicName: string;
                                 organizationId: string;
                             }[];

@@ -1,7 +1,7 @@
 import { MonitorIcon, MoonIcon, SunIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import { AppearanceOptionPicker } from '@/components/pages/_app/settings/tab-appearance/appearance-option-picker';
 import { AppearanceSection } from '@/components/pages/_app/settings/tab-appearance/appearance-section';
-import { Tabs, TabsList, TabsTab } from '@/components/ui/tabs';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { THEME_MODE_OPTIONS } from '@/constants/pages/_app/settings';
 import { usePermissions } from '@/hooks/common/use-permissions';
@@ -12,7 +12,7 @@ interface ThemeModeSectionProps {
   onChange: (theme: ThemeMode) => void;
 }
 
-const THEME_ICONS = {
+const THEME_ICONS: Record<string, typeof SunIcon> = {
   light: SunIcon,
   dark: MoonIcon,
   system: MonitorIcon
@@ -24,36 +24,34 @@ export function ThemeModeSection(props: ThemeModeSectionProps) {
   const canChangeTheme = hasPermission(PERMISSIONS.UPLOADS_CREATE);
   const isPermissionDenied = isPermissionsReady && !canChangeTheme;
 
-  const handleValueChange = (value: string | number | null) => {
+  const handleValueChange = (value: string) => {
     if (isPermissionDenied) return;
-    if (value) {
-      props.onChange(value as ThemeMode);
-    }
+    props.onChange(value as ThemeMode);
   };
+
+  const options = THEME_MODE_OPTIONS.map((option) => {
+    const IconComponent = THEME_ICONS[option.value];
+
+    return {
+      value: option.value,
+      label: t(option.labelKey),
+      icon: IconComponent ? (
+        <IconComponent className="size-4" weight="duotone" />
+      ) : undefined
+    };
+  });
 
   return (
     <AppearanceSection
       title={t('settings.appearance.themeMode.title')}
       description={t('settings.appearance.themeMode.description')}
     >
-      <Tabs value={props.value} onValueChange={handleValueChange}>
-        <TabsList>
-          {THEME_MODE_OPTIONS.map((option) => {
-            const IconComponent = THEME_ICONS[option.value];
-
-            return (
-              <TabsTab
-                key={option.value}
-                value={option.value}
-                disabled={isPermissionDenied}
-              >
-                <IconComponent className="size-4" weight="duotone" />
-                <span>{t(option.labelKey)}</span>
-              </TabsTab>
-            );
-          })}
-        </TabsList>
-      </Tabs>
+      <AppearanceOptionPicker
+        value={props.value}
+        onValueChange={handleValueChange}
+        options={options}
+        disabled={isPermissionDenied}
+      />
     </AppearanceSection>
   );
 }

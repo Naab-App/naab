@@ -1,13 +1,9 @@
-import { useReducer, useRef, type RefObject } from 'react';
+import { type RefObject, useReducer, useRef } from 'react';
 import type { CalendarEvent } from '@/@types/common/big-calendar';
 import { useDndMonitor } from '@dnd-kit/core';
+import { useCalendarContext } from '@/components/common/big-calendar/calendar-context';
 import { EventDropIndicator } from '@/components/common/big-calendar/dnd/event-drop-indicator';
-import {
-  PIXELS_PER_HOUR,
-  getOverlappingEventStyle
-} from '@/utils/common/big-calendar';
-
-const PIXELS_PER_MINUTE = PIXELS_PER_HOUR / 60;
+import { getOverlappingEventStyle } from '@/utils/common/big-calendar';
 
 interface ActiveDropOverlayLayerProps {
   activeEvent: CalendarEvent | null;
@@ -24,6 +20,8 @@ interface ActiveDropOverlayLayerProps {
 }
 
 export function ActiveDropOverlayLayer(props: ActiveDropOverlayLayerProps) {
+  const { pixelsPerHour } = useCalendarContext();
+  const pixelsPerMinute = pixelsPerHour / 60;
   const [, forceRender] = useReducer((x: number) => x + 1, 0);
   const lastRenderedRef = useRef({
     snappedDelta: 0,
@@ -49,11 +47,19 @@ export function ActiveDropOverlayLayer(props: ActiveDropOverlayLayerProps) {
       forceRender();
     },
     onDragEnd() {
-      lastRenderedRef.current = { snappedDelta: 0, hasDragConflict: false, dragOverDoctorId: null };
+      lastRenderedRef.current = {
+        snappedDelta: 0,
+        hasDragConflict: false,
+        dragOverDoctorId: null
+      };
       forceRender();
     },
     onDragCancel() {
-      lastRenderedRef.current = { snappedDelta: 0, hasDragConflict: false, dragOverDoctorId: null };
+      lastRenderedRef.current = {
+        snappedDelta: 0,
+        hasDragConflict: false,
+        dragOverDoctorId: null
+      };
       forceRender();
     }
   });
@@ -81,13 +87,15 @@ export function ActiveDropOverlayLayer(props: ActiveDropOverlayLayerProps) {
     return null;
   }
 
-  const columnOffset = doctorIndex * props.columnWidth * props.columnOffsetMultiplier;
+  const columnOffset =
+    doctorIndex * props.columnWidth * props.columnOffsetMultiplier;
 
   const style = getOverlappingEventStyle(
     props.activeEvent,
     props.firstHour,
     { column: 0, totalColumns: 1 },
-    props.timeZone
+    props.timeZone,
+    pixelsPerHour
   );
 
   return (
@@ -101,7 +109,7 @@ export function ActiveDropOverlayLayer(props: ActiveDropOverlayLayerProps) {
     >
       <div className="absolute z-5 px-0.5 py-1" style={style}>
         <EventDropIndicator
-          snappedOffsetY={snappedDeltaMinutes * PIXELS_PER_MINUTE}
+          snappedOffsetY={snappedDeltaMinutes * pixelsPerMinute}
           dayOffset={0}
           hasConflict={hasDragConflict}
         />

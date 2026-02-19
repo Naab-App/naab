@@ -1,8 +1,24 @@
 import type { QueryClient } from '@tanstack/react-query';
 import type { OptimisticContext } from '../common/cache-utils-factory';
 import { createCacheUtils } from '../common/cache-utils-factory';
-import { invalidateSalesRelatedStats } from '../dashboard/cache-utils';
+import {
+  invalidateSalesRelatedStats,
+  optimisticallyAdjustDashboardStats,
+  optimisticallyAdjustSalesStats,
+  restoreDashboardStats,
+  restoreSalesStats
+} from '../dashboard/cache-utils';
+import type {
+  DashboardStatsResponse,
+  SalesStatsResponse
+} from '../dashboard/types';
 import { patientsKeys } from '../patients/keys';
+import {
+  type TreasuryOptimisticContext,
+  optimisticallyAdjustTreasuryTotals,
+  restoreTreasuryQueries,
+  saveTreasuryQueries
+} from '../treasury/cache-utils';
 import { treasuryKeys } from '../treasury/keys';
 import { visitsKeys } from '../visits/keys';
 import type { VisitListResponse } from '../visits/types';
@@ -13,6 +29,7 @@ import type {
   InvoiceResponse,
   UpdateInvoiceRequest
 } from './types';
+import { parseNumeric } from '@/utils/common/currency';
 
 export type InvoiceOptimisticContext = OptimisticContext<
   InvoiceResponse,
@@ -21,18 +38,9 @@ export type InvoiceOptimisticContext = OptimisticContext<
 
 type InvoiceListItem = InvoiceListResponse['data'][number];
 
-function normalizeAmount(value: number | string | null | undefined): number {
-  if (typeof value === 'number') return value;
-  if (typeof value === 'string') {
-    const parsed = parseFloat(value);
-
-    return Number.isFinite(parsed) ? parsed : 0;
-  }
-
-  return 0;
-}
-
-function getInvoicePatientId(invoice: InvoiceResponse | undefined): string | null {
+function getInvoicePatientId(
+  invoice: InvoiceResponse | undefined
+): string | null {
   if (!invoice) return null;
   const withPatientId = invoice as { patientId?: string };
   if (withPatientId.patientId) return withPatientId.patientId;
@@ -55,21 +63,29 @@ const cacheUtils = createCacheUtils<
   }
 });
 
-export const onMutateCreateInvoice = cacheUtils.onMutateCreate;
-export const onMutateUpdateInvoice = cacheUtils.onMutateUpdate;
 export const onMutateDeleteInvoice = cacheUtils.onMutateDelete;
 export const onErrorInvoice = cacheUtils.onError;
+
+export interface DentistContext {
+  myDentistId: string | null;
+  invoiceDentistId: string | null;
+  commissionRate: number;
+}
 
 export interface AddPaymentOptimisticContext {
   previousLists: [readonly unknown[], InvoiceListResponse | undefined][];
   previousDetail: InvoiceResponse | undefined;
   previousVisits: [readonly unknown[], VisitListResponse | undefined][];
+  previousSalesStats: SalesStatsResponse | undefined;
+  previousDashboardStats: DashboardStatsResponse | undefined;
+  previousTreasury: TreasuryOptimisticContext | undefined;
 }
 
 export async function onMutateAddPayment(
   queryClient: QueryClient,
   invoiceId: string,
-  paymentAmount: number
+  paymentAmount: number,
+  dentistContext?: DentistContext
 ): Promise<AddPaymentOptimisticContext> {
   await queryClient.cancelQueries({
     queryKey: invoicesKeys.lists(),
@@ -92,7 +108,8 @@ export async function onMutateAddPayment(
   );
 
   const newStatus: InvoiceResponse['status'] =
-    previousDetail && normalizeAmount(previousDetail.balance) - paymentAmount <= 0
+    previousDetail &&
+    parseNumeric(previousDetail.balance) - paymentAmount <= 0
       ? 'paid'
       : 'partial';
 
@@ -107,10 +124,10 @@ export async function onMutateAddPayment(
           if (invoice.id !== invoiceId) return invoice;
 
           const newPaidAmount =
-            normalizeAmount(invoice.paidAmount) + paymentAmount;
+            parseNumeric(invoice.paidAmount) + paymentAmount;
           const newBalance = Math.max(
             0,
-            normalizeAmount(invoice.balance) - paymentAmount
+            parseNumeric(invoice.balance) - paymentAmount
           );
           const listStatus: InvoiceListItem['status'] =
             newBalance <= 0 ? 'paid' : 'partial';
@@ -128,25 +145,23 @@ export async function onMutateAddPayment(
 
   if (previousDetail) {
     const newPaidAmount =
-      normalizeAmount(previousDetail.paidAmount) + paymentAmount;
+      parseNumeric(previousDetail.paidAmount) + paymentAmount;
     const newBalance = Math.max(
       0,
-      normalizeAmount(previousDetail.balance) - paymentAmount
+      parseNumeric(previousDetail.balance) - paymentAmount
     );
 
-    queryClient.setQueryData<InvoiceResponse>(
-      invoicesKeys.detail(invoiceId),
-      {
-        ...previousDetail,
-        paidAmount: String(newPaidAmount),
-        balance: String(newBalance),
-        status: newStatus
-      }
-    );
+    queryClient.setQueryData<InvoiceResponse>(invoicesKeys.detail(invoiceId), {
+      ...previousDetail,
+      paidAmount: String(newPaidAmount),
+      balance: String(newBalance),
+      status: newStatus
+    });
   }
 
   const patientId = getInvoicePatientId(previousDetail);
-  let previousVisits: [readonly unknown[], VisitListResponse | undefined][] = [];
+  let previousVisits: [readonly unknown[], VisitListResponse | undefined][] =
+    [];
 
   if (patientId) {
     await queryClient.cancelQueries({
@@ -175,7 +190,9 @@ export async function onMutateAddPayment(
       {
         queryKey: visitsKeys.lists(),
         predicate: (query) => {
-          const filters = query.queryKey[2] as { patientId?: string } | undefined;
+          const filters = query.queryKey[2] as
+            | { patientId?: string }
+            | undefined;
 
           return filters?.patientId === patientId;
         }
@@ -198,7 +215,51 @@ export async function onMutateAddPayment(
     );
   }
 
-  return { previousLists, previousDetail, previousVisits };
+  const isMyPayment =
+    dentistContext &&
+    dentistContext.myDentistId &&
+    dentistContext.invoiceDentistId &&
+    dentistContext.myDentistId === dentistContext.invoiceDentistId;
+
+  let previousSalesStats: SalesStatsResponse | undefined;
+  let previousDashboardStats: DashboardStatsResponse | undefined;
+
+  if (isMyPayment) {
+    const dentistShare =
+      Math.round(
+        ((paymentAmount * dentistContext.commissionRate) / 100) * 100
+      ) / 100;
+
+    previousSalesStats = await optimisticallyAdjustSalesStats(
+      queryClient,
+      dentistShare,
+      paymentAmount
+    );
+    previousDashboardStats = await optimisticallyAdjustDashboardStats(
+      queryClient,
+      dentistShare,
+      paymentAmount
+    );
+  }
+
+  let previousTreasury: TreasuryOptimisticContext | undefined;
+  if (dentistContext?.invoiceDentistId) {
+    previousTreasury = saveTreasuryQueries(queryClient);
+    optimisticallyAdjustTreasuryTotals(
+      queryClient,
+      paymentAmount,
+      dentistContext.commissionRate
+    );
+  }
+
+  return {
+    previousLists,
+    previousDetail,
+    previousVisits,
+    previousSalesStats,
+    previousDashboardStats,
+    previousTreasury
+  };
 }
 
 export function onErrorAddPayment(
@@ -222,6 +283,10 @@ export function onErrorAddPayment(
   for (const [key, data] of context.previousVisits) {
     queryClient.setQueryData(key, data);
   }
+
+  restoreSalesStats(queryClient, context.previousSalesStats);
+  restoreDashboardStats(queryClient, context.previousDashboardStats);
+  restoreTreasuryQueries(queryClient, context.previousTreasury);
 }
 
 export function onSettledInvoice(

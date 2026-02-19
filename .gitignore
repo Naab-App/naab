@@ -9,7 +9,7 @@ count.txt
 .tanstack
 .wrangler
 .cursor
-.eslintcache*
 
-# Ralph config (may contain API key)
-.cursor/ralph-config.json
+dev-artifacts/cache/
+dev-artifacts/typescript-reports/
+dev-artifacts/traces/

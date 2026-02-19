@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { DataTableAction } from '@/@types/common/data-table';
 import type { BillingPlan, BillingPlanId } from '@/@types/pages/_app/settings';
 import { api } from '@/api';
@@ -19,10 +19,33 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import type { BadgeProps } from '@/components/ui/badge';
 import { Badge } from '@/components/ui/badge';
-import { AVAILABLE_PLANS } from '@/constants/pages/_app/settings/billing';
 import { useSubscription } from '@/hooks/common/use-subscription';
 import { formatDate } from '@/utils/common/date-format';
 import { getStripeLocale } from '@/utils/common/stripe-locale';
+
+const PLAN_UI_META: Record<
+  string,
+  { nameKey: string; descriptionKey: string; price: number; priceAnnual: number }
+> = {
+  starter: {
+    nameKey: 'settings.billing.plans.starter.name',
+    descriptionKey: 'settings.billing.plans.starter.description',
+    price: 99,
+    priceAnnual: 79
+  },
+  professional: {
+    nameKey: 'settings.billing.plans.professional.name',
+    descriptionKey: 'settings.billing.plans.professional.description',
+    price: 199,
+    priceAnnual: 159
+  },
+  enterprise: {
+    nameKey: 'settings.billing.plans.enterprise.name',
+    descriptionKey: 'settings.billing.plans.enterprise.description',
+    price: 399,
+    priceAnnual: 319
+  }
+};
 
 export type BillingHook = ReturnType<typeof useBilling>;
 
@@ -72,10 +95,41 @@ export function useBilling() {
     });
   }, [navigate, queryClient, search.tab]);
 
-  const plans: BillingPlan[] = AVAILABLE_PLANS.map((plan) => ({
-    ...plan,
-    isCurrent: plan.id === currentPlanId
-  }));
+  const { data: plansData } = api.subscriptions.hooks.useSubscriptionPlans();
+
+  const plans: BillingPlan[] = useMemo(() => {
+    if (!plansData?.plans) {
+      return Object.entries(PLAN_UI_META).map(([id, meta]) => ({
+        id: id as BillingPlanId,
+        nameKey: meta.nameKey,
+        descriptionKey: meta.descriptionKey,
+        price: meta.price,
+        priceAnnual: meta.priceAnnual,
+        branchesLimit: 0,
+        dentistsLimit: 0,
+        patientsLimit: 0,
+        isCurrent: id === currentPlanId
+      }));
+    }
+
+    return plansData.plans.map((plan) => {
+      const meta = PLAN_UI_META[plan.id.toLowerCase()];
+
+      return {
+        id: plan.id.toLowerCase() as BillingPlanId,
+        nameKey: meta?.nameKey ?? `settings.billing.plans.${plan.id.toLowerCase()}.name`,
+        descriptionKey:
+          meta?.descriptionKey ??
+          `settings.billing.plans.${plan.id.toLowerCase()}.description`,
+        price: meta?.price ?? 0,
+        priceAnnual: meta?.priceAnnual ?? 0,
+        branchesLimit: plan.limits.maxBranches,
+        dentistsLimit: plan.limits.maxDentists,
+        patientsLimit: plan.limits.maxPatients,
+        isCurrent: plan.id.toLowerCase() === currentPlanId
+      };
+    });
+  }, [plansData, currentPlanId]);
 
   const currentPlan = plans.find((p) => p.isCurrent) ?? null;
 

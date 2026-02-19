@@ -27,8 +27,6 @@ export const keys = {
   lists: () => [...keys.all, 'list'] as const,
   list: (filters?: VisitListFilters) =>
     [...keys.lists(), normalizeFilters(filters)] as const,
-  byDateRange: () => [...keys.all, 'by-date-range'] as const,
-  byDate: () => [...keys.all, 'by-date'] as const,
 
   details: () => [...keys.all, 'detail'] as const,
   detail: (visitId: string) => [...keys.details(), visitId] as const,

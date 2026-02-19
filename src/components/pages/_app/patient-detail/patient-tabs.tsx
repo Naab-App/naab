@@ -3,6 +3,7 @@ import { type Tab, Tabs } from '@/components/common/custom-tabs';
 import { TabInvoices } from '@/components/pages/_app/patient-detail/tab-invoices';
 import { TabPatientInformation } from '@/components/pages/_app/patient-detail/tab-patient-information/tab-patient-information';
 import { TabTeethDiagram } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/tab-teeth-diagram';
+import { TabPrescriptions } from '@/components/pages/_app/patient-detail/tab-prescriptions/tab-prescriptions';
 import { TabVisitHistory } from '@/components/pages/_app/patient-detail/tab-visit-history';
 import type {
   PatientDetailHook,
@@ -29,6 +30,10 @@ export function PatientTabs(props: PatientTabsProps) {
     {
       label: t('patientDetail.tabs.teethDiagram'),
       value: 'teeth-diagram'
+    },
+    {
+      label: t('patientDetail.tabs.prescriptions'),
+      value: 'prescriptions'
     }
   ];
   const handleTabChange = (value: string) => {
@@ -44,6 +49,8 @@ export function PatientTabs(props: PatientTabsProps) {
         return <TabVisitHistory patientDetail={props.patientDetail} />;
       case 'invoices':
         return <TabInvoices patientDetail={props.patientDetail} />;
+      case 'prescriptions':
+        return <TabPrescriptions patientDetail={props.patientDetail} />;
       default:
         return <TabPatientInformation patientDetail={props.patientDetail} />;
     }
@@ -64,7 +71,7 @@ export function PatientTabs(props: PatientTabsProps) {
         showAllTab={false}
         noNegativeMargin={isTeethDiagram}
       />
-      <div className="flex-1 min-h-0">{renderTabContent()}</div>
+      <div className="flex flex-col flex-1 min-h-0">{renderTabContent()}</div>
     </div>
   );
 }

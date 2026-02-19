@@ -18,12 +18,18 @@ import { addMinutes } from 'date-fns';
 import type { TFunction } from 'i18next';
 import { DateTimePicker } from '@/components/common/date-time-picker/date-time-picker';
 import { ProductImage } from '@/components/common/product-image/product-image';
+import { QuantityStepper } from '@/components/common/quantity-stepper/quantity-stepper';
 import { TruncateText } from '@/components/common/truncate-text';
 import type { VisitStockItem } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/tab-teeth-diagram';
 import { UserAvatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
+import {
+  Empty,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle
+} from '@/components/ui/empty';
 import {
   Popover,
   PopoverContent,
@@ -52,10 +58,12 @@ interface SidebarVisitCardProps {
   onSelect: () => void;
   onDelete: () => void;
   onPayInvoice?: () => Promise<void>;
+  onPrefetchInvoice?: () => void;
   onUpdateVisit: TeethDiagramHook['updateVisit'];
   selectedStockIds: Set<string>;
   onSelectStockItem: (item: StockItemListItem) => void;
   onRemoveStockItem: (itemId: string) => void;
+  onUpdateStockItemQuantity: (stockItemId: string, quantity: number) => void;
   stockItems: VisitStockItem[];
   dentists: TeethDiagramHook['dentistOptions'];
   t: TFunction;
@@ -228,7 +236,8 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
     <div
       role="button"
       tabIndex={0}
-      onClick={props.onSelect}
+      onMouseDown={props.onSelect}
+      onMouseEnter={props.onPrefetchInvoice}
       onKeyDown={(event) => {
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();
@@ -248,7 +257,7 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
           size="equal"
           aria-label={props.t('common.delete')}
           className="absolute -top-2 -end-2 size-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity duration-150 z-10 bg-background-default rounded-full border border-border-default hover:bg-red-50 dark:hover:bg-red-950 hover:border-red-200 dark:hover:border-red-800 hover:text-error"
-          onClick={(event) => {
+          onMouseDown={(event) => {
             event.stopPropagation();
             props.onDelete();
           }}
@@ -278,7 +287,7 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
                         : 'hover:bg-secondary cursor-pointer'
                     )}
                     disabled={isLocked}
-                    onClick={(event) => event.stopPropagation()}
+                    onMouseDown={(event) => event.stopPropagation()}
                   >
                     {currentDentist ? (
                       <UserAvatar
@@ -322,7 +331,7 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
             <PopoverContent
               align="start"
               className="p-1.5 w-56"
-              onClick={(event) => event.stopPropagation()}
+              onMouseDown={(event) => event.stopPropagation()}
             >
               <div className="flex flex-col gap-0.5">
                 {props.dentists.map((dentist) => (
@@ -334,7 +343,10 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
                       'hover:bg-background-surface',
                       dentist.id === visit.dentistId && 'bg-primary/5'
                     )}
-                    onClick={() => handleDentistSelect(dentist.id)}
+                    onMouseDown={(event) => {
+                      event.stopPropagation();
+                      handleDentistSelect(dentist.id);
+                    }}
                   >
                     <UserAvatar
                       name={dentist.user.name}
@@ -357,10 +369,7 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
               </div>
             </PopoverContent>
           </Popover>
-          <Badge
-            variant={badgeConfig.variant}
-            className="text-xs shrink-0"
-          >
+          <Badge variant={badgeConfig.variant} className="text-xs shrink-0">
             <badgeConfig.icon
               className="size-3.5"
               weight="bold"
@@ -382,7 +391,7 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
                     : 'hover:text-text-primary hover:bg-secondary cursor-pointer'
                 )}
                 disabled={isLocked}
-                onClick={(event) => {
+                onMouseDown={(event) => {
                   event.stopPropagation();
                   if (!isLocked) {
                     setIsDatePickerOpen(true);
@@ -406,7 +415,7 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
 
                         return `${datePart} (${durationText})`;
                       })()
-                    : props.t('treatmentPlanPage.notScheduled')}
+                    : props.t('teethDiagram.notScheduled')}
                 </span>
               </button>
             </TooltipTrigger>
@@ -427,7 +436,7 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
               <button
                 type="button"
                 className="inline-flex items-center gap-1.5 text-xs transition-colors rounded px-1.5 py-1 -mx-1.5 -my-1 hover:text-text-primary hover:bg-secondary cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
-                onClick={(event) => event.stopPropagation()}
+                onMouseDown={(event) => event.stopPropagation()}
               >
                 <ToothIcon size={14} weight="duotone" aria-hidden="true" />
                 <span>{treatmentCount}</span>
@@ -436,7 +445,7 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
             <PopoverContent
               align="start"
               className="p-2 w-64"
-              onClick={(event) => event.stopPropagation()}
+              onMouseDown={(event) => event.stopPropagation()}
             >
               {hasTreatments ? (
                 <ScrollArea className="max-h-60">
@@ -480,7 +489,7 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
                 <button
                   type="button"
                   className="inline-flex items-center gap-1.5 text-xs transition-colors rounded px-1.5 py-1 -mx-1.5 -my-1 hover:text-text-primary hover:bg-secondary cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
-                  onClick={(event) => event.stopPropagation()}
+                  onMouseDown={(event) => event.stopPropagation()}
                 >
                   <CubeIcon size={14} weight="duotone" aria-hidden="true" />
                   <span>{stockItemCount}</span>
@@ -490,7 +499,7 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
                 align="start"
                 sideOffset={8}
                 className="w-64 p-2"
-                onClick={(event) => event.stopPropagation()}
+                onMouseDown={(event) => event.stopPropagation()}
               >
                 {hasStockItems ? (
                   <ScrollArea className="max-h-60">
@@ -533,7 +542,7 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
                 <button
                   type="button"
                   className="inline-flex items-center gap-1.5 text-xs transition-colors rounded px-1.5 py-1 -mx-1.5 -my-1 hover:text-text-primary hover:bg-secondary cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
-                  onClick={(event) => event.stopPropagation()}
+                  onMouseDown={(event) => event.stopPropagation()}
                 >
                   <CubeIcon size={14} weight="duotone" aria-hidden="true" />
                   <span>{stockItemCount}</span>
@@ -543,7 +552,7 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
                 align="start"
                 sideOffset={8}
                 className="w-80 overflow-hidden p-0"
-                onClick={(event) => event.stopPropagation()}
+                onMouseDown={(event) => event.stopPropagation()}
               >
                 <div className="flex items-center gap-2 border-b border-border-default px-3 py-2.5">
                   <MagnifyingGlassIcon
@@ -612,7 +621,10 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
                               <button
                                 key={item.id}
                                 type="button"
-                                onClick={() => productPicker.handleSelect(item)}
+                                onMouseDown={(event) => {
+                                  event.stopPropagation();
+                                  productPicker.handleSelect(item);
+                                }}
                                 style={{
                                   height: `${virtualItem.size}px`,
                                   transform: `translateY(${virtualItem.start}px)`
@@ -653,6 +665,57 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
                     </>
                   )}
                 </div>
+                {hasStockItems && (
+                  <div className="border-t border-border-default">
+                    <ScrollArea className="max-h-40">
+                      <div className="flex flex-col gap-0.5 p-1.5">
+                        {props.stockItems.map((item) => (
+                          <div
+                            key={item.id}
+                            className="flex items-center gap-2 rounded-lg px-2 py-1.5"
+                            onMouseDown={(event) => event.stopPropagation()}
+                          >
+                            <ProductImage
+                              name={item.name}
+                              imageUrl={item.imageUrl}
+                              size="sm"
+                            />
+                            <span className="min-w-0 text-sm text-text-primary truncate">
+                              {item.name}
+                            </span>
+                            <QuantityStepper
+                              size="sm"
+                              value={item.quantity}
+                              min={1}
+                              onChange={(quantity) =>
+                                props.onUpdateStockItemQuantity(
+                                  item.id,
+                                  quantity
+                                )
+                              }
+                              className="shrink-0 ms-auto"
+                            />
+                            <button
+                              type="button"
+                              className="flex items-center justify-center size-5 shrink-0 rounded text-text-tertiary hover:text-error transition-colors cursor-pointer"
+                              onMouseDown={(event) => {
+                                event.stopPropagation();
+                                props.onRemoveStockItem(item.id);
+                              }}
+                              aria-label={props.t('common.delete')}
+                            >
+                              <XIcon
+                                className="size-3"
+                                weight="bold"
+                                aria-hidden="true"
+                              />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </ScrollArea>
+                  </div>
+                )}
               </PopoverContent>
             </Popover>
           )}
@@ -677,7 +740,7 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
             variant="outline"
             size="sm"
             className="h-7 gap-1.5 px-2.5 text-xs"
-            onClick={handlePayInvoice}
+            onMouseDown={handlePayInvoice}
             disabled={!canPayInvoice}
           >
             <ReceiptIcon

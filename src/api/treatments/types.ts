@@ -27,6 +27,8 @@ export type GetTreatmentsQueryParams = Omit<
   'isActive'
 > & {
   isActive?: boolean;
+  search?: string;
+  filter?: string;
 };
 
 export type GetTreatmentsSummaryQueryParams =

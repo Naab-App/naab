@@ -1,5 +1,11 @@
 import type { MouseEvent, ReactNode } from 'react';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  memo,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef
+} from 'react';
 import type { FilterFieldDefinition } from '@/@types/common/advanced-filters';
 import type {
   DataTableAction,
@@ -22,12 +28,13 @@ import {
 } from '@/hooks/common/data-table';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useColumnSettings } from '@/hooks/common/use-column-settings';
-import { useTableAdvancedFilters } from '@/hooks/common/use-table-advanced-filters';
-import { useKeyboardShortcut } from '@/hooks/core/keyboard-shortcuts';
 import {
   MOBILE_CLIENT_PAGE_SIZE,
   useMobileInfiniteScroll
 } from '@/hooks/common/use-mobile-infinite-scroll';
+import type { UseAdvancedFiltersReturn } from '@/hooks/common/use-advanced-filters';
+import { useTableAdvancedFilters } from '@/hooks/common/use-table-advanced-filters';
+import { useKeyboardShortcut } from '@/hooks/core/keyboard-shortcuts';
 import { useDataTablePageStore } from '@/stores/data-table-page';
 import { cn } from '@/utils/common/cn';
 
@@ -78,7 +85,10 @@ interface DataTablePageProps<TData, TValue, TTab extends string = string> {
   initialSorting?: SortingState;
   onSortingChange?: (sorting: SortingState) => void;
   serverPagination?: ServerPaginationConfig;
+  serverSideTabs?: boolean;
   filterFields?: FilterFieldDefinition[];
+  advancedFilters?: UseAdvancedFiltersReturn;
+  minVisibleColumns?: number;
 }
 
 function getColumnId<TData, TValue>(column: ColumnDef<TData, TValue>): string {
@@ -92,7 +102,7 @@ function getColumnId<TData, TValue>(column: ColumnDef<TData, TValue>): string {
   return '';
 }
 
-export function DataTablePage<
+function DataTablePageInner<
   TData,
   TValue = unknown,
   TTab extends string = string
@@ -137,32 +147,40 @@ export function DataTablePage<
   });
 
   const effectiveData = mobileScroll.displayData;
-  const [stableData, setStableData] = useState<TData[]>(effectiveData);
+  const stableDataRef = useRef<TData[]>(effectiveData);
+
+  if (!isDataFetching || effectiveData.length > 0) {
+    stableDataRef.current = effectiveData;
+  }
+
+  const stableData = stableDataRef.current;
 
   const hasTabs = Boolean(props.tabs);
   const hasControlledTabs = hasTabs && typeof props.tabFilter !== 'undefined';
-
-  useEffect(() => {
-    if (!isDataFetching || effectiveData.length > 0) {
-      setStableData(effectiveData);
-    }
-  }, [isDataFetching, effectiveData]);
 
   const shouldHoldData =
     isDataFetching &&
     props.data.length === 0 &&
     stableData.length > 0 &&
     !mobileScroll.isLoadingMore;
+  const isTableBusy = isDataFetching && !mobileScroll.isLoadingMore;
   const rawTableData = shouldHoldData ? stableData : effectiveData;
 
-  const {
-    data: tableData,
-    advancedFilters
-  } = useTableAdvancedFilters(props.columns, rawTableData, props.filterFields);
+  const hasExternalAdvancedFilters = Boolean(props.advancedFilters);
+  const internalFilters = useTableAdvancedFilters(
+    props.columns,
+    rawTableData,
+    hasExternalAdvancedFilters ? [] : props.filterFields
+  );
+  const tableData = hasExternalAdvancedFilters
+    ? rawTableData
+    : internalFilters.data;
+  const advancedFilters = props.advancedFilters ?? internalFilters.advancedFilters;
 
   const columnSettings = useColumnSettings({
     tableId: props.tableId ?? 'default',
-    columns: props.columns as ColumnDef<TData, unknown>[]
+    columns: props.columns as ColumnDef<TData, unknown>[],
+    minVisibleColumns: props.minVisibleColumns
   });
 
   const orderedColumns = useMemo(() => {
@@ -218,7 +236,8 @@ export function DataTablePage<
     searchFields: props.searchFields,
     initialSorting: props.initialSorting,
     onSortingChange: props.onSortingChange,
-    serverPagination: mobileScroll.effectiveServerPagination
+    serverPagination: mobileScroll.effectiveServerPagination,
+    serverSideTabs: props.serverSideTabs
   });
 
   const { setPageSize: setDataTablePageSize } = dataTable;
@@ -306,14 +325,14 @@ export function DataTablePage<
     dataTable,
     labels: tableLabels,
     rowActions,
-    onRowClick: shouldHoldData ? undefined : onRowClick,
+    onRowClick: isTableBusy ? undefined : onRowClick,
     isRowClickable,
     shouldIgnoreRowClick,
     getRowClassName,
     isRowExpanded,
     canExpand: canExpandRow,
     renderExpandedRow,
-    onRowHover: shouldHoldData ? undefined : onRowHover,
+    onRowHover: isTableBusy ? undefined : onRowHover,
     onColumnReorder: tableId ? columnSettings.reorderColumns : undefined
   };
 
@@ -376,7 +395,7 @@ export function DataTablePage<
               className={cn(
                 'h-full transition-opacity duration-1000 ease-in-out',
                 isMobile && 'h-auto',
-                shouldHoldData && 'opacity-80 pointer-events-none'
+                isTableBusy && 'opacity-80 pointer-events-none'
               )}
             >
               <DataTableCore
@@ -386,7 +405,7 @@ export function DataTablePage<
                 }
               />
             </div>
-            <TableLoadingOverlay isActive={shouldHoldData} />
+            <TableLoadingOverlay isActive={isTableBusy} />
             {isMobile && (
               <InfiniteScrollSentinel
                 sentinelRef={mobileScroll.sentinelRef}
@@ -402,7 +421,7 @@ export function DataTablePage<
           className={cn(
             'shrink-0 mt-auto transition-opacity duration-1000 ease-in-out',
             shouldShowLoadingState && 'pointer-events-none opacity-60',
-            shouldHoldData && 'pointer-events-none'
+            isTableBusy && 'pointer-events-none'
           )}
         >
           <DataTablePagination dataTable={dataTable} labels={tableLabels} />
@@ -411,3 +430,5 @@ export function DataTablePage<
     </div>
   );
 }
+
+export const DataTablePage = memo(DataTablePageInner) as typeof DataTablePageInner;

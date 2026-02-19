@@ -1,7 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { auth } from '../auth/index';
 import { usersKeys } from './keys';
-import type { AccountInfoResponse } from './types';
+import type { AccountInfoResponse, UpdateUserRequest } from './types';
 
 export interface UserOptimisticContext {
   previousAccountInfo: AccountInfoResponse | undefined;
@@ -15,6 +15,32 @@ export async function onMutateUserAction(
   const previousAccountInfo = queryClient.getQueryData<AccountInfoResponse>(
     usersKeys.accountInfo
   );
+
+  return { previousAccountInfo };
+}
+
+export async function onMutateUpdateUser(
+  queryClient: QueryClient,
+  updates: UpdateUserRequest | undefined
+): Promise<UserOptimisticContext> {
+  await queryClient.cancelQueries({ queryKey: usersKeys.accountInfo });
+
+  const previousAccountInfo = queryClient.getQueryData<AccountInfoResponse>(
+    usersKeys.accountInfo
+  );
+
+  if (previousAccountInfo && updates) {
+    queryClient.setQueryData<AccountInfoResponse>(usersKeys.accountInfo, {
+      ...previousAccountInfo,
+      user: {
+        ...previousAccountInfo.user,
+        ...(updates.name !== undefined && { name: updates.name }),
+        ...(updates.image !== undefined && {
+          image: updates.image ?? undefined
+        })
+      }
+    });
+  }
 
   return { previousAccountInfo };
 }

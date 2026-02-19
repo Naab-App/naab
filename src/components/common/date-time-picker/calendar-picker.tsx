@@ -26,7 +26,10 @@ export function CalendarPicker(props: CalendarPickerProps) {
             size="iconXs"
             onClick={props.dateTimePicker.prevMonth}
             icon={CaretLeftIcon}
-            iconProps={{ weight: 'regular', className: 'w-4 h-4 rtl:rotate-180' }}
+            iconProps={{
+              weight: 'regular',
+              className: 'w-4 h-4 rtl:rotate-180'
+            }}
             tooltip={t('common.tooltips.previousMonth')}
           />
           <IconButton
@@ -35,7 +38,10 @@ export function CalendarPicker(props: CalendarPickerProps) {
             size="iconXs"
             onClick={props.dateTimePicker.nextMonth}
             icon={CaretRightIcon}
-            iconProps={{ weight: 'regular', className: 'w-4 h-4 rtl:rotate-180' }}
+            iconProps={{
+              weight: 'regular',
+              className: 'w-4 h-4 rtl:rotate-180'
+            }}
             tooltip={t('common.tooltips.nextMonth')}
           />
         </div>

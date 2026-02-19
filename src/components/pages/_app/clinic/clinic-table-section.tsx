@@ -45,6 +45,8 @@ export function ClinicTableSection() {
           labels={clinicTables.labels.topDoctors}
           initialSorting={clinicTables.dentistSorting}
           onSortingChange={clinicTables.onDentistSortingChange}
+          advancedFilters={clinicTables.dentistAdvancedFilters}
+          onSearchChange={clinicTables.onDentistSearchChange}
           containerClassName={tableContainerClassName}
         />
       )}
@@ -57,6 +59,8 @@ export function ClinicTableSection() {
           labels={clinicTables.labels.transactions}
           initialSorting={clinicTables.transactionSorting}
           onSortingChange={clinicTables.onTransactionSortingChange}
+          advancedFilters={clinicTables.transactionAdvancedFilters}
+          onSearchChange={clinicTables.onTransactionSearchChange}
           containerClassName={tableContainerClassName}
         />
       )}
@@ -67,6 +71,8 @@ export function ClinicTableSection() {
           data={clinicTables.expensesData}
           isFetching={clinicTables.isFetching}
           labels={clinicTables.labels.expenses}
+          advancedFilters={clinicTables.expenseAdvancedFilters}
+          onSearchChange={clinicTables.onExpenseSearchChange}
           onRowClick={handleExpenseRowClick}
           containerClassName={tableContainerClassName}
         />

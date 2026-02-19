@@ -51,6 +51,7 @@ type BreadcrumbLabelKey =
   | 'commandPalette.items.clinic'
   | 'commandPalette.items.treatments'
   | 'commandPalette.items.allergies'
+  | 'commandPalette.items.prescriptions'
   | 'commandPalette.items.stock'
   | 'breadcrumbs.patient'
   | 'breadcrumbs.newStock'
@@ -109,6 +110,10 @@ const ROUTE_METADATA: Record<
     labelKey: 'commandPalette.items.allergies',
     icon: WarningDiamondIcon
   },
+  '/medicines': {
+    labelKey: 'commandPalette.items.prescriptions',
+    icon: PillIcon
+  },
   '/stock': {
     labelKey: 'commandPalette.items.stock',
     icon: PackageIcon
@@ -132,12 +137,8 @@ function resolvePatientName(
     api.patients.keys.detail(patientId)
   );
   if (!patientData) return { name: null, isLoading: true };
-  const fullName =
-    'fullName' in patientData
-      ? (patientData as { fullName: string }).fullName
-      : `${(patientData as { firstName: string }).firstName || ''} ${(patientData as { lastName: string }).lastName || ''}`.trim();
 
-  return { name: fullName || null, isLoading: false };
+  return { name: patientData.fullName || null, isLoading: false };
 }
 
 function resolveStockItemName(
@@ -345,3 +346,4 @@ export function useBreadcrumbs(): BreadcrumbsHook {
     prefetch
   };
 }
+

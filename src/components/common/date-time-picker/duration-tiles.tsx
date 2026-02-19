@@ -33,8 +33,9 @@ export function DurationTiles(props: DurationTilesProps) {
               type="button"
               variant="outline"
               className={cn(
-                'min-w-50 justify-start',
-                isSelected && 'bg-secondary-hover'
+                'w-full justify-start',
+                isSelected &&
+                  'bg-secondary-hover hover:bg-secondary-hover/70 active:bg-secondary-hover/50'
               )}
               onClick={() => props.onSelect(duration.minutes)}
             >

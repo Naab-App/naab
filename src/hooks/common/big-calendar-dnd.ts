@@ -7,7 +7,7 @@ import type {
 } from '@dnd-kit/core';
 import { addMinutes, differenceInMinutes, parseISO } from 'date-fns';
 import {
-  PIXELS_PER_HOUR,
+  DEFAULT_PIXELS_PER_HOUR,
   calculateSnappedMoveMinutes
 } from '@/utils/common/big-calendar';
 
@@ -18,6 +18,7 @@ export interface DragState {
 }
 
 export interface UseBigCalendarDndOptions {
+  pixelsPerHour?: number;
   onEventDrop?: (
     event: CalendarEvent,
     newStartDate: Date,
@@ -37,6 +38,7 @@ export interface UseBigCalendarDndReturn {
 export function useBigCalendarDnd(
   options: UseBigCalendarDndOptions
 ): UseBigCalendarDndReturn {
+  const pph = options.pixelsPerHour ?? DEFAULT_PIXELS_PER_HOUR;
   const [dragState, setDragState] = useState<DragState>({
     activeEvent: null,
     snappedDeltaMinutes: 0,
@@ -45,9 +47,9 @@ export function useBigCalendarDnd(
 
   const calculateSnappedMinutes = useCallback(
     (deltaY: number, originalStartDate: Date): number => {
-      return calculateSnappedMoveMinutes(deltaY, originalStartDate);
+      return calculateSnappedMoveMinutes(deltaY, originalStartDate, pph);
     },
-    []
+    [pph]
   );
 
   const handleDragStart = useCallback((event: DragStartEvent) => {
@@ -130,10 +132,10 @@ export function useBigCalendarDnd(
   const getSnappedPosition = useCallback(() => {
     if (!dragState.activeEvent) return null;
     const snappedPixels =
-      (dragState.snappedDeltaMinutes / 60) * PIXELS_PER_HOUR;
+      (dragState.snappedDeltaMinutes / 60) * pph;
 
     return { top: snappedPixels };
-  }, [dragState.activeEvent, dragState.snappedDeltaMinutes]);
+  }, [dragState.activeEvent, dragState.snappedDeltaMinutes, pph]);
 
   return {
     dragState,

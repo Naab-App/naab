@@ -143,10 +143,8 @@ export function usePatientDialog(options?: PatientDialogOptions) {
 
   const submitHandler = useCallback(
     (values: PatientFormSchema) => {
-      const nameParts = values.name.trim().split(/\s+/);
-      const firstName = nameParts[0] ?? '';
-      const lastName = nameParts.slice(1).join(' ') || firstName;
-      if (!firstName) {
+      const fullName = values.name.trim();
+      if (!fullName) {
         setFormError('name', {
           type: 'manual',
           message: t('patients.patientDialog.validation.nameRequired')
@@ -162,8 +160,7 @@ export function usePatientDialog(options?: PatientDialogOptions) {
           {
             patientId,
             body: {
-              firstName,
-              lastName,
+              fullName,
               phone: values.phone?.trim() || null,
               gender: values.gender ?? null
             }
@@ -184,8 +181,7 @@ export function usePatientDialog(options?: PatientDialogOptions) {
         setIsOpen(false);
         createPatientMutation.mutate(
           {
-            firstName,
-            lastName,
+            fullName,
             ...(values.phone?.trim() ? { phone: values.phone.trim() } : {}),
             ...(values.gender ? { gender: values.gender } : {})
           },

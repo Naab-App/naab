@@ -1,11 +1,14 @@
 import { CalendarPlusIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { Form } from '@/components/common/form-wrapper';
+import { LimitedButton } from '@/components/common/limited-button';
+import { TruncateText } from '@/components/common/truncate-text';
 import { DialogStackWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-stack-wrapper';
 import { PatientPicker } from '@/components/dialogts/pages/_app/patient-detail/patient-picker';
 import { DialogStack } from '@/components/dialogts/vendor/kibo-ui/dialog-stack/dialog-stack';
 import { DialogStackBody } from '@/components/dialogts/vendor/kibo-ui/dialog-stack/dialog-stack-body';
 import { DialogStackOverlay } from '@/components/dialogts/vendor/kibo-ui/dialog-stack/dialog-stack-overlay';
+import { Button } from '@/components/ui/button';
 import {
   Drawer,
   DrawerContent,
@@ -13,7 +16,6 @@ import {
   DrawerHeader,
   DrawerTitle
 } from '@/components/ui/drawer';
-import { Button } from '@/components/ui/button';
 import {
   FormControl,
   FormField,
@@ -21,8 +23,6 @@ import {
   FormLabel,
   FormMessage
 } from '@/components/ui/form';
-import { LimitedButton } from '@/components/common/limited-button';
-import { TruncateText } from '@/components/common/truncate-text';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import type { CreateVisitDialogHook } from '@/hooks/pages/_app/patient-detail/create-visit-dialog';
 import { cn } from '@/utils/common/cn';
@@ -46,10 +46,7 @@ function CreateVisitFormContent(props: {
           render={() => (
             <FormItem>
               <FormLabel required>
-                {t(
-                  'patientDetail.createVisitDialog.patientLabel',
-                  'Patient'
-                )}
+                {t('patientDetail.createVisitDialog.patientLabel', 'Patient')}
               </FormLabel>
               <FormControl>
                 <PatientPicker createVisitDialog={createVisitDialog} />

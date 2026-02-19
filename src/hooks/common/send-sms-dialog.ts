@@ -35,17 +35,16 @@ export function useSendSmsDialog() {
   const defaultMessage = dialog.payload?.defaultMessage;
 
   React.useEffect(() => {
-    if (
-      dialog.isOpen &&
-      defaultMessage &&
-      appliedDefaultRef.current !== defaultMessage
-    ) {
-      setMessage(defaultMessage);
-      appliedDefaultRef.current = defaultMessage;
-    }
-
     if (!dialog.isOpen) {
       appliedDefaultRef.current = null;
+
+      return;
+    }
+
+    const messageToApply = defaultMessage ?? '';
+    if (appliedDefaultRef.current !== messageToApply) {
+      setMessage(messageToApply);
+      appliedDefaultRef.current = messageToApply;
     }
   }, [dialog.isOpen, defaultMessage]);
 
@@ -113,14 +112,12 @@ export function useSendSmsDialog() {
 
   const handleClose = React.useCallback(() => {
     dialog.close();
-    setMessage('');
   }, [dialog]);
 
   const handleOpenChange = React.useCallback(
     (open: boolean) => {
       if (!open) {
         dialog.close();
-        setMessage('');
       }
     },
     [dialog]
@@ -128,7 +125,6 @@ export function useSendSmsDialog() {
 
   const handleSend = React.useCallback(() => {
     dialog.close();
-    setMessage('');
   }, [dialog]);
 
   return {

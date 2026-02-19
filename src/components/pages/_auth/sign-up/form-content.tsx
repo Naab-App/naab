@@ -1,5 +1,6 @@
 import type { SignUpFormSchema } from '@/schemas/pages/_auth/sign-up';
 import { useTranslation } from 'react-i18next';
+import FacebookLogo from '@/assets/pages/_auth/sign-in/facebook.svg';
 import GoogleLogo from '@/assets/pages/_auth/sign-in/google.svg';
 import { Form } from '@/components/common/form-wrapper';
 import { PasswordInput } from '@/components/common/password-input/password-input';
@@ -149,6 +150,25 @@ export function FormContent(props: FormContentProps) {
         onClick={() => props.signUp.onGoogleLogin()}
       >
         {t('signUp.formContent.googleButton')}
+      </Button>
+      <Button
+        type="button"
+        variant="outline"
+        size="lgp"
+        prefixIcon={
+          <img
+            src={FacebookLogo}
+            alt={t('signUp.formContent.facebookLogoAlt')}
+            className="size-5"
+          />
+        }
+        className="text-[14px]"
+        weight="medium"
+        disabled={isLoading}
+        loading={props.signUp.isFacebookLoading}
+        onClick={() => props.signUp.onFacebookLogin()}
+      >
+        {t('signUp.formContent.facebookButton')}
       </Button>
     </Form>
   );

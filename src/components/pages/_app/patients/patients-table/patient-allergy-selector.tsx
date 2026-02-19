@@ -1,6 +1,6 @@
-import { useMemo, useRef, useState } from 'react';
 import { CheckIcon, MagnifyingGlassIcon, XIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+
 import { Badge } from '@/components/ui/badge';
 import {
   Popover,
@@ -8,6 +8,7 @@ import {
   PopoverTrigger
 } from '@/components/ui/popover';
 import type { UsePatientDialogHook } from '@/hooks/pages/_app/patients/patient-dialog';
+import { usePatientAllergySelector } from '@/hooks/pages/_app/patients/patient-allergy-selector';
 import { cn } from '@/utils/common/cn';
 
 interface PatientAllergySelectorProps {
@@ -17,81 +18,27 @@ interface PatientAllergySelectorProps {
 
 export function PatientAllergySelector(props: PatientAllergySelectorProps) {
   const { t } = useTranslation();
-  const { all, selectedIds, setSelectedIds } = props.allergies;
-  const [search, setSearch] = useState('');
-  const [isOpen, setIsOpen] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  const selectedAllergies = useMemo(
-    () => all.filter((allergy) => selectedIds.includes(allergy.id)),
-    [all, selectedIds]
-  );
-
-  const filteredAllergies = useMemo(() => {
-    const query = search.toLowerCase().trim();
-    if (!query) return all;
-
-    return all.filter((allergy) => allergy.name.toLowerCase().includes(query));
-  }, [all, search]);
-
-  const toggleAllergy = (allergyId: string) => {
-    setSelectedIds((previous: string[]) =>
-      previous.includes(allergyId)
-        ? previous.filter((id: string) => id !== allergyId)
-        : [...previous, allergyId]
-    );
-    setSearch('');
-    requestAnimationFrame(() => inputRef.current?.focus());
-  };
-
-  const removeAllergy = (allergyId: string) => {
-    setSelectedIds((previous: string[]) =>
-      previous.filter((id: string) => id !== allergyId)
-    );
-    requestAnimationFrame(() => inputRef.current?.focus());
-  };
-
-  const handleKeyDown = (event: React.KeyboardEvent) => {
-    if (event.key === 'Escape') {
-      setIsOpen(false);
-      setSearch('');
-      inputRef.current?.blur();
-    }
-    if (
-      event.key === 'Backspace' &&
-      search === '' &&
-      selectedAllergies.length > 0
-    ) {
-      const lastSelected = selectedAllergies[selectedAllergies.length - 1];
-      if (lastSelected) removeAllergy(lastSelected.id);
-    }
-  };
+  const patientAllergySelector = usePatientAllergySelector({
+    allergies: props.allergies
+  });
 
   return (
     <Popover
-      open={isOpen}
-      onOpenChange={(open) => {
-        setIsOpen(open);
-        if (!open) setSearch('');
-      }}
+      open={patientAllergySelector.isOpen}
+      onOpenChange={patientAllergySelector.handleOpenChange}
     >
       <PopoverTrigger asChild>
         <div
-          ref={containerRef}
+          ref={patientAllergySelector.containerRef}
           role="combobox"
-          aria-expanded={isOpen}
+          aria-expanded={patientAllergySelector.isOpen}
           className={cn(
             'flex min-h-10 w-full cursor-text flex-wrap items-center gap-1.5 rounded-lg border border-border-default bg-background-base px-2.5 py-1.5 text-start text-sm transition-all duration-200 hover:border-border-dark focus-within:border-border-dark focus-within:ring-0.4',
             props.disabled && 'pointer-events-none opacity-50'
           )}
-          onClick={(event) => {
-            event.preventDefault();
-            if (!isOpen) setIsOpen(true);
-            inputRef.current?.focus();
-          }}
+          onClick={patientAllergySelector.handleContainerClick}
         >
-          {selectedAllergies.map((allergy) => (
+          {patientAllergySelector.selectedAllergies.map((allergy) => (
             <Badge
               key={allergy.id}
               variant={
@@ -105,7 +52,7 @@ export function PatientAllergySelector(props: PatientAllergySelectorProps) {
                 className="rounded-full p-0.5 hover:bg-black/10"
                 onClick={(event) => {
                   event.stopPropagation();
-                  removeAllergy(allergy.id);
+                  patientAllergySelector.removeAllergy(allergy.id);
                 }}
                 onPointerDown={(event) => event.stopPropagation()}
               >
@@ -114,14 +61,16 @@ export function PatientAllergySelector(props: PatientAllergySelectorProps) {
             </Badge>
           ))}
           <input
-            ref={inputRef}
+            ref={patientAllergySelector.inputRef}
             type="text"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            onFocus={() => setIsOpen(true)}
-            onKeyDown={handleKeyDown}
+            value={patientAllergySelector.search}
+            onChange={(event) =>
+              patientAllergySelector.setSearch(event.target.value)
+            }
+            onFocus={patientAllergySelector.focusInput}
+            onKeyDown={patientAllergySelector.handleKeyDown}
             placeholder={
-              selectedAllergies.length > 0
+              patientAllergySelector.selectedAllergies.length > 0
                 ? ''
                 : t('patientAllergies.comboboxPlaceholder')
             }
@@ -144,27 +93,32 @@ export function PatientAllergySelector(props: PatientAllergySelectorProps) {
           />
           <input
             type="text"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            value={patientAllergySelector.search}
+            onChange={(event) =>
+              patientAllergySelector.setSearch(event.target.value)
+            }
             placeholder={t('patientAllergies.comboboxPlaceholder')}
             className="flex-1 bg-transparent text-sm text-text-primary outline-none placeholder:text-text-tertiary"
             autoFocus
           />
         </div>
         <div className="max-h-56 overflow-y-auto overscroll-contain p-1">
-          {filteredAllergies.length === 0 ? (
+          {patientAllergySelector.filteredAllergies.length === 0 ? (
             <p className="py-4 text-center text-sm text-text-secondary">
               {t('patientAllergies.comboboxEmpty')}
             </p>
           ) : (
-            filteredAllergies.map((allergy) => {
-              const isSelected = selectedIds.includes(allergy.id);
+            patientAllergySelector.filteredAllergies.map((allergy) => {
+              const isSelected =
+                patientAllergySelector.selectedIds.includes(allergy.id);
 
               return (
                 <button
                   key={allergy.id}
                   type="button"
-                  onClick={() => toggleAllergy(allergy.id)}
+                  onClick={() =>
+                    patientAllergySelector.toggleAllergy(allergy.id)
+                  }
                   className="flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-2.5 text-sm text-text-primary transition-colors hover:bg-secondary/40"
                 >
                   <span

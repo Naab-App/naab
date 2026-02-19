@@ -80,8 +80,6 @@ export function useDateTimePicker(options: UseDateTimePickerOptions) {
         setCurrentMonth(new Date(options.value));
         setHours(options.value.getHours());
         setMinutes(options.value.getMinutes());
-        setDateInputError(false);
-        setTimeInputError(false);
       } else {
         const now = new Date();
         if (includesDate) {
@@ -90,11 +88,13 @@ export function useDateTimePicker(options: UseDateTimePickerOptions) {
         }
         setHours(now.getHours());
         setMinutes(now.getMinutes());
-        setDateInputError(false);
-        setTimeInputError(false);
       }
+      setSelectedDuration(options.duration ?? options.defaultDuration);
+      setDateInputError(false);
+      setTimeInputError(false);
     }
-  }, [options.open, options.value, includesDate]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [options.open]);
 
   React.useEffect(() => {
     setSelectedDuration(options.duration ?? options.defaultDuration);

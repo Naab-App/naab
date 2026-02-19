@@ -95,7 +95,7 @@ export function BranchSelector(props: BranchSelectorProps) {
               <button
                 key={branch.id}
                 type="button"
-                onClick={() => handleSelect(branch.id)}
+                onMouseDown={() => handleSelect(branch.id)}
                 className={cn(
                   'flex items-center cursor-pointer gap-3 px-3 py-2.5 rounded-lg transition-colors text-start',
                   isSelected ? 'bg-secondary/40' : 'hover:bg-secondary/40'

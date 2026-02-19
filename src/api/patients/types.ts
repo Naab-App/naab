@@ -45,8 +45,7 @@ export type RestorePatientResponse = PatientBaseResponse;
 
 export type PatientSortBy =
   | 'createdAt'
-  | 'firstName'
-  | 'lastName'
+  | 'fullName'
   | 'phone'
   | 'totalInvoiced'
   | 'totalPaid'
@@ -64,6 +63,8 @@ export type GetPatientsQueryParams = Omit<
   sortBy?: PatientSortBy;
   sortOrder?: 'asc' | 'desc';
   visitedByDentistId?: string;
+  search?: string;
+  filter?: string;
 };
 
 export type GetPatientsSummaryQueryParams =

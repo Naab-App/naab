@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect } from 'react';
+
 import { GC_TIME, STALE_TIME } from '@/api/common/constants';
 import { registerQueryClient } from '@/lib/logout';
 import {
@@ -9,6 +10,19 @@ import {
   dehydrate,
   hydrate
 } from '@tanstack/react-query';
+
+// ── Types ────────────────────────────────────────────────────────────
+
+interface PersistedQueryCachePayload {
+  persistedAt: number;
+  dehydratedState: DehydratedState;
+}
+
+interface ProviderProps {
+  children: ReactNode;
+}
+
+// ── Constants ────────────────────────────────────────────────────────
 
 const QUERY_CACHE_STORAGE_KEY = 'dms-query-cache-v1';
 const QUERY_CACHE_TTL_MS = GC_TIME.LONG;
@@ -39,10 +53,12 @@ const PERSISTED_QUERY_ROOTS = new Set([
   'visits'
 ]);
 
-interface PersistedQueryCachePayload {
-  persistedAt: number;
-  dehydratedState: DehydratedState;
-}
+// ── Module State ─────────────────────────────────────────────────────
+
+let hasRestoredCache = false;
+let persistTimer: ReturnType<typeof setTimeout> | null = null;
+
+// ── Query Client ─────────────────────────────────────────────────────
 
 function shouldRetryQuery(failureCount: number, error: unknown): boolean {
   if (failureCount >= 1) return false;
@@ -78,15 +94,20 @@ export const queryClient = new QueryClient({
 
 registerQueryClient(queryClient);
 
-let hasRestoredPersistedQueryCache = false;
-let persistTimer: ReturnType<typeof setTimeout> | null = null;
+// ── Persistence Helpers ──────────────────────────────────────────────
 
-function getQueryCacheStorage(): Storage | null {
-  if (typeof window === 'undefined') {
-    return null;
-  }
+function getStorage(): Storage | null {
+  if (typeof window === 'undefined') return null;
 
   return window.sessionStorage;
+}
+
+function clearPersistedCache(storage: Storage): void {
+  try {
+    storage.removeItem(QUERY_CACHE_STORAGE_KEY);
+  } catch {
+    void 0;
+  }
 }
 
 function getQueryRoot(query: Query): string | null {
@@ -96,22 +117,33 @@ function getQueryRoot(query: Query): string | null {
 }
 
 function shouldPersistQuery(query: Query): boolean {
-  if (query.state.status !== 'success') {
-    return false;
-  }
+  if (query.state.status !== 'success') return false;
   const root = getQueryRoot(query);
-  if (!root) {
-    return false;
-  }
 
-  return PERSISTED_QUERY_ROOTS.has(root);
+  return root !== null && PERSISTED_QUERY_ROOTS.has(root);
 }
 
-function saveQueryCacheSnapshot(): void {
-  const storage = getQueryCacheStorage();
-  if (!storage) {
-    return;
-  }
+function readPersistedPayload(
+  storage: Storage
+): PersistedQueryCachePayload | null {
+  const raw = storage.getItem(QUERY_CACHE_STORAGE_KEY);
+  if (!raw) return null;
+
+  const payload = JSON.parse(raw) as PersistedQueryCachePayload;
+
+  const hasRequiredFields =
+    Boolean(payload?.persistedAt) && Boolean(payload?.dehydratedState);
+  if (!hasRequiredFields) return null;
+
+  const isExpired = Date.now() - payload.persistedAt > QUERY_CACHE_TTL_MS;
+  if (isExpired) return null;
+
+  return payload;
+}
+
+function saveSnapshot(): void {
+  const storage = getStorage();
+  if (!storage) return;
 
   try {
     const dehydratedState = dehydrate(queryClient, {
@@ -123,96 +155,66 @@ function saveQueryCacheSnapshot(): void {
     };
     storage.setItem(QUERY_CACHE_STORAGE_KEY, JSON.stringify(payload));
   } catch {
-    try {
-      storage.removeItem(QUERY_CACHE_STORAGE_KEY);
-    } catch {
-      void 0;
-    }
+    clearPersistedCache(storage);
   }
 }
 
-function restoreQueryCacheSnapshot(): void {
-  const storage = getQueryCacheStorage();
-  if (!storage) {
-    return;
-  }
+function restoreSnapshot(): void {
+  const storage = getStorage();
+  if (!storage) return;
 
   try {
-    const rawPayload = storage.getItem(QUERY_CACHE_STORAGE_KEY);
-    if (!rawPayload) {
-      return;
-    }
-
-    const payload = JSON.parse(rawPayload) as PersistedQueryCachePayload;
-    const isValidPayload =
-      Boolean(payload?.persistedAt) && Boolean(payload?.dehydratedState);
-    if (!isValidPayload) {
-      storage.removeItem(QUERY_CACHE_STORAGE_KEY);
+    const payload = readPersistedPayload(storage);
+    if (!payload) {
+      clearPersistedCache(storage);
 
       return;
     }
-
-    const isExpired = Date.now() - payload.persistedAt > QUERY_CACHE_TTL_MS;
-    if (isExpired) {
-      storage.removeItem(QUERY_CACHE_STORAGE_KEY);
-
-      return;
-    }
-
     hydrate(queryClient, payload.dehydratedState);
   } catch {
-    try {
-      storage.removeItem(QUERY_CACHE_STORAGE_KEY);
-    } catch {
-      void 0;
+    clearPersistedCache(storage);
+  }
+}
+
+// ── Lifecycle Wiring ─────────────────────────────────────────────────
+
+function schedulePersistence(): void {
+  if (persistTimer) clearTimeout(persistTimer);
+  persistTimer = setTimeout(saveSnapshot, QUERY_CACHE_PERSIST_DEBOUNCE_MS);
+}
+
+function setupPersistenceListeners(): () => void {
+  const unsubscribe = queryClient
+    .getQueryCache()
+    .subscribe(() => schedulePersistence());
+
+  const handlePageHide = () => saveSnapshot();
+
+  if (typeof window !== 'undefined') {
+    window.addEventListener('pagehide', handlePageHide);
+  }
+
+  return () => {
+    unsubscribe();
+    if (persistTimer) {
+      clearTimeout(persistTimer);
+      persistTimer = null;
     }
-  }
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('pagehide', handlePageHide);
+    }
+  };
 }
 
-function scheduleQueryCachePersistence(): void {
-  if (persistTimer) {
-    clearTimeout(persistTimer);
-  }
-  persistTimer = setTimeout(() => {
-    saveQueryCacheSnapshot();
-  }, QUERY_CACHE_PERSIST_DEBOUNCE_MS);
-}
-
-interface ProviderProps {
-  children: ReactNode;
-}
+// ── Provider Component ───────────────────────────────────────────────
 
 export function Provider(props: ProviderProps) {
-  if (!hasRestoredPersistedQueryCache) {
-    restoreQueryCacheSnapshot();
-    hasRestoredPersistedQueryCache = true;
+  if (!hasRestoredCache) {
+    restoreSnapshot();
+    hasRestoredCache = true;
   }
 
-  useEffect(() => {
-    const unsubscribe = queryClient
-      .getQueryCache()
-      .subscribe(() => scheduleQueryCachePersistence());
-
-    const handlePageHide = () => {
-      saveQueryCacheSnapshot();
-    };
-
-    if (typeof window !== 'undefined') {
-      window.addEventListener('pagehide', handlePageHide);
-    }
-
-    return () => {
-      unsubscribe();
-      if (persistTimer) {
-        clearTimeout(persistTimer);
-        persistTimer = null;
-      }
-
-      if (typeof window !== 'undefined') {
-        window.removeEventListener('pagehide', handlePageHide);
-      }
-    };
-  }, []);
+  useEffect(setupPersistenceListeners, []);
 
   return (
     <QueryClientProvider client={queryClient}>

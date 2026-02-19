@@ -37,15 +37,25 @@ export interface PricingDialogHook {
   isLoading: boolean;
 }
 
-const DEFAULT_PLANS: PricingPlan[] = [
-  {
-    id: 'starter',
+interface PlanUiMeta {
+  nameKey: string;
+  descriptionKey: string;
+  price: number;
+  priceMonthly: number;
+  billingKey: string;
+  buttonVariant: 'default' | 'primary' | 'secondary' | 'outline';
+  isPopular?: boolean;
+  featuresHeaderKey?: string;
+  features: PricingPlanFeature[];
+}
+
+const PLAN_UI_META: Record<string, PlanUiMeta> = {
+  starter: {
     nameKey: 'pricingDialog.plans.starter.name',
     descriptionKey: 'pricingDialog.plans.starter.description',
     price: 99,
     priceMonthly: 119,
     billingKey: 'pricingDialog.plans.starter.billing',
-    buttonKey: 'pricingDialog.startTrial',
     buttonVariant: 'outline',
     features: [
       { textKey: 'pricingDialog.plans.starter.features.branches' },
@@ -57,14 +67,12 @@ const DEFAULT_PLANS: PricingPlan[] = [
       { textKey: 'pricingDialog.plans.starter.features.fileManagement' }
     ]
   },
-  {
-    id: 'professional',
+  professional: {
     nameKey: 'pricingDialog.plans.professional.name',
     descriptionKey: 'pricingDialog.plans.professional.description',
     price: 199,
     priceMonthly: 239,
     billingKey: 'pricingDialog.plans.professional.billing',
-    buttonKey: 'pricingDialog.startTrial',
     buttonVariant: 'primary',
     isPopular: true,
     featuresHeaderKey: 'pricingDialog.plans.professional.featuresHeader',
@@ -81,14 +89,12 @@ const DEFAULT_PLANS: PricingPlan[] = [
       { textKey: 'pricingDialog.plans.professional.features.smsReminders' }
     ]
   },
-  {
-    id: 'enterprise',
+  enterprise: {
     nameKey: 'pricingDialog.plans.enterprise.name',
     descriptionKey: 'pricingDialog.plans.enterprise.description',
     price: 399,
     priceMonthly: 479,
     billingKey: 'pricingDialog.plans.enterprise.billing',
-    buttonKey: 'pricingDialog.startTrial',
     buttonVariant: 'outline',
     featuresHeaderKey: 'pricingDialog.plans.enterprise.featuresHeader',
     features: [
@@ -103,7 +109,7 @@ const DEFAULT_PLANS: PricingPlan[] = [
       { textKey: 'pricingDialog.plans.enterprise.features.customIntegrations' }
     ]
   }
-];
+};
 
 export function usePricingDialog(initialOpen = false): PricingDialogHook {
   const { t } = useTranslation();
@@ -184,14 +190,23 @@ export function usePricingDialog(initialOpen = false): PricingDialogHook {
     ]
   );
 
-  const plans = DEFAULT_PLANS.map((plan) => ({
-    ...plan,
+  const plans: PricingPlan[] = Object.entries(PLAN_UI_META).map(([id, meta]) => ({
+    id,
+    nameKey: meta.nameKey,
+    descriptionKey: meta.descriptionKey,
+    price: meta.price,
+    priceMonthly: meta.priceMonthly,
+    billingKey: meta.billingKey,
     buttonKey:
-      plan.id === currentPlanId
+      id === currentPlanId
         ? 'pricingDialog.currentPlan'
         : isTrialing
           ? 'pricingDialog.upgradePlan'
-          : 'pricingDialog.startTrial'
+          : 'pricingDialog.startTrial',
+    buttonVariant: meta.buttonVariant,
+    isPopular: meta.isPopular,
+    featuresHeaderKey: meta.featuresHeaderKey,
+    features: meta.features
   }));
 
   return {

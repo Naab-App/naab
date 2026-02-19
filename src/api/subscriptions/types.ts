@@ -90,10 +90,16 @@ export interface SubscriptionUsageResponse {
   branches: UsageDetail;
   dentists: UsageDetail;
   patients: UsageDetail;
-  visitsThisMonth: UsageDetail;
+  visits: UsageDetail;
   teamMembers: UsageDetail;
-  storageMb: UsageDetail;
 }
+
+export type SubscriptionPlansResponse =
+  paths['/api/v1/subscription/plans']['get']['responses']['200']['content']['application/json'];
+
+export type PlanItem = SubscriptionPlansResponse['plans'][number];
+
+export type PlanLimits = PlanItem['limits'];
 
 export type LimitType =
   | 'branches'

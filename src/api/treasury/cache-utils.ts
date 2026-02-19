@@ -1,11 +1,11 @@
 import type { QueryClient } from '@tanstack/react-query';
-import { parseNumeric } from '@/utils/common/currency';
 import { treasuryKeys } from './keys';
 import type {
   RecentTransaction,
   TreasuryBalanceResponse,
   TreasurySummaryResponse
 } from './types';
+import { parseNumeric } from '@/utils/common/currency';
 
 export function invalidateTreasuryQueries(queryClient: QueryClient): void {
   queryClient.invalidateQueries({ queryKey: treasuryKeys.all });
@@ -81,6 +81,54 @@ export function restoreTreasuryQueries(
   }
 }
 
+export function optimisticallyAdjustTreasuryTotals(
+  queryClient: QueryClient,
+  paymentAmount: number,
+  commissionRate: number
+): void {
+  const dentistShare =
+    Math.round(((paymentAmount * commissionRate) / 100) * 100) / 100;
+  const clinicShare = Math.round((paymentAmount - dentistShare) * 100) / 100;
+
+  queryClient.setQueriesData<TreasuryBalanceResponse>(
+    { queryKey: [...treasuryKeys.all, 'balance'] },
+    (old) => {
+      if (!old) return old;
+
+      return {
+        ...old,
+        totalRevenue: String(parseNumeric(old.totalRevenue) + paymentAmount),
+        clinicRevenue: String(parseNumeric(old.clinicRevenue) + clinicShare),
+        dentistPayouts: String(
+          parseNumeric(old.dentistPayouts) + dentistShare
+        ),
+        netClinicRevenue: String(
+          parseNumeric(old.netClinicRevenue) + clinicShare
+        )
+      };
+    }
+  );
+
+  queryClient.setQueriesData<TreasurySummaryResponse>(
+    { queryKey: [...treasuryKeys.all, 'summary'] },
+    (old) => {
+      if (!old) return old;
+
+      return {
+        ...old,
+        totalRevenue: String(parseNumeric(old.totalRevenue) + paymentAmount),
+        clinicRevenue: String(parseNumeric(old.clinicRevenue) + clinicShare),
+        dentistPayouts: String(
+          parseNumeric(old.dentistPayouts) + dentistShare
+        ),
+        netClinicRevenue: String(
+          parseNumeric(old.netClinicRevenue) + clinicShare
+        )
+      };
+    }
+  );
+}
+
 export function optimisticallyUpdateTreasury(
   queryClient: QueryClient,
   paymentData: OptimisticPaymentData
@@ -101,9 +149,18 @@ export function optimisticallyUpdateTreasury(
 
       return {
         ...old,
-        totalRevenue: String(parseNumeric(old.totalRevenue) + paymentData.totalAmount),
-        clinicRevenue: String(parseNumeric(old.clinicRevenue) + totalClinicShare),
-        dentistPayouts: String(parseNumeric(old.dentistPayouts) + totalDentistShare)
+        totalRevenue: String(
+          parseNumeric(old.totalRevenue) + paymentData.totalAmount
+        ),
+        clinicRevenue: String(
+          parseNumeric(old.clinicRevenue) + totalClinicShare
+        ),
+        dentistPayouts: String(
+          parseNumeric(old.dentistPayouts) + totalDentistShare
+        ),
+        netClinicRevenue: String(
+          parseNumeric(old.netClinicRevenue) + totalClinicShare
+        )
       };
     }
   );
@@ -134,7 +191,9 @@ export function optimisticallyUpdateTreasury(
 
         return {
           ...dentist,
-          totalEarnings: String(parseNumeric(dentist.totalEarnings) + share.amount),
+          totalEarnings: String(
+            parseNumeric(dentist.totalEarnings) + share.amount
+          ),
           procedureCount: dentist.procedureCount + share.count
         };
       });
@@ -167,9 +226,15 @@ export function optimisticallyUpdateTreasury(
 
       return {
         ...old,
-        totalRevenue: String(parseNumeric(old.totalRevenue) + paymentData.totalAmount),
-        clinicRevenue: String(parseNumeric(old.clinicRevenue) + totalClinicShare),
-        dentistPayouts: String(parseNumeric(old.dentistPayouts) + totalDentistShare),
+        totalRevenue: String(
+          parseNumeric(old.totalRevenue) + paymentData.totalAmount
+        ),
+        clinicRevenue: String(
+          parseNumeric(old.clinicRevenue) + totalClinicShare
+        ),
+        dentistPayouts: String(
+          parseNumeric(old.dentistPayouts) + totalDentistShare
+        ),
         byDentist: updatedByDentist,
         recentTransactions: [
           newTransaction,

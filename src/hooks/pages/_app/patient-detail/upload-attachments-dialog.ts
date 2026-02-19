@@ -1,4 +1,5 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { api } from '@/api';
 import { patientAttachmentsKeys } from '@/api/patient-attachments/keys';
 import type {
   CreatePatientAttachmentRequest,
@@ -13,7 +14,8 @@ import { appEnv } from '@/config/env';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { UPLOAD_CONFIG } from '@/constants/common/upload-config';
+
+const FALLBACK_MAX_FILE_SIZE = 10 * 1024 * 1024;
 
 function getContentType(file: File): string {
   return file.type || 'application/octet-stream';
@@ -54,7 +56,19 @@ export function useUploadAttachmentsDialog(
   const [isUploading, setIsUploading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const maxFileSize = UPLOAD_CONFIG.MAX_FILE_SIZE;
+  useEffect(() => {
+    if (!options.isOpen) return;
+    setPendingUploads((prev) => {
+      prev.forEach((f) => {
+        if (f.blobUrl) URL.revokeObjectURL(f.blobUrl);
+      });
+
+      return [];
+    });
+  }, [options.isOpen]);
+
+  const { data: uploadConfig } = api.uploads.hooks.useUploadConfig();
+  const maxFileSize = uploadConfig?.maxFileSize ?? FALLBACK_MAX_FILE_SIZE;
 
   const acceptedFileTypes = useMemo(() => {
     return [];
@@ -287,10 +301,6 @@ export function useUploadAttachmentsDialog(
 
     if (success) {
       toast.success(t('patientDetail.uploadAttachmentsDialog.uploadSuccess'));
-      pendingUploads.forEach((f) => {
-        if (f.blobUrl) URL.revokeObjectURL(f.blobUrl);
-      });
-      setPendingUploads([]);
       options.setOpen(false);
     } else {
       toast.error(t('patientDetail.uploadAttachmentsDialog.attachFailed'));
@@ -299,13 +309,8 @@ export function useUploadAttachmentsDialog(
 
   const handleCancel = useCallback(() => {
     if (isUploading || isSubmitting) return;
-
-    pendingUploads.forEach((f) => {
-      if (f.blobUrl) URL.revokeObjectURL(f.blobUrl);
-    });
-    setPendingUploads([]);
     options.setOpen(false);
-  }, [isUploading, isSubmitting, pendingUploads, options]);
+  }, [isUploading, isSubmitting, options]);
 
   const handleOpenChange = useCallback(
     (open: boolean) => {

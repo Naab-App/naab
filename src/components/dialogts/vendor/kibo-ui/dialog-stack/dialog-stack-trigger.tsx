@@ -52,7 +52,7 @@ export function DialogStackTrigger(props: DialogStackTriggerProps) {
         'bg-primary text-primary-foreground h-10 px-4 py-2 hover:bg-primary/90',
         className
       )}
-      onClick={handleClick}
+      onMouseDown={handleClick}
       {...triggerProps}
     >
       {children}

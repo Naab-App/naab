@@ -21,6 +21,7 @@ const MAX_CLINIC_NAME_LENGTH = 25;
 
 function truncateText(text: string, maxLength: number): string {
   if (text.length <= maxLength) return text;
+
   return `${text.slice(0, maxLength).trimEnd()}...`;
 }
 
@@ -62,15 +63,15 @@ export function registerInvoiceFonts() {
     family: 'Tajawal',
     fonts: [
       {
-        src: '/fonts/Tajawal-Regular.ttf',
+        src: '/fonts/Tajawal-Regular.woff',
         fontWeight: 400
       },
       {
-        src: '/fonts/Tajawal-Medium.ttf',
+        src: '/fonts/Tajawal-Medium.woff',
         fontWeight: 500
       },
       {
-        src: '/fonts/Tajawal-Bold.ttf',
+        src: '/fonts/Tajawal-Bold.woff',
         fontWeight: 700
       }
     ]

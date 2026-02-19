@@ -1,15 +1,46 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '@/api';
 import { createEmptyPaginatedResponse } from '@/api/common/api-helpers';
+import type { GetTreatmentsQueryParams } from '@/api/treatments/types';
 import type { TreatmentTabFilter } from '@/schemas/routes/_app/treatments';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { TreatmentsTable } from '@/components/pages/_app/treatments/treatments-table';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/use-permissions';
+import { useServerAdvancedFilters } from '@/hooks/common/use-server-advanced-filters';
 import { useTreatments } from '@/hooks/pages/_app/treatments';
+import { useTreatmentFilterFields } from '@/hooks/pages/_app/treatments/filter-fields';
 
 const DEFAULT_TAB_FILTER: TreatmentTabFilter = 'all';
+
+function buildTreatmentsQueryParams(
+  tab: string,
+  search: string | undefined,
+  filter: string | undefined
+): GetTreatmentsQueryParams | undefined {
+  const params: GetTreatmentsQueryParams = {};
+  let hasParams = false;
+
+  if (tab === 'active') {
+    params.isActive = true;
+    hasParams = true;
+  }
+  if (tab === 'inactive') {
+    params.isActive = false;
+    hasParams = true;
+  }
+  if (search) {
+    params.search = search;
+    hasParams = true;
+  }
+  if (filter) {
+    params.filter = filter;
+    hasParams = true;
+  }
+
+  return hasParams ? params : undefined;
+}
 
 export function TreatmentsPage() {
   const queryClient = useQueryClient();
@@ -21,15 +52,26 @@ export function TreatmentsPage() {
     PERMISSIONS.MY_VISITS_READ,
     PERMISSIONS.OTHER_VISITS_READ
   ]);
+  const [search, setSearch] = useState<string>('');
+  const treatmentFilterFields = useTreatmentFilterFields();
+  const serverFilters = useServerAdvancedFilters(treatmentFilterFields);
 
-  const treatmentsQuery = api.treatments.hooks.useGetTreatments(undefined, {
+  const queryParams = useMemo(
+    () =>
+      buildTreatmentsQueryParams(
+        tabFilter,
+        search || undefined,
+        serverFilters.serializedFilter
+      ),
+    [tabFilter, search, serverFilters.serializedFilter]
+  );
+
+  const treatmentsQuery = api.treatments.hooks.useGetTreatments(queryParams, {
     enabled: canReadTreatments
   });
 
   useEffect(() => {
-    if (tab) {
-      return;
-    }
+    if (tab) return;
     navigate({
       to: '/treatments',
       search: (prev) => ({ ...prev, tab: DEFAULT_TAB_FILTER }),
@@ -47,24 +89,31 @@ export function TreatmentsPage() {
     [navigate]
   );
 
-  const prefetchTabData = async () => {
-    if (!canReadTreatments) {
-      return;
-    }
-    await queryClient.ensureQueryData(
-      api.treatments.queryOptions.list(undefined)
-    );
-  };
+  const prefetchTabData = useCallback(
+    async (value: TreatmentTabFilter) => {
+      if (!canReadTreatments) return;
+      await queryClient.ensureQueryData(
+        api.treatments.queryOptions.list(
+          buildTreatmentsQueryParams(value, undefined, undefined)
+        )
+      );
+    },
+    [canReadTreatments, queryClient]
+  );
 
   const treatments = useTreatments({
-    treatmentsData:
-      treatmentsQuery.data ?? createEmptyPaginatedResponse(),
+    treatmentsData: treatmentsQuery.data ?? createEmptyPaginatedResponse(),
     isFetching: treatmentsQuery.isFetching,
     tabFilter,
     onTabFilterChange: handleTabFilterChange
   });
 
   return (
-    <TreatmentsTable treatments={treatments} onTabPrefetch={prefetchTabData} />
+    <TreatmentsTable
+      treatments={treatments}
+      advancedFilters={serverFilters.advancedFilters}
+      onSearchChange={setSearch}
+      onTabPrefetch={prefetchTabData}
+    />
   );
 }

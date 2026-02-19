@@ -85,10 +85,10 @@ export function PatientHeaderActions(props: PatientHeaderActionsProps) {
           {props.patientHeader.hasPhone && (
             <MenuItem
               className="cursor-pointer"
-              onClick={props.patientHeader.handleSendAppointmentReminder}
+              onClick={props.patientHeader.handleSendVisitReminder}
             >
               <BellRingingIcon className="size-4" />
-              {t('patientDetail.sendAppointmentReminder')}
+              {t('patientDetail.sendVisitReminder')}
             </MenuItem>
           )}
           {hasLinkCode && (

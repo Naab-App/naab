@@ -3,7 +3,7 @@ import { type VariantProps, cva } from 'class-variance-authority';
 import { cn } from '@/utils/common/cn';
 
 const productImageVariants = cva(
-  'relative flex shrink-0 items-center justify-center overflow-hidden rounded-lg',
+  'relative flex shrink-0 bg-background-elevated items-center justify-center overflow-hidden rounded-lg',
   {
     variants: {
       size: {

@@ -1,7 +1,7 @@
 import { KeyboardIcon, ProhibitIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import { AppearanceOptionPicker } from '@/components/pages/_app/settings/tab-appearance/appearance-option-picker';
 import { AppearanceSection } from '@/components/pages/_app/settings/tab-appearance/appearance-section';
-import { Tabs, TabsList, TabsTab } from '@/components/ui/tabs';
 
 interface CommandPaletteOnTypeSectionProps {
   value: boolean;
@@ -27,27 +27,26 @@ export function CommandPaletteOnTypeSection(
   const { t } = useTranslation();
   const currentValue = props.value ? 'enabled' : 'disabled';
 
-  const handleValueChange = (value: string | number | null) => {
-    if (value) {
-      props.onChange(value === 'enabled');
-    }
+  const handleValueChange = (value: string) => {
+    props.onChange(value === 'enabled');
   };
+
+  const options = COMMAND_PALETTE_ON_TYPE_OPTIONS.map((option) => ({
+    value: option.value,
+    label: t(option.labelKey),
+    icon: <option.Icon className="size-4" weight="duotone" />
+  }));
 
   return (
     <AppearanceSection
       title={t('settings.appearance.commandPaletteOnType.title')}
       description={t('settings.appearance.commandPaletteOnType.description')}
     >
-      <Tabs value={currentValue} onValueChange={handleValueChange}>
-        <TabsList>
-          {COMMAND_PALETTE_ON_TYPE_OPTIONS.map((option) => (
-            <TabsTab key={option.value} value={option.value}>
-              <option.Icon className="size-4" weight="duotone" />
-              <span>{t(option.labelKey)}</span>
-            </TabsTab>
-          ))}
-        </TabsList>
-      </Tabs>
+      <AppearanceOptionPicker
+        value={currentValue}
+        onValueChange={handleValueChange}
+        options={options}
+      />
     </AppearanceSection>
   );
 }

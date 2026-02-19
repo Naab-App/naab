@@ -50,6 +50,21 @@ async function ensureInvoicesData(patientId: string) {
   ]);
 }
 
+async function ensurePrescriptionsData(patientId: string) {
+  await prefetchPatientDetailQueries([
+    [
+      null,
+      api.prescriptions.queryOptions.list({
+        patientId,
+        page: 1,
+        limit: 10,
+        sortBy: 'createdAt',
+        sortOrder: 'desc'
+      })
+    ]
+  ]);
+}
+
 export interface PatientDetailLoaderParams {
   patientId: string;
 }
@@ -58,6 +73,7 @@ export interface PatientDetailLoaderDeps {
   isTeethDiagramTab: boolean;
   isInvoicesTab: boolean;
   isVisitHistoryTab: boolean;
+  isPrescriptionsTab: boolean;
 }
 
 export async function loader(ctx: {
@@ -77,6 +93,10 @@ export async function loader(ctx: {
 
   if (ctx.deps.isInvoicesTab) {
     prefetches.push(ensureInvoicesData(patientId));
+  }
+
+  if (ctx.deps.isPrescriptionsTab) {
+    prefetches.push(ensurePrescriptionsData(patientId));
   }
 
   const [patientData] = await Promise.all([

@@ -25,6 +25,7 @@ interface DialogWrapperProps {
   showCloseButton?: boolean;
   maxWidth?: string;
   contentClassName?: string;
+  bodyClassName?: string;
   children?: ReactNode;
   footer?: ReactNode;
   footerHint?: ReactNode;
@@ -65,7 +66,7 @@ function DialogWrapperContent(
           </DialogTitle>
         </DialogHeader>
       )}
-      <DialogBody className="flex flex-col gap-6">
+      <DialogBody className={cn('flex flex-col gap-6', props.bodyClassName)}>
         {props.description && (
           <div className="grid gap-2 px-6">
             <DialogDescription className="text-base font-medium text-text-secondary">

@@ -37,7 +37,6 @@ export function getVisitsDateRangeIso(
 }
 
 export async function loader(): Promise<void> {
-  void preloadNotificationsPopover();
   const [activeClinic] = await Promise.all([
     ensureQueryDataWithRevalidation(api.clinics.queryOptions.active()),
     ensureQueryDataWithRevalidation(api.branches.queryOptions.list()),
@@ -45,18 +44,24 @@ export async function loader(): Promise<void> {
       api.notifications.queryOptions.list({
         limit: 20
       })
-    )
+    ),
+    preloadNotificationsPopover()
   ]);
 
-  void ensureQueryDataWithRevalidation(
-    api.clinics.queryOptions.activeMemberRole()
-  );
+  const nonBlockingPrefetches: Array<Promise<unknown>> = [
+    ensureQueryDataWithRevalidation(
+      api.clinics.queryOptions.activeMemberRole()
+    ),
+    ensureQueryDataWithRevalidation(api.subscriptions.queryOptions.usage())
+  ];
 
   if (activeClinic?.id) {
-    void ensureQueryDataWithRevalidation(
-      api.subscriptions.queryOptions.list(activeClinic.id)
+    nonBlockingPrefetches.push(
+      ensureQueryDataWithRevalidation(
+        api.subscriptions.queryOptions.list(activeClinic.id)
+      )
     );
   }
 
-  void ensureQueryDataWithRevalidation(api.subscriptions.queryOptions.usage());
+  await Promise.allSettled(nonBlockingPrefetches);
 }

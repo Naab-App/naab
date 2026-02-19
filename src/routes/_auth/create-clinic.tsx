@@ -1,6 +1,5 @@
 import { api } from '@/api';
-import { createFileRoute } from '@tanstack/react-router';
-import { CreateClinicPage } from '@/pages/_auth/create-clinic';
+import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
 import { prefetchQueries } from '@/utils/core/route-guards';
 
 export const Route = createFileRoute('/_auth/create-clinic')({
@@ -10,5 +9,8 @@ export const Route = createFileRoute('/_auth/create-clinic')({
       [null, api.clinics.queryOptions.userInvitations()]
     ]);
   },
-  component: CreateClinicPage
+  component: lazyRouteComponent(
+    () => import('@/pages/_auth/create-clinic'),
+    'CreateClinicPage'
+  )
 });

@@ -55,7 +55,9 @@ export function PaymentSuccessStep(props: PaymentSuccessStepProps) {
           </div>
           <div className="flex flex-col items-center gap-1">
             <p className="text-2xl font-bold text-text-primary">
-              {formatCurrency(props.paymentDialog.paymentResult?.amountPaid ?? 0)}
+              {formatCurrency(
+                props.paymentDialog.paymentResult?.amountPaid ?? 0
+              )}
             </p>
             <p className="text-sm text-text-secondary">
               {t('sales.paymentDialog.successStep.datePrefix')}{' '}

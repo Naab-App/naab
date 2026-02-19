@@ -6,7 +6,6 @@ import {
 } from '@tanstack/react-query';
 import type { MutationCallbacks } from '../common/types';
 import { optimisticallyUpdateDentistCommission } from '../treasury/cache-utils';
-import { keys as visitsKeys } from '../visits/keys';
 import {
   type DentistOptimisticContext,
   invalidateDentistTreasurySummary,
@@ -209,7 +208,6 @@ export const hooks = {
       onSettled: (data, error, dentistId, context) => {
         onSettledDentist(queryClient, dentistId);
         queryClient.removeQueries({ queryKey: keys.detail(dentistId) });
-        queryClient.invalidateQueries({ queryKey: visitsKeys.lists() });
         options?.onSettled?.(data, error, dentistId, context);
       },
       onSuccess: (data, dentistId, context) => {
@@ -240,7 +238,6 @@ export const hooks = {
       },
       onSettled: (data, error, dentistId, context) => {
         onSettledDentist(queryClient, dentistId);
-        queryClient.invalidateQueries({ queryKey: visitsKeys.lists() });
         options?.onSettled?.(data, error, dentistId, context);
       },
       onSuccess: (data, dentistId, context) => {

@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { CalendarZoomSection } from '@/components/pages/_app/settings/tab-appearance/calendar-zoom-section';
 import { ColorPickerSection } from '@/components/pages/_app/settings/tab-appearance/color-picker-section/color-picker-section';
 import { CommandPaletteOnTypeSection } from '@/components/pages/_app/settings/tab-appearance/command-palette-on-type-section';
 import { FontSizeSection } from '@/components/pages/_app/settings/tab-appearance/font-size-section';
@@ -54,6 +55,11 @@ export function TabAppearance(props: TabAppearanceProps) {
         <ReduceMotionSection
           value={props.settings.formState.reduceMotion}
           onChange={props.settings.handleReduceMotionChange}
+        />
+        <Separator />
+        <CalendarZoomSection
+          value={props.settings.formState.calendarZoom}
+          onChange={props.settings.handleCalendarZoomChange}
         />
         <Separator />
         {/* <UnsavedChangesSection

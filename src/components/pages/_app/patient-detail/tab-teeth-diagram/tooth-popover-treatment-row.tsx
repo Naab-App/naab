@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { XCircleIcon } from '@phosphor-icons/react';
 import { motion } from 'motion/react';
-import { useToothPopoverItemHighlight } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/tooth-popover-content';
-import { type AddedTreatmentItem } from '@/hooks/pages/_app/patient-detail/tooth-popover-content';
+
+import { useToothPopoverItemHighlight } from '@/hooks/pages/_app/patient-detail/tooth-popover-content';
+import type { AddedTreatmentItem } from '@/hooks/pages/_app/patient-detail/tooth-popover-content';
 import { formatCurrency } from '@/utils/common/currency';
 
 interface ToothPopoverTreatmentRowProps {
@@ -13,7 +14,7 @@ interface ToothPopoverTreatmentRowProps {
 
 export function ToothPopoverTreatmentRow(props: ToothPopoverTreatmentRowProps) {
   const [isHovered, setIsHovered] = useState(false);
-  const { itemRef, onMouseEnter } = useToothPopoverItemHighlight();
+  const toothPopoverItemHighlight = useToothPopoverItemHighlight();
 
   if (props.isLocked) {
     return (
@@ -34,14 +35,14 @@ export function ToothPopoverTreatmentRow(props: ToothPopoverTreatmentRowProps) {
 
   const handleMouseEnter = () => {
     setIsHovered(true);
-    onMouseEnter();
+    toothPopoverItemHighlight.onMouseEnter();
   };
 
   return (
     <button
-      ref={itemRef}
+      ref={toothPopoverItemHighlight.itemRef}
       type="button"
-      onClick={() => props.onRemove(props.treatment)}
+      onMouseDown={() => props.onRemove(props.treatment)}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={() => setIsHovered(false)}
       className="relative z-10 flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-start"

@@ -23,6 +23,7 @@ export function DroppableToothWrapper(props: DroppableToothWrapperProps) {
     <div
       ref={setNodeRef}
       className={cn(
+        'relative',
         props.config.className,
         '[&_svg]:transition-[filter] [&_svg]:duration-150',
         isDragHover && 'z-10 [&_svg]:brightness-95 [&_svg]:saturate-125'

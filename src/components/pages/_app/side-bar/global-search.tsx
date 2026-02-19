@@ -21,7 +21,10 @@ export function GlobalSearch(props: GlobalSearchProps) {
       tabIndex={0}
       className="cursor-pointer"
       onMouseDown={(e) => e.button === 0 && openCommandPalette()}
-      onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), openCommandPalette())}
+      onKeyDown={(e) =>
+        (e.key === 'Enter' || e.key === ' ') &&
+        (e.preventDefault(), openCommandPalette())
+      }
     >
       <Input
         size="lg"
@@ -41,8 +44,8 @@ export function GlobalSearch(props: GlobalSearchProps) {
               props.sidebar.isOpen ? 'opacity-100' : 'opacity-0'
             )}
           >
-            <Kbd>Ctrl</Kbd>
-            <Kbd>K</Kbd>
+            <Kbd keyId="mod" pressable />
+            <Kbd keyId="k" pressable />
           </KbdGroup>
         }
         id="global-search-label"

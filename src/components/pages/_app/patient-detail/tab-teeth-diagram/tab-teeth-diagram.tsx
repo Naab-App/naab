@@ -24,6 +24,7 @@ import { useTeethDiagram } from '@/hooks/pages/_app/patient-detail/teeth-diagram
 import { useTeethDiagramPageStore } from '@/stores/teeth-diagram-page';
 
 export interface VisitStockItem {
+  id: string;
   stockItemId: string;
   name: string;
   imageUrl?: string | null;
@@ -54,10 +55,10 @@ export function TabTeethDiagram(props: TabTeethDiagramProps) {
     useState<DraggableTreatment | null>(null);
 
   const mouseSensor = useSensor(MouseSensor, {
-    activationConstraint: { distance: 5 }
+    activationConstraint: { distance: 2 }
   });
   const touchSensor = useSensor(TouchSensor, {
-    activationConstraint: { delay: 200, tolerance: 5 }
+    activationConstraint: { delay: 150, tolerance: 3 }
   });
   const sensors = useSensors(mouseSensor, touchSensor);
 
@@ -75,12 +76,14 @@ export function TabTeethDiagram(props: TabTeethDiagramProps) {
       | undefined;
     if (treatment) {
       setActiveTreatment(treatment);
+      document.body.style.cursor = 'grabbing';
     }
   }, []);
 
   const handleDragEnd = useCallback(
     (event: DragEndEvent) => {
       setActiveTreatment(null);
+      document.body.style.cursor = '';
 
       const { active, over } = event;
       if (!active || !over) return;
@@ -88,9 +91,7 @@ export function TabTeethDiagram(props: TabTeethDiagramProps) {
       const treatmentId = active.data.current?.treatmentId as
         | string
         | undefined;
-      const toothNumber = over.data.current?.toothNumber as
-        | number
-        | undefined;
+      const toothNumber = over.data.current?.toothNumber as number | undefined;
 
       if (treatmentId && toothNumber) {
         diagram.addTreatmentToTooth(treatmentId, toothNumber);
@@ -101,6 +102,7 @@ export function TabTeethDiagram(props: TabTeethDiagramProps) {
 
   const handleDragCancel = useCallback(() => {
     setActiveTreatment(null);
+    document.body.style.cursor = '';
   }, []);
 
   const handleSelectStockItem = useCallback(
@@ -120,6 +122,13 @@ export function TabTeethDiagram(props: TabTeethDiagramProps) {
   const handleRemoveStockItem = useCallback(
     (visitId: string, itemId: string) => {
       diagram.removeStockItem(visitId, itemId);
+    },
+    [diagram]
+  );
+
+  const handleUpdateStockItemQuantity = useCallback(
+    (visitId: string, stockItemId: string, quantity: number) => {
+      diagram.updateStockItemQuantity(visitId, stockItemId, quantity);
     },
     [diagram]
   );
@@ -148,6 +157,7 @@ export function TabTeethDiagram(props: TabTeethDiagramProps) {
         (acc, visit) => {
           const items =
             visit.stockItems?.map((s) => ({
+              id: s.id,
               stockItemId: s.stockItemId,
               name: s.stockItemName,
               imageUrl: s.stockItemImageUrl,
@@ -181,6 +191,7 @@ export function TabTeethDiagram(props: TabTeethDiagramProps) {
               selectedStockIds={selectedStockIds}
               onSelectStockItem={handleSelectStockItem}
               onRemoveStockItem={handleRemoveStockItem}
+              onUpdateStockItemQuantity={handleUpdateStockItemQuantity}
             />
             <div className="flex flex-1 min-w-0 flex-col bg-background-default">
               <div className="flex-1 min-h-0 overflow-auto">
@@ -192,17 +203,14 @@ export function TabTeethDiagram(props: TabTeethDiagramProps) {
             </div>
             {!isMobile && <SidebarTreatmentsDnd diagram={diagram} />}
           </div>
-          <DragOverlay
-            dropAnimation={null}
-            modifiers={[snapCenterToCursor]}
-          >
+          <DragOverlay dropAnimation={null} modifiers={[snapCenterToCursor]}>
             {activeTreatment && (
               <TreatmentDragOverlay treatment={activeTreatment} />
             )}
           </DragOverlay>
         </DndContext>
       </div>
-      {diagram.priceOverrideDialog && <PriceOverrideDialog diagram={diagram} />}
+      <PriceOverrideDialog diagram={diagram} />
     </>
   );
 }

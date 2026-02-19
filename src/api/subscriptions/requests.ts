@@ -7,19 +7,11 @@ import type {
   ListSubscriptionsResponse,
   RestoreSubscriptionRequest,
   RestoreSubscriptionResponse,
+  SubscriptionPlansResponse,
   SubscriptionUsageResponse,
   UpgradeSubscriptionRequest,
-  UpgradeSubscriptionResponse,
-  UsageDetail
+  UpgradeSubscriptionResponse
 } from './types';
-
-const EMPTY_USAGE_DETAIL: UsageDetail = {
-  used: 0,
-  limit: 0,
-  remaining: 0,
-  unlimited: true,
-  percentUsed: 0
-};
 
 async function listSubscriptionsFn(referenceId?: string) {
   const response = (await apiClient.GET('/api/auth/subscription/list', {
@@ -74,16 +66,16 @@ async function getSubscriptionUsageFn(): Promise<SubscriptionUsageResponse> {
     throw new Error('No data returned from subscription usage');
   }
 
-  const data = response.data as Record<string, UsageDetail>;
+  return response.data as SubscriptionUsageResponse;
+}
 
-  return {
-    branches: data.branches,
-    dentists: data.dentists,
-    patients: data.patients,
-    visitsThisMonth: data.visits,
-    teamMembers: data.teamMembers,
-    storageMb: EMPTY_USAGE_DETAIL
-  };
+async function getSubscriptionPlansFn(): Promise<SubscriptionPlansResponse> {
+  const response = await apiClient.GET('/api/v1/subscription/plans');
+  if (response.data === undefined) {
+    throw new Error('No data returned from subscription plans');
+  }
+
+  return response.data as SubscriptionPlansResponse;
 }
 
 async function handleSubscriptionSuccessFn() {
@@ -101,6 +93,7 @@ export const functions = {
   restoreSubscription: restoreSubscriptionFn,
   createBillingPortal: createBillingPortalFn,
   getSubscriptionUsage: getSubscriptionUsageFn,
+  getSubscriptionPlans: getSubscriptionPlansFn,
   handleSubscriptionSuccess: handleSubscriptionSuccessFn,
   cancelSubscriptionCallback: cancelSubscriptionCallbackFn
 };
@@ -112,6 +105,7 @@ export {
   restoreSubscriptionFn,
   createBillingPortalFn,
   getSubscriptionUsageFn,
+  getSubscriptionPlansFn,
   handleSubscriptionSuccessFn,
   cancelSubscriptionCallbackFn
 };

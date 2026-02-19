@@ -183,7 +183,7 @@ function QuantityStepper(props: QuantityStepperProps) {
       <button
         type="button"
         className={stepperButtonVariants({ size })}
-        onClick={handleDecrement}
+        onMouseDown={handleDecrement}
         disabled={isDecrementDisabled}
         aria-label={t('common.tooltips.decreaseQuantity')}
       >
@@ -219,7 +219,7 @@ function QuantityStepper(props: QuantityStepperProps) {
       <button
         type="button"
         className={stepperButtonVariants({ size })}
-        onClick={handleIncrement}
+        onMouseDown={handleIncrement}
         disabled={isIncrementDisabled}
         aria-label={t('common.tooltips.increaseQuantity')}
       >

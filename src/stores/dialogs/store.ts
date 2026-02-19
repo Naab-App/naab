@@ -102,7 +102,8 @@ export type DialogId =
   | 'visitDetails'
   | 'payment'
   | 'navigateToVisit'
-  | 'sendSms';
+  | 'sendSms'
+  | 'addPatient';
 
 export interface DialogPayloads {
   commandPalette: CommandPaletteOpenOptions | undefined;
@@ -114,6 +115,7 @@ export interface DialogPayloads {
   payment: PaymentDialogPayload;
   navigateToVisit: CalendarEvent;
   sendSms: SendSmsDialogPayload;
+  addPatient: undefined;
 }
 
 export interface DialogExtras {

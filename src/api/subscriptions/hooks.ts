@@ -21,6 +21,7 @@ import type {
   ListSubscriptionsResponse,
   RestoreSubscriptionRequest,
   RestoreSubscriptionResponse,
+  SubscriptionPlansResponse,
   SubscriptionUsageResponse,
   UpgradeSubscriptionRequest,
   UpgradeSubscriptionResponse
@@ -36,6 +37,19 @@ export const hooks = {
     return useQuery({
       queryKey: keys.usage,
       queryFn: functions.getSubscriptionUsage,
+      ...options
+    });
+  },
+
+  useSubscriptionPlans: (
+    options?: Omit<
+      UseQueryOptions<SubscriptionPlansResponse, Error>,
+      'queryKey' | 'queryFn'
+    >
+  ) => {
+    return useQuery({
+      queryKey: keys.plans,
+      queryFn: functions.getSubscriptionPlans,
       ...options
     });
   },

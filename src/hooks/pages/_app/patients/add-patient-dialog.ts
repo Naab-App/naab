@@ -95,10 +95,8 @@ export function useAddPatientDialog() {
   };
 
   const onSubmit = form.handleSubmit((values) => {
-    const nameParts = values.name.trim().split(/\s+/);
-    const firstName = nameParts[0] ?? '';
-    const lastName = nameParts.slice(1).join(' ') || firstName;
-    if (!firstName) {
+    const fullName = values.name.trim();
+    if (!fullName) {
       form.setError('name', {
         type: 'manual',
         message: 'Invalid name format'
@@ -108,8 +106,7 @@ export function useAddPatientDialog() {
     }
 
     createPatientMutation.mutate({
-      firstName,
-      lastName,
+      fullName,
       ...(values.phone?.trim() ? { phone: values.phone.trim() } : {}),
       ...(values.gender ? { gender: values.gender } : {}),
       ...(values.dateOfBirth

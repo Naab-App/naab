@@ -55,7 +55,7 @@ export function DialogStackPrevious(props: DialogStackPreviousProps) {
     <button
       className={cn(DIALOG_STACK_BUTTON_BASE_CLASS, className)}
       disabled={context.activeIndex <= 0}
-      onClick={handleClick}
+      onMouseDown={handleClick}
       type="button"
       {...previousProps}
     >

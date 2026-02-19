@@ -1,6 +1,7 @@
 import type { SignInFormSchema } from '@/schemas/pages/_auth/sign-in';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import FacebookLogo from '@/assets/pages/_auth/sign-in/facebook.svg';
 import GoogleLogo from '@/assets/pages/_auth/sign-in/google.svg';
 import { Form } from '@/components/common/form-wrapper';
 import { PasswordInput } from '@/components/common/password-input/password-input';
@@ -23,7 +24,10 @@ export interface FormContentProps {
 
 export function FormContent(props: FormContentProps) {
   const { t } = useTranslation();
-  const isLoading = props.signIn.isEmailLoading || props.signIn.isGoogleLoading;
+  const isLoading =
+    props.signIn.isEmailLoading ||
+    props.signIn.isGoogleLoading ||
+    props.signIn.isFacebookLoading;
   const hasInvitationEmail = !!props.signIn.invitation?.email;
 
   return (
@@ -113,6 +117,25 @@ export function FormContent(props: FormContentProps) {
         onClick={() => props.signIn.onGoogleLogin()}
       >
         {t('signIn.formContent.googleButton')}
+      </Button>
+      <Button
+        type="button"
+        variant="outline"
+        size="lgp"
+        prefixIcon={
+          <img
+            src={FacebookLogo}
+            alt={t('signIn.formContent.facebookLogoAlt')}
+            className="size-5"
+          />
+        }
+        className="text-[14px]"
+        weight="medium"
+        disabled={isLoading}
+        loading={props.signIn.isFacebookLoading}
+        onClick={() => props.signIn.onFacebookLogin()}
+      >
+        {t('signIn.formContent.facebookButton')}
       </Button>
     </Form>
   );

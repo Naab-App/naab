@@ -47,7 +47,8 @@ function getAppearanceDefaults(
     hideNumbers: appearance.hideNumbers,
     openCommandPaletteOnType: appearance.openCommandPaletteOnType,
     reduceMotion: appearance.reduceMotion,
-    unsavedChangesBehaviour: appearance.unsavedChangesBehaviour
+    unsavedChangesBehaviour: appearance.unsavedChangesBehaviour,
+    calendarZoom: appearance.calendarZoom
   };
 }
 
@@ -220,6 +221,14 @@ export function useSettings() {
     [form, store]
   );
 
+  const handleCalendarZoomChange = useCallback(
+    (calendarZoom: number) => {
+      form.setValue('calendarZoom', calendarZoom, { shouldDirty: true });
+      store.setAppearance({ calendarZoom });
+    },
+    [form, store]
+  );
+
   const handleSave = useCallback(async () => {
     setIsSaving(true);
 
@@ -281,7 +290,8 @@ export function useSettings() {
       hideNumbers: defaults.hideNumbers,
       openCommandPaletteOnType: defaults.openCommandPaletteOnType,
       reduceMotion: defaults.reduceMotion,
-      unsavedChangesBehaviour: defaults.unsavedChangesBehaviour
+      unsavedChangesBehaviour: defaults.unsavedChangesBehaviour,
+      calendarZoom: defaults.calendarZoom
     });
 
     form.reset();
@@ -318,6 +328,7 @@ export function useSettings() {
     handleOpenCommandPaletteOnTypeChange,
     handleReduceMotionChange,
     handleUnsavedChangesBehaviourChange,
+    handleCalendarZoomChange,
     handleSave,
     handleCancel,
     unsavedChangesDialog

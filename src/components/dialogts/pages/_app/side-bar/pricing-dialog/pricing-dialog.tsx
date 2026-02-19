@@ -81,4 +81,3 @@ export function PricingDialog(props: PricingDialogProps) {
     </Dialog>
   );
 }
-

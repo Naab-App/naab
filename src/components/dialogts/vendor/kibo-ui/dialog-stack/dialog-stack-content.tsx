@@ -79,7 +79,7 @@ export function DialogStackContent(props: DialogStackContentProps) {
           : 'rounded-3xl',
         className
       )}
-      onClick={handleClick}
+      onMouseDown={handleClick}
       dir={direction}
       style={{
         top: isMobile ? 'auto' : 0,

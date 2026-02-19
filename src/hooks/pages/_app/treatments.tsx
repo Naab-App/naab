@@ -358,8 +358,6 @@ export function useTreatments(params: UseTreatmentsParams) {
     onSubmit
   };
 
-  const searchFields: (keyof TreatmentRow)[] = ['name'];
-
   return {
     columns,
     data,
@@ -368,8 +366,10 @@ export function useTreatments(params: UseTreatmentsParams) {
     rowActions,
     labels,
     customFilterFn,
-    searchFields,
-    isFetching: params.isFetching ?? false,
+    isFetching:
+      (params.isFetching ?? false) ||
+      createTreatmentMutation.isPending ||
+      updateTreatmentMutation.isPending,
     tabFilter: params.tabFilter ?? 'all',
     handleTabFilterChange: params.onTabFilterChange,
     handleRowClick:

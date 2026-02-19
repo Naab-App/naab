@@ -116,6 +116,10 @@ export function addNotificationToCache(
     (old) => {
       if (!old) return old;
 
+      if (old.data.some((n) => n.id === notification.id)) {
+        return old;
+      }
+
       return {
         ...old,
         data: [notification, ...old.data],

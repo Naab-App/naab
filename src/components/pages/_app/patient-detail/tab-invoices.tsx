@@ -44,18 +44,20 @@ export function TabInvoices(props: TabInvoicesProps) {
   return (
     <>
       <DataTablePage
+        tableId="patient-invoices"
         columns={invoicesTable.columns}
         data={invoicesTable.data}
         isFetching={invoicesTable.isFetching}
         rowActions={invoicesTable.rowActions}
         labels={invoicesTable.labels}
+        advancedFilters={patientInvoicesTable.advancedFilters}
+        onSearchChange={patientInvoicesTable.onSearchChange}
         onRowClick={patientInvoicesTable.handleRowClick}
         canExpand={invoicesTable.canExpand}
         isRowExpanded={(invoice) => invoicesTable.isRowExpanded(invoice.id)}
         renderExpandedRow={renderExpandedInvoiceRow}
         shouldIgnoreRowClick={shouldIgnoreRowClick}
         getRowClassName={getRowClassName}
-        searchFields={invoicesTable.searchFields}
         containerClassName="px-0"
       />
       <DeleteInvoiceDialog

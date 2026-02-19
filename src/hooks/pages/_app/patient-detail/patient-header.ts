@@ -140,12 +140,12 @@ export function usePatientHeader(options: UsePatientHeaderOptions) {
     });
   };
 
-  const handleSendAppointmentReminder = () => {
+  const handleSendVisitReminder = () => {
     if (!hasPhone || !patient) {
       return;
     }
 
-    const reminderMessage = t('patientDetail.appointmentReminderTemplate');
+    const reminderMessage = t('patientDetail.visitReminderTemplate');
 
     sendSmsDialog.open({
       patientId: options.patientDetail.patientId,
@@ -229,7 +229,7 @@ export function usePatientHeader(options: UsePatientHeaderOptions) {
     handleQrDialogOpenChange,
     handleContactAction,
     handleOpenSendSmsDialog,
-    handleSendAppointmentReminder,
+    handleSendVisitReminder,
     handleCopyLinkCode,
     handleRegenerateLink
   };

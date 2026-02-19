@@ -198,7 +198,7 @@ export async function openCreateVisitWithValidation(
   );
 
   if (cachedUsage) {
-    const visitUsage = cachedUsage.visitsThisMonth;
+    const visitUsage = cachedUsage.visits;
     if (visitUsage && !visitUsage.unlimited && visitUsage.remaining <= 0) {
       toast.error(
         t('subscriptionLimits.visits', {

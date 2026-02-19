@@ -15,7 +15,9 @@ interface DoctorHeaderRowProps {
   isRtl?: boolean;
 }
 
-export const DoctorHeaderRow = memo(function DoctorHeaderRow(props: DoctorHeaderRowProps) {
+export const DoctorHeaderRow = memo(function DoctorHeaderRow(
+  props: DoctorHeaderRowProps
+) {
   return (
     <div
       className="relative h-14 shrink-0"

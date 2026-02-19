@@ -37,6 +37,7 @@ export function useSignIn() {
   } = useSearch({ from: '/_auth/sign-in' });
   const [isEmailLoading, setIsEmailLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  const [isFacebookLoading, setIsFacebookLoading] = useState(false);
   const { invitation, isLoading: isInvitationLoading } =
     useInvitationData(invitationId);
 
@@ -50,6 +51,7 @@ export function useSignIn() {
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
         setIsGoogleLoading(false);
+        setIsFacebookLoading(false);
       }
     };
     document.addEventListener('visibilitychange', handleVisibilityChange);
@@ -171,12 +173,37 @@ export function useSignIn() {
     }
   };
 
+  const onFacebookLogin = async () => {
+    setIsFacebookLoading(true);
+    try {
+      const baseUrl = window.location.origin;
+      const errorCallbackUrl = invitationId
+        ? `${baseUrl}/sign-in?invitationId=${invitationId}`
+        : `${baseUrl}/sign-in`;
+      const callbackUrl = `${baseUrl}/select-clinic`;
+      const response = await authClient.signIn.social({
+        provider: 'facebook',
+        callbackURL: callbackUrl,
+        errorCallbackURL: errorCallbackUrl
+      });
+      if (response?.error) {
+        handleApiError(response.error);
+        setIsFacebookLoading(false);
+      }
+    } catch (error) {
+      handleApiError(error);
+      setIsFacebookLoading(false);
+    }
+  };
+
   return {
     form,
     onSubmit,
     onGoogleLogin,
+    onFacebookLogin,
     isEmailLoading,
     isGoogleLoading,
+    isFacebookLoading,
     invitationId,
     invitation,
     isInvitationLoading

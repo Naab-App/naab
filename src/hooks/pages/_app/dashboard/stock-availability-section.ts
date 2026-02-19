@@ -47,10 +47,9 @@ export function useStockAvailabilitySection() {
   const showQuantity = containerWidth === 0 || containerWidth >= 270;
 
   const stockOverviewQuery = api.dashboard.hooks.useGetStockOverview();
-  const rawCriticalItems = stockOverviewQuery.data?.criticalItems ?? [];
   const criticalItems = useMemo(
-    () => mapCriticalToLowStock(rawCriticalItems),
-    [rawCriticalItems]
+    () => mapCriticalToLowStock(stockOverviewQuery.data?.criticalItems ?? []),
+    [stockOverviewQuery.data?.criticalItems]
   );
   const branches = stockOverviewQuery.data?.branches;
 

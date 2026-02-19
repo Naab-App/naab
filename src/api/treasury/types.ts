@@ -3,6 +3,8 @@ import type { UseQueryOptions } from '@tanstack/react-query';
 export interface TreasuryQueryParams {
   startDate?: string;
   endDate?: string;
+  search?: string;
+  filter?: string;
 }
 
 export interface TreasuryBalanceResponse {

@@ -68,7 +68,7 @@ export const ToothSchema = forwardRef<HTMLDivElement, ToothSchemaProps>(
           props.isSelected && 'scale-110',
           props.config.className
         )}
-        onClick={(event) => handleClick(event)}
+        onMouseDown={(event) => handleClick(event)}
         onKeyDown={(event) => {
           if (event.key === 'Enter' || event.key === ' ') {
             event.preventDefault();

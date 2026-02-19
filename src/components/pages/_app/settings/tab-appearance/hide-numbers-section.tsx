@@ -1,7 +1,7 @@
 import { EyeIcon, EyeSlashIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import { AppearanceOptionPicker } from '@/components/pages/_app/settings/tab-appearance/appearance-option-picker';
 import { AppearanceSection } from '@/components/pages/_app/settings/tab-appearance/appearance-section';
-import { Tabs, TabsList, TabsTab } from '@/components/ui/tabs';
 
 interface HideNumbersSectionProps {
   value: boolean;
@@ -25,27 +25,26 @@ export function HideNumbersSection(props: HideNumbersSectionProps) {
   const { t } = useTranslation();
   const currentValue = props.value ? 'hidden' : 'visible';
 
-  const handleValueChange = (value: string | number | null) => {
-    if (value) {
-      props.onChange(value === 'hidden');
-    }
+  const handleValueChange = (value: string) => {
+    props.onChange(value === 'hidden');
   };
+
+  const options = HIDE_NUMBERS_OPTIONS.map((option) => ({
+    value: option.value,
+    label: t(option.labelKey),
+    icon: <option.Icon className="size-4" weight="duotone" />
+  }));
 
   return (
     <AppearanceSection
       title={t('settings.appearance.hideNumbers.title')}
       description={t('settings.appearance.hideNumbers.description')}
     >
-      <Tabs value={currentValue} onValueChange={handleValueChange}>
-        <TabsList>
-          {HIDE_NUMBERS_OPTIONS.map((option) => (
-            <TabsTab key={option.value} value={option.value}>
-              <option.Icon className="size-4" weight="duotone" />
-              <span>{t(option.labelKey)}</span>
-            </TabsTab>
-          ))}
-        </TabsList>
-      </Tabs>
+      <AppearanceOptionPicker
+        value={currentValue}
+        onValueChange={handleValueChange}
+        options={options}
+      />
     </AppearanceSection>
   );
 }

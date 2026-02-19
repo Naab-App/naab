@@ -45,7 +45,7 @@ export function DialogStackOverlay(props: DialogStackOverlayProps) {
             animate={OVERLAY_ANIMATION.animate}
             exit={OVERLAY_ANIMATION.exit}
             transition={OVERLAY_ANIMATION.transition}
-            onClick={handleClick}
+            onMouseDown={handleClick}
             {...overlayProps}
           />
         )}

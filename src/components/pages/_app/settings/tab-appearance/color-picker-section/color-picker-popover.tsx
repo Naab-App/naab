@@ -108,32 +108,34 @@ export function ColorPickerPopover(props: ColorPickerPopoverProps) {
                 )}
               />
               <Tooltip>
-                <TooltipTrigger>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="equal"
-                    onClick={colorPickerSection.handleForegroundOverrideToggle}
-                    className={cn(
-                      'size-10 transition-all duration-200 hover:scale-105 shrink-0',
-                      colorPickerSection.foregroundOverride !== 'auto' &&
-                        'border-primary bg-primary-light dark:bg-primary-light'
-                    )}
-                  >
-                    <div
+                <TooltipTrigger
+                  render={
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="equal"
+                      onClick={colorPickerSection.handleForegroundOverrideToggle}
                       className={cn(
-                        'size-5 rounded-md border border-border-default shadow-sm',
-                        colorPickerSection.foregroundOverride === 'dark' &&
-                          'border-white/40 dark:border-white/60',
-                        colorPickerSection.foregroundOverride === 'light' &&
-                          'border-black/15 dark:border-black/40'
+                        'size-10 transition-all duration-200 hover:scale-105 shrink-0',
+                        colorPickerSection.foregroundOverride !== 'auto' &&
+                          'border-primary bg-primary-light dark:bg-primary-light'
                       )}
-                      style={getToggleSwatchStyle(
-                        colorPickerSection.foregroundOverride
-                      )}
-                    />
-                  </Button>
-                </TooltipTrigger>
+                    >
+                      <div
+                        className={cn(
+                          'size-5 rounded-md border border-border-default shadow-sm',
+                          colorPickerSection.foregroundOverride === 'dark' &&
+                            'border-white/40 dark:border-white/60',
+                          colorPickerSection.foregroundOverride === 'light' &&
+                            'border-black/15 dark:border-black/40'
+                        )}
+                        style={getToggleSwatchStyle(
+                          colorPickerSection.foregroundOverride
+                        )}
+                      />
+                    </Button>
+                  }
+                />
                 <TooltipContent side="top">
                   {foregroundOverrideTooltip}
                 </TooltipContent>

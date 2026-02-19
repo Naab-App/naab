@@ -48,7 +48,7 @@ export async function performFullLogout(): Promise<void> {
     useAuthStore.getState().setLoggingOut(true);
 
     if (queryClientRef) {
-      queryClientRef.cancelQueries();
+      await queryClientRef.cancelQueries();
       queryClientRef.clear();
     }
 
@@ -56,9 +56,17 @@ export async function performFullLogout(): Promise<void> {
 
     navigateTo('/sign-in', { replace: true });
 
-    authClient.signOut().catch(() => undefined);
+    authClient
+      .signOut()
+      .catch(() => undefined)
+      .finally(() => {
+        setLoggingOutGlobalRef?.(false);
+        useAuthStore.getState().setLoggingOut(false);
+      });
   } finally {
     setTimeout(() => {
+      setLoggingOutGlobalRef?.(false);
+      useAuthStore.getState().setLoggingOut(false);
       isPerformingLogout = false;
     }, 1000);
   }

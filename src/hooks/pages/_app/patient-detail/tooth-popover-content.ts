@@ -1,4 +1,13 @@
-import { useCallback, useMemo } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState
+} from 'react';
+
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 
 export interface AddedTreatmentItem {
@@ -10,21 +19,64 @@ export interface AddedTreatmentItem {
   price: number;
 }
 
+interface HighlightRect {
+  top: number;
+  left: number;
+  width: number;
+  height: number;
+}
+
+interface ToothPopoverHighlightContextValue {
+  highlightRect: HighlightRect | null;
+  setHighlightRect: (rect: HighlightRect | null) => void;
+  containerRef: React.RefObject<HTMLDivElement | null>;
+}
+
+export const ToothPopoverHighlightContext =
+  createContext<ToothPopoverHighlightContextValue | null>(null);
+
+export function useToothPopoverHighlight() {
+  return useContext(ToothPopoverHighlightContext);
+}
+
+export function useToothPopoverItemHighlight() {
+  const toothPopoverHighlight = useToothPopoverHighlight();
+  const itemRef = useRef<HTMLButtonElement>(null);
+
+  const onMouseEnter = useCallback(() => {
+    if (!toothPopoverHighlight || !itemRef.current) return;
+
+    const container = toothPopoverHighlight.containerRef.current;
+    if (!container) return;
+
+    const itemRect = itemRef.current.getBoundingClientRect();
+    const containerRect = container.getBoundingClientRect();
+
+    toothPopoverHighlight.setHighlightRect({
+      top: itemRect.top - containerRect.top + container.scrollTop,
+      left: itemRect.left - containerRect.left + container.scrollLeft,
+      width: itemRect.width,
+      height: itemRect.height
+    });
+  }, [toothPopoverHighlight]);
+
+  return { itemRef, onMouseEnter };
+}
+
 interface UseToothPopoverContentOptions {
   toothNumber: number;
   diagram: TeethDiagramHook;
+  onEmpty?: () => void;
 }
 
 export function useToothPopoverContent(options: UseToothPopoverContentOptions) {
-  const { toothNumber, diagram } = options;
-
   const addedTreatments = useMemo(() => {
     const items: AddedTreatmentItem[] = [];
 
-    for (const v of diagram.visits) {
+    for (const v of options.diagram.visits) {
       if (v.status === 'completed' || v.status === 'cancelled') continue;
       for (const tt of v.toothTreatments) {
-        if (tt.toothNumber === toothNumber) {
+        if (tt.toothNumber === options.toothNumber) {
           items.push({
             id: tt.treatmentId,
             toothTreatmentId: tt.id,
@@ -38,19 +90,43 @@ export function useToothPopoverContent(options: UseToothPopoverContentOptions) {
     }
 
     return items;
-  }, [diagram.visits, toothNumber]);
+  }, [options.diagram.visits, options.toothNumber]);
 
   const handleRemoveTreatment = useCallback(
     (item: AddedTreatmentItem) => {
-      diagram.removeToothTreatment(item.visitId, item.toothTreatmentId);
+      options.diagram.removeToothTreatment(item.visitId, item.toothTreatmentId);
     },
-    [diagram]
+    [options.diagram]
   );
+
+  const hasAddedTreatments = addedTreatments.length > 0;
+  const isLocked = options.diagram.isSelectedVisitLocked;
+
+  const [highlightRect, setHighlightRect] = useState<HighlightRect | null>(
+    null
+  );
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const highlightContextValue = useMemo(
+    () => ({ highlightRect, setHighlightRect, containerRef }),
+    [highlightRect]
+  );
+
+  useEffect(() => {
+    if (!hasAddedTreatments) {
+      options.onEmpty?.();
+    }
+  }, [hasAddedTreatments, options.onEmpty]);
 
   return {
     addedTreatments,
     handleRemoveTreatment,
-    hasAddedTreatments: addedTreatments.length > 0
+    hasAddedTreatments,
+    isLocked,
+    highlightRect,
+    highlightContextValue,
+    containerRef,
+    clearHighlight: () => setHighlightRect(null)
   };
 }
 

@@ -12,7 +12,6 @@ import {
   CLICK_SLOTS_PER_HOUR,
   CLICK_SLOT_MINUTES,
   MINUTES_PER_SNAP,
-  PIXELS_PER_HOUR,
   calculateOverlapPositions,
   getOverlappingEventStyle
 } from '@/utils/common/big-calendar';
@@ -28,6 +27,7 @@ interface DoctorColumnProps {
   workingHours: WorkingHours;
   selectedDayIndex: number;
   columnWidth: number;
+  pixelsPerHour: number;
   timeZone?: string;
   onTimeSlotClick?: (doctorId: string, hour: number, minute: number) => void;
   canCreateInThisColumn?: boolean;
@@ -67,6 +67,7 @@ function areDoctorColumnPropsEqual(
     previous.workingHours === next.workingHours &&
     previous.selectedDayIndex === next.selectedDayIndex &&
     previous.columnWidth === next.columnWidth &&
+    previous.pixelsPerHour === next.pixelsPerHour &&
     previous.timeZone === next.timeZone &&
     previous.onTimeSlotClick === next.onTimeSlotClick &&
     previous.canCreateInThisColumn === next.canCreateInThisColumn &&
@@ -86,17 +87,19 @@ interface TimeSlotGridProps {
   occupiedSlots: Set<number>;
   canCreateInThisColumn: boolean;
   doctorId: string;
+  pixelsPerHour: number;
   onTimeSlotClick?: (doctorId: string, hour: number, minute: number) => void;
 }
 
 const TimeSlotGrid = memo(function TimeSlotGrid(props: TimeSlotGridProps) {
   const { t } = useTranslation();
+  const { canCreateInThisColumn, onTimeSlotClick, doctorId } = props;
   const handleClick = useCallback(
     (hour: number, minute: number) => {
-      if (!props.canCreateInThisColumn) return;
-      props.onTimeSlotClick?.(props.doctorId, hour, minute);
+      if (!canCreateInThisColumn) return;
+      onTimeSlotClick?.(doctorId, hour, minute);
     },
-    [props.canCreateInThisColumn, props.onTimeSlotClick, props.doctorId]
+    [canCreateInThisColumn, onTimeSlotClick, doctorId]
   );
 
   return (
@@ -109,10 +112,13 @@ const TimeSlotGrid = memo(function TimeSlotGrid(props: TimeSlotGridProps) {
         return (
           <div
             key={hour}
-            className={cn('absolute inset-x-0', isOffHours && 'bg-muted/50')}
+            className={cn(
+              'absolute inset-x-0 transition-[height,transform] duration-200 ease-out',
+              isOffHours && 'bg-muted/50'
+            )}
             style={{
-              height: `${PIXELS_PER_HOUR}px`,
-              transform: `translateY(${hourIndex * PIXELS_PER_HOUR}px)`
+              height: `${props.pixelsPerHour}px`,
+              transform: `translateY(${hourIndex * props.pixelsPerHour}px)`
             }}
           >
             {hourIndex !== 0 && (
@@ -127,19 +133,17 @@ const TimeSlotGrid = memo(function TimeSlotGrid(props: TimeSlotGridProps) {
                 <div
                   key={minute}
                   className={cn(
-                    'absolute inset-x-0 transition-colors',
+                    'absolute inset-x-0 transition-[top,height,background-color] duration-200 ease-out',
                     isClickable
                       ? 'group cursor-pointer 2xl:hover:bg-accent active:bg-accent'
                       : 'cursor-default'
                   )}
                   style={{
-                    top: `${(minute / 60) * PIXELS_PER_HOUR}px`,
-                    height: `${PIXELS_PER_HOUR / CLICK_SLOTS_PER_HOUR}px`
+                    top: `${(minute / 60) * props.pixelsPerHour}px`,
+                    height: `${props.pixelsPerHour / CLICK_SLOTS_PER_HOUR}px`
                   }}
                   onMouseDown={
-                    isClickable
-                      ? () => handleClick(hour, minute)
-                      : undefined
+                    isClickable ? () => handleClick(hour, minute) : undefined
                   }
                 >
                   {isClickable && (
@@ -220,7 +224,10 @@ export const DoctorColumn = memo(function DoctorColumn(
           }}
         />
       )}
-      <div className="relative" style={{ height: `${props.totalHeight}px` }}>
+      <div
+        className="relative transition-[height] duration-200 ease-out"
+        style={{ height: `${props.totalHeight}px` }}
+      >
         <TimeSlotGrid
           hours={props.hours}
           workingHours={props.workingHours}
@@ -228,6 +235,7 @@ export const DoctorColumn = memo(function DoctorColumn(
           occupiedSlots={occupiedSlots}
           canCreateInThisColumn={canCreateInThisColumn}
           doctorId={props.doctor.id}
+          pixelsPerHour={props.pixelsPerHour}
           onTimeSlotClick={props.onTimeSlotClick}
         />
         {props.events.map((event) => {
@@ -241,7 +249,8 @@ export const DoctorColumn = memo(function DoctorColumn(
             event,
             firstHour,
             position,
-            props.timeZone
+            props.timeZone,
+            props.pixelsPerHour
           );
 
           return (

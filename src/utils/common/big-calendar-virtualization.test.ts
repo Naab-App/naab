@@ -8,8 +8,8 @@ describe('getVisibleMinuteWindow', () => {
   it('calculates the visible window with overscan', () => {
     const result = getVisibleMinuteWindow(216, 432, 8, 120);
     expect(result).toEqual({
-      start: 420,
-      end: 780
+      start: 522,
+      end: 1086
     });
   });
 

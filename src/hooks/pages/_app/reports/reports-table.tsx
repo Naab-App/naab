@@ -8,7 +8,8 @@ import { api } from '@/api';
 import type {
   ExportEntityType,
   ExportJobListResponse,
-  ExportJobResponse
+  ExportJobResponse,
+  GetExportJobsQueryParams
 } from '@/api/exports/types';
 import {
   CheckCircleIcon,
@@ -25,6 +26,8 @@ import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/use-permissions';
+import { useServerAdvancedFilters } from '@/hooks/common/use-server-advanced-filters';
+import { useReportFilterFields } from '@/hooks/pages/_app/reports/filter-fields';
 import { formatDate } from '@/utils/common/date-format';
 
 const DEFAULT_TAB_FILTER = 'all';
@@ -74,23 +77,39 @@ export function useReportsTable(options: UseReportsTableOptions) {
   const [downloadingExportId, setDownloadingExportId] = useState<string | null>(
     null
   );
+  const [search, setSearch] = useState('');
   const { hasAnyPermission, hasPermission } = usePermissions();
+  const reportFilterFields = useReportFilterFields();
+  const serverFilters = useServerAdvancedFilters(reportFilterFields);
 
   const sessionQuery = api.auth.hooks.useGetSession();
   const currentUserId = sessionQuery.data?.data?.user?.id ?? null;
 
-  const exportsQuery = api.exports.hooks.useGetExports(
-    undefined,
-    {
-      refetchInterval: (query) => {
-        const data = query.state.data as ExportJobListResponse | undefined;
-        const hasActiveExports = data?.data?.some(
-          (job) => job.status === 'pending' || job.status === 'processing'
-        );
-        return hasActiveExports ? ACTIVE_EXPORTS_POLL_INTERVAL_MS : false;
-      }
+  const exportsQueryParams = useMemo(() => {
+    const params: GetExportJobsQueryParams = {};
+    if (tabFilter !== 'all') {
+      params.entityType = tabFilter as ExportEntityType;
     }
-  );
+    if (search) {
+      params.search = search;
+    }
+    if (serverFilters.serializedFilter) {
+      params.filter = serverFilters.serializedFilter;
+    }
+
+    return Object.keys(params).length > 0 ? params : undefined;
+  }, [tabFilter, search, serverFilters.serializedFilter]);
+
+  const exportsQuery = api.exports.hooks.useGetExports(exportsQueryParams, {
+    refetchInterval: (query) => {
+      const data = query.state.data as ExportJobListResponse | undefined;
+      const hasActiveExports = data?.data?.some(
+        (job) => job.status === 'pending' || job.status === 'processing'
+      );
+
+      return hasActiveExports ? ACTIVE_EXPORTS_POLL_INTERVAL_MS : false;
+    }
+  });
 
   const cancelMutation = api.exports.hooks.useCancelExport({
     onSuccess: () => {
@@ -340,11 +359,6 @@ export function useReportsTable(options: UseReportsTableOptions) {
     });
   };
 
-  const searchFields = useMemo<(keyof ExportJobResponse)[]>(
-    () => ['entityType', 'format', 'status', 'createdByName', 'branchName'],
-    []
-  );
-
   const rawData = useMemo(
     () => exportsQuery.data?.data ?? [],
     [exportsQuery.data?.data]
@@ -357,9 +371,10 @@ export function useReportsTable(options: UseReportsTableOptions) {
     action,
     rowActions,
     labels,
-    searchFields,
+    advancedFilters: serverFilters.advancedFilters,
+    onSearchChange: setSearch,
     isLoading: exportsQuery.isLoading,
-    isFetching: exportsQuery.isFetching,
+    isFetching: exportsQuery.isFetching || cancelMutation.isPending,
     tabFilter,
     handleTabFilterChange
   };

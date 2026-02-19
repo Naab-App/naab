@@ -51,7 +51,7 @@ export function DataTableHeaderContent<TData>(
         size="sm"
         suffixIcon={sortIcon}
         className={cn(
-          'gap-1.5 px-0 min-w-0 w-full hover:bg-transparent active:bg-transparent focus-visible:bg-transparent focus-visible:ring-0',
+          'gap-1.5 px-2 min-w-0 w-full h-full rounded-none hover:bg-transparent active:bg-transparent focus-visible:bg-transparent focus-visible:ring-0',
           alignClasses.justify
         )}
         onClick={(event) => {

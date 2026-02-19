@@ -7,4 +7,4 @@ yarn.lock
 .opencode
 src/routeTree.gen.ts
 src/@types/generated/**
-tsc-trace/**
+dev-artifacts/**

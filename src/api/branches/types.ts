@@ -25,6 +25,8 @@ export type GetBranchesQueryParams = Omit<
 > & {
   isActive?: boolean;
   isMain?: boolean;
+  search?: string;
+  filter?: string;
 };
 
 export type BranchesQueryOptions<TData> = Omit<

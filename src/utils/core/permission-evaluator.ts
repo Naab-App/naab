@@ -1,6 +1,10 @@
 import type { MyPermissionsResponse } from '@/api/permissions/types';
 import type { Permission } from '@/constants/core/permissions';
-import { type Route, getRouteConfig } from '@/constants/core/route-config';
+import {
+  type Route,
+  getRouteConfig,
+  getRouteConfigForPathname
+} from '@/constants/core/route-config';
 
 const OWNER_WILDCARD = '*';
 
@@ -46,6 +50,31 @@ export function canAccessRoute(
   permissionsData: MyPermissionsResponse | null
 ): boolean {
   const routeConfig = getRouteConfig(routePath);
+  if (routeConfig.type !== 'protected') {
+    return true;
+  }
+
+  const requiredPermission = routeConfig.permission;
+  const anyPermissions = routeConfig.anyOf ?? [];
+  if (!requiredPermission && !anyPermissions.length) {
+    return true;
+  }
+
+  const hasRequiredPermission = Boolean(
+    requiredPermission && hasPermission(permissionsData, requiredPermission)
+  );
+  const hasAnyRoutePermission =
+    anyPermissions.length > 0 &&
+    hasAnyPermission(permissionsData, anyPermissions);
+
+  return hasRequiredPermission || hasAnyRoutePermission;
+}
+
+export function canAccessPathname(
+  pathname: string,
+  permissionsData: MyPermissionsResponse | null
+): boolean {
+  const routeConfig = getRouteConfigForPathname(pathname);
   if (routeConfig.type !== 'protected') {
     return true;
   }

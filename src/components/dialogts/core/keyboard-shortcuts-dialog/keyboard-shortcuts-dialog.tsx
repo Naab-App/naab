@@ -44,6 +44,10 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
     titleKey: 'keyboardShortcuts.groups.actions',
     shortcuts: [
       {
+        labelKey: 'keyboardShortcuts.shortcuts.addPatient',
+        keys: ['ctrl', 'shift', 'P']
+      },
+      {
         labelKey: 'keyboardShortcuts.shortcuts.switchClinic',
         keys: ['ctrl', 'O']
       }
@@ -123,6 +127,19 @@ export function KeyboardShortcutsDialog() {
     }
   });
 
+  useKeyboardShortcut({
+    id: 'global.add-patient',
+    key: 'p',
+    ctrl: true,
+    shift: true,
+    preventDefault: true,
+    global: true,
+    handler: () => {
+      useDialogsStore.getState().close('keyboardShortcuts');
+      useDialogsStore.getState().open('addPatient');
+    }
+  });
+
   return (
     <>
       {!isTablePage && !isBigCalendarPage && !isTeethDiagramPage && (
@@ -135,8 +152,8 @@ export function KeyboardShortcutsDialog() {
             <span className="flex items-center gap-1.5">
               {t('keyboardShortcuts.button.tooltip')}
               <KbdGroup>
-                <Kbd>Ctrl</Kbd>
-                <Kbd>.</Kbd>
+                <Kbd keyId="mod" />
+                <Kbd keyId="." />
               </KbdGroup>
             </span>
           }
@@ -157,12 +174,8 @@ export function KeyboardShortcutsDialog() {
           <span className="inline-flex items-center gap-1.5">
             {t('keyboardShortcuts.hint')}
             <KbdGroup>
-              <Kbd variant="outline" size="sm">
-                Ctrl
-              </Kbd>
-              <Kbd variant="outline" size="sm">
-                .
-              </Kbd>
+              <Kbd keyId="mod" variant="outline" size="sm" />
+              <Kbd keyId="." variant="outline" size="sm" />
             </KbdGroup>
           </span>
         }

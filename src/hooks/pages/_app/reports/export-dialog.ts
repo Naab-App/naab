@@ -118,12 +118,14 @@ export function useExportDialog(params?: UseExportDialogParams) {
     setBranchId(ALL_BRANCHES_VALUE);
   };
 
-  const openDialog = () => setIsOpen(true);
+  const openDialog = () => {
+    resetForm();
+    setIsOpen(true);
+  };
 
   const closeDialog = (open?: boolean) => {
     if (open === false || open === undefined) {
       setIsOpen(false);
-      resetForm();
     }
   };
 
@@ -137,10 +139,12 @@ export function useExportDialog(params?: UseExportDialogParams) {
       ...(branchId !== ALL_BRANCHES_VALUE ? { branchId } : {})
     };
     setIsOpen(false);
-    resetForm();
-    const toastId = toast.loading(t('reports.exportDialog.states.pending.title'), {
-      duration: Number.POSITIVE_INFINITY
-    });
+    const toastId = toast.loading(
+      t('reports.exportDialog.states.pending.title'),
+      {
+        duration: Number.POSITIVE_INFINITY
+      }
+    );
 
     createExportMutation.mutate(payload, {
       onSuccess: (exportJob) => {
@@ -159,7 +163,9 @@ export function useExportDialog(params?: UseExportDialogParams) {
               toast.error(t('reports.exportDialog.states.cancelled.title'), {
                 id: toastId,
                 duration: 4000,
-                description: t('reports.exportDialog.states.cancelled.description')
+                description: t(
+                  'reports.exportDialog.states.cancelled.description'
+                )
               });
 
               return;

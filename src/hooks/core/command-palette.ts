@@ -299,15 +299,7 @@ export function useCommandPalette() {
 
   const patientsData = useMemo(
     () =>
-      (patientsSummaryQuery.data?.pages.flatMap((page) => page.data) ?? []).map(
-        (p) => ({
-          ...p,
-          fullName:
-            'fullName' in p
-              ? (p as { fullName: string }).fullName
-              : `${(p as { firstName: string }).firstName} ${(p as { lastName: string }).lastName}`.trim()
-        })
-      ),
+      patientsSummaryQuery.data?.pages.flatMap((page) => page.data) ?? [],
     [patientsSummaryQuery.data]
   );
 
@@ -764,8 +756,7 @@ export function useCommandPalette() {
 
   const hasResults = groups.some((group) => group.items.length > 0);
 
-  const isFetching =
-    patientsSummaryQuery.isFetching || staffQuery.isFetching;
+  const isFetching = patientsSummaryQuery.isFetching || staffQuery.isFetching;
 
   const isFetchingNextPage = patientsSummaryQuery.isFetchingNextPage;
 

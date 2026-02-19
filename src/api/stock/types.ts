@@ -23,8 +23,12 @@ export type UpdateStockItemRequest = NonNullable<
 export type UpdateStockItemResponse =
   paths['/api/v1/stock/{stockItemId}']['patch']['responses']['200']['content']['application/json'];
 
-export type GetStockItemsQueryParams =
-  paths['/api/v1/stock']['get']['parameters']['query'];
+export type GetStockItemsQueryParams = NonNullable<
+  paths['/api/v1/stock']['get']['parameters']['query']
+> & {
+  search?: string;
+  filter?: string;
+};
 
 export type BranchStockListResponse =
   paths['/api/v1/stock/{stockItemId}/branches']['get']['responses']['200']['content']['application/json'];

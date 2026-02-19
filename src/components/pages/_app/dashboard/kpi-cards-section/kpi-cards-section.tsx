@@ -1,5 +1,5 @@
-import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
 import { useRef } from 'react';
+import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
 import { KpiCard } from '@/components/pages/_app/dashboard/kpi-cards-section/kpi-card/kpi-card';
 import { useHorizontalScrollHints } from '@/hooks/common/use-horizontal-scroll-hints';
 import { useKpiCardsSection } from '@/hooks/pages/_app/dashboard/kpi-cards-section';

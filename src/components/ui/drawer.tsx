@@ -181,7 +181,7 @@ const DrawerContent = React.forwardRef<
     side = 'bottom',
     className,
     children,
-    showCloseButton = true,
+    showCloseButton = false,
     showDragHandle: showDragHandleProp,
     disableSwipe: disableSwipeProp,
     fitContent = false,
@@ -191,9 +191,8 @@ const DrawerContent = React.forwardRef<
   const isBottomDrawer = side === 'bottom';
   const showDragHandle = showDragHandleProp ?? isBottomDrawer;
   const disableSwipe = disableSwipeProp ?? !isBottomDrawer;
-  const contentRef = React.useRef<React.ElementRef<typeof DrawerPrimitive.Content>>(
-    null
-  );
+  const contentRef =
+    React.useRef<React.ElementRef<typeof DrawerPrimitive.Content>>(null);
 
   const hasExplicitBackgroundClass = React.useMemo(() => {
     if (!className) {
@@ -228,7 +227,7 @@ const DrawerContent = React.forwardRef<
 
     const sourceNode = hasExplicitBackgroundClass
       ? contentNode
-      : findFirstOpaqueBackgroundNode(contentNode) ?? contentNode;
+      : (findFirstOpaqueBackgroundNode(contentNode) ?? contentNode);
     const sourceBackground = parseRgbaColor(
       window.getComputedStyle(sourceNode).backgroundColor
     );
@@ -266,9 +265,15 @@ const DrawerContent = React.forwardRef<
         ref={setContentRef}
         data-slot="drawer-content"
         data-vaul-no-drag={disableSwipe ? '' : undefined}
-        className={cn(drawerVariants({ side: side as DrawerSide, fitContent }), className)}
+        className={cn(
+          drawerVariants({ side: side as DrawerSide, fitContent }),
+          className
+        )}
         {...primitiveContentProps}
       >
+        {isBottomDrawer && (
+          <style>{`[data-vaul-drawer][data-vaul-drawer-direction='bottom']::after{background-color:inherit}`}</style>
+        )}
         <InDrawerContext.Provider value={true}>
           {showDragHandle && isBottomDrawer && <DrawerHandle />}
           {children}
@@ -318,7 +323,9 @@ function DrawerFooter(props: React.HTMLAttributes<HTMLDivElement>) {
   );
 }
 
-function DrawerTitle(props: React.ComponentProps<typeof DrawerPrimitive.Title>) {
+function DrawerTitle(
+  props: React.ComponentProps<typeof DrawerPrimitive.Title>
+) {
   const { className, ...titleProps } = props;
 
   return (
