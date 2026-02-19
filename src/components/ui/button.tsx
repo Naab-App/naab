@@ -15,7 +15,7 @@ import { Menu, MenuItem, MenuPopup, MenuTrigger } from '@/components/ui/menu';
 import { cn } from '@/utils/common/cn';
 
 const buttonVariants = cva(
-  'relative flex full-center gap-x-2 group rounded-lg outline-none focus-visible:ring-0.4 cursor-pointer transition-all border border-transparent duration-100 overflow-hidden',
+  'relative flex gap-x-2 full-center group rounded-lg outline-none focus-visible:ring-0.4 cursor-pointer transition-all border border-transparent duration-100 overflow-hidden',
   {
     variants: {
       variant: {
