@@ -37,7 +37,9 @@ const buttonVariants = cva(
         destructive:
           'text-white bg-destructive border-destructive hover:bg-destructive/90 focus-visible:ring-destructive/50',
         lightDestructive:
-          'text-destructive bg-destructive/10 hover:bg-destructive/15 active:bg-destructive/20 focus-visible:ring-destructive/30'
+          'text-destructive bg-destructive/10 hover:bg-destructive/15 active:bg-destructive/20 focus-visible:ring-destructive/30',
+        emptyDestructive:
+          'text-destructive hover:bg-destructive/10 active:bg-destructive/15 focus-visible:ring-destructive/30'
       },
       size: {
         equal: 'p-2 text-sm font-medium',
@@ -310,7 +312,8 @@ const SPLIT_WRAPPER_VARIANTS: Record<string, string> = {
   outline: 'bg-background-base border-border-default',
   ghost: '',
   destructive: 'text-white bg-destructive border-destructive',
-  lightDestructive: 'text-destructive bg-destructive/10'
+  lightDestructive: 'text-destructive bg-destructive/10',
+  emptyDestructive: 'text-destructive'
 };
 
 const SPLIT_SIZE_MAP: Record<

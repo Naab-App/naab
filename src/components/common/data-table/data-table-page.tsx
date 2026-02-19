@@ -1,11 +1,5 @@
 import type { MouseEvent, ReactNode } from 'react';
-import {
-  memo,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef
-} from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import type { FilterFieldDefinition } from '@/@types/common/advanced-filters';
 import type {
   DataTableAction,
@@ -26,13 +20,13 @@ import {
   type ServerPaginationConfig,
   useDataTable
 } from '@/hooks/common/data-table';
+import type { UseAdvancedFiltersReturn } from '@/hooks/common/use-advanced-filters';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useColumnSettings } from '@/hooks/common/use-column-settings';
 import {
   MOBILE_CLIENT_PAGE_SIZE,
   useMobileInfiniteScroll
 } from '@/hooks/common/use-mobile-infinite-scroll';
-import type { UseAdvancedFiltersReturn } from '@/hooks/common/use-advanced-filters';
 import { useTableAdvancedFilters } from '@/hooks/common/use-table-advanced-filters';
 import { useKeyboardShortcut } from '@/hooks/core/keyboard-shortcuts';
 import { useDataTablePageStore } from '@/stores/data-table-page';
@@ -175,7 +169,8 @@ function DataTablePageInner<
   const tableData = hasExternalAdvancedFilters
     ? rawTableData
     : internalFilters.data;
-  const advancedFilters = props.advancedFilters ?? internalFilters.advancedFilters;
+  const advancedFilters =
+    props.advancedFilters ?? internalFilters.advancedFilters;
 
   const columnSettings = useColumnSettings({
     tableId: props.tableId ?? 'default',
@@ -241,16 +236,27 @@ function DataTablePageInner<
   });
 
   const { setPageSize: setDataTablePageSize } = dataTable;
+  const wasMobileRef = useRef(isMobile);
 
   useEffect(() => {
     if (props.serverPagination) {
       return;
     }
-    const targetSize = isMobile ? MOBILE_CLIENT_PAGE_SIZE : defaultPageSize;
-    if (dataTable.pageSize === targetSize) {
+
+    const wasMobile = wasMobileRef.current;
+    wasMobileRef.current = isMobile;
+
+    if (isMobile) {
+      if (dataTable.pageSize !== MOBILE_CLIENT_PAGE_SIZE) {
+        setDataTablePageSize(MOBILE_CLIENT_PAGE_SIZE);
+      }
+
       return;
     }
-    setDataTablePageSize(targetSize);
+
+    if (wasMobile && dataTable.pageSize === MOBILE_CLIENT_PAGE_SIZE) {
+      setDataTablePageSize(defaultPageSize);
+    }
   }, [
     isMobile,
     setDataTablePageSize,
@@ -431,4 +437,6 @@ function DataTablePageInner<
   );
 }
 
-export const DataTablePage = memo(DataTablePageInner) as typeof DataTablePageInner;
+export const DataTablePage = memo(
+  DataTablePageInner
+) as typeof DataTablePageInner;

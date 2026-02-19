@@ -1,6 +1,5 @@
-import * as SliderPrimitive from '@radix-ui/react-slider';
 import { forwardRef } from 'react';
-
+import * as SliderPrimitive from '@radix-ui/react-slider';
 import { cn } from '@/utils/common/cn';
 
 const Slider = forwardRef<

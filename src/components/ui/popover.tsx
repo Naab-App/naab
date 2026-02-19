@@ -11,12 +11,16 @@ import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { cn } from '@/utils/common/cn';
 
 type PopoverMode = 'popover' | 'drawer';
-type PopoverContentProps = React.ComponentProps<typeof PopoverPrimitive.Content>;
+type PopoverContentProps = React.ComponentProps<
+  typeof PopoverPrimitive.Content
+>;
 type PopoverOutsideInteractionEvent = Parameters<
   NonNullable<PopoverContentProps['onInteractOutside']>
 >[0];
 
-function stopOutsideInteractionPropagation(event: PopoverOutsideInteractionEvent) {
+function stopOutsideInteractionPropagation(
+  event: PopoverOutsideInteractionEvent
+) {
   event.stopPropagation();
   event.detail?.originalEvent.stopPropagation();
   event.detail?.originalEvent.stopImmediatePropagation();
@@ -51,9 +55,7 @@ function Popover(props: React.ComponentProps<typeof PopoverPrimitive.Root>) {
   const mode: PopoverMode = isMobile ? 'drawer' : 'popover';
 
   const isControlled = controlledOpen !== undefined;
-  const [internalOpen, setInternalOpen] = React.useState(
-    defaultOpen ?? false
-  );
+  const [internalOpen, setInternalOpen] = React.useState(defaultOpen ?? false);
   const openedByMouseDown = React.useRef(false);
   const open = isControlled ? controlledOpen : internalOpen;
 
@@ -217,6 +219,7 @@ function PopoverContent(props: PopoverContentProps) {
       <DrawerContent
         data-slot="popover-content"
         side="bottom"
+        showCloseButton={false}
         className={cn(
           'max-h-[85dvh] !w-full !max-w-none overflow-y-auto p-0',
           className

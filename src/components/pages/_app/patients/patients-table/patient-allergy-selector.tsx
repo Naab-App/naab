@@ -1,14 +1,13 @@
 import { CheckIcon, MagnifyingGlassIcon, XIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-
 import { Badge } from '@/components/ui/badge';
 import {
   Popover,
   PopoverContent,
   PopoverTrigger
 } from '@/components/ui/popover';
-import type { UsePatientDialogHook } from '@/hooks/pages/_app/patients/patient-dialog';
 import { usePatientAllergySelector } from '@/hooks/pages/_app/patients/patient-allergy-selector';
+import type { UsePatientDialogHook } from '@/hooks/pages/_app/patients/patient-dialog';
 import { cn } from '@/utils/common/cn';
 
 interface PatientAllergySelectorProps {
@@ -109,8 +108,9 @@ export function PatientAllergySelector(props: PatientAllergySelectorProps) {
             </p>
           ) : (
             patientAllergySelector.filteredAllergies.map((allergy) => {
-              const isSelected =
-                patientAllergySelector.selectedIds.includes(allergy.id);
+              const isSelected = patientAllergySelector.selectedIds.includes(
+                allergy.id
+              );
 
               return (
                 <button

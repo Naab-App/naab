@@ -24,9 +24,12 @@ function toQueryParams(
 }
 
 async function getPrescriptionsFn(filters: PrescriptionListFilters) {
-  const response = await apiClient.GET('/api/v1/medicines' as never, {
-    params: { query: toQueryParams(filters) }
-  } as never);
+  const response = await apiClient.GET(
+    '/api/v1/medicines' as never,
+    {
+      params: { query: toQueryParams(filters) }
+    } as never
+  );
 
   return ensureData(
     response.data as PrescriptionListResponse | undefined,
@@ -49,9 +52,12 @@ async function getPrescriptionFn(prescriptionId: string) {
 }
 
 async function createPrescriptionFn(body: CreatePrescriptionRequest) {
-  const response = await apiClient.POST('/api/v1/medicines' as never, {
-    body
-  } as never);
+  const response = await apiClient.POST(
+    '/api/v1/medicines' as never,
+    {
+      body
+    } as never
+  );
 
   return ensureData(
     response.data as PrescriptionResponse | undefined,
@@ -106,4 +112,3 @@ export const functions = {
   updatePrescription: updatePrescriptionFn,
   deletePrescription: deletePrescriptionFn
 };
-

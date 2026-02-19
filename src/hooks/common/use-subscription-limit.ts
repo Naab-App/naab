@@ -4,8 +4,8 @@ import type {
   LimitType,
   SubscriptionUsageResponse
 } from '@/api/subscriptions/types';
-import { PERMISSIONS } from '@/constants/core/permissions';
 import { i18n } from '@/integrations/i18n/config';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/use-permissions';
 
 export interface LimitCheckResult {

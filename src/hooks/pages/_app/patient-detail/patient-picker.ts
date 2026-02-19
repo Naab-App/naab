@@ -3,6 +3,7 @@ import { api } from '@/api';
 import type { PatientSummaryListResponse } from '@/api/patients/types';
 import { useDebouncer } from '@tanstack/react-pacer';
 import { useVirtualizer } from '@tanstack/react-virtual';
+import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
 
 export type PatientPickerItem = PatientSummaryListResponse['data'][number];
 
@@ -21,7 +22,6 @@ interface UsePatientPickerOptions {
 
 const SCROLL_THRESHOLD = 0.8;
 const PAGE_SIZE = 20;
-const DEBOUNCE_MS = 200;
 
 export function usePatientPicker(options: UsePatientPickerOptions) {
   const [isOpen, setIsOpen] = React.useState(false);
@@ -39,7 +39,7 @@ export function usePatientPicker(options: UsePatientPickerOptions) {
     (value: string) => {
       setDebouncedSearch(value);
     },
-    { wait: DEBOUNCE_MS },
+    { wait: SEARCH_INPUT_DEBOUNCE_MS },
     () => null
   );
 

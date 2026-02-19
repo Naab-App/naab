@@ -9,6 +9,7 @@ import {
   EmptyMedia,
   EmptyTitle
 } from '@/components/ui/empty';
+import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import type { CommandPaletteHook } from '@/hooks/core/command-palette';
 import { cn } from '@/utils/common/cn';
 
@@ -38,6 +39,7 @@ function getItemLabel(
 
 export function ContentSection(props: ContentSectionProps) {
   const translation = useTranslation();
+  const { isMobile } = useBreakpoint();
   const listRef = useRef<HTMLDivElement>(null);
   const hadVisibleEmptyStateRef = useRef(false);
 
@@ -107,8 +109,9 @@ export function ContentSection(props: ContentSectionProps) {
                     item,
                     label: itemLabel,
                     onSelect: () => props.commandPalette.onSelectItem(item),
-                    onPointerMove: () =>
-                      props.commandPalette.setSelectedId(itemId)
+                    onPointerMove: isMobile
+                      ? undefined
+                      : () => props.commandPalette.setSelectedId(itemId)
                   }}
                 />
               );

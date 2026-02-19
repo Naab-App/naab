@@ -246,10 +246,7 @@ function detectRtlScrollBehavior(): RtlScrollBehavior {
 }
 
 function getNormalizedScrollLeft(viewport: HTMLElement): number {
-  const maxScroll = Math.max(
-    0,
-    viewport.scrollWidth - viewport.clientWidth
-  );
+  const maxScroll = Math.max(0, viewport.scrollWidth - viewport.clientWidth);
   if (maxScroll <= SCROLL_EDGE_EPSILON) return 0;
 
   const direction = getComputedStyle(viewport).direction;

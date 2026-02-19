@@ -102,8 +102,6 @@ export function useStaff(params: UseStaffParams) {
   const deleteStaffDialog = useDeleteStaffDialog();
   const inviteMemberDialog = useInviteMemberDialog();
 
-  
-
   const membersArray = Array.isArray(params.membersData)
     ? params.membersData
     : [];
@@ -162,9 +160,7 @@ export function useStaff(params: UseStaffParams) {
       }
     );
 
-    const memberEmailSet = new Set(
-      members.map((m) => m.email.toLowerCase())
-    );
+    const memberEmailSet = new Set(members.map((m) => m.email.toLowerCase()));
 
     const invitations: StaffMember[] = invitationsArray
       .filter((invitation: UseInvitationsData) => {
@@ -363,7 +359,11 @@ export function useStaff(params: UseStaffParams) {
 
     return [
       ...baseColumns,
-      { id: 'actions', header: '', meta: { align: 'end' } } as ColumnDef<StaffMember>
+      {
+        id: 'actions',
+        header: '',
+        meta: { align: 'end' }
+      } as ColumnDef<StaffMember>
     ];
   }, [canReadDentists, dateLocale, dentistUserIdSet, t]);
 

@@ -99,9 +99,7 @@ export function optimisticallyAdjustTreasuryTotals(
         ...old,
         totalRevenue: String(parseNumeric(old.totalRevenue) + paymentAmount),
         clinicRevenue: String(parseNumeric(old.clinicRevenue) + clinicShare),
-        dentistPayouts: String(
-          parseNumeric(old.dentistPayouts) + dentistShare
-        ),
+        dentistPayouts: String(parseNumeric(old.dentistPayouts) + dentistShare),
         netClinicRevenue: String(
           parseNumeric(old.netClinicRevenue) + clinicShare
         )
@@ -118,9 +116,7 @@ export function optimisticallyAdjustTreasuryTotals(
         ...old,
         totalRevenue: String(parseNumeric(old.totalRevenue) + paymentAmount),
         clinicRevenue: String(parseNumeric(old.clinicRevenue) + clinicShare),
-        dentistPayouts: String(
-          parseNumeric(old.dentistPayouts) + dentistShare
-        ),
+        dentistPayouts: String(parseNumeric(old.dentistPayouts) + dentistShare),
         netClinicRevenue: String(
           parseNumeric(old.netClinicRevenue) + clinicShare
         )

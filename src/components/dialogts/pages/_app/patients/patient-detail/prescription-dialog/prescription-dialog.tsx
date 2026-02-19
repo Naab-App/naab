@@ -1,14 +1,4 @@
 import { useCallback, useEffect, useState } from 'react';
-import {
-  PencilSimpleIcon,
-  PlusIcon,
-  PrescriptionIcon
-} from '@phosphor-icons/react';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useFieldArray, useForm } from 'react-hook-form';
-import { useQueryClient } from '@tanstack/react-query';
-import { useTranslation } from 'react-i18next';
-import { z } from 'zod';
 import { api } from '@/api';
 import type {
   CreatePrescriptionRequest,
@@ -16,9 +6,19 @@ import type {
   PrescriptionListResponse,
   PrescriptionResponse
 } from '@/api/prescriptions/types';
+import { zodResolver } from '@hookform/resolvers/zod';
+import {
+  PencilSimpleIcon,
+  PlusIcon,
+  PrescriptionIcon
+} from '@phosphor-icons/react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useFieldArray, useForm } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
+import { z } from 'zod';
+import { MedicationCard } from './medication-card';
 import { Form } from '@/components/common/form-wrapper';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
-import { useMedicationSuggestions } from '@/hooks/common/use-medication-suggestions';
 import {
   DialogCancelButton,
   DialogFooter
@@ -32,8 +32,8 @@ import {
   FormMessage
 } from '@/components/ui/form';
 import { Textarea } from '@/components/ui/textarea';
+import { useMedicationSuggestions } from '@/hooks/common/use-medication-suggestions';
 import { handleApiError } from '@/utils/common/handle-api-error';
-import { MedicationCard } from './medication-card';
 
 const medicationSchema = z.object({
   id: z.string().optional(),
@@ -117,9 +117,7 @@ export function PrescriptionDialog(props: PrescriptionDialogProps) {
   const medicationSuggestions = useMedicationSuggestions();
   const queryClient = useQueryClient();
 
-  const [expandedCards, setExpandedCards] = useState<Set<number>>(
-    new Set([0])
-  );
+  const [expandedCards, setExpandedCards] = useState<Set<number>>(new Set([0]));
 
   const form = useForm<PrescriptionFormValues>({
     resolver: zodResolver(prescriptionFormSchema),
@@ -166,14 +164,14 @@ export function PrescriptionDialog(props: PrescriptionDialogProps) {
   const handleSubmit = form.handleSubmit((values) => {
     const medications: CreatePrescriptionRequest['medications'] =
       values.medications.map((med, idx) => ({
-      ...med,
-      drugName: med.drugName.trim(),
-      dosage: med.dosage?.trim() || null,
-      route: med.route?.trim() || null,
-      frequency: med.frequency?.trim() || null,
-      duration: med.duration?.trim() || null,
-      specialInstructions: med.specialInstructions?.trim() || null,
-      sortOrder: idx
+        ...med,
+        drugName: med.drugName.trim(),
+        dosage: med.dosage?.trim() || null,
+        route: med.route?.trim() || null,
+        frequency: med.frequency?.trim() || null,
+        duration: med.duration?.trim() || null,
+        specialInstructions: med.specialInstructions?.trim() || null,
+        sortOrder: idx
       }));
 
     const clinicalDiagnosis = values.clinicalDiagnosis?.trim() || null;
@@ -205,14 +203,18 @@ export function PrescriptionDialog(props: PrescriptionDialogProps) {
       if (filters?.patientId && filters.patientId !== props.patientId) continue;
 
       if (isEditMode) {
-        if (!listData.data.some((item) => item.id === optimisticPrescription.id)) {
+        if (
+          !listData.data.some((item) => item.id === optimisticPrescription.id)
+        ) {
           continue;
         }
 
         queryClient.setQueryData<PrescriptionListResponse>(queryKey, {
           ...listData,
           data: listData.data.map((item) =>
-            item.id === optimisticPrescription.id ? optimisticPrescription : item
+            item.id === optimisticPrescription.id
+              ? optimisticPrescription
+              : item
           )
         });
         continue;
@@ -248,8 +250,10 @@ export function PrescriptionDialog(props: PrescriptionDialogProps) {
       }
 
       if (!detailKey) return;
+
       if (!previousDetailSnapshot) {
         queryClient.removeQueries({ queryKey: detailKey, exact: true });
+
         return;
       }
 
@@ -408,7 +412,6 @@ export function PrescriptionDialog(props: PrescriptionDialogProps) {
             )}
           />
         </div>
-
         <div className="px-6">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-sm font-semibold text-text-primary">
@@ -425,7 +428,6 @@ export function PrescriptionDialog(props: PrescriptionDialogProps) {
               {t('patientDetail.prescriptions.dialog.addMedication')}
             </Button>
           </div>
-
           <div className="space-y-3">
             {fields.map((field, index) => (
               <MedicationCard
@@ -442,7 +444,6 @@ export function PrescriptionDialog(props: PrescriptionDialogProps) {
               />
             ))}
           </div>
-
           {form.formState.errors.medications?.root && (
             <p className="text-sm text-destructive mt-2">
               {t(
@@ -451,16 +452,11 @@ export function PrescriptionDialog(props: PrescriptionDialogProps) {
             </p>
           )}
         </div>
-
         <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
           <DialogCancelButton layout="dialogAction">
             {t('patientDetail.prescriptions.dialog.cancel')}
           </DialogCancelButton>
-          <Button
-            type="submit"
-            variant="primary"
-            layout="dialogAction"
-          >
+          <Button type="submit" variant="primary" layout="dialogAction">
             {t('patientDetail.prescriptions.dialog.save')}
           </Button>
         </DialogFooter>

@@ -37,17 +37,17 @@ export function CalendarZoomSection(props: CalendarZoomSectionProps) {
       description={t('settings.appearance.calendarZoom.description')}
     >
       <div className="flex items-center gap-3 min-w-[180px]">
+        <span className="text-xs font-medium text-text-primary tabular-nums w-8 text-start shrink-0">
+          {formatZoomLabel(props.value)}
+        </span>
         <Slider
           value={[props.value]}
           min={CALENDAR_ZOOM_MIN}
           max={CALENDAR_ZOOM_MAX}
           step={CALENDAR_ZOOM_STEP}
           onValueChange={handleValueChange}
-          className="flex-1"
+          className="flex-1 cursor-pointer"
         />
-        <span className="text-xs font-medium text-text-primary tabular-nums w-8 text-end">
-          {formatZoomLabel(props.value)}
-        </span>
       </div>
     </AppearanceSection>
   );

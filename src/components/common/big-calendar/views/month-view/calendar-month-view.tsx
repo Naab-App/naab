@@ -7,7 +7,10 @@ import { useCalendarContext } from '@/components/common/big-calendar/calendar-co
 import { TimeZoneSelector } from '@/components/common/big-calendar/header/time-zone-selector';
 import { DayCell } from '@/components/common/big-calendar/views/month-view/day-cell';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { getCalendarCells, getMonthCellEvents } from '@/utils/common/big-calendar';
+import {
+  getCalendarCells,
+  getMonthCellEvents
+} from '@/utils/common/big-calendar';
 import { cn } from '@/utils/common/cn';
 import {
   getDateKeyFromDate,

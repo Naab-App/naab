@@ -75,5 +75,3 @@ export type PrescriptionsQueryOptions<T> = Omit<
   UseQueryOptions<T>,
   'queryKey' | 'queryFn'
 >;
-
-

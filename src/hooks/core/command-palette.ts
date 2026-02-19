@@ -18,6 +18,7 @@ import type {
   CommandPaletteGroup,
   CommandPaletteItem
 } from '@/constants/core/command-palette';
+import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
 import { COMMAND_PALETTE_GROUPS } from '@/constants/core/command-palette';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { useDebounce } from '@/hooks/common/use-debounce';
@@ -49,7 +50,6 @@ const ROOT_LEVEL: CommandPaletteRootLevel = {
 };
 
 const MIN_SEARCH_LENGTH = 1;
-const DEBOUNCE_DELAY = 150;
 
 function getLevelSearchValue(
   currentLevel: CommandPaletteLevelState,
@@ -241,7 +241,7 @@ export function useCommandPalette() {
   const patientsSearchValue = getLevelSearchValue(currentLevel, 'patients');
   const debouncedPatientsSearch = useDebounce(
     patientsSearchValue,
-    DEBOUNCE_DELAY
+    SEARCH_INPUT_DEBOUNCE_MS
   );
 
   const rootSearchValue = getLevelSearchValue(currentLevel, 'root');
@@ -251,7 +251,7 @@ export function useCommandPalette() {
     !autoOpenBypassConsumedRef.current;
   const debouncedRootSearch = useDebounce(
     rootSearchValue,
-    shouldBypassAutoOpenRootDebounce ? 0 : DEBOUNCE_DELAY
+    shouldBypassAutoOpenRootDebounce ? 0 : SEARCH_INPUT_DEBOUNCE_MS
   );
   const effectiveRootSearch = shouldBypassAutoOpenRootDebounce
     ? rootSearchValue
@@ -298,8 +298,7 @@ export function useCommandPalette() {
   );
 
   const patientsData = useMemo(
-    () =>
-      patientsSummaryQuery.data?.pages.flatMap((page) => page.data) ?? [],
+    () => patientsSummaryQuery.data?.pages.flatMap((page) => page.data) ?? [],
     [patientsSummaryQuery.data]
   );
 

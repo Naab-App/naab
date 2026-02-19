@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-
 import { api } from '@/api';
 
 export interface MedicationSuggestion {

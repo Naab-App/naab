@@ -43,6 +43,12 @@ export function StepsDialog(props: StepsDialogProps) {
 
   const handleOpenChange = React.useCallback(
     (nextOpen: boolean) => {
+      if (nextOpen && typeof document !== 'undefined') {
+        const activeElement = document.activeElement;
+        if (activeElement instanceof HTMLElement) {
+          activeElement.blur();
+        }
+      }
       if (!isControlled) setUncontrolledOpen(nextOpen);
       onOpenChange?.(nextOpen);
       if (!nextOpen) {

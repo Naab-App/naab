@@ -1,5 +1,4 @@
 import { useCallback, useState } from 'react';
-
 import { api } from '@/api';
 import type { PrescriptionTemplateListFilters } from '@/api/prescription-templates/types';
 import { PrescriptionsTable } from '@/components/pages/_app/prescriptions';

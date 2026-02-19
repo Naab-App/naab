@@ -93,7 +93,7 @@ export function DataTableRowActionsCell<TData>(
             key={action.key}
             variant={
               action.inlineButtonVariant ??
-              (action.destructive ? 'lightDestructive' : 'ghost')
+              (action.destructive ? 'emptyDestructive' : 'ghost')
             }
             size={action.inlineButtonSize ?? 'equal'}
             className={cn(
@@ -114,7 +114,10 @@ export function DataTableRowActionsCell<TData>(
         ) : (
           <Button
             key={action.key}
-            variant={action.inlineButtonVariant ?? 'outline'}
+            variant={
+              action.inlineButtonVariant ??
+              (action.destructive ? 'emptyDestructive' : 'outline')
+            }
             size={action.inlineButtonSize ?? 'sm'}
             className={action.inlineButtonClassName}
             disabled={action.disabled}

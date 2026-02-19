@@ -169,7 +169,14 @@ export function useTimeZoneSelector(options: UseTimeZoneSelectorOptions) {
         }
       }
     },
-    [isOpen, optionIndices, flatItems, highlightedIndex, handleSelect, virtualizer]
+    [
+      isOpen,
+      optionIndices,
+      flatItems,
+      highlightedIndex,
+      handleSelect,
+      virtualizer
+    ]
   );
 
   const handleOpenChange = React.useCallback(

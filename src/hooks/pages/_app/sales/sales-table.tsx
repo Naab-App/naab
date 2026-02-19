@@ -88,6 +88,7 @@ function pickDentistName(value: unknown): string | null {
   }
 
   const normalized = dentistName.trim();
+
   return normalized.length > 0 ? normalized : null;
 }
 
@@ -99,7 +100,9 @@ function getInvoiceDentistName(invoice: InvoiceListItem): string {
     return directVisitName;
   }
 
-  const visits = Array.isArray(invoiceRecord.visits) ? invoiceRecord.visits : [];
+  const visits = Array.isArray(invoiceRecord.visits)
+    ? invoiceRecord.visits
+    : [];
   for (const visit of visits) {
     const dentistName = pickDentistName(visit);
     if (dentistName) {
@@ -186,7 +189,12 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
     }
 
     return params;
-  }, [options?.patientId, options?.status, search, serverFilters.serializedFilter]);
+  }, [
+    options?.patientId,
+    options?.status,
+    search,
+    serverFilters.serializedFilter
+  ]);
 
   const shouldFetch = options?.patientId ? Boolean(options.patientId) : true;
   const invoicesQuery = api.invoices.hooks.useGetInvoices(queryParams, {
@@ -470,8 +478,6 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
                   label: t('sales.table.actions.delete'),
                   icon: TrashIcon,
                   destructive: true,
-                  inlineButtonClassName:
-                    'text-text-secondary hover:text-destructive hover:bg-destructive/10',
                   onClick: () => onDeleteInvoice?.(invoice)
                 }
               ]

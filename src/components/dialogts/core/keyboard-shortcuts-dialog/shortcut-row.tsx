@@ -15,7 +15,12 @@ export function ShortcutRow(props: ShortcutRowProps) {
       <span className="text-sm text-text-primary">{shortcutRow.label}</span>
       <KbdGroup>
         {shortcutRow.keys.map((key, index) => (
-          <Kbd key={`${key}-${index}`} keyId={key} variant="outline" size="md" />
+          <Kbd
+            key={`${key}-${index}`}
+            keyId={key}
+            variant="outline"
+            size="md"
+          />
         ))}
       </KbdGroup>
     </div>

@@ -101,8 +101,7 @@ export function TimeZoneSelector(props: TimeZoneSelectorProps) {
               {timeZoneSelector.virtualizer
                 .getVirtualItems()
                 .map((virtualItem) => {
-                  const item =
-                    timeZoneSelector.flatItems[virtualItem.index];
+                  const item = timeZoneSelector.flatItems[virtualItem.index];
                   if (!item) return null;
 
                   if (item.type === 'header') {
@@ -128,8 +127,7 @@ export function TimeZoneSelector(props: TimeZoneSelectorProps) {
                       option={item.option}
                       isSelected={item.option.value === props.value}
                       isHighlighted={
-                        virtualItem.index ===
-                        timeZoneSelector.highlightedIndex
+                        virtualItem.index === timeZoneSelector.highlightedIndex
                       }
                       isArabic={timeZoneSelector.isArabic}
                       onSelect={timeZoneSelector.handleSelect}

@@ -1,5 +1,4 @@
 import { type ReactNode, useEffect } from 'react';
-
 import { GC_TIME, STALE_TIME } from '@/api/common/constants';
 import { registerQueryClient } from '@/lib/logout';
 import {

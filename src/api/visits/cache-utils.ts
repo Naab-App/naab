@@ -116,8 +116,8 @@ export async function onMutateCreateVisit(
   const optimisticDentistName =
     Array.from(previousVisitLists.values())
       .flatMap((list) => list.data)
-      .find((visit) => visit.dentistId === variables.dentistId)
-      ?.dentistName ?? null;
+      .find((visit) => visit.dentistId === variables.dentistId)?.dentistName ??
+    null;
 
   const optimisticVisit: VisitResponse = {
     id: crypto.randomUUID(),
@@ -446,7 +446,10 @@ export function seedInvoiceCachesFromSyncedVisits(
             treatments: visitData.treatments,
             totalAmount: String(visitData.totalPrice),
             balance: String(
-              Math.max(0, visitData.totalPrice - parseNumeric(invoice.paidAmount))
+              Math.max(
+                0,
+                visitData.totalPrice - parseNumeric(invoice.paidAmount)
+              )
             )
           };
         })

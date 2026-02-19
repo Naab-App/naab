@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-
 import { buildTreatmentCatalogMap } from '@/components/common/teeth-schema/treatment-colors';
 import type {
   TeethData,

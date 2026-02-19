@@ -42,7 +42,8 @@ function getSessionPropertiesFromResponse(
     user: sessionUser,
     isAuthenticated: !!sessionUser,
     isEmailVerified: !!sessionUser?.emailVerified,
-    activeOrganizationId: sessionData?.session?.activeOrganizationId ?? undefined
+    activeOrganizationId:
+      sessionData?.session?.activeOrganizationId ?? undefined
   };
 }
 
@@ -59,9 +60,9 @@ async function fetchSessionProperties(): Promise<SessionProperties> {
 }
 
 function getCachedSessionProperties(): SessionProperties | null {
-  const cachedSession = queryClient.getQueryData(
-    api.auth.keys.getSession
-  ) as SessionResponse | undefined;
+  const cachedSession = queryClient.getQueryData(api.auth.keys.getSession) as
+    | SessionResponse
+    | undefined;
   if (!cachedSession) {
     return null;
   }

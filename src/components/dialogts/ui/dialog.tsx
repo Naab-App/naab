@@ -126,6 +126,12 @@ function Dialog(
               typeof nextOpenParam.open === 'boolean'
             ? nextOpenParam.open
             : Boolean(nextOpenParam);
+      if (nextOpen && typeof document !== 'undefined') {
+        const activeElement = document.activeElement;
+        if (activeElement instanceof HTMLElement) {
+          activeElement.blur();
+        }
+      }
       if (!isControlled) setUncontrolledOpen(nextOpen);
       onOpenChange?.(nextOpen);
     },
@@ -237,6 +243,7 @@ function DialogContent(
     onOpenAutoFocus,
     onInteractOutside,
     onPointerDownOutside,
+    ['aria-describedby']: ariaDescribedBy = undefined,
     ...contentProps
   } = props;
   const dialog = React.useContext(DialogContext);
@@ -337,10 +344,12 @@ function DialogContent(
             'max-h-[95dvh] gap-3.5 overflow-x-hidden p-0',
             className
           )}
+          showCloseButton={showCloseButton}
           showDragHandle={showDragHandle}
           onOpenAutoFocus={handleOpenAutoFocus}
           onInteractOutside={handleInteractOutside}
           onPointerDownOutside={handlePointerDownOutside}
+          aria-describedby={ariaDescribedBy}
           {...drawerContentProps}
         >
           {children}
@@ -379,6 +388,7 @@ function DialogContent(
         onOpenAutoFocus={handleOpenAutoFocus}
         onInteractOutside={handleInteractOutside}
         onPointerDownOutside={handlePointerDownOutside}
+        aria-describedby={ariaDescribedBy}
         className={cn(
           'bg-background fixed z-50 flex min-h-0 w-full flex-col gap-6 overflow-x-hidden overflow-y-auto border shadow-lg',
           'top-[50%] left-[50%] max-h-[85dvh] translate-x-[-50%] translate-y-[-50%] rounded-3xl',

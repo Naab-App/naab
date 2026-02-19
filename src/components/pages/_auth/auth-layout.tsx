@@ -1,5 +1,4 @@
 import { Outlet } from '@tanstack/react-router';
-
 import { QuickActions } from '@/components/common/quick-actions/quick-actions';
 import { useAuthLayout } from '@/hooks/pages/_auth/auth-layout';
 

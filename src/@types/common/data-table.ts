@@ -37,8 +37,7 @@ export type DataTableInlineButtonVariant =
   | 'secondary'
   | 'outline'
   | 'ghost'
-  | 'destructive'
-  | 'lightDestructive';
+  | 'emptyDestructive';
 
 export type DataTableRowActionIcon = Icon | ReactNode;
 

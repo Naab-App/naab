@@ -249,7 +249,10 @@ export function ColumnSettingsContent(props: ColumnSettingsContentProps) {
                       onAction={() =>
                         props.columnSettings.setAllVisibility(false)
                       }
-                      actionDisabled={props.columnSettings.visibleCount <= props.columnSettings.minVisibleColumns}
+                      actionDisabled={
+                        props.columnSettings.visibleCount <=
+                        props.columnSettings.minVisibleColumns
+                      }
                     />
                     <SortableContext
                       items={visibleColumnIds}
@@ -263,7 +266,8 @@ export function ColumnSettingsContent(props: ColumnSettingsContentProps) {
                             column,
                             toggleDisabled:
                               column.visible &&
-                              props.columnSettings.visibleCount <= props.columnSettings.minVisibleColumns,
+                              props.columnSettings.visibleCount <=
+                                props.columnSettings.minVisibleColumns,
                             sortableDisabled: isReorderDisabled,
                             onToggleVisibility: () =>
                               props.columnSettings.setColumnVisibility(

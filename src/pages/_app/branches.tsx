@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { api } from '@/api';
-import { createEmptyPaginatedResponse } from '@/api/common/api-helpers';
 import type { GetBranchesQueryParams } from '@/api/branches/types';
+import { createEmptyPaginatedResponse } from '@/api/common/api-helpers';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSearch } from '@tanstack/react-router';
 import { BranchesTable } from '@/components/pages/_app/branches/branches-table';

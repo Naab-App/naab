@@ -336,6 +336,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
       <Drawer open={open} onOpenChange={onOpenChange}>
         <DrawerContent
           side="bottom"
+          showCloseButton={false}
           className="p-0 rounded-t-2xl max-h-[85dvh]"
         >
           <DrawerHeader className="px-4 py-3 border-b border-border-default">

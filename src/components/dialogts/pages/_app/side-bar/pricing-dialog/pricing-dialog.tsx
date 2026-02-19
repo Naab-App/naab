@@ -48,6 +48,7 @@ export function PricingDialog(props: PricingDialogProps) {
       <Drawer open={open} onOpenChange={handleOpenChange}>
         <DrawerContent
           side="bottom"
+          showCloseButton
           className="h-[85vh] flex flex-col p-0 rounded-t-2xl"
         >
           <DrawerHeader className="border-b border-border-default py-4 px-5 shrink-0">

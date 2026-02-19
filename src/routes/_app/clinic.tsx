@@ -1,6 +1,5 @@
-import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
-
 import { clinicSearchSchema } from '@/schemas/routes/_app/clinic';
+import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
 import { loader } from '@/utils/pages/_app/clinic';
 
 export const Route = createFileRoute('/_app/clinic')({

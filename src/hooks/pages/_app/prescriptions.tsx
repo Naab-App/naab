@@ -1,19 +1,14 @@
 import { useCallback, useMemo, useState } from 'react';
-import {
-  PillIcon,
-  PlusIcon,
-  TrashIcon
-} from '@phosphor-icons/react';
-import type { ColumnDef } from '@tanstack/react-table';
-import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
-
 import type {
   DataTableAction,
   DataTableRowActionsConfig
 } from '@/@types/common/data-table';
 import { api } from '@/api';
 import type { PrescriptionTemplateResponse } from '@/api/prescription-templates/types';
+import { PillIcon, PlusIcon, TrashIcon } from '@phosphor-icons/react';
+import type { ColumnDef } from '@tanstack/react-table';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 export interface TemplateRow {
@@ -124,8 +119,7 @@ export function usePrescriptionTemplates(
     if (!deleteTarget) return;
     closeDeleteDialog();
     deleteMutation.mutate(deleteTarget.id, {
-      onSuccess: () =>
-        toast.success(t('prescriptionsPage.toast.deleted'))
+      onSuccess: () => toast.success(t('prescriptionsPage.toast.deleted'))
     });
   }, [deleteTarget, deleteMutation, t, closeDeleteDialog]);
 

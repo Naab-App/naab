@@ -737,6 +737,7 @@ function DynamicPopoverMobileContent(
     >
       <DrawerContent
         side="bottom"
+        showCloseButton={false}
         className={cn(
           '!w-full !max-w-none p-0',
           activePanelElement?.props.className

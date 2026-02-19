@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DataTableRowActionsConfig } from '@/@types/common/data-table';
 import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core';
 import {
-  PointerSensor,
+  MouseSensor,
   TouchSensor,
   useSensor,
   useSensors
@@ -272,7 +272,7 @@ export function useDataTableCoreLogic<TData>(
 ): DataTableCoreLogicResult<TData> {
   const { isMobile } = useBreakpoint();
   const { onColumnReorder, rowActions, table } = options;
-  const isDndEnabled = Boolean(onColumnReorder) && !isMobile;
+  const isDndEnabled = Boolean(onColumnReorder);
   const {
     startSortTransitionLock,
     clearSortTransitionLock,
@@ -280,7 +280,7 @@ export function useDataTableCoreLogic<TData>(
   } = useSortTransitionLock();
 
   const sensors = useSensors(
-    useSensor(PointerSensor, {
+    useSensor(MouseSensor, {
       activationConstraint: { distance: 8 }
     }),
     useSensor(TouchSensor, {

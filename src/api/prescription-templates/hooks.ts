@@ -96,8 +96,7 @@ export const hooks = {
 
     return useMutation({
       mutationKey: keys.delete,
-      mutationFn: (templateId: string) =>
-        functions.deleteTemplate(templateId),
+      mutationFn: (templateId: string) => functions.deleteTemplate(templateId),
       onSuccess: (data, variables, context) => {
         invalidateTemplateLists(queryClient);
         callbacks?.onSuccess?.(data, variables, context);

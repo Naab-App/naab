@@ -242,6 +242,18 @@ export function CommandPaletteLayout(props: PropsWithChildren) {
     };
   }, [isOpen, close]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const id = setTimeout(() => {
+      const input = contentRef.current?.querySelector<HTMLInputElement>(
+        'input'
+      );
+      input?.focus();
+    }, 0);
+
+    return () => clearTimeout(id);
+  }, [isOpen]);
+
   const overlay = paletteReducedMotion
     ? REDUCED_OVERLAY_ANIMATION
     : OVERLAY_ANIMATION;
@@ -263,6 +275,7 @@ export function CommandPaletteLayout(props: PropsWithChildren) {
         <DrawerContent
           side="bottom"
           fitContent
+          showCloseButton={false}
           className="gap-0 rounded-t-2xl border-border-default bg-background-base p-0 shadow-2xl"
           data-dms-command-palette-root="true"
           aria-label="Command Palette"

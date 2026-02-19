@@ -3,15 +3,14 @@ import { api } from '@/api';
 import { useQuery } from '@tanstack/react-query';
 import { useParams } from '@tanstack/react-router';
 import { StaffDetail } from '@/components/pages/_app/staff-detail/staff-detail';
+import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
 import { useDebounce } from '@/hooks/common/use-debounce';
 import { useStaffDetail } from '@/hooks/pages/_app/staff-detail/staff-detail';
-
-const SEARCH_DEBOUNCE_MS = 300;
 
 export function StaffDetailPage() {
   const { memberId } = useParams({ from: '/_app/staff_/$memberId' });
   const [searchQuery, setSearchQuery] = useState('');
-  const debouncedSearch = useDebounce(searchQuery, SEARCH_DEBOUNCE_MS);
+  const debouncedSearch = useDebounce(searchQuery, SEARCH_INPUT_DEBOUNCE_MS);
   const staffQuery = api.clinics.hooks.useListClinicStaff(
     debouncedSearch ? { search: debouncedSearch } : undefined
   );

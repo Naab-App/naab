@@ -227,9 +227,7 @@ function subtractSyncedChanges(
   const syncedUpdateTreatmentIds = new Set(
     synced.updateTreatments.map((u) => u.toothTreatmentId)
   );
-  const syncedAddStockIds = new Set(
-    synced.addStockItems.map((s) => s.tempId)
-  );
+  const syncedAddStockIds = new Set(synced.addStockItems.map((s) => s.tempId));
   const syncedRemoveStockIds = new Set(synced.removeStockItemIds);
   const syncedUpdateStockIds = new Set(
     synced.updateStockItems.map((u) => u.id)
@@ -660,9 +658,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
       syncCompletedRef.current = true;
 
       queueMicrotask(() => {
-        setPendingChanges((prev) =>
-          subtractSyncedChanges(prev, snapshot)
-        );
+        setPendingChanges((prev) => subtractSyncedChanges(prev, snapshot));
         savingSnapshotRef.current = null;
         syncCompletedRef.current = false;
         tempIdMapRef.current.clear();

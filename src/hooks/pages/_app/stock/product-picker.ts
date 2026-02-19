@@ -3,6 +3,7 @@ import { api } from '@/api';
 import type { StockItemListItem } from '@/api/stock/types';
 import { useDebouncer } from '@tanstack/react-pacer';
 import { useVirtualizer } from '@tanstack/react-virtual';
+import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
 
 interface UseProductPickerOptions {
   branchId: string;
@@ -13,7 +14,6 @@ interface UseProductPickerOptions {
 
 const SCROLL_THRESHOLD = 0.8;
 const PAGE_SIZE = 10;
-const DEBOUNCE_MS = 200;
 
 export function useProductPicker(options: UseProductPickerOptions) {
   const [isOpen, setIsOpen] = React.useState(false);
@@ -29,7 +29,7 @@ export function useProductPicker(options: UseProductPickerOptions) {
     (value: string) => {
       setDebouncedSearch(value);
     },
-    { wait: DEBOUNCE_MS },
+    { wait: SEARCH_INPUT_DEBOUNCE_MS },
     () => null
   );
 

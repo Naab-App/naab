@@ -120,7 +120,9 @@ async function updateInvoicePaymentFn(
 
   if (!res.ok) {
     const errData = await res.json().catch(() => ({}));
-    const err = new Error(errData?.error?.message ?? 'Failed to update payment');
+    const err = new Error(
+      errData?.error?.message ?? 'Failed to update payment'
+    );
     (err as Error & { status?: number }).status = res.status;
     throw err;
   }

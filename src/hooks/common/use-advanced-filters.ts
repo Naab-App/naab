@@ -424,7 +424,9 @@ function createAdvancedFiltersController(
     notify();
   };
 
-  const updateDraftRoot = (updater: (previousRoot: FilterGroup) => FilterGroup) => {
+  const updateDraftRoot = (
+    updater: (previousRoot: FilterGroup) => FilterGroup
+  ) => {
     setState((previousState) => {
       const nextDraftRoot = updater(previousState.draftRoot);
       if (nextDraftRoot === previousState.draftRoot) {
