@@ -77,6 +77,54 @@ function getPatientFullName(patient: InvoiceListItem['patient']): string {
   return patient.fullName;
 }
 
+function pickDentistName(value: unknown): string | null {
+  if (!value || typeof value !== 'object') {
+    return null;
+  }
+
+  const dentistName = (value as { dentistName?: unknown }).dentistName;
+  if (typeof dentistName !== 'string') {
+    return null;
+  }
+
+  const normalized = dentistName.trim();
+  return normalized.length > 0 ? normalized : null;
+}
+
+function getInvoiceDentistName(invoice: InvoiceListItem): string {
+  const invoiceRecord = invoice as Record<string, unknown>;
+
+  const directVisitName = pickDentistName(invoiceRecord.visit);
+  if (directVisitName) {
+    return directVisitName;
+  }
+
+  const visits = Array.isArray(invoiceRecord.visits) ? invoiceRecord.visits : [];
+  for (const visit of visits) {
+    const dentistName = pickDentistName(visit);
+    if (dentistName) {
+      return dentistName;
+    }
+  }
+
+  const visitDetails = invoiceRecord.visitDetails;
+  if (Array.isArray(visitDetails)) {
+    for (const detail of visitDetails) {
+      const dentistName = pickDentistName(detail);
+      if (dentistName) {
+        return dentistName;
+      }
+    }
+  } else {
+    const dentistName = pickDentistName(visitDetails);
+    if (dentistName) {
+      return dentistName;
+    }
+  }
+
+  return '-';
+}
+
 function isNewInvoice(createdAt: string): boolean {
   const createdDate = new Date(createdAt);
   const now = new Date();
@@ -248,6 +296,16 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
       }
     },
     {
+      id: 'dentist',
+      header: t('common.dentist'),
+      enableSorting: false,
+      cell: (info) => (
+        <TruncateText className="text-text-secondary block max-w-40">
+          {getInvoiceDentistName(info.row.original)}
+        </TruncateText>
+      )
+    },
+    {
       accessorKey: 'address',
       header: t('sales.table.columns.address'),
       cell: (info) => {
@@ -260,14 +318,6 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
           </TruncateText>
         );
       }
-    },
-    {
-      accessorKey: 'title',
-      header: t('sales.table.columns.title'),
-      enableSorting: false,
-      cell: (info) => (
-        <span className="text-text-secondary">{info.getValue<string>()}</span>
-      )
     },
     {
       accessorKey: 'createdAt',

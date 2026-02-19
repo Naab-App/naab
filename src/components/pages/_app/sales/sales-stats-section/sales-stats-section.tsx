@@ -63,7 +63,7 @@ export function SalesStatsSection() {
       </div>
       <div
         aria-hidden
-        className={`pointer-events-none absolute inset-y-0 start-2 z-10 flex items-center transition-opacity duration-300 ${
+        className={`pointer-events-none absolute inset-y-0 left-2 z-10 flex items-center transition-opacity duration-300 ${
           scrollHints.showLeft ? 'opacity-100' : 'opacity-0'
         }`}
       >
@@ -74,7 +74,7 @@ export function SalesStatsSection() {
       </div>
       <div
         aria-hidden
-        className={`pointer-events-none absolute inset-y-0 end-2 z-10 flex items-center transition-opacity duration-300 ${
+        className={`pointer-events-none absolute inset-y-0 right-2 z-10 flex items-center transition-opacity duration-300 ${
           scrollHints.showRight ? 'opacity-100' : 'opacity-0'
         }`}
       >

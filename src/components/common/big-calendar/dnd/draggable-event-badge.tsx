@@ -9,6 +9,7 @@ import { cn } from '@/utils/common/cn';
 
 const DRAG_ACTIVATION_DELAY = 200;
 const SCROLL_ACTIVATION_THRESHOLD = 8;
+const MIN_BADGE_HEIGHT_PX = 22;
 
 interface DraggableEventBadgeProps {
   event: CalendarEvent;
@@ -195,7 +196,8 @@ export const DraggableEventBadge = memo(function DraggableEventBadge(
 
   const style: CSSProperties = {
     ...props.style,
-    height: isBeingResized ? `calc(100% + ${resizeHeightDelta}px)` : undefined
+    height: isBeingResized ? `calc(100% + ${resizeHeightDelta}px)` : undefined,
+    minHeight: `${MIN_BADGE_HEIGHT_PX}px`
   };
 
   const combinedRef = (node: HTMLDivElement | null) => {
