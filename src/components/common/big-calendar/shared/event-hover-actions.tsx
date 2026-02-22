@@ -84,8 +84,8 @@ export const EventHoverActions = memo(function EventHoverActions(
         'absolute -top-1 end-0 z-30 flex items-center gap-0.5 rounded-lg',
         'border bg-background/95 px-0.5 py-0.5 shadow-md backdrop-blur-sm',
         'opacity-0 transition-opacity duration-150',
-        'group-hover/badge:opacity-100',
-        'pointer-events-none group-hover/badge:pointer-events-auto'
+        'group-hover/badge:opacity-100 hover:opacity-100 focus-within:opacity-100',
+        'pointer-events-none group-hover/badge:pointer-events-auto hover:pointer-events-auto focus-within:pointer-events-auto'
       )}
     >
       {calendar.onShowDetails && hasVisitId && (

@@ -45,7 +45,6 @@ import {
 } from '@/utils/common/big-calendar';
 import { getAdjacentCalendarZoom } from '@/utils/common/calendar-zoom';
 import { cn } from '@/utils/common/cn';
-import { isVisitInvoiceLocked } from '@/utils/common/visit-status';
 
 interface PendingMoveOverride {
   startDate: string;
@@ -61,18 +60,7 @@ const PENDING_OVERRIDE_EXPIRATION_MS = 30000;
 function isEventEditLocked(event: CalendarEvent | null | undefined): boolean {
   if (!event) return false;
 
-  return Boolean(event.isReadOnly) || isVisitInvoiceLocked(event.invoiceStatus);
-}
-
-function applyEventReadOnlyLock(event: CalendarEvent): CalendarEvent {
-  if (event.isReadOnly || !isVisitInvoiceLocked(event.invoiceStatus)) {
-    return event;
-  }
-
-  return {
-    ...event,
-    isReadOnly: true
-  };
+  return Boolean(event.isReadOnly);
 }
 
 function getMoveDurationMinutes(calendarEvent: CalendarEvent): number {
@@ -620,12 +608,12 @@ function BigCalendarComponent(props: BigCalendarProps) {
   });
 
   const eventsWithEditLock = useMemo(
-    () => calendarState.events.map(applyEventReadOnlyLock),
+    () => calendarState.events,
     [calendarState.events]
   );
 
   const filteredEventsWithEditLock = useMemo(
-    () => calendarState.filteredEvents.map(applyEventReadOnlyLock),
+    () => calendarState.filteredEvents,
     [calendarState.filteredEvents]
   );
 

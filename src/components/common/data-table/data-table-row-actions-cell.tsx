@@ -42,6 +42,7 @@ export function DataTableRowActionsCell<TData>(
         <MenuTrigger
           render={<Button variant="ghost" size="iconMd" />}
           onClick={(event) => event.stopPropagation()}
+          onMouseDown={(event) => event.stopPropagation()}
           onPointerDown={(event) => event.stopPropagation()}
         >
           <DotsThreeVerticalIcon className="size-5" />
@@ -108,6 +109,7 @@ export function DataTableRowActionsCell<TData>(
               event.stopPropagation();
               action.onClick(props.row);
             }}
+            onMouseDown={(event) => event.stopPropagation()}
             onPointerDown={(event) => event.stopPropagation()}
             icon={renderActionIcon(action.icon, 'size-5')}
           />
@@ -125,6 +127,7 @@ export function DataTableRowActionsCell<TData>(
               event.stopPropagation();
               action.onClick(props.row);
             }}
+            onMouseDown={(event) => event.stopPropagation()}
             onPointerDown={(event) => event.stopPropagation()}
           >
             {renderActionIcon(action.icon)}

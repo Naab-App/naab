@@ -1,7 +1,6 @@
 import type { CalendarEvent } from '@/@types/common/big-calendar';
 import { useDndMonitor } from '@dnd-kit/core';
 import { parseISO } from 'date-fns';
-import { isVisitInvoiceLocked } from '@/utils/common/visit-status';
 
 interface DragMoveMonitorProps {
   onPreviewDeltaChange: (delta: number) => void;
@@ -11,7 +10,7 @@ interface DragMoveMonitorProps {
 function isEventEditLocked(event: CalendarEvent | null | undefined): boolean {
   if (!event) return false;
 
-  return Boolean(event.isReadOnly) || isVisitInvoiceLocked(event.invoiceStatus);
+  return Boolean(event.isReadOnly);
 }
 
 export function DragMoveMonitor(props: DragMoveMonitorProps) {

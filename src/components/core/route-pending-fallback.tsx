@@ -8,7 +8,7 @@ import { Layout } from '@/components/core/layout';
 import { Sidebar } from '@/components/pages/_app/side-bar/sidebar';
 import { getRouteType } from '@/constants/core/route-config';
 
-const PROGRESS_DELAY_MS = 80;
+const PROGRESS_DELAY_MS = 50;
 
 function useNProgress() {
   useEffect(() => {

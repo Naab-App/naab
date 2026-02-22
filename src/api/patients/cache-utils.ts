@@ -51,6 +51,7 @@ const cacheUtils = createCacheUtils<
     hasDangerAllergy: false,
     totalPaid: 0,
     totalUnpaid: 0,
+    availableBalance: 0,
     isActive: true,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString()

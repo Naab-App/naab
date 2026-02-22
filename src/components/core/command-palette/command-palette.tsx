@@ -11,9 +11,11 @@ const MOBILE_NO_SELECTION_VALUE = '__mobile-no-selection__';
 export function CommandPalette() {
   const commandPalette = useCommandPalette();
   const { isMobile } = useBreakpoint();
+  const isDefaultRootView =
+    !commandPalette.canGoBack && commandPalette.query.trim().length === 0;
 
   return (
-    <CommandPaletteLayout>
+    <CommandPaletteLayout isDefaultRootView={isDefaultRootView}>
       <Command
         filter={() => 1}
         loop

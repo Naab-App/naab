@@ -110,6 +110,14 @@ const HEADER_BASE_CLASSES =
 const CELL_BASE_CLASSES =
   'text-[15px] py-3 max-w-none min-w-0 overflow-hidden text-ellipsis *:min-w-0 *:max-w-full **:min-w-0 **:max-w-full [&_span]:truncate [&_p]:truncate [&_a]:truncate [&_button]:truncate';
 
+function hasOpenRowActionsMenuPopup(): boolean {
+  if (typeof document === 'undefined') {
+    return false;
+  }
+
+  return document.querySelector('[data-slot="menu-popup"][data-open]') !== null;
+}
+
 function resolveEmptyState(labels?: DataTableCoreLabels) {
   return {
     title: labels?.emptyTitle ?? 'No results found',
@@ -250,6 +258,12 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
     }
 
     return (event: MouseEvent<HTMLTableRowElement>) => {
+      if (event.button !== 0) {
+        return;
+      }
+      if (hasOpenRowActionsMenuPopup()) {
+        return;
+      }
       if (props.shouldIgnoreRowClick?.(rowModel.original, event)) {
         return;
       }
@@ -372,7 +386,7 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
                   rowModel.isClickable && 'cursor-pointer',
                   props.getRowClassName?.(rowModel.original)
                 )}
-                onClick={getRowClickHandler(rowModel)}
+                onMouseDown={getRowClickHandler(rowModel)}
                 onMouseEnter={() => props.onRowHover?.(rowModel.original)}
               >
                 {rowModel.cells.map((cell) => {

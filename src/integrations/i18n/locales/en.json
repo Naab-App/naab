@@ -1714,6 +1714,7 @@
       "sections": {
         "personal": "Personal",
         "contact": "Contact",
+        "financial": "Financial",
         "address": "Address",
         "notes": "Notes",
         "system": "System"
@@ -1727,6 +1728,7 @@
         "gender": "Gender",
         "phone": "Phone",
         "email": "Email",
+        "availableBalance": "Available Balance",
         "address": "Address",
         "city": "City",
         "state": "State",

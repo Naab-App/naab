@@ -32,6 +32,7 @@ export const ALL_PERMISSIONS = [
   'invoices:cancel',
   'payments:create',
   'payments:read',
+  'payments:update',
   'payments:delete',
   'uploads:create',
   'uploads:read',
@@ -57,4 +58,8 @@ export const ALL_PERMISSIONS = [
   'allergies:read',
   'allergies:update',
   'allergies:delete',
+  'medicines:create',
+  'medicines:read',
+  'medicines:update',
+  'medicines:delete',
 ] as const satisfies readonly Permission[];

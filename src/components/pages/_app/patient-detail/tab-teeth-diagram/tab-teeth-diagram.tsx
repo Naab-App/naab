@@ -62,6 +62,52 @@ export function TabTeethDiagram(props: TabTeethDiagramProps) {
   });
   const sensors = useSensors(mouseSensor, touchSensor);
 
+  const resolveTargetVisitForDrop = useCallback(() => {
+    if (diagram.selectedVisit) {
+      return diagram.selectedVisit;
+    }
+
+    if (!diagram.selectedVisitId) {
+      return diagram.visits.find((visit) => visit.status === 'draft') ?? null;
+    }
+
+    return (
+      diagram.visits.find((visit) => visit.id === diagram.selectedVisitId) ??
+      null
+    );
+  }, [diagram.selectedVisit, diagram.selectedVisitId, diagram.visits]);
+
+  const canPlaceTreatmentOnTooth = useCallback(
+    (toothNumber: number) => {
+      const targetVisit = resolveTargetVisitForDrop();
+      if (!targetVisit) {
+        return true;
+      }
+
+      return !targetVisit.toothTreatments.some(
+        (toothTreatment) => toothTreatment.toothNumber === toothNumber
+      );
+    },
+    [resolveTargetVisitForDrop]
+  );
+
+  const unavailableToothNumbers = useMemo(() => {
+    if (!activeTreatment) {
+      return new Set<number>();
+    }
+
+    const targetVisit = resolveTargetVisitForDrop();
+    if (!targetVisit) {
+      return new Set<number>();
+    }
+
+    return new Set<number>(
+      targetVisit.toothTreatments.map(
+        (toothTreatment) => toothTreatment.toothNumber
+      )
+    );
+  }, [activeTreatment, resolveTargetVisitForDrop]);
+
   useEffect(() => {
     registerTeethDiagramPage();
 
@@ -93,11 +139,11 @@ export function TabTeethDiagram(props: TabTeethDiagramProps) {
         | undefined;
       const toothNumber = over.data.current?.toothNumber as number | undefined;
 
-      if (treatmentId && toothNumber) {
+      if (treatmentId && toothNumber && canPlaceTreatmentOnTooth(toothNumber)) {
         diagram.addTreatmentToTooth(treatmentId, toothNumber);
       }
     },
-    [diagram]
+    [canPlaceTreatmentOnTooth, diagram]
   );
 
   const handleDragCancel = useCallback(() => {
@@ -198,6 +244,9 @@ export function TabTeethDiagram(props: TabTeethDiagramProps) {
                 <CenterPanel
                   diagram={diagram}
                   isDragActive={activeTreatment !== null}
+                  isToothDropDisabled={(toothNumber) =>
+                    unavailableToothNumbers.has(toothNumber)
+                  }
                 />
               </div>
             </div>

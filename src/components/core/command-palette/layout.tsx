@@ -122,21 +122,47 @@ function usePaletteReducedMotion() {
   return !!(appReduceMotion || systemReducedMotion);
 }
 
-export function CommandPaletteLayout(props: PropsWithChildren) {
+interface CommandPaletteLayoutProps extends PropsWithChildren {
+  isDefaultRootView: boolean;
+}
+
+export function CommandPaletteLayout(props: CommandPaletteLayoutProps) {
   const { isMobile } = useBreakpoint();
   const isOpen = useDialogsStore((state) => state.isOpen('commandPalette'));
   const closeFn = useDialogsStore((state) => state.close);
   const contentRef = useRef<HTMLDivElement | null>(null);
+  const wasOpenRef = useRef(false);
+  const baselineHeightRef = useRef<number | null>(null);
   const paletteReducedMotion = usePaletteReducedMotion();
   const [lockedHeight, setLockedHeight] = useState<number | null>(null);
 
   const close = useCallback(() => closeFn('commandPalette'), [closeFn]);
 
   useLayoutEffect(() => {
-    if (isOpen && contentRef.current && lockedHeight === null) {
-      setLockedHeight(contentRef.current.offsetHeight);
+    const wasOpen = wasOpenRef.current;
+    wasOpenRef.current = isOpen;
+
+    if (isOpen && !wasOpen) {
+      setLockedHeight(baselineHeightRef.current);
     }
-  }, [isOpen, lockedHeight]);
+  }, [isOpen]);
+
+  useLayoutEffect(() => {
+    if (!isOpen || !props.isDefaultRootView || !contentRef.current) {
+      return;
+    }
+
+    const nextHeight = contentRef.current.offsetHeight;
+    if (nextHeight <= 0) {
+      return;
+    }
+
+    baselineHeightRef.current = nextHeight;
+
+    if (lockedHeight !== nextHeight) {
+      setLockedHeight(nextHeight);
+    }
+  }, [isOpen, lockedHeight, props.isDefaultRootView]);
 
   useEffect(() => {
     const { registerDialog, unregisterDialog } = useDialogsStore.getState();
@@ -291,7 +317,7 @@ export function CommandPaletteLayout(props: PropsWithChildren) {
     : CONTENT_ANIMATION;
 
   return (
-    <AnimatePresence onExitComplete={() => setLockedHeight(null)}>
+    <AnimatePresence>
       {isOpen && (
         <div className="fixed inset-0 z-50 pointer-events-none">
           <motion.div

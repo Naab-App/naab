@@ -113,6 +113,8 @@ export const MonthEventBadge = memo(function MonthEventBadge(
     if (!element) return;
 
     const updateHeightTier = () => {
+      // Dragging can produce transient measurements that incorrectly shrink badge tiers.
+      if (isDragging) return;
       const nextTier = resolveBadgeHeightTier(element.clientHeight);
       setHeightTier((previousTier) =>
         previousTier === nextTier ? previousTier : nextTier
@@ -124,7 +126,7 @@ export const MonthEventBadge = memo(function MonthEventBadge(
     observer.observe(element);
 
     return () => observer.disconnect();
-  }, [props.event.id, variant]);
+  }, [props.event.id, isDragging, variant]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' || e.key === ' ') {

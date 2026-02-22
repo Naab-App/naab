@@ -23,7 +23,6 @@ import type { CreateVisitDialogOpenOptions } from '@/stores/dialogs/store';
 import { resolveCreationSlot } from '@/utils/common/big-calendar';
 import { getApiErrorMessage } from '@/utils/common/handle-api-error';
 import {
-  isVisitInvoiceLocked,
   isVisitLate,
   mapVisitStatusToColor
 } from '@/utils/common/visit-status';
@@ -77,7 +76,6 @@ function transformVisitToCalendarEvent(
 ): CalendarEvent {
   const patientName = visit.title ?? 'Unknown Patient';
   const late = isVisitLate(visit.status);
-  const isLockedByInvoice = isVisitInvoiceLocked(visit.invoiceStatus);
   const startDate = visit.scheduledAt ?? new Date().toISOString();
   const endDate =
     visit.endTime ??
@@ -104,7 +102,7 @@ function transformVisitToCalendarEvent(
     },
     invoiceId: visit.invoiceId ?? null,
     invoiceStatus: visit.invoiceStatus ?? null,
-    isReadOnly: isReadOnly || isLockedByInvoice,
+    isReadOnly,
     readOnlyReasons: [],
     isLate: late,
     status: visit.status

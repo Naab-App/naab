@@ -91,7 +91,13 @@ export function ColorPickerPopover(props: ColorPickerPopoverProps) {
         onInteractOutside={(event) => event.preventDefault()}
       >
         <div className="flex flex-col">
-          <div className="p-3">
+          <div
+            className="p-3"
+            onPointerDownCapture={
+              colorPickerSection.handleColorPickerInteractionStart
+            }
+            data-vaul-no-drag
+          >
             <HexColorPicker
               color={colorPickerSection.localColor}
               onChange={colorPickerSection.handleColorChange}
