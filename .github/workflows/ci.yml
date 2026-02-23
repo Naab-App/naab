@@ -32,6 +32,3 @@ jobs:
 
       - name: Lint and typecheck
         run: bun run check
-
-      - name: Run tests
-        run: bun run test

@@ -31,6 +31,7 @@ interface AppearancePreferences {
   reduceMotion: boolean;
   unsavedChangesBehaviour: UnsavedChangesBehaviour;
   calendarZoom: number;
+  languageDetected: boolean;
 }
 
 export interface DirtyAppearanceFields {
@@ -75,7 +76,7 @@ const DEFAULT_APPEARANCE: AppearancePreferences = {
   foregroundOverride: 'auto',
   fontSize: 'medium',
   theme: 'light',
-  language: 'ar',
+  language: 'system',
   starredColors: [],
   sidebar: 'open',
   sidebarLastOpen: true,
@@ -83,7 +84,8 @@ const DEFAULT_APPEARANCE: AppearancePreferences = {
   openCommandPaletteOnType: true,
   reduceMotion: false,
   unsavedChangesBehaviour: 'ask',
-  calendarZoom: 1
+  calendarZoom: 1,
+  languageDetected: false
 };
 
 const DEFAULT_DIRTY_FIELDS: DirtyAppearanceFields = {
@@ -216,6 +218,8 @@ export const useUserPreferencesStore = create<UserPreferencesState>()(
           | Partial<UserPreferencesState>
           | undefined;
 
+        const isReturningUser = persisted?.appearance !== undefined;
+
         return {
           ...currentState,
           calendar: {
@@ -228,7 +232,9 @@ export const useUserPreferencesStore = create<UserPreferencesState>()(
             calendarZoom: sanitizeCalendarZoom(
               persisted?.appearance?.calendarZoom ??
                 DEFAULT_APPEARANCE.calendarZoom
-            )
+            ),
+            languageDetected:
+              persisted?.appearance?.languageDetected ?? isReturningUser
           },
           dirtyFields: {
             ...DEFAULT_DIRTY_FIELDS,
