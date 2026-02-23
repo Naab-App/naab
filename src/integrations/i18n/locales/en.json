@@ -1551,6 +1551,7 @@
     "weekViewNotAvailable": "Multi-day view is not available on smaller devices.",
     "switchToOtherView": "Please switch to the 1-day or monthly view.",
     "happeningNow": "Happening now",
+    "noCurrentEvents": "No visits at the moment",
     "noEventsScheduled": "No events scheduled for the selected month",
     "monthView": {
       "more_one": "{{count}} more",
@@ -2027,6 +2028,7 @@
           "branches": "1 Branch Management",
           "dentists": "Up to 3 Dentists",
           "patients": "Up to 100 Patient Records",
+          "appointments": "Smart appointments system",
           "basicReporting": "Basic Performance Reports",
           "invoicing": "Invoicing & Payments",
           "fileManagement": "Patient Files & X-rays"
@@ -2687,6 +2689,9 @@
   "reservations": {
     "title": "Reservations",
     "today": "Today",
+    "transferToast": {
+      "success": "Visit transferred to {{doctorName}}"
+    },
     "completeToast": {
       "success": "Visit marked as not late"
     },
@@ -3561,7 +3566,9 @@
     "totalPayment": "Total payment",
     "pay": "Pay",
     "single": "SINGLE",
-    "multiple": "MULTIPLE"
+    "multiple": "MULTIPLE",
+    "noAppointments": "No appointments",
+    "noAppointmentsDescription": "No appointments in this section at the moment."
   },
   "breadcrumbs": {
     "patient": "Patient",
