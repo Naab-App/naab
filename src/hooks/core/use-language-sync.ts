@@ -13,6 +13,10 @@ export function useLanguageSync() {
   const languagePreference = useUserPreferencesStore(
     (store) => store.appearance.language
   );
+  const languageDetected = useUserPreferencesStore(
+    (store) => store.appearance.languageDetected
+  );
+  const setAppearance = useUserPreferencesStore((store) => store.setAppearance);
 
   useEffect(() => {
     const handler = (language: string) => {
@@ -25,6 +29,21 @@ export function useLanguageSync() {
       i18n.off('languageChanged', handler);
     };
   }, [syncLanguage]);
+
+  useEffect(() => {
+    if (languageDetected) {
+      return;
+    }
+
+    const detected = resolveLanguagePreference('system');
+    setAppearance({ language: detected, languageDetected: true });
+
+    if (detected !== i18n.language) {
+      i18n.changeLanguage(detected).catch(() => undefined);
+      document.documentElement.dir = getDirection(detected);
+      document.documentElement.lang = detected;
+    }
+  }, [languageDetected, setAppearance]);
 
   useEffect(() => {
     if (languagePreference !== 'system') {
