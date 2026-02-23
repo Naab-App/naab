@@ -1,5 +1,4 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-
 import type { UsePatientDialogHook } from '@/hooks/pages/_app/patients/patient-dialog';
 
 interface UsePatientAllergySelectorOptions {

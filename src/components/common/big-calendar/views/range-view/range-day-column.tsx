@@ -1,8 +1,5 @@
 import { memo, useCallback, useMemo } from 'react';
-import type {
-  CalendarEvent,
-  WorkingHours
-} from '@/@types/common/big-calendar';
+import type { CalendarEvent, WorkingHours } from '@/@types/common/big-calendar';
 import { PlusIcon } from '@phosphor-icons/react';
 import { differenceInMinutes, parseISO } from 'date-fns';
 import { useTranslation } from 'react-i18next';
@@ -268,9 +265,7 @@ export const RangeDayColumn = memo(function RangeDayColumn(
             <DraggableEventBadge
               event={event}
               isResizing={isBeingResized}
-              resizeDeltaMinutes={
-                isBeingResized ? props.resizeDeltaMinutes : 0
-              }
+              resizeDeltaMinutes={isBeingResized ? props.resizeDeltaMinutes : 0}
               disableDragDrop={props.disableDragDrop}
               activeEventId={props.activeEventId}
             />

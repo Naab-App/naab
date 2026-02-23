@@ -18,8 +18,8 @@ import {
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { Badge } from '@/components/ui/badge';
 import { downloadPrescription } from '@/components/pages/_app/patient-detail/download-prescription';
+import { Badge } from '@/components/ui/badge';
 import { useServerAdvancedFilters } from '@/hooks/common/use-server-advanced-filters';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { usePrescriptionFilterFields } from '@/hooks/pages/_app/patient-detail/prescriptions-filter-fields';
@@ -41,8 +41,9 @@ export function usePrescriptionsTable(props: UsePrescriptionsTableProps) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingPrescription, setEditingPrescription] =
     useState<PrescriptionResponse | null>(null);
-  const [deleteTarget, setDeleteTarget] =
-    useState<PrescriptionResponse | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<PrescriptionResponse | null>(
+    null
+  );
   const [search, setSearch] = useState('');
   const prescriptionFilterFields = usePrescriptionFilterFields();
   const serverFilters = useServerAdvancedFilters(prescriptionFilterFields);
@@ -127,21 +128,18 @@ export function usePrescriptionsTable(props: UsePrescriptionsTableProps) {
     return prescriptionsQuery.data?.data ?? [];
   }, [prescriptionsQuery.data]);
 
-  const statusBadgeVariant = useCallback(
-    (status: string) => {
-      switch (status) {
-        case 'active':
-          return 'default' as const;
-        case 'completed':
-          return 'secondary' as const;
-        case 'cancelled':
-          return 'destructive' as const;
-        default:
-          return 'outline' as const;
-      }
-    },
-    []
-  );
+  const statusBadgeVariant = useCallback((status: string) => {
+    switch (status) {
+      case 'active':
+        return 'default' as const;
+      case 'completed':
+        return 'secondary' as const;
+      case 'cancelled':
+        return 'destructive' as const;
+      default:
+        return 'outline' as const;
+    }
+  }, []);
 
   const columns = useMemo<ColumnDef<PrescriptionResponse, unknown>[]>(
     () => [
@@ -245,7 +243,14 @@ export function usePrescriptionsTable(props: UsePrescriptionsTableProps) {
         return actions;
       }
     } satisfies DataTableRowActionsConfig<PrescriptionResponse>;
-  }, [t, canUpdate, canDelete, openEditDialog, openDeleteDialog, handleDownload]);
+  }, [
+    t,
+    canUpdate,
+    canDelete,
+    openEditDialog,
+    openDeleteDialog,
+    handleDownload
+  ]);
 
   const action = useMemo<DataTableAction | undefined>(() => {
     if (!canCreate) return undefined;
@@ -266,9 +271,7 @@ export function usePrescriptionsTable(props: UsePrescriptionsTableProps) {
         'patientDetail.prescriptions.noPrescriptionsDescription'
       ),
       emptyIcon: NotepadIcon,
-      searchPlaceholder: t(
-        'common.dataTable.searchPlaceholders.prescriptions'
-      )
+      searchPlaceholder: t('common.dataTable.searchPlaceholders.prescriptions')
     }),
     [t]
   );

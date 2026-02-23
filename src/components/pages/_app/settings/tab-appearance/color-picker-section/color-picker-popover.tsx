@@ -114,7 +114,9 @@ export function ColorPickerPopover(props: ColorPickerPopoverProps) {
                       type="button"
                       variant="outline"
                       size="equal"
-                      onClick={colorPickerSection.handleForegroundOverrideToggle}
+                      onClick={
+                        colorPickerSection.handleForegroundOverrideToggle
+                      }
                       className={cn(
                         'size-10 transition-all duration-200 hover:scale-105 shrink-0',
                         colorPickerSection.foregroundOverride !== 'auto' &&

@@ -108,8 +108,7 @@ export async function onMutateAddPayment(
   );
 
   const newStatus: InvoiceResponse['status'] =
-    previousDetail &&
-    parseNumeric(previousDetail.balance) - paymentAmount <= 0
+    previousDetail && parseNumeric(previousDetail.balance) - paymentAmount <= 0
       ? 'paid'
       : 'partial';
 

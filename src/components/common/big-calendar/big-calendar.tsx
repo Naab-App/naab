@@ -20,13 +20,13 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { CalendarContext } from '@/components/common/big-calendar/calendar-context';
-import { Kbd } from '@/components/ui/kbd';
 import { DragMoveMonitor } from '@/components/common/big-calendar/drag-move-monitor';
 import { CalendarHeader } from '@/components/common/big-calendar/header/calendar-header';
 import { MonthEventBadge } from '@/components/common/big-calendar/shared/month-event-badge';
 import { CalendarDoctorView } from '@/components/common/big-calendar/views/doctor-view/calendar-doctor-view';
 import { CalendarMonthView } from '@/components/common/big-calendar/views/month-view/calendar-month-view';
 import { CalendarRangeView } from '@/components/common/big-calendar/views/range-view/calendar-range-view';
+import { Kbd } from '@/components/ui/kbd';
 import { useBigCalendar } from '@/hooks/common/big-calendar';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useDirection } from '@/hooks/common/use-direction';
@@ -194,7 +194,11 @@ function BigCalendarComponent(props: BigCalendarProps) {
 
   const calculateSnappedMinutes = useCallback(
     (deltaY: number, originalStartDate: Date): number => {
-      return calculateSnappedMoveMinutes(deltaY, originalStartDate, pixelsPerHour);
+      return calculateSnappedMoveMinutes(
+        deltaY,
+        originalStartDate,
+        pixelsPerHour
+      );
     },
     [pixelsPerHour]
   );
@@ -209,7 +213,12 @@ function BigCalendarComponent(props: BigCalendarProps) {
       const startDate = parseISO(calendarEvent.startDate);
       const endDate = parseISO(calendarEvent.endDate);
 
-      return calculateSnappedResizeMinutes(deltaY, endDate, startDate, pixelsPerHour);
+      return calculateSnappedResizeMinutes(
+        deltaY,
+        endDate,
+        startDate,
+        pixelsPerHour
+      );
     },
     [pixelsPerHour]
   );
@@ -1207,7 +1216,8 @@ function BigCalendarComponent(props: BigCalendarProps) {
               </motion.div>
             ) : null}
           </DragOverlay>
-          {activeEvent && headerShieldRectRef.current &&
+          {activeEvent &&
+            headerShieldRectRef.current &&
             createPortal(
               <div
                 className="pointer-events-none fixed z-[41] overflow-hidden bg-background"
@@ -1215,7 +1225,7 @@ function BigCalendarComponent(props: BigCalendarProps) {
                   top: headerShieldRectRef.current.top,
                   left: headerShieldRectRef.current.left,
                   width: headerShieldRectRef.current.width,
-                  height: headerShieldRectRef.current.height,
+                  height: headerShieldRectRef.current.height
                 }}
               >
                 <CalendarHeader />

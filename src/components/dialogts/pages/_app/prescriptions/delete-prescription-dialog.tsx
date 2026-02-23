@@ -1,6 +1,5 @@
 import { TrashIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import {
   DialogCancelButton,

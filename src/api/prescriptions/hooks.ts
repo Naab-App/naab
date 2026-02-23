@@ -48,7 +48,10 @@ export const hooks = {
   },
 
   useCreatePrescription: (
-    callbacks?: MutationCallbacks<PrescriptionResponse, CreatePrescriptionRequest>
+    callbacks?: MutationCallbacks<
+      PrescriptionResponse,
+      CreatePrescriptionRequest
+    >
   ) => {
     const queryClient = useQueryClient();
 

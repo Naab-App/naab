@@ -131,8 +131,7 @@ export function useBigCalendarDnd(
 
   const getSnappedPosition = useCallback(() => {
     if (!dragState.activeEvent) return null;
-    const snappedPixels =
-      (dragState.snappedDeltaMinutes / 60) * pph;
+    const snappedPixels = (dragState.snappedDeltaMinutes / 60) * pph;
 
     return { top: snappedPixels };
   }, [dragState.activeEvent, dragState.snappedDeltaMinutes, pph]);

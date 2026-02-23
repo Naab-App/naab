@@ -110,5 +110,3 @@ export function getRoutePermission(path: string): Permission | undefined {
 export function getRouteAnyPermissions(path: string): Permission[] | undefined {
   return getRouteConfig(path).anyOf;
 }
-
-

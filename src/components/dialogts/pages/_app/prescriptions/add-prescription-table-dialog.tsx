@@ -1,12 +1,11 @@
 import { useEffect } from 'react';
-import { PillIcon } from '@phosphor-icons/react';
+import { api } from '@/api';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { PillIcon } from '@phosphor-icons/react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { z } from 'zod';
-
-import { api } from '@/api';
 import { Form } from '@/components/common/form-wrapper';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import {
@@ -227,9 +226,7 @@ export function AddPrescriptionTemplateDialog(
             render={({ field }) => (
               <FormItem>
                 <FormLabel>
-                  {t(
-                    'patientDetail.prescriptions.dialog.specialInstructions'
-                  )}
+                  {t('patientDetail.prescriptions.dialog.specialInstructions')}
                 </FormLabel>
                 <FormControl>
                   <Input

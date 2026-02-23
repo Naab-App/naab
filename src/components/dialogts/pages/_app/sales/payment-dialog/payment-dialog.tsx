@@ -11,9 +11,7 @@ interface PaymentDialogProps {
   paymentDialog: UsePaymentDialogHook;
 }
 
-function getPatientFullName(
-  patient: { fullName: string } | undefined
-): string {
+function getPatientFullName(patient: { fullName: string } | undefined): string {
   if (!patient) return '-';
 
   return patient.fullName;

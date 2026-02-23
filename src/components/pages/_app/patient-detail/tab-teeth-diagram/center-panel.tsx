@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import { useCallback } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Popover as PopoverPrimitive } from 'radix-ui';
-
 import {
   TeethSchema,
   type ToothConfig
@@ -48,11 +47,7 @@ export function CenterPanel(props: CenterPanelProps) {
               <AnimatePresence>
                 {isPopoverOpen && (
                   <PopoverPrimitive.Portal forceMount>
-                    <PopoverPrimitive.Content
-                      asChild
-                      forceMount
-                      sideOffset={8}
-                    >
+                    <PopoverPrimitive.Content asChild forceMount sideOffset={8}>
                       <motion.div
                         initial={{ opacity: 0, y: 4 }}
                         animate={{ opacity: 1, y: 0 }}

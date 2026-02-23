@@ -2,8 +2,8 @@ import { useTranslation } from 'react-i18next';
 import { type Tab, Tabs } from '@/components/common/custom-tabs';
 import { TabInvoices } from '@/components/pages/_app/patient-detail/tab-invoices';
 import { TabPatientInformation } from '@/components/pages/_app/patient-detail/tab-patient-information/tab-patient-information';
-import { TabTeethDiagram } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/tab-teeth-diagram';
 import { TabPrescriptions } from '@/components/pages/_app/patient-detail/tab-prescriptions/tab-prescriptions';
+import { TabTeethDiagram } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/tab-teeth-diagram';
 import { TabVisitHistory } from '@/components/pages/_app/patient-detail/tab-visit-history';
 import type {
   PatientDetailHook,

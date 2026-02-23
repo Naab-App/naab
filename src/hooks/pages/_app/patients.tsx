@@ -233,7 +233,11 @@ export function usePatients(params: UsePatientsParams) {
 
     return [
       ...baseColumns,
-      { id: 'actions', header: '', meta: { align: 'center' } } as ColumnDef<Patient>
+      {
+        id: 'actions',
+        header: '',
+        meta: { align: 'center' }
+      } as ColumnDef<Patient>
     ];
   }, [canUpdatePatient, t]);
 
@@ -263,7 +267,13 @@ export function usePatients(params: UsePatientsParams) {
             permission: PERMISSIONS.PATIENTS_CREATE
           }
         : null,
-    [canCreatePatient, openAddDialog, patientLimitAllowed, patientLimitMessage, t]
+    [
+      canCreatePatient,
+      openAddDialog,
+      patientLimitAllowed,
+      patientLimitMessage,
+      t
+    ]
   );
 
   const labels = useMemo(

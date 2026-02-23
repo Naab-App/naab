@@ -92,11 +92,15 @@ export function useClinicTables() {
   const clinicTransactionFilterFields = useClinicTransactionFilterFields();
   const clinicExpenseFilterFields = useClinicExpenseFilterFields();
 
-  const dentistServerFilters = useServerAdvancedFilters(clinicDentistFilterFields);
+  const dentistServerFilters = useServerAdvancedFilters(
+    clinicDentistFilterFields
+  );
   const transactionServerFilters = useServerAdvancedFilters(
     clinicTransactionFilterFields
   );
-  const expenseServerFilters = useServerAdvancedFilters(clinicExpenseFilterFields);
+  const expenseServerFilters = useServerAdvancedFilters(
+    clinicExpenseFilterFields
+  );
 
   useEffect(() => {
     if (tab === tabFilter) {

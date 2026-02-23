@@ -346,4 +346,3 @@ export function useBreadcrumbs(): BreadcrumbsHook {
     prefetch
   };
 }
-

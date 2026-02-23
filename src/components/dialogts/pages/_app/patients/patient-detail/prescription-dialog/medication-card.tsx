@@ -5,10 +5,10 @@ import {
   PrescriptionIcon,
   XIcon
 } from '@phosphor-icons/react';
+import { AnimatePresence, motion } from 'motion/react';
 import type { UseFormReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { AnimatePresence, motion } from 'motion/react';
-
+import type { PrescriptionFormValues } from './prescription-dialog';
 import { Button } from '@/components/ui/button';
 import {
   FormControl,
@@ -25,10 +25,8 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select';
-
 import type { MedicationSuggestion } from '@/hooks/common/use-medication-suggestions';
 import { cn } from '@/utils/common/cn';
-import type { PrescriptionFormValues } from './prescription-dialog';
 
 interface MedicationCardProps {
   index: number;
@@ -84,9 +82,13 @@ export function MedicationCard(props: MedicationCardProps) {
       );
       if (!selectedOption) return;
 
-      form.setValue(`medications.${index}.dosage`, selectedOption.dosage ?? '', {
-        shouldDirty: true
-      });
+      form.setValue(
+        `medications.${index}.dosage`,
+        selectedOption.dosage ?? '',
+        {
+          shouldDirty: true
+        }
+      );
       form.setValue(`medications.${index}.route`, selectedOption.route ?? '', {
         shouldDirty: true
       });

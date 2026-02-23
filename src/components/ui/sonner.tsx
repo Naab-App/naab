@@ -31,7 +31,10 @@ const TOAST_ICONS = {
     </span>
   ),
   error: (
-    <span key="toast-error" className={`${WRAPPER_BASE} bg-error/10 self-start`}>
+    <span
+      key="toast-error"
+      className={`${WRAPPER_BASE} bg-error/10 self-start`}
+    >
       <motion.span
         className="flex items-center justify-center"
         initial={{ opacity: 0, scale: 0 }}

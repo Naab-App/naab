@@ -261,7 +261,7 @@ const styles = StyleSheet.create({
     fontSize: 7,
     color: '#666666',
     maxWidth: 200
-  },
+  }
 });
 
 function formatPrescriptionDate(date: Date): string {
@@ -357,9 +357,7 @@ export function PrescriptionPDF(props: PrescriptionPDFProps) {
             <Text style={[styles.tableHeaderText, styles.colDosage]}>
               Dosage
             </Text>
-            <Text style={[styles.tableHeaderText, styles.colRoute]}>
-              Route
-            </Text>
+            <Text style={[styles.tableHeaderText, styles.colRoute]}>Route</Text>
             <Text style={[styles.tableHeaderText, styles.colFrequency]}>
               Frequency
             </Text>

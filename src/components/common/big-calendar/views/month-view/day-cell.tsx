@@ -26,10 +26,7 @@ interface DayCellProps {
 
 const MAX_VISIBLE_EVENTS = 1;
 
-function areDayCellPropsEqual(
-  previous: DayCellProps,
-  next: DayCellProps
-) {
+function areDayCellPropsEqual(previous: DayCellProps, next: DayCellProps) {
   return (
     previous.cell === next.cell &&
     previous.events === next.events &&
@@ -52,8 +49,7 @@ export const DayCell = memo(function DayCell(props: DayCellProps) {
     [date, props.todayKey]
   );
 
-  const canAddVisit =
-    Boolean(props.onTimeSlotPress) && props.patientsCount > 0;
+  const canAddVisit = Boolean(props.onTimeSlotPress) && props.patientsCount > 0;
 
   const triggerCreateVisit = useCallback(() => {
     if (!props.onTimeSlotPress) return;
@@ -95,7 +91,10 @@ export const DayCell = memo(function DayCell(props: DayCellProps) {
     [props.onNavigateToDay, date]
   );
 
-  const hiddenEventsCount = Math.max(0, props.events.length - MAX_VISIBLE_EVENTS);
+  const hiddenEventsCount = Math.max(
+    0,
+    props.events.length - MAX_VISIBLE_EVENTS
+  );
 
   return (
     <div

@@ -249,7 +249,11 @@ export const hooks = {
   useUpdateInvoicePayment: (
     options?: MutationCallbacks<
       UpdateInvoicePaymentResponse,
-      { invoiceId: string; paymentId: string; body: UpdateInvoicePaymentRequest },
+      {
+        invoiceId: string;
+        paymentId: string;
+        body: UpdateInvoicePaymentRequest;
+      },
       undefined
     >
   ) => {
@@ -258,7 +262,11 @@ export const hooks = {
     return useMutation<
       UpdateInvoicePaymentResponse,
       Error,
-      { invoiceId: string; paymentId: string; body: UpdateInvoicePaymentRequest },
+      {
+        invoiceId: string;
+        paymentId: string;
+        body: UpdateInvoicePaymentRequest;
+      },
       undefined
     >({
       mutationKey: invoicesKeys.updatePayment,

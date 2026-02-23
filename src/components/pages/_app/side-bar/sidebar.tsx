@@ -1,6 +1,5 @@
 import { useEffect, useMemo } from 'react';
 import { AnimatePresence, motion, useMotionValue } from 'motion/react';
-
 import { ClinicSwitcher } from '@/components/pages/_app/side-bar/clinic-switcher';
 import { GlobalSearch } from '@/components/pages/_app/side-bar/global-search';
 import {
@@ -16,9 +15,9 @@ import { useSwipeToDismiss } from '@/hooks/common/use-swipe-to-dismiss';
 import { useNavigationLinks } from '@/hooks/pages/_app/side-bar/navigation-links';
 import { useUpgradeReminder } from '@/hooks/pages/_app/side-bar/upgrade-reminder';
 import { useSidebar } from '@/hooks/pages/_app/sidebar';
+import type { SidebarHook } from '@/hooks/pages/_app/sidebar';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { cn } from '@/utils/common/cn';
-import type { SidebarHook } from '@/hooks/pages/_app/sidebar';
 
 const INSTANT_TRANSITION = { duration: 0 };
 

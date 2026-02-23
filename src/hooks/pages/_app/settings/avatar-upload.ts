@@ -528,7 +528,8 @@ export function useUserAvatarUpload(options: UseUserAvatarUploadOptions) {
     deleteMutation;
 
   const { data: uploadConfig } = api.uploads.hooks.useUploadConfig();
-  const allowedTypes = uploadConfig?.allowedImageTypes ?? FALLBACK_ALLOWED_IMAGE_TYPES;
+  const allowedTypes =
+    uploadConfig?.allowedImageTypes ?? FALLBACK_ALLOWED_IMAGE_TYPES;
   const maxImageSize = uploadConfig?.maxImageSize ?? FALLBACK_MAX_IMAGE_SIZE;
 
   const formatMaxSize = useCallback((bytes: number) => {

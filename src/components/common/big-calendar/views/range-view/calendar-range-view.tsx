@@ -101,7 +101,11 @@ function CalendarRangeViewInner() {
       const startDate = parseISO(event.startDate);
       const endDate = parseISO(event.endDate);
 
-      let snapped = calculateSnappedMoveMinutes(deltaY, startDate, pixelsPerHour);
+      let snapped = calculateSnappedMoveMinutes(
+        deltaY,
+        startDate,
+        pixelsPerHour
+      );
 
       const startWeekday = getWeekdayIndexInTimeZone(
         startDate,
@@ -144,7 +148,12 @@ function CalendarRangeViewInner() {
       const startDate = parseISO(event.startDate);
       const endDate = parseISO(event.endDate);
 
-      let snapped = calculateSnappedResizeMinutes(deltaY, endDate, startDate, pixelsPerHour);
+      let snapped = calculateSnappedResizeMinutes(
+        deltaY,
+        endDate,
+        startDate,
+        pixelsPerHour
+      );
 
       const dayOfWeek = getWeekdayIndexInTimeZone(startDate, selectedTimeZone);
       const workingHoursForDay = calendar.workingHours[dayOfWeek];
@@ -458,7 +467,12 @@ function CalendarRangeViewInner() {
       EVENT_WINDOW_OVERSCAN_MINUTES,
       pixelsPerHour
     );
-  }, [earliestEventHour, scrollState.scrollTop, scrollState.viewportHeight, pixelsPerHour]);
+  }, [
+    earliestEventHour,
+    scrollState.scrollTop,
+    scrollState.viewportHeight,
+    pixelsPerHour
+  ]);
 
   const eventMetaById = useMemo(() => {
     const result = new Map<
@@ -541,9 +555,9 @@ function CalendarRangeViewInner() {
     visibleMinuteWindow.start
   ]);
 
-  const previousVisibleEventsByDayKeyRef = useRef<
-    Map<string, CalendarEvent[]>
-  >(new Map());
+  const previousVisibleEventsByDayKeyRef = useRef<Map<string, CalendarEvent[]>>(
+    new Map()
+  );
   const stableVisibleEventsByDayKey = useMemo(() => {
     const previous = previousVisibleEventsByDayKeyRef.current;
     const result = new Map<string, CalendarEvent[]>();
@@ -698,10 +712,8 @@ function CalendarRangeViewInner() {
                     {rangeDates.map((day, dayIndex) => {
                       const dayKey = rangeDateKeys[dayIndex];
                       const dayEvents =
-                        stableVisibleEventsByDayKey.get(dayKey) ??
-                        EMPTY_EVENTS;
-                      const timelineDay =
-                        rangeTimelineDays[dayIndex] ?? day;
+                        stableVisibleEventsByDayKey.get(dayKey) ?? EMPTY_EVENTS;
+                      const timelineDay = rangeTimelineDays[dayIndex] ?? day;
                       const isResizeTarget =
                         dragType === 'resize' &&
                         resizingEventId !== null &&

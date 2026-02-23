@@ -59,12 +59,7 @@ export function FooterSection(props: FooterSectionProps) {
         {props.commandPalette.canOpenSubLevel && (
           <div className="flex items-center gap-x-2">
             <KbdGroup>
-              <Kbd
-                keyId={drillInKeyId}
-                variant="outline"
-                size="md"
-                pressable
-              />
+              <Kbd keyId={drillInKeyId} variant="outline" size="md" pressable />
             </KbdGroup>
             <span>{translation.t('commandPalette.footer.openSubLevel')}</span>
           </div>
@@ -72,12 +67,7 @@ export function FooterSection(props: FooterSectionProps) {
         {props.commandPalette.canGoBack && (
           <div className="flex items-center gap-x-2">
             <KbdGroup>
-              <Kbd
-                keyId={backKeyId}
-                variant="outline"
-                size="md"
-                pressable
-              />
+              <Kbd keyId={backKeyId} variant="outline" size="md" pressable />
             </KbdGroup>
             <span>{translation.t('commandPalette.footer.back')}</span>
           </div>

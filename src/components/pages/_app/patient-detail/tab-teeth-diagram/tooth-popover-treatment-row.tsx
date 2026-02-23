@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { XCircleIcon } from '@phosphor-icons/react';
 import { motion } from 'motion/react';
-
 import { useToothPopoverItemHighlight } from '@/hooks/pages/_app/patient-detail/tooth-popover-content';
 import type { AddedTreatmentItem } from '@/hooks/pages/_app/patient-detail/tooth-popover-content';
 import { formatCurrency } from '@/utils/common/currency';

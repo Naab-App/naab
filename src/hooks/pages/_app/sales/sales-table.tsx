@@ -138,7 +138,12 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
     }
 
     return params;
-  }, [options?.patientId, options?.status, search, serverFilters.serializedFilter]);
+  }, [
+    options?.patientId,
+    options?.status,
+    search,
+    serverFilters.serializedFilter
+  ]);
 
   const shouldFetch = options?.patientId ? Boolean(options.patientId) : true;
   const invoicesQuery = api.invoices.hooks.useGetInvoices(queryParams, {

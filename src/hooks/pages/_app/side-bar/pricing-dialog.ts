@@ -190,24 +190,26 @@ export function usePricingDialog(initialOpen = false): PricingDialogHook {
     ]
   );
 
-  const plans: PricingPlan[] = Object.entries(PLAN_UI_META).map(([id, meta]) => ({
-    id,
-    nameKey: meta.nameKey,
-    descriptionKey: meta.descriptionKey,
-    price: meta.price,
-    priceMonthly: meta.priceMonthly,
-    billingKey: meta.billingKey,
-    buttonKey:
-      id === currentPlanId
-        ? 'pricingDialog.currentPlan'
-        : isTrialing
-          ? 'pricingDialog.upgradePlan'
-          : 'pricingDialog.startTrial',
-    buttonVariant: meta.buttonVariant,
-    isPopular: meta.isPopular,
-    featuresHeaderKey: meta.featuresHeaderKey,
-    features: meta.features
-  }));
+  const plans: PricingPlan[] = Object.entries(PLAN_UI_META).map(
+    ([id, meta]) => ({
+      id,
+      nameKey: meta.nameKey,
+      descriptionKey: meta.descriptionKey,
+      price: meta.price,
+      priceMonthly: meta.priceMonthly,
+      billingKey: meta.billingKey,
+      buttonKey:
+        id === currentPlanId
+          ? 'pricingDialog.currentPlan'
+          : isTrialing
+            ? 'pricingDialog.upgradePlan'
+            : 'pricingDialog.startTrial',
+      buttonVariant: meta.buttonVariant,
+      isPopular: meta.isPopular,
+      featuresHeaderKey: meta.featuresHeaderKey,
+      features: meta.features
+    })
+  );
 
   return {
     open,

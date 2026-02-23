@@ -64,7 +64,12 @@ export function StockPage() {
         search || undefined,
         serverFilters.serializedFilter
       ),
-    [tabFilter, stockFilters.selectedBranchId, search, serverFilters.serializedFilter]
+    [
+      tabFilter,
+      stockFilters.selectedBranchId,
+      search,
+      serverFilters.serializedFilter
+    ]
   );
 
   const stockItemsQuery = api.stock.hooks.useGetStockItems(queryParams, {
@@ -76,7 +81,12 @@ export function StockPage() {
       if (!canReadStock) return;
       await queryClient.ensureQueryData(
         api.stock.queryOptions.list(
-          buildStockQueryParams(value, stockFilters.selectedBranchId, undefined, undefined)
+          buildStockQueryParams(
+            value,
+            stockFilters.selectedBranchId,
+            undefined,
+            undefined
+          )
         )
       );
     },

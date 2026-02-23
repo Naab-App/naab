@@ -134,7 +134,11 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
 
   const calculateSnappedMinutes = useCallback(
     (deltaY: number, originalStartDate: Date): number => {
-      return calculateSnappedMoveMinutes(deltaY, originalStartDate, pixelsPerHour);
+      return calculateSnappedMoveMinutes(
+        deltaY,
+        originalStartDate,
+        pixelsPerHour
+      );
     },
     [pixelsPerHour]
   );
@@ -149,7 +153,12 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
       const startDate = parseISO(event.startDate);
       const endDate = parseISO(event.endDate);
 
-      return calculateSnappedResizeMinutes(deltaY, endDate, startDate, pixelsPerHour);
+      return calculateSnappedResizeMinutes(
+        deltaY,
+        endDate,
+        startDate,
+        pixelsPerHour
+      );
     },
     [pixelsPerHour]
   );

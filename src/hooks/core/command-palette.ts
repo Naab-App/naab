@@ -298,8 +298,7 @@ export function useCommandPalette() {
   );
 
   const patientsData = useMemo(
-    () =>
-      patientsSummaryQuery.data?.pages.flatMap((page) => page.data) ?? [],
+    () => patientsSummaryQuery.data?.pages.flatMap((page) => page.data) ?? [],
     [patientsSummaryQuery.data]
   );
 

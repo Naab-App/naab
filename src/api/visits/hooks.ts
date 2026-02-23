@@ -29,12 +29,11 @@ import type {
   VisitsQueryOptions
 } from './types';
 
-interface UpdateVisitMutationOptions
-  extends MutationCallbacks<
-    VisitResponse,
-    UpdateVisitMutationVariables,
-    VisitOptimisticContext
-  > {
+interface UpdateVisitMutationOptions extends MutationCallbacks<
+  VisitResponse,
+  UpdateVisitMutationVariables,
+  VisitOptimisticContext
+> {
   invalidateOnSuccess?: boolean;
 }
 
@@ -97,12 +96,7 @@ export const hooks = {
         return context;
       },
       onError: (error, variables, context) => {
-        onErrorVisit(
-          queryClient,
-          variables.patientId,
-          undefined,
-          context
-        );
+        onErrorVisit(queryClient, variables.patientId, undefined, context);
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
@@ -139,11 +133,7 @@ export const hooks = {
       },
       onSettled: (data, error, variables, context) => {
         if (options?.invalidateOnSuccess !== false) {
-          onSettledVisit(
-            queryClient,
-            variables.patientId,
-            variables.visitId
-          );
+          onSettledVisit(queryClient, variables.patientId, variables.visitId);
         }
         options?.onSettled?.(data, error, variables, context);
       },
@@ -182,11 +172,7 @@ export const hooks = {
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
-        onSettledVisit(
-          queryClient,
-          variables.patientId,
-          variables.visitId
-        );
+        onSettledVisit(queryClient, variables.patientId, variables.visitId);
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {

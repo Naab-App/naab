@@ -25,7 +25,12 @@ import { getStripeLocale } from '@/utils/common/stripe-locale';
 
 const PLAN_UI_META: Record<
   string,
-  { nameKey: string; descriptionKey: string; price: number; priceAnnual: number }
+  {
+    nameKey: string;
+    descriptionKey: string;
+    price: number;
+    priceAnnual: number;
+  }
 > = {
   starter: {
     nameKey: 'settings.billing.plans.starter.name',
@@ -117,7 +122,9 @@ export function useBilling() {
 
       return {
         id: plan.id.toLowerCase() as BillingPlanId,
-        nameKey: meta?.nameKey ?? `settings.billing.plans.${plan.id.toLowerCase()}.name`,
+        nameKey:
+          meta?.nameKey ??
+          `settings.billing.plans.${plan.id.toLowerCase()}.name`,
         descriptionKey:
           meta?.descriptionKey ??
           `settings.billing.plans.${plan.id.toLowerCase()}.description`,

@@ -1,10 +1,9 @@
 import { useCallback, useEffect } from 'react';
 import { api, setLoggingOutGlobal } from '@/api';
+import { authClient } from '@/lib/auth-client';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { useShallow } from 'zustand/react/shallow';
-
-import { authClient } from '@/lib/auth-client';
 import { useAuthStore } from '@/stores/auth';
 
 const GUEST_AUTH_PATHS = new Set([
@@ -37,9 +36,9 @@ export function useAuthLayout() {
       return;
     }
 
-    const cachedSession = queryClient.getQueryData(
-      api.auth.keys.getSession
-    ) as Awaited<ReturnType<typeof api.auth.functions.getSession>> | undefined;
+    const cachedSession = queryClient.getQueryData(api.auth.keys.getSession) as
+      | Awaited<ReturnType<typeof api.auth.functions.getSession>>
+      | undefined;
     if (!cachedSession?.data?.user?.emailVerified) {
       return;
     }
