@@ -34,7 +34,8 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
     className,
     style,
     children,
-    onOpenAutoFocus
+    onOpenAutoFocus,
+    ['aria-describedby']: ariaDescribedBy = undefined
   } = props;
   const showCloseButton = showCloseButtonProp ?? true;
   const maxWidth = maxWidthProp ?? 'md:max-w-[500px]';
@@ -169,6 +170,7 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
               forceMount
               asChild
               onOpenAutoFocus={handleOpenAutoFocus}
+              aria-describedby={ariaDescribedBy}
             >
               <motion.div
                 data-slot="steps-dialog-content"

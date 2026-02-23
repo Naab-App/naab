@@ -259,21 +259,28 @@ export const MonthEventBadge = memo(function MonthEventBadge(
   const isCompact = layout === 'compact';
   const isMinimal = layout === 'minimal';
   const isVerySmall = heightTier === 'tiny';
+  const hasRegularText = heightTier === 'medium' || heightTier === 'large';
   const showTimeInMinimal = heightTier === 'small';
 
   const rootSpacingClass = isVerySmall ? 'px-1 py-0.5' : 'px-1.5 py-1';
-  const rootTextClass = isVerySmall ? 'text-[10px]' : 'text-xs';
+  const rootTextClass = isVerySmall
+    ? 'text-[10px]'
+    : hasRegularText
+      ? 'text-sm'
+      : 'text-xs';
   const contentGapClass = heightTier === 'large' ? 'gap-0.5' : 'gap-0.25';
   const titleTextClass = isVerySmall
     ? 'text-[10px] leading-[12px] font-semibold tracking-tight'
     : heightTier === 'small'
       ? 'text-[11px] leading-[14px] font-semibold'
-      : 'text-xs leading-[16px] font-semibold';
+      : 'text-sm leading-[18px] font-semibold';
   const metaTextClass = isVerySmall
     ? 'text-[9px] leading-[12px] font-medium'
     : heightTier === 'small'
       ? 'text-[10px] leading-[13px] font-medium'
-      : 'text-[11px] leading-[15px]';
+      : heightTier === 'medium'
+        ? 'text-[11px] leading-[15px]'
+        : 'text-xs leading-[16px]';
   const iconContainerClass = isVerySmall
     ? 'size-3.5 rounded-md'
     : heightTier === 'small'
@@ -289,8 +296,8 @@ export const MonthEventBadge = memo(function MonthEventBadge(
     : heightTier === 'small'
       ? 'h-4.5 px-1.5 text-[10px] gap-0.5 [&>svg]:size-2.5 [&>svg]:shrink-0'
       : heightTier === 'medium'
-        ? 'h-5 px-1.5 text-[10px] gap-0.75 [&>svg]:size-2.5 [&>svg]:shrink-0'
-        : 'h-5 px-1.5 text-xs gap-1 [&>svg]:size-3 [&>svg]:shrink-0';
+        ? 'h-5 px-1.5 text-xs gap-0.75 [&>svg]:size-2.5 [&>svg]:shrink-0'
+        : 'h-5 px-1.5 text-sm gap-1 [&>svg]:size-3 [&>svg]:shrink-0';
   const secondaryTextColorClass = isLate
     ? 'text-slate-500 dark:text-slate-400'
     : 'text-text-secondary';

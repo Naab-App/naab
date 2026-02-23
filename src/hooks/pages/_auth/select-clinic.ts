@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { useDialogsStore } from '@/stores/dialogs/store';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 export interface UnifiedListItem {
@@ -24,6 +25,7 @@ export function useSelectClinic() {
   const { t } = useTranslation();
   const router = useRouter();
   const queryClient = useQueryClient();
+  const closeDialog = useDialogsStore((state) => state.close);
   const [selectedClinicId, setSelectedClinicId] = useState<string | null>(null);
   const [acceptingId, setAcceptingId] = useState<string | null>(null);
   const [rejectingId, setRejectingId] = useState<string | null>(null);
@@ -92,6 +94,7 @@ export function useSelectClinic() {
       return;
     }
     if (selectedClinicId === activeClinicId) {
+      closeDialog('mobileSidebar');
       router.navigate({ to: '/dashboard', replace: true });
 
       return;
@@ -104,6 +107,7 @@ export function useSelectClinic() {
         router,
         skipRouterInvalidate: true
       });
+      closeDialog('mobileSidebar');
       router.navigate({ to: '/dashboard', replace: true });
     } catch (error) {
       setIsNavigating(false);

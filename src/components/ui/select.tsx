@@ -329,6 +329,7 @@ function SelectContent(
       <DrawerContent
         data-slot="select-content-mobile"
         side="bottom"
+        showCloseButton={false}
         className="max-h-[70dvh] overflow-hidden flex flex-col p-0"
       >
         <div className="flex-1 p-2 overflow-y-auto">{children}</div>

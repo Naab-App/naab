@@ -11,6 +11,7 @@ import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/create-clinic';
 import { useSession } from '@/hooks/common/use-session';
+import { useDialogsStore } from '@/stores/dialogs/store';
 import { clearQueryCacheExceptAuth } from '@/utils/common/clear-query-cache-except-auth';
 import { handleFormApiError } from '@/utils/common/handle-api-error';
 
@@ -31,6 +32,7 @@ export function useCreateClinic() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const session = useSession();
+  const closeDialog = useDialogsStore((state) => state.close);
   const createClinicMutation = api.clinics.hooks.useCreateClinic();
   const [isNavigating, setIsNavigating] = useState(false);
   const fallbackSlugId = useId();
@@ -84,6 +86,7 @@ export function useCreateClinic() {
           router.clearCache();
 
           setIsNavigating(true);
+          closeDialog('mobileSidebar');
           router.navigate({ to: '/dashboard', replace: true });
         },
         onError: (error) => {

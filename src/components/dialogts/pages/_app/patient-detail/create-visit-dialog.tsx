@@ -102,6 +102,7 @@ export function CreateVisitDialog(props: CreateVisitDialogProps) {
         >
           <DrawerContent
             side="bottom"
+            showCloseButton={false}
             className={cn(
               'max-h-[95dvh] flex flex-col gap-0 p-0',
               createVisitDialog.isSubmitting && 'pointer-events-none'

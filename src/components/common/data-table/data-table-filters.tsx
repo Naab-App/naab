@@ -20,6 +20,7 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select';
+import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
 import type { DataTableHook } from '@/hooks/common/data-table';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { cn } from '@/utils/common/cn';
@@ -29,8 +30,6 @@ interface DataTableFiltersProps<TData> {
   config: DataTableFiltersConfig;
   onFiltersChange?: (filters: ActiveFilters) => void;
 }
-
-const DEBOUNCE_MS = 300;
 
 export function DataTableFilters<TData>(props: DataTableFiltersProps<TData>) {
   const { dataTable, config, onFiltersChange } = props;
@@ -55,7 +54,7 @@ export function DataTableFilters<TData>(props: DataTableFiltersProps<TData>) {
         dates
       });
     },
-    { wait: DEBOUNCE_MS },
+    { wait: SEARCH_INPUT_DEBOUNCE_MS },
     () => null
   );
   const placeholder =

@@ -3,10 +3,14 @@ import { ContentSection } from '@/components/core/command-palette/content-sectio
 import { FooterSection } from '@/components/core/command-palette/footer-section';
 import { HeaderSection } from '@/components/core/command-palette/header-section';
 import { CommandPaletteLayout } from '@/components/core/command-palette/layout';
+import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useCommandPalette } from '@/hooks/core/command-palette';
+
+const MOBILE_NO_SELECTION_VALUE = '__mobile-no-selection__';
 
 export function CommandPalette() {
   const commandPalette = useCommandPalette();
+  const { isMobile } = useBreakpoint();
 
   return (
     <CommandPaletteLayout>
@@ -14,8 +18,9 @@ export function CommandPalette() {
         filter={() => 1}
         loop
         className="flex min-h-0 w-full flex-1 flex-col"
-        value={commandPalette.selectedId}
-        onValueChange={commandPalette.setSelectedId}
+        value={isMobile ? MOBILE_NO_SELECTION_VALUE : commandPalette.selectedId}
+        onValueChange={isMobile ? undefined : commandPalette.setSelectedId}
+        disablePointerSelection={isMobile}
         onKeyDown={commandPalette.onKeyDown}
       >
         <HeaderSection commandPalette={commandPalette} />

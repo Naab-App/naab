@@ -2028,7 +2028,7 @@
           "branches": "1 Branch Management",
           "dentists": "Up to 3 Dentists",
           "patients": "Up to 100 Patient Records",
-          "appointments": "Smart appointments system",
+          "appointments": "Smart Visit System",
           "basicReporting": "Basic Performance Reports",
           "invoicing": "Invoicing & Payments",
           "fileManagement": "Patient Files & X-rays"
@@ -3567,8 +3567,8 @@
     "pay": "Pay",
     "single": "SINGLE",
     "multiple": "MULTIPLE",
-    "noAppointments": "No appointments",
-    "noAppointmentsDescription": "No appointments in this section at the moment."
+    "noAppointments": "No visits",
+    "noAppointmentsDescription": "No visits in this section at the moment."
   },
   "breadcrumbs": {
     "patient": "Patient",

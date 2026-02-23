@@ -9,6 +9,7 @@ import {
   ComboboxItem,
   ComboboxList
 } from '@/components/ui/combobox';
+import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
 import { useDebounce } from '@/hooks/common/use-debounce';
 
 interface CreatableComboboxProps {
@@ -49,7 +50,10 @@ export function CreatableCombobox(props: CreatableComboboxProps) {
   );
   const disableClientFiltering =
     props.disableClientFiltering ?? Boolean(props.onSearchQueryChange);
-  const debouncedQuery = useDebounce(trimmed, props.searchDebounceMs ?? 300);
+  const debouncedQuery = useDebounce(
+    trimmed,
+    props.searchDebounceMs ?? SEARCH_INPUT_DEBOUNCE_MS
+  );
 
   useEffect(() => {
     onSearchQueryChange?.(debouncedQuery);

@@ -4,6 +4,7 @@ import { useDebouncer } from '@tanstack/react-pacer';
 import { useTranslation } from 'react-i18next';
 import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
+import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
 import type { DataTableHook } from '@/hooks/common/data-table';
 
 interface DataTableSearchProps<TData> {
@@ -11,8 +12,6 @@ interface DataTableSearchProps<TData> {
   placeholder?: string;
   onSearchChange?: (value: string) => void;
 }
-
-const DEBOUNCE_MS = 300;
 
 export function DataTableSearch<TData>(props: DataTableSearchProps<TData>) {
   const { t } = useTranslation();
@@ -23,7 +22,7 @@ export function DataTableSearch<TData>(props: DataTableSearchProps<TData>) {
       props.dataTable.setSearchQuery(value);
       props.onSearchChange?.(value);
     },
-    { wait: DEBOUNCE_MS },
+    { wait: SEARCH_INPUT_DEBOUNCE_MS },
     () => null
   );
   const placeholder =

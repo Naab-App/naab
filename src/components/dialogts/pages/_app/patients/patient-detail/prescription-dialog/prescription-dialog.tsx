@@ -250,6 +250,7 @@ export function PrescriptionDialog(props: PrescriptionDialogProps) {
       }
 
       if (!detailKey) return;
+
       if (!previousDetailSnapshot) {
         queryClient.removeQueries({ queryKey: detailKey, exact: true });
 

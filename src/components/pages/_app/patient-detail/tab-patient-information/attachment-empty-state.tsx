@@ -72,7 +72,7 @@ export function AttachmentEmptyState(props: AttachmentEmptyStateProps) {
     <div
       role="button"
       tabIndex={0}
-      onMouseDown={props.onUploadClick}
+      onClick={props.onUploadClick}
       onKeyDown={(event) => {
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();

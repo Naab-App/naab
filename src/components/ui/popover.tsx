@@ -219,6 +219,7 @@ function PopoverContent(props: PopoverContentProps) {
       <DrawerContent
         data-slot="popover-content"
         side="bottom"
+        showCloseButton={false}
         className={cn(
           'max-h-[85dvh] !w-full !max-w-none overflow-y-auto p-0',
           className

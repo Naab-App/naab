@@ -236,16 +236,27 @@ function DataTablePageInner<
   });
 
   const { setPageSize: setDataTablePageSize } = dataTable;
+  const wasMobileRef = useRef(isMobile);
 
   useEffect(() => {
     if (props.serverPagination) {
       return;
     }
-    const targetSize = isMobile ? MOBILE_CLIENT_PAGE_SIZE : defaultPageSize;
-    if (dataTable.pageSize === targetSize) {
+
+    const wasMobile = wasMobileRef.current;
+    wasMobileRef.current = isMobile;
+
+    if (isMobile) {
+      if (dataTable.pageSize !== MOBILE_CLIENT_PAGE_SIZE) {
+        setDataTablePageSize(MOBILE_CLIENT_PAGE_SIZE);
+      }
+
       return;
     }
-    setDataTablePageSize(targetSize);
+
+    if (wasMobile && dataTable.pageSize === MOBILE_CLIENT_PAGE_SIZE) {
+      setDataTablePageSize(defaultPageSize);
+    }
   }, [
     isMobile,
     setDataTablePageSize,

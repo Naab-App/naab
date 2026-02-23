@@ -16,6 +16,7 @@ import {
   TooltipContent,
   TooltipTrigger
 } from '@/components/ui/tooltip';
+import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
 import type { DataTableHook } from '@/hooks/common/data-table';
 import type { UseAdvancedFiltersReturn } from '@/hooks/common/use-advanced-filters';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
@@ -23,7 +24,6 @@ import type { UseColumnSettingsReturn } from '@/hooks/common/use-column-settings
 import { useDataTablePageStore } from '@/stores/data-table-page';
 import { cn } from '@/utils/common/cn';
 
-const DEBOUNCE_MS = 300;
 const MAX_HEADER_ROWS_DISPLAY = 99;
 
 interface DataTableActionBarProps<TData> {
@@ -62,7 +62,7 @@ export function DataTableActionBar<TData>(
     (value: string) => {
       applySearch(value);
     },
-    { wait: DEBOUNCE_MS },
+    { wait: SEARCH_INPUT_DEBOUNCE_MS },
     () => null
   );
 
@@ -284,7 +284,7 @@ export function DataTableActionBar<TData>(
           open={isSearchDrawerOpen}
           onOpenChange={handleSearchDrawerOpenChange}
         >
-          <DrawerContent side="bottom" className="p-0">
+          <DrawerContent side="bottom" showCloseButton={false} className="p-0">
             <form className="grid grid-cols-1" onSubmit={handleSearchSubmit}>
               <Input
                 ref={inputRef}

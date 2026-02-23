@@ -36,7 +36,7 @@ export function DraggableTableHeader(props: DraggableTableHeaderProps) {
       style={style}
       className={cn(
         props.className,
-        !props.disabled && 'group/drag-header',
+        !props.disabled && 'group/drag-header touch-none select-none',
         sortable.isDragging && 'bg-background-surface/60 opacity-70'
       )}
       aria-sort={props.ariaSort}
