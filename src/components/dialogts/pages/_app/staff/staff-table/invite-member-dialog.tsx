@@ -23,8 +23,8 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import type { UseInviteMemberDialogHook } from '@/hooks/pages/_app/staff/invite-member-dialog';
+import { canAutoFocus } from '@/utils/common/can-auto-focus';
 
 interface InviteMemberDialogProps {
   inviteMemberDialog: UseInviteMemberDialogHook;
@@ -33,8 +33,7 @@ interface InviteMemberDialogProps {
 export function InviteMemberDialog(props: InviteMemberDialogProps) {
   const { t } = useTranslation();
   const selectedRole = props.inviteMemberDialog.form.watch('role');
-  const { isMobile, isTablet } = useBreakpoint();
-  const shouldAutoFocus = !isMobile && !isTablet;
+  const shouldAutoFocus = canAutoFocus();
 
   return (
     <DialogWrapper

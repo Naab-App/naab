@@ -14,8 +14,8 @@ import {
   FormMessage
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import type { ProfileHook } from '@/hooks/pages/_app/settings/profile';
+import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { useTwoFactorDialog } from '@/hooks/pages/_app/settings/two-factor-dialog';
 
 interface TwoFactorDialogProps {
@@ -24,8 +24,7 @@ interface TwoFactorDialogProps {
 
 export function TwoFactorDialog(props: TwoFactorDialogProps) {
   const { t } = useTranslation();
-  const { isMobile, isTablet } = useBreakpoint();
-  const shouldAutoFocus = !isMobile && !isTablet;
+  const shouldAutoFocus = canAutoFocus();
   const { profile } = props;
   const twoFactorDialog = useTwoFactorDialog({
     isOpen: profile.isTwoFactorDialogOpen,

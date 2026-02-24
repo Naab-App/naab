@@ -15,8 +15,8 @@ import {
   FormMessage
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import type { ClinicSettingsHook } from '@/hooks/pages/_app/settings/clinic-settings';
+import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { useEditClinicNameDialog } from '@/hooks/pages/_app/settings/edit-clinic-name-dialog';
 
 interface EditClinicNameDialogProps {
@@ -25,8 +25,7 @@ interface EditClinicNameDialogProps {
 
 export function EditClinicNameDialog(props: EditClinicNameDialogProps) {
   const { t } = useTranslation();
-  const { isMobile, isTablet } = useBreakpoint();
-  const shouldAutoFocus = !isMobile && !isTablet;
+  const shouldAutoFocus = canAutoFocus();
   const { clinic } = props;
   const dialog = useEditClinicNameDialog({
     isOpen: clinic.isEditingName,

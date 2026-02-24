@@ -14,8 +14,8 @@ import {
   FormLabel,
   FormMessage
 } from '@/components/ui/form';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { usePasswordDialog } from '@/hooks/pages/_app/settings/password-dialog';
+import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import type { ProfileHook } from '@/hooks/pages/_app/settings/profile';
 
 interface PasswordDialogProps {
@@ -25,8 +25,7 @@ interface PasswordDialogProps {
 
 export function PasswordDialog(props: PasswordDialogProps) {
   const { t } = useTranslation();
-  const { isMobile, isTablet } = useBreakpoint();
-  const shouldAutoFocus = !isMobile && !isTablet;
+  const shouldAutoFocus = canAutoFocus();
   const { profile } = props;
   const passwordDialog = usePasswordDialog({
     isOpen: profile.isPasswordDialogOpen,

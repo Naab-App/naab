@@ -3,9 +3,7 @@ import type { StockItemListItem } from '@/api/stock/types';
 import type { VisitResponse } from '@/api/visits/types';
 import {
   CalendarIcon,
-  CheckCircleIcon,
   CheckIcon,
-  ClockIcon,
   CubeIcon,
   MagnifyingGlassIcon,
   ReceiptIcon,
@@ -23,7 +21,6 @@ import { QuantityStepper } from '@/components/common/quantity-stepper/quantity-s
 import { TruncateText } from '@/components/common/truncate-text';
 import type { VisitStockItem } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/tab-teeth-diagram';
 import { UserAvatar } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   Empty,
@@ -212,25 +209,6 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
     }
   };
 
-  const badgeConfig =
-    visit.invoiceStatus === 'paid'
-      ? {
-          variant: 'success' as const,
-          icon: CheckCircleIcon,
-          label: props.t('teethDiagram.invoiceStatus.paid')
-        }
-      : visit.invoiceStatus === 'partial'
-        ? {
-            variant: 'warning' as const,
-            icon: ClockIcon,
-            label: props.t('teethDiagram.invoiceStatus.partial')
-          }
-        : {
-            variant: 'secondary' as const,
-            icon: CalendarIcon,
-            label: props.t('teethDiagram.visitStatus.scheduled')
-          };
-
   return (
     <div
       role="button"
@@ -342,29 +320,18 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
               </div>
             </PopoverContent>
           </Popover>
-          {badgeConfig.variant === 'secondary' ? (
-            <IconButton
-              icon={TrashIcon}
-              tooltip={props.t('common.delete')}
-              variant="ghost"
-              size="equal"
-              className="size-7 shrink-0 text-text-tertiary hover:text-error"
-              iconProps={{ className: 'size-4' }}
-              onMouseDown={(event) => {
-                event.stopPropagation();
-                props.onDelete();
-              }}
-            />
-          ) : (
-            <Badge variant={badgeConfig.variant} className="text-xs shrink-0">
-              <badgeConfig.icon
-                className="size-3.5"
-                weight="bold"
-                aria-hidden="true"
-              />
-              {badgeConfig.label}
-            </Badge>
-          )}
+          <IconButton
+            icon={TrashIcon}
+            tooltip={props.t('common.delete')}
+            variant="ghost"
+            size="equal"
+            className="size-7 shrink-0 text-text-tertiary hover:text-error"
+            iconProps={{ className: 'size-4' }}
+            onMouseDown={(event) => {
+              event.stopPropagation();
+              props.onDelete();
+            }}
+          />
         </div>
         {(props.useVisits ?? true) && (
         <>

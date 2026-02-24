@@ -21,8 +21,8 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import type { UsePatientDialogHook } from '@/hooks/pages/_app/patients/patient-dialog';
+import { canAutoFocus } from '@/utils/common/can-auto-focus';
 
 interface PatientDialogProps {
   patientDialog: UsePatientDialogHook;
@@ -30,8 +30,7 @@ interface PatientDialogProps {
 
 export function PatientDialog(props: PatientDialogProps) {
   const { t } = useTranslation();
-  const { isMobile, isTablet } = useBreakpoint();
-  const shouldAutoFocus = !isMobile && !isTablet;
+  const shouldAutoFocus = canAutoFocus();
   const dialog = props.patientDialog;
 
   const title = dialog.isEditMode

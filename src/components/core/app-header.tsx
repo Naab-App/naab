@@ -124,7 +124,7 @@ export function AppHeader() {
                 className={cn(
                   'text-sm gap-x-1 px-2 py-1 rounded-md transition-colors duration-150',
                   item.isCurrent
-                    ? 'text-secondary-foreground cursor-default bg-secondary/60'
+                    ? 'text-secondary-foreground cursor-default'
                     : 'text-text-secondary hover:bg-secondary hover:text-secondary-foreground active:bg-secondary-active focus-visible:bg-secondary focus-visible:text-secondary-foreground'
                 )}
                 prefixIcon={item.icon}

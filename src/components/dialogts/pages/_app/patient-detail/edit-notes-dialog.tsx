@@ -15,8 +15,8 @@ import {
   FormMessage
 } from '@/components/ui/form';
 import { Textarea } from '@/components/ui/textarea';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useEditNotesDialog } from '@/hooks/pages/_app/patient-detail/edit-notes-dialog';
+import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import type { PatientHeaderHook } from '@/hooks/pages/_app/patient-detail/patient-header';
 
 interface EditNotesDialogProps {
@@ -25,8 +25,7 @@ interface EditNotesDialogProps {
 
 export function EditNotesDialog(props: EditNotesDialogProps) {
   const { t } = useTranslation();
-  const { isMobile, isTablet } = useBreakpoint();
-  const shouldAutoFocus = !isMobile && !isTablet;
+  const shouldAutoFocus = canAutoFocus();
   const { patientHeader } = props;
   const editNotesDialog = useEditNotesDialog({
     patientId: patientHeader.patientDetail.patientId,

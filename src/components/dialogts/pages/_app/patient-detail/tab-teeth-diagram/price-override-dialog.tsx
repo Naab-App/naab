@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
+import { canAutoFocus } from '@/utils/common/can-auto-focus';
 
 interface PriceOverrideDialogProps {
   diagram: TeethDiagramHook;
@@ -41,8 +41,7 @@ interface PriceOverrideDialogContentProps {
 
 function PriceOverrideDialogContent(props: PriceOverrideDialogContentProps) {
   const { t } = useTranslation();
-  const { isMobile, isTablet } = useBreakpoint();
-  const shouldAutoFocus = !isMobile && !isTablet;
+  const shouldAutoFocus = canAutoFocus();
 
   const [price, setPrice] = useState(
     props.state.overriddenPrice !== null

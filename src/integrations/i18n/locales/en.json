@@ -3878,8 +3878,13 @@
       "head": "Head",
       "addToFamilyTitle": "Add to Family",
       "addToFamilyDescription": "Select a family for this patient",
-      "noFamilies": "No families found. Create a family first.",
-      "noFamiliesFound": "No families match your search.",
+      "alreadyMember": "Already added",
+      "memberCountLabel_one": "{{count}} member",
+      "memberCountLabel_other": "{{count}} members",
+      "noFamilies": "No families yet",
+      "noFamiliesDescription": "Create a family first to add patients.",
+      "noFamiliesFound": "No families found",
+      "noFamiliesFoundDescription": "Try a different search term.",
       "searchPlaceholder": "Search families..."
     }
   }

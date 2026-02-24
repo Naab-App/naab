@@ -4138,8 +4138,16 @@
       "head": "رب العائلة",
       "addToFamilyTitle": "إضافة إلى عائلة",
       "addToFamilyDescription": "اختر عائلة لهذا المريض",
-      "noFamilies": "لا توجد عائلات. أنشئ عائلة أولاً.",
-      "noFamiliesFound": "لا توجد عائلات تطابق البحث.",
+      "alreadyMember": "تمت الإضافة",
+      "memberCountLabel_one": "عضو واحد",
+      "memberCountLabel_two": "عضوان",
+      "memberCountLabel_few": "{{count}} أعضاء",
+      "memberCountLabel_many": "{{count}} عضواً",
+      "memberCountLabel_other": "{{count}} عضو",
+      "noFamilies": "لا توجد عائلات بعد",
+      "noFamiliesDescription": "أنشئ عائلة أولاً لإضافة المرضى.",
+      "noFamiliesFound": "لا توجد عائلات",
+      "noFamiliesFoundDescription": "جرّب مصطلح بحث مختلف.",
       "searchPlaceholder": "ابحث عن العائلات..."
     }
   }

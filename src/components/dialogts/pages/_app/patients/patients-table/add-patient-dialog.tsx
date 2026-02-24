@@ -21,8 +21,8 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import type { UseAddPatientDialogHook } from '@/hooks/pages/_app/patients/add-patient-dialog';
+import { canAutoFocus } from '@/utils/common/can-auto-focus';
 
 interface AddPatientDialogProps {
   addPatientDialog: UseAddPatientDialogHook;
@@ -30,8 +30,7 @@ interface AddPatientDialogProps {
 
 export function AddPatientDialog(props: AddPatientDialogProps) {
   const { t } = useTranslation();
-  const { isMobile, isTablet } = useBreakpoint();
-  const shouldAutoFocus = !isMobile && !isTablet;
+  const shouldAutoFocus = canAutoFocus();
 
   return (
     <DialogWrapper

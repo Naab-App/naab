@@ -15,8 +15,8 @@ import {
   FormMessage
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useEditNameDialog } from '@/hooks/pages/_app/settings/edit-name-dialog';
+import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import type { ProfileHook } from '@/hooks/pages/_app/settings/profile';
 
 interface EditNameDialogProps {
@@ -25,8 +25,7 @@ interface EditNameDialogProps {
 
 export function EditNameDialog(props: EditNameDialogProps) {
   const { t } = useTranslation();
-  const { isMobile, isTablet } = useBreakpoint();
-  const shouldAutoFocus = !isMobile && !isTablet;
+  const shouldAutoFocus = canAutoFocus();
   const { profile } = props;
   const editNameDialog = useEditNameDialog({
     currentName: profile.profileData.name,

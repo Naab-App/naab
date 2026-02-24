@@ -1,4 +1,4 @@
-import { TrashIcon } from '@phosphor-icons/react';
+import { TrashIcon, UsersFourIcon, UsersIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import {
@@ -25,7 +25,23 @@ export function DeleteFamilyDialog(props: DeleteFamilyDialogProps) {
       isLoading={dialog.isDeleting}
       hideFooter
     >
-      <div className="px-6">
+      <div className="px-6 flex flex-col gap-4">
+        {dialog.family && (
+          <div className="flex items-center gap-3 rounded-xl border border-border bg-background-surface/50 px-3.5 py-3">
+            <div className="flex size-9 items-center justify-center rounded-full bg-destructive/10 shrink-0">
+              <UsersFourIcon className="size-5 text-destructive" weight="duotone" />
+            </div>
+            <div className="flex flex-col min-w-0">
+              <span className="text-sm font-medium text-text-primary truncate">
+                {dialog.family.name}
+              </span>
+              <span className="text-xs text-text-tertiary flex items-center gap-1">
+                <UsersIcon className="size-3" weight="regular" />
+                {t('families.dialog.memberCountLabel', { count: dialog.family.memberCount })}
+              </span>
+            </div>
+          </div>
+        )}
         <p className="text-sm text-text-secondary">
           {t('families.dialog.deleteConfirm')}
         </p>
@@ -38,6 +54,7 @@ export function DeleteFamilyDialog(props: DeleteFamilyDialogProps) {
           variant="destructive"
           layout="dialogAction"
           disabled={dialog.isDeleting}
+          loading={dialog.isDeleting}
           onClick={dialog.confirm}
         >
           {t('common.delete')}

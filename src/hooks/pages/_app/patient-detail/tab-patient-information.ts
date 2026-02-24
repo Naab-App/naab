@@ -70,6 +70,10 @@ export function useTabPatientInformation(
     return genderLabels.unknown;
   };
 
+  const hasNonZeroBalance =
+    patient?.availableBalance != null &&
+    Number(patient.availableBalance) !== 0;
+
   const personalItems: TabPatientInformationItem[] = patient
     ? [
         {
@@ -90,6 +94,20 @@ export function useTabPatientInformation(
                 isPlaceholder: false
               }
             ]
+          : []),
+        ...(hasNonZeroBalance
+          ? [
+              {
+                label: t(
+                  'patientDetail.patientInformation.fields.availableBalance'
+                ),
+                value: formatCurrency(patient.availableBalance),
+                isPlaceholder: false,
+                badgeVariant: (Number(patient.availableBalance) < 0
+                  ? 'destructive'
+                  : 'success') as BadgeVariant
+              }
+            ]
           : [])
       ]
     : [];
@@ -107,16 +125,6 @@ export function useTabPatientInformation(
           value: getTextValue(patient.email).value,
           isPlaceholder: getTextValue(patient.email).isPlaceholder,
           href: patient.email ? `mailto:${patient.email}` : undefined
-        }
-      ]
-    : [];
-
-  const financialItems: TabPatientInformationItem[] = patient
-    ? [
-        {
-          label: t('patientDetail.patientInformation.fields.availableBalance'),
-          value: formatCurrency(patient.availableBalance),
-          isPlaceholder: false
         }
       ]
     : [];
@@ -182,10 +190,6 @@ export function useTabPatientInformation(
       contact: {
         title: t('patientDetail.patientInformation.sections.contact'),
         items: contactItems
-      },
-      financial: {
-        title: t('patientDetail.patientInformation.sections.financial'),
-        items: financialItems
       },
       address: {
         title: t('patientDetail.patientInformation.sections.address'),

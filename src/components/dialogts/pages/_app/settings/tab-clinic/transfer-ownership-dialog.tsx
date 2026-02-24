@@ -23,8 +23,8 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useTransferOwnershipDialog } from '@/hooks/pages/_app/settings/transfer-ownership-dialog';
+import { canAutoFocus } from '@/utils/common/can-auto-focus';
 
 interface TransferOwnershipDialogProps {
   isOpen: boolean;
@@ -33,8 +33,7 @@ interface TransferOwnershipDialogProps {
 
 export function TransferOwnershipDialog(props: TransferOwnershipDialogProps) {
   const { t } = useTranslation();
-  const { isMobile, isTablet } = useBreakpoint();
-  const shouldAutoFocus = !isMobile && !isTablet;
+  const shouldAutoFocus = canAutoFocus();
   const dialog = useTransferOwnershipDialog({
     isOpen: props.isOpen,
     onClose: props.onClose
