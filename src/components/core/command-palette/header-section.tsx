@@ -1,16 +1,13 @@
-import { memo } from 'react';
 import { MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { Command } from 'cmdk';
 import { useTranslation } from 'react-i18next';
+import type { CommandPaletteHook } from '@/hooks/core/command-palette';
 
 interface HeaderSectionProps {
-  query: string;
-  setQuery: (value: string) => void;
+  commandPalette: CommandPaletteHook;
 }
 
-export const HeaderSection = memo(function HeaderSection(
-  props: HeaderSectionProps
-) {
+export function HeaderSection(props: HeaderSectionProps) {
   const translation = useTranslation();
 
   return (
@@ -23,11 +20,11 @@ export const HeaderSection = memo(function HeaderSection(
         <Command.Input
           className="h-14 w-full bg-transparent text-lg outline-none placeholder:text-text-tertiary"
           placeholder={translation.t('commandPalette.searchPlaceholder')}
-          value={props.query}
-          onValueChange={props.setQuery}
+          value={props.commandPalette.query}
+          onValueChange={props.commandPalette.setQuery}
           autoFocus
         />
       </div>
     </div>
   );
-});
+}

@@ -1,8 +1,8 @@
-import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { Kbd, KbdGroup } from '@/components/ui/kbd';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
+import type { CommandPaletteHook } from '@/hooks/core/command-palette';
 
 const ARROW_KEY_ID_MAP: Record<string, string> = {
   ArrowLeft: 'arrowleft',
@@ -12,22 +12,19 @@ const ARROW_KEY_ID_MAP: Record<string, string> = {
 };
 
 interface FooterSectionProps {
-  isFetchingVisibleResults: boolean;
-  isFetchingNextPage: boolean;
-  canOpenSubLevel: boolean;
-  canGoBack: boolean;
-  drillInKey: string;
-  backKey: string;
+  commandPalette: CommandPaletteHook;
 }
 
-export const FooterSection = memo(function FooterSection(
-  props: FooterSectionProps
-) {
+export function FooterSection(props: FooterSectionProps) {
   const translation = useTranslation();
   const { isMobile } = useBreakpoint();
-  const isFetching = props.isFetchingVisibleResults || props.isFetchingNextPage;
-  const drillInKeyId = ARROW_KEY_ID_MAP[props.drillInKey] ?? 'arrowleft';
-  const backKeyId = ARROW_KEY_ID_MAP[props.backKey] ?? 'arrowright';
+  const isFetching =
+    props.commandPalette.isFetchingVisibleResults ||
+    props.commandPalette.isFetchingNextPage;
+  const drillInKeyId =
+    ARROW_KEY_ID_MAP[props.commandPalette.drillInKey] ?? 'arrowleft';
+  const backKeyId =
+    ARROW_KEY_ID_MAP[props.commandPalette.backKey] ?? 'arrowright';
 
   if (isMobile) {
     return isFetching ? (
@@ -59,7 +56,7 @@ export const FooterSection = memo(function FooterSection(
           </KbdGroup>
           <span>{translation.t('commandPalette.footer.close')}</span>
         </div>
-        {props.canOpenSubLevel && (
+        {props.commandPalette.canOpenSubLevel && (
           <div className="flex items-center gap-x-2">
             <KbdGroup>
               <Kbd keyId={drillInKeyId} variant="outline" size="md" pressable />
@@ -67,7 +64,7 @@ export const FooterSection = memo(function FooterSection(
             <span>{translation.t('commandPalette.footer.openSubLevel')}</span>
           </div>
         )}
-        {props.canGoBack && (
+        {props.commandPalette.canGoBack && (
           <div className="flex items-center gap-x-2">
             <KbdGroup>
               <Kbd keyId={backKeyId} variant="outline" size="md" pressable />
@@ -81,4 +78,4 @@ export const FooterSection = memo(function FooterSection(
       </div>
     </div>
   );
-});
+}

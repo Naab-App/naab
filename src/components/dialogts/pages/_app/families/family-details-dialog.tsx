@@ -87,8 +87,8 @@ export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
       hideFooter
       maxWidth="md:max-w-[540px]"
     >
-      <div className="px-6 pb-6 flex flex-col gap-4">
-        <h3 className="text-sm font-medium text-text-primary">
+      <div className="px-6 pb-6 flex flex-col gap-4 max-h-[60vh] overflow-hidden">
+        <h3 className="text-sm font-medium text-text-primary shrink-0">
           {t('families.dialog.members')}
         </h3>
 
@@ -104,7 +104,7 @@ export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
             {t('families.dialog.noMembers')}
           </p>
         ) : (
-          <div className="flex flex-col gap-1">
+          <div className="flex flex-col gap-1 overflow-y-auto min-h-0">
             {members.map((member) => (
               <MemberRow
                 key={member.id}

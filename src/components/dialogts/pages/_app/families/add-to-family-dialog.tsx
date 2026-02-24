@@ -1,15 +1,15 @@
 import { useState } from 'react';
-import { SpinnerGapIcon, UsersFourIcon } from '@phosphor-icons/react';
+import {
+  MagnifyingGlassIcon,
+  SpinnerGapIcon,
+  UsersFourIcon
+} from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { api } from '@/api';
 import type { FamilyResponse } from '@/api/families/types';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
-import {
-  DialogCancelButton,
-  DialogFooter
-} from '@/components/dialogts/ui/dialog';
-import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { cn } from '@/utils/common/cn';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
@@ -21,21 +21,22 @@ interface AddToFamilyDialogProps {
 
 export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
   const { t } = useTranslation();
-  const [selectedFamilyId, setSelectedFamilyId] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  const familiesQuery = api.families.hooks.useGetFamilies(undefined, {
-    enabled: props.isOpen
-  });
+  const familiesQuery = api.families.hooks.useGetFamilies(
+    search ? { search } : undefined,
+    { enabled: props.isOpen }
+  );
 
   const manageMembersMutation = api.families.hooks.useManageFamilyMembers();
 
   const families = familiesQuery.data?.data ?? [];
+  const isProcessing = manageMembersMutation.isPending;
 
-  const handleConfirm = () => {
-    if (!selectedFamilyId) return;
-
-    const family = families.find((f) => f.id === selectedFamilyId);
-    if (!family) return;
+  const handleSelect = (family: FamilyResponse) => {
+    if (isProcessing) return;
+    setSelectedId(family.id);
 
     const existingMemberIds = (family.members ?? []).map((m) => m.id);
     const updatedMemberIds = existingMemberIds.includes(props.patientId)
@@ -44,7 +45,7 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
 
     manageMembersMutation.mutate(
       {
-        familyId: selectedFamilyId,
+        familyId: family.id,
         body: {
           memberPatientIds: updatedMemberIds,
           headPatientId: family.headPatientId
@@ -54,16 +55,21 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
         onSuccess: () => {
           toast.success(t('families.toast.memberAdded'));
           props.onClose();
-          setSelectedFamilyId(null);
+          setSearch('');
+          setSelectedId(null);
         },
-        onError: (error) => handleApiError(error)
+        onError: (error) => {
+          setSelectedId(null);
+          handleApiError(error);
+        }
       }
     );
   };
 
   const handleOpenChange = () => {
     props.onClose();
-    setSelectedFamilyId(null);
+    setSearch('');
+    setSelectedId(null);
   };
 
   return (
@@ -71,94 +77,91 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
       open={props.isOpen}
       onOpenChange={handleOpenChange}
       title={t('families.dialog.addToFamilyTitle')}
-      description={t('families.dialog.addToFamilyDescription')}
       icon={UsersFourIcon}
-      isLoading={manageMembersMutation.isPending}
+      isLoading={isProcessing}
       hideFooter
       maxWidth="md:max-w-[460px]"
     >
-      <div className="px-6 flex flex-col gap-3">
-        {familiesQuery.isLoading ? (
-          <div className="flex items-center justify-center py-8">
-            <SpinnerGapIcon
-              size={24}
-              className="animate-spin text-text-tertiary"
-            />
-          </div>
-        ) : families.length === 0 ? (
-          <p className="text-sm text-text-tertiary py-4 text-center">
-            {t('families.dialog.noFamilies')}
-          </p>
-        ) : (
-          families.map((family) => (
-            <FamilySelectionCard
-              key={family.id}
-              family={family}
-              isSelected={selectedFamilyId === family.id}
-              onSelect={() => setSelectedFamilyId(family.id)}
-            />
-          ))
-        )}
+      <div className="flex flex-col gap-3 max-h-[60vh]">
+        <div className="px-6 shrink-0">
+          <Input
+            size="md"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={t('families.dialog.searchPlaceholder')}
+            prefixIcon={
+              <MagnifyingGlassIcon className="size-4.5" weight="regular" />
+            }
+          />
+        </div>
+        <div className="flex-1 min-h-0 overflow-y-auto px-6 pb-6">
+          {familiesQuery.isLoading ? (
+            <div className="flex items-center justify-center py-8">
+              <SpinnerGapIcon
+                size={24}
+                className="animate-spin text-text-tertiary"
+              />
+            </div>
+          ) : families.length === 0 ? (
+            <p className="text-sm text-text-tertiary py-4 text-center">
+              {search
+                ? t('families.dialog.noFamiliesFound')
+                : t('families.dialog.noFamilies')}
+            </p>
+          ) : (
+            <div className="flex flex-col gap-1.5">
+              {families.map((family) => {
+                const isSelected = selectedId === family.id;
+
+                return (
+                  <button
+                    key={family.id}
+                    type="button"
+                    disabled={isProcessing}
+                    onClick={() => handleSelect(family)}
+                    className={cn(
+                      'flex items-center gap-3 rounded-lg border px-3 py-2.5 text-start transition-colors',
+                      isSelected
+                        ? 'border-border-brand bg-background-brand-subtle'
+                        : 'border-border-subtle bg-background-surface hover:border-border-default hover:bg-secondary/30',
+                      isProcessing && !isSelected && 'opacity-50 cursor-default'
+                    )}
+                  >
+                    <UsersFourIcon
+                      size={20}
+                      weight="duotone"
+                      className={cn(
+                        'shrink-0',
+                        isSelected ? 'text-text-brand' : 'text-text-tertiary'
+                      )}
+                    />
+                    <div className="flex flex-col gap-0.5 min-w-0 flex-1">
+                      <span className="text-sm font-medium text-text-primary truncate">
+                        {family.name}
+                      </span>
+                      {family.headPatientName && (
+                        <span className="text-xs text-text-secondary truncate">
+                          {family.headPatientName}
+                        </span>
+                      )}
+                    </div>
+                    {isSelected && isProcessing ? (
+                      <SpinnerGapIcon
+                        size={16}
+                        className="shrink-0 animate-spin text-text-brand"
+                      />
+                    ) : (
+                      <span className="text-xs text-text-tertiary shrink-0">
+                        {family.memberCount}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </div>
-      <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
-        <DialogCancelButton
-          layout="dialogAction"
-          disabled={manageMembersMutation.isPending}
-        >
-          {t('common.cancel')}
-        </DialogCancelButton>
-        <Button
-          variant="primary"
-          layout="dialogAction"
-          disabled={!selectedFamilyId || manageMembersMutation.isPending}
-          onClick={handleConfirm}
-        >
-          {t('common.save')}
-        </Button>
-      </DialogFooter>
     </DialogWrapper>
-  );
-}
-
-interface FamilySelectionCardProps {
-  family: FamilyResponse;
-  isSelected: boolean;
-  onSelect: () => void;
-}
-
-function FamilySelectionCard(props: FamilySelectionCardProps) {
-  return (
-    <button
-      type="button"
-      onClick={props.onSelect}
-      className={cn(
-        'flex items-center gap-3 rounded-lg border px-3 py-2.5 text-start transition-colors',
-        props.isSelected
-          ? 'border-border-brand bg-background-brand-subtle'
-          : 'border-border-subtle bg-background-surface hover:border-border-default'
-      )}
-    >
-      <UsersFourIcon
-        size={20}
-        weight="duotone"
-        className={cn(
-          'shrink-0',
-          props.isSelected ? 'text-text-brand' : 'text-text-tertiary'
-        )}
-      />
-      <div className="flex flex-col gap-0.5 min-w-0">
-        <span className="text-sm font-medium text-text-primary truncate">
-          {props.family.name}
-        </span>
-        {props.family.headPatientName && (
-          <span className="text-xs text-text-secondary truncate">
-            {props.family.headPatientName}
-          </span>
-        )}
-      </div>
-      <span className="ms-auto text-xs text-text-tertiary shrink-0">
-        {props.family.memberCount}
-      </span>
-    </button>
   );
 }

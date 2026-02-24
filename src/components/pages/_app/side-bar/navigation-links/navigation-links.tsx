@@ -33,12 +33,14 @@ export const PATIENT_LINKS: NavigationLinkConfig[] = [
   {
     icon: UsersIcon,
     labelKey: 'commandPalette.items.patients',
-    href: '/patients'
-  },
-  {
-    icon: UsersFourIcon,
-    labelKey: 'commandPalette.items.families',
-    href: '/families'
+    href: '/patients',
+    children: [
+      {
+        icon: UsersFourIcon,
+        labelKey: 'commandPalette.items.families',
+        href: '/families'
+      }
+    ]
   },
   {
     icon: CalendarCheckIcon,

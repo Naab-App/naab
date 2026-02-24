@@ -217,9 +217,8 @@ export function useSettings() {
       form.setValue('unsavedChangesBehaviour', unsavedChangesBehaviour, {
         shouldDirty: true
       });
-      store.setAppearance({ unsavedChangesBehaviour });
     },
-    [form, store]
+    [form]
   );
 
   const handleCalendarZoomChange = useCallback(

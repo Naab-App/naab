@@ -188,7 +188,25 @@ export async function downloadInvoice(invoice: InvoiceListItem) {
       : Promise.resolve(null)
   ]);
 
-  const patientName = getPatientFullName(invoice.patient);
+  const patientDetailRecord = patientDetail as Record<string, unknown> | null;
+  const familyId =
+    typeof patientDetailRecord?.familyId === 'string'
+      ? patientDetailRecord.familyId
+      : null;
+
+  let familyHeadName: string | null = null;
+  if (familyId) {
+    try {
+      const familyDetail = await api.families.functions.getFamily(familyId);
+      if (familyDetail.headPatientName) {
+        familyHeadName = familyDetail.headPatientName;
+      }
+    } catch {
+      void 0;
+    }
+  }
+
+  const patientName = familyHeadName ?? getPatientFullName(invoice.patient);
   const patientPhone = getPatientPhone(invoice.patient, patientDetail);
 
   const dentistNames: string[] = [];

@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+export interface MousePosition {
+  x: number;
+  y: number;
+}
+
 interface UseGlobalDropOverlayOptions {
   onFilesDrop: (files: File[]) => void;
   isEnabled?: boolean;
@@ -14,6 +19,10 @@ export function useGlobalDropOverlay(options: UseGlobalDropOverlayOptions) {
   const { onFilesDrop } = options;
   const isEnabled = options.isEnabled ?? true;
   const isStorageFull = options.isStorageFull ?? false;
+
+  const mouseRef = useRef<MousePosition>({ x: 0.5, y: 0.5 });
+  const [mousePos, setMousePos] = useState<MousePosition>({ x: 0.5, y: 0.5 });
+  const rafRef = useRef<number>(0);
 
   const resetDragState = useCallback(() => {
     dragCounter.current = 0;
@@ -51,6 +60,15 @@ export function useGlobalDropOverlay(options: UseGlobalDropOverlayOptions) {
   const handleDragOver = useCallback((e: DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    const nx = e.clientX / window.innerWidth;
+    const ny = e.clientY / window.innerHeight;
+    mouseRef.current = { x: nx, y: ny };
+    if (!rafRef.current) {
+      rafRef.current = requestAnimationFrame(() => {
+        setMousePos({ ...mouseRef.current });
+        rafRef.current = 0;
+      });
+    }
   }, []);
 
   const handleDragEnd = useCallback(
@@ -98,6 +116,7 @@ export function useGlobalDropOverlay(options: UseGlobalDropOverlayOptions) {
       window.removeEventListener('dragend', handleDragEnd);
       window.removeEventListener('dragexit', handleDragEnd);
       window.removeEventListener('drop', handleDrop);
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
     };
   }, [
     isEnabled,
@@ -111,6 +130,7 @@ export function useGlobalDropOverlay(options: UseGlobalDropOverlayOptions) {
 
   return {
     isDragging,
-    isStorageFull
+    isStorageFull,
+    mousePos
   };
 }

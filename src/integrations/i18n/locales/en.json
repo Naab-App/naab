@@ -2520,8 +2520,10 @@
         "title": "Billing history",
         "invoices": "invoices",
         "invoice": "invoice",
-        "subscriptions_one": "{{count}} subscription",
-        "subscriptions_other": "{{count}} subscriptions",
+        "subscriptions_one": "subscription",
+        "subscriptions_other": "subscriptions",
+        "subscriptionsDocuments_one": "{{count}} subscription",
+        "subscriptionsDocuments_other": "{{count}} subscriptions",
         "searchPlaceholder": "Search",
         "filters": "Filters",
         "downloadAll": "Download all",
@@ -3876,7 +3878,9 @@
       "head": "Head",
       "addToFamilyTitle": "Add to Family",
       "addToFamilyDescription": "Select a family for this patient",
-      "noFamilies": "No families found. Create a family first."
+      "noFamilies": "No families found. Create a family first.",
+      "noFamiliesFound": "No families match your search.",
+      "searchPlaceholder": "Search families..."
     }
   }
 }

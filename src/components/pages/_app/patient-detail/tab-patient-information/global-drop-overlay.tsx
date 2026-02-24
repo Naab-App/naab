@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { CloudArrowUpIcon, WarningCircleIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'motion/react';
@@ -15,77 +16,123 @@ const SPRING_ENTER = {
   mass: 0.8
 };
 
-const AURORA_ORBS = [
+interface OrbConfig {
+  anchor: { cx: number; cy: number };
+  gradientCenter: { gx: number; gy: number };
+  depth: number;
+  size: string;
+  colors: [string, string];
+  blur: number;
+  animate: { x: number[]; y: number[] };
+  duration: number;
+}
+
+const AURORA_ORBS: OrbConfig[] = [
   {
-    style: {
-      top: '-15%',
-      left: '-10%',
-      width: '50vmax',
-      height: '50vmax',
-      background:
-        'radial-gradient(circle at 40% 40%, color-mix(in srgb, var(--primary) 40%, transparent) 0%, color-mix(in srgb, var(--primary) 15%, transparent) 40%, transparent 70%)',
-      filter: 'blur(40px)'
-    },
+    anchor: { cx: 0.15, cy: 0.15 },
+    gradientCenter: { gx: 40, gy: 40 },
+    depth: 0.9,
+    size: '50vmax',
+    colors: ['var(--primary) 40%', 'var(--primary) 15%'],
+    blur: 40,
     animate: { x: [0, 80, -40, 60, 0], y: [0, 60, -30, 40, 0] },
     duration: 14
   },
   {
-    style: {
-      bottom: '-20%',
-      right: '-15%',
-      width: '55vmax',
-      height: '55vmax',
-      background:
-        'radial-gradient(circle at 60% 60%, color-mix(in srgb, var(--purple, #9333ea) 35%, transparent) 0%, color-mix(in srgb, var(--primary) 12%, transparent) 45%, transparent 70%)',
-      filter: 'blur(50px)'
-    },
+    anchor: { cx: 0.85, cy: 0.85 },
+    gradientCenter: { gx: 60, gy: 60 },
+    depth: 1.0,
+    size: '55vmax',
+    colors: ['var(--purple, #9333ea) 35%', 'var(--primary) 12%'],
+    blur: 50,
     animate: { x: [0, -70, 50, -30, 0], y: [0, -50, 30, -60, 0] },
     duration: 16
   },
   {
-    style: {
-      top: '10%',
-      right: '5%',
-      width: '35vmax',
-      height: '35vmax',
-      background:
-        'radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--primary) 30%, transparent) 0%, color-mix(in srgb, var(--success) 10%, transparent) 50%, transparent 70%)',
-      filter: 'blur(35px)'
-    },
+    anchor: { cx: 0.8, cy: 0.2 },
+    gradientCenter: { gx: 50, gy: 30 },
+    depth: 0.6,
+    size: '35vmax',
+    colors: ['var(--primary) 30%', 'var(--success) 10%'],
+    blur: 35,
     animate: { x: [0, -60, 40, -20, 0], y: [0, 40, -50, 20, 0] },
     duration: 12
   },
   {
-    style: {
-      bottom: '5%',
-      left: '10%',
-      width: '40vmax',
-      height: '40vmax',
-      background:
-        'radial-gradient(circle at 30% 70%, color-mix(in srgb, var(--purple, #9333ea) 25%, transparent) 0%, color-mix(in srgb, var(--primary) 8%, transparent) 50%, transparent 70%)',
-      filter: 'blur(45px)'
-    },
+    anchor: { cx: 0.2, cy: 0.8 },
+    gradientCenter: { gx: 30, gy: 70 },
+    depth: 0.75,
+    size: '40vmax',
+    colors: ['var(--purple, #9333ea) 25%', 'var(--primary) 8%'],
+    blur: 45,
     animate: { x: [0, 50, -30, 40, 0], y: [0, -40, 60, -20, 0] },
     duration: 18
   },
   {
-    style: {
-      top: '40%',
-      left: '30%',
-      width: '30vmax',
-      height: '30vmax',
-      background:
-        'radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--primary) 20%, transparent) 0%, color-mix(in srgb, var(--purple, #9333ea) 8%, transparent) 50%, transparent 70%)',
-      filter: 'blur(60px)'
-    },
+    anchor: { cx: 0.5, cy: 0.5 },
+    gradientCenter: { gx: 50, gy: 50 },
+    depth: 0.5,
+    size: '30vmax',
+    colors: ['var(--primary) 20%', 'var(--purple, #9333ea) 8%'],
+    blur: 60,
     animate: { x: [0, 30, -50, 20, 0], y: [0, -30, 20, -40, 0] },
     duration: 20
   }
-] as const;
+];
+
+const MOUSE_PULL = 120;
+const GRADIENT_SHIFT = 25;
+
+function buildOrbGradient(
+  orb: OrbConfig,
+  mx: number,
+  my: number
+): string {
+  const dx = mx - orb.anchor.cx;
+  const dy = my - orb.anchor.cy;
+  const gx = orb.gradientCenter.gx + dx * GRADIENT_SHIFT;
+  const gy = orb.gradientCenter.gy + dy * GRADIENT_SHIFT;
+  return `radial-gradient(circle at ${gx}% ${gy}%, color-mix(in srgb, ${orb.colors[0]}, transparent) 0%, color-mix(in srgb, ${orb.colors[1]}, transparent) 45%, transparent 70%)`;
+}
 
 export function GlobalDropOverlay(props: GlobalDropOverlayProps) {
   const { t } = useTranslation();
-  const { isDragging, isStorageFull } = props.globalDropOverlay;
+  const { isDragging, isStorageFull, mousePos } = props.globalDropOverlay;
+
+  const mx = mousePos.x;
+  const my = mousePos.y;
+
+  const orbData = useMemo(
+    () =>
+      AURORA_ORBS.map((orb) => {
+        const dx = mx - orb.anchor.cx;
+        const dy = my - orb.anchor.cy;
+        const pull = MOUSE_PULL * orb.depth;
+        return {
+          pullX: dx * pull,
+          pullY: dy * pull,
+          left: `calc(${orb.anchor.cx * 100}% - ${orb.size} / 2)`,
+          top: `calc(${orb.anchor.cy * 100}% - ${orb.size} / 2)`,
+          background: buildOrbGradient(orb, mx, my)
+        };
+      }),
+    [mx, my]
+  );
+
+  const spotlightBg = useMemo(
+    () =>
+      `radial-gradient(ellipse 50% 40% at ${mx * 100}% ${my * 100}%, color-mix(in srgb, var(--primary) 10%, transparent), transparent)`,
+    [mx, my]
+  );
+
+  const ambientBg = useMemo(() => {
+    const cx = 40 + (mx - 0.5) * 20;
+    const cy = 40 + (my - 0.5) * 20;
+    return `radial-gradient(ellipse 90% 70% at ${cx}% ${cy}%, color-mix(in srgb, var(--primary) 5%, transparent), transparent)`;
+  }, [mx, my]);
+
+  const contentDx = (mx - 0.5) * -14;
+  const contentDy = (my - 0.5) * -14;
 
   return createPortal(
     <AnimatePresence>
@@ -104,58 +151,106 @@ export function GlobalDropOverlay(props: GlobalDropOverlayProps) {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.3 }}
           />
+
           {isStorageFull ? (
             <StorageFullContent />
           ) : (
             <>
-              {AURORA_ORBS.map((orb, i) => (
-                <motion.div
-                  key={i}
-                  className="pointer-events-none absolute rounded-full"
-                  style={orb.style}
-                  initial={{ opacity: 0, scale: 0.5 }}
-                  animate={{
-                    opacity: 1,
-                    scale: 1,
-                    ...orb.animate
-                  }}
-                  exit={{ opacity: 0, scale: 0.6 }}
-                  transition={{
-                    opacity: { delay: i * 0.05, duration: 0.6 },
-                    scale: { delay: i * 0.05, duration: 0.6 },
-                    x: {
-                      duration: orb.duration,
-                      repeat: Infinity,
-                      repeatType: 'mirror',
-                      ease: 'easeInOut'
-                    },
-                    y: {
-                      duration: orb.duration,
-                      repeat: Infinity,
-                      repeatType: 'mirror',
-                      ease: 'easeInOut'
-                    }
-                  }}
-                />
-              ))}
+              {AURORA_ORBS.map((orb, i) => {
+                const data = orbData[i]!;
+                return (
+                  <motion.div
+                    key={i}
+                    className="pointer-events-none absolute"
+                    style={{ left: data.left, top: data.top }}
+                    initial={{ x: 0, y: 0 }}
+                    animate={{ x: data.pullX, y: data.pullY }}
+                    transition={{
+                      x: {
+                        type: 'spring',
+                        stiffness: 35 + orb.depth * 35,
+                        damping: 16,
+                        mass: 1.4
+                      },
+                      y: {
+                        type: 'spring',
+                        stiffness: 35 + orb.depth * 35,
+                        damping: 16,
+                        mass: 1.4
+                      }
+                    }}
+                  >
+                    <motion.div
+                      className="rounded-full will-change-transform"
+                      style={{
+                        width: orb.size,
+                        height: orb.size,
+                        background: data.background,
+                        filter: `blur(${orb.blur}px)`
+                      }}
+                      initial={{ opacity: 0, scale: 0.5 }}
+                      animate={{
+                        opacity: 1,
+                        scale: 1,
+                        ...orb.animate
+                      }}
+                      exit={{ opacity: 0, scale: 0.6 }}
+                      transition={{
+                        opacity: { delay: i * 0.05, duration: 0.6 },
+                        scale: { delay: i * 0.05, duration: 0.6 },
+                        x: {
+                          duration: orb.duration,
+                          repeat: Infinity,
+                          repeatType: 'mirror',
+                          ease: 'easeInOut'
+                        },
+                        y: {
+                          duration: orb.duration,
+                          repeat: Infinity,
+                          repeatType: 'mirror',
+                          ease: 'easeInOut'
+                        }
+                      }}
+                    />
+                  </motion.div>
+                );
+              })}
+
               <motion.div
                 className="pointer-events-none absolute inset-0"
                 initial={{ opacity: 0 }}
-                animate={{ opacity: 0.4 }}
+                animate={{ opacity: 0.55 }}
                 exit={{ opacity: 0 }}
-                transition={{ delay: 0.2, duration: 0.5 }}
-                style={{
-                  background:
-                    'radial-gradient(ellipse 80% 60% at 50% 50%, color-mix(in srgb, var(--primary) 6%, transparent), transparent)'
-                }}
+                transition={{ delay: 0.1, duration: 0.4 }}
+                style={{ background: spotlightBg }}
+              />
+
+              <motion.div
+                className="pointer-events-none absolute inset-0"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 0.45 }}
+                exit={{ opacity: 0 }}
+                transition={{ delay: 0.15, duration: 0.5 }}
+                style={{ background: ambientBg }}
               />
             </>
           )}
+
           <motion.div
-            initial={{ scale: 0.6, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
+            initial={{ scale: 0.6, opacity: 0, x: 0, y: 0 }}
+            animate={{
+              scale: 1,
+              opacity: 1,
+              x: contentDx,
+              y: contentDy
+            }}
             exit={{ scale: 0.8, opacity: 0 }}
-            transition={{ delay: 0.08, ...SPRING_ENTER }}
+            transition={{
+              ...SPRING_ENTER,
+              delay: 0.08,
+              x: { type: 'spring', stiffness: 80, damping: 22 },
+              y: { type: 'spring', stiffness: 80, damping: 22 }
+            }}
             className="relative z-10"
           >
             {isStorageFull ? (
@@ -201,14 +296,22 @@ export function GlobalDropOverlay(props: GlobalDropOverlayProps) {
               </div>
             )}
           </motion.div>
+
           <motion.div
             initial={{ y: 16, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
+            animate={{
+              y: 0,
+              opacity: 1,
+              x: contentDx * 0.5,
+              translateY: contentDy * 0.5
+            }}
             exit={{ y: 8, opacity: 0 }}
             transition={{
               delay: 0.15,
               duration: 0.4,
-              ease: [0.22, 1, 0.36, 1]
+              ease: [0.22, 1, 0.36, 1],
+              x: { type: 'spring', stiffness: 60, damping: 24 },
+              translateY: { type: 'spring', stiffness: 60, damping: 24 }
             }}
             className="relative z-10 mt-6 text-center"
           >
