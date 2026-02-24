@@ -55,6 +55,13 @@ function setFormFieldError<
   message: string
 ): void {
   form.setError(field, { type: 'server', message });
+  requestAnimationFrame(() => {
+    try {
+      form.setFocus(field);
+    } catch {
+      void 0;
+    }
+  });
 }
 
 function handleFormError<

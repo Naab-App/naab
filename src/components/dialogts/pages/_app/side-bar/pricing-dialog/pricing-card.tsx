@@ -10,6 +10,7 @@ import type {
   PricingPlan
 } from '@/hooks/pages/_app/side-bar/pricing-dialog';
 import { cn } from '@/utils/common/cn';
+import { getCurrencySymbol } from '@/utils/common/currency';
 import { openWhatsApp } from '@/utils/common/whatsapp';
 
 interface PricingCardProps {
@@ -30,6 +31,7 @@ export function PricingCard(props: PricingCardProps) {
   const isCurrentPlan = props.pricingDialog.currentPlanId === props.plan.id;
   const isTrialing = props.pricingDialog.isTrialing && isCurrentPlan;
   const compact = props.compact ?? false;
+  const symbol = getCurrencySymbol();
 
   if (compact) {
     return (
@@ -66,7 +68,7 @@ export function PricingCard(props: PricingCardProps) {
             </div>
             <div className="flex items-baseline gap-1.5">
               <span className="text-2xl font-medium tracking-tight text-text-primary">
-                ₪{props.plan.price}
+                {symbol}{props.plan.price}
               </span>
               {props.plan.price > 0 && (
                 <span className="text-xs text-text-secondary">
@@ -176,7 +178,7 @@ export function PricingCard(props: PricingCardProps) {
       <div className="mb-6">
         <div className="flex items-end gap-1">
           <span className="text-5xl font-medium tracking-tight text-text-primary">
-            ₪{props.plan.price}
+            {symbol}{props.plan.price}
           </span>
           {props.plan.price > 0 && (
             <div className="flex flex-col mb-1.5 text-sm text-text-secondary leading-tight">
@@ -186,7 +188,7 @@ export function PricingCard(props: PricingCardProps) {
         </div>
         {props.plan.priceMonthly && (
           <div className="mt-2 text-base text-text-secondary">
-            ₪{props.plan.priceMonthly} {t('pricingDialog.billedMonthly')}
+            {symbol}{props.plan.priceMonthly} {t('pricingDialog.billedMonthly')}
           </div>
         )}
       </div>

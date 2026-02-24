@@ -250,7 +250,7 @@ export function DataTableActionBar<TData>(
                   !props.alwaysVisibleSearch &&
                     !isMobile &&
                     !props.hideEntries &&
-                    'max-w-100'
+                    'max-w-125'
                 )}
               />
             ) : (

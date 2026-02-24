@@ -5,6 +5,7 @@ import { useContext, useEffect, useRef } from 'react';
 import { DialogStackContext } from '@/components/dialogts/vendor/kibo-ui/dialog-stack/dialog-stack-context';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useDirection } from '@/hooks/common/use-direction';
+import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
 
 export type DialogStackContentProps = HTMLAttributes<HTMLDivElement> & {
@@ -54,6 +55,43 @@ export function DialogStackContent(props: DialogStackContentProps) {
       resizeObserver.disconnect();
     };
   }, [index, context]);
+
+  const isActive = context.activeIndex === index;
+  const prevActiveRef = useRef(isActive);
+
+  useEffect(() => {
+    const wasActive = prevActiveRef.current;
+    prevActiveRef.current = isActive;
+
+    if (!isActive || wasActive || !context.isOpen || !canAutoFocus()) {
+      return;
+    }
+
+    const element = contentRef.current;
+    if (!element) {
+      return;
+    }
+
+    const raf = requestAnimationFrame(() => {
+      const candidates = element.querySelectorAll<HTMLElement>(
+        'input:not([type="hidden"]), textarea'
+      );
+
+      for (const candidate of candidates) {
+        if (
+          candidate.matches('[disabled], [hidden], [aria-hidden="true"]') ||
+          candidate.tabIndex < 0
+        ) {
+          continue;
+        }
+
+        candidate.focus({ preventScroll: true });
+        break;
+      }
+    });
+
+    return () => cancelAnimationFrame(raf);
+  }, [isActive, context.isOpen]);
 
   const handleClick = () => {
     if (context.clickable && context.activeIndex > index) {

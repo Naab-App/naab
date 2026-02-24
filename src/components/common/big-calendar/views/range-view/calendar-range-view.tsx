@@ -30,8 +30,10 @@ import {
   MINUTES_PER_SNAP,
   calculateSnappedMoveMinutes,
   calculateSnappedResizeMinutes,
+  calculateSnappedResizeTopMinutes,
   getConflictingEvents,
   getMaxResizeEndTime,
+  getMinResizeStartTime,
   getRangeStartDate,
   getVisibleHours
 } from '@/utils/common/big-calendar';
@@ -63,7 +65,9 @@ function CalendarRangeViewInner() {
   const pixelsPerHour = calendar.pixelsPerHour;
 
   const [activeEvent, setActiveEvent] = useState<CalendarEvent | null>(null);
-  const [dragType, setDragType] = useState<'move' | 'resize' | null>(null);
+  const [dragType, setDragType] = useState<
+    'move' | 'resize' | 'resize-top' | null
+  >(null);
   const snappedDeltaMinutesRef = useRef(0);
   const dayOffsetRef = useRef(0);
   const hasDragConflictRef = useRef(false);
@@ -74,6 +78,10 @@ function CalendarRangeViewInner() {
     CalendarEvent['id'] | null
   >(null);
   const [resizeDeltaMinutes, setResizeDeltaMinutes] = useState(0);
+  const [resizingTopEventId, setResizingTopEventId] = useState<
+    CalendarEvent['id'] | null
+  >(null);
+  const [resizeTopDeltaMinutes, setResizeTopDeltaMinutes] = useState(0);
   const [viewportElement, setViewportElement] = useState<HTMLElement | null>(
     null
   );
@@ -171,6 +179,44 @@ function CalendarRangeViewInner() {
     [calendar.workingHours, selectedTimeZone, pixelsPerHour]
   );
 
+  const calculateResizeTopMinutes = useCallback(
+    (deltaY: number, event: CalendarEvent | null): number => {
+      if (!event) {
+        const rawMinutes = (deltaY / pixelsPerHour) * 60;
+
+        return Math.round(rawMinutes / MINUTES_PER_SNAP) * MINUTES_PER_SNAP;
+      }
+
+      const startDate = parseISO(event.startDate);
+      const endDate = parseISO(event.endDate);
+
+      let snapped = calculateSnappedResizeTopMinutes(
+        deltaY,
+        startDate,
+        endDate,
+        pixelsPerHour
+      );
+
+      const dayOfWeek = getWeekdayIndexInTimeZone(startDate, selectedTimeZone);
+      const workingHoursForDay = calendar.workingHours[dayOfWeek];
+
+      if (workingHoursForDay) {
+        const startTimeParts = getTimePartsInTimeZone(
+          startDate,
+          selectedTimeZone
+        );
+        const eventStartMinutes =
+          startTimeParts.hour * 60 + startTimeParts.minute;
+        const workingStartMinutes = workingHoursForDay.from * 60;
+        const minResize = workingStartMinutes - eventStartMinutes;
+        snapped = Math.max(minResize, snapped);
+      }
+
+      return snapped;
+    },
+    [calendar.workingHours, selectedTimeZone, pixelsPerHour]
+  );
+
   const calculateDayOffset = useCallback(
     (deltaX: number): number => {
       if (columnWidthRef.current === 0) return 0;
@@ -192,6 +238,7 @@ function CalendarRangeViewInner() {
       const type = event.active.data.current?.type as
         | 'move'
         | 'resize'
+        | 'resize-top'
         | undefined;
 
       if (calendarEvent && type) {
@@ -209,6 +256,9 @@ function CalendarRangeViewInner() {
         } else if (type === 'resize') {
           setResizingEventId(calendarEvent.id);
           setResizeDeltaMinutes(0);
+        } else if (type === 'resize-top') {
+          setResizingTopEventId(calendarEvent.id);
+          setResizeTopDeltaMinutes(0);
         }
       }
     },
@@ -219,6 +269,7 @@ function CalendarRangeViewInner() {
       const type = event.active.data.current?.type as
         | 'move'
         | 'resize'
+        | 'resize-top'
         | undefined;
 
       if (type === 'move' && calendarEvent) {
@@ -272,6 +323,24 @@ function CalendarRangeViewInner() {
         }
 
         setResizeDeltaMinutes(snapped);
+      } else if (type === 'resize-top' && calendarEvent) {
+        let snapped = calculateResizeTopMinutes(event.delta.y, calendarEvent);
+
+        const originalStart = parseISO(calendarEvent.startDate);
+        const minStartTime = getMinResizeStartTime(
+          calendar.events,
+          calendarEvent.id,
+          calendarEvent.dentistId,
+          calendarEvent.patientId,
+          originalStart
+        );
+
+        const proposedStartTime = addMinutes(originalStart, snapped);
+        if (proposedStartTime < minStartTime) {
+          snapped = differenceInMinutes(minStartTime, originalStart);
+        }
+
+        setResizeTopDeltaMinutes(snapped);
       }
     },
     onDragEnd() {
@@ -283,6 +352,8 @@ function CalendarRangeViewInner() {
       hasDragConflictRef.current = false;
       setResizingEventId(null);
       setResizeDeltaMinutes(0);
+      setResizingTopEventId(null);
+      setResizeTopDeltaMinutes(0);
     },
     onDragCancel() {
       isDraggingRef.current = false;
@@ -293,6 +364,8 @@ function CalendarRangeViewInner() {
       hasDragConflictRef.current = false;
       setResizingEventId(null);
       setResizeDeltaMinutes(0);
+      setResizingTopEventId(null);
+      setResizeTopDeltaMinutes(0);
     }
   });
 
@@ -518,9 +591,12 @@ function CalendarRangeViewInner() {
     if (resizingEventId !== null) {
       result.add(resizingEventId);
     }
+    if (resizingTopEventId !== null) {
+      result.add(resizingTopEventId);
+    }
 
     return result;
-  }, [activeEvent, resizingEventId]);
+  }, [activeEvent, resizingEventId, resizingTopEventId]);
 
   const visibleEventsByDayKey = useMemo(() => {
     const result = new Map<string, CalendarEvent[]>();
@@ -721,6 +797,13 @@ function CalendarRangeViewInner() {
                       const columnResizeDeltaMinutes = isResizeTarget
                         ? resizeDeltaMinutes
                         : 0;
+                      const isResizeTopTarget =
+                        dragType === 'resize-top' &&
+                        resizingTopEventId !== null &&
+                        dayEvents.some((e) => e.id === resizingTopEventId);
+                      const columnResizeTopDeltaMinutes = isResizeTopTarget
+                        ? resizeTopDeltaMinutes
+                        : 0;
 
                       return (
                         <RangeDayColumn
@@ -738,6 +821,8 @@ function CalendarRangeViewInner() {
                           dragType={dragType}
                           resizingEventId={resizingEventId}
                           resizeDeltaMinutes={columnResizeDeltaMinutes}
+                          resizingTopEventId={resizingTopEventId}
+                          resizeTopDeltaMinutes={columnResizeTopDeltaMinutes}
                           disableDragDrop={calendar.disableDragDrop}
                           onTimeSlotClick={handleTimeSlotClick}
                           pixelsPerHour={pixelsPerHour}

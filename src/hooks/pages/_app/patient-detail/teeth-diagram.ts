@@ -12,6 +12,7 @@ import type {
 import { keepPreviousData } from '@tanstack/react-query';
 import { useSession } from '@/hooks/common/use-session';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
+import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { parseNumeric } from '@/utils/common/currency';
 
 export function isVisitEditLocked(_visit: VisitResponse | null): boolean {
@@ -282,6 +283,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
 
   const sessionQuery = useSession();
   const currentUserId = sessionQuery.data?.user?.id;
+  const useVisits = useUserPreferencesStore((s) => s.appearance.useVisits);
 
   const dentistsSummaryQuery = api.dentists.hooks.useGetDentistsSummary({
     page: 1,
@@ -714,7 +716,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
                 dentistId,
                 branchId,
                 treatmentPriceOverrides: {},
-                scheduledAt: new Date().toISOString()
+                scheduledAt: useVisits ? new Date().toISOString() : null
               }
             }
           ],
@@ -744,7 +746,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
         ]
       }));
     },
-    [selectedVisitId, visits, patientId, defaultBranchId, defaultDentistId]
+    [selectedVisitId, visits, patientId, defaultBranchId, defaultDentistId, useVisits]
   );
 
   const handleRemoveToothTreatment = useCallback(
@@ -900,13 +902,13 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
             dentistId,
             branchId,
             treatmentPriceOverrides: {},
-            scheduledAt: new Date().toISOString()
+            scheduledAt: useVisits ? new Date().toISOString() : null
           }
         }
       ]
     }));
     setSelectedVisitId(tempId);
-  }, [patientId, defaultBranchId, defaultDentistId]);
+  }, [patientId, defaultBranchId, defaultDentistId, useVisits]);
 
   const handleSetPriceOverride = useCallback(
     (treatmentId: string, price: number | null) => {

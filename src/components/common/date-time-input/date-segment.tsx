@@ -14,34 +14,37 @@ export const DateSegment = React.forwardRef<
   { focus: () => void },
   DateSegmentProps
 >((props, ref) => {
+  const { value, autoFocus, onInput, onNext, className } = props;
   const [isEditing, setIsEditing] = React.useState(false);
   const [editValue, setEditValue] = React.useState('');
   const inputRef = React.useRef<HTMLInputElement>(null);
+  const autoFocusInitialized = React.useRef(false);
 
   const handleClick = () => {
     setIsEditing(true);
-    setEditValue(props.value);
+    setEditValue(value);
   };
 
   React.useImperativeHandle(ref, () => ({
     focus: () => {
       setIsEditing(true);
-      setEditValue(props.value);
+      setEditValue(value);
     }
   }));
 
   React.useEffect(() => {
-    if (props.autoFocus) {
+    if (!autoFocusInitialized.current && autoFocus) {
+      autoFocusInitialized.current = true;
       setIsEditing(true);
-      setEditValue(props.value);
+      setEditValue(value);
     }
-  }, [props.autoFocus, props.value]);
+  }, [autoFocus, value]);
 
   React.useEffect(() => {
     if (isEditing) {
-      setEditValue(props.value);
+      setEditValue(value);
     }
-  }, [props.value, isEditing]);
+  }, [value, isEditing]);
 
   React.useEffect(() => {
     if (isEditing && inputRef.current) {
@@ -59,7 +62,7 @@ export const DateSegment = React.forwardRef<
     } else if (e.key === 'Tab') {
       e.preventDefault();
       processInput(true);
-      props.onNext?.();
+      onNext?.();
     } else if (e.key === 'Escape') {
       setIsEditing(false);
     }
@@ -68,7 +71,7 @@ export const DateSegment = React.forwardRef<
   const processInput = (shouldClose = true) => {
     const trimmed = editValue.trim();
     if (trimmed) {
-      props.onInput(trimmed);
+      onInput(trimmed);
     }
     if (shouldClose) {
       setIsEditing(false);
@@ -93,10 +96,10 @@ export const DateSegment = React.forwardRef<
         onChange={(e) => setEditValue(e.target.value)}
         onKeyDown={handleKeyDown}
         onBlur={handleBlur}
-        placeholder={props.value}
+        placeholder={value}
         className={cn(
           'bg-transparent border-none outline-none text-sm text-foreground w-full text-end',
-          props.className
+          className
         )}
       />
     );
@@ -108,10 +111,10 @@ export const DateSegment = React.forwardRef<
       onMouseDown={handleClick}
       className={cn(
         'text-sm text-foreground text-start cursor-text',
-        props.className
+        className
       )}
     >
-      {props.value}
+      {value}
     </button>
   );
 });

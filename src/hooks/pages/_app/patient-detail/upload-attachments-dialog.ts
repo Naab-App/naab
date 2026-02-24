@@ -1,16 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '@/api';
 import { patientAttachmentsKeys } from '@/api/patient-attachments/keys';
-import type {
-  CreatePatientAttachmentRequest,
-  PatientAttachment,
-  PatientAttachmentListResponse
-} from '@/api/patient-attachments/types';
+import { createPatientAttachmentFn } from '@/api/patient-attachments/requests';
+import type { PatientAttachmentListResponse } from '@/api/patient-attachments/types';
 import {
   getPresignedUploadUrlFn,
   uploadToPresignedUrlFn
 } from '@/api/uploads/requests';
-import { appEnv } from '@/config/env';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -54,7 +50,6 @@ export function useUploadAttachmentsDialog(
 
   const [pendingUploads, setPendingUploads] = useState<PendingUpload[]>([]);
   const [isUploading, setIsUploading] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     if (!options.isOpen) return;
@@ -202,115 +197,94 @@ export function useUploadAttachmentsDialog(
     });
   }, []);
 
-  const attachPendingFiles = useCallback(async (): Promise<boolean> => {
-    const uploadedFiles = pendingUploads.filter(
-      (f) => f.status === 'uploaded' && f.s3Key
-    );
-
-    if (uploadedFiles.length === 0) return false;
-
-    const results = await Promise.allSettled(
-      uploadedFiles.map(async (upload) => {
-        const key = upload.s3Key;
-        if (!key) {
-          throw new Error('Missing upload key');
-        }
-
-        const attachmentData: CreatePatientAttachmentRequest = {
-          patientId: options.patientId,
-          key,
-          filename: upload.file.name,
-          contentType: upload.contentType,
-          size: upload.file.size
-        };
-
-        const response = await fetch(
-          `${appEnv.VITE_API_BASE_URL}/api/v1/patient-attachments`,
-          {
-            method: 'POST',
-            credentials: 'include',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(attachmentData)
-          }
-        );
-
-        if (!response.ok) {
-          throw new Error('Failed to create attachment record');
-        }
-
-        return (await response.json()) as PatientAttachment;
-      })
-    );
-
-    const successfulAttachments = results
-      .filter(
-        (r): r is PromiseFulfilledResult<PatientAttachment> =>
-          r.status === 'fulfilled'
-      )
-      .map((r) => r.value);
-
-    if (successfulAttachments.length > 0) {
-      queryClient.setQueryData<PatientAttachmentListResponse>(
-        patientAttachmentsKeys.list({ patientId: options.patientId }),
-        (old) => {
-          if (!old) {
-            return {
-              data: successfulAttachments,
-              meta: {
-                page: 1,
-                limit: 20,
-                total: successfulAttachments.length,
-                totalPages: 1,
-                hasNextPage: false,
-                hasPrevPage: false
-              }
-            };
-          }
-
-          return {
-            ...old,
-            data: [...successfulAttachments, ...old.data],
-            meta: {
-              ...old.meta,
-              total: old.meta.total + successfulAttachments.length
-            }
-          };
-        }
-      );
-    }
-
-    const failedCount = results.filter((r) => r.status === 'rejected').length;
-
-    return failedCount === 0;
-  }, [pendingUploads, options.patientId, queryClient]);
-
   const handleSubmit = useCallback(async () => {
     if (!canUploadPermission) {
       toast.error(t('errors.permissionDenied'));
 
       return;
     }
-    const uploadedCount = pendingUploads.filter(
-      (f) => f.status === 'uploaded'
-    ).length;
-    if (uploadedCount === 0) return;
 
-    setIsSubmitting(true);
-    const success = await attachPendingFiles();
-    setIsSubmitting(false);
+    const uploadedFiles = pendingUploads.filter(
+      (f) => f.status === 'uploaded' && f.s3Key
+    );
+    if (uploadedFiles.length === 0) return;
 
-    if (success) {
-      toast.success(t('patientDetail.uploadAttachmentsDialog.uploadSuccess'));
-      options.setOpen(false);
-    } else {
+    const blobUrlsToRevoke = uploadedFiles
+      .map((f) => f.blobUrl)
+      .filter(Boolean);
+
+    setPendingUploads([]);
+    options.setOpen(false);
+    toast.success(t('patientDetail.uploadAttachmentsDialog.uploadSuccess'));
+
+    await queryClient.cancelQueries({
+      queryKey: patientAttachmentsKeys.lists(),
+      exact: false
+    });
+
+    const now = new Date().toISOString();
+    const optimisticItems = uploadedFiles.map((upload) => ({
+      id: crypto.randomUUID(),
+      patientId: options.patientId,
+      organizationId: '',
+      key: upload.s3Key!,
+      filename: upload.file.name,
+      contentType: upload.contentType,
+      size: upload.file.size,
+      thumbnailKey: null,
+      notes: null,
+      url: upload.blobUrl,
+      thumbnailUrl: upload.blobUrl,
+      createdAt: now,
+      updatedAt: now
+    }));
+
+    queryClient.setQueriesData<PatientAttachmentListResponse>(
+      { queryKey: patientAttachmentsKeys.lists() },
+      (old) => {
+        if (!old) return old;
+
+        return {
+          ...old,
+          data: [...optimisticItems, ...old.data],
+          meta: { ...old.meta, total: old.meta.total + optimisticItems.length }
+        };
+      }
+    );
+
+    try {
+      const results = await Promise.allSettled(
+        uploadedFiles.map((upload) =>
+          createPatientAttachmentFn({
+            patientId: options.patientId,
+            key: upload.s3Key!,
+            filename: upload.file.name,
+            contentType: upload.contentType,
+            size: upload.file.size
+          })
+        )
+      );
+
+      const failedCount = results.filter(
+        (r) => r.status === 'rejected'
+      ).length;
+      if (failedCount > 0) {
+        toast.error(t('patientDetail.uploadAttachmentsDialog.attachFailed'));
+      }
+    } catch {
       toast.error(t('patientDetail.uploadAttachmentsDialog.attachFailed'));
+    } finally {
+      await queryClient.invalidateQueries({
+        queryKey: patientAttachmentsKeys.all
+      });
+      blobUrlsToRevoke.forEach((url) => URL.revokeObjectURL(url));
     }
-  }, [canUploadPermission, pendingUploads, attachPendingFiles, options, t]);
+  }, [canUploadPermission, pendingUploads, options, queryClient, t]);
 
   const handleCancel = useCallback(() => {
-    if (isUploading || isSubmitting) return;
+    if (isUploading) return;
     options.setOpen(false);
-  }, [isUploading, isSubmitting, options]);
+  }, [isUploading, options]);
 
   const handleOpenChange = useCallback(
     (open: boolean) => {
@@ -328,7 +302,7 @@ export function useUploadAttachmentsDialog(
   ).length;
   const hasUploadedFiles = uploadedCount > 0;
   const hasFailedUploads = pendingUploads.some((f) => f.status === 'error');
-  const canSubmit = hasUploadedFiles && !isUploading && !isSubmitting;
+  const canSubmit = hasUploadedFiles && !isUploading;
 
   return {
     isOpen: options.isOpen,
@@ -340,7 +314,6 @@ export function useUploadAttachmentsDialog(
     validateFile,
     pendingUploads,
     isUploading,
-    isSubmitting,
     acceptedFileTypes,
     maxFileSize,
     hasUploadedFiles,

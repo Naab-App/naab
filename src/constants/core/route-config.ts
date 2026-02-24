@@ -18,6 +18,7 @@ export const ROUTE_CONFIG: Record<Route, RouteConfig> = {
   '/branches': { type: 'protected', permission: PERMISSIONS.BRANCHES_READ },
   '/clinic': { type: 'protected', permission: PERMISSIONS.TREASURY_READ },
   '/dashboard': { type: 'protected' },
+  '/families': { type: 'protected', permission: PERMISSIONS.FAMILIES_READ },
   '/patients': { type: 'protected', permission: PERMISSIONS.PATIENTS_READ },
   '/medicines': { type: 'protected' },
   '/prescriptions': { type: 'protected' },

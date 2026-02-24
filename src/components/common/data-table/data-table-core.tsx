@@ -118,6 +118,19 @@ function hasOpenRowActionsMenuPopup(): boolean {
   return document.querySelector('[data-slot="menu-popup"][data-open]') !== null;
 }
 
+const INTERACTIVE_SELECTOR =
+  'button, a[href], input, select, textarea, [role="button"], [role="menuitem"]';
+
+function isInteractiveTarget(
+  event: MouseEvent<HTMLTableRowElement>
+): boolean {
+  const interactive = (event.target as HTMLElement).closest?.(
+    INTERACTIVE_SELECTOR
+  );
+
+  return Boolean(interactive && event.currentTarget.contains(interactive));
+}
+
 function resolveEmptyState(labels?: DataTableCoreLabels) {
   return {
     title: labels?.emptyTitle ?? 'No results found',
@@ -262,6 +275,9 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
         return;
       }
       if (hasOpenRowActionsMenuPopup()) {
+        return;
+      }
+      if (isInteractiveTarget(event)) {
         return;
       }
       if (props.shouldIgnoreRowClick?.(rowModel.original, event)) {

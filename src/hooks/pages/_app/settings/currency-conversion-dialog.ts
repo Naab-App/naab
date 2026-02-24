@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
+import { api } from '@/api';
 import {
   CLINIC_CURRENCY_FALLBACK_RATES,
   DEFAULT_CLINIC_CONVERSION_BASE_AMOUNT,
@@ -26,6 +29,41 @@ interface ExchangeRateData {
 
 const PRICE_INPUT_PATTERN = /^\d*\.?\d{0,3}$/;
 const REFERENCE_PRICE_ILS = Number(DEFAULT_CLINIC_CONVERSION_BASE_AMOUNT);
+
+const CONVERSION_STATUS_POLL_INTERVAL_MS = 3000;
+const CONVERSION_STATUS_MAX_WAIT_MS = 10 * 60 * 1000;
+
+type ConversionStatus = 'pending' | 'processing' | 'completed' | 'failed';
+
+const TERMINAL_CONVERSION_STATUSES = new Set<ConversionStatus>([
+  'completed',
+  'failed'
+]);
+
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
+async function waitForConversionCompletion(conversionId: string): Promise<{
+  status: ConversionStatus;
+}> {
+  const startedAt = Date.now();
+
+  while (Date.now() - startedAt < CONVERSION_STATUS_MAX_WAIT_MS) {
+    const result =
+      await api.clinics.functions.getCurrencyConversion(conversionId);
+
+    if (TERMINAL_CONVERSION_STATUSES.has(result.status as ConversionStatus)) {
+      return { status: result.status as ConversionStatus };
+    }
+
+    await wait(CONVERSION_STATUS_POLL_INTERVAL_MS);
+  }
+
+  throw new Error('Timed out while waiting for conversion completion.');
+}
 
 const EXCHANGE_RATE_QUERY_KEY = [
   'settings',
@@ -78,12 +116,16 @@ function formatPriceInputValue(value: number) {
 export function useCurrencyConversionDialog(
   props: UseCurrencyConversionDialogProps
 ) {
+  const { t } = useTranslation();
   const onClose = props.onClose;
   const onCurrencyChange = props.onCurrencyChange;
   const selectedCurrency =
     props.selectedCurrency === ORIGINAL_CLINIC_CURRENCY
       ? DEFAULT_TARGET_CLINIC_CURRENCY
       : props.selectedCurrency;
+
+  const createConversionMutation =
+    api.clinics.hooks.useCreateCurrencyConversion();
 
   const [suggestedPriceInput, setSuggestedPriceInput] = useState(
     formatPriceInputValue(
@@ -175,8 +217,88 @@ export function useCurrencyConversionDialog(
   );
 
   const handleConfirm = useCallback(() => {
+    if (!isSuggestedPriceValid) return;
+
+    const rate = String(parsedSuggestedPrice / REFERENCE_PRICE_ILS);
+
     onClose();
-  }, [onClose]);
+
+    const toastId = toast.loading(
+      t('settings.clinic.currencyConversion.states.pending.title'),
+      {
+        description: t(
+          'settings.clinic.currencyConversion.states.pending.description'
+        ),
+        duration: Number.POSITIVE_INFINITY
+      }
+    );
+
+    createConversionMutation.mutate(
+      { targetCurrency: selectedCurrency, rate },
+      {
+        onSuccess: (batch) => {
+          void waitForConversionCompletion(batch.id)
+            .then((result) => {
+              if (result.status === 'completed') {
+                toast.success(
+                  t(
+                    'settings.clinic.currencyConversion.states.completed.title'
+                  ),
+                  {
+                    id: toastId,
+                    duration: 4000,
+                    description: t(
+                      'settings.clinic.currencyConversion.states.completed.description'
+                    )
+                  }
+                );
+
+                return;
+              }
+
+              toast.error(
+                t('settings.clinic.currencyConversion.states.failed.title'),
+                {
+                  id: toastId,
+                  duration: 4000,
+                  description: t(
+                    'settings.clinic.currencyConversion.states.failed.description'
+                  )
+                }
+              );
+            })
+            .catch(() => {
+              toast.error(
+                t('settings.clinic.currencyConversion.states.failed.title'),
+                {
+                  id: toastId,
+                  duration: 4000,
+                  description: t(
+                    'settings.clinic.currencyConversion.states.failed.description'
+                  )
+                }
+              );
+            });
+        },
+        onError: () => {
+          toast.error(
+            t('settings.clinic.currencyConversion.states.submitFailed'),
+            {
+              id: toastId,
+              duration: 4000
+            }
+          );
+        }
+      }
+    );
+  }, [
+    isSuggestedPriceValid,
+    parsedSuggestedPrice,
+    onClose,
+    t,
+    createConversionMutation,
+    selectedCurrency
+  ]);
 
   return {
     suggestedPriceInput,
@@ -184,6 +306,7 @@ export function useCurrencyConversionDialog(
     isLoadingRate:
       selectedCurrency !== ORIGINAL_CLINIC_CURRENCY &&
       exchangeRateQuery.isFetching,
+    isSubmitting: createConversionMutation.isPending,
     selectedCurrency,
     handleCurrencyChange,
     handleSuggestedPriceChange,

@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef } from 'react';
-import { MagnifyingGlassIcon } from '@phosphor-icons/react';
+import { Fragment, useCallback, useEffect, useRef } from 'react';
+import { CaretLeftIcon, CaretRightIcon, MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { Command } from 'cmdk';
 import { useTranslation } from 'react-i18next';
 import { ItemRow } from '@/components/core/command-palette/content-section/item-row';
@@ -10,6 +10,7 @@ import {
   EmptyTitle
 } from '@/components/ui/empty';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
+import { useDirection } from '@/hooks/common/use-direction';
 import type { CommandPaletteHook } from '@/hooks/core/command-palette';
 import { cn } from '@/utils/common/cn';
 
@@ -35,6 +36,35 @@ function getItemLabel(
   }
 
   return t(labelKey);
+}
+
+function BreadcrumbHeading(props: { segments: string[] }) {
+  const direction = useDirection();
+  const SeparatorIcon = direction === 'rtl' ? CaretLeftIcon : CaretRightIcon;
+
+  return (
+    <div className="flex items-center gap-1.5 px-2 pt-2 pb-2 text-xs font-medium">
+      {props.segments.map((segment, index) => (
+        <Fragment key={index}>
+          {index > 0 && (
+            <SeparatorIcon
+              className="size-3 shrink-0 text-text-quaternary"
+              weight="bold"
+            />
+          )}
+          <span
+            className={
+              index === props.segments.length - 1
+                ? 'text-text-secondary'
+                : 'text-text-tertiary'
+            }
+          >
+            {segment}
+          </span>
+        </Fragment>
+      ))}
+    </div>
+  );
 }
 
 export function ContentSection(props: ContentSectionProps) {
@@ -90,9 +120,15 @@ export function ContentSection(props: ContentSectionProps) {
           <Command.Group
             key={group.id}
             heading={
-              <div className="px-2 pt-2 pb-2 text-xs font-medium text-text-tertiary">
-                {translation.t(group.labelKey)}
-              </div>
+              props.commandPalette.breadcrumb ? (
+                <BreadcrumbHeading
+                  segments={props.commandPalette.breadcrumb}
+                />
+              ) : (
+                <div className="px-2 pt-2 pb-2 text-xs font-medium text-text-tertiary">
+                  {translation.t(group.labelKey)}
+                </div>
+              )
             }
             className="flex flex-col"
           >

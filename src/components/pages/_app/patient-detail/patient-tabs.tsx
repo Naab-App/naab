@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Tab, Tabs } from '@/components/common/custom-tabs';
 import { TabInvoices } from '@/components/pages/_app/patient-detail/tab-invoices';
@@ -9,6 +10,7 @@ import type {
   PatientDetailHook,
   PatientDetailTab
 } from '@/hooks/pages/_app/patient-detail';
+import { useUserPreferencesStore } from '@/stores/user-preferences';
 
 interface PatientTabsProps {
   patientDetail: PatientDetailHook;
@@ -16,26 +18,33 @@ interface PatientTabsProps {
 
 export function PatientTabs(props: PatientTabsProps) {
   const { t } = useTranslation();
+  const useVisits = useUserPreferencesStore((s) => s.appearance.useVisits);
   const isTeethDiagram = props.patientDetail.activeTab === 'teeth-diagram';
-  const tabs: Tab[] = [
-    {
-      label: t('patientDetail.tabs.patientInformation'),
-      value: 'patient-information'
-    },
-    { label: t('patientDetail.tabs.invoices'), value: 'invoices' },
-    {
-      label: t('patientDetail.tabs.visitHistory'),
-      value: 'visit-history'
-    },
-    {
-      label: t('patientDetail.tabs.teethDiagram'),
-      value: 'teeth-diagram'
-    },
-    {
-      label: t('patientDetail.tabs.prescriptions'),
-      value: 'prescriptions'
+  const tabs: Tab[] = useMemo(() => {
+    const allTabs: Tab[] = [
+      {
+        label: t('patientDetail.tabs.patientInformation'),
+        value: 'patient-information'
+      },
+      { label: t('patientDetail.tabs.invoices'), value: 'invoices' },
+      {
+        label: t('patientDetail.tabs.visitHistory'),
+        value: 'visit-history'
+      },
+      {
+        label: t('patientDetail.tabs.teethDiagram'),
+        value: 'teeth-diagram'
+      },
+      {
+        label: t('patientDetail.tabs.prescriptions'),
+        value: 'prescriptions'
+      }
+    ];
+    if (!useVisits) {
+      return allTabs.filter((tab) => tab.value !== 'visit-history');
     }
-  ];
+    return allTabs;
+  }, [t, useVisits]);
   const handleTabChange = (value: string) => {
     props.patientDetail.setActiveTab(value as PatientDetailTab);
   };
@@ -46,6 +55,11 @@ export function PatientTabs(props: PatientTabsProps) {
       case 'teeth-diagram':
         return <TabTeethDiagram patientDetail={props.patientDetail} />;
       case 'visit-history':
+        if (!useVisits) {
+          return (
+            <TabPatientInformation patientDetail={props.patientDetail} />
+          );
+        }
         return <TabVisitHistory patientDetail={props.patientDetail} />;
       case 'invoices':
         return <TabInvoices patientDetail={props.patientDetail} />;

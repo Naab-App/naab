@@ -7,6 +7,7 @@ import {
   ReceiptIcon,
   UserIcon
 } from '@phosphor-icons/react';
+import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { SidebarVisitCard } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-visit-card';
 import type { VisitStockItem } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/tab-teeth-diagram';
@@ -52,6 +53,7 @@ interface SidebarVisitsProps {
 
 interface VisitsListContentProps extends SidebarVisitsProps {
   visitRefs: React.MutableRefObject<Map<string, HTMLDivElement>>;
+  useVisits: boolean;
 }
 
 function canPayVisitInvoice(visit: {
@@ -117,9 +119,17 @@ function VisitsListContent(props: VisitsListContentProps) {
             <Empty>
               <EmptyHeader>
                 <EmptyMedia variant="icon">
-                  <CalendarBlankIcon className="size-5" weight="duotone" />
+                  {props.useVisits ? (
+                    <CalendarBlankIcon className="size-5" weight="duotone" />
+                  ) : (
+                    <ReceiptIcon className="size-5" weight="duotone" />
+                  )}
                 </EmptyMedia>
-                <EmptyTitle>{t('teethDiagram.noVisits')}</EmptyTitle>
+                <EmptyTitle>
+                  {props.useVisits
+                    ? t('teethDiagram.noVisits')
+                    : t('teethDiagram.noInvoices')}
+                </EmptyTitle>
                 <EmptyDescription>
                   {t(
                     'teethDiagram.dropToCreate',
@@ -168,16 +178,19 @@ function VisitsListContent(props: VisitsListContentProps) {
                   dentists={diagram.dentistOptions}
                   t={t}
                   locale={locale}
+                  useVisits={props.useVisits}
                 />
               </div>
             </ContextMenuTrigger>
             <ContextMenuContent>
-              <ContextMenuItem
-                icon={<CalendarIcon weight="duotone" />}
-                onSelect={handleGoToCalendar}
-              >
-                {t('teethDiagram.contextMenu.goToCalendar')}
-              </ContextMenuItem>
+              {props.useVisits && (
+                <ContextMenuItem
+                  icon={<CalendarIcon weight="duotone" />}
+                  onSelect={handleGoToCalendar}
+                >
+                  {t('teethDiagram.contextMenu.goToCalendar')}
+                </ContextMenuItem>
+              )}
               <ContextMenuItem
                 icon={<UserIcon weight="duotone" />}
                 onSelect={handleGoToPatientInformation}
@@ -213,6 +226,7 @@ export function SidebarVisits(props: SidebarVisitsProps) {
     currentDentistId,
     isFilterChanging
   } = props.sidebarVisits;
+  const useVisits = useUserPreferencesStore((s) => s.appearance.useVisits);
 
   const visitRefs = useRef<Map<string, HTMLDivElement>>(new Map());
 
@@ -239,7 +253,7 @@ export function SidebarVisits(props: SidebarVisitsProps) {
             </div>
           )}
           <div className="h-full">
-            <VisitsListContent {...props} visitRefs={visitRefs} />
+            <VisitsListContent {...props} visitRefs={visitRefs} useVisits={useVisits} />
           </div>
         </div>
         <div className="p-2 border-t border-border-default">
@@ -251,7 +265,9 @@ export function SidebarVisits(props: SidebarVisitsProps) {
             disabled={diagram.isCreatingVisit}
           >
             <PlusIcon className="size-4" weight="bold" />
-            {t('teethDiagram.newVisit')}
+            {useVisits
+              ? t('teethDiagram.newVisit')
+              : t('teethDiagram.newInvoice')}
           </Button>
         </div>
       </div>
@@ -288,7 +304,9 @@ export function SidebarVisits(props: SidebarVisitsProps) {
         <div className="flex h-full min-h-0 flex-col bg-background-base safe-top safe-bottom">
           <DrawerHeader className="px-4 py-3 border-b border-border-default">
             <DrawerTitle className="text-base">
-              {t('teethDiagram.visits')}
+              {useVisits
+                ? t('teethDiagram.visits')
+                : t('teethDiagram.invoices')}
             </DrawerTitle>
           </DrawerHeader>
           <VisitFilterBadges
@@ -304,7 +322,7 @@ export function SidebarVisits(props: SidebarVisitsProps) {
               </div>
             )}
             <div className="h-full overflow-y-auto hide-scrollbar">
-              <VisitsListContent {...props} visitRefs={visitRefs} />
+              <VisitsListContent {...props} visitRefs={visitRefs} useVisits={useVisits} />
             </div>
           </div>
         </div>

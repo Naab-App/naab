@@ -1,0 +1,38 @@
+import { DataTablePage } from '@/components/common/data-table/data-table-page';
+import { AddFamilyDialog } from '@/components/dialogts/pages/_app/families/add-family-dialog';
+import { DeleteFamilyDialog } from '@/components/dialogts/pages/_app/families/delete-family-dialog';
+import { FamilyDetailsDialog } from '@/components/dialogts/pages/_app/families/family-details-dialog';
+import type { FamiliesHook } from '@/hooks/pages/_app/families';
+
+interface FamiliesTableProps {
+  families: FamiliesHook;
+  onSearchChange: (value: string) => void;
+}
+
+export function FamiliesTable(props: FamiliesTableProps) {
+  return (
+    <>
+      <DataTablePage
+        tableId="families"
+        columns={props.families.columns}
+        data={props.families.data}
+        isFetching={props.families.isFetching}
+        tabs={props.families.tabs}
+        action={props.families.action ?? undefined}
+        rowActions={props.families.rowActions}
+        labels={props.families.labels}
+        onSearchChange={props.onSearchChange}
+        tabFilter={props.families.tabFilter}
+        onTabFilterChange={props.families.handleTabFilterChange}
+        onRowClick={props.families.handleRowClick}
+      />
+      <AddFamilyDialog familyDialog={props.families.familyDialog} />
+      <DeleteFamilyDialog deleteDialog={props.families.deleteDialog} />
+      <FamilyDetailsDialog
+        isOpen={props.families.detailsDialog.isOpen}
+        familyId={props.families.detailsDialog.selectedFamilyId}
+        onClose={props.families.detailsDialog.close}
+      />
+    </>
+  );
+}

@@ -1,6 +1,8 @@
 import { apiClient } from '../openapi-instance';
 import type {
   AcceptClinicInvitationRequest,
+  CreateCurrencyConversionRequest,
+  CurrencyConversionBatchResponse,
   AcceptClinicInvitationResponse,
   CancelClinicInvitationRequest,
   CancelClinicInvitationResponse,
@@ -398,6 +400,36 @@ export async function confirmTransferFn(
   return response.data as ConfirmTransferResponse;
 }
 
+export async function createCurrencyConversionFn(
+  body: CreateCurrencyConversionRequest
+): Promise<CurrencyConversionBatchResponse> {
+  const response = await apiClient.POST(
+    '/api/v1/organizations/currency-conversions',
+    { body }
+  );
+
+  if (response.data === undefined) {
+    throw new Error('No data returned from create currency conversion');
+  }
+
+  return response.data as CurrencyConversionBatchResponse;
+}
+
+export async function getCurrencyConversionFn(
+  conversionId: string
+): Promise<CurrencyConversionBatchResponse> {
+  const response = await apiClient.GET(
+    '/api/v1/organizations/currency-conversions/{conversionId}',
+    { params: { path: { conversionId } } }
+  );
+
+  if (response.data === undefined) {
+    throw new Error('No data returned from get currency conversion');
+  }
+
+  return response.data as CurrencyConversionBatchResponse;
+}
+
 export const functions = {
   getClinics: getClinicsFn,
   getClinicsWithOwner: getClinicsWithOwnerFn,
@@ -426,5 +458,7 @@ export const functions = {
   inviteByCode: inviteByCodeFn,
   getEligibleOwners: getEligibleOwnersFn,
   requestTransferOtp: requestTransferOtpFn,
-  confirmTransfer: confirmTransferFn
+  confirmTransfer: confirmTransferFn,
+  createCurrencyConversion: createCurrencyConversionFn,
+  getCurrencyConversion: getCurrencyConversionFn
 };

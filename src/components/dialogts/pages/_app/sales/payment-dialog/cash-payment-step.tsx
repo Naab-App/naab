@@ -64,7 +64,7 @@ export function CashPaymentStep(props: CashPaymentStepProps) {
     >
       <div className="flex flex-col px-6 py-6">
         <VirtualNumberInput
-          currencySymbol="₪"
+          currencySymbol={undefined}
           placeholder="0.00"
           hasError={cashPaymentStep.hasError}
           value={props.paymentDialog.cashAmount}

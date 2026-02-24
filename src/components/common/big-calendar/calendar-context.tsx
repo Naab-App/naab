@@ -27,7 +27,11 @@ export interface CalendarContextValue extends UseBigCalendarReturn {
     newStartDate: Date,
     newEndDate: Date
   ) => void;
-  onEventResize?: (event: CalendarEvent, newEndDate: Date) => void;
+  onEventResize?: (
+    event: CalendarEvent,
+    newStartDate: Date,
+    newEndDate: Date
+  ) => void;
   onEventsDelete?: (events: CalendarEvent[]) => void;
   onDatePress?: (date: Date) => void;
   onTimeSlotPress?: (date: Date, hour: number, minute: number) => void;

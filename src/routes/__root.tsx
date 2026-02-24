@@ -1,6 +1,7 @@
 import type { FileRouteTypes } from '@/routeTree.gen';
 import { Outlet, createRootRoute } from '@tanstack/react-router';
 import { Layout } from '@/components/core/layout';
+import { NotFound } from '@/components/core/not-found';
 import { guardRoute } from '@/utils/core/route-guards';
 
 function RootShell() {
@@ -19,5 +20,6 @@ export const Route = createRootRoute({
       '/') as FileRouteTypes['fullPaths'];
     await guardRoute(routePath);
   },
-  component: () => <RootShell />
+  component: () => <RootShell />,
+  notFoundComponent: () => <NotFound />
 });

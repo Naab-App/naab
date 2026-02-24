@@ -324,13 +324,14 @@ export function useTabVisitHistory(
   );
 
   const handleEventResize = useCallback(
-    (event: CalendarEvent, newEndDate: Date) => {
+    (event: CalendarEvent, newStartDate: Date, newEndDate: Date) => {
       if (event.isReadOnly) return;
       if (!event.visitId || !event.patientId) return;
 
       updateVisitMutation.mutate({
         visitId: event.visitId,
         body: {
+          scheduledAt: newStartDate.toISOString(),
           endTime: newEndDate.toISOString()
         },
         patientId: event.patientId

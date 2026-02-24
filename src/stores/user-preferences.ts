@@ -32,6 +32,7 @@ interface AppearancePreferences {
   unsavedChangesBehaviour: UnsavedChangesBehaviour;
   calendarZoom: number;
   languageDetected: boolean;
+  useVisits: boolean;
 }
 
 export interface DirtyAppearanceFields {
@@ -85,7 +86,8 @@ const DEFAULT_APPEARANCE: AppearancePreferences = {
   reduceMotion: false,
   unsavedChangesBehaviour: 'ask',
   calendarZoom: 1,
-  languageDetected: false
+  languageDetected: false,
+  useVisits: true
 };
 
 const DEFAULT_DIRTY_FIELDS: DirtyAppearanceFields = {

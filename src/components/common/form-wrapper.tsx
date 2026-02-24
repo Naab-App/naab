@@ -1,6 +1,31 @@
-import { type FormEventHandler, useCallback } from 'react';
+import { type FormEventHandler, useCallback, useEffect, useRef } from 'react';
 import type { FieldValues, UseFormReturn } from 'react-hook-form';
+import { useFormContext, useFormState } from 'react-hook-form';
 import { Form as ReactHookForm } from '@/components/ui/form';
+
+function FormErrorFocus() {
+  const form = useFormContext();
+  const { submitCount, errors } = useFormState();
+  const prevSubmitCountRef = useRef(0);
+
+  useEffect(() => {
+    if (submitCount === 0 || submitCount === prevSubmitCountRef.current) return;
+    prevSubmitCountRef.current = submitCount;
+
+    const firstErrorKey = Object.keys(errors)[0];
+    if (!firstErrorKey) return;
+
+    requestAnimationFrame(() => {
+      try {
+        form.setFocus(firstErrorKey);
+      } catch {
+        void 0;
+      }
+    });
+  }, [errors, form, submitCount]);
+
+  return null;
+}
 
 interface FormWrapperProps<T extends FieldValues> {
   form: UseFormReturn<T, unknown, unknown>;
@@ -22,6 +47,7 @@ export function Form<T extends FieldValues>(props: FormWrapperProps<T>) {
 
   return (
     <ReactHookForm {...props.form}>
+      <FormErrorFocus />
       <form
         onSubmit={props.onSubmit}
         onKeyDown={handleKeyDown}

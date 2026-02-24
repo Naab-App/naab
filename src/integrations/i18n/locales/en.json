@@ -95,7 +95,8 @@
         "expenses": "Search expenses...",
         "products": "Search products...",
         "subscriptions": "Search subscriptions...",
-        "prescriptions": "Search medicines..."
+        "prescriptions": "Search medicines...",
+        "families": "Search families..."
       },
       "search": "Search",
       "columnSettings": "Column Settings",
@@ -248,6 +249,7 @@
       "treatments": "Treatments",
       "allergies": "Allergies",
       "prescriptions": "Medicines",
+      "families": "Families",
       "loadMore": "Load more..."
     },
     "empty": "No results found.",
@@ -280,7 +282,8 @@
       "stock": ["stock", "inventory", "items", "supplies", "products"],
       "reports": ["reports", "exports", "download", "files"],
       "treatments": ["treatments", "procedures", "tooth", "catalog"],
-      "allergies": ["allergies", "allergy", "sensitivity", "reaction"]
+      "allergies": ["allergies", "allergy", "sensitivity", "reaction"],
+      "families": ["families", "family", "group", "household"]
     }
   },
   "header": {
@@ -2227,6 +2230,21 @@
           "adjustmentLabel": "Recommendation adjustment",
           "adjustmentHint": "Difference between live conversion and suggested amount.",
           "doneAction": "Done"
+        },
+        "states": {
+          "pending": {
+            "title": "Converting currency...",
+            "description": "All monetary values are being converted. This may take a moment."
+          },
+          "completed": {
+            "title": "Currency converted successfully",
+            "description": "All prices have been updated to the new currency."
+          },
+          "failed": {
+            "title": "Currency conversion failed",
+            "description": "Something went wrong during the conversion. Please try again."
+          },
+          "submitFailed": "Failed to start currency conversion. Please try again."
         }
       },
       "transferOwnership": {
@@ -3680,6 +3698,8 @@
     "searchTreatments": "Search treatments...",
     "noTreatmentsFound": "No treatments found",
     "noTreatmentsFoundDescription": "Try adjusting your search or add treatments to your catalog",
+    "noTreatmentsSearchDescription": "Try adjusting your search",
+    "addFirstTreatment": "Add a new treatment",
     "noTreatmentsAdded": "No treatments added",
     "noTreatmentsInVisit": "No treatments in this visit",
     "noUsedItems": "No used items",
@@ -3759,5 +3779,56 @@
     "send": "Send Message",
     "cancel": "Cancel",
     "noPhone": "This patient does not have a phone number."
+  },
+  "families": {
+    "title": "Families",
+    "tabs": {
+      "all": "All Families"
+    },
+    "columns": {
+      "name": "Name",
+      "headPatient": "Head of Family",
+      "memberCount": "Members"
+    },
+    "action": {
+      "addFamily": "Add Family",
+      "addToFamily": "Add to Family",
+      "setAsHead": "Set as Head"
+    },
+    "labels": {
+      "entries_one": "family",
+      "entries_other": "families",
+      "documents_one": "{{count}} family",
+      "documents_other": "{{count}} families",
+      "previous": "Previous",
+      "next": "Next",
+      "emptyMessage": "No families yet",
+      "emptyDescription": "Create your first family to group patients together.",
+      "searchPlaceholder": "Search families..."
+    },
+    "toast": {
+      "created": "Family created successfully",
+      "updated": "Family updated successfully",
+      "deleted": "Family deleted successfully",
+      "memberAdded": "Patient added to family",
+      "memberRemoved": "Patient removed from family",
+      "headSet": "Family head updated"
+    },
+    "dialog": {
+      "createTitle": "Create Family",
+      "editTitle": "Edit Family",
+      "deleteTitle": "Delete Family",
+      "deleteConfirm": "Are you sure you want to delete this family? Members will be unlinked but not deleted.",
+      "detailsTitle": "Family Details",
+      "nameLabel": "Family Name",
+      "namePlaceholder": "Enter family name",
+      "members": "Members",
+      "noMembers": "No members in this family yet.",
+      "removeMember": "Remove member",
+      "head": "Head",
+      "addToFamilyTitle": "Add to Family",
+      "addToFamilyDescription": "Select a family for this patient",
+      "noFamilies": "No families found. Create a family first."
+    }
   }
 }

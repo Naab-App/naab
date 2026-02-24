@@ -62,4 +62,8 @@ export const ALL_PERMISSIONS = [
   'medicines:read',
   'medicines:update',
   'medicines:delete',
+  'families:create',
+  'families:read',
+  'families:update',
+  'families:delete',
 ] as const satisfies readonly Permission[];

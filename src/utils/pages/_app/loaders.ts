@@ -1,6 +1,8 @@
 import { api } from '@/api';
 import { startOfDay } from 'date-fns';
 import { preloadNotificationsPopover } from '@/components/core/notifications-popover/query-options';
+import type { ClinicCurrency } from '@/stores/currency';
+import { useCurrencyStore } from '@/stores/currency';
 import { ensureQueryDataWithRevalidation } from '@/utils/core/route-guards';
 
 const DEFAULT_VISITS_PAST_DAYS = 7;
@@ -54,6 +56,12 @@ export async function loader(): Promise<void> {
     ),
     ensureQueryDataWithRevalidation(api.subscriptions.queryOptions.usage())
   ];
+
+  const clinicCurrency = (activeClinic as { currency?: string } | undefined)
+    ?.currency as ClinicCurrency | undefined;
+  if (clinicCurrency) {
+    useCurrencyStore.getState().setCurrency(clinicCurrency);
+  }
 
   if (activeClinic?.id) {
     nonBlockingPrefetches.push(

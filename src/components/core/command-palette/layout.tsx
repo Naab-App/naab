@@ -152,17 +152,19 @@ export function CommandPaletteLayout(props: CommandPaletteLayoutProps) {
       return;
     }
 
-    const nextHeight = contentRef.current.offsetHeight;
-    if (nextHeight <= 0) {
+    const el = contentRef.current;
+    const savedHeight = el.style.height;
+    el.style.height = 'auto';
+    const naturalHeight = el.offsetHeight;
+    el.style.height = savedHeight;
+
+    if (naturalHeight <= 0) {
       return;
     }
 
-    baselineHeightRef.current = nextHeight;
-
-    if (lockedHeight !== nextHeight) {
-      setLockedHeight(nextHeight);
-    }
-  }, [isOpen, lockedHeight, props.isDefaultRootView]);
+    baselineHeightRef.current = naturalHeight;
+    setLockedHeight(naturalHeight);
+  }, [isOpen, props.isDefaultRootView]);
 
   useEffect(() => {
     const { registerDialog, unregisterDialog } = useDialogsStore.getState();

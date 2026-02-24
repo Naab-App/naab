@@ -347,7 +347,7 @@ export function useReservationsCalendar() {
   );
 
   const handleEventResize = useCallback(
-    (event: CalendarEvent, newEndDate: Date) => {
+    (event: CalendarEvent, newStartDate: Date, newEndDate: Date) => {
       if (event.isReadOnly) return;
       if (!canInteractWithDentist(event.dentistId)) return;
       if (!event.visitId) return;
@@ -356,6 +356,7 @@ export function useReservationsCalendar() {
       updateVisit.mutate({
         visitId: String(event.visitId),
         body: {
+          scheduledAt: newStartDate.toISOString(),
           endTime: newEndDate.toISOString()
         },
         patientId: event.patientId

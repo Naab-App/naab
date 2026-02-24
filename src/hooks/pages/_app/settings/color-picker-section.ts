@@ -84,9 +84,12 @@ export function useColorPickerSection(props: UseColorPickerSectionProps) {
   const pendingAddColorRef = useRef<string | null>(null);
   const isColorPickerInteractingRef = useRef(false);
   const colorPickerInteractionCleanupRef = useRef<(() => void) | null>(null);
+  const deferredInteractionClearRef = useRef<number | null>(null);
   const tempColorIdRef = useRef(0);
   const colorOrderMapRef = useRef<Map<string, number>>(new Map());
   const nextColorOrderRef = useRef(0);
+  const localColorRef = useRef(localColor);
+  localColorRef.current = localColor;
 
   const getCustomColorOrder = useCallback((color: string): number => {
     const normalizedColor = color.toLowerCase();
@@ -210,6 +213,10 @@ export function useColorPickerSection(props: UseColorPickerSectionProps) {
     isColorPickerInteractingRef.current = false;
     colorPickerInteractionCleanupRef.current?.();
     colorPickerInteractionCleanupRef.current = null;
+    if (deferredInteractionClearRef.current !== null) {
+      cancelAnimationFrame(deferredInteractionClearRef.current);
+      deferredInteractionClearRef.current = null;
+    }
   }, []);
 
   const handleColorPickerInteractionStart = useCallback(() => {
@@ -220,18 +227,23 @@ export function useColorPickerSection(props: UseColorPickerSectionProps) {
     clearColorPickerInteraction();
     isColorPickerInteractingRef.current = true;
 
-    const stopInteraction = () => {
-      clearColorPickerInteraction();
+    const onPointerEnd = () => {
+      colorPickerInteractionCleanupRef.current?.();
+      colorPickerInteractionCleanupRef.current = null;
+      deferredInteractionClearRef.current = requestAnimationFrame(() => {
+        deferredInteractionClearRef.current = null;
+        isColorPickerInteractingRef.current = false;
+      });
     };
 
-    window.addEventListener('pointerup', stopInteraction, { once: true });
-    window.addEventListener('pointercancel', stopInteraction, { once: true });
-    window.addEventListener('blur', stopInteraction, { once: true });
+    window.addEventListener('pointerup', onPointerEnd, { once: true });
+    window.addEventListener('pointercancel', onPointerEnd, { once: true });
+    window.addEventListener('blur', onPointerEnd, { once: true });
 
     colorPickerInteractionCleanupRef.current = () => {
-      window.removeEventListener('pointerup', stopInteraction);
-      window.removeEventListener('pointercancel', stopInteraction);
-      window.removeEventListener('blur', stopInteraction);
+      window.removeEventListener('pointerup', onPointerEnd);
+      window.removeEventListener('pointercancel', onPointerEnd);
+      window.removeEventListener('blur', onPointerEnd);
     };
   }, [clearColorPickerInteraction]);
 
@@ -336,6 +348,9 @@ export function useColorPickerSection(props: UseColorPickerSectionProps) {
     ]
   );
 
+  const starredColorsRef = useRef(starredColors);
+  starredColorsRef.current = starredColors;
+
   const handleOpenChange = useCallback(
     (open: boolean) => {
       if (!open && isColorPickerInteractingRef.current) {
@@ -352,14 +367,17 @@ export function useColorPickerSection(props: UseColorPickerSectionProps) {
             const editingTempColorId = editingTempColorRef.current;
             updated = previous.map((tempColor) =>
               tempColor.id === editingTempColorId
-                ? { ...tempColor, color: localColor }
+                ? { ...tempColor, color: localColorRef.current }
                 : tempColor
             );
           }
 
           updated = updated.filter((tempColor) => {
             if (isPresetColor(tempColor.color)) return false;
-            if (isStarredColor(tempColor.color, starredColors)) return false;
+            if (
+              isStarredColor(tempColor.color, starredColorsRef.current)
+            )
+              return false;
 
             return true;
           });
@@ -389,7 +407,7 @@ export function useColorPickerSection(props: UseColorPickerSectionProps) {
         setActiveAnchorKey(null);
       }
     },
-    [localColor, starredColors, clearColorPickerInteraction]
+    [clearColorPickerInteraction]
   );
 
   const handleStarredColorClick = useCallback(

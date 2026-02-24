@@ -55,6 +55,7 @@ interface MonthEventBadgeProps {
   style?: CSSProperties;
   previewDeltaMinutes?: number;
   previewResizeDeltaMinutes?: number;
+  previewResizeTopDeltaMinutes?: number;
 }
 
 type BadgeHeightTier = 'tiny' | 'small' | 'medium' | 'large';
@@ -91,11 +92,14 @@ export const MonthEventBadge = memo(function MonthEventBadge(
 
   const previewDelta = props.previewDeltaMinutes ?? 0;
   const previewResizeDelta = props.previewResizeDeltaMinutes ?? 0;
+  const previewResizeTopDelta = props.previewResizeTopDeltaMinutes ?? 0;
 
   const start =
     previewDelta !== 0
       ? addMinutes(originalStart, previewDelta)
-      : originalStart;
+      : previewResizeTopDelta !== 0
+        ? addMinutes(originalStart, previewResizeTopDelta)
+        : originalStart;
   const end =
     previewDelta !== 0
       ? addMinutes(originalEnd, previewDelta)
@@ -107,26 +111,31 @@ export const MonthEventBadge = memo(function MonthEventBadge(
   const badgeRef = useRef<HTMLDivElement>(null);
   const [heightTier, setHeightTier] = useState<BadgeHeightTier>('large');
 
+  const isDraggingRef = useRef(isDragging);
+  isDraggingRef.current = isDragging;
+
   useEffect(() => {
     if (variant === 'month-cell') return;
     const element = badgeRef.current;
     if (!element) return;
 
-    const updateHeightTier = () => {
-      // Dragging can produce transient measurements that incorrectly shrink badge tiers.
-      if (isDragging) return;
+    const measureTier = () => {
       const nextTier = resolveBadgeHeightTier(element.clientHeight);
       setHeightTier((previousTier) =>
         previousTier === nextTier ? previousTier : nextTier
       );
     };
 
-    updateHeightTier();
-    const observer = new ResizeObserver(updateHeightTier);
+    measureTier();
+
+    const observer = new ResizeObserver(() => {
+      if (isDraggingRef.current) return;
+      measureTier();
+    });
     observer.observe(element);
 
     return () => observer.disconnect();
-  }, [props.event.id, isDragging, variant]);
+  }, [props.event.id, variant]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' || e.key === ' ') {

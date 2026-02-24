@@ -48,8 +48,8 @@ export function GlobalSearch(props: GlobalSearchProps) {
               props.sidebar.isOpen ? 'opacity-100' : 'opacity-0'
             )}
           >
-            <Kbd keyId="mod" pressable />
-            <Kbd keyId="k" pressable />
+            <Kbd keyId="mod" />
+            <Kbd keyId="k" />
           </KbdGroup>
         }
         id="global-search-label"

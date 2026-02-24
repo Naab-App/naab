@@ -43,7 +43,6 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
     removePendingFile,
     pendingUploads,
     isUploading,
-    isSubmitting,
     acceptedFileTypes,
     maxFileSize,
     canSubmit,
@@ -70,7 +69,6 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
       description={t('patientDetail.uploadAttachmentsDialog.description')}
       icon={UploadSimpleIcon}
       maxWidth="md:max-w-[520px]"
-      isLoading={isSubmitting}
       cancelLabel={t('common.cancel')}
       confirmLabel={
         uploadedCount > 0
@@ -186,9 +184,9 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
         <AnimatePresence>
           {hasFiles && (
             <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
+              initial={{ opacity: 0, height: 0, marginTop: 0 }}
+              animate={{ opacity: 1, height: 'auto', marginTop: 16 }}
+              exit={{ opacity: 0, height: 0, marginTop: 0 }}
               transition={{ duration: 0.2 }}
             >
               <div className="border-t border-border-subtle">

@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import {
   BuildingsIcon,
   CalendarCheckIcon,
@@ -10,6 +11,7 @@ import {
   PillIcon,
   StethoscopeIcon,
   UsersIcon,
+  UsersFourIcon,
   WarningDiamondIcon
 } from '@phosphor-icons/react';
 import { NavigationLink } from '@/components/pages/_app/side-bar/navigation-links/navigation-link';
@@ -20,6 +22,7 @@ import type {
 } from '@/hooks/pages/_app/side-bar/navigation-links';
 import { getLinkKey } from '@/hooks/pages/_app/side-bar/navigation-links';
 import type { SidebarHook } from '@/hooks/pages/_app/sidebar';
+import { useUserPreferencesStore } from '@/stores/user-preferences';
 
 export const PATIENT_LINKS: NavigationLinkConfig[] = [
   {
@@ -31,6 +34,11 @@ export const PATIENT_LINKS: NavigationLinkConfig[] = [
     icon: UsersIcon,
     labelKey: 'commandPalette.items.patients',
     href: '/patients'
+  },
+  {
+    icon: UsersFourIcon,
+    labelKey: 'commandPalette.items.families',
+    href: '/families'
   },
   {
     icon: CalendarCheckIcon,
@@ -103,9 +111,22 @@ interface NavigationLinksProps {
   onNavigate?: () => void;
 }
 
+const HIDDEN_LINKS_WHEN_NO_VISITS = new Set(['/reservations']);
+
 export function NavigationLinks(props: NavigationLinksProps) {
   const { t, expandedKey, handleToggleExpand, filterLinks } =
     props.navigationLinks;
+  const useVisits = useUserPreferencesStore((s) => s.appearance.useVisits);
+
+  const visiblePatientLinks = useMemo(
+    () =>
+      useVisits
+        ? filterLinks.patient
+        : filterLinks.patient.filter(
+            (link) => !link.href || !HIDDEN_LINKS_WHEN_NO_VISITS.has(link.href)
+          ),
+    [filterLinks.patient, useVisits]
+  );
 
   const renderLinks = (links: NavigationLinkConfig[]) =>
     links.map((navigationLink) => {
@@ -135,7 +156,7 @@ export function NavigationLinks(props: NavigationLinksProps) {
 
   return (
     <div className="flex flex-col gap-y-2 mt-1.5 xl:mt-4">
-      {renderLinks(filterLinks.patient)}
+      {renderLinks(visiblePatientLinks)}
       {filterLinks.clinic.length > 0 && <Separator />}
       {renderLinks(filterLinks.clinic)}
       {filterLinks.settings.length > 0 && <Separator />}

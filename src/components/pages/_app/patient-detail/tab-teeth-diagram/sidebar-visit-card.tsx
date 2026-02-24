@@ -64,6 +64,7 @@ interface SidebarVisitCardProps {
   dentists: TeethDiagramHook['dentistOptions'];
   t: TFunction;
   locale: string;
+  useVisits?: boolean;
 }
 
 const DEFAULT_DURATION_MINUTES = 30;
@@ -362,6 +363,8 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
             {badgeConfig.label}
           </Badge>
         </div>
+        {(props.useVisits ?? true) && (
+        <>
         <div className="flex items-center gap-4 mt-3 text-text-secondary">
           <Tooltip>
             <TooltipTrigger>
@@ -699,6 +702,8 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
           onDurationChange={handleDurationChange}
           triggerRef={datePickerTriggerRef}
         />
+        </>
+        )}
       </div>
       <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 border-t border-border-default/50">
         <span className="text-base font-semibold text-text-primary tabular-nums">

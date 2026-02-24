@@ -49,7 +49,18 @@ export type SwitchClinicResponse =
 export type GetActiveClinicResponse =
   paths['/api/auth/organization/get-full-organization']['get']['responses']['200']['content']['application/json'] & {
     branchesCount?: number;
+    currency?: 'ILS' | 'USD';
   };
+
+export type CreateCurrencyConversionRequest = NonNullable<
+  paths['/api/v1/organizations/currency-conversions']['post']['requestBody']
+>['content']['application/json'];
+
+export type CurrencyConversionBatchResponse =
+  paths['/api/v1/organizations/currency-conversions']['post']['responses']['201']['content']['application/json'];
+
+export type GetCurrencyConversionResponse =
+  paths['/api/v1/organizations/currency-conversions/{conversionId}']['get']['responses']['200']['content']['application/json'];
 
 export type InviteClinicMemberRequest = NonNullable<
   paths['/api/auth/organization/invite-member']['post']['requestBody']

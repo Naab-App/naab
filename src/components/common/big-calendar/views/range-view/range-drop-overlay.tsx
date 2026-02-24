@@ -10,7 +10,7 @@ import {
 
 interface RangeDropOverlayLayerProps {
   activeEvent: CalendarEvent | null;
-  dragType: 'move' | 'resize' | null;
+  dragType: 'move' | 'resize' | 'resize-top' | null;
   rangeDateKeys: string[];
   rangeDays: number;
   gridStyle: React.CSSProperties;

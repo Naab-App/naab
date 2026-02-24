@@ -8,6 +8,7 @@ import { LanguageSection } from '@/components/pages/_app/settings/tab-appearance
 import { ReduceMotionSection } from '@/components/pages/_app/settings/tab-appearance/reduce-motion-section';
 import { SidebarSection } from '@/components/pages/_app/settings/tab-appearance/sidebar-section';
 import { ThemeModeSection } from '@/components/pages/_app/settings/tab-appearance/theme-mode-section';
+import { UseVisitsSection } from '@/components/pages/_app/settings/tab-appearance/use-visits-section';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
@@ -60,6 +61,11 @@ export function TabAppearance(props: TabAppearanceProps) {
         <CalendarZoomSection
           value={props.settings.formState.calendarZoom}
           onChange={props.settings.handleCalendarZoomChange}
+        />
+        <Separator />
+        <UseVisitsSection
+          value={props.settings.formState.useVisits}
+          onChange={props.settings.handleUseVisitsChange}
         />
         <Separator />
         {/* <UnsavedChangesSection

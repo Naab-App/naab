@@ -127,6 +127,16 @@ function DataTablePageInner<
     }
   });
 
+  useKeyboardShortcut({
+    id: 'data-table.toggle-page-size',
+    key: '/',
+    mod: true,
+    preventDefault: true,
+    handler: () => {
+      useDataTablePageStore.getState().togglePageSizeSelector?.();
+    }
+  });
+
   const isDataFetching = props.isFetching ?? props.isLoading ?? false;
   const defaultPageSize = props.pageSize ?? 10;
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
