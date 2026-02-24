@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/button';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useDialogSubmit } from '@/hooks/common/use-dialog-submit';
 import { useDirection } from '@/hooks/common/use-direction';
+import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
 
 interface StepsDialogContentProps extends React.ComponentProps<
@@ -44,9 +45,9 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
   const dialogId = context?.dialogId ?? '';
   const open = context?.open ?? false;
   const visualOpen = context?.visualOpen ?? false;
-  const { isMobile, isTablet } = useBreakpoint();
+  const { isMobile } = useBreakpoint();
   const direction = useDirection();
-  const shouldAutoFocus = !isMobile && !isTablet;
+  const shouldAutoFocus = canAutoFocus();
   const activeStep = context?.activeStep ?? 0;
   const isFirstStep = context?.isFirstStep ?? true;
   const stepConfigs = context?.stepConfigs ?? new Map();

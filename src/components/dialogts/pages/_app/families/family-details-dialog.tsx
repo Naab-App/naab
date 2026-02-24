@@ -2,6 +2,7 @@ import {
   CrownIcon,
   SpinnerGapIcon,
   TrashIcon,
+  UserCircleIcon,
   UsersFourIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
@@ -9,7 +10,9 @@ import { toast } from 'sonner';
 import { api } from '@/api';
 import type { FamilyMember } from '@/api/families/types';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
-import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { IconButton } from '@/components/ui/icon-button';
+import { UserAvatar } from '@/components/ui/avatar';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/use-permissions';
 import { handleApiError } from '@/utils/common/handle-api-error';
@@ -88,9 +91,16 @@ export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
       maxWidth="md:max-w-[540px]"
     >
       <div className="px-6 pb-6 flex flex-col gap-4 max-h-[60vh] overflow-hidden">
-        <h3 className="text-sm font-medium text-text-primary shrink-0">
-          {t('families.dialog.members')}
-        </h3>
+        <div className="flex items-center justify-between shrink-0">
+          <h3 className="text-sm font-medium text-text-primary">
+            {t('families.dialog.members')}
+          </h3>
+          {members.length > 0 && (
+            <Badge variant="secondary" className="tabular-nums">
+              {members.length}
+            </Badge>
+          )}
+        </div>
 
         {familyQuery.isLoading ? (
           <div className="flex items-center justify-center py-8">
@@ -100,11 +110,16 @@ export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
             />
           </div>
         ) : members.length === 0 ? (
-          <p className="text-sm text-text-tertiary py-4 text-center">
-            {t('families.dialog.noMembers')}
-          </p>
+          <div className="flex flex-col items-center justify-center gap-2 py-8">
+            <div className="flex size-12 items-center justify-center rounded-full bg-muted">
+              <UserCircleIcon className="size-6 text-text-tertiary" weight="duotone" />
+            </div>
+            <p className="text-sm text-text-tertiary">
+              {t('families.dialog.noMembers')}
+            </p>
+          </div>
         ) : (
-          <div className="flex flex-col gap-1 overflow-y-auto min-h-0">
+          <div className="flex flex-col gap-1.5 overflow-y-auto min-h-0">
             {members.map((member) => (
               <MemberRow
                 key={member.id}
@@ -134,45 +149,53 @@ function MemberRow(props: MemberRowProps) {
   const { t } = useTranslation();
 
   return (
-    <div className="flex items-center justify-between gap-3 rounded-lg border border-border-subtle px-3 py-2.5 bg-background-surface">
-      <div className="flex items-center gap-2.5 min-w-0">
-        <span className="text-sm font-medium text-text-primary truncate">
-          {props.member.fullName}
-        </span>
-        {props.member.isHead && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-900/30 dark:text-amber-400 shrink-0">
-            <CrownIcon size={12} weight="fill" />
-            {t('families.dialog.head')}
+    <div className="flex items-center justify-between gap-3 rounded-xl border border-border px-3.5 py-3 bg-background-surface/50 transition-colors hover:bg-background-elevated/50">
+      <div className="flex items-center gap-3 min-w-0">
+        <UserAvatar
+          name={props.member.fullName}
+          size="sm"
+          variant="soft"
+        />
+        <div className="flex flex-col min-w-0">
+          <span className="text-sm font-medium text-text-primary truncate">
+            {props.member.fullName}
           </span>
+        </div>
+        {props.member.isHead && (
+          <Badge
+            variant="outline"
+            className="border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-400 shrink-0"
+            icon={<CrownIcon weight="fill" className="text-amber-500" />}
+          >
+            {t('families.dialog.head')}
+          </Badge>
         )}
       </div>
 
       {props.canUpdate && (
         <div className="flex items-center gap-1 shrink-0">
           {!props.member.isHead && (
-            <Button
+            <IconButton
               variant="ghost"
-              size="sm"
+              size="equal"
+              icon={CrownIcon}
+              iconProps={{ className: 'size-4', weight: 'regular' }}
+              tooltip={t('families.action.setAsHead')}
               disabled={props.isUpdating}
               onClick={props.onSetAsHead}
-              className="h-7 px-2 text-xs"
-            >
-              <CrownIcon size={14} className="me-1" />
-              {t('families.action.setAsHead')}
-            </Button>
+              className="size-8 text-text-tertiary hover:text-amber-600"
+            />
           )}
-          <Button
+          <IconButton
             variant="ghost"
-            size="sm"
+            size="equal"
+            icon={TrashIcon}
+            iconProps={{ className: 'size-4', weight: 'regular' }}
+            tooltip={t('families.dialog.removeMember')}
             disabled={props.isUpdating}
             onClick={props.onRemove}
-            className="h-7 w-7 p-0 text-text-danger hover:text-text-danger hover:bg-background-danger-subtle"
-          >
-            <TrashIcon size={14} />
-            <span className="sr-only">
-              {t('families.dialog.removeMember')}
-            </span>
-          </Button>
+            className="size-8 text-text-tertiary hover:text-destructive hover:bg-destructive/10"
+          />
         </div>
       )}
     </div>

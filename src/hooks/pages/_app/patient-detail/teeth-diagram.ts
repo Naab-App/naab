@@ -530,6 +530,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
           ? ('scheduled' as const)
           : ('draft' as const),
         scheduledAt: pv.data.scheduledAt ?? null,
+        endTime: pv.data.endTime ?? null,
         completedAt: null,
         totalPrice: treatmentsTotal + stockItemsTotal,
         dentistName: dentist?.user.name ?? null,
@@ -886,6 +887,11 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     if (!branchId || !dentistId) return;
 
     const tempId = generateTempId();
+    const now = new Date();
+    const scheduledAt = useVisits ? now.toISOString() : null;
+    const endTime = scheduledAt
+      ? new Date(now.getTime() + 15 * 60_000).toISOString()
+      : null;
     setPendingChanges((prev) => ({
       ...prev,
       createVisits: [
@@ -897,7 +903,8 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
             dentistId,
             branchId,
             treatmentPriceOverrides: {},
-            scheduledAt: useVisits ? new Date().toISOString() : null
+            scheduledAt,
+            endTime
           }
         }
       ]

@@ -10,13 +10,15 @@ interface DraggableTableHeaderProps {
   style?: React.CSSProperties;
   children?: React.ReactNode;
   ariaSort?: 'ascending' | 'descending' | 'none';
-  isColumnDragging?: boolean;
 }
+
+const NO_LAYOUT_ANIMATION = () => false;
 
 export function DraggableTableHeader(props: DraggableTableHeaderProps) {
   const sortable = useSortable({
     id: props.id,
-    disabled: props.disabled
+    disabled: props.disabled,
+    animateLayoutChanges: NO_LAYOUT_ANIMATION
   });
 
   const style: React.CSSProperties = {
@@ -39,10 +41,7 @@ export function DraggableTableHeader(props: DraggableTableHeaderProps) {
         props.className,
         !props.disabled && 'group/drag-header touch-none select-none',
         sortable.isDragging &&
-          'bg-primary/6 shadow-sm ring-1 ring-primary/15 rounded-t-md',
-        !sortable.isDragging &&
-          props.isColumnDragging &&
-          'bg-primary/3 transition-colors duration-200'
+          'bg-primary/6 shadow-sm ring-1 ring-primary/15 rounded-t-md'
       )}
       aria-sort={props.ariaSort}
       {...sortable.attributes}

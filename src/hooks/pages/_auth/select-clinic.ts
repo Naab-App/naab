@@ -93,7 +93,21 @@ export function useSelectClinic() {
     if (!selectedClinicId) {
       return;
     }
-    if (selectedClinicId === activeClinicId) {
+
+    const sessionData = queryClient.getQueryData(api.auth.keys.getSession) as
+      | Awaited<ReturnType<typeof api.auth.functions.getSession>>
+      | undefined;
+    const sessionActiveOrgId =
+      (
+        sessionData?.data?.session as
+          | { activeOrganizationId?: string | null }
+          | undefined
+      )?.activeOrganizationId ?? null;
+
+    if (
+      selectedClinicId === activeClinicId ||
+      selectedClinicId === sessionActiveOrgId
+    ) {
       closeDialog('mobileSidebar');
       router.navigate({ to: '/dashboard', replace: true });
 

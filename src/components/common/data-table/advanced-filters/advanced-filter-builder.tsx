@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { FunnelIcon, PlusIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
@@ -12,15 +12,15 @@ import {
 } from '@/hooks/common/use-advanced-filters';
 
 const BLUR_TRANSITION = {
-  duration: 0.25,
-  ease: [0.32, 0.72, 0, 1]
+  duration: 0.35,
+  ease: [0.16, 1, 0.3, 1]
 } as const;
 
 const HEIGHT_TRANSITION = {
   type: 'spring',
-  stiffness: 500,
-  damping: 40,
-  mass: 1
+  stiffness: 380,
+  damping: 32,
+  mass: 0.7
 } as const;
 
 function useResizeHeight() {
@@ -59,14 +59,9 @@ function FilterEmptyState(props: { onAddRule: () => void }) {
   const { t } = useTranslation();
 
   return (
-    <motion.button
-      key="empty"
+    <button
       type="button"
       onClick={props.onAddRule}
-      initial={{ opacity: 0, filter: 'blur(8px)' }}
-      animate={{ opacity: 1, filter: 'blur(0px)' }}
-      exit={{ opacity: 0, filter: 'blur(8px)' }}
-      transition={BLUR_TRANSITION}
       className="flex items-center gap-3.5 w-full px-4 py-3.5 text-start rounded-lg hover:bg-background-elevated/50 transition-colors cursor-pointer"
     >
       <div className="flex items-center justify-center size-10 rounded-xl bg-primary/8 ring-1 ring-primary/15 shrink-0">
@@ -84,11 +79,11 @@ function FilterEmptyState(props: { onAddRule: () => void }) {
         <PlusIcon weight="bold" className="size-3.5" />
         {t('common.advancedFilter.emptyState.add')}
       </div>
-    </motion.button>
+    </button>
   );
 }
 
-function FilterBuilderContent(props: AdvancedFilterBuilderProps & { onReset: () => void }) {
+function FilterBuilderContent(props: AdvancedFilterBuilderProps) {
   const { t } = useTranslation();
   const root = useAdvancedFiltersSelector(
     props.advancedFilters,
@@ -104,14 +99,7 @@ function FilterBuilderContent(props: AdvancedFilterBuilderProps & { onReset: () 
   );
 
   return (
-    <motion.div
-      key="builder"
-      initial={{ opacity: 0, filter: 'blur(8px)' }}
-      animate={{ opacity: 1, filter: 'blur(0px)' }}
-      exit={{ opacity: 0, filter: 'blur(8px)' }}
-      transition={BLUR_TRANSITION}
-      className="flex flex-col"
-    >
+    <div className="flex flex-col">
       <ScrollArea className="max-h-[28rem]">
         <div className="p-4">
           <FilterGroupContent
@@ -128,7 +116,7 @@ function FilterBuilderContent(props: AdvancedFilterBuilderProps & { onReset: () 
             variant="ghost"
             size="sm"
             className="h-8 px-3 whitespace-nowrap text-text-tertiary hover:text-error"
-            onClick={props.onReset}
+            onClick={props.advancedFilters.clearAll}
             disabled={!isActive && !hasPendingChanges}
           >
             {t('common.reset')}
@@ -144,7 +132,7 @@ function FilterBuilderContent(props: AdvancedFilterBuilderProps & { onReset: () 
           </Button>
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 }
 
@@ -156,10 +144,6 @@ export function AdvancedFilterBuilder(props: AdvancedFilterBuilderProps) {
   const isEmpty = root.items.length === 0;
   const { ref, height } = useResizeHeight();
 
-  const handleReset = useCallback(() => {
-    props.advancedFilters.clearAll();
-  }, [props.advancedFilters]);
-
   return (
     <motion.div
       animate={{ height }}
@@ -167,17 +151,22 @@ export function AdvancedFilterBuilder(props: AdvancedFilterBuilderProps) {
       className="overflow-hidden"
     >
       <div ref={ref}>
-        <AnimatePresence mode="wait" initial={false}>
-          {isEmpty ? (
-            <FilterEmptyState
-              onAddRule={() => props.advancedFilters.addRule(root.id)}
-            />
-          ) : (
-            <FilterBuilderContent
-              advancedFilters={props.advancedFilters}
-              onReset={handleReset}
-            />
-          )}
+        <AnimatePresence mode="popLayout" initial={false}>
+          <motion.div
+            key={isEmpty ? 'empty' : 'builder'}
+            initial={{ opacity: 0, y: 6, filter: 'blur(12px)', scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, filter: 'blur(0px)', scale: 1 }}
+            exit={{ opacity: 0, y: -6, filter: 'blur(12px)', scale: 0.98 }}
+            transition={BLUR_TRANSITION}
+          >
+            {isEmpty ? (
+              <FilterEmptyState
+                onAddRule={() => props.advancedFilters.addRule(root.id)}
+              />
+            ) : (
+              <FilterBuilderContent advancedFilters={props.advancedFilters} />
+            )}
+          </motion.div>
         </AnimatePresence>
       </div>
     </motion.div>

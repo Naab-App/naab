@@ -9,6 +9,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import type { UseFormReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import type { PrescriptionFormValues } from './prescription-dialog';
+import { CreatableCombobox } from '@/components/common/creatable-combobox';
 import { Button } from '@/components/ui/button';
 import {
   FormControl,
@@ -18,13 +19,6 @@ import {
   FormMessage
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue
-} from '@/components/ui/select';
 import type { MedicationSuggestion } from '@/hooks/common/use-medication-suggestions';
 import { cn } from '@/utils/common/cn';
 
@@ -47,68 +41,53 @@ export function MedicationCard(props: MedicationCardProps) {
   const drugName = form.watch(`medications.${index}.drugName`);
   const dosage = form.watch(`medications.${index}.dosage`);
 
-  const medicineOptions = useMemo(() => {
-    const uniqueOptions = new Map<string, MedicationSuggestion>();
-
+  const suggestionMap = useMemo(() => {
+    const map = new Map<string, MedicationSuggestion>();
     for (const suggestion of props.medicationSuggestions ?? []) {
       const key = suggestion.drugName.trim().toLowerCase();
-      if (!key || uniqueOptions.has(key)) continue;
-      uniqueOptions.set(key, suggestion);
+      if (!key || map.has(key)) continue;
+      map.set(key, suggestion);
     }
+    return map;
+  }, [props.medicationSuggestions]);
 
-    const currentDrugName = (drugName ?? '').trim();
-    const currentKey = currentDrugName.toLowerCase();
-    if (currentDrugName && !uniqueOptions.has(currentKey)) {
-      uniqueOptions.set(currentKey, {
-        drugName: currentDrugName,
-        dosage: form.getValues(`medications.${index}.dosage`) ?? null,
-        route: form.getValues(`medications.${index}.route`) ?? null,
-        frequency: form.getValues(`medications.${index}.frequency`) ?? null,
-        duration: form.getValues(`medications.${index}.duration`) ?? null,
-        specialInstructions:
-          form.getValues(`medications.${index}.specialInstructions`) ?? null
-      });
-    }
+  const medicineOptionNames = useMemo(
+    () =>
+      Array.from(suggestionMap.values())
+        .sort((a, b) => a.drugName.localeCompare(b.drugName))
+        .map((s) => s.drugName),
+    [suggestionMap]
+  );
 
-    return Array.from(uniqueOptions.values()).sort((a, b) =>
-      a.drugName.localeCompare(b.drugName)
-    );
-  }, [props.medicationSuggestions, drugName, form, index]);
-
-  const handleMedicineSelect = useCallback(
+  const handleDrugNameChange = useCallback(
     (selectedDrugName: string) => {
-      const selectedOption = medicineOptions.find(
-        (option) => option.drugName === selectedDrugName
-      );
-      if (!selectedOption) return;
+      form.setValue(`medications.${index}.drugName`, selectedDrugName, {
+        shouldValidate: true,
+        shouldDirty: true
+      });
 
-      form.setValue(
-        `medications.${index}.dosage`,
-        selectedOption.dosage ?? '',
-        {
-          shouldDirty: true
-        }
-      );
-      form.setValue(`medications.${index}.route`, selectedOption.route ?? '', {
+      const suggestion = suggestionMap.get(selectedDrugName.toLowerCase().trim());
+      if (!suggestion) return;
+
+      form.setValue(`medications.${index}.dosage`, suggestion.dosage ?? '', {
+        shouldDirty: true
+      });
+      form.setValue(`medications.${index}.route`, suggestion.route ?? '', {
+        shouldDirty: true
+      });
+      form.setValue(`medications.${index}.frequency`, suggestion.frequency ?? '', {
+        shouldDirty: true
+      });
+      form.setValue(`medications.${index}.duration`, suggestion.duration ?? '', {
         shouldDirty: true
       });
       form.setValue(
-        `medications.${index}.frequency`,
-        selectedOption.frequency ?? '',
-        { shouldDirty: true }
-      );
-      form.setValue(
-        `medications.${index}.duration`,
-        selectedOption.duration ?? '',
-        { shouldDirty: true }
-      );
-      form.setValue(
         `medications.${index}.specialInstructions`,
-        selectedOption.specialInstructions ?? '',
+        suggestion.specialInstructions ?? '',
         { shouldDirty: true }
       );
     },
-    [form, index, medicineOptions]
+    [form, index, suggestionMap]
   );
 
   return (
@@ -176,37 +155,15 @@ export function MedicationCard(props: MedicationCardProps) {
                       {t('patientDetail.prescriptions.dialog.drugName')}
                     </FormLabel>
                     <FormControl>
-                      <Select
+                      <CreatableCombobox
+                        options={medicineOptionNames}
                         value={field.value ?? ''}
-                        onValueChange={(value) => {
-                          field.onChange(value);
-                          handleMedicineSelect(value);
-                        }}
-                      >
-                        <SelectTrigger>
-                          <SelectValue
-                            placeholder={t(
-                              'prescriptionsPage.drugCombobox.placeholder'
-                            )}
-                          />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {medicineOptions.length === 0 ? (
-                            <SelectItem value="__no_medicines__" disabled>
-                              {t('prescriptionsPage.drugCombobox.noResults')}
-                            </SelectItem>
-                          ) : (
-                            medicineOptions.map((option) => (
-                              <SelectItem
-                                key={option.drugName}
-                                value={option.drugName}
-                              >
-                                {option.drugName}
-                              </SelectItem>
-                            ))
-                          )}
-                        </SelectContent>
-                      </Select>
+                        onChange={handleDrugNameChange}
+                        placeholder={t(
+                          'prescriptionsPage.drugCombobox.placeholder'
+                        )}
+                        size="default"
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

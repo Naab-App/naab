@@ -221,7 +221,6 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
   );
 
   const {
-    activeColumnId,
     clearSortTransitionLock,
     columnSizing,
     fallbackColumnWidth,
@@ -370,9 +369,6 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
                       minWidth: headerModel.minWidth
                     }}
                     ariaSort={headerModel.ariaSort}
-                    isColumnDragging={
-                      activeColumnId === headerModel.header.column.id
-                    }
                   >
                     {headerContent}
                   </DraggableTableHeader>
@@ -415,8 +411,6 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
                   const width =
                     columnSizing.widths[cell.column.id] ?? fallbackColumnWidth;
                   const minWidth = columnSizing.minWidths[cell.column.id];
-                  const isCellColumnDragging =
-                    activeColumnId === cell.column.id;
                   const cellContent =
                     props.rowActions && cell.column.id === 'actions' ? (
                       <DataTableRowActionsCell
@@ -431,12 +425,7 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
                   return (
                     <TableCell
                       key={cell.id}
-                      className={cn(
-                        CELL_BASE_CLASSES,
-                        alignClasses.text,
-                        isCellColumnDragging &&
-                          'bg-primary/3 transition-colors duration-200'
-                      )}
+                      className={cn(CELL_BASE_CLASSES, alignClasses.text)}
                       style={{ width, minWidth }}
                     >
                       {cellContent}
