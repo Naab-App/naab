@@ -105,23 +105,13 @@ interface TreatmentCatalogItem {
 
 type VisitToothTreatment = VisitResponse['toothTreatments'][number];
 
-function resolveTreatmentCatalogItem(
-  treatmentsCatalog: TreatmentCatalogItem[],
-  treatmentId: string
-): TreatmentCatalogItem | undefined {
-  return treatmentsCatalog.find(
-    (catalogItem) => catalogItem.id === treatmentId
-  );
-}
-
 function createPendingToothTreatment(options: {
   pendingTreatment: PendingTreatmentAdd;
   visitId: string;
-  treatmentsCatalog: TreatmentCatalogItem[];
+  treatmentsCatalogMap: Map<string, TreatmentCatalogItem>;
   nowIso: string;
 }): VisitToothTreatment {
-  const treatment = resolveTreatmentCatalogItem(
-    options.treatmentsCatalog,
+  const treatment = options.treatmentsCatalogMap.get(
     options.pendingTreatment.body.treatmentId
   );
 
@@ -342,8 +332,13 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
   const treatmentsCatalog = useMemo<TreatmentCatalogItem[]>(() => {
     const items = treatmentsSummaryQuery.data?.data ?? [];
 
-    return items.filter((treatment) => treatment.isActive !== false);
+    return items.filter((t) => t.isActive !== false);
   }, [treatmentsSummaryQuery.data]);
+
+  const treatmentsCatalogMap = useMemo(
+    () => new Map(treatmentsCatalog.map((t) => [t.id, t])),
+    [treatmentsCatalog]
+  );
 
   const visits = useMemo((): VisitResponse[] => {
     const effectiveChanges =
@@ -389,7 +384,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
             createPendingToothTreatment({
               pendingTreatment,
               visitId: visit.id,
-              treatmentsCatalog,
+              treatmentsCatalogMap,
               nowIso
             })
           );
@@ -502,7 +497,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
           createPendingToothTreatment({
             pendingTreatment,
             visitId: pv.tempId,
-            treatmentsCatalog,
+            treatmentsCatalogMap,
             nowIso
           })
         );
@@ -551,7 +546,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     });
 
     return [...mergedVisits, ...newVisits] as VisitResponse[];
-  }, [serverVisits, pendingChanges, treatmentsCatalog, dentistOptions]);
+  }, [serverVisits, pendingChanges, treatmentsCatalogMap, dentistOptions]);
 
   useEffect(() => {
     if (visits.length > 0 && !selectedVisitId) {

@@ -1,7 +1,7 @@
 import type { UseQueryOptions } from '@tanstack/react-query';
 import type { PaginatedResponse } from '../common/api-helpers';
 
-export type ExportEntityType = 'payments' | 'invoices';
+export type ExportEntityType = 'payments' | 'invoices' | 'expenses';
 export type ExportFileFormat = 'csv' | 'xlsx';
 export type ExportJobStatus =
   | 'pending'

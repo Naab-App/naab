@@ -45,7 +45,7 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
     shortcuts: [
       {
         labelKey: 'keyboardShortcuts.shortcuts.addPatient',
-        keys: ['ctrl', 'shift', 'P']
+        keys: ['ctrl', 'P']
       },
       {
         labelKey: 'keyboardShortcuts.shortcuts.switchClinic',
@@ -131,9 +131,9 @@ export function KeyboardShortcutsDialog() {
     id: 'global.add-patient',
     key: 'p',
     ctrl: true,
-    shift: true,
     preventDefault: true,
     global: true,
+    allowInInput: true,
     handler: () => {
       useDialogsStore.getState().close('keyboardShortcuts');
       useDialogsStore.getState().open('addPatient');

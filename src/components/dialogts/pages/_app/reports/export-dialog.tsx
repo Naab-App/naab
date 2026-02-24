@@ -37,17 +37,19 @@ export function ExportDialog(props: ExportDialogProps) {
     >
       <div className="flex flex-col gap-y-6">
         <div className="grid gap-5 px-6">
-          <div className="grid gap-2">
-            <Label className="text-sm font-medium">
-              {t('reports.exportDialog.fields.entityType')}
-            </Label>
-            <CardSelect
-              options={props.exportDialog.entityTypeOptions}
-              value={props.exportDialog.entityType}
-              onChange={props.exportDialog.setEntityType}
-              className="grid gap-2 grid-cols-2"
-            />
-          </div>
+          {!props.exportDialog.hideEntityTypeSelector && (
+            <div className="grid gap-2">
+              <Label className="text-sm font-medium">
+                {t('reports.exportDialog.fields.entityType')}
+              </Label>
+              <CardSelect
+                options={props.exportDialog.entityTypeOptions}
+                value={props.exportDialog.entityType}
+                onChange={props.exportDialog.setEntityType}
+                className="grid gap-2 grid-cols-2"
+              />
+            </div>
+          )}
           <div className="grid gap-2">
             <Label className="text-sm font-medium">
               {t('reports.exportDialog.fields.format')}

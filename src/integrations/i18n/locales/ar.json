@@ -1,5 +1,16 @@
 {
   "common": {
+    "fileSize": {
+      "B": "بايت",
+      "KB": "كب",
+      "MB": "مب",
+      "GB": "جب",
+      "TB": "تب",
+      "PB": "بب",
+      "EB": "إب",
+      "ZB": "زب",
+      "YB": "يب"
+    },
     "appName": "ناب",
     "loading": "جارٍ التحميل...",
     "noResults": "لا توجد نتائج",
@@ -129,7 +140,10 @@
       "clearSearchToReorder": "امسح البحث لإعادة ترتيب الأعمدة",
       "shownInTable": "معروض في الجدول",
       "hiddenFromTable": "مخفي من الجدول",
-      "loadingMore": "جارٍ تحميل المزيد"
+      "loadingMore": "جارٍ تحميل المزيد",
+      "columns": {
+        "createdAt": "تاريخ الإنشاء"
+      }
     },
     "advancedFilter": {
       "where": "حيث",
@@ -143,6 +157,10 @@
       "duplicate": "تكرار",
       "turnIntoGroup": "تحويل إلى مجموعة",
       "value": "القيمة",
+      "emptyState": {
+        "title": "لا توجد تصفيات مطبّقة",
+        "description": "أضف قواعد تصفية لتضييق نتائج البحث"
+      },
       "operators": {
         "contains": "يحتوي على",
         "notContains": "لا يحتوي على",
@@ -1053,16 +1071,25 @@
       "totalAmount": "المبلغ الإجمالي",
       "totalPaid": "اجمالي المدفوع",
       "totalUnpaid": "المتبقي",
-      "status": "الحالة"
+      "status": "الحالة",
+      "gender": "الجنس",
+      "isActive": "حالة التفعيل"
     },
     "tabs": {
       "all": "جميع المرضى",
       "active": "نشط",
       "inactive": "غير نشط"
     },
+    "gender": {
+      "male": "ذكر",
+      "female": "أنثى",
+      "other": "آخر"
+    },
     "status": {
       "active": "نشط",
-      "inactive": "غير نشط"
+      "inactive": "غير نشط",
+      "followUp": "متابعة",
+      "completed": "مكتمل"
     },
     "action": {
       "addPatient": "إضافة مريض"
@@ -1116,6 +1143,11 @@
         "male": "ذكر",
         "female": "أنثى"
       },
+      "dentitionTypeLabel": "نوع الأسنان",
+      "dentitionType": {
+        "adult": "بالغ",
+        "child": "طفل"
+      },
       "dateOfBirthLabel": "تاريخ الميلاد",
       "dateOfBirthPlaceholder": "اختر تاريخ الميلاد",
       "cancelButton": "إلغاء",
@@ -1138,6 +1170,11 @@
       "phoneLabel": "رقم الهاتف",
       "phonePlaceholder": "أدخل رقم الهاتف",
       "genderLabel": "الجنس",
+      "dentitionTypeLabel": "نوع الأسنان",
+      "dentitionType": {
+        "adult": "بالغ",
+        "child": "طفل"
+      },
       "ageLabel": "العمر",
       "agePlaceholder": "أدخل العمر",
       "dateOfBirthLabel": "تاريخ الميلاد",
@@ -1482,7 +1519,7 @@
     "dentists": "لقد وصلت للحد الأقصى من الأطباء",
     "patients": "لقد وصلت للحد الأقصى من المرضى",
     "teamMembers": "لقد وصلت للحد الأقصى من أعضاء الفريق",
-    "storage": "لقد وصلت للحد الأقصى من مساحة التخزين ({{used}} MB/{{limit}} MB). قم بترقية خطتك للحصول على مساحة أكبر."
+    "storage": "لقد وصلت للحد الأقصى من مساحة التخزين ({{used}} مب/{{limit}} مب). قم بترقية خطتك للحصول على مساحة أكبر."
   },
   "branches": {
     "columns": {
@@ -1490,7 +1527,11 @@
       "phone": "الهاتف",
       "address": "العنوان",
       "createdAt": "تاريخ الإنشاء",
-      "status": "الحالة"
+      "status": "الحالة",
+      "code": "الرمز",
+      "email": "البريد الإلكتروني",
+      "city": "المدينة",
+      "isMain": "الفرع الرئيسي"
     },
     "tabs": {
       "all": "جميع الفروع",
@@ -2311,7 +2352,7 @@
         "title": "نقل الملكية",
         "selectOwnerDescription": "اختر عضواً من الفريق لنقل الملكية إليه. بعد النقل، سيتم تخفيض صلاحياتك إلى مشرف.",
         "selectPlaceholder": "اختر المالك الجديد",
-        "noEligibleOwners": "لا يوجد أعضاء مؤهلون لنقل الملكية إليهم. قم بدعوة أو إضافة أعضاء للفريق أولاً.",
+        "noEligibleOwners": "لا يوجد أعضاء مؤهلون لنقل الملكية إليهم.",
         "passwordDescription": "أدخل كلمة المرور للتأكيد على نقل الملكية.",
         "passwordLabel": "كلمة المرور الحالية",
         "passwordPlaceholder": "أدخل كلمة المرور",
@@ -3003,7 +3044,7 @@
     "title": "التقارير",
     "tabs": {
       "all": "الكل",
-      "payments": "المدفوعات",
+      "expenses": "المصروفات",
       "invoices": "الفواتير"
     },
     "actions": {
@@ -3046,7 +3087,8 @@
     },
     "entityType": {
       "payments": "المدفوعات",
-      "invoices": "الفواتير"
+      "invoices": "الفواتير",
+      "expenses": "المصروفات"
     },
     "format": {
       "csv": "CSV",
@@ -3662,7 +3704,10 @@
       "name": "الاسم",
       "price": "السعر",
       "color": "اللون",
-      "status": "الحالة"
+      "status": "الحالة",
+      "code": "الرمز",
+      "description": "الوصف",
+      "sortOrder": "الترتيب"
     },
     "status": {
       "active": "نشط",
@@ -3823,7 +3868,9 @@
       "past": "زيارات سابقة",
       "future": "زيارات قادمة",
       "mine": "زياراتي",
-      "unpaid": "غير مكتملة"
+      "unpaid": "غير مدفوعة",
+      "paid": "مدفوعة",
+      "partial": "مدفوعة جزئيًا"
     },
     "newVisit": "زيارة جديدة",
     "treatments": "علاجات",

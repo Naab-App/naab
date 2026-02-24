@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { memo, useCallback, useEffect, useRef } from 'react';
 import { MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { Command } from 'cmdk';
 import { useTranslation } from 'react-i18next';
@@ -9,12 +9,23 @@ import {
   EmptyMedia,
   EmptyTitle
 } from '@/components/ui/empty';
+import type {
+  CommandPaletteGroup,
+  CommandPaletteItem
+} from '@/constants/core/command-palette';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
-import type { CommandPaletteHook } from '@/hooks/core/command-palette';
 import { cn } from '@/utils/common/cn';
 
 interface ContentSectionProps {
-  commandPalette: CommandPaletteHook;
+  groups: CommandPaletteGroup[];
+  hasResults: boolean;
+  isFetchingVisibleResults: boolean;
+  isFetchingNextPage: boolean;
+  hasNextPage: boolean;
+  fetchNextPage: () => void;
+  query: string;
+  onSelectItem: (item: CommandPaletteItem) => void;
+  setSelectedId: (id: string | undefined) => void;
 }
 
 const SCROLL_THRESHOLD = 50;
@@ -37,11 +48,35 @@ function getItemLabel(
   return t(labelKey);
 }
 
-export function ContentSection(props: ContentSectionProps) {
+export const ContentSection = memo(function ContentSection(
+  props: ContentSectionProps
+) {
+  const {
+    groups,
+    hasResults,
+    isFetchingVisibleResults,
+    isFetchingNextPage,
+    hasNextPage,
+    fetchNextPage,
+    query,
+    onSelectItem,
+    setSelectedId
+  } = props;
+
   const translation = useTranslation();
   const { isMobile } = useBreakpoint();
   const listRef = useRef<HTMLDivElement>(null);
   const hadVisibleEmptyStateRef = useRef(false);
+
+  const onSelectItemRef = useRef(onSelectItem);
+  onSelectItemRef.current = onSelectItem;
+
+  const stableOnSelectItem = useCallback(
+    (item: CommandPaletteItem) => onSelectItemRef.current(item),
+    []
+  );
+
+  const selectionHandler = isMobile ? undefined : setSelectedId;
 
   const handleScroll = useCallback(() => {
     const element = listRef.current;
@@ -52,18 +87,17 @@ export function ContentSection(props: ContentSectionProps) {
 
     if (
       distanceToBottom < SCROLL_THRESHOLD &&
-      props.commandPalette.hasNextPage &&
-      !props.commandPalette.isFetchingNextPage
+      hasNextPage &&
+      !isFetchingNextPage
     ) {
-      props.commandPalette.fetchNextPage();
+      fetchNextPage();
     }
-  }, [props.commandPalette]);
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   const shouldShowEmptyState =
-    !props.commandPalette.hasResults &&
-    (!props.commandPalette.isFetchingVisibleResults ||
-      (props.commandPalette.query.trim().length > 0 &&
-        hadVisibleEmptyStateRef.current));
+    !hasResults &&
+    (!isFetchingVisibleResults ||
+      (query.trim().length > 0 && hadVisibleEmptyStateRef.current));
 
   useEffect(() => {
     if (shouldShowEmptyState) {
@@ -71,10 +105,10 @@ export function ContentSection(props: ContentSectionProps) {
 
       return;
     }
-    if (props.commandPalette.hasResults) {
+    if (hasResults) {
       hadVisibleEmptyStateRef.current = false;
     }
-  }, [props.commandPalette.hasResults, shouldShowEmptyState]);
+  }, [hasResults, shouldShowEmptyState]);
 
   return (
     <Command.List
@@ -85,8 +119,8 @@ export function ContentSection(props: ContentSectionProps) {
         shouldShowEmptyState ? 'py-0' : 'py-2'
       )}
     >
-      {props.commandPalette.hasResults &&
-        props.commandPalette.groups.map((group) => (
+      {hasResults &&
+        groups.map((group) => (
           <Command.Group
             key={group.id}
             heading={
@@ -96,26 +130,15 @@ export function ContentSection(props: ContentSectionProps) {
             }
             className="flex flex-col"
           >
-            {group.items.map((item) => {
-              const itemId = item.id;
-              const itemLabel = getItemLabel(itemId, item.labelKey, (key) =>
-                translation.t(key)
-              );
-
-              return (
-                <ItemRow
-                  key={itemId}
-                  itemRow={{
-                    item,
-                    label: itemLabel,
-                    onSelect: () => props.commandPalette.onSelectItem(item),
-                    onPointerMove: isMobile
-                      ? undefined
-                      : () => props.commandPalette.setSelectedId(itemId)
-                  }}
-                />
-              );
-            })}
+            {group.items.map((item) => (
+              <ItemRow
+                key={item.id}
+                item={item}
+                label={getItemLabel(item.id, item.labelKey, translation.t)}
+                onSelectItem={stableOnSelectItem}
+                setSelectedId={selectionHandler}
+              />
+            ))}
           </Command.Group>
         ))}
       {shouldShowEmptyState && (
@@ -132,4 +155,4 @@ export function ContentSection(props: ContentSectionProps) {
       )}
     </Command.List>
   );
-}
+});

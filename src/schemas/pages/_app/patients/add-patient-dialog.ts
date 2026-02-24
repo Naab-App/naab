@@ -47,6 +47,7 @@ export function createAddPatientFormSchema(t: TFunction) {
       invalidMessage: t('patients.addPatientDialog.validation.phoneInvalid')
     }),
     gender: z.enum(['male', 'female']).nullable().optional(),
+    dentitionType: z.enum(['adult', 'child']).optional(),
     dateOfBirth: z.date().nullable().optional()
   });
 }

@@ -128,6 +128,11 @@ function DataTablePageInner<
   });
 
   const isDataFetching = props.isFetching ?? props.isLoading ?? false;
+  const hasCompletedInitialLoad = useRef(false);
+  if (!isDataFetching && !hasCompletedInitialLoad.current) {
+    hasCompletedInitialLoad.current = true;
+  }
+
   const defaultPageSize = props.pageSize ?? 10;
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
 
@@ -157,7 +162,10 @@ function DataTablePageInner<
     props.data.length === 0 &&
     stableData.length > 0 &&
     !mobileScroll.isLoadingMore;
-  const isTableBusy = isDataFetching && !mobileScroll.isLoadingMore;
+  const isTableBusy =
+    isDataFetching &&
+    hasCompletedInitialLoad.current &&
+    !mobileScroll.isLoadingMore;
   const rawTableData = shouldHoldData ? stableData : effectiveData;
 
   const hasExternalAdvancedFilters = Boolean(props.advancedFilters);

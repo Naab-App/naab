@@ -8,6 +8,7 @@ import {
   useInDrawer
 } from '@/components/ui/drawer';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
+import { useDirection } from '@/hooks/common/use-direction';
 import { cn } from '@/utils/common/cn';
 
 type PopoverMode = 'popover' | 'drawer';
@@ -186,6 +187,7 @@ function PopoverContent(props: PopoverContentProps) {
   } = props;
   const mode = usePopoverMode();
   const inDrawer = useInDrawer();
+  const direction = useDirection();
   const shouldContainOutsideInteractions = mode === 'popover' && inDrawer;
 
   const handleInteractOutside = React.useCallback<
@@ -234,6 +236,7 @@ function PopoverContent(props: PopoverContentProps) {
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Content
         data-slot="popover-content"
+        dir={direction}
         align={align}
         sideOffset={sideOffset}
         collisionPadding={collisionPadding}

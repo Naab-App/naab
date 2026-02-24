@@ -2,7 +2,6 @@ import { flexRender } from '@tanstack/react-table';
 import type { Header } from '@tanstack/react-table';
 import { AnimatedSortIcon } from '@/components/common/data-table/animated-sort-icon';
 import { TruncateText } from '@/components/common/truncate-text';
-import { Button } from '@/components/ui/button';
 import { cn } from '@/utils/common/cn';
 
 interface DataTableHeaderAlignClasses {
@@ -46,12 +45,10 @@ export function DataTableHeaderContent<TData>(
 
   if (canSort) {
     return (
-      <Button
-        variant="ghost"
-        size="sm"
-        suffixIcon={sortIcon}
+      <button
+        type="button"
         className={cn(
-          'gap-1.5 px-2 min-w-0 w-full h-full rounded-none hover:bg-transparent active:bg-transparent focus-visible:bg-transparent focus-visible:ring-0',
+          'flex items-center gap-1.5 px-2 min-w-0 w-full h-full text-sm cursor-pointer outline-none',
           alignClasses.justify
         )}
         onClick={(event) => {
@@ -65,7 +62,8 @@ export function DataTableHeaderContent<TData>(
         }}
       >
         <TruncateText>{headerContent}</TruncateText>
-      </Button>
+        {sortIcon}
+      </button>
     );
   }
 

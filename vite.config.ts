@@ -13,7 +13,11 @@ export default defineConfig({
       target: 'react',
       autoCodeSplitting: false
     }),
-    viteReact(),
+    viteReact({
+      babel: {
+        plugins: ['babel-plugin-react-compiler']
+      }
+    }),
     tailwindcss(),
     compression({ algorithm: 'gzip' }),
     compression({ algorithm: 'brotliCompress', filename: '[path][base].br' }),

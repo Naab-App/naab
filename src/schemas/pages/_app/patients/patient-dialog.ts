@@ -59,7 +59,8 @@ export function createPatientFormSchema(
       allowUnchangedLegacyPhone,
       originalPhone
     ),
-    gender: z.enum(['male', 'female']).nullable().optional()
+    gender: z.enum(['male', 'female']).nullable().optional(),
+    dentitionType: z.enum(['adult', 'child']).optional()
   });
 }
 

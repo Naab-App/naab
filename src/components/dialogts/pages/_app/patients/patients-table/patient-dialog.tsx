@@ -1,5 +1,6 @@
 import { PencilSimpleIcon, UsersIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import { DentitionTypeSelect } from '@/components/common/dentition-type-select/dentition-type-select';
 import { Form } from '@/components/common/form-wrapper';
 import { GenderSelect } from '@/components/common/gender-select/gender-select';
 import { LimitedButton } from '@/components/common/limited-button';
@@ -91,6 +92,26 @@ export function PatientDialog(props: PatientDialogProps) {
                     value={field.value}
                     onChange={field.onChange}
                     disabled={dialog.isSubmitting}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={dialog.form.control}
+            name="dentitionType"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>
+                  {t('patients.patientDialog.dentitionTypeLabel')}
+                </FormLabel>
+                <FormControl>
+                  <DentitionTypeSelect
+                    value={field.value}
+                    onChange={field.onChange}
+                    disabled={dialog.isSubmitting}
+                    translationPrefix="patients.patientDialog"
                   />
                 </FormControl>
                 <FormMessage />

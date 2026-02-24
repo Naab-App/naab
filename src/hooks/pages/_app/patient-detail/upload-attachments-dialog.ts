@@ -57,7 +57,7 @@ export function useUploadAttachmentsDialog(
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    if (!options.isOpen) return;
+    if (options.isOpen) return;
     setPendingUploads((prev) => {
       prev.forEach((f) => {
         if (f.blobUrl) URL.revokeObjectURL(f.blobUrl);

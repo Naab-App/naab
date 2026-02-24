@@ -23,6 +23,7 @@ interface PatientData {
   patientName: string;
   patientPhone: string | null;
   patientGender: 'male' | 'female' | 'other' | null;
+  patientDentitionType?: 'adult' | 'child';
   currentAllergyIds?: string[];
 }
 
@@ -39,6 +40,7 @@ export function usePatientDialog(options?: PatientDialogOptions) {
   const patientName = patient?.patientName ?? '';
   const patientPhone = patient?.patientPhone ?? '';
   const patientGender = patient?.patientGender ?? null;
+  const patientDentitionType = patient?.patientDentitionType ?? 'adult';
   const currentAllergyIds = useMemo(
     () => patient?.currentAllergyIds ?? [],
     [patient?.currentAllergyIds]
@@ -78,16 +80,24 @@ export function usePatientDialog(options?: PatientDialogOptions) {
       return {
         name: patientName,
         phone: patientPhone,
-        gender: patientGender === 'other' ? null : patientGender
+        gender: patientGender === 'other' ? null : patientGender,
+        dentitionType: patientDentitionType
       };
     }
 
     return {
       name: '',
       phone: '',
-      gender: null as 'male' | 'female' | null
+      gender: null as 'male' | 'female' | null,
+      dentitionType: 'adult' as const
     };
-  }, [patientGender, patientId, patientName, patientPhone]);
+  }, [
+    patientDentitionType,
+    patientGender,
+    patientId,
+    patientName,
+    patientPhone
+  ]);
 
   const form = useForm<PatientFormSchema>({
     defaultValues: defaultFormValues,
@@ -162,7 +172,8 @@ export function usePatientDialog(options?: PatientDialogOptions) {
             body: {
               fullName,
               phone: values.phone?.trim() || null,
-              gender: values.gender ?? null
+              gender: values.gender ?? null,
+              dentitionType: values.dentitionType
             }
           },
           {
@@ -183,7 +194,10 @@ export function usePatientDialog(options?: PatientDialogOptions) {
           {
             fullName,
             ...(values.phone?.trim() ? { phone: values.phone.trim() } : {}),
-            ...(values.gender ? { gender: values.gender } : {})
+            ...(values.gender ? { gender: values.gender } : {}),
+            ...(values.dentitionType
+              ? { dentitionType: values.dentitionType }
+              : {})
           },
           {
             onSuccess: (created) => {

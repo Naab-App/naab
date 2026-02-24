@@ -147,6 +147,7 @@ export interface VisitListFilters {
   excludeFinished?: boolean;
   upcomingOnly?: boolean;
   unpaidOnly?: boolean;
+  invoiceStatus?: InvoiceStatus;
   page?: number;
   limit?: number;
   sortBy?: 'createdAt' | 'scheduledAt' | 'status';

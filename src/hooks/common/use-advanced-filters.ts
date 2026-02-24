@@ -462,17 +462,7 @@ function createAdvancedFiltersController(
       return state.fields;
     },
     initialize() {
-      updateDraftRoot((previousRoot) => {
-        if (previousRoot.items.length > 0) {
-          return previousRoot;
-        }
-
-        return {
-          ...previousRoot,
-          connector: 'and',
-          items: [createEmptyRule(state.fields)]
-        };
-      });
+      void 0;
     },
     addRule(groupId: string) {
       updateDraftRoot((previousRoot) =>

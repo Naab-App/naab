@@ -1,6 +1,8 @@
 import type { paths } from '@/@types/generated/api';
 import type { UseQueryOptions } from '@tanstack/react-query';
 
+export type DentitionType = 'adult' | 'child';
+
 export type PatientDashboardStatus =
   | 'active'
   | 'followUp'
@@ -11,6 +13,7 @@ type PatientBaseResponse =
   paths['/api/v1/patients/{patientId}']['get']['responses']['200']['content']['application/json'] & {
     lastVisitAt?: string | null;
     lateVisitCount?: number;
+    dentitionType?: DentitionType;
   };
 
 type RawPatientListResponse =
@@ -30,7 +33,9 @@ export type PatientDentistsResponse =
 
 export type CreatePatientRequest = NonNullable<
   paths['/api/v1/patients']['post']['requestBody']
->['content']['application/json'];
+>['content']['application/json'] & {
+  dentitionType?: DentitionType;
+};
 export type CreatePatientResponse = PatientBaseResponse;
 
 type UpdatePatientRequestBase = NonNullable<
@@ -39,6 +44,7 @@ type UpdatePatientRequestBase = NonNullable<
 
 export type UpdatePatientRequest = UpdatePatientRequestBase & {
   isActive?: boolean;
+  dentitionType?: DentitionType;
 };
 export type UpdatePatientResponse = PatientBaseResponse;
 export type RestorePatientResponse = PatientBaseResponse;

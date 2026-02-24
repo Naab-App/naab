@@ -126,7 +126,11 @@ export function PatientHeaderProfile(props: PatientHeaderProfileProps) {
         <motion.div
           className="flex items-center gap-2 text-xs md:text-sm text-text-secondary bg-background-surface border border-border-default rounded-lg px-2 md:px-3 py-1 md:py-1.5 cursor-pointer"
           initial="idle"
-          animate="idle"
+          animate={
+            !isMobile && props.patientHeader.patientDetail.isEditNotesOpen
+              ? 'hover'
+              : 'idle'
+          }
           whileHover={isMobile ? undefined : 'hover'}
           whileTap={isMobile ? undefined : 'tap'}
           variants={

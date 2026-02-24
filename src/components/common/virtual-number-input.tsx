@@ -31,7 +31,7 @@ export function VirtualNumberInput(props: VirtualNumberInputProps) {
 
   return (
     <div className={cn('flex flex-col items-center', props.className)}>
-      <div className="flex items-center justify-center gap-1 flex-row-reverse">
+      <div className="flex items-center justify-center gap-1 ltr:flex-row rtl:flex-row-reverse">
         <span
           className={cn(
             'text-5xl font-bold transition-colors duration-100',

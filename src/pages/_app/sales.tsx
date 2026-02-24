@@ -7,7 +7,7 @@ import { useExportDialog } from '@/hooks/pages/_app/reports/export-dialog';
 import { useSalesTableSection } from '@/hooks/pages/_app/sales/sales-table-section';
 
 export function SalesPage() {
-  const exportDialog = useExportDialog({ defaultEntityType: 'invoices' });
+  const exportDialog = useExportDialog({ defaultEntityType: 'invoices', hideEntityTypeSelector: true });
   const salesTableSection = useSalesTableSection({
     onOpenExportDialog: exportDialog.openDialog
   });

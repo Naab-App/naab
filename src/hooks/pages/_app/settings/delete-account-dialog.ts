@@ -80,6 +80,7 @@ export function useDeleteAccountDialog(options: DeleteAccountDialogOptions) {
             void 0;
           }
           queryClient.clear();
+          queryClient.removeQueries();
           navigate({ to: '/sign-in', replace: true });
         },
         onError: (error) => handleApiError(error)

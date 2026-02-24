@@ -11,7 +11,6 @@ export type CommandPaletteLevelType =
 export interface CommandPaletteLevelBase {
   type: CommandPaletteLevelType;
   query: string;
-  selectedId?: string;
 }
 
 export interface CommandPaletteRootLevel extends CommandPaletteLevelBase {

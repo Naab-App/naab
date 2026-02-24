@@ -8,42 +8,42 @@ export const queryOptions = {
     tanstackQueryOptions({
       queryKey: keys.init(),
       queryFn: () => functions.getDashboardInit(),
-      staleTime: STALE_TIME.SHORT,
+      staleTime: STALE_TIME.DEFAULT,
       gcTime: GC_TIME.DEFAULT
     }),
   stats: () =>
     tanstackQueryOptions({
       queryKey: keys.stats(),
       queryFn: () => functions.getDashboardStats(),
-      staleTime: STALE_TIME.SHORT,
+      staleTime: STALE_TIME.DEFAULT,
       gcTime: GC_TIME.DEFAULT
     }),
   popularTreatments: () =>
     tanstackQueryOptions({
       queryKey: keys.popularTreatments(),
       queryFn: () => functions.getPopularTreatments(),
-      staleTime: STALE_TIME.DEFAULT,
-      gcTime: GC_TIME.DEFAULT
+      staleTime: STALE_TIME.LONG,
+      gcTime: GC_TIME.LONG
     }),
   visitorStats: (days: number = 90) =>
     tanstackQueryOptions({
       queryKey: keys.visitorStats(days),
       queryFn: () => functions.getVisitorStats(days),
-      staleTime: STALE_TIME.DEFAULT,
-      gcTime: GC_TIME.DEFAULT
+      staleTime: STALE_TIME.LONG,
+      gcTime: GC_TIME.LONG
     }),
   cashFlow: (period: 'weekly' | 'monthly' = 'weekly') =>
     tanstackQueryOptions({
       queryKey: keys.cashFlow(period),
       queryFn: () => functions.getCashFlow(period),
-      staleTime: STALE_TIME.SHORT,
+      staleTime: STALE_TIME.DEFAULT,
       gcTime: GC_TIME.DEFAULT
     }),
   salesStats: () =>
     tanstackQueryOptions({
       queryKey: keys.salesStats(),
       queryFn: () => functions.getSalesStats(),
-      staleTime: STALE_TIME.SHORT,
+      staleTime: STALE_TIME.DEFAULT,
       gcTime: GC_TIME.DEFAULT
     }),
   stockOverview: () =>
@@ -57,8 +57,8 @@ export const queryOptions = {
     tanstackQueryOptions({
       queryKey: keys.dentistPatients(dentistId),
       queryFn: () => functions.getDentistPatientCount(dentistId),
-      staleTime: STALE_TIME.DEFAULT,
-      gcTime: GC_TIME.DEFAULT
+      staleTime: STALE_TIME.LONG,
+      gcTime: GC_TIME.LONG
     })
 };
 

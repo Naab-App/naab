@@ -45,8 +45,7 @@ export type CommandPaletteHook = ReturnType<typeof useCommandPalette>;
 
 const ROOT_LEVEL: CommandPaletteRootLevel = {
   type: 'root',
-  query: '',
-  selectedId: undefined
+  query: ''
 };
 
 const MIN_SEARCH_LENGTH = 1;
@@ -125,6 +124,7 @@ export function useCommandPalette() {
   const [levelStack, setLevelStack] = useState<CommandPaletteLevelState[]>([
     ROOT_LEVEL
   ]);
+  const [selectedId, setSelectedId] = useState<string | undefined>();
 
   const currentLevel = levelStack[levelStack.length - 1] ?? ROOT_LEVEL;
   const initialAutoOpenQuery = commandPaletteOpenOptions?.initialQuery;
@@ -141,6 +141,7 @@ export function useCommandPalette() {
         query: initialAutoOpenQuery ?? ''
       }
     ]);
+    setSelectedId(undefined);
   }, [isOpen, initialAutoOpenQuery]);
 
   const updateCurrentLevel = useCallback(
@@ -166,15 +167,9 @@ export function useCommandPalette() {
     [updateCurrentLevel]
   );
 
-  const setSelectedId = useCallback(
-    (value: string | undefined) => {
-      updateCurrentLevel((level) => ({ ...level, selectedId: value }));
-    },
-    [updateCurrentLevel]
-  );
-
   const pushLevel = useCallback((next: CommandPaletteLevelState) => {
     setLevelStack((prev) => [...prev, next]);
+    setSelectedId(undefined);
   }, []);
 
   const goBack = useCallback(() => {
@@ -183,24 +178,25 @@ export function useCommandPalette() {
 
       return prev.slice(0, -1);
     });
+    setSelectedId(undefined);
   }, []);
 
   const canGoBack = levelStack.length > 1;
 
   const openPatientsLevel = useCallback(() => {
-    pushLevel({ type: 'patients', query: '', selectedId: undefined });
+    pushLevel({ type: 'patients', query: '' });
   }, [pushLevel]);
 
   const openSettingsLevel = useCallback(() => {
-    pushLevel({ type: 'settings', query: '', selectedId: undefined });
+    pushLevel({ type: 'settings', query: '' });
   }, [pushLevel]);
 
   const openSalesLevel = useCallback(() => {
-    pushLevel({ type: 'sales', query: '', selectedId: undefined });
+    pushLevel({ type: 'sales', query: '' });
   }, [pushLevel]);
 
   const openStaffLevel = useCallback(() => {
-    pushLevel({ type: 'staff', query: '', selectedId: undefined });
+    pushLevel({ type: 'staff', query: '' });
   }, [pushLevel]);
 
   const openPatientTabsLevel = useCallback(
@@ -209,8 +205,7 @@ export function useCommandPalette() {
         type: 'patientTabs',
         patientId: params.patientId,
         patientName: params.patientName,
-        query: '',
-        selectedId: undefined
+        query: ''
       });
     },
     [pushLevel]
@@ -265,9 +260,8 @@ export function useCommandPalette() {
 
   const isRootLevel = currentLevel.type === 'root';
   const shouldPrefetchPatients =
-    isRootLevel && currentLevel.selectedId === 'navigation.patients';
-  const shouldPrefetchStaff =
-    isRootLevel && currentLevel.selectedId === 'navigation.staff';
+    isRootLevel && selectedId === 'navigation.patients';
+  const shouldPrefetchStaff = isRootLevel && selectedId === 'navigation.staff';
 
   const patientsSearchQuery = resolveEntitySearchQuery({
     currentLevelType: currentLevel.type,
@@ -736,22 +730,26 @@ export function useCommandPalette() {
     [groups]
   );
 
+  const selectedIdRef = useRef(selectedId);
+  selectedIdRef.current = selectedId;
+
+  const flatItemsRef = useRef(flatItems);
+  flatItemsRef.current = flatItems;
+
   useEffect(() => {
     if (!flatItems.length) {
-      if (currentLevel.selectedId !== undefined) {
+      if (selectedId !== undefined) {
         setSelectedId(undefined);
       }
 
       return;
     }
 
-    const exists = flatItems.some(
-      (item) => item.id === currentLevel.selectedId
-    );
+    const exists = flatItems.some((item) => item.id === selectedId);
     if (!exists) {
-      setSelectedId(flatItems[0].id);
+      setSelectedId(flatItems[0]?.id);
     }
-  }, [currentLevel.selectedId, flatItems, setSelectedId]);
+  }, [selectedId, flatItems]);
 
   const hasResults = groups.some((group) => group.items.length > 0);
 
@@ -789,8 +787,8 @@ export function useCommandPalette() {
   );
 
   const openSubLevel = useCallback(() => {
-    const selected = flatItems.find(
-      (item) => item.id === currentLevel.selectedId
+    const selected = flatItemsRef.current.find(
+      (item) => item.id === selectedIdRef.current
     );
     if (!selected?.onOpenSubLevel) {
       return false;
@@ -798,18 +796,22 @@ export function useCommandPalette() {
     selected.onOpenSubLevel();
 
     return true;
-  }, [currentLevel.selectedId, flatItems]);
+  }, []);
 
   const canOpenSubLevel = useMemo(() => {
-    const selected = flatItems.find(
-      (item) => item.id === currentLevel.selectedId
-    );
+    const selected = flatItems.find((item) => item.id === selectedId);
 
     return Boolean(selected?.onOpenSubLevel);
-  }, [currentLevel.selectedId, flatItems]);
+  }, [selectedId, flatItems]);
 
   const drillInKey: 'ArrowLeft' | 'ArrowRight' = 'ArrowLeft';
   const backKey: 'ArrowLeft' | 'ArrowRight' = 'ArrowRight';
+
+  const canGoBackRef = useRef(canGoBack);
+  canGoBackRef.current = canGoBack;
+
+  const currentQueryLengthRef = useRef(currentLevel.query.length);
+  currentQueryLengthRef.current = currentLevel.query.length;
 
   const onKeyDown = useCallback(
     (event: ReactKeyboardEvent) => {
@@ -824,11 +826,11 @@ export function useCommandPalette() {
       }
 
       const shouldGoBack = event.key === backKey || event.key === 'Backspace';
-      if (!shouldGoBack || !canGoBack) {
+      if (!shouldGoBack || !canGoBackRef.current) {
         return;
       }
 
-      if (event.key === 'Backspace' && currentLevel.query.length > 0) {
+      if (event.key === 'Backspace' && currentQueryLengthRef.current > 0) {
         return;
       }
 
@@ -836,7 +838,7 @@ export function useCommandPalette() {
       event.stopPropagation();
       goBack();
     },
-    [canGoBack, currentLevel.query.length, goBack, openSubLevel]
+    [goBack, openSubLevel]
   );
 
   return {
@@ -844,7 +846,7 @@ export function useCommandPalette() {
     setQuery,
     groups,
     hasResults,
-    selectedId: currentLevel.selectedId,
+    selectedId,
     setSelectedId,
     onSelectItem,
     isFetching,

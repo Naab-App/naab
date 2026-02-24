@@ -8,7 +8,7 @@ import type { UploadAttachmentsDialogUiHook } from '@/hooks/pages/_app/patient-d
 import { cn } from '@/utils/common/cn';
 
 const FILE_SIZES = [
-  'Bytes',
+  'B',
   'KB',
   'MB',
   'GB',
@@ -19,14 +19,18 @@ const FILE_SIZES = [
   'YB'
 ] as const;
 
-function formatBytes(bytes: number, decimals = 2): string {
-  if (!+bytes) return '0 Bytes';
+function formatBytes(
+  bytes: number,
+  t: (key: string) => string,
+  decimals = 2
+): string {
+  if (!+bytes) return `0 ${t('common.fileSize.B')}`;
   const k = 1024;
   const dm = decimals < 0 ? 0 : decimals;
   const i = Math.floor(Math.log(bytes) / Math.log(k));
   const unit = FILE_SIZES[i] || FILE_SIZES[FILE_SIZES.length - 1];
 
-  return `${Number.parseFloat((bytes / k ** i).toFixed(dm))} ${unit}`;
+  return `${Number.parseFloat((bytes / k ** i).toFixed(dm))} ${t(`common.fileSize.${unit}`)}`;
 }
 
 interface UploadAttachmentsDialogProps {
@@ -67,7 +71,6 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
       open={isOpen}
       onOpenChange={handleOpenChange}
       title={t('patientDetail.uploadAttachmentsDialog.title')}
-      description={t('patientDetail.uploadAttachmentsDialog.description')}
       icon={UploadSimpleIcon}
       maxWidth="md:max-w-[520px]"
       isLoading={isSubmitting}
@@ -91,7 +94,7 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
           role={canUpload ? 'button' : undefined}
           tabIndex={canUpload ? 0 : undefined}
           className={cn(
-            'mx-6 mb-4 rounded-xl border-2 border-dashed transition-all duration-200',
+            'mx-6 rounded-xl border-2 border-dashed transition-all duration-200',
             isStorageFull
               ? 'border-destructive/50 bg-destructive/5'
               : isDragActive
@@ -162,7 +165,8 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
                     {t('fileUpload.orDragDrop')}
                   </p>
                   <p className="text-xs text-text-tertiary">
-                    ({t('fileUpload.maxFileSize')}: {formatBytes(maxFileSize)})
+                    ({t('fileUpload.maxFileSize')}:{' '}
+                    {formatBytes(maxFileSize, t)})
                   </p>
                 </div>
               </>
@@ -191,7 +195,7 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
               exit={{ opacity: 0, height: 0 }}
               transition={{ duration: 0.2 }}
             >
-              <div className="border-t border-border-subtle">
+              <div className="border-t border-border-subtle mt-4">
                 <div className="px-6 py-3">
                   <p className="text-sm font-medium text-text-primary">
                     {isUploading
@@ -204,7 +208,7 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
                         )}
                   </p>
                 </div>
-                <div className="max-h-[240px] overflow-y-auto">
+                <div className="max-h-[240px] overflow-y-auto hide-scrollbar">
                   <AnimatePresence mode="popLayout">
                     {pendingUploads.map((upload) => (
                       <PendingUploadRow

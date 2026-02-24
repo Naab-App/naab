@@ -1,5 +1,6 @@
 import { UsersIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import { DentitionTypeSelect } from '@/components/common/dentition-type-select/dentition-type-select';
 import { Form } from '@/components/common/form-wrapper';
 import { GenderSelect } from '@/components/common/gender-select/gender-select';
 import { LimitedButton } from '@/components/common/limited-button';
@@ -79,6 +80,25 @@ export function AddPatientDialog(props: AddPatientDialogProps) {
                 </FormLabel>
                 <FormControl>
                   <GenderSelect
+                    value={field.value}
+                    onChange={field.onChange}
+                    disabled={props.addPatientDialog.isSubmitting}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={props.addPatientDialog.form.control}
+            name="dentitionType"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>
+                  {t('patients.addPatientDialog.dentitionTypeLabel')}
+                </FormLabel>
+                <FormControl>
+                  <DentitionTypeSelect
                     value={field.value}
                     onChange={field.onChange}
                     disabled={props.addPatientDialog.isSubmitting}

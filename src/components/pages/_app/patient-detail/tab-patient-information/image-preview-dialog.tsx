@@ -1,11 +1,19 @@
-import { DownloadSimpleIcon, XIcon } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
+import { DownloadSimpleIcon, ImageIcon, XIcon } from '@phosphor-icons/react';
 import { TruncateText } from '@/components/common/truncate-text';
 import {
   Dialog,
   DialogClose,
-  DialogContent
+  DialogContent,
+  DialogHeader,
+  DialogTitle
 } from '@/components/dialogts/ui/dialog';
 import { Button } from '@/components/ui/button';
+import {
+  Tooltip,
+  TooltipPopup,
+  TooltipTrigger
+} from '@/components/ui/tooltip';
 import type {
   PatientAttachment,
   PatientAttachmentsHook
@@ -19,6 +27,7 @@ interface ImagePreviewDialogProps {
 }
 
 export function ImagePreviewDialog(props: ImagePreviewDialogProps) {
+  const { t } = useTranslation();
   const attachment = props.attachment;
   if (!attachment) return null;
 
@@ -26,45 +35,51 @@ export function ImagePreviewDialog(props: ImagePreviewDialogProps) {
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className="p-0 border-0 bg-transparent shadow-none md:max-w-[90vw] md:max-h-[90vh] w-auto"
+        className="p-0 gap-0 overflow-hidden md:max-w-[90vw] md:max-h-[90vh]"
       >
-        <div className="relative flex flex-col items-center">
-          <div className="absolute top-3 end-3 z-10 flex items-center gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              className="size-9 p-0 rounded-full bg-black/50 hover:bg-black/70 text-white border-0 backdrop-blur-sm"
-              onClick={() =>
-                props.patientAttachments.handleDownload(attachment)
-              }
-            >
-              <DownloadSimpleIcon className="size-5" weight="bold" />
-            </Button>
-            <DialogClose asChild>
-              <Button
-                variant="secondary"
-                size="sm"
-                className="size-9 p-0 rounded-full bg-black/50 hover:bg-black/70 text-white border-0 backdrop-blur-sm"
-              >
-                <XIcon className="size-5" weight="bold" />
-              </Button>
-            </DialogClose>
+        <DialogHeader className="flex flex-row items-center gap-3 px-5 pb-3 pt-4 bg-background-base border-b border-border-subtle md:bg-background-surface min-w-0">
+          <div className="rounded-xl bg-background-base p-2 border shrink-0">
+            <ImageIcon size={24} weight="duotone" />
           </div>
-          <div className="relative max-w-[90vw] max-h-[85vh] overflow-hidden rounded-2xl">
-            <img
-              src={attachment.url}
-              alt={attachment.name}
-              className="max-w-full max-h-[85vh] object-contain rounded-2xl"
-            />
-          </div>
-          <div className="absolute bottom-0 inset-x-0 bg-linear-to-t from-black/70 to-transparent p-4 pt-12 rounded-b-2xl">
-            <TruncateText as="p" className="text-white text-sm font-medium">
-              {attachment.name}
-            </TruncateText>
-            <p className="text-white/70 text-xs">
+          <div className="flex flex-col gap-0.5 min-w-0 flex-1">
+            <DialogTitle>
+              <TruncateText>{attachment.name}</TruncateText>
+            </DialogTitle>
+            <p className="text-xs text-text-tertiary text-start">
               {props.patientAttachments.formatFileSize(attachment.size)}
             </p>
           </div>
+          <div className="flex items-center gap-1 shrink-0">
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    variant="ghost"
+                    size="iconSm"
+                    roundness="full"
+                    onClick={() =>
+                      props.patientAttachments.handleDownload(attachment)
+                    }
+                  />
+                }
+              >
+                <DownloadSimpleIcon className="size-5" />
+              </TooltipTrigger>
+              <TooltipPopup>{t('common.download')}</TooltipPopup>
+            </Tooltip>
+            <DialogClose asChild>
+              <Button variant="ghost" size="iconSm" roundness="full">
+                <XIcon className="size-5" />
+              </Button>
+            </DialogClose>
+          </div>
+        </DialogHeader>
+        <div className="flex flex-1 items-center justify-center min-h-0 overflow-hidden bg-background-base p-4 md:p-6">
+          <img
+            src={attachment.url}
+            alt={attachment.name}
+            className="max-w-full max-h-full object-contain rounded-lg"
+          />
         </div>
       </DialogContent>
     </Dialog>

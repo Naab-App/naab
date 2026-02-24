@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { CloudArrowUpIcon, PackageIcon, XIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/use-permissions';
 import { cn } from '@/utils/common/cn';
@@ -161,9 +161,9 @@ export function ProductImageUpload(props: ProductImageUploadProps) {
     <div className={cn('relative', props.className)}>
       <div
         className={cn(
-          'relative overflow-hidden rounded-xl border-2 transition-all duration-200',
+          'relative overflow-hidden rounded-xl border transition-all duration-200',
           'flex items-center justify-center',
-          'border-border-default bg-background-base shadow-sm',
+          'border-border-default bg-(--background-card) shadow-xs',
           isDragOver && !currentImage && 'border-primary bg-primary/5',
           isUploadDisabled
             ? 'cursor-not-allowed opacity-70'
@@ -221,20 +221,15 @@ export function ProductImageUpload(props: ProductImageUploadProps) {
         props.onDelete &&
         !isDeleteDisabled &&
         !isUploadInProgress && (
-          <Button
-            variant="outline"
+          <IconButton
+            variant="ghost"
             size="equal"
             roundness="full"
-            className="group absolute -end-2 -top-2 z-10 size-7 border-border-default bg-background-base shadow-sm hover:border-error hover:bg-error/10"
+            className="absolute -top-2 -end-2 size-6 bg-red-50 border border-red-200 shadow-sm hover:bg-red-100 transition-all duration-200 z-10 p-[5px]"
             onClick={handleDelete}
-            aria-label={t('common.delete')}
-          >
-            <XIcon
-              size={14}
-              weight="bold"
-              className="text-text-secondary transition-colors duration-200 group-hover:text-error"
-            />
-          </Button>
+            icon={<XIcon className="size-4 text-error" weight="bold" />}
+            tooltip={t('common.tooltips.deletePhoto')}
+          />
         )}
       <input
         ref={inputRef}

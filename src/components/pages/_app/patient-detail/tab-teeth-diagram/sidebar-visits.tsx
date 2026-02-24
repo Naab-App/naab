@@ -1,13 +1,16 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { StockItemListItem } from '@/api/stock/types';
+import type { VisitResponse } from '@/api/visits/types';
 import {
   CalendarBlankIcon,
   CalendarIcon,
   PlusIcon,
   ReceiptIcon,
+  TrashIcon,
   UserIcon
 } from '@phosphor-icons/react';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
+import { DeleteConfirmationDialog } from '@/components/dialogts/common/delete-confirmation-dialog/delete-confirmation-dialog';
 import { SidebarVisitCard } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-visit-card';
 import type { VisitStockItem } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/tab-teeth-diagram';
 import { Badge } from '@/components/ui/badge';
@@ -16,6 +19,7 @@ import {
   ContextMenu,
   ContextMenuContent,
   ContextMenuItem,
+  ContextMenuSeparator,
   ContextMenuTrigger
 } from '@/components/ui/context-menu';
 import {
@@ -52,6 +56,7 @@ interface SidebarVisitsProps {
 
 interface VisitsListContentProps extends SidebarVisitsProps {
   visitRefs: React.MutableRefObject<Map<string, HTMLDivElement>>;
+  onRequestDelete: (visit: VisitResponse) => void;
 }
 
 function canPayVisitInvoice(visit: {
@@ -67,7 +72,14 @@ function canPayVisitInvoice(visit: {
   );
 }
 
-const FILTER_OPTIONS: VisitFilter[] = ['past', 'future', 'mine', 'unpaid'];
+const FILTER_OPTIONS: VisitFilter[] = [
+  'past',
+  'future',
+  'mine',
+  'unpaid',
+  'paid',
+  'partial'
+];
 
 function VisitFilterBadges(props: {
   activeFilters: Set<VisitFilter>;
@@ -144,7 +156,7 @@ function VisitsListContent(props: VisitsListContentProps) {
                   isSelected={diagram.selectedVisitId === visit.id}
                   isLocked={diagram.isVisitLocked(visit)}
                   onSelect={() => diagram.selectVisit(visit.id)}
-                  onDelete={() => diagram.deleteVisit(visit.id)}
+                  onDelete={() => props.onRequestDelete(visit)}
                   onPayInvoice={() => handlePayInvoice(visit)}
                   onPrefetchInvoice={() => prefetchInvoice(visit)}
                   onUpdateVisit={diagram.updateVisit}
@@ -192,12 +204,24 @@ function VisitsListContent(props: VisitsListContentProps) {
                   {t('teethDiagram.payInvoice')}
                 </ContextMenuItem>
               )}
+              <ContextMenuSeparator />
+              <ContextMenuItem
+                icon={<TrashIcon weight="duotone" />}
+                onSelect={() => props.onRequestDelete(visit)}
+                className="text-error focus:text-error"
+              >
+                {t('common.delete')}
+              </ContextMenuItem>
             </ContextMenuContent>
           </ContextMenu>
         ))}
       </div>
     </div>
   );
+}
+
+function visitHasContent(visit: VisitResponse): boolean {
+  return visit.toothTreatments.length > 0 || visit.stockItems.length > 0;
 }
 
 export function SidebarVisits(props: SidebarVisitsProps) {
@@ -215,6 +239,26 @@ export function SidebarVisits(props: SidebarVisitsProps) {
   } = props.sidebarVisits;
 
   const visitRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+  const [pendingDeleteVisit, setPendingDeleteVisit] =
+    useState<VisitResponse | null>(null);
+
+  const handleRequestDelete = useCallback(
+    (visit: VisitResponse) => {
+      if (visitHasContent(visit)) {
+        setPendingDeleteVisit(visit);
+      } else {
+        diagram.deleteVisit(visit.id);
+      }
+    },
+    [diagram]
+  );
+
+  const handleConfirmDelete = useCallback(() => {
+    if (pendingDeleteVisit) {
+      diagram.deleteVisit(pendingDeleteVisit.id);
+      setPendingDeleteVisit(null);
+    }
+  }, [diagram, pendingDeleteVisit]);
 
   useEffect(() => {
     if (diagram.selectedVisitId) {
@@ -223,92 +267,121 @@ export function SidebarVisits(props: SidebarVisitsProps) {
     }
   }, [diagram.selectedVisitId]);
 
+  const deleteDialog = (
+    <DeleteConfirmationDialog
+      open={!!pendingDeleteVisit}
+      onOpenChange={(open) => {
+        if (!open) setPendingDeleteVisit(null);
+      }}
+      title={t('bigCalendar.deleteVisitDialog.title')}
+      description={t('bigCalendar.deleteVisitDialog.description', {
+        name: diagram.patient?.fullName ?? ''
+      })}
+      confirmLabel={t('bigCalendar.deleteVisitDialog.confirmButton')}
+      onConfirm={handleConfirmDelete}
+    />
+  );
+
   if (!useDrawerMode) {
     return (
-      <div className="flex flex-col w-90 shrink-0 m-2.5 border border-border-default rounded-lg bg-background-base overflow-hidden">
-        <VisitFilterBadges
-          activeFilters={activeFilters}
-          toggleFilter={toggleFilter}
-          currentDentistId={currentDentistId}
-          t={t}
-        />
-        <div className="relative flex-1 min-h-0 h-full">
-          {isFilterChanging && (
-            <div className="absolute inset-0 z-10 flex items-center justify-center bg-background-base/60 backdrop-blur-[1px]">
-              <LoadingSpinner size="sm" />
-            </div>
-          )}
-          <div className="h-full">
-            <VisitsListContent {...props} visitRefs={visitRefs} />
-          </div>
-        </div>
-        <div className="p-2 border-t border-border-default">
-          <Button
-            variant="primary"
-            size="lgp"
-            className="w-full justify-center gap-1.5"
-            onClick={diagram.createVisit}
-            disabled={diagram.isCreatingVisit}
-          >
-            <PlusIcon className="size-4" weight="bold" />
-            {t('teethDiagram.newVisit')}
-          </Button>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <Drawer
-      open={isMobileSidebarOpen}
-      onOpenChange={setIsMobileSidebarOpen}
-      direction={direction === 'rtl' ? 'right' : 'left'}
-    >
-      <DrawerTrigger asChild>
-        <Button
-          type="button"
-          variant="primary"
-          size="equal"
-          roundness="full"
-          className="fixed end-4 z-40 size-12 rounded-full shadow-sm transition-transform duration-200 active:scale-95"
-          style={{ bottom: 'calc(env(safe-area-inset-bottom) + 5rem)' }}
-          aria-label={t('patientDetail.tabs.visitHistory')}
-        >
-          <CalendarBlankIcon className="size-5" weight="duotone" />
-          <span className="sr-only">
-            {t('patientDetail.tabs.visitHistory')}
-          </span>
-        </Button>
-      </DrawerTrigger>
-      <DrawerContent
-        side={direction === 'rtl' ? 'right' : 'left'}
-        showCloseButton={false}
-        className="p-0 w-90 border-0"
-      >
-        <div className="flex h-full min-h-0 flex-col bg-background-base safe-top safe-bottom">
-          <DrawerHeader className="px-4 py-3 border-b border-border-default">
-            <DrawerTitle className="text-base">
-              {t('teethDiagram.visits')}
-            </DrawerTitle>
-          </DrawerHeader>
+      <>
+        <div className="flex flex-col w-90 shrink-0 m-2.5 border border-border-default rounded-lg bg-background-base overflow-hidden">
           <VisitFilterBadges
             activeFilters={activeFilters}
             toggleFilter={toggleFilter}
             currentDentistId={currentDentistId}
             t={t}
           />
-          <div className="relative flex-1 min-h-0">
+          <div className="relative flex-1 min-h-0 h-full">
             {isFilterChanging && (
               <div className="absolute inset-0 z-10 flex items-center justify-center bg-background-base/60 backdrop-blur-[1px]">
                 <LoadingSpinner size="sm" />
               </div>
             )}
-            <div className="h-full overflow-y-auto hide-scrollbar">
-              <VisitsListContent {...props} visitRefs={visitRefs} />
+            <div className="h-full">
+              <VisitsListContent
+                {...props}
+                visitRefs={visitRefs}
+                onRequestDelete={handleRequestDelete}
+              />
             </div>
           </div>
+          <div className="p-2 border-t border-border-default">
+            <Button
+              variant="primary"
+              size="lgp"
+              className="w-full justify-center gap-1.5"
+              onClick={diagram.createVisit}
+              disabled={diagram.isCreatingVisit}
+            >
+              <PlusIcon className="size-4" weight="bold" />
+              {t('teethDiagram.newVisit')}
+            </Button>
+          </div>
         </div>
-      </DrawerContent>
-    </Drawer>
+        {deleteDialog}
+      </>
+    );
+  }
+
+  return (
+    <>
+      <Drawer
+        open={isMobileSidebarOpen}
+        onOpenChange={setIsMobileSidebarOpen}
+        direction={direction === 'rtl' ? 'right' : 'left'}
+      >
+        <DrawerTrigger asChild>
+          <Button
+            type="button"
+            variant="primary"
+            size="equal"
+            roundness="full"
+            className="fixed end-4 z-40 size-12 rounded-full shadow-sm transition-transform duration-200 active:scale-95"
+            style={{ bottom: 'calc(env(safe-area-inset-bottom) + 5rem)' }}
+            aria-label={t('patientDetail.tabs.visitHistory')}
+          >
+            <CalendarBlankIcon className="size-5" weight="duotone" />
+            <span className="sr-only">
+              {t('patientDetail.tabs.visitHistory')}
+            </span>
+          </Button>
+        </DrawerTrigger>
+        <DrawerContent
+          side={direction === 'rtl' ? 'right' : 'left'}
+          showCloseButton={false}
+          className="p-0 w-90 border-0"
+        >
+          <div className="flex h-full min-h-0 flex-col bg-background-base safe-top safe-bottom">
+            <DrawerHeader className="px-4 py-3 border-b border-border-default">
+              <DrawerTitle className="text-base">
+                {t('teethDiagram.visits')}
+              </DrawerTitle>
+            </DrawerHeader>
+            <VisitFilterBadges
+              activeFilters={activeFilters}
+              toggleFilter={toggleFilter}
+              currentDentistId={currentDentistId}
+              t={t}
+            />
+            <div className="relative flex-1 min-h-0">
+              {isFilterChanging && (
+                <div className="absolute inset-0 z-10 flex items-center justify-center bg-background-base/60 backdrop-blur-[1px]">
+                  <LoadingSpinner size="sm" />
+                </div>
+              )}
+              <div className="h-full overflow-y-auto hide-scrollbar">
+                <VisitsListContent
+                  {...props}
+                  visitRefs={visitRefs}
+                  onRequestDelete={handleRequestDelete}
+                />
+              </div>
+            </div>
+          </div>
+        </DrawerContent>
+      </Drawer>
+      {deleteDialog}
+    </>
   );
 }

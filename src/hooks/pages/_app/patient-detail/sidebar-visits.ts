@@ -13,7 +13,7 @@ import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-d
 import { useDialogsStore } from '@/stores/dialogs/store';
 import { getApiErrorMessage } from '@/utils/common/handle-api-error';
 
-export type VisitFilter = 'past' | 'future' | 'mine' | 'unpaid';
+export type VisitFilter = 'past' | 'future' | 'mine' | 'unpaid' | 'paid' | 'partial';
 
 export type SidebarVisitsHook = ReturnType<typeof useSidebarVisits>;
 
@@ -29,6 +29,8 @@ function getVisitSortTimestamp(visit: VisitResponse): number {
 
   return Number.isFinite(parsed) ? parsed : 0;
 }
+
+const PAYMENT_FILTERS: VisitFilter[] = ['unpaid', 'paid', 'partial'];
 
 function buildFiltersFromSet(
   activeFilters: Set<VisitFilter>,
@@ -50,6 +52,10 @@ function buildFiltersFromSet(
 
   if (activeFilters.has('unpaid')) {
     filters.unpaidOnly = true;
+  } else if (activeFilters.has('paid')) {
+    filters.invoiceStatus = 'paid';
+  } else if (activeFilters.has('partial')) {
+    filters.invoiceStatus = 'partial';
   }
 
   return filters;
@@ -84,6 +90,11 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
         if (next.has(filter)) {
           next.delete(filter);
         } else {
+          if (PAYMENT_FILTERS.includes(filter)) {
+            for (const pf of PAYMENT_FILTERS) {
+              next.delete(pf);
+            }
+          }
           next.add(filter);
         }
 

@@ -5,6 +5,7 @@ import {
 import { NaabLogo } from '@/assets/common/naab-logo';
 import { NaabTypographyLogo } from '@/assets/common/naab-typography-logo';
 import { Button } from '@/components/ui/button';
+import { useDirection } from '@/hooks/common/use-direction';
 import type { SidebarHook } from '@/hooks/pages/_app/sidebar';
 import { cn } from '@/utils/common/cn';
 
@@ -14,6 +15,11 @@ interface SideBarHeaderProps {
 
 export function SideBarHeader(props: SideBarHeaderProps) {
   const isExpanded = props.sidebar.isOpen || props.sidebar.isTablet;
+  const direction = useDirection();
+  const isRtl = direction === 'rtl';
+
+  const ExpandIcon = isRtl ? CaretDoubleLeftIcon : CaretDoubleRightIcon;
+  const CollapseIcon = isRtl ? CaretDoubleRightIcon : CaretDoubleLeftIcon;
 
   return (
     <div
@@ -22,7 +28,7 @@ export function SideBarHeader(props: SideBarHeaderProps) {
     >
       <div className="p-0.5 flex flex-1 items-center justify-start gap-x-3">
         <div className="relative flex size-10 rounded-2xl bg-secondary text-secondary-foreground justify-center items-center">
-          <CaretDoubleLeftIcon
+          <ExpandIcon
             weight="bold"
             className={cn(
               'absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 transition-opacity duration-300',
@@ -47,11 +53,12 @@ export function SideBarHeader(props: SideBarHeaderProps) {
         variant="ghost"
         size="equal"
         className="p-0.5 text-text-secondary pointer-events-none"
-        prefixIcon={CaretDoubleRightIcon}
+        prefixIcon={CollapseIcon}
         prefixIconProps={{
           className: cn(
             'size-4.5 transition-transform duration-300',
-            isExpanded && 'group-hover/header:translate-x-0.5'
+            isExpanded &&
+              'group-hover/header:rtl:translate-x-0.5 group-hover/header:ltr:-translate-x-0.5'
           ),
           weight: 'regular'
         }}

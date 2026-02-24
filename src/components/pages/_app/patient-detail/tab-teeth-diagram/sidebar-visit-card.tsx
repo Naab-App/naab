@@ -11,6 +11,7 @@ import {
   ReceiptIcon,
   SpinnerIcon,
   ToothIcon,
+  TrashIcon,
   UserIcon,
   XIcon
 } from '@phosphor-icons/react';
@@ -30,6 +31,7 @@ import {
   EmptyMedia,
   EmptyTitle
 } from '@/components/ui/empty';
+import { IconButton } from '@/components/ui/icon-button';
 import {
   Popover,
   PopoverContent,
@@ -251,20 +253,6 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
           : 'border-border-default bg-background-default hover:border-border-default/80'
       )}
     >
-      {visit.status === 'draft' && (
-        <Button
-          variant="ghost"
-          size="equal"
-          aria-label={props.t('common.delete')}
-          className="absolute -top-2 -end-2 size-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity duration-150 z-10 bg-background-default rounded-full border border-border-default hover:bg-red-50 dark:hover:bg-red-950 hover:border-red-200 dark:hover:border-red-800 hover:text-error"
-          onMouseDown={(event) => {
-            event.stopPropagation();
-            props.onDelete();
-          }}
-        >
-          <XIcon aria-hidden="true" className="size-3.5" weight="bold" />
-        </Button>
-      )}
       <div className="p-3.5">
         <div className="flex items-start justify-between gap-3">
           <Popover
@@ -369,14 +357,29 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
               </div>
             </PopoverContent>
           </Popover>
-          <Badge variant={badgeConfig.variant} className="text-xs shrink-0">
-            <badgeConfig.icon
-              className="size-3.5"
-              weight="bold"
-              aria-hidden="true"
+          {badgeConfig.variant === 'secondary' ? (
+            <IconButton
+              icon={TrashIcon}
+              tooltip={props.t('common.delete')}
+              variant="ghost"
+              size="equal"
+              className="size-7 shrink-0 text-text-tertiary hover:text-error"
+              iconProps={{ className: 'size-4' }}
+              onMouseDown={(event) => {
+                event.stopPropagation();
+                props.onDelete();
+              }}
             />
-            {badgeConfig.label}
-          </Badge>
+          ) : (
+            <Badge variant={badgeConfig.variant} className="text-xs shrink-0">
+              <badgeConfig.icon
+                className="size-3.5"
+                weight="bold"
+                aria-hidden="true"
+              />
+              {badgeConfig.label}
+            </Badge>
+          )}
         </div>
         <div className="flex items-center gap-4 mt-3 text-text-secondary">
           <Tooltip>

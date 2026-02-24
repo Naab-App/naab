@@ -42,6 +42,7 @@ export interface Patient {
   isActive: boolean;
   status: PatientStatus;
   gender: 'male' | 'female' | 'other' | null;
+  dentitionType: 'adult' | 'child';
   dateOfBirth: string | null;
   avatar?: string;
   allergyIds: string[];
@@ -77,6 +78,7 @@ export function usePatients(params: UsePatientsParams) {
           patientName: selectedPatient.name,
           patientPhone: selectedPatient.phone ?? null,
           patientGender: selectedPatient.gender ?? null,
+          patientDentitionType: selectedPatient.dentitionType,
           currentAllergyIds: selectedPatient.allergyIds
         }
       : null,
@@ -109,6 +111,10 @@ export function usePatients(params: UsePatientsParams) {
           isActive,
           status: isActive ? 'active' : 'inactive',
           gender: p.gender ?? null,
+          dentitionType:
+            ((p as typeof p & { dentitionType?: string }).dentitionType as
+              | 'adult'
+              | 'child') ?? 'adult',
           dateOfBirth: p.dateOfBirth ?? null,
           avatar: p.photoUrl ?? undefined,
           allergyIds: p.allergies?.map((a) => a.allergyId) ?? []

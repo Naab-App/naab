@@ -182,9 +182,10 @@ export const Input = (props: InputProps) => {
   return (
     <div
       onMouseDown={(e) => {
-        if (inputProps.readOnly) return;
-        const inputElement = e.currentTarget.querySelector('input');
-        inputElement?.focus();
+        if (inputProps.readOnly || inputProps.disabled) return;
+        if (e.target instanceof HTMLInputElement) return;
+        e.preventDefault();
+        e.currentTarget.querySelector<HTMLInputElement>('input')?.focus();
       }}
       className={cn(
         inputVariants({

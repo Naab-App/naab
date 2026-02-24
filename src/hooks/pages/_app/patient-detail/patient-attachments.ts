@@ -75,10 +75,11 @@ export function usePatientAttachments(options: UsePatientAttachmentsOptions) {
   };
 
   const formatFileSize = (bytes: number): string => {
-    if (bytes < 1024) return `${bytes} B`;
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    if (bytes < 1024) return `${bytes} ${t('common.fileSize.B')}`;
+    if (bytes < 1024 * 1024)
+      return `${(bytes / 1024).toFixed(1)} ${t('common.fileSize.KB')}`;
 
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} ${t('common.fileSize.MB')}`;
   };
 
   const getFileExtension = (filename: string): string => {

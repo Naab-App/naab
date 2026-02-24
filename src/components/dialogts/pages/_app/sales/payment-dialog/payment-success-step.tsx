@@ -26,6 +26,10 @@ export function PaymentSuccessStep(props: PaymentSuccessStepProps) {
       icon={ReceiptIcon}
       hideFooter
       preventBack
+      onNext={() => {
+        props.paymentDialog.closeDialog();
+        return false;
+      }}
       footer={
         <div className="flex items-center gap-3 px-6 py-5 border-t border-border-subtle">
           <Button

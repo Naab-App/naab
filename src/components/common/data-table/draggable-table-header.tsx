@@ -10,6 +10,7 @@ interface DraggableTableHeaderProps {
   style?: React.CSSProperties;
   children?: React.ReactNode;
   ariaSort?: 'ascending' | 'descending' | 'none';
+  isColumnDragging?: boolean;
 }
 
 export function DraggableTableHeader(props: DraggableTableHeaderProps) {
@@ -37,7 +38,11 @@ export function DraggableTableHeader(props: DraggableTableHeaderProps) {
       className={cn(
         props.className,
         !props.disabled && 'group/drag-header touch-none select-none',
-        sortable.isDragging && 'bg-background-surface/60 opacity-70'
+        sortable.isDragging &&
+          'bg-primary/6 shadow-sm ring-1 ring-primary/15 rounded-t-md',
+        !sortable.isDragging &&
+          props.isColumnDragging &&
+          'bg-primary/3 transition-colors duration-200'
       )}
       aria-sort={props.ariaSort}
       {...sortable.attributes}

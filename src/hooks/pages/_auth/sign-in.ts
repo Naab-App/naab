@@ -140,10 +140,18 @@ export function useSignIn() {
       }
       queryClient.removeQueries({ queryKey: api.auth.keys.getSession });
 
-      router.navigate({
-        to: '/select-clinic',
-        replace: true
-      });
+      if (invitationId) {
+        router.navigate({
+          to: '/accept-invitation/$invitationId',
+          params: { invitationId },
+          replace: true
+        });
+      } else {
+        router.navigate({
+          to: '/select-clinic',
+          replace: true
+        });
+      }
     } catch (error) {
       handleFormApiError(error, form);
       setIsEmailLoading(false);
@@ -153,6 +161,9 @@ export function useSignIn() {
   const onGoogleLogin = async () => {
     setIsGoogleLoading(true);
     try {
+      if (invitationId) {
+        sessionStorage.setItem('pendingInvitationId', invitationId);
+      }
       const baseUrl = window.location.origin;
       const errorCallbackUrl = invitationId
         ? `${baseUrl}/sign-in?invitationId=${invitationId}`
@@ -176,6 +187,9 @@ export function useSignIn() {
   const onFacebookLogin = async () => {
     setIsFacebookLoading(true);
     try {
+      if (invitationId) {
+        sessionStorage.setItem('pendingInvitationId', invitationId);
+      }
       const baseUrl = window.location.origin;
       const errorCallbackUrl = invitationId
         ? `${baseUrl}/sign-in?invitationId=${invitationId}`

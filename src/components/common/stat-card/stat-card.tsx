@@ -34,11 +34,11 @@ export function StatCard(props: StatCardProps) {
   return (
     <Card
       className={cn(
-        'group border shrink-0 snap-start transition-transform duration-300 p-3 md:p-4',
-        'flex-[0_0_100%]',
-        '@[480px]:flex-[0_0_calc(50%-0.5*var(--stat-gap))]',
-        '@[720px]:flex-[0_0_calc(33.333%-0.667*var(--stat-gap))]',
-        '@[960px]:flex-[0_0_calc(25%-0.75*var(--stat-gap))]',
+        'group border snap-start transition-transform duration-300 p-3 md:p-4',
+        'flex-[1_0_100%]',
+        '@[480px]:flex-[1_0_calc(50%-0.5*var(--stat-gap))]',
+        '@[720px]:flex-[1_0_calc(33.333%-0.667*var(--stat-gap))]',
+        '@[960px]:flex-[1_0_calc(25%-0.75*var(--stat-gap))]',
         isSensitive && sensitiveNumbers.hideByDefault
           ? 'cursor-pointer'
           : 'cursor-default',

@@ -4790,6 +4790,10 @@ export interface paths {
                                     latency?: number;
                                     error?: string;
                                 };
+                                /** @description Auth base URL used for OAuth redirect_uri */
+                                auth?: {
+                                    baseUrl: string;
+                                };
                             };
                             timestamp?: string;
                         };

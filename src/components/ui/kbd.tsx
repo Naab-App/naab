@@ -148,7 +148,7 @@ function KbdGroup(props: React.ComponentProps<'div'>) {
     <kbd
       data-slot="kbd-group"
       className={cn(
-        'inline-flex flex-row-reverse items-center gap-1',
+        'inline-flex items-center gap-1 ltr:flex-row rtl:flex-row-reverse',
         className
       )}
       {...(rest as React.ComponentProps<'div'>)}

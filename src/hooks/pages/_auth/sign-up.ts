@@ -96,10 +96,18 @@ export function useSignUp() {
       const emailVerified = response.data?.user?.emailVerified ?? false;
       if (emailVerified) {
         queryClient.removeQueries({ queryKey: api.auth.keys.getSession });
-        router.navigate({
-          to: '/select-clinic',
-          replace: true
-        });
+        if (invitationId) {
+          router.navigate({
+            to: '/accept-invitation/$invitationId',
+            params: { invitationId },
+            replace: true
+          });
+        } else {
+          router.navigate({
+            to: '/select-clinic',
+            replace: true
+          });
+        }
       } else {
         const otpResponse = await authClient.emailOtp.sendVerificationOtp({
           email: values.email,
@@ -133,6 +141,9 @@ export function useSignUp() {
   const onGoogleLogin = async () => {
     setIsGoogleLoading(true);
     try {
+      if (invitationId) {
+        sessionStorage.setItem('pendingInvitationId', invitationId);
+      }
       const baseUrl = window.location.origin;
       const errorCallbackUrl = invitationId
         ? `${baseUrl}/sign-up?invitationId=${invitationId}`
@@ -156,6 +167,9 @@ export function useSignUp() {
   const onFacebookLogin = async () => {
     setIsFacebookLoading(true);
     try {
+      if (invitationId) {
+        sessionStorage.setItem('pendingInvitationId', invitationId);
+      }
       const baseUrl = window.location.origin;
       const errorCallbackUrl = invitationId
         ? `${baseUrl}/sign-up?invitationId=${invitationId}`

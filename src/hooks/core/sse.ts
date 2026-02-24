@@ -86,6 +86,27 @@ function handleNotificationEvent(
   }
 }
 
+function getCachedPermissionsData(
+  queryClient: QueryClient
+): MyPermissionsResponse | null {
+  const session = queryClient.getQueryData(api.auth.keys.getSession) as
+    | Awaited<ReturnType<typeof api.auth.functions.getSession>>
+    | undefined;
+  const sessionData = session?.data?.session as
+    | { activeOrganizationId?: string | null }
+    | undefined;
+  const organizationId = sessionData?.activeOrganizationId ?? null;
+  const userId = session?.data?.user?.id ?? null;
+
+  if (!organizationId || !userId) return null;
+
+  return (
+    queryClient.getQueryData(
+      api.permissions.keys.my({ organizationId, userId })
+    ) ?? null
+  ) as MyPermissionsResponse | null;
+}
+
 async function handlePermissionChangedEvent(
   deps: SSEHandlerDeps
 ): Promise<void> {
@@ -94,16 +115,10 @@ async function handlePermissionChangedEvent(
     queryKey: api.permissions.keys.all
   });
 
-  const allPermissionData = deps.queryClient.getQueriesData<
-    MyPermissionsResponse | undefined
-  >({
-    queryKey: [...api.permissions.keys.all, 'my']
-  });
+  const permissionsData = getCachedPermissionsData(deps.queryClient);
+  if (!permissionsData) return;
 
-  const permissionsData =
-    allPermissionData.find(([, data]) => data != null)?.[1] ?? null;
   const currentPathname = window.location.pathname;
-
   if (!canAccessPathname(currentPathname, permissionsData)) {
     deps.navigate({ to: '/dashboard', replace: true });
   }
@@ -116,19 +131,23 @@ function handleDataInvalidateEvent(
   const queryKeys = ENTITY_TO_QUERY_KEYS[data.entity];
   if (queryKeys) {
     for (const queryKey of queryKeys) {
-      deps.queryClient.invalidateQueries({ queryKey });
+      deps.queryClient.invalidateQueries({ queryKey, refetchType: 'active' });
     }
   }
 }
 
 function handleReconnectCatchUp(deps: SSEHandlerDeps): void {
-  for (const queryKeys of Object.values(ENTITY_TO_QUERY_KEYS)) {
-    for (const queryKey of queryKeys) {
-      deps.queryClient.invalidateQueries({ queryKey });
-    }
-  }
   deps.queryClient.invalidateQueries({ queryKey: api.permissions.keys.all });
   deps.queryClient.invalidateQueries({ queryKey: api.clinics.keys.active });
+
+  const entityGroups = Object.values(ENTITY_TO_QUERY_KEYS);
+  entityGroups.forEach((queryKeys, index) => {
+    setTimeout(() => {
+      for (const queryKey of queryKeys) {
+        deps.queryClient.invalidateQueries({ queryKey, refetchType: 'active' });
+      }
+    }, index * 100);
+  });
 }
 
 export function useSSE() {

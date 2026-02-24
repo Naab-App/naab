@@ -28,7 +28,7 @@ export function CountDown(props: CountDownProps) {
   return (
     <div
       className={cn(
-        'flex items-center flex-row-reverse font-medium !text-[10px] md:!text-base',
+        'flex items-center font-medium !text-[10px] md:!text-base ltr:flex-row rtl:flex-row-reverse',
         props.className
       )}
     >

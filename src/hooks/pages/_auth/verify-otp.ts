@@ -26,7 +26,7 @@ export function useVerifyOtp() {
   const { t } = useTranslation();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { email, type } = useSearch({
+  const { email, type, invitationId } = useSearch({
     from: '/_auth/verify-otp'
   });
   const isTwoFactorFlow = type === 'two-factor';
@@ -126,10 +126,18 @@ export function useVerifyOtp() {
           await queryClient.invalidateQueries({
             queryKey: api.auth.keys.getSession
           });
-          router.navigate({
-            to: '/select-clinic',
-            replace: true
-          });
+          if (invitationId) {
+            router.navigate({
+              to: '/accept-invitation/$invitationId',
+              params: { invitationId },
+              replace: true
+            });
+          } else {
+            router.navigate({
+              to: '/select-clinic',
+              replace: true
+            });
+          }
         } else if (isResetPasswordFlow) {
           if (!email) {
             setIsVerifying(false);
@@ -179,10 +187,18 @@ export function useVerifyOtp() {
           await queryClient.invalidateQueries({
             queryKey: api.auth.keys.getSession
           });
-          router.navigate({
-            to: '/select-clinic',
-            replace: true
-          });
+          if (invitationId) {
+            router.navigate({
+              to: '/accept-invitation/$invitationId',
+              params: { invitationId },
+              replace: true
+            });
+          } else {
+            router.navigate({
+              to: '/select-clinic',
+              replace: true
+            });
+          }
         }
       } catch (error) {
         handleFormApiError(error, form, { code: 'code', otp: 'code' });

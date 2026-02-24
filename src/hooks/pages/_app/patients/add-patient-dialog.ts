@@ -58,6 +58,7 @@ export function useAddPatientDialog() {
       name: '',
       phone: '',
       gender: null,
+      dentitionType: 'adult',
       dateOfBirth: null
     },
     resolver: zodResolver(formSchema),
@@ -109,6 +110,7 @@ export function useAddPatientDialog() {
       fullName,
       ...(values.phone?.trim() ? { phone: values.phone.trim() } : {}),
       ...(values.gender ? { gender: values.gender } : {}),
+      ...(values.dentitionType ? { dentitionType: values.dentitionType } : {}),
       ...(values.dateOfBirth
         ? { dateOfBirth: formatDateToISO(values.dateOfBirth) }
         : {})

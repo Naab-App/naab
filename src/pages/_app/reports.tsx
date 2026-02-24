@@ -24,7 +24,7 @@ export function ReportsPage() {
 
   return (
     <PermissionGate
-      anyOf={[PERMISSIONS.PAYMENTS_READ, PERMISSIONS.INVOICES_READ]}
+      anyOf={[PERMISSIONS.EXPENSES_READ, PERMISSIONS.INVOICES_READ]}
     >
       <div className="flex h-full flex-col overflow-hidden">
         <ReportsTable

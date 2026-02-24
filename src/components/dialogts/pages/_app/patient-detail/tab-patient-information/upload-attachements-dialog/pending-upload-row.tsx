@@ -9,7 +9,7 @@ import type { PendingUpload } from '@/hooks/pages/_app/patient-detail/upload-att
 import { cn } from '@/utils/common/cn';
 
 const FILE_SIZES = [
-  'Bytes',
+  'B',
   'KB',
   'MB',
   'GB',
@@ -20,14 +20,18 @@ const FILE_SIZES = [
   'YB'
 ] as const;
 
-function formatBytes(bytes: number, decimals = 2): string {
-  if (!+bytes) return '0 Bytes';
+function formatBytes(
+  bytes: number,
+  t: (key: string) => string,
+  decimals = 2
+): string {
+  if (!+bytes) return `0 ${t('common.fileSize.B')}`;
   const k = 1024;
   const dm = decimals < 0 ? 0 : decimals;
   const i = Math.floor(Math.log(bytes) / Math.log(k));
   const unit = FILE_SIZES[i] || FILE_SIZES[FILE_SIZES.length - 1];
 
-  return `${Number.parseFloat((bytes / k ** i).toFixed(dm))} ${unit}`;
+  return `${Number.parseFloat((bytes / k ** i).toFixed(dm))} ${t(`common.fileSize.${unit}`)}`;
 }
 
 interface PendingUploadRowProps {
@@ -57,7 +61,7 @@ export function PendingUploadRow(props: PendingUploadRowProps) {
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -10 }}
       transition={{ duration: 0.2 }}
-      className="flex items-center gap-3 px-4 py-3 border-b border-border-subtle last:border-b-0"
+      className="flex items-center gap-3 px-5 py-3 border-b border-border-subtle last:border-b-0"
     >
       <div
         className={cn(
@@ -84,7 +88,7 @@ export function PendingUploadRow(props: PendingUploadRowProps) {
           {props.upload.file.name}
         </TruncateText>
         <div className="flex items-center gap-2 text-xs text-text-secondary">
-          <span>{formatBytes(props.upload.file.size)}</span>
+          <span>{formatBytes(props.upload.file.size, t)}</span>
           <span>•</span>
           {isUploading && (
             <span className="text-primary">{t('fileUpload.uploading')}</span>

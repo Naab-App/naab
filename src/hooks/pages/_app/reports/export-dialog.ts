@@ -8,10 +8,10 @@ import type {
   ExportJobResponse
 } from '@/api/exports/types';
 import {
-  CoinsIcon,
   FileTextIcon,
   FileXlsIcon,
-  ReceiptIcon
+  ReceiptIcon,
+  WalletIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -21,6 +21,7 @@ export type UseExportDialogHook = ReturnType<typeof useExportDialog>;
 
 interface UseExportDialogParams {
   defaultEntityType?: ExportEntityType;
+  hideEntityTypeSelector?: boolean;
 }
 
 const ALL_BRANCHES_VALUE = '__all_branches__';
@@ -68,7 +69,7 @@ export function useExportDialog(params?: UseExportDialogParams) {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [entityType, setEntityType] = useState<ExportEntityType>(
-    params?.defaultEntityType ?? 'payments'
+    params?.defaultEntityType ?? 'expenses'
   );
   const [format, setFormat] = useState<ExportFileFormat>('csv');
   const [duration, setDuration] = useState<ExportDuration>('all_time');
@@ -82,9 +83,9 @@ export function useExportDialog(params?: UseExportDialogParams) {
   const entityTypeOptions = useMemo<CardSelectOption<ExportEntityType>[]>(
     () => [
       {
-        value: 'payments',
-        label: t('reports.entityType.payments'),
-        icon: CoinsIcon
+        value: 'expenses',
+        label: t('reports.entityType.expenses'),
+        icon: WalletIcon
       },
       {
         value: 'invoices',
@@ -111,8 +112,10 @@ export function useExportDialog(params?: UseExportDialogParams) {
     [t]
   );
 
+  const hideEntityTypeSelector = params?.hideEntityTypeSelector ?? false;
+
   const resetForm = () => {
-    setEntityType(params?.defaultEntityType ?? 'payments');
+    setEntityType(params?.defaultEntityType ?? 'expenses');
     setFormat('csv');
     setDuration('all_time');
     setBranchId(ALL_BRANCHES_VALUE);
@@ -215,6 +218,7 @@ export function useExportDialog(params?: UseExportDialogParams) {
     formatOptions,
     durationOptions: DURATION_OPTIONS,
     allBranchesValue: ALL_BRANCHES_VALUE,
+    hideEntityTypeSelector,
     isSubmitting: createExportMutation.isPending,
     handleSubmit
   };

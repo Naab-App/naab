@@ -554,14 +554,11 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
 
 export function useSalesTable(options?: UseSalesTableOptions) {
   const { t } = useTranslation();
-  const { hasAnyPermission } = usePermissions();
+  const { hasPermission } = usePermissions();
   const navigate = useNavigate();
   const { tab } = useSearch({ from: '/_app/sales' });
   const tabFilter = tab ?? DEFAULT_TAB_FILTER;
-  const canReadAnyExports = hasAnyPermission([
-    PERMISSIONS.PAYMENTS_READ,
-    PERMISSIONS.INVOICES_READ
-  ]);
+  const canReadAnyExports = hasPermission(PERMISSIONS.INVOICES_READ);
 
   useEffect(() => {
     if (tab) {

@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   PaperclipIcon,
   PhoneIcon,
@@ -67,14 +67,24 @@ export function TabPatientInformation(props: TabPatientInformationProps) {
   const sections = tabPatientInformation.sections;
   const isStorageFull = !storageLimit.allowed;
 
+  const pendingDropFilesRef = useRef<File[]>([]);
+
   const handleGlobalFileDrop = useCallback(
     (files: File[]) => {
       if (!canUploadAttachments || isStorageFull) return;
+      pendingDropFilesRef.current = files;
       setIsUploadDialogOpen(true);
-      uploadAttachmentsDialog.handleFilesSelect(files);
     },
-    [canUploadAttachments, isStorageFull, uploadAttachmentsDialog]
+    [canUploadAttachments, isStorageFull]
   );
+
+  useEffect(() => {
+    if (!isUploadDialogOpen || pendingDropFilesRef.current.length === 0) return;
+    const files = pendingDropFilesRef.current;
+    pendingDropFilesRef.current = [];
+    uploadAttachmentsDialog.handleFilesSelect(files);
+  }, [isUploadDialogOpen, uploadAttachmentsDialog.handleFilesSelect]);
+
   const globalDropOverlay = useGlobalDropOverlay({
     onFilesDrop: handleGlobalFileDrop,
     isEnabled: canUploadAttachments && !isUploadDialogOpen,

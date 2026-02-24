@@ -23,6 +23,7 @@ interface UseDataTableCoreLogicOptions<TData> {
 interface DataTableCoreLogicResult<TData> {
   isMobile: boolean;
   isDndEnabled: boolean;
+  activeColumnId: string | null;
   sensors: ReturnType<typeof useSensors>;
   handleDragStart: (_event: DragStartEvent) => void;
   handleDragEnd: (event: DragEndEvent) => void;
@@ -274,6 +275,8 @@ export function useDataTableCoreLogic<TData>(
     isSortTransitionLocked
   } = useSortTransitionLock();
 
+  const [activeColumnId, setActiveColumnId] = useState<string | null>(null);
+
   const sensors = useSensors(
     useSensor(MouseSensor, {
       activationConstraint: { distance: 8 }
@@ -291,8 +294,9 @@ export function useDataTableCoreLogic<TData>(
   }, []);
 
   const handleDragStart = useCallback(
-    (_event: DragStartEvent) => {
+    (event: DragStartEvent) => {
       setDocumentCursor('grabbing');
+      setActiveColumnId(String(event.active.id));
     },
     [setDocumentCursor]
   );
@@ -300,6 +304,7 @@ export function useDataTableCoreLogic<TData>(
   const handleDragEnd = useCallback(
     (event: DragEndEvent) => {
       setDocumentCursor('');
+      setActiveColumnId(null);
       const { active, over } = event;
       if (!over || active.id === over.id) {
         return;
@@ -311,6 +316,7 @@ export function useDataTableCoreLogic<TData>(
 
   const handleDragCancel = useCallback(() => {
     setDocumentCursor('');
+    setActiveColumnId(null);
   }, [setDocumentCursor]);
 
   const renderedLeafColumns = table.getAllLeafColumns();
@@ -346,6 +352,7 @@ export function useDataTableCoreLogic<TData>(
   return {
     isMobile,
     isDndEnabled,
+    activeColumnId,
     sensors,
     handleDragStart,
     handleDragEnd,

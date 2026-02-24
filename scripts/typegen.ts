@@ -1,8 +1,14 @@
 import { $ } from 'bun';
+import { existsSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
 
+const OPENAPI_FILE = process.env.OPENAPI_FILE;
 const OPENAPI_URL =
   process.env.OPENAPI_URL || 'http://localhost:5050/api/openapi.json';
+const FALLBACK_FILE = resolve(import.meta.dir, '../../naab-be/openapi.json');
+const OPENAPI_INPUT =
+  OPENAPI_FILE ?? (existsSync(FALLBACK_FILE) ? FALLBACK_FILE : OPENAPI_URL);
 const API_TYPES_PATH = './src/@types/generated/api.ts';
 const PERMISSIONS_TYPES_PATH = './src/@types/generated/permissions.ts';
 
@@ -45,7 +51,7 @@ ${serializedPermissions}
 }
 
 try {
-  await $`bunx openapi-typescript ${OPENAPI_URL} -o ${API_TYPES_PATH}`;
+  await $`bunx openapi-typescript ${OPENAPI_INPUT} -o ${API_TYPES_PATH}`;
 
   const apiTypesContent = await readFile(API_TYPES_PATH, 'utf8');
   const permissions = extractPermissionsFromApiTypes(apiTypesContent);

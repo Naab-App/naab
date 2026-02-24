@@ -9,7 +9,24 @@ import { useCommandPalette } from '@/hooks/core/command-palette';
 const MOBILE_NO_SELECTION_VALUE = '__mobile-no-selection__';
 
 export function CommandPalette() {
-  const commandPalette = useCommandPalette();
+  const {
+    query,
+    setQuery,
+    groups,
+    hasResults,
+    selectedId,
+    setSelectedId,
+    onSelectItem,
+    isFetchingVisibleResults,
+    isFetchingNextPage,
+    hasNextPage,
+    fetchNextPage,
+    canGoBack,
+    canOpenSubLevel,
+    drillInKey,
+    backKey,
+    onKeyDown
+  } = useCommandPalette();
   const { isMobile } = useBreakpoint();
 
   return (
@@ -18,14 +35,31 @@ export function CommandPalette() {
         filter={() => 1}
         loop
         className="flex min-h-0 w-full flex-1 flex-col"
-        value={isMobile ? MOBILE_NO_SELECTION_VALUE : commandPalette.selectedId}
-        onValueChange={isMobile ? undefined : commandPalette.setSelectedId}
+        value={isMobile ? MOBILE_NO_SELECTION_VALUE : selectedId}
+        onValueChange={isMobile ? undefined : setSelectedId}
         disablePointerSelection={isMobile}
-        onKeyDown={commandPalette.onKeyDown}
+        onKeyDown={onKeyDown}
       >
-        <HeaderSection commandPalette={commandPalette} />
-        <ContentSection commandPalette={commandPalette} />
-        <FooterSection commandPalette={commandPalette} />
+        <HeaderSection query={query} setQuery={setQuery} />
+        <ContentSection
+          groups={groups}
+          hasResults={hasResults}
+          isFetchingVisibleResults={isFetchingVisibleResults}
+          isFetchingNextPage={isFetchingNextPage}
+          hasNextPage={hasNextPage}
+          fetchNextPage={fetchNextPage}
+          query={query}
+          onSelectItem={onSelectItem}
+          setSelectedId={setSelectedId}
+        />
+        <FooterSection
+          isFetchingVisibleResults={isFetchingVisibleResults}
+          isFetchingNextPage={isFetchingNextPage}
+          canOpenSubLevel={canOpenSubLevel}
+          canGoBack={canGoBack}
+          drillInKey={drillInKey}
+          backKey={backKey}
+        />
       </Command>
     </CommandPaletteLayout>
   );

@@ -39,7 +39,10 @@ interface UseReportsTableOptions {
   onOpenExportDialog: () => void;
 }
 
-function formatFileSize(sizeInBytes: number | null): string {
+function formatFileSize(
+  sizeInBytes: number | null,
+  t: (key: string) => string
+): string {
   if (sizeInBytes === null || sizeInBytes <= 0) {
     return '-';
   }
@@ -52,7 +55,7 @@ function formatFileSize(sizeInBytes: number | null): string {
     unitIndex += 1;
   }
 
-  return `${size.toFixed(unitIndex === 0 ? 0 : 1)} ${units[unitIndex]}`;
+  return `${size.toFixed(unitIndex === 0 ? 0 : 1)} ${t(`common.fileSize.${units[unitIndex]}`)}`;
 }
 
 function triggerBrowserDownload(blob: Blob, fileName: string) {
@@ -121,15 +124,19 @@ export function useReportsTable(options: UseReportsTableOptions) {
   });
 
   const canReadAnyExports = hasAnyPermission([
-    PERMISSIONS.PAYMENTS_READ,
+    PERMISSIONS.EXPENSES_READ,
     PERMISSIONS.INVOICES_READ
   ]);
 
   const canReadEntityType = useCallback(
     (entityType: ExportJobResponse['entityType']) => {
-      return entityType === 'payments'
-        ? hasPermission(PERMISSIONS.PAYMENTS_READ)
-        : hasPermission(PERMISSIONS.INVOICES_READ);
+      if (entityType === 'expenses') {
+        return hasPermission(PERMISSIONS.EXPENSES_READ);
+      }
+      if (entityType === 'invoices') {
+        return hasPermission(PERMISSIONS.INVOICES_READ);
+      }
+      return hasPermission(PERMISSIONS.PAYMENTS_READ);
     },
     [hasPermission]
   );
@@ -234,9 +241,7 @@ export function useReportsTable(options: UseReportsTableOptions) {
       accessorKey: 'fileSizeBytes',
       header: t('reports.columns.fileSize'),
       meta: { align: 'center' },
-      cell: (info) => (
-        <span dir="ltr">{formatFileSize(info.getValue<number | null>())}</span>
-      )
+      cell: (info) => formatFileSize(info.getValue<number | null>(), t)
     }
   ];
 
@@ -253,7 +258,7 @@ export function useReportsTable(options: UseReportsTableOptions) {
   const tabs: DataTableTabsConfig<ExportJobResponse> = {
     field: 'entityType',
     tabs: [
-      { label: t('reports.tabs.payments'), value: 'payments' },
+      { label: t('reports.tabs.expenses'), value: 'expenses' },
       { label: t('reports.tabs.invoices'), value: 'invoices' }
     ]
   };
