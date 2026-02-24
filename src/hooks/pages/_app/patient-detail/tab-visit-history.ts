@@ -34,7 +34,6 @@ import {
   handleApiError
 } from '@/utils/common/handle-api-error';
 import {
-  isVisitInvoiceLocked,
   isVisitLate,
   mapVisitStatusToColor
 } from '@/utils/common/visit-status';
@@ -270,7 +269,6 @@ export function useTabVisitHistory(
           ).toISOString();
 
         const late = isVisitLate(visit.status);
-        const isLockedByInvoice = isVisitInvoiceLocked(visit.invoiceStatus);
 
         return {
           id: visit.id,
@@ -287,7 +285,7 @@ export function useTabVisitHistory(
           status: visit.status,
           invoiceId: visit.invoiceId ?? null,
           invoiceStatus: visit.invoiceStatus ?? null,
-          isReadOnly: isLockedByInvoice,
+          isReadOnly: false,
           readOnlyReasons: [],
           isLate: late
         };
@@ -326,13 +324,14 @@ export function useTabVisitHistory(
   );
 
   const handleEventResize = useCallback(
-    (event: CalendarEvent, newEndDate: Date) => {
+    (event: CalendarEvent, newStartDate: Date, newEndDate: Date) => {
       if (event.isReadOnly) return;
       if (!event.visitId || !event.patientId) return;
 
       updateVisitMutation.mutate({
         visitId: event.visitId,
         body: {
+          scheduledAt: newStartDate.toISOString(),
           endTime: newEndDate.toISOString()
         },
         patientId: event.patientId

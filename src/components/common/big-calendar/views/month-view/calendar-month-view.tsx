@@ -4,7 +4,6 @@ import { addDays, format, startOfWeek } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
 import { useCalendarContext } from '@/components/common/big-calendar/calendar-context';
-import { TimeZoneSelector } from '@/components/common/big-calendar/header/time-zone-selector';
 import { DayCell } from '@/components/common/big-calendar/views/month-view/day-cell';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import {
@@ -81,12 +80,6 @@ function CalendarMonthViewInner() {
         calendar.classNames?.monthView
       )}
     >
-      <div className="border-b">
-        <TimeZoneSelector
-          value={calendar.timeZone}
-          onChange={calendar.setTimeZone}
-        />
-      </div>
       <div className="grid grid-cols-7 border-b">
         {weekDays.map((day, index) => (
           <div

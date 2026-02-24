@@ -1,4 +1,10 @@
-const CURRENCY_SYMBOL = '₪';
+import {
+  getCurrencyCode,
+  getCurrencyLocale,
+  getCurrencySymbol
+} from '@/stores/currency';
+
+export { getCurrencySymbol, getCurrencyCode, getCurrencyLocale };
 
 export function parseNumeric(
   value: string | number | null | undefined
@@ -13,13 +19,15 @@ export function parseNumeric(
 export function formatCurrency(amount: number | string): string {
   const numericAmount =
     typeof amount === 'string' ? parseNumeric(amount) : amount;
+  const symbol = getCurrencySymbol();
+  const locale = getCurrencyLocale();
 
-  return `${CURRENCY_SYMBOL}${numericAmount.toLocaleString('en-IL', {
+  return `${symbol}${numericAmount.toLocaleString(locale, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2
   })}`;
 }
 
-export function formatCurrencyFromMinorUnits(amountInAgorot: number): string {
-  return formatCurrency(amountInAgorot / 100);
+export function formatCurrencyFromMinorUnits(amountInMinorUnits: number): string {
+  return formatCurrency(amountInMinorUnits / 100);
 }

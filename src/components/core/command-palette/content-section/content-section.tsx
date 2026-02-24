@@ -1,5 +1,5 @@
-import { memo, useCallback, useEffect, useRef } from 'react';
-import { MagnifyingGlassIcon } from '@phosphor-icons/react';
+import { Fragment, useCallback, useEffect, useRef } from 'react';
+import { CaretLeftIcon, CaretRightIcon, MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { Command } from 'cmdk';
 import { useTranslation } from 'react-i18next';
 import { ItemRow } from '@/components/core/command-palette/content-section/item-row';
@@ -9,23 +9,13 @@ import {
   EmptyMedia,
   EmptyTitle
 } from '@/components/ui/empty';
-import type {
-  CommandPaletteGroup,
-  CommandPaletteItem
-} from '@/constants/core/command-palette';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
+import { useDirection } from '@/hooks/common/use-direction';
+import type { CommandPaletteHook } from '@/hooks/core/command-palette';
 import { cn } from '@/utils/common/cn';
 
 interface ContentSectionProps {
-  groups: CommandPaletteGroup[];
-  hasResults: boolean;
-  isFetchingVisibleResults: boolean;
-  isFetchingNextPage: boolean;
-  hasNextPage: boolean;
-  fetchNextPage: () => void;
-  query: string;
-  onSelectItem: (item: CommandPaletteItem) => void;
-  setSelectedId: (id: string | undefined) => void;
+  commandPalette: CommandPaletteHook;
 }
 
 const SCROLL_THRESHOLD = 50;
@@ -48,35 +38,40 @@ function getItemLabel(
   return t(labelKey);
 }
 
-export const ContentSection = memo(function ContentSection(
-  props: ContentSectionProps
-) {
-  const {
-    groups,
-    hasResults,
-    isFetchingVisibleResults,
-    isFetchingNextPage,
-    hasNextPage,
-    fetchNextPage,
-    query,
-    onSelectItem,
-    setSelectedId
-  } = props;
+function BreadcrumbHeading(props: { segments: string[] }) {
+  const direction = useDirection();
+  const SeparatorIcon = direction === 'rtl' ? CaretLeftIcon : CaretRightIcon;
 
+  return (
+    <div className="flex items-center gap-1.5 px-2 pt-2 pb-2 text-xs font-medium">
+      {props.segments.map((segment, index) => (
+        <Fragment key={index}>
+          {index > 0 && (
+            <SeparatorIcon
+              className="size-3 shrink-0 text-text-quaternary"
+              weight="bold"
+            />
+          )}
+          <span
+            className={
+              index === props.segments.length - 1
+                ? 'text-text-secondary'
+                : 'text-text-tertiary'
+            }
+          >
+            {segment}
+          </span>
+        </Fragment>
+      ))}
+    </div>
+  );
+}
+
+export function ContentSection(props: ContentSectionProps) {
   const translation = useTranslation();
   const { isMobile } = useBreakpoint();
   const listRef = useRef<HTMLDivElement>(null);
   const hadVisibleEmptyStateRef = useRef(false);
-
-  const onSelectItemRef = useRef(onSelectItem);
-  onSelectItemRef.current = onSelectItem;
-
-  const stableOnSelectItem = useCallback(
-    (item: CommandPaletteItem) => onSelectItemRef.current(item),
-    []
-  );
-
-  const selectionHandler = isMobile ? undefined : setSelectedId;
 
   const handleScroll = useCallback(() => {
     const element = listRef.current;
@@ -87,17 +82,18 @@ export const ContentSection = memo(function ContentSection(
 
     if (
       distanceToBottom < SCROLL_THRESHOLD &&
-      hasNextPage &&
-      !isFetchingNextPage
+      props.commandPalette.hasNextPage &&
+      !props.commandPalette.isFetchingNextPage
     ) {
-      fetchNextPage();
+      props.commandPalette.fetchNextPage();
     }
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+  }, [props.commandPalette]);
 
   const shouldShowEmptyState =
-    !hasResults &&
-    (!isFetchingVisibleResults ||
-      (query.trim().length > 0 && hadVisibleEmptyStateRef.current));
+    !props.commandPalette.hasResults &&
+    (!props.commandPalette.isFetchingVisibleResults ||
+      (props.commandPalette.query.trim().length > 0 &&
+        hadVisibleEmptyStateRef.current));
 
   useEffect(() => {
     if (shouldShowEmptyState) {
@@ -105,10 +101,10 @@ export const ContentSection = memo(function ContentSection(
 
       return;
     }
-    if (hasResults) {
+    if (props.commandPalette.hasResults) {
       hadVisibleEmptyStateRef.current = false;
     }
-  }, [hasResults, shouldShowEmptyState]);
+  }, [props.commandPalette.hasResults, shouldShowEmptyState]);
 
   return (
     <Command.List
@@ -119,26 +115,43 @@ export const ContentSection = memo(function ContentSection(
         shouldShowEmptyState ? 'py-0' : 'py-2'
       )}
     >
-      {hasResults &&
-        groups.map((group) => (
+      {props.commandPalette.hasResults &&
+        props.commandPalette.groups.map((group) => (
           <Command.Group
             key={group.id}
             heading={
-              <div className="px-2 pt-2 pb-2 text-xs font-medium text-text-tertiary">
-                {translation.t(group.labelKey)}
-              </div>
+              props.commandPalette.breadcrumb ? (
+                <BreadcrumbHeading
+                  segments={props.commandPalette.breadcrumb}
+                />
+              ) : (
+                <div className="px-2 pt-2 pb-2 text-xs font-medium text-text-tertiary">
+                  {translation.t(group.labelKey)}
+                </div>
+              )
             }
             className="flex flex-col"
           >
-            {group.items.map((item) => (
-              <ItemRow
-                key={item.id}
-                item={item}
-                label={getItemLabel(item.id, item.labelKey, translation.t)}
-                onSelectItem={stableOnSelectItem}
-                setSelectedId={selectionHandler}
-              />
-            ))}
+            {group.items.map((item) => {
+              const itemId = item.id;
+              const itemLabel = getItemLabel(itemId, item.labelKey, (key) =>
+                translation.t(key)
+              );
+
+              return (
+                <ItemRow
+                  key={itemId}
+                  itemRow={{
+                    item,
+                    label: itemLabel,
+                    onSelect: () => props.commandPalette.onSelectItem(item),
+                    onPointerMove: isMobile
+                      ? undefined
+                      : () => props.commandPalette.setSelectedId(itemId)
+                  }}
+                />
+              );
+            })}
           </Command.Group>
         ))}
       {shouldShowEmptyState && (
@@ -155,4 +168,4 @@ export const ContentSection = memo(function ContentSection(
       )}
     </Command.List>
   );
-});
+}

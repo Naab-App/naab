@@ -3,6 +3,7 @@ import {
   PaperclipIcon,
   PhoneIcon,
   PlusIcon,
+  ReceiptIcon,
   UserCircleIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
@@ -117,6 +118,19 @@ export function TabPatientInformation(props: TabPatientInformationProps) {
           />
           <InformationItemsGrid
             items={sections.contact.items}
+            alignAvailableToEnd
+          />
+        </section>
+        <Separator className="my-6" />
+        <section className="flex flex-col gap-3">
+          <InformationSection
+            icon={
+              <ReceiptIcon weight="duotone" className="size-5 text-primary" />
+            }
+            title={sections.financial.title}
+          />
+          <InformationItemsGrid
+            items={sections.financial.items}
             alignAvailableToEnd
           />
         </section>

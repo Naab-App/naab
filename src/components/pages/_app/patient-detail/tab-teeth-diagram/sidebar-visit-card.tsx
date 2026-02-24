@@ -38,11 +38,7 @@ import {
   PopoverTrigger
 } from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger
-} from '@/components/ui/tooltip';
+import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 import { useProductPicker } from '@/hooks/pages/_app/stock/product-picker';
 import { cn } from '@/utils/common/cn';
@@ -70,6 +66,7 @@ interface SidebarVisitCardProps {
   dentists: TeethDiagramHook['dentistOptions'];
   t: TFunction;
   locale: string;
+  useVisits?: boolean;
 }
 
 const DEFAULT_DURATION_MINUTES = 30;
@@ -256,8 +253,8 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
       <div className="p-3.5">
         <div className="flex items-start justify-between gap-3">
           <Popover
-            open={isDentistPopoverOpen && !isLocked}
-            onOpenChange={(open) => !isLocked && setIsDentistPopoverOpen(open)}
+            open={isDentistPopoverOpen}
+            onOpenChange={setIsDentistPopoverOpen}
           >
             <Tooltip>
               <TooltipTrigger>
@@ -269,12 +266,8 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
                       props.t('common.unknownDoctor')
                     }
                     className={cn(
-                      'flex items-center gap-2.5 min-w-0 rounded-lg -mx-1.5 -my-1 !ps-1 !pe-1.5 py-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50',
-                      isLocked
-                        ? 'cursor-default'
-                        : 'hover:bg-secondary cursor-pointer'
+                      'flex items-center gap-2.5 min-w-0 rounded-lg -mx-1.5 -my-1 !ps-1 !pe-1.5 py-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 hover:bg-secondary cursor-pointer'
                     )}
-                    disabled={isLocked}
                     onMouseDown={(event) => event.stopPropagation()}
                   >
                     {currentDentist ? (
@@ -307,14 +300,6 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
                   </button>
                 </PopoverTrigger>
               </TooltipTrigger>
-              {isLocked && (
-                <TooltipContent>
-                  {props.t(
-                    'teethDiagram.visitLocked',
-                    'Visit is locked due to payment'
-                  )}
-                </TooltipContent>
-              )}
             </Tooltip>
             <PopoverContent
               align="start"
@@ -381,6 +366,8 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
             </Badge>
           )}
         </div>
+        {(props.useVisits ?? true) && (
+        <>
         <div className="flex items-center gap-4 mt-3 text-text-secondary">
           <Tooltip>
             <TooltipTrigger>
@@ -388,17 +375,11 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
                 ref={datePickerTriggerRef}
                 type="button"
                 className={cn(
-                  'inline-flex items-center gap-1.5 text-xs transition-colors rounded px-1.5 py-1 -mx-1.5 -my-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50',
-                  isLocked
-                    ? 'cursor-default'
-                    : 'hover:text-text-primary hover:bg-secondary cursor-pointer'
+                  'inline-flex items-center gap-1.5 text-xs transition-colors rounded px-1.5 py-1 -mx-1.5 -my-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 hover:text-text-primary hover:bg-secondary cursor-pointer'
                 )}
-                disabled={isLocked}
                 onMouseDown={(event) => {
                   event.stopPropagation();
-                  if (!isLocked) {
-                    setIsDatePickerOpen(true);
-                  }
+                  setIsDatePickerOpen(true);
                 }}
               >
                 <CalendarIcon size={14} weight="duotone" aria-hidden="true" />
@@ -422,14 +403,6 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
                 </span>
               </button>
             </TooltipTrigger>
-            {isLocked && (
-              <TooltipContent>
-                {props.t(
-                  'teethDiagram.visitLocked',
-                  'Visit is locked due to payment'
-                )}
-              </TooltipContent>
-            )}
           </Tooltip>
           <Popover
             open={isTreatmentsPopoverOpen}
@@ -732,6 +705,8 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
           onDurationChange={handleDurationChange}
           triggerRef={datePickerTriggerRef}
         />
+        </>
+        )}
       </div>
       <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 border-t border-border-default/50">
         <span className="text-base font-semibold text-text-primary tabular-nums">

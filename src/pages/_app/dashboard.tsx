@@ -7,9 +7,11 @@ import { TodayVisitsSection } from '@/components/pages/_app/dashboard/today-visi
 import { TotalVisitorsSection } from '@/components/pages/_app/dashboard/total-visitors-section/total-visitors-section';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { useStockAvailabilitySection } from '@/hooks/pages/_app/dashboard/stock-availability-section';
+import { useUserPreferencesStore } from '@/stores/user-preferences';
 
 export function DashboardPage() {
   const stockAvailabilitySection = useStockAvailabilitySection();
+  const useVisits = useUserPreferencesStore((s) => s.appearance.useVisits);
 
   return (
     <div className="flex flex-col gap-y-2.5 xl:grid xl:grid-cols-[1fr_clamp(250px,25%,400px)] gap-2.5 md:gap-4 xl:gap-y-6 xl:gap-x-4 p-2.5 md:p-6">
@@ -25,11 +27,13 @@ export function DashboardPage() {
       </div>
       <div className="order-3 xl:col-start-2 xl:row-start-1 xl:row-span-3 flex flex-col gap-2.5 md:gap-4">
         <div className="flex flex-col sm:flex-row xl:flex-col gap-2.5 md:gap-4 sm:items-stretch">
-          <div className="w-full sm:w-1/2 xl:w-full sm:flex">
-            <PermissionGate permission={PERMISSIONS.MY_VISITS_READ}>
-              <TodayVisitsSection />
-            </PermissionGate>
-          </div>
+          {useVisits && (
+            <div className="w-full sm:w-1/2 xl:w-full sm:flex">
+              <PermissionGate permission={PERMISSIONS.MY_VISITS_READ}>
+                <TodayVisitsSection />
+              </PermissionGate>
+            </div>
+          )}
           <div className="w-full sm:w-1/2 xl:w-full sm:flex">
             <PermissionGate permission={PERMISSIONS.STOCK_READ}>
               <StockAvailabilitySection

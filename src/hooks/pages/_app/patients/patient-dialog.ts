@@ -107,6 +107,7 @@ export function usePatientDialog(options?: PatientDialogOptions) {
   });
   const resetForm = form.reset;
   const setFormError = form.setError;
+  const setFormFocus = form.setFocus;
   const handleFormSubmit = form.handleSubmit;
 
   useEffect(() => {
@@ -159,6 +160,7 @@ export function usePatientDialog(options?: PatientDialogOptions) {
           type: 'manual',
           message: t('patients.patientDialog.validation.nameRequired')
         });
+        setFormFocus('name');
 
         return;
       }
@@ -221,6 +223,7 @@ export function usePatientDialog(options?: PatientDialogOptions) {
       patientId,
       selectedAllergyIds,
       setFormError,
+      setFormFocus,
       t,
       updatePatientMutation
     ]

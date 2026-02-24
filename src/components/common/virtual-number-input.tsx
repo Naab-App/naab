@@ -3,6 +3,7 @@ import {
   useVirtualNumberInput
 } from '@/hooks/common/virtual-number-input';
 import { cn } from '@/utils/common/cn';
+import { getCurrencySymbol } from '@/utils/common/currency';
 
 interface VirtualNumberInputProps {
   currencySymbol?: string;
@@ -16,7 +17,7 @@ interface VirtualNumberInputProps {
 }
 
 export function VirtualNumberInput(props: VirtualNumberInputProps) {
-  const currencySymbol = props.currencySymbol ?? '₪';
+  const currencySymbol = props.currencySymbol ?? getCurrencySymbol();
   const placeholder = props.placeholder ?? '0.00';
   const hasError = props.hasError ?? false;
 

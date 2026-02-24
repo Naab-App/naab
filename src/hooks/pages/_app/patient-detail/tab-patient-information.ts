@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
+import { formatCurrency } from '@/utils/common/currency';
 import { formatDateTime } from '@/utils/common/date-format';
 
 type BadgeVariant =
@@ -110,6 +111,16 @@ export function useTabPatientInformation(
       ]
     : [];
 
+  const financialItems: TabPatientInformationItem[] = patient
+    ? [
+        {
+          label: t('patientDetail.patientInformation.fields.availableBalance'),
+          value: formatCurrency(patient.availableBalance),
+          isPlaceholder: false
+        }
+      ]
+    : [];
+
   const addressItems: TabPatientInformationItem[] = patient
     ? [
         {
@@ -171,6 +182,10 @@ export function useTabPatientInformation(
       contact: {
         title: t('patientDetail.patientInformation.sections.contact'),
         items: contactItems
+      },
+      financial: {
+        title: t('patientDetail.patientInformation.sections.financial'),
+        items: financialItems
       },
       address: {
         title: t('patientDetail.patientInformation.sections.address'),

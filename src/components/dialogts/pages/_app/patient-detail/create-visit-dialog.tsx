@@ -1,76 +1,44 @@
-import { CalendarPlusIcon } from '@phosphor-icons/react';
+import { CalendarPlusIcon, SpinnerIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import { Form } from '@/components/common/form-wrapper';
-import { LimitedButton } from '@/components/common/limited-button';
 import { TruncateText } from '@/components/common/truncate-text';
-import { DialogStackWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-stack-wrapper';
-import { PatientPicker } from '@/components/dialogts/pages/_app/patient-detail/patient-picker';
-import { DialogStack } from '@/components/dialogts/vendor/kibo-ui/dialog-stack/dialog-stack';
-import { DialogStackBody } from '@/components/dialogts/vendor/kibo-ui/dialog-stack/dialog-stack-body';
-import { DialogStackOverlay } from '@/components/dialogts/vendor/kibo-ui/dialog-stack/dialog-stack-overlay';
-import { Button } from '@/components/ui/button';
-import {
-  Drawer,
-  DrawerContent,
-  DrawerFooter,
-  DrawerHeader,
-  DrawerTitle
-} from '@/components/ui/drawer';
-import {
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage
-} from '@/components/ui/form';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
+import { DialogListWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-list-wrapper';
+import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
+import { UserAvatar } from '@/components/ui/avatar';
 import type { CreateVisitDialogHook } from '@/hooks/pages/_app/patient-detail/create-visit-dialog';
-import { cn } from '@/utils/common/cn';
 
 interface CreateVisitDialogProps {
   createVisitDialog: CreateVisitDialogHook;
 }
 
-function CreateVisitFormContent(props: {
-  createVisitDialog: CreateVisitDialogHook;
+function PatientListItem(props: {
+  item: { id: string; fullName: string; photoUrl: string | null };
+  isOptimistic: boolean;
 }) {
-  const { t } = useTranslation();
-  const { createVisitDialog } = props;
-
   return (
-    <div className="flex flex-col gap-4 p-4">
-      {!createVisitDialog.isPatientContext && (
-        <FormField
-          control={createVisitDialog.form.control as never}
-          name="patientId"
-          render={() => (
-            <FormItem>
-              <FormLabel required>
-                {t('patientDetail.createVisitDialog.patientLabel', 'Patient')}
-              </FormLabel>
-              <FormControl>
-                <PatientPicker createVisitDialog={createVisitDialog} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+    <>
+      <UserAvatar
+        name={props.item.fullName}
+        imageUrl={props.item.photoUrl}
+        size="sm"
+      />
+      <div className="flex min-w-0 flex-1 flex-col items-start">
+        <TruncateText
+          as="span"
+          className="text-start text-sm font-medium text-text-primary"
+        >
+          {props.item.fullName}
+        </TruncateText>
+      </div>
+      {props.isOptimistic && (
+        <SpinnerIcon className="size-4 shrink-0 animate-spin text-primary" />
       )}
-    </div>
+    </>
   );
 }
 
 export function CreateVisitDialog(props: CreateVisitDialogProps) {
   const { t } = useTranslation();
   const { createVisitDialog } = props;
-  const { isMobile } = useBreakpoint();
-
-  const handleCloseDialog = () => {
-    createVisitDialog.closeDialog();
-  };
-
-  const selectedPatientId = createVisitDialog.form.watch('patientId');
-  const isCreateDisabled = !selectedPatientId || createVisitDialog.isSubmitting;
 
   const title = t(
     createVisitDialog.isEditMode
@@ -89,93 +57,64 @@ export function CreateVisitDialog(props: CreateVisitDialogProps) {
     createVisitDialog.isEditMode ? 'Update' : 'Create'
   );
 
-  if (isMobile) {
+  if (createVisitDialog.isPatientContext) {
     return (
-      <Form form={createVisitDialog.form} onSubmit={(e) => e.preventDefault()}>
-        <Drawer
-          open={createVisitDialog.isOpen}
-          onOpenChange={(open) => {
-            if (!open) {
-              handleCloseDialog();
-            }
-          }}
-        >
-          <DrawerContent
-            side="bottom"
-            showCloseButton={false}
-            className={cn(
-              'max-h-[95dvh] flex flex-col gap-0 p-0',
-              createVisitDialog.isSubmitting && 'pointer-events-none'
-            )}
-          >
-            <DrawerHeader className="flex flex-row items-center gap-2 px-6 pt-0 pb-3 border-b border-border-subtle shrink-0">
-              <div className="rounded-xl bg-background-base p-2 border">
-                <CalendarPlusIcon size={24} weight="regular" />
-              </div>
-              <DrawerTitle className="flex-1 text-start">
-                <TruncateText>{title}</TruncateText>
-              </DrawerTitle>
-            </DrawerHeader>
-            <div className="flex-1 overflow-y-auto">
-              <CreateVisitFormContent createVisitDialog={createVisitDialog} />
-            </div>
-            <DrawerFooter className="flex-row gap-2 px-6 py-5 border-t border-border-subtle shrink-0">
-              <Button
-                type="button"
-                variant="outline"
-                layout="dialogAction"
-                className="flex-1"
-                disabled={createVisitDialog.isSubmitting}
-                onClick={handleCloseDialog}
-              >
-                {cancelLabel}
-              </Button>
-              <LimitedButton
-                type="button"
-                variant="primary"
-                layout="dialogAction"
-                className="flex-1"
-                disabled={isCreateDisabled}
-                disabledReason={null}
-                onClick={() => createVisitDialog.onSubmit?.()}
-              >
-                {submitLabel}
-              </LimitedButton>
-            </DrawerFooter>
-          </DrawerContent>
-        </Drawer>
-      </Form>
+      <DialogWrapper
+        open={createVisitDialog.isOpen}
+        onOpenChange={(open) => {
+          if (!open) createVisitDialog.closeDialog();
+        }}
+        title={title}
+        icon={CalendarPlusIcon}
+        cancelLabel={cancelLabel}
+        confirmLabel={submitLabel}
+        onConfirm={() => createVisitDialog.onSubmit?.()}
+        confirmDisabled={createVisitDialog.isSubmitting}
+        isLoading={createVisitDialog.isSubmitting}
+      />
     );
   }
 
+  const handlePatientSelect = (patient: { id: string }) => {
+    createVisitDialog.form.setValue('patientId', patient.id, {
+      shouldValidate: true
+    });
+    createVisitDialog.onSubmit?.();
+  };
+
   return (
-    <Form form={createVisitDialog.form} onSubmit={(e) => e.preventDefault()}>
-      <DialogStack
-        open={createVisitDialog.isOpen}
-        onOpenChange={(open) => {
-          if (!open && createVisitDialog.isOpen) {
-            handleCloseDialog();
-          }
-        }}
-        clickable
-      >
-        <DialogStackOverlay />
-        <DialogStackBody>
-          <DialogStackWrapper
-            index={0}
-            title={title}
-            icon={CalendarPlusIcon}
-            showBackButton
-            backLabel={cancelLabel}
-            onBack={handleCloseDialog}
-            nextLabel={submitLabel}
-            nextDisabled={isCreateDisabled}
-            onNext={() => createVisitDialog.onSubmit?.()}
-          >
-            <CreateVisitFormContent createVisitDialog={createVisitDialog} />
-          </DialogStackWrapper>
-        </DialogStackBody>
-      </DialogStack>
-    </Form>
+    <DialogListWrapper
+      open={createVisitDialog.isOpen}
+      onOpenChange={(open) => {
+        if (!open) createVisitDialog.closeDialog();
+      }}
+      title={title}
+      icon={CalendarPlusIcon}
+      items={createVisitDialog.patientList.items}
+      renderItem={PatientListItem}
+      onItemSelect={handlePatientSelect}
+      isLoading={createVisitDialog.patientList.isLoading}
+      isFetching={createVisitDialog.patientList.isFetching}
+      isFetchingNextPage={createVisitDialog.patientList.isFetchingNextPage}
+      hasNextPage={createVisitDialog.patientList.hasNextPage}
+      fetchNextPage={createVisitDialog.patientList.fetchNextPage}
+      searchQuery={createVisitDialog.patientList.searchQuery}
+      onSearchChange={createVisitDialog.patientList.setSearchQuery}
+      searchPlaceholder={t(
+        'patientDetail.createVisitDialog.patientPicker.searchPlaceholder',
+        'Search patients...'
+      )}
+      emptyMessage={
+        createVisitDialog.patientList.searchQuery
+          ? t(
+              'patientDetail.createVisitDialog.patientPicker.noResults',
+              'No patients found'
+            )
+          : t(
+              'patientDetail.createVisitDialog.patientPicker.empty',
+              'No patients available'
+            )
+      }
+    />
   );
 }

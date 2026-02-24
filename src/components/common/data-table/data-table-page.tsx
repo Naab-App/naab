@@ -127,6 +127,16 @@ function DataTablePageInner<
     }
   });
 
+  useKeyboardShortcut({
+    id: 'data-table.toggle-page-size',
+    key: '/',
+    mod: true,
+    preventDefault: true,
+    handler: () => {
+      useDataTablePageStore.getState().togglePageSizeSelector?.();
+    }
+  });
+
   const isDataFetching = props.isFetching ?? props.isLoading ?? false;
   const hasCompletedInitialLoad = useRef(false);
   if (!isDataFetching && !hasCompletedInitialLoad.current) {

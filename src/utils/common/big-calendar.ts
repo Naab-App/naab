@@ -194,6 +194,33 @@ export function calculateSnappedResizeMinutes(
   return delta;
 }
 
+export function calculateSnappedResizeTopMinutes(
+  deltaY: number,
+  originalStartDate: Date,
+  originalEndDate: Date,
+  pixelsPerHour = PIXELS_PER_HOUR
+): number {
+  const rawDeltaMinutes = (deltaY / pixelsPerHour) * MINUTES_PER_HOUR;
+  const originalStartMinutesFromMidnight =
+    getMinutesFromDate(originalStartDate);
+  const newStartMinutesFromMidnight =
+    originalStartMinutesFromMidnight + rawDeltaMinutes;
+  const snappedStartMinutesFromMidnight = snapMinutes(
+    newStartMinutesFromMidnight,
+    'round'
+  );
+
+  let delta =
+    snappedStartMinutesFromMidnight - originalStartMinutesFromMidnight;
+
+  const originalEndMinutes = getMinutesFromDate(originalEndDate);
+  const currentDuration = originalEndMinutes - originalStartMinutesFromMidnight;
+  const maxDelta = currentDuration - MINUTES_PER_SNAP;
+  delta = Math.min(maxDelta, delta);
+
+  return delta;
+}
+
 export function rangeText(
   view: CalendarView,
   date: Date,
@@ -853,4 +880,31 @@ export function getMaxResizeEndTime(
   }
 
   return maxEndTime;
+}
+
+export function getMinResizeStartTime(
+  events: CalendarEvent[],
+  eventId: CalendarEvent['id'],
+  dentistId: string | undefined,
+  patientId: string | undefined,
+  currentStartTime: Date
+): Date {
+  const dayStart = startOfDay(currentStartTime);
+  let minStartTime = dayStart;
+
+  const relevantEvents = getRelevantEvents(
+    events,
+    eventId,
+    dentistId,
+    patientId
+  );
+
+  for (const event of relevantEvents) {
+    const { end: eventEnd } = parseEventDateRange(event);
+    if (eventEnd <= currentStartTime && eventEnd > minStartTime) {
+      minStartTime = eventEnd;
+    }
+  }
+
+  return minStartTime;
 }

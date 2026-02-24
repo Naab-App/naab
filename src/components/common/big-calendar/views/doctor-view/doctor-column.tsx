@@ -32,9 +32,11 @@ interface DoctorColumnProps {
   onTimeSlotClick?: (doctorId: string, hour: number, minute: number) => void;
   canCreateInThisColumn?: boolean;
   activeEvent: CalendarEvent | null;
-  dragType: 'move' | 'resize' | null;
+  dragType: 'move' | 'resize' | 'resize-top' | null;
   resizingEventId: CalendarEvent['id'] | null;
   resizeDeltaMinutes: number;
+  resizingTopEventId: CalendarEvent['id'] | null;
+  resizeTopDeltaMinutes: number;
   disableDragDrop?: boolean;
 }
 
@@ -76,6 +78,8 @@ function areDoctorColumnPropsEqual(
     previous.dragType === next.dragType &&
     previous.resizingEventId === next.resizingEventId &&
     previous.resizeDeltaMinutes === next.resizeDeltaMinutes &&
+    previous.resizingTopEventId === next.resizingTopEventId &&
+    previous.resizeTopDeltaMinutes === next.resizeTopDeltaMinutes &&
     Boolean(previous.disableDragDrop) === Boolean(next.disableDragDrop)
   );
 }
@@ -241,6 +245,9 @@ export const DoctorColumn = memo(function DoctorColumn(
         {props.events.map((event) => {
           const isBeingResized =
             props.resizingEventId === event.id && props.dragType === 'resize';
+          const isBeingResizedTop =
+            props.resizingTopEventId === event.id &&
+            props.dragType === 'resize-top';
           const position = overlapPositions.get(event.id) ?? {
             column: 0,
             totalColumns: 1
@@ -264,6 +271,10 @@ export const DoctorColumn = memo(function DoctorColumn(
                 isResizing={isBeingResized}
                 resizeDeltaMinutes={
                   isBeingResized ? props.resizeDeltaMinutes : 0
+                }
+                isResizingTop={isBeingResizedTop}
+                resizeTopDeltaMinutes={
+                  isBeingResizedTop ? props.resizeTopDeltaMinutes : 0
                 }
                 disableDragDrop={props.disableDragDrop}
                 activeEventId={props.activeEvent?.id ?? null}

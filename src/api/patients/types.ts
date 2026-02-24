@@ -56,6 +56,7 @@ export type PatientSortBy =
   | 'totalInvoiced'
   | 'totalPaid'
   | 'totalUnpaid'
+  | 'availableBalance'
   | 'status'
   | 'lastVisitAt';
 

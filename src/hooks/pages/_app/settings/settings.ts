@@ -48,7 +48,8 @@ function getAppearanceDefaults(
     openCommandPaletteOnType: appearance.openCommandPaletteOnType,
     reduceMotion: appearance.reduceMotion,
     unsavedChangesBehaviour: appearance.unsavedChangesBehaviour,
-    calendarZoom: appearance.calendarZoom
+    calendarZoom: appearance.calendarZoom,
+    useVisits: appearance.useVisits
   };
 }
 
@@ -229,6 +230,14 @@ export function useSettings() {
     [form, store]
   );
 
+  const handleUseVisitsChange = useCallback(
+    (useVisits: boolean) => {
+      form.setValue('useVisits', useVisits, { shouldDirty: true });
+      store.setAppearance({ useVisits });
+    },
+    [form, store]
+  );
+
   const handleSave = useCallback(async () => {
     setIsSaving(true);
 
@@ -291,7 +300,8 @@ export function useSettings() {
       openCommandPaletteOnType: defaults.openCommandPaletteOnType,
       reduceMotion: defaults.reduceMotion,
       unsavedChangesBehaviour: defaults.unsavedChangesBehaviour,
-      calendarZoom: defaults.calendarZoom
+      calendarZoom: defaults.calendarZoom,
+      useVisits: defaults.useVisits
     });
 
     form.reset();
@@ -329,6 +339,7 @@ export function useSettings() {
     handleReduceMotionChange,
     handleUnsavedChangesBehaviourChange,
     handleCalendarZoomChange,
+    handleUseVisitsChange,
     handleSave,
     handleCancel,
     unsavedChangesDialog

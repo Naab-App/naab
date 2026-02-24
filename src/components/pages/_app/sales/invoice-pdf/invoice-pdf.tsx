@@ -8,13 +8,14 @@ import {
   Text,
   View
 } from '@react-pdf/renderer';
+import { getCurrencyCode, getCurrencyLocale } from '@/utils/common/currency';
 import { formatDateLong } from '@/utils/common/date-format';
 
 function formatCurrency(amount: number): string {
-  return `${amount.toLocaleString('en-IL', {
+  return `${amount.toLocaleString(getCurrencyLocale(), {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2
-  })} ILS`;
+  })} ${getCurrencyCode()}`;
 }
 
 const MAX_CLINIC_NAME_LENGTH = 25;

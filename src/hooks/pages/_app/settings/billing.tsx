@@ -348,7 +348,7 @@ export function useBilling() {
     searchPlaceholder: t('common.dataTable.searchPlaceholders.subscriptions'),
     previousLabel: t('settings.billing.history.previous'),
     nextLabel: t('settings.billing.history.next'),
-    documentsKey: 'settings.billing.history.subscriptions',
+    documentsKey: 'settings.billing.history.subscriptionsDocuments',
     emptyTitle: t('settings.billing.history.emptyTitle'),
     emptyDescription: t('settings.billing.history.emptyDescription'),
     emptyIcon: ReceiptIcon

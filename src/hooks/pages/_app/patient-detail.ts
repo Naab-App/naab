@@ -48,6 +48,7 @@ export interface PatientData {
   hasDangerAllergy: boolean;
   lateVisitCount: number;
   isOftenLate: boolean;
+  availableBalance: number;
   linkCode?: string;
   linkToken?: string;
   userId?: string | null;
@@ -135,6 +136,9 @@ export function usePatientDetail(params: UsePatientDetailParams) {
       isOftenLate:
         ((patientData as PatientResponse & { lateVisitCount?: number })
           .lateVisitCount ?? 0) >= 3,
+      availableBalance:
+        (patientData as PatientResponse & { availableBalance?: number })
+          .availableBalance ?? 0,
       linkCode: (patientData as PatientResponse & { linkCode?: string })
         .linkCode,
       linkToken: (patientData as PatientResponse & { linkToken?: string })

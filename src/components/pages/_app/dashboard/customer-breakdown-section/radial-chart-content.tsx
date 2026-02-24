@@ -4,8 +4,7 @@ import {
   type LabelProps,
   PolarRadiusAxis,
   RadialBar,
-  RadialBarChart,
-  ResponsiveContainer
+  RadialBarChart
 } from 'recharts';
 import {
   type ChartConfig,
@@ -57,34 +56,32 @@ export function RadialChartContent(props: RadialChartContentProps) {
       config={props.chartConfig}
       className="mx-auto aspect-square w-full max-w-[260px] min-h-[220px]"
     >
-      <ResponsiveContainer width="100%" height="100%">
-        <RadialBarChart
-          data={data}
-          innerRadius={80}
-          outerRadius={130}
-          startAngle={220}
-          endAngle={-40}
-        >
-          <ChartTooltip
-            cursor={false}
-            content={<ChartTooltipContent hideLabel />}
+      <RadialBarChart
+        data={data}
+        innerRadius={80}
+        outerRadius={130}
+        startAngle={220}
+        endAngle={-40}
+      >
+        <ChartTooltip
+          cursor={false}
+          content={<ChartTooltipContent hideLabel />}
+        />
+        <PolarRadiusAxis tick={false} tickLine={false} axisLine={false}>
+          <Label content={centerLabel} />
+        </PolarRadiusAxis>
+        {CUSTOMER_BREAKDOWN_ORDER.map((status) => (
+          <RadialBar
+            key={status}
+            dataKey={status}
+            stackId="a"
+            cornerRadius={12}
+            className="stroke-background-base stroke-6"
+            fill={CUSTOMER_BREAKDOWN_META[status].color}
+            isAnimationActive={false}
           />
-          <PolarRadiusAxis tick={false} tickLine={false} axisLine={false}>
-            <Label content={centerLabel} />
-          </PolarRadiusAxis>
-          {CUSTOMER_BREAKDOWN_ORDER.map((status) => (
-            <RadialBar
-              key={status}
-              dataKey={status}
-              stackId="a"
-              cornerRadius={12}
-              className="stroke-background-base stroke-6"
-              fill={CUSTOMER_BREAKDOWN_META[status].color}
-              isAnimationActive={false}
-            />
-          ))}
-        </RadialBarChart>
-      </ResponsiveContainer>
+        ))}
+      </RadialBarChart>
     </ChartContainer>
   );
 }

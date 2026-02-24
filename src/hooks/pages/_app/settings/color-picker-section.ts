@@ -82,9 +82,14 @@ export function useColorPickerSection(props: UseColorPickerSectionProps) {
   const buttonRefs = useRef<Map<string, HTMLElement>>(new Map());
   const editingTempColorRef = useRef<string | null>(null);
   const pendingAddColorRef = useRef<string | null>(null);
+  const isColorPickerInteractingRef = useRef(false);
+  const colorPickerInteractionCleanupRef = useRef<(() => void) | null>(null);
+  const deferredInteractionClearRef = useRef<number | null>(null);
   const tempColorIdRef = useRef(0);
   const colorOrderMapRef = useRef<Map<string, number>>(new Map());
   const nextColorOrderRef = useRef(0);
+  const localColorRef = useRef(localColor);
+  localColorRef.current = localColor;
 
   const getCustomColorOrder = useCallback((color: string): number => {
     const normalizedColor = color.toLowerCase();
@@ -204,6 +209,50 @@ export function useColorPickerSection(props: UseColorPickerSectionProps) {
     setAnchorPosition({ left: nextLeft });
   }, [activeAnchorKey]);
 
+  const clearColorPickerInteraction = useCallback(() => {
+    isColorPickerInteractingRef.current = false;
+    colorPickerInteractionCleanupRef.current?.();
+    colorPickerInteractionCleanupRef.current = null;
+    if (deferredInteractionClearRef.current !== null) {
+      cancelAnimationFrame(deferredInteractionClearRef.current);
+      deferredInteractionClearRef.current = null;
+    }
+  }, []);
+
+  const handleColorPickerInteractionStart = useCallback(() => {
+    if (typeof window === 'undefined') {
+      return;
+    }
+
+    clearColorPickerInteraction();
+    isColorPickerInteractingRef.current = true;
+
+    const onPointerEnd = () => {
+      colorPickerInteractionCleanupRef.current?.();
+      colorPickerInteractionCleanupRef.current = null;
+      deferredInteractionClearRef.current = requestAnimationFrame(() => {
+        deferredInteractionClearRef.current = null;
+        isColorPickerInteractingRef.current = false;
+      });
+    };
+
+    window.addEventListener('pointerup', onPointerEnd, { once: true });
+    window.addEventListener('pointercancel', onPointerEnd, { once: true });
+    window.addEventListener('blur', onPointerEnd, { once: true });
+
+    colorPickerInteractionCleanupRef.current = () => {
+      window.removeEventListener('pointerup', onPointerEnd);
+      window.removeEventListener('pointercancel', onPointerEnd);
+      window.removeEventListener('blur', onPointerEnd);
+    };
+  }, [clearColorPickerInteraction]);
+
+  useEffect(() => {
+    return () => {
+      clearColorPickerInteraction();
+    };
+  }, [clearColorPickerInteraction]);
+
   const visibleCustomColors = useMemo((): VisibleCustomColor[] => {
     const customColors: VisibleCustomColor[] = [];
 
@@ -299,10 +348,18 @@ export function useColorPickerSection(props: UseColorPickerSectionProps) {
     ]
   );
 
+  const starredColorsRef = useRef(starredColors);
+  starredColorsRef.current = starredColors;
+
   const handleOpenChange = useCallback(
     (open: boolean) => {
+      if (!open && isColorPickerInteractingRef.current) {
+        return;
+      }
+
       setIsOpen(open);
       if (!open) {
+        clearColorPickerInteraction();
         setTempCustomColors((previous) => {
           let updated = previous;
 
@@ -310,14 +367,17 @@ export function useColorPickerSection(props: UseColorPickerSectionProps) {
             const editingTempColorId = editingTempColorRef.current;
             updated = previous.map((tempColor) =>
               tempColor.id === editingTempColorId
-                ? { ...tempColor, color: localColor }
+                ? { ...tempColor, color: localColorRef.current }
                 : tempColor
             );
           }
 
           updated = updated.filter((tempColor) => {
             if (isPresetColor(tempColor.color)) return false;
-            if (isStarredColor(tempColor.color, starredColors)) return false;
+            if (
+              isStarredColor(tempColor.color, starredColorsRef.current)
+            )
+              return false;
 
             return true;
           });
@@ -347,7 +407,7 @@ export function useColorPickerSection(props: UseColorPickerSectionProps) {
         setActiveAnchorKey(null);
       }
     },
-    [localColor, starredColors]
+    [clearColorPickerInteraction]
   );
 
   const handleStarredColorClick = useCallback(
@@ -556,6 +616,7 @@ export function useColorPickerSection(props: UseColorPickerSectionProps) {
     maxCustomColors: MAX_CUSTOM_COLORS,
     foregroundOverride: props.foregroundOverride,
     handleOpenChange,
+    handleColorPickerInteractionStart,
     handleColorChange,
     handlePresetColorClick,
     handleCustomColorClick,

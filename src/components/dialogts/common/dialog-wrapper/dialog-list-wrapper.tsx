@@ -1,0 +1,230 @@
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useState
+} from 'react';
+import type { Icon } from '@phosphor-icons/react';
+import { MagnifyingGlassIcon, SpinnerIcon } from '@phosphor-icons/react';
+import { useVirtualizer } from '@tanstack/react-virtual';
+import { TruncateText } from '@/components/common/truncate-text';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  useDialog
+} from '@/components/dialogts/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { cn } from '@/utils/common/cn';
+
+export interface DialogListWrapperProps<T extends { id: string }> {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: string;
+  icon: Icon;
+  items: T[];
+  renderItem: (props: { item: T; isOptimistic: boolean }) => ReactNode;
+  onItemSelect: (item: T) => void;
+  isLoading: boolean;
+  isFetching?: boolean;
+  isFetchingNextPage: boolean;
+  hasNextPage: boolean;
+  fetchNextPage: () => void;
+  searchQuery: string;
+  onSearchChange: (value: string) => void;
+  emptyMessage?: string;
+  searchPlaceholder?: string;
+  estimateSize?: number;
+  maxWidth?: string;
+}
+
+interface DialogListContentProps<T extends { id: string }> {
+  title: string;
+  icon: Icon;
+  items: T[];
+  renderItem: (props: { item: T; isOptimistic: boolean }) => ReactNode;
+  optimisticId: string | null;
+  onSelect: (item: T) => void;
+  isLoading: boolean;
+  isFetching?: boolean;
+  isFetchingNextPage: boolean;
+  hasNextPage: boolean;
+  fetchNextPage: () => void;
+  searchQuery: string;
+  onSearchChange: (value: string) => void;
+  emptyMessage?: string;
+  searchPlaceholder?: string;
+  estimateSize?: number;
+  maxWidth?: string;
+}
+
+const SCROLL_THRESHOLD = 0.8;
+
+function DialogListContent<T extends { id: string }>(
+  props: DialogListContentProps<T>
+) {
+  const [scrollElement, setScrollElement] = useState<HTMLDivElement | null>(
+    null
+  );
+  const { isMobile } = useDialog();
+
+  const IconComponent = props.icon;
+  const maxWidth = props.maxWidth ?? 'md:max-w-[480px]';
+  const estimateSize = props.estimateSize ?? 56;
+
+  const virtualizer = useVirtualizer({
+    count: props.items.length,
+    getScrollElement: () => scrollElement,
+    estimateSize: () => estimateSize,
+    overscan: 5,
+    paddingStart: 4,
+    paddingEnd: 4
+  });
+
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = props;
+
+  const handleScroll = useCallback(() => {
+    if (!scrollElement || !hasNextPage || isFetchingNextPage) return;
+    const { scrollTop, scrollHeight, clientHeight } = scrollElement;
+    if ((scrollTop + clientHeight) / scrollHeight > SCROLL_THRESHOLD) {
+      void fetchNextPage();
+    }
+  }, [scrollElement, hasNextPage, isFetchingNextPage, fetchNextPage]);
+
+  useEffect(() => {
+    if (!scrollElement) return;
+    scrollElement.addEventListener('scroll', handleScroll);
+
+    return () => scrollElement.removeEventListener('scroll', handleScroll);
+  }, [scrollElement, handleScroll]);
+
+  return (
+    <DialogContent
+      className={cn(maxWidth, 'gap-0 p-0 overflow-hidden')}
+      showCloseButton
+    >
+      {!isMobile && (
+        <DialogHeader className="flex flex-row items-center gap-2 px-6 pt-0 pb-3 bg-background-base border-b border-border-subtle md:pt-4 md:bg-background-surface min-w-0 shrink-0">
+          <div className="rounded-xl bg-background-base p-2 border shrink-0">
+            <IconComponent size={24} weight="duotone" />
+          </div>
+          <DialogTitle>
+            <TruncateText>{props.title}</TruncateText>
+          </DialogTitle>
+        </DialogHeader>
+      )}
+      <div className="shrink-0 px-4 pt-3 pb-2">
+        <Input
+          size="md"
+          value={props.searchQuery}
+          onChange={(e) => props.onSearchChange(e.target.value)}
+          placeholder={props.searchPlaceholder}
+          prefixIcon={
+            <MagnifyingGlassIcon className="size-4.5" weight="regular" />
+          }
+          suffixIcon={
+            props.isFetching ? (
+              <SpinnerIcon className="size-4 animate-spin text-text-tertiary" />
+            ) : undefined
+          }
+          autoFocus
+        />
+      </div>
+      <div
+        ref={setScrollElement}
+        className="flex-1 min-h-0 overflow-y-auto overscroll-contain"
+      >
+        {props.isLoading ? (
+          <div className="flex items-center justify-center py-12">
+            <SpinnerIcon className="size-5 animate-spin text-text-secondary" />
+          </div>
+        ) : props.items.length === 0 ? (
+          <div className="py-12 text-center text-sm text-text-secondary">
+            {props.emptyMessage}
+          </div>
+        ) : (
+          <>
+            <div
+              className="relative w-full"
+              style={{ height: `${virtualizer.getTotalSize()}px` }}
+            >
+              {virtualizer.getVirtualItems().map((virtualItem) => {
+                const item = props.items[virtualItem.index];
+                if (!item) return null;
+                const isOptimistic = props.optimisticId === item.id;
+
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => props.onSelect(item)}
+                    disabled={props.optimisticId !== null}
+                    style={{
+                      height: `${virtualItem.size}px`,
+                      transform: `translateY(${virtualItem.start}px)`
+                    }}
+                    className="absolute inset-x-1 top-0 flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 transition-colors hover:bg-secondary/40 disabled:cursor-default"
+                  >
+                    {props.renderItem({ item, isOptimistic })}
+                  </button>
+                );
+              })}
+            </div>
+            {props.isFetchingNextPage && (
+              <div className="flex items-center justify-center gap-2 py-3 text-sm text-text-secondary">
+                <SpinnerIcon className="size-4 animate-spin" />
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </DialogContent>
+  );
+}
+
+export function DialogListWrapper<T extends { id: string }>(
+  props: DialogListWrapperProps<T>
+) {
+  const [optimisticId, setOptimisticId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (props.open) {
+      setOptimisticId(null);
+    }
+  }, [props.open]);
+
+  const { onItemSelect } = props;
+
+  const handleSelect = useCallback(
+    (item: T) => {
+      setOptimisticId(item.id);
+      onItemSelect(item);
+    },
+    [onItemSelect]
+  );
+
+  return (
+    <Dialog open={props.open} onOpenChange={props.onOpenChange}>
+      <DialogListContent
+        title={props.title}
+        icon={props.icon}
+        items={props.items}
+        renderItem={props.renderItem}
+        isLoading={props.isLoading}
+        isFetching={props.isFetching}
+        isFetchingNextPage={props.isFetchingNextPage}
+        hasNextPage={props.hasNextPage}
+        fetchNextPage={props.fetchNextPage}
+        searchQuery={props.searchQuery}
+        onSearchChange={props.onSearchChange}
+        emptyMessage={props.emptyMessage}
+        searchPlaceholder={props.searchPlaceholder}
+        estimateSize={props.estimateSize}
+        maxWidth={props.maxWidth}
+        optimisticId={optimisticId}
+        onSelect={handleSelect}
+      />
+    </Dialog>
+  );
+}

@@ -29,6 +29,7 @@ export function usePatientHeader(options: UsePatientHeaderOptions) {
   const [isDeletePatientOpen, setIsDeletePatientOpen] = useState(false);
   const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
   const [isQrDialogOpen, setIsQrDialogOpen] = useState(false);
+  const [isAddToFamilyOpen, setIsAddToFamilyOpen] = useState(false);
   const prefetchedQrTokenRef = useRef<string | null>(null);
 
   const patient = options.patientDetail.patient;
@@ -160,6 +161,8 @@ export function usePatientHeader(options: UsePatientHeaderOptions) {
   const closeDeletePatientDialog = () => setIsDeletePatientOpen(false);
   const openUploadDialog = () => setIsUploadDialogOpen(true);
   const openQrDialog = () => setIsQrDialogOpen(true);
+  const openAddToFamilyDialog = () => setIsAddToFamilyOpen(true);
+  const closeAddToFamilyDialog = () => setIsAddToFamilyOpen(false);
 
   const prefetchQrDialog = useCallback(async () => {
     const patientId = options.patientDetail.patientId;
@@ -232,6 +235,9 @@ export function usePatientHeader(options: UsePatientHeaderOptions) {
     handleOpenSendSmsDialog,
     handleSendVisitReminder,
     handleCopyLinkCode,
-    handleRegenerateLink
+    handleRegenerateLink,
+    isAddToFamilyOpen,
+    openAddToFamilyDialog,
+    closeAddToFamilyDialog
   };
 }

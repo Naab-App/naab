@@ -35,6 +35,8 @@ import type {
   ConfirmTransferResponse,
   CreateClinicRequest,
   CreateClinicResponse,
+  CreateCurrencyConversionRequest,
+  CurrencyConversionBatchResponse,
   DeleteClinicResponse,
   EligibleOwnersResponse,
   GetActiveClinicMemberResponse,
@@ -666,6 +668,26 @@ export const hooks = {
         onSettledConfirmTransfer(queryClient);
         options?.onSettled?.(data, error, variables, context);
       }
+    });
+  },
+  useCreateCurrencyConversion: (
+    options?: MutationCallbacks<
+      CurrencyConversionBatchResponse,
+      CreateCurrencyConversionRequest,
+      void
+    >
+  ) => {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+      mutationKey: keys.createCurrencyConversion,
+      mutationFn: functions.createCurrencyConversion,
+      onSuccess: (data, variables, context) => {
+        onSettledClinic(queryClient);
+        options?.onSuccess?.(data, variables, context);
+      },
+      onError: options?.onError,
+      onSettled: options?.onSettled
     });
   }
 };

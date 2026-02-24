@@ -3,7 +3,8 @@ import {
   FileArrowUpIcon,
   PencilSimpleIcon,
   PhoneIcon,
-  TrashIcon
+  TrashIcon,
+  UsersFourIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
@@ -109,6 +110,13 @@ export function PatientHeaderActions(props: PatientHeaderActionsProps) {
               </MenuItem>
             </>
           )} */}
+          <MenuItem
+            className="cursor-pointer"
+            onClick={props.patientHeader.openAddToFamilyDialog}
+          >
+            <UsersFourIcon className="size-4" />
+            {t('families.action.addToFamily')}
+          </MenuItem>
           {props.patientHeader.canEditPatient && (
             <MenuItem
               className="cursor-pointer"

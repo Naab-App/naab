@@ -69,5 +69,10 @@ export const PERMISSIONS = {
   ALLERGIES_CREATE: 'allergies:create',
   ALLERGIES_READ: 'allergies:read',
   ALLERGIES_UPDATE: 'allergies:update',
-  ALLERGIES_DELETE: 'allergies:delete'
+  ALLERGIES_DELETE: 'allergies:delete',
+
+  FAMILIES_CREATE: 'families:create',
+  FAMILIES_READ: 'families:read',
+  FAMILIES_UPDATE: 'families:update',
+  FAMILIES_DELETE: 'families:delete'
 } as const satisfies Record<string, Permission>;

@@ -1,4 +1,5 @@
 import { FunnelIcon, PlusIcon } from '@phosphor-icons/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { FilterGroupContent } from '@/components/common/data-table/advanced-filters/filter-group-content';
 import { Button } from '@/components/ui/button';
@@ -9,6 +10,8 @@ import {
   useAdvancedFiltersSelector
 } from '@/hooks/common/use-advanced-filters';
 
+const TRANSITION = { duration: 0.25, ease: [0.25, 0.1, 0.25, 1] } as const;
+
 interface AdvancedFilterBuilderProps {
   advancedFilters: UseAdvancedFiltersReturn;
 }
@@ -17,9 +20,14 @@ function FilterEmptyState(props: { onAddRule: () => void }) {
   const { t } = useTranslation();
 
   return (
-    <button
+    <motion.button
+      key="empty"
       type="button"
       onClick={props.onAddRule}
+      initial={{ opacity: 0, filter: 'blur(4px)' }}
+      animate={{ opacity: 1, filter: 'blur(0px)' }}
+      exit={{ opacity: 0, filter: 'blur(4px)' }}
+      transition={TRANSITION}
       className="flex items-center gap-3.5 w-full px-4 py-3.5 text-start rounded-lg hover:bg-background-elevated/50 transition-colors cursor-pointer"
     >
       <div className="flex items-center justify-center size-10 rounded-xl bg-primary/8 ring-1 ring-primary/15 shrink-0">
@@ -35,13 +43,13 @@ function FilterEmptyState(props: { onAddRule: () => void }) {
       </div>
       <div className="flex items-center gap-1.5 text-xs font-medium text-primary shrink-0">
         <PlusIcon weight="bold" className="size-3.5" />
-        {t('common.advancedFilter.addFilterRule')}
+        {t('common.advancedFilter.emptyState.add')}
       </div>
-    </button>
+    </motion.button>
   );
 }
 
-export function AdvancedFilterBuilder(props: AdvancedFilterBuilderProps) {
+function FilterBuilderContent(props: AdvancedFilterBuilderProps) {
   const { t } = useTranslation();
   const root = useAdvancedFiltersSelector(
     props.advancedFilters,
@@ -55,14 +63,16 @@ export function AdvancedFilterBuilder(props: AdvancedFilterBuilderProps) {
     props.advancedFilters,
     (snapshot) => snapshot.isActive
   );
-  const isEmpty = root.items.length === 0;
-
-  if (isEmpty) {
-    return <FilterEmptyState onAddRule={() => props.advancedFilters.addRule(root.id)} />;
-  }
 
   return (
-    <div className="flex flex-col">
+    <motion.div
+      key="builder"
+      initial={{ opacity: 0, filter: 'blur(4px)' }}
+      animate={{ opacity: 1, filter: 'blur(0px)' }}
+      exit={{ opacity: 0, filter: 'blur(4px)' }}
+      transition={TRANSITION}
+      className="flex flex-col"
+    >
       <ScrollArea className="max-h-[28rem]">
         <div className="p-4">
           <FilterGroupContent
@@ -95,6 +105,26 @@ export function AdvancedFilterBuilder(props: AdvancedFilterBuilderProps) {
           </Button>
         </div>
       </div>
-    </div>
+    </motion.div>
+  );
+}
+
+export function AdvancedFilterBuilder(props: AdvancedFilterBuilderProps) {
+  const root = useAdvancedFiltersSelector(
+    props.advancedFilters,
+    (snapshot) => snapshot.root
+  );
+  const isEmpty = root.items.length === 0;
+
+  return (
+    <AnimatePresence mode="wait" initial={false}>
+      {isEmpty ? (
+        <FilterEmptyState
+          onAddRule={() => props.advancedFilters.addRule(root.id)}
+        />
+      ) : (
+        <FilterBuilderContent advancedFilters={props.advancedFilters} />
+      )}
+    </AnimatePresence>
   );
 }

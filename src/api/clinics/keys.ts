@@ -44,7 +44,12 @@ export const keys = {
   eligibleOwners: () =>
     [...keys.transferOwnership(), 'eligible-owners'] as const,
   requestTransferOtp: ['clinics', 'transfer-ownership', 'request-otp'] as const,
-  confirmTransfer: ['clinics', 'transfer-ownership', 'confirm'] as const
+  confirmTransfer: ['clinics', 'transfer-ownership', 'confirm'] as const,
+
+  currencyConversion: () => [...keys.all, 'currency-conversion'] as const,
+  createCurrencyConversion: ['clinics', 'currency-conversion', 'create'] as const,
+  currencyConversionDetail: (conversionId: string) =>
+    [...keys.currencyConversion(), conversionId] as const
 };
 
 export const clinicsKeys = keys;

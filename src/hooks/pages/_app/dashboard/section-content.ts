@@ -8,7 +8,7 @@ import type { ChartConfig } from '@/components/ui/chart';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useDirection } from '@/hooks/common/use-direction';
 import type { TotalVisitorsSectionState } from '@/hooks/pages/_app/dashboard/total-visitors-section';
-import { parseNumeric } from '@/utils/common/currency';
+import { getCurrencyCode, getCurrencySymbol, parseNumeric } from '@/utils/common/currency';
 
 export type SectionContentHook = ReturnType<typeof useSectionContent>;
 
@@ -21,13 +21,7 @@ type DateFormatterOptions = Pick<
   'day' | 'month' | 'year'
 >;
 
-const CURRENCY_ZERO = '₪0';
 const ARABIC_LANGUAGE = 'ar';
-const CURRENCY_FORMAT: Format = {
-  style: 'currency',
-  currency: 'ILS',
-  maximumFractionDigits: 0
-};
 const EMPTY_CHART_DOMAIN: [number, number] = [0, 400];
 const EMPTY_CHART_TICKS = [100, 200, 300, 400];
 const TOUCH_SCROLL_THRESHOLD = 10;
@@ -114,6 +108,18 @@ export function useSectionContent(options: UseSectionContentOptions) {
     [t]
   );
 
+  const currencySymbol = getCurrencySymbol();
+  const currencyCode = getCurrencyCode();
+
+  const currencyFormat: Format = useMemo(
+    () => ({
+      style: 'currency',
+      currency: currencyCode,
+      maximumFractionDigits: 0
+    }),
+    [currencyCode]
+  );
+
   const formatCompactCurrency = useMemo(() => {
     const compactFormatter = new Intl.NumberFormat('en', {
       notation: 'compact',
@@ -122,7 +128,7 @@ export function useSectionContent(options: UseSectionContentOptions) {
 
     return (value: number) => {
       if (value === 0) {
-        return CURRENCY_ZERO;
+        return `${currencySymbol}0`;
       }
       const parts = compactFormatter.formatToParts(value);
       const numberPart = parts
@@ -133,9 +139,9 @@ export function useSectionContent(options: UseSectionContentOptions) {
         parts.find((part) => part.type === 'compact')?.value.toLowerCase() ??
         '';
 
-      return `₪${numberPart}${compactPart}`;
+      return `${currencySymbol}${numberPart}${compactPart}`;
     };
-  }, []);
+  }, [currencySymbol]);
 
   const dailyDateFormatter = useMemo(
     () =>
@@ -229,7 +235,7 @@ export function useSectionContent(options: UseSectionContentOptions) {
     handleFigureTouchEnd,
     cashFlowData,
     chartConfig,
-    currencyFormat: CURRENCY_FORMAT,
+    currencyFormat,
     formatCompactCurrency,
     tooltipDailyDateFormatter,
     tooltipMonthlyDateFormatter,

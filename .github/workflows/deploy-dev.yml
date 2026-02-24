@@ -1,0 +1,50 @@
+name: Deploy Dev (Frontend)
+
+on:
+  push:
+    branches:
+      - dev
+  workflow_dispatch:
+
+env:
+  ENVIRONMENT: dev
+
+jobs:
+  build:
+    name: Build and Deploy
+    runs-on: ubuntu-latest
+    env:
+      VITE_API_BASE_URL: ${{ secrets.DEV_VITE_API_BASE_URL || secrets.VITE_API_BASE_URL }}
+      VITE_WHATSAPP_NUMBER: ${{ secrets.DEV_VITE_WHATSAPP_NUMBER || secrets.VITE_WHATSAPP_NUMBER }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Log parsed env vars (debug - values masked)
+        run: |
+          echo "=== Parsed env vars for build (values masked) ==="
+          echo "VITE_API_BASE_URL: $([ -n \"$VITE_API_BASE_URL\" ] && echo 'SET' || echo 'MISSING')"
+          echo "VITE_WHATSAPP_NUMBER: $([ -n \"$VITE_WHATSAPP_NUMBER\" ] && echo 'SET' || echo 'MISSING')"
+          echo "=== End parsed env check ==="
+          if [ -z "$VITE_API_BASE_URL" ] || [ -z "$VITE_WHATSAPP_NUMBER" ]; then
+            echo "ERROR: Required secrets missing. Add DEV_VITE_API_BASE_URL and DEV_VITE_WHATSAPP_NUMBER to GitHub repository secrets."
+            exit 1
+          fi
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build
+        run: bun run build
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ env.ENVIRONMENT }}
+          path: dist/
+          retention-days: 7

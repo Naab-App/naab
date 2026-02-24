@@ -5,7 +5,7 @@ import { useRouterState } from '@tanstack/react-router';
 import NProgress from 'nprogress';
 import 'nprogress/nprogress.css';
 
-const PROGRESS_DELAY_MS = 120;
+const PROGRESS_DELAY_MS = 50;
 
 NProgress.configure({
   showSpinner: false,
@@ -18,14 +18,15 @@ interface NavigationProgressProps {
 }
 
 export function NavigationProgress(props: NavigationProgressProps) {
-  const isLoading = useRouterState({
+  const isNavigating = useRouterState({
     router: props.router,
-    select: (state) => state.isLoading
+    select: (state) =>
+      state.status === 'pending' || state.isLoading || state.isTransitioning
   });
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    if (isLoading) {
+    if (isNavigating) {
       timerRef.current = setTimeout(() => {
         NProgress.start();
       }, PROGRESS_DELAY_MS);
@@ -44,7 +45,7 @@ export function NavigationProgress(props: NavigationProgressProps) {
       }
       NProgress.done();
     };
-  }, [isLoading]);
+  }, [isNavigating]);
 
   return null;
 }

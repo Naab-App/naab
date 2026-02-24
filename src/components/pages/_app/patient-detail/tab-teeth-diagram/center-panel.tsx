@@ -14,10 +14,12 @@ import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-d
 interface CenterPanelProps {
   diagram: TeethDiagramHook;
   isDragActive: boolean;
+  isToothDropDisabled?: (toothNumber: number) => boolean;
 }
 
 export function CenterPanel(props: CenterPanelProps) {
-  const centerPanel = useCenterPanel({ diagram: props.diagram });
+  const { diagram, isDragActive, isToothDropDisabled } = props;
+  const centerPanel = useCenterPanel({ diagram });
 
   const renderToothWrapper = useCallback(
     (toothNumber: number, toothElement: ReactNode, config: ToothConfig) => {
@@ -30,9 +32,10 @@ export function CenterPanel(props: CenterPanelProps) {
           key={toothNumber}
           toothNumber={toothNumber}
           config={config}
-          isDragActive={props.isDragActive}
+          isDragActive={isDragActive}
+          isDropDisabled={isToothDropDisabled?.(toothNumber) ?? false}
         >
-          {props.isDragActive ? (
+          {isDragActive ? (
             toothElement
           ) : hasTreatments ? (
             <PopoverPrimitive.Root
@@ -57,7 +60,7 @@ export function CenterPanel(props: CenterPanelProps) {
                       >
                         <ToothPopoverContent
                           toothNumber={toothNumber}
-                          diagram={props.diagram}
+                          diagram={diagram}
                           t={centerPanel.translate}
                           onEmpty={centerPanel.closePopover}
                         />
@@ -73,14 +76,14 @@ export function CenterPanel(props: CenterPanelProps) {
         </DroppableToothWrapper>
       );
     },
-    [props.diagram, props.isDragActive, centerPanel]
+    [diagram, isDragActive, isToothDropDisabled, centerPanel]
   );
 
   return (
     <div className="relative flex h-full flex-col items-center justify-center overflow-auto p-4">
       <TeethSchema
         selectedTooth={centerPanel.openPopoverTooth}
-        onToothSelect={props.diagram.selectTooth}
+        onToothSelect={diagram.selectTooth}
         teethData={centerPanel.teethData}
         treatmentCatalogMap={centerPanel.treatmentCatalogMap}
         getToothHasHoverEffect={centerPanel.toothHasTreatments}

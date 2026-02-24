@@ -12,6 +12,7 @@ import type {
   DeepSearchConfig
 } from '@/@types/core/command-palette';
 import { api } from '@/api';
+import { ListBulletsIcon } from '@phosphor-icons/react';
 import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
@@ -23,6 +24,7 @@ import { COMMAND_PALETTE_GROUPS } from '@/constants/core/command-palette';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { useDebounce } from '@/hooks/common/use-debounce';
 import { usePermissions } from '@/hooks/common/use-permissions';
+import { useDataTablePageStore } from '@/stores/data-table-page';
 import { useDialogsStore } from '@/stores/dialogs/store';
 import {
   type CommandPaletteTranslate,
@@ -447,6 +449,28 @@ export function useCommandPalette() {
     [currentLevel.type, allSalesItems]
   );
 
+  const isDataTableVisible = useDataTablePageStore(
+    (state) => state.mountCount > 0
+  );
+
+  const dataTableActionsItems = useMemo<CommandPaletteItem[]>(() => {
+    if (!isDataTableVisible) return [];
+
+    return [
+      {
+        id: 'action.changePageSize',
+        labelKey: 'commandPalette.items.changePageSize',
+        icon: ListBulletsIcon,
+        keywordsKey: 'commandPalette.keywords.changePageSize',
+        onSelect: () => {
+          requestAnimationFrame(() => {
+            useDataTablePageStore.getState().togglePageSizeSelector?.();
+          });
+        }
+      }
+    ];
+  }, [isDataTableVisible]);
+
   const deepSearchConfigs = useMemo<DeepSearchConfig[]>(() => {
     const configs: DeepSearchConfig[] = [
       {
@@ -578,6 +602,21 @@ export function useCommandPalette() {
           }
         }
 
+        if (dataTableActionsItems.length > 0) {
+          const actionResults = filterGroups({
+            groups: [
+              {
+                id: 'actions',
+                labelKey: 'commandPalette.groups.actions',
+                items: dataTableActionsItems
+              }
+            ],
+            query: shouldFilterRootNavigation ? currentLevel.query : '',
+            t
+          });
+          filteredGroups.push(...actionResults);
+        }
+
         if (canShowGlobalSearch) {
           if (globalPatientsItems.length > 0) {
             filteredGroups.push({
@@ -640,6 +679,7 @@ export function useCommandPalette() {
     augmentedRootGroups,
     canShowGlobalSearch,
     currentLevel,
+    dataTableActionsItems,
     deepSearchConfigs,
     globalPatientsItems,
     globalStaffItems,

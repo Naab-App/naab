@@ -33,21 +33,67 @@ function useChart() {
   return context;
 }
 
+const RESIZE_DEBOUNCE_MS = 200;
+
 function ChartContainer(props: {
   id?: string;
   className?: string;
-  children: React.ComponentProps<
-    typeof RechartsPrimitive.ResponsiveContainer
-  >['children'];
+  children: React.ReactElement;
   config: ChartConfig;
   dir?: 'ltr' | 'rtl';
 }) {
   const uniqueId = React.useId();
   const chartId = `chart-${props.id || uniqueId.replace(/:/g, '')}`;
+  const containerRef = React.useRef<HTMLDivElement>(null);
+  const [size, setSize] = React.useState({ width: 0, height: 0 });
+  const isFirstRef = React.useRef(true);
+  const timeoutRef = React.useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  React.useLayoutEffect(() => {
+    const el = containerRef.current;
+    if (!el || !isFirstRef.current) return;
+    const { width, height } = el.getBoundingClientRect();
+    if (width > 0 && height > 0) {
+      isFirstRef.current = false;
+      setSize({ width: Math.round(width), height: Math.round(height) });
+    }
+  }, []);
+
+  React.useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    const observer = new ResizeObserver((entries) => {
+      const entry = entries[0];
+      if (!entry) return;
+      const { width, height } = entry.contentRect;
+      if (width <= 0 || height <= 0) return;
+
+      const next = { width: Math.round(width), height: Math.round(height) };
+
+      if (isFirstRef.current) {
+        isFirstRef.current = false;
+        setSize(next);
+
+        return;
+      }
+
+      clearTimeout(timeoutRef.current);
+      timeoutRef.current = setTimeout(() => setSize(next), RESIZE_DEBOUNCE_MS);
+    });
+
+    observer.observe(el);
+
+    return () => {
+      observer.disconnect();
+      clearTimeout(timeoutRef.current);
+    };
+  }, []);
 
   return (
     <ChartContext.Provider value={{ config: props.config }}>
       <div
+        ref={containerRef}
         data-slot="chart"
         data-chart={chartId}
         dir={props.dir}
@@ -57,9 +103,15 @@ function ChartContainer(props: {
         )}
       >
         <ChartStyle id={chartId} config={props.config} />
-        <RechartsPrimitive.ResponsiveContainer>
-          {props.children}
-        </RechartsPrimitive.ResponsiveContainer>
+        {size.width > 0 && size.height > 0
+          ? React.cloneElement(
+              props.children as React.ReactElement<{
+                width?: number;
+                height?: number;
+              }>,
+              { width: size.width, height: size.height }
+            )
+          : null}
       </div>
     </ChartContext.Provider>
   );

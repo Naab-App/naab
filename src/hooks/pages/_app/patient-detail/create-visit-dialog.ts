@@ -1,14 +1,16 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '@/api';
 import {
   type CreateVisitDialogFormSchema,
   createVisitFormSchema
 } from '@/schemas/pages/_app/patient-detail/create-visit-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useDebouncer } from '@tanstack/react-pacer';
 import { addMinutes, format } from 'date-fns';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/use-permissions';
 import { useSession } from '@/hooks/common/use-session';
@@ -199,6 +201,46 @@ export function useCreateVisitDialog(options: UseCreateVisitDialogOptions) {
     };
   }, [openOptions?.patient, options.defaultPatient]);
 
+  const PAGE_SIZE = 20;
+  const [patientSearchInput, setPatientSearchInput] = useState('');
+  const [debouncedPatientSearch, setDebouncedPatientSearch] = useState('');
+
+  const patientSearchDebouncer = useDebouncer(
+    (value: string) => {
+      setDebouncedPatientSearch(value);
+    },
+    { wait: SEARCH_INPUT_DEBOUNCE_MS },
+    () => null
+  );
+
+  const patientsQuery = api.patients.hooks.useInfinitePatientsSummary(
+    debouncedPatientSearch,
+    { enabled: isOpen && !options.isPatientContext, limit: PAGE_SIZE }
+  );
+
+  const patientItems = useMemo(
+    () => patientsQuery.data?.pages.flatMap((page) => page.data) ?? [],
+    [patientsQuery.data?.pages]
+  );
+
+  const setPatientSearchQuery = useCallback(
+    (value: string) => {
+      setPatientSearchInput(value);
+      patientSearchDebouncer.maybeExecute(value);
+    },
+    [patientSearchDebouncer]
+  );
+
+  useEffect(() => {
+    if (!isOpen) {
+      setPatientSearchInput('');
+      setDebouncedPatientSearch('');
+      patientSearchDebouncer.cancel();
+    }
+  }, [isOpen, patientSearchDebouncer]);
+
+  const isPatientSearching = patientSearchInput !== debouncedPatientSearch;
+
   const createVisitMutation = api.visits.hooks.useCreateVisit({
     onSuccess: () => {
       closeFn('createVisit');
@@ -288,6 +330,16 @@ export function useCreateVisitDialog(options: UseCreateVisitDialogOptions) {
     visitLimit,
     isLimitReached,
     canCreateVisit,
-    canModifyVisit
+    canModifyVisit,
+    patientList: {
+      items: patientItems,
+      isLoading: patientsQuery.isLoading && patientItems.length === 0,
+      isFetching: patientsQuery.isFetching || isPatientSearching,
+      isFetchingNextPage: patientsQuery.isFetchingNextPage,
+      hasNextPage: patientsQuery.hasNextPage ?? false,
+      fetchNextPage: patientsQuery.fetchNextPage,
+      searchQuery: patientSearchInput,
+      setSearchQuery: setPatientSearchQuery
+    }
   };
 }

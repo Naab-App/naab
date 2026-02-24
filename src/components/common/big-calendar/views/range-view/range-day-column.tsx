@@ -66,9 +66,11 @@ interface RangeDayColumnProps {
   lastHour: number;
   patientsCount: number;
   activeEventId: CalendarEvent['id'] | null;
-  dragType: 'move' | 'resize' | null;
+  dragType: 'move' | 'resize' | 'resize-top' | null;
   resizingEventId: CalendarEvent['id'] | null;
   resizeDeltaMinutes: number;
+  resizingTopEventId: CalendarEvent['id'] | null;
+  resizeTopDeltaMinutes: number;
   disableDragDrop: boolean;
   pixelsPerHour: number;
   onTimeSlotClick: (day: Date, hour: number, minute: number) => void;
@@ -102,6 +104,8 @@ function areRangeDayColumnPropsEqual(
     previous.dragType === next.dragType &&
     previous.resizingEventId === next.resizingEventId &&
     previous.resizeDeltaMinutes === next.resizeDeltaMinutes &&
+    previous.resizingTopEventId === next.resizingTopEventId &&
+    previous.resizeTopDeltaMinutes === next.resizeTopDeltaMinutes &&
     Boolean(previous.disableDragDrop) === Boolean(next.disableDragDrop) &&
     previous.pixelsPerHour === next.pixelsPerHour &&
     previous.onTimeSlotClick === next.onTimeSlotClick
@@ -255,6 +259,9 @@ export const RangeDayColumn = memo(function RangeDayColumn(
         );
         const isBeingResized =
           props.resizingEventId === event.id && props.dragType === 'resize';
+        const isBeingResizedTop =
+          props.resizingTopEventId === event.id &&
+          props.dragType === 'resize-top';
 
         return (
           <div
@@ -266,6 +273,10 @@ export const RangeDayColumn = memo(function RangeDayColumn(
               event={event}
               isResizing={isBeingResized}
               resizeDeltaMinutes={isBeingResized ? props.resizeDeltaMinutes : 0}
+              isResizingTop={isBeingResizedTop}
+              resizeTopDeltaMinutes={
+                isBeingResizedTop ? props.resizeTopDeltaMinutes : 0
+              }
               disableDragDrop={props.disableDragDrop}
               activeEventId={props.activeEventId}
             />

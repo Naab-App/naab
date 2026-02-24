@@ -102,6 +102,7 @@ export function useAddPatientDialog() {
         type: 'manual',
         message: 'Invalid name format'
       });
+      form.setFocus('name');
 
       return;
     }

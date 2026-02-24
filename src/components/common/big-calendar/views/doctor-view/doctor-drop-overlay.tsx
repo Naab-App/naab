@@ -7,7 +7,7 @@ import { getOverlappingEventStyle } from '@/utils/common/big-calendar';
 
 interface ActiveDropOverlayLayerProps {
   activeEvent: CalendarEvent | null;
-  dragType: 'move' | 'resize' | null;
+  dragType: 'move' | 'resize' | 'resize-top' | null;
   doctors: { id: string }[];
   columnWidth: number;
   columnOffsetMultiplier: number;

@@ -169,7 +169,6 @@ export function useRestockDialog() {
     notes,
     recordExpense,
     totalExpenseAmount,
-    isLoading: bulkRestockMutation.isPending,
     canSubmit,
     showBranchError,
     setSelectedBranchId,

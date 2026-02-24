@@ -5301,6 +5301,14 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
+                    /** @description Free-text search across searchable fields */
+                    search?: string;
+                    /** @description JSON-encoded filter expression. Supports nested AND/OR groups with operators: eq, neq, contains, notContains, startsWith, endsWith, gt, gte, lt, lte, between, in, notIn, isEmpty, isNotEmpty. */
+                    filter?: string;
+                    /** @description Field to sort by: name, dangerLevel, createdAt */
+                    sortBy?: "name" | "dangerLevel" | "createdAt";
+                    /** @description Sort order (asc or desc, defaults to desc) */
+                    sortOrder?: "asc" | "desc";
                     dangerLevel?: "danger" | "normal";
                 };
                 header?: never;
@@ -8172,8 +8180,8 @@ export interface paths {
                     search?: string;
                     /** @description JSON-encoded filter expression. Supports nested AND/OR groups with operators: eq, neq, contains, notContains, startsWith, endsWith, gt, gte, lt, lte, between, in, notIn, isEmpty, isNotEmpty. */
                     filter?: string;
-                    /** @description Field to sort by: fullName, phone, createdAt, status, totalPaid, totalUnpaid, totalInvoiced, lastVisitAt */
-                    sortBy?: "fullName" | "phone" | "createdAt" | "status" | "totalPaid" | "totalUnpaid" | "totalInvoiced" | "lastVisitAt";
+                    /** @description Field to sort by: fullName, phone, createdAt, status, totalPaid, totalUnpaid, totalInvoiced, availableBalance, lastVisitAt */
+                    sortBy?: "fullName" | "phone" | "createdAt" | "status" | "totalPaid" | "totalUnpaid" | "totalInvoiced" | "availableBalance" | "lastVisitAt";
                     /** @description Sort order (asc or desc, defaults to desc) */
                     sortOrder?: "asc" | "desc";
                     primaryDentistId?: string;
@@ -8226,6 +8234,8 @@ export interface paths {
                                 totalPaid: number;
                                 /** @default 0 */
                                 totalUnpaid: number;
+                                /** @default 0 */
+                                availableBalance: number;
                                 lastVisitTitle?: string | null;
                                 /** @default [] */
                                 allergies: {
@@ -8400,6 +8410,8 @@ export interface paths {
                             totalPaid: number;
                             /** @default 0 */
                             totalUnpaid: number;
+                            /** @default 0 */
+                            availableBalance: number;
                             lastVisitTitle?: string | null;
                             /** @default [] */
                             allergies: {
@@ -8717,6 +8729,8 @@ export interface paths {
                             totalPaid: number;
                             /** @default 0 */
                             totalUnpaid: number;
+                            /** @default 0 */
+                            availableBalance: number;
                             lastVisitTitle?: string | null;
                             /** @default [] */
                             allergies: {
@@ -9115,6 +9129,8 @@ export interface paths {
                             totalPaid: number;
                             /** @default 0 */
                             totalUnpaid: number;
+                            /** @default 0 */
+                            availableBalance: number;
                             lastVisitTitle?: string | null;
                             /** @default [] */
                             allergies: {
@@ -9369,6 +9385,8 @@ export interface paths {
                             totalPaid: number;
                             /** @default 0 */
                             totalUnpaid: number;
+                            /** @default 0 */
+                            availableBalance: number;
                             lastVisitTitle?: string | null;
                             /** @default [] */
                             allergies: {
@@ -11341,6 +11359,8 @@ export interface paths {
                                 patientName: string;
                                 /** Format: date */
                                 scheduledAt?: string | null;
+                                /** Format: date */
+                                endTime?: string | null;
                                 status: string;
                                 title?: string | null;
                             }[];
@@ -11643,6 +11663,7 @@ export interface paths {
                     end?: string;
                     excludeFinished?: "true" | "false";
                     upcomingOnly?: "true" | "false";
+                    unpaidOnly?: "true" | "false";
                     page?: number;
                     limit?: number;
                     /** @description Field to sort by: createdAt, scheduledAt, status */
@@ -12043,381 +12064,6 @@ export interface paths {
                 };
             };
         };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/visits/by-date-range": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get visits within a date range */
-        get: {
-            parameters: {
-                query: {
-                    start: string;
-                    end: string;
-                    dentistId?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Visits retrieved successfully */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                /** Format: uuid */
-                                id: string;
-                                /** Format: uuid */
-                                patientId: string;
-                                /** Format: uuid */
-                                dentistId: string;
-                                /** Format: uuid */
-                                branchId: string;
-                                organizationId: string;
-                                title?: string | null;
-                                notes?: string | null;
-                                /** @default {} */
-                                treatmentPriceOverrides: {
-                                    [key: string]: number | null;
-                                };
-                                /** @enum {string} */
-                                status: "draft" | "scheduled" | "confirmed" | "in_progress" | "completed" | "cancelled" | "no_show" | "late";
-                                scheduledAt?: string | unknown;
-                                endTime?: string | unknown;
-                                completedAt?: string | unknown;
-                                /**
-                                 * @description Monetary value as a decimal string
-                                 * @example 150.50
-                                 */
-                                totalPrice: string;
-                                dentistName?: string | null;
-                                toothTreatments: {
-                                    /** Format: uuid */
-                                    id: string;
-                                    /** Format: uuid */
-                                    visitId: string;
-                                    toothNumber: number;
-                                    /** Format: uuid */
-                                    treatmentId: string;
-                                    treatmentName: string;
-                                    treatmentColor: string;
-                                    treatmentCode?: string | null;
-                                    /**
-                                     * @description Monetary value as a decimal string
-                                     * @example 150.50
-                                     */
-                                    catalogPrice: string;
-                                    /**
-                                     * @description Monetary value as a decimal string
-                                     * @example 150.50
-                                     */
-                                    priceOverride?: string | null;
-                                    /**
-                                     * @description Monetary value as a decimal string
-                                     * @example 150.50
-                                     */
-                                    effectivePrice: string;
-                                    createdAt: string;
-                                    updatedAt: string;
-                                }[];
-                                stockItems: {
-                                    /** Format: uuid */
-                                    id: string;
-                                    /** Format: uuid */
-                                    visitId: string;
-                                    /** Format: uuid */
-                                    stockItemId: string;
-                                    stockItemName: string;
-                                    stockItemImageUrl?: string | null;
-                                    quantity: number;
-                                    unitPrice: number;
-                                    totalPrice: number;
-                                    createdAt: string;
-                                    updatedAt: string;
-                                }[];
-                                /** Format: uuid */
-                                invoiceId?: string | null;
-                                /** @enum {string|null} */
-                                invoiceStatus?: "draft" | "pending" | "partial" | "paid" | "overdue" | "cancelled" | null;
-                                createdAt: string;
-                                updatedAt: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            success: false;
-                            error: {
-                                message: string;
-                                code: string;
-                                status: number;
-                                details?: {
-                                    field?: string;
-                                    fields?: {
-                                        field: string;
-                                        message?: string;
-                                        value?: unknown;
-                                    }[];
-                                    issues?: {
-                                        field: string;
-                                        message?: string;
-                                    }[];
-                                } & {
-                                    [key: string]: unknown;
-                                };
-                                stack?: string;
-                            };
-                            timestamp: string;
-                            path: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            success: false;
-                            error: {
-                                message: string;
-                                code: string;
-                                status: number;
-                                details?: {
-                                    field?: string;
-                                    fields?: {
-                                        field: string;
-                                        message?: string;
-                                        value?: unknown;
-                                    }[];
-                                    issues?: {
-                                        field: string;
-                                        message?: string;
-                                    }[];
-                                } & {
-                                    [key: string]: unknown;
-                                };
-                                stack?: string;
-                            };
-                            timestamp: string;
-                            path: string;
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/visits/by-date": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get visits for a specific date */
-        get: {
-            parameters: {
-                query: {
-                    date: string;
-                    dentistId?: string;
-                    excludeFinished?: boolean | null;
-                    upcomingOnly?: boolean | null;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Visits retrieved successfully */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                /** Format: uuid */
-                                id: string;
-                                /** Format: uuid */
-                                patientId: string;
-                                /** Format: uuid */
-                                dentistId: string;
-                                /** Format: uuid */
-                                branchId: string;
-                                organizationId: string;
-                                title?: string | null;
-                                notes?: string | null;
-                                /** @default {} */
-                                treatmentPriceOverrides: {
-                                    [key: string]: number | null;
-                                };
-                                /** @enum {string} */
-                                status: "draft" | "scheduled" | "confirmed" | "in_progress" | "completed" | "cancelled" | "no_show" | "late";
-                                scheduledAt?: string | unknown;
-                                endTime?: string | unknown;
-                                completedAt?: string | unknown;
-                                /**
-                                 * @description Monetary value as a decimal string
-                                 * @example 150.50
-                                 */
-                                totalPrice: string;
-                                dentistName?: string | null;
-                                toothTreatments: {
-                                    /** Format: uuid */
-                                    id: string;
-                                    /** Format: uuid */
-                                    visitId: string;
-                                    toothNumber: number;
-                                    /** Format: uuid */
-                                    treatmentId: string;
-                                    treatmentName: string;
-                                    treatmentColor: string;
-                                    treatmentCode?: string | null;
-                                    /**
-                                     * @description Monetary value as a decimal string
-                                     * @example 150.50
-                                     */
-                                    catalogPrice: string;
-                                    /**
-                                     * @description Monetary value as a decimal string
-                                     * @example 150.50
-                                     */
-                                    priceOverride?: string | null;
-                                    /**
-                                     * @description Monetary value as a decimal string
-                                     * @example 150.50
-                                     */
-                                    effectivePrice: string;
-                                    createdAt: string;
-                                    updatedAt: string;
-                                }[];
-                                stockItems: {
-                                    /** Format: uuid */
-                                    id: string;
-                                    /** Format: uuid */
-                                    visitId: string;
-                                    /** Format: uuid */
-                                    stockItemId: string;
-                                    stockItemName: string;
-                                    stockItemImageUrl?: string | null;
-                                    quantity: number;
-                                    unitPrice: number;
-                                    totalPrice: number;
-                                    createdAt: string;
-                                    updatedAt: string;
-                                }[];
-                                /** Format: uuid */
-                                invoiceId?: string | null;
-                                /** @enum {string|null} */
-                                invoiceStatus?: "draft" | "pending" | "partial" | "paid" | "overdue" | "cancelled" | null;
-                                createdAt: string;
-                                updatedAt: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            success: false;
-                            error: {
-                                message: string;
-                                code: string;
-                                status: number;
-                                details?: {
-                                    field?: string;
-                                    fields?: {
-                                        field: string;
-                                        message?: string;
-                                        value?: unknown;
-                                    }[];
-                                    issues?: {
-                                        field: string;
-                                        message?: string;
-                                    }[];
-                                } & {
-                                    [key: string]: unknown;
-                                };
-                                stack?: string;
-                            };
-                            timestamp: string;
-                            path: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            success: false;
-                            error: {
-                                message: string;
-                                code: string;
-                                status: number;
-                                details?: {
-                                    field?: string;
-                                    fields?: {
-                                        field: string;
-                                        message?: string;
-                                        value?: unknown;
-                                    }[];
-                                    issues?: {
-                                        field: string;
-                                        message?: string;
-                                    }[];
-                                } & {
-                                    [key: string]: unknown;
-                                };
-                                stack?: string;
-                            };
-                            timestamp: string;
-                            path: string;
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -15589,7 +15235,7 @@ export interface paths {
         };
         /**
          * List invoices
-         * @description Retrieves a paginated list of invoices with optional filters. Use include=payments to include payments for each invoice.
+         * @description Retrieves a paginated list of invoices with optional filters. Use include=payments,visitDetails to include payments and visit details (including dentist name).
          */
         get: {
             parameters: {
@@ -15663,6 +15309,13 @@ export interface paths {
                                     /** Format: uuid */
                                     id: string;
                                     title?: string | null;
+                                    dentistName?: string | null;
+                                } | null;
+                                visitDetails?: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    title?: string | null;
+                                    dentistName?: string | null;
                                 } | null;
                                 payments?: {
                                     /** Format: uuid */
@@ -15855,6 +15508,13 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 title?: string | null;
+                                dentistName?: string | null;
+                            } | null;
+                            visitDetails?: {
+                                /** Format: uuid */
+                                id: string;
+                                title?: string | null;
+                                dentistName?: string | null;
                             } | null;
                             payments?: {
                                 /** Format: uuid */
@@ -16034,6 +15694,13 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 title?: string | null;
+                                dentistName?: string | null;
+                            } | null;
+                            visitDetails?: {
+                                /** Format: uuid */
+                                id: string;
+                                title?: string | null;
+                                dentistName?: string | null;
                             } | null;
                             payments?: {
                                 /** Format: uuid */
@@ -16448,6 +16115,13 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 title?: string | null;
+                                dentistName?: string | null;
+                            } | null;
+                            visitDetails?: {
+                                /** Format: uuid */
+                                id: string;
+                                title?: string | null;
+                                dentistName?: string | null;
                             } | null;
                             payments?: {
                                 /** Format: uuid */
@@ -16693,6 +16367,13 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 title?: string | null;
+                                dentistName?: string | null;
+                            } | null;
+                            visitDetails?: {
+                                /** Format: uuid */
+                                id: string;
+                                title?: string | null;
+                                dentistName?: string | null;
                             } | null;
                             payments?: {
                                 /** Format: uuid */
@@ -16908,6 +16589,13 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 title?: string | null;
+                                dentistName?: string | null;
+                            } | null;
+                            visitDetails?: {
+                                /** Format: uuid */
+                                id: string;
+                                title?: string | null;
+                                dentistName?: string | null;
                             } | null;
                             payments?: {
                                 /** Format: uuid */
@@ -17374,7 +17062,163 @@ export interface paths {
         };
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Update payment amount
+         * @description Updates the amount of an existing payment on an invoice
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    invoiceId: string;
+                    paymentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Monetary value as a decimal string or number
+                         * @example 150.50
+                         */
+                        amount: string | number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Payment updated successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            invoiceId: string;
+                            organizationId: string;
+                            paymentNumber: number;
+                            /**
+                             * @description Monetary value as a decimal string
+                             * @example 150.50
+                             */
+                            amount: string;
+                            paymentMethod: string;
+                            reference?: string | null;
+                            receivedAt: string;
+                            notes?: string | null;
+                            createdAt: string;
+                            updatedAt: string;
+                        };
+                    };
+                };
+                /** @description Payment amount exceeds invoice balance */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Payment not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+            };
+        };
         trace?: never;
     };
     "/api/v1/subscription": {
@@ -18799,7 +18643,7 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            permissions: ("patients:create" | "patients:read" | "patients:update" | "patients:delete" | "dentists:create" | "dentists:read" | "dentists:update" | "dentists:delete" | "branches:create" | "branches:read" | "branches:update" | "branches:delete" | "my_visits:create" | "my_visits:read" | "my_visits:update" | "my_visits:delete" | "other_visits:create" | "other_visits:read" | "other_visits:update" | "other_visits:delete" | "invoices:create" | "invoices:read" | "invoices:update" | "invoices:delete" | "invoices:issue" | "invoices:cancel" | "payments:create" | "payments:read" | "payments:delete" | "uploads:create" | "uploads:read" | "uploads:delete" | "roles:create" | "roles:read" | "roles:update" | "roles:delete" | "staff:read" | "treasury:read" | "stock:create" | "stock:read" | "stock:update" | "stock:delete" | "expenses:create" | "expenses:read" | "expenses:delete" | "subscription:read" | "subscription:manage" | "notifications:read" | "notifications:update" | "allergies:create" | "allergies:read" | "allergies:update" | "allergies:delete")[];
+                            permissions: ("patients:create" | "patients:read" | "patients:update" | "patients:delete" | "dentists:create" | "dentists:read" | "dentists:update" | "dentists:delete" | "branches:create" | "branches:read" | "branches:update" | "branches:delete" | "my_visits:create" | "my_visits:read" | "my_visits:update" | "my_visits:delete" | "other_visits:create" | "other_visits:read" | "other_visits:update" | "other_visits:delete" | "invoices:create" | "invoices:read" | "invoices:update" | "invoices:delete" | "invoices:issue" | "invoices:cancel" | "payments:create" | "payments:read" | "payments:update" | "payments:delete" | "uploads:create" | "uploads:read" | "uploads:delete" | "roles:create" | "roles:read" | "roles:update" | "roles:delete" | "staff:read" | "treasury:read" | "stock:create" | "stock:read" | "stock:update" | "stock:delete" | "expenses:create" | "expenses:read" | "expenses:delete" | "subscription:read" | "subscription:manage" | "notifications:read" | "notifications:update" | "allergies:create" | "allergies:read" | "allergies:update" | "allergies:delete" | "medicines:create" | "medicines:read" | "medicines:update" | "medicines:delete" | "families:create" | "families:read" | "families:update" | "families:delete")[];
                             role: string;
                             isOwner: boolean;
                             dentistId: string | null;
@@ -19098,8 +18942,8 @@ export interface paths {
                             memberId: string;
                             role: string;
                             hasCustomPermissions: boolean;
-                            permissions: ("patients:create" | "patients:read" | "patients:update" | "patients:delete" | "dentists:create" | "dentists:read" | "dentists:update" | "dentists:delete" | "branches:create" | "branches:read" | "branches:update" | "branches:delete" | "my_visits:create" | "my_visits:read" | "my_visits:update" | "my_visits:delete" | "other_visits:create" | "other_visits:read" | "other_visits:update" | "other_visits:delete" | "invoices:create" | "invoices:read" | "invoices:update" | "invoices:delete" | "invoices:issue" | "invoices:cancel" | "payments:create" | "payments:read" | "payments:delete" | "uploads:create" | "uploads:read" | "uploads:delete" | "roles:create" | "roles:read" | "roles:update" | "roles:delete" | "staff:read" | "treasury:read" | "stock:create" | "stock:read" | "stock:update" | "stock:delete" | "expenses:create" | "expenses:read" | "expenses:delete" | "subscription:read" | "subscription:manage" | "notifications:read" | "notifications:update" | "allergies:create" | "allergies:read" | "allergies:update" | "allergies:delete")[];
-                            rolePermissions: ("patients:create" | "patients:read" | "patients:update" | "patients:delete" | "dentists:create" | "dentists:read" | "dentists:update" | "dentists:delete" | "branches:create" | "branches:read" | "branches:update" | "branches:delete" | "my_visits:create" | "my_visits:read" | "my_visits:update" | "my_visits:delete" | "other_visits:create" | "other_visits:read" | "other_visits:update" | "other_visits:delete" | "invoices:create" | "invoices:read" | "invoices:update" | "invoices:delete" | "invoices:issue" | "invoices:cancel" | "payments:create" | "payments:read" | "payments:delete" | "uploads:create" | "uploads:read" | "uploads:delete" | "roles:create" | "roles:read" | "roles:update" | "roles:delete" | "staff:read" | "treasury:read" | "stock:create" | "stock:read" | "stock:update" | "stock:delete" | "expenses:create" | "expenses:read" | "expenses:delete" | "subscription:read" | "subscription:manage" | "notifications:read" | "notifications:update" | "allergies:create" | "allergies:read" | "allergies:update" | "allergies:delete")[];
+                            permissions: ("patients:create" | "patients:read" | "patients:update" | "patients:delete" | "dentists:create" | "dentists:read" | "dentists:update" | "dentists:delete" | "branches:create" | "branches:read" | "branches:update" | "branches:delete" | "my_visits:create" | "my_visits:read" | "my_visits:update" | "my_visits:delete" | "other_visits:create" | "other_visits:read" | "other_visits:update" | "other_visits:delete" | "invoices:create" | "invoices:read" | "invoices:update" | "invoices:delete" | "invoices:issue" | "invoices:cancel" | "payments:create" | "payments:read" | "payments:update" | "payments:delete" | "uploads:create" | "uploads:read" | "uploads:delete" | "roles:create" | "roles:read" | "roles:update" | "roles:delete" | "staff:read" | "treasury:read" | "stock:create" | "stock:read" | "stock:update" | "stock:delete" | "expenses:create" | "expenses:read" | "expenses:delete" | "subscription:read" | "subscription:manage" | "notifications:read" | "notifications:update" | "allergies:create" | "allergies:read" | "allergies:update" | "allergies:delete" | "medicines:create" | "medicines:read" | "medicines:update" | "medicines:delete" | "families:create" | "families:read" | "families:update" | "families:delete")[];
+                            rolePermissions: ("patients:create" | "patients:read" | "patients:update" | "patients:delete" | "dentists:create" | "dentists:read" | "dentists:update" | "dentists:delete" | "branches:create" | "branches:read" | "branches:update" | "branches:delete" | "my_visits:create" | "my_visits:read" | "my_visits:update" | "my_visits:delete" | "other_visits:create" | "other_visits:read" | "other_visits:update" | "other_visits:delete" | "invoices:create" | "invoices:read" | "invoices:update" | "invoices:delete" | "invoices:issue" | "invoices:cancel" | "payments:create" | "payments:read" | "payments:update" | "payments:delete" | "uploads:create" | "uploads:read" | "uploads:delete" | "roles:create" | "roles:read" | "roles:update" | "roles:delete" | "staff:read" | "treasury:read" | "stock:create" | "stock:read" | "stock:update" | "stock:delete" | "expenses:create" | "expenses:read" | "expenses:delete" | "subscription:read" | "subscription:manage" | "notifications:read" | "notifications:update" | "allergies:create" | "allergies:read" | "allergies:update" | "allergies:delete" | "medicines:create" | "medicines:read" | "medicines:update" | "medicines:delete" | "families:create" | "families:read" | "families:update" | "families:delete")[];
                         };
                     };
                 };
@@ -19238,8 +19082,8 @@ export interface paths {
                             memberId: string;
                             role: string;
                             hasCustomPermissions: boolean;
-                            permissions: ("patients:create" | "patients:read" | "patients:update" | "patients:delete" | "dentists:create" | "dentists:read" | "dentists:update" | "dentists:delete" | "branches:create" | "branches:read" | "branches:update" | "branches:delete" | "my_visits:create" | "my_visits:read" | "my_visits:update" | "my_visits:delete" | "other_visits:create" | "other_visits:read" | "other_visits:update" | "other_visits:delete" | "invoices:create" | "invoices:read" | "invoices:update" | "invoices:delete" | "invoices:issue" | "invoices:cancel" | "payments:create" | "payments:read" | "payments:delete" | "uploads:create" | "uploads:read" | "uploads:delete" | "roles:create" | "roles:read" | "roles:update" | "roles:delete" | "staff:read" | "treasury:read" | "stock:create" | "stock:read" | "stock:update" | "stock:delete" | "expenses:create" | "expenses:read" | "expenses:delete" | "subscription:read" | "subscription:manage" | "notifications:read" | "notifications:update" | "allergies:create" | "allergies:read" | "allergies:update" | "allergies:delete")[];
-                            rolePermissions: ("patients:create" | "patients:read" | "patients:update" | "patients:delete" | "dentists:create" | "dentists:read" | "dentists:update" | "dentists:delete" | "branches:create" | "branches:read" | "branches:update" | "branches:delete" | "my_visits:create" | "my_visits:read" | "my_visits:update" | "my_visits:delete" | "other_visits:create" | "other_visits:read" | "other_visits:update" | "other_visits:delete" | "invoices:create" | "invoices:read" | "invoices:update" | "invoices:delete" | "invoices:issue" | "invoices:cancel" | "payments:create" | "payments:read" | "payments:delete" | "uploads:create" | "uploads:read" | "uploads:delete" | "roles:create" | "roles:read" | "roles:update" | "roles:delete" | "staff:read" | "treasury:read" | "stock:create" | "stock:read" | "stock:update" | "stock:delete" | "expenses:create" | "expenses:read" | "expenses:delete" | "subscription:read" | "subscription:manage" | "notifications:read" | "notifications:update" | "allergies:create" | "allergies:read" | "allergies:update" | "allergies:delete")[];
+                            permissions: ("patients:create" | "patients:read" | "patients:update" | "patients:delete" | "dentists:create" | "dentists:read" | "dentists:update" | "dentists:delete" | "branches:create" | "branches:read" | "branches:update" | "branches:delete" | "my_visits:create" | "my_visits:read" | "my_visits:update" | "my_visits:delete" | "other_visits:create" | "other_visits:read" | "other_visits:update" | "other_visits:delete" | "invoices:create" | "invoices:read" | "invoices:update" | "invoices:delete" | "invoices:issue" | "invoices:cancel" | "payments:create" | "payments:read" | "payments:update" | "payments:delete" | "uploads:create" | "uploads:read" | "uploads:delete" | "roles:create" | "roles:read" | "roles:update" | "roles:delete" | "staff:read" | "treasury:read" | "stock:create" | "stock:read" | "stock:update" | "stock:delete" | "expenses:create" | "expenses:read" | "expenses:delete" | "subscription:read" | "subscription:manage" | "notifications:read" | "notifications:update" | "allergies:create" | "allergies:read" | "allergies:update" | "allergies:delete" | "medicines:create" | "medicines:read" | "medicines:update" | "medicines:delete" | "families:create" | "families:read" | "families:update" | "families:delete")[];
+                            rolePermissions: ("patients:create" | "patients:read" | "patients:update" | "patients:delete" | "dentists:create" | "dentists:read" | "dentists:update" | "dentists:delete" | "branches:create" | "branches:read" | "branches:update" | "branches:delete" | "my_visits:create" | "my_visits:read" | "my_visits:update" | "my_visits:delete" | "other_visits:create" | "other_visits:read" | "other_visits:update" | "other_visits:delete" | "invoices:create" | "invoices:read" | "invoices:update" | "invoices:delete" | "invoices:issue" | "invoices:cancel" | "payments:create" | "payments:read" | "payments:update" | "payments:delete" | "uploads:create" | "uploads:read" | "uploads:delete" | "roles:create" | "roles:read" | "roles:update" | "roles:delete" | "staff:read" | "treasury:read" | "stock:create" | "stock:read" | "stock:update" | "stock:delete" | "expenses:create" | "expenses:read" | "expenses:delete" | "subscription:read" | "subscription:manage" | "notifications:read" | "notifications:update" | "allergies:create" | "allergies:read" | "allergies:update" | "allergies:delete" | "medicines:create" | "medicines:read" | "medicines:update" | "medicines:delete" | "families:create" | "families:read" | "families:update" | "families:delete")[];
                         };
                     };
                 };
@@ -19407,8 +19251,8 @@ export interface paths {
                             memberId: string;
                             role: string;
                             hasCustomPermissions: boolean;
-                            permissions: ("patients:create" | "patients:read" | "patients:update" | "patients:delete" | "dentists:create" | "dentists:read" | "dentists:update" | "dentists:delete" | "branches:create" | "branches:read" | "branches:update" | "branches:delete" | "my_visits:create" | "my_visits:read" | "my_visits:update" | "my_visits:delete" | "other_visits:create" | "other_visits:read" | "other_visits:update" | "other_visits:delete" | "invoices:create" | "invoices:read" | "invoices:update" | "invoices:delete" | "invoices:issue" | "invoices:cancel" | "payments:create" | "payments:read" | "payments:delete" | "uploads:create" | "uploads:read" | "uploads:delete" | "roles:create" | "roles:read" | "roles:update" | "roles:delete" | "staff:read" | "treasury:read" | "stock:create" | "stock:read" | "stock:update" | "stock:delete" | "expenses:create" | "expenses:read" | "expenses:delete" | "subscription:read" | "subscription:manage" | "notifications:read" | "notifications:update" | "allergies:create" | "allergies:read" | "allergies:update" | "allergies:delete")[];
-                            rolePermissions: ("patients:create" | "patients:read" | "patients:update" | "patients:delete" | "dentists:create" | "dentists:read" | "dentists:update" | "dentists:delete" | "branches:create" | "branches:read" | "branches:update" | "branches:delete" | "my_visits:create" | "my_visits:read" | "my_visits:update" | "my_visits:delete" | "other_visits:create" | "other_visits:read" | "other_visits:update" | "other_visits:delete" | "invoices:create" | "invoices:read" | "invoices:update" | "invoices:delete" | "invoices:issue" | "invoices:cancel" | "payments:create" | "payments:read" | "payments:delete" | "uploads:create" | "uploads:read" | "uploads:delete" | "roles:create" | "roles:read" | "roles:update" | "roles:delete" | "staff:read" | "treasury:read" | "stock:create" | "stock:read" | "stock:update" | "stock:delete" | "expenses:create" | "expenses:read" | "expenses:delete" | "subscription:read" | "subscription:manage" | "notifications:read" | "notifications:update" | "allergies:create" | "allergies:read" | "allergies:update" | "allergies:delete")[];
+                            permissions: ("patients:create" | "patients:read" | "patients:update" | "patients:delete" | "dentists:create" | "dentists:read" | "dentists:update" | "dentists:delete" | "branches:create" | "branches:read" | "branches:update" | "branches:delete" | "my_visits:create" | "my_visits:read" | "my_visits:update" | "my_visits:delete" | "other_visits:create" | "other_visits:read" | "other_visits:update" | "other_visits:delete" | "invoices:create" | "invoices:read" | "invoices:update" | "invoices:delete" | "invoices:issue" | "invoices:cancel" | "payments:create" | "payments:read" | "payments:update" | "payments:delete" | "uploads:create" | "uploads:read" | "uploads:delete" | "roles:create" | "roles:read" | "roles:update" | "roles:delete" | "staff:read" | "treasury:read" | "stock:create" | "stock:read" | "stock:update" | "stock:delete" | "expenses:create" | "expenses:read" | "expenses:delete" | "subscription:read" | "subscription:manage" | "notifications:read" | "notifications:update" | "allergies:create" | "allergies:read" | "allergies:update" | "allergies:delete" | "medicines:create" | "medicines:read" | "medicines:update" | "medicines:delete" | "families:create" | "families:read" | "families:update" | "families:delete")[];
+                            rolePermissions: ("patients:create" | "patients:read" | "patients:update" | "patients:delete" | "dentists:create" | "dentists:read" | "dentists:update" | "dentists:delete" | "branches:create" | "branches:read" | "branches:update" | "branches:delete" | "my_visits:create" | "my_visits:read" | "my_visits:update" | "my_visits:delete" | "other_visits:create" | "other_visits:read" | "other_visits:update" | "other_visits:delete" | "invoices:create" | "invoices:read" | "invoices:update" | "invoices:delete" | "invoices:issue" | "invoices:cancel" | "payments:create" | "payments:read" | "payments:update" | "payments:delete" | "uploads:create" | "uploads:read" | "uploads:delete" | "roles:create" | "roles:read" | "roles:update" | "roles:delete" | "staff:read" | "treasury:read" | "stock:create" | "stock:read" | "stock:update" | "stock:delete" | "expenses:create" | "expenses:read" | "expenses:delete" | "subscription:read" | "subscription:manage" | "notifications:read" | "notifications:update" | "allergies:create" | "allergies:read" | "allergies:update" | "allergies:delete" | "medicines:create" | "medicines:read" | "medicines:update" | "medicines:delete" | "families:create" | "families:read" | "families:update" | "families:delete")[];
                         };
                     };
                 };
@@ -20619,7 +20463,7 @@ export interface paths {
                                 userId: string;
                                 organizationId: string;
                                 /** @enum {string} */
-                                type: "invoice_created" | "payment_received" | "first_patient" | "visit_assigned" | "permission_changed" | "export_ready";
+                                type: "invoice_created" | "payment_received" | "first_patient" | "visit_assigned" | "permission_changed" | "export_ready" | "clinic_invited";
                                 titleKey: string;
                                 descriptionKey: string;
                                 metadata: {
@@ -21254,7 +21098,10 @@ export interface paths {
                     page?: number;
                     /** @description Number of items per page (max: 100) */
                     limit?: number;
+                    /** @description Free-text search across searchable fields */
                     search?: string;
+                    /** @description JSON-encoded filter expression. Supports nested AND/OR groups with operators: eq, neq, contains, notContains, startsWith, endsWith, gt, gte, lt, lte, between, in, notIn, isEmpty, isNotEmpty. */
+                    filter?: string;
                     role?: string;
                     /** @description Field to sort by: createdAt, name, email, role */
                     sortBy?: "createdAt" | "name" | "email" | "role";
@@ -21569,6 +21416,40 @@ export interface paths {
                 };
                 /** @description User is already a member or has a pending invitation */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Failed to send invitation email */
+                503: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -28596,6 +28477,1638 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/medicines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List medicines with filters */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Free-text search across searchable fields */
+                    search?: string;
+                    /** @description JSON-encoded filter expression. Supports nested AND/OR groups with operators: eq, neq, contains, notContains, startsWith, endsWith, gt, gte, lt, lte, between, in, notIn, isEmpty, isNotEmpty. */
+                    filter?: string;
+                    /** @description Field to sort by: status, createdAt */
+                    sortBy?: "status" | "createdAt";
+                    /** @description Sort order (asc or desc, defaults to desc) */
+                    sortOrder?: "asc" | "desc";
+                    patientId?: string;
+                    status?: "active" | "completed" | "cancelled";
+                    page?: number;
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Medicines retrieved successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                patientId: string;
+                                /** Format: uuid */
+                                dentistId: string;
+                                organizationId: string;
+                                clinicalDiagnosis?: string | null;
+                                /** @enum {string} */
+                                status: "active" | "completed" | "cancelled";
+                                notes?: string | null;
+                                dentistName?: string | null;
+                                medications: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    medicineId: string;
+                                    drugName: string;
+                                    dosage?: string | null;
+                                    route?: string | null;
+                                    frequency?: string | null;
+                                    duration?: string | null;
+                                    specialInstructions?: string | null;
+                                    sortOrder: number;
+                                    createdAt: string;
+                                    updatedAt: string;
+                                }[];
+                                medicationCount: number;
+                                createdAt: string;
+                                updatedAt: string;
+                            }[];
+                            meta: {
+                                total: number;
+                                page: number;
+                                limit: number;
+                                totalPages: number;
+                                hasNextPage: boolean;
+                                hasPrevPage: boolean;
+                            };
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Create a new medicine */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        patientId: string;
+                        clinicalDiagnosis?: string | null;
+                        notes?: string | null;
+                        medications: {
+                            drugName: string;
+                            dosage?: string | null;
+                            route?: string | null;
+                            frequency?: string | null;
+                            duration?: string | null;
+                            specialInstructions?: string | null;
+                            sortOrder?: number;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Medicine created successfully */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            patientId: string;
+                            /** Format: uuid */
+                            dentistId: string;
+                            organizationId: string;
+                            clinicalDiagnosis?: string | null;
+                            /** @enum {string} */
+                            status: "active" | "completed" | "cancelled";
+                            notes?: string | null;
+                            dentistName?: string | null;
+                            medications: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                medicineId: string;
+                                drugName: string;
+                                dosage?: string | null;
+                                route?: string | null;
+                                frequency?: string | null;
+                                duration?: string | null;
+                                specialInstructions?: string | null;
+                                sortOrder: number;
+                                createdAt: string;
+                                updatedAt: string;
+                            }[];
+                            medicationCount: number;
+                            createdAt: string;
+                            updatedAt: string;
+                        };
+                    };
+                };
+                /** @description Bad request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/medicines/{medicineId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a medicine by ID */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    medicineId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Medicine retrieved successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            patientId: string;
+                            /** Format: uuid */
+                            dentistId: string;
+                            organizationId: string;
+                            clinicalDiagnosis?: string | null;
+                            /** @enum {string} */
+                            status: "active" | "completed" | "cancelled";
+                            notes?: string | null;
+                            dentistName?: string | null;
+                            medications: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                medicineId: string;
+                                drugName: string;
+                                dosage?: string | null;
+                                route?: string | null;
+                                frequency?: string | null;
+                                duration?: string | null;
+                                specialInstructions?: string | null;
+                                sortOrder: number;
+                                createdAt: string;
+                                updatedAt: string;
+                            }[];
+                            medicationCount: number;
+                            createdAt: string;
+                            updatedAt: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        /** Delete a medicine */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    medicineId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Medicine deleted successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: true;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Update a medicine */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    medicineId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        clinicalDiagnosis?: string | null;
+                        notes?: string | null;
+                        /** @enum {string} */
+                        status?: "active" | "completed" | "cancelled";
+                        medications?: {
+                            drugName: string;
+                            dosage?: string | null;
+                            route?: string | null;
+                            frequency?: string | null;
+                            duration?: string | null;
+                            specialInstructions?: string | null;
+                            sortOrder?: number;
+                            /** Format: uuid */
+                            id?: string;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Medicine updated successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            patientId: string;
+                            /** Format: uuid */
+                            dentistId: string;
+                            organizationId: string;
+                            clinicalDiagnosis?: string | null;
+                            /** @enum {string} */
+                            status: "active" | "completed" | "cancelled";
+                            notes?: string | null;
+                            dentistName?: string | null;
+                            medications: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                medicineId: string;
+                                drugName: string;
+                                dosage?: string | null;
+                                route?: string | null;
+                                frequency?: string | null;
+                                duration?: string | null;
+                                specialInstructions?: string | null;
+                                sortOrder: number;
+                                createdAt: string;
+                                updatedAt: string;
+                            }[];
+                            medicationCount: number;
+                            createdAt: string;
+                            updatedAt: string;
+                        };
+                    };
+                };
+                /** @description Bad request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/prescription-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List prescription templates */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Free-text search across searchable fields */
+                    search?: string;
+                    /** @description JSON-encoded filter expression. Supports nested AND/OR groups with operators: eq, neq, contains, notContains, startsWith, endsWith, gt, gte, lt, lte, between, in, notIn, isEmpty, isNotEmpty. */
+                    filter?: string;
+                    /** @description Field to sort by: createdAt */
+                    sortBy?: "createdAt";
+                    /** @description Sort order (asc or desc, defaults to desc) */
+                    sortOrder?: "asc" | "desc";
+                    page?: number;
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Prescription templates retrieved successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                organizationId: string;
+                                medications: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    templateId: string;
+                                    drugName: string;
+                                    dosage?: string | null;
+                                    route?: string | null;
+                                    frequency?: string | null;
+                                    duration?: string | null;
+                                    specialInstructions?: string | null;
+                                    sortOrder: number;
+                                    createdAt: string;
+                                    updatedAt: string;
+                                }[];
+                                medicationCount: number;
+                                createdAt: string;
+                                updatedAt: string;
+                            }[];
+                            meta: {
+                                total: number;
+                                page: number;
+                                limit: number;
+                                totalPages: number;
+                                hasNextPage: boolean;
+                                hasPrevPage: boolean;
+                            };
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Create a new prescription template */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        medications: {
+                            drugName: string;
+                            dosage?: string | null;
+                            route?: string | null;
+                            frequency?: string | null;
+                            duration?: string | null;
+                            specialInstructions?: string | null;
+                            sortOrder?: number;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Prescription template created successfully */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            organizationId: string;
+                            medications: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                templateId: string;
+                                drugName: string;
+                                dosage?: string | null;
+                                route?: string | null;
+                                frequency?: string | null;
+                                duration?: string | null;
+                                specialInstructions?: string | null;
+                                sortOrder: number;
+                                createdAt: string;
+                                updatedAt: string;
+                            }[];
+                            medicationCount: number;
+                            createdAt: string;
+                            updatedAt: string;
+                        };
+                    };
+                };
+                /** @description Bad request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/prescription-templates/{templateId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a prescription template by ID */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    templateId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Prescription template retrieved successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            organizationId: string;
+                            medications: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                templateId: string;
+                                drugName: string;
+                                dosage?: string | null;
+                                route?: string | null;
+                                frequency?: string | null;
+                                duration?: string | null;
+                                specialInstructions?: string | null;
+                                sortOrder: number;
+                                createdAt: string;
+                                updatedAt: string;
+                            }[];
+                            medicationCount: number;
+                            createdAt: string;
+                            updatedAt: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        /** Delete a prescription template */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    templateId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Prescription template deleted successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: true;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Update a prescription template */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    templateId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name?: string;
+                        medications?: {
+                            drugName: string;
+                            dosage?: string | null;
+                            route?: string | null;
+                            frequency?: string | null;
+                            duration?: string | null;
+                            specialInstructions?: string | null;
+                            sortOrder?: number;
+                            /** Format: uuid */
+                            id?: string;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Prescription template updated successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            organizationId: string;
+                            medications: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                templateId: string;
+                                drugName: string;
+                                dosage?: string | null;
+                                route?: string | null;
+                                frequency?: string | null;
+                                duration?: string | null;
+                                specialInstructions?: string | null;
+                                sortOrder: number;
+                                createdAt: string;
+                                updatedAt: string;
+                            }[];
+                            medicationCount: number;
+                            createdAt: string;
+                            updatedAt: string;
+                        };
+                    };
+                };
+                /** @description Bad request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
     "/api/v1/patient-portal/link": {
         parameters: {
             query?: never;
@@ -29182,6 +30695,8 @@ export interface components {
             stripeCustomerId?: string;
             /** @default Generated at runtime */
             readonly invitationCode: string;
+            /** @default false */
+            readonly isSuperAdmin: boolean;
         };
         Session: {
             id?: string;

@@ -1,29 +1,15 @@
-import { useCallback, useRef, useState } from 'react';
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
 import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
 import { useCalendarContext } from '@/components/common/big-calendar/calendar-context';
-import { DateTimePicker } from '@/components/common/date-time-picker/date-time-picker';
-import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
 import { rangeText } from '@/utils/common/big-calendar';
 
 export function DateNavigator() {
   const calendar = useCalendarContext();
   const { t, i18n } = useTranslation();
-  const [pickerOpen, setPickerOpen] = useState(false);
-  const triggerRef = useRef<HTMLButtonElement>(null);
 
   const locale = i18n.language === 'ar' ? ar : enUS;
-
-  const handleDateChange = useCallback(
-    (date: Date | null) => {
-      if (date) {
-        calendar.setSelectedDate(date);
-      }
-    },
-    [calendar]
-  );
 
   return (
     <div className="flex flex-col gap-y-6.5">
@@ -40,14 +26,7 @@ export function DateNavigator() {
           className="size-9 md:size-10 xl:border-transparent xl:bg-transparent xl:hover:bg-secondary xl:active:bg-secondary-active"
           onClick={calendar.goToPrevious}
         />
-        <Button
-          ref={triggerRef}
-          variant="ghost"
-          size="sm"
-          onClick={() => setPickerOpen(true)}
-          className="text-base md:text-lg font-medium text-text-primary min-w-25"
-          aria-label={t('bigCalendar.goToDate')}
-        >
+        <span className="text-base md:text-lg font-medium text-text-primary min-w-25 text-center px-2">
           {rangeText(
             calendar.view,
             calendar.selectedDate,
@@ -55,16 +34,7 @@ export function DateNavigator() {
             locale,
             calendar.rangeDays
           )}
-        </Button>
-        <DateTimePicker
-          value={calendar.selectedDate}
-          onChange={handleDateChange}
-          open={pickerOpen}
-          onOpenChange={setPickerOpen}
-          triggerRef={triggerRef}
-          mode="date"
-          showDuration={false}
-        />
+        </span>
         <IconButton
           variant="outline"
           size="equal"

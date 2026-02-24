@@ -81,18 +81,18 @@ function buildEntityItems<T>(
 export function getCommandPaletteBreadcrumb(
   currentLevel: CommandPaletteLevelState,
   t: TFunction
-): string | null {
+): string[] | null {
   switch (currentLevel.type) {
     case 'patients':
-      return t('commandPalette.items.patients');
+      return [t('commandPalette.items.patients')];
     case 'patientTabs':
-      return `${t('commandPalette.items.patients')} › ${currentLevel.patientName}`;
+      return [t('commandPalette.items.patients'), currentLevel.patientName];
     case 'settings':
-      return t('commandPalette.items.settings');
+      return [t('commandPalette.items.settings')];
     case 'sales':
-      return t('commandPalette.items.sales');
+      return [t('commandPalette.items.sales')];
     case 'staff':
-      return t('commandPalette.items.staff');
+      return [t('commandPalette.items.staff')];
     default:
       return null;
   }

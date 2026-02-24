@@ -15,6 +15,7 @@ import { formatDistanceToNow } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/utils/common/cn';
+import { getCurrencySymbol } from '@/utils/common/currency';
 
 interface NotificationItemProps {
   notification: NotificationResponse;
@@ -94,7 +95,7 @@ export function NotificationItem(props: NotificationItemProps) {
           {String(
             t(
               props.notification.descriptionKey as never,
-              props.notification.metadata as never
+              { ...(props.notification.metadata as Record<string, unknown>), currencySymbol: getCurrencySymbol() } as never
             )
           )}
         </p>

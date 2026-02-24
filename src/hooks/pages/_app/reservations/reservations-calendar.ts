@@ -23,7 +23,6 @@ import type { CreateVisitDialogOpenOptions } from '@/stores/dialogs/store';
 import { resolveCreationSlot } from '@/utils/common/big-calendar';
 import { getApiErrorMessage } from '@/utils/common/handle-api-error';
 import {
-  isVisitInvoiceLocked,
   isVisitLate,
   mapVisitStatusToColor
 } from '@/utils/common/visit-status';
@@ -77,7 +76,6 @@ function transformVisitToCalendarEvent(
 ): CalendarEvent {
   const patientName = visit.title ?? 'Unknown Patient';
   const late = isVisitLate(visit.status);
-  const isLockedByInvoice = isVisitInvoiceLocked(visit.invoiceStatus);
   const startDate = visit.scheduledAt ?? new Date().toISOString();
   const endDate =
     visit.endTime ??
@@ -104,7 +102,7 @@ function transformVisitToCalendarEvent(
     },
     invoiceId: visit.invoiceId ?? null,
     invoiceStatus: visit.invoiceStatus ?? null,
-    isReadOnly: isReadOnly || isLockedByInvoice,
+    isReadOnly,
     readOnlyReasons: [],
     isLate: late,
     status: visit.status
@@ -349,7 +347,7 @@ export function useReservationsCalendar() {
   );
 
   const handleEventResize = useCallback(
-    (event: CalendarEvent, newEndDate: Date) => {
+    (event: CalendarEvent, newStartDate: Date, newEndDate: Date) => {
       if (event.isReadOnly) return;
       if (!canInteractWithDentist(event.dentistId)) return;
       if (!event.visitId) return;
@@ -358,6 +356,7 @@ export function useReservationsCalendar() {
       updateVisit.mutate({
         visitId: String(event.visitId),
         body: {
+          scheduledAt: newStartDate.toISOString(),
           endTime: newEndDate.toISOString()
         },
         patientId: event.patientId

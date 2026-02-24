@@ -16,16 +16,12 @@ export function mapVisitStatusToColor(status: VisitStatus): EventColor {
   return STATUS_COLOR_MAP[status] ?? 'blue';
 }
 
-const LOCKED_INVOICE_STATUSES: InvoiceStatus[] = ['paid', 'partial'];
-
 export function isVisitLate(status: string): boolean {
   return status === 'late';
 }
 
 export function isVisitInvoiceLocked(
-  invoiceStatus: InvoiceStatus | null | undefined
+  _invoiceStatus: InvoiceStatus | null | undefined
 ): boolean {
-  if (!invoiceStatus) return false;
-
-  return LOCKED_INVOICE_STATUSES.includes(invoiceStatus);
+  return false;
 }

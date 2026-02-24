@@ -20,14 +20,14 @@ export function useKpiCardsSection() {
         {
           titleKey: 'dashboard.kpiCards.revenue.title',
           descriptionKey: 'dashboard.kpiCards.revenue.description',
-          value: '₪0.00',
+          value: formatCurrency(0),
           icon: CoinsIcon,
           change: { value: '0', type: 'increase' as const }
         },
         {
           titleKey: 'dashboard.kpiCards.outstandingInvoices.title',
           descriptionKey: 'dashboard.kpiCards.outstandingInvoices.description',
-          value: '₪0.00',
+          value: formatCurrency(0),
           icon: ReceiptIcon,
           change: { value: '0', type: 'increase' as const }
         },

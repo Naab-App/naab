@@ -28,9 +28,11 @@ export function CommandPalette() {
     onKeyDown
   } = useCommandPalette();
   const { isMobile } = useBreakpoint();
+  const isDefaultRootView =
+    !commandPalette.canGoBack && commandPalette.query.trim().length === 0;
 
   return (
-    <CommandPaletteLayout>
+    <CommandPaletteLayout isDefaultRootView={isDefaultRootView}>
       <Command
         filter={() => 1}
         loop
