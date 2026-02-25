@@ -16,6 +16,7 @@ import { patients } from './patients/index';
 import { permissions } from './permissions/index';
 import { prescriptionTemplates } from './prescription-templates/index';
 import { prescriptions } from './prescriptions/index';
+import { savedFilters } from './saved-filters/index';
 import { stock } from './stock/index';
 import { subscriptions } from './subscriptions/index';
 import { treasury } from './treasury/index';
@@ -44,6 +45,7 @@ export const api = {
   permissions,
   prescriptionTemplates,
   prescriptions,
+  savedFilters,
   stock,
   subscriptions,
   treatments,

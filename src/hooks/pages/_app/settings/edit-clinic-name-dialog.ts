@@ -62,13 +62,11 @@ export function useEditClinicNameDialog(props: UseEditClinicNameDialogProps) {
   });
 
   const handleClose = useCallback(() => {
-    if (updateClinicMutation.isPending) return;
     onClose();
-  }, [updateClinicMutation.isPending, onClose]);
+  }, [onClose]);
 
   return {
     form,
-    isLoading: updateClinicMutation.isPending,
     onSubmit,
     handleClose
   };

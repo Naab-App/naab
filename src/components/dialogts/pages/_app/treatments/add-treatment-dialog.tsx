@@ -41,10 +41,8 @@ export function AddTreatmentDialog(props: AddTreatmentDialogProps) {
       onOpenChange={dialog.closeDialog}
       title={title}
       icon={ToothIcon}
-      isLoading={dialog.isSubmitting}
       hideFooter
       onEnterSubmit={dialog.onSubmit}
-      isEnterDisabled={() => dialog.isSubmitting}
     >
       <Form
         form={dialog.form}
@@ -66,7 +64,6 @@ export function AddTreatmentDialog(props: AddTreatmentDialogProps) {
                     placeholder={t(
                       'treatments.addTreatmentDialog.namePlaceholder'
                     )}
-                    disabled={dialog.isSubmitting}
                     {...field}
                   />
                 </FormControl>
@@ -87,7 +84,6 @@ export function AddTreatmentDialog(props: AddTreatmentDialogProps) {
                     <Input
                       type="text"
                       inputMode="decimal"
-                      disabled={dialog.isSubmitting}
                       value={
                         field.value === undefined || field.value === null
                           ? ''
@@ -126,7 +122,6 @@ export function AddTreatmentDialog(props: AddTreatmentDialogProps) {
                           type="button"
                           variant="outline"
                           className="h-11 w-full justify-between rounded-lg px-3"
-                          disabled={dialog.isSubmitting}
                         >
                           <span className="inline-flex items-center gap-2.5">
                             <span
@@ -194,7 +189,6 @@ export function AddTreatmentDialog(props: AddTreatmentDialogProps) {
                         onCheckedChange={(checked) =>
                           field.onChange(Boolean(checked))
                         }
-                        disabled={dialog.isSubmitting}
                       />
                       <span className="text-sm text-text-primary">
                         {field.value
@@ -210,18 +204,10 @@ export function AddTreatmentDialog(props: AddTreatmentDialogProps) {
           )}
         </div>
         <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
-          <DialogCancelButton
-            layout="dialogAction"
-            disabled={dialog.isSubmitting}
-          >
+          <DialogCancelButton layout="dialogAction">
             {t('common.cancel')}
           </DialogCancelButton>
-          <Button
-            type="submit"
-            variant="primary"
-            layout="dialogAction"
-            disabled={dialog.isSubmitting}
-          >
+          <Button type="submit" variant="primary" layout="dialogAction">
             {dialog.isEditMode
               ? t('treatments.addTreatmentDialog.saveButton')
               : t('treatments.addTreatmentDialog.createButton')}

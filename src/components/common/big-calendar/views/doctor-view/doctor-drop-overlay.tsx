@@ -1,9 +1,12 @@
 import { type RefObject, useReducer, useRef } from 'react';
 import type { CalendarEvent } from '@/@types/common/big-calendar';
 import { useDndMonitor } from '@dnd-kit/core';
+import { addMinutes, differenceInMinutes, parseISO } from 'date-fns';
 import { useCalendarContext } from '@/components/common/big-calendar/calendar-context';
 import { EventDropIndicator } from '@/components/common/big-calendar/dnd/event-drop-indicator';
 import { getOverlappingEventStyle } from '@/utils/common/big-calendar';
+import type { CalendarDayWindow } from '@/utils/common/big-calendar-segments';
+import { buildEventRenderSegments } from '@/utils/common/big-calendar-segments';
 
 interface ActiveDropOverlayLayerProps {
   activeEvent: CalendarEvent | null;
@@ -16,12 +19,12 @@ interface ActiveDropOverlayLayerProps {
   hasDragConflictRef: RefObject<boolean>;
   firstHour: number;
   totalHeight: number;
+  selectedDayWindow: CalendarDayWindow | null;
   timeZone?: string;
 }
 
 export function ActiveDropOverlayLayer(props: ActiveDropOverlayLayerProps) {
   const { pixelsPerHour } = useCalendarContext();
-  const pixelsPerMinute = pixelsPerHour / 60;
   const [, forceRender] = useReducer((x: number) => x + 1, 0);
   const lastRenderedRef = useRef({
     snappedDelta: 0,
@@ -90,8 +93,35 @@ export function ActiveDropOverlayLayer(props: ActiveDropOverlayLayerProps) {
   const columnOffset =
     doctorIndex * props.columnWidth * props.columnOffsetMultiplier;
 
+  if (!props.selectedDayWindow) {
+    return null;
+  }
+
+  const eventStart = parseISO(props.activeEvent.startDate);
+  const eventEnd = parseISO(props.activeEvent.endDate);
+  const duration = differenceInMinutes(eventEnd, eventStart);
+  if (duration <= 0) {
+    return null;
+  }
+
+  const movedStart = addMinutes(eventStart, snappedDeltaMinutes);
+  const movedEnd = addMinutes(movedStart, duration);
+  const overlayEvent: CalendarEvent = {
+    ...props.activeEvent,
+    startDate: movedStart.toISOString(),
+    endDate: movedEnd.toISOString()
+  };
+  const overlaySegment = buildEventRenderSegments(
+    [overlayEvent],
+    [props.selectedDayWindow],
+    props.timeZone
+  )[0];
+  if (!overlaySegment) {
+    return null;
+  }
+
   const style = getOverlappingEventStyle(
-    props.activeEvent,
+    overlaySegment,
     props.firstHour,
     { column: 0, totalColumns: 1 },
     props.timeZone,
@@ -109,7 +139,7 @@ export function ActiveDropOverlayLayer(props: ActiveDropOverlayLayerProps) {
     >
       <div className="absolute z-5 px-0.5 py-1" style={style}>
         <EventDropIndicator
-          snappedOffsetY={snappedDeltaMinutes * pixelsPerMinute}
+          snappedOffsetY={0}
           dayOffset={0}
           hasConflict={hasDragConflict}
         />

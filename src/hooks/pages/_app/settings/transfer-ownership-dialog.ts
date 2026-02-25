@@ -12,7 +12,6 @@ import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { z } from 'zod';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 const RESEND_COOLDOWN_MS = 60_000;
@@ -42,8 +41,6 @@ export function useTransferOwnershipDialog(
 ) {
   const { isOpen, onClose } = props;
   const { t } = useTranslation();
-  const { isMobile, isTablet } = useBreakpoint();
-  const shouldAutoFocus = !isMobile && !isTablet;
   const queryClient = useQueryClient();
 
   const otpFormSchema = useMemo(
@@ -102,14 +99,14 @@ export function useTransferOwnershipDialog(
   }, [isOpen, otpForm, passwordForm]);
 
   useEffect(() => {
-    if (step === 'password' && shouldAutoFocus) {
+    if (step === 'password') {
       const timeoutId = setTimeout(() => {
         passwordInputRef.current?.focus();
       }, 100);
 
       return () => clearTimeout(timeoutId);
     }
-  }, [shouldAutoFocus, step]);
+  }, [step]);
 
   useEffect(() => {
     if (!isVerifying && step === 'verify') {

@@ -241,10 +241,17 @@ export function useTreasuryTables() {
   const dentistsData = summaryQuery.data.byDentist;
   const transactionsData = summaryQuery.data.recentTransactions;
 
-  const dentistFilters = useTableAdvancedFilters(dentistColumns, dentistsData);
+  const dentistFilters = useTableAdvancedFilters(
+    dentistColumns,
+    dentistsData,
+    undefined,
+    'treasury-dentists'
+  );
   const transactionFilters = useTableAdvancedFilters(
     transactionColumns,
-    transactionsData
+    transactionsData,
+    undefined,
+    'treasury-transactions'
   );
 
   return {

@@ -324,7 +324,7 @@ export function CommandPaletteLayout(props: CommandPaletteLayoutProps) {
         <div className="fixed inset-0 z-50 pointer-events-none">
           <motion.div
             className={overlayClassName}
-            onMouseDown={close}
+            onClick={close}
             initial={overlay.initial}
             animate={overlay.animate}
             exit={overlay.exit}

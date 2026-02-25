@@ -40,11 +40,22 @@ export function useDeleteInvoiceDialog() {
       return;
     }
     const invoiceId = invoice.id;
+    const visitId =
+      invoice.visitId ??
+      (invoice.visit as { id?: string } | null | undefined)?.id ??
+      null;
+    const patientId =
+      invoice.patientId ??
+      (invoice.patient as { id?: string } | null | undefined)?.id ??
+      null;
     setIsOpen(false);
-    deleteInvoiceMutation.mutate(invoiceId, {
-      onSuccess: () => toast.success(t('sales.deleteInvoiceDialog.success')),
-      onError: (error: unknown) => handleApiError(error)
-    });
+    deleteInvoiceMutation.mutate(
+      { invoiceId, visitId, patientId },
+      {
+        onSuccess: () => toast.success(t('sales.deleteInvoiceDialog.success')),
+        onError: (error: unknown) => handleApiError(error)
+      }
+    );
   };
 
   return {

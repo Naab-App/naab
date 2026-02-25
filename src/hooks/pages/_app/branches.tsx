@@ -263,7 +263,7 @@ export function useBranches(params: UseBranchesParams) {
     action,
     labels,
     addBranchDialog,
-    isFetching: (params.isFetching ?? false) || addBranchDialog.isSubmitting,
+    isFetching: params.isFetching ?? false,
     tabFilter,
     handleTabFilterChange,
     handleRowClick: canUpdateBranch ? handleRowClick : undefined

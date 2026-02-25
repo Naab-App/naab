@@ -10,8 +10,8 @@ import {
   PackageIcon,
   PillIcon,
   StethoscopeIcon,
-  UsersIcon,
   UsersFourIcon,
+  UsersIcon,
   WarningDiamondIcon
 } from '@phosphor-icons/react';
 import { NavigationLink } from '@/components/pages/_app/side-bar/navigation-links/navigation-link';

@@ -168,6 +168,28 @@ export function restoreSalesStats(
   }
 }
 
+export async function optimisticallyAdjustSalesStatsUnpaid(
+  queryClient: QueryClient,
+  delta: number
+): Promise<SalesStatsResponse | undefined> {
+  await queryClient.cancelQueries({ queryKey: dashboardKeys.salesStats() });
+
+  const previous = queryClient.getQueryData<SalesStatsResponse>(
+    dashboardKeys.salesStats()
+  );
+
+  if (previous) {
+    const currentUnpaid = parseNumeric(previous.totalUnpaid);
+
+    queryClient.setQueryData<SalesStatsResponse>(dashboardKeys.salesStats(), {
+      ...previous,
+      totalUnpaid: Math.max(0, currentUnpaid + delta).toFixed(2)
+    });
+  }
+
+  return previous;
+}
+
 export async function optimisticallyAdjustDashboardStats(
   queryClient: QueryClient,
   dentistShareAmount: number,
@@ -207,5 +229,180 @@ export function restoreDashboardStats(
 ): void {
   if (previous !== undefined) {
     queryClient.setQueryData(dashboardKeys.stats(), previous);
+  }
+}
+
+export async function optimisticallyReduceOutstandingInvoice(
+  queryClient: QueryClient,
+  outstandingAmount: number,
+  invoiceCount: number = 1
+): Promise<DashboardStatsResponse | undefined> {
+  await queryClient.cancelQueries({ queryKey: dashboardKeys.stats() });
+
+  const previous = queryClient.getQueryData<DashboardStatsResponse>(
+    dashboardKeys.stats()
+  );
+
+  if (previous) {
+    const currentOutstanding = parseNumeric(previous.outstandingInvoices.total);
+    const currentCount = previous.outstandingInvoices.count;
+
+    queryClient.setQueryData<DashboardStatsResponse>(dashboardKeys.stats(), {
+      ...previous,
+      outstandingInvoices: {
+        ...previous.outstandingInvoices,
+        total: Math.max(0, currentOutstanding - outstandingAmount).toFixed(2),
+        count: Math.max(0, currentCount - invoiceCount)
+      }
+    });
+  }
+
+  return previous;
+}
+
+export async function optimisticallyAdjustOutstandingAmount(
+  queryClient: QueryClient,
+  delta: number
+): Promise<DashboardStatsResponse | undefined> {
+  await queryClient.cancelQueries({ queryKey: dashboardKeys.stats() });
+
+  const previous = queryClient.getQueryData<DashboardStatsResponse>(
+    dashboardKeys.stats()
+  );
+
+  if (previous) {
+    const currentOutstanding = parseNumeric(previous.outstandingInvoices.total);
+
+    queryClient.setQueryData<DashboardStatsResponse>(dashboardKeys.stats(), {
+      ...previous,
+      outstandingInvoices: {
+        ...previous.outstandingInvoices,
+        total: Math.max(0, currentOutstanding + delta).toFixed(2)
+      }
+    });
+  }
+
+  return previous;
+}
+
+export async function optimisticallyReduceRevenueAndOutstanding(
+  queryClient: QueryClient,
+  revenueReduction: number,
+  outstandingReduction: number,
+  paymentsCountReduction: number = 0,
+  invoiceCountReduction: number = 0
+): Promise<DashboardStatsResponse | undefined> {
+  await queryClient.cancelQueries({ queryKey: dashboardKeys.stats() });
+
+  const previous = queryClient.getQueryData<DashboardStatsResponse>(
+    dashboardKeys.stats()
+  );
+
+  if (previous) {
+    const currentRevenue = parseNumeric(previous.revenue.total);
+    const currentOutstanding = parseNumeric(previous.outstandingInvoices.total);
+
+    queryClient.setQueryData<DashboardStatsResponse>(dashboardKeys.stats(), {
+      ...previous,
+      revenue: {
+        ...previous.revenue,
+        total: Math.max(0, currentRevenue - revenueReduction).toFixed(2),
+        paymentsCount: Math.max(
+          0,
+          previous.revenue.paymentsCount - paymentsCountReduction
+        )
+      },
+      outstandingInvoices: {
+        ...previous.outstandingInvoices,
+        total: Math.max(0, currentOutstanding - outstandingReduction).toFixed(
+          2
+        ),
+        count: Math.max(
+          0,
+          previous.outstandingInvoices.count - invoiceCountReduction
+        )
+      }
+    });
+  }
+
+  return previous;
+}
+
+export interface CommissionChangeOptimisticContext {
+  previousDashboardStats?: DashboardStatsResponse;
+  previousSalesStats?: SalesStatsResponse;
+}
+
+export async function optimisticallyRecalculateOutstandingForCommissionChange(
+  queryClient: QueryClient,
+  oldCommissionRate: number,
+  newCommissionRate: number
+): Promise<CommissionChangeOptimisticContext> {
+  const context: CommissionChangeOptimisticContext = {};
+
+  if (oldCommissionRate === newCommissionRate || oldCommissionRate === 0) {
+    return context;
+  }
+
+  await queryClient.cancelQueries({ queryKey: dashboardKeys.stats() });
+  await queryClient.cancelQueries({ queryKey: dashboardKeys.salesStats() });
+
+  const previousDashboardStats =
+    queryClient.getQueryData<DashboardStatsResponse>(dashboardKeys.stats());
+  const previousSalesStats = queryClient.getQueryData<SalesStatsResponse>(
+    dashboardKeys.salesStats()
+  );
+
+  context.previousDashboardStats = previousDashboardStats;
+  context.previousSalesStats = previousSalesStats;
+
+  const ratio = newCommissionRate / oldCommissionRate;
+
+  if (previousDashboardStats) {
+    const currentOutstanding = parseNumeric(
+      previousDashboardStats.outstandingInvoices.total
+    );
+    const newOutstanding = Math.round(currentOutstanding * ratio * 100) / 100;
+
+    queryClient.setQueryData<DashboardStatsResponse>(dashboardKeys.stats(), {
+      ...previousDashboardStats,
+      outstandingInvoices: {
+        ...previousDashboardStats.outstandingInvoices,
+        total: Math.max(0, newOutstanding).toFixed(2)
+      }
+    });
+  }
+
+  if (previousSalesStats) {
+    const currentUnpaid = parseNumeric(previousSalesStats.totalUnpaid);
+    const newUnpaid = Math.round(currentUnpaid * ratio * 100) / 100;
+
+    queryClient.setQueryData<SalesStatsResponse>(dashboardKeys.salesStats(), {
+      ...previousSalesStats,
+      totalUnpaid: Math.max(0, newUnpaid).toFixed(2)
+    });
+  }
+
+  return context;
+}
+
+export function restoreCommissionChangeOptimisticContext(
+  queryClient: QueryClient,
+  context: CommissionChangeOptimisticContext | undefined
+): void {
+  if (!context) return;
+
+  if (context.previousDashboardStats) {
+    queryClient.setQueryData(
+      dashboardKeys.stats(),
+      context.previousDashboardStats
+    );
+  }
+
+  if (context.previousSalesStats) {
+    queryClient.setQueryData(
+      dashboardKeys.salesStats(),
+      context.previousSalesStats
+    );
   }
 }

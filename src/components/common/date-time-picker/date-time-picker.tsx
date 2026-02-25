@@ -350,7 +350,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
                 <button
                   key={tab.id}
                   type="button"
-                  onMouseDown={() => setMobileActiveTab(tab.id)}
+                  onClick={() => setMobileActiveTab(tab.id)}
                   className={cn(
                     'flex-1 py-3 text-sm font-medium relative',
                     mobileActiveTab === tab.id
@@ -485,7 +485,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
         data-state={open && shouldAnimate ? 'open' : 'closed'}
         className="fixed inset-0 bg-black/20 backdrop-blur-[1px] transition-opacity duration-150 pointer-events-auto data-[state=open]:opacity-100 data-[state=closed]:opacity-0"
         style={{ zIndex: 9998 }}
-        onMouseDown={handleBackdropClick}
+        onClick={handleBackdropClick}
       />
       <div
         ref={pickerRef}
@@ -496,7 +496,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
           'transition-all duration-150 data-[state=open]:opacity-100 data-[state=open]:translate-y-0 data-[state=closed]:opacity-0 data-[state=closed]:translate-y-2',
           className
         )}
-        onMouseDown={(e) => e.stopPropagation()}
+        onClick={(e) => e.stopPropagation()}
         onTransitionEnd={handleAnimationEnd}
       >
         <div className="flex">

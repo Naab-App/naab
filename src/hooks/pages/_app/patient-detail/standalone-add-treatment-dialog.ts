@@ -71,7 +71,6 @@ export function useStandaloneAddTreatmentDialog() {
   return {
     isOpen,
     isEditMode: false as const,
-    isSubmitting: createMutation.isPending,
     selectedTreatment: null,
     form,
     openCreateDialog,

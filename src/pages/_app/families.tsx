@@ -18,6 +18,7 @@ function buildFamiliesQueryParams(
   if (search) {
     params.search = search;
   }
+
   return Object.keys(params).length > 0 ? params : undefined;
 }
 

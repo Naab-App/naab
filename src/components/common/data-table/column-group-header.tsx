@@ -21,7 +21,7 @@ export function ColumnGroupHeader(props: ColumnGroupHeaderProps) {
             ? 'cursor-not-allowed opacity-40'
             : 'hover:text-primary/80'
         )}
-        onMouseDown={props.onAction}
+        onClick={props.onAction}
         disabled={props.actionDisabled}
       >
         {props.actionLabel}

@@ -20,7 +20,7 @@ export function PatientPickerItem(props: PatientPickerItemProps) {
   return (
     <button
       type="button"
-      onMouseDown={() => props.patientPicker.handleSelect(props.item)}
+      onClick={() => props.patientPicker.handleSelect(props.item)}
       data-selected={isSelected}
       data-highlighted={
         props.virtualItem.index === props.patientPicker.highlightedIndex

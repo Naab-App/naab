@@ -66,6 +66,7 @@ interface PendingMoveOverride {
 const DEFAULT_DRAG_DURATION_MINUTES = MINUTES_PER_SNAP * 2;
 const PENDING_OVERRIDE_CONFIRMATION_MS = 5000;
 const PENDING_OVERRIDE_EXPIRATION_MS = 30000;
+const DRAG_OVERLAY_Z_INDEX = 19;
 
 function isEventEditLocked(event: CalendarEvent | null | undefined): boolean {
   if (!event) return false;
@@ -445,7 +446,8 @@ function BigCalendarComponent(props: BigCalendarProps) {
             calendarEvent.id,
             calendarEvent.dentistId,
             calendarEvent.patientId,
-            originalEnd
+            originalEnd,
+            'none'
           );
 
           if (newEndDate > maxEndTime) {
@@ -492,7 +494,8 @@ function BigCalendarComponent(props: BigCalendarProps) {
             calendarEvent.id,
             calendarEvent.dentistId,
             calendarEvent.patientId,
-            originalStart
+            originalStart,
+            'none'
           );
 
           if (newStartDate < minStartTime) {
@@ -721,9 +724,7 @@ function BigCalendarComponent(props: BigCalendarProps) {
             : resizeOverride.endDate
           : (moveOverride?.endDate ?? resizeOverride?.endDate ?? event.endDate);
       const startDate =
-        moveOverride?.startDate ??
-        resizeOverride?.startDate ??
-        event.startDate;
+        moveOverride?.startDate ?? resizeOverride?.startDate ?? event.startDate;
 
       return {
         ...event,
@@ -1171,8 +1172,7 @@ function BigCalendarComponent(props: BigCalendarProps) {
       }
 
       const oldPixelsPerHour = getPixelsPerHour(currentZoom);
-      const centerPixels =
-        viewport.scrollTop + viewport.clientHeight / 2;
+      const centerPixels = viewport.scrollTop + viewport.clientHeight / 2;
       const centerHours = centerPixels / oldPixelsPerHour;
       zoomAnchorRef.current = { centerHours, viewport };
 
@@ -1257,7 +1257,7 @@ function BigCalendarComponent(props: BigCalendarProps) {
         <div
           ref={rootRef}
           className={cn(
-            'flex h-full min-h-0 flex-col overflow-hidden',
+            'relative isolate transform-gpu flex h-full min-h-0 flex-col overflow-hidden',
             props.isFullScreen && 'fixed inset-0 z-50 bg-background',
             props.className,
             props.classNames?.root
@@ -1271,13 +1271,31 @@ function BigCalendarComponent(props: BigCalendarProps) {
           </div>
           <div
             className={cn(
-              'flex-1 min-h-0 overflow-hidden contain-[layout]',
+              'relative isolate flex-1 min-h-0 overflow-hidden contain-[layout]',
               props.classNames?.viewContainer
             )}
           >
             {calendarState.view === 'month' && <CalendarMonthView />}
             {calendarState.view === 'range' && <CalendarRangeView />}
             {calendarState.view === 'doctor' && <CalendarDoctorView />}
+            <DragOverlay dropAnimation={null} zIndex={DRAG_OVERLAY_Z_INDEX}>
+              {activeEvent && draggedHeight > 0 ? (
+                <motion.div
+                  initial={{ scale: 1, rotate: 0 }}
+                  animate={{ scale: 1.05, rotate: isBelow('xl') ? -2 : 0 }}
+                  transition={{ duration: 0.2, ease: 'easeOut' }}
+                  style={{
+                    height: draggedHeight,
+                    filter: 'drop-shadow(0 8px 16px rgba(0, 0, 0, 0.12))'
+                  }}
+                >
+                  <MonthEventBadge
+                    event={activeEvent}
+                    previewDeltaMinutes={previewDeltaMinutesRef.current}
+                  />
+                </motion.div>
+              ) : null}
+            </DragOverlay>
           </div>
           <DragMoveMonitor
             onPreviewDeltaChange={handlePreviewDeltaChange}
@@ -1302,24 +1320,6 @@ function BigCalendarComponent(props: BigCalendarProps) {
               )}
             </AnimatePresence>
           )}
-          <DragOverlay dropAnimation={null} zIndex={40}>
-            {activeEvent && draggedHeight > 0 ? (
-              <motion.div
-                initial={{ scale: 1, rotate: 0 }}
-                animate={{ scale: 1.05, rotate: isBelow('xl') ? -2 : 0 }}
-                transition={{ duration: 0.2, ease: 'easeOut' }}
-                style={{
-                  height: draggedHeight,
-                  filter: 'drop-shadow(0 8px 16px rgba(0, 0, 0, 0.12))'
-                }}
-              >
-                <MonthEventBadge
-                  event={activeEvent}
-                  previewDeltaMinutes={previewDeltaMinutesRef.current}
-                />
-              </motion.div>
-            ) : null}
-          </DragOverlay>
           {activeEvent &&
             headerShieldRectRef.current &&
             createPortal(

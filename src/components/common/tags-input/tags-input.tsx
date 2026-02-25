@@ -55,7 +55,7 @@ export function TagsInput(props: TagsInputProps) {
 
   return (
     <div
-      onMouseDown={handleContainerClick}
+      onClick={handleContainerClick}
       className={cn(
         'flex flex-wrap gap-1.5 p-2 min-h-11 border border-border-default rounded-lg bg-background-base cursor-text transition-colors',
         'focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/20',
@@ -73,7 +73,7 @@ export function TagsInput(props: TagsInputProps) {
           {!disabled && (
             <button
               type="button"
-              onMouseDown={(e) => {
+              onClick={(e) => {
                 e.stopPropagation();
                 removeTag(tag);
               }}

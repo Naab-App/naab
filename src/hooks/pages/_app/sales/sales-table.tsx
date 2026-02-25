@@ -167,7 +167,7 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
     PERMISSIONS.OTHER_VISITS_READ
   ]);
   const invoiceFilterFields = useInvoiceFilterFields();
-  const serverFilters = useServerAdvancedFilters(invoiceFilterFields);
+  const serverFilters = useServerAdvancedFilters(invoiceFilterFields, 'sales');
 
   const onDeleteInvoice = options?.onDeleteInvoice;
 
@@ -460,28 +460,6 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
                 }
               ]
             : []),
-          ...(canOpenPatientDetails
-            ? [
-                {
-                  key: 'viewPatient',
-                  label: t('bigCalendar.eventActions.viewPatient'),
-                  icon: UserIcon,
-                  hideInInline: true,
-                  onClick: () => handleNavigateToPatient(invoice)
-                }
-              ]
-            : []),
-          ...(canDelete
-            ? [
-                {
-                  key: 'delete',
-                  label: t('sales.table.actions.delete'),
-                  icon: TrashIcon,
-                  destructive: true,
-                  onClick: () => onDeleteInvoice?.(invoice)
-                }
-              ]
-            : []),
           {
             key: 'download',
             label: t('sales.table.actions.download'),
@@ -511,7 +489,30 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
               }
               toggleRowExpansion(invoice.id);
             }
-          }
+          },
+          ...(canOpenPatientDetails
+            ? [
+                {
+                  key: 'viewPatient',
+                  label: t('bigCalendar.eventActions.viewPatient'),
+                  icon: UserIcon,
+                  hideInInline: true,
+                  onClick: () => handleNavigateToPatient(invoice)
+                }
+              ]
+            : []),
+          ...(canDelete
+            ? [
+                {
+                  key: 'delete',
+                  label: t('sales.table.actions.delete'),
+                  icon: TrashIcon,
+                  destructive: true,
+                  hideInInline: true,
+                  onClick: () => onDeleteInvoice?.(invoice)
+                }
+              ]
+            : [])
         ];
       }
     }),

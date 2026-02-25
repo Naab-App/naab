@@ -3,8 +3,25 @@ import { auth } from '../auth/index';
 import { usersKeys } from './keys';
 import type { AccountInfoResponse, UpdateUserRequest } from './types';
 
+interface SessionData {
+  data: {
+    user: {
+      id: string;
+      name: string;
+      email: string;
+      image: string | null;
+      emailVerified: boolean;
+      createdAt: string;
+      updatedAt: string;
+    };
+    session: unknown;
+  } | null;
+  error: unknown;
+}
+
 export interface UserOptimisticContext {
   previousAccountInfo: AccountInfoResponse | undefined;
+  previousSession: SessionData | undefined;
 }
 
 export async function onMutateUserAction(
@@ -16,7 +33,7 @@ export async function onMutateUserAction(
     usersKeys.accountInfo
   );
 
-  return { previousAccountInfo };
+  return { previousAccountInfo, previousSession: undefined };
 }
 
 export async function onMutateUpdateUser(
@@ -24,9 +41,13 @@ export async function onMutateUpdateUser(
   updates: UpdateUserRequest | undefined
 ): Promise<UserOptimisticContext> {
   await queryClient.cancelQueries({ queryKey: usersKeys.accountInfo });
+  await queryClient.cancelQueries({ queryKey: auth.keys.getSession });
 
   const previousAccountInfo = queryClient.getQueryData<AccountInfoResponse>(
     usersKeys.accountInfo
+  );
+  const previousSession = queryClient.getQueryData<SessionData>(
+    auth.keys.getSession
   );
 
   if (previousAccountInfo && updates) {
@@ -42,7 +63,20 @@ export async function onMutateUpdateUser(
     });
   }
 
-  return { previousAccountInfo };
+  if (previousSession?.data?.user && updates?.name !== undefined) {
+    queryClient.setQueryData<SessionData>(auth.keys.getSession, {
+      ...previousSession,
+      data: {
+        ...previousSession.data,
+        user: {
+          ...previousSession.data.user,
+          name: updates.name
+        }
+      }
+    });
+  }
+
+  return { previousAccountInfo, previousSession };
 }
 
 export function onErrorUser(
@@ -54,6 +88,9 @@ export function onErrorUser(
       usersKeys.accountInfo,
       context.previousAccountInfo
     );
+  }
+  if (context?.previousSession) {
+    queryClient.setQueryData(auth.keys.getSession, context.previousSession);
   }
 }
 

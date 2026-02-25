@@ -58,6 +58,11 @@ export function AppHeader() {
     setLoggingOut(true);
     queryClient.cancelQueries();
     queryClient.clear();
+    try {
+      window.sessionStorage.removeItem('dms-query-cache-v1');
+    } catch {
+      void 0;
+    }
     navigate({ to: '/sign-in', replace: true });
     authClient.signOut().catch(() => undefined);
   }, [navigate, queryClient, setLoggingOut]);
@@ -103,7 +108,7 @@ export function AppHeader() {
           variant="ghost"
           size="equal"
           className="md:hidden"
-          onMouseDown={(e) => e.button === 0 && openMobileSidebar()}
+          onClick={(e) => e.button === 0 && openMobileSidebar()}
           onKeyDown={(e) =>
             (e.key === 'Enter' || e.key === ' ') &&
             (e.preventDefault(), openMobileSidebar())
@@ -128,7 +133,7 @@ export function AppHeader() {
                     : 'text-text-secondary hover:bg-secondary hover:text-secondary-foreground active:bg-secondary-active focus-visible:bg-secondary focus-visible:text-secondary-foreground'
                 )}
                 prefixIcon={item.icon}
-                onMouseDown={(e) =>
+                onClick={(e) =>
                   e.button === 0 &&
                   !item.isCurrent &&
                   breadcrumbs.navigate(item.href)
@@ -173,7 +178,7 @@ export function AppHeader() {
             variant="ghost"
             size="equal"
             className="size-14 rounded-none hover:bg-primary/5 active:bg-primary/8 p-0 md:hidden"
-            onMouseDown={(e) => e.button === 0 && openCommandPalette()}
+            onClick={(e) => e.button === 0 && openCommandPalette()}
             onKeyDown={(e) =>
               (e.key === 'Enter' || e.key === ' ') &&
               (e.preventDefault(), openCommandPalette())
@@ -209,6 +214,7 @@ export function AppHeader() {
                 onSwitchClinic={handleSwitchClinic}
                 onSignOut={handleSignOut}
                 onPrefetchSettings={() => prefetchRoute('/settings')}
+                onPrefetchSignOut={() => prefetchRoute('/sign-in')}
               />
             </DynamicPopoverPanel>
           </DynamicPopoverContent>

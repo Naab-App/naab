@@ -1,12 +1,15 @@
 import { type VariantProps, cva } from 'class-variance-authority';
 import { cn } from '@/utils/common/cn';
 
-function Empty(props: { children: React.ReactNode }) {
-  const { children } = props;
+function Empty(props: { children: React.ReactNode; className?: string }) {
+  const { children, className } = props;
 
   return (
     <div
-      className="flex min-w-0 flex-1 flex-col items-center justify-center gap-4 text-balance rounded-xl border-dashed p-4 md:py-10 text-center"
+      className={cn(
+        'flex min-w-0 flex-1 flex-col items-center justify-center gap-4 text-balance rounded-xl border-dashed p-4 md:py-10 text-center',
+        className
+      )}
       data-slot="empty"
     >
       {children}

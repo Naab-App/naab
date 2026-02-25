@@ -71,7 +71,7 @@ export function MultiSelectValue(props: MultiSelectValueProps) {
             <button
               key={option.value}
               className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm hover:bg-background-elevated transition-colors cursor-pointer text-start"
-              onMouseDown={() => handleToggle(option.value)}
+              onClick={() => handleToggle(option.value)}
             >
               <Checkbox
                 checked={value.includes(option.value)}

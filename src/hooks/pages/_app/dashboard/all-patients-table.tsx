@@ -13,7 +13,6 @@ import {
   type UseAdvancedFiltersReturn,
   useAdvancedFiltersSelector
 } from '@/hooks/common/use-advanced-filters';
-import { usePermissions } from '@/hooks/common/use-permissions';
 import { useServerAdvancedFilters } from '@/hooks/common/use-server-advanced-filters';
 
 export type PatientGender = 'male' | 'female' | 'other';
@@ -68,7 +67,6 @@ export interface AllPatientsTableHook {
 export function useAllPatientsTable(): AllPatientsTableHook {
   const { t } = useTranslation();
   const router = useRouter();
-  const permissions = usePermissions();
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<FilterStatus>('all');
   const [sorting, setSorting] = useState<SortingState>([]);
@@ -103,12 +101,13 @@ export function useAllPatientsTable(): AllPatientsTableHook {
     [t]
   );
 
-  const serverFilters = useServerAdvancedFilters(filterFields);
+  const serverFilters = useServerAdvancedFilters(
+    filterFields,
+    'dashboard-patients'
+  );
 
   const patientsQueryParams = useMemo<GetPatientsQueryParams>(() => {
-    const params: GetPatientsQueryParams = {
-      visitedByDentistId: permissions.dentistId ?? undefined
-    };
+    const params: GetPatientsQueryParams = {};
     const normalizedSearch = searchTerm.trim();
     if (normalizedSearch) {
       params.search = normalizedSearch;
@@ -123,12 +122,7 @@ export function useAllPatientsTable(): AllPatientsTableHook {
     }
 
     return params;
-  }, [
-    permissions.dentistId,
-    searchTerm,
-    statusFilter,
-    serverFilters.serializedFilter
-  ]);
+  }, [searchTerm, statusFilter, serverFilters.serializedFilter]);
 
   const patientsQuery = api.patients.hooks.useGetPatients(patientsQueryParams, {
     placeholderData: (previousData) => previousData

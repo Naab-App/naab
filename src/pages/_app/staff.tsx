@@ -15,7 +15,7 @@ export function StaffPage() {
   const canReadStaff = hasPermission(PERMISSIONS.STAFF_READ);
   const [search, setSearch] = useState('');
   const staffFilterFields = useStaffFilterFields();
-  const serverFilters = useServerAdvancedFilters(staffFilterFields);
+  const serverFilters = useServerAdvancedFilters(staffFilterFields, 'staff');
 
   const queryParams = useMemo(() => {
     const params: ListClinicStaffParams = {};

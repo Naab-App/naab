@@ -42,7 +42,6 @@ export function TabPrescriptions(props: TabPrescriptionsProps) {
           if (!open) prescriptionsTable.closeDeleteDialog();
         }}
         onConfirm={prescriptionsTable.confirmDelete}
-        isDeleting={prescriptionsTable.isDeleting}
       />
     </>
   );

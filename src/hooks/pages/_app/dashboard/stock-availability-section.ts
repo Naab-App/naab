@@ -11,16 +11,23 @@ export type StockAvailabilitySectionHook = ReturnType<
 >;
 
 function mapCriticalToLowStock(
-  items: DashboardStockOverviewCriticalItem[]
+  items: DashboardStockOverviewCriticalItem[],
+  branches?: { id: string; name: string }[]
 ): LowStockBranchItem[] {
-  return items.map((item) => ({
-    stockItemId: item.stockItemId,
-    stockItemName: item.stockItemName,
-    branchId: item.branchId,
-    branchName: item.branchName,
-    quantity: item.quantity,
-    assetValue: Number(item.assetValue) || 0
-  }));
+  return items.map((item) => {
+    const branchName =
+      item.branchName ||
+      branches?.find((b) => b.id === item.branchId)?.name ||
+      '';
+    return {
+      stockItemId: item.stockItemId,
+      stockItemName: item.stockItemName,
+      branchId: item.branchId,
+      branchName,
+      quantity: item.quantity,
+      assetValue: Number(item.assetValue) || 0
+    };
+  });
 }
 
 export function useStockAvailabilitySection() {
@@ -47,11 +54,15 @@ export function useStockAvailabilitySection() {
   const showQuantity = containerWidth === 0 || containerWidth >= 270;
 
   const stockOverviewQuery = api.dashboard.hooks.useGetStockOverview();
-  const criticalItems = useMemo(
-    () => mapCriticalToLowStock(stockOverviewQuery.data?.criticalItems ?? []),
-    [stockOverviewQuery.data?.criticalItems]
-  );
   const branches = stockOverviewQuery.data?.branches;
+  const criticalItems = useMemo(
+    () =>
+      mapCriticalToLowStock(
+        stockOverviewQuery.data?.criticalItems ?? [],
+        branches
+      ),
+    [stockOverviewQuery.data?.criticalItems, branches]
+  );
 
   const lowStockCount = stockOverviewQuery.data?.counts.lowStock ?? 0;
   const outOfStockCount = stockOverviewQuery.data?.counts.outOfStock ?? 0;

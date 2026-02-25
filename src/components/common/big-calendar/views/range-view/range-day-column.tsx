@@ -1,40 +1,28 @@
 import { memo, useCallback, useMemo } from 'react';
 import type { CalendarEvent, WorkingHours } from '@/@types/common/big-calendar';
-import { PlusIcon } from '@phosphor-icons/react';
-import { differenceInMinutes, parseISO } from 'date-fns';
-import { useTranslation } from 'react-i18next';
 import { DraggableEventBadge } from '@/components/common/big-calendar/dnd/draggable-event-badge';
 import {
   CLICK_SLOTS_PER_HOUR,
   CLICK_SLOT_MINUTES,
   MINUTES_PER_SNAP,
-  type OverlapPosition,
-  calculateOverlapPositions,
   isWorkingHour
 } from '@/utils/common/big-calendar';
+import type { CalendarEventRenderSegment } from '@/utils/common/big-calendar-segments';
 import { cn } from '@/utils/common/cn';
-import { getTimePartsInTimeZone } from '@/utils/common/time-zone';
 
 function getRangeEventStyle(
-  event: CalendarEvent,
+  segment: CalendarEventRenderSegment,
   firstHour: number,
   lastHour: number,
-  position: OverlapPosition,
-  timeZone?: string
+  position: { column: number; totalColumns: number }
 ): {
   top: string;
   height: string;
   left: string;
   width: string;
 } {
-  const start = parseISO(event.startDate);
-  const end = parseISO(event.endDate);
-  const duration = differenceInMinutes(end, start);
-
-  const { hour: startHour, minute: startMinute } = timeZone
-    ? getTimePartsInTimeZone(start, timeZone)
-    : { hour: start.getHours(), minute: start.getMinutes() };
-  const startMinutes = startHour * 60 + startMinute;
+  const startMinutes = segment.startMinutes;
+  const duration = segment.endMinutes - segment.startMinutes;
   const firstHourMinutes = firstHour * 60;
   const visibleRangeMinutes = (lastHour - firstHour) * 60;
   const topMinutes = startMinutes - firstHourMinutes;
@@ -55,11 +43,85 @@ function getRangeEventStyle(
 
 export { getRangeEventStyle };
 
+function calculateSegmentOverlapPositions(
+  segments: CalendarEventRenderSegment[]
+): Map<CalendarEvent['id'], { column: number; totalColumns: number }> {
+  if (segments.length === 0) {
+    return new Map();
+  }
+
+  const sortedSegments = [...segments].sort((a, b) => {
+    if (a.startDate !== b.startDate) {
+      return Date.parse(a.startDate) - Date.parse(b.startDate);
+    }
+
+    return Date.parse(a.endDate) - Date.parse(b.endDate);
+  });
+
+  const segmentColumns = new Map<CalendarEvent['id'], number>();
+  const columnEndTimes: Date[] = [];
+
+  for (const segment of sortedSegments) {
+    const segmentStart = new Date(segment.startDate);
+    const segmentEnd = new Date(segment.endDate);
+    let assignedColumn = -1;
+
+    for (let col = 0; col < columnEndTimes.length; col += 1) {
+      if (columnEndTimes[col] <= segmentStart) {
+        assignedColumn = col;
+        break;
+      }
+    }
+
+    if (assignedColumn === -1) {
+      assignedColumn = columnEndTimes.length;
+      columnEndTimes.push(segmentEnd);
+    } else {
+      columnEndTimes[assignedColumn] = segmentEnd;
+    }
+
+    segmentColumns.set(segment.id, assignedColumn);
+  }
+
+  const result = new Map<
+    CalendarEvent['id'],
+    { column: number; totalColumns: number }
+  >();
+
+  for (const segment of sortedSegments) {
+    const segmentStart = new Date(segment.startDate);
+    const segmentEnd = new Date(segment.endDate);
+
+    let maxColumn = 0;
+    for (const other of sortedSegments) {
+      if (other.id === segment.id) {
+        const col = segmentColumns.get(other.id) ?? 0;
+        maxColumn = Math.max(maxColumn, col);
+        continue;
+      }
+
+      const otherStart = new Date(other.startDate);
+      const otherEnd = new Date(other.endDate);
+      const overlaps = segmentStart < otherEnd && segmentEnd > otherStart;
+      if (!overlaps) continue;
+      maxColumn = Math.max(maxColumn, segmentColumns.get(other.id) ?? 0);
+    }
+
+    result.set(segment.id, {
+      column: segmentColumns.get(segment.id) ?? 0,
+      totalColumns: maxColumn + 1
+    });
+  }
+
+  return result;
+}
+
 interface RangeDayColumnProps {
   day: Date;
   timelineDay: Date;
   hours: number[];
-  events: CalendarEvent[];
+  allSegments: CalendarEventRenderSegment[];
+  visibleSegments: CalendarEventRenderSegment[];
   workingHours: WorkingHours;
   timeZone?: string;
   firstHour: number;
@@ -94,7 +156,8 @@ function areRangeDayColumnPropsEqual(
     previous.day === next.day &&
     previous.timelineDay === next.timelineDay &&
     areHoursEqual(previous.hours, next.hours) &&
-    previous.events === next.events &&
+    previous.allSegments === next.allSegments &&
+    previous.visibleSegments === next.visibleSegments &&
     previous.workingHours === next.workingHours &&
     previous.timeZone === next.timeZone &&
     previous.firstHour === next.firstHour &&
@@ -127,7 +190,6 @@ interface RangeTimeSlotGridProps {
 const RangeTimeSlotGrid = memo(function RangeTimeSlotGrid(
   props: RangeTimeSlotGridProps
 ) {
-  const { t } = useTranslation();
   const { pixelsPerHour } = props;
   const { canCreate, onTimeSlotClick, day } = props;
 
@@ -172,23 +234,13 @@ const RangeTimeSlotGrid = memo(function RangeTimeSlotGrid(
                 return (
                   <div
                     key={minute}
-                    className="group absolute inset-x-0 cursor-pointer transition-[top,height,background-color] duration-200 ease-out 2xl:hover:bg-accent active:bg-accent"
+                    className="absolute inset-x-0 cursor-pointer transition-[top,height] duration-200 ease-out active:bg-accent/50"
                     style={{
                       top: `${(minute / 60) * pixelsPerHour}px`,
                       height: `${pixelsPerHour / CLICK_SLOTS_PER_HOUR}px`
                     }}
                     onClick={() => handleClick(hour, minute)}
-                  >
-                    <div className="hidden h-full items-center justify-center gap-1.5 opacity-0 transition-opacity group-hover:opacity-100 2xl:flex">
-                      <PlusIcon
-                        className="size-4 text-muted-foreground"
-                        weight="bold"
-                      />
-                      <span className="hidden sm:inline text-xs font-medium text-muted-foreground">
-                        {t('bigCalendar.addVisit')}
-                      </span>
-                    </div>
-                  </div>
+                  />
                 );
               })}
             <div className="pointer-events-none absolute inset-x-0 top-1/2 border-b border-dashed" />
@@ -203,32 +255,26 @@ export const RangeDayColumn = memo(function RangeDayColumn(
   props: RangeDayColumnProps
 ) {
   const overlapPositions = useMemo(
-    () => calculateOverlapPositions(props.events),
-    [props.events]
+    () => calculateSegmentOverlapPositions(props.visibleSegments),
+    [props.visibleSegments]
   );
 
   const occupiedSlots = useMemo(() => {
     const occupied = new Set<number>();
-    for (const event of props.events) {
-      const start = parseISO(event.startDate);
-      const end = parseISO(event.endDate);
-      const { hour: startHour, minute: startMinute } = props.timeZone
-        ? getTimePartsInTimeZone(start, props.timeZone)
-        : { hour: start.getHours(), minute: start.getMinutes() };
-      const { hour: endHour, minute: endMinute } = props.timeZone
-        ? getTimePartsInTimeZone(end, props.timeZone)
-        : { hour: end.getHours(), minute: end.getMinutes() };
-      const startMinutes = startHour * 60 + startMinute;
-      const endMinutes = endHour * 60 + endMinute;
+    for (const segment of props.allSegments) {
       const firstSlot =
-        Math.floor(startMinutes / MINUTES_PER_SNAP) * MINUTES_PER_SNAP;
-      for (let m = firstSlot; m < endMinutes; m += MINUTES_PER_SNAP) {
+        Math.floor(segment.startMinutes / MINUTES_PER_SNAP) * MINUTES_PER_SNAP;
+      for (
+        let m = firstSlot;
+        m < Math.min(segment.endMinutes, 24 * 60);
+        m += MINUTES_PER_SNAP
+      ) {
         occupied.add(m);
       }
     }
 
     return occupied;
-  }, [props.events, props.timeZone]);
+  }, [props.allSegments]);
 
   const canCreate = props.patientsCount > 0;
 
@@ -245,38 +291,41 @@ export const RangeDayColumn = memo(function RangeDayColumn(
         pixelsPerHour={props.pixelsPerHour}
         onTimeSlotClick={props.onTimeSlotClick}
       />
-      {props.events.map((event) => {
-        const position = overlapPositions.get(event.id) ?? {
+      {props.visibleSegments.map((segment) => {
+        const position = overlapPositions.get(segment.id) ?? {
           column: 0,
           totalColumns: 1
         };
         const style = getRangeEventStyle(
-          event,
+          segment,
           props.firstHour,
           props.lastHour,
-          position,
-          props.timeZone
+          position
         );
         const isBeingResized =
-          props.resizingEventId === event.id && props.dragType === 'resize';
+          props.resizingEventId === segment.id && props.dragType === 'resize';
         const isBeingResizedTop =
-          props.resizingTopEventId === event.id &&
+          props.resizingTopEventId === segment.id &&
           props.dragType === 'resize-top';
 
         return (
           <div
-            key={event.id}
+            key={segment.segmentKey}
             className="absolute z-10 px-0.5 py-1 hover:z-15"
             style={style}
           >
             <DraggableEventBadge
-              event={event}
+              event={segment.event}
+              dragInstanceId={segment.dragInstanceId}
               isResizing={isBeingResized}
               resizeDeltaMinutes={isBeingResized ? props.resizeDeltaMinutes : 0}
               isResizingTop={isBeingResizedTop}
               resizeTopDeltaMinutes={
                 isBeingResizedTop ? props.resizeTopDeltaMinutes : 0
               }
+              showResizeTopHandle={segment.isStartSegment}
+              showResizeBottomHandle={segment.isEndSegment}
+              disableInternalResizeLayoutPreview
               disableDragDrop={props.disableDragDrop}
               activeEventId={props.activeEventId}
             />

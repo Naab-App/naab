@@ -191,7 +191,7 @@ export function DatePicker(props: DatePickerProps) {
           <span
             role="button"
             tabIndex={0}
-            onMouseDown={handleClear}
+            onClick={handleClear}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
@@ -217,7 +217,7 @@ export function DatePicker(props: DatePickerProps) {
                 isVisible ? 'opacity-100' : 'opacity-0'
               )}
               style={{ pointerEvents: 'auto' }}
-              onMouseDown={handleBackdropClick}
+              onClick={handleBackdropClick}
               onPointerDown={handleBackdropClick}
             />
             {position && (
@@ -237,7 +237,7 @@ export function DatePicker(props: DatePickerProps) {
                       ? 'opacity-0 translate-y-2 scale-95'
                       : 'opacity-0 -translate-y-2 scale-95'
                 )}
-                onMouseDown={(e) => e.stopPropagation()}
+                onClick={(e) => e.stopPropagation()}
               >
                 <div className="p-4">
                   <div className="flex items-center justify-between mb-3">
@@ -290,7 +290,7 @@ export function DatePicker(props: DatePickerProps) {
                         <button
                           key={`prev-${day}`}
                           type="button"
-                          onMouseDown={() =>
+                          onClick={() =>
                             datePicker.handleDateSelectWithOffset(day, -1)
                           }
                           className={cn(
@@ -326,7 +326,7 @@ export function DatePicker(props: DatePickerProps) {
                           <button
                             key={day}
                             type="button"
-                            onMouseDown={() => datePicker.handleDateSelect(day)}
+                            onClick={() => datePicker.handleDateSelect(day)}
                             className={cn(
                               'size-8.5 flex flex-col items-center justify-center text-sm rounded-xl cursor-pointer',
                               selected
@@ -359,7 +359,7 @@ export function DatePicker(props: DatePickerProps) {
                         <button
                           key={`next-${day}`}
                           type="button"
-                          onMouseDown={() =>
+                          onClick={() =>
                             datePicker.handleDateSelectWithOffset(day, 1)
                           }
                           className={cn(

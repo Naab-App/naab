@@ -5,6 +5,7 @@ import {
   createEditDentistFormSchema
 } from '@/schemas/pages/_app/dentists/edit-dentist-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useQuery } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -35,7 +36,11 @@ export function useEditDentistDialog() {
   const [selectedDentist, setSelectedDentist] =
     useState<EditDentistData | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const { hasPermission } = usePermissions();
+  const {
+    hasPermission,
+    dentistId: myDentistId,
+    commissionRate: currentCommissionRate
+  } = usePermissions();
   const canUpdateDentist = hasPermission(PERMISSIONS.DENTISTS_UPDATE);
   const canDeleteDentist = hasPermission(PERMISSIONS.DENTISTS_DELETE);
   const formSchema = useMemo(() => createEditDentistFormSchema(t), [t]);
@@ -46,14 +51,38 @@ export function useEditDentistDialog() {
     reValidateMode: 'onChange'
   });
   const { reset } = form;
-  const updateDentistMutation = api.dentists.hooks.useUpdateDentist({
-    onSuccess: () => {
-      toast.success(t('dentists.editDentistDialog.updateSuccess'));
+
+  const sessionQuery = useQuery(api.auth.queryOptions.session());
+  const sessionPayload = sessionQuery.data as
+    | Awaited<ReturnType<typeof api.auth.functions.getSession>>
+    | undefined;
+  const sessionData = sessionPayload?.data?.session as
+    | { activeOrganizationId?: string | null }
+    | undefined;
+  const organizationId = sessionData?.activeOrganizationId ?? null;
+  const userId = sessionPayload?.data?.user?.id ?? null;
+
+  const myDentistContext = useMemo(
+    () => ({
+      myDentistId,
+      organizationId,
+      userId,
+      currentCommissionRate
+    }),
+    [myDentistId, organizationId, userId, currentCommissionRate]
+  );
+
+  const updateDentistMutation = api.dentists.hooks.useUpdateDentist(
+    {
+      onSuccess: () => {
+        toast.success(t('dentists.editDentistDialog.updateSuccess'));
+      },
+      onError: (error) => {
+        handleApiError(error);
+      }
     },
-    onError: (error) => {
-      handleApiError(error);
-    }
-  });
+    myDentistContext
+  );
   const deleteDentistMutation = api.dentists.hooks.useDeleteDentist({
     onSuccess: () => {
       toast.success(t('dentists.editDentistDialog.deleteSuccess'));
@@ -125,9 +154,6 @@ export function useEditDentistDialog() {
 
   const openDeleteConfirm = useCallback(() => setShowDeleteConfirm(true), []);
   const closeDeleteConfirm = useCallback(() => setShowDeleteConfirm(false), []);
-  const isSubmitting =
-    updateDentistMutation.isPending || deleteDentistMutation.isPending;
-  const isEnterDisabled = useMemo(() => isSubmitting, [isSubmitting]);
 
   return {
     isOpen,
@@ -137,8 +163,6 @@ export function useEditDentistDialog() {
     closeDialog,
     form,
     onSubmit,
-    isSubmitting,
-    isEnterDisabled,
     selectedDentist,
     showDeleteConfirm,
     openDeleteConfirm,

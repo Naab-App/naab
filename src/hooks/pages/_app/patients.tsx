@@ -368,8 +368,6 @@ export function usePatients(params: UsePatientsParams) {
     toggleStatusDialog,
     isFetching:
       (params.isFetching ?? false) ||
-      addPatientDialog.isSubmitting ||
-      editPatientDialog.isSubmitting ||
       deletePatientDialog.isDeleting ||
       toggleStatusDialog.isLoading,
     tabFilter,

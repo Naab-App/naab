@@ -6,7 +6,6 @@ interface DeletePrescriptionDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onConfirm: () => void;
-  isDeleting: boolean;
 }
 
 export function DeletePrescriptionDialog(props: DeletePrescriptionDialogProps) {
@@ -19,12 +18,10 @@ export function DeletePrescriptionDialog(props: DeletePrescriptionDialogProps) {
       title={t('patientDetail.prescriptions.deleteDialog.title')}
       description={t('patientDetail.prescriptions.deleteDialog.description')}
       icon={TrashIcon}
-      isLoading={props.isDeleting}
       cancelLabel={t('patientDetail.prescriptions.deleteDialog.cancel')}
       confirmLabel={t('patientDetail.prescriptions.deleteDialog.confirm')}
       confirmVariant="destructive"
       onConfirm={props.onConfirm}
-      confirmDisabled={props.isDeleting}
     />
   );
 }

@@ -36,8 +36,12 @@ export function AllPatientsTableSection() {
   };
 
   return (
-    <Card gap="dashboardDense" className="h-full" aria-busy={isTransitioning}>
-      <CardHeader className="flex flex-col gap-y-0">
+    <Card
+      gap="dashboardDense"
+      className="h-full !gap-0"
+      aria-busy={isTransitioning}
+    >
+      <CardHeader className="flex flex-col gap-y-0 mb-4">
         <CardTitle>{t('dashboard.allCustomers.title')}</CardTitle>
         <CardDescription>
           {t('dashboard.allCustomers.subtitle')}
@@ -48,7 +52,6 @@ export function AllPatientsTableSection() {
           dataTable={allPatientsTable.dataTable}
           searchPlaceholder={t('common.dataTable.searchPlaceholders.patients')}
           onSearchChange={allPatientsTable.handleSearchChange}
-          advancedFilters={allPatientsTable.advancedFilters}
           mobileSearchMode="inline"
           alwaysVisibleSearch
           hideEntries

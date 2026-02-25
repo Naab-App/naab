@@ -44,7 +44,7 @@ export function SidebarCatalogInlinePrice(
   return (
     <button
       type="button"
-      onMouseDown={() => {
+      onClick={() => {
         setEditValue(String(props.price));
         setIsEditing(true);
       }}

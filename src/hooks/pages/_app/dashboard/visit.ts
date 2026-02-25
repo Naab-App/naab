@@ -14,11 +14,16 @@ interface UseVisitOptions {
 }
 
 export function useVisit(options: UseVisitOptions) {
-  const { visit } = options;
+  const { visit, todayVisits } = options;
   const [isContextMenuOpen, setIsContextMenuOpen] = useState(false);
   const [hasHoursSegment, setHasHoursSegment] = useState(
     () => differenceInHours(visit.startTime, new Date()) > 0
   );
+
+  const isDeleteDialogOpenForThisVisit =
+    todayVisits.deleteVisitDialog.isOpen &&
+    todayVisits.deleteVisitDialog.events.some((e) => e.id === visit.id);
+  const keepHoverState = isContextMenuOpen || isDeleteDialogOpenForThisVisit;
 
   const handleDisplaySegmentsChange = useCallback(
     (segments: CountDownSegment[]) => {
@@ -31,8 +36,6 @@ export function useVisit(options: UseVisitOptions) {
     },
     []
   );
-
-  const keepHoverState = isContextMenuOpen;
 
   return {
     isContextMenuOpen,

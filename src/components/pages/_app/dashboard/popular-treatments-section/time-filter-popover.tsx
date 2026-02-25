@@ -62,7 +62,7 @@ export function TimeFilterPopover(props: TimeFilterPopoverProps) {
                     ? 'text-primary font-medium'
                     : 'text-text-secondary hover:bg-background-muted'
                 )}
-                onMouseDown={() => handleSelect(option.value)}
+                onClick={() => handleSelect(option.value)}
               >
                 {isSelected && (
                   <motion.div

@@ -36,8 +36,12 @@ import {
   getMinResizeStartTime,
   getVisibleHours
 } from '@/utils/common/big-calendar';
+import type { CalendarEventRenderSegment } from '@/utils/common/big-calendar-segments';
 import {
-  buildEventTimeMeta,
+  buildDayWindowsForDates,
+  buildEventRenderSegments
+} from '@/utils/common/big-calendar-segments';
+import {
   eventIntersectsMinuteWindow,
   getVisibleMinuteWindow
 } from '@/utils/common/big-calendar-virtualization';
@@ -54,7 +58,10 @@ const MIN_COLUMN_WIDTH = 240;
 const DOCTOR_HEADER_HEIGHT = 56;
 const DOCTOR_EVENT_WINDOW_OVERSCAN_MINUTES = 0;
 const VIEWPORT_SELECTOR = '[data-slot="scroll-area-viewport"]';
+const SCROLL_THRESHOLD_PX = 80;
+const SCROLL_THROTTLE_MS = 100;
 const EMPTY_EVENTS: CalendarEvent[] = [];
+const EMPTY_SEGMENTS: CalendarEventRenderSegment[] = [];
 
 const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
   const { t, i18n } = useTranslation();
@@ -121,6 +128,10 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
         selectedTimeZone
       ),
     [selectedDateParts, selectedTimeZone]
+  );
+  const selectedDayWindow = useMemo(
+    () => buildDayWindowsForDates([selectedDate], selectedTimeZone)[0] ?? null,
+    [selectedDate, selectedTimeZone]
   );
   const selectedDayIndex = useMemo(
     () => getWeekdayIndexInTimeZone(selectedDateInTimeZone, selectedTimeZone),
@@ -317,7 +328,8 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
           calendarEvent.id,
           calendarEvent.dentistId,
           calendarEvent.patientId,
-          originalEnd
+          originalEnd,
+          'none'
         );
 
         const proposedEndTime = addMinutes(originalEnd, snapped);
@@ -335,7 +347,8 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
           calendarEvent.id,
           calendarEvent.dentistId,
           calendarEvent.patientId,
-          originalStart
+          originalStart,
+          'none'
         );
 
         const proposedStartTime = addMinutes(originalStart, snapped);
@@ -437,13 +450,19 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
   ]);
 
   const doctorViewEvents = useMemo(() => {
+    if (!selectedDayWindow) {
+      return EMPTY_EVENTS;
+    }
+
     return calendar.events.filter((event) => {
       const eventStart = parseISO(event.startDate);
-      const eventDayKey = getDateKeyInTimeZone(eventStart, selectedTimeZone);
+      const eventEnd = parseISO(event.endDate);
 
-      return eventDayKey === selectedDateKey;
+      return (
+        eventStart < selectedDayWindow.end && eventEnd > selectedDayWindow.start
+      );
     });
-  }, [calendar.events, selectedDateKey, selectedTimeZone]);
+  }, [calendar.events, selectedDayWindow]);
 
   const { hours, earliestEventHour, latestEventHour } = useMemo(
     () =>
@@ -475,17 +494,55 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
     [earliestEventHour, rowViewportHeight, scrollState.scrollTop, pixelsPerHour]
   );
 
-  const eventMetaById = useMemo(() => {
-    const result = new Map<
-      CalendarEvent['id'],
-      ReturnType<typeof buildEventTimeMeta>
-    >();
-    for (const event of doctorViewEvents) {
-      result.set(event.id, buildEventTimeMeta(event, selectedTimeZone));
+  const sourceEventById = useMemo(
+    () => new Map(doctorViewEvents.map((event) => [event.id, event] as const)),
+    [doctorViewEvents]
+  );
+
+  const previewDoctorViewEvents = useMemo(() => {
+    if (
+      dragType === 'resize' &&
+      resizingEventId !== null &&
+      resizeDeltaMinutes !== 0
+    ) {
+      return doctorViewEvents.map((event) => {
+        if (event.id !== resizingEventId) return event;
+        const originalEnd = parseISO(event.endDate);
+        const nextEnd = addMinutes(originalEnd, resizeDeltaMinutes);
+
+        return {
+          ...event,
+          endDate: nextEnd.toISOString()
+        };
+      });
     }
 
-    return result;
-  }, [doctorViewEvents, selectedTimeZone]);
+    if (
+      dragType === 'resize-top' &&
+      resizingTopEventId !== null &&
+      resizeTopDeltaMinutes !== 0
+    ) {
+      return doctorViewEvents.map((event) => {
+        if (event.id !== resizingTopEventId) return event;
+        const originalStart = parseISO(event.startDate);
+        const nextStart = addMinutes(originalStart, resizeTopDeltaMinutes);
+
+        return {
+          ...event,
+          startDate: nextStart.toISOString()
+        };
+      });
+    }
+
+    return doctorViewEvents;
+  }, [
+    doctorViewEvents,
+    dragType,
+    resizeDeltaMinutes,
+    resizeTopDeltaMinutes,
+    resizingEventId,
+    resizingTopEventId
+  ]);
 
   const forcedEventIds = useMemo(() => {
     const result = new Set<CalendarEvent['id']>();
@@ -518,78 +575,114 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
     return result;
   }, [doctorViewEvents]);
 
-  const visibleEventsByDoctorId = useMemo(() => {
-    const result = new Map<string, CalendarEvent[]>();
-    for (const event of doctorViewEvents) {
-      const dentistId = event.dentistId;
+  const doctorRenderSegments = useMemo(() => {
+    if (!selectedDayWindow) {
+      return EMPTY_SEGMENTS;
+    }
+
+    return buildEventRenderSegments(
+      previewDoctorViewEvents,
+      [selectedDayWindow],
+      selectedTimeZone,
+      sourceEventById
+    );
+  }, [
+    previewDoctorViewEvents,
+    selectedDayWindow,
+    selectedTimeZone,
+    sourceEventById
+  ]);
+
+  const segmentsByDoctorId = useMemo(() => {
+    const result = new Map<string, CalendarEventRenderSegment[]>();
+    for (const segment of doctorRenderSegments) {
+      const dentistId = segment.doctorId;
       if (!dentistId) continue;
 
-      const isForced = forcedEventIds.has(event.id);
-      const eventMeta = eventMetaById.get(event.id);
+      const existing = result.get(dentistId);
+      if (existing) {
+        existing.push(segment);
+      } else {
+        result.set(dentistId, [segment]);
+      }
+    }
+
+    return result;
+  }, [doctorRenderSegments]);
+
+  const visibleSegmentsByDoctorId = useMemo(() => {
+    const result = new Map<string, CalendarEventRenderSegment[]>();
+    for (const segment of doctorRenderSegments) {
+      const dentistId = segment.doctorId;
+      if (!dentistId) continue;
+
       const isVisible =
-        isForced && eventMeta !== undefined
-          ? true
-          : eventMeta !== undefined &&
-            eventIntersectsMinuteWindow(
-              eventMeta.startMinutes,
-              eventMeta.endMinutes,
-              visibleMinuteWindow.start,
-              visibleMinuteWindow.end
-            );
+        forcedEventIds.has(segment.id) ||
+        eventIntersectsMinuteWindow(
+          segment.startMinutes,
+          segment.endMinutes,
+          visibleMinuteWindow.start,
+          visibleMinuteWindow.end
+        );
 
       if (!isVisible) continue;
 
       const existing = result.get(dentistId);
       if (existing) {
-        existing.push(event);
+        existing.push(segment);
       } else {
-        result.set(dentistId, [event]);
+        result.set(dentistId, [segment]);
       }
     }
 
     return result;
-  }, [doctorViewEvents, eventMetaById, forcedEventIds, visibleMinuteWindow]);
+  }, [doctorRenderSegments, forcedEventIds, visibleMinuteWindow]);
 
-  const previousVisibleEventsByDoctorIdRef = useRef<
-    Map<string, CalendarEvent[]>
+  const previousVisibleSegmentsByDoctorIdRef = useRef<
+    Map<string, CalendarEventRenderSegment[]>
   >(new Map());
-  const stableVisibleEventsByDoctorId = useMemo(() => {
-    const previous = previousVisibleEventsByDoctorIdRef.current;
-    const result = new Map<string, CalendarEvent[]>();
+  const stableVisibleSegmentsByDoctorId = useMemo(() => {
+    const previous = previousVisibleSegmentsByDoctorIdRef.current;
+    const result = new Map<string, CalendarEventRenderSegment[]>();
     let hasChanges = false;
 
-    for (const [doctorId, events] of visibleEventsByDoctorId) {
-      const prevEvents = previous.get(doctorId);
-      if (prevEvents && prevEvents.length === events.length) {
-        const sameEvents = events.every((event, index) => {
-          const previousEvent = prevEvents[index];
-          if (!previousEvent) return false;
+    for (const [doctorId, segments] of visibleSegmentsByDoctorId) {
+      const prevSegments = previous.get(doctorId);
+      if (prevSegments && prevSegments.length === segments.length) {
+        const sameSegments = segments.every((segment, index) => {
+          const previousSegment = prevSegments[index];
+          if (!previousSegment) return false;
 
-          if (previousEvent === event) {
+          if (previousSegment === segment) {
             return true;
           }
 
           return (
-            previousEvent.id === event.id &&
-            previousEvent.startDate === event.startDate &&
-            previousEvent.endDate === event.endDate &&
-            previousEvent.dentistId === event.dentistId &&
-            previousEvent.status === event.status &&
-            previousEvent.isReadOnly === event.isReadOnly &&
-            previousEvent.invoiceStatus === event.invoiceStatus
+            previousSegment.segmentKey === segment.segmentKey &&
+            previousSegment.startDate === segment.startDate &&
+            previousSegment.endDate === segment.endDate &&
+            previousSegment.startMinutes === segment.startMinutes &&
+            previousSegment.endMinutes === segment.endMinutes &&
+            previousSegment.event.id === segment.event.id &&
+            previousSegment.event.startDate === segment.event.startDate &&
+            previousSegment.event.endDate === segment.event.endDate &&
+            previousSegment.event.dentistId === segment.event.dentistId &&
+            previousSegment.event.status === segment.event.status &&
+            previousSegment.event.isReadOnly === segment.event.isReadOnly &&
+            previousSegment.event.invoiceStatus === segment.event.invoiceStatus
           );
         });
-        if (sameEvents) {
-          result.set(doctorId, prevEvents);
+        if (sameSegments) {
+          result.set(doctorId, prevSegments);
           continue;
         }
       }
       hasChanges = true;
-      result.set(doctorId, events);
+      result.set(doctorId, segments);
     }
 
     for (const doctorId of previous.keys()) {
-      if (!visibleEventsByDoctorId.has(doctorId)) {
+      if (!visibleSegmentsByDoctorId.has(doctorId)) {
         hasChanges = true;
       }
     }
@@ -598,10 +691,10 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
       return previous;
     }
 
-    previousVisibleEventsByDoctorIdRef.current = result;
+    previousVisibleSegmentsByDoctorIdRef.current = result;
 
     return result;
-  }, [visibleEventsByDoctorId]);
+  }, [visibleSegmentsByDoctorId]);
 
   const doctorsWithNoVisits = useMemo(() => {
     const result = new Set<string>();
@@ -617,10 +710,9 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
 
   const { hasAnyAbove, hasAnyBelow } = useColumnOverflow({
     scrollAreaRef,
-    eventsByColumnId: eventsByDoctorId,
+    eventsByColumnId: segmentsByDoctorId,
     earliestEventHour,
     headerOffset: DOCTOR_HEADER_HEIGHT,
-    timeZone: selectedTimeZone,
     pixelsPerHour
   });
 
@@ -683,8 +775,7 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
       return;
     }
 
-    const SCROLL_THRESHOLD_PX = 50;
-
+    let lastScrollUpdate = 0;
     const runScrollUpdate = () => {
       const next = {
         scrollTop: viewport.scrollTop,
@@ -694,12 +785,18 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
       const scrollDelta = Math.abs(next.scrollTop - previous.scrollTop);
       const viewportChanged = previous.viewportHeight !== next.viewportHeight;
       const isDragging = isDraggingRef.current;
+      const now = Date.now();
+      const timeSinceLastUpdate = now - lastScrollUpdate;
       const skipped =
-        !isDragging && scrollDelta < SCROLL_THRESHOLD_PX && !viewportChanged;
+        !isDragging &&
+        scrollDelta < SCROLL_THRESHOLD_PX &&
+        !viewportChanged &&
+        timeSinceLastUpdate < SCROLL_THROTTLE_MS;
       if (skipped) {
         return;
       }
 
+      lastScrollUpdate = now;
       scrollStateRef.current = next;
       setScrollState(next);
     };
@@ -916,8 +1013,11 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
                 />
                 {doctors.map((doctor, doctorIndex) => {
                   const doctorId = doctor.id;
-                  const doctorEvents =
-                    stableVisibleEventsByDoctorId.get(doctorId) ?? EMPTY_EVENTS;
+                  const allDoctorSegments =
+                    segmentsByDoctorId.get(doctorId) ?? EMPTY_SEGMENTS;
+                  const visibleDoctorSegments =
+                    stableVisibleSegmentsByDoctorId.get(doctorId) ??
+                    EMPTY_SEGMENTS;
                   const hasNoVisits = doctorsWithNoVisits.has(doctorId);
                   const canCreateColumn = canCreateInDoctorColumn(doctorId);
                   const columnOffset =
@@ -925,14 +1025,18 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
                   const isResizeTarget =
                     dragType === 'resize' &&
                     resizingEventId !== null &&
-                    doctorEvents.some((e) => e.id === resizingEventId);
+                    visibleDoctorSegments.some(
+                      (segment) => segment.id === resizingEventId
+                    );
                   const columnResizeDeltaMinutes = isResizeTarget
                     ? resizeDeltaMinutes
                     : 0;
                   const isResizeTopTarget =
                     dragType === 'resize-top' &&
                     resizingTopEventId !== null &&
-                    doctorEvents.some((e) => e.id === resizingTopEventId);
+                    visibleDoctorSegments.some(
+                      (segment) => segment.id === resizingTopEventId
+                    );
                   const columnResizeTopDeltaMinutes = isResizeTopTarget
                     ? resizeTopDeltaMinutes
                     : 0;
@@ -950,7 +1054,8 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
                         doctor={doctor}
                         hours={hours}
                         totalHeight={totalRowsHeight}
-                        events={doctorEvents}
+                        allSegments={allDoctorSegments}
+                        visibleSegments={visibleDoctorSegments}
                         hasNoVisits={hasNoVisits}
                         workingHours={calendar.workingHours}
                         selectedDayIndex={selectedDayIndex}
@@ -981,6 +1086,7 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
                   hasDragConflictRef={hasDragConflictRef}
                   firstHour={hours[0] ?? 0}
                   totalHeight={totalRowsHeight}
+                  selectedDayWindow={selectedDayWindow}
                   timeZone={selectedTimeZone}
                 />
               </div>

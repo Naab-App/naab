@@ -45,10 +45,8 @@ export function AddBranchDialog(props: AddBranchDialogProps) {
       onOpenChange={props.addBranchDialog.closeDialog}
       title={dialogTitle}
       icon={dialogIcon}
-      isLoading={props.addBranchDialog.isSubmitting}
       hideFooter
       onEnterSubmit={props.addBranchDialog.onSubmit}
-      isEnterDisabled={() => props.addBranchDialog.isSubmitting}
     >
       <Form
         form={props.addBranchDialog.form}
@@ -68,7 +66,6 @@ export function AddBranchDialog(props: AddBranchDialogProps) {
                   <Input
                     autoFocus={shouldAutoFocus}
                     placeholder={t('branches.addBranchDialog.namePlaceholder')}
-                    disabled={props.addBranchDialog.isSubmitting}
                     {...field}
                   />
                 </FormControl>
@@ -87,7 +84,6 @@ export function AddBranchDialog(props: AddBranchDialogProps) {
                 <FormControl>
                   <PhoneInput
                     placeholder={t('branches.addBranchDialog.phonePlaceholder')}
-                    disabled={props.addBranchDialog.isSubmitting}
                     {...field}
                   />
                 </FormControl>
@@ -108,7 +104,6 @@ export function AddBranchDialog(props: AddBranchDialogProps) {
                     placeholder={t(
                       'branches.addBranchDialog.addressPlaceholder'
                     )}
-                    disabled={props.addBranchDialog.isSubmitting}
                     {...field}
                   />
                 </FormControl>
@@ -118,20 +113,14 @@ export function AddBranchDialog(props: AddBranchDialogProps) {
           />
         </div>
         <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
-          <DialogCancelButton
-            layout="dialogAction"
-            disabled={props.addBranchDialog.isSubmitting}
-          >
+          <DialogCancelButton layout="dialogAction">
             {t('branches.addBranchDialog.cancelButton')}
           </DialogCancelButton>
           <LimitedButton
             type="submit"
             variant="primary"
             layout="dialogAction"
-            disabled={
-              props.addBranchDialog.isSubmitting ||
-              props.addBranchDialog.isLimitReached
-            }
+            disabled={props.addBranchDialog.isLimitReached}
             disabledReason={
               props.addBranchDialog.isLimitReached
                 ? props.addBranchDialog.branchLimit.message

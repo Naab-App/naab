@@ -1,11 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { MutationCallbacks } from '../common/types';
+import { dashboardKeys } from '../dashboard/keys';
+import { stockKeys } from '../stock/keys';
 import {
+  type BatchSyncDentistContext,
+  type BatchSyncOptimisticContext,
   type UpdateVisitMutationVariables,
   type VisitOptimisticContext,
   invalidateVisitDomain,
+  onErrorBatchSyncWithKpi,
   onErrorVisit,
-  onMutateBatchSyncVisits,
+  onMutateBatchSyncVisitsWithKpi,
   onMutateCreateVisit,
   onMutateDeleteVisit,
   onMutateUpdateVisit,
@@ -330,17 +335,26 @@ export const hooks = {
   useBatchSyncVisits: (
     options?: MutationCallbacks<
       BatchSyncResponse,
-      BatchSyncRequest,
-      VisitOptimisticContext
+      BatchSyncRequest & { dentistContext?: BatchSyncDentistContext | null },
+      BatchSyncOptimisticContext
     >
   ) => {
     const queryClient = useQueryClient();
 
     return useMutation({
       mutationKey: keys.batchSync,
-      mutationFn: functions.batchSync,
+      mutationFn: ({
+        dentistContext: _dentistContext,
+        ...request
+      }: BatchSyncRequest & {
+        dentistContext?: BatchSyncDentistContext | null;
+      }) => functions.batchSync(request),
       onMutate: async (variables) => {
-        const context = await onMutateBatchSyncVisits(queryClient);
+        const context = await onMutateBatchSyncVisitsWithKpi(
+          queryClient,
+          variables,
+          variables.dentistContext ?? null
+        );
         await options?.onMutate?.(variables);
 
         return context;
@@ -355,10 +369,25 @@ export const hooks = {
       },
       onSettled: (data, error, variables, context) => {
         onSettledSyncVisitInvoices(queryClient, variables.patientId);
+
+        const ops = variables.operations;
+        const hasStockChanges =
+          (ops.addStockItems && ops.addStockItems.length > 0) ||
+          (ops.removeStockItemIds && ops.removeStockItemIds.length > 0) ||
+          (ops.updateStockItems && ops.updateStockItems.length > 0);
+
+        if (hasStockChanges) {
+          queryClient.invalidateQueries({ queryKey: stockKeys.lists() });
+          queryClient.invalidateQueries({ queryKey: stockKeys.details() });
+          queryClient.invalidateQueries({
+            queryKey: dashboardKeys.stockOverview()
+          });
+        }
+
         options?.onSettled?.(data, error, variables, context);
       },
       onError: (error, variables, context) => {
-        onErrorVisit(queryClient, variables.patientId, undefined, context);
+        onErrorBatchSyncWithKpi(queryClient, variables.patientId, context);
         options?.onError?.(error, variables, context);
       }
     });

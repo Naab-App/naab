@@ -16,8 +16,8 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import type { ClinicSettingsHook } from '@/hooks/pages/_app/settings/clinic-settings';
-import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { useEditClinicNameDialog } from '@/hooks/pages/_app/settings/edit-clinic-name-dialog';
+import { canAutoFocus } from '@/utils/common/can-auto-focus';
 
 interface EditClinicNameDialogProps {
   clinic: ClinicSettingsHook;
@@ -39,11 +39,8 @@ export function EditClinicNameDialog(props: EditClinicNameDialogProps) {
       onOpenChange={(open) => !open && clinic.handleCloseEditName()}
       title={t('settings.clinic.editNameDialog.title')}
       icon={PencilSimpleIcon}
-      isLoading={dialog.isLoading}
-      showCloseButton={!dialog.isLoading}
       hideFooter
       onEnterSubmit={dialog.onSubmit}
-      isEnterDisabled={() => dialog.isLoading}
     >
       <Form
         form={dialog.form}
@@ -66,7 +63,6 @@ export function EditClinicNameDialog(props: EditClinicNameDialogProps) {
                       'settings.clinic.editNameDialog.placeholder'
                     )}
                     autoFocus={shouldAutoFocus}
-                    disabled={dialog.isLoading}
                   />
                 </FormControl>
                 <FormMessage />
@@ -75,15 +71,10 @@ export function EditClinicNameDialog(props: EditClinicNameDialogProps) {
           />
         </div>
         <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
-          <DialogCancelButton layout="dialogAction" disabled={dialog.isLoading}>
+          <DialogCancelButton layout="dialogAction">
             {t('settings.clinic.editNameDialog.cancelButton')}
           </DialogCancelButton>
-          <Button
-            type="submit"
-            variant="primary"
-            layout="dialogAction"
-            disabled={dialog.isLoading}
-          >
+          <Button type="submit" variant="primary" layout="dialogAction">
             {t('settings.clinic.editNameDialog.saveButton')}
           </Button>
         </DialogFooter>

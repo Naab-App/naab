@@ -58,7 +58,7 @@ export function AdvancedFilterTrigger(props: AdvancedFilterTriggerProps) {
           variant="outline"
           size="equal"
           className={cn(
-            'relative max-md:px-3 transition-colors size-10 shrink-0 overflow-visible',
+            'relative max-md:px-3 size-10 shrink-0 overflow-visible',
             (isOpen || isActive) && 'border-primary/40 bg-background-elevated'
           )}
           aria-label={t('common.advancedFilter.filter')}
@@ -80,9 +80,12 @@ export function AdvancedFilterTrigger(props: AdvancedFilterTriggerProps) {
       <PopoverContent
         align="end"
         sideOffset={8}
-        className="sm:w-2xl sm:max-w-4xl p-0"
+        className="sm:w-auto sm:max-w-4xl p-0 data-[state=open]:animate-none data-[state=closed]:animate-none"
       >
-        <AdvancedFilterBuilder advancedFilters={props.advancedFilters} />
+        <AdvancedFilterBuilder
+          advancedFilters={props.advancedFilters}
+          onClose={() => setIsOpen(false)}
+        />
       </PopoverContent>
     </Popover>
   );

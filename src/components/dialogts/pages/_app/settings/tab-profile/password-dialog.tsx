@@ -15,8 +15,8 @@ import {
   FormMessage
 } from '@/components/ui/form';
 import { usePasswordDialog } from '@/hooks/pages/_app/settings/password-dialog';
-import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import type { ProfileHook } from '@/hooks/pages/_app/settings/profile';
+import { canAutoFocus } from '@/utils/common/can-auto-focus';
 
 interface PasswordDialogProps {
   profile: ProfileHook;

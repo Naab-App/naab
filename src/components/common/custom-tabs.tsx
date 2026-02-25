@@ -60,16 +60,7 @@ export function Tabs(props: TabsProps) {
               key={tab.value}
               ref={(element) => tabIndicator.registerTab(tab.value, element)}
               type="button"
-              onMouseDown={(e) => {
-                if (e.button === 0) {
-                  props.onTabChange(tab.value);
-                }
-              }}
-              onClick={(e) => {
-                if (e.detail === 0) {
-                  props.onTabChange(tab.value);
-                }
-              }}
+              onClick={() => props.onTabChange(tab.value)}
               onMouseEnter={() => props.onTabHover?.(tab.value)}
               onFocus={() => props.onTabHover?.(tab.value)}
               disabled={props.isDisabled}

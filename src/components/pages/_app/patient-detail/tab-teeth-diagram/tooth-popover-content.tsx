@@ -33,7 +33,7 @@ export function ToothPopoverContent(props: ToothPopoverContentProps) {
           ref={toothPopoverContent.containerRef}
           onWheel={(e) => e.stopPropagation()}
           onMouseLeave={toothPopoverContent.clearHighlight}
-          className="relative flex-1 min-h-0 overflow-auto overscroll-contain py-2 px-1"
+          className="relative flex-1 min-h-0 overflow-auto overscroll-contain hide-scrollbar py-1.5 px-1.5"
         >
           <AnimatePresence>
             {toothPopoverContent.highlightRect &&

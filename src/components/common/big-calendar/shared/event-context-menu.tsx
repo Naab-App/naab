@@ -60,14 +60,6 @@ export const EventContextMenu = memo(function EventContextMenu(
             {t('bigCalendar.navigateToVisit.confirm')}
           </ContextMenuItem>
         )}
-        {eventContextMenu.canViewPatient && (
-          <ContextMenuItem
-            icon={<UserIcon weight="duotone" />}
-            onSelect={eventContextMenu.handleViewPatient}
-          >
-            {t('bigCalendar.eventActions.viewPatient')}
-          </ContextMenuItem>
-        )}
         {eventContextMenu.canToggleLate && (
           <ContextMenuItem
             icon={<ClockIcon weight="duotone" />}
@@ -86,6 +78,14 @@ export const EventContextMenu = memo(function EventContextMenu(
             onSelect={eventContextMenu.handlePayInvoice}
           >
             {t('bigCalendar.eventActions.payInvoice')}
+          </ContextMenuItem>
+        )}
+        {eventContextMenu.canViewPatient && (
+          <ContextMenuItem
+            icon={<UserIcon weight="duotone" />}
+            onSelect={eventContextMenu.handleViewPatient}
+          >
+            {t('bigCalendar.eventActions.viewPatient')}
           </ContextMenuItem>
         )}
         {eventContextMenu.canDelete && (

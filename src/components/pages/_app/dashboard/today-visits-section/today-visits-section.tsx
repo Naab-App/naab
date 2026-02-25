@@ -1,10 +1,10 @@
-import { CalendarBlankIcon } from '@phosphor-icons/react';
+import { useRef } from 'react';
+import { CalendarBlankIcon, CaretDownIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { DeleteVisitDialog } from '@/components/dialogts/common/delete-visit-dialog/delete-visit-dialog';
 import { Visit } from '@/components/pages/_app/dashboard/today-visits-section/visit';
 import {
   Card,
-  CardContent,
   CardDescription,
   CardHeader,
   CardTitle
@@ -16,11 +16,15 @@ import {
   EmptyMedia,
   EmptyTitle
 } from '@/components/ui/empty';
+import { useBottomScrollAwareness } from '@/hooks/common/use-bottom-scroll-awareness';
 import { useTodayVisitsSection } from '@/hooks/pages/_app/dashboard/today-visits-section';
+import { cn } from '@/utils/common/cn';
 
 export function TodayVisitsSection() {
   const { t } = useTranslation();
   const todayVisits = useTodayVisitsSection();
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const showBelowAwareness = useBottomScrollAwareness(scrollContainerRef);
 
   return (
     <>
@@ -31,27 +35,45 @@ export function TodayVisitsSection() {
             {t('dashboard.todayVisits.subtitle')}
           </CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col gap-y-2 h-full overflow-y-auto hide-scrollbar p-0">
-          {todayVisits.isEmpty ? (
-            <Empty>
-              <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <CalendarBlankIcon weight="duotone" className="size-5" />
-                </EmptyMedia>
-                <EmptyTitle>
-                  {t('dashboard.todayVisits.empty.title')}
-                </EmptyTitle>
-                <EmptyDescription>
-                  {t('dashboard.todayVisits.empty.description')}
-                </EmptyDescription>
-              </EmptyHeader>
-            </Empty>
-          ) : (
-            todayVisits.visits.map((visit) => (
-              <Visit key={visit.id} visit={visit} todayVisits={todayVisits} />
-            ))
-          )}
-        </CardContent>
+        <div className="relative flex-1 min-h-0">
+          <div
+            ref={scrollContainerRef}
+            data-slot="card-content"
+            className="flex flex-col gap-y-2 h-full overflow-y-auto hide-scrollbar p-0"
+          >
+            {todayVisits.isEmpty ? (
+              <Empty>
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <CalendarBlankIcon weight="duotone" className="size-5" />
+                  </EmptyMedia>
+                  <EmptyTitle>
+                    {t('dashboard.todayVisits.empty.title')}
+                  </EmptyTitle>
+                  <EmptyDescription>
+                    {t('dashboard.todayVisits.empty.description')}
+                  </EmptyDescription>
+                </EmptyHeader>
+              </Empty>
+            ) : (
+              todayVisits.visits.map((visit) => (
+                <Visit key={visit.id} visit={visit} todayVisits={todayVisits} />
+              ))
+            )}
+          </div>
+          <div
+            aria-hidden
+            className={cn(
+              'pointer-events-none absolute inset-x-0 bottom-2 z-10 flex justify-center transition-opacity duration-300',
+              showBelowAwareness ? 'opacity-100' : 'opacity-0'
+            )}
+          >
+            <CaretDownIcon
+              className="size-4 text-text-secondary animate-scroll-hint-down"
+              weight="bold"
+            />
+          </div>
+        </div>
       </Card>
       <DeleteVisitDialog dialog={todayVisits.deleteVisitDialog} />
     </>

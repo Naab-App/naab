@@ -1,5 +1,12 @@
 import type { MouseEvent, ReactNode } from 'react';
-import { memo, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import {
+  memo,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState
+} from 'react';
 import type { FilterFieldDefinition } from '@/@types/common/advanced-filters';
 import type {
   DataTableAction,
@@ -328,6 +335,26 @@ function DataTablePageInner<
 
   const shouldShowLoadingState =
     isDataFetching && stableData.length === 0 && effectiveData.length === 0;
+
+  const MIN_LOADING_DISPLAY_MS = 400;
+  const [delayedShowLoading, setDelayedShowLoading] = useState(
+    shouldShowLoadingState
+  );
+  const loadingShownAtRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (shouldShowLoadingState) {
+      loadingShownAtRef.current = Date.now();
+      setDelayedShowLoading(true);
+    } else {
+      const elapsed = loadingShownAtRef.current
+        ? Date.now() - loadingShownAtRef.current
+        : 0;
+      const remaining = Math.max(0, MIN_LOADING_DISPLAY_MS - elapsed);
+      const timeout = setTimeout(() => setDelayedShowLoading(false), remaining);
+      return () => clearTimeout(timeout);
+    }
+  }, [shouldShowLoadingState]);
   const tabsConfig = props.tabs;
   const tableLabels = props.labels;
   const tableAction = props.action;
@@ -399,6 +426,7 @@ function DataTablePageInner<
           customFilter={customFilter}
           columnSettings={tableId ? columnSettings : undefined}
           advancedFilters={advancedFilters}
+          isLoading={isDataFetching}
         />
       </div>
       <div
@@ -408,43 +436,50 @@ function DataTablePageInner<
           isMobile && 'overflow-y-auto scrollbar-hidden'
         )}
       >
-        {shouldShowLoadingState ? (
-          <div className="flex h-full items-center justify-center rounded-xl bg-background/40 animate-in fade-in duration-200">
+        <>
+          <div
+            className={cn(
+              'absolute inset-0 z-10 flex items-center justify-center rounded-xl bg-background/40 transition-opacity duration-300 ease-out',
+              delayedShowLoading
+                ? 'opacity-100'
+                : 'pointer-events-none opacity-0'
+            )}
+            aria-hidden={!delayedShowLoading}
+          >
             <LoadingSpinner color="primary" size="xs" removePadding />
             <span className="sr-only">{t('common.tooltips.loading')}</span>
           </div>
-        ) : (
-          <>
-            <div
-              className={cn(
-                'h-full transition-opacity duration-1000 ease-in-out',
-                isMobile && 'h-auto',
-                isTableBusy && 'opacity-80 pointer-events-none'
-              )}
-            >
-              <DataTableCore
-                {...dataTableCoreProps}
-                containerClassName={
-                  isMobile ? 'h-auto overflow-y-visible' : undefined
-                }
-              />
-            </div>
-            <TableLoadingOverlay isActive={isTableBusy} />
-            {isMobile && (
-              <InfiniteScrollSentinel
-                sentinelRef={mobileScroll.sentinelRef}
-                isLoading={mobileScroll.isLoadingMore}
-                hasMore={mobileScroll.hasMore}
-              />
+          <div
+            className={cn(
+              'h-full transition-opacity duration-300 ease-out',
+              isMobile && 'h-auto',
+              delayedShowLoading && 'pointer-events-none opacity-0',
+              !delayedShowLoading && 'opacity-100',
+              isTableBusy && 'opacity-80 pointer-events-none'
             )}
-          </>
-        )}
+          >
+            <DataTableCore
+              {...dataTableCoreProps}
+              containerClassName={
+                isMobile ? 'h-auto overflow-y-visible' : undefined
+              }
+            />
+          </div>
+          <TableLoadingOverlay isActive={isTableBusy} />
+          {isMobile && (
+            <InfiniteScrollSentinel
+              sentinelRef={mobileScroll.sentinelRef}
+              isLoading={mobileScroll.isLoadingMore}
+              hasMore={mobileScroll.hasMore}
+            />
+          )}
+        </>
       </div>
       {!isMobile && (
         <div
           className={cn(
-            'shrink-0 mt-auto transition-opacity duration-1000 ease-in-out',
-            shouldShowLoadingState && 'pointer-events-none opacity-60',
+            'shrink-0 mt-auto transition-opacity duration-300 ease-out',
+            delayedShowLoading && 'pointer-events-none opacity-60',
             isTableBusy && 'pointer-events-none'
           )}
         >

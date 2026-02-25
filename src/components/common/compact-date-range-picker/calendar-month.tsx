@@ -168,7 +168,7 @@ export function CalendarMonth(props: CalendarMonthProps) {
           <button
             key={`prev-${day}`}
             type="button"
-            onMouseDown={() => props.onDayClick(day, getDateForDay(day, -1))}
+            onClick={() => props.onDayClick(day, getDateForDay(day, -1))}
             className={getDayClasses(day, -1, true)}
           >
             {day}
@@ -178,7 +178,7 @@ export function CalendarMonth(props: CalendarMonthProps) {
           <button
             key={day}
             type="button"
-            onMouseDown={() => props.onDayClick(day, getDateForDay(day, 0))}
+            onClick={() => props.onDayClick(day, getDateForDay(day, 0))}
             className={getDayClasses(day, 0, false)}
           >
             {day}
@@ -188,7 +188,7 @@ export function CalendarMonth(props: CalendarMonthProps) {
           <button
             key={`next-${day}`}
             type="button"
-            onMouseDown={() => props.onDayClick(day, getDateForDay(day, 1))}
+            onClick={() => props.onDayClick(day, getDateForDay(day, 1))}
             className={getDayClasses(day, 1, true)}
           >
             {day}

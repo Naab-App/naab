@@ -24,6 +24,7 @@
     "next": "التالي",
     "done": "تم",
     "remove": "إزالة",
+    "add": "إضافة",
     "clearFilter": "مسح الفلتر",
     "newVersionAvailable": "تحديث متاح",
     "refreshToUpdate": "حدّث الصفحة للحصول على أحدث نسخة",
@@ -171,7 +172,21 @@
         "title": "لا توجد تصفيات مطبّقة",
         "description": "أضف قواعد تصفية لتضييق نتائج البحث",
         "add": "إضافة"
-      }
+      },
+      "saveDialog": {
+        "title": "حفظ الفلتر",
+        "editTitle": "إعادة تسمية الفلتر",
+        "nameLabel": "اسم الفلتر",
+        "namePlaceholder": "أدخل اسم الفلتر"
+      },
+      "save": "حفظ",
+      "saveChanges": "حفظ التغييرات",
+      "savedAs": "محفوظ باسم",
+      "removeFilter": "إزالة الفلتر",
+      "savedFilters": "الفلاتر المحفوظة",
+      "noSavedFilters": "لا توجد فلاتر محفوظة بعد",
+      "viewSavedFilters": "المحفوظة",
+      "savedFiltersDescription": "تصفّح وطبّق الفلاتر المحفوظة مسبقاً"
     },
     "backendDown": {
       "title": "السيرفر غير متاح",
@@ -294,86 +309,21 @@
       "close": "إغلاق"
     },
     "keywords": {
-      "dashboard": [
-        "الرئيسية",
-        "لوحة",
-        "العيادة"
-      ],
-      "patients": [
-        "المرضى",
-        "العملاء"
-      ],
-      "dentists": [
-        "الأطباء",
-        "الطاقم"
-      ],
-      "staff": [
-        "الفريق",
-        "الموظفين",
-        "الأعضاء"
-      ],
-      "branches": [
-        "الفروع",
-        "المواقع",
-        "المكاتب",
-        "العيادة"
-      ],
-      "reservations": [
-        "الحجوزات",
-        "المواعيد",
-        "التقويم"
-      ],
-      "sales": [
-        "المبيعات",
-        "الإيرادات",
-        "الأرباح",
-        "الفواتير"
-      ],
-      "clinic": [
-        "العيادة",
-        "المالية",
-        "الإيرادات",
-        "المركز"
-      ],
-      "profile": [
-        "الملف",
-        "حساب"
-      ],
-      "settings": [
-        "الإعدادات",
-        "تفضيلات",
-        "العيادة"
-      ],
-      "stock": [
-        "المخزون",
-        "المنتجات",
-        "المواد",
-        "المستلزمات"
-      ],
-      "reports": [
-        "التقارير",
-        "التصدير",
-        "تنزيل",
-        "ملفات"
-      ],
-      "treatments": [
-        "العلاجات",
-        "الإجراءات",
-        "الأسنان",
-        "الألوان"
-      ],
-      "allergies": [
-        "الحساسيات",
-        "حساسية",
-        "تفاعل",
-        "خطر"
-      ],
-      "families": [
-        "العائلات",
-        "عائلة",
-        "مجموعة",
-        "أسرة"
-      ]
+      "dashboard": ["الرئيسية", "لوحة", "العيادة"],
+      "patients": ["المرضى", "العملاء"],
+      "dentists": ["الأطباء", "الطاقم"],
+      "staff": ["الفريق", "الموظفين", "الأعضاء"],
+      "branches": ["الفروع", "المواقع", "المكاتب", "العيادة"],
+      "reservations": ["الحجوزات", "المواعيد", "التقويم"],
+      "sales": ["المبيعات", "الإيرادات", "الأرباح", "الفواتير"],
+      "clinic": ["العيادة", "المالية", "الإيرادات", "المركز"],
+      "profile": ["الملف", "حساب"],
+      "settings": ["الإعدادات", "تفضيلات", "العيادة"],
+      "stock": ["المخزون", "المنتجات", "المواد", "المستلزمات"],
+      "reports": ["التقارير", "التصدير", "تنزيل", "ملفات"],
+      "treatments": ["العلاجات", "الإجراءات", "الأسنان", "الألوان"],
+      "allergies": ["الحساسيات", "حساسية", "تفاعل", "خطر"],
+      "families": ["العائلات", "عائلة", "مجموعة", "أسرة"]
     }
   },
   "header": {
@@ -408,11 +358,11 @@
     "greeting": "مرحباً بعودتك، د. أحمد",
     "kpiCards": {
       "revenue": {
-        "title": "إيراداتك",
+        "title": "إيراداتي",
         "description": "إجمالي ما قبضته"
       },
       "outstandingInvoices": {
-        "title": "فواتيرك المستحقة",
+        "title": "فواتيري المستحقة",
         "description": "المبالغ المستحقة لك"
       },
       "myPatients": {
@@ -1752,9 +1702,9 @@
     },
     "eventActions": {
       "viewPatient": "عرض المريض",
-      "markLate": "متأخر",
-      "markOnTime": "غير متأخر",
-      "markComplete": "غير متأخر",
+      "markLate": "تحديد كمتأخر",
+      "markOnTime": "تحديد كغير متأخر",
+      "markComplete": "تحديد كغير متأخر",
       "payInvoice": "دفع الفاتورة",
       "deleteVisit": "حذف الزيارة"
     },
@@ -2070,17 +2020,17 @@
         "addMedication": "إضافة دواء",
         "medicationNumber": "الدواء #{{number}}",
         "drugName": "اسم الدواء",
-        "drugNamePlaceholder": "مثال: أموكسيسيلين",
+        "drugNamePlaceholder": "أدخل اسم الدواء",
         "dosage": "الجرعة",
-        "dosagePlaceholder": "مثال: 500 ملغ",
+        "dosagePlaceholder": "أدخل الجرعة",
         "route": "طريقة الإعطاء",
-        "routePlaceholder": "مثال: عن طريق الفم",
+        "routePlaceholder": "أدخل طريقة الإعطاء",
         "frequency": "التكرار",
-        "frequencyPlaceholder": "مثال: مرتين يومياً",
+        "frequencyPlaceholder": "أدخل التكرار",
         "duration": "المدة",
-        "durationPlaceholder": "مثال: 7 أيام",
+        "durationPlaceholder": "أدخل المدة",
         "specialInstructions": "تعليمات خاصة",
-        "specialInstructionsPlaceholder": "مثال: تناوله مع الطعام",
+        "specialInstructionsPlaceholder": "أدخل التعليمات الخاصة",
         "save": "حفظ الروشتة",
         "cancel": "إلغاء",
         "removeMedication": "إزالة الدواء",
@@ -2152,7 +2102,7 @@
     "addDialog": {
       "title": "إضافة دواء",
       "templateName": "اسم الدواء",
-      "templateNamePlaceholder": "مثال: أموكسيسيلين",
+      "templateNamePlaceholder": "أدخل اسم الدواء",
       "patient": "المريض",
       "patientPlaceholder": "ابحث عن مريض...",
       "patientRequired": "يرجى اختيار مريض",
@@ -2173,7 +2123,7 @@
   "sidebar": {
     "brandName": "ناب | Naab",
     "globalSearch": {
-      "placeholder": "أدخل البحث",
+      "placeholder": "ابحث عن أي شيء..",
       "ariaLabel": "فتح لوحة الأوامر"
     },
     "upgradeReminder": {
@@ -2588,6 +2538,12 @@
         "enabled": "مفعل",
         "disabled": "معطل"
       },
+      "useVisits": {
+        "title": "جدولة الزيارات",
+        "description": "تفعيل أو تعطيل نظام جدولة الزيارات للمرضى",
+        "enabled": "مفعل",
+        "disabled": "معطل"
+      },
       "reduceMotion": {
         "title": "الحركات",
         "description": "تعطيل جميع الحركات والانتقالات وتأثيرات الحركة",
@@ -2944,13 +2900,13 @@
     },
     "stats": {
       "totalSales": {
-        "title": "إجمالي المبيعات"
+        "title": "إجمالي إيراداتي"
       },
       "totalPayments": {
-        "title": "المدفوعات"
+        "title": "إجمالي مدفوعاتي"
       },
       "totalUnpaid": {
-        "title": "المبلغ غير المدفوع"
+        "title": "إجمالي فواتيري المستحقة"
       }
     },
     "table": {
@@ -3992,6 +3948,7 @@
     "searchTreatments": "البحث في العلاجات...",
     "noTreatmentsFound": "لا توجد علاجات",
     "noTreatmentsFoundDescription": "حاول تعديل البحث أو أضف علاجات إلى القائمة",
+    "noTreatmentsInCatalogDescription": "لا توجد علاجات في القائمة بعد.",
     "noTreatmentsSearchDescription": "حاول تعديل البحث",
     "addFirstTreatment": "إضافة علاج جديد",
     "noTreatmentsAdded": "لا توجد علاجات مضافة",

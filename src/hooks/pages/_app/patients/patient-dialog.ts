@@ -231,17 +231,12 @@ export function usePatientDialog(options?: PatientDialogOptions) {
 
   const onSubmit = handleFormSubmit(submitHandler);
 
-  const isSubmitting = isEditMode
-    ? updatePatientMutation.isPending || assignAllergiesMutation.isPending
-    : false;
-
   return {
     isOpen,
     openDialog,
     closeDialog,
     form,
     onSubmit,
-    isSubmitting,
     isEditMode,
     patientLimit,
     isLimitReached,

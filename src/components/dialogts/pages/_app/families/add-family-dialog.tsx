@@ -35,7 +35,6 @@ export function AddFamilyDialog(props: AddFamilyDialogProps) {
       onOpenChange={dialog.closeDialog}
       title={title}
       icon={UsersFourIcon}
-      isLoading={dialog.isSubmitting}
       hideFooter
     >
       <Form
@@ -49,14 +48,11 @@ export function AddFamilyDialog(props: AddFamilyDialogProps) {
             name="name"
             render={({ field }) => (
               <FormItem>
-                <FormLabel required>
-                  {t('families.dialog.nameLabel')}
-                </FormLabel>
+                <FormLabel required>{t('families.dialog.nameLabel')}</FormLabel>
                 <FormControl>
                   <Input
                     autoFocus
                     placeholder={t('families.dialog.namePlaceholder')}
-                    disabled={dialog.isSubmitting}
                     {...field}
                   />
                 </FormControl>
@@ -66,18 +62,10 @@ export function AddFamilyDialog(props: AddFamilyDialogProps) {
           />
         </div>
         <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
-          <DialogCancelButton
-            layout="dialogAction"
-            disabled={dialog.isSubmitting}
-          >
+          <DialogCancelButton layout="dialogAction">
             {t('common.cancel')}
           </DialogCancelButton>
-          <Button
-            type="submit"
-            variant="primary"
-            layout="dialogAction"
-            disabled={dialog.isSubmitting}
-          >
+          <Button type="submit" variant="primary" layout="dialogAction">
             {t('common.save')}
           </Button>
         </DialogFooter>

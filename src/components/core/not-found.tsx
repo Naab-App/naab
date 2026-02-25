@@ -28,9 +28,10 @@ function generateTeeth(count: number): FloatingTooth[] {
       rotation: Math.random() * 360,
       delay: Math.random() * 4,
       duration: 8 + Math.random() * 12,
-      opacity: 0.03 + Math.random() * 0.05,
+      opacity: 0.03 + Math.random() * 0.05
     });
   }
+
   return teeth;
 }
 
@@ -53,24 +54,22 @@ function FloatingTeethBackground() {
           className="absolute text-primary"
           style={{
             left: `${tooth.x}%`,
-            top: `${tooth.y}%`,
+            top: `${tooth.y}%`
           }}
           initial={{ opacity: 0, rotate: tooth.rotation }}
           animate={{
             opacity: [0, tooth.opacity, tooth.opacity, 0],
             y: [0, -60, -120],
-            rotate: [tooth.rotation, tooth.rotation + 40, tooth.rotation + 80],
+            rotate: [tooth.rotation, tooth.rotation + 40, tooth.rotation + 80]
           }}
           transition={{
             duration: tooth.duration,
             delay: tooth.delay,
             repeat: Infinity,
-            ease: 'easeInOut',
+            ease: 'easeInOut'
           }}
         >
-          <ToothSvg
-            className="size-6"
-          />
+          <ToothSvg className="size-6" />
         </motion.div>
       ))}
     </div>
@@ -90,7 +89,7 @@ function HeroTooth() {
         transition={{
           duration: 3,
           repeat: Infinity,
-          ease: 'easeInOut',
+          ease: 'easeInOut'
         }}
         className="relative"
       >
@@ -102,8 +101,16 @@ function HeroTooth() {
         >
           <defs>
             <linearGradient id="tooth-grad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="var(--color-primary)" stopOpacity="0.9" />
-              <stop offset="100%" stopColor="var(--color-primary)" stopOpacity="0.6" />
+              <stop
+                offset="0%"
+                stopColor="var(--color-primary)"
+                stopOpacity="0.9"
+              />
+              <stop
+                offset="100%"
+                stopColor="var(--color-primary)"
+                stopOpacity="0.6"
+              />
             </linearGradient>
           </defs>
           <path d={TOOTH_PATH} fill="url(#tooth-grad)" />
@@ -123,15 +130,22 @@ function HeroTooth() {
 
 function GlitchDigit({ children, delay }: { children: string; delay: number }) {
   const [glitch, setGlitch] = useState(false);
+  const [glitchOffset, setGlitchOffset] = useState({ x: 0, y: 0 });
 
   const triggerGlitch = useCallback(() => {
+    setGlitchOffset({
+      x: Math.random() * 3 - 1,
+      y: Math.random() * 2 - 1
+    });
     setGlitch(true);
     const timeout = setTimeout(() => setGlitch(false), 150);
+
     return () => clearTimeout(timeout);
   }, []);
 
   useEffect(() => {
     const interval = setInterval(triggerGlitch, 4000 + delay * 1000);
+
     return () => clearInterval(interval);
   }, [triggerGlitch, delay]);
 
@@ -141,10 +155,12 @@ function GlitchDigit({ children, delay }: { children: string; delay: number }) {
         className="transition-transform duration-100"
         style={{
           display: 'inline-block',
-          transform: glitch ? `translate(${Math.random() * 3 - 1}px, ${Math.random() * 2 - 1}px)` : 'none',
+          transform: glitch
+            ? `translate(${glitchOffset.x}px, ${glitchOffset.y}px)`
+            : 'none',
           textShadow: glitch
             ? '2px 0 var(--color-primary), -2px 0 var(--color-error)'
-            : 'none',
+            : 'none'
         }}
       >
         {children}
@@ -164,7 +180,6 @@ export function NotFound() {
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background-base">
       <FloatingTeethBackground />
-
       <div className="relative z-10 flex flex-col items-center gap-6 px-6 text-center md:gap-8">
         <motion.div
           className="flex items-center gap-3 md:gap-4"
@@ -175,14 +190,11 @@ export function NotFound() {
           <span className="text-[clamp(4rem,15vw,9rem)] font-black leading-none tracking-tighter text-text-primary/90">
             <GlitchDigit delay={0}>4</GlitchDigit>
           </span>
-
           <HeroTooth />
-
           <span className="text-[clamp(4rem,15vw,9rem)] font-black leading-none tracking-tighter text-text-primary/90">
             <GlitchDigit delay={1.5}>4</GlitchDigit>
           </span>
         </motion.div>
-
         <motion.div
           className="flex max-w-md flex-col items-center gap-2"
           initial={{ y: 20, opacity: 0 }}
@@ -196,7 +208,6 @@ export function NotFound() {
             {t('errors.notFoundPage.description')}
           </p>
         </motion.div>
-
         <motion.div
           initial={{ y: 15, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
@@ -211,7 +222,6 @@ export function NotFound() {
             {t('errors.notFoundPage.goHome')}
           </Button>
         </motion.div>
-
         <motion.p
           className="mt-2 text-xs text-text-tertiary"
           initial={{ opacity: 0 }}

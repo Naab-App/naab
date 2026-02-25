@@ -151,7 +151,7 @@ export function CardSelect<T extends string>(props: CardSelectProps<T>) {
             key={option.value}
             type="button"
             disabled={props.disabled}
-            onMouseDown={() => handleSelect(option.value)}
+            onClick={() => handleSelect(option.value)}
             className={cn(
               cardSelectItemVariants({
                 variant: optionVariant,

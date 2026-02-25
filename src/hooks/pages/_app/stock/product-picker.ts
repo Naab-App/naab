@@ -162,6 +162,7 @@ export function useProductPicker(options: UseProductPickerOptions) {
     isFetching: stockItemsQuery.isFetching || isSearching,
     isFetchingNextPage: stockItemsQuery.isFetchingNextPage,
     hasNextPage: stockItemsQuery.hasNextPage,
+    fetchNextPage: stockItemsQuery.fetchNextPage,
     selectedIds: options.selectedIds,
     setScrollElement,
     searchInputRef,

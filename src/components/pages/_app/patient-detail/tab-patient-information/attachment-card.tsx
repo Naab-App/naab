@@ -45,7 +45,7 @@ export function AttachmentCard(props: AttachmentCardProps) {
         'group relative flex items-center gap-3 p-3 rounded-xl border border-border-default bg-background-card hover:bg-background-surface/60 transition-all duration-200',
         isImage && 'cursor-pointer hover:shadow-sm'
       )}
-      onMouseDown={handleClick}
+      onClick={handleClick}
       role={isImage ? 'button' : undefined}
       tabIndex={isImage ? 0 : undefined}
       onKeyDown={(event) => {

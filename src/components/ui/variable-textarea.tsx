@@ -9,7 +9,6 @@ import {
   type VariableDefinition,
   useVariableTextarea
 } from '@/hooks/common/use-variable-textarea';
-import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
 
 const editorVariants = cva(
@@ -87,7 +86,7 @@ function FloatingList(props: FloatingListProps) {
                 ? 'bg-secondary text-text-primary'
                 : 'text-text-secondary hover:bg-secondary/50'
             )}
-            onMouseDown={(e) => {
+            onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
               props.onSelect(index);
@@ -119,7 +118,7 @@ function VariableTextarea(props: VariableTextareaProps) {
       ? 'error'
       : props.variant;
 
-  const resolvedAutoFocus = props.autoFocus && canAutoFocus();
+  const resolvedAutoFocus = props.autoFocus;
 
   const vt = useVariableTextarea({
     value: props.value,
@@ -210,7 +209,7 @@ function VariableTextarea(props: VariableTextareaProps) {
             key={variable.id}
             type="button"
             className="flex items-center gap-1.5 rounded-md border border-border-default bg-background-base px-3 py-1.5 text-sm font-medium text-text-secondary hover:bg-secondary hover:text-text-primary transition-colors shrink-0"
-            onMouseDown={(e) => {
+            onClick={(e) => {
               e.preventDefault();
               vt.insertVariableFromToolbar(variable.id, e.currentTarget);
             }}

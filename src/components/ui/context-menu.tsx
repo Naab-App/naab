@@ -9,6 +9,7 @@ interface HighlightRect {
   left: number;
   width: number;
   height: number;
+  isDestructive?: boolean;
 }
 
 interface ContextMenuHighlightContextValue {
@@ -24,7 +25,7 @@ function useContextMenuHighlight() {
   return React.useContext(ContextMenuHighlightContext);
 }
 
-function useContextMenuItemHighlight() {
+function useContextMenuItemHighlight(destructive?: boolean) {
   const highlightContext = useContextMenuHighlight();
   const itemRef = useRef<HTMLDivElement>(null);
 
@@ -41,9 +42,10 @@ function useContextMenuItemHighlight() {
       top: itemRect.top - containerRect.top + container.scrollTop,
       left: itemRect.left - containerRect.left + container.scrollLeft,
       width: itemRect.width,
-      height: itemRect.height
+      height: itemRect.height,
+      isDestructive: destructive
     });
-  }, [highlightContext]);
+  }, [highlightContext, destructive]);
 
   return { itemRef, onMouseEnter };
 }
@@ -71,7 +73,13 @@ function ContextMenuTrigger(
 function ContextMenuContent(
   props: React.ComponentProps<typeof ContextMenuPrimitive.Content>
 ) {
-  const { className, children, collisionPadding = 16, ...contentProps } = props;
+  const {
+    className,
+    children,
+    collisionPadding = 16,
+    onCloseAutoFocus,
+    ...contentProps
+  } = props;
   const [highlightRect, setHighlightRect] = useState<HighlightRect | null>(
     null
   );
@@ -88,8 +96,12 @@ function ContextMenuContent(
         <ContextMenuPrimitive.Content
           data-slot="context-menu-content"
           collisionPadding={collisionPadding}
+          onCloseAutoFocus={(e) => {
+            e.preventDefault();
+            onCloseAutoFocus?.(e);
+          }}
           className={cn(
-            'bg-background-base text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 data-[state=open]:slide-in-from-top-2 data-[state=closed]:slide-out-to-top-2 data-[state=open]:duration-200 data-[state=closed]:duration-150 data-[state=open]:ease-out data-[state=closed]:ease-in z-50 min-w-52 origin-(--radix-context-menu-content-transform-origin) overflow-hidden rounded-xl border p-1 shadow-lg',
+            'bg-background-base text-popover-foreground data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-top-2 data-[state=open]:duration-200 data-[state=open]:ease-out z-50 min-w-52 origin-(--radix-context-menu-content-transform-origin) overflow-hidden rounded-xl border p-1 shadow-lg',
             className
           )}
           {...contentProps}
@@ -103,7 +115,12 @@ function ContextMenuContent(
               {highlightRect && (
                 <motion.div
                   key="context-menu-highlight"
-                  className="pointer-events-none absolute z-0 rounded-lg bg-secondary"
+                  className={cn(
+                    'pointer-events-none absolute z-0 rounded-lg transition-colors duration-200',
+                    highlightRect.isDestructive
+                      ? 'bg-destructive/10'
+                      : 'bg-secondary'
+                  )}
                   initial={false}
                   animate={{
                     x: highlightRect.left,
@@ -149,7 +166,7 @@ function ContextMenuItem(
     onMouseEnter: onMouseEnterProp,
     ...itemProps
   } = props;
-  const { itemRef, onMouseEnter } = useContextMenuItemHighlight();
+  const { itemRef, onMouseEnter } = useContextMenuItemHighlight(destructive);
 
   const handleMouseEnter = (e: React.MouseEvent<HTMLDivElement>) => {
     onMouseEnter();
@@ -161,7 +178,7 @@ function ContextMenuItem(
       ref={itemRef}
       data-slot="context-menu-item"
       className={cn(
-        'group relative z-10 flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm outline-hidden select-none',
+        'group relative z-10 flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm outline-hidden select-none transition-colors duration-200',
         'data-disabled:pointer-events-none data-disabled:opacity-50',
         destructive
           ? 'text-destructive focus:text-destructive'
@@ -174,7 +191,7 @@ function ContextMenuItem(
       {icon && (
         <span
           className={cn(
-            'flex size-4.5 shrink-0 items-center justify-center transition-colors duration-150 [&_svg]:size-4.5',
+            'flex size-4.5 shrink-0 items-center justify-center transition-colors duration-200 [&_svg]:size-4.5',
             destructive
               ? 'text-destructive'
               : 'text-muted-foreground group-data-highlighted:text-accent-foreground'

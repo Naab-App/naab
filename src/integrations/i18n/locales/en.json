@@ -35,6 +35,7 @@
     "next": "Next",
     "done": "Done",
     "remove": "Remove",
+    "add": "Add",
     "clearFilter": "Clear filter",
     "newVersionAvailable": "Update available",
     "refreshToUpdate": "Refresh to get the latest version",
@@ -151,6 +152,20 @@
         "description": "Add filter rules to narrow down your results",
         "add": "Add"
       },
+      "saveDialog": {
+        "title": "Save Filter",
+        "editTitle": "Rename Filter",
+        "nameLabel": "Filter Name",
+        "namePlaceholder": "e.g. Active patients this month"
+      },
+      "save": "Save",
+      "saveChanges": "Save Changes",
+      "savedAs": "Saved as",
+      "removeFilter": "Remove filter",
+      "savedFilters": "Saved Filters",
+      "noSavedFilters": "No saved filters yet",
+      "viewSavedFilters": "Saved",
+      "savedFiltersDescription": "Browse and apply your previously saved filter presets",
       "operators": {
         "contains": "contains",
         "notContains": "does not contain",
@@ -250,7 +265,8 @@
       "doctorActions": "Doctor Actions",
       "settings": "Settings",
       "sales": "Sales",
-      "stock": "Stock"
+      "stock": "Stock",
+      "actions": "Actions"
     },
     "items": {
       "dashboard": "Dashboard",
@@ -1633,9 +1649,9 @@
     },
     "eventActions": {
       "viewPatient": "View Patient",
-      "markLate": "Late",
-      "markOnTime": "Not Late",
-      "markComplete": "Not Late",
+      "markLate": "Set Late",
+      "markOnTime": "Set Not Late",
+      "markComplete": "Set Not Late",
       "payInvoice": "Pay Invoice",
       "deleteVisit": "Delete Visit"
     },
@@ -2441,6 +2457,12 @@
         "enabled": "Enabled",
         "disabled": "Disabled"
       },
+      "useVisits": {
+        "title": "Visit scheduling",
+        "description": "Enable or disable the visit scheduling system for patients",
+        "enabled": "Enabled",
+        "disabled": "Disabled"
+      },
       "reduceMotion": {
         "title": "Animations",
         "description": "Disable all animations, transitions, and motion effects",
@@ -2958,6 +2980,7 @@
     "title": "Reports",
     "tabs": {
       "all": "All",
+      "payments": "Payments",
       "expenses": "Expenses",
       "invoices": "Invoices"
     },
@@ -3748,6 +3771,7 @@
     "searchTreatments": "Search treatments...",
     "noTreatmentsFound": "No treatments found",
     "noTreatmentsFoundDescription": "Try adjusting your search or add treatments to your catalog",
+    "noTreatmentsInCatalogDescription": "No treatments in your catalog yet.",
     "noTreatmentsSearchDescription": "Try adjusting your search",
     "addFirstTreatment": "Add a new treatment",
     "noTreatmentsAdded": "No treatments added",

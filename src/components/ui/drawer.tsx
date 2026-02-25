@@ -185,6 +185,7 @@ const DrawerContent = React.forwardRef<
     showDragHandle: showDragHandleProp,
     disableSwipe: disableSwipeProp,
     fitContent = false,
+    onCloseAutoFocus,
     ...primitiveContentProps
   } = contentProps;
 
@@ -258,6 +259,14 @@ const DrawerContent = React.forwardRef<
     };
   }, [isBottomDrawer, showDragHandle, updateHandleBackground]);
 
+  const handleCloseAutoFocus = React.useCallback(
+    (event: Event) => {
+      event.preventDefault();
+      onCloseAutoFocus?.(event);
+    },
+    [onCloseAutoFocus]
+  );
+
   return (
     <DrawerPortal>
       <DrawerOverlay />
@@ -270,6 +279,7 @@ const DrawerContent = React.forwardRef<
           className
         )}
         {...primitiveContentProps}
+        onCloseAutoFocus={handleCloseAutoFocus}
       >
         {isBottomDrawer && (
           <style>{`[data-vaul-drawer][data-vaul-drawer-direction='bottom']::after{background-color:inherit}`}</style>

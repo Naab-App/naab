@@ -10,8 +10,8 @@ import {
   EmptyTitle
 } from '@/components/ui/empty';
 import { Input } from '@/components/ui/input';
-import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 import { useStandaloneAddTreatmentDialog } from '@/hooks/pages/_app/patient-detail/standalone-add-treatment-dialog';
+import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 import { parseNumeric } from '@/utils/common/currency';
 
 interface SidebarTreatmentsDndProps {
@@ -21,7 +21,7 @@ interface SidebarTreatmentsDndProps {
 export function SidebarTreatmentsDnd(props: SidebarTreatmentsDndProps) {
   const { diagram } = props;
   const { t } = useTranslation();
-  const addTreatmentDialog = useStandaloneAddTreatmentDialog();
+  const standaloneAddTreatmentDialog = useStandaloneAddTreatmentDialog();
 
   const isCatalogEmpty = diagram.treatmentsCatalog.length === 0;
 
@@ -42,7 +42,7 @@ export function SidebarTreatmentsDnd(props: SidebarTreatmentsDndProps) {
           />
         </div>
         <div className="flex-1 min-h-0">
-          <div className="grid max-2xl:grid-cols-1 grid-cols-2 gap-3 p-2.5 h-full overflow-y-auto hide-scrollbar">
+          <div className="grid max-2xl:grid-cols-1 grid-cols-2 gap-3 p-2.5 h-full overflow-y-auto hide-scrollbar items-start content-start">
             {diagram.filteredCatalog.map((treatment) => (
               <DraggableTreatmentCard
                 key={treatment.id}
@@ -83,13 +83,20 @@ export function SidebarTreatmentsDnd(props: SidebarTreatmentsDndProps) {
                     </EmptyTitle>
                     <EmptyDescription>
                       {isCatalogEmpty ? (
-                        <button
-                          type="button"
-                          onClick={addTreatmentDialog.openCreateDialog}
-                          className="text-primary underline underline-offset-4 hover:opacity-80 transition-opacity"
-                        >
-                          {t('teethDiagram.addFirstTreatment')}
-                        </button>
+                        <span className="flex flex-col items-center gap-1.5">
+                          <span>
+                            {t('teethDiagram.noTreatmentsInCatalogDescription')}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={
+                              standaloneAddTreatmentDialog.openCreateDialog
+                            }
+                            className="cursor-pointer text-primary hover:opacity-80 transition-opacity"
+                          >
+                            {t('teethDiagram.addFirstTreatment')}
+                          </button>
+                        </span>
                       ) : (
                         t('teethDiagram.noTreatmentsSearchDescription')
                       )}
@@ -102,7 +109,7 @@ export function SidebarTreatmentsDnd(props: SidebarTreatmentsDndProps) {
         </div>
       </div>
       {isCatalogEmpty && (
-        <AddTreatmentDialog addTreatmentDialog={addTreatmentDialog} />
+        <AddTreatmentDialog addTreatmentDialog={standaloneAddTreatmentDialog} />
       )}
     </>
   );

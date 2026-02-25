@@ -141,6 +141,7 @@ function DynamicPopover(props: DynamicPopoverProps) {
   );
 
   const close = React.useCallback(() => {
+    (document.activeElement as HTMLElement)?.blur();
     dispatch({ type: 'CLOSE' });
     onPanelChangeRef.current?.(null);
   }, []);
@@ -280,7 +281,7 @@ function DynamicPopoverClose(props: DynamicPopoverCloseProps) {
   const { asChild: _, children, ...buttonProps } = props;
 
   return (
-    <button type="button" {...buttonProps} onMouseDown={handleClose}>
+    <button type="button" {...buttonProps} onClick={handleClose}>
       {children}
     </button>
   );

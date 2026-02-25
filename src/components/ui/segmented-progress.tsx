@@ -1,6 +1,5 @@
-import { useRef, useState } from 'react';
+import { useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { AnimatePresence, motion } from 'motion/react';
 import { cn } from '@/utils/common/cn';
 
 interface Segment {
@@ -16,35 +15,61 @@ interface SegmentedProgressProps {
   showTooltip?: boolean;
 }
 
-interface TooltipState {
-  segment: Segment;
-  x: number;
-  y: number;
-}
-
 export function SegmentedProgress(props: SegmentedProgressProps) {
-  const [tooltip, setTooltip] = useState<TooltipState | null>(null);
-  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
-  const [displayedSegment, setDisplayedSegment] = useState<Segment | null>(
-    null
-  );
-  const lastPosition = useRef({ x: 0, y: 0 });
+  const tooltipRef = useRef<HTMLDivElement>(null);
+  const colorDotRef = useRef<HTMLDivElement>(null);
+  const valueRef = useRef<HTMLSpanElement>(null);
+  const labelRef = useRef<HTMLSpanElement>(null);
+  const activeBarRef = useRef<HTMLDivElement | null>(null);
+  const rafIdRef = useRef(0);
 
   const total = props.segments.reduce((sum, segment) => sum + segment.value, 0);
   const gap = props.gap ?? 'gap-1';
   const showTooltip = props.showTooltip ?? true;
 
-  const handleMouseMove = (e: React.MouseEvent, segment: Segment) => {
-    if (!showTooltip) return;
-    lastPosition.current = { x: e.clientX, y: e.clientY };
-    setTooltip({ segment, x: e.clientX, y: e.clientY });
-    setDisplayedSegment(segment);
-  };
+  const handleMouseMove = useCallback(
+    (e: React.MouseEvent, segment: Segment, barEl: HTMLDivElement) => {
+      if (!showTooltip) return;
 
-  const handleMouseLeave = () => {
-    setTooltip(null);
-    setHoveredIndex(null);
-  };
+      cancelAnimationFrame(rafIdRef.current);
+      rafIdRef.current = requestAnimationFrame(() => {
+        if (activeBarRef.current && activeBarRef.current !== barEl) {
+          activeBarRef.current.style.filter = 'brightness(1)';
+        }
+        activeBarRef.current = barEl;
+        barEl.style.filter = 'brightness(1.25)';
+
+        const el = tooltipRef.current;
+        if (!el) return;
+
+        if (colorDotRef.current) {
+          colorDotRef.current.style.backgroundColor = segment.color;
+        }
+        if (valueRef.current) {
+          valueRef.current.textContent = String(segment.value);
+        }
+        if (labelRef.current) {
+          labelRef.current.textContent = segment.label ?? '';
+          labelRef.current.style.display = segment.label ? '' : 'none';
+        }
+
+        el.style.left = `${e.clientX}px`;
+        el.style.top = `${e.clientY - 32}px`;
+        el.style.transform = 'translateX(-50%)';
+        el.style.opacity = '1';
+      });
+    },
+    [showTooltip]
+  );
+
+  const handleMouseLeave = useCallback(() => {
+    cancelAnimationFrame(rafIdRef.current);
+    if (activeBarRef.current) {
+      activeBarRef.current.style.filter = 'brightness(1)';
+      activeBarRef.current = null;
+    }
+    if (tooltipRef.current) tooltipRef.current.style.opacity = '0';
+  }, []);
 
   if (total === 0) {
     return (
@@ -67,8 +92,6 @@ export function SegmentedProgress(props: SegmentedProgressProps) {
           const percentage = (segment.value / total) * 100;
           if (percentage === 0) return null;
 
-          const isHovered = hoveredIndex === index;
-
           return (
             <div
               key={index}
@@ -83,19 +106,17 @@ export function SegmentedProgress(props: SegmentedProgressProps) {
                 minWidth: '6%'
               }}
               {...(showTooltip && {
-                onMouseEnter: () => setHoveredIndex(index),
-                onMouseMove: (e: React.MouseEvent) =>
-                  handleMouseMove(e, segment)
+                onMouseMove: (e: React.MouseEvent<HTMLDivElement>) => {
+                  const barEl = e.currentTarget
+                    .firstElementChild as HTMLDivElement;
+                  if (barEl) handleMouseMove(e, segment, barEl);
+                }
               })}
             >
               <div
                 className="w-full rounded-sm h-2.5"
                 style={{
                   backgroundColor: segment.color,
-                  filter:
-                    showTooltip && isHovered
-                      ? 'brightness(1.25)'
-                      : 'brightness(1)',
                   transition: 'filter 75ms ease-out'
                 }}
               />
@@ -103,55 +124,30 @@ export function SegmentedProgress(props: SegmentedProgressProps) {
           );
         })}
       </div>
-      {createPortal(
-        <motion.div
-          className="pointer-events-none fixed z-50 rounded-md bg-background-surface px-2.5 py-1.5 text-xs shadow-md border border-border"
-          style={{
-            left: tooltip?.x ?? lastPosition.current.x,
-            top: (tooltip?.y ?? lastPosition.current.y) - 32
-          }}
-          initial={false}
-          animate={{
-            opacity: tooltip ? 1 : 0,
-            y: tooltip ? 0 : 4
-          }}
-          transition={{ duration: 0.05, ease: 'easeOut' }}
-        >
-          <div className="flex items-center gap-x-2">
-            <div
-              className="size-2.5 rounded-sm"
-              style={{
-                backgroundColor: displayedSegment?.color ?? 'transparent',
-                transition: 'background-color 100ms ease-out'
-              }}
-            />
-            <div className="relative overflow-hidden">
-              <AnimatePresence mode="popLayout" initial={false}>
-                {displayedSegment && (
-                  <motion.div
-                    key={`${displayedSegment.value}-${displayedSegment.label}`}
-                    className="flex items-center gap-x-1 whitespace-nowrap"
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -8 }}
-                    transition={{ duration: 0.075, ease: 'easeOut' }}
-                  >
-                    <span className="text-popover-foreground font-medium">
-                      {displayedSegment.value}
-                    </span>
-                    {displayedSegment.label && (
-                      <span className="text-muted-foreground">
-                        {displayedSegment.label}
-                      </span>
-                    )}
-                  </motion.div>
-                )}
-              </AnimatePresence>
+      {showTooltip &&
+        createPortal(
+          <div
+            ref={tooltipRef}
+            className="pointer-events-none fixed z-50 rounded-md bg-background-surface px-2.5 py-1.5 text-xs shadow-md border border-border"
+            style={{ opacity: 0, transition: 'opacity 50ms ease-out' }}
+          >
+            <div className="flex items-center gap-x-2">
+              <div
+                ref={colorDotRef}
+                className="size-2.5 rounded-sm shrink-0"
+                style={{ transition: 'background-color 75ms ease-out' }}
+              />
+              <div className="flex items-center gap-x-1 whitespace-nowrap">
+                <span
+                  ref={valueRef}
+                  className="text-popover-foreground font-medium"
+                />
+                <span ref={labelRef} className="text-muted-foreground" />
+              </div>
             </div>
-          </div>
-        </motion.div>,
-        document.body
-      )}
+          </div>,
+          document.body
+        )}
     </>
   );
 }

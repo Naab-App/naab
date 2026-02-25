@@ -116,7 +116,7 @@ export function CalendarGrid(props: CalendarGridProps) {
           <button
             key={`prev-${day}`}
             type="button"
-            onMouseDown={() => onDayClick(getDateForDay(day, -1))}
+            onClick={() => onDayClick(getDateForDay(day, -1))}
             className={getDayClasses(day, -1, true)}
           >
             {day}
@@ -126,7 +126,7 @@ export function CalendarGrid(props: CalendarGridProps) {
           <button
             key={day}
             type="button"
-            onMouseDown={() => onDayClick(getDateForDay(day, 0))}
+            onClick={() => onDayClick(getDateForDay(day, 0))}
             className={getDayClasses(day, 0, false)}
           >
             {day}
@@ -136,7 +136,7 @@ export function CalendarGrid(props: CalendarGridProps) {
           <button
             key={`next-${day}`}
             type="button"
-            onMouseDown={() => onDayClick(getDateForDay(day, 1))}
+            onClick={() => onDayClick(getDateForDay(day, 1))}
             className={getDayClasses(day, 1, true)}
           >
             {day}

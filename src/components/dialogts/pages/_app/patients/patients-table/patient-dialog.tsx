@@ -49,10 +49,8 @@ export function PatientDialog(props: PatientDialogProps) {
       onOpenChange={dialog.closeDialog}
       title={title}
       icon={icon}
-      isLoading={dialog.isSubmitting}
       hideFooter
       onEnterSubmit={dialog.onSubmit}
-      isEnterDisabled={() => dialog.isSubmitting}
     >
       <Form
         form={dialog.form}
@@ -72,7 +70,6 @@ export function PatientDialog(props: PatientDialogProps) {
                   <Input
                     autoFocus={shouldAutoFocus}
                     placeholder={t('patients.patientDialog.namePlaceholder')}
-                    disabled={dialog.isSubmitting}
                     {...field}
                   />
                 </FormControl>
@@ -87,11 +84,7 @@ export function PatientDialog(props: PatientDialogProps) {
               <FormItem>
                 <FormLabel>{t('patients.patientDialog.genderLabel')}</FormLabel>
                 <FormControl>
-                  <GenderSelect
-                    value={field.value}
-                    onChange={field.onChange}
-                    disabled={dialog.isSubmitting}
-                  />
+                  <GenderSelect value={field.value} onChange={field.onChange} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -109,7 +102,6 @@ export function PatientDialog(props: PatientDialogProps) {
                   <DentitionTypeSelect
                     value={field.value}
                     onChange={field.onChange}
-                    disabled={dialog.isSubmitting}
                     translationPrefix="patients.patientDialog"
                   />
                 </FormControl>
@@ -126,7 +118,6 @@ export function PatientDialog(props: PatientDialogProps) {
                 <FormControl>
                   <PhoneInput
                     placeholder={t('patients.patientDialog.phonePlaceholder')}
-                    disabled={dialog.isSubmitting}
                     {...field}
                   />
                 </FormControl>
@@ -138,26 +129,15 @@ export function PatientDialog(props: PatientDialogProps) {
             <Label className="mb-2 block">
               {t('patientAllergies.sectionTitle')}
             </Label>
-            <PatientAllergySelector
-              allergies={dialog.allergies}
-              disabled={dialog.isSubmitting}
-            />
+            <PatientAllergySelector allergies={dialog.allergies} />
           </div>
         </div>
         <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
-          <DialogCancelButton
-            layout="dialogAction"
-            disabled={dialog.isSubmitting}
-          >
+          <DialogCancelButton layout="dialogAction">
             {t('common.cancel')}
           </DialogCancelButton>
           {dialog.isEditMode ? (
-            <Button
-              type="submit"
-              variant="primary"
-              layout="dialogAction"
-              disabled={dialog.isSubmitting}
-            >
+            <Button type="submit" variant="primary" layout="dialogAction">
               {saveLabel}
             </Button>
           ) : (
@@ -165,7 +145,7 @@ export function PatientDialog(props: PatientDialogProps) {
               type="submit"
               variant="primary"
               layout="dialogAction"
-              disabled={dialog.isSubmitting || dialog.isLimitReached}
+              disabled={dialog.isLimitReached}
               disabledReason={
                 dialog.isLimitReached ? dialog.patientLimit.message : null
               }

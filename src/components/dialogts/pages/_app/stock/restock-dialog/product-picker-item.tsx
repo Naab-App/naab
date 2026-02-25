@@ -17,7 +17,7 @@ export function ProductPickerItem(props: ProductPickerItemProps) {
   return (
     <button
       type="button"
-      onMouseDown={() => props.productPicker.handleSelect(props.item)}
+      onClick={() => props.productPicker.handleSelect(props.item)}
       style={{
         height: `${props.virtualItem.size}px`,
         transform: `translateY(${props.virtualItem.start}px)`

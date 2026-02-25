@@ -4,7 +4,7 @@ import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core';
 import {
   DndContext,
   DragOverlay,
-  MouseSensor,
+  PointerSensor,
   TouchSensor,
   pointerWithin,
   useSensor,
@@ -54,13 +54,13 @@ export function TabTeethDiagram(props: TabTeethDiagramProps) {
   const [activeTreatment, setActiveTreatment] =
     useState<DraggableTreatment | null>(null);
 
-  const mouseSensor = useSensor(MouseSensor, {
+  const pointerSensor = useSensor(PointerSensor, {
     activationConstraint: { distance: 2 }
   });
   const touchSensor = useSensor(TouchSensor, {
     activationConstraint: { delay: 150, tolerance: 3 }
   });
-  const sensors = useSensors(mouseSensor, touchSensor);
+  const sensors = useSensors(pointerSensor, touchSensor);
 
   const resolveTargetVisitForDrop = useCallback(() => {
     if (diagram.selectedVisit) {
@@ -78,33 +78,27 @@ export function TabTeethDiagram(props: TabTeethDiagramProps) {
   }, [diagram.selectedVisit, diagram.selectedVisitId, diagram.visits]);
 
   const canPlaceTreatmentOnTooth = useCallback(
-    (toothNumber: number) => {
+    (toothNumber: number, treatmentId: string) => {
       const targetVisit = resolveTargetVisitForDrop();
-      if (!targetVisit) {
-        return true;
-      }
+      if (!targetVisit) return true;
 
       return !targetVisit.toothTreatments.some(
-        (toothTreatment) => toothTreatment.toothNumber === toothNumber
+        (tt) => tt.toothNumber === toothNumber && tt.treatmentId === treatmentId
       );
     },
     [resolveTargetVisitForDrop]
   );
 
   const unavailableToothNumbers = useMemo(() => {
-    if (!activeTreatment) {
-      return new Set<number>();
-    }
+    if (!activeTreatment) return new Set<number>();
 
     const targetVisit = resolveTargetVisitForDrop();
-    if (!targetVisit) {
-      return new Set<number>();
-    }
+    if (!targetVisit) return new Set<number>();
 
     return new Set<number>(
-      targetVisit.toothTreatments.map(
-        (toothTreatment) => toothTreatment.toothNumber
-      )
+      targetVisit.toothTreatments
+        .filter((tt) => tt.treatmentId === activeTreatment.id)
+        .map((tt) => tt.toothNumber)
     );
   }, [activeTreatment, resolveTargetVisitForDrop]);
 
@@ -139,7 +133,11 @@ export function TabTeethDiagram(props: TabTeethDiagramProps) {
         | undefined;
       const toothNumber = over.data.current?.toothNumber as number | undefined;
 
-      if (treatmentId && toothNumber && canPlaceTreatmentOnTooth(toothNumber)) {
+      if (
+        treatmentId &&
+        toothNumber &&
+        canPlaceTreatmentOnTooth(toothNumber, treatmentId)
+      ) {
         diagram.addTreatmentToTooth(treatmentId, toothNumber);
       }
     },
@@ -179,24 +177,6 @@ export function TabTeethDiagram(props: TabTeethDiagramProps) {
     [diagram]
   );
 
-  const selectedStockIds = useMemo(
-    () =>
-      diagram.visits.reduce(
-        (acc, visit) => {
-          const stockIds = new Set(
-            visit.stockItems?.map((s) => s.stockItemId) ?? []
-          );
-          if (stockIds.size > 0) {
-            acc[visit.id] = stockIds;
-          }
-
-          return acc;
-        },
-        {} as Record<string, Set<string>>
-      ),
-    [diagram.visits]
-  );
-
   const stockItemsMap = useMemo(
     () =>
       diagram.visits.reduce(
@@ -234,7 +214,6 @@ export function TabTeethDiagram(props: TabTeethDiagramProps) {
             <SidebarVisits
               sidebarVisits={sidebarVisits}
               stockItemsMap={stockItemsMap}
-              selectedStockIds={selectedStockIds}
               onSelectStockItem={handleSelectStockItem}
               onRemoveStockItem={handleRemoveStockItem}
               onUpdateStockItemQuantity={handleUpdateStockItemQuantity}

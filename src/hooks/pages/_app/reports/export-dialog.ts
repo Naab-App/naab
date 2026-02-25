@@ -17,6 +17,17 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import type { CardSelectOption } from '@/components/common/card-select/card-select';
 
+function triggerBrowserDownload(blob: Blob, fileName: string) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
 export type UseExportDialogHook = ReturnType<typeof useExportDialog>;
 
 interface UseExportDialogParams {
@@ -156,7 +167,20 @@ export function useExportDialog(params?: UseExportDialogParams) {
             if (finalJob.status === 'completed') {
               toast.success(t('reports.exportDialog.states.finished.title'), {
                 id: toastId,
-                duration: 4000
+                duration: 8000,
+                action: {
+                  label: t('common.download'),
+                  onClick: () => {
+                    api.exports.functions
+                      .downloadExport(finalJob.id)
+                      .then((file) =>
+                        triggerBrowserDownload(file.blob, file.fileName)
+                      )
+                      .catch(() =>
+                        toast.error(t('reports.toast.downloadFailed'))
+                      );
+                  }
+                }
               });
 
               return;
@@ -219,7 +243,6 @@ export function useExportDialog(params?: UseExportDialogParams) {
     durationOptions: DURATION_OPTIONS,
     allBranchesValue: ALL_BRANCHES_VALUE,
     hideEntityTypeSelector,
-    isSubmitting: createExportMutation.isPending,
     handleSubmit
   };
 }

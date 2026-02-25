@@ -43,6 +43,7 @@ export function PatientTabs(props: PatientTabsProps) {
     if (!useVisits) {
       return allTabs.filter((tab) => tab.value !== 'visit-history');
     }
+
     return allTabs;
   }, [t, useVisits]);
   const handleTabChange = (value: string) => {
@@ -60,6 +61,7 @@ export function PatientTabs(props: PatientTabsProps) {
             <TabPatientInformation patientDetail={props.patientDetail} />
           );
         }
+
         return <TabVisitHistory patientDetail={props.patientDetail} />;
       case 'invoices':
         return <TabInvoices patientDetail={props.patientDetail} />;

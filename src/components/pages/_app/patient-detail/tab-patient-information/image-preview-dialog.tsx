@@ -1,5 +1,5 @@
-import { useTranslation } from 'react-i18next';
 import { DownloadSimpleIcon, ImageIcon, XIcon } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import {
   Dialog,
@@ -9,11 +9,7 @@ import {
   DialogTitle
 } from '@/components/dialogts/ui/dialog';
 import { Button } from '@/components/ui/button';
-import {
-  Tooltip,
-  TooltipPopup,
-  TooltipTrigger
-} from '@/components/ui/tooltip';
+import { Tooltip, TooltipPopup, TooltipTrigger } from '@/components/ui/tooltip';
 import type {
   PatientAttachment,
   PatientAttachmentsHook
@@ -35,7 +31,7 @@ export function ImagePreviewDialog(props: ImagePreviewDialogProps) {
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className="p-0 gap-0 overflow-hidden md:max-w-[90vw] md:max-h-[90vh]"
+        className="p-0 gap-0 overflow-hidden md:w-auto md:min-w-80 md:min-h-64 md:max-w-[85vw] md:max-h-[85vh]"
       >
         <DialogHeader className="flex flex-row items-center gap-3 px-5 pb-3 pt-4 bg-background-base border-b border-border-subtle md:bg-background-surface min-w-0">
           <div className="rounded-xl bg-background-base p-2 border shrink-0">
@@ -78,7 +74,7 @@ export function ImagePreviewDialog(props: ImagePreviewDialogProps) {
           <img
             src={attachment.url}
             alt={attachment.name}
-            className="max-w-full max-h-full object-contain rounded-lg"
+            className="max-w-full max-h-[70vh] object-contain rounded-lg"
           />
         </div>
       </DialogContent>

@@ -7,9 +7,9 @@ import {
   PlusIcon,
   ReceiptIcon,
   TrashIcon,
-  UserIcon
+  UserIcon,
+  XIcon
 } from '@phosphor-icons/react';
-import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { DeleteConfirmationDialog } from '@/components/dialogts/common/delete-confirmation-dialog/delete-confirmation-dialog';
 import { SidebarVisitCard } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-visit-card';
@@ -25,6 +25,7 @@ import {
 } from '@/components/ui/context-menu';
 import {
   Drawer,
+  DrawerClose,
   DrawerContent,
   DrawerHeader,
   DrawerTitle,
@@ -41,11 +42,11 @@ import type {
   SidebarVisitsHook,
   VisitFilter
 } from '@/hooks/pages/_app/patient-detail/sidebar-visits';
+import { useUserPreferencesStore } from '@/stores/user-preferences';
 
 interface SidebarVisitsProps {
   sidebarVisits: SidebarVisitsHook;
   stockItemsMap?: Record<string, VisitStockItem[]>;
-  selectedStockIds?: Record<string, Set<string>>;
   onSelectStockItem?: (visitId: string, item: StockItemListItem) => void;
   onRemoveStockItem?: (visitId: string, itemId: string) => void;
   onUpdateStockItemQuantity?: (
@@ -170,9 +171,7 @@ function VisitsListContent(props: VisitsListContentProps) {
                   onPayInvoice={() => handlePayInvoice(visit)}
                   onPrefetchInvoice={() => prefetchInvoice(visit)}
                   onUpdateVisit={diagram.updateVisit}
-                  selectedStockIds={
-                    props.selectedStockIds?.[visit.id] ?? new Set()
-                  }
+                  onRemoveToothTreatment={diagram.removeToothTreatment}
                   onSelectStockItem={(item) =>
                     props.onSelectStockItem?.(visit.id, item)
                   }
@@ -367,15 +366,22 @@ export function SidebarVisits(props: SidebarVisitsProps) {
         <DrawerContent
           side={direction === 'rtl' ? 'right' : 'left'}
           showCloseButton={false}
-          className="p-0 w-90 border-0"
+          className="p-0 w-full max-w-full sm:w-90 sm:max-w-90 border-0"
         >
           <div className="flex h-full min-h-0 flex-col bg-background-base safe-top safe-bottom">
-            <DrawerHeader className="px-4 py-3 border-b border-border-default">
+            <DrawerHeader className="flex w-full flex-row items-center justify-between gap-0 px-4 py-3 border-b border-border-default">
               <DrawerTitle className="text-base">
                 {useVisits
                   ? t('teethDiagram.visits')
                   : t('teethDiagram.invoices')}
               </DrawerTitle>
+              <DrawerClose
+                type="button"
+                className="rounded-sm p-2 hover:bg-muted focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                aria-label={t('common.close')}
+              >
+                <XIcon className="size-5" />
+              </DrawerClose>
             </DrawerHeader>
             <VisitFilterBadges
               activeFilters={activeFilters}
@@ -397,6 +403,25 @@ export function SidebarVisits(props: SidebarVisitsProps) {
                   useVisits={useVisits}
                 />
               </div>
+            </div>
+            <div
+              className="shrink-0 px-2 pt-2 border-t border-border-default"
+              style={{
+                paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom, 0px))'
+              }}
+            >
+              <Button
+                variant="primary"
+                size="lgp"
+                className="w-full justify-center gap-1.5"
+                onClick={diagram.createVisit}
+                disabled={diagram.isCreatingVisit}
+              >
+                <PlusIcon className="size-4" weight="bold" />
+                {useVisits
+                  ? t('teethDiagram.newVisit')
+                  : t('teethDiagram.newInvoice')}
+              </Button>
             </div>
           </div>
         </DrawerContent>

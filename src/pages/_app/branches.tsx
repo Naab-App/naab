@@ -47,7 +47,10 @@ export function BranchesPage() {
   const tabFilter = tab ?? 'all';
   const [search, setSearch] = useState<string>('');
   const branchFilterFields = useBranchFilterFields();
-  const serverFilters = useServerAdvancedFilters(branchFilterFields);
+  const serverFilters = useServerAdvancedFilters(
+    branchFilterFields,
+    'branches'
+  );
 
   const queryParams = useMemo(
     () =>

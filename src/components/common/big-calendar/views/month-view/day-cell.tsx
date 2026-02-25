@@ -3,8 +3,8 @@ import type {
   CalendarCell,
   CalendarEventWithPosition
 } from '@/@types/common/big-calendar';
-import { PlusIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import { AddVisitIcon } from '@/components/common/big-calendar/shared/add-visit-icon';
 import { EventBullet } from '@/components/common/big-calendar/shared/event-bullet';
 import { MonthEventBadge } from '@/components/common/big-calendar/shared/month-event-badge';
 import { cn } from '@/utils/common/cn';
@@ -100,7 +100,7 @@ export const DayCell = memo(function DayCell(props: DayCellProps) {
     <div
       role={canAddVisit ? 'button' : undefined}
       tabIndex={canAddVisit ? -1 : undefined}
-      onMouseDown={handleCellClick}
+      onClick={handleCellClick}
       className={cn(
         'group relative flex h-[139px] flex-col gap-1 border-s border-t py-1.5 lg:pb-2 lg:pt-1',
         props.isFirstColumn && 'border-s-0',
@@ -108,7 +108,7 @@ export const DayCell = memo(function DayCell(props: DayCellProps) {
       )}
     >
       <button
-        onMouseDown={handleNavigateToDay}
+        onClick={handleNavigateToDay}
         className={cn(
           'relative z-10 flex size-6 translate-x-1 items-center justify-center rounded-full text-xs font-semibold hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring lg:px-2 rtl:-translate-x-1',
           !currentMonth && 'opacity-20',
@@ -121,7 +121,7 @@ export const DayCell = memo(function DayCell(props: DayCellProps) {
       {canAddVisit && (
         <button
           type="button"
-          onMouseDown={handleAddVisit}
+          onClick={handleAddVisit}
           aria-label={t('bigCalendar.addVisit')}
           className={cn(
             'absolute top-1 end-1 z-10 hidden items-center gap-1 rounded-md px-1.5 py-1 text-xs font-medium text-muted-foreground opacity-0 pointer-events-none transition-opacity 2xl:flex',
@@ -130,7 +130,7 @@ export const DayCell = memo(function DayCell(props: DayCellProps) {
             !currentMonth && 'group-hover:opacity-60'
           )}
         >
-          <PlusIcon className="size-3.5" weight="bold" />
+          <AddVisitIcon className="size-3.5" />
           <span className="hidden sm:inline">{t('bigCalendar.addVisit')}</span>
         </button>
       )}
@@ -165,7 +165,7 @@ export const DayCell = memo(function DayCell(props: DayCellProps) {
       {hiddenEventsCount > 0 && (
         <button
           type="button"
-          onMouseDown={handleNavigateToDay}
+          onClick={handleNavigateToDay}
           className={cn(
             'relative z-10 h-4.5 w-full px-1.5 text-start text-xs font-semibold text-muted-foreground rounded hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
             !currentMonth && 'opacity-50'

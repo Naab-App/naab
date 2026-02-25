@@ -1,15 +1,11 @@
+import { useCallback, useRef } from 'react';
 import { ChartLineIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
-import type { TooltipProps } from 'recharts';
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { CardContent } from '@/components/ui/card';
-import {
-  ChartContainer,
-  ChartTooltip,
-  CursorFollowingChartTooltip
-} from '@/components/ui/chart';
+import { ChartContainer } from '@/components/ui/chart';
 import {
   Empty,
   EmptyDescription,
@@ -40,6 +36,20 @@ const SPINNER_ANIMATION = {
   transition: { duration: 0.2, ease: [0.16, 1, 0.3, 1] as const }
 };
 
+interface ChartMouseEvent {
+  activePayload?: Array<{
+    payload: {
+      originalDate?: string;
+      isMonthly?: boolean;
+      label?: string;
+      profit?: number;
+      expense?: number;
+    };
+    value: number;
+    name: string;
+  }>;
+}
+
 export function SectionContent(props: SectionContentProps) {
   const { t } = useTranslation();
   const sc = props.sectionContent;
@@ -64,6 +74,74 @@ export function SectionContent(props: SectionContentProps) {
     yAxisDomain,
     yAxisTicks
   } = sc;
+
+  const tooltipRef = useRef<HTMLDivElement>(null);
+  const labelRef = useRef<HTMLDivElement>(null);
+  const profitValueRef = useRef<HTMLSpanElement>(null);
+  const expenseValueRef = useRef<HTMLSpanElement>(null);
+  const rafIdRef = useRef(0);
+
+  const currencyFormatter = useRef(new Intl.NumberFormat('en', currencyFormat));
+  currencyFormatter.current = new Intl.NumberFormat('en', currencyFormat);
+
+  const handleChartMouseMove = useCallback(
+    (event: ChartMouseEvent) => {
+      const payload = event?.activePayload;
+      if (!payload?.length || isTouchScrolling) {
+        if (tooltipRef.current) tooltipRef.current.style.opacity = '0';
+
+        return;
+      }
+
+      const firstItem = payload[0]?.payload;
+      if (!firstItem) return;
+
+      cancelAnimationFrame(rafIdRef.current);
+      rafIdRef.current = requestAnimationFrame(() => {
+        const el = tooltipRef.current;
+        if (!el) return;
+
+        if (labelRef.current) {
+          let formattedLabel = firstItem.label ?? '';
+          if (firstItem.originalDate) {
+            const date = new Date(`${firstItem.originalDate}T00:00:00`);
+            const formatter = firstItem.isMonthly
+              ? tooltipMonthlyDateFormatter
+              : tooltipDailyDateFormatter;
+            formattedLabel = formatter.format(date);
+          }
+          labelRef.current.textContent = formattedLabel;
+        }
+
+        if (profitValueRef.current) {
+          profitValueRef.current.textContent = currencyFormatter.current.format(
+            firstItem.profit ?? 0
+          );
+        }
+        if (expenseValueRef.current) {
+          expenseValueRef.current.textContent =
+            currencyFormatter.current.format(firstItem.expense ?? 0);
+        }
+
+        const { x, y } = mousePosition.current;
+        el.style.left = `${x}px`;
+        el.style.top = `${y - 72}px`;
+        el.style.transform = 'translateX(-50%)';
+        el.style.opacity = '1';
+      });
+    },
+    [
+      isTouchScrolling,
+      mousePosition,
+      tooltipDailyDateFormatter,
+      tooltipMonthlyDateFormatter
+    ]
+  );
+
+  const handleChartMouseLeave = useCallback(() => {
+    cancelAnimationFrame(rafIdRef.current);
+    if (tooltipRef.current) tooltipRef.current.style.opacity = '0';
+  }, []);
 
   if (isLoading) {
     return (
@@ -118,6 +196,8 @@ export function SectionContent(props: SectionContentProps) {
             accessibilityLayer
             data={chartData}
             margin={{ left: 8, right: 8, top: 12, bottom: 0 }}
+            onMouseMove={handleChartMouseMove}
+            onMouseLeave={handleChartMouseLeave}
           >
             <defs>
               <linearGradient
@@ -181,39 +261,6 @@ export function SectionContent(props: SectionContentProps) {
               domain={yAxisDomain}
               ticks={yAxisTicks}
             />
-            <ChartTooltip
-              cursor={false}
-              content={(tooltipProps) => (
-                <CursorFollowingChartTooltip
-                  active={tooltipProps.active && !isTouchScrolling}
-                  payload={
-                    tooltipProps.payload as TooltipProps<
-                      number,
-                      string
-                    >['payload']
-                  }
-                  label={tooltipProps.label as string}
-                  coordinate={mousePosition.current}
-                  config={chartConfig}
-                  indicator="dot"
-                  numberFormat={currencyFormat}
-                  labelFormatter={(_, payload) => {
-                    const originalDate = payload?.[0]?.payload?.originalDate;
-                    const isMonthly = payload?.[0]?.payload?.isMonthly;
-                    if (originalDate) {
-                      const date = new Date(`${originalDate}T00:00:00`);
-                      const formatter = isMonthly
-                        ? tooltipMonthlyDateFormatter
-                        : tooltipDailyDateFormatter;
-
-                      return formatter.format(date);
-                    }
-
-                    return payload?.[0]?.payload?.label ?? '';
-                  }}
-                />
-              )}
-            />
             <Area
               dataKey="expense"
               type="monotone"
@@ -233,6 +280,47 @@ export function SectionContent(props: SectionContentProps) {
           </AreaChart>
         </ChartContainer>
       </figure>
+      <div
+        ref={tooltipRef}
+        className="pointer-events-none fixed z-50 rounded-md bg-background-surface px-2.5 py-1.5 text-xs shadow-md border border-border min-w-32"
+        style={{ opacity: 0, transition: 'opacity 50ms ease-out' }}
+      >
+        <div className="grid items-start gap-1.5">
+          <div ref={labelRef} className="font-medium" />
+          <div className="grid gap-1.5">
+            <div className="flex w-full items-center gap-2">
+              <div
+                className="h-2.5 w-2.5 shrink-0 rounded-xs"
+                style={{ backgroundColor: 'var(--primary)' }}
+              />
+              <div className="flex flex-1 justify-between items-center leading-normal">
+                <span className="text-muted-foreground">
+                  {chartConfig.profit.label}
+                </span>
+                <span
+                  ref={profitValueRef}
+                  className="text-foreground font-mono font-medium tabular-nums"
+                />
+              </div>
+            </div>
+            <div className="flex w-full items-center gap-2">
+              <div
+                className="h-2.5 w-2.5 shrink-0 rounded-xs"
+                style={{ backgroundColor: 'var(--error)' }}
+              />
+              <div className="flex flex-1 justify-between items-center leading-normal">
+                <span className="text-muted-foreground">
+                  {chartConfig.expense.label}
+                </span>
+                <span
+                  ref={expenseValueRef}
+                  className="text-foreground font-mono font-medium tabular-nums"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
       <AnimatePresence>
         {isRefetching && (
           <motion.div

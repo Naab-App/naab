@@ -82,6 +82,9 @@ export function usePermissions() {
     ? ((permissionsData as { dentistId?: string | null })?.dentistId ?? null)
     : null;
   const isDentist = dentistId !== null;
+  const commissionRate = canUsePermissions
+    ? ((permissionsData as { commissionRate?: number })?.commissionRate ?? 0)
+    : 0;
   const permissionsSet = useMemo(() => {
     if (!canUsePermissions) {
       return new Set<string>();
@@ -111,6 +114,7 @@ export function usePermissions() {
     isOwner,
     dentistId,
     isDentist,
+    commissionRate,
     hasPermission: can,
     hasAnyPermission: canAny,
     hasAllPermissions: canAll,

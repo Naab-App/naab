@@ -126,7 +126,7 @@ function Popover(props: React.ComponentProps<typeof PopoverPrimitive.Root>) {
 function PopoverTrigger(
   props: React.ComponentProps<typeof PopoverPrimitive.Trigger>
 ) {
-  const { onMouseDown: onMouseDownProp, ...triggerProps } = props;
+  const { onClick: onClickProp, ...triggerProps } = props;
   const mode = usePopoverMode();
   const popoverOpenContext = React.useContext(PopoverOpenContext);
   const cleanupRef = React.useRef<(() => void) | null>(null);
@@ -135,9 +135,9 @@ function PopoverTrigger(
     return () => cleanupRef.current?.();
   }, []);
 
-  const handleMouseDown = React.useCallback(
+  const handleClick = React.useCallback(
     (event: React.MouseEvent<HTMLButtonElement>) => {
-      onMouseDownProp?.(event as never);
+      onClickProp?.(event as never);
       if (event.button !== 0 || event.defaultPrevented) return;
       if (popoverOpenContext && !popoverOpenContext.isOpen) {
         popoverOpenContext.openedByMouseDown.current = true;
@@ -158,18 +158,18 @@ function PopoverTrigger(
         };
       }
     },
-    [onMouseDownProp, popoverOpenContext]
+    [onClickProp, popoverOpenContext]
   );
 
   if (mode === 'drawer') {
-    return <DrawerTrigger {...triggerProps} onMouseDown={handleMouseDown} />;
+    return <DrawerTrigger {...triggerProps} onClick={handleClick} />;
   }
 
   return (
     <PopoverPrimitive.Trigger
       data-slot="popover-trigger"
       {...triggerProps}
-      onMouseDown={handleMouseDown}
+      onClick={handleClick}
     />
   );
 }
@@ -183,6 +183,7 @@ function PopoverContent(props: PopoverContentProps) {
     children,
     onInteractOutside,
     onPointerDownOutside,
+    onCloseAutoFocus,
     ...contentProps
   } = props;
   const mode = usePopoverMode();
@@ -216,6 +217,14 @@ function PopoverContent(props: PopoverContentProps) {
     [onPointerDownOutside, shouldContainOutsideInteractions]
   );
 
+  const handleCloseAutoFocus = React.useCallback(
+    (event: Event) => {
+      event.preventDefault();
+      onCloseAutoFocus?.(event);
+    },
+    [onCloseAutoFocus]
+  );
+
   if (mode === 'drawer') {
     return (
       <DrawerContent
@@ -226,6 +235,7 @@ function PopoverContent(props: PopoverContentProps) {
           'max-h-[85dvh] !w-full !max-w-none overflow-y-auto p-0',
           className
         )}
+        onCloseAutoFocus={handleCloseAutoFocus}
       >
         {children}
       </DrawerContent>
@@ -240,6 +250,7 @@ function PopoverContent(props: PopoverContentProps) {
         align={align}
         sideOffset={sideOffset}
         collisionPadding={collisionPadding}
+        onCloseAutoFocus={handleCloseAutoFocus}
         onInteractOutside={handleInteractOutside}
         onPointerDownOutside={handlePointerDownOutside}
         className={cn(

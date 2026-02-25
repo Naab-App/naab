@@ -1,0 +1,403 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { StockItemListItem } from '@/api/stock/types';
+import {
+  CheckIcon,
+  CubeIcon,
+  MagnifyingGlassIcon,
+  PlusIcon,
+  SpinnerIcon
+} from '@phosphor-icons/react';
+import type { TFunction } from 'i18next';
+import { ProductImage } from '@/components/common/product-image/product-image';
+import { QuantityStepper } from '@/components/common/quantity-stepper/quantity-stepper';
+import { TruncateText } from '@/components/common/truncate-text';
+import {
+  Dialog,
+  DialogCancelButton,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle
+} from '@/components/dialogts/ui/dialog';
+import type { VisitStockItem } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/tab-teeth-diagram';
+import { Button } from '@/components/ui/button';
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle
+} from '@/components/ui/empty';
+import { Input } from '@/components/ui/input';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger
+} from '@/components/ui/popover';
+import { useProductPicker } from '@/hooks/pages/_app/stock/product-picker';
+
+interface StockItemsDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  branchId: string;
+  stockItems: VisitStockItem[];
+  onSelectStockItem: (item: StockItemListItem) => void;
+  onUpdateStockItemQuantity: (stockItemId: string, quantity: number) => void;
+  onRemoveStockItem: (itemId: string) => void;
+  t: TFunction;
+}
+
+export function StockItemsDialog(props: StockItemsDialogProps) {
+  const {
+    open,
+    onOpenChange,
+    branchId,
+    stockItems,
+    onSelectStockItem,
+    onUpdateStockItemQuantity,
+    onRemoveStockItem,
+    t
+  } = props;
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [draftItems, setDraftItems] = useState<VisitStockItem[]>([]);
+  const snapshotRef = useRef<VisitStockItem[]>([]);
+
+  useEffect(() => {
+    if (open) {
+      const snapshot = [...stockItems];
+      setDraftItems(snapshot);
+      snapshotRef.current = snapshot;
+    }
+  }, [open, stockItems]);
+
+  const draftSelectedIds = useMemo(
+    () => new Set(draftItems.map((item) => item.stockItemId)),
+    [draftItems]
+  );
+
+  const handleDraftSelect = useCallback((item: StockItemListItem) => {
+    setDraftItems((prev) => {
+      if (prev.some((d) => d.stockItemId === item.id)) {
+        return prev.filter((d) => d.stockItemId !== item.id);
+      }
+
+      return [
+        ...prev,
+        {
+          id: `draft-${item.id}`,
+          stockItemId: item.id,
+          name: item.name,
+          imageUrl: item.imageUrl,
+          quantity: 1
+        }
+      ];
+    });
+  }, []);
+
+  const handleDraftRemove = useCallback((stockItemId: string) => {
+    setDraftItems((prev) => prev.filter((d) => d.stockItemId !== stockItemId));
+  }, []);
+
+  const productPicker = useProductPicker({
+    branchId,
+    selectedIds: draftSelectedIds,
+    onSelect: handleDraftSelect,
+    onRemove: handleDraftRemove
+  });
+
+  const handleDraftUpdateQuantity = useCallback(
+    (itemId: string, quantity: number) => {
+      if (quantity === 0) {
+        setDraftItems((prev) => prev.filter((d) => d.id !== itemId));
+      } else {
+        setDraftItems((prev) =>
+          prev.map((d) => (d.id === itemId ? { ...d, quantity } : d))
+        );
+      }
+    },
+    []
+  );
+
+  const filteredItems = useMemo(() => {
+    if (!searchQuery.trim()) return draftItems;
+    const query = searchQuery.trim().toLowerCase();
+
+    return draftItems.filter((item) => item.name.toLowerCase().includes(query));
+  }, [draftItems, searchQuery]);
+
+  const { handleOpenChange: closeProductPicker } = productPicker;
+
+  const handleClose = useCallback(
+    (nextOpen: boolean) => {
+      onOpenChange(nextOpen);
+      if (!nextOpen) {
+        setSearchQuery('');
+        closeProductPicker(false);
+      }
+    },
+    [onOpenChange, closeProductPicker]
+  );
+
+  const handleSave = useCallback(() => {
+    const original = snapshotRef.current;
+    const originalMap = new Map(original.map((item) => [item.id, item]));
+    const draftMap = new Map(draftItems.map((item) => [item.id, item]));
+
+    for (const item of original) {
+      if (!draftMap.has(item.id)) {
+        onRemoveStockItem(item.id);
+      }
+    }
+
+    for (const item of draftItems) {
+      const orig = originalMap.get(item.id);
+      if (!orig) {
+        onSelectStockItem({
+          id: item.stockItemId,
+          name: item.name,
+          imageUrl: item.imageUrl
+        } as StockItemListItem);
+      } else if (orig.quantity !== item.quantity) {
+        onUpdateStockItemQuantity(item.id, item.quantity);
+      }
+    }
+
+    handleClose(false);
+  }, [
+    draftItems,
+    onRemoveStockItem,
+    onSelectStockItem,
+    onUpdateStockItemQuantity,
+    handleClose
+  ]);
+
+  return (
+    <Dialog open={open} onOpenChange={handleClose}>
+      <DialogContent
+        className="md:max-w-[480px] gap-0 p-0 overflow-hidden"
+        showCloseButton
+      >
+        <DialogHeader className="flex flex-row items-center gap-2 px-6 pt-0 pb-3 bg-background-base border-b border-border-subtle md:pt-4 md:bg-background-surface min-w-0 shrink-0">
+          <div className="rounded-xl bg-background-base p-2 border shrink-0">
+            <CubeIcon size={24} weight="duotone" />
+          </div>
+          <DialogTitle>{t('stock.restockDialog.products')}</DialogTitle>
+        </DialogHeader>
+        <div className="shrink-0 px-4 pt-3 pb-2 flex items-center gap-2">
+          <Input
+            size="lg"
+            className="flex-1 min-w-0"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={`${t('stock.restockDialog.searchPlaceholder')}\u2026`}
+            prefixIcon={
+              <MagnifyingGlassIcon className="size-4.5" weight="regular" />
+            }
+            autoFocus
+          />
+          <ProductPickerAction productPicker={productPicker} t={t} />
+        </div>
+        <div className="mx-4 border-b border-border-subtle" />
+        <div className="overflow-hidden">
+          <div className="overflow-y-auto overscroll-contain h-63">
+            {filteredItems.length === 0 ? (
+              <div className="flex items-center justify-center h-full">
+                <Empty>
+                  <EmptyHeader>
+                    <EmptyMedia variant="icon">
+                      <CubeIcon className="size-5" weight="duotone" />
+                    </EmptyMedia>
+                    <EmptyTitle>
+                      {searchQuery
+                        ? t('stock.restockDialog.noProducts')
+                        : t('stock.restockDialog.emptyStateTitle')}
+                    </EmptyTitle>
+                    {!searchQuery && (
+                      <EmptyDescription>
+                        {t('stock.restockDialog.emptyStateDescription')}
+                      </EmptyDescription>
+                    )}
+                  </EmptyHeader>
+                </Empty>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-3 p-3">
+                {filteredItems.map((item) => (
+                  <div
+                    key={item.id}
+                    className="flex items-center gap-3 rounded-xl border border-border-default bg-background-base p-3 transition-colors hover:bg-background-surface"
+                  >
+                    <ProductImage
+                      name={item.name}
+                      imageUrl={item.imageUrl}
+                      size="md"
+                    />
+                    <span className="min-w-0 flex-1 text-sm font-medium text-text-primary truncate">
+                      {item.name}
+                    </span>
+                    <QuantityStepper
+                      size="md"
+                      value={item.quantity}
+                      min={0}
+                      onChange={(quantity) =>
+                        handleDraftUpdateQuantity(item.id, quantity)
+                      }
+                      className="shrink-0"
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+        <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
+          <DialogCancelButton layout="dialogAction">
+            {t('common.close')}
+          </DialogCancelButton>
+          <Button
+            type="button"
+            variant="primary"
+            layout="dialogAction"
+            onClick={handleSave}
+          >
+            {t('common.save')}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function ProductPickerAction(props: {
+  productPicker: ReturnType<typeof useProductPicker>;
+  t: TFunction;
+}) {
+  return (
+    <Popover
+      open={props.productPicker.isOpen}
+      onOpenChange={props.productPicker.handleOpenChange}
+    >
+      <PopoverTrigger asChild>
+        <Button
+          type="button"
+          variant="outline"
+          size="lgp"
+          className="gap-1.5 shrink-0"
+        >
+          <PlusIcon className="size-4" weight="bold" aria-hidden="true" />
+          {props.t('common.add')}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent
+        align="end"
+        sideOffset={8}
+        className="w-80 overflow-hidden p-0"
+      >
+        <div className="flex items-center gap-2 border-b border-border-default px-3 py-2.5">
+          <MagnifyingGlassIcon
+            className="size-4 text-text-tertiary"
+            weight="regular"
+            aria-hidden="true"
+          />
+          <input
+            ref={props.productPicker.searchInputRef}
+            type="text"
+            aria-label={props.t('stock.restockDialog.searchPlaceholder')}
+            autoComplete="off"
+            spellCheck={false}
+            value={props.productPicker.searchQuery}
+            onChange={(event) =>
+              props.productPicker.setSearchQuery(event.target.value)
+            }
+            onKeyDown={props.productPicker.handleKeyDown}
+            placeholder={`${props.t('stock.restockDialog.searchPlaceholder')}\u2026`}
+            className="flex-1 bg-transparent text-sm text-text-primary outline-none focus-visible:ring-0 placeholder:text-text-tertiary"
+          />
+        </div>
+        <div
+          ref={props.productPicker.setScrollElement}
+          className="max-h-64 overflow-auto overscroll-contain"
+        >
+          {props.productPicker.isLoading ? (
+            <div className="flex items-center justify-center gap-2 py-6 text-sm text-text-secondary">
+              <SpinnerIcon className="size-4 animate-spin" aria-hidden="true" />
+              <span>{props.t('common.loading')}</span>
+            </div>
+          ) : props.productPicker.filteredItems.length === 0 ? (
+            <div className="flex items-center justify-center py-6">
+              <Empty>
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <CubeIcon className="size-5" weight="duotone" />
+                  </EmptyMedia>
+                  <EmptyTitle>
+                    {props.t('stock.restockDialog.noProducts')}
+                  </EmptyTitle>
+                </EmptyHeader>
+              </Empty>
+            </div>
+          ) : (
+            <>
+              <div
+                className="relative w-full"
+                style={{
+                  height: `${props.productPicker.virtualizer.getTotalSize()}px`
+                }}
+              >
+                {props.productPicker.virtualizer
+                  .getVirtualItems()
+                  .map((virtualItem) => {
+                    const item =
+                      props.productPicker.filteredItems[virtualItem.index];
+                    if (!item) return null;
+
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => props.productPicker.handleSelect(item)}
+                        style={{
+                          height: `${virtualItem.size}px`,
+                          transform: `translateY(${virtualItem.start}px)`
+                        }}
+                        className="absolute inset-x-1 top-0 flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 transition-colors hover:bg-secondary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                      >
+                        <ProductImage
+                          name={item.name}
+                          imageUrl={item.imageUrl}
+                          size="md"
+                        />
+                        <TruncateText
+                          as="p"
+                          className="min-w-0 text-start text-sm font-medium text-text-primary"
+                        >
+                          {item.name}
+                        </TruncateText>
+                        {props.productPicker.selectedIds.has(item.id) && (
+                          <CheckIcon
+                            className="size-4 shrink-0 text-primary ms-auto"
+                            weight="bold"
+                            aria-hidden="true"
+                          />
+                        )}
+                      </button>
+                    );
+                  })}
+              </div>
+              {props.productPicker.isFetchingNextPage && (
+                <div className="flex items-center justify-center gap-2 py-3 text-sm text-text-secondary">
+                  <SpinnerIcon
+                    className="size-4 animate-spin"
+                    aria-hidden="true"
+                  />
+                  <span>{props.t('common.loading')}</span>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}

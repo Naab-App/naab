@@ -1,20 +1,18 @@
-import {
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useState
-} from 'react';
+import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import type { Icon } from '@phosphor-icons/react';
 import { MagnifyingGlassIcon, SpinnerIcon } from '@phosphor-icons/react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { TruncateText } from '@/components/common/truncate-text';
 import {
   Dialog,
+  DialogCancelButton,
   DialogContent,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   useDialog
 } from '@/components/dialogts/ui/dialog';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/utils/common/cn';
 
@@ -22,9 +20,15 @@ export interface DialogListWrapperProps<T extends { id: string }> {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
+  titleExtra?: ReactNode;
   icon: Icon;
   items: T[];
   renderItem: (props: { item: T; isOptimistic: boolean }) => ReactNode;
+  renderRow?: (props: {
+    item: T;
+    style: React.CSSProperties;
+    children: ReactNode;
+  }) => ReactNode;
   onItemSelect: (item: T) => void;
   isLoading: boolean;
   isFetching?: boolean;
@@ -34,16 +38,28 @@ export interface DialogListWrapperProps<T extends { id: string }> {
   searchQuery: string;
   onSearchChange: (value: string) => void;
   emptyMessage?: string;
+  emptyState?: ReactNode;
   searchPlaceholder?: string;
   estimateSize?: number;
   maxWidth?: string;
+  action?: ReactNode;
+  cancelLabel?: string;
+  confirmLabel?: string;
+  onConfirm?: () => void;
+  confirmDisabled?: boolean;
 }
 
 interface DialogListContentProps<T extends { id: string }> {
   title: string;
+  titleExtra?: ReactNode;
   icon: Icon;
   items: T[];
   renderItem: (props: { item: T; isOptimistic: boolean }) => ReactNode;
+  renderRow?: (props: {
+    item: T;
+    style: React.CSSProperties;
+    children: ReactNode;
+  }) => ReactNode;
   optimisticId: string | null;
   onSelect: (item: T) => void;
   isLoading: boolean;
@@ -54,9 +70,15 @@ interface DialogListContentProps<T extends { id: string }> {
   searchQuery: string;
   onSearchChange: (value: string) => void;
   emptyMessage?: string;
+  emptyState?: ReactNode;
   searchPlaceholder?: string;
   estimateSize?: number;
   maxWidth?: string;
+  action?: ReactNode;
+  cancelLabel?: string;
+  confirmLabel?: string;
+  onConfirm?: () => void;
+  confirmDisabled?: boolean;
 }
 
 const SCROLL_THRESHOLD = 0.8;
@@ -72,14 +94,15 @@ function DialogListContent<T extends { id: string }>(
   const IconComponent = props.icon;
   const maxWidth = props.maxWidth ?? 'md:max-w-[480px]';
   const estimateSize = props.estimateSize ?? 56;
+  const hasFooter = !!(props.cancelLabel && props.confirmLabel);
 
   const virtualizer = useVirtualizer({
     count: props.items.length,
     getScrollElement: () => scrollElement,
     estimateSize: () => estimateSize,
     overscan: 5,
-    paddingStart: 4,
-    paddingEnd: 4
+    paddingStart: 8,
+    paddingEnd: 8
   });
 
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = props;
@@ -112,11 +135,13 @@ function DialogListContent<T extends { id: string }>(
           <DialogTitle>
             <TruncateText>{props.title}</TruncateText>
           </DialogTitle>
+          {props.titleExtra}
         </DialogHeader>
       )}
-      <div className="shrink-0 px-4 pt-3 pb-2">
+      <div className="shrink-0 px-4 pt-3 pb-2 flex items-center gap-2">
         <Input
-          size="md"
+          size="lg"
+          className="flex-1 min-w-0"
           value={props.searchQuery}
           onChange={(e) => props.onSearchChange(e.target.value)}
           placeholder={props.searchPlaceholder}
@@ -130,7 +155,9 @@ function DialogListContent<T extends { id: string }>(
           }
           autoFocus
         />
+        {props.action}
       </div>
+      <div className="mx-4 border-b border-border-subtle" />
       <div
         ref={setScrollElement}
         className="flex-1 min-h-0 overflow-y-auto overscroll-contain"
@@ -140,9 +167,15 @@ function DialogListContent<T extends { id: string }>(
             <SpinnerIcon className="size-5 animate-spin text-text-secondary" />
           </div>
         ) : props.items.length === 0 ? (
-          <div className="py-12 text-center text-sm text-text-secondary">
-            {props.emptyMessage}
-          </div>
+          props.emptyState ? (
+            <div className="flex items-center justify-center py-12 px-6">
+              {props.emptyState}
+            </div>
+          ) : (
+            <div className="py-12 text-center text-sm text-text-secondary">
+              {props.emptyMessage}
+            </div>
+          )
         ) : (
           <>
             <div
@@ -153,6 +186,23 @@ function DialogListContent<T extends { id: string }>(
                 const item = props.items[virtualItem.index];
                 if (!item) return null;
                 const isOptimistic = props.optimisticId === item.id;
+                const itemContent = props.renderItem({ item, isOptimistic });
+                const itemStyle = {
+                  height: `${virtualItem.size}px`,
+                  transform: `translateY(${virtualItem.start}px)`
+                };
+
+                if (props.renderRow) {
+                  return (
+                    <div key={item.id}>
+                      {props.renderRow({
+                        item,
+                        style: itemStyle,
+                        children: itemContent
+                      })}
+                    </div>
+                  );
+                }
 
                 return (
                   <button
@@ -160,13 +210,10 @@ function DialogListContent<T extends { id: string }>(
                     type="button"
                     onClick={() => props.onSelect(item)}
                     disabled={props.optimisticId !== null}
-                    style={{
-                      height: `${virtualItem.size}px`,
-                      transform: `translateY(${virtualItem.start}px)`
-                    }}
+                    style={itemStyle}
                     className="absolute inset-x-1 top-0 flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 transition-colors hover:bg-secondary/40 disabled:cursor-default"
                   >
-                    {props.renderItem({ item, isOptimistic })}
+                    {itemContent}
                   </button>
                 );
               })}
@@ -179,6 +226,22 @@ function DialogListContent<T extends { id: string }>(
           </>
         )}
       </div>
+      {hasFooter && (
+        <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
+          <DialogCancelButton layout="dialogAction">
+            {props.cancelLabel}
+          </DialogCancelButton>
+          <Button
+            type="button"
+            variant="primary"
+            layout="dialogAction"
+            onClick={props.onConfirm}
+            disabled={props.confirmDisabled}
+          >
+            {props.confirmLabel}
+          </Button>
+        </DialogFooter>
+      )}
     </DialogContent>
   );
 }
@@ -208,9 +271,11 @@ export function DialogListWrapper<T extends { id: string }>(
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
       <DialogListContent
         title={props.title}
+        titleExtra={props.titleExtra}
         icon={props.icon}
         items={props.items}
         renderItem={props.renderItem}
+        renderRow={props.renderRow}
         isLoading={props.isLoading}
         isFetching={props.isFetching}
         isFetchingNextPage={props.isFetchingNextPage}
@@ -219,11 +284,17 @@ export function DialogListWrapper<T extends { id: string }>(
         searchQuery={props.searchQuery}
         onSearchChange={props.onSearchChange}
         emptyMessage={props.emptyMessage}
+        emptyState={props.emptyState}
         searchPlaceholder={props.searchPlaceholder}
         estimateSize={props.estimateSize}
         maxWidth={props.maxWidth}
         optimisticId={optimisticId}
         onSelect={handleSelect}
+        action={props.action}
+        cancelLabel={props.cancelLabel}
+        confirmLabel={props.confirmLabel}
+        onConfirm={props.onConfirm}
+        confirmDisabled={props.confirmDisabled}
       />
     </Dialog>
   );

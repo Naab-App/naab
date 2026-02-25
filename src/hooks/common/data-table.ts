@@ -145,12 +145,15 @@ export function useDataTable<TData, TValue = unknown>(
 
   const handleSortingChange = useCallback(
     (updater: SortingState | ((old: SortingState) => SortingState)) => {
-      const newSorting =
-        typeof updater === 'function' ? updater(sorting) : updater;
-      setSorting(newSorting);
-      onSortingChangeProp?.(newSorting);
+      setSorting((prev) => {
+        const newSorting =
+          typeof updater === 'function' ? updater(prev) : updater;
+        onSortingChangeProp?.(newSorting);
+
+        return newSorting;
+      });
     },
-    [sorting, onSortingChangeProp]
+    [onSortingChangeProp]
   );
 
   const serverTotal = isServerPaginated ? stableServerTotal : 0;

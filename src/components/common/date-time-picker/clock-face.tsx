@@ -189,7 +189,7 @@ export function ClockFace(props: ClockFaceProps) {
         <div className="flex items-center">
           <button
             type="button"
-            onMouseDown={() => props.dateTimePicker.setSelectionMode('hour')}
+            onClick={() => props.dateTimePicker.setSelectionMode('hour')}
             className={cn(
               'w-12 h-10 flex items-center justify-center text-2xl font-semibold rounded-md transition-colors',
               props.dateTimePicker.selectionMode === 'hour'
@@ -243,7 +243,7 @@ export function ClockFace(props: ClockFaceProps) {
       <div
         ref={props.dateTimePicker.clockRef}
         className="relative w-48 h-48 rounded-full bg-muted/40 ring-1 ring-border/50 select-none cursor-pointer"
-        onMouseDown={handleMouseDown}
+        onClick={handleMouseDown}
         onTouchStart={handleTouchStart}
       >
         <svg className="absolute inset-0 w-full h-full" viewBox="0 0 192 192">

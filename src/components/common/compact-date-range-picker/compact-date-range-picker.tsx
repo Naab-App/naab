@@ -118,7 +118,7 @@ export function CompactDateRangePicker(props: CompactDateRangePickerProps) {
             <span
               role="button"
               tabIndex={0}
-              onMouseDown={handleClear}
+              onClick={handleClear}
               onKeyDown={(e) => e.key === 'Enter' && handleClear(e)}
               className="ms-1 rounded-full hover:bg-background-elevated p-0.5"
             >

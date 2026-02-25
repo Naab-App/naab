@@ -9,7 +9,6 @@ import { useDialogSubmit } from '@/hooks/common/use-dialog-submit';
 import { useDirection } from '@/hooks/common/use-direction';
 import { useDialogsStore } from '@/stores/dialogs/store';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
-import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
 
 const LOADING_ANIMATION = {
@@ -241,6 +240,7 @@ function DialogContent(
     isLoading = false,
     style,
     onOpenAutoFocus,
+    onCloseAutoFocus,
     onInteractOutside,
     onPointerDownOutside,
     ['aria-describedby']: ariaDescribedBy = undefined,
@@ -252,7 +252,6 @@ function DialogContent(
   const onClose = dialog?.onClose ?? (() => {});
   const { isMobile } = useBreakpoint();
   const direction = useDirection();
-  const shouldAutoFocus = canAutoFocus();
   const dialogReducedMotion = useDialogReducedMotion();
 
   const loadingAnimation = dialogReducedMotion
@@ -280,17 +279,13 @@ function DialogContent(
 
       event.preventDefault();
 
-      if (!shouldAutoFocus) {
-        return;
-      }
-
       const firstInput = getFirstFocusableInput(content);
 
       if (firstInput) {
         firstInput.focus({ preventScroll: true });
       }
     },
-    [onOpenAutoFocus, shouldAutoFocus]
+    [onOpenAutoFocus]
   );
 
   const handleInteractOutside = React.useCallback(
@@ -323,6 +318,14 @@ function DialogContent(
     [onPointerDownOutside]
   );
 
+  const handleCloseAutoFocus = React.useCallback(
+    (event: Event) => {
+      event.preventDefault();
+      onCloseAutoFocus?.(event);
+    },
+    [onCloseAutoFocus]
+  );
+
   if (isMobile) {
     const { ref: _drawerRef, ...drawerContentProps } = contentProps;
 
@@ -347,6 +350,7 @@ function DialogContent(
           showCloseButton={showCloseButton}
           showDragHandle={showDragHandle}
           onOpenAutoFocus={handleOpenAutoFocus}
+          onCloseAutoFocus={handleCloseAutoFocus}
           onInteractOutside={handleInteractOutside}
           onPointerDownOutside={handlePointerDownOutside}
           aria-describedby={ariaDescribedBy}
@@ -386,6 +390,7 @@ function DialogContent(
         data-dms-dialog-open={open ? 'true' : undefined}
         dir={direction}
         onOpenAutoFocus={handleOpenAutoFocus}
+        onCloseAutoFocus={handleCloseAutoFocus}
         onInteractOutside={handleInteractOutside}
         onPointerDownOutside={handlePointerDownOutside}
         aria-describedby={ariaDescribedBy}

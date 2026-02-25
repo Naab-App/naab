@@ -6,9 +6,8 @@ import {
   useState
 } from 'react';
 import type { CalendarEvent } from '@/@types/common/big-calendar';
-import { parseISO } from 'date-fns';
 import { DEFAULT_PIXELS_PER_HOUR } from '@/utils/common/big-calendar';
-import { getTimePartsInTimeZone } from '@/utils/common/time-zone';
+import type { TimeGridMinuteBounds } from '@/utils/common/big-calendar-segments';
 
 const VIEWPORT_SELECTOR = '[data-slot="scroll-area-viewport"]';
 const SCROLL_EDGE_EPSILON = 2;
@@ -23,32 +22,25 @@ function getScrollViewport(
 }
 
 function getEventPixelBounds(
-  event: CalendarEvent,
+  event: TimeGridMinuteBounds,
   earliestEventHour: number,
-  timeZone?: string,
   pixelsPerHour = DEFAULT_PIXELS_PER_HOUR
 ): { topPixels: number; bottomPixels: number } {
-  const start = parseISO(event.startDate);
-  const end = parseISO(event.endDate);
-
-  const startParts = getTimePartsInTimeZone(start, timeZone);
-  const endParts = getTimePartsInTimeZone(end, timeZone);
-  const startMinutes = startParts.hour * 60 + startParts.minute;
-  const endMinutes = endParts.hour * 60 + endParts.minute;
   const firstHourMinutes = earliestEventHour * 60;
 
-  const topPixels = ((startMinutes - firstHourMinutes) / 60) * pixelsPerHour;
-  const bottomPixels = ((endMinutes - firstHourMinutes) / 60) * pixelsPerHour;
+  const topPixels =
+    ((event.startMinutes - firstHourMinutes) / 60) * pixelsPerHour;
+  const bottomPixels =
+    ((event.endMinutes - firstHourMinutes) / 60) * pixelsPerHour;
 
   return { topPixels, bottomPixels };
 }
 
 interface UseColumnOverflowOptions {
   scrollAreaRef: RefObject<HTMLDivElement | null>;
-  eventsByColumnId: Map<string, CalendarEvent[]>;
+  eventsByColumnId: Map<string, TimeGridMinuteBounds[]>;
   earliestEventHour: number;
   headerOffset?: number;
-  timeZone?: string;
   pixelsPerHour?: number;
 }
 
@@ -74,7 +66,6 @@ export function useColumnOverflow(
     eventsByColumnId,
     earliestEventHour,
     headerOffset = 0,
-    timeZone,
     pixelsPerHour = DEFAULT_PIXELS_PER_HOUR
   } = options;
 
@@ -112,8 +103,27 @@ export function useColumnOverflow(
 
     updateScrollState();
 
+    const SCROLL_THROTTLE_MS = 100;
+    let scrollLastRun = 0;
+    let scrollTimeoutId: ReturnType<typeof setTimeout> | null = null;
+
     const handleScroll = () => {
-      updateScrollState();
+      const now = Date.now();
+      const elapsed = now - scrollLastRun;
+      if (elapsed >= SCROLL_THROTTLE_MS || scrollLastRun === 0) {
+        scrollLastRun = now;
+        updateScrollState();
+        if (scrollTimeoutId !== null) {
+          clearTimeout(scrollTimeoutId);
+          scrollTimeoutId = null;
+        }
+      } else if (scrollTimeoutId === null) {
+        scrollTimeoutId = setTimeout(() => {
+          scrollTimeoutId = null;
+          scrollLastRun = Date.now();
+          updateScrollState();
+        }, SCROLL_THROTTLE_MS - elapsed);
+      }
     };
 
     const THROTTLE_MS = 150;
@@ -147,6 +157,7 @@ export function useColumnOverflow(
     return () => {
       viewport.removeEventListener('scroll', handleScroll);
       resizeObserver.disconnect();
+      if (scrollTimeoutId !== null) clearTimeout(scrollTimeoutId);
       if (resizeTimeoutId !== null) clearTimeout(resizeTimeoutId);
     };
   }, [getViewport, updateScrollState]);
@@ -160,13 +171,13 @@ export function useColumnOverflow(
       result.set(
         columnId,
         events.map((event) =>
-          getEventPixelBounds(event, earliestEventHour, timeZone, pixelsPerHour)
+          getEventPixelBounds(event, earliestEventHour, pixelsPerHour)
         )
       );
     }
 
     return result;
-  }, [eventsByColumnId, earliestEventHour, timeZone, pixelsPerHour]);
+  }, [eventsByColumnId, earliestEventHour, pixelsPerHour]);
 
   return useMemo(() => {
     const { scrollTop, viewportHeight } = scrollState;
@@ -355,8 +366,27 @@ export function useHorizontalColumnOverflow(
 
     updateHorizontalScroll();
 
+    const SCROLL_THROTTLE_MS = 100;
+    let scrollLastRun = 0;
+    let scrollTimeoutId: ReturnType<typeof setTimeout> | null = null;
+
     const handleScroll = () => {
-      updateHorizontalScroll();
+      const now = Date.now();
+      const elapsed = now - scrollLastRun;
+      if (elapsed >= SCROLL_THROTTLE_MS || scrollLastRun === 0) {
+        scrollLastRun = now;
+        updateHorizontalScroll();
+        if (scrollTimeoutId !== null) {
+          clearTimeout(scrollTimeoutId);
+          scrollTimeoutId = null;
+        }
+      } else if (scrollTimeoutId === null) {
+        scrollTimeoutId = setTimeout(() => {
+          scrollTimeoutId = null;
+          scrollLastRun = Date.now();
+          updateHorizontalScroll();
+        }, SCROLL_THROTTLE_MS - elapsed);
+      }
     };
 
     const THROTTLE_MS = 150;
@@ -389,6 +419,7 @@ export function useHorizontalColumnOverflow(
     return () => {
       viewport.removeEventListener('scroll', handleScroll);
       resizeObserver.disconnect();
+      if (scrollTimeoutId !== null) clearTimeout(scrollTimeoutId);
       if (resizeTimeoutId !== null) clearTimeout(resizeTimeoutId);
     };
   }, [getViewport, updateHorizontalScroll]);

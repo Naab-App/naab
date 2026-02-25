@@ -41,6 +41,11 @@ export function StepsDialog(props: StepsDialogProps) {
 
   const open = isControlled ? openProp : uncontrolledOpen;
 
+  const [delayedRootOpen, setDelayedRootOpen] = React.useState(open ?? false);
+  const [isClosing, setIsClosing] = React.useState(false);
+
+  const effectiveOpen = (open ?? false) && !isClosing;
+
   const handleOpenChange = React.useCallback(
     (nextOpen: boolean) => {
       if (nextOpen && typeof document !== 'undefined') {
@@ -49,10 +54,18 @@ export function StepsDialog(props: StepsDialogProps) {
           activeElement.blur();
         }
       }
-      if (!isControlled) setUncontrolledOpen(nextOpen);
-      onOpenChange?.(nextOpen);
-      if (!nextOpen) {
-        setTimeout(() => setActiveStep(defaultStep), EXIT_ANIMATION_DURATION);
+      if (nextOpen) {
+        setIsClosing(false);
+        if (!isControlled) setUncontrolledOpen(true);
+        onOpenChange?.(true);
+      } else {
+        setIsClosing(true);
+        setTimeout(() => {
+          setIsClosing(false);
+          if (!isControlled) setUncontrolledOpen(false);
+          onOpenChange?.(false);
+          setActiveStep(defaultStep);
+        }, EXIT_ANIMATION_DURATION);
       }
     },
     [isControlled, onOpenChange, defaultStep]
@@ -65,7 +78,7 @@ export function StepsDialog(props: StepsDialogProps) {
   React.useEffect(() => {
     const dialogId = dialogIdRef.current;
     const { registerDialog, unregisterDialog } = useDialogsStore.getState();
-    if (open) {
+    if (effectiveOpen) {
       registerDialog(dialogId, closeDialog);
     } else {
       unregisterDialog(dialogId);
@@ -74,12 +87,10 @@ export function StepsDialog(props: StepsDialogProps) {
     return () => {
       unregisterDialog(dialogId);
     };
-  }, [open, closeDialog]);
-
-  const [delayedRootOpen, setDelayedRootOpen] = React.useState(open ?? false);
+  }, [effectiveOpen, closeDialog]);
 
   React.useEffect(() => {
-    if (open) {
+    if (effectiveOpen) {
       setDelayedRootOpen(true);
     } else {
       const timer = setTimeout(() => {
@@ -88,7 +99,7 @@ export function StepsDialog(props: StepsDialogProps) {
 
       return () => clearTimeout(timer);
     }
-  }, [open]);
+  }, [effectiveOpen]);
 
   const goNext = React.useCallback(() => {
     setDirection(1);
@@ -135,7 +146,7 @@ export function StepsDialog(props: StepsDialogProps) {
   const contextValue = React.useMemo(
     () => ({
       dialogId: dialogIdRef.current,
-      open: open ?? false,
+      open: effectiveOpen,
       visualOpen: delayedRootOpen,
       activeStep,
       setActiveStep,
@@ -151,7 +162,7 @@ export function StepsDialog(props: StepsDialogProps) {
       unregisterStepConfig
     }),
     [
-      open,
+      effectiveOpen,
       delayedRootOpen,
       activeStep,
       totalSteps,

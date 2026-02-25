@@ -8,8 +8,8 @@ import type { FamilyResponse } from '@/api/families/types';
 import type { FamilyTabFilter } from '@/schemas/routes/_app/families';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
-  PlusIcon,
   PencilSimpleIcon,
+  PlusIcon,
   TrashIcon,
   UsersFourIcon
 } from '@phosphor-icons/react';
@@ -53,7 +53,6 @@ export type FamilyFormSchema = z.infer<
 interface FamilyDialogState {
   isOpen: boolean;
   isEditMode: boolean;
-  isSubmitting: boolean;
   selectedFamily: FamilyRow | null;
   form: ReturnType<typeof useForm<FamilyFormSchema>>;
   openCreateDialog: () => void;
@@ -64,7 +63,6 @@ interface FamilyDialogState {
 
 interface DeleteDialogState {
   isOpen: boolean;
-  isDeleting: boolean;
   family: FamilyRow | null;
   open: (family: FamilyRow) => void;
   close: () => void;
@@ -127,6 +125,7 @@ export function useFamilies(params: UseFamiliesParams) {
   const createFamilyMutation = api.families.hooks.useCreateFamily();
   const updateFamilyMutation = api.families.hooks.useUpdateFamily();
   const deleteFamilyMutation = api.families.hooks.useDeleteFamily({
+    onSuccess: () => toast.success(t('families.toast.deleted')),
     onError: (error) => {
       toast.error(getApiErrorMessage(error));
     }
@@ -199,10 +198,8 @@ export function useFamilies(params: UseFamiliesParams) {
   const confirmDelete = useCallback(() => {
     if (!deleteTarget) return;
     closeDeleteDialog();
-    deleteFamilyMutation.mutate(deleteTarget.id, {
-      onSuccess: () => toast.success(t('families.toast.deleted'))
-    });
-  }, [deleteTarget, deleteFamilyMutation, t, closeDeleteDialog]);
+    deleteFamilyMutation.mutate(deleteTarget.id);
+  }, [deleteTarget, deleteFamilyMutation, closeDeleteDialog]);
 
   const openDetailsDialog = useCallback((familyId: string) => {
     setDetailsFamilyId(familyId);
@@ -231,11 +228,8 @@ export function useFamilies(params: UseFamiliesParams) {
       header: t('families.columns.headPatient'),
       cell: (info) => {
         const name = info.getValue<string | null>();
-        return (
-          <span className="text-text-secondary">
-            {name || '\u2014'}
-          </span>
-        );
+
+        return <span className="text-text-secondary">{name || '\u2014'}</span>;
       }
     },
     {
@@ -243,9 +237,7 @@ export function useFamilies(params: UseFamiliesParams) {
       header: t('families.columns.memberCount'),
       meta: { align: 'center' },
       cell: (info) => (
-        <span className="text-text-secondary">
-          {info.getValue<number>()}
-        </span>
+        <span className="text-text-secondary">{info.getValue<number>()}</span>
       )
     }
   ];
@@ -330,8 +322,6 @@ export function useFamilies(params: UseFamiliesParams) {
   const familyDialogState: FamilyDialogState = {
     isOpen: isDialogOpen,
     isEditMode: selectedFamily !== null,
-    isSubmitting:
-      createFamilyMutation.isPending || updateFamilyMutation.isPending,
     selectedFamily,
     form,
     openCreateDialog,
@@ -342,7 +332,6 @@ export function useFamilies(params: UseFamiliesParams) {
 
   const deleteDialogState: DeleteDialogState = {
     isOpen: isDeleteOpen,
-    isDeleting: deleteFamilyMutation.isPending,
     family: deleteTarget,
     open: (family) => {
       setDeleteTarget(family);
@@ -366,11 +355,7 @@ export function useFamilies(params: UseFamiliesParams) {
     action,
     rowActions,
     labels,
-    isFetching:
-      (params.isFetching ?? false) ||
-      createFamilyMutation.isPending ||
-      updateFamilyMutation.isPending ||
-      deleteFamilyMutation.isPending,
+    isFetching: params.isFetching ?? false,
     tabFilter: params.tabFilter ?? 'all',
     handleTabFilterChange: params.onTabFilterChange,
     handleRowClick,

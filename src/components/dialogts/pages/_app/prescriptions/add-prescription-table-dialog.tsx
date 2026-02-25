@@ -71,16 +71,14 @@ export function AddPrescriptionTemplateDialog(
   const createMutation = api.prescriptionTemplates.hooks.useCreateTemplate({
     onSuccess: () => {
       toast.success(t('prescriptionsPage.toast.created'));
-      props.onClose();
     },
     onError: (error) => {
       handleApiError(error);
     }
   });
 
-  const isSubmitting = createMutation.isPending;
-
   const handleSubmit = form.handleSubmit((values) => {
+    props.onClose();
     createMutation.mutate({
       name: values.drugName.trim(),
       medications: [
@@ -105,7 +103,6 @@ export function AddPrescriptionTemplateDialog(
       }}
       title={t('prescriptionsPage.addDialog.title')}
       icon={PillIcon}
-      isLoading={isSubmitting}
       hideFooter
       maxWidth="md:max-w-[500px]"
     >
@@ -128,7 +125,6 @@ export function AddPrescriptionTemplateDialog(
                     placeholder={t(
                       'patientDetail.prescriptions.dialog.drugNamePlaceholder'
                     )}
-                    disabled={isSubmitting}
                     {...field}
                   />
                 </FormControl>
@@ -150,7 +146,6 @@ export function AddPrescriptionTemplateDialog(
                       placeholder={t(
                         'patientDetail.prescriptions.dialog.dosagePlaceholder'
                       )}
-                      disabled={isSubmitting}
                       {...field}
                     />
                   </FormControl>
@@ -170,7 +165,6 @@ export function AddPrescriptionTemplateDialog(
                       placeholder={t(
                         'patientDetail.prescriptions.dialog.routePlaceholder'
                       )}
-                      disabled={isSubmitting}
                       {...field}
                     />
                   </FormControl>
@@ -192,7 +186,6 @@ export function AddPrescriptionTemplateDialog(
                       placeholder={t(
                         'patientDetail.prescriptions.dialog.frequencyPlaceholder'
                       )}
-                      disabled={isSubmitting}
                       {...field}
                     />
                   </FormControl>
@@ -212,7 +205,6 @@ export function AddPrescriptionTemplateDialog(
                       placeholder={t(
                         'patientDetail.prescriptions.dialog.durationPlaceholder'
                       )}
-                      disabled={isSubmitting}
                       {...field}
                     />
                   </FormControl>
@@ -233,7 +225,6 @@ export function AddPrescriptionTemplateDialog(
                     placeholder={t(
                       'patientDetail.prescriptions.dialog.specialInstructionsPlaceholder'
                     )}
-                    disabled={isSubmitting}
                     {...field}
                   />
                 </FormControl>
@@ -242,15 +233,10 @@ export function AddPrescriptionTemplateDialog(
           />
         </div>
         <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
-          <DialogCancelButton layout="dialogAction" disabled={isSubmitting}>
+          <DialogCancelButton layout="dialogAction">
             {t('patientDetail.prescriptions.dialog.cancel')}
           </DialogCancelButton>
-          <Button
-            type="submit"
-            variant="primary"
-            layout="dialogAction"
-            disabled={isSubmitting}
-          >
+          <Button type="submit" variant="primary" layout="dialogAction">
             {t('patientDetail.prescriptions.dialog.save')}
           </Button>
         </DialogFooter>

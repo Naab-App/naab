@@ -25,7 +25,6 @@ export function DeletePrescriptionTemplateDialog(
       }}
       title={t('prescriptionsPage.deleteDialog.title')}
       icon={TrashIcon}
-      isLoading={props.deleteDialog.isDeleting}
       hideFooter
     >
       <div className="px-6 py-2">
@@ -36,7 +35,6 @@ export function DeletePrescriptionTemplateDialog(
       <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
         <DialogCancelButton
           layout="dialogAction"
-          disabled={props.deleteDialog.isDeleting}
           onClick={props.deleteDialog.close}
         >
           {t('prescriptionsPage.deleteDialog.cancel')}
@@ -44,7 +42,6 @@ export function DeletePrescriptionTemplateDialog(
         <Button
           variant="destructive"
           layout="dialogAction"
-          disabled={props.deleteDialog.isDeleting}
           onClick={props.deleteDialog.confirm}
         >
           {t('prescriptionsPage.deleteDialog.confirm')}

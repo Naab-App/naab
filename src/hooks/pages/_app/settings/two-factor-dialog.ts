@@ -13,7 +13,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import {
   handleApiError,
   handleFormApiError
@@ -35,8 +34,6 @@ export type TwoFactorDialogHook = ReturnType<typeof useTwoFactorDialog>;
 export function useTwoFactorDialog(props: UseTwoFactorDialogProps) {
   const { isOpen, onClose, isEnabled } = props;
   const { t } = useTranslation();
-  const { isMobile, isTablet } = useBreakpoint();
-  const shouldAutoFocus = !isMobile && !isTablet;
   const queryClient = useQueryClient();
   const otpFormSchema = useMemo(
     () => createVerifyOtpFormSchema(t, TWO_FACTOR_OTP_LENGTH),
@@ -81,14 +78,14 @@ export function useTwoFactorDialog(props: UseTwoFactorDialogProps) {
   }, [isOpen, otpForm, passwordForm]);
 
   useEffect(() => {
-    if (step === 'password' && shouldAutoFocus) {
+    if (step === 'password') {
       const timeoutId = setTimeout(() => {
         passwordInputRef.current?.focus();
       }, 100);
 
       return () => clearTimeout(timeoutId);
     }
-  }, [shouldAutoFocus, step]);
+  }, [step]);
 
   useEffect(() => {
     if (!isVerifying && step === 'verify') {

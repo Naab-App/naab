@@ -4,7 +4,10 @@ import { createCacheUtils } from '../common/cache-utils-factory';
 import {
   invalidateSalesRelatedStats,
   optimisticallyAdjustDashboardStats,
+  optimisticallyAdjustOutstandingAmount,
   optimisticallyAdjustSalesStats,
+  optimisticallyReduceOutstandingInvoice,
+  optimisticallyReduceRevenueAndOutstanding,
   restoreDashboardStats,
   restoreSalesStats
 } from '../dashboard/cache-utils';
@@ -296,6 +299,495 @@ export function onSettledInvoice(
   invalidateSalesRelatedStats(queryClient);
   queryClient.invalidateQueries({ queryKey: patientsKeys.lists() });
   queryClient.invalidateQueries({ queryKey: patientsKeys.summaries() });
+  queryClient.invalidateQueries({
+    queryKey: patientsKeys.infiniteSummaries()
+  });
   queryClient.invalidateQueries({ queryKey: visitsKeys.lists() });
   queryClient.invalidateQueries({ queryKey: treasuryKeys.all });
+}
+
+export interface DeleteInvoiceVariables {
+  invoiceId: string;
+  visitId?: string | null;
+  patientId?: string | null;
+}
+
+export interface DeleteInvoiceOptimisticContext extends InvoiceOptimisticContext {
+  previousVisitLists: [readonly unknown[], VisitListResponse | undefined][];
+  previousDashboardStats: DashboardStatsResponse | undefined;
+}
+
+export async function onMutateDeleteInvoiceWithVisit(
+  queryClient: QueryClient,
+  variables: DeleteInvoiceVariables
+): Promise<DeleteInvoiceOptimisticContext> {
+  const baseContext = await onMutateDeleteInvoice(
+    queryClient,
+    variables.invoiceId
+  );
+
+  await queryClient.cancelQueries({
+    queryKey: visitsKeys.lists(),
+    exact: false
+  });
+
+  const visitListQueries = queryClient.getQueriesData<VisitListResponse>({
+    queryKey: visitsKeys.lists()
+  });
+  const previousVisitLists = visitListQueries.map(
+    ([key, data]) =>
+      [key, data] as [readonly unknown[], VisitListResponse | undefined]
+  );
+
+  if (variables.visitId) {
+    queryClient.setQueriesData<VisitListResponse>(
+      { queryKey: visitsKeys.lists() },
+      (old) => {
+        if (!old) return old;
+
+        return {
+          ...old,
+          data: old.data.filter((v) => v.id !== variables.visitId)
+        };
+      }
+    );
+    queryClient.removeQueries({
+      queryKey: visitsKeys.detail(variables.visitId)
+    });
+  }
+
+  const invoiceDetail = queryClient.getQueryData<InvoiceResponse>(
+    invoicesKeys.detail(variables.invoiceId)
+  );
+
+  let balance = 0;
+  if (invoiceDetail) {
+    balance = parseNumeric(invoiceDetail.balance);
+  } else {
+    const listQueries = queryClient.getQueriesData<InvoiceListResponse>({
+      queryKey: invoicesKeys.lists()
+    });
+    for (const [, listData] of listQueries) {
+      const item = listData?.data.find((inv) => inv.id === variables.invoiceId);
+      if (item) {
+        balance = parseNumeric(item.balance);
+        break;
+      }
+    }
+  }
+
+  const isOutstanding = balance > 0;
+  let previousDashboardStats: DashboardStatsResponse | undefined;
+
+  if (isOutstanding) {
+    previousDashboardStats = await optimisticallyReduceOutstandingInvoice(
+      queryClient,
+      balance,
+      1
+    );
+  }
+
+  return {
+    ...baseContext,
+    previousVisitLists,
+    previousDashboardStats
+  };
+}
+
+export function onErrorDeleteInvoiceWithVisit(
+  queryClient: QueryClient,
+  variables: DeleteInvoiceVariables,
+  context: DeleteInvoiceOptimisticContext | undefined
+): void {
+  onErrorInvoice(queryClient, variables.invoiceId, context);
+
+  if (context?.previousVisitLists) {
+    for (const [key, data] of context.previousVisitLists) {
+      queryClient.setQueryData(key, data);
+    }
+  }
+
+  if (context?.previousVisitLists && variables.visitId) {
+    queryClient.invalidateQueries({
+      queryKey: visitsKeys.detail(variables.visitId)
+    });
+  }
+
+  restoreDashboardStats(queryClient, context?.previousDashboardStats);
+}
+
+export function onSettledDeleteInvoiceWithVisit(
+  queryClient: QueryClient,
+  variables: DeleteInvoiceVariables
+): void {
+  onSettledInvoice(queryClient, variables.invoiceId);
+  queryClient.removeQueries({
+    queryKey: invoicesKeys.detail(variables.invoiceId)
+  });
+  queryClient.invalidateQueries({ queryKey: visitsKeys.lists() });
+  if (variables.visitId) {
+    queryClient.removeQueries({
+      queryKey: visitsKeys.detail(variables.visitId)
+    });
+  }
+  if (variables.patientId) {
+    queryClient.invalidateQueries({
+      queryKey: visitsKeys.toothHistoryByPatient(variables.patientId)
+    });
+    queryClient.invalidateQueries({
+      queryKey: patientsKeys.detail(variables.patientId)
+    });
+  }
+}
+
+export interface CancelInvoiceOptimisticContext {
+  previousLists: [readonly unknown[], InvoiceListResponse | undefined][];
+  previousDetail: InvoiceResponse | undefined;
+  previousDashboardStats: DashboardStatsResponse | undefined;
+}
+
+export async function onMutateCancelInvoice(
+  queryClient: QueryClient,
+  invoiceId: string
+): Promise<CancelInvoiceOptimisticContext> {
+  await queryClient.cancelQueries({
+    queryKey: invoicesKeys.lists(),
+    exact: false
+  });
+  await queryClient.cancelQueries({
+    queryKey: invoicesKeys.detail(invoiceId)
+  });
+
+  const previousDetail = queryClient.getQueryData<InvoiceResponse>(
+    invoicesKeys.detail(invoiceId)
+  );
+
+  const listQueries = queryClient.getQueriesData<InvoiceListResponse>({
+    queryKey: invoicesKeys.lists()
+  });
+  const previousLists = listQueries.map(
+    ([key, data]) =>
+      [key, data] as [readonly unknown[], InvoiceListResponse | undefined]
+  );
+
+  let paidAmount = 0;
+  let balance = 0;
+  let paymentsCount = 0;
+
+  if (previousDetail) {
+    paidAmount = parseNumeric(previousDetail.paidAmount);
+    balance = parseNumeric(previousDetail.balance);
+    paymentsCount = previousDetail.payments?.length ?? 0;
+  } else {
+    for (const [, listData] of listQueries) {
+      const item = listData?.data.find((inv) => inv.id === invoiceId);
+      if (item) {
+        paidAmount = parseNumeric(item.paidAmount);
+        balance = parseNumeric(item.balance);
+        break;
+      }
+    }
+  }
+
+  queryClient.setQueriesData<InvoiceListResponse>(
+    { queryKey: invoicesKeys.lists() },
+    (old) => {
+      if (!old) return old;
+
+      return {
+        ...old,
+        data: old.data.map((invoice) => {
+          if (invoice.id !== invoiceId) return invoice;
+
+          return { ...invoice, status: 'cancelled' as const };
+        })
+      };
+    }
+  );
+
+  if (previousDetail) {
+    queryClient.setQueryData<InvoiceResponse>(invoicesKeys.detail(invoiceId), {
+      ...previousDetail,
+      status: 'cancelled'
+    });
+  }
+
+  let previousDashboardStats: DashboardStatsResponse | undefined;
+
+  if (paidAmount > 0 || balance > 0) {
+    previousDashboardStats = await optimisticallyReduceRevenueAndOutstanding(
+      queryClient,
+      paidAmount,
+      balance,
+      paymentsCount,
+      balance > 0 ? 1 : 0
+    );
+  }
+
+  return {
+    previousLists,
+    previousDetail,
+    previousDashboardStats
+  };
+}
+
+export function onErrorCancelInvoice(
+  queryClient: QueryClient,
+  invoiceId: string,
+  context: CancelInvoiceOptimisticContext | undefined
+): void {
+  if (!context) return;
+
+  for (const [key, data] of context.previousLists) {
+    queryClient.setQueryData(key, data);
+  }
+
+  if (context.previousDetail) {
+    queryClient.setQueryData(
+      invoicesKeys.detail(invoiceId),
+      context.previousDetail
+    );
+  }
+
+  restoreDashboardStats(queryClient, context.previousDashboardStats);
+}
+
+export interface DeletePaymentOptimisticContext {
+  previousLists: [readonly unknown[], InvoiceListResponse | undefined][];
+  previousDetail: InvoiceResponse | undefined;
+  previousDashboardStats: DashboardStatsResponse | undefined;
+}
+
+export async function onMutateDeletePayment(
+  queryClient: QueryClient,
+  invoiceId: string,
+  paymentId: string
+): Promise<DeletePaymentOptimisticContext> {
+  await queryClient.cancelQueries({
+    queryKey: invoicesKeys.lists(),
+    exact: false
+  });
+  await queryClient.cancelQueries({
+    queryKey: invoicesKeys.detail(invoiceId)
+  });
+
+  const previousDetail = queryClient.getQueryData<InvoiceResponse>(
+    invoicesKeys.detail(invoiceId)
+  );
+
+  const listQueries = queryClient.getQueriesData<InvoiceListResponse>({
+    queryKey: invoicesKeys.lists()
+  });
+  const previousLists = listQueries.map(
+    ([key, data]) =>
+      [key, data] as [readonly unknown[], InvoiceListResponse | undefined]
+  );
+
+  let refundAmount = 0;
+
+  if (previousDetail) {
+    const payment = previousDetail.payments?.find((p) => p.id === paymentId);
+    if (payment) {
+      refundAmount = parseNumeric(String(payment.amount));
+    }
+
+    const newPaidAmount =
+      parseNumeric(previousDetail.paidAmount) - refundAmount;
+    const newBalance = parseNumeric(previousDetail.balance) + refundAmount;
+    const newStatus: InvoiceResponse['status'] =
+      newPaidAmount <= 0 ? 'pending' : 'partial';
+
+    queryClient.setQueryData<InvoiceResponse>(invoicesKeys.detail(invoiceId), {
+      ...previousDetail,
+      paidAmount: String(Math.max(0, newPaidAmount)),
+      balance: String(newBalance),
+      status: newStatus,
+      payments: previousDetail.payments?.filter((p) => p.id !== paymentId)
+    });
+  }
+
+  queryClient.setQueriesData<InvoiceListResponse>(
+    { queryKey: invoicesKeys.lists() },
+    (old) => {
+      if (!old) return old;
+
+      return {
+        ...old,
+        data: old.data.map((invoice) => {
+          if (invoice.id !== invoiceId) return invoice;
+
+          const newPaid = parseNumeric(invoice.paidAmount) - refundAmount;
+          const newBal = parseNumeric(invoice.balance) + refundAmount;
+
+          return {
+            ...invoice,
+            paidAmount: String(Math.max(0, newPaid)),
+            balance: String(newBal),
+            status: (newPaid <= 0
+              ? 'pending'
+              : 'partial') as InvoiceListItem['status']
+          };
+        })
+      };
+    }
+  );
+
+  let previousDashboardStats: DashboardStatsResponse | undefined;
+
+  if (refundAmount > 0) {
+    previousDashboardStats = await optimisticallyAdjustOutstandingAmount(
+      queryClient,
+      refundAmount
+    );
+  }
+
+  return {
+    previousLists,
+    previousDetail,
+    previousDashboardStats
+  };
+}
+
+export function onErrorDeletePayment(
+  queryClient: QueryClient,
+  invoiceId: string,
+  context: DeletePaymentOptimisticContext | undefined
+): void {
+  if (!context) return;
+
+  for (const [key, data] of context.previousLists) {
+    queryClient.setQueryData(key, data);
+  }
+
+  if (context.previousDetail) {
+    queryClient.setQueryData(
+      invoicesKeys.detail(invoiceId),
+      context.previousDetail
+    );
+  }
+
+  restoreDashboardStats(queryClient, context.previousDashboardStats);
+}
+
+export interface UpdatePaymentOptimisticContext {
+  previousLists: [readonly unknown[], InvoiceListResponse | undefined][];
+  previousDetail: InvoiceResponse | undefined;
+  previousDashboardStats: DashboardStatsResponse | undefined;
+}
+
+export async function onMutateUpdatePayment(
+  queryClient: QueryClient,
+  invoiceId: string,
+  paymentId: string,
+  newAmount: number
+): Promise<UpdatePaymentOptimisticContext> {
+  await queryClient.cancelQueries({
+    queryKey: invoicesKeys.lists(),
+    exact: false
+  });
+  await queryClient.cancelQueries({
+    queryKey: invoicesKeys.detail(invoiceId)
+  });
+
+  const previousDetail = queryClient.getQueryData<InvoiceResponse>(
+    invoicesKeys.detail(invoiceId)
+  );
+
+  const listQueries = queryClient.getQueriesData<InvoiceListResponse>({
+    queryKey: invoicesKeys.lists()
+  });
+  const previousLists = listQueries.map(
+    ([key, data]) =>
+      [key, data] as [readonly unknown[], InvoiceListResponse | undefined]
+  );
+
+  let amountDifference = 0;
+
+  if (previousDetail) {
+    const payment = previousDetail.payments?.find((p) => p.id === paymentId);
+    if (payment) {
+      const oldAmount = parseNumeric(String(payment.amount));
+      amountDifference = newAmount - oldAmount;
+    }
+
+    const newPaidAmount =
+      parseNumeric(previousDetail.paidAmount) + amountDifference;
+    const newBalance = parseNumeric(previousDetail.balance) - amountDifference;
+    const totalAmount = parseNumeric(previousDetail.totalAmount);
+    const newStatus: InvoiceResponse['status'] =
+      newBalance <= 0 && newPaidAmount >= totalAmount ? 'paid' : 'partial';
+
+    queryClient.setQueryData<InvoiceResponse>(invoicesKeys.detail(invoiceId), {
+      ...previousDetail,
+      paidAmount: String(Math.max(0, newPaidAmount)),
+      balance: String(Math.max(0, newBalance)),
+      status: newStatus,
+      payments: previousDetail.payments?.map((p) =>
+        p.id === paymentId ? { ...p, amount: String(newAmount) } : p
+      )
+    });
+  }
+
+  queryClient.setQueriesData<InvoiceListResponse>(
+    { queryKey: invoicesKeys.lists() },
+    (old) => {
+      if (!old) return old;
+
+      return {
+        ...old,
+        data: old.data.map((invoice) => {
+          if (invoice.id !== invoiceId) return invoice;
+
+          const newPaid = parseNumeric(invoice.paidAmount) + amountDifference;
+          const newBal = parseNumeric(invoice.balance) - amountDifference;
+          const total = parseNumeric(invoice.totalAmount);
+
+          return {
+            ...invoice,
+            paidAmount: String(Math.max(0, newPaid)),
+            balance: String(Math.max(0, newBal)),
+            status: (newBal <= 0 && newPaid >= total
+              ? 'paid'
+              : 'partial') as InvoiceListItem['status']
+          };
+        })
+      };
+    }
+  );
+
+  let previousDashboardStats: DashboardStatsResponse | undefined;
+
+  if (amountDifference !== 0) {
+    previousDashboardStats = await optimisticallyAdjustOutstandingAmount(
+      queryClient,
+      -amountDifference
+    );
+  }
+
+  return {
+    previousLists,
+    previousDetail,
+    previousDashboardStats
+  };
+}
+
+export function onErrorUpdatePayment(
+  queryClient: QueryClient,
+  invoiceId: string,
+  context: UpdatePaymentOptimisticContext | undefined
+): void {
+  if (!context) return;
+
+  for (const [key, data] of context.previousLists) {
+    queryClient.setQueryData(key, data);
+  }
+
+  if (context.previousDetail) {
+    queryClient.setQueryData(
+      invoicesKeys.detail(invoiceId),
+      context.previousDetail
+    );
+  }
+
+  restoreDashboardStats(queryClient, context.previousDashboardStats);
 }

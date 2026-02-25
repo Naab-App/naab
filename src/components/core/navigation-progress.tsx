@@ -3,9 +3,8 @@ import '@/styles/nprogress.css';
 import type { AnyRouter } from '@tanstack/react-router';
 import { useRouterState } from '@tanstack/react-router';
 import NProgress from 'nprogress';
-import 'nprogress/nprogress.css';
 
-const PROGRESS_DELAY_MS = 50;
+const PROGRESS_DELAY_MS = 400;
 
 NProgress.configure({
   showSpinner: false,

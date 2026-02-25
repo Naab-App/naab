@@ -31,8 +31,11 @@ export function getVisibleMinuteWindow(
   overscanMinutes: number,
   pixelsPerHour = DEFAULT_PIXELS_PER_HOUR
 ): MinuteWindow {
+  if (viewportHeight <= 0) {
+    return { start: 0, end: MINUTES_PER_DAY };
+  }
+
   const safeScrollTop = Math.max(0, scrollTop);
-  const safeViewportHeight = Math.max(0, viewportHeight);
   const safeOverscan = Math.max(0, overscanMinutes);
 
   const visibleStartMinutes =
@@ -40,7 +43,7 @@ export function getVisibleMinuteWindow(
     (safeScrollTop / pixelsPerHour) * MINUTES_PER_HOUR;
   const visibleEndMinutes =
     earliestEventHour * MINUTES_PER_HOUR +
-    ((safeScrollTop + safeViewportHeight) / pixelsPerHour) * MINUTES_PER_HOUR;
+    ((safeScrollTop + viewportHeight) / pixelsPerHour) * MINUTES_PER_HOUR;
 
   return {
     start: Math.max(0, Math.floor(visibleStartMinutes - safeOverscan)),

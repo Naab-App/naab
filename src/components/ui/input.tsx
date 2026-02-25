@@ -1,6 +1,5 @@
 import * as React from 'react';
 import { type VariantProps, cva } from 'class-variance-authority';
-import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
 import { computeTextDirection } from '@/utils/common/compute-text-direction';
 
@@ -139,7 +138,6 @@ export const Input = (props: InputProps) => {
   } = props;
 
   const inputVariant = inputProps['aria-invalid'] ? 'error' : variant;
-  const resolvedAutoFocus = rawAutoFocus && canAutoFocus();
   const strValue = value?.toString();
 
   const [internalValue, setInternalValue] = React.useState('');
@@ -181,7 +179,7 @@ export const Input = (props: InputProps) => {
 
   return (
     <div
-      onMouseDown={(e) => {
+      onClick={(e) => {
         if (inputProps.readOnly || inputProps.disabled) return;
         if (e.target instanceof HTMLInputElement) return;
         e.preventDefault();
@@ -214,7 +212,7 @@ export const Input = (props: InputProps) => {
           inputProps.type === 'password' && 'password-input-hide-reveal'
         )}
         {...inputProps}
-        autoFocus={resolvedAutoFocus}
+        autoFocus={rawAutoFocus}
         tabIndex={inputProps.readOnly ? -1 : inputProps.tabIndex}
         value={value ?? ''}
         onChange={handleInputChange}

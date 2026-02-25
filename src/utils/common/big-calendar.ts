@@ -24,6 +24,7 @@ import {
   subMonths
 } from 'date-fns';
 import {
+  createDateInTimeZone,
   getDateKeyInTimeZone,
   getDatePartsInTimeZone,
   getTimePartsInTimeZone,
@@ -68,6 +69,10 @@ interface EventDateRange {
   end: Date;
 }
 
+type CalendarEventTimeLike = Pick<CalendarEvent, 'startDate' | 'endDate'>;
+type CalendarEventTimeLikeWithId = CalendarEventTimeLike &
+  Pick<CalendarEvent, 'id'>;
+
 function getDateKeyFromLocalDate(date: Date): string {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -94,7 +99,7 @@ function getMinutesFromDate(date: Date): number {
   return date.getHours() * MINUTES_PER_HOUR + date.getMinutes();
 }
 
-function parseEventDateRange(event: CalendarEvent): EventDateRange {
+function parseEventDateRange(event: CalendarEventTimeLike): EventDateRange {
   return {
     start: parseISO(event.startDate),
     end: parseISO(event.endDate)
@@ -102,8 +107,8 @@ function parseEventDateRange(event: CalendarEvent): EventDateRange {
 }
 
 function compareEventStartAscending(
-  a: CalendarEvent,
-  b: CalendarEvent
+  a: CalendarEventTimeLike,
+  b: CalendarEventTimeLike
 ): number {
   return parseISO(a.startDate).getTime() - parseISO(b.startDate).getTime();
 }
@@ -186,8 +191,10 @@ export function calculateSnappedResizeMinutes(
 
   let delta = snappedEndMinutesFromMidnight - originalEndMinutesFromMidnight;
 
-  const originalStartMinutes = getMinutesFromDate(originalStartDate);
-  const currentDuration = originalEndMinutesFromMidnight - originalStartMinutes;
+  const currentDuration = differenceInMinutes(
+    originalEndDate,
+    originalStartDate
+  );
   const minDelta = MINUTES_PER_SNAP - currentDuration;
   delta = Math.max(minDelta, delta);
 
@@ -213,8 +220,10 @@ export function calculateSnappedResizeTopMinutes(
   let delta =
     snappedStartMinutesFromMidnight - originalStartMinutesFromMidnight;
 
-  const originalEndMinutes = getMinutesFromDate(originalEndDate);
-  const currentDuration = originalEndMinutes - originalStartMinutesFromMidnight;
+  const currentDuration = differenceInMinutes(
+    originalEndDate,
+    originalStartDate
+  );
   const maxDelta = currentDuration - MINUTES_PER_SNAP;
   delta = Math.min(maxDelta, delta);
 
@@ -319,7 +328,7 @@ export interface OverlapPosition {
 }
 
 export function calculateOverlapPositions(
-  events: CalendarEvent[]
+  events: CalendarEventTimeLikeWithId[]
 ): Map<CalendarEvent['id'], OverlapPosition> {
   if (events.length === 0) {
     return new Map();
@@ -383,7 +392,7 @@ export function calculateOverlapPositions(
 }
 
 export function getOverlappingEventStyle(
-  event: CalendarEvent,
+  event: CalendarEventTimeLike,
   firstHour: number,
   position: OverlapPosition,
   timeZone?: string,
@@ -486,6 +495,15 @@ export function getVisibleHours(
 
   for (const event of events) {
     const { start: startDate, end: endTime } = parseEventDateRange(event);
+    const spansMultipleDays =
+      getDateKeyInTimeZone(startDate, timeZone) !==
+      getDateKeyInTimeZone(endTime, timeZone);
+
+    if (spansMultipleDays) {
+      earliestEventHour = 0;
+      latestEventHour = 24;
+      continue;
+    }
 
     const { hour: startHour } = timeZone
       ? getTimePartsInTimeZone(startDate, timeZone)
@@ -589,8 +607,36 @@ export function filterEventsByView(
   const selectedDateYear = selectedDate.getFullYear();
 
   let rangeDateKeys: Set<string> | null = null;
+  let rangeWindowStart: Date | null = null;
+  let rangeWindowEnd: Date | null = null;
   if (view === 'range') {
     const rangeStart = getRangeStartDate(selectedDate, rangeDays, weekStartsOn);
+    if (timeZone) {
+      rangeWindowStart = createDateInTimeZone(
+        {
+          year: rangeStart.getFullYear(),
+          month: rangeStart.getMonth() + 1,
+          day: rangeStart.getDate(),
+          hour: 0,
+          minute: 0
+        },
+        timeZone
+      );
+      const rangeEndDate = addDays(rangeStart, rangeDays);
+      rangeWindowEnd = createDateInTimeZone(
+        {
+          year: rangeEndDate.getFullYear(),
+          month: rangeEndDate.getMonth() + 1,
+          day: rangeEndDate.getDate(),
+          hour: 0,
+          minute: 0
+        },
+        timeZone
+      );
+    } else {
+      rangeWindowStart = startOfDay(rangeStart);
+      rangeWindowEnd = startOfDay(addDays(rangeStart, rangeDays));
+    }
     rangeDateKeys = new Set(
       Array.from({ length: rangeDays }, (_, i) =>
         getDateKeyFromLocalDate(addDays(rangeStart, i))
@@ -598,8 +644,40 @@ export function filterEventsByView(
     );
   }
 
+  let doctorWindowStart: Date | null = null;
+  let doctorWindowEnd: Date | null = null;
+  if (view === 'doctor') {
+    if (timeZone) {
+      doctorWindowStart = createDateInTimeZone(
+        {
+          year: selectedDate.getFullYear(),
+          month: selectedDate.getMonth() + 1,
+          day: selectedDate.getDate(),
+          hour: 0,
+          minute: 0
+        },
+        timeZone
+      );
+      const nextDay = addDays(selectedDate, 1);
+      doctorWindowEnd = createDateInTimeZone(
+        {
+          year: nextDay.getFullYear(),
+          month: nextDay.getMonth() + 1,
+          day: nextDay.getDate(),
+          hour: 0,
+          minute: 0
+        },
+        timeZone
+      );
+    } else {
+      doctorWindowStart = startOfDay(selectedDate);
+      doctorWindowEnd = startOfDay(addDays(selectedDate, 1));
+    }
+  }
+
   return events.filter((event) => {
-    const { start: eventStartDate } = parseEventDateRange(event);
+    const { start: eventStartDate, end: eventEndDate } =
+      parseEventDateRange(event);
     const isUserMatch =
       selectedUserId === 'all' || event.user.id === selectedUserId;
     if (!isUserMatch) {
@@ -616,11 +694,23 @@ export function filterEventsByView(
         );
       }
       case 'range': {
+        if (rangeWindowStart && rangeWindowEnd) {
+          return (
+            eventStartDate < rangeWindowEnd && eventEndDate > rangeWindowStart
+          );
+        }
+
         const eventDayKey = getDateKeyInTimeZone(eventStartDate, timeZone);
 
         return Boolean(rangeDateKeys?.has(eventDayKey));
       }
       case 'doctor': {
+        if (doctorWindowStart && doctorWindowEnd) {
+          return (
+            eventStartDate < doctorWindowEnd && eventEndDate > doctorWindowStart
+          );
+        }
+
         const eventDayKey = getDateKeyInTimeZone(eventStartDate, timeZone);
 
         return eventDayKey === selectedDateDayKey;
@@ -855,15 +945,19 @@ export function resolveCreationSlot(
   };
 }
 
+export type ResizeBoundaryMode = 'day' | 'none';
+
 export function getMaxResizeEndTime(
   events: CalendarEvent[],
   eventId: CalendarEvent['id'],
   dentistId: string | undefined,
   patientId: string | undefined,
-  currentEndTime: Date
+  currentEndTime: Date,
+  boundaryMode: ResizeBoundaryMode = 'day'
 ): Date {
   const dayEnd = endOfDay(currentEndTime);
-  let maxEndTime = dayEnd;
+  let maxEndTime =
+    boundaryMode === 'none' ? new Date(8640000000000000) : dayEnd;
 
   const relevantEvents = getRelevantEvents(
     events,
@@ -887,10 +981,12 @@ export function getMinResizeStartTime(
   eventId: CalendarEvent['id'],
   dentistId: string | undefined,
   patientId: string | undefined,
-  currentStartTime: Date
+  currentStartTime: Date,
+  boundaryMode: ResizeBoundaryMode = 'day'
 ): Date {
   const dayStart = startOfDay(currentStartTime);
-  let minStartTime = dayStart;
+  let minStartTime =
+    boundaryMode === 'none' ? new Date(-8640000000000000) : dayStart;
 
   const relevantEvents = getRelevantEvents(
     events,

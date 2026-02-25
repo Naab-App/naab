@@ -15,7 +15,7 @@ export function KpiCardsSection() {
       <div
         ref={scrollContainerRef}
         className={cn(
-          '@container flex overflow-x-auto snap-x snap-proximity [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden',
+          '@container flex overflow-x-auto overflow-y-hidden snap-x snap-proximity [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden',
           '[--kpi-gap:0.375rem] md:[--kpi-gap:1rem] gap-(--kpi-gap) px-2.5 md:px-6 lg:px-0',
           'scroll-ps-2.5 md:scroll-ps-6 scroll-pe-2.5 md:scroll-pe-6 lg:scroll-ps-0 lg:scroll-pe-0'
         )}

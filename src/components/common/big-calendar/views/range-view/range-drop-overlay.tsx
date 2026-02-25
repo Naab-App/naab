@@ -1,18 +1,15 @@
 import { type RefObject, useReducer, useRef } from 'react';
 import type { CalendarEvent } from '@/@types/common/big-calendar';
 import { useDndMonitor } from '@dnd-kit/core';
-import { differenceInMinutes, parseISO } from 'date-fns';
+import { addDays, addMinutes, differenceInMinutes, parseISO } from 'date-fns';
 import { EventDropIndicator } from '@/components/common/big-calendar/dnd/event-drop-indicator';
-import {
-  getDateKeyInTimeZone,
-  getTimePartsInTimeZone
-} from '@/utils/common/time-zone';
+import type { CalendarDayWindow } from '@/utils/common/big-calendar-segments';
+import { buildEventRenderSegments } from '@/utils/common/big-calendar-segments';
 
 interface RangeDropOverlayLayerProps {
   activeEvent: CalendarEvent | null;
   dragType: 'move' | 'resize' | 'resize-top' | null;
-  rangeDateKeys: string[];
-  rangeDays: number;
+  rangeDayWindows: CalendarDayWindow[];
   gridStyle: React.CSSProperties;
   snappedDeltaMinutesRef: RefObject<number>;
   dayOffsetRef: RefObject<number>;
@@ -20,11 +17,9 @@ interface RangeDropOverlayLayerProps {
   firstHour: number;
   lastHour: number;
   timeZone?: string;
-  pixelsPerHour: number;
 }
 
 export function RangeDropOverlayLayer(props: RangeDropOverlayLayerProps) {
-  const pixelsPerMinute = props.pixelsPerHour / 60;
   const [, forceRender] = useReducer((x: number) => x + 1, 0);
   const lastRenderedRef = useRef({
     snappedDelta: 0,
@@ -82,36 +77,46 @@ export function RangeDropOverlayLayer(props: RangeDropOverlayLayerProps) {
   const eventStart = parseISO(props.activeEvent.startDate);
   const eventEnd = parseISO(props.activeEvent.endDate);
   const duration = differenceInMinutes(eventEnd, eventStart);
+  if (duration <= 0) return null;
 
-  const eventDayKey = props.timeZone
-    ? getDateKeyInTimeZone(eventStart, props.timeZone)
-    : `${eventStart.getFullYear()}-${String(eventStart.getMonth() + 1).padStart(2, '0')}-${String(eventStart.getDate()).padStart(2, '0')}`;
+  const movedStart = addMinutes(addDays(eventStart, dayOffset), snappedDelta);
+  const movedEnd = addMinutes(movedStart, duration);
+  const overlayEvent: CalendarEvent = {
+    ...props.activeEvent,
+    startDate: movedStart.toISOString(),
+    endDate: movedEnd.toISOString()
+  };
+  const overlaySegments = buildEventRenderSegments(
+    [overlayEvent],
+    props.rangeDayWindows,
+    props.timeZone
+  );
+  if (overlaySegments.length === 0) return null;
 
-  const eventDayIndex = props.rangeDateKeys.indexOf(eventDayKey);
-  if (eventDayIndex === -1) return null;
-
-  const targetDayIndex = eventDayIndex + dayOffset;
-  if (targetDayIndex < 0 || targetDayIndex >= props.rangeDays) return null;
-
-  const { hour: startHour, minute: startMinute } = props.timeZone
-    ? getTimePartsInTimeZone(eventStart, props.timeZone)
-    : { hour: eventStart.getHours(), minute: eventStart.getMinutes() };
-  const startMinutes = startHour * 60 + startMinute;
+  const segmentByDayKey = new Map(
+    overlaySegments.map((segment) => [segment.dayKey, segment] as const)
+  );
   const firstHourMinutes = props.firstHour * 60;
   const visibleRangeMinutes = (props.lastHour - props.firstHour) * 60;
-  const topMinutes = startMinutes - firstHourMinutes;
-
-  const top = (topMinutes / visibleRangeMinutes) * 100;
-  const height = (duration / visibleRangeMinutes) * 100;
 
   return (
     <div
       className="pointer-events-none absolute inset-0 grid"
       style={props.gridStyle}
     >
-      {Array.from({ length: props.rangeDays }, (_, i) => (
-        <div key={i} className="relative">
-          {i === targetDayIndex && (
+      {props.rangeDayWindows.map((dayWindow) => {
+        const segment = segmentByDayKey.get(dayWindow.dayKey);
+        if (!segment) {
+          return <div key={dayWindow.dayKey} className="relative" />;
+        }
+
+        const topMinutes = segment.startMinutes - firstHourMinutes;
+        const durationMinutes = segment.endMinutes - segment.startMinutes;
+        const top = (topMinutes / visibleRangeMinutes) * 100;
+        const height = (durationMinutes / visibleRangeMinutes) * 100;
+
+        return (
+          <div key={dayWindow.dayKey} className="relative">
             <div
               className="absolute z-10 px-0.5 py-1"
               style={{
@@ -122,14 +127,14 @@ export function RangeDropOverlayLayer(props: RangeDropOverlayLayerProps) {
               }}
             >
               <EventDropIndicator
-                snappedOffsetY={snappedDelta * pixelsPerMinute}
+                snappedOffsetY={0}
                 dayOffset={0}
                 hasConflict={hasDragConflict}
               />
             </div>
-          )}
-        </div>
-      ))}
+          </div>
+        );
+      })}
     </div>
   );
 }

@@ -16,14 +16,18 @@ interface UseTableAdvancedFiltersResult<TData> {
 export function useTableAdvancedFilters<TData, TValue = unknown>(
   columns: ColumnDef<TData, TValue>[],
   data: TData[],
-  filterFields?: FilterFieldDefinition[]
+  filterFields?: FilterFieldDefinition[],
+  feature?: string
 ): UseTableAdvancedFiltersResult<TData> {
   const resolvedFilterFields = useMemo(
     () => filterFields ?? deriveFilterFields(columns, data),
     [filterFields, columns, data]
   );
 
-  const advancedFilters = useAdvancedFilters({ fields: resolvedFilterFields });
+  const advancedFilters = useAdvancedFilters({
+    fields: resolvedFilterFields,
+    feature
+  });
   const isActive = useAdvancedFiltersSelector(
     advancedFilters,
     (snapshot) => snapshot.isActive

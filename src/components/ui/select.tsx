@@ -33,6 +33,16 @@ function useMobileSelect() {
   return useContext(MobileSelectContext);
 }
 
+const DesktopSelectOpenContext = createContext<{
+  open: boolean;
+  setOpen: (open: boolean) => void;
+  onOpenChange?: (open: boolean) => void;
+} | null>(null);
+
+function useDesktopSelectOpen() {
+  return useContext(DesktopSelectOpenContext);
+}
+
 interface HighlightRect {
   top: number;
   left: number;
@@ -94,6 +104,7 @@ function Select(props: React.ComponentProps<typeof SelectPrimitive.Root>) {
     useState<React.ReactNode>(null);
   const itemLabelsRef = useRef<Map<string, string>>(new Map());
   const pendingValueRef = useRef<string | undefined>(value);
+  const [desktopOpen, setDesktopOpen] = useState(false);
 
   React.useEffect(() => {
     pendingValueRef.current = value;
@@ -135,6 +146,34 @@ function Select(props: React.ComponentProps<typeof SelectPrimitive.Root>) {
     [selectedLabel]
   );
 
+  const desktopOpenValue =
+    controlledOpen !== undefined ? controlledOpen : desktopOpen;
+  const handleDesktopOpenChange = useCallback(
+    (next: boolean) => {
+      if (next === false) {
+        if (controlledOpen === undefined) {
+          setDesktopOpen(false);
+        }
+        onOpenChange?.(next);
+      }
+    },
+    [controlledOpen, onOpenChange]
+  );
+
+  const setOpenFromTrigger = useCallback(
+    (next: boolean) => {
+      if (next) {
+        if (controlledOpen === undefined) {
+          setDesktopOpen(true);
+        }
+        onOpenChange?.(true);
+      } else {
+        handleDesktopOpenChange(false);
+      }
+    },
+    [controlledOpen, handleDesktopOpenChange, onOpenChange]
+  );
+
   if (isMobile) {
     return (
       <MobileSelectContext.Provider
@@ -161,17 +200,25 @@ function Select(props: React.ComponentProps<typeof SelectPrimitive.Root>) {
   }
 
   return (
-    <SelectPrimitive.Root
-      data-slot="select"
-      value={value}
-      defaultValue={defaultValue}
-      onValueChange={onValueChange}
-      open={controlledOpen}
-      onOpenChange={onOpenChange}
-      {...rootProps}
+    <DesktopSelectOpenContext.Provider
+      value={{
+        open: desktopOpenValue,
+        setOpen: setOpenFromTrigger,
+        onOpenChange
+      }}
     >
-      {children}
-    </SelectPrimitive.Root>
+      <SelectPrimitive.Root
+        data-slot="select"
+        value={value}
+        defaultValue={defaultValue}
+        onValueChange={onValueChange}
+        open={desktopOpenValue}
+        onOpenChange={handleDesktopOpenChange}
+        {...rootProps}
+      >
+        {children}
+      </SelectPrimitive.Root>
+    </DesktopSelectOpenContext.Provider>
   );
 }
 
@@ -232,8 +279,15 @@ function SelectTrigger(
     size?: 'sm' | 'default';
   }
 ) {
-  const { className, size = 'default', children, ...triggerProps } = props;
+  const {
+    className,
+    size = 'default',
+    children,
+    onClick: onClickProp,
+    ...triggerProps
+  } = props;
   const mobileContext = useMobileSelect();
+  const desktopSelectOpen = useDesktopSelectOpen();
   const direction = useDirection();
 
   if (mobileContext) {
@@ -249,7 +303,7 @@ function SelectTrigger(
           'h-10 flex items-center justify-between px-3 gap-x-3 rounded-lg outline-none focus-visible:ring-0.4 cursor-pointer transition-all border border-transparent duration-200 bg-background-base border-border-default overflow-hidden',
           className
         )}
-        onMouseDown={() => mobileContext.setOpen(true)}
+        onClick={() => mobileContext.setOpen(true)}
         {...triggerPropsWithoutRef}
       >
         {typeof children === 'string' ? (
@@ -276,6 +330,14 @@ function SelectTrigger(
         'h-10 flex items-center justify-between px-3 gap-x-3 rounded-lg outline-none focus-visible:ring-0.4 cursor-pointer transition-all border border-transparent duration-200 bg-background-base border-border-default overflow-hidden',
         className
       )}
+      onClick={
+        desktopSelectOpen
+          ? (e) => {
+              desktopSelectOpen.setOpen(!desktopSelectOpen.open);
+              onClickProp?.(e);
+            }
+          : onClickProp
+      }
       {...triggerProps}
     >
       {typeof children === 'string' ? (
@@ -304,6 +366,7 @@ function SelectContent(
     position = 'popper',
     align = 'center',
     collisionPadding = 16,
+    onCloseAutoFocus,
     ...contentProps
   } = props;
   const mobileContext = useMobileSelect();
@@ -324,6 +387,14 @@ function SelectContent(
     }
   }, [mobileContext, children]);
 
+  const handleCloseAutoFocus = useCallback(
+    (event: Event) => {
+      event.preventDefault();
+      onCloseAutoFocus?.(event);
+    },
+    [onCloseAutoFocus]
+  );
+
   if (mobileContext) {
     return (
       <DrawerContent
@@ -331,6 +402,7 @@ function SelectContent(
         side="bottom"
         showCloseButton={false}
         className="max-h-[70dvh] overflow-hidden flex flex-col p-0"
+        onCloseAutoFocus={handleCloseAutoFocus}
       >
         <div className="flex-1 p-2 overflow-y-auto">{children}</div>
       </DrawerContent>
@@ -343,6 +415,7 @@ function SelectContent(
         <SelectPrimitive.Content
           data-slot="select-content"
           dir={direction}
+          onCloseAutoFocus={handleCloseAutoFocus}
           className={cn(
             'bg-background-base text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 relative z-50 max-h-(--radix-select-content-available-height) min-w-32 origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-lg border shadow-md',
             position === 'popper' &&
@@ -465,7 +538,7 @@ function SelectItem(props: React.ComponentProps<typeof SelectPrimitive.Item>) {
             : 'hover:bg-background-subtle',
           className
         )}
-        onMouseDown={() => mobileContext.onValueChange?.(value, labelText)}
+        onClick={() => mobileContext.onValueChange?.(value, labelText)}
       >
         <span className="flex-1 text-start">{children}</span>
         {isSelected && <CheckIcon className="size-5 shrink-0" weight="bold" />}

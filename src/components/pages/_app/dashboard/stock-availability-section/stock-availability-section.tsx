@@ -25,16 +25,19 @@ export function StockAvailabilitySection(props: StockAvailabilitySectionProps) {
     <Card
       ref={containerRef}
       gap="dashboard"
-      className="flex-1 w-full h-full max-h-97"
+      className="flex-1 w-full min-h-0 max-h-97 overflow-hidden flex flex-col"
     >
       <StockSectionHeader />
-      <CardContent className="flex flex-col gap-y-5 p-0 md:p-0">
-        <StockProgressWithLegend segments={segments} />
+      <CardContent className="flex flex-col gap-y-5 p-0 md:p-0 flex-1 min-h-0 overflow-hidden">
+        <div className="shrink-0">
+          <StockProgressWithLegend segments={segments} />
+        </div>
         <LowStockList
           items={criticalItems}
           onRestock={handleRestock}
           showQuantity={showQuantity}
           isLoading={stockOverviewQuery.isLoading}
+          branches={branches}
         />
       </CardContent>
       <RestockDialog restockDialog={restockDialog} branches={branches} />

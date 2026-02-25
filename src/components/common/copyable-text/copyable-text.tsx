@@ -52,7 +52,7 @@ export function CopyableText(props: CopyableTextProps) {
           render={
             <button
               type="button"
-              onMouseDown={handleCopy}
+              onClick={handleCopy}
               className={cn(
                 'shrink-0 p-1.5 rounded-md transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40',
                 isCopied

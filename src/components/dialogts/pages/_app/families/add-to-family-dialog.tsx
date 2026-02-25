@@ -1,27 +1,23 @@
 import { useState } from 'react';
+import { api } from '@/api';
+import type { FamilyResponse } from '@/api/families/types';
 import {
-  CheckCircleIcon,
+  CheckIcon,
   MagnifyingGlassIcon,
-  UsersIcon,
-  UsersFourIcon
+  UsersFourIcon,
+  UsersIcon
 } from '@phosphor-icons/react';
 import { keepPreviousData } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { api } from '@/api';
-import type { FamilyResponse } from '@/api/families/types';
+import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
-import {
-  DialogCancelButton,
-  DialogFooter
-} from '@/components/dialogts/ui/dialog';
 import {
   Avatar,
   AvatarFallback,
   getInitialsFromName
 } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import {
   Empty,
   EmptyDescription,
@@ -30,9 +26,8 @@ import {
   EmptyTitle
 } from '@/components/ui/empty';
 import { Input } from '@/components/ui/input';
-import { LoadingSpinner } from '@/components/common/loading-spinner';
-import { useDebounce } from '@/hooks/common/use-debounce';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
+import { useDebounce } from '@/hooks/common/use-debounce';
 import { cn } from '@/utils/common/cn';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
@@ -63,7 +58,8 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
   const isSelectedAlreadyMember = selectedFamily
     ? (selectedFamily.members ?? []).some((m) => m.id === props.patientId)
     : false;
-  const canSave = selectedId !== null && !isSelectedAlreadyMember && !isProcessing;
+  const canSave =
+    selectedId !== null && !isSelectedAlreadyMember && !isProcessing;
 
   const handleSelect = (family: FamilyResponse) => {
     if (isProcessing) return;
@@ -80,6 +76,10 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
     const existingMemberIds = (selectedFamily.members ?? []).map((m) => m.id);
     const updatedMemberIds = [...existingMemberIds, props.patientId];
 
+    props.onClose();
+    setSearch('');
+    setSelectedId(null);
+
     manageMembersMutation.mutate(
       {
         familyId: selectedFamily.id,
@@ -91,9 +91,6 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
       {
         onSuccess: () => {
           toast.success(t('families.toast.memberAdded'));
-          props.onClose();
-          setSearch('');
-          setSelectedId(null);
         },
         onError: (error) => {
           handleApiError(error);
@@ -102,10 +99,12 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
     );
   };
 
-  const handleOpenChange = () => {
-    props.onClose();
-    setSearch('');
-    setSelectedId(null);
+  const handleOpenChange = (open: boolean) => {
+    if (!open) {
+      props.onClose();
+      setSearch('');
+      setSelectedId(null);
+    }
   };
 
   return (
@@ -114,14 +113,16 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
       onOpenChange={handleOpenChange}
       title={t('families.dialog.addToFamilyTitle')}
       icon={UsersFourIcon}
-      isLoading={isProcessing}
-      hideFooter
-      maxWidth="md:max-w-[460px]"
+      maxWidth="sm:max-w-[500px]"
+      cancelLabel={t('common.cancel')}
+      confirmLabel={t('common.save')}
+      onConfirm={handleSave}
+      confirmDisabled={!canSave}
     >
-      <div className="flex flex-col gap-3 max-h-[60vh]">
-        <div className="px-6 shrink-0">
+      <div className="flex flex-col gap-4 px-6">
+        <div>
           <Input
-            size="md"
+            size="lg"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t('families.dialog.searchPlaceholder')}
@@ -130,13 +131,13 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
             }
           />
         </div>
-        <div className="flex-1 min-h-0 overflow-y-auto px-6">
+        <div className="border border-border-default rounded-xl overflow-hidden">
           {familiesQuery.isLoading ? (
             <div className="flex items-center justify-center py-8">
               <LoadingSpinner color="primary" size="xs" removePadding />
             </div>
           ) : families.length === 0 ? (
-            <div className="flex items-center justify-center py-4">
+            <div className="flex items-center justify-center py-8">
               <Empty>
                 <EmptyHeader>
                   <EmptyMedia variant="icon">
@@ -156,11 +157,18 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
               </Empty>
             </div>
           ) : (
-            <div className="flex flex-col gap-1.5">
+            <div
+              className="max-h-64 overflow-y-auto overscroll-contain"
+              onWheel={(e) => e.stopPropagation()}
+            >
               {families.map((family) => {
                 const isSelected = selectedId === family.id;
-                const existingMemberIds = (family.members ?? []).map((m) => m.id);
-                const isAlreadyMember = existingMemberIds.includes(props.patientId);
+                const existingMemberIds = (family.members ?? []).map(
+                  (m) => m.id
+                );
+                const isAlreadyMember = existingMemberIds.includes(
+                  props.patientId
+                );
 
                 return (
                   <button
@@ -169,32 +177,32 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
                     disabled={isProcessing || isAlreadyMember}
                     onClick={() => handleSelect(family)}
                     className={cn(
-                      'flex items-center gap-3 rounded-xl border px-3.5 py-3 text-start transition-all cursor-pointer',
+                      'flex w-full items-center gap-3 px-4 py-3 text-start transition-colors cursor-pointer border-b border-border-default last:border-b-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
                       isAlreadyMember
-                        ? 'border-border cursor-default opacity-60'
+                        ? 'cursor-default opacity-60 bg-transparent'
                         : isSelected
-                          ? 'border-primary/30 bg-primary/5 ring-1 ring-primary/20'
-                          : 'border-border-default hover:bg-background-surface active:bg-background-elevated',
-                      isProcessing && !isSelected && !isAlreadyMember && 'opacity-50 cursor-default'
+                          ? 'bg-secondary/40 ring-1 ring-primary/20 ring-inset'
+                          : 'hover:bg-secondary/30',
+                      isProcessing &&
+                        !isSelected &&
+                        !isAlreadyMember &&
+                        'opacity-50 cursor-default'
                     )}
                   >
-                    <Avatar size="sm" className="shrink-0">
-                      <AvatarFallback
-                        className={cn(
-                          'text-xs font-medium',
-                          isSelected
-                            ? 'bg-primary/10 text-primary'
-                            : 'bg-primary text-primary-foreground'
-                        )}
-                      >
+                    <Avatar size="md" className="shrink-0">
+                      <AvatarFallback className="text-sm font-medium bg-primary text-primary-foreground">
                         {getInitialsFromName(family.name)}
                       </AvatarFallback>
                     </Avatar>
                     <div className="flex flex-col gap-0.5 min-w-0 flex-1">
-                      <span className={cn(
-                        'text-sm font-medium truncate',
-                        isAlreadyMember ? 'text-text-secondary' : 'text-text-primary'
-                      )}>
+                      <span
+                        className={cn(
+                          'text-sm font-medium truncate',
+                          isAlreadyMember
+                            ? 'text-text-secondary'
+                            : 'text-text-primary'
+                        )}
+                      >
                         {family.name}
                       </span>
                       {family.headPatientName && (
@@ -204,12 +212,23 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
                       )}
                     </div>
                     {isAlreadyMember ? (
-                      <Badge variant="outline" className="shrink-0 text-emerald-600 border-emerald-200 dark:text-emerald-400 dark:border-emerald-800">
+                      <Badge
+                        variant="outline"
+                        className="shrink-0 text-emerald-600 border-emerald-200 dark:text-emerald-400 dark:border-emerald-800"
+                      >
                         {t('families.dialog.alreadyMember')}
                       </Badge>
+                    ) : isSelected ? (
+                      <CheckIcon
+                        className="size-4 shrink-0 text-primary"
+                        weight="bold"
+                      />
                     ) : (
                       <span className="text-xs text-text-tertiary shrink-0 tabular-nums">
-                        <UsersIcon className="size-3.5 inline-block me-1 align-[-2px]" weight="regular" />
+                        <UsersIcon
+                          className="size-3.5 inline-block me-1 align-[-2px]"
+                          weight="regular"
+                        />
                         {family.memberCount}
                       </span>
                     )}
@@ -220,20 +239,6 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
           )}
         </div>
       </div>
-      <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
-        <DialogCancelButton layout="dialogAction" disabled={isProcessing}>
-          {t('common.cancel')}
-        </DialogCancelButton>
-        <Button
-          variant="primary"
-          layout="dialogAction"
-          disabled={!canSave}
-          loading={isProcessing}
-          onClick={handleSave}
-        >
-          {t('common.save')}
-        </Button>
-      </DialogFooter>
     </DialogWrapper>
   );
 }

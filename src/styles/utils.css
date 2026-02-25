@@ -48,15 +48,15 @@
 }
 
 .hide-scrollbar::-webkit-scrollbar {
-  display: none;
+  display: none !important;
 }
 
 .hide-scrollbar {
-  scrollbar-width: none;
+  scrollbar-width: none !important;
 }
 
 .hide-scrollbar {
-  -ms-overflow-style: none;
+  -ms-overflow-style: none !important;
 }
 
 .scrollbar-hidden::-webkit-scrollbar {

@@ -73,8 +73,8 @@ export function useEditStaffDialog(params: UseEditStaffDialogParams) {
   const removeClinicMemberMutation = api.clinics.hooks.useRemoveClinicMember({
     onSuccess: () => {
       toast.success(t('staff.editStaffDialog.removeSuccess'));
-      closeDialog();
-    }
+    },
+    onError: (error) => handleApiError(error)
   });
 
   const promoteMemberMutation = api.dentists.hooks.usePromoteMember({
@@ -86,8 +86,8 @@ export function useEditStaffDialog(params: UseEditStaffDialogParams) {
   const deleteDentistMutation = api.dentists.hooks.useDeleteDentist({
     onSuccess: () => {
       toast.success(t('staff.editStaffDialog.removeDentistSuccess'));
-      setShowRemoveDentistConfirm(false);
-    }
+    },
+    onError: (error) => handleApiError(error)
   });
 
   const isDentist = useMemo(() => {
@@ -179,13 +179,10 @@ export function useEditStaffDialog(params: UseEditStaffDialogParams) {
     if (!selectedStaff) return;
 
     closeDialog();
-    removeClinicMemberMutation.mutate(
-      {
-        memberIdOrEmail: selectedStaff.email,
-        organizationId: activeClinicQuery.data?.id ?? null
-      },
-      { onError: (error) => handleApiError(error) }
-    );
+    removeClinicMemberMutation.mutate({
+      memberIdOrEmail: selectedStaff.email,
+      organizationId: activeClinicQuery.data?.id ?? null
+    });
   };
 
   const handleAddAsDentist = useCallback(() => {
@@ -222,15 +219,6 @@ export function useEditStaffDialog(params: UseEditStaffDialogParams) {
   const openRemoveDentistConfirm = () => setShowRemoveDentistConfirm(true);
   const closeRemoveDentistConfirm = () => setShowRemoveDentistConfirm(false);
 
-  const isSubmitting =
-    updateMemberRoleMutation.isPending ||
-    removeClinicMemberMutation.isPending ||
-    promoteMemberMutation.isPending ||
-    deleteDentistMutation.isPending;
-
-  const isDentistActionPending =
-    promoteMemberMutation.isPending || deleteDentistMutation.isPending;
-
   const isCurrentUserSelected =
     selectedStaff?.userId === session.data?.user?.id;
 
@@ -241,7 +229,6 @@ export function useEditStaffDialog(params: UseEditStaffDialogParams) {
     closeDialog,
     form,
     onSubmit,
-    isSubmitting,
     selectedStaff,
     showRemoveConfirm,
     openRemoveConfirm,
@@ -257,7 +244,6 @@ export function useEditStaffDialog(params: UseEditStaffDialogParams) {
     closeRemoveDentistConfirm,
     handleAddAsDentist,
     handleRemoveFromDentists,
-    isDentistActionPending,
     dentistLimit
   };
 }

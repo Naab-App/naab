@@ -50,15 +50,6 @@ function getVisitContextActions(
     });
   }
 
-  if (actions.canViewPatient) {
-    items.push({
-      key: 'view-patient',
-      icon: <UserIcon weight="duotone" />,
-      label: t('bigCalendar.eventActions.viewPatient'),
-      onSelect: () => todayVisits.handleViewPatient(visit)
-    });
-  }
-
   if (actions.canToggleLate) {
     items.push({
       key: 'toggle-late',
@@ -78,6 +69,15 @@ function getVisitContextActions(
       icon: <ReceiptIcon weight="duotone" />,
       label: t('bigCalendar.eventActions.payInvoice'),
       onSelect: () => todayVisits.handlePayInvoice(visit)
+    });
+  }
+
+  if (actions.canViewPatient) {
+    items.push({
+      key: 'view-patient',
+      icon: <UserIcon weight="duotone" />,
+      label: t('bigCalendar.eventActions.viewPatient'),
+      onSelect: () => todayVisits.handleViewPatient(visit)
     });
   }
 

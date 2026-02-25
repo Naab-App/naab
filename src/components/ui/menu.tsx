@@ -18,6 +18,7 @@ interface HighlightRect {
   left: number;
   width: number;
   height: number;
+  isDestructive?: boolean;
 }
 
 interface MenuHighlightContextValue {
@@ -34,7 +35,7 @@ function useMenuHighlight() {
   return useContext(MenuHighlightContext);
 }
 
-function useMenuItemHighlight() {
+function useMenuItemHighlight(destructive?: boolean) {
   const highlightContext = useMenuHighlight();
   const itemRef = useRef<HTMLDivElement>(null);
 
@@ -51,9 +52,10 @@ function useMenuItemHighlight() {
       top: itemRect.top - containerRect.top + container.scrollTop,
       left: itemRect.left - containerRect.left + container.scrollLeft,
       width: itemRect.width,
-      height: itemRect.height
+      height: itemRect.height,
+      isDestructive: destructive
     });
-  }, [highlightContext]);
+  }, [highlightContext, destructive]);
 
   return { itemRef, onMouseEnter };
 }
@@ -97,6 +99,9 @@ function Menu(props: MenuPrimitive.Root.Props) {
           return;
         }
       }
+      if (!nextOpen) {
+        (document.activeElement as HTMLElement)?.blur();
+      }
       directSetOpen(nextOpen);
     },
     [directSetOpen]
@@ -127,7 +132,7 @@ function Menu(props: MenuPrimitive.Root.Props) {
 const MenuPortal = MenuPrimitive.Portal;
 
 function MenuTrigger(props: MenuPrimitive.Trigger.Props) {
-  const { onMouseDown: onMouseDownProp, ...rest } = props;
+  const { onClick: onClickProp, ...rest } = props;
   const menuOpenContext = useContext(MenuOpenContext);
   const cleanupRef = useRef<(() => void) | null>(null);
 
@@ -135,9 +140,9 @@ function MenuTrigger(props: MenuPrimitive.Trigger.Props) {
     return () => cleanupRef.current?.();
   }, []);
 
-  const handleMouseDown = useCallback(
+  const handleClick = useCallback(
     (event: React.MouseEvent<HTMLButtonElement>) => {
-      onMouseDownProp?.(event as never);
+      onClickProp?.(event as never);
       if (event.button !== 0 || event.defaultPrevented) return;
       if (menuOpenContext && !menuOpenContext.isOpen) {
         menuOpenContext.openedByMouseDown.current = true;
@@ -158,14 +163,14 @@ function MenuTrigger(props: MenuPrimitive.Trigger.Props) {
         };
       }
     },
-    [onMouseDownProp, menuOpenContext]
+    [onClickProp, menuOpenContext]
   );
 
   return (
     <MenuPrimitive.Trigger
       data-slot="menu-trigger"
       {...rest}
-      onMouseDown={handleMouseDown}
+      onClick={handleClick}
     />
   );
 }
@@ -229,7 +234,12 @@ function MenuPopup(
                 {highlightRect && (
                   <motion.div
                     key="menu-highlight"
-                    className="pointer-events-none absolute z-0 rounded-lg bg-secondary"
+                    className={cn(
+                      'pointer-events-none absolute z-0 rounded-lg transition-colors duration-200',
+                      highlightRect.isDestructive
+                        ? 'bg-destructive/10'
+                        : 'bg-secondary'
+                    )}
                     initial={false}
                     animate={{
                       x: highlightRect.left,
@@ -280,7 +290,9 @@ function MenuItem(
     ...itemProps
   } = props;
 
-  const { itemRef, onMouseEnter } = useMenuItemHighlight();
+  const { itemRef, onMouseEnter } = useMenuItemHighlight(
+    variant === 'destructive'
+  );
 
   const handleMouseEnter: MenuPrimitive.Item.Props['onMouseEnter'] = (e) => {
     onMouseEnter();
@@ -291,7 +303,7 @@ function MenuItem(
     <MenuPrimitive.Item
       ref={itemRef}
       className={cn(
-        'relative z-10 flex min-h-10 cursor-pointer select-none items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-text-primary outline-none transition-colors duration-200 data-disabled:pointer-events-none data-highlighted:text-secondary-foreground data-inset:ps-10 data-[variant=destructive]:text-error data-disabled:opacity-50 [&_svg:not([class*="size-"])]:size-5 [&_svg]:pointer-events-none [&_svg]:shrink-0',
+        'relative z-10 flex min-h-10 cursor-pointer select-none items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-text-primary outline-none transition-colors duration-200 data-disabled:pointer-events-none data-highlighted:text-secondary-foreground data-inset:ps-10 data-[variant=destructive]:text-destructive data-[variant=destructive]:data-highlighted:text-destructive data-disabled:opacity-50 [&_svg:not([class*="size-"])]:size-5 [&_svg]:pointer-events-none [&_svg]:shrink-0',
         className
       )}
       data-inset={inset}

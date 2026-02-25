@@ -87,12 +87,13 @@ const TOAST_ICONS = {
 };
 
 const TOAST_CLASS_NAMES = {
-  toast: '!items-center !gap-2 !py-3 !px-3',
+  toast: '!flex-row !items-center !justify-between !gap-2 !py-3 !px-3',
   icon: '!size-8 !m-0 !shrink-0 !items-center !justify-center',
   content: '!flex-1 !min-w-0',
   title: '!font-medium !text-text-primary !leading-5 !break-words',
   description: '!text-text-secondary !leading-5 !break-words',
-  actionButton: '!hidden',
+  actionButton:
+    '!shrink-0 !px-3 !py-1.5 !text-xs !font-medium !rounded-lg !bg-secondary !text-secondary-foreground hover:!bg-secondary-hover active:!bg-secondary-active !border !border-secondary !transition-colors !cursor-pointer !h-auto !self-center',
   cancelButton: '!hidden',
   closeButton: '!hidden'
 };

@@ -5,7 +5,6 @@ import { useContext, useEffect, useRef } from 'react';
 import { DialogStackContext } from '@/components/dialogts/vendor/kibo-ui/dialog-stack/dialog-stack-context';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useDirection } from '@/hooks/common/use-direction';
-import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
 
 export type DialogStackContentProps = HTMLAttributes<HTMLDivElement> & {
@@ -63,7 +62,7 @@ export function DialogStackContent(props: DialogStackContentProps) {
     const wasActive = prevActiveRef.current;
     prevActiveRef.current = isActive;
 
-    if (!isActive || wasActive || !context.isOpen || !canAutoFocus()) {
+    if (!isActive || wasActive || !context.isOpen) {
       return;
     }
 
@@ -117,7 +116,7 @@ export function DialogStackContent(props: DialogStackContentProps) {
           : 'rounded-3xl',
         className
       )}
-      onMouseDown={handleClick}
+      onClick={handleClick}
       dir={direction}
       style={{
         top: isMobile ? 'auto' : 0,

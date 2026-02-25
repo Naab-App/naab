@@ -37,24 +37,29 @@ import {
   getRangeStartDate,
   getVisibleHours
 } from '@/utils/common/big-calendar';
+import type { CalendarEventRenderSegment } from '@/utils/common/big-calendar-segments';
+import {
+  buildDayWindowsForDates,
+  buildEventRenderSegments,
+  eventSpansMultipleDays
+} from '@/utils/common/big-calendar-segments';
 import {
   EVENT_WINDOW_OVERSCAN_MINUTES,
-  buildEventTimeMeta,
   eventIntersectsMinuteWindow,
   getVisibleMinuteWindow
 } from '@/utils/common/big-calendar-virtualization';
 import { cn } from '@/utils/common/cn';
 import {
   createDateInTimeZone,
-  getDateKeyFromDate,
   getDateKeyInTimeZone,
   getTimePartsInTimeZone,
   getWeekdayIndexInTimeZone
 } from '@/utils/common/time-zone';
 
 const VIEWPORT_SELECTOR = '[data-slot="scroll-area-viewport"]';
-const EMPTY_EVENTS: CalendarEvent[] = [];
-const SCROLL_THRESHOLD_PX = 50;
+const EMPTY_SEGMENTS: CalendarEventRenderSegment[] = [];
+const SCROLL_THRESHOLD_PX = 80;
+const SCROLL_THROTTLE_MS = 100;
 
 function CalendarRangeViewInner() {
   const { t, i18n } = useTranslation();
@@ -115,6 +120,20 @@ function CalendarRangeViewInner() {
         pixelsPerHour
       );
 
+      const eventDuration = differenceInMinutes(endDate, startDate);
+      const proposedStart = addMinutes(
+        addDays(startDate, targetDayOffset),
+        snapped
+      );
+      const proposedEnd = addMinutes(proposedStart, eventDuration);
+
+      const bypassWorkingHoursClamp =
+        eventSpansMultipleDays(startDate, endDate, selectedTimeZone) ||
+        eventSpansMultipleDays(proposedStart, proposedEnd, selectedTimeZone);
+      if (bypassWorkingHoursClamp) {
+        return snapped;
+      }
+
       const startWeekday = getWeekdayIndexInTimeZone(
         startDate,
         selectedTimeZone
@@ -129,7 +148,6 @@ function CalendarRangeViewInner() {
         );
         const eventStartMinutes =
           startTimeParts.hour * 60 + startTimeParts.minute;
-        const eventDuration = differenceInMinutes(endDate, startDate);
         const workingStartMinutes = workingHoursForDay.from * 60;
         const workingEndMinutes = workingHoursForDay.to * 60;
 
@@ -162,6 +180,14 @@ function CalendarRangeViewInner() {
         startDate,
         pixelsPerHour
       );
+
+      const proposedEnd = addMinutes(endDate, snapped);
+      const bypassWorkingHoursClamp =
+        eventSpansMultipleDays(startDate, endDate, selectedTimeZone) ||
+        eventSpansMultipleDays(startDate, proposedEnd, selectedTimeZone);
+      if (bypassWorkingHoursClamp) {
+        return snapped;
+      }
 
       const dayOfWeek = getWeekdayIndexInTimeZone(startDate, selectedTimeZone);
       const workingHoursForDay = calendar.workingHours[dayOfWeek];
@@ -196,6 +222,14 @@ function CalendarRangeViewInner() {
         endDate,
         pixelsPerHour
       );
+
+      const proposedStart = addMinutes(startDate, snapped);
+      const bypassWorkingHoursClamp =
+        eventSpansMultipleDays(startDate, endDate, selectedTimeZone) ||
+        eventSpansMultipleDays(proposedStart, endDate, selectedTimeZone);
+      if (bypassWorkingHoursClamp) {
+        return snapped;
+      }
 
       const dayOfWeek = getWeekdayIndexInTimeZone(startDate, selectedTimeZone);
       const workingHoursForDay = calendar.workingHours[dayOfWeek];
@@ -314,7 +348,8 @@ function CalendarRangeViewInner() {
           calendarEvent.id,
           calendarEvent.dentistId,
           calendarEvent.patientId,
-          originalEnd
+          originalEnd,
+          'none'
         );
 
         const proposedEndTime = addMinutes(originalEnd, snapped);
@@ -332,7 +367,8 @@ function CalendarRangeViewInner() {
           calendarEvent.id,
           calendarEvent.dentistId,
           calendarEvent.patientId,
-          originalStart
+          originalStart,
+          'none'
         );
 
         const proposedStartTime = addMinutes(originalStart, snapped);
@@ -396,9 +432,13 @@ function CalendarRangeViewInner() {
       ),
     [calendar.rangeDays, rangeStart]
   );
+  const rangeDayWindows = useMemo(
+    () => buildDayWindowsForDates(rangeDates, selectedTimeZone),
+    [rangeDates, selectedTimeZone]
+  );
   const rangeDateKeys = useMemo(
-    () => rangeDates.map((day) => getDateKeyFromDate(day)),
-    [rangeDates]
+    () => rangeDayWindows.map((dayWindow) => dayWindow.dayKey),
+    [rangeDayWindows]
   );
   const rangeTimelineDays = useMemo(
     () =>
@@ -470,6 +510,7 @@ function CalendarRangeViewInner() {
       return;
     }
 
+    let lastScrollUpdate = 0;
     const runScrollUpdate = () => {
       const next = {
         scrollTop: viewport.scrollTop,
@@ -479,12 +520,18 @@ function CalendarRangeViewInner() {
       const scrollDelta = Math.abs(next.scrollTop - previous.scrollTop);
       const viewportChanged = previous.viewportHeight !== next.viewportHeight;
       const dragging = isDraggingRef.current;
+      const now = Date.now();
+      const timeSinceLastUpdate = now - lastScrollUpdate;
       const skipped =
-        !dragging && scrollDelta < SCROLL_THRESHOLD_PX && !viewportChanged;
+        !dragging &&
+        scrollDelta < SCROLL_THRESHOLD_PX &&
+        !viewportChanged &&
+        timeSinceLastUpdate < SCROLL_THROTTLE_MS;
       if (skipped) {
         return;
       }
 
+      lastScrollUpdate = now;
       scrollStateRef.current = next;
       setScrollState(next);
     };
@@ -547,39 +594,88 @@ function CalendarRangeViewInner() {
     pixelsPerHour
   ]);
 
-  const eventMetaById = useMemo(() => {
-    const result = new Map<
-      CalendarEvent['id'],
-      ReturnType<typeof buildEventTimeMeta>
-    >();
-    for (const event of calendar.filteredEvents) {
-      result.set(event.id, buildEventTimeMeta(event, selectedTimeZone));
+  const sourceEventById = useMemo(
+    () =>
+      new Map(
+        calendar.filteredEvents.map((event) => [event.id, event] as const)
+      ),
+    [calendar.filteredEvents]
+  );
+
+  const previewEvents = useMemo(() => {
+    if (
+      dragType === 'resize' &&
+      resizingEventId !== null &&
+      resizeDeltaMinutes !== 0
+    ) {
+      return calendar.filteredEvents.map((event) => {
+        if (event.id !== resizingEventId) return event;
+        const originalEnd = parseISO(event.endDate);
+        const nextEnd = addMinutes(originalEnd, resizeDeltaMinutes);
+
+        return {
+          ...event,
+          endDate: nextEnd.toISOString()
+        };
+      });
     }
 
-    return result;
-  }, [calendar.filteredEvents, selectedTimeZone]);
+    if (
+      dragType === 'resize-top' &&
+      resizingTopEventId !== null &&
+      resizeTopDeltaMinutes !== 0
+    ) {
+      return calendar.filteredEvents.map((event) => {
+        if (event.id !== resizingTopEventId) return event;
+        const originalStart = parseISO(event.startDate);
+        const nextStart = addMinutes(originalStart, resizeTopDeltaMinutes);
 
-  const eventsByDayKey = useMemo(() => {
-    const result = new Map<string, CalendarEvent[]>();
-    for (const event of calendar.filteredEvents) {
-      const eventMeta = eventMetaById.get(event.id);
-      if (!eventMeta) continue;
-      const dayEvents = result.get(eventMeta.dayKey);
-      if (dayEvents) {
-        dayEvents.push(event);
+        return {
+          ...event,
+          startDate: nextStart.toISOString()
+        };
+      });
+    }
+
+    return calendar.filteredEvents;
+  }, [
+    calendar.filteredEvents,
+    dragType,
+    resizeDeltaMinutes,
+    resizeTopDeltaMinutes,
+    resizingEventId,
+    resizingTopEventId
+  ]);
+
+  const segments = useMemo(
+    () =>
+      buildEventRenderSegments(
+        previewEvents,
+        rangeDayWindows,
+        selectedTimeZone,
+        sourceEventById
+      ),
+    [previewEvents, rangeDayWindows, selectedTimeZone, sourceEventById]
+  );
+
+  const segmentsByDayKey = useMemo(() => {
+    const result = new Map<string, CalendarEventRenderSegment[]>();
+    for (const segment of segments) {
+      const daySegments = result.get(segment.dayKey);
+      if (daySegments) {
+        daySegments.push(segment);
       } else {
-        result.set(eventMeta.dayKey, [event]);
+        result.set(segment.dayKey, [segment]);
       }
     }
 
     return result;
-  }, [calendar.filteredEvents, eventMetaById]);
+  }, [segments]);
 
   const { hasAnyAbove, hasAnyBelow } = useColumnOverflow({
     scrollAreaRef,
-    eventsByColumnId: eventsByDayKey,
+    eventsByColumnId: segmentsByDayKey,
     earliestEventHour,
-    timeZone: selectedTimeZone,
     pixelsPerHour
   });
 
@@ -598,79 +694,78 @@ function CalendarRangeViewInner() {
     return result;
   }, [activeEvent, resizingEventId, resizingTopEventId]);
 
-  const visibleEventsByDayKey = useMemo(() => {
-    const result = new Map<string, CalendarEvent[]>();
+  const visibleSegmentsByDayKey = useMemo(() => {
+    const result = new Map<string, CalendarEventRenderSegment[]>();
     for (const dayKey of rangeDateKeys) {
-      const dayEvents = eventsByDayKey.get(dayKey) ?? [];
-      const visibleEvents = dayEvents.filter((event) => {
-        if (forcedEventIds.has(event.id)) {
+      const daySegments = segmentsByDayKey.get(dayKey) ?? [];
+      const visibleSegments = daySegments.filter((segment) => {
+        if (forcedEventIds.has(segment.id)) {
           return true;
         }
-        const eventMeta = eventMetaById.get(event.id);
-        if (!eventMeta) {
-          return false;
-        }
-
         return eventIntersectsMinuteWindow(
-          eventMeta.startMinutes,
-          eventMeta.endMinutes,
+          segment.startMinutes,
+          segment.endMinutes,
           visibleMinuteWindow.start,
           visibleMinuteWindow.end
         );
       });
-      result.set(dayKey, visibleEvents);
+      result.set(dayKey, visibleSegments);
     }
 
     return result;
   }, [
-    eventsByDayKey,
-    eventMetaById,
     forcedEventIds,
     rangeDateKeys,
+    segmentsByDayKey,
     visibleMinuteWindow.end,
     visibleMinuteWindow.start
   ]);
 
-  const previousVisibleEventsByDayKeyRef = useRef<Map<string, CalendarEvent[]>>(
-    new Map()
-  );
-  const stableVisibleEventsByDayKey = useMemo(() => {
-    const previous = previousVisibleEventsByDayKeyRef.current;
-    const result = new Map<string, CalendarEvent[]>();
+  const previousVisibleSegmentsByDayKeyRef = useRef<
+    Map<string, CalendarEventRenderSegment[]>
+  >(new Map());
+  const stableVisibleSegmentsByDayKey = useMemo(() => {
+    const previous = previousVisibleSegmentsByDayKeyRef.current;
+    const result = new Map<string, CalendarEventRenderSegment[]>();
     let hasChanges = false;
 
-    for (const [dayKey, events] of visibleEventsByDayKey) {
-      const prevEvents = previous.get(dayKey);
-      if (prevEvents && prevEvents.length === events.length) {
-        const sameEvents = events.every((event, index) => {
-          const previousEvent = prevEvents[index];
-          if (!previousEvent) return false;
+    for (const [dayKey, daySegments] of visibleSegmentsByDayKey) {
+      const previousSegments = previous.get(dayKey);
+      if (previousSegments && previousSegments.length === daySegments.length) {
+        const sameSegments = daySegments.every((segment, index) => {
+          const previousSegment = previousSegments[index];
+          if (!previousSegment) return false;
 
-          if (previousEvent === event) {
+          if (previousSegment === segment) {
             return true;
           }
 
           return (
-            previousEvent.id === event.id &&
-            previousEvent.startDate === event.startDate &&
-            previousEvent.endDate === event.endDate &&
-            previousEvent.dentistId === event.dentistId &&
-            previousEvent.status === event.status &&
-            previousEvent.isReadOnly === event.isReadOnly &&
-            previousEvent.invoiceStatus === event.invoiceStatus
+            previousSegment.segmentKey === segment.segmentKey &&
+            previousSegment.startDate === segment.startDate &&
+            previousSegment.endDate === segment.endDate &&
+            previousSegment.startMinutes === segment.startMinutes &&
+            previousSegment.endMinutes === segment.endMinutes &&
+            previousSegment.event.id === segment.event.id &&
+            previousSegment.event.startDate === segment.event.startDate &&
+            previousSegment.event.endDate === segment.event.endDate &&
+            previousSegment.event.dentistId === segment.event.dentistId &&
+            previousSegment.event.status === segment.event.status &&
+            previousSegment.event.isReadOnly === segment.event.isReadOnly &&
+            previousSegment.event.invoiceStatus === segment.event.invoiceStatus
           );
         });
-        if (sameEvents) {
-          result.set(dayKey, prevEvents);
+        if (sameSegments) {
+          result.set(dayKey, previousSegments);
           continue;
         }
       }
       hasChanges = true;
-      result.set(dayKey, events);
+      result.set(dayKey, daySegments);
     }
 
     for (const dayKey of previous.keys()) {
-      if (!visibleEventsByDayKey.has(dayKey)) {
+      if (!visibleSegmentsByDayKey.has(dayKey)) {
         hasChanges = true;
       }
     }
@@ -679,10 +774,10 @@ function CalendarRangeViewInner() {
       return previous;
     }
 
-    previousVisibleEventsByDayKeyRef.current = result;
+    previousVisibleSegmentsByDayKeyRef.current = result;
 
     return result;
-  }, [visibleEventsByDayKey]);
+  }, [visibleSegmentsByDayKey]);
 
   return (
     <>
@@ -787,20 +882,27 @@ function CalendarRangeViewInner() {
                   >
                     {rangeDates.map((day, dayIndex) => {
                       const dayKey = rangeDateKeys[dayIndex];
-                      const dayEvents =
-                        stableVisibleEventsByDayKey.get(dayKey) ?? EMPTY_EVENTS;
+                      const allDaySegments =
+                        segmentsByDayKey.get(dayKey) ?? EMPTY_SEGMENTS;
+                      const visibleDaySegments =
+                        stableVisibleSegmentsByDayKey.get(dayKey) ??
+                        EMPTY_SEGMENTS;
                       const timelineDay = rangeTimelineDays[dayIndex] ?? day;
                       const isResizeTarget =
                         dragType === 'resize' &&
                         resizingEventId !== null &&
-                        dayEvents.some((e) => e.id === resizingEventId);
+                        visibleDaySegments.some(
+                          (segment) => segment.id === resizingEventId
+                        );
                       const columnResizeDeltaMinutes = isResizeTarget
                         ? resizeDeltaMinutes
                         : 0;
                       const isResizeTopTarget =
                         dragType === 'resize-top' &&
                         resizingTopEventId !== null &&
-                        dayEvents.some((e) => e.id === resizingTopEventId);
+                        visibleDaySegments.some(
+                          (segment) => segment.id === resizingTopEventId
+                        );
                       const columnResizeTopDeltaMinutes = isResizeTopTarget
                         ? resizeTopDeltaMinutes
                         : 0;
@@ -811,7 +913,8 @@ function CalendarRangeViewInner() {
                           day={day}
                           timelineDay={timelineDay}
                           hours={hours}
-                          events={dayEvents}
+                          allSegments={allDaySegments}
+                          visibleSegments={visibleDaySegments}
                           workingHours={calendar.workingHours}
                           timeZone={selectedTimeZone}
                           firstHour={earliestEventHour}
@@ -833,8 +936,7 @@ function CalendarRangeViewInner() {
                   <RangeDropOverlayLayer
                     activeEvent={activeEvent}
                     dragType={dragType}
-                    rangeDateKeys={rangeDateKeys}
-                    rangeDays={calendar.rangeDays}
+                    rangeDayWindows={rangeDayWindows}
                     gridStyle={gridStyle}
                     snappedDeltaMinutesRef={snappedDeltaMinutesRef}
                     dayOffsetRef={dayOffsetRef}
@@ -842,7 +944,6 @@ function CalendarRangeViewInner() {
                     firstHour={earliestEventHour}
                     lastHour={latestEventHour}
                     timeZone={selectedTimeZone}
-                    pixelsPerHour={pixelsPerHour}
                   />
                   <CalendarTimeline
                     firstVisibleHour={earliestEventHour}

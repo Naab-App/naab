@@ -26,9 +26,17 @@ export function useAuthLayout() {
     }))
   );
 
+  useEffect(() => {
+    if (isLoggingOut) {
+      setLoggingOutGlobal(false);
+      setLoggingOut(false);
+    }
+  }, [isLoggingOut, setLoggingOut]);
+
   const shouldShowSignOut =
     pathname.startsWith('/select-clinic') ||
-    pathname.startsWith('/create-clinic');
+    pathname.startsWith('/create-clinic') ||
+    pathname.startsWith('/dashboard');
   const shouldRedirectGuest = GUEST_AUTH_PATHS.has(pathname);
 
   useEffect(() => {
@@ -51,19 +59,13 @@ export function useAuthLayout() {
     });
   }, [navigate, queryClient, shouldRedirectGuest]);
 
-  const handleSignOut = useCallback(async () => {
+  const handleSignOut = useCallback(() => {
     setLoggingOutGlobal(true);
     setLoggingOut(true);
-    try {
-      await authClient.signOut();
-    } catch (error) {
-      console.error('Sign-out error:', error);
-    }
-    await queryClient.cancelQueries();
+    queryClient.cancelQueries();
     queryClient.clear();
     navigate({ to: '/sign-in', replace: true });
-    setLoggingOutGlobal(false);
-    setLoggingOut(false);
+    authClient.signOut().catch(() => undefined);
   }, [setLoggingOut, queryClient, navigate]);
 
   return {

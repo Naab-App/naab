@@ -72,9 +72,7 @@ export function TimeZoneSelector(props: TimeZoneSelectorProps) {
                       : 'grid-cols-[7.25rem_minmax(0,1fr)_minmax(0,1fr)]',
                     option.value === props.value && 'bg-secondary font-medium'
                   )}
-                  onMouseDown={() =>
-                    timeZoneSelector.handleSelect(option.value)
-                  }
+                  onClick={() => timeZoneSelector.handleSelect(option.value)}
                 >
                   <span className="shrink-0 text-sm tabular-nums text-text-tertiary">
                     {option.offsetLabel}

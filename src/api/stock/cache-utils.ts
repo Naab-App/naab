@@ -1,3 +1,4 @@
+import type { InfiniteData } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
 import type { OptimisticContext } from '../common/cache-utils-factory';
 import { createCacheUtils } from '../common/cache-utils-factory';
@@ -10,13 +11,16 @@ import { expenseKeys } from '../expenses/keys';
 import type { Expense, ExpenseListResponse } from '../expenses/types';
 import { stockKeys } from './keys';
 import type {
+  AddBranchStockRequest,
   BranchStockListResponse,
+  BranchStockResponse,
   BulkRestockRequest,
   CreateStockItemRequest,
   StockItemListItem,
   StockItemListResponse,
   StockItemResponse,
   StockStatus,
+  UpdateBranchStockRequest,
   UpdateStockItemRequest
 } from './types';
 
@@ -37,19 +41,10 @@ export type StockOptimisticContext = OptimisticContext<
   StockItemListResponse
 >;
 
-const cacheUtils = createCacheUtils<
-  StockItemResponse,
-  StockItemListResponse,
-  CreateStockItemRequest,
-  UpdateStockItemRequest,
-  StockItemListItem
->({
-  keys: {
-    all: stockKeys.all,
-    lists: stockKeys.lists,
-    detail: stockKeys.detail
-  },
-  createOptimisticItem: (newStock) => ({
+function createOptimisticStockItem(
+  newStock: CreateStockItemRequest
+): StockItemListItem {
+  return {
     id: crypto.randomUUID(),
     organizationId: '',
     name: newStock.name,
@@ -65,10 +60,60 @@ const cacheUtils = createCacheUtils<
     totalQuantity: 0,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString()
-  })
+  };
+}
+
+function invalidateStockInfiniteLists(queryClient: QueryClient): void {
+  queryClient.invalidateQueries({ queryKey: stockKeys.infiniteLists() });
+}
+
+const cacheUtils = createCacheUtils<
+  StockItemResponse,
+  StockItemListResponse,
+  CreateStockItemRequest,
+  UpdateStockItemRequest,
+  StockItemListItem
+>({
+  keys: {
+    all: stockKeys.all,
+    lists: stockKeys.lists,
+    detail: stockKeys.detail
+  },
+  createOptimisticItem: createOptimisticStockItem,
+  additionalInvalidations: invalidateStockInfiniteLists
 });
 
-export const onMutateCreateStock = cacheUtils.onMutateCreate;
+export async function onMutateCreateStock(
+  queryClient: QueryClient,
+  newStock: CreateStockItemRequest
+): Promise<StockOptimisticContext> {
+  const context = await cacheUtils.onMutateCreate(queryClient, newStock);
+  const optimisticItem = createOptimisticStockItem(newStock);
+
+  queryClient.setQueriesData<InfiniteData<StockItemListResponse>>(
+    { queryKey: stockKeys.infiniteLists() },
+    (old) => {
+      if (!old?.pages?.length) return old;
+
+      const [firstPage, ...restPages] = old.pages;
+      if (!firstPage) return old;
+
+      return {
+        ...old,
+        pages: [
+          {
+            ...firstPage,
+            data: [optimisticItem, ...firstPage.data],
+            meta: { ...firstPage.meta, total: firstPage.meta.total + 1 }
+          },
+          ...restPages
+        ]
+      };
+    }
+  );
+
+  return context;
+}
 export const onMutateUpdateStock = cacheUtils.onMutateUpdate;
 export const onMutateDeleteStock = cacheUtils.onMutateDelete;
 export const onErrorStock = cacheUtils.onError;
@@ -524,6 +569,7 @@ export function onSettledBulkRestock(
   recordExpense?: boolean
 ): void {
   queryClient.invalidateQueries({ queryKey: stockKeys.lists() });
+  queryClient.invalidateQueries({ queryKey: stockKeys.infiniteLists() });
   queryClient.invalidateQueries({ queryKey: stockKeys.details() });
   queryClient.invalidateQueries({ queryKey: stockKeys.branchStocks() });
   queryClient.invalidateQueries({ queryKey: dashboardKeys.stockOverview() });
@@ -537,4 +583,385 @@ export function onSettledBulkRestock(
       queryKey: dashboardKeys.cashFlow('monthly')
     });
   }
+}
+
+export interface BranchStockMutationContext {
+  stockItemId: string;
+  previousBranchStocks: BranchStockListResponse | undefined;
+  previousDetail: StockItemResponse | undefined;
+  previousLists: [readonly unknown[], StockItemListResponse | undefined][];
+  previousStockOverview: DashboardStockOverviewResponse | undefined;
+}
+
+function getThresholdFromDetail(detail: StockItemResponse | undefined): number {
+  return detail?.lowStockThreshold ?? DEFAULT_LOW_STOCK_THRESHOLD;
+}
+
+export async function onMutateAddBranchStock(
+  queryClient: QueryClient,
+  stockItemId: string,
+  body: AddBranchStockRequest
+): Promise<BranchStockMutationContext> {
+  await queryClient.cancelQueries({
+    queryKey: stockKeys.branchStocks(),
+    exact: false
+  });
+  await queryClient.cancelQueries({
+    queryKey: stockKeys.details(),
+    exact: false
+  });
+  await queryClient.cancelQueries({
+    queryKey: stockKeys.lists(),
+    exact: false
+  });
+  await queryClient.cancelQueries({ queryKey: dashboardKeys.stockOverview() });
+
+  const previousBranchStocks =
+    queryClient.getQueryData<BranchStockListResponse>(
+      stockKeys.branchStockList(stockItemId)
+    );
+  const previousDetail = queryClient.getQueryData<StockItemResponse>(
+    stockKeys.detail(stockItemId)
+  );
+  const previousLists = queryClient.getQueriesData<StockItemListResponse>({
+    queryKey: stockKeys.lists()
+  });
+  const previousStockOverview =
+    queryClient.getQueryData<DashboardStockOverviewResponse>(
+      dashboardKeys.stockOverview()
+    );
+
+  const threshold = getThresholdFromDetail(previousDetail);
+  const quantity = body.quantity ?? 0;
+
+  const optimisticBranchStock: BranchStockResponse = {
+    id: crypto.randomUUID(),
+    stockItemId,
+    branchId: body.branchId,
+    quantity,
+    status: computeStockStatus(quantity, threshold),
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  };
+
+  queryClient.setQueryData<BranchStockListResponse>(
+    stockKeys.branchStockList(stockItemId),
+    (old) => {
+      if (!old) return { data: [optimisticBranchStock] };
+
+      return { ...old, data: [...old.data, optimisticBranchStock] };
+    }
+  );
+
+  queryClient.setQueryData<StockItemResponse>(
+    stockKeys.detail(stockItemId),
+    (old) => {
+      if (!old) return old;
+
+      const existingBranches = old.branchStocks ?? [];
+      const newTotalQuantity = (old.totalQuantity ?? 0) + quantity;
+
+      return {
+        ...old,
+        totalQuantity: newTotalQuantity,
+        branchStocks: [...existingBranches, optimisticBranchStock]
+      };
+    }
+  );
+
+  for (const [queryKey] of previousLists) {
+    queryClient.setQueryData<StockItemListResponse>(queryKey, (old) => {
+      if (!old) return old;
+
+      return {
+        ...old,
+        data: old.data.map((item) => {
+          if (item.id !== stockItemId) return item;
+
+          const newTotalQuantity =
+            item.totalQuantity !== undefined
+              ? item.totalQuantity + quantity
+              : quantity;
+
+          return {
+            ...item,
+            totalQuantity: newTotalQuantity,
+            status: computeStockStatus(newTotalQuantity, threshold)
+          };
+        })
+      };
+    });
+  }
+
+  updateStockOverviewForQuantityChange(
+    queryClient,
+    stockItemId,
+    body.branchId,
+    quantity,
+    threshold
+  );
+
+  return {
+    stockItemId,
+    previousBranchStocks,
+    previousDetail,
+    previousLists,
+    previousStockOverview
+  };
+}
+
+export function onErrorBranchStockMutation(
+  queryClient: QueryClient,
+  context: BranchStockMutationContext | undefined
+): void {
+  if (!context) return;
+
+  queryClient.setQueryData(
+    stockKeys.branchStockList(context.stockItemId),
+    context.previousBranchStocks
+  );
+
+  if (context.previousDetail !== undefined) {
+    queryClient.setQueryData(
+      stockKeys.detail(context.stockItemId),
+      context.previousDetail
+    );
+  }
+
+  for (const [queryKey, previousData] of context.previousLists) {
+    queryClient.setQueryData(queryKey, previousData);
+  }
+
+  if (context.previousStockOverview !== undefined) {
+    queryClient.setQueryData(
+      dashboardKeys.stockOverview(),
+      context.previousStockOverview
+    );
+  }
+}
+
+export function onSettledBranchStockMutation(
+  queryClient: QueryClient,
+  stockItemId: string
+): void {
+  queryClient.invalidateQueries({
+    queryKey: stockKeys.branchStockList(stockItemId)
+  });
+  queryClient.invalidateQueries({
+    queryKey: stockKeys.detail(stockItemId)
+  });
+  queryClient.invalidateQueries({ queryKey: stockKeys.lists() });
+  queryClient.invalidateQueries({ queryKey: stockKeys.infiniteLists() });
+  queryClient.invalidateQueries({ queryKey: dashboardKeys.stockOverview() });
+}
+
+export async function onMutateUpdateBranchStock(
+  queryClient: QueryClient,
+  stockItemId: string,
+  branchId: string,
+  body: UpdateBranchStockRequest
+): Promise<BranchStockMutationContext> {
+  await queryClient.cancelQueries({
+    queryKey: stockKeys.branchStocks(),
+    exact: false
+  });
+  await queryClient.cancelQueries({
+    queryKey: stockKeys.details(),
+    exact: false
+  });
+  await queryClient.cancelQueries({
+    queryKey: stockKeys.lists(),
+    exact: false
+  });
+  await queryClient.cancelQueries({ queryKey: dashboardKeys.stockOverview() });
+
+  const previousBranchStocks =
+    queryClient.getQueryData<BranchStockListResponse>(
+      stockKeys.branchStockList(stockItemId)
+    );
+  const previousDetail = queryClient.getQueryData<StockItemResponse>(
+    stockKeys.detail(stockItemId)
+  );
+  const previousLists = queryClient.getQueriesData<StockItemListResponse>({
+    queryKey: stockKeys.lists()
+  });
+  const previousStockOverview =
+    queryClient.getQueryData<DashboardStockOverviewResponse>(
+      dashboardKeys.stockOverview()
+    );
+
+  const threshold = getThresholdFromDetail(previousDetail);
+
+  const oldBranchQuantity =
+    previousBranchStocks?.data.find((bs) => bs.branchId === branchId)
+      ?.quantity ?? 0;
+  const newQuantity = body.quantity ?? oldBranchQuantity;
+  const quantityDelta = newQuantity - oldBranchQuantity;
+
+  queryClient.setQueryData<BranchStockListResponse>(
+    stockKeys.branchStockList(stockItemId),
+    (old) => {
+      if (!old) return old;
+
+      return {
+        ...old,
+        data: old.data.map((bs) => {
+          if (bs.branchId !== branchId) return bs;
+
+          return {
+            ...bs,
+            quantity: newQuantity,
+            status: computeStockStatus(newQuantity, threshold)
+          };
+        })
+      };
+    }
+  );
+
+  queryClient.setQueryData<StockItemResponse>(
+    stockKeys.detail(stockItemId),
+    (old) => {
+      if (!old) return old;
+
+      const newTotalQuantity =
+        old.totalQuantity !== undefined
+          ? old.totalQuantity + quantityDelta
+          : undefined;
+
+      const branchStocks = old.branchStocks?.map((bs) => {
+        if (bs.branchId !== branchId) return bs;
+
+        return {
+          ...bs,
+          quantity: newQuantity,
+          status: computeStockStatus(newQuantity, threshold)
+        };
+      });
+
+      return {
+        ...old,
+        ...(newTotalQuantity !== undefined && {
+          totalQuantity: newTotalQuantity
+        }),
+        ...(branchStocks !== undefined && { branchStocks })
+      };
+    }
+  );
+
+  for (const [queryKey] of previousLists) {
+    const params = queryKey[2] as { branchId?: string } | undefined;
+
+    queryClient.setQueryData<StockItemListResponse>(queryKey, (old) => {
+      if (!old) return old;
+
+      return {
+        ...old,
+        data: old.data.map((item) => {
+          if (item.id !== stockItemId) return item;
+
+          if (params?.branchId === branchId) {
+            return {
+              ...item,
+              quantity: newQuantity,
+              status: computeStockStatus(newQuantity, threshold),
+              ...(item.totalQuantity !== undefined && {
+                totalQuantity: item.totalQuantity + quantityDelta
+              })
+            };
+          }
+
+          if (item.totalQuantity !== undefined) {
+            const updatedTotal = item.totalQuantity + quantityDelta;
+
+            return {
+              ...item,
+              totalQuantity: updatedTotal,
+              ...(item.quantity !== undefined && {
+                quantity: item.quantity + quantityDelta
+              }),
+              status: computeStockStatus(updatedTotal, threshold)
+            };
+          }
+
+          return item;
+        })
+      };
+    });
+  }
+
+  updateStockOverviewForQuantityChange(
+    queryClient,
+    stockItemId,
+    branchId,
+    newQuantity,
+    threshold
+  );
+
+  return {
+    stockItemId,
+    previousBranchStocks,
+    previousDetail,
+    previousLists,
+    previousStockOverview
+  };
+}
+
+function updateStockOverviewForQuantityChange(
+  queryClient: QueryClient,
+  stockItemId: string,
+  branchId: string,
+  newQuantity: number,
+  threshold: number
+): void {
+  queryClient.setQueryData<DashboardStockOverviewResponse>(
+    dashboardKeys.stockOverview(),
+    (old) => {
+      if (!old) return old;
+
+      const criticalIndex = old.criticalItems.findIndex(
+        (item) => item.stockItemId === stockItemId && item.branchId === branchId
+      );
+
+      if (criticalIndex < 0) return old;
+
+      const current = old.criticalItems[criticalIndex];
+      if (!current) return old;
+
+      const newStatus = computeStockStatus(newQuantity, threshold);
+      const counts = { ...old.counts };
+      const criticalItems = [...old.criticalItems];
+
+      if (newStatus === current.status) {
+        criticalItems[criticalIndex] = { ...current, quantity: newQuantity };
+
+        return { ...old, criticalItems };
+      }
+
+      if (current.status === 'out_of_stock') {
+        counts.outOfStock = Math.max(0, counts.outOfStock - 1);
+      } else if (current.status === 'low_stock') {
+        counts.lowStock = Math.max(0, counts.lowStock - 1);
+      }
+
+      if (newStatus === 'out_of_stock') {
+        counts.outOfStock += 1;
+      } else if (newStatus === 'low_stock') {
+        counts.lowStock += 1;
+      } else {
+        counts.available += 1;
+      }
+
+      if (newStatus === 'in_stock') {
+        criticalItems.splice(criticalIndex, 1);
+      } else {
+        criticalItems[criticalIndex] = {
+          ...current,
+          quantity: newQuantity,
+          status: newStatus
+        };
+      }
+
+      return { ...old, counts, criticalItems };
+    }
+  );
 }

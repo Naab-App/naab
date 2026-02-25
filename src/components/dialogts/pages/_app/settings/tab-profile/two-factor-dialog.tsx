@@ -15,8 +15,8 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import type { ProfileHook } from '@/hooks/pages/_app/settings/profile';
-import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { useTwoFactorDialog } from '@/hooks/pages/_app/settings/two-factor-dialog';
+import { canAutoFocus } from '@/utils/common/can-auto-focus';
 
 interface TwoFactorDialogProps {
   profile: ProfileHook;

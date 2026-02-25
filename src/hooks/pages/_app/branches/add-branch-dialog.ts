@@ -176,8 +176,6 @@ export function useAddBranchDialog() {
     closeDialog,
     form,
     onSubmit,
-    isSubmitting:
-      createBranchMutation.isPending || updateBranchMutation.isPending,
     branchLimit,
     isLimitReached
   };

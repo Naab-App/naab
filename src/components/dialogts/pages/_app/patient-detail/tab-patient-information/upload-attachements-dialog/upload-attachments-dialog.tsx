@@ -72,6 +72,7 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
       title={t('patientDetail.uploadAttachmentsDialog.title')}
       icon={UploadSimpleIcon}
       maxWidth="md:max-w-[520px]"
+      bodyClassName="hide-scrollbar"
       cancelLabel={t('common.cancel')}
       confirmLabel={
         uploadedCount > 0
@@ -100,9 +101,9 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
                 : 'border-border-default bg-background-surface/30',
             canUpload && 'hover:border-primary/50 hover:bg-primary/5',
             canUpload &&
-              'cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-2'
+              'cursor-pointer focus:outline-none focus:border-primary/50 focus:bg-primary/5'
           )}
-          onMouseDown={canUpload ? triggerFileInput : undefined}
+          onClick={canUpload ? triggerFileInput : undefined}
           onKeyDown={
             canUpload
               ? (e) => {

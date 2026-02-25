@@ -2,15 +2,26 @@ import type { QueryClient } from '@tanstack/react-query';
 import {
   invalidateDentistPatients,
   optimisticallyAdjustDentistPatientCount,
-  restoreDentistPatientCount
+  optimisticallyAdjustOutstandingAmount,
+  optimisticallyAdjustSalesStatsUnpaid,
+  restoreDashboardStats,
+  restoreDentistPatientCount,
+  restoreSalesStats
 } from '../dashboard/cache-utils';
 import { dashboardKeys } from '../dashboard/keys';
+import type {
+  DashboardStatsResponse,
+  SalesStatsResponse
+} from '../dashboard/types';
 import { invoicesKeys } from '../invoices/keys';
 import type { InvoiceListItem, InvoiceListResponse } from '../invoices/types';
 import { patientsKeys } from '../patients/keys';
-import type { PatientResponse } from '../patients/types';
+import type { PatientListResponse, PatientResponse } from '../patients/types';
+import { treatmentsKeys } from '../treatments/keys';
+import type { TreatmentListResponse } from '../treatments/types';
 import { keys } from './keys';
 import type {
+  BatchSyncRequest,
   CreateVisitRequest,
   GetVisitsQueryParams,
   SyncVisitInvoicesResponse,
@@ -32,6 +43,26 @@ export interface VisitOptimisticContext {
   previousDentistPatientCounts: Map<string, number | undefined>;
   previousPatientDetail?: PatientResponse;
   previousVisitDetail?: VisitResponse;
+  previousInvoiceLists?: [
+    readonly unknown[],
+    InvoiceListResponse | undefined
+  ][];
+}
+
+export interface BatchSyncDentistContext {
+  myDentistId: string | null;
+  visitDentistId: string;
+  commissionRate: number;
+}
+
+export interface BatchSyncOptimisticContext extends VisitOptimisticContext {
+  previousDashboardStats?: DashboardStatsResponse;
+  previousSalesStats?: SalesStatsResponse;
+  previousPatientLists?: [
+    readonly unknown[],
+    PatientListResponse | undefined
+  ][];
+  previousBatchSyncPatientDetail?: PatientResponse;
 }
 
 function saveVisitLists(
@@ -314,10 +345,51 @@ export async function onMutateDeleteVisit(
     previousDentistPatientCounts.set(deletedVisit.dentistId, previousCount);
   }
 
+  const relatedInvoiceId =
+    deletedVisit?.invoiceId ?? previousVisitDetail?.invoiceId ?? null;
+  let previousInvoiceLists:
+    | [readonly unknown[], InvoiceListResponse | undefined][]
+    | undefined;
+
+  if (relatedInvoiceId) {
+    await queryClient.cancelQueries({
+      queryKey: invoicesKeys.lists(),
+      exact: false
+    });
+    await queryClient.cancelQueries({
+      queryKey: invoicesKeys.detail(relatedInvoiceId)
+    });
+
+    const invoiceListQueries = queryClient.getQueriesData<InvoiceListResponse>({
+      queryKey: invoicesKeys.lists()
+    });
+    previousInvoiceLists = invoiceListQueries.map(
+      ([key, data]) =>
+        [key, data] as [readonly unknown[], InvoiceListResponse | undefined]
+    );
+
+    queryClient.setQueriesData<InvoiceListResponse>(
+      { queryKey: invoicesKeys.lists() },
+      (old) => {
+        if (!old) return old;
+
+        return {
+          ...old,
+          data: old.data.filter((inv) => inv.id !== relatedInvoiceId),
+          meta: { ...old.meta, total: Math.max(0, old.meta.total - 1) }
+        };
+      }
+    );
+    queryClient.removeQueries({
+      queryKey: invoicesKeys.detail(relatedInvoiceId)
+    });
+  }
+
   return {
     previousVisitLists,
     previousDentistPatientCounts,
-    previousVisitDetail
+    previousVisitDetail,
+    previousInvoiceLists
   };
 }
 
@@ -330,6 +402,221 @@ export async function onMutateBatchSyncVisits(
     previousVisitLists: saveVisitLists(queryClient),
     previousDentistPatientCounts: new Map<string, number | undefined>()
   };
+}
+
+export async function onMutateBatchSyncVisitsWithKpi(
+  queryClient: QueryClient,
+  variables: BatchSyncRequest,
+  dentistContext: BatchSyncDentistContext | null
+): Promise<BatchSyncOptimisticContext> {
+  await queryClient.cancelQueries({ queryKey: keys.all, exact: false });
+
+  const previousVisitLists = saveVisitLists(queryClient);
+  const previousDentistPatientCounts = new Map<string, number | undefined>();
+
+  let previousDashboardStats: DashboardStatsResponse | undefined;
+  let previousSalesStats: SalesStatsResponse | undefined;
+  let previousPatientLists:
+    | [readonly unknown[], PatientListResponse | undefined][]
+    | undefined;
+  let previousBatchSyncPatientDetail: PatientResponse | undefined;
+
+  const isMyVisit =
+    dentistContext &&
+    dentistContext.myDentistId &&
+    dentistContext.myDentistId === dentistContext.visitDentistId;
+
+  if (variables.syncInvoices) {
+    const priceDelta = calculateBatchSyncPriceDelta(
+      queryClient,
+      variables,
+      previousVisitLists
+    );
+
+    if (priceDelta !== 0) {
+      if (isMyVisit) {
+        const commissionedDelta =
+          Math.round(
+            ((priceDelta * dentistContext.commissionRate) / 100) * 100
+          ) / 100;
+
+        previousDashboardStats = await optimisticallyAdjustOutstandingAmount(
+          queryClient,
+          commissionedDelta
+        );
+        previousSalesStats = await optimisticallyAdjustSalesStatsUnpaid(
+          queryClient,
+          commissionedDelta
+        );
+      }
+
+      const patientListsResult = await optimisticallyAdjustPatientTotalUnpaid(
+        queryClient,
+        variables.patientId,
+        priceDelta
+      );
+      previousPatientLists = patientListsResult.previousPatientLists;
+      previousBatchSyncPatientDetail = patientListsResult.previousPatientDetail;
+    }
+  }
+
+  return {
+    previousVisitLists,
+    previousDentistPatientCounts,
+    previousDashboardStats,
+    previousSalesStats,
+    previousPatientLists,
+    previousBatchSyncPatientDetail
+  };
+}
+
+function calculateBatchSyncPriceDelta(
+  queryClient: QueryClient,
+  variables: BatchSyncRequest,
+  previousVisitLists: Map<string, VisitListResponse>
+): number {
+  let delta = 0;
+
+  const treatmentPriceMap = getTreatmentPriceMap(queryClient);
+
+  if (variables.operations.addTreatments) {
+    for (const addTreatment of variables.operations.addTreatments) {
+      const price =
+        addTreatment.body.priceOverride ??
+        treatmentPriceMap.get(addTreatment.body.treatmentId) ??
+        0;
+      delta += price;
+    }
+  }
+
+  if (variables.operations.removeTreatmentIds) {
+    for (const treatmentId of variables.operations.removeTreatmentIds) {
+      const price = findTreatmentPriceInVisits(previousVisitLists, treatmentId);
+      delta -= price;
+    }
+  }
+
+  if (variables.operations.updateTreatments) {
+    for (const updateTreatment of variables.operations.updateTreatments) {
+      const oldPrice = findTreatmentPriceInVisits(
+        previousVisitLists,
+        updateTreatment.toothTreatmentId
+      );
+      const newPrice = updateTreatment.priceOverride ?? oldPrice;
+      delta += newPrice - oldPrice;
+    }
+  }
+
+  return delta;
+}
+
+interface PatientOptimisticResult {
+  previousPatientLists: [readonly unknown[], PatientListResponse | undefined][];
+  previousPatientDetail: PatientResponse | undefined;
+}
+
+async function optimisticallyAdjustPatientTotalUnpaid(
+  queryClient: QueryClient,
+  patientId: string,
+  delta: number
+): Promise<PatientOptimisticResult> {
+  await queryClient.cancelQueries({
+    queryKey: patientsKeys.lists(),
+    exact: false
+  });
+  await queryClient.cancelQueries({
+    queryKey: patientsKeys.detail(patientId)
+  });
+
+  const patientListQueries = queryClient.getQueriesData<PatientListResponse>({
+    queryKey: patientsKeys.lists()
+  });
+  const previousPatientLists = patientListQueries.map(
+    ([key, data]) =>
+      [key, data] as [readonly unknown[], PatientListResponse | undefined]
+  );
+
+  const previousPatientDetail = queryClient.getQueryData<PatientResponse>(
+    patientsKeys.detail(patientId)
+  );
+
+  queryClient.setQueriesData<PatientListResponse>(
+    { queryKey: patientsKeys.lists() },
+    (old) => {
+      if (!old) return old;
+
+      return {
+        ...old,
+        data: old.data.map((patient) => {
+          if (patient.id !== patientId) return patient;
+
+          const currentUnpaid =
+            typeof patient.totalUnpaid === 'number'
+              ? patient.totalUnpaid
+              : parseNumeric(String(patient.totalUnpaid ?? 0));
+          const newUnpaid = Math.max(0, currentUnpaid + delta);
+
+          return {
+            ...patient,
+            totalUnpaid: newUnpaid
+          };
+        })
+      };
+    }
+  );
+
+  if (previousPatientDetail) {
+    const currentUnpaid =
+      typeof previousPatientDetail.totalUnpaid === 'number'
+        ? previousPatientDetail.totalUnpaid
+        : parseNumeric(String(previousPatientDetail.totalUnpaid ?? 0));
+    const newUnpaid = Math.max(0, currentUnpaid + delta);
+
+    queryClient.setQueryData<PatientResponse>(patientsKeys.detail(patientId), {
+      ...previousPatientDetail,
+      totalUnpaid: newUnpaid
+    });
+  }
+
+  return {
+    previousPatientLists,
+    previousPatientDetail
+  };
+}
+
+function getTreatmentPriceMap(queryClient: QueryClient): Map<string, number> {
+  const priceMap = new Map<string, number>();
+
+  const treatmentQueries = queryClient.getQueriesData<TreatmentListResponse>({
+    queryKey: treatmentsKeys.lists()
+  });
+
+  for (const [, data] of treatmentQueries) {
+    if (!data?.data) continue;
+    for (const treatment of data.data) {
+      priceMap.set(treatment.id, parseNumeric(treatment.price));
+    }
+  }
+
+  return priceMap;
+}
+
+function findTreatmentPriceInVisits(
+  visitLists: Map<string, VisitListResponse>,
+  toothTreatmentId: string
+): number {
+  for (const [, listData] of visitLists) {
+    for (const visit of listData.data) {
+      const treatment = visit.toothTreatments.find(
+        (t) => t.id === toothTreatmentId
+      );
+      if (treatment) {
+        return parseNumeric(treatment.effectivePrice);
+      }
+    }
+  }
+
+  return 0;
 }
 
 export function onErrorVisit(
@@ -356,6 +643,38 @@ export function onErrorVisit(
       context.previousPatientDetail
     );
   }
+
+  if (context.previousInvoiceLists) {
+    for (const [key, data] of context.previousInvoiceLists) {
+      queryClient.setQueryData(key, data);
+    }
+  }
+}
+
+export function onErrorBatchSyncWithKpi(
+  queryClient: QueryClient,
+  patientId: string | undefined,
+  context: BatchSyncOptimisticContext | undefined
+): void {
+  if (!context) return;
+
+  onErrorVisit(queryClient, patientId, undefined, context);
+
+  restoreDashboardStats(queryClient, context.previousDashboardStats);
+  restoreSalesStats(queryClient, context.previousSalesStats);
+
+  if (context.previousPatientLists) {
+    for (const [key, data] of context.previousPatientLists) {
+      queryClient.setQueryData(key, data);
+    }
+  }
+
+  if (context.previousBatchSyncPatientDetail && patientId) {
+    queryClient.setQueryData(
+      patientsKeys.detail(patientId),
+      context.previousBatchSyncPatientDetail
+    );
+  }
 }
 
 export function onSettledVisit(
@@ -375,9 +694,15 @@ export function onSettledVisit(
 
   queryClient.invalidateQueries({ queryKey: patientsKeys.lists() });
   queryClient.invalidateQueries({ queryKey: patientsKeys.summaries() });
+  queryClient.invalidateQueries({
+    queryKey: patientsKeys.infiniteSummaries()
+  });
   queryClient.invalidateQueries({ queryKey: patientsKeys.detail(patientId) });
 
+  queryClient.invalidateQueries({ queryKey: invoicesKeys.lists() });
+
   queryClient.invalidateQueries({ queryKey: dashboardKeys.stats() });
+  queryClient.invalidateQueries({ queryKey: dashboardKeys.salesStats() });
   queryClient.invalidateQueries({
     queryKey: dashboardKeys.popularTreatments()
   });
@@ -528,6 +853,9 @@ export function invalidateVisitDomain(
     invalidateToothHistory(queryClient, patientId);
     queryClient.invalidateQueries({ queryKey: patientsKeys.lists() });
     queryClient.invalidateQueries({ queryKey: patientsKeys.summaries() });
+    queryClient.invalidateQueries({
+      queryKey: patientsKeys.infiniteSummaries()
+    });
     queryClient.invalidateQueries({
       queryKey: patientsKeys.detail(patientId)
     });

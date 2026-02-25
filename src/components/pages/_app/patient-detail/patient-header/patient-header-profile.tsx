@@ -58,7 +58,7 @@ export function PatientHeaderProfile(props: PatientHeaderProfileProps) {
             )}
             whileTap={badgeStack.hasMultiple ? { scale: 0.95 } : undefined}
             transition={{ type: 'spring', stiffness: 400, damping: 20 }}
-            onMouseDown={
+            onClick={
               badgeStack.hasMultiple
                 ? (e) => {
                     e.stopPropagation();
@@ -143,7 +143,7 @@ export function PatientHeaderProfile(props: PatientHeaderProfileProps) {
                 }
           }
           transition={{ type: 'spring', stiffness: 400, damping: 25 }}
-          onMouseDown={props.patientHeader.patientDetail.openEditNotesDialog}
+          onClick={props.patientHeader.patientDetail.openEditNotesDialog}
         >
           <motion.div className="relative size-4 overflow-hidden shrink-0">
             <motion.div

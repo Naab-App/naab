@@ -20,7 +20,7 @@ export function GlobalSearch(props: GlobalSearchProps) {
       role="button"
       tabIndex={0}
       className="cursor-pointer"
-      onMouseDown={(e) => {
+      onClick={(e) => {
         if (e.button !== 0) return;
         e.preventDefault();
         openCommandPalette();

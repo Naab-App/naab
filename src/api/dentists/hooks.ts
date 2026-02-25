@@ -5,6 +5,15 @@ import {
   useQueryClient
 } from '@tanstack/react-query';
 import type { MutationCallbacks } from '../common/types';
+import {
+  type CommissionChangeOptimisticContext,
+  optimisticallyRecalculateOutstandingForCommissionChange,
+  restoreCommissionChangeOptimisticContext
+} from '../dashboard/cache-utils';
+import {
+  invalidateMyPermissions,
+  optimisticallyUpdateMyCommissionRate
+} from '../permissions/cache-utils';
 import { optimisticallyUpdateDentistCommission } from '../treasury/cache-utils';
 import {
   type DentistOptimisticContext,
@@ -30,6 +39,17 @@ import type {
   UpdateDentistRequest,
   UpdateDentistResponse
 } from './types';
+
+export interface MyDentistContext {
+  myDentistId: string | null;
+  organizationId: string | null;
+  userId: string | null;
+  currentCommissionRate: number;
+}
+
+interface UpdateDentistOptimisticContext extends DentistOptimisticContext {
+  commissionChangeContext?: CommissionChangeOptimisticContext;
+}
 
 export const hooks = {
   useGetDentists: (
@@ -138,8 +158,9 @@ export const hooks = {
     options?: MutationCallbacks<
       UpdateDentistResponse,
       { dentistId: string; body: UpdateDentistRequest },
-      DentistOptimisticContext
-    >
+      UpdateDentistOptimisticContext
+    >,
+    myDentistContext?: MyDentistContext
   ) => {
     const queryClient = useQueryClient();
     interface Variables {
@@ -152,17 +173,40 @@ export const hooks = {
       mutationFn: ({ dentistId, body }: Variables) =>
         functions.updateDentist(dentistId, body),
       onMutate: async (variables: Variables) => {
-        const context = await onMutateUpdateDentist(
-          queryClient,
-          variables.dentistId,
-          variables.body
-        );
+        const context: UpdateDentistOptimisticContext =
+          await onMutateUpdateDentist(
+            queryClient,
+            variables.dentistId,
+            variables.body
+          );
+
         if (variables.body.commissionRate !== undefined) {
           optimisticallyUpdateDentistCommission(
             queryClient,
             variables.dentistId,
             variables.body.commissionRate
           );
+
+          const isMyDentist =
+            myDentistContext?.myDentistId &&
+            myDentistContext.myDentistId === variables.dentistId;
+
+          if (isMyDentist) {
+            optimisticallyUpdateMyCommissionRate(
+              queryClient,
+              myDentistContext.organizationId,
+              myDentistContext.userId,
+              variables.body.commissionRate
+            );
+
+            const commissionChangeContext =
+              await optimisticallyRecalculateOutstandingForCommissionChange(
+                queryClient,
+                myDentistContext.currentCommissionRate,
+                variables.body.commissionRate
+              );
+            context.commissionChangeContext = commissionChangeContext;
+          }
         }
         await options?.onMutate?.(variables);
 
@@ -172,6 +216,22 @@ export const hooks = {
         onErrorDentist(queryClient, variables.dentistId, context);
         if (variables.body.commissionRate !== undefined) {
           invalidateDentistTreasurySummary(queryClient);
+
+          const isMyDentist =
+            myDentistContext?.myDentistId &&
+            myDentistContext.myDentistId === variables.dentistId;
+
+          if (isMyDentist) {
+            invalidateMyPermissions(
+              queryClient,
+              myDentistContext.organizationId,
+              myDentistContext.userId
+            );
+            restoreCommissionChangeOptimisticContext(
+              queryClient,
+              context?.commissionChangeContext
+            );
+          }
         }
         options?.onError?.(error, variables, context);
       },

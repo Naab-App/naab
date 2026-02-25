@@ -55,12 +55,10 @@ export function EditDentistDialog(props: EditDentistDialogProps) {
           name: editDentistDialog.selectedDentist?.name
         })}
         icon={WarningIcon}
-        isLoading={editDentistDialog.isSubmitting}
         cancelLabel={t('common.cancel')}
         confirmLabel={t('dentists.editDentistDialog.deleteButton')}
         confirmVariant="destructive"
         onConfirm={editDentistDialog.handleDelete}
-        confirmDisabled={editDentistDialog.isSubmitting}
       >
         <div className="px-6 py-4">
           <p className="text-sm text-text-secondary">
@@ -77,7 +75,6 @@ export function EditDentistDialog(props: EditDentistDialogProps) {
       onOpenChange={editDentistDialog.closeDialog}
       title={t('dentists.editDentistDialog.title')}
       icon={PencilSimpleIcon}
-      isLoading={editDentistDialog.isSubmitting}
       hideFooter
     >
       <Form
@@ -156,7 +153,6 @@ export function EditDentistDialog(props: EditDentistDialogProps) {
                     type="number"
                     max={100}
                     placeholder="0"
-                    disabled={editDentistDialog.isSubmitting}
                     suffixIcon={
                       <PercentIcon weight="bold" className="size-4" />
                     }
@@ -174,18 +170,10 @@ export function EditDentistDialog(props: EditDentistDialogProps) {
           />
         </div>
         <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
-          <DialogCancelButton
-            layout="dialogAction"
-            disabled={editDentistDialog.isSubmitting}
-          >
+          <DialogCancelButton layout="dialogAction">
             {t('common.cancel')}
           </DialogCancelButton>
-          <Button
-            type="submit"
-            variant="primary"
-            layout="dialogAction"
-            disabled={editDentistDialog.isSubmitting}
-          >
+          <Button type="submit" variant="primary" layout="dialogAction">
             {t('dentists.editDentistDialog.saveButton')}
           </Button>
         </DialogFooter>

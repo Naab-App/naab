@@ -81,7 +81,7 @@ export function RestockDialog(props: RestockDialogProps) {
         </div>
         <div
           className="flex items-center gap-3 rounded-lg border border-border-default p-4 cursor-pointer transition-colors hover:bg-secondary/30"
-          onMouseDown={() =>
+          onClick={() =>
             restockDialog.setRecordExpense(!restockDialog.recordExpense)
           }
         >

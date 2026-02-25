@@ -21,6 +21,7 @@ import type {
   TodayVisitsSectionHook
 } from '@/hooks/pages/_app/dashboard/today-visits-section';
 import { useVisit } from '@/hooks/pages/_app/dashboard/visit';
+import { cn } from '@/utils/common/cn';
 
 interface VisitProps {
   visit: TodayVisit;
@@ -101,7 +102,12 @@ export function Visit(props: VisitProps) {
       <ContextMenuTrigger asChild>
         <Card
           padding="compact"
-          className="group cursor-pointer bg-background-base hover:bg-background-surface transition-colors"
+          className={cn(
+            'group cursor-pointer transition-colors',
+            keepHoverState
+              ? 'bg-background-surface'
+              : 'bg-background-base hover:bg-background-surface'
+          )}
           onClick={() => todayVisits.handleVisitClick(visit)}
         >
           <CardContent className="flex gap-x-3 items-center p-0">

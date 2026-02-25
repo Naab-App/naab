@@ -7,7 +7,6 @@ import {
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 export type EditNameDialogHook = ReturnType<typeof useEditNameDialog>;
@@ -20,8 +19,6 @@ interface EditNameDialogOptions {
 
 export function useEditNameDialog(options: EditNameDialogOptions) {
   const { t } = useTranslation();
-  const { isMobile, isTablet } = useBreakpoint();
-  const shouldAutoFocus = !isMobile && !isTablet;
   const nameInputRef = useRef<HTMLInputElement | null>(null);
 
   const formSchema = useMemo(() => createEditNameFormSchema(t), [t]);
@@ -42,7 +39,7 @@ export function useEditNameDialog(options: EditNameDialogOptions) {
   }, [options.isOpen, options.currentName, form]);
 
   useEffect(() => {
-    if (!options.isOpen || !shouldAutoFocus) {
+    if (!options.isOpen) {
       return;
     }
     const input = nameInputRef.current;
@@ -52,7 +49,7 @@ export function useEditNameDialog(options: EditNameDialogOptions) {
     const valueLength = input.value.length;
     input.focus();
     input.setSelectionRange(valueLength, valueLength);
-  }, [options.isOpen, shouldAutoFocus]);
+  }, [options.isOpen]);
 
   const updateUserMutation = api.users.hooks.useUpdateUser({
     onSuccess: () => {
@@ -76,7 +73,6 @@ export function useEditNameDialog(options: EditNameDialogOptions) {
     form,
     nameInputRef,
     onSubmit,
-    handleClose,
-    isSubmitting: updateUserMutation.isPending
+    handleClose
   };
 }

@@ -115,7 +115,7 @@ export const TimeSegment = React.forwardRef<
   return (
     <button
       type="button"
-      onMouseDown={handleClick}
+      onClick={handleClick}
       dir="ltr"
       className={cn('text-sm text-foreground text-end cursor-text', className)}
     >

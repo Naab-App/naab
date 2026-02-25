@@ -26,7 +26,7 @@ export function TimeZoneRow(props: TimeZoneRowProps) {
         !props.isSelected && !props.isHighlighted && 'hover:bg-secondary',
         'active:bg-secondary-active'
       )}
-      onMouseDown={() => props.onSelect(props.option.value)}
+      onClick={() => props.onSelect(props.option.value)}
     >
       {props.isArabic ? (
         <>

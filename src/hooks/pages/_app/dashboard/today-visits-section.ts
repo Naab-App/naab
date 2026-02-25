@@ -202,7 +202,7 @@ export function useTodayVisitsSection() {
       if (!visit.patientId || !visit.id) return;
       if (!LATE_TOGGLEABLE_STATUSES.includes(visit.status)) return;
       const isLate = visit.status === 'late';
-      const newStatus = isLate ? 'completed' : 'late';
+      const newStatus = isLate ? 'in_progress' : 'late';
       updateVisit.mutate(
         {
           visitId: visit.id,

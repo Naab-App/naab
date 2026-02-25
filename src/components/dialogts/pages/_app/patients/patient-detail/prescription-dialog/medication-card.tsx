@@ -48,6 +48,7 @@ export function MedicationCard(props: MedicationCardProps) {
       if (!key || map.has(key)) continue;
       map.set(key, suggestion);
     }
+
     return map;
   }, [props.medicationSuggestions]);
 

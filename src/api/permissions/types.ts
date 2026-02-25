@@ -6,6 +6,7 @@ export interface MyPermissionsResponse {
   role: string;
   permissions: Permission[];
   dentistId: string | null;
+  commissionRate: number;
 }
 
 export interface PermissionItem {

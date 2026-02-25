@@ -1,33 +1,25 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { StockItemListItem } from '@/api/stock/types';
-import type { VisitResponse } from '@/api/visits/types';
+import type { ToothTreatmentResponse, VisitResponse } from '@/api/visits/types';
 import {
   CalendarIcon,
   CheckIcon,
   CubeIcon,
-  MagnifyingGlassIcon,
   ReceiptIcon,
-  SpinnerIcon,
   ToothIcon,
   TrashIcon,
   UserIcon,
-  XIcon
+  XCircleIcon
 } from '@phosphor-icons/react';
 import { addMinutes } from 'date-fns';
 import type { TFunction } from 'i18next';
+import { AnimatePresence, motion } from 'motion/react';
 import { DateTimePicker } from '@/components/common/date-time-picker/date-time-picker';
 import { ProductImage } from '@/components/common/product-image/product-image';
-import { QuantityStepper } from '@/components/common/quantity-stepper/quantity-stepper';
-import { TruncateText } from '@/components/common/truncate-text';
+import { StockItemsDialog } from '@/components/dialogts/pages/_app/patient-detail/tab-teeth-diagram/stock-items-dialog';
 import type { VisitStockItem } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/tab-teeth-diagram';
 import { UserAvatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import {
-  Empty,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle
-} from '@/components/ui/empty';
 import { IconButton } from '@/components/ui/icon-button';
 import {
   Popover,
@@ -37,7 +29,6 @@ import {
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
-import { useProductPicker } from '@/hooks/pages/_app/stock/product-picker';
 import { cn } from '@/utils/common/cn';
 import { formatCurrency } from '@/utils/common/currency';
 import {
@@ -55,7 +46,7 @@ interface SidebarVisitCardProps {
   onPayInvoice?: () => Promise<void>;
   onPrefetchInvoice?: () => void;
   onUpdateVisit: TeethDiagramHook['updateVisit'];
-  selectedStockIds: Set<string>;
+  onRemoveToothTreatment: (visitId: string, toothTreatmentId: string) => void;
   onSelectStockItem: (item: StockItemListItem) => void;
   onRemoveStockItem: (itemId: string) => void;
   onUpdateStockItemQuantity: (stockItemId: string, quantity: number) => void;
@@ -88,6 +79,191 @@ function resolveDurationMinutes(
   return diff > 0 ? diff : DEFAULT_DURATION_MINUTES;
 }
 
+interface HighlightRect {
+  top: number;
+  left: number;
+  width: number;
+  height: number;
+}
+
+interface VisitTreatmentRowProps {
+  treatment: ToothTreatmentResponse;
+  isLocked: boolean;
+  onRemove: (toothTreatmentId: string) => void;
+  containerRef: React.RefObject<HTMLDivElement | null>;
+  onHighlight: (rect: HighlightRect) => void;
+}
+
+function VisitTreatmentRow(props: VisitTreatmentRowProps) {
+  const [isHovered, setIsHovered] = useState(false);
+  const itemRef = useRef<HTMLButtonElement>(null);
+  const { containerRef, onHighlight } = props;
+
+  const handleMouseEnter = useCallback(() => {
+    setIsHovered(true);
+    if (!itemRef.current || !containerRef.current) return;
+
+    const itemRect = itemRef.current.getBoundingClientRect();
+    const containerRect = containerRef.current.getBoundingClientRect();
+
+    onHighlight({
+      top: itemRect.top - containerRect.top + containerRef.current.scrollTop,
+      left:
+        itemRect.left - containerRect.left + containerRef.current.scrollLeft,
+      width: itemRect.width,
+      height: itemRect.height
+    });
+  }, [containerRef, onHighlight]);
+
+  if (props.isLocked) {
+    return (
+      <div className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-start">
+        <span
+          className="size-5 shrink-0 rounded-full ring-1 ring-black/5"
+          style={{ backgroundColor: props.treatment.treatmentColor }}
+        />
+        <span className="flex-1 truncate text-sm font-medium text-text-primary">
+          <span className="text-text-tertiary">
+            #{props.treatment.toothNumber}
+          </span>{' '}
+          {props.treatment.treatmentName}
+        </span>
+        <span className="shrink-0 text-xs tabular-nums text-text-tertiary">
+          {formatCurrency(props.treatment.effectivePrice)}
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <button
+      ref={itemRef}
+      type="button"
+      onClick={() => props.onRemove(props.treatment.id)}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={() => setIsHovered(false)}
+      className="relative z-10 flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-start"
+    >
+      <span className="relative flex size-5 shrink-0 items-center justify-center">
+        <motion.span
+          initial={false}
+          animate={{ opacity: isHovered ? 0 : 1 }}
+          transition={{ duration: 0.15 }}
+          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 size-4 rounded-full ring-1 ring-black/5"
+          style={{ backgroundColor: props.treatment.treatmentColor }}
+        />
+        <motion.span
+          initial={false}
+          animate={{ opacity: isHovered ? 1 : 0 }}
+          transition={{ duration: 0.15 }}
+          className="absolute inset-0 flex items-center justify-center"
+        >
+          <XCircleIcon className="size-5 text-error" weight="fill" />
+        </motion.span>
+      </span>
+      <span className="flex-1 truncate text-sm font-medium text-text-primary">
+        <span className="text-text-tertiary">
+          #{props.treatment.toothNumber}
+        </span>{' '}
+        {props.treatment.treatmentName}
+      </span>
+      <span className="shrink-0 text-xs tabular-nums text-text-tertiary">
+        {formatCurrency(props.treatment.effectivePrice)}
+      </span>
+    </button>
+  );
+}
+
+interface VisitTreatmentsPopoverContentProps {
+  visit: VisitResponse;
+  isLocked: boolean;
+  onRemoveToothTreatment: (visitId: string, toothTreatmentId: string) => void;
+  t: TFunction;
+}
+
+function VisitTreatmentsPopoverContent(
+  props: VisitTreatmentsPopoverContentProps
+) {
+  const { visit, isLocked } = props;
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [highlightRect, setHighlightRect] = useState<HighlightRect | null>(
+    null
+  );
+
+  const groupedByTooth = useMemo(() => {
+    const groups = new Map<number, ToothTreatmentResponse[]>();
+    for (const tt of visit.toothTreatments) {
+      const existing = groups.get(tt.toothNumber);
+      if (existing) {
+        existing.push(tt);
+      } else {
+        groups.set(tt.toothNumber, [tt]);
+      }
+    }
+
+    return Array.from(groups.entries()).sort(([a], [b]) => a - b);
+  }, [visit.toothTreatments]);
+
+  if (visit.toothTreatments.length === 0) {
+    return (
+      <p className="text-sm text-text-tertiary text-center py-3">
+        {props.t('teethDiagram.noTreatmentsInVisit')}
+      </p>
+    );
+  }
+
+  return (
+    <div
+      ref={containerRef}
+      onMouseLeave={() => setHighlightRect(null)}
+      className="relative max-h-60 overflow-auto overscroll-contain hide-scrollbar"
+    >
+      <AnimatePresence>
+        {highlightRect && !isLocked && (
+          <motion.div
+            key="visit-highlight"
+            className="pointer-events-none absolute z-0 rounded-lg bg-error/10"
+            initial={false}
+            animate={{
+              x: highlightRect.left,
+              y: highlightRect.top,
+              width: highlightRect.width,
+              height: highlightRect.height,
+              opacity: 1
+            }}
+            exit={{ opacity: 0 }}
+            transition={{
+              type: 'spring',
+              stiffness: 400,
+              damping: 25,
+              mass: 1,
+              opacity: { duration: 0.15 }
+            }}
+            style={{ top: 0, left: 0 }}
+          />
+        )}
+      </AnimatePresence>
+      {groupedByTooth.map(([toothNumber, treatments], groupIndex) => (
+        <div key={toothNumber}>
+          {groupIndex > 0 && (
+            <div className="mx-2.5 my-1 border-t border-border-default" />
+          )}
+          {treatments.map((toothTreatment) => (
+            <VisitTreatmentRow
+              key={toothTreatment.id}
+              treatment={toothTreatment}
+              isLocked={isLocked}
+              onRemove={(id) => props.onRemoveToothTreatment(visit.id, id)}
+              containerRef={containerRef}
+              onHighlight={setHighlightRect}
+            />
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export const SidebarVisitCard = memo(function SidebarVisitCard(
   props: SidebarVisitCardProps
 ) {
@@ -97,15 +273,9 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
   const [isTreatmentsPopoverOpen, setIsTreatmentsPopoverOpen] = useState(false);
   const [isViewOnlyItemsPopoverOpen, setIsViewOnlyItemsPopoverOpen] =
     useState(false);
+  const [isStockDialogOpen, setIsStockDialogOpen] = useState(false);
   const isPayingInvoiceRef = useRef(false);
   const datePickerTriggerRef = useRef<HTMLButtonElement>(null);
-
-  const productPicker = useProductPicker({
-    branchId: visit.branchId,
-    selectedIds: props.selectedStockIds,
-    onSelect: props.onSelectStockItem,
-    onRemove: props.onRemoveStockItem
-  });
 
   const dateValue = useMemo(() => {
     if (!visit.scheduledAt) return null;
@@ -136,7 +306,6 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
   );
 
   const hasStockItems = props.stockItems.length > 0;
-  const hasTreatments = visit.toothTreatments.length > 0;
   const treatmentCount = visit.toothTreatments.length;
   const stockItemCount = props.stockItems.length;
   const isTemp = visit.id.startsWith('temp-');
@@ -150,7 +319,7 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
     !isTemp &&
     !hasZeroPrice &&
     Boolean(props.onPayInvoice);
-  const showPayInvoiceButton = !isTemp && !isInvoicePaid && !isInvoiceCancelled;
+  const showPayInvoiceButton = !isInvoicePaid && !isInvoiceCancelled;
 
   const handleDateChange = (date: Date | null) => {
     if (!date) {
@@ -213,7 +382,7 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
     <div
       role="button"
       tabIndex={0}
-      onMouseDown={props.onSelect}
+      onClick={props.onSelect}
       onMouseEnter={props.onPrefetchInvoice}
       onKeyDown={(event) => {
         if (event.key === 'Enter' || event.key === ' ') {
@@ -246,7 +415,7 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
                     className={cn(
                       'flex items-center gap-2.5 min-w-0 rounded-lg -mx-1.5 -my-1 !ps-1 !pe-1.5 py-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 hover:bg-secondary cursor-pointer'
                     )}
-                    onMouseDown={(event) => event.stopPropagation()}
+                    onClick={(event) => event.stopPropagation()}
                   >
                     {currentDentist ? (
                       <UserAvatar
@@ -282,7 +451,7 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
             <PopoverContent
               align="start"
               className="p-1.5 w-56"
-              onMouseDown={(event) => event.stopPropagation()}
+              onClick={(event) => event.stopPropagation()}
             >
               <div className="flex flex-col gap-0.5">
                 {props.dentists.map((dentist) => (
@@ -294,7 +463,7 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
                       'hover:bg-background-surface',
                       dentist.id === visit.dentistId && 'bg-primary/5'
                     )}
-                    onMouseDown={(event) => {
+                    onClick={(event) => {
                       event.stopPropagation();
                       handleDentistSelect(dentist.id);
                     }}
@@ -327,352 +496,170 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
             size="equal"
             className="size-7 shrink-0 text-text-tertiary hover:text-error"
             iconProps={{ className: 'size-4' }}
-            onMouseDown={(event) => {
+            onClick={(event) => {
               event.stopPropagation();
               props.onDelete();
             }}
           />
         </div>
         {(props.useVisits ?? true) && (
-        <>
-        <div className="flex items-center gap-4 mt-3 text-text-secondary">
-          <Tooltip>
-            <TooltipTrigger>
-              <button
-                ref={datePickerTriggerRef}
-                type="button"
-                className={cn(
-                  'inline-flex items-center gap-1.5 text-xs transition-colors rounded px-1.5 py-1 -mx-1.5 -my-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 hover:text-text-primary hover:bg-secondary cursor-pointer'
-                )}
-                onMouseDown={(event) => {
-                  event.stopPropagation();
-                  setIsDatePickerOpen(true);
-                }}
-              >
-                <CalendarIcon size={14} weight="duotone" aria-hidden="true" />
-                <span>
-                  {visit.scheduledAt
-                    ? (() => {
-                        const datePart = `${formatDayMonth(props.locale, visit.scheduledAt)}، ${formatTime(props.locale, visit.scheduledAt)}`;
-                        if (!visit.endTime) return datePart;
-                        const durationText = formatDurationHumanReadable(
-                          resolveDurationMinutes(
-                            visit.scheduledAt,
-                            visit.endTime
-                          ),
-                          props.locale as 'ar' | 'en'
-                        );
-                        if (!durationText) return datePart;
-
-                        return `${datePart} (${durationText})`;
-                      })()
-                    : props.t('teethDiagram.notScheduled')}
-                </span>
-              </button>
-            </TooltipTrigger>
-          </Tooltip>
-          <Popover
-            open={isTreatmentsPopoverOpen}
-            onOpenChange={setIsTreatmentsPopoverOpen}
-          >
-            <PopoverTrigger asChild>
-              <button
-                type="button"
-                className="inline-flex items-center gap-1.5 text-xs transition-colors rounded px-1.5 py-1 -mx-1.5 -my-1 hover:text-text-primary hover:bg-secondary cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
-                onMouseDown={(event) => event.stopPropagation()}
-              >
-                <ToothIcon size={14} weight="duotone" aria-hidden="true" />
-                <span>{treatmentCount}</span>
-              </button>
-            </PopoverTrigger>
-            <PopoverContent
-              align="start"
-              className="p-2 w-64"
-              onMouseDown={(event) => event.stopPropagation()}
-            >
-              {hasTreatments ? (
-                <ScrollArea className="max-h-60">
-                  <div className="flex flex-col gap-0.5">
-                    {visit.toothTreatments.map((toothTreatment) => (
-                      <div
-                        key={toothTreatment.id}
-                        className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg"
-                      >
-                        <span
-                          className="size-2.5 rounded-full shrink-0 ring-1 ring-black/5"
-                          aria-hidden="true"
-                          style={{
-                            backgroundColor: toothTreatment.treatmentColor
-                          }}
-                        />
-                        <span className="text-sm text-text-primary min-w-0 truncate">
-                          #{toothTreatment.toothNumber}{' '}
-                          {toothTreatment.treatmentName}
-                        </span>
-                        <span className="text-xs text-text-tertiary tabular-nums shrink-0 ms-auto">
-                          {formatCurrency(toothTreatment.effectivePrice)}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </ScrollArea>
-              ) : (
-                <p className="text-sm text-text-tertiary text-center py-3">
-                  {props.t('teethDiagram.noTreatmentsInVisit')}
-                </p>
-              )}
-            </PopoverContent>
-          </Popover>
-          {isLocked ? (
-            <Popover
-              open={isViewOnlyItemsPopoverOpen}
-              onOpenChange={setIsViewOnlyItemsPopoverOpen}
-            >
-              <PopoverTrigger asChild>
-                <button
-                  type="button"
-                  className="inline-flex items-center gap-1.5 text-xs transition-colors rounded px-1.5 py-1 -mx-1.5 -my-1 hover:text-text-primary hover:bg-secondary cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
-                  onMouseDown={(event) => event.stopPropagation()}
-                >
-                  <CubeIcon size={14} weight="duotone" aria-hidden="true" />
-                  <span>{stockItemCount}</span>
-                </button>
-              </PopoverTrigger>
-              <PopoverContent
-                align="start"
-                sideOffset={8}
-                className="w-64 p-2"
-                onMouseDown={(event) => event.stopPropagation()}
-              >
-                {hasStockItems ? (
-                  <ScrollArea className="max-h-60">
-                    <div className="flex flex-col gap-0.5">
-                      {props.stockItems.map((item) => (
-                        <div
-                          key={item.stockItemId}
-                          className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg"
-                        >
-                          <ProductImage
-                            name={item.name}
-                            imageUrl={item.imageUrl}
-                            size="sm"
-                          />
-                          <span className="text-sm text-text-primary min-w-0 truncate">
-                            {item.name}
-                            {item.quantity > 1 && (
-                              <span className="text-text-tertiary ms-1">
-                                ×{item.quantity}
-                              </span>
-                            )}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </ScrollArea>
-                ) : (
-                  <p className="text-sm text-text-tertiary text-center py-3">
-                    {props.t('teethDiagram.noUsedItems')}
-                  </p>
-                )}
-              </PopoverContent>
-            </Popover>
-          ) : (
-            <Popover
-              open={productPicker.isOpen}
-              onOpenChange={productPicker.handleOpenChange}
-            >
-              <PopoverTrigger asChild>
-                <button
-                  type="button"
-                  className="inline-flex items-center gap-1.5 text-xs transition-colors rounded px-1.5 py-1 -mx-1.5 -my-1 hover:text-text-primary hover:bg-secondary cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
-                  onMouseDown={(event) => event.stopPropagation()}
-                >
-                  <CubeIcon size={14} weight="duotone" aria-hidden="true" />
-                  <span>{stockItemCount}</span>
-                </button>
-              </PopoverTrigger>
-              <PopoverContent
-                align="start"
-                sideOffset={8}
-                className="w-80 overflow-hidden p-0"
-                onMouseDown={(event) => event.stopPropagation()}
-              >
-                <div className="flex items-center gap-2 border-b border-border-default px-3 py-2.5">
-                  <MagnifyingGlassIcon
-                    className="size-4 text-text-tertiary"
-                    weight="regular"
-                    aria-hidden="true"
-                  />
-                  <input
-                    ref={productPicker.searchInputRef}
-                    type="text"
-                    aria-label={props.t(
-                      'stock.restockDialog.searchPlaceholder'
+          <>
+            <div className="flex items-center gap-4 mt-3 text-text-secondary">
+              <Tooltip>
+                <TooltipTrigger>
+                  <button
+                    ref={datePickerTriggerRef}
+                    type="button"
+                    className={cn(
+                      'inline-flex items-center gap-1.5 text-xs transition-colors rounded px-1.5 py-1 -mx-1.5 -my-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 hover:text-text-primary hover:bg-secondary cursor-pointer'
                     )}
-                    autoComplete="off"
-                    spellCheck={false}
-                    value={productPicker.searchQuery}
-                    onChange={(event) =>
-                      productPicker.setSearchQuery(event.target.value)
-                    }
-                    onKeyDown={productPicker.handleKeyDown}
-                    placeholder={`${props.t('stock.restockDialog.searchPlaceholder')}…`}
-                    className="flex-1 bg-transparent text-sm text-text-primary outline-none focus-visible:ring-0 placeholder:text-text-tertiary"
-                  />
-                </div>
-                <div
-                  ref={productPicker.setScrollElement}
-                  onWheel={(event) => event.stopPropagation()}
-                  className="max-h-64 overflow-auto overscroll-contain"
-                >
-                  {productPicker.isLoading ? (
-                    <div className="flex items-center justify-center gap-2 py-6 text-sm text-text-secondary">
-                      <SpinnerIcon
-                        className="size-4 animate-spin"
-                        aria-hidden="true"
-                      />
-                      <span>{props.t('common.loading')}…</span>
-                    </div>
-                  ) : productPicker.filteredItems.length === 0 ? (
-                    <div className="flex items-center justify-center py-6">
-                      <Empty>
-                        <EmptyHeader>
-                          <EmptyMedia variant="icon">
-                            <CubeIcon className="size-5" weight="duotone" />
-                          </EmptyMedia>
-                          <EmptyTitle>
-                            {props.t('stock.restockDialog.noProducts')}
-                          </EmptyTitle>
-                        </EmptyHeader>
-                      </Empty>
-                    </div>
-                  ) : (
-                    <>
-                      <div
-                        className="relative w-full"
-                        style={{
-                          height: `${productPicker.virtualizer.getTotalSize()}px`
-                        }}
-                      >
-                        {productPicker.virtualizer
-                          .getVirtualItems()
-                          .map((virtualItem) => {
-                            const item =
-                              productPicker.filteredItems[virtualItem.index];
-
-                            return (
-                              <button
-                                key={item.id}
-                                type="button"
-                                onMouseDown={(event) => {
-                                  event.stopPropagation();
-                                  productPicker.handleSelect(item);
-                                }}
-                                style={{
-                                  height: `${virtualItem.size}px`,
-                                  transform: `translateY(${virtualItem.start}px)`
-                                }}
-                                className="absolute inset-x-1 top-1 flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 transition-colors hover:bg-secondary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
-                              >
-                                <ProductImage
-                                  name={item.name}
-                                  imageUrl={item.imageUrl}
-                                  size="md"
-                                />
-                                <TruncateText
-                                  as="p"
-                                  className="min-w-0 text-start text-sm font-medium text-text-primary"
-                                >
-                                  {item.name}
-                                </TruncateText>
-                                {productPicker.selectedIds.has(item.id) && (
-                                  <CheckIcon
-                                    className="size-4 shrink-0 text-primary"
-                                    weight="bold"
-                                    aria-hidden="true"
-                                  />
-                                )}
-                              </button>
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      setIsDatePickerOpen(true);
+                    }}
+                  >
+                    <CalendarIcon
+                      size={14}
+                      weight="duotone"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {visit.scheduledAt
+                        ? (() => {
+                            const datePart = `${formatDayMonth(props.locale, visit.scheduledAt)}، ${formatTime(props.locale, visit.scheduledAt)}`;
+                            if (!visit.endTime) return datePart;
+                            const durationText = formatDurationHumanReadable(
+                              resolveDurationMinutes(
+                                visit.scheduledAt,
+                                visit.endTime
+                              ),
+                              props.locale as 'ar' | 'en'
                             );
-                          })}
-                      </div>
-                      {productPicker.isFetchingNextPage && (
-                        <div className="flex items-center justify-center gap-2 py-3 text-sm text-text-secondary">
-                          <SpinnerIcon
-                            className="size-4 animate-spin"
-                            aria-hidden="true"
-                          />
-                          <span>{props.t('common.loading')}…</span>
-                        </div>
-                      )}
-                    </>
-                  )}
-                </div>
-                {hasStockItems && (
-                  <div className="border-t border-border-default">
-                    <ScrollArea className="max-h-40">
-                      <div className="flex flex-col gap-0.5 p-1.5">
-                        {props.stockItems.map((item) => (
-                          <div
-                            key={item.id}
-                            className="flex items-center gap-2 rounded-lg px-2 py-1.5"
-                            onMouseDown={(event) => event.stopPropagation()}
-                          >
-                            <ProductImage
-                              name={item.name}
-                              imageUrl={item.imageUrl}
-                              size="sm"
-                            />
-                            <span className="min-w-0 text-sm text-text-primary truncate">
-                              {item.name}
-                            </span>
-                            <QuantityStepper
-                              size="sm"
-                              value={item.quantity}
-                              min={1}
-                              onChange={(quantity) =>
-                                props.onUpdateStockItemQuantity(
-                                  item.id,
-                                  quantity
-                                )
-                              }
-                              className="shrink-0 ms-auto"
-                            />
-                            <button
-                              type="button"
-                              className="flex items-center justify-center size-5 shrink-0 rounded text-text-tertiary hover:text-error transition-colors cursor-pointer"
-                              onMouseDown={(event) => {
-                                event.stopPropagation();
-                                props.onRemoveStockItem(item.id);
-                              }}
-                              aria-label={props.t('common.delete')}
+                            if (!durationText) return datePart;
+
+                            return `${datePart} (${durationText})`;
+                          })()
+                        : props.t('teethDiagram.notScheduled')}
+                    </span>
+                  </button>
+                </TooltipTrigger>
+              </Tooltip>
+              <Popover
+                open={isTreatmentsPopoverOpen}
+                onOpenChange={setIsTreatmentsPopoverOpen}
+              >
+                <PopoverTrigger asChild>
+                  <button
+                    type="button"
+                    className="inline-flex items-center gap-1.5 text-xs transition-colors rounded px-1.5 py-1 -mx-1.5 -my-1 hover:text-text-primary hover:bg-secondary cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                    onClick={(event) => event.stopPropagation()}
+                  >
+                    <ToothIcon size={14} weight="duotone" aria-hidden="true" />
+                    <span>{treatmentCount}</span>
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent
+                  align="start"
+                  className="p-1.5 w-64"
+                  onClick={(event) => event.stopPropagation()}
+                >
+                  <VisitTreatmentsPopoverContent
+                    visit={visit}
+                    isLocked={isLocked}
+                    onRemoveToothTreatment={props.onRemoveToothTreatment}
+                    t={props.t}
+                  />
+                </PopoverContent>
+              </Popover>
+              {isLocked ? (
+                <Popover
+                  open={isViewOnlyItemsPopoverOpen}
+                  onOpenChange={setIsViewOnlyItemsPopoverOpen}
+                >
+                  <PopoverTrigger asChild>
+                    <button
+                      type="button"
+                      className="inline-flex items-center gap-1.5 text-xs transition-colors rounded px-1.5 py-1 -mx-1.5 -my-1 hover:text-text-primary hover:bg-secondary cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                      onClick={(event) => event.stopPropagation()}
+                    >
+                      <CubeIcon size={14} weight="duotone" aria-hidden="true" />
+                      <span>{stockItemCount}</span>
+                    </button>
+                  </PopoverTrigger>
+                  <PopoverContent
+                    align="start"
+                    sideOffset={8}
+                    className="w-64 p-2"
+                    onClick={(event) => event.stopPropagation()}
+                  >
+                    {hasStockItems ? (
+                      <ScrollArea className="max-h-60">
+                        <div className="flex flex-col gap-0.5">
+                          {props.stockItems.map((item) => (
+                            <div
+                              key={item.stockItemId}
+                              className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg"
                             >
-                              <XIcon
-                                className="size-3"
-                                weight="bold"
-                                aria-hidden="true"
+                              <ProductImage
+                                name={item.name}
+                                imageUrl={item.imageUrl}
+                                size="sm"
                               />
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    </ScrollArea>
-                  </div>
-                )}
-              </PopoverContent>
-            </Popover>
-          )}
-        </div>
-        <DateTimePicker
-          open={isDatePickerOpen}
-          onOpenChange={setIsDatePickerOpen}
-          value={dateValue}
-          onChange={handleDateChange}
-          duration={duration}
-          onDurationChange={handleDurationChange}
-          triggerRef={datePickerTriggerRef}
-        />
-        </>
+                              <span className="text-sm text-text-primary min-w-0 truncate">
+                                {item.name}
+                                {item.quantity > 1 && (
+                                  <span className="text-text-tertiary ms-1">
+                                    ×{item.quantity}
+                                  </span>
+                                )}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </ScrollArea>
+                    ) : (
+                      <p className="text-sm text-text-tertiary text-center py-3">
+                        {props.t('teethDiagram.noUsedItems')}
+                      </p>
+                    )}
+                  </PopoverContent>
+                </Popover>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className="inline-flex items-center gap-1.5 text-xs transition-colors rounded px-1.5 py-1 -mx-1.5 -my-1 hover:text-text-primary hover:bg-secondary cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      setIsStockDialogOpen(true);
+                    }}
+                  >
+                    <CubeIcon size={14} weight="duotone" aria-hidden="true" />
+                    <span>{stockItemCount}</span>
+                  </button>
+                  <StockItemsDialog
+                    open={isStockDialogOpen}
+                    onOpenChange={setIsStockDialogOpen}
+                    branchId={visit.branchId}
+                    stockItems={props.stockItems}
+                    onSelectStockItem={props.onSelectStockItem}
+                    onUpdateStockItemQuantity={props.onUpdateStockItemQuantity}
+                    onRemoveStockItem={props.onRemoveStockItem}
+                    t={props.t}
+                  />
+                </>
+              )}
+            </div>
+            <DateTimePicker
+              open={isDatePickerOpen}
+              onOpenChange={setIsDatePickerOpen}
+              value={dateValue}
+              onChange={handleDateChange}
+              duration={duration}
+              onDurationChange={handleDurationChange}
+              triggerRef={datePickerTriggerRef}
+            />
+          </>
         )}
       </div>
       <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 border-t border-border-default/50">
@@ -685,7 +672,7 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
             variant="outline"
             size="sm"
             className="h-7 gap-1.5 px-2.5 text-xs"
-            onMouseDown={handlePayInvoice}
+            onClick={handlePayInvoice}
             disabled={!canPayInvoice}
           >
             <ReceiptIcon

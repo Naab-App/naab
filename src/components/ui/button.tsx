@@ -170,15 +170,8 @@ function Button(props: ButtonProps) {
     loadingProps,
     children,
     onClick,
-    onMouseDown: onMouseDownProp,
     ...buttonProps
   } = props;
-
-  const handleMouseDown = (e: React.MouseEvent<HTMLButtonElement>) => {
-    onMouseDownProp?.(e);
-    if (e.button !== 0 || e.defaultPrevented) return;
-    onClick?.(e);
-  };
 
   const {
     className: loadingClassName,
@@ -219,7 +212,7 @@ function Button(props: ButtonProps) {
       )}
       disabled={disabled || loading}
       {...buttonProps}
-      onMouseDown={handleMouseDown}
+      onClick={onClick}
     >
       {hasPrefixIcon && (
         <span className="relative flex items-center justify-center size-5 shrink-0">
@@ -362,15 +355,8 @@ function SplitButton(props: SplitButtonProps) {
     loadingProps,
     children,
     onClick,
-    onMouseDown: onMouseDownProp,
     ...mainButtonProps
   } = props;
-
-  const handleMouseDown = (e: React.MouseEvent<HTMLButtonElement>) => {
-    onMouseDownProp?.(e);
-    if (e.button !== 0 || e.defaultPrevented) return;
-    onClick?.(e);
-  };
 
   const resolvedVariant = variant ?? 'default';
   const resolvedSize = size ?? 'lg';
@@ -440,7 +426,7 @@ function SplitButton(props: SplitButtonProps) {
               : 'focus-visible:ring-black/10'
           )}
           disabled={isDisabled}
-          onMouseDown={handleMouseDown}
+          onClick={onClick}
         >
           {hasPrefixIcon && (
             <span className="relative flex items-center justify-center size-5 shrink-0">

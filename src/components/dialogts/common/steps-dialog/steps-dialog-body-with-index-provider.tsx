@@ -9,6 +9,7 @@ import {
 import type { StepsDialogBodyProps } from '@/components/dialogts/common/steps-dialog/steps-dialog-body-base';
 import { createStepsDialogSlideVariants } from '@/components/dialogts/common/steps-dialog/steps-dialog-slide-variants';
 import { useDirection } from '@/hooks/common/use-direction';
+import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { cn } from '@/utils/common/cn';
 
 export function StepsDialogBodyWithIndexProvider(props: StepsDialogBodyProps) {
@@ -28,6 +29,9 @@ export function StepsDialogBodyWithIndexProvider(props: StepsDialogBodyProps) {
   const activeStep = context?.activeStep ?? 0;
   const stepDirection = context?.direction ?? 1;
   const slideVariants = createStepsDialogSlideVariants(isRtl);
+  const reduceMotion = useUserPreferencesStore(
+    (s) => s.appearance.reduceMotion
+  );
 
   const measureHeight = React.useCallback(() => {
     if (!measureRef.current) {
@@ -64,13 +68,19 @@ export function StepsDialogBodyWithIndexProvider(props: StepsDialogBodyProps) {
     };
   }, [measureHeight, isAnimating]);
 
+  const instantTransition = { duration: 0 };
+  const defaultTransition = {
+    duration: 0.3,
+    ease: [0.25, 0.1, 0.25, 1] as const
+  };
+
   return (
     <motion.div
       ref={containerRef}
       data-slot="steps-dialog-body"
       className={cn('overflow-hidden', props.className)}
       animate={{ height }}
-      transition={{ duration: 0.3, ease: [0.25, 0.1, 0.25, 1] }}
+      transition={reduceMotion ? instantTransition : defaultTransition}
     >
       <AnimatePresence
         mode="popLayout"
@@ -85,11 +95,11 @@ export function StepsDialogBodyWithIndexProvider(props: StepsDialogBodyProps) {
           key={activeStep}
           ref={measureRef}
           custom={stepDirection}
-          variants={slideVariants}
-          initial="enter"
-          animate="center"
-          exit="exit"
-          transition={{ duration: 0.3, ease: [0.25, 0.1, 0.25, 1] }}
+          variants={reduceMotion ? undefined : slideVariants}
+          initial={reduceMotion ? false : 'enter'}
+          animate={reduceMotion ? { opacity: 1 } : 'center'}
+          exit={reduceMotion ? { opacity: 1 } : 'exit'}
+          transition={reduceMotion ? instantTransition : defaultTransition}
           onAnimationStart={() => setIsAnimating(true)}
           onAnimationComplete={() => {
             setIsAnimating(false);

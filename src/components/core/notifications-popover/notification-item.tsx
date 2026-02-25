@@ -64,7 +64,7 @@ export function NotificationItem(props: NotificationItemProps) {
   return (
     <button
       type="button"
-      onMouseDown={handleClick}
+      onClick={handleClick}
       className={cn(
         'flex w-full items-start gap-3 px-3 py-3 text-start rounded-lg border transition-colors',
         'bg-background-base border-border-default',

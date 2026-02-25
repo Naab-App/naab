@@ -7,14 +7,19 @@ import {
 import { getNextPageParam } from '../common/infinite-query-helpers';
 import type { MutationCallbacks } from '../common/types';
 import {
+  type BranchStockMutationContext,
   type BulkRestockOptimisticContext,
   type StockOptimisticContext,
+  onErrorBranchStockMutation,
   onErrorBulkRestock,
   onErrorStock,
+  onMutateAddBranchStock,
   onMutateBulkRestock,
   onMutateCreateStock,
   onMutateDeleteStock,
+  onMutateUpdateBranchStock,
   onMutateUpdateStock,
+  onSettledBranchStockMutation,
   onSettledBulkRestock,
   onSettledStock
 } from './cache-utils';
@@ -205,7 +210,7 @@ export const hooks = {
     options?: MutationCallbacks<
       AddBranchStockResponse,
       { stockItemId: string; body: AddBranchStockRequest },
-      unknown
+      BranchStockMutationContext
     >
   ) => {
     const queryClient = useQueryClient();
@@ -218,20 +223,25 @@ export const hooks = {
       mutationKey: keys.addBranchStock,
       mutationFn: ({ stockItemId, body }: Variables) =>
         functions.addBranchStock(stockItemId, body),
-      onMutate: options?.onMutate,
+      onMutate: async (variables: Variables) => {
+        const context = await onMutateAddBranchStock(
+          queryClient,
+          variables.stockItemId,
+          variables.body
+        );
+        await options?.onMutate?.(variables);
+
+        return context;
+      },
       onSuccess: (data, variables, context) => {
         options?.onSuccess?.(data, variables, context);
       },
       onError: (error, variables, context) => {
+        onErrorBranchStockMutation(queryClient, context);
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
-        queryClient.invalidateQueries({
-          queryKey: keys.branchStockList(variables.stockItemId)
-        });
-        queryClient.invalidateQueries({
-          queryKey: keys.detail(variables.stockItemId)
-        });
+        onSettledBranchStockMutation(queryClient, variables.stockItemId);
         options?.onSettled?.(data, error, variables, context);
       }
     });
@@ -241,7 +251,7 @@ export const hooks = {
     options?: MutationCallbacks<
       UpdateBranchStockResponse,
       { stockItemId: string; branchId: string; body: UpdateBranchStockRequest },
-      unknown
+      BranchStockMutationContext
     >
   ) => {
     const queryClient = useQueryClient();
@@ -255,21 +265,26 @@ export const hooks = {
       mutationKey: keys.updateBranchStock,
       mutationFn: ({ stockItemId, branchId, body }: Variables) =>
         functions.updateBranchStock(stockItemId, branchId, body),
-      onMutate: options?.onMutate,
+      onMutate: async (variables: Variables) => {
+        const context = await onMutateUpdateBranchStock(
+          queryClient,
+          variables.stockItemId,
+          variables.branchId,
+          variables.body
+        );
+        await options?.onMutate?.(variables);
+
+        return context;
+      },
       onSuccess: (data, variables, context) => {
         options?.onSuccess?.(data, variables, context);
       },
       onError: (error, variables, context) => {
+        onErrorBranchStockMutation(queryClient, context);
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
-        queryClient.invalidateQueries({
-          queryKey: keys.branchStockList(variables.stockItemId)
-        });
-        queryClient.invalidateQueries({
-          queryKey: keys.detail(variables.stockItemId)
-        });
-        queryClient.invalidateQueries({ queryKey: keys.lists() });
+        onSettledBranchStockMutation(queryClient, variables.stockItemId);
         options?.onSettled?.(data, error, variables, context);
       }
     });

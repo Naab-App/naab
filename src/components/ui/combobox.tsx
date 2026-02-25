@@ -125,7 +125,7 @@ function ComboboxInput(props: ComboboxInputProps) {
     inputProps['aria-invalid'] === true ||
     inputProps['aria-invalid'] === 'true';
 
-  const handleMouseDown = React.useCallback(
+  const handleClick = React.useCallback(
     (event: React.MouseEvent<HTMLDivElement>) => {
       if (disabled) return;
       if (event.target instanceof HTMLInputElement) return;
@@ -140,7 +140,7 @@ function ComboboxInput(props: ComboboxInputProps) {
       ref={anchorRef}
       data-slot="combobox-input-wrapper"
       data-size={size}
-      onMouseDown={handleMouseDown}
+      onClick={handleClick}
       className={cn(
         'group/combobox-input flex cursor-text items-center gap-x-2 overflow-hidden rounded-lg border bg-background-base px-3 text-sm text-text-primary transition-all duration-200',
         size === 'sm' ? 'h-9' : 'h-10',

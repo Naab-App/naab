@@ -18,6 +18,14 @@ export interface AddedTreatmentItem {
   price: number;
 }
 
+function parseTimestamp(value?: string | null): number {
+  if (!value) return 0;
+
+  const parsed = new Date(value).getTime();
+
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
 interface HighlightRect {
   top: number;
   left: number;
@@ -70,25 +78,41 @@ interface UseToothPopoverContentOptions {
 
 export function useToothPopoverContent(options: UseToothPopoverContentOptions) {
   const addedTreatments = useMemo(() => {
-    const items: AddedTreatmentItem[] = [];
+    const items: Array<{
+      item: AddedTreatmentItem;
+      createdAt: string;
+      updatedAt: string;
+    }> = [];
 
     for (const v of options.diagram.visits) {
       if (v.status === 'completed' || v.status === 'cancelled') continue;
       for (const tt of v.toothTreatments) {
         if (tt.toothNumber === options.toothNumber) {
           items.push({
-            id: tt.treatmentId,
-            toothTreatmentId: tt.id,
-            visitId: v.id,
-            name: tt.treatmentName,
-            color: tt.treatmentColor,
-            price: tt.effectivePrice
+            item: {
+              id: tt.treatmentId,
+              toothTreatmentId: tt.id,
+              visitId: v.id,
+              name: tt.treatmentName,
+              color: tt.treatmentColor,
+              price: tt.effectivePrice
+            },
+            createdAt: tt.createdAt,
+            updatedAt: tt.updatedAt
           });
         }
       }
     }
 
-    return items;
+    items.sort((a, b) => {
+      const createdDiff =
+        parseTimestamp(b.createdAt) - parseTimestamp(a.createdAt);
+      if (createdDiff !== 0) return createdDiff;
+
+      return parseTimestamp(b.updatedAt) - parseTimestamp(a.updatedAt);
+    });
+
+    return items.map((entry) => entry.item);
   }, [options.diagram.visits, options.toothNumber]);
 
   const handleRemoveTreatment = useCallback(

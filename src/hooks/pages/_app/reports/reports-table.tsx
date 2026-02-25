@@ -83,7 +83,7 @@ export function useReportsTable(options: UseReportsTableOptions) {
   const [search, setSearch] = useState('');
   const { hasAnyPermission, hasPermission } = usePermissions();
   const reportFilterFields = useReportFilterFields();
-  const serverFilters = useServerAdvancedFilters(reportFilterFields);
+  const serverFilters = useServerAdvancedFilters(reportFilterFields, 'reports');
 
   const sessionQuery = api.auth.hooks.useGetSession();
   const currentUserId = sessionQuery.data?.data?.user?.id ?? null;
@@ -136,6 +136,7 @@ export function useReportsTable(options: UseReportsTableOptions) {
       if (entityType === 'invoices') {
         return hasPermission(PERMISSIONS.INVOICES_READ);
       }
+
       return hasPermission(PERMISSIONS.PAYMENTS_READ);
     },
     [hasPermission]

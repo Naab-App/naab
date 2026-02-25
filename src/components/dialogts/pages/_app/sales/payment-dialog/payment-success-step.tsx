@@ -28,6 +28,7 @@ export function PaymentSuccessStep(props: PaymentSuccessStepProps) {
       preventBack
       onNext={() => {
         props.paymentDialog.closeDialog();
+
         return false;
       }}
       footer={

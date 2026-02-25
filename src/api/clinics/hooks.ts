@@ -13,6 +13,7 @@ import {
   onMutateInvitationAction,
   onMutateInviteStaffAction,
   onMutateMemberAction,
+  onMutateUpdateClinic,
   onSettledAcceptClinicInvitation,
   onSettledClinic,
   onSettledConfirmTransfer,
@@ -135,7 +136,7 @@ export const hooks = {
       mutationKey: keys.update,
       mutationFn: functions.updateClinic,
       onMutate: async (updates) => {
-        const context = await onMutateClinicAction(queryClient);
+        const context = await onMutateUpdateClinic(queryClient, updates);
         await options?.onMutate?.(updates);
 
         return context;

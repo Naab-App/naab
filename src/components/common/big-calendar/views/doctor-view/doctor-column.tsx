@@ -4,9 +4,6 @@ import type {
   CalendarEvent,
   WorkingHours
 } from '@/@types/common/big-calendar';
-import { PlusIcon } from '@phosphor-icons/react';
-import { parseISO } from 'date-fns';
-import { useTranslation } from 'react-i18next';
 import { DraggableEventBadge } from '@/components/common/big-calendar/dnd/draggable-event-badge';
 import {
   CLICK_SLOTS_PER_HOUR,
@@ -15,14 +12,15 @@ import {
   calculateOverlapPositions,
   getOverlappingEventStyle
 } from '@/utils/common/big-calendar';
+import type { CalendarEventRenderSegment } from '@/utils/common/big-calendar-segments';
 import { cn } from '@/utils/common/cn';
-import { getTimePartsInTimeZone } from '@/utils/common/time-zone';
 
 interface DoctorColumnProps {
   doctor: CalendarDoctor;
   hours: number[];
   totalHeight: number;
-  events: CalendarEvent[];
+  allSegments: CalendarEventRenderSegment[];
+  visibleSegments: CalendarEventRenderSegment[];
   hasNoVisits: boolean;
   workingHours: WorkingHours;
   selectedDayIndex: number;
@@ -64,7 +62,8 @@ function areDoctorColumnPropsEqual(
     previous.doctor.id === next.doctor.id &&
     areHoursEqual(previous.hours, next.hours) &&
     previous.totalHeight === next.totalHeight &&
-    previous.events === next.events &&
+    previous.allSegments === next.allSegments &&
+    previous.visibleSegments === next.visibleSegments &&
     previous.hasNoVisits === next.hasNoVisits &&
     previous.workingHours === next.workingHours &&
     previous.selectedDayIndex === next.selectedDayIndex &&
@@ -96,7 +95,6 @@ interface TimeSlotGridProps {
 }
 
 const TimeSlotGrid = memo(function TimeSlotGrid(props: TimeSlotGridProps) {
-  const { t } = useTranslation();
   const { canCreateInThisColumn, onTimeSlotClick, doctorId } = props;
   const handleClick = useCallback(
     (hour: number, minute: number) => {
@@ -137,31 +135,19 @@ const TimeSlotGrid = memo(function TimeSlotGrid(props: TimeSlotGridProps) {
                 <div
                   key={minute}
                   className={cn(
-                    'absolute inset-x-0 transition-[top,height,background-color] duration-200 ease-out',
+                    'absolute inset-x-0 transition-[top,height] duration-200 ease-out',
                     isClickable
-                      ? 'group cursor-pointer 2xl:hover:bg-accent active:bg-accent'
+                      ? 'cursor-pointer active:bg-accent/50'
                       : 'cursor-default'
                   )}
                   style={{
                     top: `${(minute / 60) * props.pixelsPerHour}px`,
                     height: `${props.pixelsPerHour / CLICK_SLOTS_PER_HOUR}px`
                   }}
-                  onMouseDown={
+                  onClick={
                     isClickable ? () => handleClick(hour, minute) : undefined
                   }
-                >
-                  {isClickable && (
-                    <div className="hidden h-full items-center justify-center gap-1.5 opacity-0 transition-opacity group-hover:opacity-100 2xl:flex">
-                      <PlusIcon
-                        className="size-4 text-muted-foreground"
-                        weight="bold"
-                      />
-                      <span className="hidden sm:inline text-xs font-medium text-muted-foreground">
-                        {t('bigCalendar.addVisit')}
-                      </span>
-                    </div>
-                  )}
-                </div>
+                />
               );
             })}
             <div className="pointer-events-none absolute inset-x-0 top-1/2 border-b border-dashed opacity-30" />
@@ -178,32 +164,26 @@ export const DoctorColumn = memo(function DoctorColumn(
   const firstHour = props.hours[0] ?? 0;
 
   const overlapPositions = useMemo(
-    () => calculateOverlapPositions(props.events),
-    [props.events]
+    () => calculateOverlapPositions(props.visibleSegments),
+    [props.visibleSegments]
   );
 
   const occupiedSlots = useMemo(() => {
     const occupied = new Set<number>();
-    for (const event of props.events) {
-      const start = parseISO(event.startDate);
-      const end = parseISO(event.endDate);
-      const { hour: startHour, minute: startMinute } = props.timeZone
-        ? getTimePartsInTimeZone(start, props.timeZone)
-        : { hour: start.getHours(), minute: start.getMinutes() };
-      const { hour: endHour, minute: endMinute } = props.timeZone
-        ? getTimePartsInTimeZone(end, props.timeZone)
-        : { hour: end.getHours(), minute: end.getMinutes() };
-      const startMinutes = startHour * 60 + startMinute;
-      const endMinutes = endHour * 60 + endMinute;
+    for (const segment of props.allSegments) {
       const firstSlot =
-        Math.floor(startMinutes / MINUTES_PER_SNAP) * MINUTES_PER_SNAP;
-      for (let m = firstSlot; m < endMinutes; m += MINUTES_PER_SNAP) {
+        Math.floor(segment.startMinutes / MINUTES_PER_SNAP) * MINUTES_PER_SNAP;
+      for (
+        let m = firstSlot;
+        m < Math.min(segment.endMinutes, 24 * 60);
+        m += MINUTES_PER_SNAP
+      ) {
         occupied.add(m);
       }
     }
 
     return occupied;
-  }, [props.events, props.timeZone]);
+  }, [props.allSegments]);
 
   const canCreateInThisColumn = Boolean(
     props.onTimeSlotClick && props.canCreateInThisColumn
@@ -242,18 +222,18 @@ export const DoctorColumn = memo(function DoctorColumn(
           pixelsPerHour={props.pixelsPerHour}
           onTimeSlotClick={props.onTimeSlotClick}
         />
-        {props.events.map((event) => {
+        {props.visibleSegments.map((segment) => {
           const isBeingResized =
-            props.resizingEventId === event.id && props.dragType === 'resize';
+            props.resizingEventId === segment.id && props.dragType === 'resize';
           const isBeingResizedTop =
-            props.resizingTopEventId === event.id &&
+            props.resizingTopEventId === segment.id &&
             props.dragType === 'resize-top';
-          const position = overlapPositions.get(event.id) ?? {
+          const position = overlapPositions.get(segment.id) ?? {
             column: 0,
             totalColumns: 1
           };
           const style = getOverlappingEventStyle(
-            event,
+            segment,
             firstHour,
             position,
             props.timeZone,
@@ -262,12 +242,13 @@ export const DoctorColumn = memo(function DoctorColumn(
 
           return (
             <div
-              key={event.id}
+              key={segment.segmentKey}
               className="absolute z-[5] px-0.5 py-1 hover:z-[15]"
               style={style}
             >
               <DraggableEventBadge
-                event={event}
+                event={segment.event}
+                dragInstanceId={segment.dragInstanceId}
                 isResizing={isBeingResized}
                 resizeDeltaMinutes={
                   isBeingResized ? props.resizeDeltaMinutes : 0
@@ -276,6 +257,9 @@ export const DoctorColumn = memo(function DoctorColumn(
                 resizeTopDeltaMinutes={
                   isBeingResizedTop ? props.resizeTopDeltaMinutes : 0
                 }
+                showResizeTopHandle={segment.isStartSegment}
+                showResizeBottomHandle={segment.isEndSegment}
+                disableInternalResizeLayoutPreview
                 disableDragDrop={props.disableDragDrop}
                 activeEventId={props.activeEvent?.id ?? null}
               />

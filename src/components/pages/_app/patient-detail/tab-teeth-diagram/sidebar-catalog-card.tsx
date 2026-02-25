@@ -23,7 +23,7 @@ export const SidebarCatalogCard = memo(function SidebarCatalogCard(
   return (
     <button
       type="button"
-      onMouseDown={props.onClickCard}
+      onClick={props.onClickCard}
       className={cn(
         'group flex w-full items-center gap-3 rounded-xl border px-3.5 py-3 text-start',
         'border-border-default/60 bg-background-default hover:border-border-default hover:bg-background-surface/50 transition-all duration-100'

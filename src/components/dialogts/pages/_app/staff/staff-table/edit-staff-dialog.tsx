@@ -52,12 +52,10 @@ export function EditStaffDialog(props: EditStaffDialogProps) {
           }
         )}
         icon={WarningIcon}
-        isLoading={editStaffDialog.isSubmitting}
         cancelLabel={t('common.cancel')}
         confirmLabel={t('staff.editStaffDialog.removeDentistButton')}
         confirmVariant="destructive"
         onConfirm={editStaffDialog.handleRemoveFromDentists}
-        confirmDisabled={editStaffDialog.isSubmitting}
       >
         <div className="px-6">
           <p className="text-sm text-text-secondary">
@@ -78,12 +76,10 @@ export function EditStaffDialog(props: EditStaffDialogProps) {
           name: editStaffDialog.selectedStaff?.name
         })}
         icon={WarningIcon}
-        isLoading={editStaffDialog.isSubmitting}
         cancelLabel={t('common.cancel')}
         confirmLabel={t('staff.editStaffDialog.removeButton')}
         confirmVariant="destructive"
         onConfirm={editStaffDialog.handleRemove}
-        confirmDisabled={editStaffDialog.isSubmitting}
       >
         <div className="px-6 py-4">
           <p className="text-sm text-text-secondary">
@@ -102,10 +98,8 @@ export function EditStaffDialog(props: EditStaffDialogProps) {
       onOpenChange={editStaffDialog.closeDialog}
       title={t('staff.editStaffDialog.title')}
       icon={PencilSimpleIcon}
-      isLoading={editStaffDialog.isSubmitting}
       hideFooter
       onEnterSubmit={editStaffDialog.onSubmit}
-      isEnterDisabled={() => editStaffDialog.isSubmitting}
     >
       <Form
         form={editStaffDialog.form}
@@ -134,7 +128,6 @@ export function EditStaffDialog(props: EditStaffDialogProps) {
                 size="sm"
                 className="shrink-0 text-text-state-error hover:text-text-state-error hover:bg-background-state-error/10"
                 onClick={editStaffDialog.openRemoveConfirm}
-                disabled={editStaffDialog.isSubmitting}
               >
                 <TrashIcon className="size-4" weight="regular" />
                 {t('staff.editStaffDialog.removeButton')}
@@ -153,11 +146,7 @@ export function EditStaffDialog(props: EditStaffDialogProps) {
                   <Select
                     value={field.value}
                     onValueChange={field.onChange}
-                    disabled={
-                      editStaffDialog.isSubmitting ||
-                      editStaffDialog.isCurrentUserSelected ||
-                      isOwner
-                    }
+                    disabled={editStaffDialog.isCurrentUserSelected || isOwner}
                   >
                     <SelectTrigger className="w-full">
                       <SelectValue
@@ -189,20 +178,14 @@ export function EditStaffDialog(props: EditStaffDialogProps) {
           )}
         </div>
         <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
-          <DialogCancelButton
-            layout="dialogAction"
-            disabled={editStaffDialog.isSubmitting}
-          >
+          <DialogCancelButton layout="dialogAction">
             {t('common.cancel')}
           </DialogCancelButton>
           <Button
             type="submit"
             variant="primary"
             layout="dialogAction"
-            disabled={
-              editStaffDialog.isSubmitting ||
-              editStaffDialog.isCurrentUserSelected
-            }
+            disabled={editStaffDialog.isCurrentUserSelected}
           >
             {t('staff.editStaffDialog.saveButton')}
           </Button>

@@ -67,7 +67,7 @@ export function PatientHeaderQrDialog(props: PatientHeaderQrDialogProps) {
               render={
                 <button
                   type="button"
-                  onMouseDown={handleCopy}
+                  onClick={handleCopy}
                   className={cn(
                     'inline-flex items-center gap-2 rounded-lg border px-4 py-2 font-mono text-sm transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40',
                     isCopied

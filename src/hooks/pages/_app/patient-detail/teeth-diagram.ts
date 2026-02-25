@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '@/api';
+import type { BatchSyncDentistContext } from '@/api/visits/cache-utils';
 import type {
   AddToothTreatmentRequest,
   BatchSyncOperations,
@@ -10,6 +11,7 @@ import type {
   VisitStockItemResponse
 } from '@/api/visits/types';
 import { keepPreviousData } from '@tanstack/react-query';
+import { usePermissions } from '@/hooks/common/use-permissions';
 import { useSession } from '@/hooks/common/use-session';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
@@ -99,6 +101,38 @@ interface TreatmentCatalogItem {
 }
 
 type VisitToothTreatment = VisitResponse['toothTreatments'][number];
+
+function getToothTreatmentAssignmentKey(
+  toothNumber: number,
+  treatmentId: string
+): string {
+  return `${toothNumber}:${treatmentId}`;
+}
+
+function parseIsoTimestamp(value?: string | null): number {
+  if (!value) return 0;
+
+  const parsed = new Date(value).getTime();
+
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function compareToothTreatmentAssignmentOrder(
+  a: Pick<VisitToothTreatment, 'createdAt' | 'updatedAt'>,
+  b: Pick<VisitToothTreatment, 'createdAt' | 'updatedAt'>
+): number {
+  const createdDiff =
+    parseIsoTimestamp(a.createdAt) - parseIsoTimestamp(b.createdAt);
+  if (createdDiff !== 0) return createdDiff;
+
+  return parseIsoTimestamp(a.updatedAt) - parseIsoTimestamp(b.updatedAt);
+}
+
+function sortToothTreatmentsByAssignmentOrder(
+  treatments: VisitToothTreatment[]
+): VisitToothTreatment[] {
+  return [...treatments].sort(compareToothTreatmentAssignmentOrder);
+}
 
 function createPendingToothTreatment(options: {
   pendingTreatment: PendingTreatmentAdd;
@@ -272,6 +306,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
   const syncCompletedRef = useRef(false);
 
   const sessionQuery = useSession();
+  const permissions = usePermissions();
   const currentUserId = sessionQuery.data?.user?.id;
   const useVisits = useUserPreferencesStore((s) => s.appearance.useVisits);
 
@@ -365,17 +400,28 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
         const serverTreatmentKeys = new Set(
           visit.toothTreatments
             .filter((tt) => !removedTreatmentIds.has(tt.id))
-            .map((tt) => `${tt.treatmentId}:${tt.toothNumber}`)
+            .map((tt) =>
+              getToothTreatmentAssignmentKey(tt.toothNumber, tt.treatmentId)
+            )
         );
 
+        const seenPendingTreatmentKeys = new Set<string>();
         const pendingTreatments = effectiveChanges.addTreatments
           .filter((t) => t.visitId === visit.id)
-          .filter(
-            (t) =>
-              !serverTreatmentKeys.has(
-                `${t.body.treatmentId}:${t.body.toothNumber}`
-              )
-          )
+          .filter((t) => {
+            const key = getToothTreatmentAssignmentKey(
+              t.body.toothNumber,
+              t.body.treatmentId
+            );
+
+            if (serverTreatmentKeys.has(key) || seenPendingTreatmentKeys.has(key)) {
+              return false;
+            }
+
+            seenPendingTreatmentKeys.add(key);
+
+            return true;
+          })
           .map((pendingTreatment) =>
             createPendingToothTreatment({
               pendingTreatment,
@@ -398,8 +444,8 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
             createPendingStockItem(pendingStockItem, visit.id, nowIso)
           );
 
-        const mergedTreatments = [
-          ...visit.toothTreatments
+        const mergedServerTreatments = sortToothTreatmentsByAssignmentOrder(
+          visit.toothTreatments
             .filter((tt) => !removedTreatmentIds.has(tt.id))
             .map((tt) => {
               const catalogPrice = parseNumeric(tt.catalogPrice);
@@ -429,7 +475,11 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
                 priceOverride,
                 effectivePrice: parseNumeric(tt.effectivePrice)
               };
-            }),
+            })
+        );
+
+        const mergedTreatments = [
+          ...mergedServerTreatments,
           ...pendingTreatments
         ];
 
@@ -487,8 +537,23 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
 
     const newVisits = effectiveChanges.createVisits.map((pv) => {
       const nowIso = new Date().toISOString();
+      const seenPendingTreatmentKeys = new Set<string>();
       const pendingTreatments = effectiveChanges.addTreatments
         .filter((t) => t.visitId === pv.tempId)
+        .filter((t) => {
+          const key = getToothTreatmentAssignmentKey(
+            t.body.toothNumber,
+            t.body.treatmentId
+          );
+
+          if (seenPendingTreatmentKeys.has(key)) {
+            return false;
+          }
+
+          seenPendingTreatmentKeys.add(key);
+
+          return true;
+        })
         .map((pendingTreatment) =>
           createPendingToothTreatment({
             pendingTreatment,
@@ -605,7 +670,11 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
         map[tt.toothNumber].color = tt.treatmentColor;
       }
     } else {
-      for (const v of visits) {
+      const sortedVisits = [...visits].sort((a, b) => {
+        return getVisitSortTimestamp(a) - getVisitSortTimestamp(b);
+      });
+
+      for (const v of sortedVisits) {
         for (const tt of v.toothTreatments) {
           if (!map[tt.toothNumber]) {
             map[tt.toothNumber] = {
@@ -730,19 +799,46 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
         return;
       }
 
-      setPendingChanges((prev) => ({
-        ...prev,
-        addTreatments: [
-          ...prev.addTreatments,
-          {
-            tempId,
-            visitId: targetVisitId,
-            body: { toothNumber, treatmentId, priceOverride }
-          }
-        ]
-      }));
+      const hasExistingAssignment = targetVisit?.toothTreatments.some(
+        (tt) => tt.toothNumber === toothNumber && tt.treatmentId === treatmentId
+      );
+      if (hasExistingAssignment) {
+        return;
+      }
+
+      setPendingChanges((prev) => {
+        const hasPendingDuplicate = prev.addTreatments.some(
+          (t) =>
+            t.visitId === targetVisitId &&
+            t.body.toothNumber === toothNumber &&
+            t.body.treatmentId === treatmentId
+        );
+
+        if (hasPendingDuplicate) {
+          return prev;
+        }
+
+        return {
+          ...prev,
+          addTreatments: [
+            ...prev.addTreatments,
+            {
+              tempId,
+              visitId: targetVisitId,
+              body: { toothNumber, treatmentId, priceOverride }
+            }
+          ]
+        };
+      });
     },
-    [selectedVisitId, visits, patientId, defaultBranchId, defaultDentistId, useVisits]
+    [
+      selectedVisitId,
+      visits,
+      patientId,
+      defaultBranchId,
+      defaultDentistId,
+      useVisits
+    ]
   );
 
   const handleRemoveToothTreatment = useCallback(
@@ -1059,6 +1155,22 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     savingSnapshotRef.current = pendingChanges;
     syncCompletedRef.current = false;
 
+    const seenSyncTreatmentKeys = new Set<string>();
+    const addTreatmentsForSync = pendingChanges.addTreatments.filter((t) => {
+      const key = `${t.visitId}:${getToothTreatmentAssignmentKey(
+        t.body.toothNumber,
+        t.body.treatmentId
+      )}`;
+
+      if (seenSyncTreatmentKeys.has(key)) {
+        return false;
+      }
+
+      seenSyncTreatmentKeys.add(key);
+
+      return true;
+    });
+
     const operations: BatchSyncOperations = {
       createVisits: pendingChanges.createVisits.map((cv) => cv.data),
       updateVisits: pendingChanges.updateVisits.map((uv) => ({
@@ -1066,7 +1178,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
         body: uv.data as UpdateVisitRequest
       })),
       deleteVisitIds: pendingChanges.deleteVisitIds,
-      addTreatments: pendingChanges.addTreatments.map((t) => ({
+      addTreatments: addTreatmentsForSync.map((t) => ({
         visitId: t.visitId.startsWith('temp-')
           ? `__temp_${pendingChanges.createVisits.findIndex((cv) => cv.tempId === t.visitId)}__`
           : t.visitId,
@@ -1085,12 +1197,31 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
       updateStockItems: pendingChanges.updateStockItems
     };
 
+    let dentistContext: BatchSyncDentistContext | null = null;
+    const visitDentistId = selectedVisit?.dentistId ?? defaultDentistId;
+    if (visitDentistId && permissions.dentistId) {
+      dentistContext = {
+        myDentistId: permissions.dentistId,
+        visitDentistId,
+        commissionRate: permissions.commissionRate
+      };
+    }
+
     return batchSyncMutateAsync({
       patientId,
       operations,
-      syncInvoices: true
+      syncInvoices: true,
+      dentistContext
     });
-  }, [pendingChanges, patientId, batchSyncMutateAsync]);
+  }, [
+    pendingChanges,
+    patientId,
+    batchSyncMutateAsync,
+    selectedVisit?.dentistId,
+    defaultDentistId,
+    permissions.dentistId,
+    permissions.commissionRate
+  ]);
 
   useEffect(() => {
     if (!hasUnsavedChanges) return;

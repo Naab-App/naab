@@ -46,7 +46,10 @@ export function usePrescriptionsTable(props: UsePrescriptionsTableProps) {
   );
   const [search, setSearch] = useState('');
   const prescriptionFilterFields = usePrescriptionFilterFields();
-  const serverFilters = useServerAdvancedFilters(prescriptionFilterFields);
+  const serverFilters = useServerAdvancedFilters(
+    prescriptionFilterFields,
+    'prescriptions'
+  );
 
   const queryParams = useMemo(() => {
     const params: PrescriptionListFilters = {
@@ -103,7 +106,9 @@ export function usePrescriptionsTable(props: UsePrescriptionsTableProps) {
 
   const confirmDelete = useCallback(() => {
     if (deleteTarget) {
-      deleteMutation.mutate(deleteTarget.id);
+      const targetId = deleteTarget.id;
+      setDeleteTarget(null);
+      deleteMutation.mutate(targetId);
     }
   }, [deleteTarget, deleteMutation]);
 
@@ -291,7 +296,6 @@ export function usePrescriptionsTable(props: UsePrescriptionsTableProps) {
     closeDialog,
     deleteTarget,
     closeDeleteDialog,
-    confirmDelete,
-    isDeleting: deleteMutation.isPending
+    confirmDelete
   };
 }

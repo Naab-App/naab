@@ -42,7 +42,10 @@ export function AllergiesPage() {
   const canReadAllergies = hasPermission(PERMISSIONS.ALLERGIES_READ);
   const prevTabRef = useRef(tab);
   const allergyFilterFields = useAllergyFilterFields();
-  const serverFilters = useServerAdvancedFilters(allergyFilterFields);
+  const serverFilters = useServerAdvancedFilters(
+    allergyFilterFields,
+    'allergies'
+  );
 
   useEffect(() => {
     if (prevTabRef.current === tab) {

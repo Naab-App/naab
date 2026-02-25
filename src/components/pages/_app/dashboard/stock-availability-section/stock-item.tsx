@@ -11,14 +11,24 @@ export interface LowStockBranchItem {
   assetValue: number;
 }
 
+interface BranchLookup {
+  id: string;
+  name: string;
+}
+
 interface StockItemProps {
   item: LowStockBranchItem;
   onRestock: (item: LowStockBranchItem) => void;
   showQuantity: boolean;
+  branches?: BranchLookup[];
 }
 
 export function StockItem(props: StockItemProps) {
   const { t } = useTranslation();
+  const displayBranchName =
+    props.item.branchName ||
+    props.branches?.find((b) => b.id === props.item.branchId)?.name ||
+    '';
 
   return (
     <div className="flex items-center justify-between ps-3 pe-1 py-2 bg-background-surface rounded-lg">
@@ -26,9 +36,11 @@ export function StockItem(props: StockItemProps) {
         <TruncateText className="text-text-primary text-sm font-medium">
           {props.item.stockItemName}
         </TruncateText>
-        <TruncateText className="text-text-tertiary text-xs">
-          {props.item.branchName}
-        </TruncateText>
+        {displayBranchName && (
+          <TruncateText className="text-text-tertiary text-xs">
+            {displayBranchName}
+          </TruncateText>
+        )}
       </div>
       <div className="flex items-center gap-x-4 h-full shrink-0">
         {props.showQuantity && (

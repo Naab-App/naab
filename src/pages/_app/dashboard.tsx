@@ -15,7 +15,7 @@ export function DashboardPage() {
 
   return (
     <div className="flex flex-col gap-y-2.5 xl:grid xl:grid-cols-[1fr_clamp(250px,25%,400px)] gap-2.5 md:gap-4 xl:gap-y-6 xl:gap-x-4 p-2.5 md:p-6">
-      <div className="order-1 xl:col-start-1 -mx-2.5 md:-mx-6 lg:mx-0">
+      <div className="order-1 xl:col-start-1 -mx-2.5 md:-mx-6 lg:mx-0 !-mb-2">
         <PermissionGate permission={PERMISSIONS.INVOICES_READ}>
           <KpiCardsSection />
         </PermissionGate>
@@ -25,16 +25,16 @@ export function DashboardPage() {
           <TotalVisitorsSection />
         </PermissionGate>
       </div>
-      <div className="order-3 xl:col-start-2 xl:row-start-1 xl:row-span-3 flex flex-col gap-2.5 md:gap-4">
-        <div className="flex flex-col sm:flex-row xl:flex-col gap-2.5 md:gap-4 sm:items-stretch">
+      <div className="order-3 xl:col-start-2 xl:row-start-1 xl:row-span-3 flex flex-col gap-2.5 md:gap-4 min-h-0">
+        <div className="flex flex-col sm:flex-row xl:flex-col gap-2.5 md:gap-4 sm:items-stretch min-h-0">
           {useVisits && (
-            <div className="w-full sm:w-1/2 xl:w-full sm:flex">
+            <div className="w-full sm:w-1/2 xl:w-full sm:flex min-h-0">
               <PermissionGate permission={PERMISSIONS.MY_VISITS_READ}>
                 <TodayVisitsSection />
               </PermissionGate>
             </div>
           )}
-          <div className="w-full sm:w-1/2 xl:w-full sm:flex">
+          <div className="w-full sm:w-1/2 xl:w-full sm:flex min-h-0">
             <PermissionGate permission={PERMISSIONS.STOCK_READ}>
               <StockAvailabilitySection
                 stockAvailabilitySection={stockAvailabilitySection}

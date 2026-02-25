@@ -30,10 +30,8 @@ export function ExportDialog(props: ExportDialogProps) {
       onOpenChange={props.exportDialog.closeDialog}
       title={t('reports.exportDialog.title')}
       icon={FileArrowDownIcon}
-      isLoading={props.exportDialog.isSubmitting}
       hideFooter
       onEnterSubmit={props.exportDialog.handleSubmit}
-      isEnterDisabled={() => props.exportDialog.isSubmitting}
     >
       <div className="flex flex-col gap-y-6">
         <div className="grid gap-5 px-6">
@@ -116,17 +114,13 @@ export function ExportDialog(props: ExportDialogProps) {
           </div>
         </div>
         <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
-          <DialogCancelButton
-            layout="dialogAction"
-            disabled={props.exportDialog.isSubmitting}
-          >
+          <DialogCancelButton layout="dialogAction">
             {t('common.cancel')}
           </DialogCancelButton>
           <Button
             variant="primary"
             layout="dialogAction"
             onClick={props.exportDialog.handleSubmit}
-            disabled={props.exportDialog.isSubmitting}
           >
             {t('reports.exportDialog.actions.start')}
           </Button>

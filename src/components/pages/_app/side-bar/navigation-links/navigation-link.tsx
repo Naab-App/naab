@@ -107,6 +107,8 @@ export function NavigationLink(props: NavigationLinkProps) {
   const isRtl = direction === 'rtl';
   const chevronRotation = props.isExpanded ? 90 : isRtl ? 180 : 0;
   const isSelfActive = isActive && !isChildActive;
+  const isGroupActive = isActive || isChildActive;
+  const canCollapse = !isGroupActive || !props.isExpanded;
   const canHandlePointerNavigation = useCallback((event: React.MouseEvent) => {
     return (
       event.button === 0 &&
@@ -137,9 +139,6 @@ export function NavigationLink(props: NavigationLinkProps) {
 
   const handleParentLinkMouseDown = useCallback(
     (event: React.MouseEvent) => {
-      if (hasChildren) {
-        onToggleExpand();
-      }
       if (isActive) {
         event.preventDefault();
 
@@ -154,15 +153,7 @@ export function NavigationLink(props: NavigationLinkProps) {
       onNavigate?.();
       void router.navigate({ to: href });
     },
-    [
-      canHandlePointerNavigation,
-      hasChildren,
-      href,
-      isActive,
-      onNavigate,
-      onToggleExpand,
-      router
-    ]
+    [canHandlePointerNavigation, href, isActive, onNavigate, router]
   );
 
   const handleParentLinkClick = useCallback(
@@ -181,12 +172,11 @@ export function NavigationLink(props: NavigationLinkProps) {
 
         return;
       }
-      onToggleExpand();
       if (isActive) {
         event.preventDefault();
       }
     },
-    [hasChildren, isActive, onNavigate, onToggleExpand]
+    [hasChildren, isActive, onNavigate]
   );
 
   const handleParentButtonMouseDown = useCallback(() => {
@@ -198,16 +188,6 @@ export function NavigationLink(props: NavigationLinkProps) {
 
     onNavigate?.();
   }, [hasChildren, onNavigate, onToggleExpand]);
-
-  const handleParentButtonClick = useCallback(
-    (event: React.MouseEvent<HTMLButtonElement>) => {
-      if (event.detail !== 0) {
-        return;
-      }
-      handleParentButtonMouseDown();
-    },
-    [handleParentButtonMouseDown]
-  );
 
   const handleChildMouseDown = useCallback(
     (event: React.MouseEvent<HTMLAnchorElement>, childHref: string) => {
@@ -287,15 +267,31 @@ export function NavigationLink(props: NavigationLinkProps) {
       </p>
       <AnimatePresence initial={false}>
         {hasChildren && isSidebarOpen && (
-          <motion.div
+          <motion.button
+            type="button"
             initial={false}
             animate={{ rotate: chevronRotation, opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={chevronTransition}
-            className="shrink-0"
+            className={cn(
+              'shrink-0 p-0.5 -m-0.5 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+              canCollapse ? 'hover:bg-muted/50' : 'cursor-default opacity-60'
+            )}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              if (!canCollapse) return;
+              onToggleExpand();
+            }}
+            onMouseDown={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+            }}
+            aria-label={props.isExpanded ? 'Collapse' : 'Expand'}
+            aria-expanded={props.isExpanded}
           >
             <CaretRightIcon className="size-4" weight="bold" />
-          </motion.div>
+          </motion.button>
         )}
       </AnimatePresence>
     </Link>
@@ -309,7 +305,7 @@ export function NavigationLink(props: NavigationLinkProps) {
         }),
         'justify-start rounded-lg overflow-hidden w-full'
       )}
-      onMouseDown={handleParentButtonClick}
+      onMouseDown={handleParentButtonMouseDown}
       onPointerEnter={handlePointerEnter}
       onFocusCapture={handleFocusCapture}
     >
@@ -324,15 +320,31 @@ export function NavigationLink(props: NavigationLinkProps) {
       </p>
       <AnimatePresence initial={false}>
         {hasChildren && isSidebarOpen && (
-          <motion.div
+          <motion.button
+            type="button"
             initial={false}
             animate={{ rotate: chevronRotation, opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={chevronTransition}
-            className="shrink-0"
+            className={cn(
+              'shrink-0 p-0.5 -m-0.5 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+              canCollapse ? 'hover:bg-muted/50' : 'cursor-default opacity-60'
+            )}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              if (!canCollapse) return;
+              onToggleExpand();
+            }}
+            onMouseDown={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+            }}
+            aria-label={props.isExpanded ? 'Collapse' : 'Expand'}
+            aria-expanded={props.isExpanded}
           >
             <CaretRightIcon className="size-4" weight="bold" />
-          </motion.div>
+          </motion.button>
         )}
       </AnimatePresence>
     </button>

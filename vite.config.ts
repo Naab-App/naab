@@ -1,13 +1,22 @@
 import tailwindcss from '@tailwindcss/vite';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import viteReact from '@vitejs/plugin-react';
+import { createHash } from 'node:crypto';
 import { URL, fileURLToPath } from 'node:url';
 import { visualizer } from 'rollup-plugin-visualizer';
 import { defineConfig } from 'vite';
 import { compression } from 'vite-plugin-compression2';
 import { VitePWA } from 'vite-plugin-pwa';
 
+const buildHash = createHash('sha256')
+  .update(Date.now().toString())
+  .digest('hex')
+  .slice(0, 8);
+
 export default defineConfig({
+  define: {
+    'import.meta.env.VITE_BUILD_HASH': JSON.stringify(buildHash)
+  },
   plugins: [
     tanstackRouter({
       target: 'react',

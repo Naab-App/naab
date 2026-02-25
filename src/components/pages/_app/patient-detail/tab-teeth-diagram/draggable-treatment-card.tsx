@@ -25,7 +25,11 @@ export const DraggableTreatmentCard = memo(function DraggableTreatmentCard(
   const displayPrice = overriddenPrice ?? treatment.price ?? 0;
   const hasOverride = overriddenPrice !== undefined;
   const wasDraggingRef = useRef(false);
-  const pointerDownPosRef = useRef<{ x: number; y: number } | null>(null);
+  const pointerDownPosRef = useRef<{
+    x: number;
+    y: number;
+    button: number;
+  } | null>(null);
 
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: `treatment-${treatment.id}`,
@@ -46,8 +50,14 @@ export const DraggableTreatmentCard = memo(function DraggableTreatmentCard(
       if (document.querySelector('[data-dms-dialog-open="true"]')) return;
 
       wasDraggingRef.current = false;
-      pointerDownPosRef.current = { x: e.clientX, y: e.clientY };
-      listeners?.onPointerDown?.(e);
+      pointerDownPosRef.current = {
+        x: e.clientX,
+        y: e.clientY,
+        button: e.button
+      };
+      if (e.button === 0) {
+        listeners?.onPointerDown?.(e);
+      }
     },
     [listeners]
   );
@@ -62,7 +72,12 @@ export const DraggableTreatmentCard = memo(function DraggableTreatmentCard(
           Math.pow(e.clientY - startPos.y, 2)
       );
 
-      if (!wasDraggingRef.current && movedDistance < 5 && onClickCard) {
+      if (
+        startPos.button === 0 &&
+        !wasDraggingRef.current &&
+        movedDistance < 5 &&
+        onClickCard
+      ) {
         onClickCard();
       }
       pointerDownPosRef.current = null;
@@ -92,7 +107,7 @@ export const DraggableTreatmentCard = memo(function DraggableTreatmentCard(
       onPointerUp={handlePointerUp}
       onKeyDown={handleKeyDown}
       className={cn(
-        'group flex flex-col gap-5 rounded-xl border px-3 py-2.5',
+        'group relative flex flex-col gap-5 rounded-xl border px-3 py-2.5',
         'border-border-default/60 bg-background-default',
         'hover:border-border-default hover:bg-background-surface/50',
         'transition-colors duration-100',
@@ -128,6 +143,13 @@ export const DraggableTreatmentCard = memo(function DraggableTreatmentCard(
           />
         )}
       </div>
+      {onClickCard && (
+        <PencilSimpleIcon
+          className="absolute bottom-2 end-2 size-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100"
+          weight="bold"
+          aria-hidden="true"
+        />
+      )}
     </div>
   );
 });

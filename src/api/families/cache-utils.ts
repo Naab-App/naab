@@ -1,5 +1,218 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { familiesKeys } from './keys';
+import type {
+  CreateFamilyRequest,
+  FamilyListResponse,
+  FamilyResponse,
+  ManageFamilyMembersRequest,
+  UpdateFamilyRequest
+} from './types';
+
+export interface FamilyOptimisticContext {
+  previousLists: Map<string, FamilyListResponse>;
+  previousDetail: FamilyResponse | undefined;
+}
+
+function generateTempId(): string {
+  return `temp-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+}
+
+export async function onMutateCreateFamily(
+  queryClient: QueryClient,
+  newFamily: CreateFamilyRequest
+): Promise<FamilyOptimisticContext> {
+  await queryClient.cancelQueries({
+    queryKey: familiesKeys.lists(),
+    exact: false
+  });
+
+  const previousLists = new Map<string, FamilyListResponse>();
+
+  const optimisticFamily: FamilyResponse = {
+    id: generateTempId(),
+    name: newFamily.name,
+    headPatientId: newFamily.headPatientId ?? null,
+    headPatientName: null,
+    organizationId: '',
+    memberCount: 0,
+    members: [],
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  };
+
+  queryClient.setQueriesData<FamilyListResponse>(
+    { queryKey: familiesKeys.lists() },
+    (old) => {
+      if (!old) return old;
+
+      previousLists.set(JSON.stringify(familiesKeys.lists()), old);
+
+      return {
+        ...old,
+        data: [optimisticFamily, ...old.data],
+        meta: { ...old.meta, total: old.meta.total + 1 }
+      };
+    }
+  );
+
+  return { previousLists, previousDetail: undefined };
+}
+
+export async function onMutateUpdateFamily(
+  queryClient: QueryClient,
+  familyId: string,
+  updates: UpdateFamilyRequest
+): Promise<FamilyOptimisticContext> {
+  await queryClient.cancelQueries({ queryKey: familiesKeys.detail(familyId) });
+  await queryClient.cancelQueries({
+    queryKey: familiesKeys.lists(),
+    exact: false
+  });
+
+  const previousLists = new Map<string, FamilyListResponse>();
+  const previousDetail = queryClient.getQueryData<FamilyResponse>(
+    familiesKeys.detail(familyId)
+  );
+
+  if (previousDetail) {
+    queryClient.setQueryData<FamilyResponse>(familiesKeys.detail(familyId), {
+      ...previousDetail,
+      ...updates,
+      updatedAt: new Date().toISOString()
+    });
+  }
+
+  queryClient.setQueriesData<FamilyListResponse>(
+    { queryKey: familiesKeys.lists() },
+    (old) => {
+      if (!old) return old;
+
+      previousLists.set(JSON.stringify(familiesKeys.lists()), old);
+
+      return {
+        ...old,
+        data: old.data.map((family) =>
+          family.id === familyId
+            ? { ...family, ...updates, updatedAt: new Date().toISOString() }
+            : family
+        )
+      };
+    }
+  );
+
+  return { previousLists, previousDetail };
+}
+
+export async function onMutateDeleteFamily(
+  queryClient: QueryClient,
+  familyId: string
+): Promise<FamilyOptimisticContext> {
+  await queryClient.cancelQueries({ queryKey: familiesKeys.detail(familyId) });
+  await queryClient.cancelQueries({
+    queryKey: familiesKeys.lists(),
+    exact: false
+  });
+
+  const previousLists = new Map<string, FamilyListResponse>();
+  const previousDetail = queryClient.getQueryData<FamilyResponse>(
+    familiesKeys.detail(familyId)
+  );
+
+  queryClient.setQueriesData<FamilyListResponse>(
+    { queryKey: familiesKeys.lists() },
+    (old) => {
+      if (!old) return old;
+
+      previousLists.set(JSON.stringify(familiesKeys.lists()), old);
+
+      return {
+        ...old,
+        data: old.data.filter((family) => family.id !== familyId),
+        meta: { ...old.meta, total: Math.max(0, old.meta.total - 1) }
+      };
+    }
+  );
+
+  queryClient.removeQueries({ queryKey: familiesKeys.detail(familyId) });
+
+  return { previousLists, previousDetail };
+}
+
+export async function onMutateManageMembers(
+  queryClient: QueryClient,
+  familyId: string,
+  body: ManageFamilyMembersRequest
+): Promise<FamilyOptimisticContext> {
+  await queryClient.cancelQueries({ queryKey: familiesKeys.detail(familyId) });
+  await queryClient.cancelQueries({
+    queryKey: familiesKeys.lists(),
+    exact: false
+  });
+
+  const previousLists = new Map<string, FamilyListResponse>();
+  const previousDetail = queryClient.getQueryData<FamilyResponse>(
+    familiesKeys.detail(familyId)
+  );
+
+  if (previousDetail) {
+    const updatedMembers = body.memberPatientIds.map((patientId) => {
+      const existingMember = previousDetail.members?.find(
+        (m) => m.id === patientId
+      );
+
+      return {
+        id: patientId,
+        fullName: existingMember?.fullName ?? 'Loading...',
+        isHead: patientId === body.headPatientId
+      };
+    });
+
+    queryClient.setQueryData<FamilyResponse>(familiesKeys.detail(familyId), {
+      ...previousDetail,
+      headPatientId: body.headPatientId ?? null,
+      memberCount: body.memberPatientIds.length,
+      members: updatedMembers,
+      updatedAt: new Date().toISOString()
+    });
+  }
+
+  queryClient.setQueriesData<FamilyListResponse>(
+    { queryKey: familiesKeys.lists() },
+    (old) => {
+      if (!old) return old;
+
+      previousLists.set(JSON.stringify(familiesKeys.lists()), old);
+
+      return {
+        ...old,
+        data: old.data.map((family) =>
+          family.id === familyId
+            ? {
+                ...family,
+                memberCount: body.memberPatientIds.length,
+                headPatientId: body.headPatientId ?? null,
+                updatedAt: new Date().toISOString()
+              }
+            : family
+        )
+      };
+    }
+  );
+
+  return { previousLists, previousDetail };
+}
+
+export function onErrorFamily(
+  queryClient: QueryClient,
+  familyId?: string
+): void {
+  queryClient.invalidateQueries({ queryKey: familiesKeys.lists() });
+  if (familyId) {
+    queryClient.invalidateQueries({
+      queryKey: familiesKeys.detail(familyId)
+    });
+  }
+}
 
 export function onSettledFamily(
   queryClient: QueryClient,

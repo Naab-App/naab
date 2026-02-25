@@ -12,7 +12,13 @@ import { serializeFilterForBackend } from '@/utils/common/filter-serializer';
 
 interface UseAdvancedFiltersOptions {
   fields: FilterFieldDefinition[];
+  feature?: string;
   onApply?: (serializedFilter: string | undefined) => void;
+}
+
+interface SavedFilterRef {
+  id: string;
+  name: string;
 }
 
 interface AdvancedFiltersState {
@@ -20,6 +26,7 @@ interface AdvancedFiltersState {
   appliedRoot: FilterGroup;
   isActive: boolean;
   fields: FilterFieldDefinition[];
+  savedFilter: SavedFilterRef | null;
 }
 
 export interface AdvancedFiltersSnapshot {
@@ -30,6 +37,8 @@ export interface AdvancedFiltersSnapshot {
   hasPendingChanges: boolean;
   serializedFilter: string | undefined;
   fields: FilterFieldDefinition[];
+  savedFilter: SavedFilterRef | null;
+  feature: string | undefined;
 }
 
 type StoreListener = () => void;
@@ -41,6 +50,8 @@ export interface UseAdvancedFiltersReturn {
   readonly hasPendingChanges: boolean;
   readonly serializedFilter: string | undefined;
   readonly fields: FilterFieldDefinition[];
+  readonly feature: string | undefined;
+  readonly savedFilter: SavedFilterRef | null;
   initialize: () => void;
   addRule: (groupId: string) => void;
   addGroup: (parentGroupId: string) => void;
@@ -51,6 +62,8 @@ export interface UseAdvancedFiltersReturn {
   updateGroupConnector: (groupId: string, connector: FilterConnector) => void;
   clearAll: () => void;
   apply: () => void;
+  setSavedFilter: (saved: SavedFilterRef | null) => void;
+  loadFilter: (root: FilterGroup, saved: SavedFilterRef) => void;
   filterData: <TData>(data: TData[]) => TData[];
   subscribe: (listener: StoreListener) => () => void;
   getSnapshot: () => AdvancedFiltersSnapshot;
@@ -380,7 +393,10 @@ function areGroupsEqual(a: FilterGroup, b: FilterGroup): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
-function createSnapshot(state: AdvancedFiltersState): AdvancedFiltersSnapshot {
+function createSnapshot(
+  state: AdvancedFiltersState,
+  feature: string | undefined
+): AdvancedFiltersSnapshot {
   const activeRuleCount = countRulesInGroup(state.appliedRoot);
   const hasPendingChanges = !areGroupsEqual(state.draftRoot, state.appliedRoot);
 
@@ -393,12 +409,15 @@ function createSnapshot(state: AdvancedFiltersState): AdvancedFiltersSnapshot {
     serializedFilter: state.isActive
       ? serializeFilterForBackend(state.appliedRoot)
       : undefined,
-    fields: state.fields
+    fields: state.fields,
+    savedFilter: state.savedFilter,
+    feature
   };
 }
 
 function createAdvancedFiltersController(
   initialFields: FilterFieldDefinition[],
+  featureName: string | undefined,
   getOnApply: () => ((serializedFilter: string | undefined) => void) | undefined
 ): AdvancedFiltersController {
   const listeners = new Set<StoreListener>();
@@ -406,7 +425,8 @@ function createAdvancedFiltersController(
     draftRoot: createRootGroup(),
     appliedRoot: createRootGroup(),
     isActive: false,
-    fields: initialFields
+    fields: initialFields,
+    savedFilter: null
   };
 
   const notify = () => {
@@ -460,6 +480,12 @@ function createAdvancedFiltersController(
     },
     get fields() {
       return state.fields;
+    },
+    get feature() {
+      return featureName;
+    },
+    get savedFilter() {
+      return state.savedFilter;
     },
     initialize() {
       void 0;
@@ -536,9 +562,32 @@ function createAdvancedFiltersController(
         ...previousState,
         draftRoot: createRootGroup(),
         appliedRoot: createRootGroup(),
-        isActive: false
+        isActive: false,
+        savedFilter: null
       }));
       getOnApply()?.(undefined);
+    },
+    setSavedFilter(saved: SavedFilterRef | null) {
+      setState((previousState) => ({
+        ...previousState,
+        savedFilter: saved
+      }));
+    },
+    loadFilter(root: FilterGroup, saved: SavedFilterRef) {
+      const nextAppliedRoot = cloneRootGroup(root);
+      const isActive = nextAppliedRoot.items.length > 0;
+      const serializedFilter = isActive
+        ? serializeFilterForBackend(nextAppliedRoot)
+        : undefined;
+
+      setState((previousState) => ({
+        ...previousState,
+        draftRoot: root,
+        appliedRoot: nextAppliedRoot,
+        isActive,
+        savedFilter: saved
+      }));
+      getOnApply()?.(serializedFilter);
     },
     apply() {
       const nextAppliedRoot = cloneRootGroup(state.draftRoot);
@@ -571,7 +620,7 @@ function createAdvancedFiltersController(
       };
     },
     getSnapshot() {
-      return createSnapshot(state);
+      return createSnapshot(state, featureName);
     },
     setFields(fields: FilterFieldDefinition[]) {
       if (fields === state.fields) {
@@ -599,6 +648,7 @@ export function useAdvancedFilters(
   if (!controllerRef.current) {
     controllerRef.current = createAdvancedFiltersController(
       options.fields,
+      options.feature,
       () => onApplyRef.current
     );
   }

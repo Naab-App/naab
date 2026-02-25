@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { api } from '@/api';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { api } from '@/api';
 import {
   CLINIC_CURRENCY_FALLBACK_RATES,
   DEFAULT_CLINIC_CONVERSION_BASE_AMOUNT,
@@ -10,6 +10,8 @@ import {
   ORIGINAL_CLINIC_CURRENCY,
   type SupportedClinicCurrency
 } from '@/constants/pages/_app/settings/currency-conversion';
+import type { ClinicCurrency } from '@/stores/currency';
+import { useCurrencyStore } from '@/stores/currency';
 
 interface UseCurrencyConversionDialogProps {
   isOpen: boolean;
@@ -117,6 +119,7 @@ export function useCurrencyConversionDialog(
   props: UseCurrencyConversionDialogProps
 ) {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const onClose = props.onClose;
   const onCurrencyChange = props.onCurrencyChange;
   const selectedCurrency =
@@ -240,6 +243,31 @@ export function useCurrencyConversionDialog(
           void waitForConversionCompletion(batch.id)
             .then((result) => {
               if (result.status === 'completed') {
+                useCurrencyStore
+                  .getState()
+                  .setCurrency(selectedCurrency as ClinicCurrency);
+                void queryClient.invalidateQueries({
+                  queryKey: api.clinics.keys.active
+                });
+                void queryClient.invalidateQueries({
+                  queryKey: api.invoices.keys.all
+                });
+                void queryClient.invalidateQueries({
+                  queryKey: api.treatments.keys.all
+                });
+                void queryClient.invalidateQueries({
+                  queryKey: api.visits.keys.all
+                });
+                void queryClient.invalidateQueries({
+                  queryKey: api.stock.keys.all
+                });
+                void queryClient.invalidateQueries({
+                  queryKey: api.expenses.keys.all
+                });
+                void queryClient.invalidateQueries({
+                  queryKey: api.dashboard.keys.all
+                });
+
                 toast.success(
                   t(
                     'settings.clinic.currencyConversion.states.completed.title'
@@ -297,7 +325,8 @@ export function useCurrencyConversionDialog(
     onClose,
     t,
     createConversionMutation,
-    selectedCurrency
+    selectedCurrency,
+    queryClient
   ]);
 
   return {

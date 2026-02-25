@@ -11,14 +11,19 @@ interface CreateVisitDialogProps {
 }
 
 function PatientListItem(props: {
-  item: { id: string; fullName: string; photoUrl: string | null };
+  item: {
+    id: string;
+    fullName: string;
+    photoUrl?: string | null;
+    customId?: string | null;
+  };
   isOptimistic: boolean;
 }) {
   return (
     <>
       <UserAvatar
         name={props.item.fullName}
-        imageUrl={props.item.photoUrl}
+        imageUrl={props.item.photoUrl ?? null}
         size="sm"
       />
       <div className="flex min-w-0 flex-1 flex-col items-start">

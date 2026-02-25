@@ -10,7 +10,7 @@ export function getCollapsedListHeight(): number {
 }
 
 export const ANIMATION = {
-  duration: { fast: 0.3, normal: 0.5, slow: 0.8, expand: 1 },
+  duration: { fast: 0.15, normal: 0.2, slow: 0.3, expand: 0.35 },
   ease: [0.4, 0, 0.2, 1] as const
 } as const;
 

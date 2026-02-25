@@ -6,7 +6,8 @@ import type {
   ClinicListResponse,
   ClinicResponse,
   ListClinicStaffResponse,
-  StaffInvitation
+  StaffInvitation,
+  UpdateClinicRequest
 } from './types';
 
 export interface ClinicOptimisticContext {
@@ -28,6 +29,34 @@ export async function onMutateClinicAction(
   );
 
   return { previousClinic, previousList };
+}
+
+export async function onMutateUpdateClinic(
+  queryClient: QueryClient,
+  updates: UpdateClinicRequest
+): Promise<ClinicOptimisticContext> {
+  const context = await onMutateClinicAction(queryClient);
+  const { previousClinic, previousList } = context;
+
+  const newName = updates?.data?.name;
+  if (newName !== undefined && newName !== null && previousClinic) {
+    queryClient.setQueryData<ClinicResponse>(clinicsKeys.active, {
+      ...previousClinic,
+      name: newName
+    });
+
+    if (Array.isArray(previousList)) {
+      const updatedList = previousList.map((org) =>
+        org.id === previousClinic.id ? { ...org, name: newName } : org
+      );
+      queryClient.setQueryData<ClinicListResponse>(
+        clinicsKeys.lists(),
+        updatedList
+      );
+    }
+  }
+
+  return context;
 }
 
 export function onErrorClinic(

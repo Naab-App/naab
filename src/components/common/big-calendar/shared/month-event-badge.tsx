@@ -216,8 +216,8 @@ export const MonthEventBadge = memo(function MonthEventBadge(
               ? {
                   color: isDark ? lightenHex(doctorColor, 0.4) : doctorColor,
                   backgroundColor: isDark
-                    ? darkenHex(doctorColor, isSelected ? 0.75 : 0.85)
-                    : lightenHex(doctorColor, isSelected ? 0.8 : 0.88),
+                    ? darkenHex(doctorColor, 0.85)
+                    : lightenHex(doctorColor, 0.88),
                   borderColor: isDark
                     ? darkenHex(doctorColor, 0.7)
                     : lightenHex(doctorColor, 0.7)
@@ -355,8 +355,8 @@ export const MonthEventBadge = memo(function MonthEventBadge(
             ? {
                 color: isDark ? lightenHex(doctorColor, 0.4) : doctorColor,
                 backgroundColor: isDark
-                  ? darkenHex(doctorColor, isSelected ? 0.75 : 0.85)
-                  : lightenHex(doctorColor, isSelected ? 0.8 : 0.88),
+                  ? darkenHex(doctorColor, 0.85)
+                  : lightenHex(doctorColor, 0.88),
                 borderColor: isDark
                   ? darkenHex(doctorColor, 0.7)
                   : lightenHex(doctorColor, 0.7)

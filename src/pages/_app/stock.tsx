@@ -51,7 +51,7 @@ export function StockPage() {
   const tabFilter = tab ?? 'all';
   const [search, setSearch] = useState<string>('');
   const stockFilterFields = useStockFilterFields();
-  const serverFilters = useServerAdvancedFilters(stockFilterFields);
+  const serverFilters = useServerAdvancedFilters(stockFilterFields, 'stock');
 
   const restockDialog = useRestockDialog();
   const stockFilters = useStockFilters();

@@ -19,7 +19,7 @@ export function AppHeaderProfileTrigger(props: AppHeaderProfileTriggerProps) {
       ref={ref as React.RefObject<HTMLButtonElement>}
       type="button"
       className="h-14 md:h-16 p-0 hover:bg-primary/5 rounded-none active:bg-primary/8 px-2.5 md:ps-3 md:pe-5 flex items-center gap-2 cursor-pointer outline-none group"
-      onMouseDown={(e) => e.button === 0 && toggle()}
+      onClick={(e) => e.button === 0 && toggle()}
       onKeyDown={(e) =>
         (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), toggle())
       }

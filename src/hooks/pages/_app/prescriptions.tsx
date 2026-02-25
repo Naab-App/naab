@@ -38,7 +38,6 @@ interface TemplateDialogState {
 
 interface DeleteDialogState {
   isOpen: boolean;
-  isDeleting: boolean;
   template: TemplateRow | null;
   open: (template: TemplateRow) => void;
   close: () => void;
@@ -235,7 +234,6 @@ export function usePrescriptionTemplates(
 
   const deleteDialog: DeleteDialogState = {
     isOpen: isDeleteOpen,
-    isDeleting: deleteMutation.isPending,
     template: deleteTarget,
     open: handleDelete,
     close: closeDeleteDialog,

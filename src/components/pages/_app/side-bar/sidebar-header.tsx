@@ -24,7 +24,7 @@ export function SideBarHeader(props: SideBarHeaderProps) {
   return (
     <div
       className="group/header flex justify-between items-center p-1 overflow-hidden cursor-pointer w-full"
-      onMouseDown={props.sidebar.toggleOpen}
+      onClick={props.sidebar.toggleOpen}
     >
       <div className="p-0.5 flex flex-1 items-center justify-start gap-x-3">
         <div className="relative flex size-10 rounded-2xl bg-secondary text-secondary-foreground justify-center items-center">

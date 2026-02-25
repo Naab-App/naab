@@ -3,7 +3,7 @@ import { type VariantProps, cva } from 'class-variance-authority';
 import { cn } from '@/utils/common/cn';
 
 const kbdVariants = cva(
-  "text-text-secondary inline-flex h-5 w-fit min-w-5 items-center justify-center gap-1 rounded-sm px-1 text-xs font-medium select-none transition-transform duration-100 data-[pressed=true]:scale-85 [&_svg:not([class*='size-'])]:size-3",
+  "text-text-secondary inline-flex h-5 w-fit min-w-5 items-center justify-center gap-1 rounded-sm px-1 text-xs font-medium select-none [&_svg:not([class*='size-'])]:size-3",
   {
     variants: {
       variant: {

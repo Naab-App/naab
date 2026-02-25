@@ -11,7 +11,8 @@ interface UseServerAdvancedFiltersResult {
 }
 
 export function useServerAdvancedFilters(
-  fields: FilterFieldDefinition[]
+  fields: FilterFieldDefinition[],
+  feature?: string
 ): UseServerAdvancedFiltersResult {
   const [serializedFilter, setSerializedFilter] = useState<
     string | undefined
@@ -23,6 +24,7 @@ export function useServerAdvancedFilters(
 
   const advancedFilters = useAdvancedFilters({
     fields,
+    feature,
     onApply: handleApply
   });
 

@@ -195,6 +195,7 @@ function buildOrbGradient(
   const dy = my - orb.anchor.cy;
   const gx = orb.gradientCenter.gx + dx * GRADIENT_SHIFT;
   const gy = orb.gradientCenter.gy + dy * GRADIENT_SHIFT;
+
   return `radial-gradient(circle at ${gx}% ${gy}%, color-mix(in srgb, ${orb.colors[0]}, transparent) 0%, color-mix(in srgb, ${orb.colors[1]}, transparent) 45%, transparent 70%)`;
 }
 
@@ -221,6 +222,7 @@ export function GlobalDropOverlay(props: GlobalDropOverlayProps) {
         const dx = mx - orb.anchor.cx;
         const dy = my - orb.anchor.cy;
         const pull = MOUSE_PULL * orb.depth;
+
         return {
           pullX: dx * pull,
           pullY: dy * pull,
@@ -239,6 +241,7 @@ export function GlobalDropOverlay(props: GlobalDropOverlayProps) {
   const ambientBg = useMemo(() => {
     const cx = 40 + (mx - 0.5) * 20;
     const cy = 40 + (my - 0.5) * 20;
+
     return `radial-gradient(ellipse 90% 70% at ${cx}% ${cy}%, color-mix(in srgb, var(--primary) 5%, transparent), transparent)`;
   }, [mx, my]);
 
@@ -262,13 +265,13 @@ export function GlobalDropOverlay(props: GlobalDropOverlayProps) {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.3 }}
           />
-
           {isStorageFull ? (
             <StorageFullContent />
           ) : (
             <>
               {AURORA_ORBS.map((orb, i) => {
                 const data = orbData[i]!;
+
                 return (
                   <motion.div
                     key={i}
@@ -339,7 +342,6 @@ export function GlobalDropOverlay(props: GlobalDropOverlayProps) {
                   </motion.div>
                 );
               })}
-
               <motion.div
                 className="pointer-events-none absolute inset-0"
                 initial={{ opacity: 0 }}
@@ -348,7 +350,6 @@ export function GlobalDropOverlay(props: GlobalDropOverlayProps) {
                 transition={{ delay: 0.1, duration: 0.4 }}
                 style={{ background: spotlightBg }}
               />
-
               <motion.div
                 className="pointer-events-none absolute inset-0"
                 initial={{ opacity: 0 }}
@@ -357,7 +358,6 @@ export function GlobalDropOverlay(props: GlobalDropOverlayProps) {
                 transition={{ delay: 0.15, duration: 0.5 }}
                 style={{ background: trailBg }}
               />
-
               <motion.div
                 className="pointer-events-none absolute inset-0"
                 initial={{ opacity: 0 }}
@@ -368,7 +368,6 @@ export function GlobalDropOverlay(props: GlobalDropOverlayProps) {
               />
             </>
           )}
-
           <motion.div
             initial={{ scale: 0.6, opacity: 0, x: 0, y: 0 }}
             animate={{
@@ -429,7 +428,6 @@ export function GlobalDropOverlay(props: GlobalDropOverlayProps) {
               </div>
             )}
           </motion.div>
-
           <motion.div
             initial={{ y: 16, opacity: 0 }}
             animate={{

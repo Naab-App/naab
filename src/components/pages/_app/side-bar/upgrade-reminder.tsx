@@ -54,7 +54,7 @@ export function UpgradeReminder(props: UpgradeReminderProps) {
           >
             <Card
               className="flex items-start px-4 w-[255px] gap-y-2 overflow-hidden group/upgrade bg-background-base relative cursor-pointer"
-              onMouseDown={handleOpenPricing}
+              onClick={handleOpenPricing}
             >
               <div className="absolute top-0 start-0 w-28 h-28 pointer-events-none opacity-60">
                 <SparklesCore

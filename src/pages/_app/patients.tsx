@@ -33,7 +33,10 @@ export function PatientsPage() {
   const tabFilter = tab ?? 'all';
   const [search, setSearch] = useState<string>('');
   const patientFilterFields = usePatientFilterFields();
-  const serverFilters = useServerAdvancedFilters(patientFilterFields);
+  const serverFilters = useServerAdvancedFilters(
+    patientFilterFields,
+    'patients'
+  );
 
   const queryParams = useMemo(
     () =>

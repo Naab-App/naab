@@ -402,7 +402,7 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
                   rowModel.isClickable && 'cursor-pointer',
                   props.getRowClassName?.(rowModel.original)
                 )}
-                onMouseDown={getRowClickHandler(rowModel)}
+                onClick={getRowClickHandler(rowModel)}
                 onMouseEnter={() => props.onRowHover?.(rowModel.original)}
               >
                 {rowModel.cells.map((cell) => {

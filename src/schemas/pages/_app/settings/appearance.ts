@@ -11,7 +11,7 @@ export const appearanceFormSchema = z.object({
   openCommandPaletteOnType: z.boolean(),
   reduceMotion: z.boolean(),
   unsavedChangesBehaviour: z.enum(['ask', 'discard']),
-  calendarZoom: z.number().min(0.75).max(2),
+  calendarZoom: z.number().min(0.5).max(2),
   useVisits: z.boolean()
 });
 

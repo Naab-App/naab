@@ -2,13 +2,12 @@ import { useEffect, useRef } from 'react';
 import '@/styles/nprogress.css';
 import { useRouterState } from '@tanstack/react-router';
 import NProgress from 'nprogress';
-import 'nprogress/nprogress.css';
 import { AppHeader } from '@/components/core/app-header';
 import { Layout } from '@/components/core/layout';
 import { Sidebar } from '@/components/pages/_app/side-bar/sidebar';
 import { getRouteType } from '@/constants/core/route-config';
 
-const PROGRESS_DELAY_MS = 50;
+const PROGRESS_DELAY_MS = 300;
 
 function useNProgress() {
   useEffect(() => {

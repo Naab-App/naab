@@ -27,6 +27,7 @@ interface AppHeaderProfileMenuContentProps {
   onSwitchClinic: () => void;
   onSignOut: () => void;
   onPrefetchSettings?: () => void;
+  onPrefetchSignOut?: () => void;
 }
 
 export function AppHeaderProfileMenuContent(
@@ -149,7 +150,7 @@ export function AppHeaderProfileMenuContent(
               ? 'gap-3 px-4 py-2.5 text-sm hover:bg-secondary transition-colors duration-200'
               : 'gap-2.5 px-3 py-2 text-sm'
           )}
-          onMouseDown={handleSettings}
+          onClick={handleSettings}
           onPointerEnter={props.onPrefetchSettings}
           onMouseEnter={handleMouseEnter}
         >
@@ -167,7 +168,7 @@ export function AppHeaderProfileMenuContent(
               ? 'gap-3 px-4 py-2.5 text-sm hover:bg-secondary transition-colors duration-200'
               : 'gap-2.5 px-3 py-2 text-sm'
           )}
-          onMouseDown={handleSwitchClinic}
+          onClick={handleSwitchClinic}
           onMouseEnter={handleMouseEnter}
         >
           <BuildingOfficeIcon
@@ -184,7 +185,8 @@ export function AppHeaderProfileMenuContent(
               ? 'gap-3 px-4 py-2.5 text-sm hover:bg-secondary transition-colors duration-200'
               : 'gap-2.5 px-3 py-2 text-sm'
           )}
-          onMouseDown={handleSignOut}
+          onClick={handleSignOut}
+          onPointerEnter={props.onPrefetchSignOut}
           onMouseEnter={handleMouseEnter}
         >
           <SignOutIcon className={inDrawer ? 'size-5.5' : 'size-5'} />

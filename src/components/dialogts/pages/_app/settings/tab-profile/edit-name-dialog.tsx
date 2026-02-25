@@ -16,8 +16,8 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { useEditNameDialog } from '@/hooks/pages/_app/settings/edit-name-dialog';
-import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import type { ProfileHook } from '@/hooks/pages/_app/settings/profile';
+import { canAutoFocus } from '@/utils/common/can-auto-focus';
 
 interface EditNameDialogProps {
   profile: ProfileHook;
@@ -39,10 +39,8 @@ export function EditNameDialog(props: EditNameDialogProps) {
       onOpenChange={editNameDialog.handleClose}
       title={t('settings.editNameDialog.title')}
       icon={UserIcon}
-      isLoading={editNameDialog.isSubmitting}
       hideFooter
       onEnterSubmit={editNameDialog.onSubmit}
-      isEnterDisabled={() => editNameDialog.isSubmitting}
     >
       <Form
         form={editNameDialog.form}
@@ -62,7 +60,6 @@ export function EditNameDialog(props: EditNameDialogProps) {
                   <Input
                     autoFocus={shouldAutoFocus}
                     placeholder={t('settings.editNameDialog.namePlaceholder')}
-                    disabled={editNameDialog.isSubmitting}
                     {...field}
                     ref={(element) => {
                       field.ref(element);
@@ -76,18 +73,10 @@ export function EditNameDialog(props: EditNameDialogProps) {
           />
         </div>
         <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
-          <DialogCancelButton
-            layout="dialogAction"
-            disabled={editNameDialog.isSubmitting}
-          >
+          <DialogCancelButton layout="dialogAction">
             {t('settings.editNameDialog.cancelButton')}
           </DialogCancelButton>
-          <Button
-            type="submit"
-            variant="primary"
-            layout="dialogAction"
-            disabled={editNameDialog.isSubmitting}
-          >
+          <Button type="submit" variant="primary" layout="dialogAction">
             {t('settings.editNameDialog.saveButton')}
           </Button>
         </DialogFooter>

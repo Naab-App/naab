@@ -54,7 +54,10 @@ export function TreatmentsPage() {
   ]);
   const [search, setSearch] = useState<string>('');
   const treatmentFilterFields = useTreatmentFilterFields();
-  const serverFilters = useServerAdvancedFilters(treatmentFilterFields);
+  const serverFilters = useServerAdvancedFilters(
+    treatmentFilterFields,
+    'treatments'
+  );
 
   const queryParams = useMemo(
     () =>

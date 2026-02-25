@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import type { FileRouteTypes } from '@/routeTree.gen';
 import type { Icon } from '@phosphor-icons/react';
 import { useRouterState } from '@tanstack/react-router';
@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { isPathActive } from '@/components/pages/_app/side-bar/navigation-links/navigation-link';
 import { usePermissions } from '@/hooks/common/use-permissions';
 import type { SidebarHook } from '@/hooks/pages/_app/sidebar';
+import { useSidebarNavStore } from '@/stores/sidebar-nav';
 import { canAccessRoute } from '@/utils/core/permission-evaluator';
 
 type Route = FileRouteTypes['fullPaths'];
@@ -76,10 +77,11 @@ export function useNavigationLinks(options: UseNavigationLinksOptions) {
 
   const isInitialRender = useRef(true);
   const prevSidebarOpen = useRef(options.sidebar.isOpen);
+  const prevPathnameRef = useRef(currentPathname);
+  const isFirstPathnameEffect = useRef(true);
 
-  const [expandedKey, setExpandedKey] = useState<string | null>(() =>
-    findActiveGroupKey(currentPathname, allConfigLinks)
-  );
+  const expandedKey = useSidebarNavStore((state) => state.expandedKey);
+  const setExpandedKey = useSidebarNavStore((state) => state.setExpandedKey);
 
   useEffect(() => {
     if (isInitialRender.current) {
@@ -100,6 +102,10 @@ export function useNavigationLinks(options: UseNavigationLinksOptions) {
 
   useEffect(() => {
     if (!options.sidebar.isOpen) return;
+    const pathnameChanged = prevPathnameRef.current !== currentPathname;
+    prevPathnameRef.current = currentPathname;
+    if (!pathnameChanged && !isFirstPathnameEffect.current) return;
+    isFirstPathnameEffect.current = false;
     const activeKey = findActiveGroupKey(currentPathname, allConfigLinks);
     if (activeKey) {
       setExpandedKey(activeKey);

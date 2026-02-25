@@ -2,12 +2,23 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { MutationCallbacks } from '../common/types';
 import {
   type AddPaymentOptimisticContext,
+  type CancelInvoiceOptimisticContext,
+  type DeleteInvoiceOptimisticContext,
+  type DeleteInvoiceVariables,
+  type DeletePaymentOptimisticContext,
   type DentistContext,
-  type InvoiceOptimisticContext,
+  type UpdatePaymentOptimisticContext,
   onErrorAddPayment,
-  onErrorInvoice,
+  onErrorCancelInvoice,
+  onErrorDeleteInvoiceWithVisit,
+  onErrorDeletePayment,
+  onErrorUpdatePayment,
   onMutateAddPayment,
-  onMutateDeleteInvoice,
+  onMutateCancelInvoice,
+  onMutateDeleteInvoiceWithVisit,
+  onMutateDeletePayment,
+  onMutateUpdatePayment,
+  onSettledDeleteInvoiceWithVisit,
   onSettledInvoice
 } from './cache-utils';
 import { keys as invoicesKeys } from './keys';
@@ -169,19 +180,30 @@ export const hooks = {
   },
 
   useCancelInvoice: (
-    options?: MutationCallbacks<CancelInvoiceResponse, string, undefined>
+    options?: MutationCallbacks<
+      CancelInvoiceResponse,
+      string,
+      CancelInvoiceOptimisticContext
+    >
   ) => {
     const queryClient = useQueryClient();
 
-    return useMutation<CancelInvoiceResponse, Error, string, undefined>({
+    return useMutation<
+      CancelInvoiceResponse,
+      Error,
+      string,
+      CancelInvoiceOptimisticContext
+    >({
       mutationKey: invoicesKeys.cancel,
       mutationFn: functions.cancelInvoice,
       onMutate: async (invoiceId) => {
+        const context = await onMutateCancelInvoice(queryClient, invoiceId);
         await options?.onMutate?.(invoiceId);
 
-        return undefined;
+        return context;
       },
       onError: (error, invoiceId, context) => {
+        onErrorCancelInvoice(queryClient, invoiceId, context);
         options?.onError?.(error, invoiceId, context);
       },
       onSettled: (data, error, invoiceId, context) => {
@@ -254,7 +276,7 @@ export const hooks = {
         paymentId: string;
         body: UpdateInvoicePaymentRequest;
       },
-      undefined
+      UpdatePaymentOptimisticContext
     >
   ) => {
     const queryClient = useQueryClient();
@@ -267,17 +289,25 @@ export const hooks = {
         paymentId: string;
         body: UpdateInvoicePaymentRequest;
       },
-      undefined
+      UpdatePaymentOptimisticContext
     >({
       mutationKey: invoicesKeys.updatePayment,
       mutationFn: ({ invoiceId, paymentId, body }) =>
         functions.updateInvoicePayment(invoiceId, paymentId, body),
       onMutate: async (variables) => {
+        const newAmount = parseFloat(String(variables.body.amount));
+        const context = await onMutateUpdatePayment(
+          queryClient,
+          variables.invoiceId,
+          variables.paymentId,
+          newAmount
+        );
         await options?.onMutate?.(variables);
 
-        return undefined;
+        return context;
       },
       onError: (error, variables, context) => {
+        onErrorUpdatePayment(queryClient, variables.invoiceId, context);
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
@@ -294,7 +324,7 @@ export const hooks = {
     options?: MutationCallbacks<
       void,
       { invoiceId: string; paymentId: string },
-      undefined
+      DeletePaymentOptimisticContext
     >
   ) => {
     const queryClient = useQueryClient();
@@ -303,18 +333,24 @@ export const hooks = {
       void,
       Error,
       { invoiceId: string; paymentId: string },
-      undefined
+      DeletePaymentOptimisticContext
     >({
       mutationKey: invoicesKeys.deletePayment,
       mutationFn: async ({ invoiceId, paymentId }) => {
         await functions.deleteInvoicePayment(invoiceId, paymentId);
       },
       onMutate: async (variables) => {
+        const context = await onMutateDeletePayment(
+          queryClient,
+          variables.invoiceId,
+          variables.paymentId
+        );
         await options?.onMutate?.(variables);
 
-        return undefined;
+        return context;
       },
       onError: (error, variables, context) => {
+        onErrorDeletePayment(queryClient, variables.invoiceId, context);
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
@@ -328,32 +364,43 @@ export const hooks = {
   },
 
   useDeleteInvoice: (
-    options?: MutationCallbacks<void, string, InvoiceOptimisticContext>
+    options?: MutationCallbacks<
+      void,
+      DeleteInvoiceVariables,
+      DeleteInvoiceOptimisticContext
+    >
   ) => {
     const queryClient = useQueryClient();
 
-    return useMutation<void, Error, string, InvoiceOptimisticContext>({
+    return useMutation<
+      void,
+      Error,
+      DeleteInvoiceVariables,
+      DeleteInvoiceOptimisticContext
+    >({
       mutationKey: invoicesKeys.delete,
-      mutationFn: async (invoiceId: string) => {
-        await functions.deleteInvoice(invoiceId);
+      mutationFn: async (variables: DeleteInvoiceVariables) => {
+        await functions.deleteInvoice(variables.invoiceId);
       },
-      onMutate: async (invoiceId) => {
-        const context = await onMutateDeleteInvoice(queryClient, invoiceId);
-        await options?.onMutate?.(invoiceId);
+      onMutate: async (variables) => {
+        const context = await onMutateDeleteInvoiceWithVisit(
+          queryClient,
+          variables
+        );
+        await options?.onMutate?.(variables);
 
         return context;
       },
-      onError: (error, invoiceId, context) => {
-        onErrorInvoice(queryClient, invoiceId, context);
-        options?.onError?.(error, invoiceId, context);
+      onError: (error, variables, context) => {
+        onErrorDeleteInvoiceWithVisit(queryClient, variables, context);
+        options?.onError?.(error, variables, context);
       },
-      onSettled: (data, error, invoiceId, context) => {
-        onSettledInvoice(queryClient, invoiceId);
-        queryClient.removeQueries({ queryKey: invoicesKeys.detail(invoiceId) });
-        options?.onSettled?.(data, error, invoiceId, context);
+      onSettled: (data, error, variables, context) => {
+        onSettledDeleteInvoiceWithVisit(queryClient, variables);
+        options?.onSettled?.(data, error, variables, context);
       },
-      onSuccess: (data, invoiceId, context) => {
-        options?.onSuccess?.(data, invoiceId, context);
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
       }
     });
   }

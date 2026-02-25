@@ -13,6 +13,7 @@ const MIN_BADGE_HEIGHT_PX = 22;
 
 interface DraggableEventBadgeProps {
   event: CalendarEvent;
+  dragInstanceId?: string;
   style?: CSSProperties;
   isResizing?: boolean;
   resizeDeltaMinutes?: number;
@@ -20,6 +21,9 @@ interface DraggableEventBadgeProps {
   resizeTopDeltaMinutes?: number;
   disableDragDrop?: boolean;
   activeEventId?: CalendarEvent['id'] | null;
+  showResizeTopHandle?: boolean;
+  showResizeBottomHandle?: boolean;
+  disableInternalResizeLayoutPreview?: boolean;
 }
 
 function areDraggableEventBadgePropsEqual(
@@ -35,7 +39,14 @@ function areDraggableEventBadgePropsEqual(
     (previous.resizeTopDeltaMinutes ?? 0) ===
       (next.resizeTopDeltaMinutes ?? 0) &&
     Boolean(previous.disableDragDrop) === Boolean(next.disableDragDrop) &&
-    (previous.activeEventId ?? null) === (next.activeEventId ?? null)
+    (previous.activeEventId ?? null) === (next.activeEventId ?? null) &&
+    (previous.dragInstanceId ?? '') === (next.dragInstanceId ?? '') &&
+    Boolean(previous.showResizeTopHandle) ===
+      Boolean(next.showResizeTopHandle) &&
+    Boolean(previous.showResizeBottomHandle) ===
+      Boolean(next.showResizeBottomHandle) &&
+    Boolean(previous.disableInternalResizeLayoutPreview) ===
+      Boolean(next.disableInternalResizeLayoutPreview)
   );
 }
 
@@ -60,6 +71,11 @@ export const DraggableEventBadge = memo(function DraggableEventBadge(
   const disableDragDrop = props.disableDragDrop ?? false;
   const isReadOnly = props.event.isReadOnly ?? false;
   const canDrag = !disableDragDrop && !isReadOnly;
+  const dragInstanceId = props.dragInstanceId ?? String(props.event.id);
+  const showResizeTopHandle = props.showResizeTopHandle ?? true;
+  const showResizeBottomHandle = props.showResizeBottomHandle ?? true;
+  const disableInternalResizeLayoutPreview =
+    props.disableInternalResizeLayoutPreview ?? false;
 
   const touchStateRef = useRef<{
     startX: number;
@@ -76,7 +92,7 @@ export const DraggableEventBadge = memo(function DraggableEventBadge(
     setNodeRef: setMoveNodeRef,
     isDragging: isMoveDragging
   } = useDraggable({
-    id: `event-move-${props.event.id}`,
+    id: `event-move-${dragInstanceId}`,
     disabled: disableDragDrop || isReadOnly,
     data: {
       event: props.event,
@@ -91,7 +107,7 @@ export const DraggableEventBadge = memo(function DraggableEventBadge(
     setNodeRef: setResizeNodeRef,
     isDragging: isResizeDragging
   } = useDraggable({
-    id: `event-resize-${props.event.id}`,
+    id: `event-resize-${dragInstanceId}`,
     disabled: disableDragDrop || isReadOnly,
     data: {
       event: props.event,
@@ -105,7 +121,7 @@ export const DraggableEventBadge = memo(function DraggableEventBadge(
     setNodeRef: setResizeTopNodeRef,
     isDragging: isResizeTopDragging
   } = useDraggable({
-    id: `event-resize-top-${props.event.id}`,
+    id: `event-resize-top-${dragInstanceId}`,
     disabled: disableDragDrop || isReadOnly,
     data: {
       event: props.event,
@@ -222,10 +238,14 @@ export const DraggableEventBadge = memo(function DraggableEventBadge(
   const style: CSSProperties = {
     ...props.style,
     height:
-      isBeingResized || isBeingResizedTop
+      !disableInternalResizeLayoutPreview &&
+      (isBeingResized || isBeingResizedTop)
         ? `calc(100% + ${resizeHeightDelta - resizeTopHeightDelta}px)`
         : undefined,
-    marginTop: isBeingResizedTop ? `${resizeTopHeightDelta}px` : undefined,
+    marginTop:
+      !disableInternalResizeLayoutPreview && isBeingResizedTop
+        ? `${resizeTopHeightDelta}px`
+        : undefined,
     minHeight: `${MIN_BADGE_HEIGHT_PX}px`
   };
 
@@ -258,7 +278,7 @@ export const DraggableEventBadge = memo(function DraggableEventBadge(
       onTouchEnd={handleTouchEnd}
       onTouchCancel={handleTouchEnd}
     >
-      {canDrag && (
+      {canDrag && showResizeTopHandle && (
         <div
           ref={setResizeTopNodeRef}
           className="pointer-events-none group-hover:pointer-events-auto absolute inset-x-0 top-0 z-10 h-3 cursor-n-resize touch-none"
@@ -285,7 +305,7 @@ export const DraggableEventBadge = memo(function DraggableEventBadge(
           previewResizeTopDeltaMinutes={previewResizeTopDeltaMinutes}
         />
       </div>
-      {canDrag && (
+      {canDrag && showResizeBottomHandle && (
         <EventContextMenu
           event={props.event}
           isDragging={!!props.activeEventId}

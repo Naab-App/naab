@@ -33,9 +33,10 @@ function getPageNumbers(
   currentPage: number,
   totalPages: number
 ): (number | 'ellipsis')[] {
+  const effectiveTotalPages = Math.max(1, totalPages);
   const pages: (number | 'ellipsis')[] = [];
-  if (totalPages <= 7) {
-    for (let i = 1; i <= totalPages; i++) {
+  if (effectiveTotalPages <= 7) {
+    for (let i = 1; i <= effectiveTotalPages; i++) {
       pages.push(i);
     }
 
@@ -45,15 +46,15 @@ function getPageNumbers(
   if (currentPage <= 3) {
     pages.push(2, 3);
     pages.push('ellipsis');
-  } else if (currentPage >= totalPages - 2) {
+  } else if (currentPage >= effectiveTotalPages - 2) {
     pages.push('ellipsis');
-    pages.push(totalPages - 2, totalPages - 1);
+    pages.push(effectiveTotalPages - 2, effectiveTotalPages - 1);
   } else {
     pages.push('ellipsis');
     pages.push(currentPage - 1, currentPage, currentPage + 1);
     pages.push('ellipsis');
   }
-  pages.push(totalPages);
+  pages.push(effectiveTotalPages);
 
   return pages;
 }

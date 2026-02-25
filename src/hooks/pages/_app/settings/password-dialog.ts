@@ -13,7 +13,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import {
   getApiError,
   handleApiError,
@@ -56,8 +55,6 @@ export function usePasswordDialog(props: UsePasswordDialogProps) {
   const onClose = props.onClose;
   const skipInitialOtp = props.skipInitialOtp ?? false;
   const queryClient = useQueryClient();
-  const { isMobile, isTablet } = useBreakpoint();
-  const shouldAutoFocus = !isMobile && !isTablet;
   const [step, setStep] = useState<PasswordDialogStep>('verify');
   const [isSendingCode, setIsSendingCode] = useState(false);
   const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
@@ -174,7 +171,7 @@ export function usePasswordDialog(props: UsePasswordDialogProps) {
   }, [resendAvailableAt]);
 
   useEffect(() => {
-    if (step !== 'password' || !shouldAutoFocus) {
+    if (step !== 'password') {
       return;
     }
     const timeoutId = setTimeout(() => {
@@ -182,7 +179,7 @@ export function usePasswordDialog(props: UsePasswordDialogProps) {
     }, 100);
 
     return () => clearTimeout(timeoutId);
-  }, [shouldAutoFocus, step]);
+  }, [step]);
 
   useEffect(() => {
     if (isVerifyingOtp || step !== 'verify') {

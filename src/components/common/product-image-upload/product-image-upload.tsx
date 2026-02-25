@@ -158,7 +158,7 @@ export function ProductImageUpload(props: ProductImageUploadProps) {
   );
 
   return (
-    <div className={cn('relative', props.className)}>
+    <div className={cn('group relative', props.className)}>
       <div
         className={cn(
           'relative overflow-hidden rounded-xl border transition-all duration-200',
@@ -225,7 +225,7 @@ export function ProductImageUpload(props: ProductImageUploadProps) {
             variant="ghost"
             size="equal"
             roundness="full"
-            className="absolute -top-2 -end-2 size-6 bg-red-50 border border-red-200 shadow-sm hover:bg-red-100 transition-all duration-200 z-10 p-[5px]"
+            className="absolute -top-2 -end-2 size-6 bg-red-50 border border-red-200 shadow-sm opacity-100 2xl:opacity-0 2xl:pointer-events-none 2xl:group-hover:opacity-100 2xl:group-hover:pointer-events-auto hover:bg-red-100 transition-all duration-200 z-10 p-[5px]"
             onClick={handleDelete}
             icon={<XIcon className="size-4 text-error" weight="bold" />}
             tooltip={t('common.tooltips.deletePhoto')}

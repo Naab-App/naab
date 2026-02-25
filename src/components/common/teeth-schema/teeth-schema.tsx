@@ -260,8 +260,8 @@ function ToothNumberLabel(props: ToothNumberLabelProps) {
   return (
     <span
       className={cn(
-        'pointer-events-none absolute whitespace-nowrap text-xs font-medium leading-none',
-        props.isSelected ? 'text-primary font-bold' : 'text-text-tooth'
+        'pointer-events-none absolute whitespace-nowrap text-xs font-medium leading-none transition-colors duration-200',
+        props.isSelected ? 'text-primary' : 'text-text-tooth'
       )}
       style={getLabelStyle(props.offset, props.size)}
     >

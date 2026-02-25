@@ -1,3 +1,5 @@
+import { api } from '@/api';
+import type { FamilyMember } from '@/api/families/types';
 import {
   CrownIcon,
   SpinnerGapIcon,
@@ -7,12 +9,16 @@ import {
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { api } from '@/api';
-import type { FamilyMember } from '@/api/families/types';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
-import { Badge } from '@/components/ui/badge';
-import { IconButton } from '@/components/ui/icon-button';
 import { UserAvatar } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
+import {
+  Empty,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle
+} from '@/components/ui/empty';
+import { IconButton } from '@/components/ui/icon-button';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/use-permissions';
 import { handleApiError } from '@/utils/common/handle-api-error';
@@ -32,7 +38,10 @@ export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
     enabled: !!props.familyId && props.isOpen
   });
 
-  const manageMembersMutation = api.families.hooks.useManageFamilyMembers();
+  const manageMembersMutation = api.families.hooks.useManageFamilyMembers({
+    onSuccess: () => toast.success(t('families.toast.memberUpdated')),
+    onError: (error) => handleApiError(error)
+  });
 
   const family = familyQuery.data;
   const members = family?.members ?? [];
@@ -47,37 +56,25 @@ export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
     const newHeadPatientId =
       family.headPatientId === memberId ? null : family.headPatientId;
 
-    manageMembersMutation.mutate(
-      {
-        familyId: props.familyId,
-        body: {
-          memberPatientIds: updatedMemberIds,
-          headPatientId: newHeadPatientId
-        }
-      },
-      {
-        onSuccess: () => toast.success(t('families.toast.memberRemoved')),
-        onError: (error) => handleApiError(error)
+    manageMembersMutation.mutate({
+      familyId: props.familyId,
+      body: {
+        memberPatientIds: updatedMemberIds,
+        headPatientId: newHeadPatientId
       }
-    );
+    });
   };
 
   const handleSetAsHead = (memberId: string) => {
     if (!family || !props.familyId) return;
 
-    manageMembersMutation.mutate(
-      {
-        familyId: props.familyId,
-        body: {
-          memberPatientIds: members.map((m) => m.id),
-          headPatientId: memberId
-        }
-      },
-      {
-        onSuccess: () => toast.success(t('families.toast.headSet')),
-        onError: (error) => handleApiError(error)
+    manageMembersMutation.mutate({
+      familyId: props.familyId,
+      body: {
+        memberPatientIds: members.map((m) => m.id),
+        headPatientId: memberId
       }
-    );
+    });
   };
 
   return (
@@ -86,7 +83,6 @@ export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
       onOpenChange={() => props.onClose()}
       title={family?.name ?? t('families.dialog.detailsTitle')}
       icon={UsersFourIcon}
-      isLoading={manageMembersMutation.isPending}
       hideFooter
       maxWidth="md:max-w-[540px]"
     >
@@ -101,7 +97,6 @@ export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
             </Badge>
           )}
         </div>
-
         {familyQuery.isLoading ? (
           <div className="flex items-center justify-center py-8">
             <SpinnerGapIcon
@@ -110,14 +105,14 @@ export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
             />
           </div>
         ) : members.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 py-8">
-            <div className="flex size-12 items-center justify-center rounded-full bg-muted">
-              <UserCircleIcon className="size-6 text-text-tertiary" weight="duotone" />
-            </div>
-            <p className="text-sm text-text-tertiary">
-              {t('families.dialog.noMembers')}
-            </p>
-          </div>
+          <Empty>
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <UserCircleIcon className="size-5" weight="duotone" />
+              </EmptyMedia>
+              <EmptyTitle>{t('families.dialog.noMembers')}</EmptyTitle>
+            </EmptyHeader>
+          </Empty>
         ) : (
           <div className="flex flex-col gap-1.5 overflow-y-auto min-h-0">
             {members.map((member) => (
@@ -125,7 +120,6 @@ export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
                 key={member.id}
                 member={member}
                 canUpdate={canUpdate}
-                isUpdating={manageMembersMutation.isPending}
                 onRemove={() => handleRemoveMember(member.id)}
                 onSetAsHead={() => handleSetAsHead(member.id)}
               />
@@ -140,7 +134,6 @@ export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
 interface MemberRowProps {
   member: FamilyMember;
   canUpdate: boolean;
-  isUpdating: boolean;
   onRemove: () => void;
   onSetAsHead: () => void;
 }
@@ -151,11 +144,7 @@ function MemberRow(props: MemberRowProps) {
   return (
     <div className="flex items-center justify-between gap-3 rounded-xl border border-border px-3.5 py-3 bg-background-surface/50 transition-colors hover:bg-background-elevated/50">
       <div className="flex items-center gap-3 min-w-0">
-        <UserAvatar
-          name={props.member.fullName}
-          size="sm"
-          variant="soft"
-        />
+        <UserAvatar name={props.member.fullName} size="sm" variant="soft" />
         <div className="flex flex-col min-w-0">
           <span className="text-sm font-medium text-text-primary truncate">
             {props.member.fullName}
@@ -171,7 +160,6 @@ function MemberRow(props: MemberRowProps) {
           </Badge>
         )}
       </div>
-
       {props.canUpdate && (
         <div className="flex items-center gap-1 shrink-0">
           {!props.member.isHead && (
@@ -181,7 +169,6 @@ function MemberRow(props: MemberRowProps) {
               icon={CrownIcon}
               iconProps={{ className: 'size-4', weight: 'regular' }}
               tooltip={t('families.action.setAsHead')}
-              disabled={props.isUpdating}
               onClick={props.onSetAsHead}
               className="size-8 text-text-tertiary hover:text-amber-600"
             />
@@ -192,7 +179,6 @@ function MemberRow(props: MemberRowProps) {
             icon={TrashIcon}
             iconProps={{ className: 'size-4', weight: 'regular' }}
             tooltip={t('families.dialog.removeMember')}
-            disabled={props.isUpdating}
             onClick={props.onRemove}
             className="size-8 text-text-tertiary hover:text-destructive hover:bg-destructive/10"
           />

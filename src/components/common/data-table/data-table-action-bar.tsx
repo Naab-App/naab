@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Drawer, DrawerContent } from '@/components/ui/drawer';
 import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
 import {
   Tooltip,
   TooltipContent,
@@ -37,6 +38,7 @@ interface DataTableActionBarProps<TData> {
   columnSettings?: UseColumnSettingsReturn;
   advancedFilters?: UseAdvancedFiltersReturn;
   hideEntries?: boolean;
+  isLoading?: boolean;
   mobileSearchMode?: 'drawer' | 'inline';
   alwaysVisibleSearch?: boolean;
 }
@@ -78,7 +80,9 @@ export function DataTableActionBar<TData>(
   const totalRowsTooltipLabel = props.dataTable.totalRows.toLocaleString(
     i18n.language
   );
-  const totalRowsElement = (
+  const totalRowsElement = props.isLoading ? (
+    <Skeleton className="h-7 md:h-8 w-5 shrink-0" />
+  ) : (
     <p
       className={cn(
         'text-lg md:text-2xl font-semibold text-text-primary tabular-nums',
@@ -264,6 +268,7 @@ export function DataTableActionBar<TData>(
                 onClick={handleSearchButtonClick}
               />
             )}
+            {props.customFilter}
             {props.advancedFilters && isDesktop && (
               <div>
                 <AdvancedFilterTrigger
@@ -271,7 +276,6 @@ export function DataTableActionBar<TData>(
                 />
               </div>
             )}
-            {props.customFilter}
             {props.columnSettings && (
               <ColumnSettingsPopover columnSettings={props.columnSettings} />
             )}

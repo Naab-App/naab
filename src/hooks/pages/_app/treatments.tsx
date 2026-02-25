@@ -55,7 +55,6 @@ interface UseTreatmentsParams {
 interface TreatmentDialogState {
   isOpen: boolean;
   isEditMode: boolean;
-  isSubmitting: boolean;
   selectedTreatment: TreatmentRow | null;
   form: UseFormReturn<
     AddTreatmentDialogFormInputSchema,
@@ -348,8 +347,6 @@ export function useTreatments(params: UseTreatmentsParams) {
   const dialogState: TreatmentDialogState = {
     isOpen: isDialogOpen,
     isEditMode: selectedTreatment !== null,
-    isSubmitting:
-      createTreatmentMutation.isPending || updateTreatmentMutation.isPending,
     selectedTreatment,
     form,
     openCreateDialog,
@@ -366,10 +363,7 @@ export function useTreatments(params: UseTreatmentsParams) {
     rowActions,
     labels,
     customFilterFn,
-    isFetching:
-      (params.isFetching ?? false) ||
-      createTreatmentMutation.isPending ||
-      updateTreatmentMutation.isPending,
+    isFetching: params.isFetching ?? false,
     tabFilter: params.tabFilter ?? 'all',
     handleTabFilterChange: params.onTabFilterChange,
     handleRowClick:

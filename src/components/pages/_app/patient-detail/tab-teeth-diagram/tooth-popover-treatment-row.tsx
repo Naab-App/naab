@@ -41,7 +41,7 @@ export function ToothPopoverTreatmentRow(props: ToothPopoverTreatmentRowProps) {
     <button
       ref={toothPopoverItemHighlight.itemRef}
       type="button"
-      onMouseDown={() => props.onRemove(props.treatment)}
+      onClick={() => props.onRemove(props.treatment)}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={() => setIsHovered(false)}
       className="relative z-10 flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-start"
