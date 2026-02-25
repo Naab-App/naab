@@ -1,4 +1,4 @@
-name: Deploy Prod (Frontend)
+name: Deploy Prod to AWS S3
 
 on:
   push:
@@ -10,44 +10,9 @@ env:
   ENVIRONMENT: prod
 
 jobs:
-  check-all-secrets:
-    name: Check All Secrets
-    runs-on: ubuntu-latest
-    steps:
-      - name: Log ALL secrets status (values masked)
-        env:
-          # Frontend Build Secrets
-          PROD_VITE_API_BASE_URL: ${{ secrets.PROD_VITE_API_BASE_URL }}
-          VITE_API_BASE_URL: ${{ secrets.VITE_API_BASE_URL }}
-          PROD_VITE_WHATSAPP_NUMBER: ${{ secrets.PROD_VITE_WHATSAPP_NUMBER }}
-          VITE_WHATSAPP_NUMBER: ${{ secrets.VITE_WHATSAPP_NUMBER }}
-        run: |
-          echo "╔══════════════════════════════════════════════════════════════╗"
-          echo "║       ALL SECRETS STATUS (Frontend - Prod Environment)       ║"
-          echo "╠══════════════════════════════════════════════════════════════╣"
-          echo "║ Frontend Build Config                                        ║"
-          echo "╟──────────────────────────────────────────────────────────────╢"
-          echo "  PROD_VITE_API_BASE_URL:         $([ -n \"$PROD_VITE_API_BASE_URL\" ] && echo '✅ SET' || echo '❌ MISSING')"
-          echo "  VITE_API_BASE_URL (fallback):   $([ -n \"$VITE_API_BASE_URL\" ] && echo '✅ SET' || echo '❌ MISSING')"
-          echo "  PROD_VITE_WHATSAPP_NUMBER:      $([ -n \"$PROD_VITE_WHATSAPP_NUMBER\" ] && echo '✅ SET' || echo '❌ MISSING')"
-          echo "  VITE_WHATSAPP_NUMBER (fallback): $([ -n \"$VITE_WHATSAPP_NUMBER\" ] && echo '✅ SET' || echo '❌ MISSING')"
-          echo "╚══════════════════════════════════════════════════════════════╝"
-          echo ""
-          # Check if at least one of each is set
-          API_URL="${PROD_VITE_API_BASE_URL:-$VITE_API_BASE_URL}"
-          WHATSAPP="${PROD_VITE_WHATSAPP_NUMBER:-$VITE_WHATSAPP_NUMBER}"
-          if [ -z "$API_URL" ] || [ -z "$WHATSAPP" ]; then
-            echo "❌ ERROR: Required secrets missing!"
-            echo "   Add PROD_VITE_API_BASE_URL (or VITE_API_BASE_URL) and"
-            echo "   PROD_VITE_WHATSAPP_NUMBER (or VITE_WHATSAPP_NUMBER) to GitHub repository secrets."
-            exit 1
-          fi
-          echo "✅ All required secrets are configured."
-
   build:
     name: Build and Deploy
     runs-on: ubuntu-latest
-    needs: check-all-secrets
     env:
       VITE_API_BASE_URL: ${{ secrets.PROD_VITE_API_BASE_URL || secrets.VITE_API_BASE_URL }}
       VITE_WHATSAPP_NUMBER: ${{ secrets.PROD_VITE_WHATSAPP_NUMBER || secrets.VITE_WHATSAPP_NUMBER }}

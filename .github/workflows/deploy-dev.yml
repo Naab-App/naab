@@ -1,4 +1,4 @@
-name: Deploy Dev (Frontend)
+name: Deploy Dev to AWS S3
 
 on:
   push:
