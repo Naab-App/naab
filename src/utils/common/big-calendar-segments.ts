@@ -35,6 +35,7 @@ export interface CalendarEventRenderSegment extends TimeGridMinuteBounds {
 
 function clampMinuteBounds(value: number): number {
   if (Number.isNaN(value)) return 0;
+
   return Math.max(0, Math.min(MINUTES_PER_DAY, value));
 }
 
@@ -146,7 +147,11 @@ export function buildEventRenderSegments(
         continue;
       }
 
-      let startMinutes = toMinutesWithinDay(clippedStart, dayWindow, timeZone);
+      const startMinutes = toMinutesWithinDay(
+        clippedStart,
+        dayWindow,
+        timeZone
+      );
       let endMinutes = toMinutesWithinDay(clippedEnd, dayWindow, timeZone);
 
       if (endMinutes <= startMinutes) {

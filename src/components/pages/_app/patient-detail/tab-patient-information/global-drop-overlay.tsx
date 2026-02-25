@@ -186,11 +186,7 @@ const AURORA_ORBS: OrbConfig[] = [
 const MOUSE_PULL = 30;
 const GRADIENT_SHIFT = 8;
 
-function buildOrbGradient(
-  orb: OrbConfig,
-  mx: number,
-  my: number
-): string {
+function buildOrbGradient(orb: OrbConfig, mx: number, my: number): string {
   const dx = mx - orb.anchor.cx;
   const dy = my - orb.anchor.cy;
   const gx = orb.gradientCenter.gx + dx * GRADIENT_SHIFT;

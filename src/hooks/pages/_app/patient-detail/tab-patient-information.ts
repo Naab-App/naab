@@ -71,8 +71,7 @@ export function useTabPatientInformation(
   };
 
   const hasNonZeroBalance =
-    patient?.availableBalance != null &&
-    Number(patient.availableBalance) !== 0;
+    patient?.availableBalance != null && Number(patient.availableBalance) !== 0;
 
   const personalItems: TabPatientInformationItem[] = patient
     ? [

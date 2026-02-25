@@ -47,7 +47,11 @@ export const keys = {
   confirmTransfer: ['clinics', 'transfer-ownership', 'confirm'] as const,
 
   currencyConversion: () => [...keys.all, 'currency-conversion'] as const,
-  createCurrencyConversion: ['clinics', 'currency-conversion', 'create'] as const,
+  createCurrencyConversion: [
+    'clinics',
+    'currency-conversion',
+    'create'
+  ] as const,
   currencyConversionDetail: (conversionId: string) =>
     [...keys.currencyConversion(), conversionId] as const
 };

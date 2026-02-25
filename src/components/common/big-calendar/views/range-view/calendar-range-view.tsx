@@ -702,6 +702,7 @@ function CalendarRangeViewInner() {
         if (forcedEventIds.has(segment.id)) {
           return true;
         }
+
         return eventIntersectsMinuteWindow(
           segment.startMinutes,
           segment.endMinutes,

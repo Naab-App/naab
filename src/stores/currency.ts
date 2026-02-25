@@ -22,9 +22,7 @@ export const useCurrencyStore = create<CurrencyState>()((set) => ({
   setCurrency: (currency) => set({ currency })
 }));
 
-export function getCurrencySymbol(
-  currency?: ClinicCurrency
-): string {
+export function getCurrencySymbol(currency?: ClinicCurrency): string {
   const code = currency ?? useCurrencyStore.getState().currency;
 
   return CURRENCY_SYMBOLS[code];

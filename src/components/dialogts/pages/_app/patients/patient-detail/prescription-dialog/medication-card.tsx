@@ -67,7 +67,9 @@ export function MedicationCard(props: MedicationCardProps) {
         shouldDirty: true
       });
 
-      const suggestion = suggestionMap.get(selectedDrugName.toLowerCase().trim());
+      const suggestion = suggestionMap.get(
+        selectedDrugName.toLowerCase().trim()
+      );
       if (!suggestion) return;
 
       form.setValue(`medications.${index}.dosage`, suggestion.dosage ?? '', {
@@ -76,12 +78,20 @@ export function MedicationCard(props: MedicationCardProps) {
       form.setValue(`medications.${index}.route`, suggestion.route ?? '', {
         shouldDirty: true
       });
-      form.setValue(`medications.${index}.frequency`, suggestion.frequency ?? '', {
-        shouldDirty: true
-      });
-      form.setValue(`medications.${index}.duration`, suggestion.duration ?? '', {
-        shouldDirty: true
-      });
+      form.setValue(
+        `medications.${index}.frequency`,
+        suggestion.frequency ?? '',
+        {
+          shouldDirty: true
+        }
+      );
+      form.setValue(
+        `medications.${index}.duration`,
+        suggestion.duration ?? '',
+        {
+          shouldDirty: true
+        }
+      );
       form.setValue(
         `medications.${index}.specialInstructions`,
         suggestion.specialInstructions ?? '',

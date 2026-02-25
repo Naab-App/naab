@@ -1,8 +1,6 @@
 import { apiClient } from '../openapi-instance';
 import type {
   AcceptClinicInvitationRequest,
-  CreateCurrencyConversionRequest,
-  CurrencyConversionBatchResponse,
   AcceptClinicInvitationResponse,
   CancelClinicInvitationRequest,
   CancelClinicInvitationResponse,
@@ -13,6 +11,8 @@ import type {
   ConfirmTransferResponse,
   CreateClinicRequest,
   CreateClinicResponse,
+  CreateCurrencyConversionRequest,
+  CurrencyConversionBatchResponse,
   DeleteClinicRequest,
   DeleteClinicResponse,
   EligibleOwnersResponse,

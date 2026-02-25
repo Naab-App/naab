@@ -19,6 +19,7 @@ function mapCriticalToLowStock(
       item.branchName ||
       branches?.find((b) => b.id === item.branchId)?.name ||
       '';
+
     return {
       stockItemId: item.stockItemId,
       stockItemName: item.stockItemName,

@@ -121,9 +121,7 @@ function hasOpenRowActionsMenuPopup(): boolean {
 const INTERACTIVE_SELECTOR =
   'button, a[href], input, select, textarea, [role="button"], [role="menuitem"]';
 
-function isInteractiveTarget(
-  event: MouseEvent<HTMLTableRowElement>
-): boolean {
+function isInteractiveTarget(event: MouseEvent<HTMLTableRowElement>): boolean {
   const interactive = (event.target as HTMLElement).closest?.(
     INTERACTIVE_SELECTOR
   );

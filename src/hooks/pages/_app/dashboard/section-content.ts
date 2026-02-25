@@ -8,7 +8,11 @@ import type { ChartConfig } from '@/components/ui/chart';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useDirection } from '@/hooks/common/use-direction';
 import type { TotalVisitorsSectionState } from '@/hooks/pages/_app/dashboard/total-visitors-section';
-import { getCurrencyCode, getCurrencySymbol, parseNumeric } from '@/utils/common/currency';
+import {
+  getCurrencyCode,
+  getCurrencySymbol,
+  parseNumeric
+} from '@/utils/common/currency';
 
 export type SectionContentHook = ReturnType<typeof useSectionContent>;
 

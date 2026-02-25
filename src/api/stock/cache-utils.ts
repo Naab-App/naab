@@ -1,5 +1,4 @@
-import type { InfiniteData } from '@tanstack/react-query';
-import type { QueryClient } from '@tanstack/react-query';
+import type { InfiniteData, QueryClient } from '@tanstack/react-query';
 import type { OptimisticContext } from '../common/cache-utils-factory';
 import { createCacheUtils } from '../common/cache-utils-factory';
 import { dashboardKeys } from '../dashboard/keys';

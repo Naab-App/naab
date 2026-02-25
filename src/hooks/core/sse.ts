@@ -106,11 +106,9 @@ function getCachedPermissionsData(
 
   if (!organizationId || !userId) return null;
 
-  return (
-    queryClient.getQueryData(
-      api.permissions.keys.my({ organizationId, userId })
-    ) ?? null
-  ) as MyPermissionsResponse | null;
+  return (queryClient.getQueryData(
+    api.permissions.keys.my({ organizationId, userId })
+  ) ?? null) as MyPermissionsResponse | null;
 }
 
 async function handlePermissionChangedEvent(

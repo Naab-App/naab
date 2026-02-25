@@ -1,5 +1,9 @@
 import { Fragment, useCallback, useEffect, useRef } from 'react';
-import { CaretLeftIcon, CaretRightIcon, MagnifyingGlassIcon } from '@phosphor-icons/react';
+import {
+  CaretLeftIcon,
+  CaretRightIcon,
+  MagnifyingGlassIcon
+} from '@phosphor-icons/react';
 import { Command } from 'cmdk';
 import { useTranslation } from 'react-i18next';
 import { ItemRow } from '@/components/core/command-palette/content-section/item-row';
@@ -121,9 +125,7 @@ export function ContentSection(props: ContentSectionProps) {
             key={group.id}
             heading={
               props.commandPalette.breadcrumb ? (
-                <BreadcrumbHeading
-                  segments={props.commandPalette.breadcrumb}
-                />
+                <BreadcrumbHeading segments={props.commandPalette.breadcrumb} />
               ) : (
                 <div className="px-2 pt-2 pb-2 text-xs font-medium text-text-tertiary">
                   {translation.t(group.labelKey)}

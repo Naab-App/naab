@@ -17,10 +17,7 @@ async function getFamiliesFn(params?: GetFamiliesQueryParams) {
         opts?: { params?: { query?: GetFamiliesQueryParams } }
       ) => Promise<{ data: FamilyListResponse | undefined }>;
     }
-  ).GET(
-    '/api/v1/families',
-    params ? { params: { query: params } } : undefined
-  );
+  ).GET('/api/v1/families', params ? { params: { query: params } } : undefined);
 
   return ensureData(response.data, '/api/v1/families') as FamilyListResponse;
 }

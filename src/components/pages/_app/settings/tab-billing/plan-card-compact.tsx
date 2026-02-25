@@ -45,7 +45,8 @@ export function PlanCardCompact(props: PlanCardCompactProps) {
       </div>
       <div className="flex items-baseline gap-1 mb-4">
         <span className="text-3xl font-semibold text-text-primary">
-          {getCurrencySymbol()}{props.plan.price}
+          {getCurrencySymbol()}
+          {props.plan.price}
         </span>
         <span className="text-sm text-text-secondary">
           {t('settings.billing.perMonth')}

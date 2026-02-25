@@ -57,9 +57,7 @@ export function PatientTabs(props: PatientTabsProps) {
         return <TabTeethDiagram patientDetail={props.patientDetail} />;
       case 'visit-history':
         if (!useVisits) {
-          return (
-            <TabPatientInformation patientDetail={props.patientDetail} />
-          );
+          return <TabPatientInformation patientDetail={props.patientDetail} />;
         }
 
         return <TabVisitHistory patientDetail={props.patientDetail} />;

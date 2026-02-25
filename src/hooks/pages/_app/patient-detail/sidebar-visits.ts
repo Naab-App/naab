@@ -13,7 +13,13 @@ import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-d
 import { useDialogsStore } from '@/stores/dialogs/store';
 import { getApiErrorMessage } from '@/utils/common/handle-api-error';
 
-export type VisitFilter = 'past' | 'future' | 'mine' | 'unpaid' | 'paid' | 'partial';
+export type VisitFilter =
+  | 'past'
+  | 'future'
+  | 'mine'
+  | 'unpaid'
+  | 'paid'
+  | 'partial';
 
 export type SidebarVisitsHook = ReturnType<typeof useSidebarVisits>;
 

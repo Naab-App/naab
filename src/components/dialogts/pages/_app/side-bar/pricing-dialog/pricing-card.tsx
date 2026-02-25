@@ -68,7 +68,8 @@ export function PricingCard(props: PricingCardProps) {
             </div>
             <div className="flex items-baseline gap-1.5">
               <span className="text-2xl font-medium tracking-tight text-text-primary">
-                {symbol}{props.plan.price}
+                {symbol}
+                {props.plan.price}
               </span>
               {props.plan.price > 0 && (
                 <span className="text-xs text-text-secondary">
@@ -178,7 +179,8 @@ export function PricingCard(props: PricingCardProps) {
       <div className="mb-6">
         <div className="flex items-end gap-1">
           <span className="text-5xl font-medium tracking-tight text-text-primary">
-            {symbol}{props.plan.price}
+            {symbol}
+            {props.plan.price}
           </span>
           {props.plan.price > 0 && (
             <div className="flex flex-col mb-1.5 text-sm text-text-secondary leading-tight">
@@ -188,7 +190,8 @@ export function PricingCard(props: PricingCardProps) {
         </div>
         {props.plan.priceMonthly && (
           <div className="mt-2 text-base text-text-secondary">
-            {symbol}{props.plan.priceMonthly} {t('pricingDialog.billedMonthly')}
+            {symbol}
+            {props.plan.priceMonthly} {t('pricingDialog.billedMonthly')}
           </div>
         )}
       </div>

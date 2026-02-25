@@ -352,6 +352,7 @@ function DataTablePageInner<
         : 0;
       const remaining = Math.max(0, MIN_LOADING_DISPLAY_MS - elapsed);
       const timeout = setTimeout(() => setDelayedShowLoading(false), remaining);
+
       return () => clearTimeout(timeout);
     }
   }, [shouldShowLoadingState]);

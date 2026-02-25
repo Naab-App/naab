@@ -265,9 +265,7 @@ export function useUploadAttachmentsDialog(
         )
       );
 
-      const failedCount = results.filter(
-        (r) => r.status === 'rejected'
-      ).length;
+      const failedCount = results.filter((r) => r.status === 'rejected').length;
       if (failedCount > 0) {
         toast.error(t('patientDetail.uploadAttachmentsDialog.attachFailed'));
       }

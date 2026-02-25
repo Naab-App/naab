@@ -95,7 +95,10 @@ export function NotificationItem(props: NotificationItemProps) {
           {String(
             t(
               props.notification.descriptionKey as never,
-              { ...(props.notification.metadata as Record<string, unknown>), currencySymbol: getCurrencySymbol() } as never
+              {
+                ...(props.notification.metadata as Record<string, unknown>),
+                currencySymbol: getCurrencySymbol()
+              } as never
             )
           )}
         </p>

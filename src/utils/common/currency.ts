@@ -28,6 +28,8 @@ export function formatCurrency(amount: number | string): string {
   })}`;
 }
 
-export function formatCurrencyFromMinorUnits(amountInMinorUnits: number): string {
+export function formatCurrencyFromMinorUnits(
+  amountInMinorUnits: number
+): string {
   return formatCurrency(amountInMinorUnits / 100);
 }

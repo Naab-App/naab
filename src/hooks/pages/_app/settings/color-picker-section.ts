@@ -374,9 +374,7 @@ export function useColorPickerSection(props: UseColorPickerSectionProps) {
 
           updated = updated.filter((tempColor) => {
             if (isPresetColor(tempColor.color)) return false;
-            if (
-              isStarredColor(tempColor.color, starredColorsRef.current)
-            )
+            if (isStarredColor(tempColor.color, starredColorsRef.current))
               return false;
 
             return true;

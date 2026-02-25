@@ -414,7 +414,10 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
               t.body.treatmentId
             );
 
-            if (serverTreatmentKeys.has(key) || seenPendingTreatmentKeys.has(key)) {
+            if (
+              serverTreatmentKeys.has(key) ||
+              seenPendingTreatmentKeys.has(key)
+            ) {
               return false;
             }
 
