@@ -1,9 +1,5 @@
-import {
-  type UseMutationOptions,
-  useMutation,
-  useQuery,
-  useQueryClient
-} from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { MutationCallbacks } from '../common/types';
 import {
   type FamilyOptimisticContext,
   onErrorFamily,
@@ -50,9 +46,8 @@ export const hooks = {
   },
 
   useCreateFamily: (
-    options?: UseMutationOptions<
+    options?: MutationCallbacks<
       FamilyResponse,
-      Error,
       CreateFamilyRequest,
       FamilyOptimisticContext
     >
@@ -62,10 +57,10 @@ export const hooks = {
     return useMutation({
       mutationKey: familiesKeys.create,
       mutationFn: functions.createFamily,
-      ...options,
       onMutate: async (variables) => {
         const context = await onMutateCreateFamily(queryClient, variables);
         await options?.onMutate?.(variables);
+
         return context;
       },
       onError: (error, variables, context) => {
@@ -75,32 +70,38 @@ export const hooks = {
       onSettled: (data, error, variables, context) => {
         onSettledFamily(queryClient);
         options?.onSettled?.(data, error, variables, context);
+      },
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
       }
     });
   },
 
   useUpdateFamily: (
-    options?: UseMutationOptions<
+    options?: MutationCallbacks<
       FamilyResponse,
-      Error,
       { familyId: string; body: UpdateFamilyRequest },
       FamilyOptimisticContext
     >
   ) => {
     const queryClient = useQueryClient();
+    interface Variables {
+      familyId: string;
+      body: UpdateFamilyRequest;
+    }
 
     return useMutation({
       mutationKey: familiesKeys.update,
-      mutationFn: ({ familyId, body }) =>
+      mutationFn: ({ familyId, body }: Variables) =>
         functions.updateFamily(familyId, body),
-      ...options,
-      onMutate: async (variables) => {
+      onMutate: async (variables: Variables) => {
         const context = await onMutateUpdateFamily(
           queryClient,
           variables.familyId,
           variables.body
         );
         await options?.onMutate?.(variables);
+
         return context;
       },
       onError: (error, variables, context) => {
@@ -110,17 +111,15 @@ export const hooks = {
       onSettled: (data, error, variables, context) => {
         onSettledFamily(queryClient, variables?.familyId);
         options?.onSettled?.(data, error, variables, context);
+      },
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
       }
     });
   },
 
   useDeleteFamily: (
-    options?: UseMutationOptions<
-      unknown,
-      Error,
-      string,
-      FamilyOptimisticContext
-    >
+    options?: MutationCallbacks<unknown, string, FamilyOptimisticContext>
   ) => {
     const queryClient = useQueryClient();
 
@@ -129,10 +128,10 @@ export const hooks = {
       mutationFn: async (familyId: string) => {
         await functions.deleteFamily(familyId);
       },
-      ...options,
       onMutate: async (familyId) => {
         const context = await onMutateDeleteFamily(queryClient, familyId);
         await options?.onMutate?.(familyId);
+
         return context;
       },
       onError: (error, familyId, context) => {
@@ -147,32 +146,38 @@ export const hooks = {
           });
         }
         options?.onSettled?.(data, error, familyId, context);
+      },
+      onSuccess: (data, familyId, context) => {
+        options?.onSuccess?.(data, familyId, context);
       }
     });
   },
 
   useManageFamilyMembers: (
-    options?: UseMutationOptions<
+    options?: MutationCallbacks<
       FamilyResponse,
-      Error,
       { familyId: string; body: ManageFamilyMembersRequest },
       FamilyOptimisticContext
     >
   ) => {
     const queryClient = useQueryClient();
+    interface Variables {
+      familyId: string;
+      body: ManageFamilyMembersRequest;
+    }
 
     return useMutation({
       mutationKey: familiesKeys.manageMembers,
-      mutationFn: ({ familyId, body }) =>
+      mutationFn: ({ familyId, body }: Variables) =>
         functions.manageFamilyMembers(familyId, body),
-      ...options,
-      onMutate: async (variables) => {
+      onMutate: async (variables: Variables) => {
         const context = await onMutateManageMembers(
           queryClient,
           variables.familyId,
           variables.body
         );
         await options?.onMutate?.(variables);
+
         return context;
       },
       onError: (error, variables, context) => {
@@ -182,6 +187,9 @@ export const hooks = {
       onSettled: (data, error, variables, context) => {
         onSettledFamily(queryClient, variables?.familyId);
         options?.onSettled?.(data, error, variables, context);
+      },
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
       }
     });
   }

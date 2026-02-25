@@ -514,8 +514,6 @@ export function useStaff(params: UseStaffParams) {
     handleTabFilterChange,
     isFetching:
       (params.isFetching ?? false) ||
-      editStaffDialog.isSubmitting ||
-      editDentistDialog.isSubmitting ||
       deleteStaffDialog.isDeleting ||
       inviteMemberDialog.isSubmitting,
     onRowClick: canUpdateDentist ? handleRowClick : undefined
