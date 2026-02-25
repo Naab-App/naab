@@ -1,7 +1,5 @@
 import type { SignUpFormSchema } from '@/schemas/pages/_auth/sign-up';
 import { useTranslation } from 'react-i18next';
-import FacebookLogo from '@/assets/pages/_auth/sign-in/facebook.svg';
-import GoogleLogo from '@/assets/pages/_auth/sign-in/google.svg';
 import { Form } from '@/components/common/form-wrapper';
 import { PasswordInput } from '@/components/common/password-input/password-input';
 import { Button } from '@/components/ui/button';
@@ -13,7 +11,6 @@ import {
   FormMessage
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Separator } from '@/components/ui/separator';
 import type { SignUpHook } from '@/hooks/pages/_auth/sign-up';
 import { cn } from '@/utils/common/cn';
 
@@ -135,7 +132,7 @@ export function FormContent(props: FormContentProps) {
       >
         {t('signUp.formContent.submitButton')}
       </Button>
-      <Separator text={t('signUp.formContent.separator')} />
+      {/* <Separator text={t('signUp.formContent.separator')} />
       <Button
         type="button"
         variant="outline"
@@ -169,7 +166,7 @@ export function FormContent(props: FormContentProps) {
         onClick={() => props.signUp.onFacebookLogin()}
       >
         {t('signUp.formContent.facebookButton')}
-      </Button>
+      </Button> */}
     </Form>
   );
 }
