@@ -8,7 +8,7 @@ export function AuthLayout() {
   const authLayout = useAuthLayout();
 
   return (
-    <GoogleOAuthProvider clientId={appEnv.VITE_GOOGLE_CLIENT_ID}>
+    <GoogleOAuthProvider clientId={appEnv.VITE_GOOGLE_OAUTH_CLIENT_ID}>
       <main className="flex justify-center items-center min-h-dvh">
         <QuickActions
           showSignOut={authLayout.shouldShowSignOut}
