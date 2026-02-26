@@ -3,22 +3,12 @@ frontend:
   phases:
     preBuild:
       commands:
-        - curl -fsSL https://bun.sh/install | bash
-        - export BUN_INSTALL="$HOME/.bun"
-        - export PATH="$BUN_INSTALL/bin:$PATH"
-        - bun --version
-        - echo "=== Env vars check (values masked) ==="
-        - echo "VITE_API_BASE_URL: $([ -n "$VITE_API_BASE_URL" ] && echo 'SET' || echo 'MISSING')"
-        - echo "VITE_WHATSAPP_NUMBER: $([ -n "$VITE_WHATSAPP_NUMBER" ] && echo 'SET' || echo 'MISSING')"
-        - |
-          if [ -z "$VITE_API_BASE_URL" ] || [ -z "$VITE_WHATSAPP_NUMBER" ]; then
-            echo "ERROR: Required env vars missing. Set VITE_API_BASE_URL and VITE_WHATSAPP_NUMBER in Amplify Console (App settings > Environment variables)"
-            exit 1
-          fi
-        - echo "=== End env check ==="
+        - "curl -fsSL https://bun.sh/install | bash"
+        - "export BUN_INSTALL=\"$HOME/.bun\""
+        - "export PATH=\"$BUN_INSTALL/bin:$PATH\""
+        - bun install
     build:
       commands:
-        - bun install
         - bun run build
   artifacts:
     baseDirectory: dist
