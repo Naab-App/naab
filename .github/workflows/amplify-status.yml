@@ -1,0 +1,72 @@
+name: Amplify Deploy Status
+
+on:
+  push:
+    branches: [main, dev]
+  workflow_dispatch:
+
+permissions:
+  statuses: write
+
+jobs:
+  amplify-status:
+    name: Check Amplify Deployment (${{ github.ref_name }})
+    runs-on: ubuntu-latest
+    env:
+      AMPLIFY_APP_ID: ${{ secrets.AMPLIFY_APP_ID }}
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ secrets.AWS_REGION || 'us-east-1' }}
+
+      - name: Wait for Amplify build to start
+        run: sleep 30
+
+      - name: Check Amplify deployment status
+        id: amplify
+        run: |
+          APP_ID="$AMPLIFY_APP_ID"
+          BRANCH="${{ github.ref_name }}"
+
+          echo "Checking Amplify deployment for app=$APP_ID branch=$BRANCH"
+
+          for i in $(seq 1 60); do
+            JOB=$(aws amplify list-jobs --app-id "$APP_ID" --branch-name "$BRANCH" --max-results 1 --query 'jobSummaries[0]' --output json 2>/dev/null)
+
+            if [ -z "$JOB" ] || [ "$JOB" = "null" ]; then
+              echo "No jobs found yet, waiting... (attempt $i/60)"
+              sleep 30
+              continue
+            fi
+
+            STATUS=$(echo "$JOB" | jq -r '.status')
+            echo "Current status: $STATUS (attempt $i/60)"
+
+            case "$STATUS" in
+              SUCCEED)
+                echo "result=success" >> "$GITHUB_OUTPUT"
+                echo "Amplify deployment succeeded!"
+                exit 0
+                ;;
+              FAILED|CANCELLED)
+                echo "result=failure" >> "$GITHUB_OUTPUT"
+                echo "Amplify deployment failed with status: $STATUS"
+                exit 1
+                ;;
+              PENDING|RUNNING|PROVISIONING)
+                echo "Still in progress, waiting..."
+                sleep 30
+                ;;
+              *)
+                echo "Unknown status: $STATUS, waiting..."
+                sleep 30
+                ;;
+            esac
+          done
+
+          echo "result=timeout" >> "$GITHUB_OUTPUT"
+          echo "Timed out waiting for Amplify deployment"
+          exit 1
