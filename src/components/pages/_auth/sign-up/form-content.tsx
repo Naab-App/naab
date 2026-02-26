@@ -1,4 +1,3 @@
-import { useRef } from 'react';
 import type { SignUpFormSchema } from '@/schemas/pages/_auth/sign-up';
 import { GoogleLogin } from '@react-oauth/google';
 import { useTranslation } from 'react-i18next';
@@ -25,16 +24,8 @@ export interface FormContentProps {
 
 export function FormContent(props: FormContentProps) {
   const { t, i18n } = useTranslation();
-  const googleBtnRef = useRef<HTMLDivElement>(null);
   const isLoading = props.signUp.isLoading;
   const hasInvitationEmail = !!props.signUp.invitation?.email;
-
-  const handleGoogleClick = () => {
-    const btn = googleBtnRef.current?.querySelector(
-      '[role="button"]'
-    ) as HTMLElement | null;
-    btn?.click();
-  };
 
   return (
     <Form<SignUpFormSchema>
@@ -146,43 +137,45 @@ export function FormContent(props: FormContentProps) {
         {t('signUp.formContent.submitButton')}
       </Button>
       <Separator text={t('signUp.formContent.separator')} />
-      <Button
-        type="button"
-        variant="outline"
-        size="lgp"
-        prefixIcon={
-          <img
-            src={GoogleLogo}
-            alt={t('signUp.formContent.googleLogoAlt')}
-            className="size-5"
-          />
-        }
-        className="text-[14px]"
-        weight="medium"
-        disabled={isLoading}
-        loading={props.signUp.isGoogleLoading}
-        onClick={handleGoogleClick}
-      >
-        {t('signUp.formContent.googleButton')}
-      </Button>
-      <div
-        ref={googleBtnRef}
-        className="h-0 overflow-hidden pointer-events-none"
-        aria-hidden
-      >
-        <GoogleLogin
-          onSuccess={props.signUp.onGoogleLogin}
-          onError={() => console.error('Google login failed')}
-          auto_select={false}
-          use_fedcm_for_prompt
-          use_fedcm_for_button
-          theme="outline"
-          size="large"
-          text="signin_with"
-          shape="rectangular"
-          width="400"
-          locale={getGoogleLocale(i18n.language)}
-        />
+      <div className="relative w-full group">
+        <Button
+          type="button"
+          variant="outline"
+          size="lgp"
+          prefixIcon={
+            <img
+              src={GoogleLogo}
+              alt={t('signUp.formContent.googleLogoAlt')}
+              className="size-5"
+            />
+          }
+          className="w-full text-[14px]"
+          weight="medium"
+          disabled={isLoading}
+          loading={props.signUp.isGoogleLoading}
+        >
+          {t('signUp.formContent.googleButton')}
+        </Button>
+        {!isLoading && (
+          <div
+            className="absolute inset-0 z-10 opacity-[0.01] overflow-hidden flex justify-center items-center [&>div]:w-full [&>div]:h-full"
+            aria-hidden
+          >
+            <GoogleLogin
+              onSuccess={props.signUp.onGoogleLogin}
+              onError={() => console.error('Google login failed')}
+              auto_select={false}
+              use_fedcm_for_prompt
+              use_fedcm_for_button
+              theme="outline"
+              size="large"
+              text="signin_with"
+              shape="rectangular"
+              width="400"
+              locale={getGoogleLocale(i18n.language)}
+            />
+          </div>
+        )}
       </div>
       {/* <Button
         type="button"

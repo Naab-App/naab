@@ -4046,13 +4046,13 @@
     },
     "columns": {
       "name": "الاسم",
-      "headPatient": "رب العائلة",
+      "headPatient": "مسؤول العائلة",
       "memberCount": "الأعضاء"
     },
     "action": {
       "addFamily": "إضافة عائلة",
       "addToFamily": "إضافة إلى عائلة",
-      "setAsHead": "تعيين كرب العائلة"
+      "setAsHead": "تعيين كمسؤول العائلة"
     },
     "labels": {
       "entries_zero": "عائلات",
@@ -4079,7 +4079,7 @@
       "deleted": "تم حذف العائلة بنجاح",
       "memberAdded": "تمت إضافة المريض إلى العائلة",
       "memberRemoved": "تمت إزالة المريض من العائلة",
-      "headSet": "تم تحديث رب العائلة"
+      "headSet": "تم تحديث مسؤول العائلة"
     },
     "dialog": {
       "createTitle": "إنشاء عائلة",
@@ -4092,7 +4092,7 @@
       "members": "الأعضاء",
       "noMembers": "لا يوجد أعضاء في هذه العائلة بعد.",
       "removeMember": "إزالة العضو",
-      "head": "رب العائلة",
+      "head": "مسؤول العائلة",
       "addToFamilyTitle": "إضافة إلى عائلة",
       "addToFamilyDescription": "اختر عائلة لهذا المريض",
       "alreadyMember": "تمت الإضافة",
