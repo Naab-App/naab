@@ -6,6 +6,7 @@ export * from '@/utils/common/cn';
 export * from '@/utils/common/compute-text-direction';
 export * from '@/utils/common/currency';
 export * from '@/utils/common/date-format';
+export * from '@/utils/common/google-locale';
 export * from '@/utils/common/handle-api-error';
 export * from '@/utils/common/handle-resource-not-found';
 export * from '@/utils/common/measure-text-width';

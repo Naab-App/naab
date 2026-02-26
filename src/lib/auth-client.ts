@@ -1,6 +1,7 @@
 import { appEnv } from '@/config/env';
 import {
   emailOTPClient,
+  oneTapClient,
   organizationClient,
   twoFactorClient
 } from 'better-auth/client/plugins';
@@ -11,7 +12,14 @@ export const authClient = createAuthClient({
   fetchOptions: {
     credentials: 'include'
   },
-  plugins: [emailOTPClient(), twoFactorClient(), organizationClient()]
+  plugins: [
+    emailOTPClient(),
+    twoFactorClient(),
+    organizationClient(),
+    oneTapClient({
+      clientId: appEnv.VITE_GOOGLE_CLIENT_ID
+    })
+  ]
 });
 
 export type SessionData = typeof authClient.$Infer.Session;

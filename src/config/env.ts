@@ -1,6 +1,7 @@
 const REQUIRED_ENV_KEYS = [
   'VITE_API_BASE_URL',
-  'VITE_WHATSAPP_NUMBER'
+  'VITE_WHATSAPP_NUMBER',
+  'VITE_GOOGLE_CLIENT_ID'
 ] as const;
 
 type RequiredEnvKey = (typeof REQUIRED_ENV_KEYS)[number];
@@ -30,7 +31,8 @@ export function validateEnvVariables(env: ImportMetaEnv): AppEnv {
 
   return {
     VITE_API_BASE_URL: env.VITE_API_BASE_URL.trim(),
-    VITE_WHATSAPP_NUMBER: env.VITE_WHATSAPP_NUMBER.trim()
+    VITE_WHATSAPP_NUMBER: env.VITE_WHATSAPP_NUMBER.trim(),
+    VITE_GOOGLE_CLIENT_ID: env.VITE_GOOGLE_CLIENT_ID.trim()
   };
 }
 
