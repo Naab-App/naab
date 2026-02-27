@@ -1,5 +1,4 @@
 import type { SignInFormSchema } from '@/schemas/pages/_auth/sign-in';
-import { GoogleLogin } from '@react-oauth/google';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { GoogleLogo } from '@/assets/pages/_auth/sign-in';
@@ -17,14 +16,13 @@ import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import type { SignInHook } from '@/hooks/pages/_auth/sign-in';
 import { cn } from '@/utils/common/cn';
-import { getGoogleLocale } from '@/utils/common/google-locale';
 
 export interface FormContentProps {
   signIn: SignInHook;
 }
 
 export function FormContent(props: FormContentProps) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const isLoading =
     props.signIn.isEmailLoading ||
     props.signIn.isGoogleLoading ||
@@ -120,29 +118,10 @@ export function FormContent(props: FormContentProps) {
           weight="medium"
           disabled={isLoading}
           loading={props.signIn.isGoogleLoading}
+          onClick={() => props.signIn.onGoogleLogin()}
         >
           {t('signIn.formContent.googleButton')}
         </Button>
-        {!isLoading && (
-          <div
-            className="absolute inset-0 z-10 opacity-[0.01] overflow-hidden flex justify-center items-center [&>div]:w-full [&>div]:h-full"
-            aria-hidden
-          >
-            <GoogleLogin
-              onSuccess={props.signIn.onGoogleLogin}
-              onError={() => console.error('Google login failed')}
-              auto_select={false}
-              use_fedcm_for_prompt
-              use_fedcm_for_button
-              theme="outline"
-              size="large"
-              text="signin_with"
-              shape="rectangular"
-              width="400"
-              locale={getGoogleLocale(i18n.language)}
-            />
-          </div>
-        )}
       </div>
       {/* <Button
         type="button"
