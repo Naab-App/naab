@@ -51,8 +51,7 @@ function preloadInitialAuthPage() {
       return;
     case '/set-new-password':
       void import('@/pages/_auth/set-new-password');
-
-      return;
+      break;
     default:
       break;
   }

@@ -14,7 +14,10 @@ import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/create-clinic';
 import { useSession } from '@/hooks/common/use-session';
 import { useDialogsStore } from '@/stores/dialogs/store';
 import { clearQueryCacheExceptAuth } from '@/utils/common/clear-query-cache-except-auth';
-import { handleApiError, handleFormApiError } from '@/utils/common/handle-api-error';
+import {
+  handleApiError,
+  handleFormApiError
+} from '@/utils/common/handle-api-error';
 
 export type CreateClinicHook = ReturnType<typeof useCreateClinic>;
 
@@ -87,7 +90,8 @@ export function useCreateClinic() {
           setIsNavigating(true);
           try {
             let createdClinicId =
-              typeof createdClinic?.id === 'string' && createdClinic.id.length > 0
+              typeof createdClinic?.id === 'string' &&
+              createdClinic.id.length > 0
                 ? createdClinic.id
                 : null;
 

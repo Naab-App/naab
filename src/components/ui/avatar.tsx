@@ -156,6 +156,7 @@ const UserAvatar = memo(function UserAvatar(props: UserAvatarProps) {
   const [imageLoadingStatus, setImageLoadingStatus] =
     useState<AvatarImageLoadingStatus>(() => {
       if (!props.imageUrl) return 'error';
+
       return isImageSrcCached(props.imageUrl) ? 'loaded' : 'idle';
     });
   const colorClassName =
