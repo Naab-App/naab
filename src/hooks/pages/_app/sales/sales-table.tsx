@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type {
   DataTableAction,
   DataTableRowActionsConfig,
@@ -560,17 +560,6 @@ export function useSalesTable(options?: UseSalesTableOptions) {
   const { tab } = useSearch({ from: '/_app/sales' });
   const tabFilter = tab ?? DEFAULT_TAB_FILTER;
   const canReadAnyExports = hasPermission(PERMISSIONS.INVOICES_READ);
-
-  useEffect(() => {
-    if (tab) {
-      return;
-    }
-    navigate({
-      to: '/sales',
-      search: (prev) => ({ ...prev, tab: DEFAULT_TAB_FILTER }),
-      replace: true
-    });
-  }, [navigate, tab]);
 
   const statusParam =
     tabFilter === 'all' ? undefined : (tabFilter as InvoiceStatus);

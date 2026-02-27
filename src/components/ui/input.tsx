@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { type VariantProps, cva } from 'class-variance-authority';
+import { useDirection } from '@/hooks/common/use-direction';
 import { cn } from '@/utils/common/cn';
 import { computeTextDirection } from '@/utils/common/compute-text-direction';
 
@@ -132,10 +133,11 @@ export const Input = (props: InputProps) => {
     roundness,
     prefixIcon,
     suffixIcon,
-    preferredDir = 'ltr',
+    preferredDir,
     autoFocus: rawAutoFocus,
     ...inputProps
   } = props;
+  const documentDirection = useDirection();
 
   const inputVariant = inputProps['aria-invalid'] ? 'error' : variant;
   const strValue = value?.toString();
@@ -144,6 +146,7 @@ export const Input = (props: InputProps) => {
 
   const displayValue = value != null ? strValue : internalValue;
   const hasValue = value != null && value !== '';
+  const fallbackDirection = preferredDir ?? documentDirection;
 
   const effectiveDir = (() => {
     if (inputProps.type === 'password' || inputProps.type === 'email') {
@@ -151,14 +154,14 @@ export const Input = (props: InputProps) => {
     }
 
     if (displayValue?.length) {
-      return computeTextDirection(displayValue);
+      return computeTextDirection(displayValue) ?? fallbackDirection;
     }
 
     if (inputProps.placeholder) {
-      return computeTextDirection(inputProps.placeholder);
+      return computeTextDirection(inputProps.placeholder) ?? fallbackDirection;
     }
 
-    return 'rtl';
+    return fallbackDirection;
   })();
 
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {

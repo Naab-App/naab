@@ -44,13 +44,13 @@ export function RoutePendingFallback() {
   if (isAppRoute) {
     return (
       <>
-        <main className="flex overflow-y-hidden h-dvh">
+        <main className="flex h-dvh overflow-x-hidden overflow-y-hidden">
           <Sidebar />
-          <div className="flex min-h-0 flex-1 flex-col overflow-y-hidden">
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-hidden">
             <AppHeader />
             <div
               ref={contentRef}
-              className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto overflow-x-hidden"
+              className="flex min-h-0 min-w-0 flex-1 items-center justify-center overflow-y-auto overflow-x-hidden"
             >
               <div className="h-1 w-32 rounded-full bg-muted animate-pulse" />
             </div>

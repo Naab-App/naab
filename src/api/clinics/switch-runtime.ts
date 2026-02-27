@@ -23,7 +23,7 @@ export async function executeClinicSwitch(
   const [session, activeClinic] = await Promise.all([
     queryClient.fetchQuery({
       queryKey: api.auth.keys.getSession,
-      queryFn: api.auth.functions.getSession,
+      queryFn: api.auth.functions.getFreshSession,
       staleTime: 0
     }),
     queryClient.fetchQuery({

@@ -11,16 +11,9 @@ interface PaymentDialogProps {
   paymentDialog: UsePaymentDialogHook;
 }
 
-function getPatientFullName(patient: { fullName: string } | undefined): string {
-  if (!patient) return '-';
-
-  return patient.fullName;
-}
-
 export function PaymentDialog(props: PaymentDialogProps) {
   const { t } = useTranslation();
   const invoiceNumber = props.paymentDialog.invoice?.invoiceNumber ?? '-';
-  const patientName = getPatientFullName(props.paymentDialog.invoice?.patient);
   const dialogTitle = `${t('sales.paymentDialog.invoiceNumber')} ${invoiceNumber}`;
 
   return (
@@ -39,7 +32,9 @@ export function PaymentDialog(props: PaymentDialogProps) {
           <InvoiceSummaryStep
             paymentDialog={props.paymentDialog}
             dialogTitle={dialogTitle}
-            patientName={patientName}
+            billToName={props.paymentDialog.billToName}
+            invoicePatientName={props.paymentDialog.invoicePatientName}
+            isBillingToFamilyHead={props.paymentDialog.isBillingToFamilyHead}
           />
           <CashPaymentStep
             paymentDialog={props.paymentDialog}

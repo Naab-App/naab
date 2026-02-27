@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SettingsTab } from '@/@types/pages/_app/settings';
+import { api } from '@/api';
 import {
   type LanguagePreference,
   getDirection,
@@ -8,6 +9,7 @@ import {
 import type { AppearanceFormSchema } from '@/schemas/pages/_app/settings/appearance';
 import { appearanceFormSchema } from '@/schemas/pages/_app/settings/appearance';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -72,6 +74,7 @@ export function useSettings() {
   const { t, i18n } = useTranslation();
   const store = useUserPreferencesStore();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { tab } = useSearch({ from: '/_app/settings' });
   const activeTab = tab ?? DEFAULT_SETTINGS_TAB;
 
@@ -119,6 +122,19 @@ export function useSettings() {
       sidebarLastOpen
     );
   }, [activeTab]);
+
+  useEffect(() => {
+    if (activeTab !== 'profile') {
+      return;
+    }
+
+    void queryClient
+      .prefetchQuery(api.accountDeletion.queryOptions.ownedClinics())
+      .catch(() => void 0);
+    void queryClient
+      .prefetchQuery(api.accountDeletion.queryOptions.eligibleOwners())
+      .catch(() => void 0);
+  }, [activeTab, queryClient]);
 
   const handlePrimaryColorChange = useCallback(
     (color: string, coords?: ColorTransitionCoords) => {

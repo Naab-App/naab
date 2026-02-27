@@ -176,7 +176,7 @@ export function NavigationLink(props: NavigationLinkProps) {
         event.preventDefault();
       }
     },
-    [hasChildren, isActive, onNavigate]
+    [hasChildren, href, isActive, onNavigate]
   );
 
   const handleParentButtonMouseDown = useCallback(() => {
@@ -222,18 +222,7 @@ export function NavigationLink(props: NavigationLinkProps) {
     prefetchCurrentLink();
   }, [prefetchCurrentLink]);
 
-  const handleFocusCapture = useCallback(() => {
-    prefetchCurrentLink();
-  }, [prefetchCurrentLink]);
-
   const handleChildPointerEnter = useCallback(
-    (childHref: string) => {
-      prefetchRoute(childHref);
-    },
-    [prefetchRoute]
-  );
-
-  const handleChildFocusCapture = useCallback(
     (childHref: string) => {
       prefetchRoute(childHref);
     },
@@ -243,7 +232,6 @@ export function NavigationLink(props: NavigationLinkProps) {
   const parentElement = href ? (
     <Link
       to={href}
-      preload="intent"
       className={cn(
         buttonVariants({
           variant: isSelfActive ? 'secondary' : 'ghost',
@@ -254,7 +242,6 @@ export function NavigationLink(props: NavigationLinkProps) {
       onMouseDown={handleParentLinkMouseDown}
       onClick={handleParentLinkClick}
       onPointerEnter={handlePointerEnter}
-      onFocusCapture={handleFocusCapture}
     >
       <NavigationIcon {...DEFAULT_ICON_PROPS} />
       <p
@@ -307,7 +294,6 @@ export function NavigationLink(props: NavigationLinkProps) {
       )}
       onMouseDown={handleParentButtonMouseDown}
       onPointerEnter={handlePointerEnter}
-      onFocusCapture={handleFocusCapture}
     >
       <NavigationIcon {...DEFAULT_ICON_PROPS} />
       <p
@@ -408,7 +394,6 @@ export function NavigationLink(props: NavigationLinkProps) {
                     >
                       <Link
                         to={child.href}
-                        preload="intent"
                         aria-label={isSidebarOpen ? undefined : child.label}
                         className={cn(
                           buttonVariants({
@@ -423,9 +408,6 @@ export function NavigationLink(props: NavigationLinkProps) {
                         onClick={handleChildClick}
                         onPointerEnter={() =>
                           handleChildPointerEnter(child.href)
-                        }
-                        onFocusCapture={() =>
-                          handleChildFocusCapture(child.href)
                         }
                       >
                         <ChildIcon

@@ -11,6 +11,7 @@ import { useDirection } from '@/hooks/common/use-direction';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 import { useDialogsStore } from '@/stores/dialogs/store';
+import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { getApiErrorMessage } from '@/utils/common/handle-api-error';
 
 export type VisitFilter =
@@ -70,6 +71,7 @@ function buildFiltersFromSet(
 export function useSidebarVisits(options: UseSidebarVisitsOptions) {
   const { t, i18n } = useTranslation();
   const { diagram, patientDetail, onFiltersChange } = options;
+  const useVisits = useUserPreferencesStore((s) => s.appearance.useVisits);
   const queryClient = useQueryClient();
   const openDialog = useDialogsStore((state) => state.open);
   const { isMobile, isBelow } = useBreakpoint();
@@ -86,6 +88,23 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
       setIsFilterChanging(false);
     }
   }, [diagram.isFetching, isFilterChanging]);
+
+  useEffect(() => {
+    if (useVisits) return;
+
+    setActiveFilters((prev) => {
+      if (!prev.has('past') && !prev.has('future')) {
+        return prev;
+      }
+
+      const next = new Set(prev);
+      next.delete('past');
+      next.delete('future');
+      onFiltersChange(buildFiltersFromSet(next, diagram.defaultDentistId));
+
+      return next;
+    });
+  }, [diagram.defaultDentistId, onFiltersChange, useVisits]);
 
   const toggleFilter = useCallback(
     (filter: VisitFilter) => {

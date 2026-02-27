@@ -96,7 +96,6 @@ export interface SendSmsDialogPayload {
 export type DialogId =
   | 'commandPalette'
   | 'keyboardShortcuts'
-  | 'switchClinic'
   | 'mobileSidebar'
   | 'createVisit'
   | 'visitDetails'
@@ -108,7 +107,6 @@ export type DialogId =
 export interface DialogPayloads {
   commandPalette: CommandPaletteOpenOptions | undefined;
   keyboardShortcuts: undefined;
-  switchClinic: undefined;
   mobileSidebar: undefined;
   createVisit: CreateVisitDialogOpenOptions | undefined;
   visitDetails: VisitDetails;

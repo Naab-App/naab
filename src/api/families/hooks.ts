@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { GC_TIME, STALE_TIME } from '../common/constants';
 import type { MutationCallbacks } from '../common/types';
 import {
   type FamilyOptimisticContext,
@@ -7,7 +8,9 @@ import {
   onMutateDeleteFamily,
   onMutateManageMembers,
   onMutateUpdateFamily,
-  onSettledFamily
+  onSettledFamily,
+  setFamilyCreatedFromResponse,
+  setFamilyFromResponse
 } from './cache-utils';
 import { familiesKeys } from './keys';
 import { functions } from './requests';
@@ -29,6 +32,8 @@ export const hooks = {
     return useQuery({
       queryKey: familiesKeys.list(params),
       queryFn: () => functions.getFamilies(params),
+      staleTime: STALE_TIME.DEFAULT,
+      gcTime: GC_TIME.DEFAULT,
       ...options
     });
   },
@@ -40,6 +45,8 @@ export const hooks = {
     return useQuery({
       queryKey: familiesKeys.detail(familyId),
       queryFn: () => functions.getFamily(familyId),
+      staleTime: STALE_TIME.DEFAULT,
+      gcTime: GC_TIME.DEFAULT,
       enabled: !!familyId,
       ...options
     });
@@ -68,10 +75,13 @@ export const hooks = {
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
-        onSettledFamily(queryClient);
+        onSettledFamily(queryClient, undefined, error);
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
+        if (context?.tempId) {
+          setFamilyCreatedFromResponse(queryClient, context.tempId, data);
+        }
         options?.onSuccess?.(data, variables, context);
       }
     });
@@ -109,10 +119,11 @@ export const hooks = {
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
-        onSettledFamily(queryClient, variables?.familyId);
+        onSettledFamily(queryClient, variables?.familyId, error);
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
+        setFamilyFromResponse(queryClient, variables.familyId, data);
         options?.onSuccess?.(data, variables, context);
       }
     });
@@ -139,7 +150,7 @@ export const hooks = {
         options?.onError?.(error, familyId, context);
       },
       onSettled: (data, error, familyId, context) => {
-        onSettledFamily(queryClient);
+        onSettledFamily(queryClient, familyId, error);
         if (familyId) {
           queryClient.removeQueries({
             queryKey: familiesKeys.detail(familyId)
@@ -185,10 +196,11 @@ export const hooks = {
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
-        onSettledFamily(queryClient, variables?.familyId);
+        onSettledFamily(queryClient, variables?.familyId, error);
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
+        setFamilyFromResponse(queryClient, variables.familyId, data);
         options?.onSuccess?.(data, variables, context);
       }
     });

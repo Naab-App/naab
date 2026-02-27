@@ -46,7 +46,7 @@ export function ClinicCard(props: ClinicCardProps) {
           <div className="flex items-center gap-x-2 min-w-0 overflow-hidden">
             <TruncateText
               as="p"
-              className="text-text-primary text-sm font-medium w-full max-w-full"
+              className="text-text-primary text-sm font-medium w-fit max-w-full"
             >
               {props.name}
             </TruncateText>

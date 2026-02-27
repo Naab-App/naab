@@ -45,7 +45,8 @@ export function usePatientHeader(options: UsePatientHeaderOptions) {
   const canEditPatient = hasPermission(PERMISSIONS.PATIENTS_UPDATE);
   const canDeletePatient = hasPermission(PERMISSIONS.PATIENTS_DELETE);
   const canUploadAttachments = hasPermission(PERMISSIONS.UPLOADS_CREATE);
-  const showActionsMenu = canEditPatient || canDeletePatient;
+  const canManageFamily = hasPermission(PERMISSIONS.FAMILIES_UPDATE);
+  const showActionsMenu = canEditPatient || canDeletePatient || canManageFamily;
 
   const badgeItems = useMemo((): BadgeStackItem[] => {
     const items: BadgeStackItem[] = [];
@@ -163,6 +164,7 @@ export function usePatientHeader(options: UsePatientHeaderOptions) {
   const openQrDialog = () => setIsQrDialogOpen(true);
   const openAddToFamilyDialog = () => setIsAddToFamilyOpen(true);
   const closeAddToFamilyDialog = () => setIsAddToFamilyOpen(false);
+  const canAddToFamily = canManageFamily && !patient?.familyId;
 
   const prefetchQrDialog = useCallback(async () => {
     const patientId = options.patientDetail.patientId;
@@ -218,6 +220,7 @@ export function usePatientHeader(options: UsePatientHeaderOptions) {
     canEditPatient,
     canDeletePatient,
     canUploadAttachments,
+    canManageFamily,
     showActionsMenu,
     contactAction,
     patientPhone,
@@ -237,6 +240,7 @@ export function usePatientHeader(options: UsePatientHeaderOptions) {
     handleCopyLinkCode,
     handleRegenerateLink,
     isAddToFamilyOpen,
+    canAddToFamily,
     openAddToFamilyDialog,
     closeAddToFamilyDialog
   };

@@ -1,13 +1,13 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api } from '@/api';
 import type { FamilyResponse } from '@/api/families/types';
+import { patientsKeys } from '@/api/patients/keys';
 import {
   CheckIcon,
   MagnifyingGlassIcon,
-  UsersFourIcon,
-  UsersIcon
+  UsersFourIcon
 } from '@phosphor-icons/react';
-import { keepPreviousData } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
@@ -17,7 +17,6 @@ import {
   AvatarFallback,
   getInitialsFromName
 } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
 import {
   Empty,
   EmptyDescription,
@@ -34,69 +33,126 @@ import { handleApiError } from '@/utils/common/handle-api-error';
 interface AddToFamilyDialogProps {
   isOpen: boolean;
   patientId: string;
+  currentFamilyId?: string | null;
   onClose: () => void;
 }
 
 export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
 
   const debouncedSearch = useDebounce(search, SEARCH_INPUT_DEBOUNCE_MS);
 
   const familiesQuery = api.families.hooks.useGetFamilies(
     debouncedSearch ? { search: debouncedSearch } : undefined,
-    { enabled: props.isOpen, placeholderData: keepPreviousData }
+    { enabled: props.isOpen }
   );
 
   const manageMembersMutation = api.families.hooks.useManageFamilyMembers();
 
   const families = familiesQuery.data?.data ?? [];
-  const isProcessing = manageMembersMutation.isPending;
+  const isProcessing = manageMembersMutation.isPending || isSaving;
 
   const selectedFamily = families.find((f) => f.id === selectedId);
-  const isSelectedAlreadyMember = selectedFamily
-    ? (selectedFamily.members ?? []).some((m) => m.id === props.patientId)
-    : false;
   const canSave =
-    selectedId !== null && !isSelectedAlreadyMember && !isProcessing;
+    !!selectedFamily &&
+    selectedFamily.id !== (props.currentFamilyId ?? null) &&
+    !isProcessing;
+
+  useEffect(() => {
+    if (!props.isOpen) {
+      return;
+    }
+
+    setSelectedId(props.currentFamilyId ?? null);
+  }, [props.currentFamilyId, props.isOpen]);
+
+  useEffect(() => {
+    if (!selectedId || familiesQuery.isLoading) return;
+    const stillExists = families.some((family) => family.id === selectedId);
+    if (!stillExists) {
+      setSelectedId(null);
+    }
+  }, [families, familiesQuery.isLoading, selectedId]);
 
   const handleSelect = (family: FamilyResponse) => {
     if (isProcessing) return;
-
-    const existingMemberIds = (family.members ?? []).map((m) => m.id);
-    if (existingMemberIds.includes(props.patientId)) return;
-
     setSelectedId(family.id === selectedId ? null : family.id);
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!selectedFamily || !canSave) return;
 
-    const existingMemberIds = (selectedFamily.members ?? []).map((m) => m.id);
-    const updatedMemberIds = [...existingMemberIds, props.patientId];
+    const selectedFamilyId = selectedFamily.id;
+    const currentFamilyId = props.currentFamilyId ?? null;
 
-    props.onClose();
-    setSearch('');
-    setSelectedId(null);
+    try {
+      setIsSaving(true);
 
-    manageMembersMutation.mutate(
-      {
-        familyId: selectedFamily.id,
+      if (currentFamilyId && currentFamilyId !== selectedFamilyId) {
+        const currentFamilyDetail =
+          await api.families.functions.getFamily(currentFamilyId);
+
+        const remainingMemberIds = (currentFamilyDetail.members ?? [])
+          .map((member) => member.id)
+          .filter((memberId) => memberId !== props.patientId);
+
+        const nextHeadPatientId =
+          currentFamilyDetail.headPatientId &&
+          remainingMemberIds.includes(currentFamilyDetail.headPatientId)
+            ? currentFamilyDetail.headPatientId
+            : (remainingMemberIds[0] ?? null);
+
+        await manageMembersMutation.mutateAsync({
+          familyId: currentFamilyId,
+          body: {
+            memberPatientIds: remainingMemberIds,
+            headPatientId: nextHeadPatientId
+          }
+        });
+      }
+
+      const familyDetail =
+        await api.families.functions.getFamily(selectedFamilyId);
+
+      const updatedMemberIds = Array.from(
+        new Set([
+          ...(familyDetail.members ?? []).map((member) => member.id),
+          props.patientId
+        ])
+      );
+
+      await manageMembersMutation.mutateAsync({
+        familyId: selectedFamilyId,
         body: {
           memberPatientIds: updatedMemberIds,
-          headPatientId: selectedFamily.headPatientId
+          headPatientId: familyDetail.headPatientId
         }
-      },
-      {
-        onSuccess: () => {
-          toast.success(t('families.toast.memberAdded'));
-        },
-        onError: (error) => {
-          handleApiError(error);
-        }
-      }
-    );
+      });
+
+      toast.success(
+        t(
+          currentFamilyId
+            ? 'families.toast.memberUpdated'
+            : 'families.toast.memberAdded'
+        )
+      );
+
+      await queryClient.invalidateQueries({
+        queryKey: patientsKeys.detail(props.patientId)
+      });
+
+      props.onClose();
+      setSearch('');
+      setSelectedId(null);
+    } catch (error) {
+      handleApiError(error);
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const handleOpenChange = (open: boolean) => {
@@ -131,7 +187,7 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
             }
           />
         </div>
-        <div className="border border-border-default rounded-xl overflow-hidden">
+        <div className="overflow-hidden">
           {familiesQuery.isLoading ? (
             <div className="flex items-center justify-center py-8">
               <LoadingSpinner color="primary" size="xs" removePadding />
@@ -161,32 +217,25 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
               className="max-h-64 overflow-y-auto overscroll-contain"
               onWheel={(e) => e.stopPropagation()}
             >
-              {families.map((family) => {
+              {families.map((family, index) => {
                 const isSelected = selectedId === family.id;
-                const existingMemberIds = (family.members ?? []).map(
-                  (m) => m.id
-                );
-                const isAlreadyMember = existingMemberIds.includes(
-                  props.patientId
-                );
 
                 return (
                   <button
                     key={family.id}
                     type="button"
-                    disabled={isProcessing || isAlreadyMember}
+                    aria-pressed={isSelected}
+                    disabled={isProcessing}
                     onClick={() => handleSelect(family)}
                     className={cn(
-                      'flex w-full items-center gap-3 px-4 py-3 text-start transition-colors cursor-pointer border-b border-border-default last:border-b-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
-                      isAlreadyMember
-                        ? 'cursor-default opacity-60 bg-transparent'
-                        : isSelected
-                          ? 'bg-secondary/40 ring-1 ring-primary/20 ring-inset'
-                          : 'hover:bg-secondary/30',
-                      isProcessing &&
-                        !isSelected &&
-                        !isAlreadyMember &&
-                        'opacity-50 cursor-default'
+                      'flex w-full items-center gap-3 rounded-xl border border-border-default bg-background-base px-3 py-3 text-start transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40',
+                      index > 0 && 'mt-3',
+                      isSelected
+                        ? 'border-primary/50 bg-secondary/35 ring-1 ring-primary/15'
+                        : 'hover:bg-background-surface',
+                      isProcessing
+                        ? 'cursor-not-allowed opacity-60'
+                        : 'cursor-pointer'
                     )}
                   >
                     <Avatar size="md" className="shrink-0">
@@ -194,44 +243,34 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
                         {getInitialsFromName(family.name)}
                       </AvatarFallback>
                     </Avatar>
-                    <div className="flex flex-col gap-0.5 min-w-0 flex-1">
-                      <span
-                        className={cn(
-                          'text-sm font-medium truncate',
-                          isAlreadyMember
-                            ? 'text-text-secondary'
-                            : 'text-text-primary'
-                        )}
-                      >
+                    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <span className="min-w-0 truncate text-sm font-medium text-text-primary">
                         {family.name}
                       </span>
                       {family.headPatientName && (
-                        <span className="text-xs text-text-tertiary truncate">
+                        <span className="truncate text-xs text-text-tertiary">
                           {family.headPatientName}
                         </span>
                       )}
                     </div>
-                    {isAlreadyMember ? (
-                      <Badge
-                        variant="outline"
-                        className="shrink-0 text-emerald-600 border-emerald-200 dark:text-emerald-400 dark:border-emerald-800"
-                      >
-                        {t('families.dialog.alreadyMember')}
-                      </Badge>
-                    ) : isSelected ? (
+                    <span
+                      className={cn(
+                        'flex size-7 shrink-0 items-center justify-center rounded-full border transition-all',
+                        isSelected
+                          ? 'border-primary/25 bg-primary/10 text-primary'
+                          : 'border-border-default bg-background-surface text-text-tertiary/40'
+                      )}
+                    >
                       <CheckIcon
-                        className="size-4 shrink-0 text-primary"
+                        className={cn(
+                          'size-4 transition-all',
+                          isSelected
+                            ? 'scale-100 opacity-100'
+                            : 'scale-75 opacity-0'
+                        )}
                         weight="bold"
                       />
-                    ) : (
-                      <span className="text-xs text-text-tertiary shrink-0 tabular-nums">
-                        <UsersIcon
-                          className="size-3.5 inline-block me-1 align-[-2px]"
-                          weight="regular"
-                        />
-                        {family.memberCount}
-                      </span>
-                    )}
+                    </span>
                   </button>
                 );
               })}

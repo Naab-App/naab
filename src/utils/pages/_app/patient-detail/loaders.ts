@@ -42,9 +42,7 @@ async function ensureInvoicesData(patientId: string) {
       null,
       api.invoices.queryOptions.list({
         patientId,
-        include: 'payments,visitDetails',
-        page: 1,
-        limit: 10
+        include: 'payments,visitDetails'
       })
     ]
   ]);
@@ -56,10 +54,9 @@ async function ensurePrescriptionsData(patientId: string) {
       null,
       api.prescriptions.queryOptions.list({
         patientId,
-        page: 1,
-        limit: 10,
         sortBy: 'createdAt',
-        sortOrder: 'desc'
+        sortOrder: 'desc',
+        limit: 100
       })
     ]
   ]);

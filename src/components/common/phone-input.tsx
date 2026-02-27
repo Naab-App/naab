@@ -13,6 +13,7 @@ import {
   PopoverContent,
   PopoverTrigger
 } from '@/components/ui/popover';
+import { useDirection } from '@/hooks/common/use-direction';
 import { usePhoneInput } from '@/hooks/common/phone-input';
 import { cn } from '@/utils/common/cn';
 
@@ -59,6 +60,7 @@ interface PhoneInputProps extends PhoneInputVariantProps {
 
 export function PhoneInput(props: PhoneInputProps) {
   const { t } = useTranslation();
+  const direction = useDirection();
   const phoneInput = usePhoneInput({
     defaultCountryCode: props.defaultCountryCode,
     value: props.value,
@@ -177,7 +179,7 @@ export function PhoneInput(props: PhoneInputProps) {
         placeholder={props.placeholder ?? t('phoneInput.phonePlaceholder')}
         disabled={props.disabled}
         className="h-full flex-1 bg-transparent ps-3 text-sm text-text-primary outline-none placeholder:text-text-tertiary"
-        dir="rtl"
+        dir={direction}
       />
       {props.name && (
         <input

@@ -23,6 +23,22 @@ export const functions = {
       return { data: null, error: null };
     }
   },
+  getFreshSession: async () => {
+    try {
+      const session = await authClient.getSession({
+        query: { disableCookieCache: true }
+      });
+      if (session.error?.status === 404) {
+        setBackendDown();
+      }
+
+      return session;
+    } catch {
+      setBackendDown();
+
+      return { data: null, error: null };
+    }
+  },
   listAccounts: async () => {
     const accounts = await authClient.listAccounts();
     if (accounts.error) {

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { ChartPolarIcon } from '@phosphor-icons/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
-import { LoadingSpinner } from '@/components/common/loading-spinner';
+import { PopularTreatmentsSkeleton } from '@/components/pages/_app/dashboard/popular-treatments-section/popular-treatments-skeleton';
 import { TreatmentList } from '@/components/pages/_app/dashboard/popular-treatments-section/treatment-list';
 import { VISIBLE_ITEM_COUNT_COLLAPSED } from '@/components/pages/_app/dashboard/popular-treatments-section/treatment-list/constants';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -14,6 +15,8 @@ import {
 } from '@/components/ui/empty';
 import { usePopularTreatmentsSection } from '@/hooks/pages/_app/dashboard/popular-treatments-section';
 import { cn } from '@/utils/common/cn';
+
+const FADE_TRANSITION = { duration: 0.2, ease: 'easeInOut' } as const;
 
 export function PopularTreatmentsSection() {
   const { t } = useTranslation();
@@ -43,30 +46,57 @@ export function PopularTreatmentsSection() {
         </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-y-3 p-0 md:p-0 flex-1">
-        {popularTreatmentsSection.isLoading ? (
-          <div className="flex items-center justify-center h-full min-h-32">
-            <LoadingSpinner size="sm" />
-          </div>
-        ) : popularTreatmentsSection.isEmpty ? (
-          <Empty>
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <ChartPolarIcon weight="duotone" className="size-4 md:size-5" />
-              </EmptyMedia>
-              <EmptyTitle>
-                {t('dashboard.popularTreatments.emptyTitle')}
-              </EmptyTitle>
-              <EmptyDescription>
-                {t('dashboard.popularTreatments.emptyDescription')}
-              </EmptyDescription>
-            </EmptyHeader>
-          </Empty>
-        ) : (
-          <TreatmentList
-            treatments={popularTreatmentsSection.treatments}
-            isExpanded={isExpanded}
-          />
-        )}
+        <AnimatePresence mode="wait" initial={false}>
+          {popularTreatmentsSection.isLoading ? (
+            <motion.div
+              key="skeleton"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={FADE_TRANSITION}
+            >
+              <PopularTreatmentsSkeleton />
+            </motion.div>
+          ) : popularTreatmentsSection.isEmpty ? (
+            <motion.div
+              key="empty"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={FADE_TRANSITION}
+            >
+              <Empty>
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <ChartPolarIcon
+                      weight="duotone"
+                      className="size-4 md:size-5"
+                    />
+                  </EmptyMedia>
+                  <EmptyTitle>
+                    {t('dashboard.popularTreatments.emptyTitle')}
+                  </EmptyTitle>
+                  <EmptyDescription>
+                    {t('dashboard.popularTreatments.emptyDescription')}
+                  </EmptyDescription>
+                </EmptyHeader>
+              </Empty>
+            </motion.div>
+          ) : (
+            <motion.div
+              key="content"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={FADE_TRANSITION}
+            >
+              <TreatmentList
+                treatments={popularTreatmentsSection.treatments}
+                isExpanded={isExpanded}
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
       </CardContent>
     </Card>
   );

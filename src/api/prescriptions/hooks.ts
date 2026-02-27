@@ -1,8 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { MutationCallbacks } from '../common/types';
 import {
-  invalidatePrescriptionDomain,
-  invalidatePrescriptionLists
+  onErrorPrescription,
+  onMutateCreatePrescription,
+  onMutateDeletePrescription,
+  onMutateUpdatePrescription,
+  onSettledPrescription
 } from './cache-utils';
 import { keys } from './keys';
 import { functions } from './requests';
@@ -59,12 +62,19 @@ export const hooks = {
       mutationKey: keys.create,
       mutationFn: (body: CreatePrescriptionRequest) =>
         functions.createPrescription(body),
+      onMutate: (variables) =>
+        onMutateCreatePrescription(queryClient, variables),
       onSuccess: (data, variables, context) => {
-        invalidatePrescriptionLists(queryClient);
         callbacks?.onSuccess?.(data, variables, context);
       },
-      onError: callbacks?.onError,
-      onSettled: callbacks?.onSettled
+      onError: (error, variables, context) => {
+        onErrorPrescription(queryClient, undefined, context);
+        callbacks?.onError?.(error, variables, context);
+      },
+      onSettled: (data, error, variables, context) => {
+        onSettledPrescription(queryClient);
+        callbacks?.onSettled?.(data, error, variables, context);
+      }
     });
   },
 
@@ -80,12 +90,19 @@ export const hooks = {
       mutationKey: keys.update,
       mutationFn: ({ prescriptionId, body }: UpdatePrescriptionVariables) =>
         functions.updatePrescription(prescriptionId, body),
+      onMutate: ({ prescriptionId, body }) =>
+        onMutateUpdatePrescription(queryClient, prescriptionId, body),
       onSuccess: (data, variables, context) => {
-        invalidatePrescriptionDomain(queryClient);
         callbacks?.onSuccess?.(data, variables, context);
       },
-      onError: callbacks?.onError,
-      onSettled: callbacks?.onSettled
+      onError: (error, variables, context) => {
+        onErrorPrescription(queryClient, variables.prescriptionId, context);
+        callbacks?.onError?.(error, variables, context);
+      },
+      onSettled: (data, error, variables, context) => {
+        onSettledPrescription(queryClient, variables.prescriptionId);
+        callbacks?.onSettled?.(data, error, variables, context);
+      }
     });
   },
 
@@ -98,12 +115,19 @@ export const hooks = {
       mutationKey: keys.delete,
       mutationFn: (prescriptionId: string) =>
         functions.deletePrescription(prescriptionId),
+      onMutate: (prescriptionId) =>
+        onMutateDeletePrescription(queryClient, prescriptionId),
       onSuccess: (data, variables, context) => {
-        invalidatePrescriptionLists(queryClient);
         callbacks?.onSuccess?.(data, variables, context);
       },
-      onError: callbacks?.onError,
-      onSettled: callbacks?.onSettled
+      onError: (error, prescriptionId, context) => {
+        onErrorPrescription(queryClient, prescriptionId, context);
+        callbacks?.onError?.(error, prescriptionId, context);
+      },
+      onSettled: (data, error, prescriptionId, context) => {
+        onSettledPrescription(queryClient, prescriptionId);
+        callbacks?.onSettled?.(data, error, prescriptionId, context);
+      }
     });
   }
 };

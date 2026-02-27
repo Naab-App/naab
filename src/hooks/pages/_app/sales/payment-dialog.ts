@@ -3,7 +3,8 @@ import { api } from '@/api';
 import type { DentistContext } from '@/api/invoices/cache-utils';
 import type {
   AddInvoicePaymentRequest,
-  InvoiceListItem
+  InvoiceListItem,
+  InvoicePersonSummary
 } from '@/api/invoices/types';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -64,6 +65,10 @@ export interface PaymentDialogState {
 }
 
 export type UsePaymentDialogHook = ReturnType<typeof usePaymentDialog>;
+
+type InvoiceParty =
+  | InvoicePersonSummary
+  | NonNullable<InvoiceListItem['patient']>;
 
 function extractDentistContext(
   invoice: InvoiceListItem | null,
@@ -493,9 +498,26 @@ export function usePaymentDialog() {
     invoiceWithDuration?.totalDurationMinutes ??
     0;
 
+  const invoicePatient: InvoiceParty | null =
+    invoiceDetailQuery.data?.patient ?? invoice?.patient ?? null;
+  const billingPatient: InvoiceParty | null =
+    invoiceDetailQuery.data?.billingPatient ??
+    invoice?.billingPatient ??
+    invoicePatient;
+  const isBillingToFamilyHead = Boolean(
+    billingPatient?.id &&
+    invoicePatient?.id &&
+    billingPatient.id !== invoicePatient.id
+  );
+
   return {
     isOpen,
     invoice,
+    invoicePatient,
+    billingPatient,
+    billToName: billingPatient?.fullName ?? '-',
+    invoicePatientName: invoicePatient?.fullName ?? '-',
+    isBillingToFamilyHead,
     source,
     visitDetails,
     selectedPatientId,

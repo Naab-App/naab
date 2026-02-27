@@ -51,22 +51,6 @@ export const useKeyboardShortcutsDialog = () => {
   );
 };
 
-export const useSwitchClinicDialog = () => {
-  const isOpen = useDialogsStore((s) => s.isOpen('switchClinic'));
-  const openFn = useDialogsStore((s) => s.open);
-  const closeFn = useDialogsStore((s) => s.close);
-  const toggleFn = useDialogsStore((s) => s.toggle);
-
-  const open = useCallback(() => openFn('switchClinic'), [openFn]);
-  const close = useCallback(() => closeFn('switchClinic'), [closeFn]);
-  const toggle = useCallback(() => toggleFn('switchClinic'), [toggleFn]);
-
-  return useMemo(
-    () => ({ isOpen, open, close, toggle }),
-    [isOpen, open, close, toggle]
-  );
-};
-
 export const useMobileSidebarDialog = () => {
   const isOpen = useDialogsStore((s) => s.isOpen('mobileSidebar'));
   const openFn = useDialogsStore((s) => s.open);

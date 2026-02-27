@@ -11,7 +11,7 @@ export function TotalVisitorsSection() {
   const sectionContent = useSectionContent({ section: totalVisitorsSection });
 
   return (
-    <Card>
+    <Card className="min-w-0 overflow-x-hidden">
       <SectionHeader
         section={totalVisitorsSection}
         toggleSlot={

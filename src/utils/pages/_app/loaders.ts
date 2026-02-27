@@ -39,37 +39,40 @@ export function getVisitsDateRangeIso(
 }
 
 export async function loader(): Promise<void> {
-  const [activeClinic] = await Promise.all([
-    ensureQueryDataWithRevalidation(api.clinics.queryOptions.active()),
-    ensureQueryDataWithRevalidation(api.branches.queryOptions.list()),
+  const activeClinicPromise = ensureQueryDataWithRevalidation(
+    api.clinics.queryOptions.active()
+  );
+
+  const nonBlockingPrefetches: Array<Promise<unknown>> = [
+    activeClinicPromise
+      .then((activeClinic) => {
+        const clinicCurrency = (
+          activeClinic as { currency?: string } | undefined
+        )?.currency as ClinicCurrency | undefined;
+        if (clinicCurrency) {
+          useCurrencyStore.getState().setCurrency(clinicCurrency);
+        }
+
+        if (!activeClinic?.id) {
+          return undefined;
+        }
+
+        return ensureQueryDataWithRevalidation(
+          api.subscriptions.queryOptions.list(activeClinic.id)
+        );
+      })
+      .catch(() => undefined),
     ensureQueryDataWithRevalidation(
       api.notifications.queryOptions.list({
         limit: 20
       })
     ),
-    preloadNotificationsPopover()
-  ]);
-
-  const nonBlockingPrefetches: Array<Promise<unknown>> = [
+    preloadNotificationsPopover(),
     ensureQueryDataWithRevalidation(
       api.clinics.queryOptions.activeMemberRole()
     ),
     ensureQueryDataWithRevalidation(api.subscriptions.queryOptions.usage())
   ];
 
-  const clinicCurrency = (activeClinic as { currency?: string } | undefined)
-    ?.currency as ClinicCurrency | undefined;
-  if (clinicCurrency) {
-    useCurrencyStore.getState().setCurrency(clinicCurrency);
-  }
-
-  if (activeClinic?.id) {
-    nonBlockingPrefetches.push(
-      ensureQueryDataWithRevalidation(
-        api.subscriptions.queryOptions.list(activeClinic.id)
-      )
-    );
-  }
-
-  await Promise.allSettled(nonBlockingPrefetches);
+  void Promise.allSettled(nonBlockingPrefetches);
 }

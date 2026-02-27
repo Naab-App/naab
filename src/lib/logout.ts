@@ -34,6 +34,27 @@ function clearPersistedQueryCache(): void {
   }
 }
 
+function clearBetterAuthCookieCache(): void {
+  try {
+    if (typeof document === 'undefined') return;
+    const cookieNames = [
+      'better-auth.session_data',
+      '__Secure-better-auth.session_data'
+    ];
+    for (const name of cookieNames) {
+      document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`;
+      document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; domain=${window.location.hostname}`;
+      const domainParts = window.location.hostname.split('.');
+      if (domainParts.length >= 2) {
+        const rootDomain = `.${domainParts.slice(-2).join('.')}`;
+        document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; domain=${rootDomain}`;
+      }
+    }
+  } catch {
+    void 0;
+  }
+}
+
 let isPerformingLogout = false;
 
 export async function performFullLogout(): Promise<void> {
@@ -53,8 +74,17 @@ export async function performFullLogout(): Promise<void> {
     }
 
     clearPersistedQueryCache();
+    clearBetterAuthCookieCache();
 
-    authClient.signOut().catch(() => undefined);
+    try {
+      await Promise.race([
+        authClient.signOut(),
+        new Promise((resolve) => setTimeout(resolve, 3000))
+      ]);
+    } catch {
+      void 0;
+    }
+
     navigateTo('/sign-in', { replace: true });
   } finally {
     setTimeout(() => {

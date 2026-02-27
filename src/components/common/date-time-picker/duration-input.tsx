@@ -7,6 +7,7 @@ interface DurationInputProps {
   onPrev?: () => void;
   hasError?: boolean;
   className?: string;
+  direction?: 'ltr' | 'rtl';
 }
 
 function formatDurationValue(hours: number, minutes: number): string {
@@ -20,6 +21,7 @@ export const DurationInput = React.forwardRef<
   { focus: () => void },
   DurationInputProps
 >((props, ref) => {
+  const isRtl = props.direction === 'rtl';
   const [isEditing, setIsEditing] = React.useState(false);
   const [editValue, setEditValue] = React.useState('');
   const inputRef = React.useRef<HTMLInputElement>(null);
@@ -103,7 +105,8 @@ export const DurationInput = React.forwardRef<
         onBlur={handleBlur}
         placeholder={displayValue}
         className={cn(
-          'bg-transparent border-none outline-none text-sm text-foreground w-full text-end',
+          'bg-transparent border-none outline-none text-sm text-foreground w-full',
+          isRtl ? 'text-end' : 'text-start',
           props.className
         )}
       />
@@ -116,7 +119,8 @@ export const DurationInput = React.forwardRef<
       onClick={handleClick}
       dir="ltr"
       className={cn(
-        'text-sm flex justify-end text-foreground text-center cursor-text w-full',
+        'text-sm text-foreground cursor-text w-full',
+        isRtl ? 'text-end' : 'text-start',
         props.className
       )}
     >

@@ -25,6 +25,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
+import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { parseNumeric } from '@/utils/common/currency';
 
 interface SidebarCatalogProps {
@@ -34,6 +35,7 @@ interface SidebarCatalogProps {
 export function SidebarCatalog(props: SidebarCatalogProps) {
   const { diagram } = props;
   const { t } = useTranslation();
+  const useVisits = useUserPreferencesStore((s) => s.appearance.useVisits);
 
   const defaultOpenSections = useMemo(() => {
     const sections: string[] = ['catalog'];
@@ -63,7 +65,9 @@ export function SidebarCatalog(props: SidebarCatalogProps) {
                       weight="bold"
                     />
                     <span className="text-sm font-semibold">
-                      {t('teethDiagram.visitTreatments')}
+                      {useVisits
+                        ? t('teethDiagram.visitTreatments')
+                        : t('teethDiagram.invoiceTreatments')}
                     </span>
                     <Badge
                       variant="secondary"

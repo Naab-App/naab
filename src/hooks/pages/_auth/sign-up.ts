@@ -119,7 +119,7 @@ export function useSignUp() {
 
           return;
         }
-        await queryClient.invalidateQueries({
+        await queryClient.removeQueries({
           queryKey: api.auth.keys.getSession
         });
         router.navigate({

@@ -83,13 +83,7 @@ export function ColorPickerPopover(props: ColorPickerPopoverProps) {
         className="absolute top-0 h-8 w-0 pointer-events-none transition-[left] duration-300 ease-out"
         style={{ left: colorPickerSection.anchorPosition.left }}
       />
-      <PopoverContent
-        className="w-72 p-0"
-        align="center"
-        onFocusOutside={(event) => event.preventDefault()}
-        onPointerDownOutside={(event) => event.preventDefault()}
-        onInteractOutside={(event) => event.preventDefault()}
-      >
+      <PopoverContent className="w-72 p-0" align="center">
         <div className="flex flex-col">
           <div
             className="p-3"

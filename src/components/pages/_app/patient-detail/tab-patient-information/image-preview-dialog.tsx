@@ -1,5 +1,4 @@
-import { DownloadSimpleIcon, ImageIcon, XIcon } from '@phosphor-icons/react';
-import { useTranslation } from 'react-i18next';
+import { ImageIcon, XIcon } from '@phosphor-icons/react';
 import { TruncateText } from '@/components/common/truncate-text';
 import {
   Dialog,
@@ -9,7 +8,6 @@ import {
   DialogTitle
 } from '@/components/dialogts/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Tooltip, TooltipPopup, TooltipTrigger } from '@/components/ui/tooltip';
 import type {
   PatientAttachment,
   PatientAttachmentsHook
@@ -23,7 +21,6 @@ interface ImagePreviewDialogProps {
 }
 
 export function ImagePreviewDialog(props: ImagePreviewDialogProps) {
-  const { t } = useTranslation();
   const attachment = props.attachment;
   if (!attachment) return null;
 
@@ -46,23 +43,6 @@ export function ImagePreviewDialog(props: ImagePreviewDialogProps) {
             </p>
           </div>
           <div className="flex items-center gap-1 shrink-0">
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <Button
-                    variant="ghost"
-                    size="iconSm"
-                    roundness="full"
-                    onClick={() =>
-                      props.patientAttachments.handleDownload(attachment)
-                    }
-                  />
-                }
-              >
-                <DownloadSimpleIcon className="size-5" />
-              </TooltipTrigger>
-              <TooltipPopup>{t('common.download')}</TooltipPopup>
-            </Tooltip>
             <DialogClose asChild>
               <Button variant="ghost" size="iconSm" roundness="full">
                 <XIcon className="size-5" />

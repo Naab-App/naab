@@ -8,7 +8,8 @@ count.txt
 .nitro
 .tanstack
 .wrangler
-.cursor
+.cursor/**
+!.cursor/*.log
 
 dev-artifacts/cache/
 dev-artifacts/typescript-reports/

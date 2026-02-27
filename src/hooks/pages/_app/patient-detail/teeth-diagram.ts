@@ -11,6 +11,8 @@ import type {
   VisitStockItemResponse
 } from '@/api/visits/types';
 import { keepPreviousData } from '@tanstack/react-query';
+import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
+import { useDebounce } from '@/hooks/common/use-debounce';
 import { usePermissions } from '@/hooks/common/use-permissions';
 import { useSession } from '@/hooks/common/use-session';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
@@ -42,6 +44,12 @@ export interface PendingTreatmentAdd {
   tempId: string;
   visitId: string;
   body: AddToothTreatmentRequest;
+  treatmentSnapshot?: {
+    name: string;
+    color: string;
+    code?: string | null;
+    price: string;
+  };
 }
 
 export interface PendingTreatmentUpdate {
@@ -140,11 +148,12 @@ function createPendingToothTreatment(options: {
   treatmentsCatalogMap: Map<string, TreatmentCatalogItem>;
   nowIso: string;
 }): VisitToothTreatment {
+  const snapshot = options.pendingTreatment.treatmentSnapshot;
   const treatment = options.treatmentsCatalogMap.get(
     options.pendingTreatment.body.treatmentId
   );
 
-  const catalogPrice = parseNumeric(treatment?.price);
+  const catalogPrice = parseNumeric(snapshot?.price ?? treatment?.price);
   const priceOverride = options.pendingTreatment.body.priceOverride;
   const effectivePrice =
     priceOverride === null || priceOverride === undefined
@@ -156,9 +165,9 @@ function createPendingToothTreatment(options: {
     visitId: options.visitId,
     toothNumber: options.pendingTreatment.body.toothNumber,
     treatmentId: options.pendingTreatment.body.treatmentId,
-    treatmentName: treatment?.name ?? 'Unknown',
-    treatmentColor: treatment?.color ?? '#888888',
-    treatmentCode: treatment?.code ?? null,
+    treatmentName: snapshot?.name ?? treatment?.name ?? 'Unknown',
+    treatmentColor: snapshot?.color ?? treatment?.color ?? '#888888',
+    treatmentCode: snapshot?.code ?? treatment?.code ?? null,
     catalogPrice,
     priceOverride: priceOverride ?? null,
     effectivePrice,
@@ -295,6 +304,10 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     null
   );
   const [catalogSearch, setCatalogSearch] = useState('');
+  const debouncedCatalogSearch = useDebounce(
+    catalogSearch,
+    SEARCH_INPUT_DEBOUNCE_MS
+  );
   const [priceOverrideDialog, setPriceOverrideDialog] =
     useState<PriceOverrideState | null>(null);
 
@@ -353,7 +366,15 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     }
   );
   const toothHistoryQuery = api.visits.hooks.useGetToothHistory(patientId);
-  const treatmentsSummaryQuery = api.treatments.hooks.useGetTreatmentsSummary();
+  const treatmentsSummaryQuery = api.treatments.hooks.useGetTreatmentsSummary(
+    {
+      isActive: 'true',
+      search: debouncedCatalogSearch.trim() || undefined
+    },
+    {
+      placeholderData: keepPreviousData
+    }
+  );
 
   const serverVisits = useMemo(
     () => visitsQuery.data?.data ?? [],
@@ -361,9 +382,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
   );
 
   const treatmentsCatalog = useMemo<TreatmentCatalogItem[]>(() => {
-    const items = treatmentsSummaryQuery.data?.data ?? [];
-
-    return items.filter((t) => t.isActive !== false);
+    return treatmentsSummaryQuery.data?.data ?? [];
   }, [treatmentsSummaryQuery.data]);
 
   const treatmentsCatalogMap = useMemo(
@@ -644,16 +663,11 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     [toothHistoryQuery.data]
   );
 
-  const filteredCatalog = useMemo(() => {
-    if (!catalogSearch.trim()) return treatmentsCatalog;
-    const search = catalogSearch.toLowerCase();
+  const filteredCatalog = treatmentsCatalog;
 
-    return treatmentsCatalog.filter(
-      (t: { name: string; code?: string | null }) =>
-        t.name.toLowerCase().includes(search) ||
-        t.code?.toLowerCase().includes(search)
-    );
-  }, [treatmentsCatalog, catalogSearch]);
+  const isCatalogFiltering =
+    catalogSearch !== debouncedCatalogSearch ||
+    treatmentsSummaryQuery.isFetching;
 
   const filteredToothHistory = useMemo(() => {
     if (!selectedToothNumber) return toothHistory;
@@ -748,6 +762,15 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
   const handleAddTreatmentToTooth = useCallback(
     (treatmentId: string, toothNumber: number) => {
       const tempId = generateTempId();
+      const treatment = treatmentsCatalogMap.get(treatmentId);
+      const treatmentSnapshot = treatment
+        ? {
+            name: treatment.name,
+            color: treatment.color,
+            code: treatment.code ?? null,
+            price: treatment.price
+          }
+        : undefined;
 
       let targetVisitId = selectedVisitId;
       let targetVisit: VisitResponse | null =
@@ -793,7 +816,8 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
             {
               tempId,
               visitId: newVisitTempId,
-              body: { toothNumber, treatmentId, priceOverride }
+              body: { toothNumber, treatmentId, priceOverride },
+              treatmentSnapshot
             }
           ]
         }));
@@ -828,7 +852,8 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
             {
               tempId,
               visitId: targetVisitId,
-              body: { toothNumber, treatmentId, priceOverride }
+              body: { toothNumber, treatmentId, priceOverride },
+              treatmentSnapshot
             }
           ]
         };
@@ -840,6 +865,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
       patientId,
       defaultBranchId,
       defaultDentistId,
+      treatmentsCatalogMap,
       useVisits
     ]
   );
@@ -1278,6 +1304,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     filteredCatalog,
     catalogSearch,
     setCatalogSearch,
+    isCatalogFiltering,
 
     toothHistory,
     filteredToothHistory,

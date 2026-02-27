@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { GC_TIME, STALE_TIME } from '../common/constants';
 import type { MutationCallbacks } from '../common/types';
 import {
   type TreatmentOptimisticContext,
@@ -29,6 +30,8 @@ export const hooks = {
     return useQuery({
       queryKey: keys.list(params),
       queryFn: () => functions.getTreatments(params),
+      staleTime: STALE_TIME.LONG,
+      gcTime: GC_TIME.LONG,
       ...options
     });
   },
@@ -42,6 +45,8 @@ export const hooks = {
     return useQuery({
       queryKey: keys.summary(params),
       queryFn: () => functions.getTreatmentsSummary(params),
+      staleTime: STALE_TIME.LONG,
+      gcTime: GC_TIME.LONG,
       ...options
     });
   },
@@ -55,6 +60,8 @@ export const hooks = {
     return useQuery({
       queryKey: keys.detail(treatmentId),
       queryFn: () => functions.getTreatment(treatmentId),
+      staleTime: STALE_TIME.LONG,
+      gcTime: GC_TIME.LONG,
       enabled: !!treatmentId,
       ...options
     });

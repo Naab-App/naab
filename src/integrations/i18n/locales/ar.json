@@ -1082,6 +1082,7 @@
   "patients": {
     "columns": {
       "name": "اسم المريض",
+      "family": "العائلة",
       "phone": "رقم الهاتف",
       "email": "البريد الإلكتروني",
       "address": "العنوان",
@@ -2452,8 +2453,8 @@
       "warningTitle": "لا يمكن التراجع عن هذا الإجراء",
       "warningDescription": "سيؤدي حذف حسابك إلى إزالة جميع بياناتك نهائياً، بما في ذلك ملفك الشخصي والإعدادات وأي معلومات مرتبطة. هذا الإجراء لا رجعة فيه.",
       "ownerWarningDescription": "أنت مالك عيادة واحدة أو أكثر. يمكنك إما نقل الملكية إلى أحد أعضاء الفريق أو حذف جميع عياداتك مع حسابك.",
-      "confirmEmailPrompt": "للتأكيد، أدخل بريدك الإلكتروني:",
-      "confirmEmailHint": "أدخل {{email}} للمتابعة",
+      "confirmEmailPrompt": "للتأكيد، أدخل Delete:",
+      "confirmEmailHint": "أدخل Delete للمتابعة",
       "cancelButton": "إلغاء",
       "confirmButton": "حذف الحساب",
       "success": "تم حذف حسابك بنجاح",
@@ -3021,6 +3022,8 @@
       "selectPatient": "اختر المريض",
       "selectPatientPlaceholder": "اختر مريضاً",
       "billTo": "الفاتورة إلى",
+      "familyHeadBadge": "رب الأسرة",
+      "patientLabel": "المريض",
       "billDate": "تاريخ الفاتورة",
       "unpaid": "غير مدفوع",
       "addTreatment": "إضافة علاج",
@@ -3914,6 +3917,7 @@
   "teethDiagram": {
     "notScheduled": "غير مجدول",
     "visits": "الزيارات",
+    "invoices": "الفواتير",
     "filters": {
       "past": "زيارات سابقة",
       "future": "زيارات قادمة",
@@ -3922,10 +3926,18 @@
       "paid": "مدفوعة",
       "partial": "مدفوعة جزئيًا"
     },
+    "invoiceFilters": {
+      "mine": "فواتيري",
+      "unpaid": "غير مدفوعة",
+      "paid": "مدفوعة",
+      "partial": "مدفوعة جزئيًا"
+    },
     "newVisit": "زيارة جديدة",
+    "newInvoice": "فاتورة جديدة",
     "treatments": "علاجات",
     "showAllVisits": "عرض جميع الزيارات",
     "noVisits": "لا توجد زيارات بعد",
+    "noInvoices": "لا توجد فواتير بعد",
     "dropToCreate": "انقر على سن لإضافة علاج",
     "dragToApply": "اسحب العلاج وأفلته على السن لتطبيقه",
     "tooth": "سن",
@@ -3943,6 +3955,7 @@
     "noTreatmentsForTooth": "لا توجد علاجات لهذا السن",
     "selectedTooth": "محدد",
     "visitTreatments": "علاجات الزيارة",
+    "invoiceTreatments": "علاجات الفاتورة",
     "treatmentCatalog": "قائمة العلاجات",
     "treatmentHistory": "سجل العلاجات",
     "searchTreatments": "البحث في العلاجات...",
@@ -3953,6 +3966,7 @@
     "addFirstTreatment": "إضافة علاج جديد",
     "noTreatmentsAdded": "لا توجد علاجات مضافة",
     "noTreatmentsInVisit": "لا توجد علاجات في هذه الزيارة",
+    "noTreatmentsInInvoice": "لا توجد علاجات في هذه الفاتورة",
     "noUsedItems": "لا توجد مواد مستخدمة",
     "total": "المجموع",
     "filteringByTooth": "تصفية حسب السن",
@@ -3986,6 +4000,11 @@
     "contextMenu": {
       "goToCalendar": "عرض سجل الزيارات",
       "goToPatientInformation": "عرض المريض"
+    },
+    "deleteInvoiceDialog": {
+      "title": "حذف الفاتورة",
+      "description": "هل أنت متأكد أنك تريد حذف فاتورة المريض {{name}}؟ لا يمكن التراجع عن هذا الإجراء.",
+      "confirmButton": "حذف الفاتورة"
     },
     "visitLocked": "الزيارة مقفلة بسبب الدفع",
     "visitLockedDescription": "تم دفع جزء من هذه الزيارة ولا يمكن تعديلها",
@@ -4078,6 +4097,7 @@
       "updated": "تم تحديث العائلة بنجاح",
       "deleted": "تم حذف العائلة بنجاح",
       "memberAdded": "تمت إضافة المريض إلى العائلة",
+      "memberUpdated": "تم تحديث بيانات عضو العائلة بنجاح",
       "memberRemoved": "تمت إزالة المريض من العائلة",
       "headSet": "تم تحديث مسؤول العائلة"
     },
@@ -4105,7 +4125,9 @@
       "noFamiliesDescription": "أنشئ عائلة أولاً لإضافة المرضى.",
       "noFamiliesFound": "لا توجد عائلات",
       "noFamiliesFoundDescription": "جرّب مصطلح بحث مختلف.",
-      "searchPlaceholder": "ابحث عن العائلات..."
+      "searchPlaceholder": "ابحث عن العائلات...",
+      "searchMembersPlaceholder": "ابحث عن الأعضاء...",
+      "noMembersFound": "لم يتم العثور على أعضاء"
     }
   }
 }

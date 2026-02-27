@@ -1,8 +1,12 @@
 import type * as React from 'react';
-import { memo, useMemo } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { type VariantProps, cva } from 'class-variance-authority';
 import { Avatar as AvatarPrimitive } from 'radix-ui';
-import { useCachedImageSrc } from '@/hooks/common/use-cached-image-src';
+import { Skeleton } from '@/components/ui/skeleton';
+import {
+  isImageSrcCached,
+  useCachedImageSrc
+} from '@/hooks/common/use-cached-image-src';
 import { getContrastForeground } from '@/utils/common/apply-preferences';
 import { cn } from '@/utils/common/cn';
 
@@ -130,9 +134,12 @@ interface UserAvatarProps extends VariantProps<typeof avatarVariants> {
   className?: string;
   fallbackClassName?: string;
   style?: React.CSSProperties;
+  showSkeletonWhileImageLoading?: boolean;
 
   variant?: 'default' | 'soft';
 }
+
+type AvatarImageLoadingStatus = 'idle' | 'loading' | 'loaded' | 'error';
 
 function resolveAvatarForeground(
   backgroundColor: string | undefined
@@ -146,6 +153,11 @@ const UserAvatar = memo(function UserAvatar(props: UserAvatarProps) {
   const initials = getInitialsFromName(props.name);
   const avatarStateKey = props.imageUrl ?? 'no-image';
   const variant = props.variant ?? 'default';
+  const [imageLoadingStatus, setImageLoadingStatus] =
+    useState<AvatarImageLoadingStatus>(() => {
+      if (!props.imageUrl) return 'error';
+      return isImageSrcCached(props.imageUrl) ? 'loaded' : 'idle';
+    });
   const colorClassName =
     variant === 'soft'
       ? getAvatarColorSoftFromName(props.name)
@@ -162,6 +174,22 @@ const UserAvatar = memo(function UserAvatar(props: UserAvatarProps) {
     };
   }, [props.style, dynamicForeground]);
 
+  useEffect(() => {
+    if (!props.imageUrl) {
+      setImageLoadingStatus('error');
+    } else {
+      setImageLoadingStatus(
+        isImageSrcCached(props.imageUrl) ? 'loaded' : 'idle'
+      );
+    }
+  }, [props.imageUrl]);
+
+  const shouldShowImageSkeleton =
+    !!props.showSkeletonWhileImageLoading &&
+    !!props.imageUrl &&
+    imageLoadingStatus !== 'loaded' &&
+    imageLoadingStatus !== 'error';
+
   return (
     <Avatar
       key={avatarStateKey}
@@ -169,15 +197,30 @@ const UserAvatar = memo(function UserAvatar(props: UserAvatarProps) {
       className={props.className}
       style={props.style}
     >
-      {props.imageUrl && <AvatarImage src={props.imageUrl} alt={props.name} />}
-      <AvatarFallback
-        size={props.size}
-        colorClassName={dynamicForeground ? undefined : colorClassName}
-        className={props.fallbackClassName}
-        style={fallbackStyle}
-      >
-        {initials}
-      </AvatarFallback>
+      {props.imageUrl && (
+        <AvatarImage
+          src={props.imageUrl}
+          alt={props.name}
+          onLoadingStatusChange={(status) => {
+            setImageLoadingStatus(status as AvatarImageLoadingStatus);
+          }}
+        />
+      )}
+      {shouldShowImageSkeleton ? (
+        <Skeleton
+          aria-hidden="true"
+          className="absolute inset-0 rounded-full"
+        />
+      ) : (
+        <AvatarFallback
+          size={props.size}
+          colorClassName={dynamicForeground ? undefined : colorClassName}
+          className={props.fallbackClassName}
+          style={fallbackStyle}
+        >
+          {initials}
+        </AvatarFallback>
+      )}
     </Avatar>
   );
 });

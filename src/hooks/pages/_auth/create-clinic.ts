@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { api } from '@/api';
+import { executeClinicSwitch } from '@/api/clinics/switch-runtime';
 import {
   type CreateClinicFormSchema,
   createClinicFormSchema
@@ -13,7 +14,7 @@ import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/create-clinic';
 import { useSession } from '@/hooks/common/use-session';
 import { useDialogsStore } from '@/stores/dialogs/store';
 import { clearQueryCacheExceptAuth } from '@/utils/common/clear-query-cache-except-auth';
-import { handleFormApiError } from '@/utils/common/handle-api-error';
+import { handleApiError, handleFormApiError } from '@/utils/common/handle-api-error';
 
 export type CreateClinicHook = ReturnType<typeof useCreateClinic>;
 
@@ -34,6 +35,7 @@ export function useCreateClinic() {
   const session = useSession();
   const closeDialog = useDialogsStore((state) => state.close);
   const createClinicMutation = api.clinics.hooks.useCreateClinic();
+  const switchClinicMutation = api.clinics.hooks.useSwitchClinic();
   const [isNavigating, setIsNavigating] = useState(false);
   const fallbackSlugId = useId();
 
@@ -81,13 +83,45 @@ export function useCreateClinic() {
     createClinicMutation.mutate(
       { name: values.clinicName, slug },
       {
-        onSuccess: async () => {
-          await clearQueryCacheExceptAuth(queryClient);
-          router.clearCache();
-
+        onSuccess: async (createdClinic) => {
           setIsNavigating(true);
-          closeDialog('mobileSidebar');
-          router.navigate({ to: '/dashboard', replace: true });
+          try {
+            let createdClinicId =
+              typeof createdClinic?.id === 'string' && createdClinic.id.length > 0
+                ? createdClinic.id
+                : null;
+
+            if (!createdClinicId) {
+              const clinics = await api.clinics.functions.getClinics();
+              const bySlug = clinics.find((clinic) => clinic.slug === slug);
+              const byName = clinics.find(
+                (clinic) => clinic.name === values.clinicName
+              );
+              createdClinicId = bySlug?.id ?? byName?.id ?? null;
+            }
+
+            if (!createdClinicId) {
+              throw new Error('Failed to resolve newly created clinic id');
+            }
+
+            await switchClinicMutation.mutateAsync({
+              organizationId: createdClinicId
+            });
+            await executeClinicSwitch({
+              queryClient,
+              router,
+              skipRouterInvalidate: true
+            });
+
+            await clearQueryCacheExceptAuth(queryClient);
+            router.clearCache();
+            closeDialog('mobileSidebar');
+            router.navigate({ to: '/dashboard', replace: true });
+          } catch (error) {
+            setIsNavigating(false);
+            handleApiError(error);
+            router.navigate({ to: '/select-clinic', replace: true });
+          }
         },
         onError: (error) => {
           handleFormApiError(error, form);

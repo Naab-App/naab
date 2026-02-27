@@ -15,6 +15,7 @@ function getIsMac(): boolean {
 
 function eventKeyToKeyIds(event: KeyboardEvent): string[] {
   const key = event.key;
+  if (!key) return [];
   const ids: string[] = [];
 
   switch (key) {

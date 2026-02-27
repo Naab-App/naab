@@ -11,6 +11,7 @@ import {
 import { IconButton } from '@/components/ui/icon-button';
 import { Separator } from '@/components/ui/separator';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
+import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { formatCurrency } from '@/utils/common/currency';
 
 interface SidebarCatalogVisitTreatmentsSectionProps {
@@ -23,6 +24,7 @@ export const SidebarCatalogVisitTreatmentsSection = memo(
     props: SidebarCatalogVisitTreatmentsSectionProps
   ) {
     const visit = props.diagram.selectedVisit;
+    const useVisits = useUserPreferencesStore((s) => s.appearance.useVisits);
 
     if (!visit) return null;
 
@@ -37,8 +39,12 @@ export const SidebarCatalogVisitTreatmentsSection = memo(
                 </EmptyMedia>
                 <EmptyTitle>
                   {props.t(
-                    'teethDiagram.noTreatmentsInVisit',
-                    'No treatments in this visit'
+                    useVisits
+                      ? 'teethDiagram.noTreatmentsInVisit'
+                      : 'teethDiagram.noTreatmentsInInvoice',
+                    useVisits
+                      ? 'No treatments in this visit'
+                      : 'No treatments in this invoice'
                   )}
                 </EmptyTitle>
               </EmptyHeader>

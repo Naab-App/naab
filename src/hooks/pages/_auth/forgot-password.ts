@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
+import { api } from '@/api';
 import { authClient } from '@/lib/auth-client';
 import {
   type ForgotPasswordFormSchema,
   createForgotPasswordFormSchema
 } from '@/schemas/pages/_auth/forgot-password';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -16,6 +18,7 @@ export type ForgotPasswordHook = ReturnType<typeof useForgotPassword>;
 export function useForgotPassword() {
   const { t } = useTranslation();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [isLoading, setIsLoading] = useState(false);
   const formSchema = useMemo(() => createForgotPasswordFormSchema(t), [t]);
   const form = useForm<ForgotPasswordFormSchema>({
@@ -37,6 +40,7 @@ export function useForgotPassword() {
 
         return;
       }
+      queryClient.removeQueries({ queryKey: api.auth.keys.getSession });
       router.navigate({
         to: '/verify-otp',
         search: { email: values.email, type: 'reset-password' },

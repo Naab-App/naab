@@ -9,7 +9,6 @@ export {
   useNavigateToVisitDialog,
   usePaymentDialog,
   useSendSmsDialog,
-  useSwitchClinicDialog,
   useVisitDetailsDialog
 } from '@/stores/dialogs/selectors';
 export {

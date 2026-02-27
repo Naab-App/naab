@@ -137,7 +137,7 @@ const TimeSlotGrid = memo(function TimeSlotGrid(props: TimeSlotGridProps) {
                   className={cn(
                     'absolute inset-x-0 transition-[top,height] duration-200 ease-out',
                     isClickable
-                      ? 'cursor-pointer active:bg-accent/50'
+                      ? 'cursor-pointer hover:bg-accent/50 active:bg-accent/50'
                       : 'cursor-default'
                   )}
                   style={{

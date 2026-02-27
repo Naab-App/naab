@@ -33,8 +33,6 @@ function useChart() {
   return context;
 }
 
-const RESIZE_DEBOUNCE_MS = 200;
-
 function ChartContainer(props: {
   id?: string;
   className?: string;
@@ -47,7 +45,23 @@ function ChartContainer(props: {
   const containerRef = React.useRef<HTMLDivElement>(null);
   const [size, setSize] = React.useState({ width: 0, height: 0 });
   const isFirstRef = React.useRef(true);
-  const timeoutRef = React.useRef<ReturnType<typeof setTimeout>>(undefined);
+  const resizeRafRef = React.useRef<number | null>(null);
+  const pendingSizeRef = React.useRef<{ width: number; height: number } | null>(
+    null
+  );
+
+  const commitSize = React.useCallback(
+    (next: { width: number; height: number }) => {
+      setSize((prev) => {
+        if (prev.width === next.width && prev.height === next.height) {
+          return prev;
+        }
+
+        return next;
+      });
+    },
+    []
+  );
 
   React.useLayoutEffect(() => {
     const el = containerRef.current;
@@ -55,13 +69,26 @@ function ChartContainer(props: {
     const { width, height } = el.getBoundingClientRect();
     if (width > 0 && height > 0) {
       isFirstRef.current = false;
-      setSize({ width: Math.round(width), height: Math.round(height) });
+      commitSize({ width: Math.round(width), height: Math.round(height) });
     }
-  }, []);
+  }, [commitSize]);
 
   React.useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
+
+    const scheduleResizeCommit = () => {
+      if (resizeRafRef.current !== null) return;
+
+      resizeRafRef.current = window.requestAnimationFrame(() => {
+        resizeRafRef.current = null;
+        const pendingSize = pendingSizeRef.current;
+        if (!pendingSize) return;
+
+        pendingSizeRef.current = null;
+        commitSize(pendingSize);
+      });
+    };
 
     const observer = new ResizeObserver((entries) => {
       const entry = entries[0];
@@ -73,22 +100,26 @@ function ChartContainer(props: {
 
       if (isFirstRef.current) {
         isFirstRef.current = false;
-        setSize(next);
+        commitSize(next);
 
         return;
       }
 
-      clearTimeout(timeoutRef.current);
-      timeoutRef.current = setTimeout(() => setSize(next), RESIZE_DEBOUNCE_MS);
+      pendingSizeRef.current = next;
+      scheduleResizeCommit();
     });
 
     observer.observe(el);
 
     return () => {
       observer.disconnect();
-      clearTimeout(timeoutRef.current);
+      if (resizeRafRef.current !== null) {
+        window.cancelAnimationFrame(resizeRafRef.current);
+        resizeRafRef.current = null;
+      }
+      pendingSizeRef.current = null;
     };
-  }, []);
+  }, [commitSize]);
 
   return (
     <ChartContext.Provider value={{ config: props.config }}>

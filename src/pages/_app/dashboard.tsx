@@ -20,7 +20,7 @@ export function DashboardPage() {
           <KpiCardsSection />
         </PermissionGate>
       </div>
-      <div className="order-2 xl:col-start-1">
+      <div className="order-2 xl:col-start-1 min-w-0">
         <PermissionGate permission={PERMISSIONS.INVOICES_READ}>
           <TotalVisitorsSection />
         </PermissionGate>

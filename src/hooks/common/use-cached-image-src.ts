@@ -41,6 +41,12 @@ function getCachedImageSrc(src: string): string | null {
   return resolvedImageSrcCache.get(src) ?? null;
 }
 
+export function isImageSrcCached(src: string | null | undefined): boolean {
+  if (!src) return false;
+  if (!shouldUseInMemoryCache(src)) return true;
+  return resolvedImageSrcCache.has(src);
+}
+
 function setCachedImageSrc(src: string, resolvedSrc: string) {
   if (resolvedImageSrcCache.has(src)) {
     resolvedImageSrcCache.delete(src);
