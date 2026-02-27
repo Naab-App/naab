@@ -37,7 +37,7 @@ export default defineConfig({
     }),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.png', 'og-image.png', 'robots.txt'],
+      includeAssets: ['favicon.png', 'robots.txt'],
       manifest: false,
       workbox: {
         cleanupOutdatedCaches: true,
