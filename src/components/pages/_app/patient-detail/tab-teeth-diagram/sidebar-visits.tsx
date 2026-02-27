@@ -10,8 +10,8 @@ import {
   UserIcon,
   XIcon
 } from '@phosphor-icons/react';
-import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { DeleteConfirmationDialog } from '@/components/dialogts/common/delete-confirmation-dialog/delete-confirmation-dialog';
+import { SidebarLoadingOverlay } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-loading-overlay';
 import { SidebarVisitCard } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-visit-card';
 import type { VisitStockItem } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/tab-teeth-diagram';
 import { Badge } from '@/components/ui/badge';
@@ -75,9 +75,16 @@ function canPayVisitInvoice(visit: {
   );
 }
 
-const FILTER_OPTIONS: VisitFilter[] = [
+const VISIT_FILTER_OPTIONS: VisitFilter[] = [
   'past',
   'future',
+  'mine',
+  'unpaid',
+  'paid',
+  'partial'
+];
+
+const INVOICE_FILTER_OPTIONS: VisitFilter[] = [
   'mine',
   'unpaid',
   'paid',
@@ -89,10 +96,18 @@ function VisitFilterBadges(props: {
   toggleFilter: (filter: VisitFilter) => void;
   currentDentistId: string | null;
   t: SidebarVisitsHook['t'];
+  useVisits: boolean;
 }) {
+  const filterOptions = props.useVisits
+    ? VISIT_FILTER_OPTIONS
+    : INVOICE_FILTER_OPTIONS;
+  const labelPrefix = props.useVisits
+    ? 'teethDiagram.filters'
+    : 'teethDiagram.invoiceFilters';
+
   return (
     <div className="flex gap-1.5 overflow-x-auto hide-scrollbar px-2 py-2 border-b border-border-default">
-      {FILTER_OPTIONS.map((filter) => {
+      {filterOptions.map((filter) => {
         if (filter === 'mine' && !props.currentDentistId) return null;
 
         const isActive = props.activeFilters.has(filter);
@@ -104,7 +119,7 @@ function VisitFilterBadges(props: {
             className="cursor-pointer shrink-0 select-none px-3 py-1 text-sm"
             onClick={() => props.toggleFilter(filter)}
           >
-            {props.t(`teethDiagram.filters.${filter}`)}
+            {props.t(`${labelPrefix}.${filter}`)}
           </Badge>
         );
       })}
@@ -286,11 +301,25 @@ export function SidebarVisits(props: SidebarVisitsProps) {
       onOpenChange={(open) => {
         if (!open) setPendingDeleteVisit(null);
       }}
-      title={t('bigCalendar.deleteVisitDialog.title')}
-      description={t('bigCalendar.deleteVisitDialog.description', {
-        name: diagram.patient?.fullName ?? ''
-      })}
-      confirmLabel={t('bigCalendar.deleteVisitDialog.confirmButton')}
+      title={
+        useVisits
+          ? t('bigCalendar.deleteVisitDialog.title')
+          : t('teethDiagram.deleteInvoiceDialog.title')
+      }
+      description={
+        useVisits
+          ? t('bigCalendar.deleteVisitDialog.description', {
+              name: diagram.patient?.fullName ?? ''
+            })
+          : t('teethDiagram.deleteInvoiceDialog.description', {
+              name: diagram.patient?.fullName ?? ''
+            })
+      }
+      confirmLabel={
+        useVisits
+          ? t('bigCalendar.deleteVisitDialog.confirmButton')
+          : t('teethDiagram.deleteInvoiceDialog.confirmButton')
+      }
       onConfirm={handleConfirmDelete}
     />
   );
@@ -304,13 +333,10 @@ export function SidebarVisits(props: SidebarVisitsProps) {
             toggleFilter={toggleFilter}
             currentDentistId={currentDentistId}
             t={t}
+            useVisits={useVisits}
           />
           <div className="relative flex-1 min-h-0 h-full">
-            {isFilterChanging && (
-              <div className="absolute inset-0 z-10 flex items-center justify-center bg-background-base/60 backdrop-blur-[1px]">
-                <LoadingSpinner size="sm" />
-              </div>
-            )}
+            <SidebarLoadingOverlay visible={isFilterChanging} />
             <div className="h-full">
               <VisitsListContent
                 {...props}
@@ -355,11 +381,21 @@ export function SidebarVisits(props: SidebarVisitsProps) {
             roundness="full"
             className="fixed end-4 z-40 size-12 rounded-full shadow-sm transition-transform duration-200 active:scale-95"
             style={{ bottom: 'calc(env(safe-area-inset-bottom) + 5rem)' }}
-            aria-label={t('patientDetail.tabs.visitHistory')}
+            aria-label={
+              useVisits
+                ? t('patientDetail.tabs.visitHistory')
+                : t('patientDetail.tabs.invoices')
+            }
           >
-            <CalendarBlankIcon className="size-5" weight="duotone" />
+            {useVisits ? (
+              <CalendarBlankIcon className="size-5" weight="duotone" />
+            ) : (
+              <ReceiptIcon className="size-5" weight="duotone" />
+            )}
             <span className="sr-only">
-              {t('patientDetail.tabs.visitHistory')}
+              {useVisits
+                ? t('patientDetail.tabs.visitHistory')
+                : t('patientDetail.tabs.invoices')}
             </span>
           </Button>
         </DrawerTrigger>
@@ -388,13 +424,10 @@ export function SidebarVisits(props: SidebarVisitsProps) {
               toggleFilter={toggleFilter}
               currentDentistId={currentDentistId}
               t={t}
+              useVisits={useVisits}
             />
             <div className="relative flex-1 min-h-0">
-              {isFilterChanging && (
-                <div className="absolute inset-0 z-10 flex items-center justify-center bg-background-base/60 backdrop-blur-[1px]">
-                  <LoadingSpinner size="sm" />
-                </div>
-              )}
+              <SidebarLoadingOverlay visible={isFilterChanging} />
               <div className="h-full overflow-y-auto hide-scrollbar">
                 <VisitsListContent
                   {...props}

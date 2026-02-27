@@ -86,7 +86,7 @@ function handleShortcut(
 
 function createKeyDownHandler() {
   return (event: KeyboardEvent) => {
-    if (event.defaultPrevented || event.isComposing) return;
+    if (!event.key || event.defaultPrevented || event.isComposing) return;
     if (useConnectionStore.getState().issue) return;
 
     const target =

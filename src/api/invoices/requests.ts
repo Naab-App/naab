@@ -7,6 +7,7 @@ import type {
   CreateInvoiceRequest,
   CreateInvoiceResponse,
   GetInvoicesQueryParams,
+  InvoiceResponse,
   IssueInvoiceResponse,
   UpdateInvoiceRequest,
   UpdateInvoiceResponse
@@ -33,7 +34,7 @@ async function getInvoiceFn(invoiceId: string) {
     throw new Error('No data returned from get invoice');
   }
 
-  return response.data;
+  return response.data as InvoiceResponse;
 }
 
 async function createInvoiceFn(body: CreateInvoiceRequest) {

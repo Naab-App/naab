@@ -1,6 +1,6 @@
 import { useCallback, useEffect } from 'react';
 import { api, setLoggingOutGlobal } from '@/api';
-import { authClient } from '@/lib/auth-client';
+import { performFullLogout } from '@/lib/logout';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { useShallow } from 'zustand/react/shallow';
@@ -60,13 +60,8 @@ export function useAuthLayout() {
   }, [navigate, queryClient, shouldRedirectGuest]);
 
   const handleSignOut = useCallback(() => {
-    setLoggingOutGlobal(true);
-    setLoggingOut(true);
-    queryClient.cancelQueries();
-    queryClient.clear();
-    navigate({ to: '/sign-in', replace: true });
-    authClient.signOut().catch(() => undefined);
-  }, [setLoggingOut, queryClient, navigate]);
+    performFullLogout();
+  }, []);
 
   return {
     shouldShowSignOut,

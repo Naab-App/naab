@@ -17,6 +17,8 @@ import {
   onSettledSyncVisitInvoices,
   onSettledVisit,
   seedInvoiceCachesFromSyncedVisits,
+  setVisitCreatedFromResponse,
+  setVisitFromResponse,
   setVisitListDataFromBatchSync
 } from './cache-utils';
 import { keys } from './keys';
@@ -33,14 +35,6 @@ import type {
   VisitResponse,
   VisitsQueryOptions
 } from './types';
-
-interface UpdateVisitMutationOptions extends MutationCallbacks<
-  VisitResponse,
-  UpdateVisitMutationVariables,
-  VisitOptimisticContext
-> {
-  invalidateOnSuccess?: boolean;
-}
 
 export const hooks = {
   useGetVisits: (
@@ -105,16 +99,30 @@ export const hooks = {
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
-        onSettledVisit(queryClient, variables.patientId);
+        onSettledVisit(queryClient, variables.patientId, undefined, error);
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
+        if (context?.tempVisitId) {
+          setVisitCreatedFromResponse(
+            queryClient,
+            context.tempVisitId,
+            data,
+            variables.patientId
+          );
+        }
         options?.onSuccess?.(data, variables, context);
       }
     });
   },
 
-  useUpdateVisit: (options?: UpdateVisitMutationOptions) => {
+  useUpdateVisit: (
+    options?: MutationCallbacks<
+      VisitResponse,
+      UpdateVisitMutationVariables,
+      VisitOptimisticContext
+    >
+  ) => {
     const queryClient = useQueryClient();
 
     return useMutation({
@@ -137,12 +145,16 @@ export const hooks = {
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
-        if (options?.invalidateOnSuccess !== false) {
-          onSettledVisit(queryClient, variables.patientId, variables.visitId);
-        }
+        onSettledVisit(
+          queryClient,
+          variables.patientId,
+          variables.visitId,
+          error
+        );
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
+        setVisitFromResponse(queryClient, variables.visitId, data);
         options?.onSuccess?.(data, variables, context);
       }
     });
@@ -177,7 +189,12 @@ export const hooks = {
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
-        onSettledVisit(queryClient, variables.patientId, variables.visitId);
+        onSettledVisit(
+          queryClient,
+          variables.patientId,
+          variables.visitId,
+          error
+        );
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {

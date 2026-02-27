@@ -1057,6 +1057,7 @@
   "patients": {
     "columns": {
       "name": "Patient Name",
+      "family": "Family",
       "phone": "Phone",
       "email": "Email",
       "address": "Address",
@@ -2050,7 +2051,7 @@
   "sidebar": {
     "brandName": "My Smart Clinic",
     "globalSearch": {
-      "placeholder": "Search anything quickly",
+      "placeholder": "Search anything..",
       "ariaLabel": "Open command palette"
     },
     "upgradeReminder": {
@@ -2375,8 +2376,8 @@
       "warningTitle": "This action cannot be undone",
       "warningDescription": "Deleting your account will permanently remove all your data, including your profile, settings, and any associated information. This action is irreversible.",
       "ownerWarningDescription": "You are the owner of one or more clinics. You can either transfer ownership to another staff member or delete all your clinics along with your account.",
-      "confirmEmailPrompt": "To confirm, enter your email address:",
-      "confirmEmailHint": "Enter {{email}} to proceed",
+      "confirmEmailPrompt": "To confirm, type Delete:",
+      "confirmEmailHint": "Type Delete to proceed",
       "cancelButton": "Cancel",
       "confirmButton": "Delete Account",
       "success": "Your account has been deleted successfully",
@@ -2908,6 +2909,8 @@
       "selectPatient": "Select Patient",
       "selectPatientPlaceholder": "Select a patient",
       "billTo": "BILL TO",
+      "familyHeadBadge": "Family Head",
+      "patientLabel": "Patient",
       "billDate": "BILL DATE",
       "unpaid": "UNPAID",
       "addTreatment": "Add Treatment",
@@ -3737,6 +3740,7 @@
   "teethDiagram": {
     "notScheduled": "Not scheduled",
     "visits": "Visits",
+    "invoices": "Invoices",
     "filters": {
       "past": "Past visits",
       "future": "Upcoming visits",
@@ -3745,7 +3749,14 @@
       "paid": "Paid",
       "partial": "Partially paid"
     },
+    "invoiceFilters": {
+      "mine": "My invoices",
+      "unpaid": "Unpaid",
+      "paid": "Paid",
+      "partial": "Partially paid"
+    },
     "newVisit": "New visit",
+    "newInvoice": "New invoice",
     "addTreatment": "Add treatment",
     "searchAddTreatment": "Search and add treatment...",
     "removeTreatment": "Remove treatment",
@@ -3754,6 +3765,7 @@
     "treatments": "treatments",
     "showAllVisits": "Show all visits",
     "noVisits": "No visits yet",
+    "noInvoices": "No invoices yet",
     "dropToCreate": "Drop a treatment on a tooth to start",
     "dragToApply": "Drag a treatment onto a tooth to apply",
     "tooth": "Tooth",
@@ -3766,6 +3778,7 @@
     "noTreatmentsForTooth": "No treatments for this tooth",
     "selectedTooth": "Selected",
     "visitTreatments": "Visit Treatments",
+    "invoiceTreatments": "Invoice Treatments",
     "treatmentCatalog": "Treatment Catalog",
     "treatmentHistory": "Treatment History",
     "searchTreatments": "Search treatments...",
@@ -3776,6 +3789,7 @@
     "addFirstTreatment": "Add a new treatment",
     "noTreatmentsAdded": "No treatments added",
     "noTreatmentsInVisit": "No treatments in this visit",
+    "noTreatmentsInInvoice": "No treatments in this invoice",
     "noUsedItems": "No used items",
     "total": "Total",
     "filteringByTooth": "Filtering by tooth",
@@ -3809,6 +3823,11 @@
     "contextMenu": {
       "goToCalendar": "Go to Patient Calendar",
       "goToPatientInformation": "Go to Patient Information"
+    },
+    "deleteInvoiceDialog": {
+      "title": "Delete Invoice",
+      "description": "Are you sure you want to delete the invoice for {{name}}? This action cannot be undone.",
+      "confirmButton": "Delete Invoice"
     },
     "visitLocked": "Visit is locked due to payment",
     "visitLockedDescription": "This visit has been partially paid and cannot be modified",
@@ -3885,6 +3904,7 @@
       "updated": "Family updated successfully",
       "deleted": "Family deleted successfully",
       "memberAdded": "Patient added to family",
+      "memberUpdated": "Family member updated successfully",
       "memberRemoved": "Patient removed from family",
       "headSet": "Family head updated"
     },
@@ -3909,7 +3929,9 @@
       "noFamiliesDescription": "Create a family first to add patients.",
       "noFamiliesFound": "No families found",
       "noFamiliesFoundDescription": "Try a different search term.",
-      "searchPlaceholder": "Search families..."
+      "searchPlaceholder": "Search families...",
+      "searchMembersPlaceholder": "Search members...",
+      "noMembersFound": "No members found"
     }
   }
 }

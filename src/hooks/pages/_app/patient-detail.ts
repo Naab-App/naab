@@ -40,6 +40,7 @@ export interface PatientData {
   notes?: string | null;
   avatar?: string | null;
   primaryDentistId?: string | null;
+  familyId?: string | null;
   dentitionType: 'adult' | 'child';
   organizationId: string;
   createdAt: string;
@@ -114,6 +115,9 @@ export function usePatientDetail(params: UsePatientDetailParams) {
       notes: patientData.notes ?? null,
       avatar: patientData.photoUrl ?? null,
       primaryDentistId: patientData.primaryDentistId ?? null,
+      familyId:
+        (patientData as PatientResponse & { familyId?: string | null })
+          .familyId ?? null,
       dentitionType:
         ((patientData as PatientResponse & { dentitionType?: string })
           .dentitionType as 'adult' | 'child') ?? 'adult',

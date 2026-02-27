@@ -1,9 +1,269 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { patientsKeys } from '../patients/keys';
+import type { PatientResponse } from '../patients/types';
 import { allergiesKeys } from './keys';
+import type {
+  AllergyListResponse,
+  AllergyResponse,
+  AssignPatientAllergiesRequest,
+  CreateAllergyRequest,
+  PatientAllergiesResponse,
+  UpdateAllergyRequest
+} from './types';
+
+export interface AllergyOptimisticContext {
+  previousList: AllergyListResponse | undefined;
+}
+
+export interface PatientAllergyOptimisticContext {
+  previousPatientAllergies: PatientAllergiesResponse | undefined;
+  previousPatientDetail: PatientResponse | undefined;
+}
+
+export async function onMutateCreateAllergy(
+  queryClient: QueryClient,
+  newAllergy: CreateAllergyRequest
+): Promise<AllergyOptimisticContext> {
+  await queryClient.cancelQueries({ queryKey: allergiesKeys.lists() });
+
+  const previousList = queryClient.getQueryData<AllergyListResponse>(
+    allergiesKeys.lists()
+  );
+
+  const optimisticAllergy: AllergyResponse = {
+    id: crypto.randomUUID(),
+    name: newAllergy.name,
+    description: newAllergy.description ?? null,
+    dangerLevel: newAllergy.dangerLevel,
+    organizationId: '',
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  };
+
+  queryClient.setQueriesData<AllergyListResponse>(
+    { queryKey: allergiesKeys.lists() },
+    (old) => {
+      if (!old) return old;
+
+      return { ...old, data: [...old.data, optimisticAllergy] };
+    }
+  );
+
+  return { previousList };
+}
+
+export async function onMutateUpdateAllergy(
+  queryClient: QueryClient,
+  allergyId: string,
+  updates: UpdateAllergyRequest
+): Promise<AllergyOptimisticContext> {
+  await queryClient.cancelQueries({ queryKey: allergiesKeys.lists() });
+
+  const previousList = queryClient.getQueryData<AllergyListResponse>(
+    allergiesKeys.lists()
+  );
+
+  queryClient.setQueriesData<AllergyListResponse>(
+    { queryKey: allergiesKeys.lists() },
+    (old) => {
+      if (!old) return old;
+
+      return {
+        ...old,
+        data: old.data.map((allergy) =>
+          allergy.id === allergyId
+            ? { ...allergy, ...updates, updatedAt: new Date().toISOString() }
+            : allergy
+        )
+      };
+    }
+  );
+
+  return { previousList };
+}
+
+export async function onMutateDeleteAllergy(
+  queryClient: QueryClient,
+  allergyId: string
+): Promise<AllergyOptimisticContext> {
+  await queryClient.cancelQueries({ queryKey: allergiesKeys.lists() });
+
+  const previousList = queryClient.getQueryData<AllergyListResponse>(
+    allergiesKeys.lists()
+  );
+
+  queryClient.setQueriesData<AllergyListResponse>(
+    { queryKey: allergiesKeys.lists() },
+    (old) => {
+      if (!old) return old;
+
+      return {
+        ...old,
+        data: old.data.filter((allergy) => allergy.id !== allergyId)
+      };
+    }
+  );
+
+  return { previousList };
+}
+
+export function onErrorAllergy(
+  queryClient: QueryClient,
+  context: AllergyOptimisticContext | undefined
+): void {
+  if (!context) return;
+
+  queryClient.invalidateQueries({ queryKey: allergiesKeys.lists() });
+}
 
 export function onSettledAllergy(queryClient: QueryClient): void {
   queryClient.invalidateQueries({ queryKey: allergiesKeys.all });
+}
+
+export async function onMutateAssignPatientAllergies(
+  queryClient: QueryClient,
+  patientId: string,
+  body: AssignPatientAllergiesRequest
+): Promise<PatientAllergyOptimisticContext> {
+  await queryClient.cancelQueries({
+    queryKey: allergiesKeys.patientAllergyList(patientId)
+  });
+  await queryClient.cancelQueries({
+    queryKey: patientsKeys.detail(patientId)
+  });
+
+  const previousPatientAllergies =
+    queryClient.getQueryData<PatientAllergiesResponse>(
+      allergiesKeys.patientAllergyList(patientId)
+    );
+  const previousPatientDetail = queryClient.getQueryData<PatientResponse>(
+    patientsKeys.detail(patientId)
+  );
+
+  const allergyListData = queryClient.getQueryData<AllergyListResponse>(
+    allergiesKeys.lists()
+  );
+  const allergyMap = new Map(
+    (allergyListData?.data ?? []).map((a) => [a.id, a])
+  );
+
+  const newPatientAllergies: PatientAllergiesResponse['data'] =
+    body.allergyIds.map((allergyId) => {
+      const existing = previousPatientAllergies?.data.find(
+        (pa) => pa.allergyId === allergyId
+      );
+      if (existing) return existing;
+
+      const allergy = allergyMap.get(allergyId);
+
+      return {
+        id: crypto.randomUUID(),
+        allergyId,
+        name: allergy?.name ?? '',
+        description: allergy?.description ?? null,
+        dangerLevel: allergy?.dangerLevel ?? 'normal'
+      };
+    });
+
+  queryClient.setQueryData<PatientAllergiesResponse>(
+    allergiesKeys.patientAllergyList(patientId),
+    { data: newPatientAllergies }
+  );
+
+  if (previousPatientDetail) {
+    const hasDangerAllergy = newPatientAllergies.some(
+      (a) => a.dangerLevel === 'danger'
+    );
+
+    queryClient.setQueryData<PatientResponse>(patientsKeys.detail(patientId), {
+      ...previousPatientDetail,
+      allergies: newPatientAllergies.map((a) => ({
+        id: a.id,
+        allergyId: a.allergyId,
+        name: a.name,
+        dangerLevel: a.dangerLevel
+      })),
+      hasDangerAllergy
+    });
+  }
+
+  return { previousPatientAllergies, previousPatientDetail };
+}
+
+export async function onMutateRemovePatientAllergy(
+  queryClient: QueryClient,
+  patientId: string,
+  allergyId: string
+): Promise<PatientAllergyOptimisticContext> {
+  await queryClient.cancelQueries({
+    queryKey: allergiesKeys.patientAllergyList(patientId)
+  });
+  await queryClient.cancelQueries({
+    queryKey: patientsKeys.detail(patientId)
+  });
+
+  const previousPatientAllergies =
+    queryClient.getQueryData<PatientAllergiesResponse>(
+      allergiesKeys.patientAllergyList(patientId)
+    );
+  const previousPatientDetail = queryClient.getQueryData<PatientResponse>(
+    patientsKeys.detail(patientId)
+  );
+
+  queryClient.setQueryData<PatientAllergiesResponse>(
+    allergiesKeys.patientAllergyList(patientId),
+    (old) => {
+      if (!old) return old;
+
+      return {
+        ...old,
+        data: old.data.filter((a) => a.allergyId !== allergyId)
+      };
+    }
+  );
+
+  if (previousPatientDetail) {
+    const remainingAllergies = (previousPatientAllergies?.data ?? []).filter(
+      (a) => a.allergyId !== allergyId
+    );
+    const hasDangerAllergy = remainingAllergies.some(
+      (a) => a.dangerLevel === 'danger'
+    );
+
+    queryClient.setQueryData<PatientResponse>(patientsKeys.detail(patientId), {
+      ...previousPatientDetail,
+      allergies: remainingAllergies.map((a) => ({
+        id: a.id,
+        allergyId: a.allergyId,
+        name: a.name,
+        dangerLevel: a.dangerLevel
+      })),
+      hasDangerAllergy
+    });
+  }
+
+  return { previousPatientAllergies, previousPatientDetail };
+}
+
+export function onErrorPatientAllergy(
+  queryClient: QueryClient,
+  patientId: string,
+  context: PatientAllergyOptimisticContext | undefined
+): void {
+  if (!context) return;
+
+  if (context.previousPatientAllergies) {
+    queryClient.setQueryData(
+      allergiesKeys.patientAllergyList(patientId),
+      context.previousPatientAllergies
+    );
+  }
+  if (context.previousPatientDetail) {
+    queryClient.setQueryData(
+      patientsKeys.detail(patientId),
+      context.previousPatientDetail
+    );
+  }
 }
 
 export function onSettledPatientAllergy(

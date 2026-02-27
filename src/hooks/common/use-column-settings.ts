@@ -175,7 +175,7 @@ function buildDefaultColumns<TData>(
     .map((col) => ({
       id: getColumnId(col),
       header: getColumnHeader(col),
-      visible: true
+      visible: col.meta?.columnSettingsDefaultVisible ?? true
     }))
     .filter((col) => !isUtilityColumn(col.id, col.header));
 }

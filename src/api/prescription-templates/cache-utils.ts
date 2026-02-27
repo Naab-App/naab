@@ -1,17 +1,57 @@
-import type { QueryClient } from '@tanstack/react-query';
+import type { OptimisticContext } from '../common/cache-utils-factory';
+import { createCacheUtils } from '../common/cache-utils-factory';
 import { keys } from './keys';
+import type {
+  CreatePrescriptionTemplateRequest,
+  PrescriptionTemplateListResponse,
+  PrescriptionTemplateResponse,
+  UpdatePrescriptionTemplateRequest
+} from './types';
 
-export function invalidateTemplateDomain(queryClient: QueryClient) {
-  queryClient.invalidateQueries({ queryKey: keys.all });
-}
+type TemplateListItem = PrescriptionTemplateListResponse['data'][number];
 
-export function invalidateTemplateLists(queryClient: QueryClient) {
-  queryClient.invalidateQueries({ queryKey: keys.lists() });
-}
+export type TemplateOptimisticContext = OptimisticContext<
+  PrescriptionTemplateResponse,
+  PrescriptionTemplateListResponse
+>;
 
-export function invalidateTemplateDetail(
-  queryClient: QueryClient,
-  templateId: string
-) {
-  queryClient.invalidateQueries({ queryKey: keys.detail(templateId) });
-}
+const cacheUtils = createCacheUtils<
+  PrescriptionTemplateResponse,
+  PrescriptionTemplateListResponse,
+  CreatePrescriptionTemplateRequest,
+  UpdatePrescriptionTemplateRequest,
+  TemplateListItem
+>({
+  keys: {
+    all: keys.all,
+    lists: keys.lists,
+    detail: keys.detail
+  },
+  createOptimisticItem: (newTemplate) => ({
+    id: crypto.randomUUID(),
+    name: newTemplate.name,
+    organizationId: '',
+    medications: newTemplate.medications.map((med, index) => ({
+      id: crypto.randomUUID(),
+      templateId: '',
+      drugName: med.drugName,
+      dosage: med.dosage ?? null,
+      route: med.route ?? null,
+      frequency: med.frequency ?? null,
+      duration: med.duration ?? null,
+      specialInstructions: med.specialInstructions ?? null,
+      sortOrder: med.sortOrder ?? index,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    })),
+    medicationCount: newTemplate.medications.length,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  })
+});
+
+export const onMutateCreateTemplate = cacheUtils.onMutateCreate;
+export const onMutateUpdateTemplate = cacheUtils.onMutateUpdate;
+export const onMutateDeleteTemplate = cacheUtils.onMutateDelete;
+export const onErrorTemplate = cacheUtils.onError;
+export const onSettledTemplate = cacheUtils.onSettled;

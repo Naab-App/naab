@@ -22,6 +22,7 @@ import type {
 import { COMMAND_PALETTE_GROUPS } from '@/constants/core/command-palette';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { useDebounce } from '@/hooks/common/use-debounce';
+import { useDirection } from '@/hooks/common/use-direction';
 import { usePermissions } from '@/hooks/common/use-permissions';
 import { useDialogsStore } from '@/stores/dialogs/store';
 import {
@@ -804,8 +805,14 @@ export function useCommandPalette() {
     return Boolean(selected?.onOpenSubLevel);
   }, [selectedId, flatItems]);
 
-  const drillInKey: 'ArrowLeft' | 'ArrowRight' = 'ArrowLeft';
-  const backKey: 'ArrowLeft' | 'ArrowRight' = 'ArrowRight';
+  const direction = useDirection();
+  const isRtl = direction === 'rtl';
+  const drillInKey: 'ArrowLeft' | 'ArrowRight' = isRtl
+    ? 'ArrowLeft'
+    : 'ArrowRight';
+  const backKey: 'ArrowLeft' | 'ArrowRight' = isRtl
+    ? 'ArrowRight'
+    : 'ArrowLeft';
 
   const canGoBackRef = useRef(canGoBack);
   canGoBackRef.current = canGoBack;
@@ -838,7 +845,7 @@ export function useCommandPalette() {
       event.stopPropagation();
       goBack();
     },
-    [goBack, openSubLevel]
+    [drillInKey, backKey, goBack, openSubLevel]
   );
 
   return {

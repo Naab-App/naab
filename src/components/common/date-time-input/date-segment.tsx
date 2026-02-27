@@ -8,6 +8,7 @@ interface DateSegmentProps {
   autoFocus?: boolean;
   hasError?: boolean;
   className?: string;
+  direction?: 'ltr' | 'rtl';
 }
 
 export const DateSegment = React.forwardRef<
@@ -15,6 +16,7 @@ export const DateSegment = React.forwardRef<
   DateSegmentProps
 >((props, ref) => {
   const { value, autoFocus, onInput, onNext, className } = props;
+  const isRtl = props.direction === 'rtl';
   const [isEditing, setIsEditing] = React.useState(false);
   const [editValue, setEditValue] = React.useState('');
   const inputRef = React.useRef<HTMLInputElement>(null);
@@ -98,7 +100,8 @@ export const DateSegment = React.forwardRef<
         onBlur={handleBlur}
         placeholder={value}
         className={cn(
-          'bg-transparent border-none outline-none text-sm text-foreground w-full text-end',
+          'bg-transparent border-none outline-none text-sm text-foreground w-full',
+          isRtl ? 'text-end' : 'text-start',
           className
         )}
       />
@@ -110,7 +113,8 @@ export const DateSegment = React.forwardRef<
       type="button"
       onClick={handleClick}
       className={cn(
-        'text-sm text-foreground text-start cursor-text',
+        'text-sm text-foreground cursor-text',
+        isRtl ? 'text-end' : 'text-start',
         className
       )}
     >

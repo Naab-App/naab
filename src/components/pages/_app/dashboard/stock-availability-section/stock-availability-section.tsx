@@ -21,6 +21,8 @@ export function StockAvailabilitySection(props: StockAvailabilitySectionProps) {
     handleRestock
   } = props.stockAvailabilitySection;
 
+  const isLoading = stockOverviewQuery.isLoading;
+
   return (
     <Card
       ref={containerRef}
@@ -30,15 +32,16 @@ export function StockAvailabilitySection(props: StockAvailabilitySectionProps) {
       <StockSectionHeader />
       <CardContent className="flex flex-col gap-y-5 p-0 md:p-0 flex-1 min-h-0 overflow-hidden">
         <div className="shrink-0">
-          <StockProgressWithLegend segments={segments} />
+          <StockProgressWithLegend segments={segments} isLoading={isLoading} />
         </div>
-        <LowStockList
-          items={criticalItems}
-          onRestock={handleRestock}
-          showQuantity={showQuantity}
-          isLoading={stockOverviewQuery.isLoading}
-          branches={branches}
-        />
+        {!isLoading && (
+          <LowStockList
+            items={criticalItems}
+            onRestock={handleRestock}
+            showQuantity={showQuantity}
+            branches={branches}
+          />
+        )}
       </CardContent>
       <RestockDialog restockDialog={restockDialog} branches={branches} />
     </Card>

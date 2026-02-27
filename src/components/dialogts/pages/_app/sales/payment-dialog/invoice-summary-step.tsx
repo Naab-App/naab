@@ -2,6 +2,7 @@ import { ReceiptIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { StepsDialogStep } from '@/components/dialogts/common/steps-dialog/steps-dialog-step';
 import { TreatmentsTable } from '@/components/dialogts/pages/_app/sales/payment-dialog/treatments-table';
+import { Badge } from '@/components/ui/badge';
 import type { UsePaymentDialogHook } from '@/hooks/pages/_app/sales/payment-dialog';
 import { formatCurrency } from '@/utils/common/currency';
 import { formatDate } from '@/utils/common/date-format';
@@ -9,7 +10,9 @@ import { formatDate } from '@/utils/common/date-format';
 interface InvoiceSummaryStepProps {
   paymentDialog: UsePaymentDialogHook;
   dialogTitle: string;
-  patientName: string;
+  billToName: string;
+  invoicePatientName: string;
+  isBillingToFamilyHead: boolean;
 }
 
 export function InvoiceSummaryStep(props: InvoiceSummaryStepProps) {
@@ -39,9 +42,19 @@ export function InvoiceSummaryStep(props: InvoiceSummaryStepProps) {
             <p className="text-xs text-text-secondary mb-0.5">
               {t('sales.paymentDialog.billTo')}
             </p>
-            <p className="text-text-primary text-sm font-medium">
-              {props.patientName}
-            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-text-primary text-sm font-medium">
+                {props.billToName}
+              </p>
+              {props.isBillingToFamilyHead ? (
+                <Badge
+                  variant="warning"
+                  className="h-5 rounded-full px-2 text-[10px] font-semibold"
+                >
+                  {t('sales.paymentDialog.familyHeadBadge')}
+                </Badge>
+              ) : null}
+            </div>
           </div>
           <div className="text-end">
             <p className="text-xs text-text-secondary mb-0.5">

@@ -186,8 +186,10 @@ export function CommandPaletteLayout(props: CommandPaletteLayoutProps) {
       }
 
       const dialogsStore = useDialogsStore.getState();
+      const key = event.key;
+      if (!key) return;
       const isKShortcut =
-        (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k';
+        (event.metaKey || event.ctrlKey) && key.toLowerCase() === 'k';
       if (isKShortcut) {
         event.preventDefault();
         event.stopPropagation();

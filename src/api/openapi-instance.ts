@@ -74,7 +74,6 @@ function isOnAuthRoute(): boolean {
 }
 
 let isRedirectingToSignIn = false;
-let isRefreshingSession = false;
 let refreshPromise: Promise<boolean> | null = null;
 let isLoggingOutGlobal = false;
 
@@ -109,15 +108,14 @@ function handleUnauthorized(): void {
 }
 
 async function verifySession(): Promise<boolean> {
-  if (isRefreshingSession && refreshPromise) {
+  if (refreshPromise) {
     return refreshPromise;
   }
 
-  isRefreshingSession = true;
   refreshPromise = (async () => {
     try {
       const response = await fetch(
-        `${appEnv.VITE_API_BASE_URL}/api/auth/get-session`,
+        `${appEnv.VITE_API_BASE_URL}/api/auth/get-session?disableCookieCache=true`,
         { credentials: 'include' }
       );
       if (response.ok) {
@@ -134,7 +132,6 @@ async function verifySession(): Promise<boolean> {
     } catch {
       return false;
     } finally {
-      isRefreshingSession = false;
       refreshPromise = null;
     }
   })();

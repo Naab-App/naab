@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { GC_TIME, STALE_TIME } from '../common/constants';
 import type { MutationCallbacks } from '../common/types';
 import { keys } from './keys';
 import { functions } from './requests';
@@ -19,6 +20,8 @@ export const hooks = {
     return useQuery({
       queryKey: keys.list(params),
       queryFn: () => functions.getExports(params),
+      staleTime: STALE_TIME.DEFAULT,
+      gcTime: GC_TIME.DEFAULT,
       ...options
     });
   },
@@ -32,6 +35,8 @@ export const hooks = {
     return useQuery({
       queryKey: keys.detail(exportId),
       queryFn: () => functions.getExport(exportId),
+      staleTime: STALE_TIME.DEFAULT,
+      gcTime: GC_TIME.DEFAULT,
       enabled: !!exportId,
       ...options
     });

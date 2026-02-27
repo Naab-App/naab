@@ -18,7 +18,12 @@ export const Route = createRootRoute({
     const targetRoute = matches[matches.length - 1];
     const routePath = (targetRoute?.fullPath ??
       '/') as FileRouteTypes['fullPaths'];
-    await guardRoute(routePath);
+
+    const guardResult = guardRoute(routePath);
+
+    if (guardResult instanceof Promise) {
+      await guardResult;
+    }
   },
   component: () => <RootShell />,
   notFoundComponent: () => <NotFound />

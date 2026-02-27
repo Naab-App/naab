@@ -6,12 +6,14 @@ import { cn } from '@/utils/common/cn';
 
 interface CalendarPickerProps {
   dateTimePicker: UseDateTimePickerReturn;
+  direction?: 'ltr' | 'rtl';
 }
 
 const WEEK_DAY_KEYS = ['su', 'mo', 'tu', 'we', 'th', 'fr', 'sa'] as const;
 
 export function CalendarPicker(props: CalendarPickerProps) {
   const { t } = useTranslation();
+  const isRtl = props.direction === 'rtl';
 
   return (
     <div className="p-4 pt-3">
@@ -28,7 +30,7 @@ export function CalendarPicker(props: CalendarPickerProps) {
             icon={CaretLeftIcon}
             iconProps={{
               weight: 'regular',
-              className: 'w-4 h-4 rtl:rotate-180'
+              className: cn('w-4 h-4', isRtl && 'rotate-180')
             }}
             tooltip={t('common.tooltips.previousMonth')}
           />
@@ -40,7 +42,7 @@ export function CalendarPicker(props: CalendarPickerProps) {
             icon={CaretRightIcon}
             iconProps={{
               weight: 'regular',
-              className: 'w-4 h-4 rtl:rotate-180'
+              className: cn('w-4 h-4', isRtl && 'rotate-180')
             }}
             tooltip={t('common.tooltips.nextMonth')}
           />

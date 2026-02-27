@@ -8,14 +8,14 @@ export const queryOptions = {
     tanstackQueryOptions({
       queryKey: keys.session,
       queryFn: functions.getSession,
-      staleTime: STALE_TIME.STATIC,
+      staleTime: STALE_TIME.DEFAULT,
       gcTime: GC_TIME.LONG
     }),
   listAccounts: () =>
     tanstackQueryOptions({
       queryKey: keys.listAccounts,
       queryFn: functions.listAccounts,
-      staleTime: STALE_TIME.STATIC,
+      staleTime: STALE_TIME.DEFAULT,
       gcTime: GC_TIME.LONG
     })
 };

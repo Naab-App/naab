@@ -22,8 +22,7 @@ function withoutTransitions(callback: () => void): void {
 
   const style = document.createElement('style');
   style.id = DISABLE_TRANSITIONS_STYLE_ID;
-  style.textContent =
-    '*, *::before, *::after { transition: none !important; animation: none !important; }';
+  style.textContent = '*, *::before, *::after { transition: none !important; }';
   document.head.appendChild(style);
 
   callback();

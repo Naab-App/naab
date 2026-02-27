@@ -9,11 +9,17 @@ export type PatientDashboardStatus =
   | 'completed'
   | 'inactive';
 
+export interface PatientFamilySummary {
+  id: string;
+  name: string;
+}
+
 type PatientBaseResponse =
   paths['/api/v1/patients/{patientId}']['get']['responses']['200']['content']['application/json'] & {
     lastVisitAt?: string | null;
     lateVisitCount?: number;
     dentitionType?: DentitionType;
+    family?: PatientFamilySummary | null;
   };
 
 type RawPatientListResponse =

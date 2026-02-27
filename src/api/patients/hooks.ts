@@ -4,6 +4,7 @@ import {
   useQuery,
   useQueryClient
 } from '@tanstack/react-query';
+import { GC_TIME, STALE_TIME } from '../common/constants';
 import type { MutationCallbacks } from '../common/types';
 import {
   type PatientOptimisticContext,
@@ -40,6 +41,8 @@ export const hooks = {
     return useQuery({
       queryKey: keys.list(params),
       queryFn: () => functions.getPatients(params),
+      staleTime: STALE_TIME.DEFAULT,
+      gcTime: GC_TIME.DEFAULT,
       ...options
     });
   },
@@ -51,6 +54,8 @@ export const hooks = {
     return useQuery({
       queryKey: keys.summary(params),
       queryFn: () => functions.getPatientsSummary(params),
+      staleTime: STALE_TIME.DEFAULT,
+      gcTime: GC_TIME.DEFAULT,
       ...options
     });
   },
@@ -83,6 +88,8 @@ export const hooks = {
     return useQuery({
       queryKey: keys.detail(patientId),
       queryFn: () => functions.getPatient(patientId),
+      staleTime: STALE_TIME.DEFAULT,
+      gcTime: GC_TIME.DEFAULT,
       enabled: !!patientId,
       ...options
     });
@@ -95,6 +102,8 @@ export const hooks = {
     return useQuery({
       queryKey: keys.patientDentists(patientId),
       queryFn: () => functions.getPatientDentists(patientId),
+      staleTime: STALE_TIME.LONG,
+      gcTime: GC_TIME.LONG,
       enabled: !!patientId,
       ...options
     });
@@ -240,6 +249,8 @@ export const hooks = {
     return useQuery({
       queryKey: keys.patientToothHistory(patientId, params),
       queryFn: () => functions.getToothHistory(patientId, params),
+      staleTime: STALE_TIME.LONG,
+      gcTime: GC_TIME.LONG,
       enabled: !!patientId,
       ...options
     });

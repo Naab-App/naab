@@ -10,6 +10,52 @@ import { cn } from '@/utils/common/cn';
 const DRAG_ACTIVATION_DELAY = 200;
 const SCROLL_ACTIVATION_THRESHOLD = 8;
 const MIN_BADGE_HEIGHT_PX = 22;
+const MAX_RESIZE_HANDLE_HEIGHT_PX = 12;
+const MIN_RESIZE_HANDLE_HEIGHT_PX = 4;
+const MIN_DRAG_CENTER_ZONE_HEIGHT_PX = 12;
+
+function parsePixelLength(value: string | number | undefined): number | null {
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return value;
+  }
+  if (typeof value !== 'string') {
+    return null;
+  }
+
+  const normalized = value.trim();
+  if (!normalized.endsWith('px')) {
+    return null;
+  }
+
+  const parsed = Number.parseFloat(normalized);
+
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function addPixelDeltaToLength(
+  baseValue: CSSProperties['height'] | CSSProperties['marginTop'] | undefined,
+  deltaPx: number,
+  fallbackValue: string
+): CSSProperties['height'] | CSSProperties['marginTop'] {
+  if (typeof baseValue === 'number' && Number.isFinite(baseValue)) {
+    return baseValue + deltaPx;
+  }
+
+  if (typeof baseValue === 'string' && baseValue.trim().length > 0) {
+    const parsedPx = parsePixelLength(baseValue);
+    if (parsedPx !== null) {
+      return `${parsedPx + deltaPx}px`;
+    }
+
+    if (deltaPx === 0) {
+      return baseValue;
+    }
+
+    return `calc(${baseValue} + ${deltaPx}px)`;
+  }
+
+  return fallbackValue;
+}
 
 interface DraggableEventBadgeProps {
   event: CalendarEvent;
@@ -52,12 +98,18 @@ function areDraggableEventBadgePropsEqual(
 
 const StableMonthEventBadge = memo(function StableMonthEventBadge(props: {
   event: CalendarEvent;
+  showPersonBadge: boolean;
+  showDragHoverIndicator: boolean;
+  showFocusRing: boolean;
   previewResizeDeltaMinutes: number | undefined;
   previewResizeTopDeltaMinutes: number | undefined;
 }) {
   return (
     <MonthEventBadge
       event={props.event}
+      showPersonBadge={props.showPersonBadge}
+      showDragHoverIndicator={props.showDragHoverIndicator}
+      showFocusRing={props.showFocusRing}
       previewResizeDeltaMinutes={props.previewResizeDeltaMinutes}
       previewResizeTopDeltaMinutes={props.previewResizeTopDeltaMinutes}
     />
@@ -68,6 +120,7 @@ export const DraggableEventBadge = memo(function DraggableEventBadge(
   props: DraggableEventBadgeProps
 ) {
   const nodeRef = useRef<HTMLDivElement>(null);
+  const lastIdleHeightRef = useRef<number | null>(null);
   const disableDragDrop = props.disableDragDrop ?? false;
   const isReadOnly = props.event.isReadOnly ?? false;
   const canDrag = !disableDragDrop && !isReadOnly;
@@ -224,7 +277,7 @@ export const DraggableEventBadge = memo(function DraggableEventBadge(
     }
   }, [isMoveDragging]);
 
-  const { pixelsPerHour } = useCalendarContext();
+  const { pixelsPerHour, view } = useCalendarContext();
   const isMoving = (props.activeEventId ?? null) === props.event.id;
   const isBeingResized = props.isResizing || isResizeDragging;
   const isBeingResizedTop = props.isResizingTop || isResizeTopDragging;
@@ -234,20 +287,61 @@ export const DraggableEventBadge = memo(function DraggableEventBadge(
   const resizeTopHeightDelta = isBeingResizedTop
     ? ((props.resizeTopDeltaMinutes ?? 0) / 60) * pixelsPerHour
     : 0;
+  const shouldPreviewResizeLayout =
+    !disableInternalResizeLayoutPreview &&
+    (isBeingResized || isBeingResizedTop);
 
+  useEffect(() => {
+    if (isBeingResized || isBeingResizedTop) return;
+    const currentHeight =
+      nodeRef.current?.getBoundingClientRect().height ?? null;
+    if (!currentHeight || currentHeight <= 0) return;
+    lastIdleHeightRef.current = currentHeight;
+  }, [isBeingResized, isBeingResizedTop, props.style]);
+
+  const requestedHeightDeltaPx = resizeHeightDelta - resizeTopHeightDelta;
+  const requestedTopShiftPx = isBeingResizedTop ? resizeTopHeightDelta : 0;
+  const resolvedMinHeightPx = Math.max(
+    MIN_BADGE_HEIGHT_PX,
+    parsePixelLength(props.style?.minHeight) ?? MIN_BADGE_HEIGHT_PX
+  );
   const style: CSSProperties = {
     ...props.style,
-    height:
-      !disableInternalResizeLayoutPreview &&
-      (isBeingResized || isBeingResizedTop)
-        ? `calc(100% + ${resizeHeightDelta - resizeTopHeightDelta}px)`
-        : undefined,
-    marginTop:
-      !disableInternalResizeLayoutPreview && isBeingResizedTop
-        ? `${resizeTopHeightDelta}px`
-        : undefined,
-    minHeight: `${MIN_BADGE_HEIGHT_PX}px`
+    minHeight: `${resolvedMinHeightPx}px`
   };
+
+  if (shouldPreviewResizeLayout) {
+    const baseHeightPx =
+      parsePixelLength(props.style?.height) ?? lastIdleHeightRef.current;
+
+    if (baseHeightPx !== null) {
+      const unclampedHeightPx = baseHeightPx + requestedHeightDeltaPx;
+      const nextHeightPx = Math.max(resolvedMinHeightPx, unclampedHeightPx);
+      const heightClampCompensationPx = nextHeightPx - unclampedHeightPx;
+      const appliedTopShiftPx = requestedTopShiftPx - heightClampCompensationPx;
+
+      style.height = `${nextHeightPx}px`;
+      style.marginTop = addPixelDeltaToLength(
+        props.style?.marginTop,
+        appliedTopShiftPx,
+        `${appliedTopShiftPx}px`
+      );
+    } else {
+      style.height = addPixelDeltaToLength(
+        props.style?.height,
+        requestedHeightDeltaPx,
+        `calc(100% + ${requestedHeightDeltaPx}px)`
+      );
+
+      if (isBeingResizedTop) {
+        style.marginTop = addPixelDeltaToLength(
+          props.style?.marginTop,
+          requestedTopShiftPx,
+          `${requestedTopShiftPx}px`
+        );
+      }
+    }
+  }
 
   const combinedRef = (node: HTMLDivElement | null) => {
     (nodeRef as React.MutableRefObject<HTMLDivElement | null>).current = node;
@@ -260,12 +354,13 @@ export const DraggableEventBadge = memo(function DraggableEventBadge(
   const previewResizeTopDeltaMinutes = isBeingResizedTop
     ? props.resizeTopDeltaMinutes
     : undefined;
+  const resizeHandleHeight = `clamp(${MIN_RESIZE_HANDLE_HEIGHT_PX}px, calc((100% - ${MIN_DRAG_CENTER_ZONE_HEIGHT_PX}px) / 2), ${MAX_RESIZE_HANDLE_HEIGHT_PX}px)`;
 
   return (
     <div
       ref={combinedRef}
       className={cn(
-        'group group/badge relative h-full',
+        'group group/badge relative h-full min-h-0',
         canDrag && 'touch-none'
       )}
       style={{
@@ -281,14 +376,15 @@ export const DraggableEventBadge = memo(function DraggableEventBadge(
       {canDrag && showResizeTopHandle && (
         <div
           ref={setResizeTopNodeRef}
-          className="pointer-events-none group-hover:pointer-events-auto absolute inset-x-0 top-0 z-10 h-3 cursor-n-resize touch-none"
+          className="pointer-events-none group-hover:pointer-events-auto absolute inset-x-0 top-0 z-10 cursor-n-resize touch-none outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0"
+          style={{ height: resizeHandleHeight }}
           {...resizeTopListeners}
           {...resizeTopAttributes}
         />
       )}
       <div
         className={cn(
-          'h-full',
+          'h-full min-h-0 outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0',
           disableDragDrop || isReadOnly
             ? isReadOnly
               ? 'cursor-default'
@@ -301,6 +397,9 @@ export const DraggableEventBadge = memo(function DraggableEventBadge(
       >
         <StableMonthEventBadge
           event={props.event}
+          showPersonBadge={view !== 'doctor'}
+          showDragHoverIndicator={false}
+          showFocusRing={false}
           previewResizeDeltaMinutes={previewResizeDeltaMinutes}
           previewResizeTopDeltaMinutes={previewResizeTopDeltaMinutes}
         />
@@ -312,7 +411,8 @@ export const DraggableEventBadge = memo(function DraggableEventBadge(
         >
           <div
             ref={setResizeNodeRef}
-            className="pointer-events-none group-hover:pointer-events-auto absolute inset-x-0 bottom-0 z-10 h-3 cursor-s-resize touch-none"
+            className="pointer-events-none group-hover:pointer-events-auto absolute inset-x-0 bottom-0 z-10 cursor-s-resize touch-none outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0"
+            style={{ height: resizeHandleHeight }}
             {...resizeListeners}
             {...resizeAttributes}
           />

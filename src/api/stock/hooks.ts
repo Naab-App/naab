@@ -4,6 +4,7 @@ import {
   useQuery,
   useQueryClient
 } from '@tanstack/react-query';
+import { GC_TIME, STALE_TIME } from '../common/constants';
 import { getNextPageParam } from '../common/infinite-query-helpers';
 import type { MutationCallbacks } from '../common/types';
 import {
@@ -50,6 +51,8 @@ export const hooks = {
     return useQuery({
       queryKey: keys.list(params),
       queryFn: () => functions.getStockItems(params),
+      staleTime: STALE_TIME.DEFAULT,
+      gcTime: GC_TIME.DEFAULT,
       ...options
     });
   },
@@ -83,6 +86,8 @@ export const hooks = {
     return useQuery({
       queryKey: keys.detail(stockItemId),
       queryFn: () => functions.getStockItem(stockItemId),
+      staleTime: STALE_TIME.DEFAULT,
+      gcTime: GC_TIME.DEFAULT,
       enabled: !!stockItemId,
       ...options
     });
@@ -201,6 +206,8 @@ export const hooks = {
     return useQuery({
       queryKey: keys.branchStockList(stockItemId),
       queryFn: () => functions.getBranchStocks(stockItemId),
+      staleTime: STALE_TIME.DEFAULT,
+      gcTime: GC_TIME.DEFAULT,
       enabled: !!stockItemId,
       ...options
     });
@@ -330,6 +337,8 @@ export const hooks = {
     return useQuery({
       queryKey: keys.categories(),
       queryFn: () => functions.getStockCategories(),
+      staleTime: STALE_TIME.LONG,
+      gcTime: GC_TIME.LONG,
       ...options
     });
   },
@@ -342,6 +351,8 @@ export const hooks = {
     return useQuery({
       queryKey: keys.vendors(),
       queryFn: () => functions.getStockVendors(),
+      staleTime: STALE_TIME.LONG,
+      gcTime: GC_TIME.LONG,
       ...options
     });
   }

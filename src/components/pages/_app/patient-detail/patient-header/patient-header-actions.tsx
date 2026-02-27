@@ -3,7 +3,6 @@ import {
   FileArrowUpIcon,
   PencilSimpleIcon,
   PhoneIcon,
-  TrashIcon,
   UsersFourIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
@@ -110,13 +109,17 @@ export function PatientHeaderActions(props: PatientHeaderActionsProps) {
               </MenuItem>
             </>
           )} */}
-          <MenuItem
-            className="cursor-pointer"
-            onClick={props.patientHeader.openAddToFamilyDialog}
-          >
-            <UsersFourIcon className="size-4" />
-            {t('families.action.addToFamily')}
-          </MenuItem>
+          {props.patientHeader.canManageFamily && (
+            <MenuItem
+              className="cursor-pointer"
+              onClick={props.patientHeader.openAddToFamilyDialog}
+            >
+              <UsersFourIcon className="size-4" />
+              {patient.familyId
+                ? t('families.dialog.editTitle')
+                : t('families.action.addToFamily')}
+            </MenuItem>
+          )}
           {props.patientHeader.canEditPatient && (
             <MenuItem
               className="cursor-pointer"
@@ -124,17 +127,6 @@ export function PatientHeaderActions(props: PatientHeaderActionsProps) {
             >
               <PencilSimpleIcon className="size-4" />
               {t('patientDetail.edit')}
-            </MenuItem>
-          )}
-          {props.patientHeader.canDeletePatient && (
-            <MenuItem
-              className="cursor-pointer text-error"
-              variant="destructive"
-              disabled={props.patientHeader.patientDetail.isDeletingPatient}
-              onClick={props.patientHeader.openDeletePatientDialog}
-            >
-              <TrashIcon className="size-4" />
-              {t('patientDetail.delete')}
             </MenuItem>
           )}
         </MenuPopup>

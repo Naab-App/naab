@@ -42,7 +42,8 @@ export function AppHeader() {
   const session = useSession();
   const memberRoleQuery = api.clinics.hooks.useGetActiveClinicMemberRole();
   const user = session.data?.user;
-  const memberRole = memberRoleQuery.data?.role ?? 'member';
+  const memberRole = memberRoleQuery.data?.role;
+  const isMemberRoleLoading = memberRoleQuery.isLoading && !memberRole;
   const setLoggingOut = useAuthStore((state) => state.setLoggingOut);
   const requestAction = useUnsavedChangesStore((state) => state.requestAction);
 
@@ -196,7 +197,8 @@ export function AppHeader() {
           <AppHeaderProfileTrigger
             userName={userName}
             userImage={userImage}
-            userRole={memberRole}
+            userRole={memberRole ?? 'member'}
+            isUserRoleLoading={isMemberRoleLoading}
           />
           <DynamicPopoverContent align="end" sideOffset={0}>
             <DynamicPopoverPanel

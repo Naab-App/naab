@@ -37,6 +37,7 @@ export function PatientHeaderDialogs(props: PatientHeaderDialogsProps) {
       <AddToFamilyDialog
         isOpen={props.patientHeader.isAddToFamilyOpen}
         patientId={props.patientHeader.patientDetail.patientId}
+        currentFamilyId={patient.familyId ?? null}
         onClose={props.patientHeader.closeAddToFamilyDialog}
       />
     </div>

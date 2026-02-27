@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { GC_TIME, STALE_TIME } from '../common/constants';
 import type { MutationCallbacks } from '../common/types';
 import {
   type ClinicOptimisticContext,
@@ -428,6 +429,8 @@ export const hooks = {
     return useQuery({
       queryKey: keys.staffList(params),
       queryFn: () => functions.listClinicStaff(params),
+      staleTime: STALE_TIME.DEFAULT,
+      gcTime: GC_TIME.DEFAULT,
       ...options
     });
   },

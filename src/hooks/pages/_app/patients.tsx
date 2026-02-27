@@ -32,6 +32,7 @@ export interface Patient {
   id: string;
   customId?: string;
   name: string;
+  family: string;
   phone: string;
   email: string;
   address: string;
@@ -101,6 +102,7 @@ export function usePatients(params: UsePatientsParams) {
           id: p.id,
           customId: p.customId ?? undefined,
           name,
+          family: p.family?.name ?? '',
           phone: p.phone ?? '',
           email: p.email ?? '',
           address,
@@ -152,6 +154,16 @@ export function usePatients(params: UsePatientsParams) {
               </span>
             </div>
           );
+        }
+      },
+      {
+        accessorKey: 'family',
+        header: t('patients.columns.family'),
+        meta: { columnSettingsDefaultVisible: false },
+        cell: (info) => {
+          const familyName = info.getValue<string>();
+
+          return <span className="text-text-primary">{familyName || '-'}</span>;
         }
       },
       {

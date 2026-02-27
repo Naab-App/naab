@@ -47,6 +47,7 @@ export interface VisitOptimisticContext {
     readonly unknown[],
     InvoiceListResponse | undefined
   ][];
+  tempVisitId?: string;
 }
 
 export interface BatchSyncDentistContext {
@@ -198,7 +199,11 @@ export async function onMutateCreateVisit(
   );
   previousDentistPatientCounts.set(variables.dentistId, previousCount);
 
-  return { previousVisitLists, previousDentistPatientCounts };
+  return {
+    previousVisitLists,
+    previousDentistPatientCounts,
+    tempVisitId: optimisticVisit.id
+  };
 }
 
 export async function onMutateUpdateVisit(
@@ -677,11 +682,59 @@ export function onErrorBatchSyncWithKpi(
   }
 }
 
+export function setVisitFromResponse(
+  queryClient: QueryClient,
+  visitId: string,
+  data: VisitResponse
+): void {
+  queryClient.setQueryData<VisitResponse>(keys.detail(visitId), data);
+  updateAllVisitListFamilies(queryClient, (old) => {
+    if (!old) return old;
+
+    return {
+      ...old,
+      data: old.data.map((visit) => (visit.id === visitId ? data : visit))
+    };
+  });
+}
+
+export function setVisitCreatedFromResponse(
+  queryClient: QueryClient,
+  tempVisitId: string,
+  data: VisitResponse,
+  patientId: string
+): void {
+  queryClient.setQueryData<VisitResponse>(keys.detail(data.id), data);
+  const listQueries = queryClient.getQueriesData<VisitListResponse>({
+    queryKey: keys.lists()
+  });
+  for (const [queryKey] of listQueries) {
+    const params = (queryKey as readonly unknown[])[2] as
+      | GetVisitsQueryParams
+      | undefined;
+    if (params?.patientId && params.patientId !== patientId) {
+      continue;
+    }
+    queryClient.setQueryData<VisitListResponse>(queryKey, (old) => {
+      if (!old) return old;
+
+      return {
+        ...old,
+        data: old.data.map((visit) => (visit.id === tempVisitId ? data : visit))
+      };
+    });
+  }
+}
+
 export function onSettledVisit(
   queryClient: QueryClient,
   patientId: string,
-  visitId?: string
+  visitId?: string,
+  error?: Error | null,
+  forceInvalidate?: boolean
 ): void {
+  if (!error && !forceInvalidate) return;
+
   queryClient.invalidateQueries({ queryKey: keys.lists() });
 
   if (visitId) {
@@ -716,7 +769,7 @@ export function onSettledSyncVisitInvoices(
   queryClient: QueryClient,
   patientId: string
 ): void {
-  onSettledVisit(queryClient, patientId);
+  onSettledVisit(queryClient, patientId, undefined, undefined, true);
   queryClient.invalidateQueries({ queryKey: invoicesKeys.lists() });
 }
 

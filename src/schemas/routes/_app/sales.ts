@@ -11,7 +11,7 @@ export const salesSearchSchema = z.object({
       'overdue',
       'cancelled'
     ])
-    .optional()
+    .default('all')
 });
 
 export type SalesSearch = z.infer<typeof salesSearchSchema>;

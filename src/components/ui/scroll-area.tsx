@@ -1,5 +1,6 @@
 import type * as React from 'react';
 import { ScrollArea as ScrollAreaPrimitive } from 'radix-ui';
+import { useDirection } from '@/hooks/common/use-direction';
 import { cn } from '@/utils/common/cn';
 
 interface ScrollAreaProps extends React.ComponentProps<
@@ -16,6 +17,8 @@ function ScrollArea(props: ScrollAreaProps) {
     ...scrollAreaProps
   } = props;
 
+  const direction = useDirection();
+
   return (
     <ScrollAreaPrimitive.Root
       data-slot="scroll-area"
@@ -25,7 +28,7 @@ function ScrollArea(props: ScrollAreaProps) {
       <ScrollAreaPrimitive.Viewport
         data-slot="scroll-area-viewport"
         className="focus-visible:ring-ring/50 h-full w-full rounded-[inherit] transition-[color,box-shadow] outline-none focus-visible:ring-[3px] focus-visible:outline-1 overscroll-contain"
-        style={{ direction: 'rtl' }}
+        style={{ direction }}
       >
         {children}
       </ScrollAreaPrimitive.Viewport>

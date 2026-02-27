@@ -284,6 +284,7 @@ export function useTodayVisitsSection() {
 
   return {
     visits,
+    isLoading: visitsQuery.isLoading,
     isFetching: visitsQuery.isFetching,
     isEmpty: visits.length === 0,
     canViewPatient,

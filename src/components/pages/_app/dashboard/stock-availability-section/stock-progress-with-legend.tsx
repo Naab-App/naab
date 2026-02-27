@@ -1,5 +1,6 @@
 import { LegendItem } from '@/components/pages/_app/dashboard/stock-availability-section/legend-item';
 import { SegmentedProgress } from '@/components/ui/segmented-progress';
+import { Skeleton } from '@/components/ui/skeleton';
 import { STOCK_COLORS } from '@/constants/pages/_app/dashboard';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 
@@ -11,6 +12,7 @@ interface Segment {
 
 interface StockProgressWithLegendProps {
   segments: Segment[];
+  isLoading?: boolean;
 }
 
 export function StockProgressWithLegend(props: StockProgressWithLegendProps) {
@@ -29,7 +31,11 @@ export function StockProgressWithLegend(props: StockProgressWithLegendProps) {
 
   return (
     <div className="flex flex-col gap-y-2">
-      <SegmentedProgress segments={props.segments} showTooltip={!isMobile} />
+      {props.isLoading ? (
+        <Skeleton className="h-2.5 w-full rounded-sm" />
+      ) : (
+        <SegmentedProgress segments={props.segments} showTooltip={!isMobile} />
+      )}
       <div className="flex flex-wrap gap-x-4 gap-y-1">
         <LegendItem
           color={STOCK_COLORS.available}

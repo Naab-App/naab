@@ -22,13 +22,7 @@ export async function loader(): Promise<void> {
       [PERMISSIONS.INVOICES_READ, api.dashboard.queryOptions.salesStats()],
       [PERMISSIONS.STOCK_READ, api.dashboard.queryOptions.stockOverview()],
       [PERMISSIONS.STOCK_READ, api.branches.queryOptions.list()],
-      [
-        PERMISSIONS.PATIENTS_READ,
-        api.patients.queryOptions.list({
-          page: 1,
-          limit: 10
-        })
-      ],
+      [PERMISSIONS.PATIENTS_READ, api.patients.queryOptions.list()],
       [
         PERMISSIONS.MY_VISITS_READ,
         api.visits.queryOptions.list({

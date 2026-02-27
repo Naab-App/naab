@@ -2,6 +2,7 @@ import { MagnifyingGlassIcon, PillIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { AddTreatmentDialog } from '@/components/dialogts/pages/_app/treatments/add-treatment-dialog';
 import { DraggableTreatmentCard } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/draggable-treatment-card';
+import { SidebarLoadingOverlay } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-loading-overlay';
 import {
   Empty,
   EmptyDescription,
@@ -28,6 +29,7 @@ export function SidebarTreatmentsDnd(props: SidebarTreatmentsDndProps) {
   return (
     <>
       <div className="relative flex max-2xl:w-60 w-96 shrink-0 flex-col m-2.5 border border-border-default rounded-lg bg-background-base overflow-hidden">
+        <SidebarLoadingOverlay visible={diagram.isCatalogFiltering} />
         <div className="border-b border-border-default px-3 py-3">
           <Input
             value={diagram.catalogSearch}

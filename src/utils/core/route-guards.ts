@@ -21,7 +21,7 @@ export function ensureQueryDataWithRevalidation<
 >(options: EnsureQueryDataOptions<TQueryFnData, TError, TData, TQueryKey>) {
   return queryClient.ensureQueryData({
     ...options,
-    revalidateIfStale: true
+    revalidateIfStale: false
   });
 }
 
@@ -49,10 +49,9 @@ function getSessionPropertiesFromResponse(
 
 async function fetchSessionProperties(): Promise<SessionProperties> {
   const sessionResponse = await queryClient.fetchQuery({
-    queryKey: api.auth.keys.getSession,
-    queryFn: api.auth.functions.getSession,
-    staleTime: Infinity,
-    gcTime: 1000 * 60 * 30,
+    ...api.auth.queryOptions.session(),
+    queryFn: api.auth.functions.getFreshSession,
+    staleTime: 0,
     retry: false
   });
 
@@ -70,7 +69,7 @@ function getCachedSessionProperties(): SessionProperties | null {
   return getSessionPropertiesFromResponse(cachedSession);
 }
 
-export async function guardRoute(routePath: Route) {
+export function guardRoute(routePath: Route): void | Promise<void> {
   if (isLoggingOut()) return;
 
   const routeType = getRouteType(routePath);
@@ -85,34 +84,107 @@ export async function guardRoute(routePath: Route) {
         throw redirect({ to: target, replace: true });
       }
 
-      return;
+      if (session) {
+        return;
+      }
+
+      return (async () => {
+        const asyncSession = await fetchSessionProperties();
+        if (asyncSession.isAuthenticated && asyncSession.isEmailVerified) {
+          const target = asyncSession.activeOrganizationId
+            ? '/dashboard'
+            : '/select-clinic';
+          throw redirect({ to: target, replace: true });
+        }
+      })();
     }
     case 'setup': {
-      const session = await fetchSessionProperties();
-      if (!session.isAuthenticated) {
-        throw redirect({ to: '/sign-in', replace: true });
+      const session = getCachedSessionProperties();
+      if (session) {
+        if (!session.isAuthenticated) {
+          throw redirect({ to: '/sign-in', replace: true });
+        }
+
+        return;
       }
 
-      return;
+      return (async () => {
+        const asyncSession = await fetchSessionProperties();
+        if (!asyncSession.isAuthenticated) {
+          throw redirect({ to: '/sign-in', replace: true });
+        }
+      })();
     }
     case 'protected': {
-      const session = await fetchSessionProperties();
-      if (!session.isAuthenticated) {
-        throw redirect({ to: '/sign-in', replace: true });
-      }
-      if (!session.isEmailVerified) {
-        throw redirect({ to: '/verify-email', replace: true });
-      }
-      if (!session.activeOrganizationId) {
-        throw redirect({ to: '/select-clinic', replace: true });
+      const session = getCachedSessionProperties();
+
+      if (session) {
+        if (!session.isAuthenticated) {
+          throw redirect({ to: '/sign-in', replace: true });
+        }
+        if (!session.isEmailVerified) {
+          throw redirect({ to: '/verify-email', replace: true });
+        }
+        if (!session.activeOrganizationId) {
+          throw redirect({ to: '/select-clinic', replace: true });
+        }
+
+        const permissionResult = checkRoutePermissionSync(routePath, session);
+        if (permissionResult instanceof Promise) {
+          return permissionResult;
+        }
+
+        return;
       }
 
-      await checkRoutePermission(routePath, session);
+      return (async () => {
+        const asyncSession = await fetchSessionProperties();
+        if (!asyncSession.isAuthenticated) {
+          throw redirect({ to: '/sign-in', replace: true });
+        }
+        if (!asyncSession.isEmailVerified) {
+          throw redirect({ to: '/verify-email', replace: true });
+        }
+        if (!asyncSession.activeOrganizationId) {
+          throw redirect({ to: '/select-clinic', replace: true });
+        }
+
+        await checkRoutePermissionAsync(routePath, asyncSession);
+      })();
     }
   }
 }
 
-async function checkRoutePermission(
+function checkRoutePermissionSync(
+  routePath: Route,
+  session: SessionProperties
+): boolean | Promise<void> {
+  const activeOrganizationId = session.activeOrganizationId;
+  if (!activeOrganizationId) {
+    throw redirect({ to: '/select-clinic', replace: true });
+  }
+
+  const cachedPermissions =
+    (queryClient.getQueryData(
+      api.permissions.keys.my({
+        organizationId: activeOrganizationId,
+        userId: session.user?.id ?? null
+      })
+    ) as MyPermissionsResponse | undefined) ?? null;
+
+  if (cachedPermissions) {
+    if (!canAccessRoute(routePath, cachedPermissions)) {
+      toast.error(i18n.t('errors.permissionDenied'));
+      throw redirect({ to: '/dashboard', replace: true });
+    }
+
+    return true;
+  }
+
+  return checkRoutePermissionAsync(routePath, session);
+}
+
+async function checkRoutePermissionAsync(
   routePath: Route,
   session: SessionProperties
 ) {
@@ -128,12 +200,7 @@ async function checkRoutePermission(
     })
   );
 
-  if (!permissionsData) {
-    toast.error(i18n.t('errors.permissionDenied'));
-    throw redirect({ to: '/dashboard', replace: true });
-  }
-
-  if (!canAccessRoute(routePath, permissionsData)) {
+  if (!permissionsData || !canAccessRoute(routePath, permissionsData)) {
     toast.error(i18n.t('errors.permissionDenied'));
     throw redirect({ to: '/dashboard', replace: true });
   }

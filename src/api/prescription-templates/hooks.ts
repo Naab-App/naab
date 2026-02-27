@@ -1,8 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { GC_TIME, STALE_TIME } from '../common/constants';
 import type { MutationCallbacks } from '../common/types';
 import {
-  invalidateTemplateDomain,
-  invalidateTemplateLists
+  onErrorTemplate,
+  onMutateCreateTemplate,
+  onMutateDeleteTemplate,
+  onMutateUpdateTemplate,
+  onSettledTemplate
 } from './cache-utils';
 import { keys } from './keys';
 import { functions } from './requests';
@@ -29,6 +33,8 @@ export const hooks = {
     return useQuery({
       queryKey: keys.list(filters),
       queryFn: () => functions.getTemplates(filters),
+      staleTime: STALE_TIME.DEFAULT,
+      gcTime: GC_TIME.DEFAULT,
       ...options
     });
   },
@@ -42,6 +48,8 @@ export const hooks = {
     return useQuery({
       queryKey: keys.detail(templateId),
       queryFn: () => functions.getTemplate(templateId),
+      staleTime: STALE_TIME.DEFAULT,
+      gcTime: GC_TIME.DEFAULT,
       enabled: !!templateId,
       ...options
     });
@@ -59,12 +67,18 @@ export const hooks = {
       mutationKey: keys.create,
       mutationFn: (body: CreatePrescriptionTemplateRequest) =>
         functions.createTemplate(body),
+      onMutate: (variables) => onMutateCreateTemplate(queryClient, variables),
       onSuccess: (data, variables, context) => {
-        invalidateTemplateLists(queryClient);
         callbacks?.onSuccess?.(data, variables, context);
       },
-      onError: callbacks?.onError,
-      onSettled: callbacks?.onSettled
+      onError: (error, variables, context) => {
+        onErrorTemplate(queryClient, undefined, context);
+        callbacks?.onError?.(error, variables, context);
+      },
+      onSettled: (data, error, variables, context) => {
+        onSettledTemplate(queryClient);
+        callbacks?.onSettled?.(data, error, variables, context);
+      }
     });
   },
 
@@ -80,12 +94,19 @@ export const hooks = {
       mutationKey: keys.update,
       mutationFn: ({ templateId, body }: UpdateTemplateVariables) =>
         functions.updateTemplate(templateId, body),
+      onMutate: ({ templateId, body }) =>
+        onMutateUpdateTemplate(queryClient, templateId, body),
       onSuccess: (data, variables, context) => {
-        invalidateTemplateDomain(queryClient);
         callbacks?.onSuccess?.(data, variables, context);
       },
-      onError: callbacks?.onError,
-      onSettled: callbacks?.onSettled
+      onError: (error, variables, context) => {
+        onErrorTemplate(queryClient, variables.templateId, context);
+        callbacks?.onError?.(error, variables, context);
+      },
+      onSettled: (data, error, variables, context) => {
+        onSettledTemplate(queryClient, variables.templateId);
+        callbacks?.onSettled?.(data, error, variables, context);
+      }
     });
   },
 
@@ -97,12 +118,18 @@ export const hooks = {
     return useMutation({
       mutationKey: keys.delete,
       mutationFn: (templateId: string) => functions.deleteTemplate(templateId),
+      onMutate: (templateId) => onMutateDeleteTemplate(queryClient, templateId),
       onSuccess: (data, variables, context) => {
-        invalidateTemplateLists(queryClient);
         callbacks?.onSuccess?.(data, variables, context);
       },
-      onError: callbacks?.onError,
-      onSettled: callbacks?.onSettled
+      onError: (error, templateId, context) => {
+        onErrorTemplate(queryClient, templateId, context);
+        callbacks?.onError?.(error, templateId, context);
+      },
+      onSettled: (data, error, templateId, context) => {
+        onSettledTemplate(queryClient, templateId);
+        callbacks?.onSettled?.(data, error, templateId, context);
+      }
     });
   }
 };

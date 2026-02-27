@@ -7,9 +7,7 @@ export async function loader(): Promise<void> {
     [
       null,
       api.invoices.queryOptions.list({
-        include: 'payments,visitDetails',
-        page: 1,
-        limit: 10
+        include: 'payments,visitDetails'
       })
     ]
   ]);

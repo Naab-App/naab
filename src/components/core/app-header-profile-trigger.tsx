@@ -3,11 +3,13 @@ import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import { UserAvatar } from '@/components/ui/avatar';
 import { useDynamicPopoverTrigger } from '@/components/ui/dynamic-popover';
+import { Skeleton } from '@/components/ui/skeleton';
 
 interface AppHeaderProfileTriggerProps {
   userName: string;
   userImage: string | null;
   userRole: string;
+  isUserRoleLoading?: boolean;
 }
 
 export function AppHeaderProfileTrigger(props: AppHeaderProfileTriggerProps) {
@@ -25,7 +27,12 @@ export function AppHeaderProfileTrigger(props: AppHeaderProfileTriggerProps) {
       }
       {...triggerProps}
     >
-      <UserAvatar name={props.userName} imageUrl={props.userImage} size="md" />
+      <UserAvatar
+        name={props.userName}
+        imageUrl={props.userImage}
+        size="md"
+        showSkeletonWhileImageLoading
+      />
       <div className="hidden md:flex flex-col items-start max-w-32">
         <TruncateText
           as="p"
@@ -33,12 +40,16 @@ export function AppHeaderProfileTrigger(props: AppHeaderProfileTriggerProps) {
         >
           {props.userName || t('settings.profile.noName')}
         </TruncateText>
-        <TruncateText
-          as="p"
-          className="text-xs text-text-tertiary group-hover:text-text-secondary duration-200 transition-colors"
-        >
-          {t(`settings.profile.roles.${props.userRole}`, props.userRole)}
-        </TruncateText>
+        {props.isUserRoleLoading ? (
+          <Skeleton className="h-3 w-[55px]" />
+        ) : (
+          <TruncateText
+            as="p"
+            className="text-xs text-text-tertiary group-hover:text-text-secondary duration-200 transition-colors"
+          >
+            {t(`settings.profile.roles.${props.userRole}`, props.userRole)}
+          </TruncateText>
+        )}
       </div>
       <CaretDownIcon className="hidden md:block size-4.5 text-text-tertiary ms-1.5 group-hover:text-text-secondary duration-200 transition-colors" />
     </button>

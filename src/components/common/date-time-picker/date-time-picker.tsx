@@ -51,6 +51,36 @@ const EDGE_PADDING = 24;
 
 type MobileTab = 'date' | 'time' | 'duration';
 
+function resolvePickerDirection(
+  triggerElement: HTMLElement | null | undefined,
+  fallbackDirection: 'ltr' | 'rtl'
+): 'ltr' | 'rtl' {
+  if (typeof window === 'undefined') {
+    return fallbackDirection;
+  }
+
+  const element = triggerElement ?? null;
+  if (element) {
+    const nearestDir = element.closest('[dir]')?.getAttribute('dir');
+    if (nearestDir === 'ltr' || nearestDir === 'rtl') {
+      return nearestDir;
+    }
+
+    const computedDirection = window.getComputedStyle(element).direction;
+    if (computedDirection === 'ltr' || computedDirection === 'rtl') {
+      return computedDirection;
+    }
+  }
+
+  const documentDir = document.documentElement.getAttribute('dir');
+
+  if (documentDir === 'ltr' || documentDir === 'rtl') {
+    return documentDir;
+  }
+
+  return fallbackDirection;
+}
+
 export function DateTimePicker(props: DateTimePickerProps) {
   const {
     value,
@@ -68,6 +98,10 @@ export function DateTimePicker(props: DateTimePickerProps) {
   } = props;
   const { t, i18n } = useTranslation();
   const { isMobile } = useBreakpoint();
+  const direction = resolvePickerDirection(
+    triggerRef?.current,
+    i18n.dir() as 'ltr' | 'rtl'
+  );
   const mode = modeProp ?? 'datetime';
   const includesDate = mode === 'date' || mode === 'datetime';
   const includesTime = mode === 'time' || mode === 'datetime';
@@ -337,6 +371,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
         <DrawerContent
           side="bottom"
           showCloseButton={false}
+          dir={direction}
           className="p-0 rounded-t-2xl max-h-[85dvh]"
         >
           <DrawerHeader className="px-4 py-3 border-b border-border-default">
@@ -382,9 +417,13 @@ export function DateTimePicker(props: DateTimePickerProps) {
                   autoFocus={false}
                   showDate={true}
                   showTime={false}
+                  direction={direction}
                   className="w-full mb-4"
                 />
-                <CalendarPicker dateTimePicker={dateTimePicker} />
+                <CalendarPicker
+                  dateTimePicker={dateTimePicker}
+                  direction={direction}
+                />
               </div>
             )}
             {mobileActiveTab === 'time' && includesTime && (
@@ -402,6 +441,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
                   autoFocus={false}
                   showDate={false}
                   showTime={true}
+                  direction={direction}
                   className="w-full"
                 />
               </div>
@@ -413,6 +453,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
                     ref={durationInputRef}
                     dateTimePicker={dateTimePicker}
                     onPrev={handleDurationPrev}
+                    direction={direction}
                   />
                 </div>
                 <DurationTiles
@@ -490,6 +531,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
       <div
         ref={pickerRef}
         data-state={open && shouldAnimate ? 'open' : 'closed'}
+        dir={direction}
         style={{ ...positionStyle, zIndex: 9999 }}
         className={cn(
           'fixed bg-background-base rounded-xl shadow-xl border-2 border-border-dark overflow-hidden w-fit pointer-events-auto',
@@ -516,11 +558,17 @@ export function DateTimePicker(props: DateTimePickerProps) {
                   autoFocus={true}
                   showDate={includesDate}
                   showTime={includesTime}
+                  direction={direction}
                   className="w-full"
                 />
               </div>
             )}
-            {includesDate && <CalendarPicker dateTimePicker={dateTimePicker} />}
+            {includesDate && (
+              <CalendarPicker
+                dateTimePicker={dateTimePicker}
+                direction={direction}
+              />
+            )}
           </div>
           {showDuration && (
             <>
@@ -532,6 +580,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
                       ref={durationInputRef}
                       dateTimePicker={dateTimePicker}
                       onPrev={handleDurationPrev}
+                      direction={direction}
                     />
                   </div>
                 </div>

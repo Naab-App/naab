@@ -11,6 +11,7 @@ import type {
 export interface FamilyOptimisticContext {
   previousLists: Map<string, FamilyListResponse>;
   previousDetail: FamilyResponse | undefined;
+  tempId?: string;
 }
 
 function generateTempId(): string {
@@ -55,7 +56,11 @@ export async function onMutateCreateFamily(
     }
   );
 
-  return { previousLists, previousDetail: undefined };
+  return {
+    previousLists,
+    previousDetail: undefined,
+    tempId: optimisticFamily.id
+  };
 }
 
 export async function onMutateUpdateFamily(
@@ -202,6 +207,55 @@ export async function onMutateManageMembers(
   return { previousLists, previousDetail };
 }
 
+export function setFamilyFromResponse(
+  queryClient: QueryClient,
+  familyId: string,
+  data: FamilyResponse
+): void {
+  queryClient.setQueryData<FamilyResponse>(familiesKeys.detail(familyId), data);
+  queryClient.setQueriesData<FamilyListResponse>(
+    { queryKey: familiesKeys.lists() },
+    (old) => {
+      if (!old) return old;
+
+      return {
+        ...old,
+        data: old.data.map((family) =>
+          family.id === familyId
+            ? {
+                ...family,
+                ...data,
+                memberCount: data.memberCount,
+                headPatientId: data.headPatientId,
+                headPatientName: data.headPatientName,
+                updatedAt: data.updatedAt
+              }
+            : family
+        )
+      };
+    }
+  );
+}
+
+export function setFamilyCreatedFromResponse(
+  queryClient: QueryClient,
+  tempId: string,
+  data: FamilyResponse
+): void {
+  queryClient.setQueryData<FamilyResponse>(familiesKeys.detail(data.id), data);
+  queryClient.setQueriesData<FamilyListResponse>(
+    { queryKey: familiesKeys.lists() },
+    (old) => {
+      if (!old) return old;
+
+      return {
+        ...old,
+        data: old.data.map((family) => (family.id === tempId ? data : family))
+      };
+    }
+  );
+}
+
 export function onErrorFamily(
   queryClient: QueryClient,
   familyId?: string
@@ -216,12 +270,15 @@ export function onErrorFamily(
 
 export function onSettledFamily(
   queryClient: QueryClient,
-  familyId?: string
+  familyId?: string,
+  error?: Error | null
 ): void {
-  queryClient.invalidateQueries({ queryKey: familiesKeys.all });
-  if (familyId) {
-    queryClient.invalidateQueries({
-      queryKey: familiesKeys.detail(familyId)
-    });
+  if (error) {
+    queryClient.invalidateQueries({ queryKey: familiesKeys.all });
+    if (familyId) {
+      queryClient.invalidateQueries({
+        queryKey: familiesKeys.detail(familyId)
+      });
+    }
   }
 }

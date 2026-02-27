@@ -23,11 +23,11 @@ function RouteComponent() {
   }
 
   return (
-    <main className="flex overflow-y-hidden h-dvh">
+    <main className="flex h-dvh overflow-x-hidden overflow-y-hidden">
       <Sidebar />
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-hidden">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-hidden">
         <AppHeader />
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overflow-x-hidden">
           <Outlet />
         </div>
       </div>

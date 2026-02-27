@@ -25,9 +25,7 @@ export async function loader(ctx: { deps: StockLoaderDeps }): Promise<void> {
       [
         null,
         api.stock.queryOptions.list({
-          branchId: defaultBranchId,
-          page: 1,
-          limit: 10
+          branchId: defaultBranchId
         })
       ]
     ]);
