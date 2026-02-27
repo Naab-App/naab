@@ -1,6 +1,4 @@
-import { useRef } from 'react';
 import type { SignUpFormSchema } from '@/schemas/pages/_auth/sign-up';
-import { GoogleLogin } from '@react-oauth/google';
 import { useTranslation } from 'react-i18next';
 import { GoogleLogo } from '@/assets/pages/_auth/sign-in';
 import { Form } from '@/components/common/form-wrapper';
@@ -17,24 +15,15 @@ import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import type { SignUpHook } from '@/hooks/pages/_auth/sign-up';
 import { cn } from '@/utils/common/cn';
-import { getGoogleLocale } from '@/utils/common/google-locale';
 
 export interface FormContentProps {
   signUp: SignUpHook;
 }
 
 export function FormContent(props: FormContentProps) {
-  const { t, i18n } = useTranslation();
-  const googleBtnRef = useRef<HTMLDivElement>(null);
+  const { t } = useTranslation();
   const isLoading = props.signUp.isLoading;
   const hasInvitationEmail = !!props.signUp.invitation?.email;
-
-  const handleGoogleClick = () => {
-    const btn = googleBtnRef.current?.querySelector(
-      '[role="button"]'
-    ) as HTMLElement | null;
-    btn?.click();
-  };
 
   return (
     <Form<SignUpFormSchema>
@@ -146,43 +135,26 @@ export function FormContent(props: FormContentProps) {
         {t('signUp.formContent.submitButton')}
       </Button>
       <Separator text={t('signUp.formContent.separator')} />
-      <Button
-        type="button"
-        variant="outline"
-        size="lgp"
-        prefixIcon={
-          <img
-            src={GoogleLogo}
-            alt={t('signUp.formContent.googleLogoAlt')}
-            className="size-5"
-          />
-        }
-        className="text-[14px]"
-        weight="medium"
-        disabled={isLoading}
-        loading={props.signUp.isGoogleLoading}
-        onClick={handleGoogleClick}
-      >
-        {t('signUp.formContent.googleButton')}
-      </Button>
-      <div
-        ref={googleBtnRef}
-        className="h-0 overflow-hidden pointer-events-none"
-        aria-hidden
-      >
-        <GoogleLogin
-          onSuccess={props.signUp.onGoogleLogin}
-          onError={() => console.error('Google login failed')}
-          auto_select={false}
-          use_fedcm_for_prompt
-          use_fedcm_for_button
-          theme="outline"
-          size="large"
-          text="signin_with"
-          shape="rectangular"
-          width="400"
-          locale={getGoogleLocale(i18n.language)}
-        />
+      <div className="relative w-full group">
+        <Button
+          type="button"
+          variant="outline"
+          size="lgp"
+          prefixIcon={
+            <img
+              src={GoogleLogo}
+              alt={t('signUp.formContent.googleLogoAlt')}
+              className="size-5"
+            />
+          }
+          className="w-full text-[14px]"
+          weight="medium"
+          disabled={isLoading}
+          loading={props.signUp.isGoogleLoading}
+          onClick={() => props.signUp.onGoogleLogin()}
+        >
+          {t('signUp.formContent.googleButton')}
+        </Button>
       </div>
       {/* <Button
         type="button"

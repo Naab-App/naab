@@ -10,7 +10,6 @@ import {
   createSignInFormSchema
 } from '@/schemas/pages/_auth/sign-in';
 import { zodResolver } from '@hookform/resolvers/zod';
-import type { CredentialResponse } from '@react-oauth/google';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter, useSearch } from '@tanstack/react-router';
 import { useForm } from 'react-hook-form';
@@ -159,50 +158,33 @@ export function useSignIn() {
     }
   });
 
-  const onGoogleLogin = useCallback(
-    async (credentialResponse: CredentialResponse) => {
-      setIsGoogleLoading(true);
-      try {
-        if (invitationId) {
-          sessionStorage.setItem('pendingInvitationId', invitationId);
-        }
-        if (!credentialResponse.credential) {
-          throw new Error('Google credential missing');
-        }
-        const response = await authClient.signIn.social({
-          provider: 'google',
-          idToken: {
-            token: credentialResponse.credential
-          }
-        });
-        if (response?.error) {
-          handleApiError(response.error);
-          setIsGoogleLoading(false);
-
-          return;
-        }
-
-        queryClient.removeQueries({ queryKey: api.auth.keys.getSession });
-
-        if (invitationId) {
-          router.navigate({
-            to: '/accept-invitation/$invitationId',
-            params: { invitationId },
-            replace: true
-          });
-        } else {
-          router.navigate({
-            to: '/select-clinic',
-            replace: true
-          });
-        }
-      } catch (error) {
-        handleApiError(error);
+  const onGoogleLogin = useCallback(async () => {
+    setIsGoogleLoading(true);
+    try {
+      if (invitationId) {
+        sessionStorage.setItem('pendingInvitationId', invitationId);
+      }
+      const baseUrl = window.location.origin;
+      const errorCallbackUrl = invitationId
+        ? `${baseUrl}/sign-in?invitationId=${invitationId}`
+        : `${baseUrl}/sign-in`;
+      const callbackUrl = invitationId
+        ? `${baseUrl}/accept-invitation/${invitationId}`
+        : `${baseUrl}/select-clinic`;
+      const response = await authClient.signIn.social({
+        provider: 'google',
+        callbackURL: callbackUrl,
+        errorCallbackURL: errorCallbackUrl
+      });
+      if (response?.error) {
+        handleApiError(response.error);
         setIsGoogleLoading(false);
       }
-    },
-    [invitationId, queryClient, router]
-  );
+    } catch (error) {
+      handleApiError(error);
+      setIsGoogleLoading(false);
+    }
+  }, [invitationId]);
 
   const onFacebookLogin = async () => {
     setIsFacebookLoading(true);
