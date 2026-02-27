@@ -1,3 +1,4 @@
+import { ENFORCE_ENGLISH_ONLY } from '@/config/feature-flags';
 import { useTranslation } from 'react-i18next';
 import { CalendarZoomSection } from '@/components/pages/_app/settings/tab-appearance/calendar-zoom-section';
 import { ColorPickerSection } from '@/components/pages/_app/settings/tab-appearance/color-picker-section/color-picker-section';
@@ -34,11 +35,15 @@ export function TabAppearance(props: TabAppearanceProps) {
           onChange={props.settings.handleFontSizeChange}
         />
         <Separator />
-        <LanguageSection
-          value={props.settings.formState.language}
-          onChange={props.settings.handleLanguageChange}
-        />
-        <Separator />
+        {!ENFORCE_ENGLISH_ONLY && (
+          <>
+            <LanguageSection
+              value={props.settings.formState.language}
+              onChange={props.settings.handleLanguageChange}
+            />
+            <Separator />
+          </>
+        )}
         <ThemeModeSection
           value={props.settings.formState.theme}
           onChange={props.settings.handleThemeChange}

@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { ENFORCE_ENGLISH_ONLY } from '@/config/feature-flags';
 import {
   getDirection,
   i18n,
@@ -19,6 +20,15 @@ export function useLanguageSync() {
   const setAppearance = useUserPreferencesStore((store) => store.setAppearance);
 
   useEffect(() => {
+    if (ENFORCE_ENGLISH_ONLY) {
+      syncLanguage('en');
+      i18n.changeLanguage('en').catch(() => undefined);
+      document.documentElement.dir = 'ltr';
+      document.documentElement.lang = 'en';
+
+      return;
+    }
+
     const handler = (language: string) => {
       syncLanguage(resolveLocale(language));
     };
@@ -31,6 +41,10 @@ export function useLanguageSync() {
   }, [syncLanguage]);
 
   useEffect(() => {
+    if (ENFORCE_ENGLISH_ONLY) {
+      return;
+    }
+
     if (languageDetected) {
       return;
     }
@@ -46,6 +60,10 @@ export function useLanguageSync() {
   }, [languageDetected, setAppearance]);
 
   useEffect(() => {
+    if (ENFORCE_ENGLISH_ONLY) {
+      return;
+    }
+
     if (languagePreference !== 'system') {
       return;
     }

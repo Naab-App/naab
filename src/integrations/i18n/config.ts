@@ -1,3 +1,4 @@
+import { ENFORCE_ENGLISH_ONLY } from '@/config/feature-flags';
 import ar from '@/integrations/i18n/locales/ar.json';
 import en from '@/integrations/i18n/locales/en.json';
 import i18n from 'i18next';
@@ -19,17 +20,26 @@ export type Locale = keyof typeof resources;
 export type LanguagePreference = Locale | 'system';
 export type Namespace = keyof (typeof resources)[Locale];
 
-export const SUPPORTED_LANGUAGES = Object.keys(resources) as Locale[];
+const ALL_LANGUAGES = Object.keys(resources) as Locale[];
+export const SUPPORTED_LANGUAGES: Locale[] = ENFORCE_ENGLISH_ONLY
+  ? ['en']
+  : ALL_LANGUAGES;
 export const RTL_LANGUAGES: Locale[] = ['ar'];
 export const LANGUAGE_STORAGE_KEY = 'clinic-manager:language';
 
+const FALLBACK_LOCALE: Locale = ENFORCE_ENGLISH_ONLY ? 'en' : 'ar';
+
 export function resolveLocale(language?: string | null): Locale {
+  if (ENFORCE_ENGLISH_ONLY) {
+    return 'en';
+  }
+
   const normalized = language?.split('-')[0];
   if (normalized && SUPPORTED_LANGUAGES.includes(normalized as Locale)) {
     return normalized as Locale;
   }
 
-  return 'ar';
+  return FALLBACK_LOCALE;
 }
 
 const detectionOptions = {
@@ -45,7 +55,7 @@ if (!i18n.isInitialized) {
     .use(initReactI18next)
     .init({
       resources,
-      fallbackLng: 'ar',
+      fallbackLng: FALLBACK_LOCALE,
       supportedLngs: SUPPORTED_LANGUAGES,
       defaultNS,
       lng: resolveLocale(i18n.language),
@@ -64,6 +74,10 @@ if (!i18n.isInitialized) {
 export function resolveLanguagePreference(
   preference: LanguagePreference
 ): Locale {
+  if (ENFORCE_ENGLISH_ONLY) {
+    return 'en';
+  }
+
   if (preference === 'system') {
     return resolveLocale(navigator.language);
   }
@@ -72,6 +86,10 @@ export function resolveLanguagePreference(
 }
 
 export function getDirection(language: Locale): 'ltr' | 'rtl' {
+  if (ENFORCE_ENGLISH_ONLY) {
+    return 'ltr';
+  }
+
   return RTL_LANGUAGES.includes(language) ? 'rtl' : 'ltr';
 }
 

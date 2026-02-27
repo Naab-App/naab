@@ -1,3 +1,4 @@
+import { ENFORCE_ENGLISH_ONLY } from '@/config/feature-flags';
 import { MoonIcon, SignOutIcon, TranslateIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { IconButton } from '@/components/ui/icon-button';
@@ -28,14 +29,16 @@ export function QuickActions(props: QuickActionsProps) {
           loadingProps={{ color: 'default' }}
         />
       )}
-      <IconButton
-        variant="ghost"
-        size="equal"
-        onClick={toggleLanguage}
-        icon={TranslateIcon}
-        iconProps={{ weight: 'regular' }}
-        tooltip={t('common.tooltips.changeLanguage')}
-      />
+      {!ENFORCE_ENGLISH_ONLY && (
+        <IconButton
+          variant="ghost"
+          size="equal"
+          onClick={toggleLanguage}
+          icon={TranslateIcon}
+          iconProps={{ weight: 'regular' }}
+          tooltip={t('common.tooltips.changeLanguage')}
+        />
+      )}
       <IconButton
         variant="ghost"
         size="equal"

@@ -1,3 +1,4 @@
+import { ENFORCE_ENGLISH_ONLY } from '@/config/feature-flags';
 import {
   type Locale,
   SUPPORTED_LANGUAGES,
@@ -62,11 +63,11 @@ export const useGlobalStore = create<GlobalStore>()(
         set({ themeAdapter: adapter });
       },
       setLanguage: (language) => {
-        if (get().language === language) {
+        const resolved = ENFORCE_ENGLISH_ONLY ? 'en' : resolveLocale(language);
+        if (get().language === resolved) {
           return;
         }
 
-        const resolved = resolveLocale(language);
         const direction = getDirection(resolved);
 
         set({ language: resolved, direction });
@@ -81,7 +82,7 @@ export const useGlobalStore = create<GlobalStore>()(
         set({ theme });
       },
       syncLanguage: (language) => {
-        const resolved = resolveLocale(language);
+        const resolved = ENFORCE_ENGLISH_ONLY ? 'en' : resolveLocale(language);
         if (get().language === resolved) {
           return;
         }
@@ -100,6 +101,14 @@ export const useGlobalStore = create<GlobalStore>()(
       }),
       onRehydrateStorage: () => (state) => {
         if (!state) {
+          return;
+        }
+
+        if (ENFORCE_ENGLISH_ONLY) {
+          state.language = 'en';
+          state.direction = 'ltr';
+          i18n.changeLanguage('en').catch(() => undefined);
+
           return;
         }
 
