@@ -61,7 +61,9 @@ export function SettingsTabs(props: SettingsTabsProps) {
         onTabChange={handleTabChange}
         showAllTab={false}
       />
-      <div className="flex-1 min-h-0 overflow-y-auto">{renderTabContent()}</div>
+      <div className="flex-1 min-h-0 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {renderTabContent()}
+      </div>
     </div>
   );
 }

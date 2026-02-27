@@ -18,6 +18,7 @@ import { Route as AuthSignUpRouteImport } from './routes/_auth/sign-up'
 import { Route as AuthSignInRouteImport } from './routes/_auth/sign-in'
 import { Route as AuthSetNewPasswordRouteImport } from './routes/_auth/set-new-password'
 import { Route as AuthSelectClinicRouteImport } from './routes/_auth/select-clinic'
+import { Route as AuthOauthCallbackRouteImport } from './routes/_auth/oauth-callback'
 import { Route as AuthForgotPasswordRouteImport } from './routes/_auth/forgot-password'
 import { Route as AuthCreateClinicRouteImport } from './routes/_auth/create-clinic'
 import { Route as AppTreatmentsRouteImport } from './routes/_app/treatments'
@@ -85,6 +86,11 @@ const AuthSetNewPasswordRoute = AuthSetNewPasswordRouteImport.update({
 const AuthSelectClinicRoute = AuthSelectClinicRouteImport.update({
   id: '/select-clinic',
   path: '/select-clinic',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthOauthCallbackRoute = AuthOauthCallbackRouteImport.update({
+  id: '/oauth-callback',
+  path: '/oauth-callback',
   getParentRoute: () => AuthRoute,
 } as any)
 const AuthForgotPasswordRoute = AuthForgotPasswordRouteImport.update({
@@ -236,6 +242,7 @@ export interface FileRoutesByFullPath {
   '/treatments': typeof AppTreatmentsRoute
   '/create-clinic': typeof AuthCreateClinicRoute
   '/forgot-password': typeof AuthForgotPasswordRoute
+  '/oauth-callback': typeof AuthOauthCallbackRoute
   '/select-clinic': typeof AuthSelectClinicRoute
   '/set-new-password': typeof AuthSetNewPasswordRoute
   '/sign-in': typeof AuthSignInRoute
@@ -270,6 +277,7 @@ export interface FileRoutesByTo {
   '/treatments': typeof AppTreatmentsRoute
   '/create-clinic': typeof AuthCreateClinicRoute
   '/forgot-password': typeof AuthForgotPasswordRoute
+  '/oauth-callback': typeof AuthOauthCallbackRoute
   '/select-clinic': typeof AuthSelectClinicRoute
   '/set-new-password': typeof AuthSetNewPasswordRoute
   '/sign-in': typeof AuthSignInRoute
@@ -307,6 +315,7 @@ export interface FileRoutesById {
   '/_app/treatments': typeof AppTreatmentsRoute
   '/_auth/create-clinic': typeof AuthCreateClinicRoute
   '/_auth/forgot-password': typeof AuthForgotPasswordRoute
+  '/_auth/oauth-callback': typeof AuthOauthCallbackRoute
   '/_auth/select-clinic': typeof AuthSelectClinicRoute
   '/_auth/set-new-password': typeof AuthSetNewPasswordRoute
   '/_auth/sign-in': typeof AuthSignInRoute
@@ -343,6 +352,7 @@ export interface FileRouteTypes {
     | '/treatments'
     | '/create-clinic'
     | '/forgot-password'
+    | '/oauth-callback'
     | '/select-clinic'
     | '/set-new-password'
     | '/sign-in'
@@ -377,6 +387,7 @@ export interface FileRouteTypes {
     | '/treatments'
     | '/create-clinic'
     | '/forgot-password'
+    | '/oauth-callback'
     | '/select-clinic'
     | '/set-new-password'
     | '/sign-in'
@@ -413,6 +424,7 @@ export interface FileRouteTypes {
     | '/_app/treatments'
     | '/_auth/create-clinic'
     | '/_auth/forgot-password'
+    | '/_auth/oauth-callback'
     | '/_auth/select-clinic'
     | '/_auth/set-new-password'
     | '/_auth/sign-in'
@@ -495,6 +507,13 @@ declare module '@tanstack/react-router' {
       path: '/select-clinic'
       fullPath: '/select-clinic'
       preLoaderRoute: typeof AuthSelectClinicRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/oauth-callback': {
+      id: '/_auth/oauth-callback'
+      path: '/oauth-callback'
+      fullPath: '/oauth-callback'
+      preLoaderRoute: typeof AuthOauthCallbackRouteImport
       parentRoute: typeof AuthRoute
     }
     '/_auth/forgot-password': {
@@ -730,6 +749,7 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 interface AuthRouteChildren {
   AuthCreateClinicRoute: typeof AuthCreateClinicRoute
   AuthForgotPasswordRoute: typeof AuthForgotPasswordRoute
+  AuthOauthCallbackRoute: typeof AuthOauthCallbackRoute
   AuthSelectClinicRoute: typeof AuthSelectClinicRoute
   AuthSetNewPasswordRoute: typeof AuthSetNewPasswordRoute
   AuthSignInRoute: typeof AuthSignInRoute
@@ -742,6 +762,7 @@ interface AuthRouteChildren {
 const AuthRouteChildren: AuthRouteChildren = {
   AuthCreateClinicRoute: AuthCreateClinicRoute,
   AuthForgotPasswordRoute: AuthForgotPasswordRoute,
+  AuthOauthCallbackRoute: AuthOauthCallbackRoute,
   AuthSelectClinicRoute: AuthSelectClinicRoute,
   AuthSetNewPasswordRoute: AuthSetNewPasswordRoute,
   AuthSignInRoute: AuthSignInRoute,

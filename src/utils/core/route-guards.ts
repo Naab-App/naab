@@ -71,6 +71,7 @@ function getCachedSessionProperties(): SessionProperties | null {
 
 export function guardRoute(routePath: Route): void | Promise<void> {
   if (isLoggingOut()) return;
+  if (routePath === '/oauth-callback') return;
 
   const routeType = getRouteType(routePath);
 

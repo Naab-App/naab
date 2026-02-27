@@ -90,14 +90,16 @@ export function DeleteAccountDialog(props: DeleteAccountDialogProps) {
             <Input
               id="delete-account-confirmation"
               aria-describedby="delete-account-confirmation-hint"
-              value={deleteAccountDialog.confirmationText}
+              value={deleteAccountDialog.confirmationEmail}
               onChange={(e) =>
-                deleteAccountDialog.handleConfirmationTextChange(e.target.value)
+                deleteAccountDialog.handleConfirmationEmailChange(
+                  e.target.value
+                )
               }
-              placeholder="Delete"
+              placeholder={deleteAccountDialog.userEmail}
               disabled={deleteAccountDialog.isDeleting}
               suffixIcon={
-                deleteAccountDialog.isDeleteConfirmationValid ? (
+                deleteAccountDialog.isEmailConfirmationValid ? (
                   <CheckCircleIcon
                     className="size-4.5 text-success"
                     weight="fill"
@@ -105,6 +107,14 @@ export function DeleteAccountDialog(props: DeleteAccountDialogProps) {
                 ) : undefined
               }
             />
+            <p
+              id="delete-account-confirmation-hint"
+              className="text-xs text-text-tertiary"
+            >
+              {t('settings.deleteAccount.confirmEmailHint', {
+                email: deleteAccountDialog.userEmail
+              })}
+            </p>
           </div>
         </div>
         <DialogFooter className="px-6 py-5 justify-center sm:justify-center">

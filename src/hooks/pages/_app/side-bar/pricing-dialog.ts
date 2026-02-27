@@ -61,7 +61,7 @@ const PLAN_UI_META: Record<string, PlanUiMeta> = {
       { textKey: 'pricingDialog.plans.starter.features.branches' },
       { textKey: 'pricingDialog.plans.starter.features.dentists' },
       { textKey: 'pricingDialog.plans.starter.features.patients' },
-      { textKey: 'pricingDialog.plans.starter.features.visits' },
+      { textKey: 'pricingDialog.plans.starter.features.appointments' },
       { textKey: 'pricingDialog.plans.starter.features.basicReporting' },
       { textKey: 'pricingDialog.plans.starter.features.invoicing' },
       { textKey: 'pricingDialog.plans.starter.features.fileManagement' }

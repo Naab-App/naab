@@ -46,6 +46,7 @@ export const ROUTE_CONFIG: Record<Route, RouteConfig> = {
   },
   '/create-clinic': { type: 'setup' },
   '/forgot-password': { type: 'guest' },
+  '/oauth-callback': { type: 'guest' },
   '/select-clinic': { type: 'setup' },
   '/set-new-password': { type: 'guest' },
   '/sign-in': { type: 'guest' },
