@@ -45,30 +45,37 @@ export function SidebarTreatmentsDnd(props: SidebarTreatmentsDndProps) {
         </div>
         <div className="flex-1 min-h-0">
           <div className="grid max-2xl:grid-cols-1 grid-cols-2 gap-3 p-2.5 h-full overflow-y-auto hide-scrollbar items-start content-start">
-            {diagram.filteredCatalog.map((treatment) => (
-              <DraggableTreatmentCard
-                key={treatment.id}
-                treatment={{
-                  id: treatment.id,
-                  name: treatment.name,
-                  color: treatment.color,
-                  code: treatment.code,
-                  price: parseNumeric(treatment.price)
-                }}
-                overriddenPrice={diagram.priceOverrides.get(treatment.id)}
-                onClickCard={() => {
-                  if (!diagram.selectedVisit) return;
+            {diagram.filteredCatalog.map((treatment) => {
+              const isOptimisticTreatment = treatment.id.startsWith(
+                'optimistic-treatment-'
+              );
 
-                  diagram.openPriceOverrideDialog({
-                    treatmentId: treatment.id,
-                    treatmentName: treatment.name,
-                    originalPrice: parseNumeric(treatment.price),
-                    overriddenPrice:
-                      diagram.priceOverrides.get(treatment.id) ?? null
-                  });
-                }}
-              />
-            ))}
+              return (
+                <DraggableTreatmentCard
+                  key={treatment.id}
+                  treatment={{
+                    id: treatment.id,
+                    name: treatment.name,
+                    color: treatment.color,
+                    code: treatment.code,
+                    price: parseNumeric(treatment.price)
+                  }}
+                  overriddenPrice={diagram.priceOverrides.get(treatment.id)}
+                  disabled={isOptimisticTreatment}
+                  onClickCard={() => {
+                    if (!diagram.selectedVisit || isOptimisticTreatment) return;
+
+                    diagram.openPriceOverrideDialog({
+                      treatmentId: treatment.id,
+                      treatmentName: treatment.name,
+                      originalPrice: parseNumeric(treatment.price),
+                      overriddenPrice:
+                        diagram.priceOverrides.get(treatment.id) ?? null
+                    });
+                  }}
+                />
+              );
+            })}
             {diagram.filteredCatalog.length === 0 && (
               <div className="col-span-2 flex items-center justify-center py-8">
                 <Empty>

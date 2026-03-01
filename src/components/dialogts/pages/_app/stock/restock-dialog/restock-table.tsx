@@ -33,6 +33,7 @@ export function RestockTable(props: RestockTableProps) {
   const { t } = useTranslation();
   const contentRef = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState<number | undefined>(undefined);
+  const hasItems = props.items.length > 0;
 
   useEffect(() => {
     const el = contentRef.current;
@@ -59,19 +60,27 @@ export function RestockTable(props: RestockTableProps) {
         <Table className="w-full table-fixed min-w-0!">
           <TableHeader className="block w-full">
             <TableRow className="flex w-full">
-              <TableHead className="flex-1 text-start flex items-center">
+              <TableHead
+                className={
+                  hasItems
+                    ? 'flex-1 max-w-none text-start flex items-center'
+                    : 'w-full max-w-none text-start flex items-center'
+                }
+              >
                 {t('stock.restockDialog.productName')}
               </TableHead>
-              <TableHead className="w-32 text-center flex items-center justify-center">
-                {t('stock.restockDialog.amount')}
-              </TableHead>
+              {hasItems && (
+                <TableHead className="w-32 text-center flex items-center justify-center">
+                  {t('stock.restockDialog.amount')}
+                </TableHead>
+              )}
             </TableRow>
           </TableHeader>
           <TableBody className="block w-full max-h-[179px] overflow-y-auto">
-            {props.items.length > 0 ? (
+            {hasItems ? (
               props.items.map((item) => (
                 <TableRow key={item.stockItemId} className="flex w-full">
-                  <TableCell className="flex-1 flex items-center">
+                  <TableCell className="flex-1 max-w-none flex items-center">
                     <span className="font-medium">{item.name}</span>
                   </TableCell>
                   <TableCell className="w-32 flex items-center">
@@ -91,7 +100,7 @@ export function RestockTable(props: RestockTableProps) {
               ))
             ) : (
               <TableRow className="flex w-full border-b-0 [&:hover>td]:bg-transparent">
-                <TableCell colSpan={2} className="w-full p-0">
+                <TableCell colSpan={1} className="w-full max-w-none p-0">
                   <div className="flex min-h-[120px] items-center justify-center">
                     <Empty>
                       <EmptyHeader>

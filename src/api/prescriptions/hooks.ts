@@ -2,7 +2,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { MutationCallbacks } from '../common/types';
 import {
   onErrorPrescription,
-  onMutateCreatePrescription,
   onMutateDeletePrescription,
   onMutateUpdatePrescription,
   onSettledPrescription
@@ -62,8 +61,6 @@ export const hooks = {
       mutationKey: keys.create,
       mutationFn: (body: CreatePrescriptionRequest) =>
         functions.createPrescription(body),
-      onMutate: (variables) =>
-        onMutateCreatePrescription(queryClient, variables),
       onSuccess: (data, variables, context) => {
         callbacks?.onSuccess?.(data, variables, context);
       },

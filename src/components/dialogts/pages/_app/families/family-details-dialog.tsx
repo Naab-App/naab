@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { api } from '@/api';
 import type { FamilyMember } from '@/api/families/types';
-import { patientsKeys } from '@/api/patients/keys';
 import {
   CrownIcon,
   MagnifyingGlassIcon,
@@ -9,7 +8,6 @@ import {
   UserCircleIcon,
   UsersFourIcon
 } from '@phosphor-icons/react';
-import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
@@ -36,7 +34,6 @@ interface FamilyDetailsDialogProps {
 
 export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
   const { hasPermission } = usePermissions();
   const canUpdate = hasPermission(PERMISSIONS.FAMILIES_UPDATE);
   const [search, setSearch] = useState('');
@@ -48,7 +45,6 @@ export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
   const manageMembersMutation = api.families.hooks.useManageFamilyMembers({
     onSuccess: () => {
       toast.success(t('families.toast.memberUpdated'));
-      queryClient.invalidateQueries({ queryKey: patientsKeys.lists() });
     },
     onError: (error) => handleApiError(error)
   });

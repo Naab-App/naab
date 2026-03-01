@@ -21,6 +21,7 @@ interface DateTimeInputProps {
   showDate?: boolean;
   showTime?: boolean;
   direction?: 'ltr' | 'rtl';
+  forceTextStart?: boolean;
 }
 
 export const DateTimeInput = React.forwardRef<
@@ -39,6 +40,7 @@ export const DateTimeInput = React.forwardRef<
   const dateDisplay = props.date ? formatReadableDate(props.date) : '';
   const timeDisplay = formatReadableTime(props.hours, props.minutes);
   const direction = props.direction;
+  const forceTextStart = props.forceTextStart;
   const timeSegmentRef = React.useRef<{ focus: () => void }>(null);
   const dateSegmentRef = React.useRef<{ focus: () => void }>(null);
 
@@ -84,6 +86,7 @@ export const DateTimeInput = React.forwardRef<
             autoFocus={autoFocus}
             hasError={dateError}
             direction={direction}
+            forceTextStart={forceTextStart}
             className="flex-1"
           />
         )}
@@ -98,6 +101,7 @@ export const DateTimeInput = React.forwardRef<
             hasError={timeError}
             autoFocus={!showDate && autoFocus}
             direction={direction}
+            forceTextStart={forceTextStart}
             className="flex-1"
           />
         )}

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { api } from '@/api';
 import type { StockItemListItem } from '@/api/stock/types';
 import {
   CheckIcon,
@@ -34,14 +35,19 @@ import {
   PopoverContent,
   PopoverTrigger
 } from '@/components/ui/popover';
+import { cn } from '@/utils/common/cn';
 import { useProductPicker } from '@/hooks/pages/_app/stock/product-picker';
+
+interface DraftStockItem extends VisitStockItem {
+  assetValue?: number | string;
+}
 
 interface StockItemsDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   branchId: string;
   stockItems: VisitStockItem[];
-  onSelectStockItem: (item: StockItemListItem) => void;
+  onSelectStockItem: (item: StockItemListItem, quantity: number) => void;
   onUpdateStockItemQuantity: (stockItemId: string, quantity: number) => void;
   onRemoveStockItem: (itemId: string) => void;
   t: TFunction;
@@ -60,40 +66,54 @@ export function StockItemsDialog(props: StockItemsDialogProps) {
   } = props;
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [draftItems, setDraftItems] = useState<VisitStockItem[]>([]);
-  const snapshotRef = useRef<VisitStockItem[]>([]);
+  const [draftItems, setDraftItems] = useState<DraftStockItem[]>([]);
+  const snapshotRef = useRef<DraftStockItem[]>([]);
+  const initialBranchIdRef = useRef(branchId);
 
   useEffect(() => {
     if (open) {
-      const snapshot = [...stockItems];
+      const snapshot = stockItems.map((item) => ({ ...item }));
       setDraftItems(snapshot);
       snapshotRef.current = snapshot;
+      initialBranchIdRef.current = branchId;
     }
-  }, [open, stockItems]);
+  }, [open, stockItems, branchId]);
 
   const draftSelectedIds = useMemo(
     () => new Set(draftItems.map((item) => item.stockItemId)),
     [draftItems]
   );
 
-  const handleDraftSelect = useCallback((item: StockItemListItem) => {
-    setDraftItems((prev) => {
-      if (prev.some((d) => d.stockItemId === item.id)) {
-        return prev.filter((d) => d.stockItemId !== item.id);
-      }
-
-      return [
-        ...prev,
-        {
-          id: `draft-${item.id}`,
-          stockItemId: item.id,
-          name: item.name,
-          imageUrl: item.imageUrl,
-          quantity: 1
+  const handleDraftSelect = useCallback(
+    (item: StockItemListItem) => {
+      setDraftItems((prev) => {
+        if (prev.some((d) => d.stockItemId === item.id)) {
+          return prev.filter((d) => d.stockItemId !== item.id);
         }
-      ];
-    });
-  }, []);
+
+        const availableQuantity = Math.max(
+          0,
+          Math.floor(Number(item.quantity ?? 0))
+        );
+        if (availableQuantity < 1) {
+          return prev;
+        }
+
+        return [
+          ...prev,
+          {
+            id: `draft-${item.id}`,
+            stockItemId: item.id,
+            name: item.name,
+            imageUrl: item.imageUrl,
+            quantity: 1,
+            assetValue: item.assetValue
+          }
+        ];
+      });
+    },
+    []
+  );
 
   const handleDraftRemove = useCallback((stockItemId: string) => {
     setDraftItems((prev) => prev.filter((d) => d.stockItemId !== stockItemId));
@@ -108,11 +128,14 @@ export function StockItemsDialog(props: StockItemsDialogProps) {
 
   const handleDraftUpdateQuantity = useCallback(
     (itemId: string, quantity: number) => {
-      if (quantity === 0) {
+      const normalizedQuantity = Math.max(0, Math.floor(quantity));
+      if (normalizedQuantity === 0) {
         setDraftItems((prev) => prev.filter((d) => d.id !== itemId));
       } else {
         setDraftItems((prev) =>
-          prev.map((d) => (d.id === itemId ? { ...d, quantity } : d))
+          prev.map((d) =>
+            d.id === itemId ? { ...d, quantity: normalizedQuantity } : d
+          )
         );
       }
     },
@@ -156,8 +179,9 @@ export function StockItemsDialog(props: StockItemsDialogProps) {
         onSelectStockItem({
           id: item.stockItemId,
           name: item.name,
-          imageUrl: item.imageUrl
-        } as StockItemListItem);
+          imageUrl: item.imageUrl,
+          assetValue: item.assetValue
+        } as StockItemListItem, item.quantity);
       } else if (orig.quantity !== item.quantity) {
         onUpdateStockItemQuantity(item.id, item.quantity);
       }
@@ -224,28 +248,21 @@ export function StockItemsDialog(props: StockItemsDialogProps) {
             ) : (
               <div className="flex flex-col gap-3 p-3">
                 {filteredItems.map((item) => (
-                  <div
+                  <StockItemDraftRow
                     key={item.id}
-                    className="flex items-center gap-3 rounded-xl border border-border-default bg-background-base p-3 transition-colors hover:bg-background-surface"
-                  >
-                    <ProductImage
-                      name={item.name}
-                      imageUrl={item.imageUrl}
-                      size="md"
-                    />
-                    <span className="min-w-0 flex-1 text-sm font-medium text-text-primary truncate">
-                      {item.name}
-                    </span>
-                    <QuantityStepper
-                      size="md"
-                      value={item.quantity}
-                      min={0}
-                      onChange={(quantity) =>
-                        handleDraftUpdateQuantity(item.id, quantity)
-                      }
-                      className="shrink-0"
-                    />
-                  </div>
+                    item={item}
+                    branchId={branchId}
+                    isOpen={open}
+                    reservedQuantity={
+                      branchId === initialBranchIdRef.current
+                        ? (snapshotRef.current.find(
+                            (snapshotItem) =>
+                              snapshotItem.stockItemId === item.stockItemId
+                          )?.quantity ?? 0)
+                        : 0
+                    }
+                    onChange={handleDraftUpdateQuantity}
+                  />
                 ))}
               </div>
             )}
@@ -266,6 +283,61 @@ export function StockItemsDialog(props: StockItemsDialogProps) {
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+interface StockItemDraftRowProps {
+  item: DraftStockItem;
+  branchId: string;
+  isOpen: boolean;
+  reservedQuantity: number;
+  onChange: (itemId: string, quantity: number) => void;
+}
+
+function StockItemDraftRow(props: StockItemDraftRowProps) {
+  const { item, branchId, isOpen, reservedQuantity, onChange } = props;
+  const branchStocksQuery = api.stock.hooks.useGetBranchStocks(
+    item.stockItemId,
+    { enabled: isOpen }
+  );
+  const availableQuantity = useMemo(() => {
+    const branchStock = branchStocksQuery.data?.data.find(
+      (stock) => stock.branchId === branchId
+    );
+    if (!branchStock) {
+      return 0;
+    }
+
+    return Math.max(0, Math.floor(Number(branchStock.quantity)));
+  }, [branchStocksQuery.data?.data, branchId]);
+  const maxQuantity = branchStocksQuery.data
+    ? Math.max(0, availableQuantity + reservedQuantity)
+    : Math.max(item.quantity, reservedQuantity);
+
+  useEffect(() => {
+    if (!branchStocksQuery.data) {
+      return;
+    }
+    if (item.quantity > maxQuantity) {
+      onChange(item.id, maxQuantity);
+    }
+  }, [branchStocksQuery.data, item.id, item.quantity, maxQuantity, onChange]);
+
+  return (
+    <div className="flex items-center gap-3 rounded-xl border border-border-default bg-background-base p-3 transition-colors hover:bg-background-surface">
+      <ProductImage name={item.name} imageUrl={item.imageUrl} size="md" />
+      <span className="min-w-0 flex-1 text-sm font-medium text-text-primary truncate">
+        {item.name}
+      </span>
+      <QuantityStepper
+        size="md"
+        value={Math.min(item.quantity, maxQuantity)}
+        min={0}
+        max={maxQuantity}
+        onChange={(quantity) => onChange(item.id, quantity)}
+        className="shrink-0"
+      />
+    </div>
   );
 }
 
@@ -351,17 +423,32 @@ function ProductPickerAction(props: {
                     const item =
                       props.productPicker.filteredItems[virtualItem.index];
                     if (!item) return null;
+                    const isSelected = props.productPicker.selectedIds.has(
+                      item.id
+                    );
+                    const availableQuantity = Math.max(
+                      0,
+                      Math.floor(Number(item.quantity ?? 0))
+                    );
+                    const canToggleSelection =
+                      isSelected || availableQuantity > 0;
 
                     return (
                       <button
                         key={item.id}
                         type="button"
                         onClick={() => props.productPicker.handleSelect(item)}
+                        disabled={!canToggleSelection}
                         style={{
                           height: `${virtualItem.size}px`,
                           transform: `translateY(${virtualItem.start}px)`
                         }}
-                        className="absolute inset-x-1 top-0 flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 transition-colors hover:bg-secondary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                        className={cn(
+                          'absolute inset-x-1 top-0 flex items-center gap-3 rounded-lg px-3 py-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50',
+                          canToggleSelection
+                            ? 'cursor-pointer hover:bg-secondary/40'
+                            : 'cursor-not-allowed opacity-60'
+                        )}
                       >
                         <ProductImage
                           name={item.name}
@@ -374,12 +461,18 @@ function ProductPickerAction(props: {
                         >
                           {item.name}
                         </TruncateText>
-                        {props.productPicker.selectedIds.has(item.id) && (
-                          <CheckIcon
-                            className="size-4 shrink-0 text-primary ms-auto"
-                            weight="bold"
-                            aria-hidden="true"
-                          />
+                        {!canToggleSelection ? (
+                          <span className="ms-auto text-xs text-text-tertiary">
+                            {props.t('stock.status.out_of_stock')}
+                          </span>
+                        ) : (
+                          isSelected && (
+                            <CheckIcon
+                              className="size-4 shrink-0 text-primary ms-auto"
+                              weight="bold"
+                              aria-hidden="true"
+                            />
+                          )
                         )}
                       </button>
                     );

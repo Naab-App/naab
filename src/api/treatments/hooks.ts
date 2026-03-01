@@ -5,7 +5,9 @@ import {
   type TreatmentOptimisticContext,
   onErrorTreatment,
   onMutateCreateTreatment,
+  onSettledCreateTreatment,
   onMutateUpdateTreatment,
+  onSuccessCreateTreatment,
   onSettledTreatment
 } from './cache-utils';
 import { keys } from './keys';
@@ -93,10 +95,11 @@ export const hooks = {
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
-        onSettledTreatment(queryClient);
+        onSettledCreateTreatment(queryClient, data?.id);
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
+        onSuccessCreateTreatment(queryClient, data);
         options?.onSuccess?.(data, variables, context);
       }
     });

@@ -47,7 +47,11 @@ import { useUserPreferencesStore } from '@/stores/user-preferences';
 interface SidebarVisitsProps {
   sidebarVisits: SidebarVisitsHook;
   stockItemsMap?: Record<string, VisitStockItem[]>;
-  onSelectStockItem?: (visitId: string, item: StockItemListItem) => void;
+  onSelectStockItem?: (
+    visitId: string,
+    item: StockItemListItem,
+    quantity: number
+  ) => void;
   onRemoveStockItem?: (visitId: string, itemId: string) => void;
   onUpdateStockItemQuantity?: (
     visitId: string,
@@ -187,8 +191,8 @@ function VisitsListContent(props: VisitsListContentProps) {
                   onPrefetchInvoice={() => prefetchInvoice(visit)}
                   onUpdateVisit={diagram.updateVisit}
                   onRemoveToothTreatment={diagram.removeToothTreatment}
-                  onSelectStockItem={(item) =>
-                    props.onSelectStockItem?.(visit.id, item)
+                  onSelectStockItem={(item, quantity) =>
+                    props.onSelectStockItem?.(visit.id, item, quantity)
                   }
                   onRemoveStockItem={(itemId) =>
                     props.onRemoveStockItem?.(visit.id, itemId)
@@ -202,6 +206,7 @@ function VisitsListContent(props: VisitsListContentProps) {
                   }
                   stockItems={props.stockItemsMap?.[visit.id] ?? []}
                   dentists={diagram.dentistOptions}
+                  branches={diagram.branchOptions}
                   t={t}
                   locale={locale}
                   useVisits={props.useVisits}

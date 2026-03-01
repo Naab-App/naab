@@ -38,6 +38,7 @@ interface DateTimePickerProps {
   mode?: DateTimePickerMode;
   showDuration?: boolean;
   onBeforeApply?: (params: ConflictCheckParams) => Promise<string | null>;
+  forceTextStart?: boolean;
 }
 
 const PICKER_HEIGHT_DATETIME = 480;
@@ -94,7 +95,8 @@ export function DateTimePicker(props: DateTimePickerProps) {
     className,
     mode: modeProp,
     showDuration: showDurationProp,
-    onBeforeApply
+    onBeforeApply,
+    forceTextStart
   } = props;
   const { t, i18n } = useTranslation();
   const { isMobile } = useBreakpoint();
@@ -418,6 +420,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
                   showDate={true}
                   showTime={false}
                   direction={direction}
+                  forceTextStart={forceTextStart}
                   className="w-full mb-4"
                 />
                 <CalendarPicker
@@ -442,6 +445,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
                   showDate={false}
                   showTime={true}
                   direction={direction}
+                  forceTextStart={forceTextStart}
                   className="w-full"
                 />
               </div>
@@ -559,6 +563,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
                   showDate={includesDate}
                   showTime={includesTime}
                   direction={direction}
+                  forceTextStart={forceTextStart}
                   className="w-full"
                 />
               </div>

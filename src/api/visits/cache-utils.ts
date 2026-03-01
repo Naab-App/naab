@@ -218,12 +218,32 @@ export async function onMutateUpdateVisit(
     keys.detail(variables.visitId)
   );
 
-  const listUpdater = (old: VisitListResponse | undefined) => {
-    if (!old) return old;
+  const existingVisit = findVisitInCachedLists(
+    previousVisitLists,
+    variables.visitId
+  );
 
-    return {
-      ...old,
-      data: old.data.map((item) =>
+  const optimisticVisit = existingVisit
+    ? {
+        ...existingVisit,
+        ...variables.body,
+        updatedAt: new Date().toISOString()
+      }
+    : undefined;
+
+  const listQueries = queryClient.getQueriesData<VisitListResponse>({
+    queryKey: keys.lists()
+  });
+
+  for (const [queryKey] of listQueries) {
+    const params = (queryKey as readonly unknown[])[2] as
+      | GetVisitsQueryParams
+      | undefined;
+
+    queryClient.setQueryData<VisitListResponse>(queryKey, (old) => {
+      if (!old) return old;
+
+      let newData = old.data.map((item) =>
         item.id === variables.visitId
           ? {
               ...item,
@@ -231,10 +251,65 @@ export async function onMutateUpdateVisit(
               updatedAt: new Date().toISOString()
             }
           : item
-      )
-    };
-  };
-  updateAllVisitListFamilies(queryClient, listUpdater);
+      );
+
+      if (optimisticVisit) {
+        let matches = true;
+        if (params) {
+          if (
+            params.patientId &&
+            params.patientId !== optimisticVisit.patientId
+          ) {
+            matches = false;
+          }
+          if (
+            params.dentistId &&
+            params.dentistId !== optimisticVisit.dentistId
+          ) {
+            matches = false;
+          }
+          if (params.status && params.status !== optimisticVisit.status) {
+            matches = false;
+          }
+          if (params.date && optimisticVisit.scheduledAt) {
+            const visitDate = optimisticVisit.scheduledAt.split('T')[0];
+            if (visitDate !== params.date) {
+              matches = false;
+            }
+          }
+          if (params.start && optimisticVisit.scheduledAt) {
+            if (optimisticVisit.scheduledAt < params.start) {
+              matches = false;
+            }
+          }
+          if (params.end && optimisticVisit.scheduledAt) {
+            if (optimisticVisit.scheduledAt > params.end) {
+              matches = false;
+            }
+          }
+          if (
+            params.excludeFinished &&
+            ['completed', 'cancelled', 'no_show'].includes(
+              optimisticVisit.status
+            )
+          ) {
+            matches = false;
+          }
+        }
+
+        if (!matches) {
+          newData = newData.filter((v) => v.id !== variables.visitId);
+        } else if (!old.data.some((v) => v.id === variables.visitId)) {
+          newData.push(optimisticVisit as VisitResponse);
+        }
+      }
+
+      return {
+        ...old,
+        data: newData
+      };
+    });
+  }
 
   if (previousVisitDetail) {
     queryClient.setQueryData<VisitResponse>(keys.detail(variables.visitId), {
@@ -730,11 +805,9 @@ export function onSettledVisit(
   queryClient: QueryClient,
   patientId: string,
   visitId?: string,
-  error?: Error | null,
-  forceInvalidate?: boolean
+  _error?: Error | null,
+  _forceInvalidate?: boolean
 ): void {
-  if (!error && !forceInvalidate) return;
-
   queryClient.invalidateQueries({ queryKey: keys.lists() });
 
   if (visitId) {

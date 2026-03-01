@@ -150,13 +150,13 @@ export function TabTeethDiagram(props: TabTeethDiagramProps) {
   }, []);
 
   const handleSelectStockItem = useCallback(
-    (visitId: string, item: StockItemListItem) => {
+    (visitId: string, item: StockItemListItem, quantity: number) => {
       diagram.addStockItem(
         visitId,
         item.id,
         item.name,
         item.imageUrl,
-        1,
+        quantity,
         parseFloat(String(item.assetValue ?? 0))
       );
     },
