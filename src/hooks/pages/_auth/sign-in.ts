@@ -16,7 +16,6 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/sign-in';
-import { usePopupOAuth } from '@/hooks/common/use-popup-oauth';
 import { useInvitationData } from '@/hooks/pages/_auth/use-invitation-data';
 import { useAuthStore } from '@/stores/auth';
 import {
@@ -50,8 +49,6 @@ export function useSignIn() {
     resetUnauthorizedRedirectState();
     useAuthStore.getState().setLoggingOut(false);
   }, []);
-
-  const { openPopup } = usePopupOAuth();
 
   useEffect(() => {
     if (oauthError) {
@@ -177,28 +174,30 @@ export function useSignIn() {
   });
 
   const onGoogleLogin = useCallback(async () => {
-    await openPopup({
-      provider: 'google',
-      onStart: () => setIsGoogleLoading(true),
-      onEnd: () => setIsGoogleLoading(false),
-      onSuccess: async () => {
-        await syncFreshSession();
-        if (invitationId) {
-          router.navigate({
-            to: '/accept-invitation/$invitationId',
-            params: { invitationId },
-            replace: true
-          });
-        } else {
-          router.navigate({
-            to: '/select-clinic',
-            replace: true
-          });
-        }
-      },
-      onError: handleApiError
-    });
-  }, [invitationId, openPopup, router, syncFreshSession]);
+    setIsGoogleLoading(true);
+    try {
+      if (invitationId) {
+        sessionStorage.setItem('pendingInvitationId', invitationId);
+      }
+      const baseUrl = window.location.origin;
+      const errorCallbackUrl = invitationId
+        ? `${baseUrl}/sign-in?invitationId=${invitationId}`
+        : `${baseUrl}/sign-in`;
+      const callbackUrl = `${baseUrl}/select-clinic`;
+      const response = await authClient.signIn.social({
+        provider: 'google',
+        callbackURL: callbackUrl,
+        errorCallbackURL: errorCallbackUrl
+      });
+      if (response?.error) {
+        handleApiError(response.error);
+        setIsGoogleLoading(false);
+      }
+    } catch (error) {
+      handleApiError(error);
+      setIsGoogleLoading(false);
+    }
+  }, [invitationId]);
 
   const onFacebookLogin = async () => {
     setIsFacebookLoading(true);
