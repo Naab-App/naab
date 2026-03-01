@@ -233,12 +233,7 @@ export function usePrescriptionsTable(props: UsePrescriptionsTableProps) {
         return actions;
       }
     } satisfies DataTableRowActionsConfig<PrescriptionResponse>;
-  }, [
-    t,
-    canDelete,
-    openDeleteDialog,
-    handleDownload
-  ]);
+  }, [t, canDelete, openDeleteDialog, handleDownload]);
 
   const action = useMemo<DataTableAction | undefined>(() => {
     if (!canCreate) return undefined;

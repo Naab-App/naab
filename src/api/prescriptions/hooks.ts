@@ -6,6 +6,7 @@ import {
   onMutateUpdatePrescription,
   onSettledPrescription
 } from './cache-utils';
+import type { PrescriptionOptimisticContext } from './cache-utils';
 import { keys } from './keys';
 import { functions } from './requests';
 import type {
@@ -65,7 +66,11 @@ export const hooks = {
         callbacks?.onSuccess?.(data, variables, context);
       },
       onError: (error, variables, context) => {
-        onErrorPrescription(queryClient, undefined, context);
+        onErrorPrescription(
+          queryClient,
+          undefined,
+          context as PrescriptionOptimisticContext | undefined
+        );
         callbacks?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
@@ -93,7 +98,11 @@ export const hooks = {
         callbacks?.onSuccess?.(data, variables, context);
       },
       onError: (error, variables, context) => {
-        onErrorPrescription(queryClient, variables.prescriptionId, context);
+        onErrorPrescription(
+          queryClient,
+          variables.prescriptionId,
+          context as PrescriptionOptimisticContext | undefined
+        );
         callbacks?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
@@ -118,7 +127,11 @@ export const hooks = {
         callbacks?.onSuccess?.(data, variables, context);
       },
       onError: (error, prescriptionId, context) => {
-        onErrorPrescription(queryClient, prescriptionId, context);
+        onErrorPrescription(
+          queryClient,
+          prescriptionId,
+          context as PrescriptionOptimisticContext | undefined
+        );
         callbacks?.onError?.(error, prescriptionId, context);
       },
       onSettled: (data, error, prescriptionId, context) => {

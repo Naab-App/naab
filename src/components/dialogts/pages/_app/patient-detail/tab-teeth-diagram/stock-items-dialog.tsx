@@ -35,8 +35,8 @@ import {
   PopoverContent,
   PopoverTrigger
 } from '@/components/ui/popover';
-import { cn } from '@/utils/common/cn';
 import { useProductPicker } from '@/hooks/pages/_app/stock/product-picker';
+import { cn } from '@/utils/common/cn';
 
 interface DraftStockItem extends VisitStockItem {
   assetValue?: number | string;
@@ -84,36 +84,33 @@ export function StockItemsDialog(props: StockItemsDialogProps) {
     [draftItems]
   );
 
-  const handleDraftSelect = useCallback(
-    (item: StockItemListItem) => {
-      setDraftItems((prev) => {
-        if (prev.some((d) => d.stockItemId === item.id)) {
-          return prev.filter((d) => d.stockItemId !== item.id);
-        }
+  const handleDraftSelect = useCallback((item: StockItemListItem) => {
+    setDraftItems((prev) => {
+      if (prev.some((d) => d.stockItemId === item.id)) {
+        return prev.filter((d) => d.stockItemId !== item.id);
+      }
 
-        const availableQuantity = Math.max(
-          0,
-          Math.floor(Number(item.quantity ?? 0))
-        );
-        if (availableQuantity < 1) {
-          return prev;
-        }
+      const availableQuantity = Math.max(
+        0,
+        Math.floor(Number(item.quantity ?? 0))
+      );
+      if (availableQuantity < 1) {
+        return prev;
+      }
 
-        return [
-          ...prev,
-          {
-            id: `draft-${item.id}`,
-            stockItemId: item.id,
-            name: item.name,
-            imageUrl: item.imageUrl,
-            quantity: 1,
-            assetValue: item.assetValue
-          }
-        ];
-      });
-    },
-    []
-  );
+      return [
+        ...prev,
+        {
+          id: `draft-${item.id}`,
+          stockItemId: item.id,
+          name: item.name,
+          imageUrl: item.imageUrl,
+          quantity: 1,
+          assetValue: item.assetValue
+        }
+      ];
+    });
+  }, []);
 
   const handleDraftRemove = useCallback((stockItemId: string) => {
     setDraftItems((prev) => prev.filter((d) => d.stockItemId !== stockItemId));
@@ -176,12 +173,15 @@ export function StockItemsDialog(props: StockItemsDialogProps) {
     for (const item of draftItems) {
       const orig = originalMap.get(item.id);
       if (!orig) {
-        onSelectStockItem({
-          id: item.stockItemId,
-          name: item.name,
-          imageUrl: item.imageUrl,
-          assetValue: item.assetValue
-        } as StockItemListItem, item.quantity);
+        onSelectStockItem(
+          {
+            id: item.stockItemId,
+            name: item.name,
+            imageUrl: item.imageUrl,
+            assetValue: item.assetValue
+          } as StockItemListItem,
+          item.quantity
+        );
       } else if (orig.quantity !== item.quantity) {
         onUpdateStockItemQuantity(item.id, item.quantity);
       }

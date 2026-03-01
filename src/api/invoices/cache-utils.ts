@@ -76,8 +76,12 @@ function replaceOptimisticPayment(
     return payments;
   }
 
-  const filteredPayments = payments.filter((item) => item.id !== optimisticPaymentId);
-  const hasActualPayment = filteredPayments.some((item) => item.id === payment.id);
+  const filteredPayments = payments.filter(
+    (item) => item.id !== optimisticPaymentId
+  );
+  const hasActualPayment = filteredPayments.some(
+    (item) => item.id === payment.id
+  );
 
   if (hasActualPayment) {
     return filteredPayments;
@@ -171,7 +175,9 @@ export async function onMutateAddPayment(
 
   if (!previousDetail) {
     for (const [, listData] of listQueries) {
-      const listInvoice = listData?.data.find((invoice) => invoice.id === invoiceId);
+      const listInvoice = listData?.data.find(
+        (invoice) => invoice.id === invoiceId
+      );
       if (listInvoice) {
         baseBalance = parseNumeric(listInvoice.balance);
         break;

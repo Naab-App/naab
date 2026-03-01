@@ -118,7 +118,9 @@ export const DraggableTreatmentCard = memo(function DraggableTreatmentCard(
         !isInteractionDisabled &&
           'hover:border-border-default hover:bg-background-surface/50',
         'transition-colors duration-100',
-        isInteractionDisabled ? 'cursor-not-allowed opacity-70' : 'cursor-pointer',
+        isInteractionDisabled
+          ? 'cursor-not-allowed opacity-70'
+          : 'cursor-pointer',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40',
         isDragging && 'opacity-40 shadow-none'
       )}

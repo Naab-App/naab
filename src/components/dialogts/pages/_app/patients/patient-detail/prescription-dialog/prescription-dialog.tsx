@@ -23,8 +23,8 @@ import {
   DialogCancelButton,
   DialogFooter
 } from '@/components/dialogts/ui/dialog';
-import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import {
   FormControl,
   FormField,
@@ -102,7 +102,8 @@ export function PrescriptionDialog(props: PrescriptionDialogProps) {
   const { t } = useTranslation();
   const isEditMode = !!props.prescription;
   const medicationSuggestions = useMedicationSuggestions();
-  const [isMedicationsPopoverOpen, setIsMedicationsPopoverOpen] = useState(false);
+  const [isMedicationsPopoverOpen, setIsMedicationsPopoverOpen] =
+    useState(false);
   const queryClient = useQueryClient();
   const medicationOptionNames = useMemo(() => {
     const optionSet = new Set<string>();
@@ -180,7 +181,8 @@ export function PrescriptionDialog(props: PrescriptionDialogProps) {
       values.drugNames.map((drugName, index) => {
         const normalizedDrugName = drugName.trim().toLowerCase();
         const suggestion = suggestionMap.get(normalizedDrugName);
-        const existingMedication = existingMedicationMap.get(normalizedDrugName);
+        const existingMedication =
+          existingMedicationMap.get(normalizedDrugName);
 
         if (suggestion) {
           return {
@@ -449,10 +451,13 @@ export function PrescriptionDialog(props: PrescriptionDialogProps) {
                               className={cn(
                                 'flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-start text-sm transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50',
                                 'hover:bg-background-surface',
-                                field.value.includes(optionName) && 'bg-primary/5'
+                                field.value.includes(optionName) &&
+                                  'bg-primary/5'
                               )}
                               onClick={() => {
-                                const nextValue = field.value.includes(optionName)
+                                const nextValue = field.value.includes(
+                                  optionName
+                                )
                                   ? field.value.filter(
                                       (selectedName) =>
                                         selectedName !== optionName

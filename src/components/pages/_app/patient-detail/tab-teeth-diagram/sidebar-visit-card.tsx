@@ -525,7 +525,8 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium text-text-primary">
-                        {currentBranch?.name ?? props.t('stock.filters.selectBranch')}
+                        {currentBranch?.name ??
+                          props.t('stock.filters.selectBranch')}
                       </p>
                       <p className="truncate text-xs text-text-tertiary">
                         {currentBranch?.address ??
@@ -624,7 +625,10 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
                         const datePart = `${formatDayMonth(props.locale, visit.scheduledAt)}، ${formatTime(props.locale, visit.scheduledAt)}`;
                         if (!visit.endTime) return datePart;
                         const durationText = formatDurationHumanReadable(
-                          resolveDurationMinutes(visit.scheduledAt, visit.endTime),
+                          resolveDurationMinutes(
+                            visit.scheduledAt,
+                            visit.endTime
+                          ),
                           props.locale as 'ar' | 'en'
                         );
                         if (!durationText) return datePart;

@@ -5,10 +5,10 @@ import {
   type TreatmentOptimisticContext,
   onErrorTreatment,
   onMutateCreateTreatment,
-  onSettledCreateTreatment,
   onMutateUpdateTreatment,
-  onSuccessCreateTreatment,
-  onSettledTreatment
+  onSettledCreateTreatment,
+  onSettledTreatment,
+  onSuccessCreateTreatment
 } from './cache-utils';
 import { keys } from './keys';
 import { functions } from './requests';
