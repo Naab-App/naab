@@ -1,1 +1,1 @@
-export const ENFORCE_ENGLISH_ONLY = true;
+export const ENFORCE_ENGLISH_ONLY = false;

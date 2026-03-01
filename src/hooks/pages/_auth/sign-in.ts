@@ -27,6 +27,9 @@ import {
 
 export type SignInHook = ReturnType<typeof useSignIn>;
 
+const SESSION_SYNC_MAX_ATTEMPTS = 3;
+const SESSION_SYNC_RETRY_DELAY_MS = 200;
+
 export function useSignIn() {
   const { t } = useTranslation();
   const router = useRouter();
@@ -80,6 +83,31 @@ export function useSignIn() {
     }
   }, [invitation?.email, form]);
 
+  const syncFreshSession = useCallback(async () => {
+    await queryClient.cancelQueries({ queryKey: api.auth.keys.getSession });
+    queryClient.removeQueries({ queryKey: api.auth.keys.getSession });
+
+    for (let attempt = 0; attempt < SESSION_SYNC_MAX_ATTEMPTS; attempt += 1) {
+      const sessionResponse = await queryClient.fetchQuery({
+        queryKey: api.auth.keys.getSession,
+        queryFn: api.auth.functions.getFreshSession,
+        staleTime: 0
+      });
+
+      if (sessionResponse?.data?.user) {
+        return;
+      }
+
+      if (attempt < SESSION_SYNC_MAX_ATTEMPTS - 1) {
+        await new Promise<void>((resolve) => {
+          window.setTimeout(() => {
+            resolve();
+          }, SESSION_SYNC_RETRY_DELAY_MS);
+        });
+      }
+    }
+  }, [queryClient]);
+
   const onSubmit = form.handleSubmit(async (values) => {
     setIsEmailLoading(true);
     try {
@@ -128,7 +156,7 @@ export function useSignIn() {
 
         return;
       }
-      queryClient.removeQueries({ queryKey: api.auth.keys.getSession });
+      await syncFreshSession();
 
       if (invitationId) {
         router.navigate({
@@ -153,8 +181,8 @@ export function useSignIn() {
       provider: 'google',
       onStart: () => setIsGoogleLoading(true),
       onEnd: () => setIsGoogleLoading(false),
-      onSuccess: () => {
-        queryClient.removeQueries({ queryKey: api.auth.keys.getSession });
+      onSuccess: async () => {
+        await syncFreshSession();
         if (invitationId) {
           router.navigate({
             to: '/accept-invitation/$invitationId',
@@ -170,7 +198,7 @@ export function useSignIn() {
       },
       onError: handleApiError
     });
-  }, [invitationId, openPopup, queryClient, router]);
+  }, [invitationId, openPopup, router, syncFreshSession]);
 
   const onFacebookLogin = async () => {
     setIsFacebookLoading(true);
