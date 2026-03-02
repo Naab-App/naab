@@ -263,9 +263,10 @@ function DialogContent(
   const direction = useDirection();
   const dialogReducedMotion = useDialogReducedMotion();
 
-  const loadingAnimation = dialogReducedMotion || disableAnimations
-    ? REDUCED_LOADING_ANIMATION
-    : LOADING_ANIMATION;
+  const loadingAnimation =
+    dialogReducedMotion || disableAnimations
+      ? REDUCED_LOADING_ANIMATION
+      : LOADING_ANIMATION;
 
   useDialogSubmit({
     open,

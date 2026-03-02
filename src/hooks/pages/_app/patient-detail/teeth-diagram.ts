@@ -838,7 +838,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
       }
 
       const priceOverride = targetVisitId
-        ? sessionPriceOverridesByVisitId[targetVisitId]?.[treatmentId] ?? null
+        ? (sessionPriceOverridesByVisitId[targetVisitId]?.[treatmentId] ?? null)
         : null;
 
       if (!targetVisitId) {
@@ -1083,7 +1083,8 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
       const dentistChanged =
         body.dentistId !== undefined && body.dentistId !== currentDentistId;
       const scheduleChanged =
-        body.scheduledAt !== undefined && body.scheduledAt !== currentScheduledAt;
+        body.scheduledAt !== undefined &&
+        body.scheduledAt !== currentScheduledAt;
       const endTimeChanged =
         body.endTime !== undefined && body.endTime !== currentEndTime;
 
@@ -1110,7 +1111,9 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
             scheduledAt: nextScheduledAt,
             endTime: nextEndTime
           });
-          if (visitUpdateRequestVersionRef.current.get(visitId) !== requestVersion) {
+          if (
+            visitUpdateRequestVersionRef.current.get(visitId) !== requestVersion
+          ) {
             return;
           }
           if (hasCollision) {
@@ -1121,7 +1124,9 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
 
           applyVisitUpdate(visitId, body);
         } catch (error) {
-          if (visitUpdateRequestVersionRef.current.get(visitId) !== requestVersion) {
+          if (
+            visitUpdateRequestVersionRef.current.get(visitId) !== requestVersion
+          ) {
             return;
           }
           toast.error(getApiErrorMessage(error));

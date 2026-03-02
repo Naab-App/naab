@@ -52,9 +52,10 @@ function getPatientNamesMap(
     }
   }
 
-  const patientSummaries = queryClient.getQueriesData<PatientSummaryListResponse>({
-    queryKey: patientsKeys.summaries()
-  });
+  const patientSummaries =
+    queryClient.getQueriesData<PatientSummaryListResponse>({
+      queryKey: patientsKeys.summaries()
+    });
   for (const [, summaryData] of patientSummaries) {
     if (!summaryData) continue;
     for (const patient of summaryData.data) {
@@ -74,7 +75,8 @@ function getPatientNamesMap(
     if (!infiniteData) continue;
     for (const page of infiniteData.pages) {
       for (const patient of page.data) {
-        if (!patientIds.has(patient.id) || patientNames.has(patient.id)) continue;
+        if (!patientIds.has(patient.id) || patientNames.has(patient.id))
+          continue;
         if (patient.fullName) {
           patientNames.set(patient.id, patient.fullName);
         }

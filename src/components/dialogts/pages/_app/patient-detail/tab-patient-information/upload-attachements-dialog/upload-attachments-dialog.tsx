@@ -176,9 +176,12 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
               <p className="text-sm font-medium text-text-primary">
                 {isUploading
                   ? t('patientDetail.uploadAttachmentsDialog.uploadingFiles')
-                  : t('patientDetail.uploadAttachmentsDialog.filesReadyToAttach', {
-                      count: uploadedCount
-                    })}
+                  : t(
+                      'patientDetail.uploadAttachmentsDialog.filesReadyToAttach',
+                      {
+                        count: uploadedCount
+                      }
+                    )}
               </p>
             </div>
             <div className="max-h-[240px] overflow-y-auto hide-scrollbar">

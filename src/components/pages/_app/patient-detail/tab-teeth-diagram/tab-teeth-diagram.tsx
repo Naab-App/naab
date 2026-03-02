@@ -127,7 +127,10 @@ export function TabTeethDiagram(props: TabTeethDiagramProps) {
     navigate({
       to: '/patients/$patientId',
       params: { patientId: props.patientDetail.patientId },
-      search: (prev) => ({ ...prev, visitId: selectedVisitId }),
+      search: {
+        tab: 'teeth-diagram',
+        visitId: selectedVisitId
+      },
       replace: true
     });
   }, [

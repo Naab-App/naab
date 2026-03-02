@@ -112,7 +112,12 @@ export function useNavigationLinks(options: UseNavigationLinksOptions) {
       const activeKey = findActiveGroupKey(currentPathname, allConfigLinks);
       setExpandedKeys(activeKey ? [activeKey] : []);
     }
-  }, [options.sidebar.isOpen, currentPathname, allConfigLinks, setExpandedKeys]);
+  }, [
+    options.sidebar.isOpen,
+    currentPathname,
+    allConfigLinks,
+    setExpandedKeys
+  ]);
 
   useEffect(() => {
     if (!options.sidebar.isOpen) return;
@@ -126,15 +131,23 @@ export function useNavigationLinks(options: UseNavigationLinksOptions) {
         prev.includes(activeKey) ? prev : [...prev, activeKey]
       );
     }
-  }, [currentPathname, options.sidebar.isOpen, initialActiveGroupKey, setExpandedKeys]);
+  }, [
+    currentPathname,
+    options.sidebar.isOpen,
+    initialActiveGroupKey,
+    setExpandedKeys
+  ]);
 
-  const handleToggleExpand = useCallback((linkKey: string) => {
-    setExpandedKeys((prev) =>
-      prev.includes(linkKey)
-        ? prev.filter((key) => key !== linkKey)
-        : [...prev, linkKey]
-    );
-  }, [setExpandedKeys]);
+  const handleToggleExpand = useCallback(
+    (linkKey: string) => {
+      setExpandedKeys((prev) =>
+        prev.includes(linkKey)
+          ? prev.filter((key) => key !== linkKey)
+          : [...prev, linkKey]
+      );
+    },
+    [setExpandedKeys]
+  );
 
   const filterLinks = useMemo(() => {
     if (!isPermissionsReady) {

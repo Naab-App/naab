@@ -150,7 +150,8 @@ export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
   }, [isAddPopoverOpen]);
 
   const isPatientPickerSearching = patientSearch !== debouncedPatientSearch;
-  const isPatientPickerLoading = patientsQuery.isLoading && patientItems.length === 0;
+  const isPatientPickerLoading =
+    patientsQuery.isLoading && patientItems.length === 0;
   const isPatientPickerFetching =
     patientsQuery.isFetching || isPatientPickerSearching;
 
@@ -261,7 +262,11 @@ export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
                   size="lgp"
                   className="shrink-0 gap-1.5"
                 >
-                  <PlusIcon className="size-4" weight="bold" aria-hidden="true" />
+                  <PlusIcon
+                    className="size-4"
+                    weight="bold"
+                    aria-hidden="true"
+                  />
                   {t('families.dialog.addMember')}
                 </Button>
               </PopoverTrigger>
@@ -312,7 +317,10 @@ export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
                       <Empty>
                         <EmptyHeader>
                           <EmptyMedia variant="icon">
-                            <UserCircleIcon className="size-5" weight="duotone" />
+                            <UserCircleIcon
+                              className="size-5"
+                              weight="duotone"
+                            />
                           </EmptyMedia>
                           <EmptyTitle>
                             {patientSearch.trim()
@@ -330,49 +338,51 @@ export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
                           height: `${patientVirtualizer.getTotalSize()}px`
                         }}
                       >
-                        {patientVirtualizer.getVirtualItems().map((virtualItem) => {
-                          const item = patientItems[virtualItem.index];
-                          if (!item) return null;
+                        {patientVirtualizer
+                          .getVirtualItems()
+                          .map((virtualItem) => {
+                            const item = patientItems[virtualItem.index];
+                            if (!item) return null;
 
-                          const isAdded = memberIds.has(item.id);
-                          const isDisabled = manageMembersMutation.isPending;
+                            const isAdded = memberIds.has(item.id);
+                            const isDisabled = manageMembersMutation.isPending;
 
-                          return (
-                            <button
-                              key={item.id}
-                              type="button"
-                              onClick={() => handleToggleMember(item)}
-                              disabled={isDisabled}
-                              style={{
-                                height: `${virtualItem.size}px`,
-                                transform: `translateY(${virtualItem.start}px)`
-                              }}
-                              className={cn(
-                                'absolute inset-x-1 top-0 flex items-center gap-3 rounded-lg px-3 py-2 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50',
-                                isDisabled
-                                  ? 'cursor-not-allowed opacity-60'
-                                  : 'cursor-pointer hover:bg-secondary/40'
-                              )}
-                            >
-                              <UserAvatar
-                                name={item.fullName}
-                                imageUrl={item.photoUrl}
-                                size="sm"
-                                className="shrink-0"
-                              />
-                              <span className="min-w-0 flex-1 truncate text-sm font-medium text-text-primary">
-                                {item.fullName}
-                              </span>
-                              {isAdded && (
-                                <CheckIcon
-                                  className="ms-auto size-4 shrink-0 text-primary"
-                                  weight="bold"
-                                  aria-hidden="true"
+                            return (
+                              <button
+                                key={item.id}
+                                type="button"
+                                onClick={() => handleToggleMember(item)}
+                                disabled={isDisabled}
+                                style={{
+                                  height: `${virtualItem.size}px`,
+                                  transform: `translateY(${virtualItem.start}px)`
+                                }}
+                                className={cn(
+                                  'absolute inset-x-1 top-0 flex items-center gap-3 rounded-lg px-3 py-2 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50',
+                                  isDisabled
+                                    ? 'cursor-not-allowed opacity-60'
+                                    : 'cursor-pointer hover:bg-secondary/40'
+                                )}
+                              >
+                                <UserAvatar
+                                  name={item.fullName}
+                                  imageUrl={item.photoUrl}
+                                  size="sm"
+                                  className="shrink-0"
                                 />
-                              )}
-                            </button>
-                          );
-                        })}
+                                <span className="min-w-0 flex-1 truncate text-sm font-medium text-text-primary">
+                                  {item.fullName}
+                                </span>
+                                {isAdded && (
+                                  <CheckIcon
+                                    className="ms-auto size-4 shrink-0 text-primary"
+                                    weight="bold"
+                                    aria-hidden="true"
+                                  />
+                                )}
+                              </button>
+                            );
+                          })}
                       </div>
                       {patientsQuery.isFetchingNextPage && (
                         <div className="flex items-center justify-center gap-2 py-3 text-sm text-text-secondary">

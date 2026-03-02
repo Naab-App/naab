@@ -50,11 +50,13 @@ const detectionOptions = {
   convertDetectedLanguage: (lng: string) => resolveLocale(lng)
 };
 
-const localeLoaders: Record<Locale, () => Promise<{ default: TranslationResource }>> =
-  {
-    en: () => import('@/integrations/i18n/locales/en.json'),
-    ar: () => import('@/integrations/i18n/locales/ar.json')
-  };
+const localeLoaders: Record<
+  Locale,
+  () => Promise<{ default: TranslationResource }>
+> = {
+  en: () => import('@/integrations/i18n/locales/en.json'),
+  ar: () => import('@/integrations/i18n/locales/ar.json')
+};
 
 const loadedLocales = new Set<Locale>();
 const localeLoadPromises = new Map<Locale, Promise<void>>();
