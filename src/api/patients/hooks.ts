@@ -272,15 +272,26 @@ export const hooks = {
     return useMutation<RegenerateLinkResponse, Error, string, undefined>({
       mutationFn: (patientId: string) => functions.regenerateLink(patientId),
       onMutate: options?.onMutate,
-      onSettled: (data, error, patientId, context) => {
-        queryClient.invalidateQueries({ queryKey: keys.detail(patientId) });
-        options?.onSettled?.(data, error, patientId, context);
-      },
       onSuccess: (data, patientId, context) => {
+        queryClient.setQueryData<PatientResponse>(
+          keys.detail(patientId),
+          (old) => {
+            if (!old) return old;
+
+            return {
+              ...old,
+              linkCode: data.linkCode,
+              linkToken: data.linkToken
+            };
+          }
+        );
         options?.onSuccess?.(data, patientId, context);
       },
       onError: (error, patientId, context) => {
         options?.onError?.(error, patientId, context);
+      },
+      onSettled: (data, error, patientId, context) => {
+        options?.onSettled?.(data, error, patientId, context);
       }
     });
   }
