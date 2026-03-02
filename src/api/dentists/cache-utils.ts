@@ -9,6 +9,7 @@ import type {
   DentistListResponse,
   DentistResponse,
   DentistSummaryListResponse,
+  EligibleMembersResponse,
   UpdateDentistRequest
 } from './types';
 
@@ -87,6 +88,45 @@ export const onMutateUpdateDentist = cacheUtils.onMutateUpdate;
 export const onMutateDeleteDentist = cacheUtils.onMutateDelete;
 export const onErrorDentist = cacheUtils.onError;
 export const onSettledDentist = cacheUtils.onSettled;
+
+export interface PromoteMemberOptimisticContext {
+  previousEligibleMembers: EligibleMembersResponse | undefined;
+}
+
+export async function onMutatePromoteMember(
+  queryClient: QueryClient,
+  memberId: string
+): Promise<PromoteMemberOptimisticContext> {
+  await queryClient.cancelQueries({ queryKey: dentistsKeys.eligibleMembers() });
+
+  const previousEligibleMembers =
+    queryClient.getQueryData<EligibleMembersResponse>(
+      dentistsKeys.eligibleMembers()
+    );
+
+  queryClient.setQueryData<EligibleMembersResponse>(
+    dentistsKeys.eligibleMembers(),
+    (old) => {
+      if (!old) return old;
+
+      return old.filter((member) => member.memberId !== memberId);
+    }
+  );
+
+  return { previousEligibleMembers };
+}
+
+export function onErrorPromoteMember(
+  queryClient: QueryClient,
+  context: PromoteMemberOptimisticContext | undefined
+): void {
+  if (!context?.previousEligibleMembers) return;
+
+  queryClient.setQueryData(
+    dentistsKeys.eligibleMembers(),
+    context.previousEligibleMembers
+  );
+}
 
 export function invalidateDentistTreasurySummary(
   queryClient: QueryClient
