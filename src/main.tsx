@@ -22,6 +22,59 @@ import { RoutePending } from '@/components/core/route-pending';
 import { useAppUpdateStore } from '@/stores/app-update';
 import { clearLegacyApiCaches } from '@/utils/common/clear-legacy-api-caches';
 
+const assetReloadKey = 'naab:asset-reload-retry';
+
+function reloadToLatestBuildOnce() {
+  if (typeof window === 'undefined') {
+    return;
+  }
+
+  if (sessionStorage.getItem(assetReloadKey) === '1') {
+    return;
+  }
+
+  sessionStorage.setItem(assetReloadKey, '1');
+  const nextUrl = new URL(window.location.href);
+  nextUrl.searchParams.set('v', Date.now().toString());
+  window.location.replace(nextUrl.toString());
+}
+
+function clearAssetReloadRetryFlag() {
+  if (typeof window === 'undefined') {
+    return;
+  }
+
+  sessionStorage.removeItem(assetReloadKey);
+}
+
+function registerAssetPreloadRecovery() {
+  if (typeof window === 'undefined') {
+    return;
+  }
+
+  window.addEventListener('vite:preloadError', (event) => {
+    event.preventDefault();
+    reloadToLatestBuildOnce();
+  });
+
+  window.addEventListener('unhandledrejection', (event) => {
+    const reason = event.reason;
+    const message =
+      reason instanceof Error ? reason.message : String(reason ?? '');
+
+    if (
+      !/Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module/i.test(
+        message
+      )
+    ) {
+      return;
+    }
+
+    event.preventDefault();
+    reloadToLatestBuildOnce();
+  });
+}
+
 function initializeReactScanInDev() {
   if (!import.meta.env.DEV) {
     return;
@@ -172,11 +225,13 @@ function mountApp() {
 }
 
 async function initApp() {
+  registerAssetPreloadRecovery();
   initializeReactScanInDev();
   preloadInitialAuthPage();
   await preloadInitialLocale().catch(() => undefined);
   applyInitialDocumentLocale();
   mountApp();
+  clearAssetReloadRetryFlag();
   scheduleNonCriticalStartupTasks();
 }
 

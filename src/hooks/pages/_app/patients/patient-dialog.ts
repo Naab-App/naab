@@ -151,11 +151,16 @@ export function usePatientDialog(options?: PatientDialogOptions) {
   }, []);
 
   const submitHandler = useCallback(
-    (values: PatientFormSchema) => {
+    async (values: PatientFormSchema) => {
       const fullName = values.name;
 
       if (isEditMode && patientId) {
         const allergyIds = [...selectedAllergyIds];
+        const optimisticAllergiesContext = await api.allergies.cacheUtils
+          .onMutateAssignPatientAllergies(queryClient, patientId, {
+            allergyIds
+          })
+          .catch(() => undefined);
         setIsOpen(false);
         updatePatientMutation.mutate(
           {
@@ -174,7 +179,14 @@ export function usePatientDialog(options?: PatientDialogOptions) {
                 body: { allergyIds }
               });
             },
-            onError: (error) => handleApiError(error)
+            onError: (error) => {
+              api.allergies.cacheUtils.onErrorPatientAllergy(
+                queryClient,
+                patientId,
+                optimisticAllergiesContext
+              );
+              handleApiError(error);
+            }
           }
         );
       } else {
@@ -210,6 +222,7 @@ export function usePatientDialog(options?: PatientDialogOptions) {
       createPatientMutation,
       isEditMode,
       patientId,
+      queryClient,
       selectedAllergyIds,
       updatePatientMutation
     ]

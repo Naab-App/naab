@@ -20,6 +20,21 @@ export interface PatientAllergyOptimisticContext {
   previousPatientDetail: PatientResponse | undefined;
 }
 
+function getAllergyMapFromCache(queryClient: QueryClient) {
+  const allergyMap = new Map<string, AllergyResponse>();
+  const cachedAllergyLists = queryClient.getQueriesData<AllergyListResponse>({
+    queryKey: allergiesKeys.lists()
+  });
+
+  cachedAllergyLists.forEach(([, list]) => {
+    list?.data.forEach((allergy) => {
+      allergyMap.set(allergy.id, allergy);
+    });
+  });
+
+  return allergyMap;
+}
+
 export async function onMutateCreateAllergy(
   queryClient: QueryClient,
   newAllergy: CreateAllergyRequest
@@ -140,12 +155,8 @@ export async function onMutateAssignPatientAllergies(
     patientsKeys.detail(patientId)
   );
 
-  const allergyListData = queryClient.getQueryData<AllergyListResponse>(
-    allergiesKeys.lists()
-  );
-  const allergyMap = new Map(
-    (allergyListData?.data ?? []).map((a) => [a.id, a])
-  );
+  const allergyMap = getAllergyMapFromCache(queryClient);
+  const previousDetailAllergies = previousPatientDetail?.allergies ?? [];
 
   const newPatientAllergies: PatientAllergiesResponse['data'] =
     body.allergyIds.map((allergyId) => {
@@ -154,14 +165,18 @@ export async function onMutateAssignPatientAllergies(
       );
       if (existing) return existing;
 
+      const detailAllergy = previousDetailAllergies.find(
+        (pa) => pa.allergyId === allergyId
+      );
       const allergy = allergyMap.get(allergyId);
 
       return {
-        id: crypto.randomUUID(),
+        id: detailAllergy?.id ?? crypto.randomUUID(),
         allergyId,
-        name: allergy?.name ?? '',
-        description: allergy?.description ?? null,
-        dangerLevel: allergy?.dangerLevel ?? 'normal'
+        name: detailAllergy?.name ?? allergy?.name ?? '',
+        description: detailAllergy?.description ?? allergy?.description ?? null,
+        dangerLevel:
+          detailAllergy?.dangerLevel ?? allergy?.dangerLevel ?? 'normal'
       };
     });
 
