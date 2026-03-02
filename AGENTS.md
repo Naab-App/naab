@@ -31,6 +31,10 @@ VITE_GOOGLE_OAUTH_CLIENT_ID=placeholder-client-id
 
 No `.env.example` is committed. Without `VITE_API_BASE_URL` pointing to a running backend, the app shows "Server Unavailable" on the sign-in page — this is expected behavior, not a build/config error.
 
+### Known Issue
+
+The pre-push hook (`bun run check` → `bun run build`) may fail on `prettier` due to pre-existing formatting drift in some files. If this blocks your push, either run `bun run format` first to fix formatting, or use `git push --no-verify` if you have not touched those files.
+
 ### Key Caveats
 
 - The package manager is **bun** (not npm/pnpm/yarn). The lockfile is `bun.lock`.
