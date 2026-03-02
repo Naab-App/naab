@@ -1,3 +1,4 @@
+import type { Permission } from '@/@types/generated/permissions';
 import type { QueryClient } from '@tanstack/react-query';
 import { keys } from './keys';
 import type {
@@ -14,7 +15,7 @@ export interface MemberPermissionsOptimisticContext {
 function getPermissionNamesByIds(
   groupedPermissions: GroupedPermissionsResponse | undefined,
   permissionIds: string[]
-): string[] {
+): Permission[] {
   if (!groupedPermissions) return [];
 
   const permissionNameById = new Map<string, string>();
@@ -26,7 +27,7 @@ function getPermissionNamesByIds(
 
   return permissionIds
     .map((permissionId) => permissionNameById.get(permissionId))
-    .filter((permissionName): permissionName is string => !!permissionName);
+    .filter((permissionName): permissionName is Permission => !!permissionName);
 }
 
 export async function onMutateSetMemberPermissions(
