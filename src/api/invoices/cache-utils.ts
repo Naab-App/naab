@@ -561,7 +561,7 @@ export function onErrorDeleteInvoiceWithVisit(
 ): void {
   if (!context) {
     onErrorInvoice(queryClient, variables.invoiceId, context);
-    restoreDashboardStats(queryClient, context?.previousDashboardStats);
+    restoreDashboardStats(queryClient, undefined);
 
     return;
   }
