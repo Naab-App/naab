@@ -144,9 +144,7 @@ export function AddAllergyDialog(props: AddAllergyDialogProps) {
             layout="dialogAction"
             disabled={dialog.isSubmitting}
           >
-            {dialog.isEditMode
-              ? t('allergies.editAllergyDialog.saveButton')
-              : t('allergies.addAllergyDialog.saveButton')}
+            {dialog.isEditMode ? t('common.saveChanges') : t('common.create')}
           </Button>
         </DialogFooter>
       </Form>

@@ -5,6 +5,7 @@
     "noResults": "لا توجد نتائج",
     "createValue": "إنشاء \"{{value}}\"",
     "save": "حفظ التعديلات",
+    "saveChanges": "حفظ التغييرات",
     "saving": "جارٍ الحفظ...",
     "cancel": "إلغاء",
     "discard": "تجاهل",
@@ -25,6 +26,7 @@
     "done": "تم",
     "remove": "إزالة",
     "add": "إضافة",
+    "create": "إنشاء",
     "clearFilter": "مسح الفلتر",
     "newVersionAvailable": "تحديث متاح",
     "refreshToUpdate": "حدّث الصفحة للحصول على أحدث نسخة",
@@ -4127,7 +4129,11 @@
       "noFamiliesFoundDescription": "جرّب مصطلح بحث مختلف.",
       "searchPlaceholder": "ابحث عن العائلات...",
       "searchMembersPlaceholder": "ابحث عن الأعضاء...",
-      "noMembersFound": "لم يتم العثور على أعضاء"
+      "noMembersFound": "لم يتم العثور على أعضاء",
+      "addMember": "إضافة عضو",
+      "searchPatientsPlaceholder": "ابحث عن المرضى",
+      "noPatients": "لا يوجد مرضى بعد",
+      "noPatientsFound": "لم يتم العثور على مرضى"
     }
   }
 }

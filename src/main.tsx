@@ -1,13 +1,17 @@
 import { StrictMode } from 'react';
 import { isPermissionError } from '@/api';
 import '@/config/env';
-import { getDirection, i18n, resolveLocale } from '@/integrations/i18n/config';
+import {
+  ensureLocaleLoaded,
+  getDirection,
+  i18n,
+  resolveLocale
+} from '@/integrations/i18n/config';
 import { setRouterInstance } from '@/lib/router';
 import { scheduleAfterFirstPaint } from '@/lib/schedule-after-first-paint';
 import { routeTree } from '@/routeTree.gen';
 import { RouterProvider, createRouter } from '@tanstack/react-router';
 import ReactDOM from 'react-dom/client';
-import { scan } from 'react-scan';
 import { toast } from 'sonner';
 import { registerSW } from 'virtual:pwa-register';
 import './styles.css';
@@ -18,9 +22,17 @@ import { RoutePending } from '@/components/core/route-pending';
 import { useAppUpdateStore } from '@/stores/app-update';
 import { clearLegacyApiCaches } from '@/utils/common/clear-legacy-api-caches';
 
-scan({
-  enabled: import.meta.env.DEV
-});
+function initializeReactScanInDev() {
+  if (!import.meta.env.DEV) {
+    return;
+  }
+
+  void import('react-scan')
+    .then(({ scan }) => {
+      scan({ enabled: true });
+    })
+    .catch(() => undefined);
+}
 
 function normalizePathname(pathname: string): string {
   if (pathname !== '/' && pathname.endsWith('/')) {
@@ -105,6 +117,15 @@ function applyInitialDocumentLocale() {
   }
 }
 
+async function preloadInitialLocale() {
+  const locale = resolveLocale(i18n.resolvedLanguage ?? i18n.language);
+  await ensureLocaleLoaded(locale);
+
+  if (i18n.language !== locale) {
+    await i18n.changeLanguage(locale);
+  }
+}
+
 function handleServiceWorkerNeedRefresh() {
   useAppUpdateStore.getState().setUpdateAvailable(true);
   toast(i18n.t('common.newVersionAvailable'), {
@@ -150,11 +171,13 @@ function mountApp() {
   );
 }
 
-function initApp() {
+async function initApp() {
+  initializeReactScanInDev();
   preloadInitialAuthPage();
+  await preloadInitialLocale().catch(() => undefined);
   applyInitialDocumentLocale();
   mountApp();
   scheduleNonCriticalStartupTasks();
 }
 
-initApp();
+void initApp();

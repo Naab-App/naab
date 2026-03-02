@@ -42,7 +42,11 @@ interface UseFamiliesParams {
 
 function createFamilyFormSchema(t: (key: string) => string) {
   return z.object({
-    name: z.string().min(1, t('families.dialog.nameLabel')).max(100)
+    name: z
+      .string()
+      .trim()
+      .min(1, t('families.dialog.nameLabel'))
+      .max(100)
   });
 }
 

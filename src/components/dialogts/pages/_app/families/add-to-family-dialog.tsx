@@ -124,12 +124,16 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
           props.patientId
         ])
       );
+      const nextHeadPatientId =
+        updatedMemberIds.length === 1
+          ? props.patientId
+          : familyDetail.headPatientId;
 
       await manageMembersMutation.mutateAsync({
         familyId: selectedFamilyId,
         body: {
           memberPatientIds: updatedMemberIds,
-          headPatientId: familyDetail.headPatientId
+          headPatientId: nextHeadPatientId
         }
       });
 
@@ -171,7 +175,7 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
       icon={UsersFourIcon}
       maxWidth="sm:max-w-[500px]"
       cancelLabel={t('common.cancel')}
-      confirmLabel={t('common.save')}
+      confirmLabel={t('common.saveChanges')}
       onConfirm={handleSave}
       confirmDisabled={!canSave}
     >

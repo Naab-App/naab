@@ -27,7 +27,9 @@ const createPasswordSchema = (t: (key: string) => string) =>
   z.object({
     password: z
       .string()
-      .min(1, t('settings.clinic.transferOwnership.passwordRequired'))
+      .refine((val) => val.trim().length > 0, {
+        message: t('settings.clinic.transferOwnership.passwordRequired')
+      })
   });
 
 type PasswordFormSchema = z.infer<ReturnType<typeof createPasswordSchema>>;

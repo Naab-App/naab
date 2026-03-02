@@ -208,9 +208,7 @@ export function AddTreatmentDialog(props: AddTreatmentDialogProps) {
             {t('common.cancel')}
           </DialogCancelButton>
           <Button type="submit" variant="primary" layout="dialogAction">
-            {dialog.isEditMode
-              ? t('treatments.addTreatmentDialog.saveButton')
-              : t('treatments.addTreatmentDialog.createButton')}
+            {dialog.isEditMode ? t('common.saveChanges') : t('common.create')}
           </Button>
         </DialogFooter>
       </Form>

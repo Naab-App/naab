@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SettingsTab } from '@/@types/pages/_app/settings';
 import { api } from '@/api';
 import {
+  ensureLocaleLoaded,
   type LanguagePreference,
   getDirection,
   resolveLanguagePreference
@@ -176,7 +177,9 @@ export function useSettings() {
     (language: LanguagePreference) => {
       form.setValue('language', language, { shouldDirty: true });
       const resolved = resolveLanguagePreference(language);
-      i18n.changeLanguage(resolved);
+      void ensureLocaleLoaded(resolved)
+        .then(() => i18n.changeLanguage(resolved))
+        .catch(() => undefined);
       document.documentElement.dir = getDirection(resolved);
       document.documentElement.lang = resolved;
     },
@@ -271,6 +274,7 @@ export function useSettings() {
 
     const resolvedLanguage = resolveLanguagePreference(values.language);
     if (resolvedLanguage !== i18n.language) {
+      await ensureLocaleLoaded(resolvedLanguage);
       await i18n.changeLanguage(resolvedLanguage);
       document.documentElement.dir = getDirection(resolvedLanguage);
       document.documentElement.lang = resolvedLanguage;
@@ -303,6 +307,7 @@ export function useSettings() {
 
     const resolvedLanguage = resolveLanguagePreference(defaults.language);
     if (resolvedLanguage !== i18n.language) {
+      await ensureLocaleLoaded(resolvedLanguage);
       await i18n.changeLanguage(resolvedLanguage);
       document.documentElement.dir = getDirection(resolvedLanguage);
       document.documentElement.lang = resolvedLanguage;

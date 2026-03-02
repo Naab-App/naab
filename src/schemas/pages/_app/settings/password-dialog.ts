@@ -6,14 +6,16 @@ export function createPasswordDialogFormSchema(t: TFunction) {
     .object({
       password: z
         .string({ message: t('settings.password.validation.passwordRequired') })
-        .min(1, { message: t('settings.password.validation.passwordRequired') })
+        .refine((val) => val.trim().length > 0, {
+          message: t('settings.password.validation.passwordRequired')
+        })
         .min(8, { message: t('settings.password.validation.passwordMin') })
         .max(128, { message: t('settings.password.validation.passwordMax') }),
       confirmPassword: z
         .string({
           message: t('settings.password.validation.confirmPasswordRequired')
         })
-        .min(1, {
+        .refine((val) => val.trim().length > 0, {
           message: t('settings.password.validation.confirmPasswordRequired')
         })
     })

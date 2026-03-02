@@ -16,6 +16,7 @@
     "noResults": "No results found",
     "createValue": "Create \"{{value}}\"",
     "save": "Save",
+    "saveChanges": "Save Changes",
     "saving": "Saving...",
     "cancel": "Cancel",
     "discard": "Discard",
@@ -36,6 +37,7 @@
     "done": "Done",
     "remove": "Remove",
     "add": "Add",
+    "create": "Create",
     "clearFilter": "Clear filter",
     "newVersionAvailable": "Update available",
     "refreshToUpdate": "Refresh to get the latest version",
@@ -3931,7 +3933,11 @@
       "noFamiliesFoundDescription": "Try a different search term.",
       "searchPlaceholder": "Search families...",
       "searchMembersPlaceholder": "Search members...",
-      "noMembersFound": "No members found"
+      "noMembersFound": "No members found",
+      "addMember": "Add member",
+      "searchPatientsPlaceholder": "Search patients",
+      "noPatients": "No patients available",
+      "noPatientsFound": "No patients found"
     }
   }
 }

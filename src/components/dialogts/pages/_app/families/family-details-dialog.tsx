@@ -1,19 +1,25 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '@/api';
 import type { FamilyMember } from '@/api/families/types';
+import type { PatientSummaryListResponse } from '@/api/patients/types';
 import {
+  CheckIcon,
   CrownIcon,
   MagnifyingGlassIcon,
+  PlusIcon,
+  SpinnerIcon,
   TrashIcon,
   UserCircleIcon,
   UsersFourIcon
 } from '@phosphor-icons/react';
+import { useVirtualizer } from '@tanstack/react-virtual';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import { UserAvatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import {
   Empty,
   EmptyHeader,
@@ -22,8 +28,16 @@ import {
 } from '@/components/ui/empty';
 import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger
+} from '@/components/ui/popover';
+import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
 import { PERMISSIONS } from '@/constants/core/permissions';
+import { useDebounce } from '@/hooks/common/use-debounce';
 import { usePermissions } from '@/hooks/common/use-permissions';
+import { cn } from '@/utils/common/cn';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 interface FamilyDetailsDialogProps {
@@ -32,11 +46,25 @@ interface FamilyDetailsDialogProps {
   onClose: () => void;
 }
 
+type FamilyCandidatePatient = PatientSummaryListResponse['data'][number];
+
+const SCROLL_THRESHOLD = 0.8;
+const PICKER_PAGE_SIZE = 20;
+
 export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
   const { t } = useTranslation();
   const { hasPermission } = usePermissions();
   const canUpdate = hasPermission(PERMISSIONS.FAMILIES_UPDATE);
   const [search, setSearch] = useState('');
+  const [isAddPopoverOpen, setIsAddPopoverOpen] = useState(false);
+  const [patientSearch, setPatientSearch] = useState('');
+  const [pickerScrollElement, setPickerScrollElement] =
+    useState<HTMLDivElement | null>(null);
+  const pickerSearchInputRef = useRef<HTMLInputElement>(null);
+  const debouncedPatientSearch = useDebounce(
+    patientSearch,
+    SEARCH_INPUT_DEBOUNCE_MS
+  );
 
   const familyQuery = api.families.hooks.useGetFamily(props.familyId ?? '', {
     enabled: !!props.familyId && props.isOpen
@@ -51,12 +79,80 @@ export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
 
   const family = familyQuery.data;
   const members = family?.members ?? [];
+  const memberIds = useMemo(
+    () => new Set(members.map((member) => member.id)),
+    [members]
+  );
 
   const filteredMembers = search.trim()
     ? members.filter((m) =>
         m.fullName.toLowerCase().includes(search.trim().toLowerCase())
       )
     : members;
+
+  const patientsQuery = api.patients.hooks.useInfinitePatientsSummary(
+    debouncedPatientSearch,
+    {
+      enabled: props.isOpen && !!props.familyId && isAddPopoverOpen,
+      limit: PICKER_PAGE_SIZE
+    }
+  );
+
+  const patientItems = useMemo(
+    () => patientsQuery.data?.pages.flatMap((page) => page.data) ?? [],
+    [patientsQuery.data?.pages]
+  );
+
+  const patientVirtualizer = useVirtualizer({
+    count: patientItems.length,
+    getScrollElement: () => pickerScrollElement,
+    estimateSize: () => 52,
+    overscan: 5,
+    paddingStart: 4,
+    paddingEnd: 4
+  });
+
+  const handlePatientPickerScroll = useCallback(() => {
+    if (!pickerScrollElement) return;
+    if (!patientsQuery.hasNextPage || patientsQuery.isFetchingNextPage) return;
+
+    const { scrollTop, scrollHeight, clientHeight } = pickerScrollElement;
+    const scrollPercentage = (scrollTop + clientHeight) / scrollHeight;
+
+    if (scrollPercentage > SCROLL_THRESHOLD) {
+      void patientsQuery.fetchNextPage();
+    }
+  }, [
+    patientsQuery.fetchNextPage,
+    patientsQuery.hasNextPage,
+    patientsQuery.isFetchingNextPage,
+    pickerScrollElement
+  ]);
+
+  useEffect(() => {
+    if (!pickerScrollElement) return;
+
+    pickerScrollElement.addEventListener('scroll', handlePatientPickerScroll);
+
+    return () =>
+      pickerScrollElement.removeEventListener(
+        'scroll',
+        handlePatientPickerScroll
+      );
+  }, [pickerScrollElement, handlePatientPickerScroll]);
+
+  useEffect(() => {
+    if (!isAddPopoverOpen || !pickerSearchInputRef.current) return;
+
+    setTimeout(() => {
+      pickerSearchInputRef.current?.focus();
+    }, 0);
+  }, [isAddPopoverOpen]);
+
+  const isPatientPickerSearching = patientSearch !== debouncedPatientSearch;
+  const isPatientPickerLoading = patientsQuery.isLoading && patientItems.length === 0;
+  const isPatientPickerFetching =
+    patientsQuery.isFetching || isPatientPickerSearching;
 
   const handleRemoveMember = (memberId: string) => {
     if (!family || !props.familyId) return;
@@ -89,10 +185,46 @@ export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
     });
   };
 
+  const handleToggleMember = useCallback(
+    (patient: FamilyCandidatePatient) => {
+      if (!family || !props.familyId || manageMembersMutation.isPending) return;
+      const isMember = memberIds.has(patient.id);
+      const updatedMemberIds = isMember
+        ? members
+            .filter((member) => member.id !== patient.id)
+            .map((member) => member.id)
+        : [...members.map((member) => member.id), patient.id];
+      const nextHeadPatientId =
+        !isMember && updatedMemberIds.length === 1
+          ? patient.id
+          : isMember && family.headPatientId === patient.id
+            ? null
+            : family.headPatientId;
+
+      manageMembersMutation.mutate({
+        familyId: props.familyId,
+        body: {
+          memberPatientIds: updatedMemberIds,
+          headPatientId: nextHeadPatientId
+        }
+      });
+    },
+    [family, manageMembersMutation, memberIds, members, props.familyId]
+  );
+
+  const handleAddPopoverOpenChange = useCallback((open: boolean) => {
+    setIsAddPopoverOpen(open);
+    if (!open) {
+      setPatientSearch('');
+    }
+  }, []);
+
   const handleOpenChange = (open: boolean) => {
     if (!open) {
       props.onClose();
       setSearch('');
+      setPatientSearch('');
+      setIsAddPopoverOpen(false);
     }
   };
 
@@ -106,7 +238,7 @@ export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
       maxWidth="sm:max-w-[500px]"
     >
       <div className="flex flex-col gap-4 px-6 pb-6">
-        <div>
+        <div className="flex items-center gap-2">
           <Input
             size="lg"
             value={search}
@@ -115,7 +247,148 @@ export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
             prefixIcon={
               <MagnifyingGlassIcon className="size-4.5" weight="regular" />
             }
+            className="min-w-0 flex-1"
           />
+          {canUpdate && (
+            <Popover
+              open={isAddPopoverOpen}
+              onOpenChange={handleAddPopoverOpenChange}
+            >
+              <PopoverTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="lgp"
+                  className="shrink-0 gap-1.5"
+                >
+                  <PlusIcon className="size-4" weight="bold" aria-hidden="true" />
+                  {t('families.dialog.addMember')}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent
+                align="end"
+                sideOffset={8}
+                className="w-80 overflow-hidden p-0"
+              >
+                <div className="flex items-center gap-2 border-b border-border-default px-3 py-2.5">
+                  <MagnifyingGlassIcon
+                    className="size-4 text-text-tertiary"
+                    weight="regular"
+                    aria-hidden="true"
+                  />
+                  <input
+                    ref={pickerSearchInputRef}
+                    type="text"
+                    aria-label={t('families.dialog.searchPatientsPlaceholder')}
+                    autoComplete="off"
+                    spellCheck={false}
+                    value={patientSearch}
+                    onChange={(event) => setPatientSearch(event.target.value)}
+                    placeholder={`${t('families.dialog.searchPatientsPlaceholder')}\u2026`}
+                    className="flex-1 bg-transparent text-sm text-text-primary outline-none placeholder:text-text-tertiary"
+                  />
+                  {isPatientPickerFetching && (
+                    <SpinnerIcon
+                      className="size-4 animate-spin text-text-tertiary"
+                      aria-hidden="true"
+                    />
+                  )}
+                </div>
+                <div
+                  ref={setPickerScrollElement}
+                  onWheel={(event) => event.stopPropagation()}
+                  className="max-h-64 overflow-auto overscroll-contain"
+                >
+                  {isPatientPickerLoading ? (
+                    <div className="flex items-center justify-center gap-2 py-6 text-sm text-text-secondary">
+                      <SpinnerIcon
+                        className="size-4 animate-spin"
+                        aria-hidden="true"
+                      />
+                      <span>{t('common.loading')}</span>
+                    </div>
+                  ) : patientItems.length === 0 ? (
+                    <div className="flex items-center justify-center py-6">
+                      <Empty>
+                        <EmptyHeader>
+                          <EmptyMedia variant="icon">
+                            <UserCircleIcon className="size-5" weight="duotone" />
+                          </EmptyMedia>
+                          <EmptyTitle>
+                            {patientSearch.trim()
+                              ? t('families.dialog.noPatientsFound')
+                              : t('families.dialog.noPatients')}
+                          </EmptyTitle>
+                        </EmptyHeader>
+                      </Empty>
+                    </div>
+                  ) : (
+                    <>
+                      <div
+                        className="relative w-full"
+                        style={{
+                          height: `${patientVirtualizer.getTotalSize()}px`
+                        }}
+                      >
+                        {patientVirtualizer.getVirtualItems().map((virtualItem) => {
+                          const item = patientItems[virtualItem.index];
+                          if (!item) return null;
+
+                          const isAdded = memberIds.has(item.id);
+                          const isDisabled = manageMembersMutation.isPending;
+
+                          return (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() => handleToggleMember(item)}
+                              disabled={isDisabled}
+                              style={{
+                                height: `${virtualItem.size}px`,
+                                transform: `translateY(${virtualItem.start}px)`
+                              }}
+                              className={cn(
+                                'absolute inset-x-1 top-0 flex items-center gap-3 rounded-lg px-3 py-2 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50',
+                                isDisabled
+                                  ? 'cursor-not-allowed opacity-60'
+                                  : 'cursor-pointer hover:bg-secondary/40'
+                              )}
+                            >
+                              <UserAvatar
+                                name={item.fullName}
+                                imageUrl={item.photoUrl}
+                                size="sm"
+                                className="shrink-0"
+                              />
+                              <span className="min-w-0 flex-1 truncate text-sm font-medium text-text-primary">
+                                {item.fullName}
+                              </span>
+                              {isAdded && (
+                                <CheckIcon
+                                  className="ms-auto size-4 shrink-0 text-primary"
+                                  weight="bold"
+                                  aria-hidden="true"
+                                />
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      {patientsQuery.isFetchingNextPage && (
+                        <div className="flex items-center justify-center gap-2 py-3 text-sm text-text-secondary">
+                          <SpinnerIcon
+                            className="size-4 animate-spin"
+                            aria-hidden="true"
+                          />
+                          <span>{t('common.loading')}</span>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
+              </PopoverContent>
+            </Popover>
+          )}
         </div>
         <div className="overflow-hidden">
           {familyQuery.isLoading ? (

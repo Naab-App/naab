@@ -1,5 +1,6 @@
 import { ENFORCE_ENGLISH_ONLY } from '@/config/feature-flags';
 import {
+  ensureLocaleLoaded,
   type Locale,
   SUPPORTED_LANGUAGES,
   getDirection,
@@ -29,6 +30,12 @@ interface GlobalState {
 type GlobalStore = GlobalState;
 
 const storageKey = 'global-settings';
+
+function changeLanguageWithResources(language: Locale): void {
+  void ensureLocaleLoaded(language)
+    .then(() => i18n.changeLanguage(language))
+    .catch(() => undefined);
+}
 
 const createStorage = () => {
   if (typeof window === 'undefined') {
@@ -72,7 +79,7 @@ export const useGlobalStore = create<GlobalStore>()(
 
         set({ language: resolved, direction });
 
-        i18n.changeLanguage(resolved).catch(() => undefined);
+        changeLanguageWithResources(resolved);
       },
       syncTheme: (theme) => {
         if (get().theme === theme) {
@@ -107,7 +114,7 @@ export const useGlobalStore = create<GlobalStore>()(
         if (ENFORCE_ENGLISH_ONLY) {
           state.language = 'en';
           state.direction = 'ltr';
-          i18n.changeLanguage('en').catch(() => undefined);
+          changeLanguageWithResources('en');
 
           return;
         }
@@ -118,7 +125,7 @@ export const useGlobalStore = create<GlobalStore>()(
 
         state.direction = getDirection(state.language);
 
-        i18n.changeLanguage(state.language).catch(() => undefined);
+        changeLanguageWithResources(state.language);
       }
     }
   )

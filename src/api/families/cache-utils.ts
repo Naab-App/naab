@@ -1,4 +1,10 @@
-import type { QueryClient } from '@tanstack/react-query';
+import type { InfiniteData, QueryClient } from '@tanstack/react-query';
+import { patientsKeys } from '../patients/keys';
+import type {
+  PatientListResponse,
+  PatientResponse,
+  PatientSummaryListResponse
+} from '../patients/types';
 import { familiesKeys } from './keys';
 import type {
   CreateFamilyRequest,
@@ -16,6 +22,67 @@ export interface FamilyOptimisticContext {
 
 function generateTempId(): string {
   return `temp-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+}
+
+function getPatientNamesMap(
+  queryClient: QueryClient,
+  patientIds: Set<string>
+): Map<string, string> {
+  const patientNames = new Map<string, string>();
+
+  for (const patientId of patientIds) {
+    const patientDetail = queryClient.getQueryData<PatientResponse>(
+      patientsKeys.detail(patientId)
+    );
+    if (patientDetail?.fullName) {
+      patientNames.set(patientId, patientDetail.fullName);
+    }
+  }
+
+  const patientLists = queryClient.getQueriesData<PatientListResponse>({
+    queryKey: patientsKeys.lists()
+  });
+  for (const [, listData] of patientLists) {
+    if (!listData) continue;
+    for (const patient of listData.data) {
+      if (!patientIds.has(patient.id) || patientNames.has(patient.id)) continue;
+      if (patient.fullName) {
+        patientNames.set(patient.id, patient.fullName);
+      }
+    }
+  }
+
+  const patientSummaries = queryClient.getQueriesData<PatientSummaryListResponse>({
+    queryKey: patientsKeys.summaries()
+  });
+  for (const [, summaryData] of patientSummaries) {
+    if (!summaryData) continue;
+    for (const patient of summaryData.data) {
+      if (!patientIds.has(patient.id) || patientNames.has(patient.id)) continue;
+      if (patient.fullName) {
+        patientNames.set(patient.id, patient.fullName);
+      }
+    }
+  }
+
+  const infinitePatientSummaries = queryClient.getQueriesData<
+    InfiniteData<PatientSummaryListResponse>
+  >({
+    queryKey: patientsKeys.infiniteSummaries()
+  });
+  for (const [, infiniteData] of infinitePatientSummaries) {
+    if (!infiniteData) continue;
+    for (const page of infiniteData.pages) {
+      for (const patient of page.data) {
+        if (!patientIds.has(patient.id) || patientNames.has(patient.id)) continue;
+        if (patient.fullName) {
+          patientNames.set(patient.id, patient.fullName);
+        }
+      }
+    }
+  }
+
+  return patientNames;
 }
 
 export async function onMutateCreateFamily(
@@ -160,6 +227,9 @@ export async function onMutateManageMembers(
   );
 
   if (previousDetail) {
+    const requestedMemberIds = new Set(body.memberPatientIds);
+    const patientNamesMap = getPatientNamesMap(queryClient, requestedMemberIds);
+
     const updatedMembers = body.memberPatientIds.map((patientId) => {
       const existingMember = previousDetail.members?.find(
         (m) => m.id === patientId
@@ -167,7 +237,10 @@ export async function onMutateManageMembers(
 
       return {
         id: patientId,
-        fullName: existingMember?.fullName ?? 'Loading...',
+        fullName:
+          existingMember?.fullName ??
+          patientNamesMap.get(patientId) ??
+          'Loading...',
         isHead: patientId === body.headPatientId
       };
     });

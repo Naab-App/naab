@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { api } from '@/api';
 import {
   INVITABLE_STAFF_ROLES,
+  STAFF_ROLE_TO_AUTH_ROLE,
   type InviteMemberDialogFormSchema,
   createInviteMemberFormSchema,
   isValidEmail,
@@ -73,9 +74,10 @@ export function useInviteMemberDialog() {
 
     try {
       if (isEmail) {
+        const authRole = STAFF_ROLE_TO_AUTH_ROLE[values.role];
         await inviteMutation.mutateAsync({
           email: inputValue,
-          role: values.role,
+          role: authRole,
           organizationId: activeClinic.id,
           teamId: activeClinic.id
         });

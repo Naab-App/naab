@@ -106,8 +106,6 @@ export function usePatientDialog(options?: PatientDialogOptions) {
     reValidateMode: 'onChange'
   });
   const resetForm = form.reset;
-  const setFormError = form.setError;
-  const setFormFocus = form.setFocus;
   const handleFormSubmit = form.handleSubmit;
 
   useEffect(() => {
@@ -154,16 +152,7 @@ export function usePatientDialog(options?: PatientDialogOptions) {
 
   const submitHandler = useCallback(
     (values: PatientFormSchema) => {
-      const fullName = values.name.trim();
-      if (!fullName) {
-        setFormError('name', {
-          type: 'manual',
-          message: t('patients.patientDialog.validation.nameRequired')
-        });
-        setFormFocus('name');
-
-        return;
-      }
+      const fullName = values.name;
 
       if (isEditMode && patientId) {
         const allergyIds = [...selectedAllergyIds];
@@ -222,9 +211,6 @@ export function usePatientDialog(options?: PatientDialogOptions) {
       isEditMode,
       patientId,
       selectedAllergyIds,
-      setFormError,
-      setFormFocus,
-      t,
       updatePatientMutation
     ]
   );

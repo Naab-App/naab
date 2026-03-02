@@ -25,7 +25,8 @@ export const DraggableTreatmentCard = memo(function DraggableTreatmentCard(
   const { treatment, overriddenPrice, onClickCard } = props;
   const isInteractionDisabled = props.disabled ?? false;
   const displayPrice = overriddenPrice ?? treatment.price ?? 0;
-  const hasOverride = overriddenPrice !== undefined;
+  const isEdited =
+    overriddenPrice !== undefined && overriddenPrice !== treatment.price;
   const wasDraggingRef = useRef(false);
   const pointerDownPosRef = useRef<{
     x: number;
@@ -139,26 +140,24 @@ export const DraggableTreatmentCard = memo(function DraggableTreatmentCard(
         <span
           className={cn(
             'text-lg font-semibold tabular-nums',
-            hasOverride ? 'text-primary' : 'text-text-secondary'
+            isEdited ? 'text-primary' : 'text-text-secondary'
           )}
         >
           {formatCurrency(displayPrice)}
         </span>
-        {hasOverride && (
+        {(isEdited || onClickCard) && (
           <PencilSimpleIcon
-            className="size-3.5 text-primary shrink-0"
+            className={cn(
+              'size-3.5 shrink-0 transition-opacity',
+              isEdited
+                ? 'text-primary opacity-100'
+                : 'text-muted-foreground opacity-0 group-hover:opacity-100 group-focus-within:opacity-100'
+            )}
             weight="bold"
             aria-hidden="true"
           />
         )}
       </div>
-      {onClickCard && (
-        <PencilSimpleIcon
-          className="absolute bottom-2 end-2 size-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100"
-          weight="bold"
-          aria-hidden="true"
-        />
-      )}
     </div>
   );
 });

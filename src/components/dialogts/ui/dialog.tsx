@@ -31,6 +31,7 @@ interface DialogContextValue {
   dialogId: string;
   open: boolean;
   isMobile: boolean;
+  disableAnimations: boolean;
   onClose: () => void;
   onEnterSubmit?: () => void;
   isEnterDisabled?: () => boolean;
@@ -93,6 +94,7 @@ function useDialogReducedMotion() {
 
 function Dialog(
   props: React.ComponentProps<typeof DialogPrimitive.Root> & {
+    disableAnimations?: boolean;
     onEnterSubmit?: () => void;
     isEnterDisabled?: () => boolean;
   }
@@ -101,6 +103,7 @@ function Dialog(
     open: openProp,
     defaultOpen,
     onOpenChange,
+    disableAnimations = false,
     onEnterSubmit,
     isEnterDisabled,
     ...rootProps
@@ -161,6 +164,7 @@ function Dialog(
         dialogId: dialogIdRef.current,
         open,
         isMobile,
+        disableAnimations,
         onClose: closeDialog,
         onEnterSubmit,
         isEnterDisabled
@@ -206,6 +210,8 @@ function DialogOverlay(
   props: React.ComponentProps<typeof DialogPrimitive.Overlay>
 ) {
   const { className, ...overlayProps } = props;
+  const dialog = React.useContext(DialogContext);
+  const disableAnimations = dialog?.disableAnimations ?? false;
   const dialogReducedMotion = useDialogReducedMotion();
 
   return (
@@ -215,8 +221,10 @@ function DialogOverlay(
         'fixed inset-0 z-50 bg-black/40',
         !dialogReducedMotion && 'backdrop-blur-[2px]',
         !dialogReducedMotion &&
+          !disableAnimations &&
           'data-[state=open]:animate-[dialog-overlay-enter_180ms_cubic-bezier(0.16,1,0.3,1)_both]',
         !dialogReducedMotion &&
+          !disableAnimations &&
           'data-[state=closed]:animate-[dialog-overlay-exit_130ms_cubic-bezier(0.4,0,1,1)_both]',
         className
       )}
@@ -249,12 +257,13 @@ function DialogContent(
   const dialog = React.useContext(DialogContext);
   const dialogId = dialog?.dialogId ?? '';
   const open = dialog?.open ?? false;
+  const disableAnimations = dialog?.disableAnimations ?? false;
   const onClose = dialog?.onClose ?? (() => {});
   const { isMobile } = useBreakpoint();
   const direction = useDirection();
   const dialogReducedMotion = useDialogReducedMotion();
 
-  const loadingAnimation = dialogReducedMotion
+  const loadingAnimation = dialogReducedMotion || disableAnimations
     ? REDUCED_LOADING_ANIMATION
     : LOADING_ANIMATION;
 
@@ -398,8 +407,10 @@ function DialogContent(
           'bg-background fixed z-50 flex min-h-0 w-full flex-col gap-6 overflow-x-hidden overflow-y-auto border shadow-lg',
           'top-[50%] left-[50%] max-h-[85dvh] translate-x-[-50%] translate-y-[-50%] rounded-3xl',
           !dialogReducedMotion &&
+            !disableAnimations &&
             'data-[state=open]:animate-[dialog-content-enter_220ms_cubic-bezier(0.16,1,0.3,1)_both]',
           !dialogReducedMotion &&
+            !disableAnimations &&
             'data-[state=closed]:animate-[dialog-content-exit_150ms_cubic-bezier(0.4,0,1,1)_both]',
           className
         )}

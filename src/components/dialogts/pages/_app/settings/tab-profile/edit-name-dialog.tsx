@@ -77,7 +77,7 @@ export function EditNameDialog(props: EditNameDialogProps) {
             {t('settings.editNameDialog.cancelButton')}
           </DialogCancelButton>
           <Button type="submit" variant="primary" layout="dialogAction">
-            {t('settings.editNameDialog.saveButton')}
+            {t('common.saveChanges')}
           </Button>
         </DialogFooter>
       </Form>

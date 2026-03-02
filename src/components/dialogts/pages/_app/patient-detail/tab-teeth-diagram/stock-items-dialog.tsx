@@ -278,7 +278,7 @@ export function StockItemsDialog(props: StockItemsDialogProps) {
             layout="dialogAction"
             onClick={handleSave}
           >
-            {t('common.save')}
+            {t('common.saveChanges')}
           </Button>
         </DialogFooter>
       </DialogContent>

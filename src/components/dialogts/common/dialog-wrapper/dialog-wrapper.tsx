@@ -23,6 +23,7 @@ interface DialogWrapperProps {
   icon: Icon;
   isLoading?: boolean;
   showCloseButton?: boolean;
+  disableAnimations?: boolean;
   maxWidth?: string;
   contentClassName?: string;
   bodyClassName?: string;
@@ -113,6 +114,7 @@ export function DialogWrapper(props: DialogWrapperProps) {
     <Dialog
       open={props.open}
       onOpenChange={handleOpenChange}
+      disableAnimations={props.disableAnimations}
       onEnterSubmit={props.onEnterSubmit ?? props.onConfirm}
       isEnterDisabled={
         props.isEnterDisabled ??

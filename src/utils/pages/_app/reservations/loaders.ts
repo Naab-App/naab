@@ -61,6 +61,14 @@ export async function loader(ctx: {
       api.patients.queryOptions.list(
         buildQueryParamsFromMustInclude(patientMustInclude)
       )
+    ],
+    [
+      PERMISSIONS.PATIENTS_READ,
+      api.patients.queryOptions.summary({ page: 1, limit: 100 })
+    ],
+    [
+      PERMISSIONS.BRANCHES_READ,
+      api.branches.queryOptions.list({ limit: 100, isActive: true })
     ]
   ]);
 }

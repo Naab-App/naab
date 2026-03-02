@@ -174,7 +174,7 @@ export function EditDentistDialog(props: EditDentistDialogProps) {
             {t('common.cancel')}
           </DialogCancelButton>
           <Button type="submit" variant="primary" layout="dialogAction">
-            {t('dentists.editDentistDialog.saveButton')}
+            {t('common.saveChanges')}
           </Button>
         </DialogFooter>
       </Form>

@@ -7,6 +7,16 @@ import type {
   UploadConfigResponse
 } from './types';
 
+interface ApiErrorResponse {
+  success?: boolean;
+  error?: {
+    message?: string;
+    code?: string;
+    status?: number;
+  };
+  path?: string;
+}
+
 interface HttpError extends Error {
   response?: {
     status: number;
@@ -15,6 +25,7 @@ interface HttpError extends Error {
   };
   status?: number;
   code?: string;
+  endpoint?: string;
 }
 
 const baseUrl = appEnv.VITE_API_BASE_URL;
@@ -42,16 +53,28 @@ async function parseJsonResponse<T>(
   let errorMessage = fallbackMessage;
   let errorCode: string | undefined;
 
+  let endpoint: string | undefined;
+
   if (text) {
     try {
-      const parsed = JSON.parse(text) as { message?: string; code?: string };
-      if (parsed.message) {
+      const parsed = JSON.parse(text) as ApiErrorResponse & {
+        message?: string;
+        code?: string;
+      };
+      if (parsed.error?.message) {
+        errorMessage = parsed.error.message;
+      } else if (parsed.message) {
         errorMessage = parsed.message;
       } else {
         errorMessage = text;
       }
-      if (parsed.code) {
+      if (parsed.error?.code) {
+        errorCode = parsed.error.code;
+      } else if (parsed.code) {
         errorCode = parsed.code;
+      }
+      if (parsed.path) {
+        endpoint = parsed.path;
       }
     } catch {
       errorMessage = text;
@@ -67,6 +90,9 @@ async function parseJsonResponse<T>(
   error.status = response.status;
   if (errorCode) {
     error.code = errorCode;
+  }
+  if (endpoint) {
+    error.endpoint = endpoint;
   }
   throw error;
 }

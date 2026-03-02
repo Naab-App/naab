@@ -506,7 +506,7 @@ export function PrescriptionDialog(props: PrescriptionDialogProps) {
               medicationOptionNames.length === 0
             }
           >
-            {t('patientDetail.prescriptions.dialog.save')}
+            {isEditMode ? t('common.saveChanges') : t('common.create')}
           </Button>
         </DialogFooter>
       </Form>

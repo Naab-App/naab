@@ -1,18 +1,19 @@
 import { ENFORCE_ENGLISH_ONLY } from '@/config/feature-flags';
-import ar from '@/integrations/i18n/locales/ar.json';
-import en from '@/integrations/i18n/locales/en.json';
+import type en from '@/integrations/i18n/locales/en.json';
 import i18n from 'i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
 import { initReactI18next } from 'react-i18next';
 
 export const defaultNS = 'translation';
 
+type TranslationResource = typeof en;
+
 export const resources = {
   en: {
-    translation: en
+    translation: {} as TranslationResource
   },
   ar: {
-    translation: ar
+    translation: {} as TranslationResource
   }
 } as const;
 
@@ -20,7 +21,7 @@ export type Locale = keyof typeof resources;
 export type LanguagePreference = Locale | 'system';
 export type Namespace = keyof (typeof resources)[Locale];
 
-const ALL_LANGUAGES = Object.keys(resources) as Locale[];
+const ALL_LANGUAGES: Locale[] = ['en', 'ar'];
 export const SUPPORTED_LANGUAGES: Locale[] = ENFORCE_ENGLISH_ONLY
   ? ['en']
   : ALL_LANGUAGES;
@@ -49,12 +50,66 @@ const detectionOptions = {
   convertDetectedLanguage: (lng: string) => resolveLocale(lng)
 };
 
+const localeLoaders: Record<Locale, () => Promise<{ default: TranslationResource }>> =
+  {
+    en: () => import('@/integrations/i18n/locales/en.json'),
+    ar: () => import('@/integrations/i18n/locales/ar.json')
+  };
+
+const loadedLocales = new Set<Locale>();
+const localeLoadPromises = new Map<Locale, Promise<void>>();
+let initializationPromise: Promise<void> | null = null;
+
+async function ensureInitialized(): Promise<void> {
+  if (initializationPromise) {
+    await initializationPromise;
+  }
+}
+
+function registerLocaleBundle(
+  locale: Locale,
+  translation: TranslationResource
+): void {
+  i18n.addResourceBundle(locale, defaultNS, translation, true, true);
+  loadedLocales.add(locale);
+}
+
+async function loadLocaleBundle(locale: Locale): Promise<void> {
+  if (loadedLocales.has(locale)) {
+    return;
+  }
+
+  const pendingPromise = localeLoadPromises.get(locale);
+  if (pendingPromise) {
+    await pendingPromise;
+
+    return;
+  }
+
+  const loadPromise = localeLoaders[locale]()
+    .then((module) => {
+      registerLocaleBundle(locale, module.default);
+    })
+    .finally(() => {
+      localeLoadPromises.delete(locale);
+    });
+
+  localeLoadPromises.set(locale, loadPromise);
+  await loadPromise;
+}
+
+export async function ensureLocaleLoaded(locale: Locale): Promise<void> {
+  const resolvedLocale = ENFORCE_ENGLISH_ONLY ? 'en' : resolveLocale(locale);
+  await ensureInitialized();
+  await loadLocaleBundle(resolvedLocale);
+}
+
 if (!i18n.isInitialized) {
-  i18n
+  initializationPromise = i18n
     .use(LanguageDetector)
     .use(initReactI18next)
     .init({
-      resources,
+      resources: {},
       fallbackLng: FALLBACK_LOCALE,
       supportedLngs: SUPPORTED_LANGUAGES,
       defaultNS,
@@ -68,7 +123,8 @@ if (!i18n.isInitialized) {
       react: {
         useSuspense: false
       }
-    });
+    })
+    .then(() => undefined);
 }
 
 export function resolveLanguagePreference(

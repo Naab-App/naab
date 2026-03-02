@@ -40,8 +40,8 @@ export function PatientDialog(props: PatientDialogProps) {
   const icon = dialog.isEditMode ? PencilSimpleIcon : UsersIcon;
 
   const saveLabel = dialog.isEditMode
-    ? t('patients.patientDialog.saveChangesButton')
-    : t('patients.patientDialog.saveButton');
+    ? t('common.saveChanges')
+    : t('common.create');
 
   return (
     <DialogWrapper

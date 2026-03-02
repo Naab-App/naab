@@ -11,6 +11,22 @@ export const INVITABLE_STAFF_ROLES: StaffRole[] = [
   'receptionist'
 ];
 
+/**
+ * Maps our staff roles to better-auth's accepted roles for invite-member API.
+ * better-auth organization plugin only accepts: admin, member, owner.
+ * Naab RBAC has no "member" role, so we use "admin" for dentist/receptionist
+ * as a workaround until the backend adds custom roles to better-auth.
+ * See: https://www.better-auth.com/docs/plugins/organization
+ */
+export const STAFF_ROLE_TO_AUTH_ROLE: Record<
+  (typeof INVITABLE_STAFF_ROLES)[number],
+  'admin' | 'member' | 'owner'
+> = {
+  admin: 'admin',
+  dentist: 'admin',
+  receptionist: 'admin'
+};
+
 const INVITATION_CODE_REGEX = /^[A-Z0-9]{6}$/i;
 
 export function isValidEmail(value: string): boolean {

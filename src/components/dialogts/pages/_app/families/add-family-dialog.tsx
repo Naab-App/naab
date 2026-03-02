@@ -66,7 +66,7 @@ export function AddFamilyDialog(props: AddFamilyDialogProps) {
             {t('common.cancel')}
           </DialogCancelButton>
           <Button type="submit" variant="primary" layout="dialogAction">
-            {t('common.save')}
+            {dialog.isEditMode ? t('common.saveChanges') : t('common.create')}
           </Button>
         </DialogFooter>
       </Form>

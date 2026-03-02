@@ -17,6 +17,7 @@ const createEditClinicNameSchema = (t: (key: string) => string) =>
   z.object({
     name: z
       .string()
+      .trim()
       .min(2, t('settings.clinic.editNameDialog.validation.minLength'))
       .max(100, t('settings.clinic.editNameDialog.validation.maxLength'))
   });
