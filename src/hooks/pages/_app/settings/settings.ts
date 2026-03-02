@@ -2,8 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SettingsTab } from '@/@types/pages/_app/settings';
 import { api } from '@/api';
 import {
-  ensureLocaleLoaded,
   type LanguagePreference,
+  ensureLocaleLoaded,
   getDirection,
   resolveLanguagePreference
 } from '@/integrations/i18n/config';
