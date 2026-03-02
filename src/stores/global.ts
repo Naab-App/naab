@@ -1,8 +1,8 @@
 import { ENFORCE_ENGLISH_ONLY } from '@/config/feature-flags';
 import {
-  ensureLocaleLoaded,
   type Locale,
   SUPPORTED_LANGUAGES,
+  ensureLocaleLoaded,
   getDirection,
   i18n,
   resolveLocale

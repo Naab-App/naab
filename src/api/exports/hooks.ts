@@ -1,6 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { GC_TIME, STALE_TIME } from '../common/constants';
 import type { MutationCallbacks } from '../common/types';
+import {
+  type CancelExportOptimisticContext,
+  type CreateExportOptimisticContext,
+  onErrorCancelExport,
+  onErrorCreateExport,
+  onMutateCancelExport,
+  onMutateCreateExport,
+  onSuccessCancelExport,
+  onSuccessCreateExport
+} from './cache-utils';
 import { keys } from './keys';
 import { functions } from './requests';
 import type {
@@ -43,44 +53,64 @@ export const hooks = {
   },
 
   useCreateExport: (
-    options?: MutationCallbacks<ExportJobResponse, CreateExportJobRequest>
+    options?: MutationCallbacks<
+      ExportJobResponse,
+      CreateExportJobRequest,
+      CreateExportOptimisticContext
+    >
   ) => {
     const queryClient = useQueryClient();
 
     return useMutation({
       mutationKey: keys.create,
       mutationFn: functions.createExport,
-      onMutate: options?.onMutate,
+      onMutate: async (variables) => {
+        const context = await onMutateCreateExport(queryClient, variables);
+        await options?.onMutate?.(variables);
+
+        return context;
+      },
       onSuccess: (data, variables, context) => {
-        queryClient.setQueryData(keys.detail(data.id), data);
+        onSuccessCreateExport(queryClient, data, context);
         options?.onSuccess?.(data, variables, context);
       },
       onError: (error, variables, context) => {
+        onErrorCreateExport(queryClient, context);
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
-        queryClient.invalidateQueries({ queryKey: keys.lists() });
         options?.onSettled?.(data, error, variables, context);
       }
     });
   },
 
-  useCancelExport: (options?: MutationCallbacks<ExportJobResponse, string>) => {
+  useCancelExport: (
+    options?: MutationCallbacks<
+      ExportJobResponse,
+      string,
+      CancelExportOptimisticContext
+    >
+  ) => {
     const queryClient = useQueryClient();
 
     return useMutation({
       mutationKey: keys.cancel,
       mutationFn: functions.cancelExport,
-      onMutate: options?.onMutate,
+      onMutate: async (exportId) => {
+        const context = await onMutateCancelExport(queryClient, exportId);
+        await options?.onMutate?.(exportId);
+
+        return context;
+      },
       onSuccess: (data, variables, context) => {
-        queryClient.setQueryData(keys.detail(data.id), data);
+        onSuccessCancelExport(queryClient, data);
         options?.onSuccess?.(data, variables, context);
       },
       onError: (error, variables, context) => {
+        onErrorCancelExport(queryClient, variables, context);
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
-        queryClient.invalidateQueries({ queryKey: keys.lists() });
         options?.onSettled?.(data, error, variables, context);
       }
     });

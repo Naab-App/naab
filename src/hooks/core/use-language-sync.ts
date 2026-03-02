@@ -1,10 +1,10 @@
 import { useEffect } from 'react';
 import { ENFORCE_ENGLISH_ONLY } from '@/config/feature-flags';
 import {
+  type Locale,
   ensureLocaleLoaded,
   getDirection,
   i18n,
-  type Locale,
   resolveLanguagePreference,
   resolveLocale
 } from '@/integrations/i18n/config';

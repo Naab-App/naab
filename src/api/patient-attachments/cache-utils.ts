@@ -47,7 +47,30 @@ const cacheUtils = createCacheUtils<
 
 export const onMutateCreatePatientAttachment = cacheUtils.onMutateCreate;
 export const onMutateUpdatePatientAttachment = cacheUtils.onMutateUpdate;
-export const onErrorPatientAttachment = cacheUtils.onError;
+
+export function onErrorPatientAttachment(
+  queryClient: QueryClient,
+  attachmentId: string | undefined,
+  context: PatientAttachmentOptimisticContext | undefined
+): void {
+  if (context?.previousDetail && attachmentId) {
+    queryClient.setQueryData(
+      patientAttachmentsKeys.detail(attachmentId),
+      context.previousDetail
+    );
+  }
+
+  if (context?.previousLists && context.previousLists.size > 0) {
+    for (const [serializedKey, data] of context.previousLists) {
+      const queryKey = JSON.parse(serializedKey) as readonly unknown[];
+      queryClient.setQueryData(queryKey, data);
+    }
+
+    return;
+  }
+
+  cacheUtils.onError(queryClient, attachmentId, context);
+}
 
 export async function onMutateDeletePatientAttachment(
   queryClient: QueryClient,

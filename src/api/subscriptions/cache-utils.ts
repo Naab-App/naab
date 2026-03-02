@@ -4,27 +4,34 @@ import { subscriptionsKeys } from './keys';
 import type { ListSubscriptionsResponse } from './types';
 
 export interface SubscriptionOptimisticContext {
-  previousList: ListSubscriptionsResponse | undefined;
+  previousLists: [readonly unknown[], ListSubscriptionsResponse | undefined][];
 }
 
 export async function onMutateSubscriptionAction(
   queryClient: QueryClient
 ): Promise<SubscriptionOptimisticContext> {
-  await queryClient.cancelQueries({ queryKey: subscriptionsKeys.list });
+  await queryClient.cancelQueries({
+    queryKey: subscriptionsKeys.list,
+    exact: false
+  });
 
-  const previousList = queryClient.getQueryData<ListSubscriptionsResponse>(
-    subscriptionsKeys.list
-  );
+  const previousLists = queryClient.getQueriesData<ListSubscriptionsResponse>({
+    queryKey: subscriptionsKeys.list
+  });
 
-  return { previousList };
+  return { previousLists };
 }
 
 export function onErrorSubscription(
   queryClient: QueryClient,
   context: SubscriptionOptimisticContext | undefined
 ): void {
-  if (context?.previousList) {
-    queryClient.setQueryData(subscriptionsKeys.list, context.previousList);
+  if (!context) {
+    return;
+  }
+
+  for (const [queryKey, previousList] of context.previousLists) {
+    queryClient.setQueryData(queryKey, previousList);
   }
 }
 
