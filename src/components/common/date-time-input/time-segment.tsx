@@ -10,6 +10,7 @@ interface TimeSegmentProps {
   className?: string;
   autoFocus?: boolean;
   direction?: 'ltr' | 'rtl';
+  forceTextStart?: boolean;
 }
 
 export const TimeSegment = React.forwardRef<
@@ -18,6 +19,12 @@ export const TimeSegment = React.forwardRef<
 >((props, ref) => {
   const { value, autoFocus, onInput, onPrev, onNext, className } = props;
   const isRtl = props.direction === 'rtl';
+  const textAlignment = props.forceTextStart
+    ? 'text-start'
+    : isRtl
+      ? 'text-end'
+      : 'text-start';
+  const segmentDir = props.forceTextStart ? undefined : 'ltr';
   const [isEditing, setIsEditing] = React.useState(false);
   const [editValue, setEditValue] = React.useState('');
   const inputRef = React.useRef<HTMLInputElement>(null);
@@ -100,7 +107,7 @@ export const TimeSegment = React.forwardRef<
       <input
         ref={inputRef}
         type="text"
-        dir="ltr"
+        dir={segmentDir}
         value={editValue}
         onChange={(e) => setEditValue(e.target.value)}
         onKeyDown={handleKeyDown}
@@ -108,7 +115,7 @@ export const TimeSegment = React.forwardRef<
         placeholder={value}
         className={cn(
           'bg-transparent border-none outline-none text-sm text-foreground w-full',
-          isRtl ? 'text-end' : 'text-start',
+          textAlignment,
           className
         )}
       />
@@ -119,10 +126,10 @@ export const TimeSegment = React.forwardRef<
     <button
       type="button"
       onClick={handleClick}
-      dir="ltr"
+      dir={segmentDir}
       className={cn(
         'text-sm text-foreground cursor-text',
-        isRtl ? 'text-end' : 'text-start',
+        textAlignment,
         className
       )}
     >

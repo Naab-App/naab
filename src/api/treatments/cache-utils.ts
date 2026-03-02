@@ -1,3 +1,4 @@
+import type { QueryClient } from '@tanstack/react-query';
 import type { OptimisticContext } from '../common/cache-utils-factory';
 import { createCacheUtils } from '../common/cache-utils-factory';
 import { treatmentsKeys } from './keys';
@@ -33,7 +34,7 @@ const cacheUtils = createCacheUtils<
     detail: treatmentsKeys.detail
   },
   createOptimisticItem: (newTreatment) => ({
-    id: crypto.randomUUID(),
+    id: `optimistic-treatment-${crypto.randomUUID()}`,
     organizationId: '',
     name: newTreatment.name,
     code: newTreatment.code ?? null,
@@ -48,7 +49,7 @@ const cacheUtils = createCacheUtils<
   summary: {
     keys: { summaries: treatmentsKeys.summaries },
     createOptimisticSummary: (newTreatment) => ({
-      id: crypto.randomUUID(),
+      id: `optimistic-treatment-${crypto.randomUUID()}`,
       name: newTreatment.name,
       code: newTreatment.code ?? null,
       color: newTreatment.color,
@@ -75,7 +76,165 @@ const cacheUtils = createCacheUtils<
   }
 });
 
+function toSummaryItem(
+  treatment: TreatmentResponse
+): TreatmentSummaryListResponse['data'][number] {
+  return {
+    id: treatment.id,
+    name: treatment.name,
+    code: treatment.code ?? null,
+    color: treatment.color,
+    price: treatment.price,
+    isActive: treatment.isActive,
+    sortOrder: treatment.sortOrder
+  };
+}
+
+function isMatchingOptimisticListItem(
+  item: TreatmentListItem,
+  treatment: TreatmentResponse
+): boolean {
+  return (
+    item.id !== treatment.id &&
+    item.organizationId === '' &&
+    item.name === treatment.name &&
+    item.code === (treatment.code ?? null) &&
+    item.description === (treatment.description ?? null) &&
+    item.color === treatment.color &&
+    String(item.price) === String(treatment.price) &&
+    item.sortOrder === treatment.sortOrder &&
+    item.isActive === treatment.isActive
+  );
+}
+
+function isMatchingOptimisticSummaryItem(
+  item: TreatmentSummaryItem,
+  treatment: TreatmentResponse
+): boolean {
+  return (
+    item.id !== treatment.id &&
+    item.name === treatment.name &&
+    item.code === (treatment.code ?? null) &&
+    item.color === treatment.color &&
+    String(item.price) === String(treatment.price) &&
+    item.sortOrder === treatment.sortOrder &&
+    item.isActive === treatment.isActive
+  );
+}
+
 export const onMutateCreateTreatment = cacheUtils.onMutateCreate;
 export const onMutateUpdateTreatment = cacheUtils.onMutateUpdate;
 export const onErrorTreatment = cacheUtils.onError;
 export const onSettledTreatment = cacheUtils.onSettled;
+
+export function onSuccessCreateTreatment(
+  queryClient: QueryClient,
+  treatment: TreatmentResponse
+): void {
+  queryClient.setQueriesData<TreatmentListResponse>(
+    { queryKey: treatmentsKeys.lists() },
+    (old) => {
+      if (!old) return old;
+
+      let removedOptimistic = false;
+      const withoutOptimistic = old.data.filter((item) => {
+        if (
+          !removedOptimistic &&
+          isMatchingOptimisticListItem(item, treatment)
+        ) {
+          removedOptimistic = true;
+
+          return false;
+        }
+
+        return true;
+      });
+      const existingIndex = withoutOptimistic.findIndex(
+        (item) => item.id === treatment.id
+      );
+
+      const data =
+        existingIndex >= 0
+          ? withoutOptimistic.map((item, index) =>
+              index === existingIndex ? treatment : item
+            )
+          : [treatment, ...withoutOptimistic];
+
+      const nextTotal =
+        removedOptimistic || existingIndex >= 0
+          ? old.meta.total
+          : old.meta.total + 1;
+
+      return {
+        ...old,
+        data,
+        meta: {
+          ...old.meta,
+          total: nextTotal
+        }
+      };
+    }
+  );
+
+  const summaryItem = toSummaryItem(treatment);
+  queryClient.setQueriesData<TreatmentSummaryListResponse>(
+    { queryKey: treatmentsKeys.summaries() },
+    (old) => {
+      if (!old) return old;
+
+      let removedOptimistic = false;
+      const withoutOptimistic = old.data.filter((item) => {
+        if (
+          !removedOptimistic &&
+          isMatchingOptimisticSummaryItem(item, treatment)
+        ) {
+          removedOptimistic = true;
+
+          return false;
+        }
+
+        return true;
+      });
+      const existingIndex = withoutOptimistic.findIndex(
+        (item) => item.id === treatment.id
+      );
+
+      const data =
+        existingIndex >= 0
+          ? withoutOptimistic.map((item, index) =>
+              index === existingIndex ? summaryItem : item
+            )
+          : [summaryItem, ...withoutOptimistic];
+
+      return {
+        ...old,
+        data
+      };
+    }
+  );
+
+  queryClient.setQueryData<TreatmentResponse>(
+    treatmentsKeys.detail(treatment.id),
+    treatment
+  );
+}
+
+export function onSettledCreateTreatment(
+  queryClient: QueryClient,
+  treatmentId?: string
+): void {
+  queryClient.invalidateQueries({
+    queryKey: treatmentsKeys.lists(),
+    refetchType: 'none'
+  });
+  queryClient.invalidateQueries({
+    queryKey: treatmentsKeys.summaries(),
+    refetchType: 'none'
+  });
+  if (treatmentId) {
+    queryClient.invalidateQueries({
+      queryKey: treatmentsKeys.detail(treatmentId),
+      refetchType: 'none'
+    });
+  }
+}

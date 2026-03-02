@@ -16,12 +16,14 @@ interface DraggableTreatmentCardProps {
   treatment: DraggableTreatment;
   overriddenPrice?: number;
   onClickCard?: () => void;
+  disabled?: boolean;
 }
 
 export const DraggableTreatmentCard = memo(function DraggableTreatmentCard(
   props: DraggableTreatmentCardProps
 ) {
   const { treatment, overriddenPrice, onClickCard } = props;
+  const isInteractionDisabled = props.disabled ?? false;
   const displayPrice = overriddenPrice ?? treatment.price ?? 0;
   const hasOverride = overriddenPrice !== undefined;
   const wasDraggingRef = useRef(false);
@@ -33,6 +35,7 @@ export const DraggableTreatmentCard = memo(function DraggableTreatmentCard(
 
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: `treatment-${treatment.id}`,
+    disabled: isInteractionDisabled,
     data: {
       type: 'treatment',
       treatmentId: treatment.id,
@@ -47,6 +50,7 @@ export const DraggableTreatmentCard = memo(function DraggableTreatmentCard(
 
   const handlePointerDown = useCallback(
     (e: React.PointerEvent) => {
+      if (isInteractionDisabled) return;
       if (document.querySelector('[data-dms-dialog-open="true"]')) return;
 
       wasDraggingRef.current = false;
@@ -59,11 +63,12 @@ export const DraggableTreatmentCard = memo(function DraggableTreatmentCard(
         listeners?.onPointerDown?.(e);
       }
     },
-    [listeners]
+    [isInteractionDisabled, listeners]
   );
 
   const handlePointerUp = useCallback(
     (e: React.PointerEvent) => {
+      if (isInteractionDisabled) return;
       const startPos = pointerDownPosRef.current;
       if (!startPos) return;
 
@@ -82,11 +87,12 @@ export const DraggableTreatmentCard = memo(function DraggableTreatmentCard(
       }
       pointerDownPosRef.current = null;
     },
-    [onClickCard]
+    [isInteractionDisabled, onClickCard]
   );
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
+      if (isInteractionDisabled) return;
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
         onClickCard?.();
@@ -95,7 +101,7 @@ export const DraggableTreatmentCard = memo(function DraggableTreatmentCard(
       }
       listeners?.onKeyDown?.(e);
     },
-    [listeners, onClickCard]
+    [isInteractionDisabled, listeners, onClickCard]
   );
 
   return (
@@ -109,9 +115,12 @@ export const DraggableTreatmentCard = memo(function DraggableTreatmentCard(
       className={cn(
         'group relative flex flex-col gap-5 rounded-xl border px-3 py-2.5',
         'border-border-default/60 bg-background-default',
-        'hover:border-border-default hover:bg-background-surface/50',
+        !isInteractionDisabled &&
+          'hover:border-border-default hover:bg-background-surface/50',
         'transition-colors duration-100',
-        'cursor-pointer',
+        isInteractionDisabled
+          ? 'cursor-not-allowed opacity-70'
+          : 'cursor-pointer',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40',
         isDragging && 'opacity-40 shadow-none'
       )}

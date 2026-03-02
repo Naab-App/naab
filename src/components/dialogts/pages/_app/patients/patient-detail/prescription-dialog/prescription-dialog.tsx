@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { api } from '@/api';
 import type {
   CreatePrescriptionRequest,
@@ -8,21 +8,22 @@ import type {
 } from '@/api/prescriptions/types';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
+  CaretDownIcon,
+  CheckIcon,
   PencilSimpleIcon,
-  PlusIcon,
   PrescriptionIcon
 } from '@phosphor-icons/react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useFieldArray, useForm } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
-import { MedicationCard } from './medication-card';
 import { Form } from '@/components/common/form-wrapper';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import {
   DialogCancelButton,
   DialogFooter
 } from '@/components/dialogts/ui/dialog';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   FormControl,
@@ -31,36 +32,22 @@ import {
   FormLabel,
   FormMessage
 } from '@/components/ui/form';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger
+} from '@/components/ui/popover';
 import { Textarea } from '@/components/ui/textarea';
 import { useMedicationSuggestions } from '@/hooks/common/use-medication-suggestions';
+import { cn } from '@/utils/common/cn';
 import { handleApiError } from '@/utils/common/handle-api-error';
-
-const medicationSchema = z.object({
-  id: z.string().optional(),
-  drugName: z.string().min(1),
-  dosage: z.string().nullable().optional(),
-  route: z.string().nullable().optional(),
-  frequency: z.string().nullable().optional(),
-  duration: z.string().nullable().optional(),
-  specialInstructions: z.string().nullable().optional(),
-  sortOrder: z.number().optional()
-});
 
 const prescriptionFormSchema = z.object({
   clinicalDiagnosis: z.string().nullable().optional(),
-  medications: z.array(medicationSchema).min(1)
+  drugNames: z.array(z.string())
 });
 
 export type PrescriptionFormValues = z.infer<typeof prescriptionFormSchema>;
-
-const EMPTY_MEDICATION: PrescriptionFormValues['medications'][0] = {
-  drugName: '',
-  dosage: '',
-  route: '',
-  frequency: '',
-  duration: '',
-  specialInstructions: ''
-};
 
 interface PrescriptionDialogProps {
   open: boolean;
@@ -115,46 +102,50 @@ export function PrescriptionDialog(props: PrescriptionDialogProps) {
   const { t } = useTranslation();
   const isEditMode = !!props.prescription;
   const medicationSuggestions = useMedicationSuggestions();
+  const [isMedicationsPopoverOpen, setIsMedicationsPopoverOpen] =
+    useState(false);
   const queryClient = useQueryClient();
+  const medicationOptionNames = useMemo(() => {
+    const optionSet = new Set<string>();
 
-  const [expandedCards, setExpandedCards] = useState<Set<number>>(new Set([0]));
+    for (const suggestion of medicationSuggestions.suggestions) {
+      optionSet.add(suggestion.drugName);
+    }
+
+    if (props.prescription) {
+      for (const medication of props.prescription.medications) {
+        optionSet.add(medication.drugName);
+      }
+    }
+
+    return Array.from(optionSet).sort((a, b) => a.localeCompare(b));
+  }, [medicationSuggestions.suggestions, props.prescription]);
 
   const form = useForm<PrescriptionFormValues>({
     resolver: zodResolver(prescriptionFormSchema),
     defaultValues: {
       clinicalDiagnosis: '',
-      medications: [{ ...EMPTY_MEDICATION }]
+      drugNames: []
     }
-  });
-
-  const { fields, append, remove, swap } = useFieldArray({
-    control: form.control,
-    name: 'medications'
   });
 
   useEffect(() => {
     if (!props.open) return;
 
     if (props.prescription) {
+      const selectedMedications = [...props.prescription.medications]
+        .sort((a, b) => a.sortOrder - b.sortOrder)
+        .map((medication) => medication.drugName);
+
       form.reset({
         clinicalDiagnosis: props.prescription.clinicalDiagnosis ?? '',
-        medications: props.prescription.medications.map((med) => ({
-          id: med.id,
-          drugName: med.drugName,
-          dosage: med.dosage ?? '',
-          route: med.route ?? '',
-          frequency: med.frequency ?? '',
-          duration: med.duration ?? '',
-          specialInstructions: med.specialInstructions ?? ''
-        }))
+        drugNames: selectedMedications
       });
-      setExpandedCards(new Set());
     } else {
       form.reset({
         clinicalDiagnosis: '',
-        medications: [{ ...EMPTY_MEDICATION }]
+        drugNames: []
       });
-      setExpandedCards(new Set([0]));
     }
   }, [props.open, props.prescription, form]);
 
@@ -162,17 +153,59 @@ export function PrescriptionDialog(props: PrescriptionDialogProps) {
   const updateMutation = api.prescriptions.hooks.useUpdatePrescription();
 
   const handleSubmit = form.handleSubmit((values) => {
+    if (values.drugNames.length === 0) {
+      form.setError('drugNames', {
+        type: 'manual',
+        message: t(
+          'patientDetail.prescriptions.dialog.validation.atLeastOneMedication'
+        )
+      });
+
+      return;
+    }
+
+    const suggestionMap = new Map(
+      medicationSuggestions.suggestions.map((suggestion) => [
+        suggestion.drugName.trim().toLowerCase(),
+        suggestion
+      ])
+    );
+    const existingMedicationMap = new Map(
+      (props.prescription?.medications ?? []).map((medication) => [
+        medication.drugName.trim().toLowerCase(),
+        medication
+      ])
+    );
+
     const medications: CreatePrescriptionRequest['medications'] =
-      values.medications.map((med, idx) => ({
-        ...med,
-        drugName: med.drugName.trim(),
-        dosage: med.dosage?.trim() || null,
-        route: med.route?.trim() || null,
-        frequency: med.frequency?.trim() || null,
-        duration: med.duration?.trim() || null,
-        specialInstructions: med.specialInstructions?.trim() || null,
-        sortOrder: idx
-      }));
+      values.drugNames.map((drugName, index) => {
+        const normalizedDrugName = drugName.trim().toLowerCase();
+        const suggestion = suggestionMap.get(normalizedDrugName);
+        const existingMedication =
+          existingMedicationMap.get(normalizedDrugName);
+
+        if (suggestion) {
+          return {
+            drugName: suggestion.drugName.trim(),
+            dosage: suggestion.dosage ?? null,
+            route: suggestion.route ?? null,
+            frequency: suggestion.frequency ?? null,
+            duration: suggestion.duration ?? null,
+            specialInstructions: suggestion.specialInstructions ?? null,
+            sortOrder: index
+          };
+        }
+
+        return {
+          drugName: drugName.trim(),
+          dosage: existingMedication?.dosage ?? null,
+          route: existingMedication?.route ?? null,
+          frequency: existingMedication?.frequency ?? null,
+          duration: existingMedication?.duration ?? null,
+          specialInstructions: existingMedication?.specialInstructions ?? null,
+          sortOrder: index
+        };
+      });
 
     const clinicalDiagnosis = values.clinicalDiagnosis?.trim() || null;
     const optimisticPrescription = buildOptimisticPrescription({
@@ -295,77 +328,6 @@ export function PrescriptionDialog(props: PrescriptionDialogProps) {
     }
   });
 
-  const toggleExpand = useCallback((index: number) => {
-    setExpandedCards((prev) => {
-      const next = new Set(prev);
-      if (next.has(index)) {
-        next.delete(index);
-      } else {
-        next.add(index);
-      }
-
-      return next;
-    });
-  }, []);
-
-  const handleAddMedication = useCallback(() => {
-    const newIndex = fields.length;
-    append({ ...EMPTY_MEDICATION });
-    setExpandedCards((prev) => new Set([...prev, newIndex]));
-  }, [append, fields.length]);
-
-  const handleRemove = useCallback(
-    (index: number) => {
-      remove(index);
-      setExpandedCards((prev) => {
-        const next = new Set<number>();
-        for (const i of prev) {
-          if (i < index) next.add(i);
-          else if (i > index) next.add(i - 1);
-        }
-
-        return next;
-      });
-    },
-    [remove]
-  );
-
-  const handleMoveUp = useCallback(
-    (index: number) => {
-      if (index <= 0) return;
-      swap(index, index - 1);
-      setExpandedCards((prev) => {
-        const next = new Set<number>();
-        for (const i of prev) {
-          if (i === index) next.add(index - 1);
-          else if (i === index - 1) next.add(index);
-          else next.add(i);
-        }
-
-        return next;
-      });
-    },
-    [swap]
-  );
-
-  const handleMoveDown = useCallback(
-    (index: number) => {
-      if (index >= fields.length - 1) return;
-      swap(index, index + 1);
-      setExpandedCards((prev) => {
-        const next = new Set<number>();
-        for (const i of prev) {
-          if (i === index) next.add(index + 1);
-          else if (i === index + 1) next.add(index);
-          else next.add(i);
-        }
-
-        return next;
-      });
-    },
-    [swap, fields.length]
-  );
-
   const title = isEditMode
     ? t('patientDetail.prescriptions.dialog.editTitle')
     : t('patientDetail.prescriptions.dialog.createTitle');
@@ -413,50 +375,137 @@ export function PrescriptionDialog(props: PrescriptionDialogProps) {
           />
         </div>
         <div className="px-6">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-semibold text-text-primary">
-              {t('patientDetail.prescriptions.dialog.medications')}
-            </h3>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleAddMedication}
-              className="gap-1.5 text-brand-primary border-brand-primary/30 hover:bg-brand-primary/5"
-            >
-              <PlusIcon size={16} weight="bold" />
-              {t('patientDetail.prescriptions.dialog.addMedication')}
-            </Button>
-          </div>
-          <div className="space-y-3">
-            {fields.map((field, index) => (
-              <MedicationCard
-                key={field.id}
-                index={index}
-                totalCount={fields.length}
-                isExpanded={expandedCards.has(index)}
-                onToggleExpand={() => toggleExpand(index)}
-                onRemove={() => handleRemove(index)}
-                onMoveUp={() => handleMoveUp(index)}
-                onMoveDown={() => handleMoveDown(index)}
-                form={form}
-                medicationSuggestions={medicationSuggestions.suggestions}
-              />
-            ))}
-          </div>
-          {form.formState.errors.medications?.root && (
-            <p className="text-sm text-destructive mt-2">
-              {t(
-                'patientDetail.prescriptions.dialog.validation.atLeastOneMedication'
-              )}
-            </p>
-          )}
+          <FormField
+            control={form.control}
+            name="drugNames"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel required>
+                  {t('patientDetail.prescriptions.dialog.medications')}
+                </FormLabel>
+                <FormControl>
+                  <Popover
+                    open={isMedicationsPopoverOpen}
+                    onOpenChange={setIsMedicationsPopoverOpen}
+                  >
+                    <PopoverTrigger asChild>
+                      <button
+                        type="button"
+                        className={cn(
+                          'flex min-h-10 w-full items-center justify-between gap-2 rounded-lg border border-border-default bg-background-base px-3 py-2 text-sm text-start transition-colors',
+                          'hover:border-border-dark focus-visible:outline-none focus-visible:ring-0.4',
+                          medicationSuggestions.isLoading ||
+                            medicationOptionNames.length === 0
+                            ? 'cursor-not-allowed opacity-50'
+                            : 'cursor-pointer'
+                        )}
+                        disabled={
+                          medicationSuggestions.isLoading ||
+                          medicationOptionNames.length === 0
+                        }
+                      >
+                        {field.value.length > 0 ? (
+                          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+                            {field.value.map((drugName) => (
+                              <Badge
+                                key={drugName}
+                                variant="secondary"
+                                className="gap-1 pe-1.5 select-none"
+                              >
+                                {drugName}
+                              </Badge>
+                            ))}
+                          </div>
+                        ) : (
+                          <span className="text-text-tertiary">
+                            {t(
+                              'patientDetail.prescriptions.dialog.drugNamePlaceholder'
+                            )}
+                          </span>
+                        )}
+                        <CaretDownIcon
+                          size={14}
+                          weight="bold"
+                          className={cn(
+                            'shrink-0 text-text-tertiary transition-transform',
+                            isMedicationsPopoverOpen && 'rotate-180'
+                          )}
+                        />
+                      </button>
+                    </PopoverTrigger>
+                    <PopoverContent
+                      className="w-72 p-1.5"
+                      align="start"
+                      onClick={(event) => event.stopPropagation()}
+                    >
+                      <div className="max-h-60 overflow-y-auto flex flex-col gap-0.5">
+                        {medicationOptionNames.length === 0 ? (
+                          <p className="px-2 py-3 text-sm text-text-secondary text-center">
+                            {t('prescriptionsPage.drugCombobox.noResults')}
+                          </p>
+                        ) : (
+                          medicationOptionNames.map((optionName) => (
+                            <button
+                              key={optionName}
+                              type="button"
+                              className={cn(
+                                'flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-start text-sm transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50',
+                                'hover:bg-background-surface',
+                                field.value.includes(optionName) &&
+                                  'bg-primary/5'
+                              )}
+                              onClick={() => {
+                                const nextValue = field.value.includes(
+                                  optionName
+                                )
+                                  ? field.value.filter(
+                                      (selectedName) =>
+                                        selectedName !== optionName
+                                    )
+                                  : [...field.value, optionName];
+
+                                field.onChange(nextValue);
+                                if (nextValue.length > 0) {
+                                  form.clearErrors('drugNames');
+                                }
+                              }}
+                            >
+                              <span className="min-w-0 flex-1 truncate text-text-primary">
+                                {optionName}
+                              </span>
+                              {field.value.includes(optionName) && (
+                                <CheckIcon
+                                  size={16}
+                                  weight="bold"
+                                  className="ms-auto shrink-0 text-primary"
+                                  aria-hidden="true"
+                                />
+                              )}
+                            </button>
+                          ))
+                        )}
+                      </div>
+                    </PopoverContent>
+                  </Popover>
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
         </div>
         <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
           <DialogCancelButton layout="dialogAction">
             {t('patientDetail.prescriptions.dialog.cancel')}
           </DialogCancelButton>
-          <Button type="submit" variant="primary" layout="dialogAction">
+          <Button
+            type="submit"
+            variant="primary"
+            layout="dialogAction"
+            disabled={
+              medicationSuggestions.isLoading ||
+              medicationOptionNames.length === 0
+            }
+          >
             {t('patientDetail.prescriptions.dialog.save')}
           </Button>
         </DialogFooter>

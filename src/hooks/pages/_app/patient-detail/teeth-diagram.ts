@@ -761,6 +761,10 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
 
   const handleAddTreatmentToTooth = useCallback(
     (treatmentId: string, toothNumber: number) => {
+      if (treatmentId.startsWith('optimistic-treatment-')) {
+        return;
+      }
+
       const tempId = generateTempId();
       const treatment = treatmentsCatalogMap.get(treatmentId);
       const treatmentSnapshot = treatment

@@ -27,6 +27,8 @@ import { visitsKeys } from '../visits/keys';
 import type { VisitListResponse } from '../visits/types';
 import { invoicesKeys } from './keys';
 import type {
+  AddInvoicePaymentRequest,
+  AddInvoicePaymentResponse,
   CreateInvoiceRequest,
   InvoiceListResponse,
   InvoiceResponse,
@@ -40,6 +42,53 @@ export type InvoiceOptimisticContext = OptimisticContext<
 >;
 
 type InvoiceListItem = InvoiceListResponse['data'][number];
+type InvoicePayment = NonNullable<InvoiceResponse['payments']>[number];
+
+function buildOptimisticPayment(
+  invoiceId: string,
+  paymentAmount: number,
+  paymentBody: AddInvoicePaymentRequest,
+  optimisticPaymentId: string
+): InvoicePayment {
+  const now = new Date().toISOString();
+
+  return {
+    id: optimisticPaymentId,
+    invoiceId,
+    organizationId: '',
+    paymentNumber: 0,
+    amount: String(paymentAmount),
+    paymentMethod: paymentBody.paymentMethod ?? 'cash',
+    reference: null,
+    receivedAt: paymentBody.receivedAt ?? now,
+    notes: paymentBody.notes ?? null,
+    createdAt: now,
+    updatedAt: now
+  };
+}
+
+function replaceOptimisticPayment(
+  payments: InvoicePayment[] | undefined,
+  optimisticPaymentId: string,
+  payment: AddInvoicePaymentResponse
+): InvoicePayment[] | undefined {
+  if (!Array.isArray(payments)) {
+    return payments;
+  }
+
+  const filteredPayments = payments.filter(
+    (item) => item.id !== optimisticPaymentId
+  );
+  const hasActualPayment = filteredPayments.some(
+    (item) => item.id === payment.id
+  );
+
+  if (hasActualPayment) {
+    return filteredPayments;
+  }
+
+  return [payment as InvoicePayment, ...filteredPayments];
+}
 
 function getInvoicePatientId(
   invoice: InvoiceResponse | undefined
@@ -82,14 +131,26 @@ export interface AddPaymentOptimisticContext {
   previousSalesStats: SalesStatsResponse | undefined;
   previousDashboardStats: DashboardStatsResponse | undefined;
   previousTreasury: TreasuryOptimisticContext | undefined;
+  optimisticPaymentId: string;
 }
 
 export async function onMutateAddPayment(
   queryClient: QueryClient,
   invoiceId: string,
-  paymentAmount: number,
+  paymentBody: AddInvoicePaymentRequest,
   dentistContext?: DentistContext
 ): Promise<AddPaymentOptimisticContext> {
+  const paymentAmount = parseNumeric(paymentBody.amount);
+  const optimisticPaymentId = `optimistic-payment-${invoiceId}-${Date.now()}-${Math.random()
+    .toString(36)
+    .slice(2, 8)}`;
+  const optimisticPayment = buildOptimisticPayment(
+    invoiceId,
+    paymentAmount,
+    paymentBody,
+    optimisticPaymentId
+  );
+
   await queryClient.cancelQueries({
     queryKey: invoicesKeys.lists(),
     exact: false
@@ -110,10 +171,22 @@ export async function onMutateAddPayment(
       [key, data] as [readonly unknown[], InvoiceListResponse | undefined]
   );
 
+  let baseBalance = previousDetail ? parseNumeric(previousDetail.balance) : 0;
+
+  if (!previousDetail) {
+    for (const [, listData] of listQueries) {
+      const listInvoice = listData?.data.find(
+        (invoice) => invoice.id === invoiceId
+      );
+      if (listInvoice) {
+        baseBalance = parseNumeric(listInvoice.balance);
+        break;
+      }
+    }
+  }
+
   const newStatus: InvoiceResponse['status'] =
-    previousDetail && parseNumeric(previousDetail.balance) - paymentAmount <= 0
-      ? 'paid'
-      : 'partial';
+    baseBalance - paymentAmount <= 0 ? 'paid' : 'partial';
 
   queryClient.setQueriesData<InvoiceListResponse>(
     { queryKey: invoicesKeys.lists() },
@@ -138,7 +211,10 @@ export async function onMutateAddPayment(
             ...invoice,
             paidAmount: String(newPaidAmount),
             balance: String(newBalance),
-            status: listStatus
+            status: listStatus,
+            payments: Array.isArray(invoice.payments)
+              ? [optimisticPayment, ...invoice.payments]
+              : invoice.payments
           };
         })
       };
@@ -157,7 +233,10 @@ export async function onMutateAddPayment(
       ...previousDetail,
       paidAmount: String(newPaidAmount),
       balance: String(newBalance),
-      status: newStatus
+      status: newStatus,
+      payments: Array.isArray(previousDetail.payments)
+        ? [optimisticPayment, ...previousDetail.payments]
+        : [optimisticPayment]
     });
   }
 
@@ -260,7 +339,8 @@ export async function onMutateAddPayment(
     previousVisits,
     previousSalesStats,
     previousDashboardStats,
-    previousTreasury
+    previousTreasury,
+    optimisticPaymentId
   };
 }
 
@@ -291,11 +371,66 @@ export function onErrorAddPayment(
   restoreTreasuryQueries(queryClient, context.previousTreasury);
 }
 
-export function onSettledInvoice(
+export function onSuccessAddPayment(
   queryClient: QueryClient,
-  invoiceId?: string
+  invoiceId: string,
+  payment: AddInvoicePaymentResponse,
+  context: AddPaymentOptimisticContext | undefined
 ): void {
-  cacheUtils.onSettled(queryClient, invoiceId);
+  if (!context) {
+    return;
+  }
+
+  queryClient.setQueriesData<InvoiceListResponse>(
+    { queryKey: invoicesKeys.lists() },
+    (old) => {
+      if (!old) return old;
+
+      return {
+        ...old,
+        data: old.data.map((invoice) => {
+          if (invoice.id !== invoiceId) {
+            return invoice;
+          }
+
+          return {
+            ...invoice,
+            payments: replaceOptimisticPayment(
+              invoice.payments,
+              context.optimisticPaymentId,
+              payment
+            )
+          };
+        })
+      };
+    }
+  );
+
+  queryClient.setQueryData<InvoiceResponse>(
+    invoicesKeys.detail(invoiceId),
+    (oldDetail) => {
+      if (!oldDetail) {
+        return oldDetail;
+      }
+
+      const previousPayments = Array.isArray(oldDetail.payments)
+        ? oldDetail.payments
+        : [];
+      const nextPayments = replaceOptimisticPayment(
+        previousPayments,
+        context.optimisticPaymentId,
+        payment
+      );
+
+      return {
+        ...oldDetail,
+        payments: nextPayments ?? [payment as InvoicePayment]
+      };
+    }
+  );
+}
+
+function invalidateRelatedInvoiceQueries(queryClient: QueryClient): void {
   invalidateSalesRelatedStats(queryClient);
   queryClient.invalidateQueries({ queryKey: patientsKeys.lists() });
   queryClient.invalidateQueries({ queryKey: patientsKeys.summaries() });
@@ -304,6 +439,22 @@ export function onSettledInvoice(
   });
   queryClient.invalidateQueries({ queryKey: visitsKeys.lists() });
   queryClient.invalidateQueries({ queryKey: treasuryKeys.all });
+}
+
+export function onSettledInvoice(
+  queryClient: QueryClient,
+  invoiceId?: string
+): void {
+  cacheUtils.onSettled(queryClient, invoiceId);
+  invalidateRelatedInvoiceQueries(queryClient);
+}
+
+export function onSettledPayment(
+  queryClient: QueryClient,
+  invoiceId: string
+): void {
+  queryClient.invalidateQueries({ queryKey: invoicesKeys.detail(invoiceId) });
+  invalidateRelatedInvoiceQueries(queryClient);
 }
 
 export interface DeleteInvoiceVariables {

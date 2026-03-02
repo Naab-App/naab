@@ -16,7 +16,6 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/sign-in';
-import { usePopupOAuth } from '@/hooks/common/use-popup-oauth';
 import { useInvitationData } from '@/hooks/pages/_auth/use-invitation-data';
 import { useAuthStore } from '@/stores/auth';
 import {
@@ -26,6 +25,9 @@ import {
 } from '@/utils/common/handle-api-error';
 
 export type SignInHook = ReturnType<typeof useSignIn>;
+
+const SESSION_SYNC_MAX_ATTEMPTS = 3;
+const SESSION_SYNC_RETRY_DELAY_MS = 200;
 
 export function useSignIn() {
   const { t } = useTranslation();
@@ -47,8 +49,6 @@ export function useSignIn() {
     resetUnauthorizedRedirectState();
     useAuthStore.getState().setLoggingOut(false);
   }, []);
-
-  const { openPopup } = usePopupOAuth();
 
   useEffect(() => {
     if (oauthError) {
@@ -79,6 +79,31 @@ export function useSignIn() {
       form.setValue('email', invitation.email);
     }
   }, [invitation?.email, form]);
+
+  const syncFreshSession = useCallback(async () => {
+    await queryClient.cancelQueries({ queryKey: api.auth.keys.getSession });
+    queryClient.removeQueries({ queryKey: api.auth.keys.getSession });
+
+    for (let attempt = 0; attempt < SESSION_SYNC_MAX_ATTEMPTS; attempt += 1) {
+      const sessionResponse = await queryClient.fetchQuery({
+        queryKey: api.auth.keys.getSession,
+        queryFn: api.auth.functions.getFreshSession,
+        staleTime: 0
+      });
+
+      if (sessionResponse?.data?.user) {
+        return;
+      }
+
+      if (attempt < SESSION_SYNC_MAX_ATTEMPTS - 1) {
+        await new Promise<void>((resolve) => {
+          window.setTimeout(() => {
+            resolve();
+          }, SESSION_SYNC_RETRY_DELAY_MS);
+        });
+      }
+    }
+  }, [queryClient]);
 
   const onSubmit = form.handleSubmit(async (values) => {
     setIsEmailLoading(true);
@@ -128,7 +153,7 @@ export function useSignIn() {
 
         return;
       }
-      queryClient.removeQueries({ queryKey: api.auth.keys.getSession });
+      await syncFreshSession();
 
       if (invitationId) {
         router.navigate({
@@ -149,28 +174,30 @@ export function useSignIn() {
   });
 
   const onGoogleLogin = useCallback(async () => {
-    await openPopup({
-      provider: 'google',
-      onStart: () => setIsGoogleLoading(true),
-      onEnd: () => setIsGoogleLoading(false),
-      onSuccess: () => {
-        queryClient.removeQueries({ queryKey: api.auth.keys.getSession });
-        if (invitationId) {
-          router.navigate({
-            to: '/accept-invitation/$invitationId',
-            params: { invitationId },
-            replace: true
-          });
-        } else {
-          router.navigate({
-            to: '/select-clinic',
-            replace: true
-          });
-        }
-      },
-      onError: handleApiError
-    });
-  }, [invitationId, openPopup, queryClient, router]);
+    setIsGoogleLoading(true);
+    try {
+      if (invitationId) {
+        sessionStorage.setItem('pendingInvitationId', invitationId);
+      }
+      const baseUrl = window.location.origin;
+      const errorCallbackUrl = invitationId
+        ? `${baseUrl}/sign-in?invitationId=${invitationId}`
+        : `${baseUrl}/sign-in`;
+      const callbackUrl = `${baseUrl}/select-clinic`;
+      const response = await authClient.signIn.social({
+        provider: 'google',
+        callbackURL: callbackUrl,
+        errorCallbackURL: errorCallbackUrl
+      });
+      if (response?.error) {
+        handleApiError(response.error);
+        setIsGoogleLoading(false);
+      }
+    } catch (error) {
+      handleApiError(error);
+      setIsGoogleLoading(false);
+    }
+  }, [invitationId]);
 
   const onFacebookLogin = async () => {
     setIsFacebookLoading(true);

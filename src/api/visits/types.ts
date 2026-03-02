@@ -124,6 +124,7 @@ export interface UpdateVisitRequest {
   scheduledAt?: string | null;
   endTime?: string | null;
   dentistId?: string;
+  branchId?: string;
   cancellationReason?: string | null;
 }
 

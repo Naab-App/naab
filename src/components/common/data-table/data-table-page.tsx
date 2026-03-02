@@ -334,7 +334,10 @@ function DataTablePageInner<
   ]);
 
   const shouldShowLoadingState =
-    isDataFetching && stableData.length === 0 && effectiveData.length === 0;
+    hasCompletedInitialLoad.current &&
+    isDataFetching &&
+    stableData.length === 0 &&
+    effectiveData.length === 0;
 
   const MIN_LOADING_DISPLAY_MS = 400;
   const [delayedShowLoading, setDelayedShowLoading] = useState(

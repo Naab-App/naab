@@ -9,6 +9,7 @@ interface DateSegmentProps {
   hasError?: boolean;
   className?: string;
   direction?: 'ltr' | 'rtl';
+  forceTextStart?: boolean;
 }
 
 export const DateSegment = React.forwardRef<
@@ -17,6 +18,11 @@ export const DateSegment = React.forwardRef<
 >((props, ref) => {
   const { value, autoFocus, onInput, onNext, className } = props;
   const isRtl = props.direction === 'rtl';
+  const textAlignment = props.forceTextStart
+    ? 'text-start'
+    : isRtl
+      ? 'text-end'
+      : 'text-start';
   const [isEditing, setIsEditing] = React.useState(false);
   const [editValue, setEditValue] = React.useState('');
   const inputRef = React.useRef<HTMLInputElement>(null);
@@ -93,7 +99,7 @@ export const DateSegment = React.forwardRef<
       <input
         ref={inputRef}
         type="text"
-        dir="ltr"
+        dir={props.forceTextStart ? undefined : 'ltr'}
         value={editValue}
         onChange={(e) => setEditValue(e.target.value)}
         onKeyDown={handleKeyDown}
@@ -101,7 +107,7 @@ export const DateSegment = React.forwardRef<
         placeholder={value}
         className={cn(
           'bg-transparent border-none outline-none text-sm text-foreground w-full',
-          isRtl ? 'text-end' : 'text-start',
+          textAlignment,
           className
         )}
       />
@@ -114,7 +120,7 @@ export const DateSegment = React.forwardRef<
       onClick={handleClick}
       className={cn(
         'text-sm text-foreground cursor-text',
-        isRtl ? 'text-end' : 'text-start',
+        textAlignment,
         className
       )}
     >

@@ -19,7 +19,9 @@ import {
   onMutateDeletePayment,
   onMutateUpdatePayment,
   onSettledDeleteInvoiceWithVisit,
-  onSettledInvoice
+  onSettledInvoice,
+  onSettledPayment,
+  onSuccessAddPayment
 } from './cache-utils';
 import { keys as invoicesKeys } from './keys';
 import { functions } from './requests';
@@ -243,11 +245,10 @@ export const hooks = {
       mutationFn: ({ invoiceId, body }) =>
         functions.addInvoicePayment(invoiceId, body),
       onMutate: async (variables) => {
-        const paymentAmount = parseFloat(String(variables.body.amount));
         const context = await onMutateAddPayment(
           queryClient,
           variables.invoiceId,
-          paymentAmount,
+          variables.body,
           variables.dentistContext
         );
         await options?.onMutate?.(variables);
@@ -259,10 +260,11 @@ export const hooks = {
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
-        onSettledInvoice(queryClient, variables.invoiceId);
+        onSettledPayment(queryClient, variables.invoiceId);
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
+        onSuccessAddPayment(queryClient, variables.invoiceId, data, context);
         options?.onSuccess?.(data, variables, context);
       }
     });

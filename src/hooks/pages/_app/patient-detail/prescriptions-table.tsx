@@ -11,7 +11,6 @@ import type {
 import {
   DownloadSimpleIcon,
   NotepadIcon,
-  PencilSimpleIcon,
   PlusIcon,
   TrashIcon
 } from '@phosphor-icons/react';
@@ -34,7 +33,6 @@ export type PrescriptionsTableHook = ReturnType<typeof usePrescriptionsTable>;
 export function usePrescriptionsTable(props: UsePrescriptionsTableProps) {
   const { t } = useTranslation();
   const canCreate = true;
-  const canUpdate = true;
   const canDelete = true;
   const patientId = props.patientDetail.patientId;
 
@@ -83,11 +81,6 @@ export function usePrescriptionsTable(props: UsePrescriptionsTableProps) {
 
   const openCreateDialog = useCallback(() => {
     setEditingPrescription(null);
-    setDialogOpen(true);
-  }, []);
-
-  const openEditDialog = useCallback((prescription: PrescriptionResponse) => {
-    setEditingPrescription(prescription);
     setDialogOpen(true);
   }, []);
 
@@ -227,14 +220,6 @@ export function usePrescriptionsTable(props: UsePrescriptionsTableProps) {
             }
           }
         ];
-        if (canUpdate) {
-          actions.push({
-            key: 'edit',
-            label: t('common.edit'),
-            icon: PencilSimpleIcon,
-            onClick: () => openEditDialog(row)
-          });
-        }
         if (canDelete) {
           actions.push({
             key: 'delete',
@@ -248,14 +233,7 @@ export function usePrescriptionsTable(props: UsePrescriptionsTableProps) {
         return actions;
       }
     } satisfies DataTableRowActionsConfig<PrescriptionResponse>;
-  }, [
-    t,
-    canUpdate,
-    canDelete,
-    openEditDialog,
-    openDeleteDialog,
-    handleDownload
-  ]);
+  }, [t, canDelete, openDeleteDialog, handleDownload]);
 
   const action = useMemo<DataTableAction | undefined>(() => {
     if (!canCreate) return undefined;

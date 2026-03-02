@@ -2,6 +2,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { StockItemListItem } from '@/api/stock/types';
 import type { ToothTreatmentResponse, VisitResponse } from '@/api/visits/types';
 import {
+  BuildingsIcon,
   CalendarIcon,
   CheckIcon,
   CubeIcon,
@@ -27,7 +28,6 @@ import {
   PopoverTrigger
 } from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 import { cn } from '@/utils/common/cn';
 import { formatCurrency } from '@/utils/common/currency';
@@ -47,11 +47,12 @@ interface SidebarVisitCardProps {
   onPrefetchInvoice?: () => void;
   onUpdateVisit: TeethDiagramHook['updateVisit'];
   onRemoveToothTreatment: (visitId: string, toothTreatmentId: string) => void;
-  onSelectStockItem: (item: StockItemListItem) => void;
+  onSelectStockItem: (item: StockItemListItem, quantity: number) => void;
   onRemoveStockItem: (itemId: string) => void;
   onUpdateStockItemQuantity: (stockItemId: string, quantity: number) => void;
   stockItems: VisitStockItem[];
   dentists: TeethDiagramHook['dentistOptions'];
+  branches: TeethDiagramHook['branchOptions'];
   t: TFunction;
   locale: string;
   useVisits?: boolean;
@@ -270,6 +271,7 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
   const { visit, isSelected, isLocked } = props;
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
   const [isDentistPopoverOpen, setIsDentistPopoverOpen] = useState(false);
+  const [isBranchPopoverOpen, setIsBranchPopoverOpen] = useState(false);
   const [isTreatmentsPopoverOpen, setIsTreatmentsPopoverOpen] = useState(false);
   const [isViewOnlyItemsPopoverOpen, setIsViewOnlyItemsPopoverOpen] =
     useState(false);
@@ -303,6 +305,10 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
   const currentDentist = useMemo(
     () => props.dentists.find((dentist) => dentist.id === visit.dentistId),
     [props.dentists, visit.dentistId]
+  );
+  const currentBranch = useMemo(
+    () => props.branches.find((branch) => branch.id === visit.branchId),
+    [props.branches, visit.branchId]
   );
 
   const hasStockItems = props.stockItems.length > 0;
@@ -362,6 +368,16 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
     setIsDentistPopoverOpen(false);
   };
 
+  const handleBranchSelect = (branchId: string) => {
+    if (branchId === visit.branchId) {
+      setIsBranchPopoverOpen(false);
+
+      return;
+    }
+    props.onUpdateVisit(visit.id, { branchId });
+    setIsBranchPopoverOpen(false);
+  };
+
   const handlePayInvoice = async (
     event: React.MouseEvent<HTMLButtonElement>
   ) => {
@@ -398,13 +414,13 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
       )}
     >
       <div className="p-3.5">
-        <div className="flex items-start justify-between gap-3">
-          <Popover
-            open={isDentistPopoverOpen}
-            onOpenChange={setIsDentistPopoverOpen}
-          >
-            <Tooltip>
-              <TooltipTrigger>
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex min-w-0 flex-1 items-start gap-1.5">
+            <div className="min-w-0 flex-1 basis-0">
+              <Popover
+                open={isDentistPopoverOpen}
+                onOpenChange={setIsDentistPopoverOpen}
+              >
                 <PopoverTrigger asChild>
                   <button
                     type="button"
@@ -413,7 +429,7 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
                       props.t('common.unknownDoctor')
                     }
                     className={cn(
-                      'flex items-center gap-2.5 min-w-0 rounded-lg -mx-1.5 -my-1 !ps-1 !pe-1.5 py-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 hover:bg-secondary cursor-pointer'
+                      'flex h-11 w-full min-w-0 items-center justify-start gap-2 rounded-lg py-1 ps-1 pe-2 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 hover:bg-secondary cursor-pointer'
                     )}
                     onClick={(event) => event.stopPropagation()}
                   >
@@ -425,7 +441,7 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
                         className="size-9 shrink-0"
                       />
                     ) : (
-                      <span className="flex items-center justify-center size-9 rounded-full bg-background-surface shrink-0">
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-background-surface">
                         <UserIcon
                           size={18}
                           weight="duotone"
@@ -434,61 +450,147 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
                         />
                       </span>
                     )}
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium text-text-primary truncate">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium text-text-primary">
                         {currentDentist?.user.name ??
                           visit.dentistName ??
                           props.t('common.unknownDoctor')}
                       </p>
-                      <p className="text-xs text-text-tertiary">
+                      <p className="truncate text-xs text-text-tertiary">
                         {props.t('common.dentist')}
                       </p>
                     </div>
                   </button>
                 </PopoverTrigger>
-              </TooltipTrigger>
-            </Tooltip>
-            <PopoverContent
-              align="start"
-              className="p-1.5 w-56"
-              onClick={(event) => event.stopPropagation()}
-            >
-              <div className="flex flex-col gap-0.5">
-                {props.dentists.map((dentist) => (
+                <PopoverContent
+                  align="start"
+                  className="p-1.5 w-56"
+                  onClick={(event) => event.stopPropagation()}
+                >
+                  <div className="flex flex-col gap-0.5">
+                    {props.dentists.map((dentist) => (
+                      <button
+                        key={dentist.id}
+                        type="button"
+                        className={cn(
+                          'flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-start transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50',
+                          'hover:bg-background-surface',
+                          dentist.id === visit.dentistId && 'bg-primary/5'
+                        )}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          handleDentistSelect(dentist.id);
+                        }}
+                      >
+                        <UserAvatar
+                          name={dentist.user.name}
+                          imageUrl={dentist.user.image}
+                          size="sm"
+                        />
+                        <span className="text-sm font-medium text-text-primary min-w-0 truncate">
+                          {dentist.user.name}
+                        </span>
+                        {dentist.id === visit.dentistId && (
+                          <CheckIcon
+                            size={16}
+                            weight="bold"
+                            className="text-primary shrink-0 ms-auto"
+                            aria-hidden="true"
+                          />
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                </PopoverContent>
+              </Popover>
+            </div>
+            <div className="min-w-0 flex-1 basis-0">
+              <Popover
+                open={isBranchPopoverOpen}
+                onOpenChange={setIsBranchPopoverOpen}
+              >
+                <PopoverTrigger asChild>
                   <button
-                    key={dentist.id}
                     type="button"
-                    className={cn(
-                      'flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-start transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50',
-                      'hover:bg-background-surface',
-                      dentist.id === visit.dentistId && 'bg-primary/5'
-                    )}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      handleDentistSelect(dentist.id);
-                    }}
+                    className="flex h-11 w-full min-w-0 items-center justify-start gap-2 rounded-lg py-1 ps-1 pe-2 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 hover:bg-secondary cursor-pointer"
+                    onClick={(event) => event.stopPropagation()}
                   >
-                    <UserAvatar
-                      name={dentist.user.name}
-                      imageUrl={dentist.user.image}
-                      size="sm"
-                    />
-                    <span className="text-sm font-medium text-text-primary min-w-0 truncate">
-                      {dentist.user.name}
-                    </span>
-                    {dentist.id === visit.dentistId && (
-                      <CheckIcon
-                        size={16}
-                        weight="bold"
-                        className="text-primary shrink-0 ms-auto"
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-background-elevated">
+                      <BuildingsIcon
+                        size={18}
+                        weight="duotone"
+                        className="text-text-tertiary"
                         aria-hidden="true"
                       />
-                    )}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium text-text-primary">
+                        {currentBranch?.name ??
+                          props.t('stock.filters.selectBranch')}
+                      </p>
+                      <p className="truncate text-xs text-text-tertiary">
+                        {currentBranch?.address ??
+                          currentBranch?.city ??
+                          currentBranch?.code ??
+                          props.t('stock.filters.branch')}
+                      </p>
+                    </div>
                   </button>
-                ))}
-              </div>
-            </PopoverContent>
-          </Popover>
+                </PopoverTrigger>
+                <PopoverContent
+                  align="start"
+                  className="w-64 p-1.5"
+                  onClick={(event) => event.stopPropagation()}
+                >
+                  <div className="flex flex-col gap-0.5">
+                    {props.branches.map((branch) => (
+                      <button
+                        key={branch.id}
+                        type="button"
+                        className={cn(
+                          'flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-start transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50',
+                          'hover:bg-background-surface',
+                          branch.id === visit.branchId && 'bg-primary/5'
+                        )}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          handleBranchSelect(branch.id);
+                        }}
+                      >
+                        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-background-elevated">
+                          <BuildingsIcon
+                            size={18}
+                            weight="duotone"
+                            className="text-text-tertiary"
+                            aria-hidden="true"
+                          />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-medium text-text-primary">
+                            {branch.name}
+                          </p>
+                          <p className="truncate text-xs text-text-tertiary">
+                            {branch.address ??
+                              branch.city ??
+                              branch.code ??
+                              props.t('stock.filters.branch')}
+                          </p>
+                        </div>
+                        {branch.id === visit.branchId && (
+                          <CheckIcon
+                            size={16}
+                            weight="bold"
+                            className="ms-auto shrink-0 text-primary"
+                            aria-hidden="true"
+                          />
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                </PopoverContent>
+              </Popover>
+            </div>
+          </div>
           <IconButton
             icon={TrashIcon}
             tooltip={props.t('common.delete')}
@@ -505,45 +607,37 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
         {(props.useVisits ?? true) && (
           <>
             <div className="flex items-center gap-4 mt-3 text-text-secondary">
-              <Tooltip>
-                <TooltipTrigger>
-                  <button
-                    ref={datePickerTriggerRef}
-                    type="button"
-                    className={cn(
-                      'inline-flex items-center gap-1.5 text-xs transition-colors rounded px-1.5 py-1 -mx-1.5 -my-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 hover:text-text-primary hover:bg-secondary cursor-pointer'
-                    )}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      setIsDatePickerOpen(true);
-                    }}
-                  >
-                    <CalendarIcon
-                      size={14}
-                      weight="duotone"
-                      aria-hidden="true"
-                    />
-                    <span>
-                      {visit.scheduledAt
-                        ? (() => {
-                            const datePart = `${formatDayMonth(props.locale, visit.scheduledAt)}، ${formatTime(props.locale, visit.scheduledAt)}`;
-                            if (!visit.endTime) return datePart;
-                            const durationText = formatDurationHumanReadable(
-                              resolveDurationMinutes(
-                                visit.scheduledAt,
-                                visit.endTime
-                              ),
-                              props.locale as 'ar' | 'en'
-                            );
-                            if (!durationText) return datePart;
+              <button
+                ref={datePickerTriggerRef}
+                type="button"
+                className={cn(
+                  'inline-flex items-center gap-1.5 text-xs transition-colors rounded px-1.5 py-1 -mx-1.5 -my-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 hover:text-text-primary hover:bg-secondary cursor-pointer'
+                )}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  setIsDatePickerOpen(true);
+                }}
+              >
+                <CalendarIcon size={14} weight="duotone" aria-hidden="true" />
+                <span>
+                  {visit.scheduledAt
+                    ? (() => {
+                        const datePart = `${formatDayMonth(props.locale, visit.scheduledAt)}، ${formatTime(props.locale, visit.scheduledAt)}`;
+                        if (!visit.endTime) return datePart;
+                        const durationText = formatDurationHumanReadable(
+                          resolveDurationMinutes(
+                            visit.scheduledAt,
+                            visit.endTime
+                          ),
+                          props.locale as 'ar' | 'en'
+                        );
+                        if (!durationText) return datePart;
 
-                            return `${datePart} (${durationText})`;
-                          })()
-                        : props.t('teethDiagram.notScheduled')}
-                    </span>
-                  </button>
-                </TooltipTrigger>
-              </Tooltip>
+                        return `${datePart} (${durationText})`;
+                      })()
+                    : props.t('teethDiagram.notScheduled')}
+                </span>
+              </button>
               <Popover
                 open={isTreatmentsPopoverOpen}
                 onOpenChange={setIsTreatmentsPopoverOpen}
@@ -658,11 +752,12 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
               duration={duration}
               onDurationChange={handleDurationChange}
               triggerRef={datePickerTriggerRef}
+              forceTextStart
             />
           </>
         )}
       </div>
-      <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 border-t border-border-default/50">
+      <div className="flex items-center justify-between gap-3 min-h-[49px] px-3.5 py-2.5 border-t border-border-default/50">
         <span className="text-base font-semibold text-text-primary tabular-nums">
           {formatCurrency(visit.totalPrice)}
         </span>
