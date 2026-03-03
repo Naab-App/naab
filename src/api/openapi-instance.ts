@@ -42,8 +42,20 @@ function getCookieValue(name: string): string | undefined {
   return decodeURIComponent(cookie.slice(cookiePrefix.length));
 }
 
-function withCsrfHeader(init?: RequestInit): RequestInit {
-  const method = (init?.method ?? 'GET').toUpperCase();
+function resolveMethod(input: RequestInfo, init?: RequestInit): string {
+  if (init?.method) {
+    return init.method.toUpperCase();
+  }
+
+  if (typeof Request !== 'undefined' && input instanceof Request) {
+    return input.method.toUpperCase();
+  }
+
+  return 'GET';
+}
+
+function withCsrfHeader(input: RequestInfo, init?: RequestInit): RequestInit {
+  const method = resolveMethod(input, init);
   if (!MUTATING_METHODS.has(method)) {
     return init ?? {};
   }
@@ -53,7 +65,17 @@ function withCsrfHeader(init?: RequestInit): RequestInit {
     return init ?? {};
   }
 
-  const headers = new Headers(init?.headers);
+  const requestHeaders =
+    typeof Request !== 'undefined' && input instanceof Request
+      ? input.headers
+      : undefined;
+  const headers = new Headers(requestHeaders);
+  if (init?.headers) {
+    const initHeaders = new Headers(init.headers);
+    initHeaders.forEach((value, key) => {
+      headers.set(key, value);
+    });
+  }
   headers.set(CSRF_HEADER_NAME, csrfToken);
 
   return {
@@ -245,7 +267,7 @@ const customFetch = async (
   }
 
   const requestInit: RequestInit = {
-    ...withCsrfHeader(init),
+    ...withCsrfHeader(input, init),
     credentials: 'include'
   };
 
