@@ -24,12 +24,30 @@ Naab is a dental clinic management SPA (React 19 + Vite 7 + TypeScript). This is
 Create a `.env` file in the project root with:
 
 ```
-VITE_API_BASE_URL=http://localhost:8000
+VITE_API_BASE_URL=http://localhost:5050
 VITE_WHATSAPP_NUMBER=+1234567890
 VITE_GOOGLE_OAUTH_CLIENT_ID=placeholder-client-id
 ```
 
 No `.env.example` is committed. Without `VITE_API_BASE_URL` pointing to a running backend, the app shows "Server Unavailable" on the sign-in page — this is expected behavior, not a build/config error.
+
+### Local Backend (`naab-be`)
+
+The backend repo can be cloned alongside this project for full-stack local development. It runs on **port 5050** (Hono + Bun) with PostgreSQL on port 15432 via Docker Compose.
+
+**Setup summary (if backend is needed):**
+1. Clone `naab-be` into `/workspace/naab-be` (requires SSH deploy key or repo access)
+2. `cd /workspace/naab-be && bun install`
+3. Create `/workspace/naab-be/.env` (ask the user for credentials — includes DB, Stripe, AWS, Google OAuth, etc.)
+4. `sudo docker compose up -d` (starts PostgreSQL on port 15432)
+5. `npx drizzle-kit push --force` (pushes schema to DB; `--force` skips interactive confirmation)
+6. `bun run dev` (starts backend with hot reload)
+
+**Test account:** After creating a user via sign-up, email verification must be bypassed manually:
+```sql
+sudo docker exec dms-postgres psql -U dms_user -d dms_db -c "UPDATE \"user\" SET email_verified = true WHERE email = 'YOUR_EMAIL';"
+```
+Email OTP delivery requires real AWS SES credentials and will not work with placeholder values.
 
 ### Known Issue
 
