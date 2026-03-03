@@ -20,6 +20,47 @@ interface HttpError extends Error {
 const commonHeaders = {
   'Content-Type': 'application/json'
 };
+const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+const CSRF_COOKIE_NAME = 'naab.csrf_token';
+const CSRF_HEADER_NAME = 'x-csrf-token';
+
+function getCookieValue(name: string): string | undefined {
+  if (typeof document === 'undefined') {
+    return undefined;
+  }
+
+  const cookiePrefix = `${name}=`;
+  const cookie = document.cookie
+    .split(';')
+    .map((entry) => entry.trim())
+    .find((entry) => entry.startsWith(cookiePrefix));
+
+  if (!cookie) {
+    return undefined;
+  }
+
+  return decodeURIComponent(cookie.slice(cookiePrefix.length));
+}
+
+function withCsrfHeader(init?: RequestInit): RequestInit {
+  const method = (init?.method ?? 'GET').toUpperCase();
+  if (!MUTATING_METHODS.has(method)) {
+    return init ?? {};
+  }
+
+  const csrfToken = getCookieValue(CSRF_COOKIE_NAME);
+  if (!csrfToken) {
+    return init ?? {};
+  }
+
+  const headers = new Headers(init?.headers);
+  headers.set(CSRF_HEADER_NAME, csrfToken);
+
+  return {
+    ...(init ?? {}),
+    headers
+  };
+}
 
 function extractEndpoint(input: RequestInfo): string {
   const url = typeof input === 'string' ? input : input.url;
@@ -204,7 +245,7 @@ const customFetch = async (
   }
 
   const requestInit: RequestInit = {
-    ...init,
+    ...withCsrfHeader(init),
     credentials: 'include'
   };
 

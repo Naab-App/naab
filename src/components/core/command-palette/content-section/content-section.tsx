@@ -6,8 +6,8 @@ import {
 } from '@phosphor-icons/react';
 import { Command } from 'cmdk';
 import { useTranslation } from 'react-i18next';
-import { ItemRow } from '@/components/core/command-palette/content-section/item-row';
 import { TruncateText } from '@/components/common/truncate-text';
+import { ItemRow } from '@/components/core/command-palette/content-section/item-row';
 import {
   Empty,
   EmptyHeader,

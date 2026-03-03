@@ -93,7 +93,6 @@ export function useDateTimePicker(options: UseDateTimePickerOptions) {
       setDateInputError(false);
       setTimeInputError(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [options.open]);
 
   React.useEffect(() => {
