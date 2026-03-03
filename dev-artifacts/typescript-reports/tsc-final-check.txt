@@ -1,8 +1,0 @@
-$ tsc --noEmit --pretty --noEmit --pretty false
-src/api/stock/cache-utils.ts(100,9): error TS6133: 'now' is declared but its value is never read.
-src/routes/_app/staff_.$memberId.tsx(9,34): error TS2345: Argument of type '({ params }: { params: any; }) => Promise<void>' is not assignable to parameter of type '(args: unknown) => Promise<void>'.
-  Types of parameters '__0' and 'args' are incompatible.
-    Type 'unknown' is not assignable to type '{ params: any; }'.
-src/routes/_app/stock_.$stockId.edit.tsx(9,34): error TS2345: Argument of type '({ params }: { params: any; }) => Promise<void>' is not assignable to parameter of type '(args: unknown) => Promise<void>'.
-  Types of parameters '__0' and 'args' are incompatible.
-    Type 'unknown' is not assignable to type '{ params: any; }'.

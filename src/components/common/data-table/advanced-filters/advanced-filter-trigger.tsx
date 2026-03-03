@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { api } from '@/api';
 import { FunnelIcon } from '@phosphor-icons/react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { AdvancedFilterBuilder } from '@/components/common/data-table/advanced-filters/advanced-filter-builder';
 import { Badge } from '@/components/ui/badge';
@@ -22,6 +24,7 @@ interface AdvancedFilterTriggerProps {
 
 export function AdvancedFilterTrigger(props: AdvancedFilterTriggerProps) {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const { isBelow } = useBreakpoint();
   const [isOpen, setIsOpen] = useState(false);
   const isHiddenOnCurrentBreakpoint = isBelow('lg');
@@ -33,6 +36,10 @@ export function AdvancedFilterTrigger(props: AdvancedFilterTriggerProps) {
     props.advancedFilters,
     (snapshot) => snapshot.activeRuleCount
   );
+  const feature = useAdvancedFiltersSelector(
+    props.advancedFilters,
+    (snapshot) => snapshot.feature
+  );
 
   useEffect(() => {
     if (isHiddenOnCurrentBreakpoint && isOpen) {
@@ -40,9 +47,18 @@ export function AdvancedFilterTrigger(props: AdvancedFilterTriggerProps) {
     }
   }, [isHiddenOnCurrentBreakpoint, isOpen]);
 
+  const prefetchSavedFilters = useCallback(() => {
+    if (!feature) {
+      return;
+    }
+
+    void queryClient.prefetchQuery(api.savedFilters.queryOptions.list(feature));
+  }, [feature, queryClient]);
+
   const handleOpenChange = (open: boolean) => {
     setIsOpen(open);
     if (open) {
+      prefetchSavedFilters();
       props.advancedFilters.initialize();
     }
   };
@@ -62,6 +78,8 @@ export function AdvancedFilterTrigger(props: AdvancedFilterTriggerProps) {
             (isOpen || isActive) && 'border-primary/40 bg-background-elevated'
           )}
           aria-label={t('common.advancedFilter.filter')}
+          onPointerEnter={prefetchSavedFilters}
+          onFocusCapture={prefetchSavedFilters}
         >
           <FunnelIcon
             weight={isActive ? 'fill' : 'regular'}

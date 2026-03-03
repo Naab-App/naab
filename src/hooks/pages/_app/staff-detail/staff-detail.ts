@@ -245,7 +245,7 @@ export function useStaffDetail(params: UseStaffDetailParams) {
 
   useEffect(() => {
     setPendingPermissions(null);
-  }, []);
+  }, [selectedMemberId]);
 
   useEffect(() => {
     if (!pendingPermissions) return;

@@ -239,7 +239,7 @@ function SelectGroup(
 function SelectValue(
   props: React.ComponentProps<typeof SelectPrimitive.Value>
 ) {
-  const { placeholder, children, ...valueProps } = props;
+  const { placeholder, children, className, ...valueProps } = props;
   const mobileContext = useMobileSelect();
 
   if (mobileContext) {
@@ -248,7 +248,7 @@ function SelectValue(
     return (
       <TruncateText
         data-slot="select-value"
-        className="text-start"
+        className={cn('flex-1 min-w-0 text-start', className)}
         {...valueProps}
       >
         {typeof displayValue === 'string'
@@ -262,7 +262,7 @@ function SelectValue(
     <SelectPrimitive.Value
       data-slot="select-value"
       placeholder={placeholder}
-      className="text-start"
+      className={cn('min-w-0 text-start truncate', className)}
       {...valueProps}
     >
       {typeof children === 'string' ? (
@@ -311,7 +311,7 @@ function SelectTrigger(
             {children}
           </TruncateText>
         ) : (
-          <span className="text-start truncate">{children}</span>
+          <span className="flex-1 min-w-0 text-start truncate">{children}</span>
         )}
         <CaretDownIcon
           className="size-4 opacity-50 shrink-0"
@@ -345,7 +345,7 @@ function SelectTrigger(
           {children}
         </TruncateText>
       ) : (
-        <span className="text-start truncate">{children}</span>
+        <span className="flex-1 min-w-0 text-start truncate">{children}</span>
       )}
       <SelectPrimitive.Icon asChild>
         <CaretDownIcon
@@ -404,7 +404,9 @@ function SelectContent(
         className="max-h-[70dvh] overflow-hidden flex flex-col p-0"
         onCloseAutoFocus={handleCloseAutoFocus}
       >
-        <div className="flex-1 p-2 overflow-y-auto">{children}</div>
+        <div className="flex-1 min-w-0 p-2 overflow-x-hidden overflow-y-auto">
+          {children}
+        </div>
       </DrawerContent>
     );
   }
@@ -540,7 +542,7 @@ function SelectItem(props: React.ComponentProps<typeof SelectPrimitive.Item>) {
         )}
         onClick={() => mobileContext.onValueChange?.(value, labelText)}
       >
-        <span className="flex-1 text-start">{children}</span>
+        <span className="flex-1 min-w-0 text-start truncate">{children}</span>
         {isSelected && <CheckIcon className="size-5 shrink-0" weight="bold" />}
       </button>
     );

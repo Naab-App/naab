@@ -159,7 +159,8 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
 
   const handlePayInvoice = useCallback(
     async (visit: VisitResponse) => {
-      if (!visit.invoiceId) return;
+      const invoiceId = visit.invoiceId;
+      if (!invoiceId) return;
       if (
         visit.invoiceStatus === 'paid' ||
         visit.invoiceStatus === 'cancelled'
@@ -168,9 +169,39 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
       }
 
       try {
-        const invoice = await queryClient.ensureQueryData(
-          api.invoices.queryOptions.detail(visit.invoiceId)
-        );
+        const invoice = await queryClient.fetchQuery({
+          queryKey: api.invoices.keys.detail(invoiceId),
+          queryFn: () => api.invoices.functions.getInvoice(invoiceId),
+          staleTime: 0
+        });
+        // #region agent log
+        fetch(
+          'http://127.0.0.1:7318/ingest/2ffa0043-8385-4c24-af3a-ecacc3fa03e1',
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Debug-Session-Id': '9a37d6'
+            },
+            body: JSON.stringify({
+              sessionId: '9a37d6',
+              runId: 'investigation-1',
+              hypothesisId: 'H5',
+              location:
+                'hooks/pages/_app/patient-detail/sidebar-visits.ts:handlePayInvoice',
+              message: 'opened payment dialog with fetched invoice',
+              data: {
+                invoiceId: invoice.id,
+                status: invoice.status,
+                totalAmount: invoice.totalAmount,
+                paidAmount: invoice.paidAmount,
+                balance: invoice.balance
+              },
+              timestamp: Date.now()
+            })
+          }
+        ).catch(() => {});
+        // #endregion
         flushSync(() => {
           openDialog('payment', {
             invoice: invoice as InvoiceListItem,

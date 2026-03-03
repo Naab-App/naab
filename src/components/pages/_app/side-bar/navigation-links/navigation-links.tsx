@@ -116,7 +116,7 @@ interface NavigationLinksProps {
 const HIDDEN_LINKS_WHEN_NO_VISITS = new Set(['/reservations']);
 
 export function NavigationLinks(props: NavigationLinksProps) {
-  const { t, expandedKey, handleToggleExpand, filterLinks } =
+  const { t, expandedKeys, handleToggleExpand, filterLinks } =
     props.navigationLinks;
   const useVisits = useUserPreferencesStore((s) => s.appearance.useVisits);
 
@@ -150,7 +150,7 @@ export function NavigationLinks(props: NavigationLinksProps) {
           }}
           sidebar={props.sidebar}
           onNavigate={props.onNavigate}
-          isExpanded={expandedKey === linkKey}
+          isExpanded={expandedKeys.includes(linkKey)}
           onToggleExpand={() => handleToggleExpand(linkKey)}
         />
       );

@@ -24,6 +24,7 @@ export function InvoiceSummaryStep(props: InvoiceSummaryStepProps) {
       title={props.dialogTitle}
       icon={ReceiptIcon}
       nextLabel={t('sales.paymentDialog.payWithCash')}
+      nextDisabled={props.paymentDialog.isInvoiceLoading}
       onNext={() => {
         props.paymentDialog.selectCashPayment();
 

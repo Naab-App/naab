@@ -20,9 +20,6 @@ export function useDeleteInvoiceDialog() {
     setIsOpen(true);
   }, []);
   const closeDialog = () => {
-    if (deleteInvoiceMutation.isPending) {
-      return;
-    }
     setIsOpen(false);
   };
   const canDelete = (inv: InvoiceListItem | null): boolean => {
@@ -61,7 +58,6 @@ export function useDeleteInvoiceDialog() {
   return {
     isOpen,
     invoice,
-    isDeleting: deleteInvoiceMutation.isPending,
     canDelete: canDelete(invoice),
     openDialog,
     closeDialog,

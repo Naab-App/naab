@@ -1,5 +1,6 @@
 import { CheckIcon, MagnifyingGlassIcon, XIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
 import {
   Popover,
@@ -32,7 +33,7 @@ export function PatientAllergySelector(props: PatientAllergySelectorProps) {
           role="combobox"
           aria-expanded={patientAllergySelector.isOpen}
           className={cn(
-            'flex min-h-10 w-full cursor-text flex-wrap items-center gap-1.5 rounded-lg border border-border-default bg-background-base px-2.5 py-1.5 text-start text-sm transition-all duration-200 hover:border-border-dark focus-within:border-border-dark focus-within:ring-0.4',
+            'flex min-h-10 min-w-0 w-full cursor-text flex-wrap items-center gap-1.5 rounded-lg border border-border-default bg-background-base px-2.5 py-1.5 text-start text-sm transition-all duration-200 hover:border-border-dark focus-within:border-border-dark focus-within:ring-0.4 overflow-hidden',
             props.disabled && 'pointer-events-none opacity-50'
           )}
           onClick={patientAllergySelector.handleContainerClick}
@@ -43,9 +44,14 @@ export function PatientAllergySelector(props: PatientAllergySelectorProps) {
               variant={
                 allergy.dangerLevel === 'danger' ? 'destructive' : 'secondary'
               }
-              className="gap-1 pe-1"
+              className="max-w-full min-w-0 shrink gap-1 pe-1"
             >
-              {allergy.name}
+              <TruncateText
+                as="span"
+                className="w-full min-w-0 max-w-[120px] sm:max-w-[180px]"
+              >
+                {allergy.name}
+              </TruncateText>
               <button
                 type="button"
                 className="rounded-full p-0.5 hover:bg-black/10"
@@ -74,13 +80,13 @@ export function PatientAllergySelector(props: PatientAllergySelectorProps) {
                 : t('patientAllergies.comboboxPlaceholder')
             }
             disabled={props.disabled}
-            className="min-w-20 flex-1 bg-transparent text-sm text-text-primary outline-none placeholder:text-text-tertiary"
+            className="min-w-0 flex-1 bg-transparent text-sm text-text-primary outline-none placeholder:text-text-tertiary"
           />
         </div>
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        className="w-(--radix-popover-trigger-width) sm:w-(--radix-popover-trigger-width) max-w-none p-0"
+        className="w-(--radix-popover-trigger-width) sm:w-(--radix-popover-trigger-width) max-w-none overflow-hidden p-0"
         onOpenAutoFocus={(event) => event.preventDefault()}
         onCloseAutoFocus={(event) => event.preventDefault()}
         onFocusOutside={(event) => event.preventDefault()}
@@ -101,7 +107,7 @@ export function PatientAllergySelector(props: PatientAllergySelectorProps) {
             autoFocus
           />
         </div>
-        <div className="max-h-56 overflow-y-auto overscroll-contain p-1">
+        <div className="max-h-56 overflow-y-auto overflow-x-hidden overscroll-contain p-1">
           {patientAllergySelector.filteredAllergies.length === 0 ? (
             <p className="py-4 text-center text-sm text-text-secondary">
               {t('patientAllergies.comboboxEmpty')}
@@ -119,7 +125,7 @@ export function PatientAllergySelector(props: PatientAllergySelectorProps) {
                   onClick={() =>
                     patientAllergySelector.toggleAllergy(allergy.id)
                   }
-                  className="flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-2.5 text-sm text-text-primary transition-colors hover:bg-secondary/40"
+                  className="flex min-w-0 w-full cursor-pointer items-center gap-2 rounded-md px-2 py-2.5 text-sm text-text-primary transition-colors hover:bg-secondary/40 overflow-hidden"
                 >
                   <span
                     className={cn(
@@ -129,7 +135,12 @@ export function PatientAllergySelector(props: PatientAllergySelectorProps) {
                         : 'bg-primary'
                     )}
                   />
-                  <span className="flex-1 text-start">{allergy.name}</span>
+                  <TruncateText
+                    as="span"
+                    className="min-w-0 flex-1 text-start w-full max-w-full"
+                  >
+                    {allergy.name}
+                  </TruncateText>
                   {isSelected && (
                     <CheckIcon
                       className="size-4 shrink-0 text-primary"

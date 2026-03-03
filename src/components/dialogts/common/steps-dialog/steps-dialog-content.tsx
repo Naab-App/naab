@@ -4,6 +4,7 @@ import * as React from 'react';
 import { ArrowLeftIcon, XIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Dialog as DialogPrimitive } from 'radix-ui';
+import { TruncateText } from '@/components/common/truncate-text';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import {
   LOADING_ANIMATION,
@@ -205,7 +206,7 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
               transition={contentAnimation.transition}
             >
               {effectiveConfig && !isMobile && (
-                <div className="flex flex-row items-center gap-2 px-6 pt-0 pb-3 bg-background-base border-b border-border-subtle md:pt-4 md:bg-background-surface shrink-0 sticky top-0 z-10">
+                <div className="flex min-w-0 flex-row items-center gap-2 px-6 pt-0 pb-3 bg-background-base border-b border-border-subtle md:pt-4 md:bg-background-surface shrink-0 sticky top-0 z-10">
                   <button
                     type="button"
                     disabled={shouldShowIcon}
@@ -253,9 +254,11 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
                   </button>
                   <DialogPrimitive.Title
                     data-slot="steps-dialog-title"
-                    className="text-lg leading-[1.5] font-medium text-start flex-1"
+                    className="min-w-0 flex-1 truncate text-lg leading-[1.5] font-medium text-start"
                   >
-                    {effectiveConfig.title}
+                    <TruncateText className="w-full min-w-0 max-w-full">
+                      {effectiveConfig.title}
+                    </TruncateText>
                   </DialogPrimitive.Title>
                   {effectiveConfig.headerAction}
                   {showCloseButton && (

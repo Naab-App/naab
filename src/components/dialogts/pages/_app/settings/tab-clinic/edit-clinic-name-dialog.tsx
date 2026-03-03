@@ -75,7 +75,7 @@ export function EditClinicNameDialog(props: EditClinicNameDialogProps) {
             {t('settings.clinic.editNameDialog.cancelButton')}
           </DialogCancelButton>
           <Button type="submit" variant="primary" layout="dialogAction">
-            {t('settings.clinic.editNameDialog.saveButton')}
+            {t('common.saveChanges')}
           </Button>
         </DialogFooter>
       </Form>

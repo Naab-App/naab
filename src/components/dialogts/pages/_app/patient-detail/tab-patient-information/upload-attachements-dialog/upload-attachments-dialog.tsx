@@ -1,5 +1,4 @@
 import { UploadSimpleIcon, WarningCircleIcon } from '@phosphor-icons/react';
-import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import { PendingUploadRow } from '@/components/dialogts/pages/_app/patient-detail/tab-patient-information/upload-attachements-dialog/pending-upload-row';
@@ -56,7 +55,6 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
     hasFiles,
     canUpload,
     isDragActive,
-    showGlow,
     fileInputRef,
     handleDragOver,
     handleDragLeave,
@@ -83,17 +81,13 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
       }
       onConfirm={handleSubmit}
       confirmDisabled={!canSubmit}
-      contentClassName={cn(
-        'transition-[filter,border-color] duration-300',
-        showGlow && 'animate-dialog-drag-glow'
-      )}
     >
       <div className="flex flex-col">
         <div
           role={canUpload ? 'button' : undefined}
           tabIndex={canUpload ? 0 : undefined}
           className={cn(
-            'mx-6 rounded-xl border-2 border-dashed transition-all duration-200',
+            'mx-6 rounded-xl border-2 border-dashed',
             isStorageFull
               ? 'border-destructive/50 bg-destructive/5'
               : isDragActive
@@ -144,18 +138,7 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
               </div>
             ) : (
               <>
-                <motion.div
-                  animate={
-                    isDragActive ? { scale: [1, 1.04, 1] } : { scale: 1 }
-                  }
-                  transition={
-                    isDragActive
-                      ? { duration: 2, repeat: Infinity, ease: 'easeInOut' }
-                      : { duration: 0.2 }
-                  }
-                >
-                  <UploadIllustration />
-                </motion.div>
+                <UploadIllustration />
                 <div className="flex flex-col gap-1 text-center">
                   <p className="text-sm text-text-secondary">
                     <span className="text-primary font-medium">
@@ -186,42 +169,31 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
           className="sr-only"
           aria-label={t('fileUpload.selectFiles')}
         />
-        <AnimatePresence>
-          {hasFiles && (
-            <motion.div
-              initial={{ opacity: 0, height: 0, marginTop: 0 }}
-              animate={{ opacity: 1, height: 'auto', marginTop: 16 }}
-              exit={{ opacity: 0, height: 0, marginTop: 0 }}
-              transition={{ duration: 0.2 }}
-            >
-              <div className="border-t border-border-subtle mt-4">
-                <div className="px-6 py-3">
-                  <p className="text-sm font-medium text-text-primary">
-                    {isUploading
-                      ? t(
-                          'patientDetail.uploadAttachmentsDialog.uploadingFiles'
-                        )
-                      : t(
-                          'patientDetail.uploadAttachmentsDialog.filesReadyToAttach',
-                          { count: uploadedCount }
-                        )}
-                  </p>
-                </div>
-                <div className="max-h-[240px] overflow-y-auto hide-scrollbar">
-                  <AnimatePresence mode="popLayout">
-                    {pendingUploads.map((upload) => (
-                      <PendingUploadRow
-                        key={upload.id}
-                        upload={upload}
-                        onRemove={() => removePendingFile(upload.id)}
-                      />
-                    ))}
-                  </AnimatePresence>
-                </div>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {hasFiles && (
+          <div className="border-t border-border-subtle mt-4">
+            <div className="px-6 py-3">
+              <p className="text-sm font-medium text-text-primary">
+                {isUploading
+                  ? t('patientDetail.uploadAttachmentsDialog.uploadingFiles')
+                  : t(
+                      'patientDetail.uploadAttachmentsDialog.filesReadyToAttach',
+                      {
+                        count: uploadedCount
+                      }
+                    )}
+              </p>
+            </div>
+            <div className="max-h-[240px] overflow-y-auto hide-scrollbar">
+              {pendingUploads.map((upload) => (
+                <PendingUploadRow
+                  key={upload.id}
+                  upload={upload}
+                  onRemove={() => removePendingFile(upload.id)}
+                />
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </DialogWrapper>
   );

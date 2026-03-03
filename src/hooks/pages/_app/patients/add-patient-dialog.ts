@@ -96,19 +96,8 @@ export function useAddPatientDialog() {
   };
 
   const onSubmit = form.handleSubmit((values) => {
-    const fullName = values.name.trim();
-    if (!fullName) {
-      form.setError('name', {
-        type: 'manual',
-        message: 'Invalid name format'
-      });
-      form.setFocus('name');
-
-      return;
-    }
-
     createPatientMutation.mutate({
-      fullName,
+      fullName: values.name,
       ...(values.phone?.trim() ? { phone: values.phone.trim() } : {}),
       ...(values.gender ? { gender: values.gender } : {}),
       ...(values.dentitionType ? { dentitionType: values.dentitionType } : {}),

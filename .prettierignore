@@ -7,4 +7,3 @@ yarn.lock
 .opencode
 src/routeTree.gen.ts
 src/@types/generated/**
-dev-artifacts/**

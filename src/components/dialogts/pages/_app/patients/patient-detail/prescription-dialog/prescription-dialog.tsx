@@ -2,8 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { api } from '@/api';
 import type {
   CreatePrescriptionRequest,
-  PrescriptionListFilters,
-  PrescriptionListResponse,
   PrescriptionResponse
 } from '@/api/prescriptions/types';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -13,7 +11,6 @@ import {
   PencilSimpleIcon,
   PrescriptionIcon
 } from '@phosphor-icons/react';
-import { useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
@@ -57,54 +54,12 @@ interface PrescriptionDialogProps {
   onSuccess: () => void;
 }
 
-function buildOptimisticPrescription(options: {
-  existingPrescription: PrescriptionResponse | null;
-  patientId: string;
-  clinicalDiagnosis: string | null;
-  medications: CreatePrescriptionRequest['medications'];
-}): PrescriptionResponse {
-  const now = new Date().toISOString();
-  const existing = options.existingPrescription;
-  const prescriptionId =
-    existing?.id ??
-    `temp-prescription-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`;
-
-  return {
-    id: prescriptionId,
-    patientId: existing?.patientId ?? options.patientId,
-    dentistId: existing?.dentistId ?? 'optimistic-dentist',
-    organizationId: existing?.organizationId ?? 'optimistic-organization',
-    clinicalDiagnosis: options.clinicalDiagnosis,
-    status: existing?.status ?? 'active',
-    notes: existing?.notes ?? null,
-    dentistName: existing?.dentistName ?? null,
-    medications: options.medications.map((med, index) => ({
-      id: med.id ?? `temp-medication-${prescriptionId}-${index}`,
-      medicineId: prescriptionId,
-      prescriptionId,
-      drugName: med.drugName,
-      dosage: med.dosage ?? null,
-      route: med.route ?? null,
-      frequency: med.frequency ?? null,
-      duration: med.duration ?? null,
-      specialInstructions: med.specialInstructions ?? null,
-      sortOrder: med.sortOrder ?? index,
-      createdAt: now,
-      updatedAt: now
-    })),
-    medicationCount: options.medications.length,
-    createdAt: existing?.createdAt ?? now,
-    updatedAt: now
-  };
-}
-
 export function PrescriptionDialog(props: PrescriptionDialogProps) {
   const { t } = useTranslation();
   const isEditMode = !!props.prescription;
   const medicationSuggestions = useMedicationSuggestions();
   const [isMedicationsPopoverOpen, setIsMedicationsPopoverOpen] =
     useState(false);
-  const queryClient = useQueryClient();
   const medicationOptionNames = useMemo(() => {
     const optionSet = new Set<string>();
 
@@ -208,90 +163,6 @@ export function PrescriptionDialog(props: PrescriptionDialogProps) {
       });
 
     const clinicalDiagnosis = values.clinicalDiagnosis?.trim() || null;
-    const optimisticPrescription = buildOptimisticPrescription({
-      existingPrescription: props.prescription,
-      patientId: props.patientId,
-      clinicalDiagnosis,
-      medications
-    });
-
-    const previousListSnapshots =
-      queryClient.getQueriesData<PrescriptionListResponse>({
-        queryKey: api.prescriptions.keys.lists()
-      });
-
-    const detailKey = props.prescription
-      ? api.prescriptions.keys.detail(props.prescription.id)
-      : null;
-    const previousDetailSnapshot = detailKey
-      ? queryClient.getQueryData<PrescriptionResponse>(detailKey)
-      : undefined;
-
-    for (const [queryKey, listData] of previousListSnapshots) {
-      if (!listData) continue;
-
-      const filters = (Array.isArray(queryKey) ? queryKey[2] : undefined) as
-        | PrescriptionListFilters
-        | undefined;
-      if (filters?.patientId && filters.patientId !== props.patientId) continue;
-
-      if (isEditMode) {
-        if (
-          !listData.data.some((item) => item.id === optimisticPrescription.id)
-        ) {
-          continue;
-        }
-
-        queryClient.setQueryData<PrescriptionListResponse>(queryKey, {
-          ...listData,
-          data: listData.data.map((item) =>
-            item.id === optimisticPrescription.id
-              ? optimisticPrescription
-              : item
-          )
-        });
-        continue;
-      }
-
-      const nextData = [optimisticPrescription, ...listData.data];
-      const nextTotal = listData.meta.total + 1;
-      const limit = listData.meta.limit || nextData.length || 1;
-
-      queryClient.setQueryData<PrescriptionListResponse>(queryKey, {
-        ...listData,
-        data: nextData.slice(0, limit),
-        meta: {
-          ...listData.meta,
-          total: nextTotal,
-          totalPages: Math.max(1, Math.ceil(nextTotal / limit)),
-          hasNextPage: nextTotal > listData.meta.page * limit
-        }
-      });
-    }
-
-    if (detailKey) {
-      queryClient.setQueryData<PrescriptionResponse>(
-        detailKey,
-        optimisticPrescription
-      );
-    }
-
-    const rollbackOptimisticUpdate = () => {
-      for (const [queryKey, listData] of previousListSnapshots) {
-        if (!listData) continue;
-        queryClient.setQueryData(queryKey, listData);
-      }
-
-      if (!detailKey) return;
-
-      if (!previousDetailSnapshot) {
-        queryClient.removeQueries({ queryKey: detailKey, exact: true });
-
-        return;
-      }
-
-      queryClient.setQueryData(detailKey, previousDetailSnapshot);
-    };
 
     props.onSuccess();
 
@@ -306,7 +177,6 @@ export function PrescriptionDialog(props: PrescriptionDialogProps) {
         },
         {
           onError: (error) => {
-            rollbackOptimisticUpdate();
             handleApiError(error);
           }
         }
@@ -320,7 +190,6 @@ export function PrescriptionDialog(props: PrescriptionDialogProps) {
         },
         {
           onError: (error) => {
-            rollbackOptimisticUpdate();
             handleApiError(error);
           }
         }
@@ -506,7 +375,7 @@ export function PrescriptionDialog(props: PrescriptionDialogProps) {
               medicationOptionNames.length === 0
             }
           >
-            {t('patientDetail.prescriptions.dialog.save')}
+            {isEditMode ? t('common.saveChanges') : t('common.create')}
           </Button>
         </DialogFooter>
       </Form>

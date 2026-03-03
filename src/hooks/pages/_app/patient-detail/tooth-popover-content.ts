@@ -77,6 +77,8 @@ interface UseToothPopoverContentOptions {
 }
 
 export function useToothPopoverContent(options: UseToothPopoverContentOptions) {
+  const { diagram, toothNumber, onEmpty } = options;
+
   const addedTreatments = useMemo(() => {
     const items: Array<{
       item: AddedTreatmentItem;
@@ -84,15 +86,20 @@ export function useToothPopoverContent(options: UseToothPopoverContentOptions) {
       updatedAt: string;
     }> = [];
 
-    for (const v of options.diagram.visits) {
-      if (v.status === 'completed' || v.status === 'cancelled') continue;
-      for (const tt of v.toothTreatments) {
-        if (tt.toothNumber === options.toothNumber) {
+    const sourceVisits = diagram.selectedVisit
+      ? [diagram.selectedVisit]
+      : diagram.visits;
+
+    for (const visit of sourceVisits) {
+      if (visit.status === 'completed' || visit.status === 'cancelled')
+        continue;
+      for (const tt of visit.toothTreatments) {
+        if (tt.toothNumber === toothNumber) {
           items.push({
             item: {
               id: tt.treatmentId,
               toothTreatmentId: tt.id,
-              visitId: v.id,
+              visitId: visit.id,
               name: tt.treatmentName,
               color: tt.treatmentColor,
               price: tt.effectivePrice
@@ -113,17 +120,17 @@ export function useToothPopoverContent(options: UseToothPopoverContentOptions) {
     });
 
     return items.map((entry) => entry.item);
-  }, [options.diagram.visits, options.toothNumber]);
+  }, [diagram.selectedVisit, diagram.visits, toothNumber]);
 
   const handleRemoveTreatment = useCallback(
     (item: AddedTreatmentItem) => {
-      options.diagram.removeToothTreatment(item.visitId, item.toothTreatmentId);
+      diagram.removeToothTreatment(item.visitId, item.toothTreatmentId);
     },
-    [options.diagram]
+    [diagram]
   );
 
   const hasAddedTreatments = addedTreatments.length > 0;
-  const isLocked = options.diagram.isSelectedVisitLocked;
+  const isLocked = diagram.isSelectedVisitLocked;
 
   const [highlightRect, setHighlightRect] = useState<HighlightRect | null>(
     null
@@ -137,9 +144,9 @@ export function useToothPopoverContent(options: UseToothPopoverContentOptions) {
 
   useEffect(() => {
     if (!hasAddedTreatments) {
-      options.onEmpty?.();
+      onEmpty?.();
     }
-  }, [hasAddedTreatments, options.onEmpty]);
+  }, [hasAddedTreatments, onEmpty]);
 
   return {
     addedTreatments,

@@ -18,7 +18,10 @@ import type { InvoiceListItem, InvoiceListResponse } from '../invoices/types';
 import { patientsKeys } from '../patients/keys';
 import type { PatientListResponse, PatientResponse } from '../patients/types';
 import { treatmentsKeys } from '../treatments/keys';
-import type { TreatmentListResponse } from '../treatments/types';
+import type {
+  TreatmentListResponse,
+  TreatmentSummaryListResponse
+} from '../treatments/types';
 import { keys } from './keys';
 import type {
   BatchSyncRequest,
@@ -512,6 +515,32 @@ export async function onMutateBatchSyncVisitsWithKpi(
       variables,
       previousVisitLists
     );
+    // #region agent log
+    fetch('http://127.0.0.1:7318/ingest/2ffa0043-8385-4c24-af3a-ecacc3fa03e1', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Debug-Session-Id': '9a37d6'
+      },
+      body: JSON.stringify({
+        sessionId: '9a37d6',
+        runId: 'investigation-1',
+        hypothesisId: 'H2',
+        location: 'api/visits/cache-utils.ts:onMutateBatchSyncVisitsWithKpi',
+        message: 'computed batch sync price delta',
+        data: {
+          priceDelta,
+          addTreatments: variables.operations.addTreatments?.length ?? 0,
+          removeTreatmentIds:
+            variables.operations.removeTreatmentIds?.length ?? 0,
+          updateTreatments: variables.operations.updateTreatments?.length ?? 0,
+          syncInvoices: variables.syncInvoices ?? false,
+          isMyVisit: Boolean(isMyVisit)
+        },
+        timestamp: Date.now()
+      })
+    }).catch(() => {});
+    // #endregion
 
     if (priceDelta !== 0) {
       if (isMyVisit) {
@@ -572,6 +601,27 @@ function calculateBatchSyncPriceDelta(
   if (variables.operations.removeTreatmentIds) {
     for (const treatmentId of variables.operations.removeTreatmentIds) {
       const price = findTreatmentPriceInVisits(previousVisitLists, treatmentId);
+      // #region agent log
+      fetch(
+        'http://127.0.0.1:7318/ingest/2ffa0043-8385-4c24-af3a-ecacc3fa03e1',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Debug-Session-Id': '9a37d6'
+          },
+          body: JSON.stringify({
+            sessionId: '9a37d6',
+            runId: 'investigation-1',
+            hypothesisId: 'H2',
+            location: 'api/visits/cache-utils.ts:calculateBatchSyncPriceDelta',
+            message: 'remove treatment price resolved',
+            data: { treatmentId, resolvedPrice: price },
+            timestamp: Date.now()
+          })
+        }
+      ).catch(() => {});
+      // #endregion
       delta -= price;
     }
   }
@@ -587,12 +637,78 @@ function calculateBatchSyncPriceDelta(
     }
   }
 
+  // #region agent log
+  fetch('http://127.0.0.1:7318/ingest/2ffa0043-8385-4c24-af3a-ecacc3fa03e1', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Debug-Session-Id': '9a37d6'
+    },
+    body: JSON.stringify({
+      sessionId: '9a37d6',
+      runId: 'investigation-1',
+      hypothesisId: 'H2',
+      location: 'api/visits/cache-utils.ts:calculateBatchSyncPriceDelta',
+      message: 'final batch sync delta',
+      data: {
+        delta,
+        addTreatments: variables.operations.addTreatments?.length ?? 0,
+        removeTreatmentIds:
+          variables.operations.removeTreatmentIds?.length ?? 0,
+        updateTreatments: variables.operations.updateTreatments?.length ?? 0
+      },
+      timestamp: Date.now()
+    })
+  }).catch(() => {});
+  // #endregion
+
   return delta;
 }
 
 interface PatientOptimisticResult {
   previousPatientLists: [readonly unknown[], PatientListResponse | undefined][];
   previousPatientDetail: PatientResponse | undefined;
+}
+
+interface PatientFinancials {
+  totalUnpaid: number;
+  totalPaid: number;
+  availableBalance: number;
+}
+
+function adjustPatientFinancials(
+  current: PatientFinancials,
+  delta: number
+): PatientFinancials {
+  let nextUnpaid = Math.max(0, current.totalUnpaid);
+  let nextPaid = Math.max(0, current.totalPaid);
+  let nextAvailableBalance = Math.max(0, current.availableBalance);
+
+  if (delta > 0) {
+    const consumedFromBalance = Math.min(nextAvailableBalance, delta);
+    nextAvailableBalance -= consumedFromBalance;
+    nextPaid += consumedFromBalance;
+    const remainingDelta = delta - consumedFromBalance;
+    if (remainingDelta > 0) {
+      nextUnpaid += remainingDelta;
+    }
+  } else if (delta < 0) {
+    const reduction = Math.abs(delta);
+    const reducedFromUnpaid = Math.min(nextUnpaid, reduction);
+    nextUnpaid -= reducedFromUnpaid;
+    const remainingReduction = reduction - reducedFromUnpaid;
+    if (remainingReduction > 0) {
+      const reducedFromPaid = Math.min(nextPaid, remainingReduction);
+      nextPaid -= reducedFromPaid;
+      nextAvailableBalance += reducedFromPaid;
+    }
+  }
+
+  return {
+    totalUnpaid: Math.max(0, nextUnpaid),
+    totalPaid: Math.max(0, nextPaid),
+    availableBalance: Math.max(0, nextAvailableBalance)
+  };
 }
 
 async function optimisticallyAdjustPatientTotalUnpaid(
@@ -630,15 +746,25 @@ async function optimisticallyAdjustPatientTotalUnpaid(
         data: old.data.map((patient) => {
           if (patient.id !== patientId) return patient;
 
-          const currentUnpaid =
-            typeof patient.totalUnpaid === 'number'
-              ? patient.totalUnpaid
-              : parseNumeric(String(patient.totalUnpaid ?? 0));
-          const newUnpaid = Math.max(0, currentUnpaid + delta);
+          const currentUnpaid = parseNumeric(patient.totalUnpaid);
+          const currentPaid = parseNumeric(patient.totalPaid);
+          const currentAvailableBalance = parseNumeric(
+            patient.availableBalance
+          );
+          const nextFinancials = adjustPatientFinancials(
+            {
+              totalUnpaid: currentUnpaid,
+              totalPaid: currentPaid,
+              availableBalance: currentAvailableBalance
+            },
+            delta
+          );
 
           return {
             ...patient,
-            totalUnpaid: newUnpaid
+            totalUnpaid: nextFinancials.totalUnpaid,
+            totalPaid: nextFinancials.totalPaid,
+            availableBalance: nextFinancials.availableBalance
           };
         })
       };
@@ -646,16 +772,58 @@ async function optimisticallyAdjustPatientTotalUnpaid(
   );
 
   if (previousPatientDetail) {
-    const currentUnpaid =
-      typeof previousPatientDetail.totalUnpaid === 'number'
-        ? previousPatientDetail.totalUnpaid
-        : parseNumeric(String(previousPatientDetail.totalUnpaid ?? 0));
-    const newUnpaid = Math.max(0, currentUnpaid + delta);
+    const currentUnpaid = parseNumeric(previousPatientDetail.totalUnpaid);
+    const currentPaid = parseNumeric(previousPatientDetail.totalPaid);
+    const currentAvailableBalance = parseNumeric(
+      (
+        previousPatientDetail as PatientResponse & {
+          availableBalance?: number;
+        }
+      ).availableBalance ?? 0
+    );
+    const nextFinancials = adjustPatientFinancials(
+      {
+        totalUnpaid: currentUnpaid,
+        totalPaid: currentPaid,
+        availableBalance: currentAvailableBalance
+      },
+      delta
+    );
 
     queryClient.setQueryData<PatientResponse>(patientsKeys.detail(patientId), {
       ...previousPatientDetail,
-      totalUnpaid: newUnpaid
+      totalUnpaid: nextFinancials.totalUnpaid,
+      totalPaid: nextFinancials.totalPaid,
+      availableBalance: nextFinancials.availableBalance
     });
+    // #region agent log
+    fetch('http://127.0.0.1:7318/ingest/2ffa0043-8385-4c24-af3a-ecacc3fa03e1', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Debug-Session-Id': '9a37d6'
+      },
+      body: JSON.stringify({
+        sessionId: '9a37d6',
+        runId: 'investigation-1',
+        hypothesisId: 'H3',
+        location:
+          'api/visits/cache-utils.ts:optimisticallyAdjustPatientTotalUnpaid',
+        message: 'optimistic patient detail unpaid update',
+        data: {
+          patientId,
+          delta,
+          currentUnpaid,
+          newUnpaid: nextFinancials.totalUnpaid,
+          currentPaid,
+          newPaid: nextFinancials.totalPaid,
+          currentAvailableBalance,
+          newAvailableBalance: nextFinancials.availableBalance
+        },
+        timestamp: Date.now()
+      })
+    }).catch(() => {});
+    // #endregion
   }
 
   return {
@@ -672,6 +840,18 @@ function getTreatmentPriceMap(queryClient: QueryClient): Map<string, number> {
   });
 
   for (const [, data] of treatmentQueries) {
+    if (!data?.data) continue;
+    for (const treatment of data.data) {
+      priceMap.set(treatment.id, parseNumeric(treatment.price));
+    }
+  }
+
+  const treatmentSummaryQueries =
+    queryClient.getQueriesData<TreatmentSummaryListResponse>({
+      queryKey: treatmentsKeys.summaries()
+    });
+
+  for (const [, data] of treatmentSummaryQueries) {
     if (!data?.data) continue;
     for (const treatment of data.data) {
       priceMap.set(treatment.id, parseNumeric(treatment.price));
@@ -808,6 +988,34 @@ export function onSettledVisit(
   _error?: Error | null,
   _forceInvalidate?: boolean
 ): void {
+  const shouldRefetchPatientsImmediately = !_forceInvalidate;
+  const patientRefetchType = shouldRefetchPatientsImmediately
+    ? 'active'
+    : 'none';
+
+  // #region agent log
+  fetch('http://127.0.0.1:7318/ingest/2ffa0043-8385-4c24-af3a-ecacc3fa03e1', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Debug-Session-Id': '9a37d6'
+    },
+    body: JSON.stringify({
+      sessionId: '9a37d6',
+      runId: 'investigation-1',
+      hypothesisId: 'H4',
+      location: 'api/visits/cache-utils.ts:onSettledVisit',
+      message: 'invalidating visit-related queries',
+      data: {
+        patientId,
+        visitId: visitId ?? null,
+        forceInvalidate: Boolean(_forceInvalidate),
+        patientRefetchType
+      },
+      timestamp: Date.now()
+    })
+  }).catch(() => {});
+  // #endregion
   queryClient.invalidateQueries({ queryKey: keys.lists() });
 
   if (visitId) {
@@ -818,14 +1026,25 @@ export function onSettledVisit(
     queryKey: keys.toothHistoryByPatient(patientId)
   });
 
-  queryClient.invalidateQueries({ queryKey: patientsKeys.lists() });
-  queryClient.invalidateQueries({ queryKey: patientsKeys.summaries() });
   queryClient.invalidateQueries({
-    queryKey: patientsKeys.infiniteSummaries()
+    queryKey: patientsKeys.lists(),
+    refetchType: patientRefetchType
   });
-  queryClient.invalidateQueries({ queryKey: patientsKeys.detail(patientId) });
+  queryClient.invalidateQueries({
+    queryKey: patientsKeys.summaries(),
+    refetchType: patientRefetchType
+  });
+  queryClient.invalidateQueries({
+    queryKey: patientsKeys.infiniteSummaries(),
+    refetchType: patientRefetchType
+  });
+  queryClient.invalidateQueries({
+    queryKey: patientsKeys.detail(patientId),
+    refetchType: patientRefetchType
+  });
 
   queryClient.invalidateQueries({ queryKey: invoicesKeys.lists() });
+  queryClient.invalidateQueries({ queryKey: invoicesKeys.details() });
 
   queryClient.invalidateQueries({ queryKey: dashboardKeys.stats() });
   queryClient.invalidateQueries({ queryKey: dashboardKeys.salesStats() });
@@ -891,6 +1110,38 @@ export function seedInvoiceCachesFromSyncedVisits(
 
           const visitData = visitTreatmentsMap.get(visitId);
           if (!visitData) return invoice;
+
+          // #region agent log
+          fetch(
+            'http://127.0.0.1:7318/ingest/2ffa0043-8385-4c24-af3a-ecacc3fa03e1',
+            {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'X-Debug-Session-Id': '9a37d6'
+              },
+              body: JSON.stringify({
+                sessionId: '9a37d6',
+                runId: 'investigation-1',
+                hypothesisId: 'H5',
+                location:
+                  'api/visits/cache-utils.ts:seedInvoiceCachesFromSyncedVisits',
+                message: 'seeding invoice cache from synced visit',
+                data: {
+                  invoiceId: invoice.id,
+                  visitId,
+                  visitTotalPrice: visitData.totalPrice,
+                  invoicePaidAmount: parseNumeric(invoice.paidAmount),
+                  computedBalance: Math.max(
+                    0,
+                    visitData.totalPrice - parseNumeric(invoice.paidAmount)
+                  )
+                },
+                timestamp: Date.now()
+              })
+            }
+          ).catch(() => {});
+          // #endregion
 
           return {
             ...invoice,

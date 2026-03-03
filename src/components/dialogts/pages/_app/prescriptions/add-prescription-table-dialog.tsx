@@ -24,7 +24,7 @@ import { Input } from '@/components/ui/input';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 const addTemplateSchema = z.object({
-  drugName: z.string().min(1).max(255),
+  drugName: z.string().trim().min(1).max(255),
   dosage: z.string().optional().default(''),
   route: z.string().optional().default(''),
   frequency: z.string().optional().default(''),
@@ -237,7 +237,7 @@ export function AddPrescriptionTemplateDialog(
             {t('patientDetail.prescriptions.dialog.cancel')}
           </DialogCancelButton>
           <Button type="submit" variant="primary" layout="dialogAction">
-            {t('patientDetail.prescriptions.dialog.save')}
+            {t('common.create')}
           </Button>
         </DialogFooter>
       </Form>

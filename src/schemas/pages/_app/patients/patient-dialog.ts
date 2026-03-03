@@ -49,6 +49,7 @@ export function createPatientFormSchema(
       .string({
         message: t('patients.patientDialog.validation.nameRequired')
       })
+      .trim()
       .min(1, {
         message: t('patients.patientDialog.validation.nameRequired')
       })

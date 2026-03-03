@@ -5,6 +5,7 @@
     "noResults": "لا توجد نتائج",
     "createValue": "إنشاء \"{{value}}\"",
     "save": "حفظ التعديلات",
+    "saveChanges": "حفظ التغييرات",
     "saving": "جارٍ الحفظ...",
     "cancel": "إلغاء",
     "discard": "تجاهل",
@@ -25,6 +26,7 @@
     "done": "تم",
     "remove": "إزالة",
     "add": "إضافة",
+    "create": "إنشاء",
     "clearFilter": "مسح الفلتر",
     "newVersionAvailable": "تحديث متاح",
     "refreshToUpdate": "حدّث الصفحة للحصول على أحدث نسخة",
@@ -1310,7 +1312,18 @@
       "updateError": "فشل في تحديث الصنف",
       "validation": {
         "nameRequired": "يرجى إدخال اسم المنتج",
-        "priceRequired": "يرجى إدخال السعر"
+        "nameMax": "يجب ألا يتجاوز اسم المنتج 255 حرفاً",
+        "categoryMax": "يجب ألا تتجاوز الفئة 100 حرف",
+        "imageUrlInvalid": "يرجى إدخال رابط صورة صحيح",
+        "skuMax": "يجب ألا يتجاوز رمز المنتج 50 حرفاً",
+        "vendorMax": "يجب ألا يتجاوز اسم المورد 255 حرفاً",
+        "descriptionMax": "يجب ألا يتجاوز الوصف 2000 حرف",
+        "priceRequired": "يرجى إدخال السعر",
+        "priceNonNegative": "يجب أن يكون السعر صفراً أو أكثر",
+        "lowStockThresholdInteger": "يجب أن يكون حد المخزون المنخفض رقماً صحيحاً",
+        "lowStockThresholdMin": "يجب أن يكون حد المخزون المنخفض صفراً أو أكثر",
+        "quantityInteger": "يجب أن تكون الكمية رقماً صحيحاً",
+        "quantityMin": "يجب أن تكون الكمية صفراً أو أكثر"
       }
     },
     "restockDialog": {
@@ -4127,7 +4140,11 @@
       "noFamiliesFoundDescription": "جرّب مصطلح بحث مختلف.",
       "searchPlaceholder": "ابحث عن العائلات...",
       "searchMembersPlaceholder": "ابحث عن الأعضاء...",
-      "noMembersFound": "لم يتم العثور على أعضاء"
+      "noMembersFound": "لم يتم العثور على أعضاء",
+      "addMember": "إضافة عضو",
+      "searchPatientsPlaceholder": "ابحث عن المرضى",
+      "noPatients": "لا يوجد مرضى بعد",
+      "noPatientsFound": "لم يتم العثور على مرضى"
     }
   }
 }

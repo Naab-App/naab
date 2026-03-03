@@ -73,7 +73,7 @@ function PriceOverrideDialogContent(props: PriceOverrideDialogContentProps) {
       }}
       title={props.state.treatmentName}
       icon={CurrencyDollarIcon}
-      confirmLabel={t('common.save')}
+      confirmLabel={t('common.saveChanges')}
       cancelLabel={t('common.cancel')}
       onConfirm={handleConfirm}
       confirmDisabled={!isValid}
@@ -93,6 +93,7 @@ function PriceOverrideDialogContent(props: PriceOverrideDialogContentProps) {
           inputMode="decimal"
           name="sessionPrice"
           autoComplete="off"
+          ignoreEffectiveDir
           placeholder={t('teethDiagram.priceOverride.sessionPricePlaceholder')}
           value={price}
           onChange={(event) => setPrice(event.target.value)}

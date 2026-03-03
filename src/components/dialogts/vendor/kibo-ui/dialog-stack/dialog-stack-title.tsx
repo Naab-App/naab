@@ -10,7 +10,10 @@ export function DialogStackTitle(props: DialogStackTitleProps) {
 
   return (
     <h2
-      className={cn('text-lg leading-[1.5] font-medium text-start', className)}
+      className={cn(
+        'min-w-0 truncate text-lg leading-[1.5] font-medium text-start',
+        className
+      )}
       {...titleProps}
     >
       {children}

@@ -71,7 +71,7 @@ export const hooks = {
         return context;
       },
       onError: (error, variables, context) => {
-        onErrorFamily(queryClient);
+        onErrorFamily(queryClient, undefined, context);
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
@@ -115,7 +115,7 @@ export const hooks = {
         return context;
       },
       onError: (error, variables, context) => {
-        onErrorFamily(queryClient, variables.familyId);
+        onErrorFamily(queryClient, variables.familyId, context);
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
@@ -146,7 +146,7 @@ export const hooks = {
         return context;
       },
       onError: (error, familyId, context) => {
-        onErrorFamily(queryClient, familyId);
+        onErrorFamily(queryClient, familyId, context);
         options?.onError?.(error, familyId, context);
       },
       onSettled: (data, error, familyId, context) => {
@@ -192,7 +192,7 @@ export const hooks = {
         return context;
       },
       onError: (error, variables, context) => {
-        onErrorFamily(queryClient, variables.familyId);
+        onErrorFamily(queryClient, variables.familyId, context);
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {

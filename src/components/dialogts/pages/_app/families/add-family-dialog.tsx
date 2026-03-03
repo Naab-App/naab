@@ -51,6 +51,7 @@ export function AddFamilyDialog(props: AddFamilyDialogProps) {
                 <FormLabel required>{t('families.dialog.nameLabel')}</FormLabel>
                 <FormControl>
                   <Input
+                    autoComplete="off"
                     autoFocus
                     placeholder={t('families.dialog.namePlaceholder')}
                     {...field}
@@ -66,7 +67,7 @@ export function AddFamilyDialog(props: AddFamilyDialogProps) {
             {t('common.cancel')}
           </DialogCancelButton>
           <Button type="submit" variant="primary" layout="dialogAction">
-            {t('common.save')}
+            {dialog.isEditMode ? t('common.saveChanges') : t('common.create')}
           </Button>
         </DialogFooter>
       </Form>

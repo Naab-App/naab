@@ -5,6 +5,7 @@ export function createEditNameFormSchema(t: TFunction) {
   return z.object({
     name: z
       .string()
+      .trim()
       .min(2, {
         message: t('settings.editNameDialog.validation.nameMin')
       })

@@ -8,6 +8,7 @@ export function createAddPatientFormSchema(t: TFunction) {
       .string({
         message: t('patients.addPatientDialog.validation.nameRequired')
       })
+      .trim()
       .min(1, {
         message: t('patients.addPatientDialog.validation.nameRequired')
       })

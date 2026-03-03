@@ -7,6 +7,7 @@ import {
 import { Command } from 'cmdk';
 import { useTranslation } from 'react-i18next';
 import { ItemRow } from '@/components/core/command-palette/content-section/item-row';
+import { TruncateText } from '@/components/common/truncate-text';
 import {
   Empty,
   EmptyHeader,
@@ -47,7 +48,7 @@ function BreadcrumbHeading(props: { segments: string[] }) {
   const SeparatorIcon = direction === 'rtl' ? CaretLeftIcon : CaretRightIcon;
 
   return (
-    <div className="flex items-center gap-1.5 px-2 pt-2 pb-2 text-xs font-medium">
+    <div className="flex min-w-0 items-center gap-1.5 overflow-hidden px-2 pt-2 pb-2 text-xs font-medium">
       {props.segments.map((segment, index) => (
         <Fragment key={index}>
           {index > 0 && (
@@ -56,7 +57,8 @@ function BreadcrumbHeading(props: { segments: string[] }) {
               weight="bold"
             />
           )}
-          <span
+          <TruncateText
+            as="span"
             className={
               index === props.segments.length - 1
                 ? 'text-text-secondary'
@@ -64,7 +66,7 @@ function BreadcrumbHeading(props: { segments: string[] }) {
             }
           >
             {segment}
-          </span>
+          </TruncateText>
         </Fragment>
       ))}
     </div>

@@ -102,6 +102,7 @@ type InputProps = Omit<React.ComponentProps<'input'>, keyof InputVariantProps> &
     prefixIcon?: React.ReactNode;
     suffixIcon?: React.ReactNode;
     preferredDir?: 'rtl' | 'ltr';
+    ignoreEffectiveDir?: boolean;
   };
 
 const InputIcon = (props: {
@@ -134,6 +135,7 @@ export const Input = (props: InputProps) => {
     prefixIcon,
     suffixIcon,
     preferredDir,
+    ignoreEffectiveDir,
     autoFocus: rawAutoFocus,
     ...inputProps
   } = props;
@@ -163,6 +165,7 @@ export const Input = (props: InputProps) => {
 
     return fallbackDirection;
   })();
+  const resolvedDir = ignoreEffectiveDir ? fallbackDirection : effectiveDir;
 
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const originalOnChange = inputProps.onChange;
@@ -208,10 +211,10 @@ export const Input = (props: InputProps) => {
       <input
         data-slot="input"
         data-preferred-direction={preferredDir}
-        dir={effectiveDir}
+        dir={resolvedDir}
         className={cn(
           inputInnerVariants({ size }),
-          `direction-${effectiveDir}`,
+          `direction-${resolvedDir}`,
           inputProps.type === 'password' && 'password-input-hide-reveal'
         )}
         {...inputProps}

@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { CheckCircleIcon, TrashIcon, XIcon } from '@phosphor-icons/react';
-import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import { getAttachmentAppearance } from '@/components/pages/_app/patient-detail/tab-patient-information/attachment-file-appearance';
@@ -56,13 +55,7 @@ export function PendingUploadRow(props: PendingUploadRowProps) {
   }, []);
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -10 }}
-      transition={{ duration: 0.2 }}
-      className="flex items-center gap-3 px-5 py-3 border-b border-border-subtle last:border-b-0"
-    >
+    <div className="flex items-center gap-3 px-5 py-3 border-b border-border-subtle last:border-b-0">
       <div
         className={cn(
           'size-10 rounded-lg flex items-center justify-center ring-1 shrink-0 overflow-hidden',
@@ -83,7 +76,7 @@ export function PendingUploadRow(props: PendingUploadRowProps) {
       <div className="flex-1 min-w-0">
         <TruncateText
           as="p"
-          className="text-sm font-medium text-text-primary text-start"
+          className="max-w-80 text-sm font-medium text-text-primary text-start"
         >
           {props.upload.file.name}
         </TruncateText>
@@ -124,6 +117,6 @@ export function PendingUploadRow(props: PendingUploadRowProps) {
         }
         tooltip={isUploaded ? t('common.remove') : t('common.cancel')}
       />
-    </motion.div>
+    </div>
   );
 }

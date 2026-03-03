@@ -252,11 +252,8 @@ export function useTodayVisitsSection() {
   }, []);
 
   const closeDeleteVisitDialog = useCallback(() => {
-    if (deleteVisit.isPending) {
-      return;
-    }
     setPendingDeleteVisits([]);
-  }, [deleteVisit.isPending]);
+  }, []);
 
   const confirmDeleteVisits = useCallback(() => {
     if (pendingDeleteVisits.length === 0) {
@@ -298,7 +295,6 @@ export function useTodayVisitsSection() {
     handleDeleteVisit,
     deleteVisitDialog: {
       isOpen: pendingDeleteVisits.length > 0,
-      isDeleting: deleteVisit.isPending,
       events: deleteVisitEvents,
       closeDialog: closeDeleteVisitDialog,
       confirmDelete: confirmDeleteVisits

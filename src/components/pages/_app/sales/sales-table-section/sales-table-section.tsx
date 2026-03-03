@@ -36,7 +36,7 @@ export function SalesTableSection(props: SalesTableSectionProps) {
         tableId="sales"
         columns={salesTable.columns}
         data={salesTable.data}
-        isFetching={salesTable.isFetching || deleteInvoiceDialog.isDeleting}
+        isFetching={salesTable.isFetching}
         tabs={salesTable.tabs}
         action={salesTable.action ?? undefined}
         rowActions={salesTable.rowActions}

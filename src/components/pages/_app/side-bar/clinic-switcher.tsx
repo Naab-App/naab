@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { api } from '@/api';
 import { BuildingsIcon, CaretUpDownIcon } from '@phosphor-icons/react';
-import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
+import { usePrefetchRoute } from '@/hooks/common/use-prefetch-route';
 import type { SidebarHook } from '@/hooks/pages/_app/sidebar';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { cn } from '@/utils/common/cn';
@@ -21,7 +21,7 @@ type AvatarImageLoadingStatus = 'idle' | 'loading' | 'loaded' | 'error';
 export function ClinicSwitcher(props: ClinicSwitcherProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
+  const prefetchRoute = usePrefetchRoute();
   const activeClinicQuery = api.clinics.hooks.useGetActiveClinic();
   const branchesQuery = api.branches.hooks.useGetBranches();
   const [clinicImageLoadingStatus, setClinicImageLoadingStatus] =
@@ -37,10 +37,8 @@ export function ClinicSwitcher(props: ClinicSwitcherProps) {
     navigate({ to: '/select-clinic' });
   };
 
-  const handlePrefetchUserInvitations = () => {
-    void queryClient.ensureQueryData(
-      api.clinics.queryOptions.userInvitations()
-    );
+  const handlePrefetchSelectClinic = () => {
+    prefetchRoute('/select-clinic');
   };
 
   const activeClinic = activeClinicQuery.data;
@@ -60,8 +58,8 @@ export function ClinicSwitcher(props: ClinicSwitcherProps) {
     <button
       type="button"
       onClick={handleSwitchClinic}
-      onMouseEnter={handlePrefetchUserInvitations}
-      onFocus={handlePrefetchUserInvitations}
+      onPointerEnter={handlePrefetchSelectClinic}
+      onFocusCapture={handlePrefetchSelectClinic}
       className="flex justify-start items-center gap-x-3 border-t bg-background-base py-3 px-[13px] overflow-hidden transition-[background-color] duration-300 mt-auto hover:bg-background-surface cursor-pointer"
     >
       {isActiveClinicLoading ? (

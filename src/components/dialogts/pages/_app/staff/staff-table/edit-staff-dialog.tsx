@@ -187,7 +187,7 @@ export function EditStaffDialog(props: EditStaffDialogProps) {
             layout="dialogAction"
             disabled={editStaffDialog.isCurrentUserSelected}
           >
-            {t('staff.editStaffDialog.saveButton')}
+            {t('common.saveChanges')}
           </Button>
         </DialogFooter>
       </Form>

@@ -43,7 +43,11 @@ interface UseAllergiesParams {
 
 function createAllergyFormSchema(t: (key: string) => string) {
   return z.object({
-    name: z.string().min(1, t('allergies.addAllergyDialog.nameLabel')).max(100),
+    name: z
+      .string()
+      .trim()
+      .min(1, t('allergies.addAllergyDialog.nameLabel'))
+      .max(100),
     dangerLevel: z.enum(['danger', 'normal']),
     description: z.string().max(500).optional().nullable()
   });

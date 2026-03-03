@@ -24,7 +24,7 @@ export function ClinicCard(props: ClinicCardProps) {
       onClick={() => !isDisabled && props.onSelect(props.id)}
       disabled={isDisabled}
       className={cn(
-        'flex items-center outline-none justify-between bg-background-surface/50 rounded-2xl px-5 border py-4 transition-colors duration-150 text-start w-full',
+        'flex min-w-0 items-center outline-none justify-between bg-background-surface/50 rounded-2xl px-5 border py-4 transition-colors duration-150 text-start w-full overflow-hidden',
         isDisabled
           ? 'cursor-not-allowed opacity-60'
           : props.isSelected
@@ -32,7 +32,7 @@ export function ClinicCard(props: ClinicCardProps) {
             : 'cursor-pointer hover:bg-background-surface active:bg-background-surface/70 focus-within:bg-background-elevated/80 focus-visible:border-border-dark'
       )}
     >
-      <div className="flex items-center gap-x-3 min-w-0">
+      <div className="flex min-w-0 flex-1 items-center gap-x-3 overflow-hidden">
         <Avatar className="size-11 shrink-0">
           {props.logo && <AvatarImage src={props.logo} alt={props.name} />}
           <AvatarFallback className="bg-background-elevated">
@@ -46,12 +46,12 @@ export function ClinicCard(props: ClinicCardProps) {
           <div className="flex items-center gap-x-2 min-w-0 overflow-hidden">
             <TruncateText
               as="p"
-              className="text-text-primary text-sm font-medium w-fit max-w-full"
+              className="w-full !max-w-[200px] min-w-0 max-w-full truncate text-text-primary text-sm font-medium"
             >
               {props.name}
             </TruncateText>
           </div>
-          <p className="text-text-secondary text-xs">
+          <p className="text-text-secondary text-xs max-w-[220px] text-start truncate">
             {props.ownerName
               ? t('switchClinic.clinicOwner', { name: props.ownerName })
               : t('switchClinic.noOwner')}

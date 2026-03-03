@@ -63,10 +63,10 @@ export function onErrorClinic(
   queryClient: QueryClient,
   context: ClinicOptimisticContext | undefined
 ): void {
-  if (context?.previousClinic) {
+  if (context?.previousClinic !== undefined) {
     queryClient.setQueryData(clinicsKeys.active, context.previousClinic);
   }
-  if (context?.previousList) {
+  if (context?.previousList !== undefined) {
     queryClient.setQueryData(clinicsKeys.lists(), context.previousList);
   }
 }
@@ -136,13 +136,13 @@ export function onErrorInvitation(
   queryClient: QueryClient,
   context: InvitationOptimisticContext | undefined
 ): void {
-  if (context?.previousInvitations) {
+  if (context?.previousInvitations !== undefined) {
     queryClient.setQueryData(
       clinicsKeys.invitationsList(),
       context.previousInvitations
     );
   }
-  if (context?.previousUserInvitations) {
+  if (context?.previousUserInvitations !== undefined) {
     queryClient.setQueryData(
       clinicsKeys.userInvitations,
       context.previousUserInvitations
@@ -199,19 +199,19 @@ export function onErrorMember(
   queryClient: QueryClient,
   context: MemberOptimisticContext | undefined
 ): void {
-  if (context?.previousMembers) {
+  if (context?.previousMembers !== undefined) {
     queryClient.setQueryData(
       clinicsKeys.membersList(),
       context.previousMembers
     );
   }
-  if (context?.previousActiveMember) {
+  if (context?.previousActiveMember !== undefined) {
     queryClient.setQueryData(
       clinicsKeys.activeMember,
       context.previousActiveMember
     );
   }
-  if (context?.previousActiveMemberRole) {
+  if (context?.previousActiveMemberRole !== undefined) {
     queryClient.setQueryData(
       clinicsKeys.activeMemberRole,
       context.previousActiveMemberRole

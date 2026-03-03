@@ -10,7 +10,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import {
   PencilSimpleIcon,
   PlusIcon,
-  TrashIcon,
   UsersFourIcon
 } from '@phosphor-icons/react';
 import type { ColumnDef } from '@tanstack/react-table';
@@ -42,7 +41,7 @@ interface UseFamiliesParams {
 
 function createFamilyFormSchema(t: (key: string) => string) {
   return z.object({
-    name: z.string().min(1, t('families.dialog.nameLabel')).max(100)
+    name: z.string().trim().min(1, t('families.dialog.nameLabel')).max(100)
   });
 }
 
@@ -281,18 +280,19 @@ export function useFamilies(params: UseFamiliesParams) {
                       onClick: () => handleEdit(family)
                     }
                   ]
-                : []),
-              ...(canDeleteFamilies
-                ? [
-                    {
-                      key: 'delete',
-                      label: t('common.delete'),
-                      icon: TrashIcon,
-                      destructive: true,
-                      onClick: () => handleDelete(family)
-                    }
-                  ]
                 : [])
+              // TODO: Temporarily hidden
+              // ...(canDeleteFamilies
+              //   ? [
+              //       {
+              //         key: 'delete',
+              //         label: t('common.delete'),
+              //         icon: TrashIcon,
+              //         destructive: true,
+              //         onClick: () => handleDelete(family)
+              //       }
+              //     ]
+              //   : [])
             ]
           }
         : undefined,

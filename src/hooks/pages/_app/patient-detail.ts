@@ -96,6 +96,52 @@ export function usePatientDetail(params: UsePatientDetailParams) {
 
   const patientData = patientQuery.data ?? params.patientData;
 
+  useEffect(() => {
+    // #region agent log
+    fetch('http://127.0.0.1:7318/ingest/2ffa0043-8385-4c24-af3a-ecacc3fa03e1', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Debug-Session-Id': '9a37d6'
+      },
+      body: JSON.stringify({
+        sessionId: '9a37d6',
+        runId: 'investigation-1',
+        hypothesisId: 'H4',
+        location: 'hooks/pages/_app/patient-detail.ts:patientDataSource',
+        message: 'patient detail data source and balances',
+        data: {
+          hasQueryData: Boolean(patientQuery.data),
+          source: patientQuery.data ? 'query' : 'loader-fallback',
+          patientId: patientData.id,
+          availableBalance:
+            (
+              patientData as PatientResponse & {
+                availableBalance?: number;
+              }
+            ).availableBalance ?? null,
+          totalUnpaid:
+            (
+              patientData as PatientResponse & {
+                totalUnpaid?: number;
+              }
+            ).totalUnpaid ?? null,
+          totalPaid:
+            (patientData as PatientResponse & { totalPaid?: number })
+              .totalPaid ?? null,
+          totalInvoiced:
+            (
+              patientData as PatientResponse & {
+                totalInvoiced?: number;
+              }
+            ).totalInvoiced ?? null
+        },
+        timestamp: Date.now()
+      })
+    }).catch(() => {});
+    // #endregion
+  }, [patientData, patientQuery.data]);
+
   const patient: PatientData = useMemo(
     () => ({
       id: patientData.id,

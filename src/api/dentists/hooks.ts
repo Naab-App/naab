@@ -17,10 +17,13 @@ import {
 import { optimisticallyUpdateDentistCommission } from '../treasury/cache-utils';
 import {
   type DentistOptimisticContext,
+  type PromoteMemberOptimisticContext,
   invalidateDentistTreasurySummary,
   onErrorDentist,
+  onErrorPromoteMember,
   onMutateCreateDentist,
   onMutateDeleteDentist,
+  onMutatePromoteMember,
   onMutateUpdateDentist,
   onSettledDentist
 } from './cache-utils';
@@ -322,7 +325,7 @@ export const hooks = {
     options?: MutationCallbacks<
       PromoteMemberResponse,
       PromoteMemberRequest,
-      undefined
+      PromoteMemberOptimisticContext
     >
   ) => {
     const queryClient = useQueryClient();
@@ -331,10 +334,19 @@ export const hooks = {
       PromoteMemberResponse,
       Error,
       PromoteMemberRequest,
-      undefined
+      PromoteMemberOptimisticContext
     >({
       mutationKey: keys.promote,
       mutationFn: functions.promoteMember,
+      onMutate: async (variables) => {
+        const context = await onMutatePromoteMember(
+          queryClient,
+          variables.memberId
+        );
+        await options?.onMutate?.(variables);
+
+        return context;
+      },
       onSettled: (data, error, variables, context) => {
         onSettledDentist(queryClient);
         queryClient.invalidateQueries({
@@ -346,6 +358,7 @@ export const hooks = {
         options?.onSuccess?.(data, variables, context);
       },
       onError: (error, variables, context) => {
+        onErrorPromoteMember(queryClient, context);
         options?.onError?.(error, variables, context);
       }
     });

@@ -33,24 +33,48 @@ export function useCenterPanel(options: UseCenterPanelOptions) {
   }, [options.diagram.toothTreatmentMap]);
 
   const treatmentCatalogMap: ToothTreatmentCatalogMap = useMemo(() => {
-    return buildTreatmentCatalogMap(
-      options.diagram.treatmentsCatalog.map(
-        (item: {
-          id: string;
-          name: string;
-          code?: string | null;
-          color: string;
-          isActive?: boolean;
-        }) => ({
-          id: item.id,
-          name: item.name,
-          code: item.code ?? null,
-          color: item.color,
-          isActive: item.isActive !== false
-        })
-      )
+    const fromCatalog = options.diagram.treatmentsCatalog.map(
+      (item: {
+        id: string;
+        name: string;
+        code?: string | null;
+        color: string;
+        isActive?: boolean;
+      }) => ({
+        id: item.id,
+        name: item.name,
+        code: item.code ?? null,
+        color: item.color,
+        isActive: item.isActive !== false
+      })
     );
-  }, [options.diagram.treatmentsCatalog]);
+
+    const fromVisits: Array<{
+      id: string;
+      name: string;
+      code?: string | null;
+      color: string;
+      isActive: boolean;
+    }> = [];
+    const seenIds = new Set<string>(fromCatalog.map((t) => t.id));
+
+    for (const visit of options.diagram.visits) {
+      for (const tt of visit.toothTreatments) {
+        if (!seenIds.has(tt.treatmentId)) {
+          seenIds.add(tt.treatmentId);
+          fromVisits.push({
+            id: tt.treatmentId,
+            name: tt.treatmentName,
+            code: tt.treatmentCode ?? null,
+            color: tt.treatmentColor,
+            isActive: true
+          });
+        }
+      }
+    }
+
+    return buildTreatmentCatalogMap([...fromCatalog, ...fromVisits]);
+  }, [options.diagram.treatmentsCatalog, options.diagram.visits]);
 
   const toothHasTreatments = useCallback(
     (toothNumber: number) => {

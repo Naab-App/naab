@@ -55,12 +55,9 @@ export function CreateVisitDialog(props: CreateVisitDialogProps) {
     'patientDetail.createVisitDialog.cancelButton',
     'Cancel'
   );
-  const submitLabel = t(
-    createVisitDialog.isEditMode
-      ? 'patientDetail.createVisitDialog.updateButton'
-      : 'patientDetail.createVisitDialog.createButton',
-    createVisitDialog.isEditMode ? 'Update' : 'Create'
-  );
+  const submitLabel = createVisitDialog.isEditMode
+    ? t('common.saveChanges')
+    : t('common.create');
 
   if (createVisitDialog.isPatientContext) {
     return (

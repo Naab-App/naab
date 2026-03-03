@@ -462,11 +462,8 @@ export function useTabVisitHistory(
   }, []);
 
   const closeDeleteVisitDialog = useCallback(() => {
-    if (deleteVisitMutation.isPending) {
-      return;
-    }
     setPendingDeleteEvents([]);
-  }, [deleteVisitMutation.isPending]);
+  }, []);
 
   const confirmDeleteVisits = useCallback(() => {
     if (pendingDeleteEvents.length === 0) {
@@ -535,7 +532,6 @@ export function useTabVisitHistory(
     handleEventsDelete: canDeleteVisit ? handleEventsDelete : undefined,
     deleteVisitDialog: {
       isOpen: pendingDeleteEvents.length > 0,
-      isDeleting: deleteVisitMutation.isPending,
       events: pendingDeleteEvents,
       closeDialog: closeDeleteVisitDialog,
       confirmDelete: confirmDeleteVisits

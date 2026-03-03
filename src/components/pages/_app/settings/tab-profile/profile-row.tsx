@@ -13,17 +13,17 @@ interface ProfileRowProps {
 
 export function ProfileRow(props: ProfileRowProps) {
   return (
-    <div className="flex items-center justify-between gap-3 py-3 md:py-4 border-b border-border-default last:border-b-0">
-      <div className="flex flex-col gap-0.5 min-w-0 flex-1">
-        <span className="text-xs md:text-sm text-text-secondary">
+    <div className="flex min-w-0 items-center justify-between gap-3 py-3 md:py-4 border-b border-border-default last:border-b-0 overflow-hidden">
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5 overflow-hidden">
+        <span className="shrink-0 text-xs md:text-sm text-text-secondary">
           {props.label}
         </span>
         {typeof props.value === 'string' || typeof props.value === 'number' ? (
-          <TruncateText className="text-sm md:text-base text-text-primary w-fit">
+          <TruncateText className="w-full min-w-0 max-w-full text-sm md:text-base text-text-primary">
             {String(props.value)}
           </TruncateText>
         ) : (
-          <div className="text-sm md:text-base text-text-primary w-fit">
+          <div className="min-w-0 overflow-hidden text-sm md:text-base text-text-primary">
             {props.value}
           </div>
         )}

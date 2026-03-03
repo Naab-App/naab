@@ -40,6 +40,7 @@ function extractFieldErrorsFromDetails(
 export class ApiError extends Error {
   readonly code: string;
   readonly status: number;
+  readonly endpoint: string | undefined;
   readonly details: ErrorDetails | undefined;
   readonly field: string | undefined;
   readonly fieldErrors: FieldError[];
@@ -50,6 +51,7 @@ export class ApiError extends Error {
     this.name = 'ApiError';
     this.code = info.code || 'UNKNOWN_ERROR';
     this.status = info.status || 500;
+    this.endpoint = info.endpoint;
     this.details = info.details;
     this.field = extractFieldFromDetails(info.details);
     this.fieldErrors = info.fieldErrors;
@@ -85,18 +87,24 @@ export class ApiError extends Error {
       error?: { code?: string; message?: string; details?: ErrorDetails };
     };
 
+    let endpoint: string | undefined = httpError.endpoint;
     status = httpError.status ?? httpError.response?.status;
 
     if (
       httpError.response?.data &&
       typeof httpError.response.data === 'object'
     ) {
-      const data = httpError.response.data as ApiErrorDetails;
+      const data = httpError.response.data as ApiErrorDetails & {
+        path?: string;
+      };
       if (data.error) {
         code = data.error.code;
         message = data.error.message;
         details = data.error.details;
         status = status ?? data.error.status;
+      }
+      if (data.path) {
+        endpoint = endpoint ?? data.path;
       }
     }
 
@@ -107,10 +115,14 @@ export class ApiError extends Error {
     if (!message && httpError.message) {
       message = httpError.message;
       try {
-        const parsed = JSON.parse(message);
+        const parsed = JSON.parse(message) as {
+          error?: { code?: string; message?: string; details?: ErrorDetails };
+          path?: string;
+        };
         if (parsed.error?.code) code = code ?? parsed.error.code;
         if (parsed.error?.message) message = parsed.error.message;
         if (parsed.error?.details) details = details ?? parsed.error.details;
+        if (parsed.path) endpoint = endpoint ?? parsed.path;
       } catch {
         void 0;
       }
@@ -122,7 +134,7 @@ export class ApiError extends Error {
       code,
       message,
       status,
-      endpoint: undefined,
+      endpoint,
       details,
       fieldErrors
     };
@@ -134,6 +146,10 @@ export class ApiError extends Error {
 
   getStatus(): number {
     return this.status;
+  }
+
+  getEndpoint(): string | undefined {
+    return this.endpoint;
   }
 
   getField(): string | undefined {

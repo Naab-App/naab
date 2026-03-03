@@ -25,9 +25,9 @@ export type TransferOwnershipStep = 'select' | 'password' | 'verify';
 
 const createPasswordSchema = (t: (key: string) => string) =>
   z.object({
-    password: z
-      .string()
-      .min(1, t('settings.clinic.transferOwnership.passwordRequired'))
+    password: z.string().refine((val) => val.trim().length > 0, {
+      message: t('settings.clinic.transferOwnership.passwordRequired')
+    })
   });
 
 type PasswordFormSchema = z.infer<ReturnType<typeof createPasswordSchema>>;

@@ -7,7 +7,6 @@ import type { DentistListResponse } from '@/api/dentists/types';
 import type { StaffRole } from '@/schemas/pages/_app/staff/edit-staff-dialog';
 import {
   IdentificationBadgeIcon,
-  LockKeyIcon,
   PencilSimpleIcon,
   TrashIcon,
   UserPlusIcon
@@ -425,16 +424,6 @@ export function useStaff(params: UseStaffParams) {
         const canEditDentist = isDentist && canUpdateDentist;
 
         return [
-          {
-            key: 'editPermissions',
-            label: t('staff.rowActions.editPermissions'),
-            icon: LockKeyIcon,
-            onClick: () =>
-              navigate({
-                to: '/staff/$memberId',
-                params: { memberId: staff.memberId }
-              })
-          },
           ...(canEditDentist
             ? [
                 {
@@ -462,7 +451,6 @@ export function useStaff(params: UseStaffParams) {
     [
       canDeleteStaffFn,
       canUpdateDentist,
-      navigate,
       openDeleteDialog,
       openEditDentistDialog,
       t

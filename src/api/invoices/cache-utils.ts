@@ -464,6 +464,7 @@ export interface DeleteInvoiceVariables {
 }
 
 export interface DeleteInvoiceOptimisticContext extends InvoiceOptimisticContext {
+  previousInvoiceLists: [readonly unknown[], InvoiceListResponse | undefined][];
   previousVisitLists: [readonly unknown[], VisitListResponse | undefined][];
   previousDashboardStats: DashboardStatsResponse | undefined;
 }
@@ -472,6 +473,13 @@ export async function onMutateDeleteInvoiceWithVisit(
   queryClient: QueryClient,
   variables: DeleteInvoiceVariables
 ): Promise<DeleteInvoiceOptimisticContext> {
+  const invoiceListQueries = queryClient.getQueriesData<InvoiceListResponse>({
+    queryKey: invoicesKeys.lists()
+  });
+  const previousInvoiceLists = invoiceListQueries.map(
+    ([key, data]) =>
+      [key, data] as [readonly unknown[], InvoiceListResponse | undefined]
+  );
   const baseContext = await onMutateDeleteInvoice(
     queryClient,
     variables.invoiceId
@@ -540,6 +548,7 @@ export async function onMutateDeleteInvoiceWithVisit(
 
   return {
     ...baseContext,
+    previousInvoiceLists,
     previousVisitLists,
     previousDashboardStats
   };
@@ -550,21 +559,35 @@ export function onErrorDeleteInvoiceWithVisit(
   variables: DeleteInvoiceVariables,
   context: DeleteInvoiceOptimisticContext | undefined
 ): void {
-  onErrorInvoice(queryClient, variables.invoiceId, context);
+  if (!context) {
+    onErrorInvoice(queryClient, variables.invoiceId, context);
+    restoreDashboardStats(queryClient, undefined);
 
-  if (context?.previousVisitLists) {
-    for (const [key, data] of context.previousVisitLists) {
-      queryClient.setQueryData(key, data);
-    }
+    return;
   }
 
-  if (context?.previousVisitLists && variables.visitId) {
+  for (const [key, data] of context.previousInvoiceLists) {
+    queryClient.setQueryData(key, data);
+  }
+
+  if (context.previousDetail) {
+    queryClient.setQueryData(
+      invoicesKeys.detail(variables.invoiceId),
+      context.previousDetail
+    );
+  }
+
+  for (const [key, data] of context.previousVisitLists) {
+    queryClient.setQueryData(key, data);
+  }
+
+  if (variables.visitId) {
     queryClient.invalidateQueries({
       queryKey: visitsKeys.detail(variables.visitId)
     });
   }
 
-  restoreDashboardStats(queryClient, context?.previousDashboardStats);
+  restoreDashboardStats(queryClient, context.previousDashboardStats);
 }
 
 export function onSettledDeleteInvoiceWithVisit(

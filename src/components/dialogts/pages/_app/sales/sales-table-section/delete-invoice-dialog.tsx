@@ -33,8 +33,6 @@ export function DeleteInvoiceDialog(props: DeleteInvoiceDialogProps) {
       title={t('sales.deleteInvoiceDialog.title')}
       description={description}
       icon={hasPayments ? WarningCircleIcon : undefined}
-      isLoading={props.deleteInvoiceDialog.isDeleting}
-      showCloseButton={!props.deleteInvoiceDialog.isDeleting}
       cancelLabel={t('sales.deleteInvoiceDialog.cancelButton')}
       confirmLabel={
         hasPayments

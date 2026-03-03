@@ -30,6 +30,10 @@ export function CashPaymentStep(props: CashPaymentStepProps) {
   const change = Math.max(0, cashAmount - amountDue);
 
   const handlePayClick = async () => {
+    if (props.paymentDialog.isInvoiceLoading) {
+      return false;
+    }
+
     const isValid = await cashPaymentStep.validate();
     if (!isValid) {
       return false;
@@ -56,6 +60,9 @@ export function CashPaymentStep(props: CashPaymentStepProps) {
             size="xl"
             className="flex-1 text-base font-medium"
             onClick={handlePayClick}
+            disabled={
+              cashPaymentStep.isLoading || props.paymentDialog.isInvoiceLoading
+            }
           >
             {t('sales.paymentDialog.cashStep.pay')}
           </Button>
