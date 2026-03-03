@@ -56,7 +56,7 @@ export const ProfileAvatar = memo(function ProfileAvatar(
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <TruncateText
           as="span"
-          className="text-sm md:text-base font-medium text-text-primary w-full min-w-0 max-w-full"
+          className="text-sm md:text-base font-medium text-text-primary w-fit min-w-0 max-w-full"
         >
           {profile.profileData.name || t('settings.profile.noName')}
         </TruncateText>

@@ -36,7 +36,7 @@ export function AppHeaderProfileTrigger(props: AppHeaderProfileTriggerProps) {
       <div className="hidden md:flex min-w-0 max-w-32 flex-col items-start overflow-hidden">
         <TruncateText
           as="p"
-          className="w-full min-w-0 max-w-full text-sm group-hover:text-primary duration-200 transition-colors"
+          className="w-fit min-w-0 max-w-full text-sm group-hover:text-primary duration-200 transition-colors"
         >
           {props.userName || t('settings.profile.noName')}
         </TruncateText>
