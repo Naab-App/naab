@@ -29,7 +29,6 @@ export function useServerAdvancedFilters(
     if (!options.initialFilterParam) return undefined;
 
     return decodeFiltersFromUrl(options.initialFilterParam) ?? undefined;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const initialBackendFilter = useMemo(() => {
@@ -38,9 +37,9 @@ export function useServerAdvancedFilters(
     return serializeFilterForBackend(initialRoot);
   }, [initialRoot]);
 
-  const [serializedFilter, setSerializedFilter] = useState<
-    string | undefined
-  >(initialBackendFilter);
+  const [serializedFilter, setSerializedFilter] = useState<string | undefined>(
+    initialBackendFilter
+  );
 
   const onFiltersChangeRef = useRef(options.onFiltersChange);
   onFiltersChangeRef.current = options.onFiltersChange;
@@ -56,9 +55,7 @@ export function useServerAdvancedFilters(
     onApply: handleApply
   });
 
-  const prevEncodedRef = useRef<string | undefined>(
-    options.initialFilterParam
-  );
+  const prevEncodedRef = useRef<string | undefined>(options.initialFilterParam);
 
   useEffect(() => {
     const snapshot = advancedFilters.getSnapshot();

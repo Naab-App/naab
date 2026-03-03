@@ -78,9 +78,9 @@ export const hooks = {
       mutationFn: functions.createAllergy,
       ...options,
       onMutate: (variables) => onMutateCreateAllergy(queryClient, variables),
-      onError: (error, variables, context) => {
+      onError: (error, variables, context, mutationContext) => {
         onErrorAllergy(queryClient, context);
-        options?.onError?.(error, variables, context);
+        options?.onError?.(error, variables, context, mutationContext);
       }
     });
   },
@@ -107,9 +107,9 @@ export const hooks = {
       ...options,
       onMutate: ({ allergyId, body }) =>
         onMutateUpdateAllergy(queryClient, allergyId, body),
-      onError: (error, variables, context) => {
+      onError: (error, variables, context, mutationContext) => {
         onErrorAllergy(queryClient, context);
-        options?.onError?.(error, variables, context);
+        options?.onError?.(error, variables, context, mutationContext);
       }
     });
   },
@@ -131,9 +131,9 @@ export const hooks = {
       },
       ...options,
       onMutate: (allergyId) => onMutateDeleteAllergy(queryClient, allergyId),
-      onError: (error, allergyId, context) => {
+      onError: (error, allergyId, context, mutationContext) => {
         onErrorAllergy(queryClient, context);
-        options?.onError?.(error, allergyId, context);
+        options?.onError?.(error, allergyId, context, mutationContext);
       }
     });
   },
@@ -160,13 +160,13 @@ export const hooks = {
       ...options,
       onMutate: ({ patientId, body }) =>
         onMutateAssignPatientAllergies(queryClient, patientId, body),
-      onError: (error, variables, context) => {
+      onError: (error, variables, context, mutationContext) => {
         onErrorPatientAllergy(queryClient, variables.patientId, context);
-        options?.onError?.(error, variables, context);
+        options?.onError?.(error, variables, context, mutationContext);
       },
-      onSettled: (data, error, variables, context) => {
+      onSettled: (data, error, variables, context, mutationContext) => {
         onSettledPatientAllergy(queryClient, variables.patientId);
-        options?.onSettled?.(data, error, variables, context);
+        options?.onSettled?.(data, error, variables, context, mutationContext);
       }
     });
   },
@@ -194,13 +194,13 @@ export const hooks = {
       ...options,
       onMutate: ({ patientId, allergyId }) =>
         onMutateRemovePatientAllergy(queryClient, patientId, allergyId),
-      onError: (error, variables, context) => {
+      onError: (error, variables, context, mutationContext) => {
         onErrorPatientAllergy(queryClient, variables.patientId, context);
-        options?.onError?.(error, variables, context);
+        options?.onError?.(error, variables, context, mutationContext);
       },
-      onSettled: (data, error, variables, context) => {
+      onSettled: (data, error, variables, context, mutationContext) => {
         onSettledPatientAllergy(queryClient, variables.patientId);
-        options?.onSettled?.(data, error, variables, context);
+        options?.onSettled?.(data, error, variables, context, mutationContext);
       }
     });
   }

@@ -14,7 +14,6 @@ import { DeleteConfirmationDialog } from '@/components/dialogts/common/delete-co
 import { SidebarLoadingOverlay } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-loading-overlay';
 import { SidebarVisitCard } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-visit-card';
 import type { VisitStockItem } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/tab-teeth-diagram';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   ContextMenu,
@@ -38,10 +37,7 @@ import {
   EmptyMedia,
   EmptyTitle
 } from '@/components/ui/empty';
-import type {
-  SidebarVisitsHook,
-  VisitFilter
-} from '@/hooks/pages/_app/patient-detail/sidebar-visits';
+import type { SidebarVisitsHook } from '@/hooks/pages/_app/patient-detail/sidebar-visits';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 
 interface SidebarVisitsProps {
@@ -76,56 +72,6 @@ function canPayVisitInvoice(visit: {
     visit.invoiceStatus !== 'paid' &&
     visit.invoiceStatus !== 'cancelled' &&
     !visit.id.startsWith('temp-')
-  );
-}
-
-const VISIT_FILTER_OPTIONS: VisitFilter[] = [
-  'mine',
-  'unpaid',
-  'paid',
-  'partial'
-];
-
-const INVOICE_FILTER_OPTIONS: VisitFilter[] = [
-  'mine',
-  'unpaid',
-  'paid',
-  'partial'
-];
-
-function VisitFilterBadges(props: {
-  activeFilters: Set<VisitFilter>;
-  toggleFilter: (filter: VisitFilter) => void;
-  currentDentistId: string | null;
-  t: SidebarVisitsHook['t'];
-  useVisits: boolean;
-}) {
-  const filterOptions = props.useVisits
-    ? VISIT_FILTER_OPTIONS
-    : INVOICE_FILTER_OPTIONS;
-  const labelPrefix = props.useVisits
-    ? 'teethDiagram.filters'
-    : 'teethDiagram.invoiceFilters';
-
-  return (
-    <div className="flex gap-1.5 overflow-x-auto hide-scrollbar px-2 py-2 border-b border-border-default">
-      {filterOptions.map((filter) => {
-        if (filter === 'mine' && !props.currentDentistId) return null;
-
-        const isActive = props.activeFilters.has(filter);
-
-        return (
-          <Badge
-            key={filter}
-            variant={isActive ? 'default' : 'outline'}
-            className="cursor-pointer shrink-0 select-none px-3 py-1 text-sm"
-            onClick={() => props.toggleFilter(filter)}
-          >
-            {props.t(`${labelPrefix}.${filter}`)}
-          </Badge>
-        );
-      })}
-    </div>
   );
 }
 
@@ -262,9 +208,6 @@ export function SidebarVisits(props: SidebarVisitsProps) {
     direction,
     isMobileSidebarOpen,
     setIsMobileSidebarOpen,
-    activeFilters,
-    toggleFilter,
-    currentDentistId,
     isFilterChanging,
     createVisit,
     isCreatingVisit
@@ -333,13 +276,6 @@ export function SidebarVisits(props: SidebarVisitsProps) {
     return (
       <>
         <div className="flex flex-col w-90 shrink-0 m-2.5 border border-border-default rounded-lg bg-background-base overflow-hidden">
-          {/* <VisitFilterBadges
-            activeFilters={activeFilters}
-            toggleFilter={toggleFilter}
-            currentDentistId={currentDentistId}
-            t={t}
-            useVisits={useVisits}
-          /> */}
           <div className="relative flex-1 min-h-0 h-full">
             <SidebarLoadingOverlay visible={isFilterChanging} />
             <div className="h-full">
@@ -424,13 +360,6 @@ export function SidebarVisits(props: SidebarVisitsProps) {
                 <XIcon className="size-5" />
               </DrawerClose>
             </DrawerHeader>
-            {/* <VisitFilterBadges
-              activeFilters={activeFilters}
-              toggleFilter={toggleFilter}
-              currentDentistId={currentDentistId}
-              t={t}
-              useVisits={useVisits}
-            /> */}
             <div className="relative flex-1 min-h-0">
               <SidebarLoadingOverlay visible={isFilterChanging} />
               <div className="h-full overflow-y-auto hide-scrollbar">

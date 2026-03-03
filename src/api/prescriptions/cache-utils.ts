@@ -26,9 +26,7 @@ export type PrescriptionOptimisticContext = OptimisticContext<
 >;
 
 function getDentistNameFromCache(queryClient: QueryClient): string | null {
-  const session = queryClient.getQueryData<SessionCacheData>(
-    authKeys.session
-  );
+  const session = queryClient.getQueryData<SessionCacheData>(authKeys.session);
 
   return session?.data?.user?.name ?? null;
 }

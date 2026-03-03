@@ -13,11 +13,7 @@ import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-d
 import { useDialogsStore } from '@/stores/dialogs/store';
 import { getApiErrorMessage } from '@/utils/common/handle-api-error';
 
-export type VisitFilter =
-  | 'mine'
-  | 'unpaid'
-  | 'paid'
-  | 'partial';
+export type VisitFilter = 'mine' | 'unpaid' | 'paid' | 'partial';
 
 export type SidebarVisitsHook = ReturnType<typeof useSidebarVisits>;
 
@@ -33,8 +29,6 @@ function getVisitSortTimestamp(visit: VisitResponse): number {
 
   return Number.isFinite(parsed) ? parsed : 0;
 }
-
-const PAYMENT_FILTERS: VisitFilter[] = ['unpaid', 'paid', 'partial'];
 
 function buildFiltersFromSet(
   activeFilters: Set<VisitFilter>,
@@ -210,22 +204,20 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
     setActiveFilters(() => {
       const next = new Set<VisitFilter>();
       onFiltersChange(buildFiltersFromSet(next, diagram.defaultDentistId));
+
       return next;
     });
   }, [diagram.defaultDentistId, onFiltersChange]);
 
-  const showHiddenVisitToast = useCallback(
-    () => {
-      toast.info(t('teethDiagram.visitCreatedHidden'), {
-        description: t('teethDiagram.visitCreatedHiddenByFilter'),
-        action: {
-          label: t('teethDiagram.showAllVisits'),
-          onClick: clearAllFilters
-        }
-      });
-    },
-    [clearAllFilters, t]
-  );
+  const showHiddenVisitToast = useCallback(() => {
+    toast.info(t('teethDiagram.visitCreatedHidden'), {
+      description: t('teethDiagram.visitCreatedHiddenByFilter'),
+      action: {
+        label: t('teethDiagram.showAllVisits'),
+        onClick: clearAllFilters
+      }
+    });
+  }, [clearAllFilters, t]);
 
   const handleCreateVisit = useCallback(() => {
     const result = diagram.createVisit();

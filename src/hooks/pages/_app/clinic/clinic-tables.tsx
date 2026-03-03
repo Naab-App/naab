@@ -113,13 +113,15 @@ export function useClinicTables() {
     fields: clinicDentistFilterFields,
     feature: 'clinic-dentists',
     initialFilterParam: dentistFilterParam,
-    onFiltersChange: tabFilter === 'top-doctors' ? handleFiltersChange : undefined
+    onFiltersChange:
+      tabFilter === 'top-doctors' ? handleFiltersChange : undefined
   });
   const transactionServerFilters = useServerAdvancedFilters({
     fields: clinicTransactionFilterFields,
     feature: 'clinic-transactions',
     initialFilterParam: transactionFilterParam,
-    onFiltersChange: tabFilter === 'transactions' ? handleFiltersChange : undefined
+    onFiltersChange:
+      tabFilter === 'transactions' ? handleFiltersChange : undefined
   });
   const expenseServerFilters = useServerAdvancedFilters({
     fields: clinicExpenseFilterFields,
