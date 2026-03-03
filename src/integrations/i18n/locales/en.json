@@ -616,7 +616,9 @@
       "googleButton": "Continue with Google",
       "googleLogoAlt": "Google logo",
       "facebookButton": "Continue with Facebook",
-      "facebookLogoAlt": "Facebook logo"
+      "facebookLogoAlt": "Facebook logo",
+      "emailWhitelistBadge": "Email sign-up is not available right now.",
+      "emailSignUpDisabledTooltip": "Email sign-up is not enabled right now. Continue with Google."
     },
     "formFooter": {
       "accountPrompt": "Already have an account?",

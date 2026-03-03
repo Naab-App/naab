@@ -621,7 +621,9 @@
       "googleButton": "متابعة باستخدام جوجل",
       "googleLogoAlt": "شعار جوجل",
       "facebookButton": "متابعة باستخدام فيسبوك",
-      "facebookLogoAlt": "شعار فيسبوك"
+      "facebookLogoAlt": "شعار فيسبوك",
+      "emailWhitelistBadge": "التسجيل بالبريد الإلكتروني غير متاح حالياً.",
+      "emailSignUpDisabledTooltip": "التسجيل بالبريد الإلكتروني غير مفعّل حالياً. تابع باستخدام جوجل."
     },
     "formFooter": {
       "accountPrompt": "هل لديك حساب بالفعل؟",
