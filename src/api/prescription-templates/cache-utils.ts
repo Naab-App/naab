@@ -54,4 +54,13 @@ export const onMutateCreateTemplate = cacheUtils.onMutateCreate;
 export const onMutateUpdateTemplate = cacheUtils.onMutateUpdate;
 export const onMutateDeleteTemplate = cacheUtils.onMutateDelete;
 export const onErrorTemplate = cacheUtils.onError;
-export const onSettledTemplate = cacheUtils.onSettled;
+export const setCreatedTemplateFromResponse = cacheUtils.setCreatedFromResponse;
+
+export function onSettledTemplate(
+  _queryClient: ReturnType<
+    typeof import('@tanstack/react-query').useQueryClient
+  >,
+  _templateId?: string
+): void {
+  // No invalidation: optimistic updates handle cache. Avoids loading overlay on create/update/delete.
+}

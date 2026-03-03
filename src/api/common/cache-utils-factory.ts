@@ -8,6 +8,7 @@ export interface OptimisticContext<
   previousDetail: TDetail | undefined;
   previousLists: Map<string, TList>;
   previousSummaries?: Map<string, TSummaryList>;
+  tempId?: string;
 }
 
 export interface PaginatedListResponse<T> {
@@ -24,11 +25,17 @@ export interface SummaryListResponse<T> {
   data: T[];
 }
 
-export interface SummaryConfig<TSummaryItem, TCreate, TUpdate> {
+export interface SummaryConfig<
+  TSummaryItem,
+  TCreate,
+  TUpdate,
+  TDetail = unknown
+> {
   keys: {
     summaries: () => readonly unknown[];
   };
-  createOptimisticSummary?: (newItem: TCreate) => TSummaryItem;
+  createOptimisticSummary?: (newItem: TCreate, tempId?: string) => TSummaryItem;
+  createSummaryFromResponse?: (data: TDetail) => TSummaryItem;
   getSummaryId?: (item: TSummaryItem) => string;
   shouldUpdateSummary?: (updates: Partial<TUpdate>) => boolean;
   updateSummaryItem?: (
@@ -41,7 +48,8 @@ export interface CacheUtilsConfig<
   TListItem,
   TCreate,
   TUpdate,
-  TSummaryItem = unknown
+  TSummaryItem = unknown,
+  TDetail = TListItem
 > {
   keys: {
     all: readonly unknown[];
@@ -50,7 +58,7 @@ export interface CacheUtilsConfig<
   };
   createOptimisticItem?: (newItem: TCreate) => TListItem;
   getItemId?: (item: TListItem) => string;
-  summary?: SummaryConfig<TSummaryItem, TCreate, TUpdate>;
+  summary?: SummaryConfig<TSummaryItem, TCreate, TUpdate, TDetail>;
   additionalInvalidations?: (queryClient: QueryClient) => void;
 }
 
@@ -63,7 +71,9 @@ export function createCacheUtils<
   TSummaryItem = unknown,
   TSummaryList extends SummaryListResponse<TSummaryItem> =
     SummaryListResponse<TSummaryItem>
->(config: CacheUtilsConfig<TListItem, TCreate, TUpdate, TSummaryItem>) {
+>(
+  config: CacheUtilsConfig<TListItem, TCreate, TUpdate, TSummaryItem, TDetail>
+) {
   const {
     keys,
     createOptimisticItem,
@@ -131,8 +141,10 @@ export function createCacheUtils<
     }
     const previousLists = saveListQueries(queryClient);
     const previousSummaries = saveSummaryQueries(queryClient);
+    let tempId: string | undefined;
     if (createOptimisticItem) {
       const optimisticItem = createOptimisticItem(newItem);
+      tempId = getItemId(optimisticItem);
       queryClient.setQueriesData<TList>({ queryKey: keys.lists() }, (old) => {
         if (!old) return old;
 
@@ -144,7 +156,10 @@ export function createCacheUtils<
       });
     }
     if (summary?.createOptimisticSummary) {
-      const optimisticSummary = summary.createOptimisticSummary(newItem);
+      const optimisticSummary = summary.createOptimisticSummary(
+        newItem,
+        tempId
+      );
       queryClient.setQueriesData<TSummaryList>(
         { queryKey: summary.keys.summaries() },
         (old) => {
@@ -161,8 +176,46 @@ export function createCacheUtils<
     return {
       previousDetail: undefined,
       previousLists,
-      previousSummaries
+      previousSummaries,
+      tempId
     };
+  }
+
+  function setCreatedFromResponse(
+    queryClient: QueryClient,
+    tempId: string,
+    data: TDetail
+  ): void {
+    queryClient.setQueryData<TDetail>(
+      keys.detail((data as { id: string }).id),
+      data
+    );
+    queryClient.setQueriesData<TList>({ queryKey: keys.lists() }, (old) => {
+      if (!old) return old;
+
+      return {
+        ...old,
+        data: old.data.map((item) =>
+          getItemId(item) === tempId ? (data as unknown as TListItem) : item
+        )
+      } as TList;
+    });
+    if (summary?.createSummaryFromResponse) {
+      const summaryItem = summary.createSummaryFromResponse(data);
+      queryClient.setQueriesData<TSummaryList>(
+        { queryKey: summary.keys.summaries() },
+        (old) => {
+          if (!old) return old;
+
+          return {
+            ...old,
+            data: old.data.map((item) =>
+              getSummaryId(item) === tempId ? summaryItem : item
+            )
+          } as TSummaryList;
+        }
+      );
+    }
   }
 
   async function onMutateUpdate(
@@ -322,6 +375,9 @@ export function createCacheUtils<
     onMutateUpdate,
     onMutateDelete,
     onError,
-    onSettled
+    onSettled,
+    setCreatedFromResponse: createOptimisticItem
+      ? setCreatedFromResponse
+      : undefined
   };
 }

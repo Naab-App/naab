@@ -58,9 +58,13 @@ const cacheUtils = createCacheUtils<
   }),
   summary: {
     keys: { summaries: patientsKeys.summaries },
-    createOptimisticSummary: (newPatient) => ({
-      id: crypto.randomUUID(),
+    createOptimisticSummary: (newPatient, tempId) => ({
+      id: tempId ?? crypto.randomUUID(),
       fullName: newPatient.fullName
+    }),
+    createSummaryFromResponse: (data) => ({
+      id: data.id,
+      fullName: data.fullName
     }),
     shouldUpdateSummary: (updates) => updates.fullName !== undefined,
     updateSummaryItem: (item, updates) => ({
@@ -82,3 +86,4 @@ export const onMutateCreatePatient = cacheUtils.onMutateCreate;
 export const onMutateUpdatePatient = cacheUtils.onMutateUpdate;
 export const onMutateDeletePatient = cacheUtils.onMutateDelete;
 export const onErrorPatient = cacheUtils.onError;
+export const setPatientCreatedFromResponse = cacheUtils.setCreatedFromResponse!;

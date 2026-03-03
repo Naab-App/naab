@@ -8,16 +8,16 @@ Naab is a dental clinic management SPA (React 19 + Vite 7 + TypeScript). This is
 
 ### Quick Reference
 
-| Task | Command |
-|------|---------|
-| Install deps | `bun install` |
-| Dev server | `bun run dev` (port 3000) |
-| Lint | `bun run lint` |
-| Lint + fix | `bun run lint:fix` |
-| Type check | `bun run tsc` |
-| Format check | `bun run format:check` |
-| All checks | `bun run check` |
-| Build | `bun run build` |
+| Task         | Command                   |
+| ------------ | ------------------------- |
+| Install deps | `bun install`             |
+| Dev server   | `bun run dev` (port 3000) |
+| Lint         | `bun run lint`            |
+| Lint + fix   | `bun run lint:fix`        |
+| Type check   | `bun run tsc`             |
+| Format check | `bun run format:check`    |
+| All checks   | `bun run check`           |
+| Build        | `bun run build`           |
 
 ### Environment Variables
 
@@ -36,6 +36,7 @@ No `.env.example` is committed. Without `VITE_API_BASE_URL` pointing to a runnin
 The backend repo can be cloned alongside this project for full-stack local development. It runs on **port 5050** (Hono + Bun) with PostgreSQL on port 15432 via Docker Compose.
 
 **Setup summary (if backend is needed):**
+
 1. Clone `naab-be` into `/workspace/naab-be` (requires SSH deploy key or repo access)
 2. `cd /workspace/naab-be && bun install`
 3. Create `/workspace/naab-be/.env` (ask the user for credentials — includes DB, Stripe, AWS, Google OAuth, etc.)
@@ -44,9 +45,11 @@ The backend repo can be cloned alongside this project for full-stack local devel
 6. `bun run dev` (starts backend with hot reload)
 
 **Test account:** After creating a user via sign-up, email verification must be bypassed manually:
+
 ```sql
 sudo docker exec dms-postgres psql -U dms_user -d dms_db -c "UPDATE \"user\" SET email_verified = true WHERE email = 'YOUR_EMAIL';"
 ```
+
 Email OTP delivery requires real AWS SES credentials and will not work with placeholder values.
 
 ### Known Issue

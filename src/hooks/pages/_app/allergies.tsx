@@ -371,11 +371,7 @@ export function useAllergies(params: UseAllergiesParams) {
     action,
     rowActions,
     labels,
-    isFetching:
-      (params.isFetching ?? false) ||
-      createAllergyMutation.isPending ||
-      updateAllergyMutation.isPending ||
-      deleteAllergyMutation.isPending,
+    isFetching: params.isFetching ?? false,
     tabFilter: params.tabFilter ?? 'all',
     handleTabFilterChange: params.onTabFilterChange,
     handleRowClick: canUpdateAllergies ? handleRowClick : undefined,

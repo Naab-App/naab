@@ -6,7 +6,8 @@ import {
   onMutateCreateTemplate,
   onMutateDeleteTemplate,
   onMutateUpdateTemplate,
-  onSettledTemplate
+  onSettledTemplate,
+  setCreatedTemplateFromResponse
 } from './cache-utils';
 import { keys } from './keys';
 import { functions } from './requests';
@@ -69,6 +70,9 @@ export const hooks = {
         functions.createTemplate(body),
       onMutate: (variables) => onMutateCreateTemplate(queryClient, variables),
       onSuccess: (data, variables, context) => {
+        if (context?.tempId && setCreatedTemplateFromResponse) {
+          setCreatedTemplateFromResponse(queryClient, context.tempId, data);
+        }
         callbacks?.onSuccess?.(data, variables, context);
       },
       onError: (error, variables, context) => {

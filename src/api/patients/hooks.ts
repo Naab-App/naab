@@ -10,7 +10,8 @@ import {
   type PatientOptimisticContext,
   onErrorPatient,
   onMutateCreatePatient,
-  onMutateUpdatePatient
+  onMutateUpdatePatient,
+  setPatientCreatedFromResponse
 } from './cache-utils';
 import { keys } from './keys';
 import { functions } from './requests';
@@ -127,6 +128,9 @@ export const hooks = {
         return context;
       },
       onSuccess: (data, variables, context) => {
+        if (context?.tempId) {
+          setPatientCreatedFromResponse(queryClient, context.tempId, data);
+        }
         options?.onSuccess?.(data, variables, context);
       },
       onError: (error, variables, context) => {
