@@ -1,5 +1,6 @@
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { DotsSixVerticalIcon } from '@phosphor-icons/react';
 import { TableHead } from '@/components/ui/table';
 import { cn } from '@/utils/common/cn';
 
@@ -39,15 +40,27 @@ export function DraggableTableHeader(props: DraggableTableHeaderProps) {
       style={style}
       className={cn(
         props.className,
-        !props.disabled && 'group/drag-header touch-none select-none',
+        !props.disabled && 'group/drag-header',
         sortable.isDragging &&
           'bg-primary/6 shadow-sm ring-1 ring-primary/15 rounded-t-md'
       )}
       aria-sort={props.ariaSort}
       {...sortable.attributes}
-      {...sortable.listeners}
     >
-      {props.children}
+      {!props.disabled && (
+        <span
+          ref={sortable.setActivatorNodeRef}
+          className={cn(
+            'inline-flex shrink-0 cursor-grab active:cursor-grabbing touch-none select-none rounded p-0.5 text-text-tertiary transition-colors',
+            sortable.isDragging && 'text-text-primary'
+          )}
+          {...sortable.listeners}
+          aria-hidden
+        >
+          <DotsSixVerticalIcon className="size-4" weight="bold" />
+        </span>
+      )}
+      <span className="min-w-0 flex-1">{props.children}</span>
     </TableHead>
   );
 }

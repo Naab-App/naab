@@ -358,10 +358,7 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
                   <DraggableTableHeader
                     key={headerModel.header.id}
                     id={headerModel.header.column.id}
-                    className={cn(
-                      baseClasses,
-                      'relative cursor-grab active:cursor-grabbing'
-                    )}
+                    className={cn(baseClasses, 'relative flex items-center gap-1')}
                     style={{
                       width: headerModel.width,
                       minWidth: headerModel.minWidth
