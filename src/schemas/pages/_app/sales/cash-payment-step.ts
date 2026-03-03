@@ -11,7 +11,7 @@ export function createCashPaymentSchema(t: TFunction) {
         message: t('sales.paymentDialog.cashStep.amountMustBeGreaterThanZero')
       })
       .max(MAX_AMOUNT, {
-        message: t('sales.paymentDialog.cashStep.amountMax')
+        message: t('common.validation.numberExceededMax')
       })
   });
 }

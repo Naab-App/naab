@@ -77,6 +77,9 @@
         "invalidTimeFormat": "صيغة الوقت غير صحيحة (ساعة : دقيقة ص/م)"
       }
     },
+    "validation": {
+      "numberExceededMax": "لقد تجاوزت الحد الأقصى"
+    },
     "dataTable": {
       "documents_zero": "{{count}} مستندات",
       "documents_one": "{{count}} مستند",
@@ -882,7 +885,6 @@
       "validation": {
         "roleRequired": "يرجى اختيار الدور",
         "commissionRateMin": "يجب أن تكون نسبة العمولة 0% على الأقل",
-        "commissionRateMax": "يجب ألا تتجاوز نسبة العمولة 100%",
         "commissionRateInteger": "يجب أن تكون نسبة العمولة رقماً صحيحاً (بدون كسور عشرية)"
       }
     },
@@ -1293,8 +1295,11 @@
       "tagsHint": "افصل بين الوسوم بفواصل",
       "assetValue": "قيمة الوحدة",
       "price": "السعر",
+      "pricePlaceholder": "أدخل السعر",
       "branchStockSimple": "مخزون الفروع",
       "lowStockThreshold": "حد المخزون المنخفض",
+      "lowStockThresholdPlaceholder": "أدخل حد المخزون المنخفض",
+      "quantityPlaceholder": "أدخل الكمية",
       "lowStockThresholdDescription": "سيتم تصنيف الصنف كمخزون منخفض عندما تصل الكمية إلى هذه القيمة أو أقل.",
       "branch": "الفرع",
       "selectBranch": "اختر فرعاً",
@@ -1832,8 +1837,7 @@
         "endTimeRequired": "وقت الانتهاء مطلوب",
         "endAfterStart": "يجب أن يكون وقت الانتهاء بعد وقت البدء",
         "notesMax": "يجب ألا تتجاوز الملاحظات 200 حرف",
-        "durationMin": "يجب أن تكون المدة 15 دقيقة على الأقل",
-        "durationMax": "يجب ألا تتجاوز المدة 480 دقيقة"
+        "durationMin": "يجب أن تكون المدة 15 دقيقة على الأقل"
       }
     },
     "patientInformation": {
@@ -3084,7 +3088,6 @@
         "notes": "ملاحظات (اختياري)",
         "notesPlaceholder": "أدخل الملاحظات",
         "amountMustBeGreaterThanZero": "يجب أن يكون المبلغ أكبر من صفر",
-        "amountMax": "يجب ألا يتجاوز المبلغ {{max}}",
         "pay": "اكمال الدفع"
       },
       "successStep": {
@@ -3818,7 +3821,6 @@
         "priceRequired": "السعر مطلوب",
         "priceInteger": "السعر يجب أن يكون رقماً صحيحاً",
         "priceMin": "السعر لا يمكن أن يكون سالباً",
-        "priceMax": "السعر مرتفع جداً",
         "descriptionMax": "الوصف يجب ألا يتجاوز 1000 حرف",
         "colorRequired": "اللون مطلوب",
         "colorInvalid": "اللون يجب أن يكون بصيغة hex مثل #AABBCC"

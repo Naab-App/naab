@@ -311,7 +311,7 @@ function SelectTrigger(
             {children}
           </TruncateText>
         ) : (
-          <span className="flex-1 min-w-0 text-start truncate">{children}</span>
+          <span className="min-w-0 text-start truncate">{children}</span>
         )}
         <CaretDownIcon
           className="size-4 opacity-50 shrink-0"
@@ -345,7 +345,7 @@ function SelectTrigger(
           {children}
         </TruncateText>
       ) : (
-        <span className="flex-1 min-w-0 text-start truncate">{children}</span>
+        <span className="min-w-0 text-start truncate">{children}</span>
       )}
       <SelectPrimitive.Icon asChild>
         <CaretDownIcon
@@ -542,7 +542,7 @@ function SelectItem(props: React.ComponentProps<typeof SelectPrimitive.Item>) {
         )}
         onClick={() => mobileContext.onValueChange?.(value, labelText)}
       >
-        <span className="flex-1 min-w-0 text-start truncate">{children}</span>
+        <span className="min-w-0 text-start truncate">{children}</span>
         {isSelected && <CheckIcon className="size-5 shrink-0" weight="bold" />}
       </button>
     );

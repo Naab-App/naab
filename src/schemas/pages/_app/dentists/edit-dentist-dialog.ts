@@ -7,14 +7,17 @@ export function createEditDentistFormSchema(t: TFunction) {
       .number()
       .int({
         message: t(
-          'dentists.editDentistDialog.validation.commissionRateInteger'
+          'common.validation.numberExceededMax'
         )
       })
       .min(0, {
         message: t('dentists.editDentistDialog.validation.commissionRateMin')
       })
       .max(100, {
-        message: t('dentists.editDentistDialog.validation.commissionRateMax')
+        message: t('common.validation.numberExceededMax')
+      })
+      .max(99999, {
+        message: t('common.validation.numberExceededMax')
       })
       .nullish(),
     color: z.string().regex(/^#[0-9a-fA-F]{6}$/)

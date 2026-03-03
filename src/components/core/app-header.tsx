@@ -126,15 +126,15 @@ export function AppHeader() {
           className="hidden md:flex items-center gap-x-2"
         >
           {breadcrumbs.items.map((item, index) => (
-            <div key={item.href} className="flex items-center gap-x-2">
+            <div key={item.href} className="flex items-center gap-x-1">
               <Button
                 variant="link"
                 size="link"
                 className={cn(
-                  'text-sm gap-x-1 px-2 py-1 rounded-md transition-colors duration-150',
+                  'text-sm gap-x-1 rounded-md transition-colors duration-150',
                   item.isCurrent
                     ? 'text-secondary-foreground cursor-default'
-                    : 'text-text-secondary hover:bg-secondary hover:text-secondary-foreground active:bg-secondary-active focus-visible:bg-secondary focus-visible:text-secondary-foreground'
+                    : 'text-text-secondary hover:text-secondary-foreground focus-visible:text-secondary-foreground'
                 )}
                 prefixIcon={item.icon}
                 onClick={(e) =>

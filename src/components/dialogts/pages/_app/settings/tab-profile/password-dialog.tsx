@@ -48,7 +48,7 @@ export function PasswordDialog(props: PasswordDialogProps) {
           onSubmit={passwordDialog.onPasswordSubmit}
           className="flex flex-col"
         >
-          <div className="px-6 py-4 flex flex-col gap-y-4">
+          <div className="px-6 pb-4 flex flex-col gap-y-4">
             <p className="text-sm text-text-secondary">
               {t('settings.password.passwordStepDescription')}
             </p>
@@ -57,9 +57,6 @@ export function PasswordDialog(props: PasswordDialogProps) {
               name="password"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel required>
-                    {t('settings.password.passwordLabel')}
-                  </FormLabel>
                   <FormControl>
                     <PasswordInput
                       {...field}

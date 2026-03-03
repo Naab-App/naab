@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { SettingsTab } from '@/@types/pages/_app/settings';
 import { api } from '@/api';
 import {
@@ -8,7 +8,7 @@ import {
   resolveLanguagePreference
 } from '@/integrations/i18n/config';
 import type { AppearanceFormSchema } from '@/schemas/pages/_app/settings/appearance';
-import { appearanceFormSchema } from '@/schemas/pages/_app/settings/appearance';
+import { createAppearanceFormSchema } from '@/schemas/pages/_app/settings/appearance';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
@@ -89,6 +89,10 @@ export function useSettings() {
     )
   );
 
+  const appearanceFormSchema = useMemo(
+    () => createAppearanceFormSchema(t),
+    [t]
+  );
   const form = useForm<AppearanceFormSchema>({
     defaultValues: getAppearanceDefaults(store.appearance),
     resolver: zodResolver(appearanceFormSchema) as never,

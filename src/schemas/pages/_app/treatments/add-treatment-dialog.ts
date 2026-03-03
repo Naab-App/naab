@@ -32,13 +32,13 @@ export function createAddTreatmentFormSchema(t: TFunction) {
             message: priceRequiredMessage
           })
           .int({
-            message: t('treatments.addTreatmentDialog.validation.priceInteger')
+            message: t('common.validation.numberExceededMax')
           })
           .min(0, {
             message: t('treatments.addTreatmentDialog.validation.priceMin')
           })
-          .max(1_000_000, {
-            message: t('treatments.addTreatmentDialog.validation.priceMax')
+          .max(99999, {
+            message: t('common.validation.numberExceededMax')
           })
       ])
       .refine((v) => v !== '' && v !== undefined, {
@@ -54,7 +54,11 @@ export function createAddTreatmentFormSchema(t: TFunction) {
         message: t('treatments.addTreatmentDialog.validation.colorInvalid')
       }),
     isActive: z.boolean(),
-    sortOrder: z.number().int().min(0)
+    sortOrder: z
+      .number()
+      .int()
+      .min(0)
+      .max(99999, { message: t('common.validation.numberExceededMax') })
   });
 }
 

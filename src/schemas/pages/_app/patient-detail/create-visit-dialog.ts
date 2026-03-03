@@ -40,10 +40,10 @@ export function createVisitFormSchema(t: TFunction) {
           )
         })
         .max(480, {
-          message: t(
-            'patientDetail.createVisitDialog.validation.durationMax',
-            'Duration must be at most 480 minutes'
-          )
+          message: t('common.validation.numberExceededMax')
+        })
+        .max(99999, {
+          message: t('common.validation.numberExceededMax')
         })
         .optional(),
       date: z.string().optional().default(''),

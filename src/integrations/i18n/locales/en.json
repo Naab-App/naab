@@ -88,6 +88,9 @@
         "invalidTimeFormat": "Invalid time format (HH : MM AM/PM)"
       }
     },
+    "validation": {
+      "numberExceededMax": "You have exceeded the maximum amount"
+    },
     "dataTable": {
       "documents_one": "{{count}} document",
       "documents_other": "{{count}} documents",
@@ -869,7 +872,6 @@
       "validation": {
         "roleRequired": "Please select a role",
         "commissionRateMin": "Commission rate must be at least 0%",
-        "commissionRateMax": "Commission rate must be at most 100%",
         "commissionRateInteger": "Commission rate must be a whole number (no decimals)"
       }
     },
@@ -1252,8 +1254,11 @@
       "tagsHint": "Separate tags with commas",
       "assetValue": "Asset Value (per unit)",
       "price": "Price",
+      "pricePlaceholder": "Enter price",
       "branchStockSimple": "Branch Stock",
       "lowStockThreshold": "Low Stock Threshold",
+      "lowStockThresholdPlaceholder": "Enter low stock threshold",
+      "quantityPlaceholder": "Enter quantity",
       "lowStockThresholdDescription": "Item will be marked as low stock when quantity falls to or below this value.",
       "branch": "Branch",
       "selectBranch": "Select a branch",
@@ -1779,8 +1784,7 @@
         "endTimeRequired": "End time is required",
         "endAfterStart": "End time must be after start time",
         "notesMax": "Notes must be at most 200 characters",
-        "durationMin": "Duration must be at least 15 minutes",
-        "durationMax": "Duration must be at most 480 minutes"
+        "durationMin": "Duration must be at least 15 minutes"
       }
     },
     "patientInformation": {
@@ -2971,7 +2975,6 @@
         "notes": "Notes (Optional)",
         "notesPlaceholder": "Add a comment or note...",
         "amountMustBeGreaterThanZero": "Amount must be greater than zero",
-        "amountMax": "Amount must be at most {{max}}",
         "pay": "Pay"
       },
       "successStep": {
@@ -3649,7 +3652,6 @@
         "priceRequired": "Price is required",
         "priceInteger": "Price must be a whole number",
         "priceMin": "Price cannot be negative",
-        "priceMax": "Price is too high",
         "descriptionMax": "Description must be at most 1000 characters",
         "colorRequired": "Color is required",
         "colorInvalid": "Color must be a valid hex code like #AABBCC"

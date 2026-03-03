@@ -43,6 +43,7 @@ export function createStockFormSchema(t: TFunction) {
     }),
     assetValue: z
       .number({ message: t('stock.form.validation.priceRequired') })
+      .max(99999, { message: t('common.validation.numberExceededMax') })
       .nullable()
       .refine((val) => val !== null, {
         message: t('stock.form.validation.priceRequired')
@@ -52,16 +53,18 @@ export function createStockFormSchema(t: TFunction) {
       }),
     lowStockThreshold: z
       .number()
-      .int({ message: t('stock.form.validation.lowStockThresholdInteger') })
+      .int({ message: t('common.validation.numberExceededMax') })
       .min(0, { message: t('stock.form.validation.minZero') })
+      .max(99999, { message: t('common.validation.numberExceededMax') })
       .nullable(),
     branchStocks: z.array(
       z.object({
         branchId: z.string().uuid(),
         quantity: z
           .number()
-          .int({ message: t('stock.form.validation.quantityInteger') })
+          .int({ message: t('common.validation.numberExceededMax') })
           .min(0, { message: t('stock.form.validation.minZero') })
+          .max(99999, { message: t('common.validation.numberExceededMax') })
           .nullable()
       })
     )
