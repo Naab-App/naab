@@ -232,7 +232,9 @@ export function StockFormPage(props: StockFormPageProps) {
                                 <Input
                                   type="number"
                                   size="xl"
-                                  placeholder={t('stock.form.lowStockThresholdPlaceholder')}
+                                  placeholder={t(
+                                    'stock.form.lowStockThresholdPlaceholder'
+                                  )}
                                   {...field}
                                   value={field.value ?? ''}
                                   onChange={(e) => {
@@ -290,7 +292,9 @@ export function StockFormPage(props: StockFormPageProps) {
                                     <Input
                                       type="number"
                                       size="md"
-                                      placeholder={t('stock.form.quantityPlaceholder')}
+                                      placeholder={t(
+                                        'stock.form.quantityPlaceholder'
+                                      )}
                                       value={field.value ?? ''}
                                       onChange={(e) => {
                                         const value = e.target.value;

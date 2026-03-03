@@ -6,9 +6,7 @@ export function createEditDentistFormSchema(t: TFunction) {
     commissionRate: z
       .number()
       .int({
-        message: t(
-          'common.validation.numberExceededMax'
-        )
+        message: t('common.validation.numberExceededMax')
       })
       .min(0, {
         message: t('dentists.editDentistDialog.validation.commissionRateMin')
