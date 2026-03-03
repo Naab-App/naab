@@ -419,14 +419,19 @@ function createSnapshot(
 function createAdvancedFiltersController(
   initialFields: FilterFieldDefinition[],
   featureName: string | undefined,
-  getOnApply: () => ((serializedFilter: string | undefined) => void) | undefined,
+  getOnApply: () =>
+    | ((serializedFilter: string | undefined) => void)
+    | undefined,
   initialRoot?: FilterGroup
 ): AdvancedFiltersController {
   const listeners = new Set<StoreListener>();
-  const hasInitialRoot = initialRoot !== undefined && initialRoot.items.length > 0;
+  const hasInitialRoot =
+    initialRoot !== undefined && initialRoot.items.length > 0;
   let state: AdvancedFiltersState = {
     draftRoot: hasInitialRoot ? initialRoot : createRootGroup(),
-    appliedRoot: hasInitialRoot ? cloneRootGroup(initialRoot) : createRootGroup(),
+    appliedRoot: hasInitialRoot
+      ? cloneRootGroup(initialRoot)
+      : createRootGroup(),
     isActive: hasInitialRoot,
     fields: initialFields,
     savedFilter: null

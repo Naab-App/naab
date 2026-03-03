@@ -102,8 +102,7 @@ export function useInviteMemberDialog() {
     }
   });
 
-  const isMutating =
-    inviteMutation.isPending || inviteByCodeMutation.isPending;
+  const isMutating = inviteMutation.isPending || inviteByCodeMutation.isPending;
   const isSubmitting = isMutating || isSuccessClosing;
 
   return {

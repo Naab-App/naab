@@ -153,6 +153,7 @@ function FilterBuilderContent(
   useEffect(() => {
     if (isInitialRenderRef.current) {
       isInitialRenderRef.current = false;
+
       return;
     }
 

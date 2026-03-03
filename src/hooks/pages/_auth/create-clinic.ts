@@ -46,7 +46,7 @@ export function useCreateClinic() {
   const { t } = useTranslation();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const stableProfile = useStableSessionProfile();
+  const stableSessionProfile = useStableSessionProfile();
   const closeDialog = useDialogsStore((state) => state.close);
   const createClinicMutation = api.clinics.hooks.useCreateClinic();
   const switchClinicMutation = api.clinics.hooks.useSwitchClinic();
@@ -153,7 +153,7 @@ export function useCreateClinic() {
   const isValid = form.formState.isValid && clinicName.length > 0 && !isLoading;
 
   const profile = {
-    name: stableProfile.name,
+    name: stableSessionProfile.name,
     title: ''
   };
 

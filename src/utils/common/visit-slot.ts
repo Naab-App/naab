@@ -35,9 +35,7 @@ function getActiveVisitIntervals(
   return visits
     .filter(
       (v) =>
-        v.scheduledAt != null &&
-        v.endTime != null &&
-        v.status !== 'cancelled'
+        v.scheduledAt != null && v.endTime != null && v.status !== 'cancelled'
     )
     .map((v) => ({
       start: new Date(v.scheduledAt!).getTime(),
@@ -86,9 +84,7 @@ function findNextFreeSlot(visits: VisitTimeSlot[]): SlotResult {
   };
 }
 
-export function findAvailableVisitSlot(
-  visits: VisitTimeSlot[]
-): SlotResult {
+export function findAvailableVisitSlot(visits: VisitTimeSlot[]): SlotResult {
   const now = new Date();
 
   if (!hasCollisionAtTime(visits, now)) {

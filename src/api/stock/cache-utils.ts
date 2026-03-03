@@ -46,7 +46,8 @@ function createOptimisticStockItem(
   const lowStockThreshold =
     newStock.lowStockThreshold ?? DEFAULT_LOW_STOCK_THRESHOLD;
   const totalQuantity =
-    newStock.branchStocks?.reduce((sum, bs) => sum + (bs.quantity ?? 0), 0) ?? 0;
+    newStock.branchStocks?.reduce((sum, bs) => sum + (bs.quantity ?? 0), 0) ??
+    0;
 
   return {
     id: crypto.randomUUID(),

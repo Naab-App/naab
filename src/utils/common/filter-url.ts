@@ -62,7 +62,10 @@ function utf8ToBase64Url(str: string): string {
     binary += String.fromCharCode(bytes[i]);
   }
 
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return btoa(binary)
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
 }
 
 function base64UrlToUtf8(base64url: string): string {
@@ -80,9 +83,7 @@ function base64UrlToUtf8(base64url: string): string {
   return decoder.decode(bytes);
 }
 
-export function encodeFiltersToUrl(
-  root: FilterGroup
-): string | undefined {
+export function encodeFiltersToUrl(root: FilterGroup): string | undefined {
   if (root.items.length === 0) return undefined;
 
   const compact: CompactGroup = {

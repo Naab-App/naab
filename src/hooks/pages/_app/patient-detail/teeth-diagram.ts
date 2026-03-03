@@ -1212,12 +1212,16 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
       const pendingVisitsAsSlots = pendingChanges.createVisits
         .filter((cv) => cv.data.scheduledAt && cv.data.endTime)
         .map((cv) => ({
-          scheduledAt: cv.data.scheduledAt,
-          endTime: cv.data.endTime,
+          scheduledAt: cv.data.scheduledAt ?? null,
+          endTime: cv.data.endTime ?? null,
           status: 'draft' as const
         }));
       const allVisitsForCollision = [
-        ...allPatientVisits,
+        ...allPatientVisits.map((v) => ({
+          scheduledAt: v.scheduledAt ?? null,
+          endTime: v.endTime ?? null,
+          status: v.status
+        })),
         ...pendingVisitsAsSlots
       ];
       const slot = findAvailableVisitSlot(allVisitsForCollision);
@@ -1245,7 +1249,14 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     setSelectedVisitId(tempId);
 
     return { scheduledAt, endTime };
-  }, [patientId, defaultBranchId, defaultDentistId, useVisits, allPatientVisits, pendingChanges.createVisits]);
+  }, [
+    patientId,
+    defaultBranchId,
+    defaultDentistId,
+    useVisits,
+    allPatientVisits,
+    pendingChanges.createVisits
+  ]);
 
   const handleSetPriceOverride = useCallback(
     (treatmentId: string, price: number | null) => {
