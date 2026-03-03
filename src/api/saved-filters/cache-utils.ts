@@ -8,6 +8,7 @@ import type {
 
 export interface SavedFilterOptimisticContext {
   previousList: SavedFilterResponse[] | undefined;
+  hadPreviousList: boolean;
 }
 
 export async function onMutateCreateSavedFilter(
@@ -19,6 +20,9 @@ export async function onMutateCreateSavedFilter(
   });
 
   const previousList = queryClient.getQueryData<SavedFilterResponse[]>(
+    savedFiltersKeys.list(newFilter.feature)
+  );
+  const hadPreviousList = queryClient.getQueryState(
     savedFiltersKeys.list(newFilter.feature)
   );
 
@@ -42,7 +46,7 @@ export async function onMutateCreateSavedFilter(
     }
   );
 
-  return { previousList };
+  return { previousList, hadPreviousList: !!hadPreviousList };
 }
 
 export async function onMutateUpdateSavedFilter(
@@ -56,6 +60,9 @@ export async function onMutateUpdateSavedFilter(
   });
 
   const previousList = queryClient.getQueryData<SavedFilterResponse[]>(
+    savedFiltersKeys.list(feature)
+  );
+  const hadPreviousList = queryClient.getQueryState(
     savedFiltersKeys.list(feature)
   );
 
@@ -72,7 +79,7 @@ export async function onMutateUpdateSavedFilter(
     }
   );
 
-  return { previousList };
+  return { previousList, hadPreviousList: !!hadPreviousList };
 }
 
 export async function onMutateDeleteSavedFilter(
@@ -87,6 +94,9 @@ export async function onMutateDeleteSavedFilter(
   const previousList = queryClient.getQueryData<SavedFilterResponse[]>(
     savedFiltersKeys.list(feature)
   );
+  const hadPreviousList = queryClient.getQueryState(
+    savedFiltersKeys.list(feature)
+  );
 
   queryClient.setQueryData<SavedFilterResponse[]>(
     savedFiltersKeys.list(feature),
@@ -97,7 +107,7 @@ export async function onMutateDeleteSavedFilter(
     }
   );
 
-  return { previousList };
+  return { previousList, hadPreviousList: !!hadPreviousList };
 }
 
 export function onErrorSavedFilter(
@@ -112,6 +122,15 @@ export function onErrorSavedFilter(
       savedFiltersKeys.list(feature),
       context.previousList
     );
+
+    return;
+  }
+
+  if (!context.hadPreviousList) {
+    queryClient.removeQueries({
+      queryKey: savedFiltersKeys.list(feature),
+      exact: true
+    });
   }
 }
 

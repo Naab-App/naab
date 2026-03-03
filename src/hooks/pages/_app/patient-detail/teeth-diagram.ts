@@ -11,6 +11,9 @@ import type {
   VisitStockItemResponse
 } from '@/api/visits/types';
 import { keepPreviousData } from '@tanstack/react-query';
+import { addMinutes } from 'date-fns';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
 import { useDebounce } from '@/hooks/common/use-debounce';
 import { usePermissions } from '@/hooks/common/use-permissions';
@@ -18,6 +21,7 @@ import { useSession } from '@/hooks/common/use-session';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { parseNumeric } from '@/utils/common/currency';
+import { getApiErrorMessage } from '@/utils/common/handle-api-error';
 
 export function isVisitEditLocked(_visit: VisitResponse | null): boolean {
   return false;
@@ -95,6 +99,8 @@ const EMPTY_PENDING: PendingChanges = {
   removeStockItemIds: [],
   updateStockItems: []
 };
+
+const DEFAULT_VISIT_DURATION_MINUTES = 30;
 
 function generateTempId(): string {
   return `temp-${crypto.randomUUID()}`;
@@ -225,18 +231,35 @@ function normalizeVisitPriceOverrides(
   );
 }
 
-function getVisitTreatmentOverridePrice(
-  visit: Pick<VisitResponse, 'treatmentPriceOverrides'> | null | undefined,
-  treatmentId: string
-): number | null {
-  if (!visit) return null;
+function parseDateOrNull(value?: string | null): Date | null {
+  if (!value) return null;
 
-  const overrides = normalizeVisitPriceOverrides(visit.treatmentPriceOverrides);
-  if (!Object.prototype.hasOwnProperty.call(overrides, treatmentId)) {
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) {
     return null;
   }
 
-  return overrides[treatmentId] ?? null;
+  return parsed;
+}
+
+function resolveVisitDateRange(options: {
+  scheduledAt?: string | null;
+  endTime?: string | null;
+}): { start: Date; end: Date } | null {
+  const start = parseDateOrNull(options.scheduledAt);
+  if (!start) {
+    return null;
+  }
+
+  const parsedEnd = parseDateOrNull(options.endTime);
+  if (parsedEnd && parsedEnd.getTime() > start.getTime()) {
+    return { start, end: parsedEnd };
+  }
+
+  return {
+    start,
+    end: addMinutes(start, DEFAULT_VISIT_DURATION_MINUTES)
+  };
 }
 
 function subtractSyncedChanges(
@@ -295,6 +318,7 @@ function subtractSyncedChanges(
 export type TeethDiagramHook = ReturnType<typeof useTeethDiagram>;
 
 export function useTeethDiagram(patientDetail: PatientDetailHook) {
+  const { t } = useTranslation();
   const patientId = patientDetail.patientId;
 
   const [selectedVisitId, setSelectedVisitId] = useState<string | null>(
@@ -310,6 +334,8 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
   );
   const [priceOverrideDialog, setPriceOverrideDialog] =
     useState<PriceOverrideState | null>(null);
+  const [sessionPriceOverridesByVisitId, setSessionPriceOverridesByVisitId] =
+    useState<Record<string, Record<string, number>>>({});
 
   const [pendingChanges, setPendingChanges] =
     useState<PendingChanges>(EMPTY_PENDING);
@@ -317,6 +343,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
   const tempIdMapRef = useRef<Map<string, string>>(new Map());
   const savingSnapshotRef = useRef<PendingChanges | null>(null);
   const syncCompletedRef = useRef(false);
+  const visitUpdateRequestVersionRef = useRef<Map<string, number>>(new Map());
 
   const sessionQuery = useSession();
   const permissions = usePermissions();
@@ -648,15 +675,15 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     () => visits.find((v) => v.id === selectedVisitId) ?? null,
     [visits, selectedVisitId]
   );
-  const priceOverrides = useMemo(
-    () =>
-      new Map(
-        Object.entries(
-          normalizeVisitPriceOverrides(selectedVisit?.treatmentPriceOverrides)
-        )
-      ),
-    [selectedVisit]
-  );
+  const priceOverrides = useMemo(() => {
+    if (!selectedVisit) {
+      return new Map<string, number>();
+    }
+
+    return new Map(
+      Object.entries(sessionPriceOverridesByVisitId[selectedVisit.id] ?? {})
+    );
+  }, [selectedVisit, sessionPriceOverridesByVisitId]);
 
   const toothHistory = useMemo(
     () => toothHistoryQuery.data?.data ?? [],
@@ -725,6 +752,27 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
           tempIdMapRef.current.set(pv.tempId, realId);
         }
       });
+      setSessionPriceOverridesByVisitId((prev) => {
+        let next: Record<string, Record<string, number>> | null = null;
+
+        snapshot.createVisits.forEach((pv, index) => {
+          const realId = createdVisitIds[index];
+          if (!realId) return;
+
+          const source = next ?? prev;
+          const tempOverrides = source[pv.tempId];
+          if (!tempOverrides) return;
+
+          if (!next) {
+            next = { ...prev };
+          }
+
+          next[realId] = { ...(next[realId] ?? {}), ...tempOverrides };
+          delete next[pv.tempId];
+        });
+
+        return next ?? prev;
+      });
 
       if (selectedVisitId?.startsWith('temp-')) {
         const realId = tempIdMapRef.current.get(selectedVisitId);
@@ -789,10 +837,9 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
         }
       }
 
-      const priceOverride = getVisitTreatmentOverridePrice(
-        targetVisit,
-        treatmentId
-      );
+      const priceOverride = targetVisitId
+        ? (sessionPriceOverridesByVisitId[targetVisitId]?.[treatmentId] ?? null)
+        : null;
 
       if (!targetVisitId) {
         const branchId = defaultBranchId;
@@ -870,6 +917,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
       defaultBranchId,
       defaultDentistId,
       treatmentsCatalogMap,
+      sessionPriceOverridesByVisitId,
       useVisits
     ]
   );
@@ -933,7 +981,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     []
   );
 
-  const handleUpdateVisit = useCallback(
+  const applyVisitUpdate = useCallback(
     (visitId: string, body: Partial<UpdateVisitRequest>) => {
       if (visitId.startsWith('temp-')) {
         setPendingChanges((prev) => ({
@@ -966,6 +1014,126 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
       }
     },
     []
+  );
+
+  const checkVisitCollision = useCallback(
+    async (options: {
+      visitId: string;
+      dentistId: string;
+      scheduledAt: string;
+      endTime?: string | null;
+    }): Promise<boolean> => {
+      const candidateRange = resolveVisitDateRange({
+        scheduledAt: options.scheduledAt,
+        endTime: options.endTime
+      });
+      if (!candidateRange) {
+        return false;
+      }
+
+      const queryStart = new Date(candidateRange.start);
+      queryStart.setHours(0, 0, 0, 0);
+      const queryEnd = new Date(candidateRange.end);
+      queryEnd.setHours(0, 0, 0, 0);
+      queryEnd.setDate(queryEnd.getDate() + 1);
+
+      const schedule = await api.dentists.functions.getDentistSchedule(
+        options.dentistId,
+        {
+          startDate: queryStart.toISOString(),
+          endDate: queryEnd.toISOString()
+        }
+      );
+
+      return (schedule.slots ?? []).some((slot) => {
+        if (slot.visitId === options.visitId) {
+          return false;
+        }
+
+        const slotRange = resolveVisitDateRange({
+          scheduledAt: slot.scheduledAt ?? null,
+          endTime: slot.endTime ?? null
+        });
+        if (!slotRange) {
+          return false;
+        }
+
+        return (
+          candidateRange.start.getTime() < slotRange.end.getTime() &&
+          slotRange.start.getTime() < candidateRange.end.getTime()
+        );
+      });
+    },
+    []
+  );
+
+  const handleUpdateVisit = useCallback(
+    (visitId: string, body: Partial<UpdateVisitRequest>) => {
+      const currentVisit = visits.find((visit) => visit.id === visitId) ?? null;
+      const currentDentistId = currentVisit?.dentistId ?? null;
+      const currentScheduledAt = currentVisit?.scheduledAt ?? null;
+      const currentEndTime = currentVisit?.endTime ?? null;
+
+      const nextDentistId = body.dentistId ?? currentDentistId;
+      const nextScheduledAt =
+        body.scheduledAt !== undefined ? body.scheduledAt : currentScheduledAt;
+      const nextEndTime =
+        body.endTime !== undefined ? body.endTime : currentEndTime;
+
+      const dentistChanged =
+        body.dentistId !== undefined && body.dentistId !== currentDentistId;
+      const scheduleChanged =
+        body.scheduledAt !== undefined &&
+        body.scheduledAt !== currentScheduledAt;
+      const endTimeChanged =
+        body.endTime !== undefined && body.endTime !== currentEndTime;
+
+      const shouldCheckCollision =
+        (dentistChanged || scheduleChanged || endTimeChanged) &&
+        !!nextDentistId &&
+        !!nextScheduledAt;
+
+      if (!shouldCheckCollision || !nextDentistId || !nextScheduledAt) {
+        applyVisitUpdate(visitId, body);
+
+        return;
+      }
+
+      const requestVersion =
+        (visitUpdateRequestVersionRef.current.get(visitId) ?? 0) + 1;
+      visitUpdateRequestVersionRef.current.set(visitId, requestVersion);
+
+      void (async () => {
+        try {
+          const hasCollision = await checkVisitCollision({
+            visitId,
+            dentistId: nextDentistId,
+            scheduledAt: nextScheduledAt,
+            endTime: nextEndTime
+          });
+          if (
+            visitUpdateRequestVersionRef.current.get(visitId) !== requestVersion
+          ) {
+            return;
+          }
+          if (hasCollision) {
+            toast.error(t('bigCalendar.conflicts.timeSlotConflict'));
+
+            return;
+          }
+
+          applyVisitUpdate(visitId, body);
+        } catch (error) {
+          if (
+            visitUpdateRequestVersionRef.current.get(visitId) !== requestVersion
+          ) {
+            return;
+          }
+          toast.error(getApiErrorMessage(error));
+        }
+      })();
+    },
+    [applyVisitUpdate, checkVisitCollision, t, visits]
   );
 
   const handleDeleteVisit = useCallback(
@@ -1006,6 +1174,16 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
           updateVisits: prev.updateVisits.filter((u) => u.visitId !== visitId)
         }));
       }
+      setSessionPriceOverridesByVisitId((prev) => {
+        if (!Object.prototype.hasOwnProperty.call(prev, visitId)) {
+          return prev;
+        }
+
+        const next = { ...prev };
+        delete next[visitId];
+
+        return next;
+      });
     },
     [selectedVisitId, visits]
   );
@@ -1049,21 +1227,35 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
         return;
       }
 
-      const nextOverrides = {
-        ...normalizeVisitPriceOverrides(selectedVisit.treatmentPriceOverrides)
-      };
-      if (price === null) {
-        delete nextOverrides[treatmentId];
-      } else {
-        nextOverrides[treatmentId] = Math.max(0, parseNumeric(price));
-      }
+      const normalizedPrice =
+        price === null ? null : Math.max(0, parseNumeric(price));
+      setSessionPriceOverridesByVisitId((prev) => {
+        const currentVisitOverrides = { ...(prev[selectedVisit.id] ?? {}) };
+        if (normalizedPrice === null) {
+          delete currentVisitOverrides[treatmentId];
+        } else {
+          currentVisitOverrides[treatmentId] = normalizedPrice;
+        }
 
-      handleUpdateVisit(selectedVisit.id, {
-        treatmentPriceOverrides: nextOverrides
+        if (Object.keys(currentVisitOverrides).length === 0) {
+          if (!Object.prototype.hasOwnProperty.call(prev, selectedVisit.id)) {
+            return prev;
+          }
+
+          const next = { ...prev };
+          delete next[selectedVisit.id];
+
+          return next;
+        }
+
+        return {
+          ...prev,
+          [selectedVisit.id]: currentVisitOverrides
+        };
       });
       setPriceOverrideDialog(null);
     },
-    [selectedVisit, handleUpdateVisit]
+    [selectedVisit]
   );
 
   const openPriceOverrideDialog = useCallback((state: PriceOverrideState) => {
@@ -1240,6 +1432,46 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
       };
     }
 
+    // #region agent log
+    fetch('http://127.0.0.1:7318/ingest/2ffa0043-8385-4c24-af3a-ecacc3fa03e1', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Debug-Session-Id': '9a37d6'
+      },
+      body: JSON.stringify({
+        sessionId: '9a37d6',
+        runId: 'investigation-1',
+        hypothesisId: 'H1',
+        location:
+          'hooks/pages/_app/patient-detail/teeth-diagram.ts:handleBatchSave',
+        message: 'batch sync operations prepared',
+        data: {
+          pending: {
+            createVisits: pendingChanges.createVisits.length,
+            updateVisits: pendingChanges.updateVisits.length,
+            addTreatments: pendingChanges.addTreatments.length,
+            removeTreatmentIds: pendingChanges.removeTreatmentIds.length,
+            updateTreatments: pendingChanges.updateTreatments.length,
+            addStockItems: pendingChanges.addStockItems.length,
+            removeStockItemIds: pendingChanges.removeStockItemIds.length
+          },
+          operations: {
+            addTreatments: operations.addTreatments?.length ?? 0,
+            removeTreatmentIds: operations.removeTreatmentIds?.length ?? 0,
+            removeTreatmentIdsSample: (
+              operations.removeTreatmentIds ?? []
+            ).slice(0, 10),
+            updateTreatments: operations.updateTreatments?.length ?? 0
+          },
+          selectedVisitId,
+          visitDentistId
+        },
+        timestamp: Date.now()
+      })
+    }).catch(() => {});
+    // #endregion
+
     return batchSyncMutateAsync({
       patientId,
       operations,
@@ -1250,6 +1482,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     pendingChanges,
     patientId,
     batchSyncMutateAsync,
+    selectedVisitId,
     selectedVisit?.dentistId,
     defaultDentistId,
     permissions.dentistId,
@@ -1265,6 +1498,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
 
   const handleDiscardChanges = useCallback(() => {
     setPendingChanges(EMPTY_PENDING);
+    setSessionPriceOverridesByVisitId({});
     savingSnapshotRef.current = null;
     syncCompletedRef.current = false;
     tempIdMapRef.current.clear();

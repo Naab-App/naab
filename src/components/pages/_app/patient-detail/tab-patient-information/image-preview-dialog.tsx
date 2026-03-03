@@ -35,8 +35,10 @@ export function ImagePreviewDialog(props: ImagePreviewDialogProps) {
             <ImageIcon size={24} weight="duotone" />
           </div>
           <div className="flex flex-col gap-0.5 min-w-0 flex-1">
-            <DialogTitle>
-              <TruncateText>{attachment.name}</TruncateText>
+            <DialogTitle className="min-w-0 overflow-hidden">
+              <TruncateText className="w-full min-w-0 max-w-full">
+                {attachment.name}
+              </TruncateText>
             </DialogTitle>
             <p className="text-xs text-text-tertiary text-start">
               {props.patientAttachments.formatFileSize(attachment.size)}

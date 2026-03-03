@@ -3,6 +3,7 @@ import { api } from '@/api';
 import {
   INVITABLE_STAFF_ROLES,
   type InviteMemberDialogFormSchema,
+  STAFF_ROLE_TO_AUTH_ROLE,
   createInviteMemberFormSchema,
   isValidEmail,
   isValidInvitationCode
@@ -73,9 +74,10 @@ export function useInviteMemberDialog() {
 
     try {
       if (isEmail) {
+        const authRole = STAFF_ROLE_TO_AUTH_ROLE[values.role];
         await inviteMutation.mutateAsync({
           email: inputValue,
-          role: values.role,
+          role: authRole,
           organizationId: activeClinic.id,
           teamId: activeClinic.id
         });

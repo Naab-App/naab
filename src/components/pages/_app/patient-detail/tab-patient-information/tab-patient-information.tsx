@@ -68,14 +68,33 @@ export function TabPatientInformation(props: TabPatientInformationProps) {
   const isStorageFull = !storageLimit.allowed;
 
   const pendingDropFilesRef = useRef<File[]>([]);
+  const dropOpenTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const scheduleUploadDialogOpen = useCallback(() => {
+    if (dropOpenTimeoutRef.current) {
+      clearTimeout(dropOpenTimeoutRef.current);
+    }
+    dropOpenTimeoutRef.current = setTimeout(() => {
+      setIsUploadDialogOpen(true);
+      dropOpenTimeoutRef.current = null;
+    }, 0);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (dropOpenTimeoutRef.current) {
+        clearTimeout(dropOpenTimeoutRef.current);
+      }
+    };
+  }, []);
 
   const handleGlobalFileDrop = useCallback(
     (files: File[]) => {
       if (!canUploadAttachments || isStorageFull) return;
       pendingDropFilesRef.current = files;
-      setIsUploadDialogOpen(true);
+      scheduleUploadDialogOpen();
     },
-    [canUploadAttachments, isStorageFull]
+    [canUploadAttachments, isStorageFull, scheduleUploadDialogOpen]
   );
 
   useEffect(() => {
@@ -84,6 +103,26 @@ export function TabPatientInformation(props: TabPatientInformationProps) {
     pendingDropFilesRef.current = [];
     uploadAttachmentsDialog.handleFilesSelect(files);
   }, [isUploadDialogOpen, uploadAttachmentsDialog.handleFilesSelect]);
+
+  useEffect(() => {
+    if (isUploadDialogOpen || typeof document === 'undefined') return;
+
+    const cleanupId = setTimeout(() => {
+      const hasOpenOverlay = Boolean(
+        document.querySelector(
+          '[data-slot="dialog-overlay"][data-state="open"], [data-slot="drawer-overlay"][data-state="open"], [data-slot="steps-dialog-overlay"][data-state="open"]'
+        )
+      );
+
+      if (!hasOpenOverlay && document.body.style.pointerEvents === 'none') {
+        document.body.style.pointerEvents = '';
+      }
+    }, 0);
+
+    return () => {
+      clearTimeout(cleanupId);
+    };
+  }, [isUploadDialogOpen]);
 
   const globalDropOverlay = useGlobalDropOverlay({
     onFilesDrop: handleGlobalFileDrop,
@@ -94,7 +133,7 @@ export function TabPatientInformation(props: TabPatientInformationProps) {
   return (
     <>
       <GlobalDropOverlay globalDropOverlay={globalDropOverlay} />
-      <div className="flex flex-col overflow-y-auto flex-1 min-h-0 px-0.5 py-4">
+      <div className="flex min-w-0 flex-col overflow-y-auto overflow-x-hidden flex-1 min-h-0 px-0.5 py-4">
         <section className="flex flex-col gap-3">
           <InformationSection
             icon={

@@ -8,6 +8,7 @@ export function createAddBranchFormSchema(t: TFunction) {
       .string({
         message: t('branches.addBranchDialog.validation.nameRequired')
       })
+      .trim()
       .min(1, {
         message: t('branches.addBranchDialog.validation.nameRequired')
       })

@@ -23,6 +23,7 @@ interface DialogWrapperProps {
   icon: Icon;
   isLoading?: boolean;
   showCloseButton?: boolean;
+  disableAnimations?: boolean;
   maxWidth?: string;
   contentClassName?: string;
   bodyClassName?: string;
@@ -61,8 +62,10 @@ function DialogWrapperContent(
           <div className="rounded-xl bg-background-base p-2 border shrink-0">
             <IconComponent size={24} weight="duotone" />
           </div>
-          <DialogTitle>
-            <TruncateText>{props.title}</TruncateText>
+          <DialogTitle className="flex-1 min-w-0 overflow-hidden">
+            <TruncateText className="w-fit min-w-0 max-w-full">
+              {props.title}
+            </TruncateText>
           </DialogTitle>
         </DialogHeader>
       )}
@@ -113,6 +116,7 @@ export function DialogWrapper(props: DialogWrapperProps) {
     <Dialog
       open={props.open}
       onOpenChange={handleOpenChange}
+      disableAnimations={props.disableAnimations}
       onEnterSubmit={props.onEnterSubmit ?? props.onConfirm}
       isEnterDisabled={
         props.isEnterDisabled ??

@@ -11,6 +11,7 @@ import {
   useSensors
 } from '@dnd-kit/core';
 import { snapCenterToCursor } from '@dnd-kit/modifiers';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { PriceOverrideDialog } from '@/components/dialogts/pages/_app/patient-detail/tab-teeth-diagram/price-override-dialog';
 import { CenterPanel } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/center-panel';
 import type { DraggableTreatment } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/draggable-treatment-card';
@@ -38,6 +39,10 @@ interface TabTeethDiagramProps {
 
 export function TabTeethDiagram(props: TabTeethDiagramProps) {
   const diagram = useTeethDiagram(props.patientDetail);
+  const navigate = useNavigate();
+  const { visitId: visitIdFromSearch } = useSearch({
+    from: '/_app/patients_/$patientId'
+  });
   const sidebarVisits = useSidebarVisits({
     diagram,
     patientDetail: props.patientDetail,
@@ -109,6 +114,31 @@ export function TabTeethDiagram(props: TabTeethDiagramProps) {
       unregisterTeethDiagramPage();
     };
   }, [registerTeethDiagramPage, unregisterTeethDiagramPage]);
+
+  useEffect(() => {
+    const selectedVisitId = diagram.selectedVisitId ?? undefined;
+    if (
+      !props.patientDetail.patientId ||
+      visitIdFromSearch === selectedVisitId
+    ) {
+      return;
+    }
+
+    navigate({
+      to: '/patients/$patientId',
+      params: { patientId: props.patientDetail.patientId },
+      search: {
+        tab: 'teeth-diagram',
+        visitId: selectedVisitId
+      },
+      replace: true
+    });
+  }, [
+    diagram.selectedVisitId,
+    navigate,
+    props.patientDetail.patientId,
+    visitIdFromSearch
+  ]);
 
   const handleDragStart = useCallback((event: DragStartEvent) => {
     const treatment = event.active.data.current?.treatment as

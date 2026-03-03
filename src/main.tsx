@@ -1,13 +1,17 @@
 import { StrictMode } from 'react';
 import { isPermissionError } from '@/api';
 import '@/config/env';
-import { getDirection, i18n, resolveLocale } from '@/integrations/i18n/config';
+import {
+  ensureLocaleLoaded,
+  getDirection,
+  i18n,
+  resolveLocale
+} from '@/integrations/i18n/config';
 import { setRouterInstance } from '@/lib/router';
 import { scheduleAfterFirstPaint } from '@/lib/schedule-after-first-paint';
 import { routeTree } from '@/routeTree.gen';
 import { RouterProvider, createRouter } from '@tanstack/react-router';
 import ReactDOM from 'react-dom/client';
-import { scan } from 'react-scan';
 import { toast } from 'sonner';
 import { registerSW } from 'virtual:pwa-register';
 import './styles.css';
@@ -18,9 +22,70 @@ import { RoutePending } from '@/components/core/route-pending';
 import { useAppUpdateStore } from '@/stores/app-update';
 import { clearLegacyApiCaches } from '@/utils/common/clear-legacy-api-caches';
 
-scan({
-  enabled: import.meta.env.DEV
-});
+const assetReloadKey = 'naab:asset-reload-retry';
+
+function reloadToLatestBuildOnce() {
+  if (typeof window === 'undefined') {
+    return;
+  }
+
+  if (sessionStorage.getItem(assetReloadKey) === '1') {
+    return;
+  }
+
+  sessionStorage.setItem(assetReloadKey, '1');
+  const nextUrl = new URL(window.location.href);
+  nextUrl.searchParams.set('v', Date.now().toString());
+  window.location.replace(nextUrl.toString());
+}
+
+function clearAssetReloadRetryFlag() {
+  if (typeof window === 'undefined') {
+    return;
+  }
+
+  sessionStorage.removeItem(assetReloadKey);
+}
+
+function registerAssetPreloadRecovery() {
+  if (typeof window === 'undefined') {
+    return;
+  }
+
+  window.addEventListener('vite:preloadError', (event) => {
+    event.preventDefault();
+    reloadToLatestBuildOnce();
+  });
+
+  window.addEventListener('unhandledrejection', (event) => {
+    const reason = event.reason;
+    const message =
+      reason instanceof Error ? reason.message : String(reason ?? '');
+
+    if (
+      !/Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module/i.test(
+        message
+      )
+    ) {
+      return;
+    }
+
+    event.preventDefault();
+    reloadToLatestBuildOnce();
+  });
+}
+
+function initializeReactScanInDev() {
+  if (!import.meta.env.DEV) {
+    return;
+  }
+
+  void import('react-scan')
+    .then(({ scan }) => {
+      scan({ enabled: true });
+    })
+    .catch(() => undefined);
+}
 
 function normalizePathname(pathname: string): string {
   if (pathname !== '/' && pathname.endsWith('/')) {
@@ -105,6 +170,15 @@ function applyInitialDocumentLocale() {
   }
 }
 
+async function preloadInitialLocale() {
+  const locale = resolveLocale(i18n.resolvedLanguage ?? i18n.language);
+  await ensureLocaleLoaded(locale);
+
+  if (i18n.language !== locale) {
+    await i18n.changeLanguage(locale);
+  }
+}
+
 function handleServiceWorkerNeedRefresh() {
   useAppUpdateStore.getState().setUpdateAvailable(true);
   toast(i18n.t('common.newVersionAvailable'), {
@@ -150,11 +224,15 @@ function mountApp() {
   );
 }
 
-function initApp() {
+async function initApp() {
+  registerAssetPreloadRecovery();
+  initializeReactScanInDev();
   preloadInitialAuthPage();
+  await preloadInitialLocale().catch(() => undefined);
   applyInitialDocumentLocale();
   mountApp();
+  clearAssetReloadRetryFlag();
   scheduleNonCriticalStartupTasks();
 }
 
-initApp();
+void initApp();

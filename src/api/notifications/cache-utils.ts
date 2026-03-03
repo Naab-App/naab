@@ -41,6 +41,32 @@ function restoreAllListQueries(
   }
 }
 
+function markNotificationAsReadInList(
+  response: NotificationListResponse,
+  notificationId: string
+): NotificationListResponse {
+  let didChange = false;
+  const data = response.data.map((notification) => {
+    if (notification.id !== notificationId) {
+      return notification;
+    }
+    if (notification.isRead) {
+      return notification;
+    }
+    didChange = true;
+
+    return { ...notification, isRead: true };
+  });
+
+  const unreadCount = getUnreadCountValue(response);
+
+  return {
+    ...response,
+    data,
+    unreadCount: didChange ? Math.max(0, unreadCount - 1) : unreadCount
+  };
+}
+
 export async function onMutateMarkAsRead(
   queryClient: QueryClient,
   notificationId: string
@@ -54,13 +80,7 @@ export async function onMutateMarkAsRead(
     (old) => {
       if (!old) return old;
 
-      return {
-        ...old,
-        data: old.data.map((n) =>
-          n.id === notificationId ? { ...n, isRead: true } : n
-        ),
-        unreadCount: Math.max(0, getUnreadCountValue(old) - 1)
-      };
+      return markNotificationAsReadInList(old, notificationId);
     }
   );
 
@@ -142,13 +162,7 @@ export function markNotificationAsReadInCache(
     (old) => {
       if (!old) return old;
 
-      return {
-        ...old,
-        data: old.data.map((n) =>
-          n.id === notificationId ? { ...n, isRead: true } : n
-        ),
-        unreadCount: Math.max(0, getUnreadCountValue(old) - 1)
-      };
+      return markNotificationAsReadInList(old, notificationId);
     }
   );
 }

@@ -254,7 +254,7 @@ export function StockFormPage(props: StockFormPageProps) {
                   </Card>
                 </section>
               </div>
-              <div className="flex flex-col gap-4 lg:sticky lg:top-20 lg:self-start">
+              <div className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-20 lg:self-start">
                 <ProductImageUpload
                   imageUrl={stockFormPage.form.watch('imageUrl')}
                   onUpload={stockFormPage.imageUpload.handleUpload}
@@ -266,17 +266,23 @@ export function StockFormPage(props: StockFormPageProps) {
                   isUploading={stockFormPage.imageUpload.isUploading}
                 />
                 {stockFormPage.branches.length > 0 && (
-                  <Card>
-                    <CardContent className="flex flex-col gap-3">
+                  <Card className="min-w-0 overflow-hidden">
+                    <CardContent className="flex min-w-0 flex-col gap-3">
                       <h3 className="text-sm font-medium text-text-primary">
                         {t('stock.form.branchStockSimple')}
                       </h3>
-                      <div className="flex flex-col gap-3">
+                      <div className="flex min-w-0 flex-col gap-3">
                         {stockFormPage.branches.map((branch, index) => (
-                          <div key={branch.id} className="flex flex-col gap-2">
-                            <span className="text-sm font-medium text-text-secondary">
+                          <div
+                            key={branch.id}
+                            className="flex min-w-0 flex-col gap-2 overflow-hidden"
+                          >
+                            <TruncateText
+                              as="span"
+                              className="max-w-full text-sm font-medium text-text-secondary"
+                            >
                               {branch.name}
-                            </span>
+                            </TruncateText>
                             <FormField
                               control={stockFormPage.form.control}
                               name={`branchStocks.${index}.quantity`}

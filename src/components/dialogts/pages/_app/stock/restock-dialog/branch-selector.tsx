@@ -62,11 +62,14 @@ export function BranchSelector(props: BranchSelectorProps) {
               <>
                 <TruncateText
                   as="p"
-                  className="text-sm font-medium text-text-primary"
+                  className="w-full max-w-full text-sm font-medium text-text-primary"
                 >
                   {selectedBranch.name}
                 </TruncateText>
-                <TruncateText as="p" className="text-xs text-text-tertiary">
+                <TruncateText
+                  as="p"
+                  className="w-full max-w-full text-xs text-text-tertiary"
+                >
                   {selectedBranch.address || t('switchClinic.modal.noAddress')}
                 </TruncateText>
               </>
@@ -110,11 +113,14 @@ export function BranchSelector(props: BranchSelectorProps) {
                 <div className="flex-1 min-w-0">
                   <TruncateText
                     as="p"
-                    className="text-sm font-medium text-text-primary"
+                    className="w-full max-w-full text-sm font-medium text-text-primary"
                   >
                     {branch.name}
                   </TruncateText>
-                  <TruncateText as="p" className="text-xs text-text-tertiary">
+                  <TruncateText
+                    as="p"
+                    className="w-full max-w-full text-xs text-text-tertiary"
+                  >
                     {branch.address || t('switchClinic.modal.noAddress')}
                   </TruncateText>
                 </div>

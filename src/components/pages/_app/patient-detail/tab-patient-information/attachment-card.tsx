@@ -1,4 +1,4 @@
-import { DownloadSimpleIcon, TrashIcon } from '@phosphor-icons/react';
+import { TrashIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { getAttachmentAppearance } from './attachment-file-appearance';
 import { TruncateText } from '@/components/common/truncate-text';
@@ -56,11 +56,11 @@ export function AttachmentCard(props: AttachmentCardProps) {
       }}
     >
       {isImage ? (
-        <div className="size-14 rounded-lg overflow-hidden shrink-0 bg-background-muted border border-border-dark">
+        <div className="size-14 shrink-0 overflow-hidden rounded-full bg-background-muted border border-border-dark">
           <img
             src={thumbnailUrl}
             alt={props.attachment.name}
-            className="size-full object-cover transition-transform duration-200 group-hover:scale-105"
+            className="aspect-square size-full min-w-0 min-h-0 object-cover transition-transform duration-200 group-hover:scale-105"
             loading="lazy"
           />
         </div>
@@ -94,19 +94,6 @@ export function AttachmentCard(props: AttachmentCardProps) {
         </div>
       </div>
       <div className="flex items-center gap-1 opacity-100 2xl:opacity-0 2xl:pointer-events-none 2xl:group-hover:opacity-100 2xl:group-hover:pointer-events-auto transition-opacity">
-        <IconButton
-          variant="ghost"
-          size="sm"
-          icon={DownloadSimpleIcon}
-          iconProps={{ className: 'size-4' }}
-          tooltip={t('common.download')}
-          tooltipContentProps={{ side: 'top' }}
-          className="size-8 p-0"
-          onClick={(event) => {
-            event.stopPropagation();
-            props.patientAttachments.handleDownload(props.attachment);
-          }}
-        />
         {props.canDelete && (
           <IconButton
             variant="ghost"

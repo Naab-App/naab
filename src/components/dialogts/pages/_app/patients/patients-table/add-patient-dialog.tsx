@@ -182,7 +182,7 @@ export function AddPatientDialog(props: AddPatientDialogProps) {
                 : null
             }
           >
-            {t('patients.addPatientDialog.saveButton')}
+            {t('common.create')}
           </LimitedButton>
         </DialogFooter>
       </Form>

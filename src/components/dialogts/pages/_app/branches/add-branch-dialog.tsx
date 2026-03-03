@@ -36,8 +36,8 @@ export function AddBranchDialog(props: AddBranchDialogProps) {
     : BuildingsIcon;
 
   const saveButtonLabel = props.addBranchDialog.isEditMode
-    ? t('branches.addBranchDialog.updateButton')
-    : t('branches.addBranchDialog.saveButton');
+    ? t('common.saveChanges')
+    : t('common.create');
 
   return (
     <DialogWrapper

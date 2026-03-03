@@ -45,7 +45,7 @@ export const DoctorHeaderRow = memo(function DoctorHeaderRow(
           >
             <div
               className={cn(
-                'flex items-center gap-2',
+                'flex min-w-0 items-center gap-2 overflow-hidden',
                 hasNoVisits && 'opacity-50 grayscale'
               )}
             >
@@ -53,16 +53,20 @@ export const DoctorHeaderRow = memo(function DoctorHeaderRow(
                 name={doctor.name}
                 imageUrl={doctor.avatar}
                 size="sm"
+                className="shrink-0"
                 style={{ backgroundColor: doctor.color }}
               />
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1 overflow-hidden">
                 <TruncateText
                   as="p"
-                  className="text-sm font-medium text-text-primary"
+                  className="w-full min-w-0 max-w-full text-sm font-medium text-text-primary"
                 >
                   {doctor.name}
                 </TruncateText>
-                <TruncateText as="p" className="text-xs text-text-secondary">
+                <TruncateText
+                  as="p"
+                  className="w-full min-w-0 max-w-full text-xs text-text-secondary"
+                >
                   {doctor.specialty}
                 </TruncateText>
               </div>

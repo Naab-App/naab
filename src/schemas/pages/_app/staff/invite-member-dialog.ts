@@ -1,15 +1,28 @@
-import {
-  STAFF_ROLES,
-  type StaffRole
-} from '@/schemas/pages/_app/staff/edit-staff-dialog';
 import type { TFunction } from 'i18next';
 import z from 'zod';
 
-export const INVITABLE_STAFF_ROLES: StaffRole[] = [
+export const INVITABLE_STAFF_ROLES = [
   'admin',
   'dentist',
   'receptionist'
-];
+] as const;
+export type InvitableStaffRole = (typeof INVITABLE_STAFF_ROLES)[number];
+
+/**
+ * Maps our staff roles to better-auth's accepted roles for invite-member API.
+ * better-auth organization plugin only accepts: admin, member, owner.
+ * Naab RBAC has no "member" role, so we use "admin" for dentist/receptionist
+ * as a workaround until the backend adds custom roles to better-auth.
+ * See: https://www.better-auth.com/docs/plugins/organization
+ */
+export const STAFF_ROLE_TO_AUTH_ROLE: Record<
+  InvitableStaffRole,
+  'admin' | 'member' | 'owner'
+> = {
+  admin: 'admin',
+  dentist: 'admin',
+  receptionist: 'admin'
+};
 
 const INVITATION_CODE_REGEX = /^[A-Z0-9]{6}$/i;
 
@@ -44,7 +57,7 @@ export function createInviteMemberFormSchema(t: TFunction, userEmail?: string) {
           message: t('staff.inviteMemberDialog.validation.cannotInviteSelf')
         }
       ),
-    role: z.enum(STAFF_ROLES, {
+    role: z.enum(INVITABLE_STAFF_ROLES, {
       message: t('staff.inviteMemberDialog.validation.roleRequired')
     })
   });

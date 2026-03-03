@@ -25,7 +25,6 @@ export default tseslint.config(
       'src/routeTree.gen.ts',
       'src/routes/routeTree.gen.ts',
       'src/@types/generated/**',
-      'dev-artifacts/**',
       '.github/skills/**',
       'eslint-local-rules/**'
     ]
@@ -188,7 +187,7 @@ export default tseslint.config(
       'src/routes/**/*',
       '*.config.*',
       'vite.config.*',
-      'dev-artifacts/prettier/prettier-plugin-*.js',
+      'scripts/prettier-plugin-*.js',
       'eslint.config.js'
     ],
     rules: {

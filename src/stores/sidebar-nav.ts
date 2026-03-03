@@ -1,16 +1,14 @@
 import { create } from 'zustand';
 
 interface SidebarNavState {
-  expandedKey: string | null;
-  setExpandedKey: (
-    key: string | null | ((prev: string | null) => string | null)
-  ) => void;
+  expandedKeys: string[];
+  setExpandedKeys: (keys: string[] | ((prev: string[]) => string[])) => void;
 }
 
 export const useSidebarNavStore = create<SidebarNavState>((set) => ({
-  expandedKey: null,
-  setExpandedKey: (key) =>
+  expandedKeys: [],
+  setExpandedKeys: (keys) =>
     set((state) => ({
-      expandedKey: typeof key === 'function' ? key(state.expandedKey) : key
+      expandedKeys: typeof keys === 'function' ? keys(state.expandedKeys) : keys
     }))
 }));

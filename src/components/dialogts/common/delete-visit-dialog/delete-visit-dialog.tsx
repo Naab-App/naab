@@ -4,7 +4,6 @@ import { DeleteConfirmationDialog } from '@/components/dialogts/common/delete-co
 
 export interface DeleteVisitDialogState {
   isOpen: boolean;
-  isDeleting: boolean;
   events: CalendarEvent[];
   closeDialog: () => void;
   confirmDelete: () => void;
@@ -48,8 +47,8 @@ export function DeleteVisitDialog(props: DeleteVisitDialogProps) {
               name: patientName
             })
       }
-      isLoading={dialog.isDeleting}
-      showCloseButton={!dialog.isDeleting}
+      isLoading={false}
+      showCloseButton
       cancelLabel={t('common.cancel')}
       confirmLabel={
         isBulkDelete

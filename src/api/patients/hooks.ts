@@ -216,7 +216,11 @@ export const hooks = {
   },
 
   useRestorePatient: (
-    options?: MutationCallbacks<RestorePatientResponse, string, undefined>
+    options?: MutationCallbacks<
+      RestorePatientResponse,
+      string,
+      PatientOptimisticContext
+    >
   ) => {
     const queryClient = useQueryClient();
 
@@ -224,11 +228,15 @@ export const hooks = {
       mutationKey: keys.restore,
       mutationFn: (patientId: string) => functions.restorePatient(patientId),
       onMutate: async (patientId) => {
+        const context = await onMutateUpdatePatient(queryClient, patientId, {
+          isActive: true
+        });
         await options?.onMutate?.(patientId);
 
-        return undefined;
+        return context;
       },
       onError: (error, patientId, context) => {
+        onErrorPatient(queryClient, patientId, context);
         options?.onError?.(error, patientId, context);
       },
       onSettled: (data, error, patientId, context) => {
@@ -264,15 +272,26 @@ export const hooks = {
     return useMutation<RegenerateLinkResponse, Error, string, undefined>({
       mutationFn: (patientId: string) => functions.regenerateLink(patientId),
       onMutate: options?.onMutate,
-      onSettled: (data, error, patientId, context) => {
-        queryClient.invalidateQueries({ queryKey: keys.detail(patientId) });
-        options?.onSettled?.(data, error, patientId, context);
-      },
       onSuccess: (data, patientId, context) => {
+        queryClient.setQueryData<PatientResponse>(
+          keys.detail(patientId),
+          (old) => {
+            if (!old) return old;
+
+            return {
+              ...old,
+              linkCode: data.linkCode,
+              linkToken: data.linkToken
+            };
+          }
+        );
         options?.onSuccess?.(data, patientId, context);
       },
       onError: (error, patientId, context) => {
         options?.onError?.(error, patientId, context);
+      },
+      onSettled: (data, error, patientId, context) => {
+        options?.onSettled?.(data, error, patientId, context);
       }
     });
   }

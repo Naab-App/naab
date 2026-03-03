@@ -106,8 +106,6 @@ export function usePatientDialog(options?: PatientDialogOptions) {
     reValidateMode: 'onChange'
   });
   const resetForm = form.reset;
-  const setFormError = form.setError;
-  const setFormFocus = form.setFocus;
   const handleFormSubmit = form.handleSubmit;
 
   useEffect(() => {
@@ -153,20 +151,16 @@ export function usePatientDialog(options?: PatientDialogOptions) {
   }, []);
 
   const submitHandler = useCallback(
-    (values: PatientFormSchema) => {
-      const fullName = values.name.trim();
-      if (!fullName) {
-        setFormError('name', {
-          type: 'manual',
-          message: t('patients.patientDialog.validation.nameRequired')
-        });
-        setFormFocus('name');
-
-        return;
-      }
+    async (values: PatientFormSchema) => {
+      const fullName = values.name;
 
       if (isEditMode && patientId) {
         const allergyIds = [...selectedAllergyIds];
+        const optimisticAllergiesContext = await api.allergies.cacheUtils
+          .onMutateAssignPatientAllergies(queryClient, patientId, {
+            allergyIds
+          })
+          .catch(() => undefined);
         setIsOpen(false);
         updatePatientMutation.mutate(
           {
@@ -185,7 +179,14 @@ export function usePatientDialog(options?: PatientDialogOptions) {
                 body: { allergyIds }
               });
             },
-            onError: (error) => handleApiError(error)
+            onError: (error) => {
+              api.allergies.cacheUtils.onErrorPatientAllergy(
+                queryClient,
+                patientId,
+                optimisticAllergiesContext
+              );
+              handleApiError(error);
+            }
           }
         );
       } else {
@@ -221,10 +222,8 @@ export function usePatientDialog(options?: PatientDialogOptions) {
       createPatientMutation,
       isEditMode,
       patientId,
+      queryClient,
       selectedAllergyIds,
-      setFormError,
-      setFormFocus,
-      t,
       updatePatientMutation
     ]
   );

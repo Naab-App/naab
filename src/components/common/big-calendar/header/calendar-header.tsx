@@ -50,18 +50,18 @@ export function CalendarHeader() {
       )}
     >
       {showCountSection && (
-        <div className="hidden md:flex items-center gap-2 md:gap-3 shrink-0">
+        <div className="hidden md:flex min-w-0 items-center gap-2 md:gap-3 shrink-0 overflow-hidden">
           <div className="bg-background-elevated size-9 md:size-10 flex items-center justify-center rounded-lg shrink-0">
             <DatabaseIcon
               className="size-5 md:size-6 text-text-secondary"
               weight="bold"
             />
           </div>
-          <div className="flex items-center gap-x-1 text-sm text-text-tertiary">
-            <p className="text-lg md:text-2xl font-semibold text-text-primary">
+          <div className="flex min-w-0 flex-1 items-center gap-x-1 overflow-hidden text-sm text-text-tertiary">
+            <p className="shrink-0 text-lg md:text-2xl font-semibold text-text-primary tabular-nums">
               {countValue}
             </p>
-            <p className="mt-0.5 text-xs md:text-sm hidden sm:block">
+            <p className="mt-0.5 min-w-0 truncate text-xs md:text-sm hidden sm:block">
               {countLabel}
             </p>
           </div>

@@ -66,6 +66,59 @@
     />
     <meta name="apple-mobile-web-app-title" content="Nab" />
     <link rel="manifest" href="/manifest.json" />
+    <script>
+      (() => {
+        const assetReloadKey = 'naab:asset-reload-retry';
+
+        const isHashedAsset = (url) => {
+          try {
+            const parsedUrl = new URL(url, window.location.href);
+
+            return (
+              parsedUrl.pathname.startsWith('/assets/') &&
+              /-[A-Za-z0-9_-]+\.(?:js|css)$/i.test(parsedUrl.pathname)
+            );
+          } catch {
+            return false;
+          }
+        };
+
+        const reloadOnce = () => {
+          if (sessionStorage.getItem(assetReloadKey) === '1') {
+            return;
+          }
+
+          sessionStorage.setItem(assetReloadKey, '1');
+          const nextUrl = new URL(window.location.href);
+          nextUrl.searchParams.set('v', Date.now().toString());
+          window.location.replace(nextUrl.toString());
+        };
+
+        window.addEventListener(
+          'error',
+          (event) => {
+            const target = event.target;
+
+            if (
+              !(target instanceof HTMLScriptElement) &&
+              !(target instanceof HTMLLinkElement)
+            ) {
+              return;
+            }
+
+            const targetUrl =
+              target instanceof HTMLScriptElement ? target.src : target.href;
+
+            if (!targetUrl || !isHashedAsset(targetUrl)) {
+              return;
+            }
+
+            reloadOnce();
+          },
+          true
+        );
+      })();
+    </script>
   </head>
   <body>
     <div id="app"></div>

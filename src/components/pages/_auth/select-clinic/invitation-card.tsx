@@ -40,7 +40,7 @@ export function InvitationCard(props: InvitationCardProps) {
               <div className="flex items-center gap-x-2 min-w-0">
                 <TruncateText
                   as="p"
-                  className="text-text-primary text-sm font-medium w-full max-w-full"
+                  className="text-text-primary !max-w-[200px] text-sm font-medium w-full max-w-full"
                 >
                   {props.item.name}
                 </TruncateText>
@@ -48,7 +48,7 @@ export function InvitationCard(props: InvitationCardProps) {
                   {t('selectClinic.pendingTag')}
                 </Badge>
               </div>
-              <p className="text-text-secondary text-xs capitalize">
+              <p className="text-text-secondary text-xs max-w-[220px] text-start truncate">
                 {t('selectClinic.invitations.roleLabel', {
                   role: t(`staff.roles.${props.item.role}`)
                 })}

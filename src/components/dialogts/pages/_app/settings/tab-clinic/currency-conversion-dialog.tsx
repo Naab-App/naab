@@ -42,7 +42,7 @@ export function CurrencyConversionDialog(props: CurrencyConversionDialogProps) {
       title={t('settings.clinic.currencyConversion.dialog.title')}
       icon={CurrencyDollarIcon}
       cancelLabel={t('common.cancel')}
-      confirmLabel={t('common.save')}
+      confirmLabel={t('common.saveChanges')}
       onConfirm={currencyConversionDialog.handleConfirm}
       confirmDisabled={!currencyConversionDialog.isSuggestedPriceValid}
     >

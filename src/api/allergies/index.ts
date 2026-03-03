@@ -1,3 +1,4 @@
+import * as cacheUtils from './cache-utils';
 import { hooks } from './hooks';
 import { keys } from './keys';
 import { queryOptions } from './query-options';
@@ -7,5 +8,6 @@ export const allergies = {
   hooks,
   keys,
   queryOptions,
-  functions
+  functions,
+  cacheUtils
 };

@@ -5,6 +5,12 @@ import {
   useQueryClient
 } from '@tanstack/react-query';
 import type { MutationCallbacks } from '../common/types';
+import {
+  type UserPreferencesOptimisticContext,
+  onErrorUserPreferences,
+  onMutateUpdateUserPreferences,
+  onSuccessUserPreferences
+} from './cache-utils';
 import { keys } from './keys';
 import { functions } from './requests';
 import type {
@@ -33,7 +39,7 @@ export const hooks = {
     options?: MutationCallbacks<
       UserPreferencesResponse,
       UpdateUserPreferencesRequest,
-      undefined
+      UserPreferencesOptimisticContext
     >
   ) => {
     const queryClient = useQueryClient();
@@ -42,20 +48,28 @@ export const hooks = {
       UserPreferencesResponse,
       Error,
       UpdateUserPreferencesRequest,
-      undefined
+      UserPreferencesOptimisticContext
     >({
       mutationKey: keys.update,
       mutationFn: functions.updateUserPreferences,
-      onMutate: options?.onMutate,
+      onMutate: async (variables) => {
+        const context = await onMutateUpdateUserPreferences(
+          queryClient,
+          variables
+        );
+        await options?.onMutate?.(variables);
+
+        return context;
+      },
       onSuccess: (data, variables, context) => {
-        queryClient.setQueryData(keys.detail(), data);
+        onSuccessUserPreferences(queryClient, data);
         options?.onSuccess?.(data, variables, context);
       },
       onError: (error, variables, context) => {
+        onErrorUserPreferences(queryClient, context);
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
-        queryClient.invalidateQueries({ queryKey: keys.detail() });
         options?.onSettled?.(data, error, variables, context);
       }
     });

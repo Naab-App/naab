@@ -9,6 +9,8 @@ import { usePermissions } from '@/hooks/common/use-permissions';
 import { useClinicSettings } from '@/hooks/pages/_app/settings/clinic-settings';
 import { useCurrencyConversionSettings } from '@/hooks/pages/_app/settings/currency-conversion-settings';
 
+const SHOW_PRICE_CONVERSION = false;
+
 export function TabClinic() {
   const { t } = useTranslation();
   const { isOwner } = usePermissions();
@@ -45,7 +47,9 @@ export function TabClinic() {
           onClick: clinic.handleCopyId
         }}
       />
-      <CurrencyConversionRow currencyConversion={currencyConversion} />
+      {SHOW_PRICE_CONVERSION && (
+        <CurrencyConversionRow currencyConversion={currencyConversion} />
+      )}
       {isOwner && (
         <ProfileRow
           label={t('settings.clinic.transferOwnership.label')}
@@ -68,7 +72,9 @@ export function TabClinic() {
         isOpen={clinic.isTransferringOwnership}
         onClose={clinic.handleCloseTransferOwnership}
       />
-      <CurrencyConversionDialog currencyConversion={currencyConversion} />
+      {SHOW_PRICE_CONVERSION && (
+        <CurrencyConversionDialog currencyConversion={currencyConversion} />
+      )}
     </div>
   );
 }

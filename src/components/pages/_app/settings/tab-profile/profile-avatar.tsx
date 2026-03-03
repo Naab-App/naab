@@ -1,5 +1,6 @@
 import { memo, useCallback, useId } from 'react';
 import { useTranslation } from 'react-i18next';
+import { TruncateText } from '@/components/common/truncate-text';
 import { AvatarUpload } from '@/components/common/avatar-upload';
 import { Button } from '@/components/ui/button';
 import { PERMISSIONS } from '@/constants/core/permissions';
@@ -34,11 +35,12 @@ export const ProfileAvatar = memo(function ProfileAvatar(
   }, []);
 
   return (
-    <div className="flex items-center gap-x-3 md:gap-x-4 py-2.5 md:py-4 border-b border-border-default">
+    <div className="flex min-w-0 items-center gap-x-3 md:gap-x-4 py-2.5 md:py-4 border-b border-border-default overflow-hidden">
       <AvatarUpload
         inputId={inputId}
         name={profile.profileData.name}
         imageUrl={profile.profileData.image}
+        className="shrink-0"
         avatarClassName="size-12 md:size-16"
         initialsClassName="text-lg md:text-xl font-semibold text-primary"
         actionLabel={t('settings.profile.changePhoto')}
@@ -51,10 +53,13 @@ export const ProfileAvatar = memo(function ProfileAvatar(
         onDelete={profile.avatarUpload.deleteAvatar}
         onError={handleError}
       />
-      <div className="flex flex-col">
-        <span className="text-sm md:text-base font-medium text-text-primary">
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        <TruncateText
+          as="span"
+          className="text-sm md:text-base font-medium text-text-primary w-full min-w-0 max-w-full"
+        >
           {profile.profileData.name || t('settings.profile.noName')}
-        </span>
+        </TruncateText>
         <Button
           variant="link"
           size="link"

@@ -113,6 +113,7 @@ export function usePaymentDialog() {
   const [cashAmount, setCashAmount] = useState<string>('');
   const cashAmountRef = useRef<string>('');
   const lastInvoiceIdRef = useRef<string | null>(null);
+  const openRequestVersionRef = useRef(0);
   const pendingPaymentPromiseRef = useRef<Promise<boolean> | null>(null);
   const pendingPaymentInvoiceIdRef = useRef<string | null>(null);
   const [isPaymentComplete, setIsPaymentComplete] = useState(false);
@@ -126,30 +127,56 @@ export function usePaymentDialog() {
   const invoiceDetailQuery = api.invoices.hooks.useGetInvoice(
     invoice?.id ?? '',
     {
-      enabled: shouldFetchInvoiceDetail
+      enabled: shouldFetchInvoiceDetail,
+      staleTime: 0,
+      refetchOnMount: 'always'
     }
   );
+  const isInvoiceLoading =
+    shouldFetchInvoiceDetail && invoiceDetailQuery.isPending;
 
   const openDialog = useCallback(
     (invoiceData: InvoiceListItem) => {
-      const shouldOpenOnSuccessStep = invoiceData.status === 'paid';
-      const payload: PaymentDialogPayload = {
-        invoice: invoiceData,
-        defaultStep: shouldOpenOnSuccessStep ? 2 : 0,
-        source: 'sales',
-        visitDetails: null
+      const openDialogWithInvoice = (invoiceForDialog: InvoiceListItem) => {
+        const shouldOpenOnSuccessStep = invoiceForDialog.status === 'paid';
+        const payload: PaymentDialogPayload = {
+          invoice: invoiceForDialog,
+          defaultStep: shouldOpenOnSuccessStep ? 2 : 0,
+          source: 'sales',
+          visitDetails: null
+        };
+        openFn('payment', payload);
+        setSelectedPatientId(invoiceForDialog.patientId);
+        setNotes('');
+        setShowDetails(false);
+        setPaymentMethod(null);
+        cashAmountRef.current = '';
+        setCashAmount('');
+        setIsPaymentComplete(shouldOpenOnSuccessStep);
+        setPaymentResult(null);
       };
-      openFn('payment', payload);
-      setSelectedPatientId(invoiceData.patientId);
-      setNotes('');
-      setShowDetails(false);
-      setPaymentMethod(null);
-      cashAmountRef.current = '';
-      setCashAmount('');
-      setIsPaymentComplete(shouldOpenOnSuccessStep);
-      setPaymentResult(null);
+
+      void (async () => {
+        const requestVersion = ++openRequestVersionRef.current;
+        try {
+          const freshInvoice = await queryClient.fetchQuery({
+            queryKey: api.invoices.keys.detail(invoiceData.id),
+            queryFn: () => api.invoices.functions.getInvoice(invoiceData.id),
+            staleTime: 0
+          });
+          if (openRequestVersionRef.current !== requestVersion) {
+            return;
+          }
+          openDialogWithInvoice(freshInvoice as InvoiceListItem);
+        } catch {
+          if (openRequestVersionRef.current !== requestVersion) {
+            return;
+          }
+          openDialogWithInvoice(invoiceData);
+        }
+      })();
     },
-    [openFn]
+    [openFn, queryClient]
   );
 
   const closeDialog = () => {
@@ -225,6 +252,10 @@ export function usePaymentDialog() {
     body: AddInvoicePaymentRequest;
     result: PaymentResult;
   } => {
+    if (isInvoiceLoading) {
+      return null;
+    }
+
     if (!invoice) return null;
 
     const now = new Date();
@@ -370,30 +401,80 @@ export function usePaymentDialog() {
     setShowDetails(!showDetails);
   };
 
-  const subtotal = invoice ? parseNumeric(invoice.totalAmount) : 0;
+  const invoiceSnapshot = invoiceDetailQuery.data ?? invoice;
+  const subtotal = invoiceSnapshot
+    ? parseNumeric(invoiceSnapshot.totalAmount)
+    : 0;
   const discount = 0;
   const total = Math.max(0, subtotal - discount);
-  const paidAmount = invoice ? parseNumeric(invoice.paidAmount) : 0;
-  const remainingAmount = invoice
+  const paidAmount = invoiceSnapshot
+    ? parseNumeric(invoiceSnapshot.paidAmount)
+    : 0;
+  const remainingAmount = invoiceSnapshot
     ? Math.max(
         0,
-        invoice.balance === null || invoice.balance === undefined
+        invoiceSnapshot.balance === null ||
+          invoiceSnapshot.balance === undefined
           ? total - paidAmount
-          : parseNumeric(invoice.balance)
+          : parseNumeric(invoiceSnapshot.balance)
       )
     : 0;
-  const amountDue = invoice?.status === 'paid' ? 0 : remainingAmount;
+  const amountDue = invoiceSnapshot?.status === 'paid' ? 0 : remainingAmount;
   const totalPaidAmount = Math.min(
     total,
     paidAmount + (paymentResult?.amountPaid ?? 0)
   );
+
+  useEffect(() => {
+    if (!isOpen || !invoiceSnapshot) {
+      return;
+    }
+
+    // #region agent log
+    fetch('http://127.0.0.1:7318/ingest/2ffa0043-8385-4c24-af3a-ecacc3fa03e1', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Debug-Session-Id': '9a37d6'
+      },
+      body: JSON.stringify({
+        sessionId: '9a37d6',
+        runId: 'investigation-1',
+        hypothesisId: 'H5',
+        location: 'hooks/pages/_app/sales/payment-dialog.ts:invoiceSnapshot',
+        message: 'payment dialog invoice snapshot totals',
+        data: {
+          invoiceId: invoiceSnapshot.id,
+          status: invoiceSnapshot.status,
+          totalAmount: parseNumeric(invoiceSnapshot.totalAmount),
+          paidAmount: parseNumeric(invoiceSnapshot.paidAmount),
+          balance:
+            invoiceSnapshot.balance === null ||
+            invoiceSnapshot.balance === undefined
+              ? null
+              : parseNumeric(invoiceSnapshot.balance),
+          amountDue,
+          isInvoiceLoading:
+            shouldFetchInvoiceDetail && invoiceDetailQuery.isFetching
+        },
+        timestamp: Date.now()
+      })
+    }).catch(() => {});
+    // #endregion
+  }, [
+    amountDue,
+    invoiceDetailQuery.isFetching,
+    invoiceSnapshot,
+    isOpen,
+    shouldFetchInvoiceDetail
+  ]);
 
   const derivedPaymentResult = useMemo((): PaymentResult | null => {
     if (paymentResult) {
       return paymentResult;
     }
 
-    if (!invoice || invoice.status !== 'paid') {
+    if (!invoiceSnapshot || invoiceSnapshot.status !== 'paid') {
       return null;
     }
 
@@ -412,7 +493,7 @@ export function usePaymentDialog() {
 
     const paidAt = latestPayment
       ? new Date(latestPayment.receivedAt)
-      : new Date(invoice.updatedAt);
+      : new Date(invoiceSnapshot.updatedAt);
 
     return {
       amountPaid: paidAmount,
@@ -421,7 +502,12 @@ export function usePaymentDialog() {
       paymentMethod: null,
       paidAt
     };
-  }, [invoice, invoiceDetailQuery.data?.payments, paidAmount, paymentResult]);
+  }, [
+    invoiceSnapshot,
+    invoiceDetailQuery.data?.payments,
+    paidAmount,
+    paymentResult
+  ]);
 
   const setCashAmountWithRef = (value: string) => {
     cashAmountRef.current = value;
@@ -444,16 +530,14 @@ export function usePaymentDialog() {
     const passedVisits = (invoiceRecord?.visits ?? []) as RawVisit[];
     const fetchedVisits = (detailRecord?.visits ?? []) as RawVisit[];
 
-    if (passedVisits.length > 0) {
-      return passedVisits.map((visit) => ({
-        id: visit.id,
-        title: visit.title,
-        startTime: visit.startTime,
-        dentistName: visit.dentistName
-      }));
-    }
+    const sourceVisits =
+      detailRecord !== undefined
+        ? fetchedVisits
+        : passedVisits.length > 0
+          ? passedVisits
+          : fetchedVisits;
 
-    return fetchedVisits.map((visit) => ({
+    return sourceVisits.map((visit) => ({
       id: visit.id,
       title: visit.title,
       startTime: visit.startTime,
@@ -476,10 +560,14 @@ export function usePaymentDialog() {
       []) as RawTreatment[];
     const fetchedTreatments = (detailRecord?.treatments ??
       []) as RawTreatment[];
-    const source =
-      passedTreatments.length > 0 ? passedTreatments : fetchedTreatments;
+    const sourceTreatments =
+      detailRecord !== undefined
+        ? fetchedTreatments
+        : passedTreatments.length > 0
+          ? passedTreatments
+          : fetchedTreatments;
 
-    return source.map((t) => ({
+    return sourceTreatments.map((t) => ({
       id: t.id,
       treatmentName: t.treatmentName,
       toothNumber: t.toothNumber,
@@ -512,7 +600,7 @@ export function usePaymentDialog() {
 
   return {
     isOpen,
-    invoice,
+    invoice: (invoiceDetailQuery.data as InvoiceListItem | null) ?? invoice,
     invoicePatient,
     billingPatient,
     billToName: billingPatient?.fullName ?? '-',
@@ -539,6 +627,7 @@ export function usePaymentDialog() {
     setCashAmount: setCashAmountWithRef,
     isPaymentComplete,
     isPaymentPending: addPaymentMutation.isPending,
+    isInvoiceLoading,
     paymentResult: derivedPaymentResult,
     defaultStep,
     openDialog,

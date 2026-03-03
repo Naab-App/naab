@@ -11,6 +11,7 @@ export function createVisitFormSchema(t: TFunction) {
             'Patient is required'
           )
         })
+        .trim()
         .min(1, {
           message: t(
             'patientDetail.createVisitDialog.validation.patientRequired',

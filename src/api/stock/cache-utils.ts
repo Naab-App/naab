@@ -564,24 +564,12 @@ export function onErrorBulkRestock(
 }
 
 export function onSettledBulkRestock(
-  queryClient: QueryClient,
-  recordExpense?: boolean
+  _queryClient: QueryClient,
+  _recordExpense?: boolean
 ): void {
-  queryClient.invalidateQueries({ queryKey: stockKeys.lists() });
-  queryClient.invalidateQueries({ queryKey: stockKeys.infiniteLists() });
-  queryClient.invalidateQueries({ queryKey: stockKeys.details() });
-  queryClient.invalidateQueries({ queryKey: stockKeys.branchStocks() });
-  queryClient.invalidateQueries({ queryKey: dashboardKeys.stockOverview() });
-  if (recordExpense) {
-    queryClient.invalidateQueries({ queryKey: expenseKeys.lists() });
-    queryClient.invalidateQueries({ queryKey: dashboardKeys.stats() });
-    queryClient.invalidateQueries({
-      queryKey: dashboardKeys.cashFlow('weekly')
-    });
-    queryClient.invalidateQueries({
-      queryKey: dashboardKeys.cashFlow('monthly')
-    });
-  }
+  // No invalidation: optimistic updates in onMutateBulkRestock already reflect
+  // the correct state. On success, cache is correct. On error, onErrorBulkRestock
+  // rolls back. Refetching would cause unnecessary loading states.
 }
 
 export interface BranchStockMutationContext {

@@ -12,12 +12,54 @@ import type {
 } from './types';
 
 export interface AllergyOptimisticContext {
-  previousList: AllergyListResponse | undefined;
+  previousLists: Map<string, AllergyListResponse>;
 }
 
 export interface PatientAllergyOptimisticContext {
   previousPatientAllergies: PatientAllergiesResponse | undefined;
   previousPatientDetail: PatientResponse | undefined;
+}
+
+function getAllergyMapFromCache(queryClient: QueryClient) {
+  const allergyMap = new Map<string, AllergyResponse>();
+  const cachedAllergyLists = queryClient.getQueriesData<AllergyListResponse>({
+    queryKey: allergiesKeys.lists()
+  });
+
+  cachedAllergyLists.forEach(([, list]) => {
+    list?.data.forEach((allergy) => {
+      allergyMap.set(allergy.id, allergy);
+    });
+  });
+
+  return allergyMap;
+}
+
+function saveAllergyLists(
+  queryClient: QueryClient
+): Map<string, AllergyListResponse> {
+  const listQueries = queryClient.getQueriesData<AllergyListResponse>({
+    queryKey: allergiesKeys.lists()
+  });
+
+  return new Map(
+    listQueries
+      .filter(([, data]) => data !== undefined)
+      .map(([queryKey, data]) => [
+        JSON.stringify(queryKey),
+        data as AllergyListResponse
+      ])
+  );
+}
+
+function restoreAllergyLists(
+  queryClient: QueryClient,
+  previousLists: Map<string, AllergyListResponse>
+): void {
+  for (const [serializedKey, data] of previousLists) {
+    const queryKey = JSON.parse(serializedKey) as readonly unknown[];
+    queryClient.setQueryData(queryKey, data);
+  }
 }
 
 export async function onMutateCreateAllergy(
@@ -26,9 +68,7 @@ export async function onMutateCreateAllergy(
 ): Promise<AllergyOptimisticContext> {
   await queryClient.cancelQueries({ queryKey: allergiesKeys.lists() });
 
-  const previousList = queryClient.getQueryData<AllergyListResponse>(
-    allergiesKeys.lists()
-  );
+  const previousLists = saveAllergyLists(queryClient);
 
   const optimisticAllergy: AllergyResponse = {
     id: crypto.randomUUID(),
@@ -49,7 +89,7 @@ export async function onMutateCreateAllergy(
     }
   );
 
-  return { previousList };
+  return { previousLists };
 }
 
 export async function onMutateUpdateAllergy(
@@ -59,9 +99,7 @@ export async function onMutateUpdateAllergy(
 ): Promise<AllergyOptimisticContext> {
   await queryClient.cancelQueries({ queryKey: allergiesKeys.lists() });
 
-  const previousList = queryClient.getQueryData<AllergyListResponse>(
-    allergiesKeys.lists()
-  );
+  const previousLists = saveAllergyLists(queryClient);
 
   queryClient.setQueriesData<AllergyListResponse>(
     { queryKey: allergiesKeys.lists() },
@@ -79,7 +117,7 @@ export async function onMutateUpdateAllergy(
     }
   );
 
-  return { previousList };
+  return { previousLists };
 }
 
 export async function onMutateDeleteAllergy(
@@ -88,9 +126,7 @@ export async function onMutateDeleteAllergy(
 ): Promise<AllergyOptimisticContext> {
   await queryClient.cancelQueries({ queryKey: allergiesKeys.lists() });
 
-  const previousList = queryClient.getQueryData<AllergyListResponse>(
-    allergiesKeys.lists()
-  );
+  const previousLists = saveAllergyLists(queryClient);
 
   queryClient.setQueriesData<AllergyListResponse>(
     { queryKey: allergiesKeys.lists() },
@@ -104,7 +140,7 @@ export async function onMutateDeleteAllergy(
     }
   );
 
-  return { previousList };
+  return { previousLists };
 }
 
 export function onErrorAllergy(
@@ -112,8 +148,7 @@ export function onErrorAllergy(
   context: AllergyOptimisticContext | undefined
 ): void {
   if (!context) return;
-
-  queryClient.invalidateQueries({ queryKey: allergiesKeys.lists() });
+  restoreAllergyLists(queryClient, context.previousLists);
 }
 
 export function onSettledAllergy(queryClient: QueryClient): void {
@@ -140,12 +175,8 @@ export async function onMutateAssignPatientAllergies(
     patientsKeys.detail(patientId)
   );
 
-  const allergyListData = queryClient.getQueryData<AllergyListResponse>(
-    allergiesKeys.lists()
-  );
-  const allergyMap = new Map(
-    (allergyListData?.data ?? []).map((a) => [a.id, a])
-  );
+  const allergyMap = getAllergyMapFromCache(queryClient);
+  const previousDetailAllergies = previousPatientDetail?.allergies ?? [];
 
   const newPatientAllergies: PatientAllergiesResponse['data'] =
     body.allergyIds.map((allergyId) => {
@@ -154,14 +185,18 @@ export async function onMutateAssignPatientAllergies(
       );
       if (existing) return existing;
 
+      const detailAllergy = previousDetailAllergies.find(
+        (pa) => pa.allergyId === allergyId
+      );
       const allergy = allergyMap.get(allergyId);
 
       return {
-        id: crypto.randomUUID(),
+        id: detailAllergy?.id ?? crypto.randomUUID(),
         allergyId,
-        name: allergy?.name ?? '',
-        description: allergy?.description ?? null,
-        dangerLevel: allergy?.dangerLevel ?? 'normal'
+        name: detailAllergy?.name ?? allergy?.name ?? '',
+        description: detailAllergy?.description ?? allergy?.description ?? null,
+        dangerLevel:
+          detailAllergy?.dangerLevel ?? allergy?.dangerLevel ?? 'normal'
       };
     });
 

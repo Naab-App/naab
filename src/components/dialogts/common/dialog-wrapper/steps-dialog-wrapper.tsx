@@ -4,6 +4,7 @@ import {
   type Icon,
   type IconWeight
 } from '@phosphor-icons/react';
+import { TruncateText } from '@/components/common/truncate-text';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { useStepsDialog } from '@/components/dialogts/common/steps-dialog/context';
 import { StepsDialogFooter } from '@/components/dialogts/common/steps-dialog/steps-dialog-footer';
@@ -53,14 +54,14 @@ export function StepsDialogStepWrapper(props: StepsDialogStepWrapperProps) {
   return (
     <StepsDialogStep className="p-0" title={props.title} icon={props.icon}>
       {!isMobile && (
-        <StepsDialogHeader className="flex flex-row items-center gap-2 px-6 pb-3 bg-background-base border-b border-border-subtle md:pt-4 md:bg-background-surface">
+        <StepsDialogHeader className="flex min-w-0 flex-row items-center gap-2 px-6 pb-3 bg-background-base border-b border-border-subtle md:pt-4 md:bg-background-surface">
           {isFirstStep ? (
-            <div className="rounded-xl bg-background-base p-2 border">
+            <div className="rounded-xl bg-background-base p-2 border shrink-0">
               <IconComponent size={24} weight={iconWeight} />
             </div>
           ) : (
             <StepsDialogPrevious
-              className="rounded-xl bg-background-base p-2 border cursor-pointer hover:bg-secondary-hover/50 transition-colors"
+              className="rounded-xl bg-background-base p-2 border shrink-0 cursor-pointer hover:bg-secondary-hover/50 transition-colors"
               onClick={props.onBack}
             >
               <ArrowLeftIcon
@@ -70,7 +71,11 @@ export function StepsDialogStepWrapper(props: StepsDialogStepWrapperProps) {
               />
             </StepsDialogPrevious>
           )}
-          <StepsDialogTitle className="flex-1">{props.title}</StepsDialogTitle>
+          <StepsDialogTitle className="min-w-0 flex-1 overflow-hidden">
+            <TruncateText className="w-full min-w-0 max-w-full">
+              {props.title}
+            </TruncateText>
+          </StepsDialogTitle>
           {props.headerAction}
         </StepsDialogHeader>
       )}

@@ -413,11 +413,8 @@ export function useReservationsCalendar() {
   );
 
   const closeDeleteVisitDialog = useCallback(() => {
-    if (deleteVisit.isPending) {
-      return;
-    }
     setPendingDeleteEvents([]);
-  }, [deleteVisit.isPending]);
+  }, []);
 
   const confirmDeleteVisits = useCallback(() => {
     if (pendingDeleteEvents.length === 0) {
@@ -566,7 +563,6 @@ export function useReservationsCalendar() {
     handleEventsDelete: canDeleteVisit ? handleEventsDelete : undefined,
     deleteVisitDialog: {
       isOpen: pendingDeleteEvents.length > 0,
-      isDeleting: deleteVisit.isPending,
       events: pendingDeleteEvents,
       closeDialog: closeDeleteVisitDialog,
       confirmDelete: confirmDeleteVisits

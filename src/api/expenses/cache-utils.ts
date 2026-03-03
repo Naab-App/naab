@@ -220,6 +220,13 @@ export function onErrorExpense(
     queryClient.setQueryData(key, data);
   }
 
+  if (context.previousDetail) {
+    queryClient.setQueryData(
+      keys.detail(context.previousDetail.id),
+      context.previousDetail
+    );
+  }
+
   if (context.previousCashFlowWeekly !== undefined) {
     queryClient.setQueryData(
       dashboardKeys.cashFlow('weekly'),

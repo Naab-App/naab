@@ -10,6 +10,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { getApiErrorMessage } from '@/utils/common/handle-api-error';
 
 const FALLBACK_MAX_FILE_SIZE = 10 * 1024 * 1024;
 
@@ -143,10 +144,7 @@ export function useUploadAttachmentsDialog(
           )
         );
       } catch (error) {
-        const errorMessage =
-          error instanceof Error
-            ? error.message
-            : t('patientDetail.uploadAttachmentsDialog.uploadFailed');
+        const errorMessage = getApiErrorMessage(error);
 
         setPendingUploads((prev) =>
           prev.map((f) =>

@@ -1,11 +1,6 @@
 import { api } from '@/api';
 import type { PrescriptionResponse } from '@/api/prescriptions/types';
 import { appEnv } from '@/config/env';
-import { pdf } from '@react-pdf/renderer';
-import {
-  PrescriptionPDF,
-  registerPrescriptionFonts
-} from '@/components/pages/_app/patient-detail/prescription-pdf';
 import type { PrescriptionPDFData } from '@/components/pages/_app/patient-detail/prescription-pdf';
 
 function normalizeClinicLogoUrl(url: string): string {
@@ -155,6 +150,12 @@ interface DownloadPrescriptionOptions {
 export async function downloadPrescription(
   options: DownloadPrescriptionOptions
 ) {
+  const [{ pdf }, { PrescriptionPDF, registerPrescriptionFonts }] =
+    await Promise.all([
+      import('@react-pdf/renderer'),
+      import('@/components/pages/_app/patient-detail/prescription-pdf')
+    ]);
+
   const [activeClinic, prescriptionDetail] = await Promise.all([
     api.clinics.functions.getActiveClinic().catch(() => null),
     api.prescriptions.functions
