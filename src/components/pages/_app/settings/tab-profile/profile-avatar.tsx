@@ -1,7 +1,7 @@
 import { memo, useCallback, useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import { TruncateText } from '@/components/common/truncate-text';
 import { AvatarUpload } from '@/components/common/avatar-upload';
+import { TruncateText } from '@/components/common/truncate-text';
 import { Button } from '@/components/ui/button';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/use-permissions';

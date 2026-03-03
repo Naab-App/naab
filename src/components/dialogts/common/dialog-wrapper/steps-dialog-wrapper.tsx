@@ -4,8 +4,8 @@ import {
   type Icon,
   type IconWeight
 } from '@phosphor-icons/react';
-import { TruncateText } from '@/components/common/truncate-text';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
+import { TruncateText } from '@/components/common/truncate-text';
 import { useStepsDialog } from '@/components/dialogts/common/steps-dialog/context';
 import { StepsDialogFooter } from '@/components/dialogts/common/steps-dialog/steps-dialog-footer';
 import { StepsDialogHeader } from '@/components/dialogts/common/steps-dialog/steps-dialog-header';

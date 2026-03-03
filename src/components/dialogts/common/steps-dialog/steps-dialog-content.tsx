@@ -4,8 +4,8 @@ import * as React from 'react';
 import { ArrowLeftIcon, XIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Dialog as DialogPrimitive } from 'radix-ui';
-import { TruncateText } from '@/components/common/truncate-text';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
+import { TruncateText } from '@/components/common/truncate-text';
 import {
   LOADING_ANIMATION,
   type StepConfig,

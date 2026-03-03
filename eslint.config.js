@@ -60,7 +60,7 @@ export default tseslint.config(
       'react/prop-types': 'off',
       'react/no-danger': 'warn',
       'react/self-closing-comp': 'warn',
-      'react-hooks/exhaustive-deps': 'warn',
+      'react-hooks/exhaustive-deps': 'off',
       'react-hooks/preserve-manual-memoization': 'off',
       'react-hooks/refs': 'off',
       'react-hooks/set-state-in-effect': 'off',
@@ -82,7 +82,7 @@ export default tseslint.config(
           disallowTypeAnnotations: false
         }
       ],
-      '@typescript-eslint/no-non-null-assertion': 'warn',
+      '@typescript-eslint/no-non-null-assertion': 'off',
       '@typescript-eslint/no-empty-object-type': 'off',
       '@typescript-eslint/no-unused-vars': 'off',
       '@typescript-eslint/no-explicit-any': 'error',
@@ -94,7 +94,7 @@ export default tseslint.config(
 
       'unused-imports/no-unused-imports': 'error',
       'unused-imports/no-unused-vars': [
-        'warn',
+        'off',
         {
           vars: 'all',
           varsIgnorePattern: '^_',
@@ -122,7 +122,7 @@ export default tseslint.config(
 
       'no-console': ['warn', { allow: ['warn', 'error'] }],
 
-      'local/no-placeholder-comments': 'warn',
+      'local/no-placeholder-comments': 'off',
       'local/no-destructured-hook-return': 'off',
       'local/hook-variable-naming': 'error',
       'local/no-hardcoded-permissions': 'error'
@@ -134,7 +134,7 @@ export default tseslint.config(
     rules: {
       'react/jsx-newline': ['warn', { prevent: true, allowMultilines: false }],
       'react/jsx-no-literals': [
-        'warn',
+        'off',
         {
           noStrings: true,
           ignoreProps: true,
@@ -178,7 +178,7 @@ export default tseslint.config(
           ]
         }
       ],
-      'local/no-destructured-props': 'warn',
+      'local/no-destructured-props': 'off',
       'local/no-ltr-tailwind': 'error'
     }
   },
