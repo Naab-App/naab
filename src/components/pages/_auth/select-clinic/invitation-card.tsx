@@ -40,7 +40,7 @@ export function InvitationCard(props: InvitationCardProps) {
               <div className="flex items-center gap-x-2 min-w-0">
                 <TruncateText
                   as="p"
-                  className="text-text-primary !max-w-[200px] text-sm font-medium w-full max-w-full"
+                  className="text-text-primary !max-w-[140px] text-sm font-medium w-full max-w-full"
                 >
                   {props.item.name}
                 </TruncateText>

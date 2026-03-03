@@ -19,6 +19,17 @@ import {
   handleFormApiError
 } from '@/utils/common/handle-api-error';
 
+function useStableSessionProfile() {
+  const session = useSession();
+  const nameRef = useRef(session.data?.user?.name ?? '');
+
+  if (session.data?.user?.name) {
+    nameRef.current = session.data.user.name;
+  }
+
+  return { name: nameRef.current };
+}
+
 export type CreateClinicHook = ReturnType<typeof useCreateClinic>;
 
 function generateSlug(name: string): string {
@@ -35,7 +46,7 @@ export function useCreateClinic() {
   const { t } = useTranslation();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const session = useSession();
+  const stableProfile = useStableSessionProfile();
   const closeDialog = useDialogsStore((state) => state.close);
   const createClinicMutation = api.clinics.hooks.useCreateClinic();
   const switchClinicMutation = api.clinics.hooks.useSwitchClinic();
@@ -142,7 +153,7 @@ export function useCreateClinic() {
   const isValid = form.formState.isValid && clinicName.length > 0 && !isLoading;
 
   const profile = {
-    name: session.data?.user?.name || '',
+    name: stableProfile.name,
     title: ''
   };
 

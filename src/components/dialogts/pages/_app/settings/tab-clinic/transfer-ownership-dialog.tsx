@@ -64,15 +64,15 @@ export function TransferOwnershipDialog(props: TransferOwnershipDialogProps) {
           <SelectContent>
             {dialog.eligibleOwners.map((owner) => (
               <SelectItem key={owner.id} value={owner.userId}>
-                <div className="flex items-center gap-x-2">
-                  <Avatar className="size-6">
+                <div className="flex items-center gap-x-2 min-w-0">
+                  <Avatar className="size-6 shrink-0">
                     <AvatarImage src={owner.image ?? undefined} />
                     <AvatarFallback className="bg-primary/10 text-primary text-xs font-medium">
                       {owner.name?.charAt(0)?.toUpperCase() ?? '?'}
                     </AvatarFallback>
                   </Avatar>
-                  <TruncateText>{owner.name}</TruncateText>
-                  <span className="text-xs text-text-tertiary capitalize">
+                  <TruncateText className="min-w-0">{owner.name}</TruncateText>
+                  <span className="text-xs text-text-tertiary capitalize shrink-0">
                     ({owner.role})
                   </span>
                 </div>

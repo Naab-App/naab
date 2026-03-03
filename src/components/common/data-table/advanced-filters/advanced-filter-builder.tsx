@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api } from '@/api';
 import {
   BookmarkSimpleIcon,
@@ -46,6 +46,7 @@ function ViewSwitchIconButton(props: {
       <TooltipTrigger
         render={
           <Button
+            type="button"
             variant={props.variant}
             size={props.size}
             className={props.className}
@@ -146,6 +147,25 @@ function FilterBuilderContent(
     (snapshot) => snapshot.feature
   );
 
+  const autoApplyTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const isInitialRenderRef = useRef(true);
+
+  useEffect(() => {
+    if (isInitialRenderRef.current) {
+      isInitialRenderRef.current = false;
+      return;
+    }
+
+    if (!hasPendingChanges) return;
+
+    clearTimeout(autoApplyTimerRef.current);
+    autoApplyTimerRef.current = setTimeout(() => {
+      props.advancedFilters.apply();
+    }, 500);
+
+    return () => clearTimeout(autoApplyTimerRef.current);
+  }, [root, hasPendingChanges, props.advancedFilters]);
+
   const createMutation = api.savedFilters.hooks.useCreateSavedFilter({
     onSuccess: (data) => {
       props.advancedFilters.setSavedFilter({ id: data.id, name: data.name });
@@ -183,7 +203,10 @@ function FilterBuilderContent(
   };
 
   const handleApplyAndClose = () => {
-    props.advancedFilters.apply();
+    clearTimeout(autoApplyTimerRef.current);
+    if (hasPendingChanges) {
+      props.advancedFilters.apply();
+    }
     props.onClose?.();
   };
 
@@ -193,7 +216,13 @@ function FilterBuilderContent(
   };
 
   return (
-    <div className="flex flex-col">
+    <form
+      className="flex flex-col"
+      onSubmit={(event) => {
+        event.preventDefault();
+        handleApplyAndClose();
+      }}
+    >
       <ScrollArea className="max-h-[28rem]">
         <div className="p-4">
           <FilterGroupContent
@@ -219,6 +248,7 @@ function FilterBuilderContent(
             {canSave &&
               (savedFilter ? (
                 <IconButton
+                  type="button"
                   variant="outline"
                   size="equal"
                   className="size-9 text-text-secondary"
@@ -229,6 +259,7 @@ function FilterBuilderContent(
                 />
               ) : (
                 <IconButton
+                  type="button"
                   variant="outline"
                   size="equal"
                   className="size-9 text-text-secondary"
@@ -251,11 +282,10 @@ function FilterBuilderContent(
             )}
           </div>
           <Button
+            type="submit"
             variant="primary"
             size="sm"
             className="h-9 px-4 whitespace-nowrap"
-            onClick={handleApplyAndClose}
-            disabled={!hasPendingChanges}
           >
             {t('common.advancedFilter.saveChanges')}
           </Button>
@@ -268,7 +298,7 @@ function FilterBuilderContent(
         isLoading={isSaving}
         onSave={handleSave}
       />
-    </div>
+    </form>
   );
 }
 

@@ -11,12 +11,9 @@ import { useDirection } from '@/hooks/common/use-direction';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 import { useDialogsStore } from '@/stores/dialogs/store';
-import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { getApiErrorMessage } from '@/utils/common/handle-api-error';
 
 export type VisitFilter =
-  | 'past'
-  | 'future'
   | 'mine'
   | 'unpaid'
   | 'paid'
@@ -45,14 +42,6 @@ function buildFiltersFromSet(
 ): VisitListFilters {
   const filters: VisitListFilters = {};
 
-  if (activeFilters.has('past')) {
-    filters.end = new Date().toISOString();
-  }
-
-  if (activeFilters.has('future')) {
-    filters.upcomingOnly = true;
-  }
-
   if (activeFilters.has('mine') && defaultDentistId) {
     filters.dentistId = defaultDentistId;
   }
@@ -68,10 +57,32 @@ function buildFiltersFromSet(
   return filters;
 }
 
+function isVisitVisibleUnderFilters(
+  _scheduledAt: string | null,
+  activeFilters: Set<VisitFilter>,
+  currentDentistId: string | null,
+  visitDentistId: string | null
+): boolean {
+  if (activeFilters.size === 0) return true;
+
+  if (activeFilters.has('mine') && currentDentistId) {
+    if (visitDentistId !== currentDentistId) return false;
+  }
+
+  if (
+    activeFilters.has('unpaid') ||
+    activeFilters.has('paid') ||
+    activeFilters.has('partial')
+  ) {
+    return false;
+  }
+
+  return true;
+}
+
 export function useSidebarVisits(options: UseSidebarVisitsOptions) {
   const { t, i18n } = useTranslation();
   const { diagram, patientDetail, onFiltersChange } = options;
-  const useVisits = useUserPreferencesStore((s) => s.appearance.useVisits);
   const queryClient = useQueryClient();
   const openDialog = useDialogsStore((state) => state.open);
   const { isMobile, isBelow } = useBreakpoint();
@@ -89,40 +100,18 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
     }
   }, [diagram.isFetching, isFilterChanging]);
 
-  useEffect(() => {
-    if (useVisits) return;
-
-    setActiveFilters((prev) => {
-      if (!prev.has('past') && !prev.has('future')) {
-        return prev;
-      }
-
-      const next = new Set(prev);
-      next.delete('past');
-      next.delete('future');
-      onFiltersChange(buildFiltersFromSet(next, diagram.defaultDentistId));
-
-      return next;
-    });
-  }, [diagram.defaultDentistId, onFiltersChange, useVisits]);
-
   const toggleFilter = useCallback(
     (filter: VisitFilter) => {
       setIsFilterChanging(true);
       setActiveFilters((prev) => {
-        const next = new Set(prev);
+        if (prev.has(filter)) {
+          const next = new Set<VisitFilter>();
+          onFiltersChange(buildFiltersFromSet(next, diagram.defaultDentistId));
 
-        if (next.has(filter)) {
-          next.delete(filter);
-        } else {
-          if (PAYMENT_FILTERS.includes(filter)) {
-            for (const pf of PAYMENT_FILTERS) {
-              next.delete(pf);
-            }
-          }
-          next.add(filter);
+          return next;
         }
 
+        const next = new Set<VisitFilter>([filter]);
         onFiltersChange(buildFiltersFromSet(next, diagram.defaultDentistId));
 
         return next;
@@ -216,6 +205,44 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
     [openDialog, queryClient]
   );
 
+  const clearAllFilters = useCallback(() => {
+    setIsFilterChanging(true);
+    setActiveFilters(() => {
+      const next = new Set<VisitFilter>();
+      onFiltersChange(buildFiltersFromSet(next, diagram.defaultDentistId));
+      return next;
+    });
+  }, [diagram.defaultDentistId, onFiltersChange]);
+
+  const showHiddenVisitToast = useCallback(
+    () => {
+      toast.info(t('teethDiagram.visitCreatedHidden'), {
+        description: t('teethDiagram.visitCreatedHiddenByFilter'),
+        action: {
+          label: t('teethDiagram.showAllVisits'),
+          onClick: clearAllFilters
+        }
+      });
+    },
+    [clearAllFilters, t]
+  );
+
+  const handleCreateVisit = useCallback(() => {
+    const result = diagram.createVisit();
+    const scheduledAt = result?.scheduledAt ?? null;
+
+    const visible = isVisitVisibleUnderFilters(
+      scheduledAt,
+      activeFilters,
+      diagram.defaultDentistId,
+      diagram.defaultDentistId
+    );
+
+    if (!visible) {
+      showHiddenVisitToast();
+    }
+  }, [activeFilters, diagram, showHiddenVisitToast]);
+
   const sortedVisits = useMemo(() => {
     return [...diagram.visits].sort(
       (a, b) => getVisitSortTimestamp(a) - getVisitSortTimestamp(b)
@@ -239,6 +266,8 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
     activeFilters,
     toggleFilter,
     currentDentistId: diagram.defaultDentistId,
-    isFilterChanging
+    isFilterChanging,
+    createVisit: handleCreateVisit,
+    isCreatingVisit: false
   };
 }

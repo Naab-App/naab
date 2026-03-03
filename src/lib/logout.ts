@@ -3,6 +3,12 @@ import { navigateTo } from '@/lib/router';
 import { useAuthStore } from '@/stores/auth';
 
 const QUERY_CACHE_STORAGE_KEY = 'dms-query-cache-v1';
+const BETTER_AUTH_SESSION_COOKIE_NAMES = [
+  'better-auth.session_data',
+  '__Secure-better-auth.session_data',
+  'better-auth.session_token',
+  '__Secure-better-auth.session_token'
+] as const;
 
 let queryClientRef: {
   cancelQueries: () => Promise<void>;
@@ -34,14 +40,10 @@ function clearPersistedQueryCache(): void {
   }
 }
 
-function clearBetterAuthCookieCache(): void {
+export function clearBetterAuthCookieCache(): void {
   try {
     if (typeof document === 'undefined') return;
-    const cookieNames = [
-      'better-auth.session_data',
-      '__Secure-better-auth.session_data'
-    ];
-    for (const name of cookieNames) {
+    for (const name of BETTER_AUTH_SESSION_COOKIE_NAMES) {
       document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`;
       document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; domain=${window.location.hostname}`;
       const domainParts = window.location.hostname.split('.');

@@ -1,7 +1,8 @@
 import { z } from 'zod';
 
 export const allergiesSearchSchema = z.object({
-  tab: z.enum(['all', 'danger', 'normal']).optional()
+  tab: z.enum(['all', 'danger', 'normal']).optional(),
+  filters: z.string().optional()
 });
 
 export type AllergiesSearch = z.infer<typeof allergiesSearchSchema>;

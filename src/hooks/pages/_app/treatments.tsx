@@ -69,11 +69,34 @@ interface TreatmentDialogState {
 
 export type TreatmentsHook = ReturnType<typeof useTreatments>;
 
+function getRandomColor(): string {
+  const hue = Math.floor(Math.random() * 360);
+  const saturation = 60 + Math.floor(Math.random() * 25);
+  const lightness = 45 + Math.floor(Math.random() * 15);
+  return hslToHex(hue, saturation, lightness);
+}
+
+function hslToHex(h: number, s: number, l: number): string {
+  const sNorm = s / 100;
+  const lNorm = l / 100;
+  const a = sNorm * Math.min(lNorm, 1 - lNorm);
+
+  const f = (n: number) => {
+    const k = (n + h / 30) % 12;
+    const color = lNorm - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+    return Math.round(255 * color)
+      .toString(16)
+      .padStart(2, '0');
+  };
+
+  return `#${f(0)}${f(8)}${f(4)}`.toUpperCase();
+}
+
 function getInitialFormValues(): AddTreatmentDialogFormInputSchema {
   return {
     name: '',
     price: undefined,
-    color: '#3B82F6',
+    color: getRandomColor(),
     isActive: true,
     sortOrder: 0
   };
@@ -209,7 +232,6 @@ export function useTreatments(params: UseTreatmentsParams) {
     {
       accessorKey: 'price',
       header: t('treatments.columns.price'),
-      meta: { align: 'center' },
       cell: (info) => (
         <span className="text-text-primary">
           {formatCurrency(info.getValue<number>())}
@@ -219,13 +241,12 @@ export function useTreatments(params: UseTreatmentsParams) {
     {
       accessorKey: 'color',
       header: t('treatments.columns.color'),
-      meta: { align: 'center' },
       cell: (info) => {
         const color = info.getValue<string>();
 
         return (
           <span
-            className="mx-auto block size-5 rounded-[0.6rem] border border-black/10"
+            className="block size-5 rounded-[0.6rem] border border-black/10"
             style={{ backgroundColor: color }}
             aria-hidden
           />
@@ -235,7 +256,6 @@ export function useTreatments(params: UseTreatmentsParams) {
     {
       accessorKey: 'status',
       header: t('treatments.columns.status'),
-      meta: { align: 'center' },
       cell: (info) => {
         const treatment = info.row.original;
 

@@ -81,7 +81,7 @@ export function DataTableActionBar<TData>(
     i18n.language
   );
   const totalRowsElement = props.isLoading ? (
-    <Skeleton className="h-7 md:h-8 w-5 shrink-0" />
+    <Skeleton className="h-7 md:h-8 w-[8.86px] shrink-0" />
   ) : (
     <p
       className={cn(

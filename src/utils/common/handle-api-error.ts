@@ -1,7 +1,11 @@
 import { getEndpointErrorKey } from '@/config/api-errors';
 import { i18n } from '@/integrations/i18n/config';
 import { ApiError } from '@/lib/errors/api-error';
-import { ERROR_CODE_TO_DEFAULT_FIELD } from '@/lib/errors/constants';
+import {
+  DEFAULT_ERROR_MESSAGE,
+  ERROR_CODE_TO_DEFAULT_FIELD,
+  ERROR_CODE_TO_I18N_KEY
+} from '@/lib/errors/constants';
 import { getErrorTranslation } from '@/lib/errors/error-mapper';
 import { sanitizeErrorMessage } from '@/lib/errors/message-sanitizer';
 import type { ErrorDisplayMode, HandleErrorOptions } from '@/lib/errors/types';
@@ -29,6 +33,14 @@ export function getOAuthErrorMessage(
 
 function getTranslatedMessage(apiError: ApiError): string {
   const t = i18n.t.bind(i18n);
+  const code = apiError.getCode();
+
+  if (code && ERROR_CODE_TO_I18N_KEY[code]) {
+    const translated = getErrorTranslation(t, code);
+    if (translated && translated !== t(DEFAULT_ERROR_MESSAGE)) {
+      return translated;
+    }
+  }
 
   const endpoint = apiError.getEndpoint();
   const status = apiError.getStatus();
@@ -42,8 +54,8 @@ function getTranslatedMessage(apiError: ApiError): string {
     }
   }
 
-  const translated = getErrorTranslation(t, apiError.getCode());
-  if (translated && translated !== 'errors.default') {
+  const translated = getErrorTranslation(t, code);
+  if (translated && translated !== t(DEFAULT_ERROR_MESSAGE)) {
     return translated;
   }
 
@@ -54,7 +66,7 @@ function getTranslatedMessage(apiError: ApiError): string {
     }
   }
 
-  return i18n.t('errors.default');
+  return t(DEFAULT_ERROR_MESSAGE);
 }
 
 function getFieldForErrorCode(code: string): string | undefined {

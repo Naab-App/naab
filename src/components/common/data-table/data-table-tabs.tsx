@@ -1,8 +1,6 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useRef } from 'react';
 import type { DataTableTabsConfig } from '@/@types/common/data-table';
-import { i18n } from '@/integrations/i18n/config';
 import { useThrottler } from '@tanstack/react-pacer';
-import { toast } from 'sonner';
 import { Tabs } from '@/components/common/custom-tabs';
 import type { DataTableHook } from '@/hooks/common/data-table';
 
@@ -18,7 +16,6 @@ const HOVER_PREFETCH_THROTTLE_MS = 120;
 
 export function DataTableTabs<TData>(props: DataTableTabsProps<TData>) {
   const { dataTable, tabsConfig, onTabHover, onTabPrefetch, allLabel } = props;
-  const [pendingTab, setPendingTab] = useState<string | null>(null);
   const inFlightPrefetches = useRef<Map<string, Promise<void>>>(new Map());
   const activeTab = dataTable.tabFilter;
   const onTabChange = dataTable.handleTabChange;
@@ -64,23 +61,14 @@ export function DataTableTabs<TData>(props: DataTableTabsProps<TData>) {
   );
 
   const handleTabChange = useCallback(
-    async (value: string) => {
-      if (value === activeTab || pendingTab) {
+    (value: string) => {
+      if (value === activeTab) {
         return;
       }
-      setPendingTab(value);
-      try {
-        await prefetchTab(value);
-        onTabChange(value);
-      } catch {
-        toast.error(i18n.t('errors.default'));
-
-        return;
-      } finally {
-        setPendingTab(null);
-      }
+      onTabChange(value);
+      void prefetchTab(value).catch(() => undefined);
     },
-    [activeTab, onTabChange, pendingTab, prefetchTab]
+    [activeTab, onTabChange, prefetchTab]
   );
 
   return (
@@ -92,7 +80,6 @@ export function DataTableTabs<TData>(props: DataTableTabsProps<TData>) {
       allLabel={allLabel}
       tabMinWidth={tabsConfig.tabMinWidth}
       tabMaxWidth={tabsConfig.tabMaxWidth}
-      isDisabled={pendingTab !== null}
       showAllTab
     />
   );

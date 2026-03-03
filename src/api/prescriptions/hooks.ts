@@ -13,6 +13,7 @@ import { functions } from './requests';
 import type {
   CreatePrescriptionRequest,
   PrescriptionListFilters,
+  PrescriptionListResponse,
   PrescriptionResponse,
   PrescriptionsQueryOptions,
   UpdatePrescriptionRequest
@@ -21,6 +22,38 @@ import type {
 interface UpdatePrescriptionVariables {
   prescriptionId: string;
   body: UpdatePrescriptionRequest;
+}
+
+function replaceOptimisticWithServerData(
+  queryClient: ReturnType<typeof useQueryClient>,
+  serverData: PrescriptionResponse,
+  patientId: string
+) {
+  queryClient.setQueriesData<PrescriptionListResponse>(
+    { queryKey: keys.lists() },
+    (old) => {
+      if (!old) return old;
+
+      const hasOptimistic = old.data.some(
+        (item) =>
+          item.patientId === patientId &&
+          item.organizationId === '' &&
+          item.dentistId === ''
+      );
+      if (!hasOptimistic) return old;
+
+      return {
+        ...old,
+        data: old.data.map((item) =>
+          item.patientId === patientId &&
+          item.organizationId === '' &&
+          item.dentistId === ''
+            ? serverData
+            : item
+        )
+      };
+    }
+  );
 }
 
 export const hooks = {
@@ -67,15 +100,12 @@ export const hooks = {
       onMutate: (variables) =>
         onMutateCreatePrescription(queryClient, variables),
       onSuccess: (data, variables, context) => {
+        replaceOptimisticWithServerData(queryClient, data, variables.patientId);
         callbacks?.onSuccess?.(data, variables, context);
       },
       onError: (error, variables, context) => {
         onErrorPrescription(queryClient, undefined, context);
         callbacks?.onError?.(error, variables, context);
-      },
-      onSettled: (data, error, variables, context) => {
-        onSettledPrescription(queryClient);
-        callbacks?.onSettled?.(data, error, variables, context);
       }
     });
   },
@@ -123,8 +153,8 @@ export const hooks = {
         functions.deletePrescription(prescriptionId),
       onMutate: (prescriptionId) =>
         onMutateDeletePrescription(queryClient, prescriptionId),
-      onSuccess: (data, variables, context) => {
-        callbacks?.onSuccess?.(data, variables, context);
+      onSuccess: (data, prescriptionId, context) => {
+        callbacks?.onSuccess?.(data, prescriptionId, context);
       },
       onError: (error, prescriptionId, context) => {
         onErrorPrescription(
@@ -133,10 +163,6 @@ export const hooks = {
           context as PrescriptionOptimisticContext | undefined
         );
         callbacks?.onError?.(error, prescriptionId, context);
-      },
-      onSettled: (data, error, prescriptionId, context) => {
-        onSettledPrescription(queryClient, prescriptionId);
-        callbacks?.onSettled?.(data, error, prescriptionId, context);
       }
     });
   }

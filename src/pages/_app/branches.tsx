@@ -3,7 +3,7 @@ import { api } from '@/api';
 import type { GetBranchesQueryParams } from '@/api/branches/types';
 import { createEmptyPaginatedResponse } from '@/api/common/api-helpers';
 import { useQueryClient } from '@tanstack/react-query';
-import { useSearch } from '@tanstack/react-router';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { BranchesTable } from '@/components/pages/_app/branches/branches-table';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/use-permissions';
@@ -41,16 +41,32 @@ function buildBranchesQueryParams(
 
 export function BranchesPage() {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const { hasPermission } = usePermissions();
   const canReadBranches = hasPermission(PERMISSIONS.BRANCHES_READ);
-  const { tab } = useSearch({ from: '/_app/branches' });
+  const { tab, filters } = useSearch({ from: '/_app/branches' });
   const tabFilter = tab ?? 'all';
   const [search, setSearch] = useState<string>('');
   const branchFilterFields = useBranchFilterFields();
-  const serverFilters = useServerAdvancedFilters(
-    branchFilterFields,
-    'branches'
+
+  const handleFiltersChange = useCallback(
+    (encoded: string | undefined) => {
+      navigate({
+        from: '/branches',
+        to: '/branches',
+        search: (prev) => ({ ...prev, filters: encoded }),
+        replace: true
+      });
+    },
+    [navigate]
   );
+
+  const serverFilters = useServerAdvancedFilters({
+    fields: branchFilterFields,
+    feature: 'branches',
+    initialFilterParam: filters,
+    onFiltersChange: handleFiltersChange
+  });
 
   const queryParams = useMemo(
     () =>

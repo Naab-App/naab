@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { api } from '@/api';
 import type { ListClinicStaffParams } from '@/api/clinics/types';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { StaffTable } from '@/components/pages/_app/staff/staff-table/staff-table';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/use-permissions';
@@ -11,11 +12,31 @@ import { useStaffFilterFields } from '@/hooks/pages/_app/staff/filter-fields';
 
 export function StaffPage() {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const { hasPermission } = usePermissions();
   const canReadStaff = hasPermission(PERMISSIONS.STAFF_READ);
   const [search, setSearch] = useState('');
+  const { filters } = useSearch({ from: '/_app/staff' });
   const staffFilterFields = useStaffFilterFields();
-  const serverFilters = useServerAdvancedFilters(staffFilterFields, 'staff');
+
+  const handleFiltersChange = useCallback(
+    (encoded: string | undefined) => {
+      navigate({
+        from: '/staff',
+        to: '/staff',
+        search: (prev) => ({ ...prev, filters: encoded }),
+        replace: true
+      });
+    },
+    [navigate]
+  );
+
+  const serverFilters = useServerAdvancedFilters({
+    fields: staffFilterFields,
+    feature: 'staff',
+    initialFilterParam: filters,
+    onFiltersChange: handleFiltersChange
+  });
 
   const queryParams = useMemo(() => {
     const params: ListClinicStaffParams = {};

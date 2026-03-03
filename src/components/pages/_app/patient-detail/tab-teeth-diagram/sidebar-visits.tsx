@@ -80,8 +80,6 @@ function canPayVisitInvoice(visit: {
 }
 
 const VISIT_FILTER_OPTIONS: VisitFilter[] = [
-  'past',
-  'future',
   'mine',
   'unpaid',
   'paid',
@@ -267,7 +265,9 @@ export function SidebarVisits(props: SidebarVisitsProps) {
     activeFilters,
     toggleFilter,
     currentDentistId,
-    isFilterChanging
+    isFilterChanging,
+    createVisit,
+    isCreatingVisit
   } = props.sidebarVisits;
   const useVisits = useUserPreferencesStore((s) => s.appearance.useVisits);
 
@@ -333,13 +333,13 @@ export function SidebarVisits(props: SidebarVisitsProps) {
     return (
       <>
         <div className="flex flex-col w-90 shrink-0 m-2.5 border border-border-default rounded-lg bg-background-base overflow-hidden">
-          <VisitFilterBadges
+          {/* <VisitFilterBadges
             activeFilters={activeFilters}
             toggleFilter={toggleFilter}
             currentDentistId={currentDentistId}
             t={t}
             useVisits={useVisits}
-          />
+          /> */}
           <div className="relative flex-1 min-h-0 h-full">
             <SidebarLoadingOverlay visible={isFilterChanging} />
             <div className="h-full">
@@ -356,8 +356,8 @@ export function SidebarVisits(props: SidebarVisitsProps) {
               variant="primary"
               size="lgp"
               className="w-full justify-center gap-1.5"
-              onClick={diagram.createVisit}
-              disabled={diagram.isCreatingVisit}
+              onClick={createVisit}
+              disabled={diagram.isCreatingVisit || isCreatingVisit}
             >
               <PlusIcon className="size-4" weight="bold" />
               {useVisits
@@ -424,13 +424,13 @@ export function SidebarVisits(props: SidebarVisitsProps) {
                 <XIcon className="size-5" />
               </DrawerClose>
             </DrawerHeader>
-            <VisitFilterBadges
+            {/* <VisitFilterBadges
               activeFilters={activeFilters}
               toggleFilter={toggleFilter}
               currentDentistId={currentDentistId}
               t={t}
               useVisits={useVisits}
-            />
+            /> */}
             <div className="relative flex-1 min-h-0">
               <SidebarLoadingOverlay visible={isFilterChanging} />
               <div className="h-full overflow-y-auto hide-scrollbar">
@@ -452,8 +452,8 @@ export function SidebarVisits(props: SidebarVisitsProps) {
                 variant="primary"
                 size="lgp"
                 className="w-full justify-center gap-1.5"
-                onClick={diagram.createVisit}
-                disabled={diagram.isCreatingVisit}
+                onClick={createVisit}
+                disabled={diagram.isCreatingVisit || isCreatingVisit}
               >
                 <PlusIcon className="size-4" weight="bold" />
                 {useVisits

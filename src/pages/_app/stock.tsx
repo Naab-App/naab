@@ -3,7 +3,7 @@ import { api } from '@/api';
 import { createEmptyPaginatedResponse } from '@/api/common/api-helpers';
 import type { GetStockItemsQueryParams } from '@/api/stock/types';
 import { useQueryClient } from '@tanstack/react-query';
-import { useSearch } from '@tanstack/react-router';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { RestockDialog } from '@/components/dialogts/pages/_app/stock/restock-dialog/restock-dialog';
 import { StockTable } from '@/components/pages/_app/stock/stock-table/stock-table';
 import { PERMISSIONS } from '@/constants/core/permissions';
@@ -45,13 +45,32 @@ function buildStockQueryParams(
 
 export function StockPage() {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const { hasPermission } = usePermissions();
   const canReadStock = hasPermission(PERMISSIONS.STOCK_READ);
-  const { tab } = useSearch({ from: '/_app/stock' });
+  const { tab, filters } = useSearch({ from: '/_app/stock' });
   const tabFilter = tab ?? 'all';
   const [search, setSearch] = useState<string>('');
   const stockFilterFields = useStockFilterFields();
-  const serverFilters = useServerAdvancedFilters(stockFilterFields, 'stock');
+
+  const handleFiltersChange = useCallback(
+    (encoded: string | undefined) => {
+      navigate({
+        from: '/stock',
+        to: '/stock',
+        search: (prev) => ({ ...prev, filters: encoded }),
+        replace: true
+      });
+    },
+    [navigate]
+  );
+
+  const serverFilters = useServerAdvancedFilters({
+    fields: stockFilterFields,
+    feature: 'stock',
+    initialFilterParam: filters,
+    onFiltersChange: handleFiltersChange
+  });
 
   const restockDialog = useRestockDialog();
   const stockFilters = useStockFilters();

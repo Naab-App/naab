@@ -3,7 +3,7 @@ import { api } from '@/api';
 import { createEmptyPaginatedResponse } from '@/api/common/api-helpers';
 import type { GetPatientsQueryParams } from '@/api/patients/types';
 import { useQueryClient } from '@tanstack/react-query';
-import { useSearch } from '@tanstack/react-router';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { PatientsTable } from '@/components/pages/_app/patients/patients-table/patients-table';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/use-permissions';
@@ -27,16 +27,32 @@ function buildPatientsQueryParams(
 
 export function PatientsPage() {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const { hasPermission } = usePermissions();
   const canReadPatients = hasPermission(PERMISSIONS.PATIENTS_READ);
-  const { tab } = useSearch({ from: '/_app/patients' });
+  const { tab, filters } = useSearch({ from: '/_app/patients' });
   const tabFilter = tab ?? 'all';
   const [search, setSearch] = useState<string>('');
   const patientFilterFields = usePatientFilterFields();
-  const serverFilters = useServerAdvancedFilters(
-    patientFilterFields,
-    'patients'
+
+  const handleFiltersChange = useCallback(
+    (encoded: string | undefined) => {
+      navigate({
+        from: '/patients',
+        to: '/patients',
+        search: (prev) => ({ ...prev, filters: encoded }),
+        replace: true
+      });
+    },
+    [navigate]
   );
+
+  const serverFilters = useServerAdvancedFilters({
+    fields: patientFilterFields,
+    feature: 'patients',
+    initialFilterParam: filters,
+    onFiltersChange: handleFiltersChange
+  });
 
   const queryParams = useMemo(
     () =>

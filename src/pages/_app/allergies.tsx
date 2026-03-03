@@ -35,17 +35,32 @@ function buildAllergiesQueryParams(
 export function AllergiesPage() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const { tab } = useSearch({ from: '/_app/allergies' });
+  const { tab, filters } = useSearch({ from: '/_app/allergies' });
   const tabFilter = tab ?? DEFAULT_TAB_FILTER;
   const [search, setSearch] = useState('');
   const { hasPermission } = usePermissions();
   const canReadAllergies = hasPermission(PERMISSIONS.ALLERGIES_READ);
   const prevTabRef = useRef(tab);
   const allergyFilterFields = useAllergyFilterFields();
-  const serverFilters = useServerAdvancedFilters(
-    allergyFilterFields,
-    'allergies'
+
+  const handleFiltersChange = useCallback(
+    (encoded: string | undefined) => {
+      navigate({
+        from: '/allergies',
+        to: '/allergies',
+        search: (prev) => ({ ...prev, filters: encoded }),
+        replace: true
+      });
+    },
+    [navigate]
   );
+
+  const serverFilters = useServerAdvancedFilters({
+    fields: allergyFilterFields,
+    feature: 'allergies',
+    initialFilterParam: filters,
+    onFiltersChange: handleFiltersChange
+  });
 
   useEffect(() => {
     if (prevTabRef.current === tab) {

@@ -80,8 +80,6 @@ export interface StockFormPageProps {
 interface StockFormPageHook {
   form: UseFormReturn<StockFormInputSchema, unknown, StockFormSchema>;
   imageUpload: ReturnType<typeof useStockFormImage>;
-  categories: string[];
-  vendors: string[];
   branches: { id: string; name: string }[];
   isLoading: boolean;
   hasChanges: boolean;
@@ -95,14 +93,8 @@ export function useStockFormPage(props: StockFormPageProps): StockFormPageHook {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
 
-  const { data: categoriesData } = api.stock.hooks.useGetStockCategories();
-  const { data: vendorsData } = api.stock.hooks.useGetStockVendors();
   const { data: branchesData } = api.branches.hooks.useGetBranches();
 
-  const categories: string[] =
-    (categoriesData as { data: string[] } | undefined)?.data ?? [];
-  const vendors: string[] =
-    (vendorsData as { data: string[] } | undefined)?.data ?? [];
   const branches = branchesData?.data ?? [];
 
   const createMutation = api.stock.hooks.useCreateStockItem({
@@ -257,8 +249,6 @@ export function useStockFormPage(props: StockFormPageProps): StockFormPageHook {
   return {
     form,
     imageUpload,
-    categories,
-    vendors,
     branches,
     isLoading,
     hasChanges,

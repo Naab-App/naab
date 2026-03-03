@@ -60,6 +60,8 @@ export function AdvancedFilterTrigger(props: AdvancedFilterTriggerProps) {
     if (open) {
       prefetchSavedFilters();
       props.advancedFilters.initialize();
+    } else if (props.advancedFilters.hasPendingChanges) {
+      props.advancedFilters.apply();
     }
   };
 

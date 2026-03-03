@@ -151,10 +151,6 @@ export function onErrorAllergy(
   restoreAllergyLists(queryClient, context.previousLists);
 }
 
-export function onSettledAllergy(queryClient: QueryClient): void {
-  queryClient.invalidateQueries({ queryKey: allergiesKeys.all });
-}
-
 export async function onMutateAssignPatientAllergies(
   queryClient: QueryClient,
   patientId: string,

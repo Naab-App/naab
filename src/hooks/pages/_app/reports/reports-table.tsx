@@ -74,7 +74,7 @@ export type ReportsTableHook = ReturnType<typeof useReportsTable>;
 export function useReportsTable(options: UseReportsTableOptions) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
-  const { tab } = useSearch({ from: '/_app/reports' });
+  const { tab, filters } = useSearch({ from: '/_app/reports' });
   const tabFilter: ReportsTabFilter = tab ?? DEFAULT_TAB_FILTER;
 
   const [downloadingExportId, setDownloadingExportId] = useState<string | null>(
@@ -83,7 +83,25 @@ export function useReportsTable(options: UseReportsTableOptions) {
   const [search, setSearch] = useState('');
   const { hasAnyPermission, hasPermission } = usePermissions();
   const reportFilterFields = useReportFilterFields();
-  const serverFilters = useServerAdvancedFilters(reportFilterFields, 'reports');
+
+  const handleFiltersChange = useCallback(
+    (encoded: string | undefined) => {
+      navigate({
+        from: '/reports',
+        to: '/reports',
+        search: (prev) => ({ ...prev, filters: encoded }),
+        replace: true
+      });
+    },
+    [navigate]
+  );
+
+  const serverFilters = useServerAdvancedFilters({
+    fields: reportFilterFields,
+    feature: 'reports',
+    initialFilterParam: filters,
+    onFiltersChange: handleFiltersChange
+  });
 
   const sessionQuery = api.auth.hooks.useGetSession();
   const currentUserId = sessionQuery.data?.data?.user?.id ?? null;

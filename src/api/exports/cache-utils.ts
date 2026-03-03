@@ -1,4 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
+import { auth } from '../auth/index';
 import { keys } from './keys';
 import type {
   CreateExportJobRequest,
@@ -6,6 +7,15 @@ import type {
   ExportJobResponse,
   GetExportJobsQueryParams
 } from './types';
+
+interface SessionData {
+  data: {
+    user: {
+      id: string;
+      name: string;
+    };
+  } | null;
+}
 
 type ExportListSnapshot = [
   readonly unknown[],
@@ -92,17 +102,28 @@ function restoreListSnapshots(
   }
 }
 
+function getSessionUser(
+  queryClient: QueryClient
+): { id: string; name: string } | null {
+  const session = queryClient.getQueryData<SessionData>(auth.keys.session);
+
+  if (!session?.data?.user) return null;
+
+  return { id: session.data.user.id, name: session.data.user.name };
+}
+
 function buildOptimisticExport(
   body: CreateExportJobRequest,
-  tempExportId: string
+  tempExportId: string,
+  user: { id: string; name: string } | null
 ): ExportJobResponse {
   const now = new Date().toISOString();
 
   return {
     id: tempExportId,
     organizationId: '',
-    createdByUserId: '',
-    createdByName: null,
+    createdByUserId: user?.id ?? '',
+    createdByName: user?.name ?? null,
     entityType: body.entityType,
     format: body.format,
     status: 'pending',
@@ -130,7 +151,8 @@ export async function onMutateCreateExport(
     queryKey: keys.lists()
   });
   const tempExportId = `temp-export-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-  const optimisticExport = buildOptimisticExport(body, tempExportId);
+  const user = getSessionUser(queryClient);
+  const optimisticExport = buildOptimisticExport(body, tempExportId, user);
 
   for (const [queryKey, list] of previousLists) {
     if (!list) continue;
@@ -263,6 +285,9 @@ export function onErrorCancelExport(
     queryClient.setQueryData(keys.detail(exportId), context.previousDetail);
   }
   restoreListSnapshots(queryClient, context.previousLists);
+
+  void queryClient.invalidateQueries({ queryKey: keys.lists(), exact: false });
+  void queryClient.invalidateQueries({ queryKey: keys.detail(exportId) });
 }
 
 export function onSuccessCancelExport(
