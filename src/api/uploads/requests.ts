@@ -29,6 +29,36 @@ interface HttpError extends Error {
 }
 
 const baseUrl = appEnv.VITE_API_BASE_URL;
+const CSRF_COOKIE_NAME = 'naab.csrf_token';
+const CSRF_HEADER_NAME = 'x-csrf-token';
+
+function getCookieValue(name: string): string | undefined {
+  if (typeof document === 'undefined') {
+    return undefined;
+  }
+
+  const cookiePrefix = `${name}=`;
+  const cookie = document.cookie
+    .split(';')
+    .map((entry) => entry.trim())
+    .find((entry) => entry.startsWith(cookiePrefix));
+
+  if (!cookie) {
+    return undefined;
+  }
+
+  return decodeURIComponent(cookie.slice(cookiePrefix.length));
+}
+
+function createJsonHeaders(): Headers {
+  const headers = new Headers({ 'Content-Type': 'application/json' });
+  const csrfToken = getCookieValue(CSRF_COOKIE_NAME);
+  if (csrfToken) {
+    headers.set(CSRF_HEADER_NAME, csrfToken);
+  }
+
+  return headers;
+}
 
 async function parseJsonResponse<T>(
   response: Response,
@@ -106,7 +136,7 @@ async function getPresignedUploadUrlFn(
   const response = await fetch(`${baseUrl}/api/v1/uploads/presigned-url`, {
     method: 'POST',
     credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
+    headers: createJsonHeaders(),
     body: JSON.stringify(body)
   });
 
@@ -140,7 +170,7 @@ async function deleteFileFn(input: DeleteFileInput): Promise<void> {
   const response = await fetch(`${baseUrl}/api/v1/uploads/file`, {
     method: 'DELETE',
     credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
+    headers: createJsonHeaders(),
     body: JSON.stringify(input)
   });
 
