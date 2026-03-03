@@ -281,8 +281,6 @@ export function useFamilies(params: UseFamiliesParams) {
                     }
                   ]
                 : [])
-              // TODO: Temporarily hidden
-              // ...(canDeleteFamilies
               //   ? [
               //       {
               //         key: 'delete',
