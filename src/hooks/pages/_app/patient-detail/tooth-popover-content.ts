@@ -91,7 +91,8 @@ export function useToothPopoverContent(options: UseToothPopoverContentOptions) {
       : diagram.visits;
 
     for (const visit of sourceVisits) {
-      if (visit.status === 'completed' || visit.status === 'cancelled') continue;
+      if (visit.status === 'completed' || visit.status === 'cancelled')
+        continue;
       for (const tt of visit.toothTreatments) {
         if (tt.toothNumber === toothNumber) {
           items.push({

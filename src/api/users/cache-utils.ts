@@ -35,10 +35,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
-function mapWithChangeDetection<T>(
-  items: T[],
-  updater: (item: T) => T
-): T[] {
+function mapWithChangeDetection<T>(items: T[], updater: (item: T) => T): T[] {
   let didChange = false;
   const nextItems = items.map((item) => {
     const nextItem = updater(item);
@@ -352,7 +349,8 @@ export async function onMutateUpdateUser(
 
         applyUpdatesToQueries(
           previousVisitDetailQueries,
-          (queryData) => updateVisitDentistName(queryData, dentistIds, nextName),
+          (queryData) =>
+            updateVisitDentistName(queryData, dentistIds, nextName),
           setQueryData
         );
       }

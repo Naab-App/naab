@@ -245,11 +245,12 @@ export async function onMutateUpdateTreatment(
     (old) => {
       if (!old) return old;
 
-      const nextPopularTreatments = renamePopularTreatments(
-        old.popularTreatments,
-        previousName,
-        nextName
-      ) ?? old.popularTreatments;
+      const nextPopularTreatments =
+        renamePopularTreatments(
+          old.popularTreatments,
+          previousName,
+          nextName
+        ) ?? old.popularTreatments;
       if (nextPopularTreatments === old.popularTreatments) {
         return old;
       }
@@ -296,7 +297,9 @@ export function onSettledTreatment(
   treatmentId?: string
 ): void {
   cacheUtils.onSettled(queryClient, treatmentId);
-  queryClient.invalidateQueries({ queryKey: dashboardKeys.popularTreatments() });
+  queryClient.invalidateQueries({
+    queryKey: dashboardKeys.popularTreatments()
+  });
   queryClient.invalidateQueries({ queryKey: dashboardKeys.init() });
 }
 

@@ -602,22 +602,25 @@ function calculateBatchSyncPriceDelta(
     for (const treatmentId of variables.operations.removeTreatmentIds) {
       const price = findTreatmentPriceInVisits(previousVisitLists, treatmentId);
       // #region agent log
-      fetch('http://127.0.0.1:7318/ingest/2ffa0043-8385-4c24-af3a-ecacc3fa03e1', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Debug-Session-Id': '9a37d6'
-        },
-        body: JSON.stringify({
-          sessionId: '9a37d6',
-          runId: 'investigation-1',
-          hypothesisId: 'H2',
-          location: 'api/visits/cache-utils.ts:calculateBatchSyncPriceDelta',
-          message: 'remove treatment price resolved',
-          data: { treatmentId, resolvedPrice: price },
-          timestamp: Date.now()
-        })
-      }).catch(() => {});
+      fetch(
+        'http://127.0.0.1:7318/ingest/2ffa0043-8385-4c24-af3a-ecacc3fa03e1',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Debug-Session-Id': '9a37d6'
+          },
+          body: JSON.stringify({
+            sessionId: '9a37d6',
+            runId: 'investigation-1',
+            hypothesisId: 'H2',
+            location: 'api/visits/cache-utils.ts:calculateBatchSyncPriceDelta',
+            message: 'remove treatment price resolved',
+            data: { treatmentId, resolvedPrice: price },
+            timestamp: Date.now()
+          })
+        }
+      ).catch(() => {});
       // #endregion
       delta -= price;
     }
@@ -650,7 +653,8 @@ function calculateBatchSyncPriceDelta(
       data: {
         delta,
         addTreatments: variables.operations.addTreatments?.length ?? 0,
-        removeTreatmentIds: variables.operations.removeTreatmentIds?.length ?? 0,
+        removeTreatmentIds:
+          variables.operations.removeTreatmentIds?.length ?? 0,
         updateTreatments: variables.operations.updateTreatments?.length ?? 0
       },
       timestamp: Date.now()
@@ -744,7 +748,9 @@ async function optimisticallyAdjustPatientTotalUnpaid(
 
           const currentUnpaid = parseNumeric(patient.totalUnpaid);
           const currentPaid = parseNumeric(patient.totalPaid);
-          const currentAvailableBalance = parseNumeric(patient.availableBalance);
+          const currentAvailableBalance = parseNumeric(
+            patient.availableBalance
+          );
           const nextFinancials = adjustPatientFinancials(
             {
               totalUnpaid: currentUnpaid,
@@ -769,9 +775,11 @@ async function optimisticallyAdjustPatientTotalUnpaid(
     const currentUnpaid = parseNumeric(previousPatientDetail.totalUnpaid);
     const currentPaid = parseNumeric(previousPatientDetail.totalPaid);
     const currentAvailableBalance = parseNumeric(
-      (previousPatientDetail as PatientResponse & {
-        availableBalance?: number;
-      }).availableBalance ?? 0
+      (
+        previousPatientDetail as PatientResponse & {
+          availableBalance?: number;
+        }
+      ).availableBalance ?? 0
     );
     const nextFinancials = adjustPatientFinancials(
       {
@@ -1104,31 +1112,35 @@ export function seedInvoiceCachesFromSyncedVisits(
           if (!visitData) return invoice;
 
           // #region agent log
-          fetch('http://127.0.0.1:7318/ingest/2ffa0043-8385-4c24-af3a-ecacc3fa03e1', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'X-Debug-Session-Id': '9a37d6'
-            },
-            body: JSON.stringify({
-              sessionId: '9a37d6',
-              runId: 'investigation-1',
-              hypothesisId: 'H5',
-              location: 'api/visits/cache-utils.ts:seedInvoiceCachesFromSyncedVisits',
-              message: 'seeding invoice cache from synced visit',
-              data: {
-                invoiceId: invoice.id,
-                visitId,
-                visitTotalPrice: visitData.totalPrice,
-                invoicePaidAmount: parseNumeric(invoice.paidAmount),
-                computedBalance: Math.max(
-                  0,
-                  visitData.totalPrice - parseNumeric(invoice.paidAmount)
-                )
+          fetch(
+            'http://127.0.0.1:7318/ingest/2ffa0043-8385-4c24-af3a-ecacc3fa03e1',
+            {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'X-Debug-Session-Id': '9a37d6'
               },
-              timestamp: Date.now()
-            })
-          }).catch(() => {});
+              body: JSON.stringify({
+                sessionId: '9a37d6',
+                runId: 'investigation-1',
+                hypothesisId: 'H5',
+                location:
+                  'api/visits/cache-utils.ts:seedInvoiceCachesFromSyncedVisits',
+                message: 'seeding invoice cache from synced visit',
+                data: {
+                  invoiceId: invoice.id,
+                  visitId,
+                  visitTotalPrice: visitData.totalPrice,
+                  invoicePaidAmount: parseNumeric(invoice.paidAmount),
+                  computedBalance: Math.max(
+                    0,
+                    visitData.totalPrice - parseNumeric(invoice.paidAmount)
+                  )
+                },
+                timestamp: Date.now()
+              })
+            }
+          ).catch(() => {});
           // #endregion
 
           return {

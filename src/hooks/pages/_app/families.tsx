@@ -10,7 +10,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import {
   PencilSimpleIcon,
   PlusIcon,
-  TrashIcon,
   UsersFourIcon
 } from '@phosphor-icons/react';
 import type { ColumnDef } from '@tanstack/react-table';
@@ -281,7 +280,7 @@ export function useFamilies(params: UseFamiliesParams) {
                       onClick: () => handleEdit(family)
                     }
                   ]
-                : []),
+                : [])
               // TODO: Temporarily hidden
               // ...(canDeleteFamilies
               //   ? [

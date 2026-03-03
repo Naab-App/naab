@@ -100,27 +100,21 @@ async function serveDistFile(
   if (encodedVariant) {
     const encodedFile = Bun.file(encodedVariant.path);
 
-    return new Response(
-      encodedFile,
-      {
-        headers: createHeaders({
-          pathname,
-          contentType,
-          encoding: encodedVariant.encoding
-        })
-      }
-    );
-  }
-
-  return new Response(
-    file,
-    {
+    return new Response(encodedFile, {
       headers: createHeaders({
         pathname,
-        contentType
+        contentType,
+        encoding: encodedVariant.encoding
       })
-    }
-  );
+    });
+  }
+
+  return new Response(file, {
+    headers: createHeaders({
+      pathname,
+      contentType
+    })
+  });
 }
 
 Bun.serve({
@@ -141,7 +135,10 @@ Bun.serve({
 
     const requestedPath = pathname === '/' ? '/index.html' : pathname;
     const acceptEncoding = req.headers.get('accept-encoding') || '';
-    const directFileResponse = await serveDistFile(requestedPath, acceptEncoding);
+    const directFileResponse = await serveDistFile(
+      requestedPath,
+      acceptEncoding
+    );
     if (directFileResponse) {
       return directFileResponse;
     }
@@ -156,14 +153,11 @@ Bun.serve({
       }
     }
 
-    return new Response(
-      'Not Found',
-      {
-        status: 404,
-        headers: {
-          'Cache-Control': 'no-cache, no-store, must-revalidate'
-        }
+    return new Response('Not Found', {
+      status: 404,
+      headers: {
+        'Cache-Control': 'no-cache, no-store, must-revalidate'
       }
-    );
+    });
   }
 });

@@ -1443,7 +1443,8 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
         sessionId: '9a37d6',
         runId: 'investigation-1',
         hypothesisId: 'H1',
-        location: 'hooks/pages/_app/patient-detail/teeth-diagram.ts:handleBatchSave',
+        location:
+          'hooks/pages/_app/patient-detail/teeth-diagram.ts:handleBatchSave',
         message: 'batch sync operations prepared',
         data: {
           pending: {

@@ -114,17 +114,27 @@ export function usePatientDetail(params: UsePatientDetailParams) {
           hasQueryData: Boolean(patientQuery.data),
           source: patientQuery.data ? 'query' : 'loader-fallback',
           patientId: patientData.id,
-          availableBalance: (patientData as PatientResponse & {
-            availableBalance?: number;
-          }).availableBalance ?? null,
-          totalUnpaid: (patientData as PatientResponse & {
-            totalUnpaid?: number;
-          }).totalUnpaid ?? null,
-          totalPaid: (patientData as PatientResponse & { totalPaid?: number })
-            .totalPaid ?? null,
-          totalInvoiced: (patientData as PatientResponse & {
-            totalInvoiced?: number;
-          }).totalInvoiced ?? null
+          availableBalance:
+            (
+              patientData as PatientResponse & {
+                availableBalance?: number;
+              }
+            ).availableBalance ?? null,
+          totalUnpaid:
+            (
+              patientData as PatientResponse & {
+                totalUnpaid?: number;
+              }
+            ).totalUnpaid ?? null,
+          totalPaid:
+            (patientData as PatientResponse & { totalPaid?: number })
+              .totalPaid ?? null,
+          totalInvoiced:
+            (
+              patientData as PatientResponse & {
+                totalInvoiced?: number;
+              }
+            ).totalInvoiced ?? null
         },
         timestamp: Date.now()
       })

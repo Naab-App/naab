@@ -252,7 +252,9 @@ export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
 
       if (patientFamilyId === undefined) {
         try {
-          const patientDetail = await api.patients.functions.getPatient(patient.id);
+          const patientDetail = await api.patients.functions.getPatient(
+            patient.id
+          );
           patientFamilyId = getPatientFamilyId(patientDetail);
           setPatientFamilyMap((prev) => ({
             ...prev,
@@ -268,7 +270,7 @@ export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
       const isMemberInOtherFamily =
         !!patientFamilyId && patientFamilyId !== currentFamilyId;
 
-      if (isMemberInOtherFamily) {
+      if (isMemberInOtherFamily && patientFamilyId) {
         try {
           const otherFamilyDetail =
             await api.families.functions.getFamily(patientFamilyId);
@@ -481,7 +483,9 @@ export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
                             if (!item) return null;
 
                             const patientFamilyId = patientFamilyMap[item.id];
-                            const isAddedToCurrentFamily = memberIds.has(item.id);
+                            const isAddedToCurrentFamily = memberIds.has(
+                              item.id
+                            );
                             const isAddedToOtherFamily =
                               !isAddedToCurrentFamily &&
                               !!patientFamilyId &&

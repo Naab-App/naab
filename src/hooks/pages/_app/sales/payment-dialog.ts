@@ -132,7 +132,8 @@ export function usePaymentDialog() {
       refetchOnMount: 'always'
     }
   );
-  const isInvoiceLoading = shouldFetchInvoiceDetail && invoiceDetailQuery.isPending;
+  const isInvoiceLoading =
+    shouldFetchInvoiceDetail && invoiceDetailQuery.isPending;
 
   const openDialog = useCallback(
     (invoiceData: InvoiceListItem) => {
@@ -401,14 +402,19 @@ export function usePaymentDialog() {
   };
 
   const invoiceSnapshot = invoiceDetailQuery.data ?? invoice;
-  const subtotal = invoiceSnapshot ? parseNumeric(invoiceSnapshot.totalAmount) : 0;
+  const subtotal = invoiceSnapshot
+    ? parseNumeric(invoiceSnapshot.totalAmount)
+    : 0;
   const discount = 0;
   const total = Math.max(0, subtotal - discount);
-  const paidAmount = invoiceSnapshot ? parseNumeric(invoiceSnapshot.paidAmount) : 0;
+  const paidAmount = invoiceSnapshot
+    ? parseNumeric(invoiceSnapshot.paidAmount)
+    : 0;
   const remainingAmount = invoiceSnapshot
     ? Math.max(
         0,
-        invoiceSnapshot.balance === null || invoiceSnapshot.balance === undefined
+        invoiceSnapshot.balance === null ||
+          invoiceSnapshot.balance === undefined
           ? total - paidAmount
           : parseNumeric(invoiceSnapshot.balance)
       )
@@ -443,11 +449,13 @@ export function usePaymentDialog() {
           totalAmount: parseNumeric(invoiceSnapshot.totalAmount),
           paidAmount: parseNumeric(invoiceSnapshot.paidAmount),
           balance:
-            invoiceSnapshot.balance === null || invoiceSnapshot.balance === undefined
+            invoiceSnapshot.balance === null ||
+            invoiceSnapshot.balance === undefined
               ? null
               : parseNumeric(invoiceSnapshot.balance),
           amountDue,
-          isInvoiceLoading: shouldFetchInvoiceDetail && invoiceDetailQuery.isFetching
+          isInvoiceLoading:
+            shouldFetchInvoiceDetail && invoiceDetailQuery.isFetching
         },
         timestamp: Date.now()
       })

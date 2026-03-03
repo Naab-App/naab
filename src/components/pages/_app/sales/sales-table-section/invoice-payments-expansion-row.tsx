@@ -183,9 +183,13 @@ export function InvoicePaymentsExpansionRow(
             ? handleUpdateAmountClick
             : undefined
         }
-        isRefunding={deletePaymentMutation.isPending || invoiceDetailQuery.isFetching}
+        isRefunding={
+          deletePaymentMutation.isPending || invoiceDetailQuery.isFetching
+        }
         refundingPaymentId={refundingPaymentId}
-        isUpdating={updatePaymentMutation.isPending || invoiceDetailQuery.isFetching}
+        isUpdating={
+          updatePaymentMutation.isPending || invoiceDetailQuery.isFetching
+        }
         updatingPaymentId={updatingPaymentId}
       />
       <DialogWrapper
