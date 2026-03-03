@@ -68,14 +68,14 @@ export function DialogStackWrapper(props: DialogStackWrapperProps) {
       index={props.index}
       className="p-0 overflow-hidden gap-0"
     >
-      <DialogStackHeader className="flex flex-row items-center gap-2 px-6 pt-0 pb-3 bg-background-base border-b border-border-subtle md:pt-4 md:bg-background-surface">
+      <DialogStackHeader className="flex min-w-0 flex-row items-center gap-2 px-6 pt-0 pb-3 bg-background-base border-b border-border-subtle md:pt-4 md:bg-background-surface">
         {isFirstDialog ? (
-          <div className="rounded-xl bg-background-base p-2 border">
+          <div className="rounded-xl bg-background-base p-2 border shrink-0">
             <IconComponent size={24} weight={iconWeight} />
           </div>
         ) : (
           <DialogStackPrevious
-            className="rounded-xl bg-background-base p-2 border cursor-pointer hover:bg-secondary-hover/50 transition-colors"
+            className="rounded-xl bg-background-base p-2 border shrink-0 cursor-pointer hover:bg-secondary-hover/50 transition-colors"
             onClick={props.onHeaderBack}
           >
             <ArrowLeftIcon
@@ -85,8 +85,10 @@ export function DialogStackWrapper(props: DialogStackWrapperProps) {
             />
           </DialogStackPrevious>
         )}
-        <DialogStackTitle className="flex-1">
-          <TruncateText>{props.title}</TruncateText>
+        <DialogStackTitle className="min-w-0 flex-1 overflow-hidden">
+          <TruncateText className="w-full min-w-0 max-w-full">
+            {props.title}
+          </TruncateText>
         </DialogStackTitle>
         {props.headerAction}
       </DialogStackHeader>

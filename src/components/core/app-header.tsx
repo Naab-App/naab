@@ -207,7 +207,7 @@ export function AppHeader() {
             >
               <NotificationsContent />
             </DynamicPopoverPanel>
-            <DynamicPopoverPanel panelId="profile" className="w-72">
+            <DynamicPopoverPanel panelId="profile" className="w-72 min-w-72 max-w-72">
               <AppHeaderProfileMenuContent
                 userName={userName}
                 userEmail={userEmail}

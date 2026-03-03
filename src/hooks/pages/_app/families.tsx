@@ -282,17 +282,18 @@ export function useFamilies(params: UseFamiliesParams) {
                     }
                   ]
                 : []),
-              ...(canDeleteFamilies
-                ? [
-                    {
-                      key: 'delete',
-                      label: t('common.delete'),
-                      icon: TrashIcon,
-                      destructive: true,
-                      onClick: () => handleDelete(family)
-                    }
-                  ]
-                : [])
+              // TODO: Temporarily hidden
+              // ...(canDeleteFamilies
+              //   ? [
+              //       {
+              //         key: 'delete',
+              //         label: t('common.delete'),
+              //         icon: TrashIcon,
+              //         destructive: true,
+              //         onClick: () => handleDelete(family)
+              //       }
+              //     ]
+              //   : [])
             ]
           }
         : undefined,

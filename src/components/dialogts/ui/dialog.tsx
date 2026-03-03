@@ -505,7 +505,10 @@ function DialogTitle(
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn('text-lg leading-normal font-medium text-start', className)}
+      className={cn(
+        'min-w-0 truncate text-lg leading-normal font-medium text-start',
+        className
+      )}
       {...titleProps}
     />
   );

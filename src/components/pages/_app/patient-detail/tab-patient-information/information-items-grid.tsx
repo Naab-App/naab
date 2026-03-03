@@ -1,3 +1,4 @@
+import { TruncateText } from '@/components/common/truncate-text';
 import type { TabPatientInformationItem } from '@/hooks/pages/_app/patient-detail/tab-patient-information';
 
 interface InformationItemsGridProps {
@@ -17,13 +18,14 @@ export function InformationItemsGrid(props: InformationItemsGridProps) {
         return (
           <div
             key={item.label}
-            className={`flex flex-col gap-1 ${textAlignClass}`}
+            className={`flex min-w-0 flex-col gap-1 overflow-hidden ${textAlignClass}`}
           >
-            <span className="text-xs font-medium text-text-secondary text-start">
+            <span className="shrink-0 text-xs font-medium text-text-secondary text-start">
               {item.label}
             </span>
             {item.href ? (
-              <a
+              <TruncateText
+                as="a"
                 href={item.href}
                 dir="ltr"
                 target={
@@ -38,16 +40,17 @@ export function InformationItemsGrid(props: InformationItemsGridProps) {
                     ? 'noreferrer'
                     : undefined
                 }
-                className="text-sm text-primary hover:underline"
+                className="text-sm text-primary hover:underline w-full min-w-0 max-w-full"
               >
                 {item.value}
-              </a>
+              </TruncateText>
             ) : (
-              <span
-                className={`text-sm ${item.isPlaceholder ? 'text-text-tertiary' : 'text-text-primary'}`}
+              <TruncateText
+                as="span"
+                className={`text-sm w-full min-w-0 max-w-full ${item.isPlaceholder ? 'text-text-tertiary' : 'text-text-primary'}`}
               >
                 {item.value}
-              </span>
+              </TruncateText>
             )}
           </div>
         );

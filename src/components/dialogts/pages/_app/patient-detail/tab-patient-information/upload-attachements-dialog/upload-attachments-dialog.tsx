@@ -69,7 +69,6 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
       onOpenChange={handleOpenChange}
       title={t('patientDetail.uploadAttachmentsDialog.title')}
       icon={UploadSimpleIcon}
-      disableAnimations
       maxWidth="md:max-w-[520px]"
       bodyClassName="hide-scrollbar"
       cancelLabel={t('common.cancel')}

@@ -51,6 +51,7 @@ export function AddFamilyDialog(props: AddFamilyDialogProps) {
                 <FormLabel required>{t('families.dialog.nameLabel')}</FormLabel>
                 <FormControl>
                   <Input
+                    autoComplete="off"
                     autoFocus
                     placeholder={t('families.dialog.namePlaceholder')}
                     {...field}

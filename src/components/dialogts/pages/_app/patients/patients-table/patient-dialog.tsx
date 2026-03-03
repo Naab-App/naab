@@ -94,7 +94,7 @@ export function PatientDialog(props: PatientDialogProps) {
             control={dialog.form.control}
             name="dentitionType"
             render={({ field }) => (
-              <FormItem>
+              <FormItem className="hidden">
                 <FormLabel>
                   {t('patients.patientDialog.dentitionTypeLabel')}
                 </FormLabel>

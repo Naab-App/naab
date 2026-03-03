@@ -1271,7 +1271,18 @@
       "updateError": "Failed to update stock item",
       "validation": {
         "nameRequired": "Please enter the product name",
-        "priceRequired": "Please enter the price"
+        "nameMax": "Product name must be at most 255 characters",
+        "categoryMax": "Category must be at most 100 characters",
+        "imageUrlInvalid": "Please enter a valid image URL",
+        "skuMax": "SKU must be at most 50 characters",
+        "vendorMax": "Vendor must be at most 255 characters",
+        "descriptionMax": "Description must be at most 2000 characters",
+        "priceRequired": "Please enter the price",
+        "priceNonNegative": "Price must be zero or greater",
+        "lowStockThresholdInteger": "Low stock threshold must be a whole number",
+        "lowStockThresholdMin": "Low stock threshold must be zero or greater",
+        "quantityInteger": "Quantity must be a whole number",
+        "quantityMin": "Quantity must be zero or greater"
       }
     },
     "restockDialog": {

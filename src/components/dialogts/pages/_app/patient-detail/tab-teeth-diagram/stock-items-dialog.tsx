@@ -206,7 +206,9 @@ export function StockItemsDialog(props: StockItemsDialogProps) {
           <div className="rounded-xl bg-background-base p-2 border shrink-0">
             <CubeIcon size={24} weight="duotone" />
           </div>
-          <DialogTitle>{t('stock.restockDialog.products')}</DialogTitle>
+          <DialogTitle className="min-w-0 flex-1 overflow-hidden truncate">
+            {t('stock.restockDialog.products')}
+          </DialogTitle>
         </DialogHeader>
         <div className="shrink-0 px-4 pt-3 pb-2 flex items-center gap-2">
           <Input

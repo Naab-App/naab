@@ -49,7 +49,10 @@ export function StockBranchFilter(props: StockBranchFilterProps) {
       onValueChange={props.stockFilters.handleBranchChange}
       disabled={props.disabled}
     >
-      <SelectTrigger disabled={props.disabled} className="min-w-40">
+      <SelectTrigger
+        disabled={props.disabled}
+        className="min-w-40 max-w-[200px] [&>span:first-child]:min-w-0"
+      >
         <SelectValue placeholder={t('stock.filters.selectBranch')} />
       </SelectTrigger>
       <SelectContent align="end">

@@ -62,7 +62,7 @@ export const AvatarUpload = memo(function AvatarUpload(
     <div className={cn('group relative inline-flex', props.className)}>
       <div
         className={cn(
-          'relative rounded-full overflow-hidden flex items-center justify-center',
+          'relative aspect-square shrink-0 rounded-full overflow-hidden flex items-center justify-center',
           props.avatarClassName,
           avatarUpload.isDisabled
             ? 'cursor-not-allowed opacity-70'
@@ -80,7 +80,10 @@ export const AvatarUpload = memo(function AvatarUpload(
             src={currentImageSrc}
             alt={props.name}
             loading="lazy"
-            className={cn('size-full object-cover', props.imageClassName)}
+            className={cn(
+              'aspect-square size-full min-w-0 min-h-0 object-cover',
+              props.imageClassName
+            )}
           />
         ) : (
           <div

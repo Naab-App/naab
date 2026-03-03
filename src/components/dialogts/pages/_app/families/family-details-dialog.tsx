@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '@/api';
 import type { FamilyMember } from '@/api/families/types';
-import type { PatientSummaryListResponse } from '@/api/patients/types';
+import type {
+  PatientResponse,
+  PatientSummaryListResponse
+} from '@/api/patients/types';
 import {
   CheckIcon,
   CrownIcon,
@@ -51,6 +54,14 @@ type FamilyCandidatePatient = PatientSummaryListResponse['data'][number];
 const SCROLL_THRESHOLD = 0.8;
 const PICKER_PAGE_SIZE = 20;
 
+function getPatientFamilyId(patient: PatientResponse): string | null {
+  const patientWithFamilyId = patient as PatientResponse & {
+    familyId?: string | null;
+  };
+
+  return patientWithFamilyId.familyId ?? patient.family?.id ?? null;
+}
+
 export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
   const { t } = useTranslation();
   const { hasPermission } = usePermissions();
@@ -58,6 +69,9 @@ export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
   const [search, setSearch] = useState('');
   const [isAddPopoverOpen, setIsAddPopoverOpen] = useState(false);
   const [patientSearch, setPatientSearch] = useState('');
+  const [patientFamilyMap, setPatientFamilyMap] = useState<
+    Record<string, string | null>
+  >({});
   const [pickerScrollElement, setPickerScrollElement] =
     useState<HTMLDivElement | null>(null);
   const pickerSearchInputRef = useRef<HTMLInputElement>(null);
@@ -155,6 +169,48 @@ export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
   const isPatientPickerFetching =
     patientsQuery.isFetching || isPatientPickerSearching;
 
+  useEffect(() => {
+    if (!isAddPopoverOpen || patientItems.length === 0) return;
+
+    const unresolvedPatientIds = patientItems
+      .map((item) => item.id)
+      .filter((patientId) => patientFamilyMap[patientId] === undefined);
+
+    if (unresolvedPatientIds.length === 0) return;
+
+    let isCancelled = false;
+
+    void Promise.all(
+      unresolvedPatientIds.map(async (patientId) => {
+        try {
+          const patient = await api.patients.functions.getPatient(patientId);
+
+          return {
+            patientId,
+            familyId: getPatientFamilyId(patient)
+          };
+        } catch {
+          return { patientId, familyId: null };
+        }
+      })
+    ).then((results) => {
+      if (isCancelled) return;
+
+      setPatientFamilyMap((prev) => {
+        const nextMap = { ...prev };
+        for (const result of results) {
+          nextMap[result.patientId] = result.familyId;
+        }
+
+        return nextMap;
+      });
+    });
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [isAddPopoverOpen, patientFamilyMap, patientItems]);
+
   const handleRemoveMember = (memberId: string) => {
     if (!family || !props.familyId) return;
 
@@ -187,36 +243,115 @@ export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
   };
 
   const handleToggleMember = useCallback(
-    (patient: FamilyCandidatePatient) => {
+    async (patient: FamilyCandidatePatient) => {
       if (!family || !props.familyId || manageMembersMutation.isPending) return;
-      const isMember = memberIds.has(patient.id);
-      const updatedMemberIds = isMember
+
+      const currentFamilyId = props.familyId;
+      const isMemberInCurrentFamily = memberIds.has(patient.id);
+      let patientFamilyId = patientFamilyMap[patient.id];
+
+      if (patientFamilyId === undefined) {
+        try {
+          const patientDetail = await api.patients.functions.getPatient(patient.id);
+          patientFamilyId = getPatientFamilyId(patientDetail);
+          setPatientFamilyMap((prev) => ({
+            ...prev,
+            [patient.id]: patientFamilyId
+          }));
+        } catch (error) {
+          handleApiError(error);
+
+          return;
+        }
+      }
+
+      const isMemberInOtherFamily =
+        !!patientFamilyId && patientFamilyId !== currentFamilyId;
+
+      if (isMemberInOtherFamily) {
+        try {
+          const otherFamilyDetail =
+            await api.families.functions.getFamily(patientFamilyId);
+
+          const remainingMemberIds = (otherFamilyDetail.members ?? [])
+            .map((member) => member.id)
+            .filter((memberId) => memberId !== patient.id);
+
+          const nextHeadPatientId =
+            otherFamilyDetail.headPatientId &&
+            remainingMemberIds.includes(otherFamilyDetail.headPatientId)
+              ? otherFamilyDetail.headPatientId
+              : (remainingMemberIds[0] ?? null);
+
+          manageMembersMutation.mutate(
+            {
+              familyId: patientFamilyId,
+              body: {
+                memberPatientIds: remainingMemberIds,
+                headPatientId: nextHeadPatientId
+              }
+            },
+            {
+              onSuccess: () => {
+                setPatientFamilyMap((prev) => ({
+                  ...prev,
+                  [patient.id]: null
+                }));
+              }
+            }
+          );
+        } catch (error) {
+          handleApiError(error);
+        }
+
+        return;
+      }
+
+      const updatedMemberIds = isMemberInCurrentFamily
         ? members
             .filter((member) => member.id !== patient.id)
             .map((member) => member.id)
         : [...members.map((member) => member.id), patient.id];
       const nextHeadPatientId =
-        !isMember && updatedMemberIds.length === 1
+        !isMemberInCurrentFamily && updatedMemberIds.length === 1
           ? patient.id
-          : isMember && family.headPatientId === patient.id
+          : isMemberInCurrentFamily && family.headPatientId === patient.id
             ? null
             : family.headPatientId;
 
-      manageMembersMutation.mutate({
-        familyId: props.familyId,
-        body: {
-          memberPatientIds: updatedMemberIds,
-          headPatientId: nextHeadPatientId
+      manageMembersMutation.mutate(
+        {
+          familyId: currentFamilyId,
+          body: {
+            memberPatientIds: updatedMemberIds,
+            headPatientId: nextHeadPatientId
+          }
+        },
+        {
+          onSuccess: () => {
+            setPatientFamilyMap((prev) => ({
+              ...prev,
+              [patient.id]: isMemberInCurrentFamily ? null : currentFamilyId
+            }));
+          }
         }
-      });
+      );
     },
-    [family, manageMembersMutation, memberIds, members, props.familyId]
+    [
+      family,
+      manageMembersMutation,
+      memberIds,
+      members,
+      patientFamilyMap,
+      props.familyId
+    ]
   );
 
   const handleAddPopoverOpenChange = useCallback((open: boolean) => {
     setIsAddPopoverOpen(open);
     if (!open) {
       setPatientSearch('');
+      setPatientFamilyMap({});
     }
   }, []);
 
@@ -225,6 +360,7 @@ export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
       props.onClose();
       setSearch('');
       setPatientSearch('');
+      setPatientFamilyMap({});
       setIsAddPopoverOpen(false);
     }
   };
@@ -344,7 +480,14 @@ export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
                             const item = patientItems[virtualItem.index];
                             if (!item) return null;
 
-                            const isAdded = memberIds.has(item.id);
+                            const patientFamilyId = patientFamilyMap[item.id];
+                            const isAddedToCurrentFamily = memberIds.has(item.id);
+                            const isAddedToOtherFamily =
+                              !isAddedToCurrentFamily &&
+                              !!patientFamilyId &&
+                              patientFamilyId !== props.familyId;
+                            const isAdded =
+                              isAddedToCurrentFamily || isAddedToOtherFamily;
                             const isDisabled = manageMembersMutation.isPending;
 
                             return (

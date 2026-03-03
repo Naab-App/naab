@@ -60,6 +60,7 @@ export function AddTreatmentDialog(props: AddTreatmentDialogProps) {
                 </FormLabel>
                 <FormControl>
                   <Input
+                    autoComplete="off"
                     autoFocus
                     placeholder={t(
                       'treatments.addTreatmentDialog.namePlaceholder'

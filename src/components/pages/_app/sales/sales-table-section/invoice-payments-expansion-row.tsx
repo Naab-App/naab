@@ -54,7 +54,12 @@ export function InvoicePaymentsExpansionRow(
   props: InvoicePaymentsExpansionRowProps
 ) {
   const { t } = useTranslation();
-  const payments = props.payments ?? [];
+  const invoiceDetailQuery = api.invoices.hooks.useGetInvoice(props.invoiceId, {
+    staleTime: 0,
+    refetchOnMount: 'always'
+  });
+  const payments = invoiceDetailQuery.data?.payments ?? props.payments ?? [];
+  const hasFreshPayments = Boolean(invoiceDetailQuery.data);
   const { hasPermission } = usePermissions();
   const canDeletePayment = hasPermission(PERMISSIONS.PAYMENTS_DELETE);
   const canUpdatePayment = hasPermission(PERMISSIONS.INVOICES_UPDATE);
@@ -170,11 +175,17 @@ export function InvoicePaymentsExpansionRow(
       <PaymentHistoryRow
         payments={records}
         colSpan={props.colSpan}
-        onRefund={canDeletePayment ? handleRefundClick : undefined}
-        onUpdateAmount={canUpdatePayment ? handleUpdateAmountClick : undefined}
-        isRefunding={deletePaymentMutation.isPending}
+        onRefund={
+          canDeletePayment && hasFreshPayments ? handleRefundClick : undefined
+        }
+        onUpdateAmount={
+          canUpdatePayment && hasFreshPayments
+            ? handleUpdateAmountClick
+            : undefined
+        }
+        isRefunding={deletePaymentMutation.isPending || invoiceDetailQuery.isFetching}
         refundingPaymentId={refundingPaymentId}
-        isUpdating={updatePaymentMutation.isPending}
+        isUpdating={updatePaymentMutation.isPending || invoiceDetailQuery.isFetching}
         updatingPaymentId={updatingPaymentId}
       />
       <DialogWrapper

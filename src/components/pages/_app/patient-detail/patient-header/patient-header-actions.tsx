@@ -109,6 +109,15 @@ export function PatientHeaderActions(props: PatientHeaderActionsProps) {
               </MenuItem>
             </>
           )} */}
+          {props.patientHeader.canEditPatient && (
+            <MenuItem
+              className="cursor-pointer"
+              onClick={props.patientHeader.editPatientDialog.openDialog}
+            >
+              <PencilSimpleIcon className="size-4" />
+              {t('patientDetail.edit')}
+            </MenuItem>
+          )}
           {props.patientHeader.canManageFamily && (
             <MenuItem
               className="cursor-pointer"
@@ -118,15 +127,6 @@ export function PatientHeaderActions(props: PatientHeaderActionsProps) {
               {patient.familyId
                 ? t('families.dialog.editTitle')
                 : t('families.action.addToFamily')}
-            </MenuItem>
-          )}
-          {props.patientHeader.canEditPatient && (
-            <MenuItem
-              className="cursor-pointer"
-              onClick={props.patientHeader.editPatientDialog.openDialog}
-            >
-              <PencilSimpleIcon className="size-4" />
-              {t('patientDetail.edit')}
             </MenuItem>
           )}
         </MenuPopup>

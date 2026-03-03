@@ -88,7 +88,7 @@ export function AppHeaderProfileMenuContent(
       )}
       <div
         className={cn(
-          'flex items-center gap-3 px-3 py-3 border-b border-border',
+          'flex items-center gap-3 px-3 py-3 border-b border-border min-w-0',
           inDrawer && 'pt-0'
         )}
       >
@@ -96,15 +96,19 @@ export function AppHeaderProfileMenuContent(
           name={props.userName}
           imageUrl={props.userImage}
           size="lg"
+          className="shrink-0"
         />
-        <div className="flex flex-col">
+        <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
           <TruncateText
             as="p"
-            className="text-base font-medium text-text-primary"
+            className="w-full min-w-0 max-w-full text-base font-medium text-text-primary"
           >
             {props.userName}
           </TruncateText>
-          <TruncateText as="p" className="text-sm text-text-tertiary max-w-46">
+          <TruncateText
+            as="p"
+            className="w-fit min-w-0 max-w-full text-sm text-text-tertiary"
+          >
             {props.userEmail}
           </TruncateText>
         </div>

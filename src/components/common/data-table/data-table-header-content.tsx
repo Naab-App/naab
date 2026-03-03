@@ -1,6 +1,5 @@
 import { flexRender } from '@tanstack/react-table';
 import type { Header } from '@tanstack/react-table';
-import { AnimatedSortIcon } from '@/components/common/data-table/animated-sort-icon';
 import { TruncateText } from '@/components/common/truncate-text';
 import { cn } from '@/utils/common/cn';
 
@@ -27,19 +26,10 @@ export function DataTableHeaderContent<TData>(
     isSortTransitionLocked
   } = props;
   const canSort = header.column.getCanSort();
-  const sortState = header.column.getIsSorted();
   const columnId = header.column.id;
   const headerContent = flexRender(
     header.column.columnDef.header,
     header.getContext()
-  );
-  const sortIcon = (
-    <AnimatedSortIcon
-      direction={sortState}
-      onTransitionComplete={() => {
-        clearSortTransitionLock(columnId);
-      }}
-    />
   );
   const toggleSorting = header.column.getToggleSortingHandler();
 
@@ -59,10 +49,11 @@ export function DataTableHeaderContent<TData>(
           }
           props.startSortTransitionLock(columnId);
           toggleSorting?.(event);
+          clearSortTransitionLock(columnId);
         }}
       >
         <TruncateText>{headerContent}</TruncateText>
-        {sortIcon}
+        {/* TEMPORARY: Sort arrows hidden - restore {sortIcon} to show */}
       </button>
     );
   }

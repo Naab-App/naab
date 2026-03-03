@@ -20,7 +20,7 @@ export function AppHeaderProfileTrigger(props: AppHeaderProfileTriggerProps) {
     <button
       ref={ref as React.RefObject<HTMLButtonElement>}
       type="button"
-      className="h-14 md:h-16 p-0 hover:bg-primary/5 rounded-none active:bg-primary/8 px-2.5 md:ps-3 md:pe-5 flex items-center gap-2 cursor-pointer outline-none group"
+      className="h-14 md:h-16 p-0 hover:bg-primary/5 rounded-none active:bg-primary/8 px-2.5 md:ps-3 md:pe-5 flex min-w-0 items-center gap-2 cursor-pointer outline-none group overflow-hidden"
       onClick={(e) => e.button === 0 && toggle()}
       onKeyDown={(e) =>
         (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), toggle())
@@ -33,10 +33,10 @@ export function AppHeaderProfileTrigger(props: AppHeaderProfileTriggerProps) {
         size="md"
         showSkeletonWhileImageLoading
       />
-      <div className="hidden md:flex flex-col items-start max-w-32">
+      <div className="hidden md:flex min-w-0 max-w-32 flex-col items-start overflow-hidden">
         <TruncateText
           as="p"
-          className="text-sm group-hover:text-primary duration-200 transition-colors"
+          className="w-full min-w-0 max-w-full text-sm group-hover:text-primary duration-200 transition-colors"
         >
           {props.userName || t('settings.profile.noName')}
         </TruncateText>
@@ -45,13 +45,13 @@ export function AppHeaderProfileTrigger(props: AppHeaderProfileTriggerProps) {
         ) : (
           <TruncateText
             as="p"
-            className="text-xs text-text-tertiary group-hover:text-text-secondary duration-200 transition-colors"
+            className="w-full min-w-0 max-w-full text-xs text-text-tertiary group-hover:text-text-secondary duration-200 transition-colors text-start"
           >
             {t(`settings.profile.roles.${props.userRole}`, props.userRole)}
           </TruncateText>
         )}
       </div>
-      <CaretDownIcon className="hidden md:block size-4.5 text-text-tertiary ms-1.5 group-hover:text-text-secondary duration-200 transition-colors" />
+      <CaretDownIcon className="hidden md:block size-4.5 shrink-0 text-text-tertiary ms-1.5 group-hover:text-text-secondary duration-200 transition-colors" />
     </button>
   );
 }

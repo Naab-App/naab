@@ -11,7 +11,7 @@ export function StepsDialogTitle(
     <DialogPrimitive.Title
       data-slot="steps-dialog-title"
       className={cn(
-        'text-lg leading-[1.5] font-medium text-start',
+        'min-w-0 truncate text-lg leading-[1.5] font-medium text-start',
         props.className
       )}
       {...props}
