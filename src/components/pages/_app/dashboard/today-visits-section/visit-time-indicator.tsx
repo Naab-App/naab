@@ -20,7 +20,7 @@ export function VisitTimeIndicator(props: VisitTimeIndicatorProps) {
   return (
     <div
       className={cn(
-        'relative flex justify-center items-center h-11 w-[73px] transition-all duration-250 rounded-3xl px-4 overflow-hidden',
+        'relative flex justify-center items-center h-11 w-[73px] min-w-[60px] transition-all duration-250 rounded-3xl px-4 overflow-hidden',
         timing.isPast && 'bg-muted',
         timing.isCurrent && 'bg-secondary',
         showCountdown && 'bg-secondary group-hover:bg-error-bg',

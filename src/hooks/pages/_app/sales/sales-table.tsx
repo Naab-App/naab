@@ -147,6 +147,8 @@ interface UseInvoicesTableOptions {
   onDeleteInvoice?: (invoice: InvoiceListItem) => void;
   patientId?: string;
   status?: InvoiceStatus;
+  initialFilterParam?: string;
+  onFiltersChange?: (encoded: string | undefined) => void;
 }
 
 interface UseSalesTableOptions {
@@ -167,7 +169,12 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
     PERMISSIONS.OTHER_VISITS_READ
   ]);
   const invoiceFilterFields = useInvoiceFilterFields();
-  const serverFilters = useServerAdvancedFilters(invoiceFilterFields, 'sales');
+  const serverFilters = useServerAdvancedFilters({
+    fields: invoiceFilterFields,
+    feature: 'sales',
+    initialFilterParam: options?.initialFilterParam,
+    onFiltersChange: options?.onFiltersChange
+  });
 
   const onDeleteInvoice = options?.onDeleteInvoice;
 
@@ -557,16 +564,30 @@ export function useSalesTable(options?: UseSalesTableOptions) {
   const { t } = useTranslation();
   const { hasPermission } = usePermissions();
   const navigate = useNavigate();
-  const { tab } = useSearch({ from: '/_app/sales' });
+  const { tab, filters } = useSearch({ from: '/_app/sales' });
   const tabFilter = tab ?? DEFAULT_TAB_FILTER;
   const canReadAnyExports = hasPermission(PERMISSIONS.INVOICES_READ);
 
   const statusParam =
     tabFilter === 'all' ? undefined : (tabFilter as InvoiceStatus);
 
+  const handleFiltersChange = useCallback(
+    (encoded: string | undefined) => {
+      navigate({
+        from: '/sales',
+        to: '/sales',
+        search: (prev) => ({ ...prev, filters: encoded }),
+        replace: true
+      });
+    },
+    [navigate]
+  );
+
   const invoicesTable = useInvoicesTable({
     onDeleteInvoice: options?.onDeleteInvoice,
-    status: statusParam
+    status: statusParam,
+    initialFilterParam: filters,
+    onFiltersChange: handleFiltersChange
   });
 
   const handleTabFilterChange = (value: string) => {

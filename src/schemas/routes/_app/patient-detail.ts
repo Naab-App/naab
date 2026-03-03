@@ -10,7 +10,8 @@ export const patientDetailSearchSchema = z.object({
       'prescriptions'
     ])
     .optional(),
-  visitId: z.string().optional()
+  visitId: z.string().optional(),
+  filters: z.string().optional()
 });
 
 export type PatientDetailSearch = z.infer<typeof patientDetailSearchSchema>;

@@ -1,6 +1,5 @@
 import { FloppyDiskIcon, PackageIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import { CreatableCombobox } from '@/components/common/creatable-combobox/creatable-combobox';
 import { Form } from '@/components/common/form-wrapper';
 import { ProductImageUpload } from '@/components/common/product-image-upload/product-image-upload';
 import { TruncateText } from '@/components/common/truncate-text';
@@ -20,6 +19,8 @@ import {
   type StockFormPageProps,
   useStockFormPage
 } from '@/hooks/pages/_app/stock/stock-form';
+
+const STOCK_FORM_ID = 'stock-form';
 
 export function StockFormPage(props: StockFormPageProps) {
   const { t } = useTranslation();
@@ -48,6 +49,7 @@ export function StockFormPage(props: StockFormPageProps) {
           </div>
           <Button
             type="submit"
+            form={STOCK_FORM_ID}
             variant="primary"
             size="lg"
             loading={stockFormPage.isLoading}
@@ -61,7 +63,11 @@ export function StockFormPage(props: StockFormPageProps) {
         </div>
       </header>
       <div className="flex-1 overflow-auto">
-        <Form form={stockFormPage.form} onSubmit={stockFormPage.handleSubmit}>
+        <Form
+          id={STOCK_FORM_ID}
+          form={stockFormPage.form}
+          onSubmit={stockFormPage.handleSubmit}
+        >
           <div className="mx-auto max-w-6xl p-6">
             <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_320px]">
               <div className="flex flex-col gap-6">
@@ -106,16 +112,12 @@ export function StockFormPage(props: StockFormPageProps) {
                                 {t('stock.form.category')}
                               </FormLabel>
                               <FormControl>
-                                <CreatableCombobox
-                                  options={stockFormPage.categories}
-                                  value={field.value}
-                                  onChange={(val) => {
-                                    field.onChange(val);
-                                  }}
+                                <Input
+                                  size="xl"
                                   placeholder={t(
                                     'stock.form.categoryPlaceholder'
                                   )}
-                                  className="h-11"
+                                  {...field}
                                 />
                               </FormControl>
                               <FormMessage />
@@ -152,16 +154,12 @@ export function StockFormPage(props: StockFormPageProps) {
                                 {t('stock.form.vendor')}
                               </FormLabel>
                               <FormControl>
-                                <CreatableCombobox
-                                  options={stockFormPage.vendors}
-                                  value={field.value}
-                                  onChange={(val) => {
-                                    field.onChange(val);
-                                  }}
+                                <Input
+                                  size="xl"
                                   placeholder={t(
                                     'stock.form.vendorPlaceholder'
                                   )}
-                                  className="h-11"
+                                  {...field}
                                 />
                               </FormControl>
                               <FormMessage />
@@ -287,18 +285,23 @@ export function StockFormPage(props: StockFormPageProps) {
                               control={stockFormPage.form.control}
                               name={`branchStocks.${index}.quantity`}
                               render={({ field }) => (
-                                <Input
-                                  type="number"
-                                  size="md"
-                                  placeholder={t('stock.form.quantity')}
-                                  value={field.value ?? ''}
-                                  onChange={(e) => {
-                                    const value = e.target.value;
-                                    field.onChange(
-                                      value === '' ? null : parseInt(value)
-                                    );
-                                  }}
-                                />
+                                <FormItem>
+                                  <FormControl>
+                                    <Input
+                                      type="number"
+                                      size="md"
+                                      placeholder={t('stock.form.quantity')}
+                                      value={field.value ?? ''}
+                                      onChange={(e) => {
+                                        const value = e.target.value;
+                                        field.onChange(
+                                          value === '' ? null : parseInt(value)
+                                        );
+                                      }}
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
                               )}
                             />
                           </div>

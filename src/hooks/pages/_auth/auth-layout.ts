@@ -1,9 +1,10 @@
-import { useCallback, useEffect } from 'react';
-import { api, setLoggingOutGlobal } from '@/api';
-import { performFullLogout } from '@/lib/logout';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useRouterState } from '@tanstack/react-router';
+import { useCallback, useEffect } from 'react';
 import { useShallow } from 'zustand/react/shallow';
+
+import { api, setLoggingOutGlobal } from '@/api';
+import { clearBetterAuthCookieCache, performFullLogout } from '@/lib/logout';
 import { useAuthStore } from '@/stores/auth';
 
 const GUEST_AUTH_PATHS = new Set([
@@ -12,6 +13,8 @@ const GUEST_AUTH_PATHS = new Set([
   '/forgot-password',
   '/set-new-password'
 ]);
+const SESSION_COOKIE_CLEANUP_AUTH_PATHS = new Set(['/sign-in', '/sign-up']);
+const SESSION_COOKIE_CLEANUP_INTERVAL_MS = 1000;
 
 export function useAuthLayout() {
   const navigate = useNavigate();
@@ -38,6 +41,22 @@ export function useAuthLayout() {
     pathname.startsWith('/create-clinic') ||
     pathname.startsWith('/dashboard');
   const shouldRedirectGuest = GUEST_AUTH_PATHS.has(pathname);
+
+  useEffect(() => {
+    if (!SESSION_COOKIE_CLEANUP_AUTH_PATHS.has(pathname)) {
+      return;
+    }
+
+    clearBetterAuthCookieCache();
+
+    const intervalId = window.setInterval(() => {
+      clearBetterAuthCookieCache();
+    }, SESSION_COOKIE_CLEANUP_INTERVAL_MS);
+
+    return () => {
+      window.clearInterval(intervalId);
+    };
+  }, [pathname]);
 
   useEffect(() => {
     if (!shouldRedirectGuest) {

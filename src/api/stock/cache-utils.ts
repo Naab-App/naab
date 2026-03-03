@@ -43,6 +43,11 @@ export type StockOptimisticContext = OptimisticContext<
 function createOptimisticStockItem(
   newStock: CreateStockItemRequest
 ): StockItemListItem {
+  const lowStockThreshold =
+    newStock.lowStockThreshold ?? DEFAULT_LOW_STOCK_THRESHOLD;
+  const totalQuantity =
+    newStock.branchStocks?.reduce((sum, bs) => sum + (bs.quantity ?? 0), 0) ?? 0;
+
   return {
     id: crypto.randomUUID(),
     organizationId: '',
@@ -54,9 +59,9 @@ function createOptimisticStockItem(
     description: newStock.description ?? null,
     tags: newStock.tags ?? null,
     assetValue: String(newStock.assetValue ?? '0'),
-    lowStockThreshold:
-      newStock.lowStockThreshold ?? DEFAULT_LOW_STOCK_THRESHOLD,
-    totalQuantity: 0,
+    lowStockThreshold,
+    totalQuantity,
+    status: computeStockStatus(totalQuantity, lowStockThreshold),
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString()
   };

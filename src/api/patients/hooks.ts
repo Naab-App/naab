@@ -10,8 +10,7 @@ import {
   type PatientOptimisticContext,
   onErrorPatient,
   onMutateCreatePatient,
-  onMutateUpdatePatient,
-  onSettledPatient
+  onMutateUpdatePatient
 } from './cache-utils';
 import { keys } from './keys';
 import { functions } from './requests';
@@ -127,16 +126,12 @@ export const hooks = {
 
         return context;
       },
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
+      },
       onError: (error, variables, context) => {
         onErrorPatient(queryClient, undefined, context);
         options?.onError?.(error, variables, context);
-      },
-      onSettled: (data, error, variables, context) => {
-        onSettledPatient(queryClient);
-        options?.onSettled?.(data, error, variables, context);
-      },
-      onSuccess: (data, variables, context) => {
-        options?.onSuccess?.(data, variables, context);
       }
     });
   },
@@ -168,16 +163,12 @@ export const hooks = {
 
         return context;
       },
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
+      },
       onError: (error, variables, context) => {
         onErrorPatient(queryClient, variables.patientId, context);
         options?.onError?.(error, variables, context);
-      },
-      onSettled: (data, error, variables, context) => {
-        onSettledPatient(queryClient, variables.patientId);
-        options?.onSettled?.(data, error, variables, context);
-      },
-      onSuccess: (data, variables, context) => {
-        options?.onSuccess?.(data, variables, context);
       }
     });
   },
@@ -200,17 +191,13 @@ export const hooks = {
 
         return context;
       },
+      onSuccess: (data, patientId, context) => {
+        queryClient.removeQueries({ queryKey: keys.detail(patientId) });
+        options?.onSuccess?.(data, patientId, context);
+      },
       onError: (error, patientId, context) => {
         onErrorPatient(queryClient, patientId, context);
         options?.onError?.(error, patientId, context);
-      },
-      onSettled: (data, error, patientId, context) => {
-        onSettledPatient(queryClient, patientId);
-        queryClient.removeQueries({ queryKey: keys.detail(patientId) });
-        options?.onSettled?.(data, error, patientId, context);
-      },
-      onSuccess: (data, patientId, context) => {
-        options?.onSuccess?.(data, patientId, context);
       }
     });
   },
@@ -235,16 +222,12 @@ export const hooks = {
 
         return context;
       },
+      onSuccess: (data, patientId, context) => {
+        options?.onSuccess?.(data, patientId, context);
+      },
       onError: (error, patientId, context) => {
         onErrorPatient(queryClient, patientId, context);
         options?.onError?.(error, patientId, context);
-      },
-      onSettled: (data, error, patientId, context) => {
-        onSettledPatient(queryClient, patientId);
-        options?.onSettled?.(data, error, patientId, context);
-      },
-      onSuccess: (data, patientId, context) => {
-        options?.onSuccess?.(data, patientId, context);
       }
     });
   },
@@ -289,9 +272,6 @@ export const hooks = {
       },
       onError: (error, patientId, context) => {
         options?.onError?.(error, patientId, context);
-      },
-      onSettled: (data, error, patientId, context) => {
-        options?.onSettled?.(data, error, patientId, context);
       }
     });
   }

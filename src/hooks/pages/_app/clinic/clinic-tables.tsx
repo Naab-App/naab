@@ -76,7 +76,7 @@ function formatNegativeCurrency(value: number): string {
 export function useClinicTables() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
-  const { tab } = useSearch({ from: '/_app/clinic' });
+  const { tab, filters } = useSearch({ from: '/_app/clinic' });
   const tabFilter = toClinicTabFilter(tab);
 
   const [dentistSorting, setDentistSorting] = useState<SortingState>([]);
@@ -92,18 +92,41 @@ export function useClinicTables() {
   const clinicTransactionFilterFields = useClinicTransactionFilterFields();
   const clinicExpenseFilterFields = useClinicExpenseFilterFields();
 
-  const dentistServerFilters = useServerAdvancedFilters(
-    clinicDentistFilterFields,
-    'clinic-dentists'
+  const handleFiltersChange = useCallback(
+    (encoded: string | undefined) => {
+      navigate({
+        from: '/clinic',
+        to: '/clinic',
+        search: (prev) => ({ ...prev, filters: encoded }),
+        replace: true
+      });
+    },
+    [navigate]
   );
-  const transactionServerFilters = useServerAdvancedFilters(
-    clinicTransactionFilterFields,
-    'clinic-transactions'
-  );
-  const expenseServerFilters = useServerAdvancedFilters(
-    clinicExpenseFilterFields,
-    'clinic-expenses'
-  );
+
+  const dentistFilterParam = tabFilter === 'top-doctors' ? filters : undefined;
+  const transactionFilterParam =
+    tabFilter === 'transactions' ? filters : undefined;
+  const expenseFilterParam = tabFilter === 'expenses' ? filters : undefined;
+
+  const dentistServerFilters = useServerAdvancedFilters({
+    fields: clinicDentistFilterFields,
+    feature: 'clinic-dentists',
+    initialFilterParam: dentistFilterParam,
+    onFiltersChange: tabFilter === 'top-doctors' ? handleFiltersChange : undefined
+  });
+  const transactionServerFilters = useServerAdvancedFilters({
+    fields: clinicTransactionFilterFields,
+    feature: 'clinic-transactions',
+    initialFilterParam: transactionFilterParam,
+    onFiltersChange: tabFilter === 'transactions' ? handleFiltersChange : undefined
+  });
+  const expenseServerFilters = useServerAdvancedFilters({
+    fields: clinicExpenseFilterFields,
+    feature: 'clinic-expenses',
+    initialFilterParam: expenseFilterParam,
+    onFiltersChange: tabFilter === 'expenses' ? handleFiltersChange : undefined
+  });
 
   useEffect(() => {
     if (tab === tabFilter) {
@@ -414,7 +437,11 @@ export function useClinicTables() {
 
       navigate({
         to: '/clinic',
-        search: (previousSearch) => ({ ...previousSearch, tab: nextTab })
+        search: (previousSearch) => ({
+          ...previousSearch,
+          tab: nextTab,
+          filters: undefined
+        })
       });
     },
     [navigate, tabFilter]

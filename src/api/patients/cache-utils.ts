@@ -82,4 +82,3 @@ export const onMutateCreatePatient = cacheUtils.onMutateCreate;
 export const onMutateUpdatePatient = cacheUtils.onMutateUpdate;
 export const onMutateDeletePatient = cacheUtils.onMutateDelete;
 export const onErrorPatient = cacheUtils.onError;
-export const onSettledPatient = cacheUtils.onSettled;

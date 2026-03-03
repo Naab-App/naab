@@ -81,7 +81,7 @@ export const AvatarUpload = memo(function AvatarUpload(
             alt={props.name}
             loading="lazy"
             className={cn(
-              'aspect-square size-full min-w-0 min-h-0 object-cover',
+              'aspect-square size-full min-w-0 min-h-0 rounded-full object-cover',
               props.imageClassName
             )}
           />

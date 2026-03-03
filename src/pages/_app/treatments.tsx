@@ -45,7 +45,7 @@ function buildTreatmentsQueryParams(
 export function TreatmentsPage() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const { tab } = useSearch({ from: '/_app/treatments' });
+  const { tab, filters } = useSearch({ from: '/_app/treatments' });
   const tabFilter = tab ?? DEFAULT_TAB_FILTER;
   const { hasAnyPermission } = usePermissions();
   const canReadTreatments = hasAnyPermission([
@@ -54,10 +54,25 @@ export function TreatmentsPage() {
   ]);
   const [search, setSearch] = useState<string>('');
   const treatmentFilterFields = useTreatmentFilterFields();
-  const serverFilters = useServerAdvancedFilters(
-    treatmentFilterFields,
-    'treatments'
+
+  const handleFiltersChange = useCallback(
+    (encoded: string | undefined) => {
+      navigate({
+        from: '/treatments',
+        to: '/treatments',
+        search: (prev) => ({ ...prev, filters: encoded }),
+        replace: true
+      });
+    },
+    [navigate]
   );
+
+  const serverFilters = useServerAdvancedFilters({
+    fields: treatmentFilterFields,
+    feature: 'treatments',
+    initialFilterParam: filters,
+    onFiltersChange: handleFiltersChange
+  });
 
   const queryParams = useMemo(
     () =>

@@ -44,10 +44,10 @@ export function usePrescriptionsTable(props: UsePrescriptionsTableProps) {
   );
   const [search, setSearch] = useState('');
   const prescriptionFilterFields = usePrescriptionFilterFields();
-  const serverFilters = useServerAdvancedFilters(
-    prescriptionFilterFields,
-    'prescriptions'
-  );
+  const serverFilters = useServerAdvancedFilters({
+    fields: prescriptionFilterFields,
+    feature: 'prescriptions'
+  });
 
   const queryParams = useMemo(() => {
     const params: PrescriptionListFilters = {

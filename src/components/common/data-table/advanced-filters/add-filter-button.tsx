@@ -23,6 +23,7 @@ export function AddFilterButton(props: AddFilterButtonProps) {
         <div className="w-12 shrink-0" />
         <div className="flex-1 min-w-0">
           <Button
+            type="button"
             variant="ghost"
             size="sm"
             className="w-fit h-8 text-sm text-text-tertiary hover:text-text-primary gap-1.5 px-2.5 whitespace-nowrap"
@@ -46,6 +47,7 @@ export function AddFilterButton(props: AddFilterButtonProps) {
           <DropdownMenuTrigger
             render={
               <Button
+                type="button"
                 variant="ghost"
                 size="sm"
                 className="w-fit h-8 text-sm text-text-tertiary hover:text-text-primary gap-1.5 px-2.5 whitespace-nowrap"

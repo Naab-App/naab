@@ -57,6 +57,7 @@ export function useInviteMemberDialog() {
 
   const closeDialog = () => {
     setIsOpen(false);
+    setIsSuccessClosing(false);
   };
 
   const onSubmit = form.handleSubmit(async (values) => {
@@ -101,10 +102,9 @@ export function useInviteMemberDialog() {
     }
   });
 
-  const isSubmitting =
-    inviteMutation.isPending ||
-    inviteByCodeMutation.isPending ||
-    isSuccessClosing;
+  const isMutating =
+    inviteMutation.isPending || inviteByCodeMutation.isPending;
+  const isSubmitting = isMutating || isSuccessClosing;
 
   return {
     isOpen,
@@ -113,6 +113,7 @@ export function useInviteMemberDialog() {
     form,
     onSubmit,
     isSubmitting,
+    isMutating,
     teamMemberLimit,
     isLimitReached,
     invitableRoles: INVITABLE_STAFF_ROLES

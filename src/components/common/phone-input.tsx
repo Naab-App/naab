@@ -106,8 +106,9 @@ export function PhoneInput(props: PhoneInputProps) {
         </PopoverTrigger>
         <PopoverContent
           align="start"
+          side="bottom"
           sideOffset={8}
-          className="w-72 overflow-hidden p-0"
+          className="flex max-h-(--radix-popover-content-available-height) w-72 flex-col overflow-hidden p-0"
         >
           <div className="flex items-center gap-2 border-b border-border-default px-3 py-2.5">
             <MagnifyingGlassIcon
@@ -127,7 +128,7 @@ export function PhoneInput(props: PhoneInputProps) {
           <div
             ref={phoneInput.setScrollElement}
             onWheel={(e) => e.stopPropagation()}
-            className="max-h-64 overflow-auto overscroll-contain"
+            className="max-h-64 min-h-0 flex-1 overflow-auto overscroll-contain"
           >
             <div
               className="relative w-full"

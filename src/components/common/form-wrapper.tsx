@@ -32,6 +32,7 @@ interface FormWrapperProps<T extends FieldValues> {
   children: React.ReactNode;
   onSubmit?: FormEventHandler;
   className?: string;
+  id?: string;
 }
 
 export function Form<T extends FieldValues>(props: FormWrapperProps<T>) {
@@ -49,6 +50,7 @@ export function Form<T extends FieldValues>(props: FormWrapperProps<T>) {
     <ReactHookForm {...props.form}>
       <FormErrorFocus />
       <form
+        id={props.id}
         onSubmit={props.onSubmit}
         onKeyDown={handleKeyDown}
         className={props.className}

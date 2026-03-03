@@ -93,8 +93,11 @@ export function AppHeader() {
       } else {
         notificationsClose();
       }
+      if (panelId === 'profile') {
+        prefetchRoute('/sign-in');
+      }
     },
-    [notificationsOpen, notificationsClose]
+    [notificationsOpen, notificationsClose, prefetchRoute]
   );
 
   const userName = user?.name || user?.email || '?';

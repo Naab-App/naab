@@ -48,12 +48,12 @@ export function createStockFormSchema(t: TFunction) {
         message: t('stock.form.validation.priceRequired')
       })
       .refine((val) => val === null || (val >= 0 && Number.isFinite(val)), {
-        message: t('stock.form.validation.priceNonNegative')
+        message: t('stock.form.validation.minZero')
       }),
     lowStockThreshold: z
       .number()
       .int({ message: t('stock.form.validation.lowStockThresholdInteger') })
-      .min(0, { message: t('stock.form.validation.lowStockThresholdMin') })
+      .min(0, { message: t('stock.form.validation.minZero') })
       .nullable(),
     branchStocks: z.array(
       z.object({
@@ -61,7 +61,7 @@ export function createStockFormSchema(t: TFunction) {
         quantity: z
           .number()
           .int({ message: t('stock.form.validation.quantityInteger') })
-          .min(0, { message: t('stock.form.validation.quantityMin') })
+          .min(0, { message: t('stock.form.validation.minZero') })
           .nullable()
       })
     )

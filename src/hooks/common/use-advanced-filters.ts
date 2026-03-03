@@ -13,6 +13,7 @@ import { serializeFilterForBackend } from '@/utils/common/filter-serializer';
 interface UseAdvancedFiltersOptions {
   fields: FilterFieldDefinition[];
   feature?: string;
+  initialRoot?: FilterGroup;
   onApply?: (serializedFilter: string | undefined) => void;
 }
 
@@ -418,13 +419,15 @@ function createSnapshot(
 function createAdvancedFiltersController(
   initialFields: FilterFieldDefinition[],
   featureName: string | undefined,
-  getOnApply: () => ((serializedFilter: string | undefined) => void) | undefined
+  getOnApply: () => ((serializedFilter: string | undefined) => void) | undefined,
+  initialRoot?: FilterGroup
 ): AdvancedFiltersController {
   const listeners = new Set<StoreListener>();
+  const hasInitialRoot = initialRoot !== undefined && initialRoot.items.length > 0;
   let state: AdvancedFiltersState = {
-    draftRoot: createRootGroup(),
-    appliedRoot: createRootGroup(),
-    isActive: false,
+    draftRoot: hasInitialRoot ? initialRoot : createRootGroup(),
+    appliedRoot: hasInitialRoot ? cloneRootGroup(initialRoot) : createRootGroup(),
+    isActive: hasInitialRoot,
     fields: initialFields,
     savedFilter: null
   };
@@ -649,7 +652,8 @@ export function useAdvancedFilters(
     controllerRef.current = createAdvancedFiltersController(
       options.fields,
       options.feature,
-      () => onApplyRef.current
+      () => onApplyRef.current,
+      options.initialRoot
     );
   }
 

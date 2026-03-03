@@ -104,14 +104,6 @@ export function PaymentSuccessStep(props: PaymentSuccessStepProps) {
               </span>
             </div>
             <div className="flex justify-between items-center">
-              <span className="text-sm text-text-secondary">
-                {t('sales.paymentDialog.successStep.totalPaid')}
-              </span>
-              <span className="text-sm font-medium text-text-primary">
-                {formatCurrency(props.paymentDialog.totalPaidAmount)}
-              </span>
-            </div>
-            <div className="flex justify-between items-center">
               <span className="text-sm font-medium text-text-primary">
                 {t('sales.paymentDialog.successStep.amountPaid')}
               </span>

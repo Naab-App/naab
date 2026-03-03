@@ -1278,11 +1278,9 @@
         "vendorMax": "Vendor must be at most 255 characters",
         "descriptionMax": "Description must be at most 2000 characters",
         "priceRequired": "Please enter the price",
-        "priceNonNegative": "Price must be zero or greater",
+        "minZero": "Must be zero or greater",
         "lowStockThresholdInteger": "Low stock threshold must be a whole number",
-        "lowStockThresholdMin": "Low stock threshold must be zero or greater",
-        "quantityInteger": "Quantity must be a whole number",
-        "quantityMin": "Quantity must be zero or greater"
+        "quantityInteger": "Quantity must be a whole number"
       }
     },
     "restockDialog": {
@@ -1424,6 +1422,7 @@
       "TRIAL_EXPIRED": "Your free trial has expired. Please subscribe to continue.",
       "SUBSCRIPTION_INACTIVE": "Your subscription is not active. Please renew.",
       "USER_IS_ALREADY_A_MEMBER": "This user is already a member of your clinic.",
+      "USER_IS_ALREADY_INVITED": "This user has already been invited to your clinic.",
       "NO_ACTIVE_ORGANIZATION": "No organization selected. Please select a clinic.",
       "INSUFFICIENT_PERMISSIONS": "You don't have permission to perform this action.",
       "DUPLICATE_ENTRY": "This value already exists. Please use a different one.",
@@ -3770,6 +3769,12 @@
     },
     "newVisit": "New visit",
     "newInvoice": "New invoice",
+    "visitCreatedHidden": "Visit added",
+    "visitCreatedHiddenDescription": "The new visit is hidden by the upcoming visits filter",
+    "visitCreatedHiddenByFilter": "The new visit is hidden by the current filter",
+    "visitScheduledAt": "Visit scheduled at {{time}} to avoid overlap",
+    "showPastVisits": "Show past",
+    "showUpcomingVisits": "Show upcoming",
     "addTreatment": "Add treatment",
     "searchAddTreatment": "Search and add treatment...",
     "removeTreatment": "Remove treatment",

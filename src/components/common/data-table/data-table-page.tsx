@@ -183,6 +183,29 @@ function DataTablePageInner<
     isDataFetching &&
     hasCompletedInitialLoad.current &&
     !mobileScroll.isLoadingMore;
+
+  const MIN_BUSY_DISPLAY_MS = 400;
+  const [delayedBusy, setDelayedBusy] = useState(false);
+  const busyShownAtRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (isTableBusy) {
+      busyShownAtRef.current = Date.now();
+      setDelayedBusy(true);
+    } else if (delayedBusy) {
+      const elapsed = busyShownAtRef.current
+        ? Date.now() - busyShownAtRef.current
+        : 0;
+      const remaining = Math.max(0, MIN_BUSY_DISPLAY_MS - elapsed);
+      const timeout = setTimeout(() => {
+        setDelayedBusy(false);
+        busyShownAtRef.current = null;
+      }, remaining);
+
+      return () => clearTimeout(timeout);
+    }
+  }, [isTableBusy, delayedBusy]);
+
   const rawTableData = shouldHoldData ? stableData : effectiveData;
 
   const hasExternalAdvancedFilters = Boolean(props.advancedFilters);
@@ -380,14 +403,14 @@ function DataTablePageInner<
     dataTable,
     labels: tableLabels,
     rowActions,
-    onRowClick: isTableBusy ? undefined : onRowClick,
+    onRowClick: delayedBusy ? undefined : onRowClick,
     isRowClickable,
     shouldIgnoreRowClick,
     getRowClassName,
     isRowExpanded,
     canExpand: canExpandRow,
     renderExpandedRow,
-    onRowHover: isTableBusy ? undefined : onRowHover,
+    onRowHover: delayedBusy ? undefined : onRowHover,
     onColumnReorder: tableId ? columnSettings.reorderColumns : undefined
   };
 
@@ -430,7 +453,7 @@ function DataTablePageInner<
           customFilter={customFilter}
           columnSettings={tableId ? columnSettings : undefined}
           advancedFilters={advancedFilters}
-          isLoading={isDataFetching}
+          isLoading={isDataFetching && !hasCompletedInitialLoad.current}
         />
       </div>
       <div
@@ -459,7 +482,7 @@ function DataTablePageInner<
               isMobile && 'h-auto',
               delayedShowLoading && 'pointer-events-none opacity-0',
               !delayedShowLoading && 'opacity-100',
-              isTableBusy && 'opacity-80 pointer-events-none'
+              delayedBusy && 'opacity-80 pointer-events-none'
             )}
           >
             <DataTableCore
@@ -469,7 +492,7 @@ function DataTablePageInner<
               }
             />
           </div>
-          <TableLoadingOverlay isActive={isTableBusy} />
+          <TableLoadingOverlay isActive={delayedBusy} />
           {isMobile && (
             <InfiniteScrollSentinel
               sentinelRef={mobileScroll.sentinelRef}
@@ -484,7 +507,7 @@ function DataTablePageInner<
           className={cn(
             'shrink-0 mt-auto transition-opacity duration-300 ease-out',
             delayedShowLoading && 'pointer-events-none opacity-60',
-            isTableBusy && 'pointer-events-none'
+            delayedBusy && 'pointer-events-none'
           )}
         >
           <DataTablePagination dataTable={dataTable} labels={tableLabels} />

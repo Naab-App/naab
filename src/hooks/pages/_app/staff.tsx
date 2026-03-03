@@ -503,7 +503,7 @@ export function useStaff(params: UseStaffParams) {
     isFetching:
       (params.isFetching ?? false) ||
       deleteStaffDialog.isDeleting ||
-      inviteMemberDialog.isSubmitting,
+      inviteMemberDialog.isMutating,
     onRowClick: canUpdateDentist ? handleRowClick : undefined
   };
 }

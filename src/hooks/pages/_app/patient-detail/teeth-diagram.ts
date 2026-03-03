@@ -22,6 +22,7 @@ import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { parseNumeric } from '@/utils/common/currency';
 import { getApiErrorMessage } from '@/utils/common/handle-api-error';
+import { findAvailableVisitSlot } from '@/utils/common/visit-slot';
 
 export function isVisitEditLocked(_visit: VisitResponse | null): boolean {
   return false;
@@ -386,11 +387,20 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
   const visitsQuery = api.visits.hooks.useGetVisits(
     {
       patientId,
+      limit: 500,
       ...visitFilters
     },
     {
       placeholderData: keepPreviousData
     }
+  );
+  const allVisitsQuery = api.visits.hooks.useGetVisits(
+    { patientId, limit: 500 },
+    { placeholderData: keepPreviousData }
+  );
+  const allPatientVisits = useMemo(
+    () => allVisitsQuery.data?.data ?? [],
+    [allVisitsQuery.data]
   );
   const toothHistoryQuery = api.visits.hooks.useGetToothHistory(patientId);
   const treatmentsSummaryQuery = api.treatments.hooks.useGetTreatmentsSummary(
@@ -1194,11 +1204,27 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     if (!branchId || !dentistId) return;
 
     const tempId = generateTempId();
-    const now = new Date();
-    const scheduledAt = useVisits ? now.toISOString() : null;
-    const endTime = scheduledAt
-      ? new Date(now.getTime() + 15 * 60_000).toISOString()
-      : null;
+
+    let scheduledAt: string | null = null;
+    let endTime: string | null = null;
+
+    if (useVisits) {
+      const pendingVisitsAsSlots = pendingChanges.createVisits
+        .filter((cv) => cv.data.scheduledAt && cv.data.endTime)
+        .map((cv) => ({
+          scheduledAt: cv.data.scheduledAt,
+          endTime: cv.data.endTime,
+          status: 'draft' as const
+        }));
+      const allVisitsForCollision = [
+        ...allPatientVisits,
+        ...pendingVisitsAsSlots
+      ];
+      const slot = findAvailableVisitSlot(allVisitsForCollision);
+      scheduledAt = slot.scheduledAt;
+      endTime = slot.endTime;
+    }
+
     setPendingChanges((prev) => ({
       ...prev,
       createVisits: [
@@ -1217,7 +1243,9 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
       ]
     }));
     setSelectedVisitId(tempId);
-  }, [patientId, defaultBranchId, defaultDentistId, useVisits]);
+
+    return { scheduledAt, endTime };
+  }, [patientId, defaultBranchId, defaultDentistId, useVisits, allPatientVisits, pendingChanges.createVisits]);
 
   const handleSetPriceOverride = useCallback(
     (treatmentId: string, price: number | null) => {
@@ -1523,6 +1551,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     patient: patientDetail.patient,
 
     visits,
+    allPatientVisits,
     selectedVisitId,
     selectedVisit,
     selectVisit: handleSelectVisit,

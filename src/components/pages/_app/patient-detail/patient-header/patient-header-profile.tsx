@@ -29,7 +29,7 @@ export function PatientHeaderProfile(props: PatientHeaderProfileProps) {
         <div
           className={
             patient.hasDangerAllergy
-              ? 'rounded-full ring-2 ring-error ring-offset-2'
+              ? 'rounded-full ring-2 ring-error ring-offset-2 size-14 md:size-18'
               : ''
           }
         >

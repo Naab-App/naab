@@ -101,10 +101,10 @@ export function useAllPatientsTable(): AllPatientsTableHook {
     [t]
   );
 
-  const serverFilters = useServerAdvancedFilters(
-    filterFields,
-    'dashboard-patients'
-  );
+  const serverFilters = useServerAdvancedFilters({
+    fields: filterFields,
+    feature: 'dashboard-patients'
+  });
 
   const patientsQueryParams = useMemo<GetPatientsQueryParams>(() => {
     const params: GetPatientsQueryParams = {};
