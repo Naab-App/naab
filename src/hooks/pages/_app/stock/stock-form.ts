@@ -1,7 +1,10 @@
 import { useMemo, useState } from 'react';
 import { api } from '@/api';
 import type { StockItemResponse } from '@/api/stock/types';
-import { getPublicUrlFromPresignedUrl } from '@/api/uploads/requests';
+import {
+  getPublicUrlFromPresignedUrl,
+  uploadToPresignedUrlFn
+} from '@/api/uploads/requests';
 import {
   type StockFormInputSchema,
   type StockFormSchema,
@@ -38,13 +41,7 @@ export function useStockFormImage(params: UseStockFormImageParams) {
       });
       const publicUrl = getPublicUrlFromPresignedUrl(result.uploadUrl);
 
-      await fetch(result.uploadUrl, {
-        method: 'PUT',
-        body: file,
-        headers: {
-          'Content-Type': file.type
-        }
-      });
+      await uploadToPresignedUrlFn(result.uploadUrl, file);
 
       params.onImageChange(publicUrl);
     } catch (error) {
