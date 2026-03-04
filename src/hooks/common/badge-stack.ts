@@ -7,15 +7,15 @@ export interface BadgeStackItem {
   label: string;
 }
 
-interface UseBadgeStackParams {
+interface UseBadgeStackOptions {
   items: BadgeStackItem[];
 }
 
 export type BadgeStackHook = ReturnType<typeof useBadgeStack>;
 
-export function useBadgeStack(params: UseBadgeStackParams) {
+export function useBadgeStack(options: UseBadgeStackOptions) {
   const [activeIndex, setActiveIndex] = useState(0);
-  const itemCount = params.items.length;
+  const itemCount = options.items.length;
 
   useEffect(() => {
     setActiveIndex(0);
@@ -43,8 +43,8 @@ export function useBadgeStack(params: UseBadgeStackParams) {
   return {
     activeIndex: safeIndex,
     nextIndex,
-    activeBadge: params.items[safeIndex],
-    nextBadge: params.items[nextIndex],
+    activeBadge: options.items[safeIndex],
+    nextBadge: options.items[nextIndex],
     cycle,
     handleKeyDown,
     hasMultiple: itemCount > 1,

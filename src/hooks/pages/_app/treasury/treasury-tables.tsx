@@ -7,6 +7,7 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
+import { TruncateText } from '@/components/common/truncate-text';
 import { useTableAdvancedFilters } from '@/hooks/common/use-table-advanced-filters';
 import { formatCurrency } from '@/utils/common/currency';
 import { formatDate } from '@/utils/common/date-format';
@@ -67,9 +68,9 @@ export function useTreasuryTables() {
         header: t('treasury.tables.topDoctors.columns.name'),
         size: 200,
         cell: (info) => (
-          <span className="font-medium text-text-primary">
+          <TruncateText className="font-medium text-text-primary">
             {info.getValue<string>()}
-          </span>
+          </TruncateText>
         )
       },
       {
@@ -117,13 +118,13 @@ export function useTreasuryTables() {
           const transaction = info.row.original;
 
           return (
-            <div className="flex flex-col">
-              <span className="font-medium text-text-primary">
+            <div className="flex flex-col min-w-0">
+              <TruncateText className="font-medium text-text-primary">
                 {transaction.invoiceNumber}
-              </span>
-              <span className="text-xs text-text-secondary">
+              </TruncateText>
+              <TruncateText className="text-xs text-text-secondary">
                 {transaction.patientName}
-              </span>
+              </TruncateText>
             </div>
           );
         }

@@ -25,7 +25,8 @@ import {
   onMutateDeleteDentist,
   onMutatePromoteMember,
   onMutateUpdateDentist,
-  onSettledDentist
+  onSettledDentist,
+  setCreatedDentistIdFromResponse
 } from './cache-utils';
 import { keys } from './keys';
 import { functions } from './requests';
@@ -152,6 +153,9 @@ export const hooks = {
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
+        if (context?.tempId) {
+          setCreatedDentistIdFromResponse(queryClient, context.tempId, data.id);
+        }
         options?.onSuccess?.(data, variables, context);
       }
     });

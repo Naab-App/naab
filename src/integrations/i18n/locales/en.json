@@ -51,6 +51,8 @@
     "offlineReady": "App ready for offline use",
     "toast": {},
     "clickToReveal": "Click to reveal",
+    "scrollToPreviousCard": "Scroll to previous card",
+    "scrollToNextCard": "Scroll to next card",
     "select": "Select",
     "dentist": "Dentist",
     "language": {
@@ -995,7 +997,11 @@
       "dentistRoleNote": "Staff with dentist role are always dentists"
     },
     "deleteStaffDialog": {
-      "adminOrOwnerOnly": "Only clinic owners and admins can remove staff members"
+      "adminOrOwnerOnly": "Only clinic owners and admins can remove staff members",
+      "cancelInviteTitle": "Cancel Invitation",
+      "cancelInviteDescription": "Are you sure you want to cancel the invitation sent to {{email}}?",
+      "cancelInviteWarning": "This invitation will be deleted. The invitee has not joined the clinic yet.",
+      "cancelInviteButton": "Cancel Invitation"
     },
     "inviteMemberDialog": {
       "title": "Invite Member",
@@ -1297,6 +1303,7 @@
         "descriptionMax": "Description must be at most 2000 characters",
         "priceRequired": "Please enter the price",
         "minZero": "Must be zero or greater",
+        "lowStockThresholdRequired": "Please enter the low stock threshold",
         "lowStockThresholdInteger": "Low stock threshold must be a whole number",
         "quantityInteger": "Quantity must be a whole number"
       }
@@ -2071,6 +2078,9 @@
       "confirm": "Delete",
       "cancel": "Cancel"
     },
+    "editDialog": {
+      "title": "Edit Medicine"
+    },
     "drugCombobox": {
       "placeholder": "Search or type a drug name...",
       "noResults": "No matching medications",
@@ -2813,6 +2823,10 @@
     },
     "lateToast": {
       "success": "Visit marked as late"
+    },
+    "noPatients": {
+      "title": "No patients yet",
+      "description": "Add your first patient to start scheduling reservations."
     }
   },
   "sales": {
@@ -2891,6 +2905,7 @@
         "updateAmountDialogConfirm": "Update",
         "updateAmountSuccess": "Payment amount updated successfully",
         "updateAmountLabel": "New Amount",
+        "updateAmountOverpaymentNote": "Total payments exceed invoice amount. You need to return {{amount}} to the patient.",
         "methods": {
           "cash": "Cash",
           "credit_card": "Credit Card",
@@ -3005,6 +3020,13 @@
         "backToCalendar": "Back to Calendar",
         "printReceipt": "Print Receipt"
       }
+    },
+    "paymentDetailsDialog": {
+      "title": "Payment Completed",
+      "datePrefix": "Date",
+      "paymentDetails": "Invoice Details",
+      "amountPaid": "Amount Paid",
+      "printReceipt": "Print Receipt"
     }
   },
   "reports": {

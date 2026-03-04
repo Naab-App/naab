@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import NumberFlow, { type Format } from '@number-flow/react';
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
 import { StatCard } from '@/components/common/stat-card/stat-card';
 import { useHorizontalCardStepScroll } from '@/hooks/common/use-horizontal-card-step-scroll';
 import { useHorizontalScrollHints } from '@/hooks/common/use-horizontal-scroll-hints';
@@ -22,6 +23,7 @@ const INTEGER_FORMAT: Format = {
 };
 
 export function SalesStatsSection() {
+  const { t } = useTranslation();
   const salesStatsSection = useSalesStatsSection();
   const hasMounted = useRef(false);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -70,7 +72,7 @@ export function SalesStatsSection() {
       {!touchScreen && (
         <button
           type="button"
-          aria-label="Scroll to previous card"
+          aria-label={t('common.scrollToPreviousCard')}
           onClick={cardStepScroll.scrollToPreviousCard}
           className={`absolute inset-y-0 left-0 z-10 flex w-12 cursor-pointer items-center justify-start ps-2 transition-opacity duration-300 ${
             showLeftHint
@@ -87,7 +89,7 @@ export function SalesStatsSection() {
       {!touchScreen && (
         <button
           type="button"
-          aria-label="Scroll to next card"
+          aria-label={t('common.scrollToNextCard')}
           onClick={cardStepScroll.scrollToNextCard}
           className={`absolute inset-y-0 right-0 z-10 flex w-12 cursor-pointer items-center justify-end pe-2 transition-opacity duration-300 ${
             showRightHint

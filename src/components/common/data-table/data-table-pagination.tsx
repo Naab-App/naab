@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
@@ -66,10 +66,11 @@ export function DataTablePagination<TData>(
   const direction = useDirection();
   const isRtl = direction === 'rtl';
   const pageSizeOptions = props.pageSizeOptions || [10, 20, 30, 50, 100];
-  const [pageSizeOpen, setPageSizeOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   const togglePageSize = useCallback(() => {
-    setPageSizeOpen((prev) => !prev);
+    triggerRef.current?.focus();
+    triggerRef.current?.click();
   }, []);
 
   useEffect(() => {
@@ -153,10 +154,11 @@ export function DataTablePagination<TData>(
       <Select
         value={String(props.dataTable.pageSize)}
         onValueChange={(value) => props.dataTable.setPageSize(Number(value))}
-        open={pageSizeOpen}
-        onOpenChange={setPageSizeOpen}
       >
-        <SelectTrigger className="w-auto h-9 md:h-10 text-sm md:text-sm px-2.5 md:px-3 min-w-[130px]">
+        <SelectTrigger
+          ref={triggerRef}
+          className="w-auto h-9 md:h-10 text-sm md:text-sm px-2.5 md:px-3 min-w-[130px]"
+        >
           <SelectValue>
             <span className="sm:hidden">{props.dataTable.pageSize}</span>
             <span className="hidden sm:inline">

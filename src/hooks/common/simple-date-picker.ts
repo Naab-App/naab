@@ -1,14 +1,14 @@
 import * as React from 'react';
 
-interface UseSimpleDatePickerProps {
+interface UseSimpleDatePickerOptions {
   value: Date | null;
   onChange: (date: Date | null) => void;
 }
 
 export type UseSimpleDatePickerHook = ReturnType<typeof useSimpleDatePicker>;
 
-export function useSimpleDatePicker(props: UseSimpleDatePickerProps) {
-  const { value, onChange } = props;
+export function useSimpleDatePicker(options: UseSimpleDatePickerOptions) {
+  const { value, onChange } = options;
 
   const [isOpen, setIsOpen] = React.useState(false);
   const [month, setMonth] = React.useState(() => {

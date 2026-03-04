@@ -53,7 +53,7 @@ export function RestockDialog(props: RestockDialogProps) {
       }}
       title={t('stock.restockDialog.title')}
       icon={PackageIcon}
-      maxWidth="sm:max-w-[500px]"
+      maxWidth="md:max-w-[500px]"
       cancelLabel={t('stock.restockDialog.cancel')}
       confirmLabel={t('stock.restockDialog.confirm')}
       onConfirm={restockDialog.handleSubmit}

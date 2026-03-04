@@ -313,7 +313,6 @@ export const hooks = {
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
-        onSettledInvoice(queryClient, variables.invoiceId);
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
@@ -356,7 +355,6 @@ export const hooks = {
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
-        onSettledInvoice(queryClient, variables.invoiceId);
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {

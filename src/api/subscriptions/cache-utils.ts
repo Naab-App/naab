@@ -11,12 +11,12 @@ export async function onMutateSubscriptionAction(
   queryClient: QueryClient
 ): Promise<SubscriptionOptimisticContext> {
   await queryClient.cancelQueries({
-    queryKey: subscriptionsKeys.list,
+    queryKey: subscriptionsKeys.lists(),
     exact: false
   });
 
   const previousLists = queryClient.getQueriesData<ListSubscriptionsResponse>({
-    queryKey: subscriptionsKeys.list
+    queryKey: subscriptionsKeys.lists()
   });
 
   return { previousLists };

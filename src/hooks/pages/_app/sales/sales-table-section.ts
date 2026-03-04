@@ -1,6 +1,7 @@
 import { type MouseEvent, useCallback } from 'react';
 import type { InvoiceListItem } from '@/api/invoices/types';
 import { useDeleteInvoiceDialog } from '@/hooks/pages/_app/sales/delete-invoice-dialog';
+import { usePaymentDetailsDialog } from '@/hooks/pages/_app/sales/payment-details-dialog';
 import { usePaymentDialog } from '@/hooks/pages/_app/sales/payment-dialog';
 import { useSalesTable } from '@/hooks/pages/_app/sales/sales-table';
 import { cn } from '@/utils/common/cn';
@@ -18,13 +19,19 @@ export function useSalesTableSection(options: UseSalesTableSectionOptions) {
     onOpenExportDialog: options.onOpenExportDialog
   });
   const paymentDialog = usePaymentDialog();
+  const paymentDetailsDialog = usePaymentDetailsDialog();
 
   const openPaymentDialog = paymentDialog.openDialog;
+  const openPaymentDetailsDialog = paymentDetailsDialog.openDialog;
   const handleRowClick = useCallback(
     (invoice: InvoiceListItem) => {
-      openPaymentDialog(invoice);
+      if (invoice.status === 'paid') {
+        openPaymentDetailsDialog(invoice);
+      } else {
+        openPaymentDialog(invoice);
+      }
     },
-    [openPaymentDialog]
+    [openPaymentDialog, openPaymentDetailsDialog]
   );
 
   const isInvoiceRowClickable = useCallback(
@@ -59,6 +66,7 @@ export function useSalesTableSection(options: UseSalesTableSectionOptions) {
 
   return {
     deleteInvoiceDialog,
+    paymentDetailsDialog,
     salesTable,
     handleRowClick,
     isInvoiceRowClickable,

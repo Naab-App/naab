@@ -284,7 +284,7 @@ export function TransferOwnershipDialog(props: TransferOwnershipDialogProps) {
       onOpenChange={dialog.handleClose}
       title={t('settings.clinic.transferOwnership.title')}
       icon={UserSwitchIcon}
-      maxWidth="sm:max-w-md"
+      maxWidth="md:max-w-md"
       hideFooter
     >
       {renderContent()}

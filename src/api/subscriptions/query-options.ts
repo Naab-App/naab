@@ -6,21 +6,21 @@ import { functions } from './requests';
 export const queryOptions = {
   usage: () =>
     tanstackQueryOptions({
-      queryKey: keys.usage,
+      queryKey: keys.usage(),
       queryFn: functions.getSubscriptionUsage,
       staleTime: STALE_TIME.DEFAULT,
       gcTime: GC_TIME.DEFAULT
     }),
   plans: () =>
     tanstackQueryOptions({
-      queryKey: keys.plans,
+      queryKey: keys.plans(),
       queryFn: functions.getSubscriptionPlans,
       staleTime: STALE_TIME.LONG,
       gcTime: GC_TIME.LONG
     }),
   list: (referenceId?: string) =>
     tanstackQueryOptions({
-      queryKey: [...keys.list, referenceId],
+      queryKey: keys.list(referenceId),
       queryFn: () => functions.listSubscriptions(referenceId),
       enabled: !!referenceId,
       staleTime: STALE_TIME.DEFAULT,

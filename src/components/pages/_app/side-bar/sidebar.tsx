@@ -13,6 +13,7 @@ import { SideBarHeader } from '@/components/pages/_app/side-bar/sidebar-header';
 import { UpgradeReminder } from '@/components/pages/_app/side-bar/upgrade-reminder';
 import { useDirection } from '@/hooks/common/use-direction';
 import { useSwipeToDismiss } from '@/hooks/common/use-swipe-to-dismiss';
+import { useClinicSwitcher } from '@/hooks/pages/_app/side-bar/clinic-switcher';
 import { useNavigationLinks } from '@/hooks/pages/_app/side-bar/navigation-links';
 import { useUpgradeReminder } from '@/hooks/pages/_app/side-bar/upgrade-reminder';
 import { useSidebar } from '@/hooks/pages/_app/sidebar';
@@ -104,6 +105,7 @@ export function Sidebar() {
     ...LINK_CONFIGS
   });
   const desktopUpgradeReminder = useUpgradeReminder({ sidebar });
+  const clinicSwitcher = useClinicSwitcher();
 
   return (
     <>
@@ -139,7 +141,10 @@ export function Sidebar() {
                   />
                   <UpgradeReminder upgradeReminder={mobileUpgradeReminder} />
                 </div>
-                <ClinicSwitcher sidebar={mobileSidebar} />
+                <ClinicSwitcher
+                  sidebar={mobileSidebar}
+                  clinicSwitcher={clinicSwitcher}
+                />
               </motion.aside>
             </>
           )}
@@ -162,7 +167,7 @@ export function Sidebar() {
           </div>
           <UpgradeReminder upgradeReminder={desktopUpgradeReminder} />
         </div>
-        <ClinicSwitcher sidebar={sidebar} />
+        <ClinicSwitcher sidebar={sidebar} clinicSwitcher={clinicSwitcher} />
       </div>
     </>
   );

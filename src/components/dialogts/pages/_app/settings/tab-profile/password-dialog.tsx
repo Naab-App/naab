@@ -206,7 +206,7 @@ export function PasswordDialog(props: PasswordDialogProps) {
       onOpenChange={passwordDialog.handleClose}
       title={t(`settings.password.${dialogKey}.title`)}
       icon={LockKeyIcon}
-      maxWidth="sm:max-w-md"
+      maxWidth="md:max-w-md"
       hideFooter
     >
       {renderContent()}

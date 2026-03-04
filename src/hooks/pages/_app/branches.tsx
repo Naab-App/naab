@@ -14,6 +14,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { CopyableText } from '@/components/common/copyable-text/copyable-text';
+import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/use-permissions';
@@ -37,7 +38,7 @@ export interface Branch {
   createdAt: string;
 }
 
-interface UseBranchesParams {
+interface UseBranchesOptions {
   branchesData: BranchListResponse;
   isFetching?: boolean;
 }
@@ -64,7 +65,7 @@ function mapBranch(branch: BranchListResponse['data'][number]): Branch {
 
 export type BranchesHook = ReturnType<typeof useBranches>;
 
-export function useBranches(params: UseBranchesParams) {
+export function useBranches(options: UseBranchesOptions) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { tab } = useSearch({ from: '/_app/branches' });
@@ -77,8 +78,8 @@ export function useBranches(params: UseBranchesParams) {
   const canUpdateBranch = hasPermission(PERMISSIONS.BRANCHES_UPDATE);
 
   const rawBranches = useMemo(
-    () => params.branchesData.data ?? [],
-    [params.branchesData.data]
+    () => options.branchesData.data ?? [],
+    [options.branchesData.data]
   );
   const data = useMemo<Branch[]>(
     () => rawBranches.map(mapBranch),
@@ -98,7 +99,9 @@ export function useBranches(params: UseBranchesParams) {
           const branch = info.row.original;
 
           return (
-            <span className="font-medium text-text-primary">{branch.name}</span>
+            <TruncateText className="font-medium text-text-primary">
+              {branch.name}
+            </TruncateText>
           );
         }
       },
@@ -124,11 +127,11 @@ export function useBranches(params: UseBranchesParams) {
           const value = info.getValue<string>();
 
           return (
-            <span
+            <TruncateText
               className={value ? 'text-text-primary' : 'text-text-tertiary'}
             >
               {value || '-'}
-            </span>
+            </TruncateText>
           );
         }
       },
@@ -263,7 +266,7 @@ export function useBranches(params: UseBranchesParams) {
     action,
     labels,
     addBranchDialog,
-    isFetching: params.isFetching ?? false,
+    isFetching: options.isFetching ?? false,
     tabFilter,
     handleTabFilterChange,
     handleRowClick: canUpdateBranch ? handleRowClick : undefined

@@ -20,7 +20,7 @@ import {
 
 const RESEND_COOLDOWN_MS = 60_000;
 
-interface UseTwoFactorDialogProps {
+interface UseTwoFactorDialogOptions {
   isOpen: boolean;
   onClose: () => void;
   email: string;
@@ -31,8 +31,8 @@ export type TwoFactorDialogStep = 'password' | 'verify';
 
 export type TwoFactorDialogHook = ReturnType<typeof useTwoFactorDialog>;
 
-export function useTwoFactorDialog(props: UseTwoFactorDialogProps) {
-  const { isOpen, onClose, isEnabled } = props;
+export function useTwoFactorDialog(options: UseTwoFactorDialogOptions) {
+  const { isOpen, onClose, isEnabled } = options;
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const otpFormSchema = useMemo(

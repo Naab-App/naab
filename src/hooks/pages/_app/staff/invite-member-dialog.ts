@@ -79,6 +79,7 @@ export function useInviteMemberDialog() {
         await inviteMutation.mutateAsync({
           email: inputValue,
           role: authRole,
+          intendedRole: values.role,
           organizationId: activeClinic.id,
           teamId: activeClinic.id
         });

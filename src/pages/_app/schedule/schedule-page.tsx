@@ -2,7 +2,7 @@ import { DotsThreeVerticalIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { Button } from '@/components/ui/button';
-import { useSchedulePage } from '@/hooks/pages/_app/schedule/use-schedule-page';
+import { useSchedulePage } from '@/hooks/pages/_app/schedule/schedule-page';
 import { ScheduleSection } from '@/pages/_app/schedule/components/schedule-section';
 
 export function SchedulePage() {

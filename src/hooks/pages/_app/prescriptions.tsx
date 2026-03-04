@@ -5,10 +5,16 @@ import type {
 } from '@/@types/common/data-table';
 import { api } from '@/api';
 import type { PrescriptionTemplateResponse } from '@/api/prescription-templates/types';
-import { PillIcon, PlusIcon, TrashIcon } from '@phosphor-icons/react';
+import {
+  PencilSimpleIcon,
+  PillIcon,
+  PlusIcon,
+  TrashIcon
+} from '@phosphor-icons/react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { TruncateText } from '@/components/common/truncate-text';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 export interface TemplateRow {
@@ -23,7 +29,7 @@ export interface TemplateRow {
   updatedAt: string;
 }
 
-interface UsePrescriptionTemplatesParams {
+interface UsePrescriptionTemplatesOptions {
   templatesData: PrescriptionTemplateResponse[];
   isFetching?: boolean;
   onSearchChange?: (value: string) => void;
@@ -44,24 +50,31 @@ interface DeleteDialogState {
   confirm: () => void;
 }
 
+interface EditDialogState {
+  isOpen: boolean;
+  template: TemplateRow | null;
+  close: () => void;
+}
+
 export type PrescriptionTemplatesHook = ReturnType<
   typeof usePrescriptionTemplates
 >;
 
 export function usePrescriptionTemplates(
-  params: UsePrescriptionTemplatesParams
+  options: UsePrescriptionTemplatesOptions
 ) {
   const { t } = useTranslation();
   const canCreate = true;
   const canDelete = true;
+  const canEdit = true;
 
   const data: TemplateRow[] = useMemo(
     () =>
-      params.templatesData
+      options.templatesData
         .filter((tmpl) => {
-          if (!params.search) return true;
+          if (!options.search) return true;
 
-          const searchLower = params.search.toLowerCase();
+          const searchLower = options.search.toLowerCase();
           const nameMatch = tmpl.name.toLowerCase().includes(searchLower);
           const drugMatch = tmpl.medications.some((m) =>
             m.drugName.toLowerCase().includes(searchLower)
@@ -86,7 +99,7 @@ export function usePrescriptionTemplates(
             updatedAt: tmpl.updatedAt
           };
         }),
-    [params.templatesData, params.search]
+    [options.templatesData, options.search]
   );
 
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
@@ -127,6 +140,21 @@ export function usePrescriptionTemplates(
     setIsDeleteOpen(true);
   }, []);
 
+  const [editTarget, setEditTarget] = useState<TemplateRow | null>(null);
+  const [isEditOpen, setIsEditOpen] = useState(false);
+
+  const handleEdit = useCallback((template: TemplateRow) => {
+    setEditTarget(template);
+    setIsEditOpen(true);
+  }, []);
+
+  const closeEditDialog = useCallback(() => {
+    setIsEditOpen(false);
+    setTimeout(() => {
+      setEditTarget(null);
+    }, 300);
+  }, []);
+
   const columns: ColumnDef<TemplateRow>[] = useMemo(
     () => [
       {
@@ -136,14 +164,14 @@ export function usePrescriptionTemplates(
           const row = info.row.original;
 
           return (
-            <div className="flex flex-col gap-0.5">
-              <span className="font-medium text-text-primary truncate max-w-64">
+            <div className="flex flex-col gap-0.5 min-w-0">
+              <TruncateText className="font-medium text-text-primary">
                 {row.name}
-              </span>
+              </TruncateText>
               {row.specialInstructions && (
-                <span className="text-xs text-text-tertiary truncate max-w-64">
+                <TruncateText className="text-xs text-text-tertiary">
                   {row.specialInstructions}
-                </span>
+                </TruncateText>
               )}
             </div>
           );
@@ -186,6 +214,15 @@ export function usePrescriptionTemplates(
     [t]
   );
 
+  const actionsColumn: ColumnDef<TemplateRow> = {
+    id: 'actions',
+    header: '',
+    meta: { align: 'end' }
+  };
+
+  const columnsWithActions: ColumnDef<TemplateRow>[] =
+    canEdit || canDelete ? [...columns, actionsColumn] : columns;
+
   const action: DataTableAction | undefined = canCreate
     ? {
         label: t('prescriptionsPage.action.addPrescription'),
@@ -196,23 +233,37 @@ export function usePrescriptionTemplates(
 
   const rowActions: DataTableRowActionsConfig<TemplateRow> | undefined =
     useMemo(() => {
-      if (!canDelete) return undefined;
+      if (!canEdit && !canDelete) return undefined;
 
       return {
         mode: 'menu' as const,
         enableRowContextMenu: true,
         menuWidthClassName: 'w-44',
         getActions: (template: TemplateRow) => [
-          {
-            key: 'delete',
-            label: t('common.delete'),
-            icon: TrashIcon,
-            destructive: true,
-            onClick: () => handleDelete(template)
-          }
+          ...(canEdit
+            ? [
+                {
+                  key: 'edit',
+                  label: t('common.edit'),
+                  icon: PencilSimpleIcon,
+                  onClick: () => handleEdit(template)
+                }
+              ]
+            : []),
+          ...(canDelete
+            ? [
+                {
+                  key: 'delete',
+                  label: t('common.delete'),
+                  icon: TrashIcon,
+                  destructive: true,
+                  onClick: () => handleDelete(template)
+                }
+              ]
+            : [])
         ]
       };
-    }, [canDelete, handleDelete, t]);
+    }, [canEdit, canDelete, handleEdit, handleDelete, t]);
 
   const labels = {
     entriesKey: 'prescriptionsPage.labels.entries',
@@ -240,15 +291,22 @@ export function usePrescriptionTemplates(
     confirm: confirmDelete
   };
 
+  const editDialog: EditDialogState = {
+    isOpen: isEditOpen,
+    template: editTarget,
+    close: closeEditDialog
+  };
+
   return {
-    columns,
+    columns: columnsWithActions,
     data,
     action,
     rowActions,
     labels,
-    isFetching: params.isFetching ?? false,
-    onSearchChange: params.onSearchChange,
+    isFetching: options.isFetching ?? false,
+    onSearchChange: options.onSearchChange,
     addDialog,
+    editDialog,
     deleteDialog
   };
 }

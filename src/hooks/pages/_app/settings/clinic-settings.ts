@@ -4,13 +4,13 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useClinicLogoUpload } from '@/hooks/pages/_app/settings/clinic-logo-upload';
 
-interface UseClinicSettingsParams {
+interface UseClinicSettingsOptions {
   isOwner: boolean;
 }
 
 export type ClinicSettingsHook = ReturnType<typeof useClinicSettings>;
 
-export function useClinicSettings(params: UseClinicSettingsParams) {
+export function useClinicSettings(options: UseClinicSettingsOptions) {
   const { t } = useTranslation();
   const [isEditingName, setIsEditingName] = useState(false);
   const [isTransferringOwnership, setIsTransferringOwnership] = useState(false);
@@ -21,7 +21,7 @@ export function useClinicSettings(params: UseClinicSettingsParams) {
   const clinic = activeClinicQuery.data;
 
   const eligibleOwnersQuery = api.clinics.hooks.useGetEligibleOwners({
-    enabled: params.isOwner
+    enabled: options.isOwner
   });
   const hasEligibleOwners =
     eligibleOwnersQuery.isLoading ||

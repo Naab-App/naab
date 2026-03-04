@@ -5,7 +5,8 @@ import {
   onMutateCreatePatientAttachment,
   onMutateDeletePatientAttachment,
   onMutateUpdatePatientAttachment,
-  onSettledPatientAttachment
+  onSettledPatientAttachment,
+  setCreatedPatientAttachmentIdFromResponse
 } from './cache-utils';
 import { keys } from './keys';
 import { functions } from './requests';
@@ -106,6 +107,13 @@ export const hooks = {
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
+        if (context?.tempId) {
+          setCreatedPatientAttachmentIdFromResponse(
+            queryClient,
+            context.tempId,
+            data.id
+          );
+        }
         options?.onSuccess?.(data, variables, context);
       }
     });

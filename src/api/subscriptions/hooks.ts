@@ -35,7 +35,7 @@ export const hooks = {
     >
   ) => {
     return useQuery({
-      queryKey: keys.usage,
+      queryKey: keys.usage(),
       queryFn: functions.getSubscriptionUsage,
       ...options
     });
@@ -48,7 +48,7 @@ export const hooks = {
     >
   ) => {
     return useQuery({
-      queryKey: keys.plans,
+      queryKey: keys.plans(),
       queryFn: functions.getSubscriptionPlans,
       ...options
     });
@@ -62,7 +62,7 @@ export const hooks = {
     >
   ) => {
     return useQuery({
-      queryKey: [...keys.list, referenceId],
+      queryKey: keys.list(referenceId),
       queryFn: () => functions.listSubscriptions(referenceId),
       enabled: !!referenceId && options?.enabled !== false,
       ...options

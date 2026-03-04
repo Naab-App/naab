@@ -34,15 +34,27 @@ const addTemplateSchema = z.object({
 
 type AddTemplateFormValues = z.infer<typeof addTemplateSchema>;
 
+interface EditData {
+  id: string;
+  name: string;
+  dosage: string | null;
+  route: string | null;
+  frequency: string | null;
+  duration: string | null;
+  specialInstructions: string | null;
+}
+
 interface AddPrescriptionTemplateDialogProps {
   isOpen: boolean;
   onClose: () => void;
+  editData?: EditData | null;
 }
 
 export function AddPrescriptionTemplateDialog(
   props: AddPrescriptionTemplateDialogProps
 ) {
   const { t } = useTranslation();
+  const isEditMode = !!props.editData;
 
   const form = useForm<AddTemplateFormValues>({
     resolver: zodResolver(addTemplateSchema) as never,
@@ -58,15 +70,27 @@ export function AddPrescriptionTemplateDialog(
 
   useEffect(() => {
     if (!props.isOpen) return;
-    form.reset({
-      drugName: '',
-      dosage: '',
-      route: '',
-      frequency: '',
-      duration: '',
-      specialInstructions: ''
-    });
-  }, [props.isOpen, form]);
+
+    if (props.editData) {
+      form.reset({
+        drugName: props.editData.name,
+        dosage: props.editData.dosage ?? '',
+        route: props.editData.route ?? '',
+        frequency: props.editData.frequency ?? '',
+        duration: props.editData.duration ?? '',
+        specialInstructions: props.editData.specialInstructions ?? ''
+      });
+    } else {
+      form.reset({
+        drugName: '',
+        dosage: '',
+        route: '',
+        frequency: '',
+        duration: '',
+        specialInstructions: ''
+      });
+    }
+  }, [props.isOpen, props.editData, form]);
 
   const createMutation = api.prescriptionTemplates.hooks.useCreateTemplate({
     onSuccess: () => {
@@ -77,22 +101,44 @@ export function AddPrescriptionTemplateDialog(
     }
   });
 
+  const updateMutation = api.prescriptionTemplates.hooks.useUpdateTemplate({
+    onSuccess: () => {
+      toast.success(t('prescriptionsPage.toast.updated'));
+    },
+    onError: (error) => {
+      handleApiError(error);
+    }
+  });
+
   const handleSubmit = form.handleSubmit((values) => {
     props.onClose();
-    createMutation.mutate({
-      name: values.drugName.trim(),
-      medications: [
-        {
-          drugName: values.drugName.trim(),
-          dosage: values.dosage?.trim() || null,
-          route: values.route?.trim() || null,
-          frequency: values.frequency?.trim() || null,
-          duration: values.duration?.trim() || null,
-          specialInstructions: values.specialInstructions?.trim() || null,
-          sortOrder: 0
+
+    const medications = [
+      {
+        drugName: values.drugName.trim(),
+        dosage: values.dosage?.trim() || null,
+        route: values.route?.trim() || null,
+        frequency: values.frequency?.trim() || null,
+        duration: values.duration?.trim() || null,
+        specialInstructions: values.specialInstructions?.trim() || null,
+        sortOrder: 0
+      }
+    ];
+
+    if (isEditMode && props.editData) {
+      updateMutation.mutate({
+        templateId: props.editData.id,
+        body: {
+          name: values.drugName.trim(),
+          medications
         }
-      ]
-    });
+      });
+    } else {
+      createMutation.mutate({
+        name: values.drugName.trim(),
+        medications
+      });
+    }
   });
 
   return (
@@ -101,7 +147,11 @@ export function AddPrescriptionTemplateDialog(
       onOpenChange={(open) => {
         if (!open) props.onClose();
       }}
-      title={t('prescriptionsPage.addDialog.title')}
+      title={
+        isEditMode
+          ? t('prescriptionsPage.editDialog.title')
+          : t('prescriptionsPage.addDialog.title')
+      }
       icon={PillIcon}
       hideFooter
       maxWidth="md:max-w-[500px]"
@@ -237,7 +287,7 @@ export function AddPrescriptionTemplateDialog(
             {t('patientDetail.prescriptions.dialog.cancel')}
           </DialogCancelButton>
           <Button type="submit" variant="primary" layout="dialogAction">
-            {t('common.create')}
+            {isEditMode ? t('common.save') : t('common.create')}
           </Button>
         </DialogFooter>
       </Form>

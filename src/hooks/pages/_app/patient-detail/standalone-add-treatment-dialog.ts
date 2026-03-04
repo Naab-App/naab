@@ -16,7 +16,7 @@ import {
 
 const FORM_DEFAULTS: AddTreatmentDialogFormInputSchema = {
   name: '',
-  price: undefined,
+  price: '',
   color: '#3B82F6',
   isActive: true,
   sortOrder: 0

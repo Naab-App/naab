@@ -9,6 +9,7 @@ import { PackageIcon, PlusIcon } from '@phosphor-icons/react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
+import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/use-permissions';
@@ -30,7 +31,7 @@ export interface StockItem {
 
 const DEFAULT_TAB_FILTER = 'all';
 
-interface UseStockParams {
+interface UseStockOptions {
   stockData: StockItemListResponse;
   isFetching?: boolean;
   onRestockClick?: (item: StockItem) => void;
@@ -38,7 +39,7 @@ interface UseStockParams {
 
 export type StockHook = ReturnType<typeof useStock>;
 
-export function useStock(params: UseStockParams) {
+export function useStock(options: UseStockOptions) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { tab } = useSearch({ from: '/_app/stock' });
@@ -47,10 +48,10 @@ export function useStock(params: UseStockParams) {
   const { hasPermission } = usePermissions();
   const canCreateStock = hasPermission(PERMISSIONS.STOCK_CREATE);
   const canUpdateStock = hasPermission(PERMISSIONS.STOCK_UPDATE);
-  const onRestockClick = params.onRestockClick;
+  const onRestockClick = options.onRestockClick;
 
   const data: StockItem[] =
-    params.stockData.data?.map((item) => ({
+    options.stockData.data?.map((item) => ({
       id: item.id,
       name: item.name,
       category: item.category ?? null,
@@ -96,7 +97,9 @@ export function useStock(params: UseStockParams) {
                 <PackageIcon className="text-muted-foreground h-5 w-5" />
               </div>
             )}
-            <span className="text-text-primary font-medium">{item.name}</span>
+            <TruncateText className="text-text-primary font-medium">
+              {item.name}
+            </TruncateText>
           </div>
         );
       }
@@ -107,7 +110,11 @@ export function useStock(params: UseStockParams) {
       cell: (info) => {
         const category = info.getValue<string | null>();
 
-        return <span className="text-text-primary">{category ?? '-'}</span>;
+        return (
+          <TruncateText className="text-text-primary">
+            {category ?? '-'}
+          </TruncateText>
+        );
       }
     },
     {
@@ -116,7 +123,11 @@ export function useStock(params: UseStockParams) {
       cell: (info) => {
         const sku = info.getValue<string | null>();
 
-        return <span className="text-text-primary">{sku ?? '-'}</span>;
+        return (
+          <TruncateText className="text-text-primary">
+            {sku ?? '-'}
+          </TruncateText>
+        );
       }
     },
     {
@@ -125,7 +136,11 @@ export function useStock(params: UseStockParams) {
       cell: (info) => {
         const vendor = info.getValue<string | null>();
 
-        return <span className="text-text-primary">{vendor ?? '-'}</span>;
+        return (
+          <TruncateText className="text-text-primary">
+            {vendor ?? '-'}
+          </TruncateText>
+        );
       }
     },
     {
@@ -243,7 +258,7 @@ export function useStock(params: UseStockParams) {
     action,
     rowActions,
     labels,
-    isFetching: params.isFetching ?? false,
+    isFetching: options.isFetching ?? false,
     tabFilter,
     handleTabFilterChange,
     handleRowClick: canUpdateStock ? handleRowClick : undefined

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import type { ScheduleVisit } from '@/hooks/pages/_app/schedule/use-schedule-page';
+import type { ScheduleVisit } from '@/hooks/pages/_app/schedule/schedule-page';
 import { cn } from '@/utils/common/cn';
 import { formatCurrency } from '@/utils/common/currency';
 import { formatTime } from '@/utils/common/date-format';

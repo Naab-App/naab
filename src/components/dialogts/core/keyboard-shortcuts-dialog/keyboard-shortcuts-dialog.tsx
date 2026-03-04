@@ -181,7 +181,7 @@ export function KeyboardShortcutsDialog() {
         onOpenChange={(openState) => !openState && close()}
         title={t('keyboardShortcuts.title')}
         icon={KeyboardIcon}
-        maxWidth="sm:max-w-[480px]"
+        maxWidth="md:max-w-[480px]"
         showCloseButton={true}
         hideFooter={true}
         footerHint={

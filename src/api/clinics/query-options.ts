@@ -60,6 +60,14 @@ export const queryOptions = {
       queryFn: functions.getEligibleOwners,
       staleTime: STALE_TIME.LONG,
       gcTime: GC_TIME.LONG
+    }),
+  currencyConversionDetail: (conversionId: string) =>
+    tanstackQueryOptions({
+      queryKey: keys.currencyConversionDetail(conversionId),
+      queryFn: () => functions.getCurrencyConversion(conversionId),
+      staleTime: 0,
+      gcTime: GC_TIME.SHORT,
+      enabled: !!conversionId
     })
 };
 

@@ -33,7 +33,7 @@ export function StockItem(props: StockItemProps) {
   return (
     <div className="flex items-center justify-between ps-3 pe-1 py-2 bg-background-surface rounded-lg">
       <div className="flex min-w-0 flex-1 flex-col gap-y-0.5 overflow-hidden">
-        <TruncateText className="max-w-full text-text-primary text-sm font-medium">
+        <TruncateText className="max-w-full text-text-primary text-sm font-medium w-fit">
           {props.item.stockItemName}
         </TruncateText>
         {displayBranchName && (

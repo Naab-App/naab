@@ -21,7 +21,8 @@ import {
   onMutateUpdateStock,
   onSettledBranchStockMutation,
   onSettledBulkRestock,
-  onSettledStock
+  onSettledStock,
+  onSuccessCreateStock
 } from './cache-utils';
 import { keys } from './keys';
 import { queryOptions } from './query-options';
@@ -107,11 +108,8 @@ export const hooks = {
         onErrorStock(queryClient, undefined, context);
         options?.onError?.(error, variables, context);
       },
-      onSettled: (data, error, variables, context) => {
-        onSettledStock(queryClient);
-        options?.onSettled?.(data, error, variables, context);
-      },
       onSuccess: (data, variables, context) => {
+        onSuccessCreateStock(queryClient, data, context);
         options?.onSuccess?.(data, variables, context);
       }
     });

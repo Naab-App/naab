@@ -29,11 +29,11 @@ export interface EditStaffData {
   dentistId?: string;
 }
 
-interface UseEditStaffDialogParams {
+interface UseEditStaffDialogOptions {
   dentistsData: DentistListResponse | null;
 }
 
-export function useEditStaffDialog(params: UseEditStaffDialogParams) {
+export function useEditStaffDialog(options: UseEditStaffDialogOptions) {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [selectedStaff, setSelectedStaff] = useState<EditStaffData | null>(
@@ -91,20 +91,20 @@ export function useEditStaffDialog(params: UseEditStaffDialogParams) {
   });
 
   const isDentist = useMemo(() => {
-    if (!selectedStaff || !params.dentistsData?.data) return false;
+    if (!selectedStaff || !options.dentistsData?.data) return false;
 
-    return params.dentistsData.data.some(
+    return options.dentistsData.data.some(
       (d) => d.userId === selectedStaff.userId
     );
-  }, [selectedStaff, params.dentistsData]);
+  }, [selectedStaff, options.dentistsData]);
 
   const dentistId = useMemo(() => {
-    if (!selectedStaff || !params.dentistsData?.data) return undefined;
+    if (!selectedStaff || !options.dentistsData?.data) return undefined;
 
-    return params.dentistsData.data.find(
+    return options.dentistsData.data.find(
       (d) => d.userId === selectedStaff.userId
     )?.id;
-  }, [selectedStaff, params.dentistsData]);
+  }, [selectedStaff, options.dentistsData]);
 
   const canToggleDentist = useMemo(() => {
     if (!selectedStaff) return false;

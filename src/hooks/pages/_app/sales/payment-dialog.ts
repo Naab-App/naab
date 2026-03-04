@@ -391,7 +391,7 @@ export function usePaymentDialog() {
     }
 
     try {
-      await downloadInvoice(invoice);
+      await downloadInvoice(invoice, queryClient);
     } catch (error) {
       console.error('Failed to generate invoice PDF:', error);
     }
@@ -424,50 +424,6 @@ export function usePaymentDialog() {
     total,
     paidAmount + (paymentResult?.amountPaid ?? 0)
   );
-
-  useEffect(() => {
-    if (!isOpen || !invoiceSnapshot) {
-      return;
-    }
-
-    // #region agent log
-    fetch('http://127.0.0.1:7318/ingest/2ffa0043-8385-4c24-af3a-ecacc3fa03e1', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Debug-Session-Id': '9a37d6'
-      },
-      body: JSON.stringify({
-        sessionId: '9a37d6',
-        runId: 'investigation-1',
-        hypothesisId: 'H5',
-        location: 'hooks/pages/_app/sales/payment-dialog.ts:invoiceSnapshot',
-        message: 'payment dialog invoice snapshot totals',
-        data: {
-          invoiceId: invoiceSnapshot.id,
-          status: invoiceSnapshot.status,
-          totalAmount: parseNumeric(invoiceSnapshot.totalAmount),
-          paidAmount: parseNumeric(invoiceSnapshot.paidAmount),
-          balance:
-            invoiceSnapshot.balance === null ||
-            invoiceSnapshot.balance === undefined
-              ? null
-              : parseNumeric(invoiceSnapshot.balance),
-          amountDue,
-          isInvoiceLoading:
-            shouldFetchInvoiceDetail && invoiceDetailQuery.isFetching
-        },
-        timestamp: Date.now()
-      })
-    }).catch(() => {});
-    // #endregion
-  }, [
-    amountDue,
-    invoiceDetailQuery.isFetching,
-    invoiceSnapshot,
-    isOpen,
-    shouldFetchInvoiceDetail
-  ]);
 
   const derivedPaymentResult = useMemo((): PaymentResult | null => {
     if (paymentResult) {

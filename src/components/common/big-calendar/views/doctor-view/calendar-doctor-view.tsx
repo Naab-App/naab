@@ -2,7 +2,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CalendarEvent } from '@/@types/common/big-calendar';
 import { useDndMonitor } from '@dnd-kit/core';
 import { UsersIcon } from '@phosphor-icons/react';
-import { addMinutes, differenceInMinutes, format, parseISO } from 'date-fns';
+import { addMinutes, format, parseISO } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
 import { useCalendarContext } from '@/components/common/big-calendar/calendar-context';
@@ -31,9 +31,6 @@ import {
   calculateSnappedMoveMinutes,
   calculateSnappedResizeMinutes,
   calculateSnappedResizeTopMinutes,
-  getConflictingEvents,
-  getMaxResizeEndTime,
-  getMinResizeStartTime,
   getVisibleHours
 } from '@/utils/common/big-calendar';
 import type { CalendarEventRenderSegment } from '@/utils/common/big-calendar-segments';
@@ -252,18 +249,12 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
         | undefined;
       if (type === 'move' && calendarEvent) {
         const originalStartDate = parseISO(calendarEvent.startDate);
-        const originalEndDate = parseISO(calendarEvent.endDate);
-        const duration = differenceInMinutes(
-          originalEndDate,
-          originalStartDate
-        );
         const snapped = calculateSnappedMinutes(
           event.delta.y,
           originalStartDate
         );
 
         const activatorEvent = event.activatorEvent;
-        let effectiveDentistId = calendarEvent.dentistId;
         if (activatorEvent) {
           let clientX: number | undefined;
           if ('clientX' in activatorEvent) {
@@ -287,64 +278,15 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
             setTargetDoctorId(
               canTransferBetweenDoctors ? hoveredDoctorId : null
             );
-
-            if (canTransferBetweenDoctors && hoveredDoctorId) {
-              effectiveDentistId = hoveredDoctorId;
-            }
           }
         }
-
-        const proposedStart = addMinutes(originalStartDate, snapped);
-        const proposedEnd = addMinutes(proposedStart, duration);
-
-        const conflicts = getConflictingEvents(
-          calendar.events,
-          proposedStart,
-          proposedEnd,
-          effectiveDentistId,
-          calendarEvent.patientId,
-          calendarEvent.id
-        );
-
-        hasDragConflictRef.current = conflicts.length > 0;
+        hasDragConflictRef.current = false;
         snappedDeltaMinutesRef.current = snapped;
       } else if (type === 'resize' && calendarEvent) {
-        let snapped = calculateResizeMinutes(event.delta.y, calendarEvent);
-
-        const originalEnd = parseISO(calendarEvent.endDate);
-        const maxEndTime = getMaxResizeEndTime(
-          calendar.events,
-          calendarEvent.id,
-          calendarEvent.dentistId,
-          calendarEvent.patientId,
-          originalEnd,
-          'none'
-        );
-
-        const proposedEndTime = addMinutes(originalEnd, snapped);
-        if (proposedEndTime > maxEndTime) {
-          snapped = differenceInMinutes(maxEndTime, originalEnd);
-        }
-
+        const snapped = calculateResizeMinutes(event.delta.y, calendarEvent);
         setResizeDeltaMinutes(snapped);
       } else if (type === 'resize-top' && calendarEvent) {
-        let snapped = calculateResizeTopMinutes(event.delta.y, calendarEvent);
-
-        const originalStart = parseISO(calendarEvent.startDate);
-        const minStartTime = getMinResizeStartTime(
-          calendar.events,
-          calendarEvent.id,
-          calendarEvent.dentistId,
-          calendarEvent.patientId,
-          originalStart,
-          'none'
-        );
-
-        const proposedStartTime = addMinutes(originalStart, snapped);
-        if (proposedStartTime < minStartTime) {
-          snapped = differenceInMinutes(minStartTime, originalStart);
-        }
-
+        const snapped = calculateResizeTopMinutes(event.delta.y, calendarEvent);
         setResizeTopDeltaMinutes(snapped);
       }
     },

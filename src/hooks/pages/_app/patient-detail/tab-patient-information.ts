@@ -1,5 +1,14 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { PERMISSIONS } from '@/constants/core/permissions';
+import { usePermissions } from '@/hooks/common/use-permissions';
+import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
+import { useAttachmentsSection } from '@/hooks/pages/_app/patient-detail/attachments-section';
+import { useGlobalDropOverlay } from '@/hooks/pages/_app/patient-detail/global-drop-overlay';
+import { usePatientAttachments } from '@/hooks/pages/_app/patient-detail/patient-attachments';
+import { useUploadAttachmentsDialog } from '@/hooks/pages/_app/patient-detail/upload-attachments-dialog';
+import { useUploadAttachmentsDialogUi } from '@/hooks/pages/_app/patient-detail/upload-attachments-dialog-ui';
 import { formatCurrency } from '@/utils/common/currency';
 import { formatDateTime } from '@/utils/common/date-format';
 
@@ -211,5 +220,129 @@ export function useTabPatientInformation(
         title: t('patientDetail.attachments.title')
       }
     }
+  };
+}
+
+export type TabPatientInformationPageHook = ReturnType<
+  typeof useTabPatientInformationPage
+>;
+
+interface TabPatientInformationPageOptions {
+  patientDetail: PatientDetailHook;
+}
+
+export function useTabPatientInformationPage(
+  options: TabPatientInformationPageOptions
+) {
+  const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
+  const { hasPermission, isPermissionsReady } = usePermissions();
+  const canViewAttachments =
+    isPermissionsReady && hasPermission(PERMISSIONS.UPLOADS_READ);
+  const canUploadAttachments =
+    canViewAttachments && hasPermission(PERMISSIONS.UPLOADS_CREATE);
+
+  const tabPatientInformation = useTabPatientInformation({
+    patientDetail: options.patientDetail
+  });
+  const patientAttachments = usePatientAttachments({
+    patientDetail: options.patientDetail,
+    enabled: canViewAttachments
+  });
+  const uploadAttachmentsDialog = useUploadAttachmentsDialog({
+    patientId: options.patientDetail.patient?.id ?? '',
+    isOpen: isUploadDialogOpen,
+    setOpen: setIsUploadDialogOpen,
+    canUpload: canUploadAttachments
+  });
+  const uploadAttachmentsDialogUi = useUploadAttachmentsDialogUi({
+    uploadAttachmentsDialog
+  });
+  const storageLimit = useSubscriptionLimit('storage');
+  const attachmentsSection = useAttachmentsSection({
+    patientAttachments,
+    storageLimit
+  });
+  const isStorageFull = !storageLimit.allowed;
+
+  const pendingDropFilesRef = useRef<File[]>([]);
+  const dropOpenTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const scheduleUploadDialogOpen = useCallback(() => {
+    if (dropOpenTimeoutRef.current) {
+      clearTimeout(dropOpenTimeoutRef.current);
+    }
+    dropOpenTimeoutRef.current = setTimeout(() => {
+      setIsUploadDialogOpen(true);
+      dropOpenTimeoutRef.current = null;
+    }, 0);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (dropOpenTimeoutRef.current) {
+        clearTimeout(dropOpenTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  const handleGlobalFileDrop = useCallback(
+    (files: File[]) => {
+      if (!canUploadAttachments || isStorageFull) return;
+      pendingDropFilesRef.current = files;
+      scheduleUploadDialogOpen();
+    },
+    [canUploadAttachments, isStorageFull, scheduleUploadDialogOpen]
+  );
+
+  useEffect(() => {
+    if (!isUploadDialogOpen || pendingDropFilesRef.current.length === 0) return;
+    const files = pendingDropFilesRef.current;
+    pendingDropFilesRef.current = [];
+    uploadAttachmentsDialog.handleFilesSelect(files);
+  }, [isUploadDialogOpen, uploadAttachmentsDialog.handleFilesSelect]);
+
+  useEffect(() => {
+    if (isUploadDialogOpen || typeof document === 'undefined') return;
+
+    const cleanupId = setTimeout(() => {
+      const hasOpenOverlay = Boolean(
+        document.querySelector(
+          '[data-slot="dialog-overlay"][data-state="open"], [data-slot="drawer-overlay"][data-state="open"], [data-slot="steps-dialog-overlay"][data-state="open"]'
+        )
+      );
+
+      if (!hasOpenOverlay && document.body.style.pointerEvents === 'none') {
+        document.body.style.pointerEvents = '';
+      }
+    }, 0);
+
+    return () => {
+      clearTimeout(cleanupId);
+    };
+  }, [isUploadDialogOpen]);
+
+  const globalDropOverlay = useGlobalDropOverlay({
+    onFilesDrop: handleGlobalFileDrop,
+    isEnabled: canUploadAttachments && !isUploadDialogOpen,
+    isStorageFull
+  });
+
+  const openUploadDialog = useCallback(() => {
+    if (!canUploadAttachments) return;
+    setIsUploadDialogOpen(true);
+  }, [canUploadAttachments]);
+
+  return {
+    ...tabPatientInformation,
+    isUploadDialogOpen,
+    canViewAttachments,
+    canUploadAttachments,
+    isStorageFull,
+    storageLimit,
+    patientAttachments,
+    uploadAttachmentsDialogUi,
+    attachmentsSection,
+    globalDropOverlay,
+    openUploadDialog
   };
 }

@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
 import { KpiCard } from '@/components/pages/_app/dashboard/kpi-cards-section/kpi-card/kpi-card';
 import { useHorizontalCardStepScroll } from '@/hooks/common/use-horizontal-card-step-scroll';
 import { useHorizontalScrollHints } from '@/hooks/common/use-horizontal-scroll-hints';
@@ -8,6 +9,7 @@ import { useKpiCardsSection } from '@/hooks/pages/_app/dashboard/kpi-cards-secti
 import { cn } from '@/utils/common/cn';
 
 export function KpiCardsSection() {
+  const { t } = useTranslation();
   const kpiCardsSection = useKpiCardsSection();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const scrollHints = useHorizontalScrollHints(scrollContainerRef);
@@ -33,7 +35,7 @@ export function KpiCardsSection() {
       {!touchScreen && (
         <button
           type="button"
-          aria-label="Scroll to previous card"
+          aria-label={t('common.scrollToPreviousCard')}
           onClick={cardStepScroll.scrollToPreviousCard}
           className={cn(
             'absolute inset-y-0 left-0 z-10 flex w-12 cursor-pointer items-center justify-start ps-2 transition-opacity duration-300',
@@ -51,7 +53,7 @@ export function KpiCardsSection() {
       {!touchScreen && (
         <button
           type="button"
-          aria-label="Scroll to next card"
+          aria-label={t('common.scrollToNextCard')}
           onClick={cardStepScroll.scrollToNextCard}
           className={cn(
             'absolute inset-y-0 right-0 z-10 flex w-12 cursor-pointer items-center justify-end pe-2 transition-opacity duration-300',

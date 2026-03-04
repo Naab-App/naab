@@ -7,7 +7,7 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
-interface UseEditClinicNameDialogProps {
+interface UseEditClinicNameDialogOptions {
   isOpen: boolean;
   onClose: () => void;
   currentName: string;
@@ -30,8 +30,10 @@ export type EditClinicNameDialogHook = ReturnType<
   typeof useEditClinicNameDialog
 >;
 
-export function useEditClinicNameDialog(props: UseEditClinicNameDialogProps) {
-  const { isOpen, onClose, currentName } = props;
+export function useEditClinicNameDialog(
+  options: UseEditClinicNameDialogOptions
+) {
+  const { isOpen, onClose, currentName } = options;
   const { t } = useTranslation();
   const updateClinicMutation = api.clinics.hooks.useUpdateClinic();
 

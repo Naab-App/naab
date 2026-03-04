@@ -25,6 +25,7 @@ import type { UseFormReturn } from 'react-hook-form';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/use-permissions';
@@ -45,7 +46,7 @@ interface TreatmentRow {
   status: TreatmentStatus;
 }
 
-interface UseTreatmentsParams {
+interface UseTreatmentsOptions {
   treatmentsData: TreatmentListResponse;
   isFetching?: boolean;
   tabFilter?: TreatmentTabFilter;
@@ -97,7 +98,7 @@ function hslToHex(h: number, s: number, l: number): string {
 function getInitialFormValues(): AddTreatmentDialogFormInputSchema {
   return {
     name: '',
-    price: undefined,
+    price: '',
     color: getRandomColor(),
     isActive: true,
     sortOrder: 0
@@ -116,7 +117,7 @@ function getFormValuesFromTreatment(
   };
 }
 
-export function useTreatments(params: UseTreatmentsParams) {
+export function useTreatments(options: UseTreatmentsOptions) {
   const { t } = useTranslation();
   const { hasPermission } = usePermissions();
 
@@ -124,7 +125,7 @@ export function useTreatments(params: UseTreatmentsParams) {
   const canUpdateTreatments = hasPermission(PERMISSIONS.MY_VISITS_UPDATE);
 
   const data: TreatmentRow[] =
-    params.treatmentsData.data?.map((treatment) => {
+    options.treatmentsData.data?.map((treatment) => {
       const isActive = treatment.isActive ?? true;
 
       return {
@@ -226,9 +227,9 @@ export function useTreatments(params: UseTreatmentsParams) {
       accessorKey: 'name',
       header: t('treatments.columns.name'),
       cell: (info) => (
-        <span className="font-medium text-text-primary">
+        <TruncateText className="font-medium text-text-primary">
           {info.getValue<string>()}
-        </span>
+        </TruncateText>
       )
     },
     {
@@ -385,9 +386,9 @@ export function useTreatments(params: UseTreatmentsParams) {
     rowActions,
     labels,
     customFilterFn,
-    isFetching: params.isFetching ?? false,
-    tabFilter: params.tabFilter ?? 'all',
-    handleTabFilterChange: params.onTabFilterChange,
+    isFetching: options.isFetching ?? false,
+    tabFilter: options.tabFilter ?? 'all',
+    handleTabFilterChange: options.onTabFilterChange,
     handleRowClick:
       canReadTreatments && canUpdateTreatments ? handleRowClick : undefined,
     addTreatmentDialog: dialogState

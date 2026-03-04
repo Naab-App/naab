@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useMemo, useRef, useState } from 'react';
 import type { StockItemListItem } from '@/api/stock/types';
 import type { ToothTreatmentResponse, VisitResponse } from '@/api/visits/types';
 import {
@@ -12,13 +12,11 @@ import {
   UserIcon,
   XCircleIcon
 } from '@phosphor-icons/react';
-import { addMinutes } from 'date-fns';
 import type { TFunction } from 'i18next';
 import { AnimatePresence, motion } from 'motion/react';
 import { DateTimePicker } from '@/components/common/date-time-picker/date-time-picker';
 import { ProductImage } from '@/components/common/product-image/product-image';
 import { StockItemsDialog } from '@/components/dialogts/pages/_app/patient-detail/tab-teeth-diagram/stock-items-dialog';
-import type { VisitStockItem } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/tab-teeth-diagram';
 import { UserAvatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
@@ -29,6 +27,11 @@ import {
 } from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
+import {
+  resolveDurationMinutes,
+  useSidebarVisitCard
+} from '@/hooks/pages/_app/patient-detail/sidebar-visit-card';
+import type { VisitStockItem } from '@/hooks/pages/_app/patient-detail/tab-teeth-diagram';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 import { cn } from '@/utils/common/cn';
 import { formatCurrency } from '@/utils/common/currency';
@@ -57,28 +60,6 @@ interface SidebarVisitCardProps {
   t: TFunction;
   locale: string;
   useVisits?: boolean;
-}
-
-const DEFAULT_DURATION_MINUTES = 30;
-
-function resolveDurationMinutes(
-  scheduledAt: string | null | undefined,
-  endTime: string | null | undefined
-): number {
-  if (!scheduledAt || !endTime) {
-    return DEFAULT_DURATION_MINUTES;
-  }
-
-  const start = new Date(scheduledAt).getTime();
-  const end = new Date(endTime).getTime();
-
-  if (!Number.isFinite(start) || !Number.isFinite(end)) {
-    return DEFAULT_DURATION_MINUTES;
-  }
-
-  const diff = Math.round((end - start) / 60000);
-
-  return diff > 0 ? diff : DEFAULT_DURATION_MINUTES;
 }
 
 interface HighlightRect {
@@ -271,130 +252,15 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
   props: SidebarVisitCardProps
 ) {
   const { visit, isSelected, isLocked } = props;
-  const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
-  const [isDentistPopoverOpen, setIsDentistPopoverOpen] = useState(false);
-  const [isBranchPopoverOpen, setIsBranchPopoverOpen] = useState(false);
-  const [isTreatmentsPopoverOpen, setIsTreatmentsPopoverOpen] = useState(false);
-  const [isViewOnlyItemsPopoverOpen, setIsViewOnlyItemsPopoverOpen] =
-    useState(false);
-  const [isStockDialogOpen, setIsStockDialogOpen] = useState(false);
-  const isPayingInvoiceRef = useRef(false);
-  const datePickerTriggerRef = useRef<HTMLButtonElement>(null);
-
-  const dateValue = useMemo(() => {
-    if (!visit.scheduledAt) return null;
-    const parsed = new Date(visit.scheduledAt);
-
-    return Number.isNaN(parsed.getTime()) ? null : parsed;
-  }, [visit.scheduledAt]);
-
-  const initialDuration = useMemo(
-    () => resolveDurationMinutes(visit.scheduledAt, visit.endTime),
-    [visit.scheduledAt, visit.endTime]
-  );
-
-  const [duration, setDuration] = useState(initialDuration);
-  const pendingScheduledAtRef = useRef<Date | null>(dateValue);
-
-  useEffect(() => {
-    setDuration(initialDuration);
-  }, [initialDuration]);
-
-  useEffect(() => {
-    pendingScheduledAtRef.current = dateValue;
-  }, [dateValue]);
-
-  const currentDentist = useMemo(
-    () => props.dentists.find((dentist) => dentist.id === visit.dentistId),
-    [props.dentists, visit.dentistId]
-  );
-  const currentBranch = useMemo(
-    () => props.branches.find((branch) => branch.id === visit.branchId),
-    [props.branches, visit.branchId]
-  );
-
-  const hasStockItems = props.stockItems.length > 0;
-  const treatmentCount = visit.toothTreatments.length;
-  const stockItemCount = props.stockItems.length;
-  const isTemp = visit.id.startsWith('temp-');
-  const isInvoicePaid = visit.invoiceStatus === 'paid';
-  const isInvoiceCancelled = visit.invoiceStatus === 'cancelled';
-  const hasZeroPrice = visit.totalPrice === 0;
-  const canPayInvoice =
-    Boolean(visit.invoiceId) &&
-    !isInvoicePaid &&
-    !isInvoiceCancelled &&
-    !isTemp &&
-    !hasZeroPrice &&
-    Boolean(props.onPayInvoice);
-  const showPayInvoiceButton = !isInvoicePaid && !isInvoiceCancelled;
-
-  const handleDateChange = (date: Date | null) => {
-    if (!date) {
-      pendingScheduledAtRef.current = null;
-      props.onUpdateVisit(visit.id, {
-        scheduledAt: null,
-        endTime: null
-      });
-
-      return;
-    }
-
-    pendingScheduledAtRef.current = date;
-
-    const endDate = addMinutes(date, duration);
-    props.onUpdateVisit(visit.id, {
-      scheduledAt: date.toISOString(),
-      endTime: endDate.toISOString()
-    });
-  };
-
-  const handleDurationChange = (minutes: number) => {
-    const nextDuration = Number.isFinite(minutes)
-      ? Math.max(1, Math.round(minutes))
-      : DEFAULT_DURATION_MINUTES;
-    setDuration(nextDuration);
-
-    const baseScheduledAt = pendingScheduledAtRef.current ?? dateValue;
-    if (baseScheduledAt) {
-      const endDate = addMinutes(baseScheduledAt, nextDuration);
-      props.onUpdateVisit(visit.id, {
-        scheduledAt: baseScheduledAt.toISOString(),
-        endTime: endDate.toISOString()
-      });
-    }
-  };
-
-  const handleDentistSelect = (dentistId: string) => {
-    props.onUpdateVisit(visit.id, { dentistId });
-    setIsDentistPopoverOpen(false);
-  };
-
-  const handleBranchSelect = (branchId: string) => {
-    if (branchId === visit.branchId) {
-      setIsBranchPopoverOpen(false);
-
-      return;
-    }
-    props.onUpdateVisit(visit.id, { branchId });
-    setIsBranchPopoverOpen(false);
-  };
-
-  const handlePayInvoice = async (
-    event: React.MouseEvent<HTMLButtonElement>
-  ) => {
-    event.stopPropagation();
-    if (!canPayInvoice || !props.onPayInvoice || isPayingInvoiceRef.current) {
-      return;
-    }
-
-    isPayingInvoiceRef.current = true;
-    try {
-      await props.onPayInvoice();
-    } finally {
-      isPayingInvoiceRef.current = false;
-    }
-  };
+  const sidebarVisitCard = useSidebarVisitCard({
+    visit: props.visit,
+    dentists: props.dentists,
+    branches: props.branches,
+    stockItems: props.stockItems,
+    onUpdateVisit: props.onUpdateVisit,
+    onPayInvoice: props.onPayInvoice,
+    useVisits: props.useVisits
+  });
 
   return (
     <div
@@ -420,14 +286,14 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
           <div className="flex min-w-0 flex-1 items-start gap-1.5">
             <div className="min-w-0 flex-1 basis-0">
               <Popover
-                open={isDentistPopoverOpen}
-                onOpenChange={setIsDentistPopoverOpen}
+                open={sidebarVisitCard.isDentistPopoverOpen}
+                onOpenChange={sidebarVisitCard.setIsDentistPopoverOpen}
               >
                 <PopoverTrigger asChild>
                   <button
                     type="button"
                     aria-label={
-                      currentDentist?.user.name ??
+                      sidebarVisitCard.currentDentist?.user.name ??
                       props.t('common.unknownDoctor')
                     }
                     className={cn(
@@ -435,10 +301,10 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
                     )}
                     onClick={(event) => event.stopPropagation()}
                   >
-                    {currentDentist ? (
+                    {sidebarVisitCard.currentDentist ? (
                       <UserAvatar
-                        name={currentDentist.user.name}
-                        imageUrl={currentDentist.user.image}
+                        name={sidebarVisitCard.currentDentist.user.name}
+                        imageUrl={sidebarVisitCard.currentDentist.user.image}
                         size="sm"
                         className="size-9 shrink-0"
                       />
@@ -454,7 +320,7 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
                     )}
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium text-text-primary">
-                        {currentDentist?.user.name ??
+                        {sidebarVisitCard.currentDentist?.user.name ??
                           visit.dentistName ??
                           props.t('common.unknownDoctor')}
                       </p>
@@ -481,7 +347,7 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
                         )}
                         onClick={(event) => {
                           event.stopPropagation();
-                          handleDentistSelect(dentist.id);
+                          sidebarVisitCard.handleDentistSelect(dentist.id);
                         }}
                       >
                         <UserAvatar
@@ -508,8 +374,8 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
             </div>
             <div className="min-w-0 flex-1 basis-0">
               <Popover
-                open={isBranchPopoverOpen}
-                onOpenChange={setIsBranchPopoverOpen}
+                open={sidebarVisitCard.isBranchPopoverOpen}
+                onOpenChange={sidebarVisitCard.setIsBranchPopoverOpen}
               >
                 <PopoverTrigger asChild>
                   <button
@@ -527,13 +393,13 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium text-text-primary">
-                        {currentBranch?.name ??
+                        {sidebarVisitCard.currentBranch?.name ??
                           props.t('stock.filters.selectBranch')}
                       </p>
                       <p className="truncate text-xs text-text-tertiary">
-                        {currentBranch?.address ??
-                          currentBranch?.city ??
-                          currentBranch?.code ??
+                        {sidebarVisitCard.currentBranch?.address ??
+                          sidebarVisitCard.currentBranch?.city ??
+                          sidebarVisitCard.currentBranch?.code ??
                           props.t('stock.filters.branch')}
                       </p>
                     </div>
@@ -556,7 +422,7 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
                         )}
                         onClick={(event) => {
                           event.stopPropagation();
-                          handleBranchSelect(branch.id);
+                          sidebarVisitCard.handleBranchSelect(branch.id);
                         }}
                       >
                         <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-background-elevated">
@@ -610,14 +476,14 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
           <>
             <div className="flex items-center gap-4 mt-3 text-text-secondary">
               <button
-                ref={datePickerTriggerRef}
+                ref={sidebarVisitCard.datePickerTriggerRef}
                 type="button"
                 className={cn(
                   'inline-flex items-center gap-1.5 text-xs transition-colors rounded px-1.5 py-1 -mx-1.5 -my-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 hover:text-text-primary hover:bg-secondary cursor-pointer'
                 )}
                 onClick={(event) => {
                   event.stopPropagation();
-                  setIsDatePickerOpen(true);
+                  sidebarVisitCard.setIsDatePickerOpen(true);
                 }}
               >
                 <CalendarIcon size={14} weight="duotone" aria-hidden="true" />
@@ -641,8 +507,8 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
                 </span>
               </button>
               <Popover
-                open={isTreatmentsPopoverOpen}
-                onOpenChange={setIsTreatmentsPopoverOpen}
+                open={sidebarVisitCard.isTreatmentsPopoverOpen}
+                onOpenChange={sidebarVisitCard.setIsTreatmentsPopoverOpen}
               >
                 <PopoverTrigger asChild>
                   <button
@@ -651,7 +517,7 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
                     onClick={(event) => event.stopPropagation()}
                   >
                     <ToothIcon size={14} weight="duotone" aria-hidden="true" />
-                    <span>{treatmentCount}</span>
+                    <span>{sidebarVisitCard.treatmentCount}</span>
                   </button>
                 </PopoverTrigger>
                 <PopoverContent
@@ -669,8 +535,8 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
               </Popover>
               {isLocked ? (
                 <Popover
-                  open={isViewOnlyItemsPopoverOpen}
-                  onOpenChange={setIsViewOnlyItemsPopoverOpen}
+                  open={sidebarVisitCard.isViewOnlyItemsPopoverOpen}
+                  onOpenChange={sidebarVisitCard.setIsViewOnlyItemsPopoverOpen}
                 >
                   <PopoverTrigger asChild>
                     <button
@@ -679,7 +545,7 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
                       onClick={(event) => event.stopPropagation()}
                     >
                       <CubeIcon size={14} weight="duotone" aria-hidden="true" />
-                      <span>{stockItemCount}</span>
+                      <span>{sidebarVisitCard.stockItemCount}</span>
                     </button>
                   </PopoverTrigger>
                   <PopoverContent
@@ -688,7 +554,7 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
                     className="w-64 p-2"
                     onClick={(event) => event.stopPropagation()}
                   >
-                    {hasStockItems ? (
+                    {sidebarVisitCard.hasStockItems ? (
                       <ScrollArea className="max-h-60">
                         <div className="flex flex-col gap-0.5">
                           {props.stockItems.map((item) => (
@@ -727,15 +593,15 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
                     className="inline-flex items-center gap-1.5 text-xs transition-colors rounded px-1.5 py-1 -mx-1.5 -my-1 hover:text-text-primary hover:bg-secondary cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                     onClick={(event) => {
                       event.stopPropagation();
-                      setIsStockDialogOpen(true);
+                      sidebarVisitCard.setIsStockDialogOpen(true);
                     }}
                   >
                     <CubeIcon size={14} weight="duotone" aria-hidden="true" />
-                    <span>{stockItemCount}</span>
+                    <span>{sidebarVisitCard.stockItemCount}</span>
                   </button>
                   <StockItemsDialog
-                    open={isStockDialogOpen}
-                    onOpenChange={setIsStockDialogOpen}
+                    open={sidebarVisitCard.isStockDialogOpen}
+                    onOpenChange={sidebarVisitCard.setIsStockDialogOpen}
                     branchId={visit.branchId}
                     stockItems={props.stockItems}
                     onSelectStockItem={props.onSelectStockItem}
@@ -747,13 +613,13 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
               )}
             </div>
             <DateTimePicker
-              open={isDatePickerOpen}
-              onOpenChange={setIsDatePickerOpen}
-              value={dateValue}
-              onChange={handleDateChange}
-              duration={duration}
-              onDurationChange={handleDurationChange}
-              triggerRef={datePickerTriggerRef}
+              open={sidebarVisitCard.isDatePickerOpen}
+              onOpenChange={sidebarVisitCard.setIsDatePickerOpen}
+              value={sidebarVisitCard.dateValue}
+              onChange={sidebarVisitCard.handleDateChange}
+              duration={sidebarVisitCard.duration}
+              onDurationChange={sidebarVisitCard.handleDurationChange}
+              triggerRef={sidebarVisitCard.datePickerTriggerRef}
               forceTextStart
             />
           </>
@@ -763,14 +629,14 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
         <span className="text-base font-semibold text-text-primary tabular-nums">
           {formatCurrency(visit.totalPrice)}
         </span>
-        {showPayInvoiceButton && (
+        {sidebarVisitCard.showPayInvoiceButton && (
           <Button
             type="button"
             variant="outline"
             size="sm"
             className="h-7 gap-1.5 px-2.5 text-xs"
-            onClick={handlePayInvoice}
-            disabled={!canPayInvoice}
+            onClick={sidebarVisitCard.handlePayInvoice}
+            disabled={!sidebarVisitCard.canPayInvoice}
           >
             <ReceiptIcon
               className="size-3.5"

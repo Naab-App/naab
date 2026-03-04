@@ -26,8 +26,7 @@ import { usePaymentDialog } from '@/hooks/pages/_app/sales/payment-dialog';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import {
   getRangeEndDate,
-  getRangeStartDate,
-  resolveCreationSlot
+  getRangeStartDate
 } from '@/utils/common/big-calendar';
 import {
   getApiErrorMessage,
@@ -374,23 +373,20 @@ export function useTabVisitHistory(
 
       const requestedStart = new Date(date);
       requestedStart.setHours(hour, minute, 0, 0);
-      const resolvedSlot = resolveCreationSlot(
-        events,
+      const requestedEnd = addMinutes(
         requestedStart,
-        DEFAULT_VISIT_DURATION_MINUTES,
-        resolvedDentistId,
-        patientId
+        DEFAULT_VISIT_DURATION_MINUTES
       );
 
       createVisitMutation.mutate({
         patientId,
         dentistId: resolvedDentistId,
         branchId,
-        scheduledAt: resolvedSlot.startDate.toISOString(),
-        endTime: resolvedSlot.endDate.toISOString()
+        scheduledAt: requestedStart.toISOString(),
+        endTime: requestedEnd.toISOString()
       });
     },
-    [patientId, defaultBranchId, defaultDentistId, events, createVisitMutation]
+    [patientId, defaultBranchId, defaultDentistId, createVisitMutation]
   );
 
   const handleTimeSlotPress = useCallback(

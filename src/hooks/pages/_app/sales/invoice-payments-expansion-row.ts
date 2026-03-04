@@ -1,0 +1,170 @@
+import { useState } from 'react';
+import { api } from '@/api';
+import type { InvoicePayment } from '@/api/invoices/types';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
+import { PERMISSIONS } from '@/constants/core/permissions';
+import { usePermissions } from '@/hooks/common/use-permissions';
+import type { PaymentRecord } from '@/hooks/pages/_app/sales/sales-table';
+import { handleApiError } from '@/utils/common/handle-api-error';
+
+interface UseInvoicePaymentsExpansionRowOptions {
+  payments?: InvoicePayment[];
+  invoiceId: string;
+}
+
+interface PendingRefund {
+  paymentId: string;
+  amount: number;
+}
+
+interface PendingUpdateAmount {
+  paymentId: string;
+  currentAmount: number;
+}
+
+function mapInvoicePaymentToRecord(payment: InvoicePayment): PaymentRecord {
+  const paymentWithNumber = payment as InvoicePayment & {
+    paymentNumber?: number;
+  };
+  const receiptNumber = paymentWithNumber.paymentNumber
+    ? `PAYMENT-${paymentWithNumber.paymentNumber}`
+    : (payment.reference ?? payment.id);
+
+  return {
+    id: payment.id,
+    amount: parseFloat(String(payment.amount)),
+    paymentDate: payment.receivedAt,
+    paymentMethod: payment.paymentMethod,
+    receiptNumber
+  };
+}
+
+export type InvoicePaymentsExpansionRowHook = ReturnType<
+  typeof useInvoicePaymentsExpansionRow
+>;
+
+export function useInvoicePaymentsExpansionRow(
+  options: UseInvoicePaymentsExpansionRowOptions
+) {
+  const { t } = useTranslation();
+  const invoiceDetailQuery = api.invoices.hooks.useGetInvoice(
+    options.invoiceId,
+    {
+      staleTime: 0,
+      refetchOnMount: 'always'
+    }
+  );
+  const payments = invoiceDetailQuery.data?.payments ?? options.payments ?? [];
+  const hasFreshPayments = Boolean(invoiceDetailQuery.data);
+  const { hasPermission } = usePermissions();
+  const canDeletePayment = hasPermission(PERMISSIONS.PAYMENTS_DELETE);
+  const canUpdatePayment = hasPermission(PERMISSIONS.INVOICES_UPDATE);
+
+  const [refundDialogOpen, setRefundDialogOpen] = useState(false);
+  const [pendingRefund, setPendingRefund] = useState<PendingRefund | null>(
+    null
+  );
+  const [updateDialogOpen, setUpdateDialogOpen] = useState(false);
+  const [pendingUpdateAmount, setPendingUpdateAmount] =
+    useState<PendingUpdateAmount | null>(null);
+  const [newAmount, setNewAmount] = useState('');
+
+  const deletePaymentMutation = api.invoices.hooks.useDeleteInvoicePayment({
+    onError: (error: unknown) => {
+      handleApiError(error);
+    }
+  });
+
+  const updatePaymentMutation = api.invoices.hooks.useUpdateInvoicePayment({
+    onError: (error: unknown) => {
+      handleApiError(error);
+    }
+  });
+
+  const handleRefundClick = (paymentId: string) => {
+    const payment = payments.find((p) => p.id === paymentId);
+    if (payment) {
+      setPendingRefund({
+        paymentId,
+        amount: parseFloat(String(payment.amount))
+      });
+      setRefundDialogOpen(true);
+    }
+  };
+
+  const handleConfirmRefund = () => {
+    if (!pendingRefund) return;
+
+    deletePaymentMutation.mutate({
+      invoiceId: options.invoiceId,
+      paymentId: pendingRefund.paymentId
+    });
+    toast.success(t('sales.table.paymentHistory.refundSuccess'));
+    setRefundDialogOpen(false);
+  };
+
+  const handleUpdateAmountClick = (paymentId: string) => {
+    const payment = payments.find((p) => p.id === paymentId);
+    if (payment) {
+      const currentAmount = parseFloat(String(payment.amount));
+      setPendingUpdateAmount({ paymentId, currentAmount });
+      setNewAmount(String(currentAmount));
+      setUpdateDialogOpen(true);
+    }
+  };
+
+  const handleConfirmUpdateAmount = () => {
+    if (!pendingUpdateAmount) return;
+
+    const parsedAmount = parseFloat(newAmount);
+    if (isNaN(parsedAmount) || parsedAmount <= 0) return;
+
+    updatePaymentMutation.mutate({
+      invoiceId: options.invoiceId,
+      paymentId: pendingUpdateAmount.paymentId,
+      body: { amount: parsedAmount }
+    });
+    toast.success(t('sales.table.paymentHistory.updateAmountSuccess'));
+    setUpdateDialogOpen(false);
+  };
+
+  const isUpdateAmountValid = () => {
+    const parsedAmount = parseFloat(newAmount);
+
+    return !isNaN(parsedAmount) && parsedAmount > 0;
+  };
+
+  const records = payments
+    .slice()
+    .sort(
+      (a, b) =>
+        new Date(b.receivedAt).getTime() - new Date(a.receivedAt).getTime()
+    )
+    .map(mapInvoicePaymentToRecord);
+
+  const handleUpdateDialogOpenChange = (open: boolean) => {
+    setUpdateDialogOpen(open);
+    if (!open) setNewAmount('');
+  };
+
+  return {
+    t,
+    records,
+    hasFreshPayments,
+    canDeletePayment,
+    canUpdatePayment,
+    refundDialogOpen,
+    setRefundDialogOpen,
+    pendingRefund,
+    updateDialogOpen,
+    handleUpdateDialogOpenChange,
+    newAmount,
+    setNewAmount,
+    handleRefundClick,
+    handleConfirmRefund,
+    handleUpdateAmountClick,
+    handleConfirmUpdateAmount,
+    isUpdateAmountValid
+  };
+}

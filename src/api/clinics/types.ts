@@ -68,6 +68,10 @@ export type InviteClinicMemberRequest = NonNullable<
 export type InviteClinicMemberResponse =
   paths['/api/auth/organization/invite-member']['post']['responses']['200']['content']['application/json'];
 
+export interface InviteClinicMemberVariables extends InviteClinicMemberRequest {
+  intendedRole: string;
+}
+
 export type CancelClinicInvitationRequest = NonNullable<
   paths['/api/auth/organization/cancel-invitation']['post']['requestBody']
 >['content']['application/json'];

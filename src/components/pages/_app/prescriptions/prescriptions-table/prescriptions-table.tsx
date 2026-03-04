@@ -24,6 +24,11 @@ export function PrescriptionsTable(props: PrescriptionsTableProps) {
         isOpen={props.prescriptionTemplates.addDialog.isOpen}
         onClose={props.prescriptionTemplates.addDialog.close}
       />
+      <AddPrescriptionTemplateDialog
+        isOpen={props.prescriptionTemplates.editDialog.isOpen}
+        onClose={props.prescriptionTemplates.editDialog.close}
+        editData={props.prescriptionTemplates.editDialog.template}
+      />
       <DeletePrescriptionTemplateDialog
         deleteDialog={props.prescriptionTemplates.deleteDialog}
       />

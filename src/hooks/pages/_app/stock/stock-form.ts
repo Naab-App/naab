@@ -20,12 +20,12 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { parseNumeric } from '@/utils/common/currency';
 
-interface UseStockFormImageParams {
+interface UseStockFormImageOptions {
   currentImageUrl: string;
   onImageChange: (url: string) => void;
 }
 
-export function useStockFormImage(params: UseStockFormImageParams) {
+export function useStockFormImage(options: UseStockFormImageOptions) {
   const [isUploading, setIsUploading] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -43,7 +43,7 @@ export function useStockFormImage(params: UseStockFormImageParams) {
 
       await uploadToPresignedUrlFn(result.uploadUrl, file);
 
-      params.onImageChange(publicUrl);
+      options.onImageChange(publicUrl);
     } catch (error) {
       console.error('Upload failed:', error);
       throw error;
@@ -55,7 +55,7 @@ export function useStockFormImage(params: UseStockFormImageParams) {
   const handleDelete = async () => {
     setIsDeleting(true);
     try {
-      params.onImageChange('');
+      options.onImageChange('');
     } finally {
       setIsDeleting(false);
     }
@@ -69,7 +69,7 @@ export function useStockFormImage(params: UseStockFormImageParams) {
   };
 }
 
-export interface StockFormPageProps {
+export interface StockFormPageOptions {
   stockItem?: StockItemResponse;
   mode: 'create' | 'edit';
 }
@@ -81,12 +81,15 @@ interface StockFormPageHook {
   isLoading: boolean;
   hasChanges: boolean;
   pageTitle: string;
+  submitLabel: string;
   BackIcon: Icon;
   handleSubmit: () => void;
   handleNavigateBack: () => void;
 }
 
-export function useStockFormPage(props: StockFormPageProps): StockFormPageHook {
+export function useStockFormPage(
+  options: StockFormPageOptions
+): StockFormPageHook {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
 
@@ -122,7 +125,7 @@ export function useStockFormPage(props: StockFormPageProps): StockFormPageHook {
     }
   });
 
-  const existingBranchStocks = props.stockItem?.branchStocks ?? [];
+  const existingBranchStocks = options.stockItem?.branchStocks ?? [];
 
   const getDefaultBranchStocks = (): StockFormInputSchema['branchStocks'] => {
     return branches.map((branch) => {
@@ -141,18 +144,21 @@ export function useStockFormPage(props: StockFormPageProps): StockFormPageHook {
 
   const form = useForm<StockFormInputSchema, unknown, StockFormSchema>({
     defaultValues: {
-      name: props.stockItem?.name ?? '',
-      category: props.stockItem?.category ?? '',
-      imageUrl: props.stockItem?.imageUrl ?? '',
-      sku: props.stockItem?.sku ?? '',
-      vendor: props.stockItem?.vendor ?? '',
-      description: props.stockItem?.description ?? '',
-      assetValue: props.stockItem?.assetValue
-        ? parseNumeric(props.stockItem.assetValue)
+      name: options.stockItem?.name ?? '',
+      category: options.stockItem?.category ?? '',
+      imageUrl: options.stockItem?.imageUrl ?? '',
+      sku: options.stockItem?.sku ?? '',
+      vendor: options.stockItem?.vendor ?? '',
+      description: options.stockItem?.description ?? '',
+      assetValue: options.stockItem?.assetValue
+        ? parseNumeric(options.stockItem.assetValue)
         : null,
       lowStockThreshold:
-        (props.stockItem as StockItemResponse & { lowStockThreshold?: number })
-          ?.lowStockThreshold ?? 5,
+        (
+          options.stockItem as StockItemResponse & {
+            lowStockThreshold?: number;
+          }
+        )?.lowStockThreshold ?? null,
       branchStocks: getDefaultBranchStocks()
     },
     resolver: zodResolver(formSchema),
@@ -175,10 +181,10 @@ export function useStockFormPage(props: StockFormPageProps): StockFormPageHook {
       vendor: data.vendor || null,
       description: data.description || null,
       assetValue: parseNumeric(data.assetValue ?? 0),
-      lowStockThreshold: data.lowStockThreshold ?? 5
+      lowStockThreshold: data.lowStockThreshold ?? 0
     };
 
-    if (props.mode === 'create') {
+    if (options.mode === 'create') {
       const branchStocksPayload = data.branchStocks
         .filter((bs) => bs.quantity !== null && bs.quantity > 0)
         .map((bs) => ({
@@ -191,9 +197,9 @@ export function useStockFormPage(props: StockFormPageProps): StockFormPageHook {
         branchStocks:
           branchStocksPayload.length > 0 ? branchStocksPayload : undefined
       });
-    } else if (props.stockItem) {
+    } else if (options.stockItem) {
       updateMutation.mutate({
-        stockItemId: props.stockItem.id,
+        stockItemId: options.stockItem.id,
         body: basePayload
       });
 
@@ -206,14 +212,14 @@ export function useStockFormPage(props: StockFormPageProps): StockFormPageHook {
         if (existing) {
           if (existing.quantity !== newQuantity) {
             updateBranchStockMutation.mutate({
-              stockItemId: props.stockItem.id,
+              stockItemId: options.stockItem.id,
               branchId: branchStock.branchId,
               body: { quantity: newQuantity }
             });
           }
         } else if (newQuantity > 0) {
           addBranchStockMutation.mutate({
-            stockItemId: props.stockItem.id,
+            stockItemId: options.stockItem.id,
             body: {
               branchId: branchStock.branchId,
               quantity: newQuantity
@@ -235,9 +241,12 @@ export function useStockFormPage(props: StockFormPageProps): StockFormPageHook {
   const hasChanges = form.formState.isDirty;
 
   const pageTitle =
-    props.mode === 'create'
+    options.mode === 'create'
       ? t('stock.form.createTitle')
       : t('stock.form.editTitle');
+
+  const submitLabel =
+    options.mode === 'create' ? t('stock.action.addStock') : t('common.save');
 
   const BackIcon = i18n.dir() === 'rtl' ? ArrowRightIcon : ArrowLeftIcon;
 
@@ -250,6 +259,7 @@ export function useStockFormPage(props: StockFormPageProps): StockFormPageHook {
     isLoading,
     hasChanges,
     pageTitle,
+    submitLabel,
     BackIcon,
     handleSubmit,
     handleNavigateBack

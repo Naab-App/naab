@@ -7,6 +7,8 @@ import { Input } from '@/components/ui/input';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
 
+const MAX_PRICE = 99999;
+
 interface PriceOverrideDialogProps {
   diagram: TeethDiagramHook;
 }
@@ -50,7 +52,9 @@ function PriceOverrideDialogContent(props: PriceOverrideDialogContentProps) {
   );
 
   const parsedPrice = Number(price);
-  const isValid = !Number.isNaN(parsedPrice) && parsedPrice >= 0;
+  const isValid =
+    !Number.isNaN(parsedPrice) && parsedPrice >= 0 && parsedPrice <= MAX_PRICE;
+  const exceedsMax = !Number.isNaN(parsedPrice) && parsedPrice > MAX_PRICE;
   const hasOverride = isValid && parsedPrice !== props.state.originalPrice;
 
   const handleConfirm = () => {
@@ -93,13 +97,21 @@ function PriceOverrideDialogContent(props: PriceOverrideDialogContentProps) {
           inputMode="decimal"
           name="sessionPrice"
           autoComplete="off"
+          min={0}
+          max={MAX_PRICE}
           ignoreEffectiveDir
           placeholder={t('teethDiagram.priceOverride.sessionPricePlaceholder')}
           value={price}
           onChange={(event) => setPrice(event.target.value)}
           className="tabular-nums"
           autoFocus={shouldAutoFocus}
+          aria-invalid={exceedsMax}
         />
+        {exceedsMax && (
+          <p className="text-sm text-error mt-1.5">
+            {t('common.validation.numberExceededMax')}
+          </p>
+        )}
         {hasOverride && (
           <Button
             type="button"

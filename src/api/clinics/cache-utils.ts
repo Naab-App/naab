@@ -10,6 +10,20 @@ import type {
   UpdateClinicRequest
 } from './types';
 
+const pendingInviteRoles = new Map<string, string>();
+
+export function setInviteIntendedRole(email: string, role: string): void {
+  pendingInviteRoles.set(email.toLowerCase(), role);
+}
+
+export function getInviteIntendedRole(email: string): string | undefined {
+  return pendingInviteRoles.get(email.toLowerCase());
+}
+
+export function clearInviteIntendedRole(email: string): void {
+  pendingInviteRoles.delete(email.toLowerCase());
+}
+
 export interface ClinicOptimisticContext {
   previousClinic: ClinicResponse | undefined;
   previousList: ClinicListResponse | undefined;
@@ -267,6 +281,7 @@ export function onSettledStaff(queryClient: QueryClient): void {
 
 export interface StaffOptimisticContext {
   previousStaffLists: Map<string, ListClinicStaffResponse>;
+  tempInvitationId?: string;
 }
 
 export async function onMutateInviteStaffAction(
@@ -297,7 +312,30 @@ export async function onMutateInviteStaffAction(
     });
   });
 
-  return { previousStaffLists };
+  return { previousStaffLists, tempInvitationId: newInvitation.id };
+}
+
+export function setInvitedStaffIdFromResponse(
+  queryClient: QueryClient,
+  tempInvitationId: string,
+  serverInvitationId: string
+): void {
+  const staffQueries = queryClient.getQueriesData<ListClinicStaffResponse>({
+    queryKey: clinicsKeys.staff()
+  });
+
+  staffQueries.forEach(([queryKey, data]) => {
+    if (!data) return;
+
+    queryClient.setQueryData<ListClinicStaffResponse>(queryKey, {
+      ...data,
+      invitations: data.invitations.map((invitation) =>
+        invitation.id === tempInvitationId
+          ? { ...invitation, id: serverInvitationId }
+          : invitation
+      )
+    });
+  });
 }
 
 export function onErrorInviteStaff(
@@ -305,4 +343,87 @@ export function onErrorInviteStaff(
   context: StaffOptimisticContext | undefined
 ): void {
   restoreStaffListQueries(queryClient, context?.previousStaffLists);
+}
+
+export function onSettledDeleteStaffMember(queryClient: QueryClient): void {
+  queryClient.invalidateQueries({ queryKey: clinicsKeys.membersList() });
+  queryClient.invalidateQueries({ queryKey: clinicsKeys.activeMember });
+  queryClient.invalidateQueries({ queryKey: clinicsKeys.activeMemberRole });
+  queryClient.invalidateQueries({ queryKey: dentistsKeys.all });
+}
+
+export function onSettledCancelStaffInvitation(queryClient: QueryClient): void {
+  queryClient.invalidateQueries({ queryKey: clinicsKeys.invitationsList() });
+  queryClient.invalidateQueries({ queryKey: clinicsKeys.userInvitations });
+}
+
+export async function onMutateDeleteStaffMember(
+  queryClient: QueryClient,
+  memberId: string
+): Promise<MemberOptimisticContext> {
+  const context = await onMutateMemberAction(queryClient);
+
+  const staffQueries = queryClient.getQueriesData<ListClinicStaffResponse>({
+    queryKey: clinicsKeys.staff()
+  });
+
+  staffQueries.forEach(([queryKey, data]) => {
+    if (!data) return;
+    const filtered = data.members.filter((m) => m.id !== memberId);
+    if (filtered.length !== data.members.length) {
+      queryClient.setQueryData<ListClinicStaffResponse>(queryKey, {
+        ...data,
+        members: filtered
+      });
+    }
+  });
+
+  return context;
+}
+
+export async function onMutateCancelInvitation(
+  queryClient: QueryClient,
+  invitationId: string
+): Promise<InvitationOptimisticContext> {
+  const context = await onMutateInvitationAction(queryClient);
+
+  const staffQueries = queryClient.getQueriesData<ListClinicStaffResponse>({
+    queryKey: clinicsKeys.staff()
+  });
+
+  staffQueries.forEach(([queryKey, data]) => {
+    if (!data) return;
+    const filtered = data.invitations.filter((inv) => inv.id !== invitationId);
+    if (filtered.length !== data.invitations.length) {
+      queryClient.setQueryData<ListClinicStaffResponse>(queryKey, {
+        ...data,
+        invitations: filtered
+      });
+    }
+  });
+
+  return context;
+}
+
+export function patchInvitationRole(
+  queryClient: QueryClient,
+  invitationId: string,
+  intendedRole: string
+): void {
+  const staffQueries = queryClient.getQueriesData<ListClinicStaffResponse>({
+    queryKey: clinicsKeys.staff()
+  });
+
+  staffQueries.forEach(([queryKey, data]) => {
+    if (!data) return;
+    const patched = data.invitations.map((inv) =>
+      inv.id === invitationId ? { ...inv, role: intendedRole } : inv
+    );
+    if (patched.some((inv, i) => inv !== data.invitations[i])) {
+      queryClient.setQueryData<ListClinicStaffResponse>(queryKey, {
+        ...data,
+        invitations: patched
+      });
+    }
+  });
 }

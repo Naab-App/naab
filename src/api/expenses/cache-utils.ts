@@ -15,6 +15,7 @@ export interface ExpenseOptimisticContext {
   previousDetail: Expense | undefined;
   previousCashFlowWeekly: CashFlowResponse | undefined;
   previousCashFlowMonthly: CashFlowResponse | undefined;
+  tempId?: string;
 }
 
 function getTodayDateString(): string {
@@ -133,8 +134,29 @@ export async function onMutateCreateExpense(
     previousLists,
     previousDetail: undefined,
     previousCashFlowWeekly,
-    previousCashFlowMonthly
+    previousCashFlowMonthly,
+    tempId: optimisticExpense.id
   };
+}
+
+export function setCreatedExpenseIdFromResponse(
+  queryClient: QueryClient,
+  tempId: string,
+  data: Expense
+): void {
+  queryClient.setQueriesData<ExpenseListResponse>(
+    { queryKey: keys.lists() },
+    (old) => {
+      if (!old) return old;
+
+      return {
+        ...old,
+        data: old.data.map((expense) =>
+          expense.id === tempId ? { ...expense, id: data.id } : expense
+        )
+      };
+    }
+  );
 }
 
 export async function onMutateDeleteExpense(

@@ -20,7 +20,6 @@ import { usePermissions } from '@/hooks/common/use-permissions';
 import { usePaymentDialog } from '@/hooks/pages/_app/sales/payment-dialog';
 import { openCreateVisitWithValidation } from '@/stores/dialogs/selectors';
 import type { CreateVisitDialogOpenOptions } from '@/stores/dialogs/store';
-import { resolveCreationSlot } from '@/utils/common/big-calendar';
 import { getApiErrorMessage } from '@/utils/common/handle-api-error';
 import {
   isVisitLate,
@@ -40,7 +39,6 @@ const DOCTOR_COLORS = [
   '#2563eb'
 ];
 const DEFAULT_VISIT_DURATION_MINUTES = 30;
-const DEFAULT_CREATE_DIALOG_DURATION_MINUTES = 15;
 
 function buildMustIncludeParam(ids: Array<string | null | undefined>): string {
   const uniqueSortedIds = Array.from(
@@ -293,25 +291,19 @@ export function useReservationsCalendar() {
       }
       const requestedStart = new Date(date);
       requestedStart.setHours(hour, minute, 0, 0);
-      const resolvedSlot = resolveCreationSlot(
-        events,
-        requestedStart,
-        DEFAULT_CREATE_DIALOG_DURATION_MINUTES,
-        doctorId
-      );
       openCreateVisitWithValidation(
         queryClient,
         t,
         {
-          date: resolvedSlot.startDate,
-          hour: resolvedSlot.startDate.getHours(),
-          minute: resolvedSlot.startDate.getMinutes(),
+          date: requestedStart,
+          hour: requestedStart.getHours(),
+          minute: requestedStart.getMinutes(),
           dentistId: doctorId
         } as CreateVisitDialogOpenOptions,
         { canCreateVisit: canCreateForSelectedDoctor }
       );
     },
-    [canCreateVisitForDentist, events, queryClient, t]
+    [canCreateVisitForDentist, queryClient, t]
   );
 
   const handleEventPress = useCallback(

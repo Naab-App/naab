@@ -1,7 +1,7 @@
 import { format } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
-import type { ScheduleVisit } from '@/hooks/pages/_app/schedule/use-schedule-page';
+import type { ScheduleVisit } from '@/hooks/pages/_app/schedule/schedule-page';
 import { SwipeableCardStack } from '@/pages/_app/schedule/components/swipeable-card-stack';
 import { VisitCard } from '@/pages/_app/schedule/components/visit-card';
 import { cn } from '@/utils/common/cn';

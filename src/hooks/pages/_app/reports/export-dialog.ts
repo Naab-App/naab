@@ -13,6 +13,7 @@ import {
   ReceiptIcon,
   WalletIcon
 } from '@phosphor-icons/react';
+import { type QueryClient, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import type { CardSelectOption } from '@/components/common/card-select/card-select';
@@ -60,12 +61,16 @@ function wait(ms: number): Promise<void> {
 }
 
 async function waitForExportCompletion(
+  queryClient: QueryClient,
   exportId: string
 ): Promise<ExportJobResponse> {
   const startedAt = Date.now();
 
   while (Date.now() - startedAt < EXPORT_STATUS_MAX_WAIT_MS) {
-    const exportJob = await api.exports.functions.getExport(exportId);
+    const exportJob = await queryClient.fetchQuery({
+      ...api.exports.queryOptions.detail(exportId),
+      staleTime: 0
+    });
     if (TERMINAL_EXPORT_STATUSES.has(exportJob.status)) {
       return exportJob;
     }
@@ -78,6 +83,7 @@ async function waitForExportCompletion(
 
 export function useExportDialog(params?: UseExportDialogParams) {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const [isOpen, setIsOpen] = useState(false);
   const [entityType, setEntityType] = useState<ExportEntityType>(
     params?.defaultEntityType ?? 'expenses'
@@ -162,7 +168,7 @@ export function useExportDialog(params?: UseExportDialogParams) {
 
     createExportMutation.mutate(payload, {
       onSuccess: (exportJob) => {
-        void waitForExportCompletion(exportJob.id)
+        void waitForExportCompletion(queryClient, exportJob.id)
           .then((finalJob) => {
             if (finalJob.status === 'completed') {
               toast.success(t('reports.exportDialog.states.finished.title'), {
