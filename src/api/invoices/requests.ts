@@ -107,7 +107,6 @@ async function updateInvoicePaymentFn(
   paymentId: string,
   body: { amount: number | string }
 ) {
-  // @ts-expect-error OpenAPI spec lacks PATCH for this path; backend supports it
   const response = await apiClient.PATCH(
     '/api/v1/invoices/{invoiceId}/payments/{paymentId}',
     {

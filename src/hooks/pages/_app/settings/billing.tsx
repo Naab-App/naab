@@ -165,7 +165,7 @@ export function useBilling() {
           referenceId: organizationId,
           successUrl: `${window.location.origin}/dashboard?subscription=success`,
           cancelUrl: `${window.location.origin}/dashboard?subscription=cancelled`,
-          disableRedirect: 'false',
+          disableRedirect: false,
           ...(hasExistingSubscription && stripeSubscriptionId
             ? { subscriptionId: stripeSubscriptionId }
             : {})
@@ -213,7 +213,8 @@ export function useBilling() {
       const result = await billingPortalMutation.mutateAsync({
         locale: getStripeLocale(i18n.language),
         referenceId: organizationId,
-        returnUrl: `${window.location.origin}/settings?tab=billing&billing=portal`
+        returnUrl: `${window.location.origin}/settings?tab=billing&billing=portal`,
+        disableRedirect: false
       });
 
       const portalUrl = (result as { url?: string })?.url;
