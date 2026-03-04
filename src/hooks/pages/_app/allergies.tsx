@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import type {
   DataTableAction,
   DataTableRowActionsConfig,
@@ -121,6 +121,7 @@ export function useAllergies(params: UseAllergiesParams) {
   );
   const [deleteTarget, setDeleteTarget] = useState<AllergyRow | null>(null);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const deleteInFlightRef = useRef(false);
 
   const formSchema = useMemo(() => createAllergyFormSchema(t), [t]);
 
@@ -211,11 +212,17 @@ export function useAllergies(params: UseAllergiesParams) {
 
   const confirmDelete = useCallback(() => {
     if (!deleteTarget) return;
+    if (deleteAllergyMutation.isPending || deleteInFlightRef.current) return;
+
+    deleteInFlightRef.current = true;
     closeDeleteDialog();
     deleteAllergyMutation.mutate(deleteTarget.id, {
-      onSuccess: () => toast.success(t('allergies.toast.deleted'))
+      onSuccess: () => toast.success(t('allergies.toast.deleted')),
+      onSettled: () => {
+        deleteInFlightRef.current = false;
+      }
     });
-  }, [deleteTarget, deleteAllergyMutation, t, closeDeleteDialog]);
+  }, [closeDeleteDialog, deleteAllergyMutation, deleteTarget, t]);
 
   const baseColumns: ColumnDef<AllergyRow>[] = [
     {

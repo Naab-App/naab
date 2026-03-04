@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { api } from '@/api';
 import type { StaffRole } from '@/schemas/pages/_app/staff/edit-staff-dialog';
 import { useTranslation } from 'react-i18next';
@@ -25,6 +25,7 @@ export function useDeleteStaffDialog() {
   const [selectedStaff, setSelectedStaff] = useState<DeleteStaffData | null>(
     null
   );
+  const deleteInFlightRef = useRef(false);
   const session = useSession();
   const activeClinicQuery = api.clinics.hooks.useGetActiveClinic();
   const { hasPermission, role: currentUserRole } = usePermissions();
@@ -76,14 +77,27 @@ export function useDeleteStaffDialog() {
     setIsOpen(false);
   };
   const confirmDelete = () => {
+    if (
+      deleteStaffMemberMutation.isPending ||
+      cancelInvitationMutation.isPending ||
+      deleteInFlightRef.current
+    ) {
+      return;
+    }
     if (!selectedStaff || !activeClinicQuery.data?.id) {
       return;
     }
+    deleteInFlightRef.current = true;
     closeDialog(true);
     if (selectedStaff.status === 'pending') {
       cancelInvitationMutation.mutate(
         { invitationId: selectedStaff.memberId },
-        { onError: (error: unknown) => handleApiError(error) }
+        {
+          onError: (error: unknown) => handleApiError(error),
+          onSettled: () => {
+            deleteInFlightRef.current = false;
+          }
+        }
       );
 
       return;
@@ -94,7 +108,12 @@ export function useDeleteStaffDialog() {
         organizationId: activeClinicQuery.data.id,
         memberId: selectedStaff.memberId
       },
-      { onError: (error: unknown) => handleApiError(error) }
+      {
+        onError: (error: unknown) => handleApiError(error),
+        onSettled: () => {
+          deleteInFlightRef.current = false;
+        }
+      }
     );
   };
   const canDeleteStaff = useCallback(
