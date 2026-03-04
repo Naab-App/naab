@@ -81,6 +81,10 @@ export const hooks = {
       onError: (error, variables, context, mutationContext) => {
         onErrorAllergy(queryClient, context);
         options?.onError?.(error, variables, context, mutationContext);
+      },
+      onSettled: (data, error, variables, context, mutationContext) => {
+        queryClient.invalidateQueries({ queryKey: allergiesKeys.lists() });
+        options?.onSettled?.(data, error, variables, context, mutationContext);
       }
     });
   },
@@ -110,6 +114,10 @@ export const hooks = {
       onError: (error, variables, context, mutationContext) => {
         onErrorAllergy(queryClient, context);
         options?.onError?.(error, variables, context, mutationContext);
+      },
+      onSettled: (data, error, variables, context, mutationContext) => {
+        queryClient.invalidateQueries({ queryKey: allergiesKeys.lists() });
+        options?.onSettled?.(data, error, variables, context, mutationContext);
       }
     });
   },
@@ -134,6 +142,10 @@ export const hooks = {
       onError: (error, allergyId, context, mutationContext) => {
         onErrorAllergy(queryClient, context);
         options?.onError?.(error, allergyId, context, mutationContext);
+      },
+      onSettled: (data, error, allergyId, context, mutationContext) => {
+        queryClient.invalidateQueries({ queryKey: allergiesKeys.lists() });
+        options?.onSettled?.(data, error, allergyId, context, mutationContext);
       }
     });
   },
