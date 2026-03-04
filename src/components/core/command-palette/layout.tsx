@@ -7,6 +7,7 @@ import {
   useState
 } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { useHotkey } from '@tanstack/react-hotkeys';
 import { Drawer, DrawerContent } from '@/components/ui/drawer';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useDialogsStore } from '@/stores/dialogs/store';
@@ -138,6 +139,54 @@ export function CommandPaletteLayout(props: CommandPaletteLayoutProps) {
 
   const close = useCallback(() => closeFn('commandPalette'), [closeFn]);
 
+  useHotkey(
+    'Mod+K',
+    (event) => {
+      if (event.isComposing) {
+        return;
+      }
+
+      const dialogsStore = useDialogsStore.getState();
+      if (dialogsStore.isOpen('commandPalette')) {
+        dialogsStore.close('commandPalette');
+
+        return;
+      }
+
+      if (dialogsStore.hasOpenDialogs()) {
+        dialogsStore.closeAll();
+      }
+
+      dialogsStore.open('commandPalette');
+    },
+    {
+      preventDefault: true,
+      stopPropagation: true,
+      ignoreInputs: false
+    }
+  );
+
+  useHotkey(
+    'Escape',
+    (event) => {
+      const dialogsStore = useDialogsStore.getState();
+      if (!dialogsStore.isOpen('commandPalette')) {
+        return;
+      }
+
+      event.preventDefault();
+      event.stopPropagation();
+      dialogsStore.close('commandPalette');
+    },
+    {
+      enabled: isOpen,
+      preventDefault: true,
+      stopPropagation: true,
+      ignoreInputs: false,
+      conflictBehavior: 'allow'
+    }
+  );
+
   useLayoutEffect(() => {
     const wasOpen = wasOpenRef.current;
     wasOpenRef.current = isOpen;
@@ -186,36 +235,6 @@ export function CommandPaletteLayout(props: CommandPaletteLayoutProps) {
       }
 
       const dialogsStore = useDialogsStore.getState();
-      const key = event.key;
-      if (!key) return;
-      const isKShortcut =
-        (event.metaKey || event.ctrlKey) && key.toLowerCase() === 'k';
-      if (isKShortcut) {
-        event.preventDefault();
-        event.stopPropagation();
-
-        if (dialogsStore.isOpen('commandPalette')) {
-          dialogsStore.close('commandPalette');
-
-          return;
-        }
-
-        if (dialogsStore.hasOpenDialogs()) {
-          dialogsStore.closeAll();
-        }
-
-        dialogsStore.open('commandPalette');
-
-        return;
-      }
-
-      if (event.key === 'Escape' && dialogsStore.isOpen('commandPalette')) {
-        event.preventDefault();
-        event.stopPropagation();
-        dialogsStore.close('commandPalette');
-
-        return;
-      }
 
       if (
         !useUserPreferencesStore.getState().appearance.openCommandPaletteOnType

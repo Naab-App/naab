@@ -6,6 +6,7 @@ import {
   CaretRightIcon,
   XIcon
 } from '@phosphor-icons/react';
+import { useHotkey } from '@tanstack/react-hotkeys';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
@@ -101,21 +102,19 @@ export function DatePicker(props: DatePickerProps) {
     }
   }, [open, position, isVisible]);
 
-  React.useEffect(() => {
-    if (!open) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        e.stopPropagation();
-        setOpen(false);
-      }
-    };
-    document.addEventListener('keydown', handleKeyDown, true);
-
-    return () => {
-      document.removeEventListener('keydown', handleKeyDown, true);
-    };
-  }, [open]);
+  useHotkey(
+    'Escape',
+    () => {
+      setOpen(false);
+    },
+    {
+      enabled: open,
+      preventDefault: true,
+      stopPropagation: true,
+      ignoreInputs: false,
+      conflictBehavior: 'allow'
+    }
+  );
 
   const handleBackdropClick = React.useCallback(
     (e: React.MouseEvent | React.PointerEvent) => {

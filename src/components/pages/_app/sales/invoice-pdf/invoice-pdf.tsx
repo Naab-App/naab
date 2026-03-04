@@ -173,14 +173,15 @@ const styles = StyleSheet.create({
     marginBottom: 24,
     borderTopWidth: 1,
     borderTopColor: '#000000',
-    paddingTop: 10
+    paddingTop: 4
   },
   tableHeader: {
     flexDirection: 'row',
+    alignItems: 'center',
     borderBottomWidth: 1,
     borderBottomColor: '#000000',
-    paddingBottom: 8,
-    marginBottom: 8
+    paddingVertical: 6,
+    marginBottom: 2
   },
   tableHeaderText: {
     fontSize: 10,
@@ -189,7 +190,7 @@ const styles = StyleSheet.create({
   },
   tableRow: {
     flexDirection: 'row',
-    paddingVertical: 10
+    paddingVertical: 4
   },
   tableRowBorder: {
     borderBottomWidth: 1,

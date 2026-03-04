@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
     <!-- Primary Meta Tags -->
-    <title>Naab | Clinic and Medical Center Management System</title>
+    <title>Naab</title>
     <meta
       name="title"
-      content="Naab | Clinic and Medical Center Management System"
+      content="Naab"
     />
     <meta
       name="description"
@@ -29,7 +29,7 @@
     <meta property="og:url" content="https://naab-app.com/" />
     <meta
       property="og:title"
-      content="Naab | Clinic and Medical Center Management System"
+      content="Naab"
     />
     <meta
       property="og:description"
@@ -44,13 +44,114 @@
     <meta name="twitter:url" content="https://naab-app.com/" />
     <meta
       name="twitter:title"
-      content="Naab | Clinic and Medical Center Management System"
+      content="Naab"
     />
     <meta
       name="twitter:description"
       content="Complete system for managing dental clinics and medical centers. Manage appointments, patients, invoices, and treatment plans."
     />
     <meta name="twitter:image" content="https://naab-app.com/favicon.png" />
+    <script>
+      (() => {
+        const LANGUAGE_STORAGE_KEY = 'clinic-manager:language';
+        const USER_PREFERENCES_STORAGE_KEY = 'user-preferences';
+        const FALLBACK_LANGUAGE = 'ar';
+
+        const localizedMeta = {
+          en: {
+            title: 'Naab',
+            description:
+              'Naab - Complete system for managing dental clinics and medical centers. Manage appointments, patients, invoices, and treatment plans with ease and professionalism.',
+            ogLocale: 'en_US'
+          },
+          ar: {
+            title: 'ناب',
+            description:
+              'ناب - نظام متكامل لإدارة عيادات الأسنان والمراكز الطبية. إدارة المواعيد والمرضى والفواتير وخطط العلاج بسهولة واحترافية.',
+            ogLocale: 'ar_EG'
+          }
+        };
+
+        const normalizeLanguage = (language) => {
+          if (typeof language !== 'string') {
+            return null;
+          }
+
+          const normalized = language.replace(/"/g, '').split('-')[0];
+
+          if (normalized === 'ar' || normalized === 'en') {
+            return normalized;
+          }
+
+          return null;
+        };
+
+        const readUserPreferenceLanguage = () => {
+          const rawPreferences = localStorage.getItem(USER_PREFERENCES_STORAGE_KEY);
+          if (!rawPreferences) {
+            return null;
+          }
+
+          try {
+            const parsedPreferences = JSON.parse(rawPreferences);
+            const appearanceLanguage =
+              parsedPreferences?.state?.appearance?.language ??
+              parsedPreferences?.appearance?.language;
+
+            if (appearanceLanguage === 'system') {
+              return normalizeLanguage(navigator.language);
+            }
+
+            return normalizeLanguage(appearanceLanguage);
+          } catch {
+            return null;
+          }
+        };
+
+        const resolveInitialLanguage = () => {
+          try {
+            const cachedLanguage = normalizeLanguage(
+              localStorage.getItem(LANGUAGE_STORAGE_KEY)
+            );
+            if (cachedLanguage) {
+              return cachedLanguage;
+            }
+
+            const preferenceLanguage = readUserPreferenceLanguage();
+            if (preferenceLanguage) {
+              return preferenceLanguage;
+            }
+          } catch {
+            return FALLBACK_LANGUAGE;
+          }
+
+          return normalizeLanguage(navigator.language) ?? FALLBACK_LANGUAGE;
+        };
+
+        const setMetaContent = (selector, content) => {
+          const element = document.querySelector(selector);
+          if (element) {
+            element.setAttribute('content', content);
+          }
+        };
+
+        const language = resolveInitialLanguage();
+        const direction = language === 'ar' ? 'rtl' : 'ltr';
+        const meta = localizedMeta[language] ?? localizedMeta[FALLBACK_LANGUAGE];
+
+        document.documentElement.lang = language;
+        document.documentElement.dir = direction;
+        document.title = meta.title;
+
+        setMetaContent('meta[name="title"]', meta.title);
+        setMetaContent('meta[property="og:title"]', meta.title);
+        setMetaContent('meta[name="twitter:title"]', meta.title);
+        setMetaContent('meta[name="description"]', meta.description);
+        setMetaContent('meta[property="og:description"]', meta.description);
+        setMetaContent('meta[name="twitter:description"]', meta.description);
+        setMetaContent('meta[property="og:locale"]', meta.ogLocale);
+      })();
+    </script>
 
     <!-- Favicon & Icons -->
     <link rel="icon" href="/favicon.png" />

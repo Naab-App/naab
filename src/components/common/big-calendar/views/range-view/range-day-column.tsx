@@ -2,6 +2,7 @@ import { memo, useCallback, useMemo } from 'react';
 import type { CalendarEvent, WorkingHours } from '@/@types/common/big-calendar';
 import { DraggableEventBadge } from '@/components/common/big-calendar/dnd/draggable-event-badge';
 import {
+  DEFAULT_PIXELS_PER_HOUR,
   CLICK_SLOTS_PER_HOUR,
   CLICK_SLOT_MINUTES,
   MINUTES_PER_SNAP,
@@ -192,6 +193,7 @@ const RangeTimeSlotGrid = memo(function RangeTimeSlotGrid(
 ) {
   const { pixelsPerHour } = props;
   const { canCreate, onTimeSlotClick, day } = props;
+  const showHalfHourDivider = pixelsPerHour > DEFAULT_PIXELS_PER_HOUR * 0.3;
 
   const handleClick = useCallback(
     (hour: number, minute: number) => {
@@ -224,7 +226,7 @@ const RangeTimeSlotGrid = memo(function RangeTimeSlotGrid(
             }}
           >
             {hourIndex !== 0 && (
-              <div className="pointer-events-none absolute inset-x-0 top-0 border-b" />
+              <div className="pointer-events-none absolute inset-x-0 top-0 border-b border-border/60" />
             )}
             {canCreate &&
               CLICK_SLOT_MINUTES.map((minute) => {
@@ -234,7 +236,7 @@ const RangeTimeSlotGrid = memo(function RangeTimeSlotGrid(
                 return (
                   <div
                     key={minute}
-                    className="absolute inset-x-0 cursor-pointer transition-[top,height] duration-200 ease-out active:bg-accent/50"
+                    className="absolute inset-x-0 cursor-pointer transition-[top,height] duration-200 ease-out"
                     style={{
                       top: `${(minute / 60) * pixelsPerHour}px`,
                       height: `${pixelsPerHour / CLICK_SLOTS_PER_HOUR}px`
@@ -243,7 +245,9 @@ const RangeTimeSlotGrid = memo(function RangeTimeSlotGrid(
                   />
                 );
               })}
-            <div className="pointer-events-none absolute inset-x-0 top-1/2 border-b border-dashed" />
+            {showHalfHourDivider && (
+              <div className="pointer-events-none absolute inset-x-0 top-1/2 border-b border-dashed border-border" />
+            )}
           </div>
         );
       })}

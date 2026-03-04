@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
+import { useHotkey } from '@tanstack/react-hotkeys';
 import { Drawer, DrawerContent } from '@/components/ui/drawer';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useDirection } from '@/hooks/common/use-direction';
@@ -592,18 +593,18 @@ function DynamicPopoverDesktopContent(
     };
   }, [state.activePanel, scheduleLayoutUpdate]);
 
-  React.useEffect(() => {
-    if (!state.activePanel) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        close();
-      }
-    };
-    document.addEventListener('keydown', handleKeyDown);
-
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [state.activePanel, close]);
+  useHotkey(
+    'Escape',
+    () => {
+      close();
+    },
+    {
+      enabled: Boolean(state.activePanel),
+      preventDefault: true,
+      ignoreInputs: false,
+      conflictBehavior: 'allow'
+    }
+  );
 
   React.useEffect(() => {
     if (!state.activePanel) return;

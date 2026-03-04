@@ -1,5 +1,7 @@
 import { api } from '@/api';
 import { PERMISSIONS } from '@/constants/core/permissions';
+import { queryClient } from '@/integrations/tanstack-query/root-provider';
+import { hasPermission } from '@/utils/core/permission-evaluator';
 import {
   ensureQueryDataWithRevalidation,
   getCachedAppData,
@@ -57,6 +59,10 @@ export async function loader(ctx: {
       )
     ],
     [
+      PERMISSIONS.DENTISTS_READ,
+      api.dentists.queryOptions.summary({ page: 1, limit: 100 })
+    ],
+    [
       PERMISSIONS.PATIENTS_READ,
       api.patients.queryOptions.list(
         buildQueryParamsFromMustInclude(patientMustInclude)
@@ -64,11 +70,20 @@ export async function loader(ctx: {
     ],
     [
       PERMISSIONS.PATIENTS_READ,
-      api.patients.queryOptions.summary({ page: 1, limit: 100 })
+      api.patients.queryOptions.summary({ page: 1, limit: 20 })
     ],
     [
       PERMISSIONS.BRANCHES_READ,
       api.branches.queryOptions.list({ limit: 100, isActive: true })
     ]
   ]);
+
+  if (
+    permissionsData &&
+    hasPermission(permissionsData, PERMISSIONS.PATIENTS_READ)
+  ) {
+    await queryClient.prefetchInfiniteQuery(
+      api.patients.queryOptions.infiniteSummary({ search: '', limit: 20 })
+    );
+  }
 }

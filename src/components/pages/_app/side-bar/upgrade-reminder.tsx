@@ -51,7 +51,7 @@ export function UpgradeReminder(props: UpgradeReminderProps) {
       <AnimatePresence>
         {sidebar.isOpen && (
           <motion.div
-            className="shrink-0 overflow-hidden mb-2"
+            className="shrink-0 overflow-hidden mb-2 max-xl:hidden"
             variants={cardAnimationVariants}
             initial={shouldAnimateOnExpand ? 'hidden' : false}
             animate="visible"

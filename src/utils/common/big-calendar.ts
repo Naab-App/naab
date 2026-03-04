@@ -968,7 +968,7 @@ export function getMaxResizeEndTime(
 
   for (const event of relevantEvents) {
     const { start: eventStart } = parseEventDateRange(event);
-    if (eventStart > currentEndTime && eventStart < maxEndTime) {
+    if (eventStart >= currentEndTime && eventStart < maxEndTime) {
       maxEndTime = eventStart;
     }
   }

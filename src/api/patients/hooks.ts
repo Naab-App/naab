@@ -14,6 +14,7 @@ import {
   setPatientCreatedFromResponse
 } from './cache-utils';
 import { keys } from './keys';
+import { queryOptions } from './query-options';
 import { functions } from './requests';
 import type {
   CreatePatientRequest,
@@ -67,16 +68,7 @@ export const hooks = {
     const limit = options?.limit ?? 10;
 
     return useInfiniteQuery({
-      queryKey: keys.infiniteSummary({ search, limit }),
-      queryFn: ({ pageParam }) =>
-        functions.getPatientsSummary({
-          search: search || undefined,
-          page: pageParam,
-          limit
-        }),
-      initialPageParam: 1,
-      getNextPageParam: (lastPage) =>
-        lastPage.meta.hasNextPage ? lastPage.meta.page + 1 : undefined,
+      ...queryOptions.infiniteSummary({ search, limit }),
       enabled: options?.enabled ?? search.length >= 3
     });
   },

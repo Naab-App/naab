@@ -113,7 +113,7 @@ export async function openCreateVisitWithValidation(
   }
 
   const cachedPatients = queryClient.getQueryData<PatientSummaryListResponse>(
-    patientsKeys.summary({ page: 1, limit: 100 })
+    patientsKeys.summary({ page: 1, limit: 20 })
   );
 
   let hasPatients = false;
@@ -123,8 +123,8 @@ export async function openCreateVisitWithValidation(
   } else {
     try {
       const patients = await queryClient.fetchQuery({
-        queryKey: patientsKeys.summary({ page: 1, limit: 100 }),
-        queryFn: () => getPatientsSummaryFn({ page: 1, limit: 100 }),
+        queryKey: patientsKeys.summary({ page: 1, limit: 20 }),
+        queryFn: () => getPatientsSummaryFn({ page: 1, limit: 20 }),
         staleTime: 1000 * 60 * 5
       });
       hasPatients = patients.data.length > 0;

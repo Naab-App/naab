@@ -6,6 +6,7 @@ import {
   useRef,
   useState
 } from 'react';
+import { useHotkey } from '@tanstack/react-hotkeys';
 
 export interface UseVirtualNumberInputOptions {
   initialValue?: string;
@@ -17,6 +18,18 @@ export interface UseVirtualNumberInputOptions {
 export type UseVirtualNumberInputHook = ReturnType<
   typeof useVirtualNumberInput
 >;
+
+function isEditableTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) {
+    return false;
+  }
+
+  return (
+    target.tagName === 'INPUT' ||
+    target.tagName === 'TEXTAREA' ||
+    target.isContentEditable
+  );
+}
 
 export function useVirtualNumberInput(
   options: UseVirtualNumberInputOptions = {}
@@ -56,84 +69,244 @@ export function useVirtualNumberInput(
     valueRef.current = value;
   }, [value]);
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      const key = e.key;
-      const target = e.target as HTMLElement;
-      const isInputElement =
-        target.tagName === 'INPUT' ||
-        target.tagName === 'TEXTAREA' ||
-        target.isContentEditable;
+  const canHandleKey = useCallback((event: KeyboardEvent) => {
+    return !isEditableTarget(event.target);
+  }, []);
 
-      if (isInputElement) return;
+  const removeLastCharacter = useCallback(() => {
+    const currentValue = valueRef.current;
+    const newValue = currentValue.slice(0, -1);
+    setInternalValue(newValue);
+    onChangeRef.current?.(newValue);
+  }, []);
 
-      if (key === 'Backspace') {
-        e.preventDefault();
-        const currentValue = valueRef.current;
-        const newValue = currentValue.slice(0, -1);
-        setInternalValue(newValue);
-        onChangeRef.current?.(newValue);
+  const clearValue = useCallback(() => {
+    setInternalValue('');
+    onChangeRef.current?.('');
+  }, []);
 
-        return;
+  const appendDecimalPoint = useCallback(() => {
+    const currentValue = valueRef.current;
+    if (currentValue.includes('.')) return;
+    const newValue = currentValue === '' ? '0.' : `${currentValue}.`;
+    setInternalValue(newValue);
+    onChangeRef.current?.(newValue);
+  }, []);
+
+  const appendDigit = useCallback(
+    (key: string) => {
+      const currentValue = valueRef.current;
+      const decimalIndex = currentValue.indexOf('.');
+      if (decimalIndex !== -1) {
+        const decimals = currentValue.length - decimalIndex - 1;
+        if (decimals >= maxDecimals) return;
       }
 
-      if (key === 'Delete') {
-        e.preventDefault();
-        setInternalValue('');
-        onChangeRef.current?.('');
+      let newValue = currentValue + key;
 
-        return;
+      if (
+        newValue.startsWith('0') &&
+        newValue.length > 1 &&
+        newValue[1] !== '.'
+      ) {
+        newValue = newValue.replace(/^0+/, '') || '0';
       }
 
-      if (key === '.' || key === ',') {
-        e.preventDefault();
-        const currentValue = valueRef.current;
-        if (currentValue.includes('.')) return;
-        const newValue = currentValue === '' ? '0.' : `${currentValue}.`;
-        setInternalValue(newValue);
-        onChangeRef.current?.(newValue);
-
-        return;
-      }
-
-      if (/^[0-9]$/.test(key)) {
-        e.preventDefault();
-        const currentValue = valueRef.current;
-        const decimalIndex = currentValue.indexOf('.');
-        if (decimalIndex !== -1) {
-          const decimals = currentValue.length - decimalIndex - 1;
-          if (decimals >= maxDecimals) return;
+      if (maxValue !== undefined) {
+        const numValue = parseFloat(newValue);
+        if (!Number.isNaN(numValue) && numValue > maxValue) {
+          const hasDecimals = newValue.includes('.');
+          newValue = hasDecimals ? maxValue.toFixed(maxDecimals) : String(maxValue);
         }
-
-        let newValue = currentValue + key;
-
-        if (
-          newValue.startsWith('0') &&
-          newValue.length > 1 &&
-          newValue[1] !== '.'
-        ) {
-          newValue = newValue.replace(/^0+/, '') || '0';
-        }
-
-        if (maxValue !== undefined) {
-          const numValue = parseFloat(newValue);
-          if (!Number.isNaN(numValue) && numValue > maxValue) {
-            const hasDecimals = newValue.includes('.');
-            newValue = hasDecimals
-              ? maxValue.toFixed(maxDecimals)
-              : String(maxValue);
-          }
-        }
-
-        setInternalValue(newValue);
-        onChangeRef.current?.(newValue);
       }
-    };
 
-    window.addEventListener('keydown', handleKeyDown);
+      setInternalValue(newValue);
+      onChangeRef.current?.(newValue);
+    },
+    [maxDecimals, maxValue]
+  );
 
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [maxDecimals, maxValue]);
+  useHotkey(
+    'Backspace',
+    (event) => {
+      if (!canHandleKey(event)) return;
+      removeLastCharacter();
+    },
+    {
+      ignoreInputs: false,
+      preventDefault: true,
+      requireReset: false
+    }
+  );
+
+  useHotkey(
+    'Delete',
+    (event) => {
+      if (!canHandleKey(event)) return;
+      clearValue();
+    },
+    {
+      ignoreInputs: false,
+      preventDefault: true,
+      requireReset: false
+    }
+  );
+
+  useHotkey(
+    '.',
+    (event) => {
+      if (!canHandleKey(event)) return;
+      appendDecimalPoint();
+    },
+    {
+      ignoreInputs: false,
+      preventDefault: true,
+      requireReset: false
+    }
+  );
+
+  useHotkey(
+    ',',
+    (event) => {
+      if (!canHandleKey(event)) return;
+      appendDecimalPoint();
+    },
+    {
+      ignoreInputs: false,
+      preventDefault: true,
+      requireReset: false
+    }
+  );
+
+  useHotkey(
+    '0',
+    (event) => {
+      if (!canHandleKey(event)) return;
+      appendDigit('0');
+    },
+    {
+      ignoreInputs: false,
+      preventDefault: true,
+      requireReset: false
+    }
+  );
+
+  useHotkey(
+    '1',
+    (event) => {
+      if (!canHandleKey(event)) return;
+      appendDigit('1');
+    },
+    {
+      ignoreInputs: false,
+      preventDefault: true,
+      requireReset: false
+    }
+  );
+
+  useHotkey(
+    '2',
+    (event) => {
+      if (!canHandleKey(event)) return;
+      appendDigit('2');
+    },
+    {
+      ignoreInputs: false,
+      preventDefault: true,
+      requireReset: false
+    }
+  );
+
+  useHotkey(
+    '3',
+    (event) => {
+      if (!canHandleKey(event)) return;
+      appendDigit('3');
+    },
+    {
+      ignoreInputs: false,
+      preventDefault: true,
+      requireReset: false
+    }
+  );
+
+  useHotkey(
+    '4',
+    (event) => {
+      if (!canHandleKey(event)) return;
+      appendDigit('4');
+    },
+    {
+      ignoreInputs: false,
+      preventDefault: true,
+      requireReset: false
+    }
+  );
+
+  useHotkey(
+    '5',
+    (event) => {
+      if (!canHandleKey(event)) return;
+      appendDigit('5');
+    },
+    {
+      ignoreInputs: false,
+      preventDefault: true,
+      requireReset: false
+    }
+  );
+
+  useHotkey(
+    '6',
+    (event) => {
+      if (!canHandleKey(event)) return;
+      appendDigit('6');
+    },
+    {
+      ignoreInputs: false,
+      preventDefault: true,
+      requireReset: false
+    }
+  );
+
+  useHotkey(
+    '7',
+    (event) => {
+      if (!canHandleKey(event)) return;
+      appendDigit('7');
+    },
+    {
+      ignoreInputs: false,
+      preventDefault: true,
+      requireReset: false
+    }
+  );
+
+  useHotkey(
+    '8',
+    (event) => {
+      if (!canHandleKey(event)) return;
+      appendDigit('8');
+    },
+    {
+      ignoreInputs: false,
+      preventDefault: true,
+      requireReset: false
+    }
+  );
+
+  useHotkey(
+    '9',
+    (event) => {
+      if (!canHandleKey(event)) return;
+      appendDigit('9');
+    },
+    {
+      ignoreInputs: false,
+      preventDefault: true,
+      requireReset: false
+    }
+  );
 
   const clear = useCallback(() => {
     setInternalValue('');

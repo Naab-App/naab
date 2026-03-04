@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { AnimatePresence, motion, useMotionValue } from 'motion/react';
+import { useHotkey } from '@tanstack/react-hotkeys';
 import { ClinicSwitcher } from '@/components/pages/_app/side-bar/clinic-switcher';
 import { GlobalSearch } from '@/components/pages/_app/side-bar/global-search';
 import {
@@ -76,16 +77,19 @@ export function Sidebar() {
     };
   }, [sidebar.isMobileOpen]);
 
-  useEffect(() => {
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && sidebar.isMobileOpen) {
+  useHotkey(
+    'Escape',
+    () => {
+      if (sidebar.isMobileOpen) {
         sidebar.closeMobile();
       }
-    };
-    document.addEventListener('keydown', handleEscape);
-
-    return () => document.removeEventListener('keydown', handleEscape);
-  }, [sidebar.isMobileOpen, sidebar.closeMobile]);
+    },
+    {
+      enabled: sidebar.isMobileOpen,
+      ignoreInputs: false,
+      conflictBehavior: 'allow'
+    }
+  );
 
   const mobileNavigationLinks = useNavigationLinks({
     sidebar: mobileSidebar,

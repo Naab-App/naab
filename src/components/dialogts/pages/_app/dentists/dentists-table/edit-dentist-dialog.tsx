@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ComponentProps } from 'react';
 import {
   PencilSimpleIcon,
   PercentIcon,
@@ -36,6 +36,10 @@ interface EditDentistDialogProps {
   editDentistDialog: UseEditDentistDialogHook;
 }
 
+type PopoverOutsideInteractionEvent = Parameters<
+  NonNullable<ComponentProps<typeof PopoverContent>['onInteractOutside']>
+>[0];
+
 export function EditDentistDialog(props: EditDentistDialogProps) {
   const { t } = useTranslation();
   const editDentistDialog = props.editDentistDialog;
@@ -44,6 +48,26 @@ export function EditDentistDialog(props: EditDentistDialogProps) {
     control: editDentistDialog.form.control,
     name: 'color'
   });
+  const stopOutsideInteractionPropagation = (
+    event: PopoverOutsideInteractionEvent
+  ) => {
+    event.stopPropagation();
+    event.detail?.originalEvent.stopPropagation();
+    event.detail?.originalEvent.stopImmediatePropagation();
+  };
+  const handleDialogOpenChange = (open: boolean) => {
+    if (open) {
+      return;
+    }
+
+    if (colorPickerOpen) {
+      setColorPickerOpen(false);
+
+      return;
+    }
+
+    editDentistDialog.closeDialog();
+  };
 
   if (editDentistDialog.showDeleteConfirm) {
     return (
@@ -72,7 +96,7 @@ export function EditDentistDialog(props: EditDentistDialogProps) {
   return (
     <DialogWrapper
       open={editDentistDialog.isOpen}
-      onOpenChange={editDentistDialog.closeDialog}
+      onOpenChange={handleDialogOpenChange}
       title={t('dentists.editDentistDialog.title')}
       icon={PencilSimpleIcon}
       hideFooter
@@ -105,6 +129,7 @@ export function EditDentistDialog(props: EditDentistDialogProps) {
                 <Popover
                   open={colorPickerOpen}
                   onOpenChange={setColorPickerOpen}
+                  modal
                 >
                   <PopoverTrigger asChild>
                     <button
@@ -113,7 +138,12 @@ export function EditDentistDialog(props: EditDentistDialogProps) {
                       style={{ backgroundColor: field.value }}
                     />
                   </PopoverTrigger>
-                  <PopoverContent className="w-64 p-0" align="end">
+                  <PopoverContent
+                    className="w-64 p-0"
+                    align="end"
+                    onInteractOutside={stopOutsideInteractionPropagation}
+                    onPointerDownOutside={stopOutsideInteractionPropagation}
+                  >
                     <div className="flex flex-col gap-3 p-3">
                       <HexColorPicker
                         color={field.value}

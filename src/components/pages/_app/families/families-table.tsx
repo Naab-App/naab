@@ -2,10 +2,12 @@ import { DataTablePage } from '@/components/common/data-table/data-table-page';
 import { AddFamilyDialog } from '@/components/dialogts/pages/_app/families/add-family-dialog';
 import { DeleteFamilyDialog } from '@/components/dialogts/pages/_app/families/delete-family-dialog';
 import { FamilyDetailsDialog } from '@/components/dialogts/pages/_app/families/family-details-dialog';
+import type { UseAdvancedFiltersReturn } from '@/hooks/common/use-advanced-filters';
 import type { FamiliesHook } from '@/hooks/pages/_app/families';
 
 interface FamiliesTableProps {
   families: FamiliesHook;
+  advancedFilters: UseAdvancedFiltersReturn;
   onSearchChange: (value: string) => void;
 }
 
@@ -21,6 +23,7 @@ export function FamiliesTable(props: FamiliesTableProps) {
         action={props.families.action ?? undefined}
         rowActions={props.families.rowActions}
         labels={props.families.labels}
+        advancedFilters={props.advancedFilters}
         onSearchChange={props.onSearchChange}
         tabFilter={props.families.tabFilter}
         onTabFilterChange={props.families.handleTabFilterChange}

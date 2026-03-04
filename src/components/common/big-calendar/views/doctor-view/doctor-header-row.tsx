@@ -34,7 +34,7 @@ export const DoctorHeaderRow = memo(function DoctorHeaderRow(
           <div
             key={doctor.id}
             className={cn(
-              'absolute top-0 h-14 border-t-2 px-3 py-2',
+              'absolute flex items-center top-0 h-14 px-3 py-2',
               !isLastColumn && 'border-e',
               hasNoVisits ? 'bg-muted/50' : 'bg-background-surface/50'
             )}

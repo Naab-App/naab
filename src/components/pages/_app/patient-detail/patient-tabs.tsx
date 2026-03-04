@@ -75,7 +75,7 @@ export function PatientTabs(props: PatientTabsProps) {
       className={
         isTeethDiagram
           ? 'flex flex-col h-full overflow-hidden'
-          : 'flex flex-col h-full overflow-hidden px-4 pb-4'
+          : 'flex flex-col h-full overflow-hidden px-4'
       }
     >
       <Tabs

@@ -3,6 +3,7 @@ import type { CalendarEvent } from '@/@types/common/big-calendar';
 import { useDndMonitor } from '@dnd-kit/core';
 import { addDays, addMinutes, differenceInMinutes, parseISO } from 'date-fns';
 import { EventDropIndicator } from '@/components/common/big-calendar/dnd/event-drop-indicator';
+import { useCalendarContext } from '@/components/common/big-calendar/calendar-context';
 import type { CalendarDayWindow } from '@/utils/common/big-calendar-segments';
 import { buildEventRenderSegments } from '@/utils/common/big-calendar-segments';
 
@@ -20,6 +21,7 @@ interface RangeDropOverlayLayerProps {
 }
 
 export function RangeDropOverlayLayer(props: RangeDropOverlayLayerProps) {
+  const calendar = useCalendarContext();
   const [, forceRender] = useReducer((x: number) => x + 1, 0);
   const lastRenderedRef = useRef({
     snappedDelta: 0,
@@ -122,6 +124,10 @@ export function RangeDropOverlayLayer(props: RangeDropOverlayLayerProps) {
               style={{
                 top: `${top}%`,
                 height: `${height}%`,
+                minHeight:
+                  calendar.draggedOverlayHeight > 0
+                    ? `${calendar.draggedOverlayHeight}px`
+                    : undefined,
                 left: '0%',
                 width: '100%'
               }}

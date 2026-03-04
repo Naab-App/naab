@@ -10,17 +10,35 @@ import {
   EmptyMedia,
   EmptyTitle
 } from '@/components/ui/empty';
+import { useConnectionStore } from '@/stores/connection';
+
+interface HttpError extends Error {
+  status?: number;
+}
 
 interface RouteErrorFallbackProps {
   error?: Error;
 }
 
+function isRateLimitError(error?: Error): boolean {
+  if ((error as HttpError)?.status === 429) return true;
+  if (error?.name === 'AbortError' && error.message.includes('rate limit'))
+    return true;
+
+  return false;
+}
+
 export function RouteErrorFallback(props: RouteErrorFallbackProps) {
   const { t } = useTranslation();
   const router = useRouter();
+  const connectionIssue = useConnectionStore((state) => state.issue);
+
   const isLogoutAbort =
     props.error?.name === 'AbortError' &&
     props.error.message.includes('during logout');
+
+  const isConnectionOverlayActive =
+    connectionIssue === 'backend-down' || connectionIssue === 'offline';
 
   useEffect(() => {
     if (!isLogoutAbort) {
@@ -30,7 +48,7 @@ export function RouteErrorFallback(props: RouteErrorFallbackProps) {
     void router.navigate({ to: '/sign-in', replace: true });
   }, [isLogoutAbort, router]);
 
-  if (isLogoutAbort) {
+  if (isLogoutAbort || isConnectionOverlayActive || isRateLimitError(props.error)) {
     return null;
   }
 

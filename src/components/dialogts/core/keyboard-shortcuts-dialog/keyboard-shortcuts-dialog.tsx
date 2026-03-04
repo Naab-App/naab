@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { KeyboardIcon } from '@phosphor-icons/react';
+import { useHotkey } from '@tanstack/react-hotkeys';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
@@ -7,10 +8,10 @@ import { ShortcutRow } from '@/components/dialogts/core/keyboard-shortcuts-dialo
 import { IconButton } from '@/components/ui/icon-button';
 import { Kbd, KbdGroup } from '@/components/ui/kbd';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { useKeyboardShortcut } from '@/hooks/core/keyboard-shortcuts';
 import { useIsBigCalendarPage } from '@/hooks/core/use-is-big-calendar-page';
 import { useIsTablePage } from '@/hooks/core/use-is-table-page';
 import { useIsTeethDiagramPage } from '@/hooks/core/use-is-teeth-diagram-page';
+import { useConnectionStore } from '@/stores/connection';
 import { useDialogsStore } from '@/stores/dialogs/store';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 
@@ -69,14 +70,20 @@ export function KeyboardShortcutsDialog() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const isOpen = useDialogsStore((state) => state.isOpen('keyboardShortcuts'));
+  const isCommandPaletteOpen = useDialogsStore((state) =>
+    state.isOpen('commandPalette')
+  );
   const openFn = useDialogsStore((state) => state.open);
   const closeFn = useDialogsStore((state) => state.close);
   const open = () => openFn('keyboardShortcuts');
   const close = () => closeFn('keyboardShortcuts');
+  const hasConnectionIssue = useConnectionStore((state) => Boolean(state.issue));
   const setTheme = useUserPreferencesStore((store) => store.setTheme);
   const isTablePage = useIsTablePage();
   const isBigCalendarPage = useIsBigCalendarPage();
   const isTeethDiagramPage = useIsTeethDiagramPage();
+  const areGlobalShortcutsEnabled =
+    !hasConnectionIssue && !isCommandPaletteOpen;
   const visibleGroups = useMemo(
     () =>
       isTablePage
@@ -85,34 +92,34 @@ export function KeyboardShortcutsDialog() {
     [isTablePage]
   );
 
-  useKeyboardShortcut({
-    id: 'global.keyboard-shortcuts-dialog',
-    key: '.',
-    ctrl: true,
-    preventDefault: true,
-    global: true,
-    handler: () => useDialogsStore.getState().toggle('keyboardShortcuts')
-  });
+  useHotkey(
+    { key: '.', ctrl: true },
+    () => {
+      useDialogsStore.getState().toggle('keyboardShortcuts');
+    },
+    {
+      enabled: areGlobalShortcutsEnabled,
+      preventDefault: true,
+      ignoreInputs: true
+    }
+  );
 
-  useKeyboardShortcut({
-    id: 'global.switch-clinic',
-    key: 'o',
-    ctrl: true,
-    preventDefault: true,
-    global: true,
-    handler: () => {
+  useHotkey(
+    { key: 'O', ctrl: true },
+    () => {
       useDialogsStore.getState().close('keyboardShortcuts');
       navigate({ to: '/select-clinic' });
+    },
+    {
+      enabled: areGlobalShortcutsEnabled,
+      preventDefault: true,
+      ignoreInputs: true
     }
-  });
+  );
 
-  useKeyboardShortcut({
-    id: 'global.toggle-theme',
-    key: 'm',
-    ctrl: true,
-    preventDefault: true,
-    global: true,
-    handler: () => {
+  useHotkey(
+    { key: 'M', ctrl: true },
+    () => {
       const currentTheme = useUserPreferencesStore.getState().appearance.theme;
       if (currentTheme === 'light') {
         setTheme('dark');
@@ -124,21 +131,26 @@ export function KeyboardShortcutsDialog() {
         ).matches;
         setTheme(systemPrefersDark ? 'light' : 'dark');
       }
+    },
+    {
+      enabled: areGlobalShortcutsEnabled,
+      preventDefault: true,
+      ignoreInputs: true
     }
-  });
+  );
 
-  useKeyboardShortcut({
-    id: 'global.add-patient',
-    key: 'p',
-    ctrl: true,
-    preventDefault: true,
-    global: true,
-    allowInInput: true,
-    handler: () => {
+  useHotkey(
+    { key: 'P', ctrl: true },
+    () => {
       useDialogsStore.getState().close('keyboardShortcuts');
       useDialogsStore.getState().open('addPatient');
+    },
+    {
+      enabled: areGlobalShortcutsEnabled,
+      preventDefault: true,
+      ignoreInputs: false
     }
-  });
+  );
 
   return (
     <>

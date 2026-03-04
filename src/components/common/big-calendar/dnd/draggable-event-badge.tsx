@@ -9,7 +9,8 @@ import { cn } from '@/utils/common/cn';
 
 const DRAG_ACTIVATION_DELAY = 200;
 const SCROLL_ACTIVATION_THRESHOLD = 8;
-const MIN_BADGE_HEIGHT_PX = 22;
+
+export const MIN_BADGE_HEIGHT_PX = 22;
 const MAX_RESIZE_HANDLE_HEIGHT_PX = 12;
 const MIN_RESIZE_HANDLE_HEIGHT_PX = 4;
 const MIN_DRAG_CENTER_ZONE_HEIGHT_PX = 12;

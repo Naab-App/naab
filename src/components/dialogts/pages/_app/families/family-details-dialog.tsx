@@ -645,7 +645,7 @@ function MemberRow(props: MemberRowProps) {
             iconProps={{ className: 'size-4', weight: 'regular' }}
             tooltip={t('families.dialog.removeMember')}
             onClick={props.onRemove}
-            className="size-8 text-text-tertiary hover:text-destructive hover:bg-destructive/10"
+            className="size-8 text-text-tertiary hover:text-destructive hover:bg-destructive/10 active:bg-destructive/15"
           />
         )}
       </div>

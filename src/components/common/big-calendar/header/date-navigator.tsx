@@ -26,7 +26,7 @@ export function DateNavigator() {
           className="size-9 md:size-10 xl:border-transparent xl:bg-transparent xl:hover:bg-secondary xl:active:bg-secondary-active"
           onClick={calendar.goToPrevious}
         />
-        <span className="text-base md:text-lg font-medium text-text-primary min-w-25 text-center px-2">
+        <span className="text-base md:text-lg font-medium text-text-primary min-w-32 text-center">
           {rangeText(
             calendar.view,
             calendar.selectedDate,

@@ -9,7 +9,7 @@ interface EventDropIndicatorProps {
 export function EventDropIndicator(props: EventDropIndicatorProps) {
   return (
     <div
-      className="absolute inset-x-0 h-full p-1"
+      className="absolute inset-x-0 h-full px-1"
       style={{
         top: props.snappedOffsetY,
         transform: `translateX(${props.dayOffset * 100}%)`,

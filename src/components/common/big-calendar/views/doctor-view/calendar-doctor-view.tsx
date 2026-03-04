@@ -48,7 +48,6 @@ import {
 import { cn } from '@/utils/common/cn';
 import {
   createDateInTimeZone,
-  getDateKeyInTimeZone,
   getTimePartsInTimeZone,
   getWeekdayIndexInTimeZone
 } from '@/utils/common/time-zone';
@@ -112,11 +111,6 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
     }),
     [selectedDate]
   );
-  const selectedDateKey = useMemo(
-    () =>
-      `${selectedDateParts.year}-${String(selectedDateParts.month).padStart(2, '0')}-${String(selectedDateParts.day).padStart(2, '0')}`,
-    [selectedDateParts]
-  );
   const selectedDateInTimeZone = useMemo(
     () =>
       createDateInTimeZone(
@@ -145,11 +139,6 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
   const onEventDoctorChange = calendar.onEventDoctorChange;
   const setTargetDoctorId = calendar.setTargetDoctorId;
   const canCreateInDoctorColumnRule = calendar.canCreateInDoctorColumn;
-  const isTodaySelected = useMemo(
-    () =>
-      selectedDateKey === getDateKeyInTimeZone(new Date(), selectedTimeZone),
-    [selectedDateKey, selectedTimeZone]
-  );
 
   const calculateSnappedMinutes = useCallback(
     (deltaY: number, originalStartDate: Date): number => {
@@ -593,6 +582,27 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
     sourceEventById
   ]);
 
+  const initialVisitStartMinutes = useMemo(() => {
+    if (doctorRenderSegments.length === 0) {
+      return null;
+    }
+
+    let earliestSegment = doctorRenderSegments[0];
+    let earliestSegmentTimestamp = Date.parse(earliestSegment.startDate);
+
+    for (let index = 1; index < doctorRenderSegments.length; index += 1) {
+      const segment = doctorRenderSegments[index];
+      const segmentTimestamp = Date.parse(segment.startDate);
+
+      if (segmentTimestamp < earliestSegmentTimestamp) {
+        earliestSegment = segment;
+        earliestSegmentTimestamp = segmentTimestamp;
+      }
+    }
+
+    return earliestSegment.startMinutes;
+  }, [doctorRenderSegments]);
+
   const segmentsByDoctorId = useMemo(() => {
     const result = new Map<string, CalendarEventRenderSegment[]>();
     for (const segment of doctorRenderSegments) {
@@ -882,26 +892,55 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
   }, [allDoctors.length]);
 
   useEffect(() => {
-    if (!selectedDateKey || !selectedTimeZone) {
+    if (!selectedTimeZone) {
       return;
     }
     hasScrolledToNow.current = false;
-  }, [selectedDateKey, selectedTimeZone]);
+  }, [selectedTimeZone]);
 
   useEffect(() => {
-    if (hasScrolledToNow.current || !isTodaySelected || !viewportElement)
+    if (hasScrolledToNow.current || !viewportElement) {
       return;
+    }
+    if (initialVisitStartMinutes === null && calendar.events.length === 0) {
+      return;
+    }
 
-    const currentHour = getTimePartsInTimeZone(
+    const fallbackTimeParts = getTimePartsInTimeZone(
       new Date(),
       selectedTimeZone
-    ).hour;
-    const targetHour = Math.max(0, currentHour - 1);
-    const scrollTop = targetHour * pixelsPerHour;
+    );
+    const fallbackMinutes = Math.max(
+      0,
+      (fallbackTimeParts.hour - 1) * 60 + fallbackTimeParts.minute
+    );
+    const targetMinutes = initialVisitStartMinutes ?? fallbackMinutes;
+    const firstVisibleMinute = earliestEventHour * 60;
+    const minutesFromTop = Math.max(0, targetMinutes - firstVisibleMinute);
+    const rowViewportHeight = Math.max(
+      0,
+      viewportElement.clientHeight - DOCTOR_HEADER_HEIGHT
+    );
+    const targetScrollTop =
+      (minutesFromTop / 60) * pixelsPerHour - rowViewportHeight / 2;
+    const maxScrollTop = Math.max(
+      0,
+      viewportElement.scrollHeight - viewportElement.clientHeight
+    );
 
-    viewportElement.scrollTop = scrollTop;
+    viewportElement.scrollTop = Math.min(
+      maxScrollTop,
+      Math.max(0, targetScrollTop)
+    );
     hasScrolledToNow.current = true;
-  }, [isTodaySelected, selectedTimeZone, viewportElement, pixelsPerHour]);
+  }, [
+    calendar.events.length,
+    earliestEventHour,
+    initialVisitStartMinutes,
+    pixelsPerHour,
+    selectedTimeZone,
+    viewportElement
+  ]);
 
   if (allDoctors.length === 0) {
     const emptyOverride = calendar.renderers?.doctorViewEmptyState;
@@ -942,7 +981,7 @@ const CalendarDoctorViewInner = function CalendarDoctorViewInner() {
             className="flex flex-col"
             style={{ minWidth: `${TIME_COLUMN_WIDTH + totalColumnsWidth}px` }}
           >
-            <div className="sticky top-0 z-20 flex border-b bg-background">
+            <div className="sticky top-0 z-20 flex border-b border-border/80 bg-background">
               <div
                 className="sticky start-0 z-30 h-14 shrink-0 border-e bg-background"
                 style={{ width: `${TIME_COLUMN_WIDTH}px` }}

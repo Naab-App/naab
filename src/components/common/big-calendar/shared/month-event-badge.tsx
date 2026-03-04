@@ -66,16 +66,46 @@ type BadgeHeightTier = 'tiny' | 'small' | 'medium' | 'large';
 type BadgeLayout = 'full' | 'compact' | 'minimal';
 
 function resolveBadgeHeightTier(height: number): BadgeHeightTier {
-  if (height <= 28) return 'tiny';
-  if (height <= 46) return 'small';
-  if (height <= 78) return 'medium';
+  if (height <= 24) return 'tiny';
+  if (height <= 34) return 'small';
+  if (height <= 58) return 'medium';
 
   return 'large';
 }
 
-function resolveBadgeLayout(heightTier: BadgeHeightTier): BadgeLayout {
-  if (heightTier === 'large') return 'full';
-  if (heightTier === 'medium') return 'compact';
+function resolveBadgeLayout(params: {
+  height: number;
+  width: number;
+  showPersonBadge: boolean;
+  heightTier: BadgeHeightTier;
+}): BadgeLayout {
+  if (params.height <= 0 || params.width <= 0) {
+    if (params.heightTier === 'large') {
+      return 'full';
+    }
+    if (params.heightTier === 'medium') {
+      return params.showPersonBadge ? 'compact' : 'full';
+    }
+
+    return 'minimal';
+  }
+
+  if (params.heightTier === 'tiny') {
+    return 'minimal';
+  }
+
+  const minFullHeight = params.showPersonBadge ? 64 : 42;
+  const minCompactHeight = params.showPersonBadge ? 34 : 28;
+  const minFullWidth = params.showPersonBadge ? 128 : 84;
+  const minCompactWidth = params.showPersonBadge ? 96 : 72;
+
+  if (params.height >= minFullHeight && params.width >= minFullWidth) {
+    return 'full';
+  }
+
+  if (params.height >= minCompactHeight && params.width >= minCompactWidth) {
+    return 'compact';
+  }
 
   return 'minimal';
 }
@@ -115,6 +145,7 @@ export const MonthEventBadge = memo(function MonthEventBadge(
   const isSelected = calendar.isEventSelected(props.event.id);
   const badgeRef = useRef<HTMLDivElement>(null);
   const [heightTier, setHeightTier] = useState<BadgeHeightTier>('large');
+  const [badgeSize, setBadgeSize] = useState({ height: 0, width: 0 });
 
   const isDraggingRef = useRef(isDragging);
   const wasDraggingRef = useRef(isDragging);
@@ -123,8 +154,13 @@ export const MonthEventBadge = memo(function MonthEventBadge(
   const measureTierFromRef = useCallback(() => {
     const element = badgeRef.current;
     if (!element) return;
-    const nextTier = resolveBadgeHeightTier(element.clientHeight);
+    const height = element.clientHeight;
+    const width = element.clientWidth;
+    const nextTier = resolveBadgeHeightTier(height);
     setHeightTier((prev) => (prev === nextTier ? prev : nextTier));
+    setBadgeSize((prev) =>
+      prev.height === height && prev.width === width ? prev : { height, width }
+    );
   }, []);
 
   useEffect(() => {
@@ -292,7 +328,13 @@ export const MonthEventBadge = memo(function MonthEventBadge(
     );
   }
 
-  const layout = resolveBadgeLayout(heightTier);
+  const showPersonBadge = props.showPersonBadge ?? calendar.view !== 'doctor';
+  const layout = resolveBadgeLayout({
+    height: badgeSize.height,
+    width: badgeSize.width,
+    showPersonBadge,
+    heightTier
+  });
   const isCondensedLayout = layout !== 'full';
   const isVerySmall = heightTier === 'tiny';
   const isSmall = heightTier === 'small';
@@ -354,7 +396,6 @@ export const MonthEventBadge = memo(function MonthEventBadge(
     ? 'text-slate-500 dark:text-slate-400'
     : 'text-text-secondary';
 
-  const showPersonBadge = props.showPersonBadge ?? calendar.view !== 'doctor';
   const showDragHoverIndicator = props.showDragHoverIndicator ?? true;
 
   const topEndIcon = isReadOnly ? (

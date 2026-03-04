@@ -1,6 +1,7 @@
 import * as React from 'react';
 import * as ReactDOM from 'react-dom';
 import { WarningCircleIcon } from '@phosphor-icons/react';
+import { useHotkey } from '@tanstack/react-hotkeys';
 import { useTranslation } from 'react-i18next';
 import { DateTimeInput } from '@/components/common/date-time-input/date-time-input';
 import { CalendarPicker } from '@/components/common/date-time-picker/calendar-picker';
@@ -245,23 +246,21 @@ export function DateTimePicker(props: DateTimePickerProps) {
     }
   }, [open, triggerRef, mode, showDuration]);
 
-  React.useEffect(() => {
-    if (!open) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        e.stopPropagation();
-        if (isChecking) return;
-        setConflictError(null);
-        onOpenChange(false);
-      }
-    };
-    document.addEventListener('keydown', handleKeyDown, true);
-
-    return () => {
-      document.removeEventListener('keydown', handleKeyDown, true);
-    };
-  }, [open, onOpenChange, isChecking]);
+  useHotkey(
+    'Escape',
+    () => {
+      if (isChecking) return;
+      setConflictError(null);
+      onOpenChange(false);
+    },
+    {
+      enabled: open,
+      preventDefault: true,
+      stopPropagation: true,
+      ignoreInputs: false,
+      conflictBehavior: 'allow'
+    }
+  );
 
   const handleBackdropClick = React.useCallback(() => {
     if (isChecking) return;

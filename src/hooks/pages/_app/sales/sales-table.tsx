@@ -454,6 +454,9 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
           Boolean(invoice.patientId && invoice.visitId);
         const canExpandRow = canExpand(invoice);
         const expanded = expandedRows.has(invoice.id);
+        const hasSubTableItems =
+          (invoice.payments?.length ?? 0) > 0;
+        const showExpandedIcon = expanded && hasSubTableItems;
 
         return [
           ...(canOpenVisit
@@ -480,7 +483,7 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
           {
             key: 'togglePayments',
             label: t('sales.table.actions.togglePayments'),
-            icon: expanded ? (
+            icon: showExpandedIcon ? (
               <CaretDownIcon className="size-5" weight="bold" />
             ) : (
               <CaretRightIcon className="size-5 rtl:rotate-180" weight="bold" />

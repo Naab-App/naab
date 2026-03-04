@@ -103,7 +103,7 @@ export function PaymentHistoryRow(props: PaymentHistoryRowProps) {
                     <IconButton
                       variant="ghost"
                       size="equal"
-                      className="size-6 text-text-secondary hover:text-secondary-foreground hover:bg-secondary/50"
+                      className="size-6 p-0 text-text-secondary hover:text-secondary-foreground hover:bg-secondary/50"
                       onClick={(e) => {
                         e.stopPropagation();
                         props.onUpdateAmount?.(payment.id);
@@ -124,7 +124,7 @@ export function PaymentHistoryRow(props: PaymentHistoryRowProps) {
                     <IconButton
                       variant="ghost"
                       size="equal"
-                      className="size-6 text-text-secondary hover:text-destructive hover:bg-destructive/10"
+                      className="size-6 p-0 text-text-secondary hover:text-destructive hover:bg-destructive/10 active:bg-destructive/15"
                       onClick={(e) => {
                         e.stopPropagation();
                         props.onRefund?.(payment.id);

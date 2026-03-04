@@ -162,7 +162,7 @@ function DialogListContent<T extends { id: string }>(
       <div className="mx-4 border-b border-border-subtle" />
       <div
         ref={setScrollElement}
-        className="flex-1 min-h-0 overflow-y-auto overscroll-contain"
+        className="flex-1 min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain max-h-[408px]"
       >
         {props.isLoading ? (
           <div className="flex items-center justify-center py-12">
@@ -213,7 +213,7 @@ function DialogListContent<T extends { id: string }>(
                     onClick={() => props.onSelect(item)}
                     disabled={props.optimisticId !== null}
                     style={itemStyle}
-                    className="absolute inset-x-1 top-0 flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 transition-colors hover:bg-secondary/40 disabled:cursor-default"
+                    className="absolute inset-x-1 top-0 flex min-w-0 cursor-pointer items-center gap-3 overflow-hidden rounded-lg px-3 py-2 transition-colors hover:bg-secondary/40 disabled:cursor-default"
                   >
                     {itemContent}
                   </button>

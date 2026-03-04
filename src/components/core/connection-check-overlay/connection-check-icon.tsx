@@ -1,4 +1,4 @@
-import { CloudSlashIcon, GearIcon, WifiSlashIcon } from '@phosphor-icons/react';
+import { ClockCountdownIcon, CloudSlashIcon, GearIcon, WifiSlashIcon } from '@phosphor-icons/react';
 import { motion } from 'motion/react';
 import type { ConnectionIssue } from '@/stores/connection';
 
@@ -18,7 +18,12 @@ interface ConnectionCheckIconProps {
 }
 
 export function ConnectionCheckIcon(props: ConnectionCheckIconProps) {
-  const Icon = props.issue === 'offline' ? WifiSlashIcon : CloudSlashIcon;
+  const Icon =
+    props.issue === 'offline'
+      ? WifiSlashIcon
+      : props.issue === 'rate-limited'
+        ? ClockCountdownIcon
+        : CloudSlashIcon;
 
   return (
     <div className="relative mb-6">

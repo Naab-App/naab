@@ -103,7 +103,7 @@ export function PendingUploadRow(props: PendingUploadRowProps) {
         className={cn(
           'size-8 p-0',
           isUploaded
-            ? 'text-text-secondary hover:text-destructive hover:bg-destructive/10'
+            ? 'text-text-secondary hover:text-destructive hover:bg-destructive/10 active:bg-destructive/15'
             : 'text-text-secondary hover:text-text-primary'
         )}
         onClick={props.onRemove}

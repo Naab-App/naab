@@ -7,6 +7,7 @@ import {
   i18n,
   resolveLocale
 } from '@/integrations/i18n/config';
+import { syncDocumentMeta } from '@/integrations/i18n/document-meta';
 import { setRouterInstance } from '@/lib/router';
 import { scheduleAfterFirstPaint } from '@/lib/schedule-after-first-paint';
 import { routeTree } from '@/routeTree.gen';
@@ -168,6 +169,8 @@ function applyInitialDocumentLocale() {
   if (document.body) {
     document.body.dir = direction;
   }
+
+  syncDocumentMeta(i18n.resolvedLanguage ?? i18n.language);
 }
 
 async function preloadInitialLocale() {

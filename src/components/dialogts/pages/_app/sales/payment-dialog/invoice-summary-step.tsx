@@ -37,27 +37,27 @@ export function InvoiceSummaryStep(props: InvoiceSummaryStepProps) {
           : undefined
       }
     >
-      <div className="flex flex-col gap-4 px-6 py-4 max-h-[70vh] overflow-y-auto">
-        <div className="flex items-start justify-between pb-3 border-b border-border-subtle">
-          <div>
+      <div className="flex flex-col gap-4 px-6 py-4">
+        <div className="flex items-start justify-between gap-4 pb-3 border-b border-border-subtle">
+          <div className="min-w-0 flex-1">
             <p className="text-xs text-text-secondary mb-0.5">
               {t('sales.paymentDialog.billTo')}
             </p>
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="text-text-primary text-sm font-medium">
+            <div className="flex min-w-0 items-center gap-2">
+              <p className="min-w-0 flex-1 truncate text-text-primary text-sm font-medium">
                 {props.billToName}
               </p>
               {props.isBillingToFamilyHead ? (
                 <Badge
                   variant="warning"
-                  className="h-5 rounded-full px-2 text-[10px] font-semibold"
+                  className="h-5 shrink-0 rounded-full px-2 text-[10px] font-semibold"
                 >
                   {t('sales.paymentDialog.familyHeadBadge')}
                 </Badge>
               ) : null}
             </div>
           </div>
-          <div className="text-end">
+          <div className="shrink-0 text-end">
             <p className="text-xs text-text-secondary mb-0.5">
               {t('sales.paymentDialog.billDate')}
             </p>

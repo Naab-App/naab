@@ -216,7 +216,7 @@ function countRulesInGroup(group: FilterGroup): number {
   let count = 0;
   for (const item of group.items) {
     if (item.type === 'rule') {
-      if (item.field && item.operator) {
+      if (isRuleValid(item)) {
         count++;
       }
     } else {
@@ -427,12 +427,15 @@ function createAdvancedFiltersController(
   const listeners = new Set<StoreListener>();
   const hasInitialRoot =
     initialRoot !== undefined && initialRoot.items.length > 0;
+  const initialSerializedFilter = hasInitialRoot
+    ? serializeFilterForBackend(initialRoot)
+    : undefined;
   let state: AdvancedFiltersState = {
     draftRoot: hasInitialRoot ? initialRoot : createRootGroup(),
     appliedRoot: hasInitialRoot
       ? cloneRootGroup(initialRoot)
       : createRootGroup(),
-    isActive: hasInitialRoot,
+    isActive: initialSerializedFilter !== undefined,
     fields: initialFields,
     savedFilter: null
   };
@@ -496,7 +499,17 @@ function createAdvancedFiltersController(
       return state.savedFilter;
     },
     initialize() {
-      void 0;
+      setState((previousState) => {
+        const nextDraftRoot = cloneRootGroup(previousState.appliedRoot);
+        if (areGroupsEqual(nextDraftRoot, previousState.draftRoot)) {
+          return previousState;
+        }
+
+        return {
+          ...previousState,
+          draftRoot: nextDraftRoot
+        };
+      });
     },
     addRule(groupId: string) {
       updateDraftRoot((previousRoot) =>
@@ -583,10 +596,8 @@ function createAdvancedFiltersController(
     },
     loadFilter(root: FilterGroup, saved: SavedFilterRef) {
       const nextAppliedRoot = cloneRootGroup(root);
-      const isActive = nextAppliedRoot.items.length > 0;
-      const serializedFilter = isActive
-        ? serializeFilterForBackend(nextAppliedRoot)
-        : undefined;
+      const serializedFilter = serializeFilterForBackend(nextAppliedRoot);
+      const isActive = serializedFilter !== undefined;
 
       setState((previousState) => ({
         ...previousState,
@@ -599,10 +610,8 @@ function createAdvancedFiltersController(
     },
     apply() {
       const nextAppliedRoot = cloneRootGroup(state.draftRoot);
-      const isActive = nextAppliedRoot.items.length > 0;
-      const serializedFilter = isActive
-        ? serializeFilterForBackend(nextAppliedRoot)
-        : undefined;
+      const serializedFilter = serializeFilterForBackend(nextAppliedRoot);
+      const isActive = serializedFilter !== undefined;
 
       setState((previousState) => ({
         ...previousState,

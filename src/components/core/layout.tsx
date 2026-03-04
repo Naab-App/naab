@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { scheduleAfterFirstPaint } from '@/lib/schedule-after-first-paint';
 import { useRouterState } from '@tanstack/react-router';
-import { ConnectionCheckOverlay } from '@/components/core/connection-check-overlay/connection-check-overlay';
 import { DeferredLayoutManagers } from '@/components/core/deferred-layout-managers';
 import { Toaster } from '@/components/ui/sonner';
 import { getRouteType } from '@/constants/core/route-config';
@@ -27,13 +26,9 @@ export function Layout() {
 
   return (
     <>
-      <ConnectionCheckOverlay />
-      {!isAuthRoute && (
-        <>
-          <Toaster />
-          {isLayoutManagersReady ? <DeferredLayoutManagers /> : null}
-        </>
-      )}
+      <Toaster />
+      {!isAuthRoute &&
+        (isLayoutManagersReady ? <DeferredLayoutManagers /> : null)}
     </>
   );
 }

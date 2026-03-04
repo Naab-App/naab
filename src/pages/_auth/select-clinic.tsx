@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useHotkey } from '@tanstack/react-hotkeys';
 import { AuthPageWrapper } from '@/components/pages/_auth/auth-page-wrapper';
 import { ClinicList } from '@/components/pages/_auth/select-clinic/clinic-list';
 import { PageFooter } from '@/components/pages/_auth/select-clinic/page-footer';
@@ -8,12 +8,9 @@ import { useSelectClinic } from '@/hooks/pages/_auth/select-clinic';
 export function SelectClinicPage() {
   const selectClinic = useSelectClinic();
 
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Enter') {
-        return;
-      }
-
+  useHotkey(
+    'Enter',
+    (event) => {
       const active = document.activeElement;
       if (
         active instanceof HTMLButtonElement ||
@@ -23,16 +20,14 @@ export function SelectClinicPage() {
         return;
       }
 
-      if (selectClinic.canContinue) {
-        event.preventDefault();
-        selectClinic.handleContinue();
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectClinic.canContinue, selectClinic.handleContinue]);
+      event.preventDefault();
+      selectClinic.handleContinue();
+    },
+    {
+      enabled: selectClinic.canContinue,
+      ignoreInputs: false
+    }
+  );
 
   return (
     <AuthPageWrapper>

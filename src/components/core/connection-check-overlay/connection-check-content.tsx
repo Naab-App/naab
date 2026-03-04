@@ -13,7 +13,12 @@ export function ConnectionCheckContent(props: ConnectionCheckContentProps) {
   const { t } = useTranslation();
   const checkHealth = api.health.hooks.useCheckHealth();
   const isOffline = props.issue === 'offline';
-  const translationKey = isOffline ? 'common.offline' : 'common.backendDown';
+  const translationKey =
+    props.issue === 'offline'
+      ? 'common.offline'
+      : props.issue === 'rate-limited'
+        ? 'common.rateLimited'
+        : 'common.backendDown';
 
   return (
     <motion.div

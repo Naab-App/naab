@@ -1,4 +1,4 @@
-import { getEndpointErrorKey } from '@/config/api-errors';
+import { getDefaultErrorKey, getEndpointErrorKey } from '@/config/api-errors';
 import { i18n } from '@/integrations/i18n/config';
 import { ApiError } from '@/lib/errors/api-error';
 import {
@@ -54,6 +54,16 @@ function getTranslatedMessage(apiError: ApiError): string {
     }
   }
 
+  if (status) {
+    const defaultKey = getDefaultErrorKey(status);
+    if (defaultKey) {
+      const translated = t(defaultKey);
+      if (translated && translated !== defaultKey) {
+        return translated;
+      }
+    }
+  }
+
   const translated = getErrorTranslation(t, code);
   if (translated && translated !== t(DEFAULT_ERROR_MESSAGE)) {
     return translated;
@@ -68,6 +78,11 @@ function getTranslatedMessage(apiError: ApiError): string {
 
   return t(DEFAULT_ERROR_MESSAGE);
 }
+
+function isRateLimitStatus(apiError: ApiError): boolean {
+  return apiError.getStatus() === 429 || apiError.isRateLimitError();
+}
+
 
 function getFieldForErrorCode(code: string): string | undefined {
   return ERROR_CODE_TO_DEFAULT_FIELD[code];
@@ -137,6 +152,11 @@ export function handleApiError<
     }
   }
   const translatedMessage = getTranslatedMessage(apiError);
+
+  if (isRateLimitStatus(apiError)) {
+    return;
+  }
+
   toast.error(translatedMessage);
 }
 

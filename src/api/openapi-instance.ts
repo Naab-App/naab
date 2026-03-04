@@ -100,6 +100,12 @@ function extractEndpoint(input: RequestInfo): string {
   }
 }
 
+function isHealthEndpoint(input: RequestInfo): boolean {
+  const url = typeof input === 'string' ? input : input.url;
+
+  return url.includes('/api/v1/health');
+}
+
 function isNetworkError(error: unknown): boolean {
   if (error instanceof TypeError) {
     const message = error.message.toLowerCase();
@@ -266,6 +272,11 @@ const customFetch = async (
     throw new DOMException('Request aborted during logout', 'AbortError');
   }
 
+  const { issue: currentIssue } = useConnectionStore.getState();
+  if (currentIssue === 'rate-limited' && !isHealthEndpoint(input)) {
+    throw new DOMException('Request blocked: rate limit active', 'AbortError');
+  }
+
   const requestInit: RequestInit = {
     ...withCsrfHeader(input, init),
     credentials: 'include'
@@ -291,11 +302,16 @@ const customFetch = async (
   }
 
   const { issue, setIssue } = useConnectionStore.getState();
-  if (issue === 'backend-down') {
+  if (issue === 'backend-down' || issue === 'rate-limited') {
     setIssue(null);
   }
 
   if (!res.ok) {
+    if (res.status === 429) {
+      setIssue('rate-limited');
+      throw new DOMException('Request rate limited', 'AbortError');
+    }
+
     if (res.status === 401 && !isRetry && !isOnAuthRoute()) {
       const sessionValid = await verifySession();
       if (sessionValid) {

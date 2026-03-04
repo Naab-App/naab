@@ -133,7 +133,7 @@ export function TabPatientInformation(props: TabPatientInformationProps) {
   return (
     <>
       <GlobalDropOverlay globalDropOverlay={globalDropOverlay} />
-      <div className="flex min-w-0 flex-col overflow-y-auto overflow-x-hidden flex-1 min-h-0 px-0.5 py-4">
+      <div className="flex min-w-0 flex-col overflow-y-auto overflow-x-hidden flex-1 min-h-0 px-0.5 pt-4">
         <section className="flex flex-col gap-3">
           <InformationSection
             icon={

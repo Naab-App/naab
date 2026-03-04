@@ -1,7 +1,7 @@
 import type { SignInFormSchema } from '@/schemas/pages/_auth/sign-in';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { GoogleLogo } from '@/assets/pages/_auth/sign-in';
+import { GoogleIcon } from '@/assets/pages/_auth/sign-in';
 import { Form } from '@/components/common/form-wrapper';
 import { PasswordInput } from '@/components/common/password-input/password-input';
 import { Button } from '@/components/ui/button';
@@ -108,10 +108,9 @@ export function FormContent(props: FormContentProps) {
           variant="outline"
           size="lgp"
           prefixIcon={
-            <img
-              src={GoogleLogo}
-              alt={t('signIn.formContent.googleLogoAlt')}
-              className="size-5"
+            <GoogleIcon
+              size={20}
+              aria-label={t('signIn.formContent.googleLogoAlt')}
             />
           }
           className="w-full text-[14px]"
@@ -127,13 +126,12 @@ export function FormContent(props: FormContentProps) {
         type="button"
         variant="outline"
         size="lgp"
-        prefixIcon={
-          <img
-            src={FacebookLogo}
-            alt={t('signIn.formContent.facebookLogoAlt')}
-            className="size-5"
-          />
-        }
+prefixIcon={
+            <FacebookIcon
+              size={20}
+              aria-label={t('signIn.formContent.facebookLogoAlt')}
+            />
+          }
         className="text-[14px]"
         weight="medium"
         disabled={isLoading}

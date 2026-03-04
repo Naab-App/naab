@@ -43,9 +43,7 @@ export async function executeClinicSwitch(
     throw new Error('Failed to activate clinic');
   }
 
-  if (!skipRouterInvalidate) {
-    await clearQueryCacheExceptAuth(queryClient);
-  }
+  await clearQueryCacheExceptAuth(queryClient);
 
   await queryClient.invalidateQueries({
     queryKey: api.permissions.keys.all

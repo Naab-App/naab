@@ -20,7 +20,7 @@ export function AllergiesSection(props: AllergiesSectionProps) {
   );
 
   return (
-    <section className="flex min-w-0 flex-col gap-3 overflow-hidden">
+    <section className="flex min-w-0 flex-col gap-3">
       <InformationSection
         icon={
           <WarningDiamondIcon

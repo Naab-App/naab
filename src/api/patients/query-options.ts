@@ -1,4 +1,7 @@
-import { queryOptions as tanstackQueryOptions } from '@tanstack/react-query';
+import {
+  infiniteQueryOptions,
+  queryOptions as tanstackQueryOptions
+} from '@tanstack/react-query';
 import { GC_TIME, STALE_TIME } from '../common/constants';
 import { keys } from './keys';
 import { functions } from './requests';
@@ -7,6 +10,8 @@ import type {
   GetPatientsSummaryQueryParams,
   GetToothHistoryQueryParams
 } from './types';
+
+const PATIENTS_SUMMARY_PAGE_SIZE = 20;
 
 export const queryOptions = {
   list: (params?: GetPatientsQueryParams) =>
@@ -43,11 +48,27 @@ export const queryOptions = {
       queryFn: () => functions.getToothHistory(patientId, params),
       staleTime: STALE_TIME.LONG,
       gcTime: GC_TIME.LONG
+    }),
+  infiniteSummary: (params: { search?: string; limit?: number }) =>
+    infiniteQueryOptions({
+      queryKey: keys.infiniteSummary(params),
+      queryFn: ({ pageParam }) =>
+        functions.getPatientsSummary({
+          search: params.search || undefined,
+          page: pageParam,
+          limit: params.limit ?? PATIENTS_SUMMARY_PAGE_SIZE
+        }),
+      initialPageParam: 1,
+      getNextPageParam: (lastPage) =>
+        lastPage.meta.hasNextPage ? lastPage.meta.page + 1 : undefined,
+      staleTime: STALE_TIME.DEFAULT,
+      gcTime: GC_TIME.DEFAULT
     })
 };
 
 export const patientsListQueryOptions = queryOptions.list;
 export const patientsSummaryQueryOptions = queryOptions.summary;
+export const patientsInfiniteSummaryQueryOptions = queryOptions.infiniteSummary;
 export const patientDetailQueryOptions = queryOptions.detail;
 export const patientDentistsQueryOptions = queryOptions.dentists;
 export const toothHistoryQueryOptions = queryOptions.toothHistory;

@@ -21,7 +21,7 @@ export function ensureQueryDataWithRevalidation<
 >(options: EnsureQueryDataOptions<TQueryFnData, TError, TData, TQueryKey>) {
   return queryClient.ensureQueryData({
     ...options,
-    revalidateIfStale: false
+    revalidateIfStale: options.revalidateIfStale ?? true
   });
 }
 

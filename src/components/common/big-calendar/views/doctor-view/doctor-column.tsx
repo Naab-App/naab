@@ -6,6 +6,7 @@ import type {
 } from '@/@types/common/big-calendar';
 import { DraggableEventBadge } from '@/components/common/big-calendar/dnd/draggable-event-badge';
 import {
+  DEFAULT_PIXELS_PER_HOUR,
   CLICK_SLOTS_PER_HOUR,
   CLICK_SLOT_MINUTES,
   MINUTES_PER_SNAP,
@@ -96,6 +97,8 @@ interface TimeSlotGridProps {
 
 const TimeSlotGrid = memo(function TimeSlotGrid(props: TimeSlotGridProps) {
   const { canCreateInThisColumn, onTimeSlotClick, doctorId } = props;
+  const showHalfHourDivider =
+    props.pixelsPerHour > DEFAULT_PIXELS_PER_HOUR * 0.3;
   const handleClick = useCallback(
     (hour: number, minute: number) => {
       if (!canCreateInThisColumn) return;
@@ -124,7 +127,7 @@ const TimeSlotGrid = memo(function TimeSlotGrid(props: TimeSlotGridProps) {
             }}
           >
             {hourIndex !== 0 && (
-              <div className="pointer-events-none absolute inset-x-0 top-0 border-b" />
+              <div className="pointer-events-none absolute inset-x-0 top-0 border-b border-border/60" />
             )}
             {CLICK_SLOT_MINUTES.map((minute) => {
               const slotMinute = hour * 60 + minute;
@@ -136,9 +139,7 @@ const TimeSlotGrid = memo(function TimeSlotGrid(props: TimeSlotGridProps) {
                   key={minute}
                   className={cn(
                     'absolute inset-x-0 transition-[top,height] duration-200 ease-out',
-                    isClickable
-                      ? 'cursor-pointer hover:bg-accent/50 active:bg-accent/50'
-                      : 'cursor-default'
+                    isClickable ? 'cursor-pointer' : 'cursor-default'
                   )}
                   style={{
                     top: `${(minute / 60) * props.pixelsPerHour}px`,
@@ -150,7 +151,9 @@ const TimeSlotGrid = memo(function TimeSlotGrid(props: TimeSlotGridProps) {
                 />
               );
             })}
-            <div className="pointer-events-none absolute inset-x-0 top-1/2 border-b border-dashed opacity-30" />
+            {showHalfHourDivider && (
+              <div className="pointer-events-none absolute inset-x-0 top-1/2 border-b border-dashed border-border" />
+            )}
           </div>
         );
       })}

@@ -13,7 +13,6 @@ import { useTranslation } from 'react-i18next';
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/create-clinic';
 import { useSession } from '@/hooks/common/use-session';
 import { useDialogsStore } from '@/stores/dialogs/store';
-import { clearQueryCacheExceptAuth } from '@/utils/common/clear-query-cache-except-auth';
 import {
   handleApiError,
   handleFormApiError
@@ -65,7 +64,6 @@ export function useCreateClinic() {
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   const getClinics = api.clinics.hooks.useGetClinics();
-  const userInvitations = api.clinics.hooks.useListUserInvitations();
 
   useEffect(() => {
     const pendingId = sessionStorage.getItem('pendingInvitationId');
@@ -75,12 +73,9 @@ export function useCreateClinic() {
     }
   }, [router]);
 
-  const hasExistingClinics = (getClinics.data?.length ?? 0) > 0;
-  const hasPendingInvitations =
-    (userInvitations.data?.filter((inv) => inv.status === 'pending').length ??
-      0) > 0;
-  const canGoToSelectClinic =
-    (hasExistingClinics || hasPendingInvitations) && !isNavigating;
+  const clinicsCount = getClinics.data?.length ?? 0;
+  const hasExistingClinics = clinicsCount > 0;
+  const canGoToSelectClinic = hasExistingClinics && !isNavigating;
 
   const handleGoToSelectClinic = () => {
     router.navigate({ to: '/select-clinic' });
@@ -128,8 +123,6 @@ export function useCreateClinic() {
               skipRouterInvalidate: true
             });
 
-            await clearQueryCacheExceptAuth(queryClient);
-            router.clearCache();
             closeDialog('mobileSidebar');
             router.navigate({ to: '/dashboard', replace: true });
           } catch (error) {
@@ -164,6 +157,7 @@ export function useCreateClinic() {
     isValid,
     isLoading,
     profile,
+    clinicsCount,
     canGoToSelectClinic,
     handleGoToSelectClinic
   };

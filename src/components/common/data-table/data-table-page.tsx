@@ -14,6 +14,7 @@ import type {
   DataTableTabsConfig
 } from '@/@types/common/data-table';
 import type { Icon } from '@phosphor-icons/react';
+import { useHotkey } from '@tanstack/react-hotkeys';
 import type { ColumnDef, SortingState } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { DataTableActionBar } from '@/components/common/data-table/data-table-action-bar';
@@ -35,8 +36,9 @@ import {
   useMobileInfiniteScroll
 } from '@/hooks/common/use-mobile-infinite-scroll';
 import { useTableAdvancedFilters } from '@/hooks/common/use-table-advanced-filters';
-import { useKeyboardShortcut } from '@/hooks/core/keyboard-shortcuts';
+import { useConnectionStore } from '@/stores/connection';
 import { useDataTablePageStore } from '@/stores/data-table-page';
+import { useDialogsStore } from '@/stores/dialogs/store';
 import { cn } from '@/utils/common/cn';
 
 interface DataTablePageLabels {
@@ -90,7 +92,12 @@ interface DataTablePageProps<TData, TValue, TTab extends string = string> {
   filterFields?: FilterFieldDefinition[];
   advancedFilters?: UseAdvancedFiltersReturn;
   minVisibleColumns?: number;
+  minVisibleRows?: number;
+  rowHeight?: number;
 }
+
+const DEFAULT_TABLE_ROW_HEIGHT = 45;
+const TABLE_HEADER_HEIGHT = 50;
 
 function getColumnId<TData, TValue>(column: ColumnDef<TData, TValue>): string {
   if ('accessorKey' in column && column.accessorKey) {
@@ -116,6 +123,11 @@ function DataTablePageInner<
   const unregisterDataTablePage = useDataTablePageStore(
     (state) => state.unregister
   );
+  const hasConnectionIssue = useConnectionStore((state) => Boolean(state.issue));
+  const isCommandPaletteOpen = useDialogsStore((state) =>
+    state.isOpen('commandPalette')
+  );
+  const areTableShortcutsEnabled = !hasConnectionIssue && !isCommandPaletteOpen;
 
   useEffect(() => {
     registerDataTablePage();
@@ -123,26 +135,37 @@ function DataTablePageInner<
     return unregisterDataTablePage;
   }, [registerDataTablePage, unregisterDataTablePage]);
 
-  useKeyboardShortcut({
-    id: 'data-table.focus-search',
-    key: 'f',
-    mod: true,
-    preventDefault: true,
-    allowInInput: true,
-    handler: () => {
+  useHotkey(
+    'Mod+F',
+    () => {
+      const dialogsStore = useDialogsStore.getState();
+      if (dialogsStore.hasOpenDialogs()) {
+        dialogsStore.closeAll();
+      }
       useDataTablePageStore.getState().focusSearch?.();
+    },
+    {
+      enabled: areTableShortcutsEnabled,
+      preventDefault: true,
+      ignoreInputs: false
     }
-  });
+  );
 
-  useKeyboardShortcut({
-    id: 'data-table.toggle-page-size',
-    key: '/',
-    mod: true,
-    preventDefault: true,
-    handler: () => {
+  useHotkey(
+    'Mod+/',
+    () => {
+      const dialogsStore = useDialogsStore.getState();
+      if (dialogsStore.hasOpenDialogs()) {
+        dialogsStore.closeAll();
+      }
       useDataTablePageStore.getState().togglePageSizeSelector?.();
+    },
+    {
+      enabled: areTableShortcutsEnabled,
+      preventDefault: true,
+      ignoreInputs: true
     }
-  });
+  );
 
   const isDataFetching = props.isFetching ?? props.isLoading ?? false;
   const hasCompletedInitialLoad = useRef(false);
@@ -219,6 +242,19 @@ function DataTablePageInner<
     : internalFilters.data;
   const advancedFilters =
     props.advancedFilters ?? internalFilters.advancedFilters;
+  const minVisibleRows = Math.max(props.minVisibleRows ?? 0, 0);
+  const effectiveRowHeight = Math.max(
+    props.rowHeight ?? DEFAULT_TABLE_ROW_HEIGHT,
+    1
+  );
+  const minVisibleDataRows =
+    minVisibleRows > 0 && tableData.length > 0
+      ? Math.min(tableData.length, minVisibleRows)
+      : 0;
+  const tableContentMinHeight =
+    !isMobile && minVisibleDataRows > 0
+      ? TABLE_HEADER_HEIGHT + minVisibleDataRows * effectiveRowHeight
+      : undefined;
 
   const columnSettings = useColumnSettings({
     tableId: props.tableId ?? 'default',
@@ -484,6 +520,13 @@ function DataTablePageInner<
               !delayedShowLoading && 'opacity-100',
               delayedBusy && 'opacity-80 pointer-events-none'
             )}
+            style={
+              tableContentMinHeight
+                ? {
+                    minHeight: `min(100%, ${tableContentMinHeight}px)`
+                  }
+                : undefined
+            }
           >
             <DataTableCore
               {...dataTableCoreProps}

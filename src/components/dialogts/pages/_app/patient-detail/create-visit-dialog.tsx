@@ -26,10 +26,10 @@ function PatientListItem(props: {
         imageUrl={props.item.photoUrl ?? null}
         size="sm"
       />
-      <div className="flex min-w-0 flex-1 flex-col items-start">
+      <div className="flex min-w-0 flex-1 flex-col items-start overflow-hidden">
         <TruncateText
           as="span"
-          className="text-start text-sm font-medium text-text-primary"
+          className="min-w-0 max-w-full text-start text-sm font-medium text-text-primary"
         >
           {props.item.fullName}
         </TruncateText>

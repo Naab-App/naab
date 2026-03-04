@@ -73,6 +73,13 @@ export function useLanguageSync() {
     }
 
     if (languagePreference !== 'system') {
+      const resolved = resolveLanguagePreference(languagePreference);
+      if (resolved !== i18n.language) {
+        applyLanguageChange(resolved);
+        document.documentElement.dir = getDirection(resolved);
+        document.documentElement.lang = resolved;
+      }
+
       return;
     }
 

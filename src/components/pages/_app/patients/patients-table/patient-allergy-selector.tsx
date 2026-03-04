@@ -137,13 +137,13 @@ export function PatientAllergySelector(props: PatientAllergySelectorProps) {
                   />
                   <TruncateText
                     as="span"
-                    className="min-w-0 flex-1 text-start w-full max-w-full"
+                    className="min-w-0 text-start !w-fit"
                   >
                     {allergy.name}
                   </TruncateText>
                   {isSelected && (
                     <CheckIcon
-                      className="size-4 shrink-0 text-primary"
+                      className="size-4 shrink-0 text-primary ms-auto"
                       weight="bold"
                     />
                   )}

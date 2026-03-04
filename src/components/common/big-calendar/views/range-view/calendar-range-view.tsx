@@ -565,20 +565,6 @@ function CalendarRangeViewInner() {
     hasScrolledToNow.current = false;
   }, [selectedTimeZone]);
 
-  useEffect(() => {
-    if (hasScrolledToNow.current || !viewportElement) return;
-
-    const currentHour = getTimePartsInTimeZone(
-      new Date(),
-      selectedTimeZone
-    ).hour;
-    const targetHour = Math.max(0, currentHour - 1);
-    const scrollTop = targetHour * pixelsPerHour;
-
-    viewportElement.scrollTop = scrollTop;
-    hasScrolledToNow.current = true;
-  }, [selectedTimeZone, viewportElement, pixelsPerHour]);
-
   const visibleMinuteWindow = useMemo(() => {
     return getVisibleMinuteWindow(
       scrollState.scrollTop,
@@ -657,6 +643,67 @@ function CalendarRangeViewInner() {
       ),
     [previewEvents, rangeDayWindows, selectedTimeZone, sourceEventById]
   );
+
+  const initialVisitStartMinutes = useMemo(() => {
+    if (segments.length === 0) {
+      return null;
+    }
+
+    let earliestSegment = segments[0];
+    let earliestSegmentTimestamp = Date.parse(earliestSegment.startDate);
+
+    for (let index = 1; index < segments.length; index += 1) {
+      const segment = segments[index];
+      const segmentTimestamp = Date.parse(segment.startDate);
+
+      if (segmentTimestamp < earliestSegmentTimestamp) {
+        earliestSegment = segment;
+        earliestSegmentTimestamp = segmentTimestamp;
+      }
+    }
+
+    return earliestSegment.startMinutes;
+  }, [segments]);
+
+  useEffect(() => {
+    if (hasScrolledToNow.current || !viewportElement) {
+      return;
+    }
+    if (initialVisitStartMinutes === null && calendar.events.length === 0) {
+      return;
+    }
+
+    const fallbackTimeParts = getTimePartsInTimeZone(
+      new Date(),
+      selectedTimeZone
+    );
+    const fallbackMinutes = Math.max(
+      0,
+      (fallbackTimeParts.hour - 1) * 60 + fallbackTimeParts.minute
+    );
+    const targetMinutes = initialVisitStartMinutes ?? fallbackMinutes;
+    const firstVisibleMinute = earliestEventHour * 60;
+    const minutesFromTop = Math.max(0, targetMinutes - firstVisibleMinute);
+    const targetScrollTop =
+      (minutesFromTop / 60) * pixelsPerHour - viewportElement.clientHeight / 2;
+    const maxScrollTop = Math.max(
+      0,
+      viewportElement.scrollHeight - viewportElement.clientHeight
+    );
+
+    viewportElement.scrollTop = Math.min(
+      maxScrollTop,
+      Math.max(0, targetScrollTop)
+    );
+    hasScrolledToNow.current = true;
+  }, [
+    calendar.events.length,
+    earliestEventHour,
+    initialVisitStartMinutes,
+    pixelsPerHour,
+    selectedTimeZone,
+    viewportElement
+  ]);
 
   const segmentsByDayKey = useMemo(() => {
     const result = new Map<string, CalendarEventRenderSegment[]>();
@@ -806,7 +853,7 @@ function CalendarRangeViewInner() {
         )}
       >
         <div>
-          <div className="relative z-20 flex border-b">
+          <div className="relative z-20 flex border-b border-border/80">
             <div className="min-w-[60px] w-12 md:w-18 shrink-0">
               <TimeZoneSelector
                 value={calendar.timeZone}

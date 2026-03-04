@@ -9,11 +9,17 @@ import {
 const SCROLL_AT_TOP_EPSILON = 2;
 const MIN_OVERFLOW_TO_SHOW = 24;
 
+interface BottomScrollAwarenessOptions {
+  minOverflowToShow?: number;
+}
+
 export function useBottomScrollAwareness(
-  containerRef: RefObject<HTMLElement | null>
+  containerRef: RefObject<HTMLElement | null>,
+  options?: BottomScrollAwarenessOptions
 ): boolean {
   const [showBelow, setShowBelow] = useState(false);
   const hasScrolledRef = useRef(false);
+  const minOverflowToShow = options?.minOverflowToShow ?? MIN_OVERFLOW_TO_SHOW;
 
   const updateState = useCallback(() => {
     const container = containerRef.current;
@@ -29,7 +35,7 @@ export function useBottomScrollAwareness(
       0,
       container.scrollHeight - container.clientHeight
     );
-    if (maxScrollTop <= MIN_OVERFLOW_TO_SHOW) {
+    if (maxScrollTop <= minOverflowToShow) {
       setShowBelow(false);
 
       return;
@@ -44,7 +50,7 @@ export function useBottomScrollAwareness(
     }
 
     setShowBelow(true);
-  }, [containerRef]);
+  }, [containerRef, minOverflowToShow]);
 
   useEffect(() => {
     const container = containerRef.current;

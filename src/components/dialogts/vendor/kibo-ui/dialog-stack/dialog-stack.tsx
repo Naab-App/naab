@@ -2,6 +2,7 @@
 
 import type { Dispatch, HTMLAttributes, SetStateAction } from 'react';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useHotkey } from '@tanstack/react-hotkeys';
 import { useControllableState } from 'radix-ui/internal';
 import { DialogStackContext } from '@/components/dialogts/vendor/kibo-ui/dialog-stack/dialog-stack-context';
 import { useDialogsStore } from '@/stores/dialogs/store';
@@ -74,19 +75,9 @@ export function DialogStack(props: DialogStackProps) {
     }
   }, [resolvedIsOpen]);
 
-  useEffect(() => {
-    if (!resolvedIsOpen) {
-      return;
-    }
-
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') {
-        return;
-      }
-
-      event.preventDefault();
-      event.stopPropagation();
-
+  useHotkey(
+    'Escape',
+    () => {
       if (activeIndex > 0) {
         onOverlayBack?.(activeIndex);
         setActiveIndex((prev) => prev - 1);
@@ -95,14 +86,15 @@ export function DialogStack(props: DialogStackProps) {
       }
 
       setIsOpenState(false);
-    };
-
-    document.addEventListener('keydown', handleEscape, { capture: true });
-
-    return () => {
-      document.removeEventListener('keydown', handleEscape, { capture: true });
-    };
-  }, [resolvedIsOpen, activeIndex, onOverlayBack, setIsOpenState]);
+    },
+    {
+      enabled: resolvedIsOpen,
+      preventDefault: true,
+      stopPropagation: true,
+      ignoreInputs: false,
+      conflictBehavior: 'allow'
+    }
+  );
 
   return (
     <DialogStackContext.Provider

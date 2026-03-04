@@ -180,6 +180,7 @@ export function useSettings() {
   const handleLanguageChange = useCallback(
     (language: LanguagePreference) => {
       form.setValue('language', language, { shouldDirty: true });
+      store.setAppearance({ language });
       const resolved = resolveLanguagePreference(language);
       void ensureLocaleLoaded(resolved)
         .then(() => i18n.changeLanguage(resolved))
@@ -187,7 +188,7 @@ export function useSettings() {
       document.documentElement.dir = getDirection(resolved);
       document.documentElement.lang = resolved;
     },
-    [form, i18n]
+    [form, i18n, store]
   );
 
   const handleSidebarChange = useCallback(
@@ -318,6 +319,7 @@ export function useSettings() {
     }
 
     store.setAppearance({
+      language: defaults.language,
       sidebar: defaults.sidebar,
       sidebarLastOpen: savedSidebarLastOpenRef.current,
       hideNumbers: defaults.hideNumbers,

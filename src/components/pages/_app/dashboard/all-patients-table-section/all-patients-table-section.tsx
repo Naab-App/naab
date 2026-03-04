@@ -30,7 +30,8 @@ export function AllPatientsTableSection() {
   const { t } = useTranslation();
   const { isMobile } = useBreakpoint();
   const allPatientsTable = useAllPatientsTable();
-  const isTransitioning = allPatientsTable.isPlaceholderData;
+  const isTransitioning =
+    allPatientsTable.isLoading || allPatientsTable.isPlaceholderData;
   const handlePatientRowClick = (row: PatientRow) => {
     allPatientsTable.handleRowClick(row.id);
   };
@@ -95,10 +96,10 @@ export function AllPatientsTableSection() {
             </Select>
           }
         />
-        <div className="relative">
+        <div className="relative min-h-[240px]">
           <div
             className={cn(
-              'rounded-lg md:rounded-xl overflow-hidden transition-opacity duration-300 ease-out',
+              'rounded-lg md:rounded-xl overflow-hidden transition-opacity duration-300 ease-out min-h-[240px]',
               isTransitioning && 'opacity-40 pointer-events-none'
             )}
           >

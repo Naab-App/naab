@@ -115,11 +115,11 @@ if (!i18n.isInitialized) {
       fallbackLng: FALLBACK_LOCALE,
       supportedLngs: SUPPORTED_LANGUAGES,
       defaultNS,
-      lng: resolveLocale(i18n.language),
       detection: detectionOptions,
       interpolation: {
         escapeValue: false
       },
+      disableConsoleBanner: true,
       load: 'currentOnly',
       returnNull: false,
       react: {

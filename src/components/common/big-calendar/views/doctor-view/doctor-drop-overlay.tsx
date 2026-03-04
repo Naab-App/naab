@@ -24,7 +24,8 @@ interface ActiveDropOverlayLayerProps {
 }
 
 export function ActiveDropOverlayLayer(props: ActiveDropOverlayLayerProps) {
-  const { pixelsPerHour } = useCalendarContext();
+  const calendar = useCalendarContext();
+  const pixelsPerHour = calendar.pixelsPerHour;
   const [, forceRender] = useReducer((x: number) => x + 1, 0);
   const lastRenderedRef = useRef({
     snappedDelta: 0,
@@ -137,7 +138,16 @@ export function ActiveDropOverlayLayer(props: ActiveDropOverlayLayerProps) {
         height: `${props.totalHeight}px`
       }}
     >
-      <div className="absolute z-5 px-0.5 py-1" style={style}>
+      <div
+        className="absolute z-5 px-0.5 py-1"
+        style={{
+          ...style,
+          minHeight:
+            calendar.draggedOverlayHeight > 0
+              ? `${calendar.draggedOverlayHeight}px`
+              : undefined
+        }}
+      >
         <EventDropIndicator
           snappedOffsetY={0}
           dayOffset={0}

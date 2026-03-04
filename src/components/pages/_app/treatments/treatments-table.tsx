@@ -30,6 +30,8 @@ export function TreatmentsTable(props: TreatmentsTableProps) {
         onTabPrefetch={props.onTabPrefetch}
         onRowClick={props.treatments.handleRowClick}
         serverSideTabs
+        minVisibleRows={2}
+        rowHeight={45}
       />
       <AddTreatmentDialog
         addTreatmentDialog={props.treatments.addTreatmentDialog}

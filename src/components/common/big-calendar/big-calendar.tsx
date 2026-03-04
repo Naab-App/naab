@@ -22,12 +22,14 @@ import {
   useSensor,
   useSensors
 } from '@dnd-kit/core';
+import { useHotkey } from '@tanstack/react-hotkeys';
 import { useNavigate } from '@tanstack/react-router';
 import { addDays, addMinutes, differenceInMinutes, parseISO } from 'date-fns';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { CalendarContext } from '@/components/common/big-calendar/calendar-context';
+import { MIN_BADGE_HEIGHT_PX } from '@/components/common/big-calendar/dnd/draggable-event-badge';
 import { DragMoveMonitor } from '@/components/common/big-calendar/drag-move-monitor';
 import { CalendarHeader } from '@/components/common/big-calendar/header/calendar-header';
 import { MonthEventBadge } from '@/components/common/big-calendar/shared/month-event-badge';
@@ -106,7 +108,10 @@ function BigCalendarComponent(props: BigCalendarProps) {
   const [activeEventId, setActiveEventId] = useState<
     CalendarEvent['id'] | null
   >(null);
-  const [draggedHeight, setDraggedHeight] = useState(0);
+  const [draggedOverlaySize, setDraggedOverlaySize] = useState({
+    height: 0,
+    width: 0
+  });
   const [previewDeltaMinutes, setPreviewDeltaMinutes] = useState(0);
   const [pendingMoves, setPendingMoves] = useState<
     Map<CalendarEvent['id'], PendingMoveOverride>
@@ -277,7 +282,13 @@ function BigCalendarComponent(props: BigCalendarProps) {
       }
       setActiveEvent(calendarEvent);
       setActiveEventId(calendarEvent.id);
-      setDraggedHeight(getHeight?.() ?? 0);
+      const initialRect = event.active.rect.current.initial;
+      const measuredHeight = initialRect?.height ?? getHeight?.() ?? 0;
+      const measuredWidth = initialRect?.width ?? 0;
+      setDraggedOverlaySize({
+        height: measuredHeight,
+        width: measuredWidth
+      });
       setPreviewDeltaMinutes(0);
     }
   }, []);
@@ -875,6 +886,7 @@ function BigCalendarComponent(props: BigCalendarProps) {
       goToPrevious: calendarState.goToPrevious,
       goToNext: calendarState.goToNext,
       activeEventId,
+      draggedOverlayHeight: draggedOverlaySize.height,
       disableDragDrop: props.disableDragDrop ?? false,
       onEventPress: handleInternalEventPress,
       onEventConfirm: props.onEventConfirm,
@@ -933,6 +945,7 @@ function BigCalendarComponent(props: BigCalendarProps) {
       calendarState.goToPrevious,
       calendarState.goToNext,
       activeEventId,
+      draggedOverlaySize.height,
       props.disableDragDrop,
       handleInternalEventPress,
       props.onEventConfirm,
@@ -991,19 +1004,17 @@ function BigCalendarComponent(props: BigCalendarProps) {
     };
   }, [isFullScreen]);
 
-  useEffect(() => {
-    if (!isFullScreen) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        onFullScreenToggle?.();
-      }
-    };
-    document.addEventListener('keydown', handleKeyDown);
-
-    return () => {
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [isFullScreen, onFullScreenToggle]);
+  useHotkey(
+    'Escape',
+    () => {
+      onFullScreenToggle?.();
+    },
+    {
+      enabled: isFullScreen,
+      ignoreInputs: false,
+      conflictBehavior: 'allow'
+    }
+  );
 
   useEffect(() => {
     setSelectedEventIds((prev) => {
@@ -1192,43 +1203,129 @@ function BigCalendarComponent(props: BigCalendarProps) {
     anchor.viewport.scrollTop = Math.max(0, newScrollTop);
   }, [pixelsPerHour]);
 
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented) return;
-      if (event.ctrlKey || event.metaKey || event.altKey) return;
-      const target = event.target;
-      if (target instanceof HTMLElement) {
-        const tagName = target.tagName;
-        if (
-          tagName === 'INPUT' ||
-          tagName === 'TEXTAREA' ||
-          tagName === 'SELECT' ||
-          target.isContentEditable
-        ) {
-          return;
-        }
-      }
-      if (event.key === 'f' || event.key === 'F') {
-        onFullScreenToggle?.();
-
+  useHotkey(
+    'F',
+    (event) => {
+      if (event.defaultPrevented) {
         return;
       }
-      if (event.key === 't' || event.key === 'T') {
-        goToToday();
+      onFullScreenToggle?.();
+    },
+    {
+      ignoreInputs: true
+    }
+  );
 
+  useHotkey(
+    'T',
+    (event) => {
+      if (event.defaultPrevented) {
         return;
       }
-      if (view !== 'range') return;
-      if (event.key >= '1' && event.key <= '7') {
-        setRangeDays(Number(event.key) as RangeDays);
-      }
-    };
-    document.addEventListener('keydown', handleKeyDown);
+      goToToday();
+    },
+    {
+      ignoreInputs: true
+    }
+  );
 
-    return () => {
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [view, setRangeDays, goToToday, onFullScreenToggle]);
+  useHotkey(
+    '1',
+    (event) => {
+      if (event.defaultPrevented || view !== 'range') {
+        return;
+      }
+      setRangeDays(1 as RangeDays);
+    },
+    {
+      enabled: view === 'range',
+      ignoreInputs: true
+    }
+  );
+
+  useHotkey(
+    '2',
+    (event) => {
+      if (event.defaultPrevented || view !== 'range') {
+        return;
+      }
+      setRangeDays(2 as RangeDays);
+    },
+    {
+      enabled: view === 'range',
+      ignoreInputs: true
+    }
+  );
+
+  useHotkey(
+    '3',
+    (event) => {
+      if (event.defaultPrevented || view !== 'range') {
+        return;
+      }
+      setRangeDays(3 as RangeDays);
+    },
+    {
+      enabled: view === 'range',
+      ignoreInputs: true
+    }
+  );
+
+  useHotkey(
+    '4',
+    (event) => {
+      if (event.defaultPrevented || view !== 'range') {
+        return;
+      }
+      setRangeDays(4 as RangeDays);
+    },
+    {
+      enabled: view === 'range',
+      ignoreInputs: true
+    }
+  );
+
+  useHotkey(
+    '5',
+    (event) => {
+      if (event.defaultPrevented || view !== 'range') {
+        return;
+      }
+      setRangeDays(5 as RangeDays);
+    },
+    {
+      enabled: view === 'range',
+      ignoreInputs: true
+    }
+  );
+
+  useHotkey(
+    '6',
+    (event) => {
+      if (event.defaultPrevented || view !== 'range') {
+        return;
+      }
+      setRangeDays(6 as RangeDays);
+    },
+    {
+      enabled: view === 'range',
+      ignoreInputs: true
+    }
+  );
+
+  useHotkey(
+    '7',
+    (event) => {
+      if (event.defaultPrevented || view !== 'range') {
+        return;
+      }
+      setRangeDays(7 as RangeDays);
+    },
+    {
+      enabled: view === 'range',
+      ignoreInputs: true
+    }
+  );
 
   return (
     <DndContext
@@ -1280,13 +1377,21 @@ function BigCalendarComponent(props: BigCalendarProps) {
             {calendarState.view === 'doctor' && <CalendarDoctorView />}
           </div>
           <DragOverlay dropAnimation={null} zIndex={DRAG_OVERLAY_Z_INDEX}>
-            {activeEvent && draggedHeight > 0 ? (
+            {activeEvent && draggedOverlaySize.height > 0 ? (
               <motion.div
                 initial={{ scale: 1, rotate: 0 }}
-                animate={{ scale: 1.05, rotate: isBelow('xl') ? -2 : 0 }}
+                animate={{ scale: 1, rotate: 0 }}
                 transition={{ duration: 0.2, ease: 'easeOut' }}
                 style={{
-                  height: draggedHeight,
+                  width:
+                    draggedOverlaySize.width > 0
+                      ? draggedOverlaySize.width
+                      : undefined,
+                  height: Math.max(
+                    draggedOverlaySize.height,
+                    MIN_BADGE_HEIGHT_PX
+                  ),
+                  minHeight: MIN_BADGE_HEIGHT_PX,
                   filter: 'drop-shadow(0 8px 16px rgba(0, 0, 0, 0.12))'
                 }}
               >

@@ -1,4 +1,8 @@
 {
+  "meta": {
+    "appTitle": "Naab | Clinic and Medical Center Management System",
+    "appDescription": "Naab - Complete system for managing dental clinics and medical centers. Manage appointments, patients, invoices, and treatment plans with ease and professionalism."
+  },
   "common": {
     "fileSize": {
       "B": "B",
@@ -197,6 +201,11 @@
       "description": "We're having trouble connecting to our servers. Please try again in a moment.",
       "tryAgain": "Try Again",
       "reconnecting": "Reconnecting..."
+    },
+    "rateLimited": {
+      "title": "Request Limit Reached",
+      "description": "You've exceeded the allowed number of requests, Please try again later.",
+      "tryAgain": "Try Again"
     },
     "offline": {
       "title": "No Internet Connection",
@@ -736,6 +745,8 @@
       "signedInLabel": "Signed in as",
       "emailLabel": "Email",
       "phoneLabel": "Phone",
+      "clinicsCount_one": "{{count}} clinic",
+      "clinicsCount_other": "{{count}} clinics",
       "noClinics": "No clinics"
     },
     "form": {

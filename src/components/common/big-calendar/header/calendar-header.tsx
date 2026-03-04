@@ -57,7 +57,7 @@ export function CalendarHeader() {
               weight="bold"
             />
           </div>
-          <div className="flex min-w-0 flex-1 items-center gap-x-1 overflow-hidden text-sm text-text-tertiary">
+          <div className="flex min-w-0 flex-1 items-center gap-x-1 overflow-hidden text-sm text-text-tertiary w-[140px]">
             <p className="shrink-0 text-lg md:text-2xl font-semibold text-text-primary tabular-nums">
               {countValue}
             </p>

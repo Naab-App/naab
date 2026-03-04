@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { api } from '@/api';
 import {
   BookmarkSimpleIcon,
@@ -147,26 +147,6 @@ function FilterBuilderContent(
     (snapshot) => snapshot.feature
   );
 
-  const autoApplyTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const isInitialRenderRef = useRef(true);
-
-  useEffect(() => {
-    if (isInitialRenderRef.current) {
-      isInitialRenderRef.current = false;
-
-      return;
-    }
-
-    if (!hasPendingChanges) return;
-
-    clearTimeout(autoApplyTimerRef.current);
-    autoApplyTimerRef.current = setTimeout(() => {
-      props.advancedFilters.apply();
-    }, 500);
-
-    return () => clearTimeout(autoApplyTimerRef.current);
-  }, [root, hasPendingChanges, props.advancedFilters]);
-
   const createMutation = api.savedFilters.hooks.useCreateSavedFilter({
     onSuccess: (data) => {
       props.advancedFilters.setSavedFilter({ id: data.id, name: data.name });
@@ -204,7 +184,6 @@ function FilterBuilderContent(
   };
 
   const handleApplyAndClose = () => {
-    clearTimeout(autoApplyTimerRef.current);
     if (hasPendingChanges) {
       props.advancedFilters.apply();
     }

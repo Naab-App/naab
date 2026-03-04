@@ -1,4 +1,7 @@
 import { cpus } from 'node:os';
+import { resolve } from 'node:path';
+
+const PRETTIER_BIN = resolve('node_modules/prettier/bin/prettier.cjs');
 
 const COLORS = {
   reset: '\x1b[0m',
@@ -134,8 +137,10 @@ const eslintTasks: Task[] = eslintChunks.map((chunk, i) => ({
 const prettierTasks: Task[] = prettierChunks.map((chunk, i) => ({
   label: `prettier [${i + 1}/${prettierChunks.length}]`,
   cmd: [
-    'prettier',
+    'bun',
+    PRETTIER_BIN,
     isCheck ? '--check' : '--write',
+    '--ignore-unknown',
     '--no-error-on-unmatched-pattern',
     ...chunk
   ],

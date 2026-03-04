@@ -6,13 +6,6 @@ import {
   DialogHeader,
   DialogTitle
 } from '@/components/dialogts/ui/dialog';
-import {
-  Drawer,
-  DrawerContent,
-  DrawerHeader,
-  DrawerTitle
-} from '@/components/ui/drawer';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import type { PricingDialogHook } from '@/hooks/pages/_app/side-bar/pricing-dialog';
 
 interface PricingDialogProps {
@@ -21,7 +14,6 @@ interface PricingDialogProps {
 
 export function PricingDialog(props: PricingDialogProps) {
   const { t } = useTranslation();
-  const { isDesktop } = useBreakpoint();
   const { open, setOpen, plans, isUpgrading } = props.pricingDialog;
 
   const handleOpenChange = (openState: boolean) => {
@@ -42,27 +34,6 @@ export function PricingDialog(props: PricingDialogProps) {
       ))}
     </div>
   );
-
-  if (!isDesktop) {
-    return (
-      <Drawer open={open} onOpenChange={handleOpenChange}>
-        <DrawerContent
-          side="bottom"
-          showCloseButton
-          className="h-[85vh] flex flex-col p-0 rounded-t-2xl"
-        >
-          <DrawerHeader className="border-b border-border-default py-4 px-5 shrink-0">
-            <DrawerTitle className="text-base font-medium tracking-tight text-text-primary">
-              {t('pricingDialog.title')}
-            </DrawerTitle>
-          </DrawerHeader>
-          <div className="flex-1 overflow-y-auto p-4 pb-8">
-            {renderPlanCards(true)}
-          </div>
-        </DrawerContent>
-      </Drawer>
-    );
-  }
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>

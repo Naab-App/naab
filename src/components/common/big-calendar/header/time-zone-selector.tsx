@@ -29,7 +29,7 @@ export function TimeZoneSelector(props: TimeZoneSelectorProps) {
       <PopoverTrigger asChild>
         <Button
           variant="ghost"
-          className="h-full min-w-0 max-w-full rounded-none p-0 text-sm font-medium text-text-secondary truncate"
+          className="h-full min-w-0 w-full max-w-full rounded-none p-0 text-sm font-medium text-text-secondary truncate"
           aria-label={t('bigCalendar.timeZone.selectorLabel')}
         >
           {timeZoneSelector.triggerLabel}

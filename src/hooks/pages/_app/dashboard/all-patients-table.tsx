@@ -59,6 +59,7 @@ export interface AllPatientsTableHook {
   handleSearchChange: (value: string) => void;
   handleSortingChange: (columnId: string) => void;
   resetKey: number;
+  isLoading: boolean;
   isPlaceholderData: boolean;
   handleRowClick: (patientId: string) => void;
   advancedFilters: UseAdvancedFiltersReturn;
@@ -280,6 +281,7 @@ export function useAllPatientsTable(): AllPatientsTableHook {
     handleSearchChange,
     handleSortingChange,
     resetKey,
+    isLoading: patientsQuery.isLoading,
     isPlaceholderData: patientsQuery.isPlaceholderData,
     handleRowClick,
     advancedFilters: serverFilters.advancedFilters
