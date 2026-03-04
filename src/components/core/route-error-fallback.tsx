@@ -48,7 +48,11 @@ export function RouteErrorFallback(props: RouteErrorFallbackProps) {
     void router.navigate({ to: '/sign-in', replace: true });
   }, [isLogoutAbort, router]);
 
-  if (isLogoutAbort || isConnectionOverlayActive || isRateLimitError(props.error)) {
+  if (
+    isLogoutAbort ||
+    isConnectionOverlayActive ||
+    isRateLimitError(props.error)
+  ) {
     return null;
   }
 

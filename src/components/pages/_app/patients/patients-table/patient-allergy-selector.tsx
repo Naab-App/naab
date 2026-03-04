@@ -135,10 +135,7 @@ export function PatientAllergySelector(props: PatientAllergySelectorProps) {
                         : 'bg-primary'
                     )}
                   />
-                  <TruncateText
-                    as="span"
-                    className="min-w-0 text-start !w-fit"
-                  >
+                  <TruncateText as="span" className="min-w-0 text-start !w-fit">
                     {allergy.name}
                   </TruncateText>
                   {isSelected && (

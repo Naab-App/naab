@@ -123,7 +123,9 @@ function DataTablePageInner<
   const unregisterDataTablePage = useDataTablePageStore(
     (state) => state.unregister
   );
-  const hasConnectionIssue = useConnectionStore((state) => Boolean(state.issue));
+  const hasConnectionIssue = useConnectionStore((state) =>
+    Boolean(state.issue)
+  );
   const isCommandPaletteOpen = useDialogsStore((state) =>
     state.isOpen('commandPalette')
   );

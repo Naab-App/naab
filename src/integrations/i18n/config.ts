@@ -119,7 +119,6 @@ if (!i18n.isInitialized) {
       interpolation: {
         escapeValue: false
       },
-      disableConsoleBanner: true,
       load: 'currentOnly',
       returnNull: false,
       react: {

@@ -28,7 +28,9 @@ export function syncDocumentMeta(language: string | undefined) {
   const ogDesc = document.querySelector('meta[property="og:description"]');
   if (ogDesc) ogDesc.setAttribute('content', description);
 
-  const twitterDesc = document.querySelector('meta[name="twitter:description"]');
+  const twitterDesc = document.querySelector(
+    'meta[name="twitter:description"]'
+  );
   if (twitterDesc) twitterDesc.setAttribute('content', description);
 
   const ogLocaleMeta = document.querySelector('meta[property="og:locale"]');

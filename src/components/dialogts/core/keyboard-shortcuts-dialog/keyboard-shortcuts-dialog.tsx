@@ -77,7 +77,9 @@ export function KeyboardShortcutsDialog() {
   const closeFn = useDialogsStore((state) => state.close);
   const open = () => openFn('keyboardShortcuts');
   const close = () => closeFn('keyboardShortcuts');
-  const hasConnectionIssue = useConnectionStore((state) => Boolean(state.issue));
+  const hasConnectionIssue = useConnectionStore((state) =>
+    Boolean(state.issue)
+  );
   const setTheme = useUserPreferencesStore((store) => store.setTheme);
   const isTablePage = useIsTablePage();
   const isBigCalendarPage = useIsBigCalendarPage();

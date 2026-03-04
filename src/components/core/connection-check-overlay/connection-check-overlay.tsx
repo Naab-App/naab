@@ -1,10 +1,10 @@
 import { useEffect, useRef } from 'react';
+import { getRouterInstance } from '@/lib/router';
 import { AnimatePresence, motion } from 'motion/react';
 import { QuickActions } from '@/components/common/quick-actions/quick-actions';
 import { ConnectionCheckContent } from '@/components/core/connection-check-overlay/connection-check-content';
 import { useOnlineStatus } from '@/hooks/core/use-online-status';
 import { useRateLimitHealthPoll } from '@/hooks/core/use-rate-limit-health-poll';
-import { getRouterInstance } from '@/lib/router';
 import { useConnectionStore } from '@/stores/connection';
 
 export function ConnectionCheckOverlay() {

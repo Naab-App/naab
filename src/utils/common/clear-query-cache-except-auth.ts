@@ -6,8 +6,10 @@ function isAuthQueryKey(queryKey: QueryKey): boolean {
 
 function isPreservedOnClinicSwitch(queryKey: QueryKey): boolean {
   if (!Array.isArray(queryKey) || queryKey.length < 2) return false;
+
   const [domain, sub] = queryKey as [string, string, ...unknown[]];
   if (domain !== 'clinics') return false;
+
   return (
     sub === 'list' ||
     sub === 'list-with-owner' ||

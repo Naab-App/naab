@@ -172,7 +172,9 @@ export function useHorizontalCardStepScroll(
           ? previousState
           : nextPendingHide
       );
-      if (Math.abs(targetOffset - normalizedScrollLeft) <= SCROLL_EDGE_EPSILON) {
+      if (
+        Math.abs(targetOffset - normalizedScrollLeft) <= SCROLL_EDGE_EPSILON
+      ) {
         return;
       }
 

@@ -116,7 +116,9 @@ export function useVirtualNumberInput(
         const numValue = parseFloat(newValue);
         if (!Number.isNaN(numValue) && numValue > maxValue) {
           const hasDecimals = newValue.includes('.');
-          newValue = hasDecimals ? maxValue.toFixed(maxDecimals) : String(maxValue);
+          newValue = hasDecimals
+            ? maxValue.toFixed(maxDecimals)
+            : String(maxValue);
         }
       }
 

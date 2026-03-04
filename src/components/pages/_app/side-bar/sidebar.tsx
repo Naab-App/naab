@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react';
-import { AnimatePresence, motion, useMotionValue } from 'motion/react';
 import { useHotkey } from '@tanstack/react-hotkeys';
+import { AnimatePresence, motion, useMotionValue } from 'motion/react';
 import { ClinicSwitcher } from '@/components/pages/_app/side-bar/clinic-switcher';
 import { GlobalSearch } from '@/components/pages/_app/side-bar/global-search';
 import {

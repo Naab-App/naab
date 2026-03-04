@@ -4,11 +4,11 @@ import {
   type UseAdvancedFiltersReturn,
   useAdvancedFilters
 } from '@/hooks/common/use-advanced-filters';
+import { serializeFilterForBackend } from '@/utils/common/filter-serializer';
 import {
   decodeFiltersFromUrl,
   encodeFiltersToUrl
 } from '@/utils/common/filter-url';
-import { serializeFilterForBackend } from '@/utils/common/filter-serializer';
 
 interface UseServerAdvancedFiltersOptions {
   fields: FilterFieldDefinition[];

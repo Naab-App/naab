@@ -1,6 +1,6 @@
 import { api } from '@/api';
-import { PERMISSIONS } from '@/constants/core/permissions';
 import { queryClient } from '@/integrations/tanstack-query/root-provider';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import { hasPermission } from '@/utils/core/permission-evaluator';
 import {
   ensureQueryDataWithRevalidation,

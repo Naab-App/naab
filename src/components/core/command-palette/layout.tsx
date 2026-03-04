@@ -6,8 +6,8 @@ import {
   useRef,
   useState
 } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useHotkey } from '@tanstack/react-hotkeys';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Drawer, DrawerContent } from '@/components/ui/drawer';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useDialogsStore } from '@/stores/dialogs/store';

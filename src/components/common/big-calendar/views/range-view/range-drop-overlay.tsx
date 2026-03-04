@@ -2,8 +2,8 @@ import { type RefObject, useReducer, useRef } from 'react';
 import type { CalendarEvent } from '@/@types/common/big-calendar';
 import { useDndMonitor } from '@dnd-kit/core';
 import { addDays, addMinutes, differenceInMinutes, parseISO } from 'date-fns';
-import { EventDropIndicator } from '@/components/common/big-calendar/dnd/event-drop-indicator';
 import { useCalendarContext } from '@/components/common/big-calendar/calendar-context';
+import { EventDropIndicator } from '@/components/common/big-calendar/dnd/event-drop-indicator';
 import type { CalendarDayWindow } from '@/utils/common/big-calendar-segments';
 import { buildEventRenderSegments } from '@/utils/common/big-calendar-segments';
 

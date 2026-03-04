@@ -454,8 +454,7 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
           Boolean(invoice.patientId && invoice.visitId);
         const canExpandRow = canExpand(invoice);
         const expanded = expandedRows.has(invoice.id);
-        const hasSubTableItems =
-          (invoice.payments?.length ?? 0) > 0;
+        const hasSubTableItems = (invoice.payments?.length ?? 0) > 0;
         const showExpandedIcon = expanded && hasSubTableItems;
 
         return [

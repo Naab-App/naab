@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
 import { Provider as I18nProvider } from '@/integrations/i18n/root-provider';
 import { Provider as TanstackQueryProvider } from '@/integrations/tanstack-query/root-provider';
+import { HotkeysProvider } from '@tanstack/react-hotkeys';
 import { MotionConfig } from 'motion/react';
 import { ThemeProvider } from 'next-themes';
-import { HotkeysProvider } from '@tanstack/react-hotkeys';
-import { SignOutConfirmationDialog } from '@/components/dialogts/common/sign-out-confirmation-dialog/sign-out-confirmation-dialog';
 import { ConnectionCheckOverlay } from '@/components/core/connection-check-overlay';
+import { SignOutConfirmationDialog } from '@/components/dialogts/common/sign-out-confirmation-dialog/sign-out-confirmation-dialog';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { GlobalInitializer } from '@/stores/global';
 import { useUserPreferencesStore } from '@/stores/user-preferences';

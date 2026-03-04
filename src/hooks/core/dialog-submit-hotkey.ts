@@ -23,12 +23,14 @@ function isTextLikeElement(element: HTMLElement | null) {
 
   return Boolean(
     element.isContentEditable ||
-      element.closest?.('[contenteditable="true"], [role="textbox"]')
+    element.closest?.('[contenteditable="true"], [role="textbox"]')
   );
 }
 
 export function useDialogSubmitHotkey() {
-  const hasConnectionIssue = useConnectionStore((state) => Boolean(state.issue));
+  const hasConnectionIssue = useConnectionStore((state) =>
+    Boolean(state.issue)
+  );
 
   useHotkey(
     'Enter',

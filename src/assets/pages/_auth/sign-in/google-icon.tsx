@@ -45,7 +45,12 @@ export function GoogleIcon(props: GoogleIconProps) {
       </g>
       <defs>
         <clipPath id={clipId}>
-          <rect width="16" height="16" fill="white" transform="translate(0.5)" />
+          <rect
+            width="16"
+            height="16"
+            fill="white"
+            transform="translate(0.5)"
+          />
         </clipPath>
       </defs>
     </svg>

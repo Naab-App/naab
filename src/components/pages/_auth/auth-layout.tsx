@@ -1,5 +1,5 @@
-import { Outlet } from '@tanstack/react-router';
 import { useRef } from 'react';
+import { Outlet } from '@tanstack/react-router';
 import { QuickActions } from '@/components/common/quick-actions/quick-actions';
 import { useAuthLayout } from '@/hooks/pages/_auth/auth-layout';
 
@@ -17,7 +17,7 @@ export function AuthLayout() {
   };
 
   return (
-    <main 
+    <main
       ref={containerRef}
       onMouseMove={handleMouseMove}
       className="relative flex justify-center items-center min-h-dvh bg-background-base overflow-hidden group"
@@ -27,7 +27,6 @@ export function AuthLayout() {
         onSignOut={authLayout.handleSignOut}
         isSigningOut={authLayout.isLoggingOut}
       />
-      
       <div className="absolute inset-0 isolate pointer-events-none">
         {/* Soft Top Glow */}
         <div className="absolute inset-x-0 top-0 mx-auto size-[200px] -translate-y-1/2 scale-x-[2.5] opacity-30 transition-transform duration-1000 ease-out group-hover:scale-x-[3]">
@@ -63,11 +62,11 @@ export function AuthLayout() {
         </div>
 
         {/* Interactive Hover Grid */}
-        <div 
+        <div
           className="absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100"
           style={{
             WebkitMaskImage: `radial-gradient(300px circle at var(--mouse-x, 50%) var(--mouse-y, 50%), black 0%, transparent 100%)`,
-            maskImage: `radial-gradient(300px circle at var(--mouse-x, 50%) var(--mouse-y, 50%), black 0%, transparent 100%)`,
+            maskImage: `radial-gradient(300px circle at var(--mouse-x, 50%) var(--mouse-y, 50%), black 0%, transparent 100%)`
           }}
         >
           <div className="absolute inset-y-0 inset-x-0 mx-auto w-[1200px] mask-intersect mask-[linear-gradient(black,transparent_320px),linear-gradient(90deg,transparent,black_5%,black_95%,transparent)]">
@@ -98,7 +97,6 @@ export function AuthLayout() {
           </div>
         </div>
       </div>
-      
       <div className="relative z-10 w-full flex justify-center">
         <Outlet />
       </div>

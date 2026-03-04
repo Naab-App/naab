@@ -6,9 +6,9 @@ import type {
 } from '@/@types/common/big-calendar';
 import { DraggableEventBadge } from '@/components/common/big-calendar/dnd/draggable-event-badge';
 import {
-  DEFAULT_PIXELS_PER_HOUR,
   CLICK_SLOTS_PER_HOUR,
   CLICK_SLOT_MINUTES,
+  DEFAULT_PIXELS_PER_HOUR,
   MINUTES_PER_SNAP,
   calculateOverlapPositions,
   getOverlappingEventStyle

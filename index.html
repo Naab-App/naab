@@ -6,10 +6,7 @@
 
     <!-- Primary Meta Tags -->
     <title>Naab</title>
-    <meta
-      name="title"
-      content="Naab"
-    />
+    <meta name="title" content="Naab" />
     <meta
       name="description"
       content="Naab - Complete system for managing dental clinics and medical centers. Manage appointments, patients, invoices, and treatment plans with ease and professionalism."
@@ -27,10 +24,7 @@
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://naab-app.com/" />
-    <meta
-      property="og:title"
-      content="Naab"
-    />
+    <meta property="og:title" content="Naab" />
     <meta
       property="og:description"
       content="Complete system for managing dental clinics and medical centers. Manage appointments, patients, invoices, and treatment plans."
@@ -42,10 +36,7 @@
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:url" content="https://naab-app.com/" />
-    <meta
-      name="twitter:title"
-      content="Naab"
-    />
+    <meta name="twitter:title" content="Naab" />
     <meta
       name="twitter:description"
       content="Complete system for managing dental clinics and medical centers. Manage appointments, patients, invoices, and treatment plans."
@@ -87,7 +78,9 @@
         };
 
         const readUserPreferenceLanguage = () => {
-          const rawPreferences = localStorage.getItem(USER_PREFERENCES_STORAGE_KEY);
+          const rawPreferences = localStorage.getItem(
+            USER_PREFERENCES_STORAGE_KEY
+          );
           if (!rawPreferences) {
             return null;
           }
@@ -137,7 +130,8 @@
 
         const language = resolveInitialLanguage();
         const direction = language === 'ar' ? 'rtl' : 'ltr';
-        const meta = localizedMeta[language] ?? localizedMeta[FALLBACK_LANGUAGE];
+        const meta =
+          localizedMeta[language] ?? localizedMeta[FALLBACK_LANGUAGE];
 
         document.documentElement.lang = language;
         document.documentElement.dir = direction;

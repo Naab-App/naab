@@ -1,10 +1,9 @@
-import { useQueryClient } from '@tanstack/react-query';
-import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { useCallback, useEffect } from 'react';
-import { useShallow } from 'zustand/react/shallow';
-
 import { api, setLoggingOutGlobal } from '@/api';
 import { clearBetterAuthCookieCache, performFullLogout } from '@/lib/logout';
+import { useQueryClient } from '@tanstack/react-query';
+import { useNavigate, useRouterState } from '@tanstack/react-router';
+import { useShallow } from 'zustand/react/shallow';
 import { useAuthStore } from '@/stores/auth';
 
 const GUEST_AUTH_PATHS = new Set([
