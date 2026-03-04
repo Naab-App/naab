@@ -728,14 +728,20 @@ function BigCalendarComponent(props: BigCalendarProps) {
       const overrideDoctor = moveOverride?.dentistId
         ? doctorById.get(moveOverride.dentistId)
         : undefined;
+      const resizeStartDate = resizeOverride?.startDate;
+      const startDate =
+        moveOverride && resizeStartDate
+          ? moveOverride.setAt >= resizeOverride.setAt
+            ? moveOverride.startDate
+            : resizeStartDate
+          : (moveOverride?.startDate ?? resizeStartDate ?? event.startDate);
+      const resizeEndDate = resizeOverride?.endDate;
       const endDate =
-        moveOverride && resizeOverride
+        moveOverride && resizeEndDate
           ? moveOverride.setAt >= resizeOverride.setAt
             ? moveOverride.endDate
-            : resizeOverride.endDate
-          : (moveOverride?.endDate ?? resizeOverride?.endDate ?? event.endDate);
-      const startDate =
-        moveOverride?.startDate ?? resizeOverride?.startDate ?? event.startDate;
+            : resizeEndDate
+          : (moveOverride?.endDate ?? resizeEndDate ?? event.endDate);
 
       return {
         ...event,
@@ -1121,7 +1127,6 @@ function BigCalendarComponent(props: BigCalendarProps) {
       clearInterval(intervalId);
     };
   }, [pendingMoves.size, pendingResizes.size]);
-
   const { view: calendarView, setView: setCalendarView } = calendarState;
 
   useEffect(() => {

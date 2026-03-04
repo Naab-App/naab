@@ -5,7 +5,6 @@ import {
   useQueryClient
 } from '@tanstack/react-query';
 import { GC_TIME, STALE_TIME } from '../common/constants';
-import { getNextPageParam } from '../common/infinite-query-helpers';
 import type { MutationCallbacks } from '../common/types';
 import {
   type BranchStockMutationContext,
@@ -25,6 +24,7 @@ import {
   onSettledStock
 } from './cache-utils';
 import { keys } from './keys';
+import { queryOptions } from './query-options';
 import { functions } from './requests';
 import type {
   AddBranchStockRequest,
@@ -64,15 +64,7 @@ export const hooks = {
     const limit = options?.limit ?? 10;
 
     return useInfiniteQuery({
-      queryKey: keys.infiniteList({ ...params, limit }),
-      queryFn: ({ pageParam }) =>
-        functions.getStockItems({
-          ...params,
-          page: pageParam,
-          limit
-        }),
-      initialPageParam: 1,
-      getNextPageParam,
+      ...queryOptions.infiniteList({ ...params, limit }),
       enabled: options?.enabled ?? true
     });
   },

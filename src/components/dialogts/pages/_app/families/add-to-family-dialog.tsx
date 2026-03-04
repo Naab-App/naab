@@ -182,12 +182,13 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
       <div className="flex flex-col gap-4 px-6">
         <div>
           <Input
-            size="lg"
+            size="3xl"
+            variant="ghost"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t('families.dialog.searchPlaceholder')}
             prefixIcon={
-              <MagnifyingGlassIcon className="size-4.5" weight="regular" />
+              <MagnifyingGlassIcon className="size-5" weight="regular" />
             }
           />
         </div>

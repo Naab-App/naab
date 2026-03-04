@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type { DataTableRowActionsConfig } from '@/@types/common/data-table';
 import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core';
 import { MouseSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core';
@@ -37,12 +37,8 @@ interface DataTableCoreLogicResult<TData> {
   columnSizing: ColumnSizingResult;
   fallbackColumnWidth: string | undefined;
   visibleColumnsCount: number;
-  startSortTransitionLock: (columnId: string) => void;
-  clearSortTransitionLock: (columnId: string) => void;
-  isSortTransitionLocked: (columnId: string) => boolean;
 }
 
-const SORT_TRANSITION_LOCK_FALLBACK_MS = 420;
 const ICON_ACTIONS_WIDTH = 70;
 const ACTIONS_WIDTH = 140;
 const ALIGN_CLASSES = { text: 'text-start', justify: 'justify-start' } as const;
@@ -167,77 +163,6 @@ function buildColumnSizing<TData>(
   return { widths, minWidths };
 }
 
-function useSortTransitionLock() {
-  const sortLockTimeoutRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(
-    new Map()
-  );
-  const sortLockedColumnsRef = useRef<Set<string>>(new Set());
-  const [, setSortLockVersion] = useState(0);
-
-  const refreshSortLockState = useCallback(() => {
-    setSortLockVersion((value) => value + 1);
-  }, []);
-
-  const clearSortTransitionLock = useCallback(
-    (columnId: string) => {
-      const timeoutId = sortLockTimeoutRef.current.get(columnId);
-      if (timeoutId) {
-        clearTimeout(timeoutId);
-        sortLockTimeoutRef.current.delete(columnId);
-      }
-
-      if (sortLockedColumnsRef.current.delete(columnId)) {
-        refreshSortLockState();
-      }
-    },
-    [refreshSortLockState]
-  );
-
-  const startSortTransitionLock = useCallback(
-    (columnId: string) => {
-      const existingTimeout = sortLockTimeoutRef.current.get(columnId);
-      if (existingTimeout) {
-        clearTimeout(existingTimeout);
-      }
-
-      const wasLocked = sortLockedColumnsRef.current.has(columnId);
-      sortLockedColumnsRef.current.add(columnId);
-      if (!wasLocked) {
-        refreshSortLockState();
-      }
-
-      const timeoutId = setTimeout(() => {
-        clearSortTransitionLock(columnId);
-      }, SORT_TRANSITION_LOCK_FALLBACK_MS);
-      sortLockTimeoutRef.current.set(columnId, timeoutId);
-    },
-    [clearSortTransitionLock, refreshSortLockState]
-  );
-
-  const isSortTransitionLocked = useCallback((columnId: string) => {
-    return sortLockedColumnsRef.current.has(columnId);
-  }, []);
-
-  useEffect(() => {
-    const timeoutRef = sortLockTimeoutRef.current;
-    const lockedRef = sortLockedColumnsRef.current;
-
-    return () => {
-      for (const timeoutId of timeoutRef.values()) {
-        clearTimeout(timeoutId);
-      }
-      timeoutRef.clear();
-      lockedRef.clear();
-    };
-  }, []);
-
-  return {
-    startSortTransitionLock,
-    clearSortTransitionLock,
-    isSortTransitionLocked
-  };
-}
-
 export function getColumnAlign(_meta?: unknown): ColumnAlign {
   return 'start';
 }
@@ -269,11 +194,6 @@ export function useDataTableCoreLogic<TData>(
   const { isMobile } = useBreakpoint();
   const { onColumnReorder, rowActions, table } = options;
   const isDndEnabled = Boolean(onColumnReorder);
-  const {
-    startSortTransitionLock,
-    clearSortTransitionLock,
-    isSortTransitionLocked
-  } = useSortTransitionLock();
 
   const [activeColumnId, setActiveColumnId] = useState<string | null>(null);
 
@@ -363,9 +283,6 @@ export function useDataTableCoreLogic<TData>(
     filterCells,
     columnSizing,
     fallbackColumnWidth,
-    visibleColumnsCount,
-    startSortTransitionLock,
-    clearSortTransitionLock,
-    isSortTransitionLocked
+    visibleColumnsCount
   };
 }

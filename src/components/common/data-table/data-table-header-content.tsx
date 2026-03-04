@@ -1,3 +1,4 @@
+import { CaretDownIcon, CaretUpIcon } from '@phosphor-icons/react';
 import { flexRender } from '@tanstack/react-table';
 import type { Header } from '@tanstack/react-table';
 import { TruncateText } from '@/components/common/truncate-text';
@@ -11,22 +12,14 @@ interface DataTableHeaderAlignClasses {
 interface DataTableHeaderContentProps<TData> {
   header: Header<TData, unknown>;
   alignClasses: DataTableHeaderAlignClasses;
-  isSortTransitionLocked: boolean;
-  startSortTransitionLock: (columnId: string) => void;
-  clearSortTransitionLock: (columnId: string) => void;
 }
 
 export function DataTableHeaderContent<TData>(
   props: DataTableHeaderContentProps<TData>
 ) {
-  const {
-    alignClasses,
-    clearSortTransitionLock,
-    header,
-    isSortTransitionLocked
-  } = props;
+  const { alignClasses, header } = props;
   const canSort = header.column.getCanSort();
-  const columnId = header.column.id;
+  const sortState = header.column.getIsSorted();
   const headerContent = flexRender(
     header.column.columnDef.header,
     header.getContext()
@@ -42,18 +35,33 @@ export function DataTableHeaderContent<TData>(
           alignClasses.justify
         )}
         onClick={(event) => {
-          if (isSortTransitionLocked) {
-            event.preventDefault();
-
-            return;
-          }
-          props.startSortTransitionLock(columnId);
           toggleSorting?.(event);
-          clearSortTransitionLock(columnId);
         }}
       >
         <TruncateText>{headerContent}</TruncateText>
-        {/* TEMPORARY: Sort arrows hidden - restore {sortIcon} to show */}
+        <span
+          aria-hidden
+          className="inline-flex shrink-0 flex-col items-center justify-center leading-none"
+        >
+          <CaretUpIcon
+            className={cn(
+              'size-3',
+              sortState === 'asc'
+                ? 'text-text-primary'
+                : 'text-text-tertiary/50'
+            )}
+            weight="bold"
+          />
+          <CaretDownIcon
+            className={cn(
+              'size-3 -mt-1',
+              sortState === 'desc'
+                ? 'text-text-primary'
+                : 'text-text-tertiary/50'
+            )}
+            weight="bold"
+          />
+        </span>
       </button>
     );
   }

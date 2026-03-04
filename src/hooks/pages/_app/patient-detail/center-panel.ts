@@ -5,6 +5,7 @@ import type {
   TeethData,
   ToothTreatmentCatalogMap
 } from '@/components/common/teeth-schema/types';
+import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 
 interface UseCenterPanelOptions {
@@ -13,6 +14,7 @@ interface UseCenterPanelOptions {
 
 export function useCenterPanel(options: UseCenterPanelOptions) {
   const { t } = useTranslation();
+  const { isMobile } = useBreakpoint();
   const translate = useCallback((key: string) => t(key), [t]);
   const [openPopoverTooth, setOpenPopoverTooth] = useState<number | null>(null);
 
@@ -86,15 +88,19 @@ export function useCenterPanel(options: UseCenterPanelOptions) {
   );
 
   useEffect(() => {
-    if (openPopoverTooth !== null && !toothHasTreatments(openPopoverTooth)) {
+    if (
+      !isMobile &&
+      openPopoverTooth !== null &&
+      !toothHasTreatments(openPopoverTooth)
+    ) {
       setOpenPopoverTooth(null);
     }
-  }, [openPopoverTooth, toothHasTreatments]);
+  }, [isMobile, openPopoverTooth, toothHasTreatments]);
 
   const handlePopoverOpenChange = useCallback(
     (toothNumber: number, isOpen: boolean) => {
       if (isOpen) {
-        if (toothHasTreatments(toothNumber)) {
+        if (isMobile || toothHasTreatments(toothNumber)) {
           setOpenPopoverTooth(toothNumber);
         }
       } else {
@@ -104,13 +110,14 @@ export function useCenterPanel(options: UseCenterPanelOptions) {
         }
       }
     },
-    [toothHasTreatments, options.diagram]
+    [isMobile, toothHasTreatments, options.diagram]
   );
 
   const closePopover = useCallback(() => setOpenPopoverTooth(null), []);
 
   return {
     translate,
+    isMobile,
     openPopoverTooth,
     teethData,
     treatmentCatalogMap,

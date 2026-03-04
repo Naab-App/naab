@@ -371,6 +371,7 @@ function SelectContent(
   } = props;
   const mobileContext = useMobileSelect();
   const direction = useDirection();
+  const { isAbove } = useBreakpoint();
   const [highlightRect, setHighlightRect] = useState<HighlightRect | null>(
     null
   );
@@ -440,7 +441,7 @@ function SelectContent(
             onMouseLeave={() => setHighlightRect(null)}
           >
             <AnimatePresence>
-              {highlightRect && (
+              {highlightRect && isAbove('2xl') && (
                 <motion.div
                   key="select-highlight"
                   className="pointer-events-none absolute z-0 rounded-sm bg-secondary"

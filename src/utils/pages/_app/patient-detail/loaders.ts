@@ -32,7 +32,13 @@ async function ensurePatientDentists(patientId: string) {
 async function ensureTeethDiagramData(patientId: string) {
   await prefetchPatientDetailQueries([
     [null, api.visits.queryOptions.toothHistory(patientId)],
-    [null, api.visits.queryOptions.list({ patientId })]
+    [null, api.visits.queryOptions.list({ patientId, limit: 500 })],
+    [null, api.branches.queryOptions.list({ limit: 100, isActive: true })],
+    [
+      PERMISSIONS.DENTISTS_READ,
+      api.dentists.queryOptions.summary({ page: 1, limit: 100 })
+    ],
+    [null, api.treatments.queryOptions.summary({ isActive: 'true' })]
   ]);
 }
 

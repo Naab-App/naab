@@ -298,10 +298,10 @@ export function TeethSchema(props: TeethSchemaProps) {
   return (
     <div
       className={cn(
-        'relative flex items-center justify-center max-md:bottom-10 max-md:scale-[0.9] 2xl:scale-[1.2] select-none',
+        'relative flex items-center justify-center max-md:scale-[0.9] 2xl:scale-[1.2] select-none',
         isHorizontal
           ? 'h-44 sm:h-52 md:h-64 w-full overflow-hidden'
-          : 'h-vw w-80'
+          : 'h-145 2xl:h-170 min-h-135 w-90 2xl:w-110'
       )}
     >
       <div

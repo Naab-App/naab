@@ -170,10 +170,47 @@ function DataTablePageInner<
   );
 
   const isDataFetching = props.isFetching ?? props.isLoading ?? false;
-  const hasCompletedInitialLoad = useRef(false);
-  if (!isDataFetching && !hasCompletedInitialLoad.current) {
+  const hasLoadingSignal =
+    typeof props.isFetching !== 'undefined' ||
+    typeof props.isLoading !== 'undefined';
+  const hasStartedInitialLoad = useRef(false);
+  const hasCompletedInitialLoad = useRef(!hasLoadingSignal);
+  const INITIAL_LOAD_RESOLVE_FALLBACK_MS = 150;
+  const [hasInitialLoadResolveFallback, setHasInitialLoadResolveFallback] =
+    useState(false);
+
+  if (isDataFetching) {
+    hasStartedInitialLoad.current = true;
+  }
+
+  if (
+    !hasCompletedInitialLoad.current &&
+    (props.data.length > 0 ||
+      (hasStartedInitialLoad.current && !isDataFetching) ||
+      hasInitialLoadResolveFallback)
+  ) {
     hasCompletedInitialLoad.current = true;
   }
+
+  useEffect(() => {
+    if (
+      hasCompletedInitialLoad.current ||
+      hasStartedInitialLoad.current ||
+      isDataFetching
+    ) {
+      if (hasInitialLoadResolveFallback) {
+        setHasInitialLoadResolveFallback(false);
+      }
+
+      return;
+    }
+
+    const timeout = setTimeout(() => {
+      setHasInitialLoadResolveFallback(true);
+    }, INITIAL_LOAD_RESOLVE_FALLBACK_MS);
+
+    return () => clearTimeout(timeout);
+  }, [isDataFetching, hasInitialLoadResolveFallback]);
 
   const defaultPageSize = props.pageSize ?? 10;
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
@@ -399,6 +436,8 @@ function DataTablePageInner<
     isDataFetching &&
     stableData.length === 0 &&
     effectiveData.length === 0;
+  const shouldHideInitialEmptyState =
+    !hasCompletedInitialLoad.current && tableData.length === 0;
 
   const MIN_LOADING_DISPLAY_MS = 400;
   const [delayedShowLoading, setDelayedShowLoading] = useState(
@@ -532,6 +571,7 @@ function DataTablePageInner<
           >
             <DataTableCore
               {...dataTableCoreProps}
+              hideEmptyState={shouldHideInitialEmptyState}
               containerClassName={
                 isMobile ? 'h-auto overflow-y-visible' : undefined
               }

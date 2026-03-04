@@ -32,7 +32,6 @@ export function AuthLayout() {
         <div className="absolute inset-x-0 top-0 mx-auto size-[200px] -translate-y-1/2 scale-x-[2.5] opacity-30 transition-transform duration-1000 ease-out group-hover:scale-x-[3]">
           <div className="absolute inset-0 blur-[60px] bg-primary rounded-full" />
         </div>
-
         {/* Base Grid */}
         <div className="absolute inset-y-0 inset-x-0 mx-auto w-[1200px] mask-intersect mask-[linear-gradient(black,transparent_320px),linear-gradient(90deg,transparent,black_5%,black_95%,transparent)]">
           <svg
@@ -60,7 +59,6 @@ export function AuthLayout() {
             <rect fill="url(#grid-base)" width="100%" height="100%" />
           </svg>
         </div>
-
         {/* Interactive Hover Grid */}
         <div
           className="absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100"

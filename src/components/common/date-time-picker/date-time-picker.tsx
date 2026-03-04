@@ -8,12 +8,7 @@ import { CalendarPicker } from '@/components/common/date-time-picker/calendar-pi
 import { DurationInput } from '@/components/common/date-time-picker/duration-input';
 import { DurationTiles } from '@/components/common/date-time-picker/duration-tiles';
 import { Button } from '@/components/ui/button';
-import {
-  Drawer,
-  DrawerContent,
-  DrawerHeader,
-  DrawerTitle
-} from '@/components/ui/drawer';
+import { Drawer, DrawerContent } from '@/components/ui/drawer';
 import { useDateTimePicker } from '@/hooks/common/date-time-picker';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useDialogSubmit } from '@/hooks/common/use-dialog-submit';
@@ -375,11 +370,6 @@ export function DateTimePicker(props: DateTimePickerProps) {
           dir={direction}
           className="p-0 rounded-t-2xl max-h-[85dvh]"
         >
-          <DrawerHeader className="px-4 py-3 border-b border-border-default">
-            <DrawerTitle className="text-base">
-              {t('common.dateTimePicker.title')}
-            </DrawerTitle>
-          </DrawerHeader>
           {mobileTabs.length > 1 && (
             <div className="flex border-b border-border-default">
               {mobileTabs.map((tab) => (

@@ -81,6 +81,7 @@ interface DataTableCoreProps<TData> {
   onRowHover?: (row: TData) => void;
   onColumnReorder?: (activeId: string, overId: string) => void;
   rowActions?: DataTableRowActionsConfig<TData>;
+  hideEmptyState?: boolean;
 }
 
 interface HeaderRenderModel<TData> {
@@ -219,7 +220,6 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
   );
 
   const {
-    clearSortTransitionLock,
     columnSizing,
     fallbackColumnWidth,
     filterCells,
@@ -228,11 +228,9 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
     handleDragEnd,
     handleDragStart,
     isDndEnabled,
-    isSortTransitionLocked,
     renderedLeafColumns,
     sensors,
     sortableColumnIds,
-    startSortTransitionLock,
     visibleColumnsCount
   } = useDataTableCoreLogic({
     table,
@@ -345,11 +343,6 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
                 <DataTableHeaderContent
                   header={headerModel.header}
                   alignClasses={headerModel.alignClasses}
-                  isSortTransitionLocked={isSortTransitionLocked(
-                    headerModel.header.column.id
-                  )}
-                  startSortTransitionLock={startSortTransitionLock}
-                  clearSortTransitionLock={clearSortTransitionLock}
                 />
               );
 
@@ -459,7 +452,7 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
               </Fragment>
             );
           })
-        ) : (
+        ) : props.hideEmptyState ? null : (
           <tr className="hover:bg-transparent">
             <TableCell
               colSpan={emptyColSpan}

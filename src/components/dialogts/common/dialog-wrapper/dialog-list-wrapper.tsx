@@ -142,13 +142,14 @@ function DialogListContent<T extends { id: string }>(
       )}
       <div className="shrink-0 px-4 pt-3 pb-2 flex items-center gap-2">
         <Input
-          size="lg"
+          size="3xl"
+          variant="ghost"
           className="flex-1 min-w-0"
           value={props.searchQuery}
           onChange={(e) => props.onSearchChange(e.target.value)}
           placeholder={props.searchPlaceholder}
           prefixIcon={
-            <MagnifyingGlassIcon className="size-4.5" weight="regular" />
+            <MagnifyingGlassIcon className="size-5" weight="regular" />
           }
           suffixIcon={
             props.isFetching ? (
@@ -159,7 +160,6 @@ function DialogListContent<T extends { id: string }>(
         />
         {props.action}
       </div>
-      <div className="mx-4 border-b border-border-subtle" />
       <div
         ref={setScrollElement}
         className="flex-1 min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain max-h-[408px]"

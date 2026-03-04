@@ -15,19 +15,32 @@ export interface StatCardProps {
   className?: string;
 }
 
+function isZeroNumericString(value: string): boolean {
+  const hasDigit = /[0-9٠-٩۰-۹]/.test(value);
+  const hasNonZeroDigit = /[1-9١-٩۱-۹]/.test(value);
+
+  return hasDigit && !hasNonZeroDigit;
+}
+
 export function StatCard(props: StatCardProps) {
   const IconComponent = props.icon;
   const variant = props.variant ?? 'default';
-  const displayValue =
-    variant === 'error' ? (
-      typeof props.value === 'string' || typeof props.value === 'number' ? (
-        `-${props.value}`
-      ) : (
-        <>-{props.value}</>
-      )
+  const shouldPrefixMinus =
+    variant === 'error' &&
+    (typeof props.value === 'number'
+      ? props.value !== 0
+      : typeof props.value === 'string'
+        ? !isZeroNumericString(props.value)
+        : true);
+  const displayValue = shouldPrefixMinus ? (
+    typeof props.value === 'string' || typeof props.value === 'number' ? (
+      `-${props.value}`
     ) : (
-      props.value
-    );
+      <>-{props.value}</>
+    )
+  ) : (
+    props.value
+  );
   const sensitiveNumbers = useSensitiveNumbers();
   const isSensitive = props.sensitive ?? false;
 

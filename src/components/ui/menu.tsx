@@ -11,6 +11,7 @@ import {
 import { Menu as MenuPrimitive } from '@base-ui/react/menu';
 import { CaretRightIcon, CheckIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'motion/react';
+import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { cn } from '@/utils/common/cn';
 
 interface HighlightRect {
@@ -195,6 +196,7 @@ function MenuPopup(
     ...popupProps
   } = props;
 
+  const { isAbove } = useBreakpoint();
   const [highlightRect, setHighlightRect] = useState<HighlightRect | null>(
     null
   );
@@ -231,7 +233,7 @@ function MenuPopup(
               onMouseLeave={() => setHighlightRect(null)}
             >
               <AnimatePresence>
-                {highlightRect && (
+                {highlightRect && isAbove('2xl') && (
                   <motion.div
                     key="menu-highlight"
                     className={cn(

@@ -130,6 +130,10 @@ export function useToothPopoverContent(options: UseToothPopoverContentOptions) {
   );
 
   const hasAddedTreatments = addedTreatments.length > 0;
+  const addedTreatmentIds = useMemo(
+    () => new Set(addedTreatments.map((treatment) => treatment.id)),
+    [addedTreatments]
+  );
   const isLocked = diagram.isSelectedVisitLocked;
 
   const [highlightRect, setHighlightRect] = useState<HighlightRect | null>(
@@ -150,6 +154,7 @@ export function useToothPopoverContent(options: UseToothPopoverContentOptions) {
 
   return {
     addedTreatments,
+    addedTreatmentIds,
     handleRemoveTreatment,
     hasAddedTreatments,
     isLocked,

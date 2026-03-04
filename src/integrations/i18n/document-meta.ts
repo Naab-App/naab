@@ -1,5 +1,4 @@
-import { resolveLocale } from '@/integrations/i18n/config';
-import { i18n } from '@/integrations/i18n/config';
+import { i18n, resolveLocale } from '@/integrations/i18n/config';
 
 export function syncDocumentMeta(language: string | undefined) {
   const locale = resolveLocale(language);

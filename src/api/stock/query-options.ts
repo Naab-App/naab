@@ -1,8 +1,14 @@
-import { queryOptions as tanstackQueryOptions } from '@tanstack/react-query';
+import {
+  infiniteQueryOptions,
+  queryOptions as tanstackQueryOptions
+} from '@tanstack/react-query';
 import { GC_TIME, STALE_TIME } from '../common/constants';
+import { getNextPageParam } from '../common/infinite-query-helpers';
 import { keys } from './keys';
 import { functions } from './requests';
 import type { GetStockItemsQueryParams } from './types';
+
+const STOCK_INFINITE_PAGE_SIZE = 10;
 
 export const queryOptions = {
   list: (params?: GetStockItemsQueryParams) =>
@@ -39,10 +45,28 @@ export const queryOptions = {
       queryFn: () => functions.getStockVendors(),
       staleTime: STALE_TIME.LONG,
       gcTime: GC_TIME.LONG
-    })
+    }),
+  infiniteList: (params?: Omit<GetStockItemsQueryParams, 'page'>) => {
+    const limit = params?.limit ?? STOCK_INFINITE_PAGE_SIZE;
+
+    return infiniteQueryOptions({
+      queryKey: keys.infiniteList({ ...params, limit }),
+      queryFn: ({ pageParam }) =>
+        functions.getStockItems({
+          ...params,
+          page: pageParam,
+          limit
+        }),
+      initialPageParam: 1,
+      getNextPageParam,
+      staleTime: STALE_TIME.DEFAULT,
+      gcTime: GC_TIME.DEFAULT
+    });
+  }
 };
 
 export const stockListQueryOptions = queryOptions.list;
+export const stockInfiniteListQueryOptions = queryOptions.infiniteList;
 export const stockDetailQueryOptions = queryOptions.detail;
 export const branchStocksQueryOptions = queryOptions.branchStocks;
 export const stockCategoriesQueryOptions = queryOptions.categories;

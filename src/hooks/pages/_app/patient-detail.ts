@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '@/api';
 import type { PatientResponse } from '@/api/patients/types';
-import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
+import {
+  useNavigate,
+  useParams,
+  useRouter,
+  useSearch
+} from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
@@ -13,6 +18,17 @@ export type PatientDetailTab =
   | 'prescriptions';
 
 const DEFAULT_PATIENT_TAB: PatientDetailTab = 'patient-information';
+const PATIENT_DETAIL_TABS: PatientDetailTab[] = [
+  'patient-information',
+  'teeth-diagram',
+  'visit-history',
+  'invoices',
+  'prescriptions'
+];
+
+function isPatientDetailTab(value: string): value is PatientDetailTab {
+  return PATIENT_DETAIL_TABS.includes(value as PatientDetailTab);
+}
 
 export interface PatientAllergyItem {
   id: string;
@@ -64,6 +80,7 @@ export type PatientDetailHook = ReturnType<typeof usePatientDetail>;
 export function usePatientDetail(params: UsePatientDetailParams) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const router = useRouter();
   const routeParams = useParams({ from: '/_app/patients_/$patientId' });
   const { tab, visitId: visitIdFromSearch } = useSearch({
     from: '/_app/patients_/$patientId'
@@ -237,6 +254,26 @@ export function usePatientDetail(params: UsePatientDetailParams) {
     },
     [activeTab, navigate, patientId]
   );
+  const prefetchTab = useCallback(
+    async (tabToPrefetch: string) => {
+      if (
+        !patientId ||
+        !isPatientDetailTab(tabToPrefetch) ||
+        tabToPrefetch === activeTab
+      ) {
+        return;
+      }
+      await router.preloadRoute({
+        to: '/patients/$patientId',
+        params: { patientId },
+        search: (prev) => ({
+          ...prev,
+          tab: tabToPrefetch
+        })
+      });
+    },
+    [activeTab, patientId, router]
+  );
 
   return {
     patientId,
@@ -244,6 +281,7 @@ export function usePatientDetail(params: UsePatientDetailParams) {
     activeTab,
     initialVisitId,
     setActiveTab: handleSetActiveTab,
+    prefetchTab,
     isEditNotesOpen,
     openEditNotesDialog,
     closeEditNotesDialog,

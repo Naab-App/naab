@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { useThrottler } from '@tanstack/react-pacer';
 import { motion } from 'motion/react';
 import { TruncateText } from '@/components/common/truncate-text';
 import { useTabIndicator } from '@/hooks/common/custom-tabs';
@@ -14,6 +15,7 @@ interface TabsProps {
   activeTab: string;
   onTabChange: (value: string) => void;
   onTabHover?: (value: string) => void;
+  onTabPrefetch?: (value: string) => Promise<void> | void;
   isDisabled?: boolean;
   allLabel?: string;
   showAllTab?: boolean;
@@ -27,6 +29,7 @@ const INDICATOR_TRANSITION = {
   stiffness: 500,
   damping: 35
 };
+const HOVER_PREFETCH_THROTTLE_MS = 120;
 
 export function Tabs(props: TabsProps) {
   const showAllTab = props.showAllTab ?? false;
@@ -40,11 +43,52 @@ export function Tabs(props: TabsProps) {
     activeTab: props.activeTab,
     containerRef
   });
+  const inFlightPrefetches = React.useRef<Map<string, Promise<void>>>(
+    new Map()
+  );
+  const prefetchTab = React.useCallback(
+    (value: string) => {
+      if (!props.onTabPrefetch || value === props.activeTab) {
+        return Promise.resolve();
+      }
+      const existingPrefetch = inFlightPrefetches.current.get(value);
+      if (existingPrefetch) {
+        return existingPrefetch;
+      }
+      const prefetchPromise = Promise.resolve(props.onTabPrefetch(value))
+        .catch(() => undefined)
+        .finally(() => {
+          inFlightPrefetches.current.delete(value);
+        });
+      inFlightPrefetches.current.set(value, prefetchPromise);
+
+      return prefetchPromise;
+    },
+    [props.activeTab, props.onTabPrefetch]
+  );
+  const hoverPrefetchThrottler = useThrottler(
+    (value: string) => {
+      void prefetchTab(value);
+    },
+    {
+      wait: HOVER_PREFETCH_THROTTLE_MS,
+      leading: true,
+      trailing: true
+    },
+    () => null
+  );
+  const handleTabHover = React.useCallback(
+    (value: string) => {
+      hoverPrefetchThrottler.maybeExecute(value);
+      props.onTabHover?.(value);
+    },
+    [hoverPrefetchThrottler, props.onTabHover]
+  );
 
   return (
     <div
       className={cn(
-        'border-b border-border-default overflow-x-auto hide-scrollbar w-[110%] mb-px max-md:mb-2',
+        'border-b border-border-default overflow-x-auto hide-scrollbar mb-px max-md:mb-2',
         !props.noNegativeMargin && '-ms-4'
       )}
     >
@@ -61,8 +105,8 @@ export function Tabs(props: TabsProps) {
               ref={(element) => tabIndicator.registerTab(tab.value, element)}
               type="button"
               onClick={() => props.onTabChange(tab.value)}
-              onMouseEnter={() => props.onTabHover?.(tab.value)}
-              onFocus={() => props.onTabHover?.(tab.value)}
+              onMouseEnter={() => handleTabHover(tab.value)}
+              onFocus={() => handleTabHover(tab.value)}
               disabled={props.isDisabled}
               style={{
                 minWidth: props.tabMinWidth

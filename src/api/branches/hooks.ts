@@ -6,7 +6,8 @@ import {
   onErrorBranch,
   onMutateCreateBranch,
   onMutateUpdateBranch,
-  onSettledBranch
+  onSettledBranch,
+  setCreatedBranchFromResponse
 } from './cache-utils';
 import { keys } from './keys';
 import { functions } from './requests';
@@ -78,6 +79,9 @@ export const hooks = {
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
+        if (context?.tempId && data && setCreatedBranchFromResponse) {
+          setCreatedBranchFromResponse(queryClient, context.tempId, data);
+        }
         options?.onSuccess?.(data, variables, context);
       }
     });

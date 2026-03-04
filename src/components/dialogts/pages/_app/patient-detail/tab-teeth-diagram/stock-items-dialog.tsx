@@ -8,6 +8,7 @@ import {
   PlusIcon,
   SpinnerIcon
 } from '@phosphor-icons/react';
+import { useQueryClient } from '@tanstack/react-query';
 import type { TFunction } from 'i18next';
 import { ProductImage } from '@/components/common/product-image/product-image';
 import { QuantityStepper } from '@/components/common/quantity-stepper/quantity-stepper';
@@ -69,6 +70,7 @@ export function StockItemsDialog(props: StockItemsDialogProps) {
   const [draftItems, setDraftItems] = useState<DraftStockItem[]>([]);
   const snapshotRef = useRef<DraftStockItem[]>([]);
   const initialBranchIdRef = useRef(branchId);
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     if (open) {
@@ -122,6 +124,16 @@ export function StockItemsDialog(props: StockItemsDialogProps) {
     onSelect: handleDraftSelect,
     onRemove: handleDraftRemove
   });
+
+  useEffect(() => {
+    if (!open || !branchId) {
+      return;
+    }
+
+    void queryClient.prefetchInfiniteQuery(
+      api.stock.queryOptions.infiniteList({ search: undefined, branchId })
+    );
+  }, [branchId, open, queryClient]);
 
   const handleDraftUpdateQuantity = useCallback(
     (itemId: string, quantity: number) => {

@@ -10,6 +10,7 @@ import { TruncateText } from '@/components/common/truncate-text';
 import { UserAvatar } from '@/components/ui/avatar';
 import { useInDrawer } from '@/components/ui/drawer';
 import { useDynamicPopover } from '@/components/ui/dynamic-popover';
+import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { cn } from '@/utils/common/cn';
 
 interface HighlightRect {
@@ -35,6 +36,7 @@ export function AppHeaderProfileMenuContent(
 ) {
   const { t } = useTranslation();
   const { isMobile, close } = useDynamicPopover();
+  const { isAbove } = useBreakpoint();
   const [highlightRect, setHighlightRect] = useState<HighlightRect | null>(
     null
   );
@@ -119,7 +121,7 @@ export function AppHeaderProfileMenuContent(
         onMouseLeave={handleMouseLeave}
       >
         <AnimatePresence>
-          {highlightRect && !inDrawer && (
+          {highlightRect && !inDrawer && isAbove('2xl') && (
             <motion.div
               key="profile-menu-highlight"
               className="pointer-events-none absolute z-0 rounded-lg bg-secondary"

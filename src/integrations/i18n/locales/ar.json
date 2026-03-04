@@ -4126,7 +4126,7 @@
       "previous": "السابق",
       "next": "التالي",
       "emptyMessage": "لا توجد عائلات بعد",
-      "emptyDescription": "أنشئ أول عائلة لتجميع المرضى معاً.",
+      "emptyDescription": "قم بإنشاء أول عائلة",
       "searchPlaceholder": "ابحث عن العائلات..."
     },
     "toast": {

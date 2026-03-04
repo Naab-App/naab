@@ -320,7 +320,7 @@ export function SidebarVisits(props: SidebarVisitsProps) {
             variant="primary"
             size="equal"
             roundness="full"
-            className="fixed end-4 z-40 size-12 rounded-full shadow-sm transition-transform duration-200 active:scale-95"
+            className="fixed start-6 !bottom-7 z-40 size-14 rounded-3xl shadow-sm transition-transform duration-200 active:scale-95"
             style={{ bottom: 'calc(env(safe-area-inset-bottom) + 5rem)' }}
             aria-label={
               useVisits
@@ -329,9 +329,9 @@ export function SidebarVisits(props: SidebarVisitsProps) {
             }
           >
             {useVisits ? (
-              <CalendarBlankIcon className="size-5" weight="duotone" />
+              <CalendarBlankIcon className="size-6.5" weight="duotone" />
             ) : (
-              <ReceiptIcon className="size-5" weight="duotone" />
+              <ReceiptIcon className="size-6.5" weight="duotone" />
             )}
             <span className="sr-only">
               {useVisits

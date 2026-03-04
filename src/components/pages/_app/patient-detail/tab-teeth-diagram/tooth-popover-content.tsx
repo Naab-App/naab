@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { ToothPopoverTreatmentRow } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/tooth-popover-treatment-row';
+import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 import {
   ToothPopoverHighlightContext,
@@ -14,6 +15,7 @@ interface ToothPopoverContentProps {
 }
 
 export function ToothPopoverContent(props: ToothPopoverContentProps) {
+  const { isAbove } = useBreakpoint();
   const toothPopoverContent = useToothPopoverContent({
     toothNumber: props.toothNumber,
     diagram: props.diagram,
@@ -37,7 +39,8 @@ export function ToothPopoverContent(props: ToothPopoverContentProps) {
         >
           <AnimatePresence>
             {toothPopoverContent.highlightRect &&
-              !toothPopoverContent.isLocked && (
+              !toothPopoverContent.isLocked &&
+              isAbove('2xl') && (
                 <motion.div
                   key="popover-highlight"
                   className="pointer-events-none absolute z-0 rounded-lg bg-error/10"

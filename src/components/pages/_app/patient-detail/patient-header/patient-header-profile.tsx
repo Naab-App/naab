@@ -146,36 +146,38 @@ export function PatientHeaderProfile(props: PatientHeaderProfileProps) {
           onClick={props.patientHeader.patientDetail.openEditNotesDialog}
         >
           <motion.div className="relative size-4 overflow-hidden shrink-0">
-            <motion.div
-              className="absolute inset-0 flex items-center justify-center"
-              variants={
-                isMobile
-                  ? undefined
-                  : {
-                      idle: { y: 0, opacity: 1 },
-                      hover: { y: -16, opacity: 0 },
-                      tap: { y: -16, opacity: 0 }
-                    }
-              }
-              transition={{ type: 'spring', stiffness: 500, damping: 28 }}
-            >
-              <NoteIcon className="size-4 text-text-tertiary" />
-            </motion.div>
-            <motion.div
-              className="absolute inset-0 flex items-center justify-center"
-              variants={
-                isMobile
-                  ? undefined
-                  : {
-                      idle: { y: 16, opacity: 0, rotate: 10 },
-                      hover: { y: 0, opacity: 1, rotate: 0 },
-                      tap: { y: 0, opacity: 1, rotate: 0 }
-                    }
-              }
-              transition={{ type: 'spring', stiffness: 500, damping: 25 }}
-            >
-              <PencilSimpleIcon className="size-4 text-primary" />
-            </motion.div>
+            {isMobile ? (
+              patient.notes ? (
+                <PencilSimpleIcon className="size-4 text-primary" />
+              ) : (
+                <NoteIcon className="size-4 text-text-tertiary" />
+              )
+            ) : (
+              <>
+                <motion.div
+                  className="absolute inset-0 flex items-center justify-center"
+                  variants={{
+                    idle: { y: 0, opacity: 1 },
+                    hover: { y: -16, opacity: 0 },
+                    tap: { y: -16, opacity: 0 }
+                  }}
+                  transition={{ type: 'spring', stiffness: 500, damping: 28 }}
+                >
+                  <NoteIcon className="size-4 text-text-tertiary" />
+                </motion.div>
+                <motion.div
+                  className="absolute inset-0 flex items-center justify-center"
+                  variants={{
+                    idle: { y: 16, opacity: 0, rotate: 10 },
+                    hover: { y: 0, opacity: 1, rotate: 0 },
+                    tap: { y: 0, opacity: 1, rotate: 0 }
+                  }}
+                  transition={{ type: 'spring', stiffness: 500, damping: 25 }}
+                >
+                  <PencilSimpleIcon className="size-4 text-primary" />
+                </motion.div>
+              </>
+            )}
           </motion.div>
           <TruncateText className="max-w-[150px] sm:max-w-[280px]">
             {patient.notes || t('patientDetail.noNotes')}

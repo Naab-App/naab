@@ -355,6 +355,7 @@ export const DraggableEventBadge = memo(function DraggableEventBadge(
   const previewResizeTopDeltaMinutes = isBeingResizedTop
     ? props.resizeTopDeltaMinutes
     : undefined;
+
   const resizeHandleHeight = `clamp(${MIN_RESIZE_HANDLE_HEIGHT_PX}px, calc((100% - ${MIN_DRAG_CENTER_ZONE_HEIGHT_PX}px) / 2), ${MAX_RESIZE_HANDLE_HEIGHT_PX}px)`;
 
   return (

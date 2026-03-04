@@ -1,5 +1,4 @@
 import * as React from 'react';
-import { XIcon } from '@phosphor-icons/react';
 import { type VariantProps, cva } from 'class-variance-authority';
 import { Drawer as DrawerPrimitive } from 'vaul';
 import { useDialogsStore } from '@/stores/dialogs/store';
@@ -288,15 +287,6 @@ const DrawerContent = React.forwardRef<
           {showDragHandle && isBottomDrawer && <DrawerHandle />}
           {children}
         </InDrawerContext.Provider>
-        {showCloseButton && (
-          <DrawerClose
-            type="button"
-            className="absolute end-4 top-4 z-30 rounded-sm opacity-70 ring-offset-background hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-secondary"
-          >
-            <XIcon className="size-5" />
-            <span className="sr-only">Close</span>
-          </DrawerClose>
-        )}
       </DrawerPrimitive.Content>
     </DrawerPortal>
   );

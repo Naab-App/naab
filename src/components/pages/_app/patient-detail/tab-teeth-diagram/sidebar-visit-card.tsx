@@ -28,6 +28,7 @@ import {
   PopoverTrigger
 } from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 import { cn } from '@/utils/common/cn';
 import { formatCurrency } from '@/utils/common/currency';
@@ -186,6 +187,7 @@ function VisitTreatmentsPopoverContent(
   props: VisitTreatmentsPopoverContentProps
 ) {
   const { visit, isLocked } = props;
+  const { isAbove } = useBreakpoint();
   const containerRef = useRef<HTMLDivElement>(null);
   const [highlightRect, setHighlightRect] = useState<HighlightRect | null>(
     null
@@ -220,7 +222,7 @@ function VisitTreatmentsPopoverContent(
       className="relative max-h-60 overflow-auto overscroll-contain hide-scrollbar"
     >
       <AnimatePresence>
-        {highlightRect && !isLocked && (
+        {highlightRect && !isLocked && isAbove('2xl') && (
           <motion.div
             key="visit-highlight"
             className="pointer-events-none absolute z-0 rounded-lg bg-error/10"

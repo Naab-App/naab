@@ -2,16 +2,11 @@ import { UsersFourIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { Form } from '@/components/common/form-wrapper';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
-import {
-  DialogCancelButton,
-  DialogFooter
-} from '@/components/dialogts/ui/dialog';
 import { Button } from '@/components/ui/button';
 import {
   FormControl,
   FormField,
   FormItem,
-  FormLabel,
   FormMessage
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
@@ -40,19 +35,20 @@ export function AddFamilyDialog(props: AddFamilyDialogProps) {
       <Form
         form={dialog.form}
         onSubmit={dialog.onSubmit}
-        className="flex flex-col gap-y-6"
+        className="flex flex-col gap-y-4"
       >
-        <div className="grid gap-5 px-6">
+        <div className="grid gap-3 px-6">
           <FormField
             control={dialog.form.control}
             name="name"
             render={({ field }) => (
               <FormItem>
-                <FormLabel required>{t('families.dialog.nameLabel')}</FormLabel>
                 <FormControl>
                   <Input
                     autoComplete="off"
                     autoFocus
+                    size="3xl"
+                    variant="ghost"
                     placeholder={t('families.dialog.namePlaceholder')}
                     {...field}
                   />
@@ -62,14 +58,11 @@ export function AddFamilyDialog(props: AddFamilyDialogProps) {
             )}
           />
         </div>
-        <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
-          <DialogCancelButton layout="dialogAction">
-            {t('common.cancel')}
-          </DialogCancelButton>
-          <Button type="submit" variant="primary" layout="dialogAction">
+        <div className="px-6 pb-6">
+          <Button type="submit" variant="primary" className="w-full">
             {dialog.isEditMode ? t('common.saveChanges') : t('common.create')}
           </Button>
-        </DialogFooter>
+        </div>
       </Form>
     </DialogWrapper>
   );

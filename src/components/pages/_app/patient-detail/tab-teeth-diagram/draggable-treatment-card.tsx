@@ -4,6 +4,9 @@ import { PencilSimpleIcon } from '@phosphor-icons/react';
 import { cn } from '@/utils/common/cn';
 import { formatCurrency } from '@/utils/common/currency';
 
+const CLICK_MOVE_THRESHOLD_PX = 5;
+const TOUCH_CLICK_MAX_DURATION_MS = 180;
+
 export interface DraggableTreatment {
   id: string;
   name: string;
@@ -32,6 +35,8 @@ export const DraggableTreatmentCard = memo(function DraggableTreatmentCard(
     x: number;
     y: number;
     button: number;
+    pointerType: string;
+    startedAt: number;
   } | null>(null);
 
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
@@ -58,7 +63,9 @@ export const DraggableTreatmentCard = memo(function DraggableTreatmentCard(
       pointerDownPosRef.current = {
         x: e.clientX,
         y: e.clientY,
-        button: e.button
+        button: e.button,
+        pointerType: e.pointerType,
+        startedAt: Date.now()
       };
       if (e.button === 0) {
         listeners?.onPointerDown?.(e);
@@ -77,11 +84,16 @@ export const DraggableTreatmentCard = memo(function DraggableTreatmentCard(
         Math.pow(e.clientX - startPos.x, 2) +
           Math.pow(e.clientY - startPos.y, 2)
       );
+      const pressDurationMs = Date.now() - startPos.startedAt;
+      const isTouchTapIntent =
+        startPos.pointerType !== 'touch' ||
+        pressDurationMs <= TOUCH_CLICK_MAX_DURATION_MS;
 
       if (
         startPos.button === 0 &&
         !wasDraggingRef.current &&
-        movedDistance < 5 &&
+        movedDistance < CLICK_MOVE_THRESHOLD_PX &&
+        isTouchTapIntent &&
         onClickCard
       ) {
         onClickCard();
@@ -90,6 +102,10 @@ export const DraggableTreatmentCard = memo(function DraggableTreatmentCard(
     },
     [isInteractionDisabled, onClickCard]
   );
+
+  const handlePointerCancel = useCallback(() => {
+    pointerDownPosRef.current = null;
+  }, []);
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
@@ -112,6 +128,7 @@ export const DraggableTreatmentCard = memo(function DraggableTreatmentCard(
       {...listeners}
       onPointerDown={handlePointerDown}
       onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerCancel}
       onKeyDown={handleKeyDown}
       className={cn(
         'group relative flex flex-col gap-5 rounded-xl border px-3 py-2.5',
@@ -119,6 +136,7 @@ export const DraggableTreatmentCard = memo(function DraggableTreatmentCard(
         !isInteractionDisabled &&
           'hover:border-border-default hover:bg-background-surface/50',
         'transition-colors duration-100',
+        'touch-pan-y',
         isInteractionDisabled
           ? 'cursor-not-allowed opacity-70'
           : 'cursor-pointer',

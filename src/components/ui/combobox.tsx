@@ -2,6 +2,7 @@ import * as React from 'react';
 import { Combobox as ComboboxPrimitive } from '@base-ui/react';
 import { CaretDownIcon, CheckIcon, XIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'motion/react';
+import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { cn } from '@/utils/common/cn';
 
 type ComboboxSize = 'sm' | 'default';
@@ -234,6 +235,7 @@ function ComboboxContent(
 function ComboboxList(props: ComboboxListProps) {
   const { className, children, onMouseLeave, ...listProps } = props;
   const highlightContext = useComboboxHighlight();
+  const { isAbove } = useBreakpoint();
   const renderItems =
     typeof children === 'function'
       ? (children as (item: unknown, index: number) => React.ReactNode)
@@ -259,7 +261,7 @@ function ComboboxList(props: ComboboxListProps) {
       {...listProps}
     >
       <AnimatePresence>
-        {highlightContext?.highlightRect && (
+        {highlightContext?.highlightRect && isAbove('2xl') && (
           <motion.div
             key="combobox-highlight"
             className="pointer-events-none absolute z-0 rounded-sm bg-secondary"

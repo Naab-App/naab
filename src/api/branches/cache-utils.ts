@@ -1,3 +1,4 @@
+import type { QueryClient } from '@tanstack/react-query';
 import type { OptimisticContext } from '../common/cache-utils-factory';
 import { createCacheUtils } from '../common/cache-utils-factory';
 import { branchesKeys } from './keys';
@@ -49,4 +50,9 @@ const cacheUtils = createCacheUtils<
 export const onMutateCreateBranch = cacheUtils.onMutateCreate;
 export const onMutateUpdateBranch = cacheUtils.onMutateUpdate;
 export const onErrorBranch = cacheUtils.onError;
-export const onSettledBranch = cacheUtils.onSettled;
+export const setCreatedBranchFromResponse = cacheUtils.setCreatedFromResponse;
+
+/** No-op: optimistic updates are sufficient, never invalidate branches list */
+export function onSettledBranch(_queryClient: QueryClient, _id?: string): void {
+  // Intentionally empty - list is already optimistic
+}

@@ -4,7 +4,7 @@ import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core';
 import {
   DndContext,
   DragOverlay,
-  PointerSensor,
+  MouseSensor,
   TouchSensor,
   pointerWithin,
   useSensor,
@@ -59,13 +59,13 @@ export function TabTeethDiagram(props: TabTeethDiagramProps) {
   const [activeTreatment, setActiveTreatment] =
     useState<DraggableTreatment | null>(null);
 
-  const pointerSensor = useSensor(PointerSensor, {
-    activationConstraint: { distance: 2 }
+  const mouseSensor = useSensor(MouseSensor, {
+    activationConstraint: { distance: 4 }
   });
   const touchSensor = useSensor(TouchSensor, {
-    activationConstraint: { delay: 150, tolerance: 3 }
+    activationConstraint: { delay: 200, tolerance: 10 }
   });
-  const sensors = useSensors(pointerSensor, touchSensor);
+  const sensors = useSensors(mouseSensor, touchSensor);
 
   const resolveTargetVisitForDrop = useCallback(() => {
     if (diagram.selectedVisit) {
@@ -248,16 +248,14 @@ export function TabTeethDiagram(props: TabTeethDiagramProps) {
               onRemoveStockItem={handleRemoveStockItem}
               onUpdateStockItemQuantity={handleUpdateStockItemQuantity}
             />
-            <div className="flex flex-1 min-w-0 flex-col bg-background-default">
-              <div className="flex-1 min-h-0 overflow-auto">
-                <CenterPanel
-                  diagram={diagram}
-                  isDragActive={activeTreatment !== null}
-                  isToothDropDisabled={(toothNumber) =>
-                    unavailableToothNumbers.has(toothNumber)
-                  }
-                />
-              </div>
+            <div className="flex items-center flex-1 min-w-0 h-[calc(100vh-111px)] flex-col bg-background-default overflow-scroll hide-scrollbar [@media(min-height:700px)]:justify-center">
+              <CenterPanel
+                diagram={diagram}
+                isDragActive={activeTreatment !== null}
+                isToothDropDisabled={(toothNumber) =>
+                  unavailableToothNumbers.has(toothNumber)
+                }
+              />
             </div>
             {!isMobile && <SidebarTreatmentsDnd diagram={diagram} />}
           </div>

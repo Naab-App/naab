@@ -2,6 +2,7 @@ import * as React from 'react';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ContextMenu as ContextMenuPrimitive } from 'radix-ui';
+import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { cn } from '@/utils/common/cn';
 
 interface HighlightRect {
@@ -80,6 +81,7 @@ function ContextMenuContent(
     onCloseAutoFocus,
     ...contentProps
   } = props;
+  const { isAbove } = useBreakpoint();
   const [highlightRect, setHighlightRect] = useState<HighlightRect | null>(
     null
   );
@@ -112,7 +114,7 @@ function ContextMenuContent(
             onMouseLeave={() => setHighlightRect(null)}
           >
             <AnimatePresence>
-              {highlightRect && (
+              {highlightRect && isAbove('2xl') && (
                 <motion.div
                   key="context-menu-highlight"
                   className={cn(
