@@ -50,6 +50,8 @@ export interface StaffMember {
   color?: string;
 }
 
+type StaffDeleteStatus = 'active' | 'pending';
+
 interface UseMembersData {
   id: string;
   userId: string;
@@ -191,7 +193,8 @@ export function useStaff(params: UseStaffParams) {
         odataUserId: staff.odataUserId,
         name: staff.name,
         email: staff.email,
-        role: staff.role
+        role: staff.role,
+        status: staff.status as StaffDeleteStatus
       };
       openDeleteDialogFn(deleteData);
     },
@@ -418,7 +421,8 @@ export function useStaff(params: UseStaffParams) {
           odataUserId: staff.odataUserId,
           name: staff.name,
           email: staff.email,
-          role: staff.role
+          role: staff.role,
+          status: staff.status as StaffDeleteStatus
         });
         const isDentist = Boolean(staff.dentistId);
         const canEditDentist = isDentist && canUpdateDentist;
