@@ -42,6 +42,7 @@ export const ALL_PERMISSIONS = [
   'roles:update',
   'roles:delete',
   'staff:read',
+  'staff:manage',
   'treasury:read',
   'stock:create',
   'stock:read',

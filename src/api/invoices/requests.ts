@@ -1,4 +1,3 @@
-import { appEnv } from '@/config/env';
 import { apiClient } from '../openapi-instance';
 import type {
   AddInvoicePaymentRequest,
@@ -108,29 +107,20 @@ async function updateInvoicePaymentFn(
   paymentId: string,
   body: { amount: number | string }
 ) {
-  // OpenAPI spec lacks PATCH for this path; backend supports it. Use fetch until spec is regenerated.
-  const res = await fetch(
-    `${appEnv.VITE_API_BASE_URL}/api/v1/invoices/${invoiceId}/payments/${paymentId}`,
+  // @ts-expect-error OpenAPI spec lacks PATCH for this path; backend supports it
+  const response = await apiClient.PATCH(
+    '/api/v1/invoices/{invoiceId}/payments/{paymentId}',
     {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify(body)
+      params: { path: { invoiceId, paymentId } },
+      body
     }
   );
 
-  if (!res.ok) {
-    const errData = await res.json().catch(() => ({}));
-    const err = new Error(
-      errData?.error?.message ?? 'Failed to update payment'
-    );
-    (err as Error & { status?: number }).status = res.status;
-    throw err;
+  if (response.data === undefined) {
+    throw new Error('No data returned from update invoice payment');
   }
 
-  const data = (await res.json()) as AddInvoicePaymentResponse;
-
-  return data;
+  return response.data as AddInvoicePaymentResponse;
 }
 
 async function deleteInvoicePaymentFn(invoiceId: string, paymentId: string) {
