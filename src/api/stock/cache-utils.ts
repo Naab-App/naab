@@ -41,7 +41,8 @@ export type StockOptimisticContext = OptimisticContext<
 >;
 
 function createOptimisticStockItem(
-  newStock: CreateStockItemRequest
+  newStock: CreateStockItemRequest,
+  optimisticId?: string
 ): StockItemListItem {
   const lowStockThreshold =
     newStock.lowStockThreshold ?? DEFAULT_LOW_STOCK_THRESHOLD;
@@ -50,7 +51,7 @@ function createOptimisticStockItem(
     0;
 
   return {
-    id: crypto.randomUUID(),
+    id: optimisticId ?? crypto.randomUUID(),
     organizationId: '',
     name: newStock.name,
     category: newStock.category ?? null,
@@ -92,8 +93,13 @@ export async function onMutateCreateStock(
   queryClient: QueryClient,
   newStock: CreateStockItemRequest
 ): Promise<StockOptimisticContext> {
+  await queryClient.cancelQueries({
+    queryKey: stockKeys.infiniteLists(),
+    exact: false
+  });
+
   const context = await cacheUtils.onMutateCreate(queryClient, newStock);
-  const optimisticItem = createOptimisticStockItem(newStock);
+  const optimisticItem = createOptimisticStockItem(newStock, context.tempId);
 
   queryClient.setQueriesData<InfiniteData<StockItemListResponse>>(
     { queryKey: stockKeys.infiniteLists() },
@@ -119,6 +125,47 @@ export async function onMutateCreateStock(
 
   return context;
 }
+
+export function onSuccessCreateStock(
+  queryClient: QueryClient,
+  data: StockItemResponse,
+  context: StockOptimisticContext | undefined
+): void {
+  const tempId = context?.tempId;
+  if (!tempId) return;
+
+  queryClient.setQueriesData<StockItemListResponse>(
+    { queryKey: stockKeys.lists() },
+    (old) => {
+      if (!old) return old;
+
+      return {
+        ...old,
+        data: old.data.map((item) =>
+          item.id === tempId ? { ...item, id: data.id } : item
+        )
+      };
+    }
+  );
+
+  queryClient.setQueriesData<InfiniteData<StockItemListResponse>>(
+    { queryKey: stockKeys.infiniteLists() },
+    (old) => {
+      if (!old?.pages?.length) return old;
+
+      return {
+        ...old,
+        pages: old.pages.map((page) => ({
+          ...page,
+          data: page.data.map((item) =>
+            item.id === tempId ? { ...item, id: data.id } : item
+          )
+        }))
+      };
+    }
+  );
+}
+
 export const onMutateUpdateStock = cacheUtils.onMutateUpdate;
 export const onMutateDeleteStock = cacheUtils.onMutateDelete;
 export const onErrorStock = cacheUtils.onError;

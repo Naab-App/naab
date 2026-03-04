@@ -141,7 +141,7 @@ interface UseInvitationsData {
   inviterId: string;
 }
 
-interface UseStaffDetailParams {
+interface UseStaffDetailOptions {
   memberId: string;
   membersData: UseMembersData[];
   invitationsData: UseInvitationsData[];
@@ -165,10 +165,10 @@ export interface StaffMemberForList {
 
 export type UseStaffDetailHook = ReturnType<typeof useStaffDetail>;
 
-export function useStaffDetail(params: UseStaffDetailParams) {
+export function useStaffDetail(options: UseStaffDetailOptions) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { searchQuery, setSearchQuery } = params;
+  const { searchQuery, setSearchQuery } = options;
   const [pendingPermissions, setPendingPermissions] =
     useState<Set<string> | null>(null);
 
@@ -183,15 +183,15 @@ export function useStaffDetail(params: UseStaffDetailParams) {
     });
 
   const dentistUserIdSet = useMemo(() => {
-    const dentistsArray = Array.isArray(params.dentistsData?.data)
-      ? params.dentistsData.data
+    const dentistsArray = Array.isArray(options.dentistsData?.data)
+      ? options.dentistsData.data
       : [];
 
     return new Set(dentistsArray.map((dentist) => dentist.userId));
-  }, [params.dentistsData]);
+  }, [options.dentistsData]);
 
   const allMembers: StaffMemberForList[] = useMemo(() => {
-    return params.membersData.map((member) => ({
+    return options.membersData.map((member) => ({
       id: member.id,
       userId: member.userId,
       name: member.user.name,
@@ -200,21 +200,21 @@ export function useStaffDetail(params: UseStaffDetailParams) {
       role: member.role,
       isDentist: dentistUserIdSet.has(member.userId)
     }));
-  }, [params.membersData, dentistUserIdSet]);
+  }, [options.membersData, dentistUserIdSet]);
 
   const filteredMembers = allMembers.filter(
     (member) => member.role !== 'owner'
   );
 
-  const selectedMemberId = params.memberId;
+  const selectedMemberId = options.memberId;
 
   const selectedMember = useMemo(() => {
     return allMembers.find((m) => m.id === selectedMemberId) ?? null;
   }, [allMembers, selectedMemberId]);
 
   const rawPermissionGroups: PermissionGroup[] = useMemo(() => {
-    return params.groupedPermissions?.groups ?? [];
-  }, [params.groupedPermissions]);
+    return options.groupedPermissions?.groups ?? [];
+  }, [options.groupedPermissions]);
 
   const permissionGroups: PermissionGroup[] = useMemo(() => {
     return mergeStaffAndRolesForDisplay(rawPermissionGroups);
@@ -225,10 +225,10 @@ export function useStaffDetail(params: UseStaffDetailParams) {
   }, [rawPermissionGroups]);
 
   const serverPermissions = useMemo(() => {
-    const perms = params.memberPermissions?.permissions ?? [];
+    const perms = options.memberPermissions?.permissions ?? [];
 
     return new Set(perms);
-  }, [params.memberPermissions]);
+  }, [options.memberPermissions]);
 
   const enabledPermissions = useMemo(() => {
     return pendingPermissions ?? serverPermissions;
@@ -241,7 +241,7 @@ export function useStaffDetail(params: UseStaffDetailParams) {
   }, [pendingPermissions, serverPermissions]);
 
   const hasCustomPermissions =
-    params.memberPermissions?.hasCustomPermissions ?? false;
+    options.memberPermissions?.hasCustomPermissions ?? false;
 
   useEffect(() => {
     setPendingPermissions(null);
@@ -332,9 +332,9 @@ export function useStaffDetail(params: UseStaffDetailParams) {
   );
 
   const handleSaveChanges = useCallback(() => {
-    if (!pendingPermissions || !params.groupedPermissions) return;
+    if (!pendingPermissions || !options.groupedPermissions) return;
 
-    const allPermissions = params.groupedPermissions.groups.flatMap(
+    const allPermissions = options.groupedPermissions.groups.flatMap(
       (g) => g.permissions
     );
     const permissionIds = allPermissions
@@ -347,7 +347,7 @@ export function useStaffDetail(params: UseStaffDetailParams) {
     });
   }, [
     pendingPermissions,
-    params.groupedPermissions,
+    options.groupedPermissions,
     selectedMemberId,
     setMemberPermissionsMutation
   ]);
@@ -371,7 +371,7 @@ export function useStaffDetail(params: UseStaffDetailParams) {
     handleTogglePermission,
     handleSaveChanges,
     handleDiscardChanges,
-    isLoading: params.isLoading,
+    isLoading: options.isLoading,
     isSaving: setMemberPermissionsMutation.isPending
   };
 }

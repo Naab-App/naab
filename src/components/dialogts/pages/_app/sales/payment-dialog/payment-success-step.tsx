@@ -51,7 +51,7 @@ export function PaymentSuccessStep(props: PaymentSuccessStepProps) {
       }
     >
       <div className="flex flex-col gap-6 px-6 py-5">
-        <div className="flex flex-col items-center text-center gap-3.5">
+        <div className="flex flex-col items-center text-center gap-2">
           <div className="flex flex-col gap-y-3.5 items-center">
             <PaymentSuccessIcon size={70} />
             <h2 className="text-xl font-semibold text-text-primary">
@@ -61,7 +61,7 @@ export function PaymentSuccessStep(props: PaymentSuccessStepProps) {
           <div className="flex flex-col items-center gap-1">
             <p className="text-2xl font-bold text-text-primary">
               {formatCurrency(
-                props.paymentDialog.paymentResult?.amountPaid ?? 0
+                props.paymentDialog.paymentResult?.amountReceived ?? 0
               )}
             </p>
             <p className="text-sm text-text-secondary">
@@ -109,7 +109,7 @@ export function PaymentSuccessStep(props: PaymentSuccessStepProps) {
               </span>
               <span className="text-sm font-bold text-text-primary">
                 {formatCurrency(
-                  props.paymentDialog.paymentResult?.amountPaid ?? 0
+                  props.paymentDialog.paymentResult?.amountReceived ?? 0
                 )}
               </span>
             </div>

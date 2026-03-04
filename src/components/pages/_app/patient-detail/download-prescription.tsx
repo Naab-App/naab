@@ -1,6 +1,7 @@
 import { api } from '@/api';
 import type { PrescriptionResponse } from '@/api/prescriptions/types';
 import { appEnv } from '@/config/env';
+import type { QueryClient } from '@tanstack/react-query';
 import type { PrescriptionPDFData } from '@/components/pages/_app/patient-detail/prescription-pdf';
 
 function normalizeClinicLogoUrl(url: string): string {
@@ -145,6 +146,7 @@ interface DownloadPrescriptionOptions {
   patientPhone?: string | null;
   patientAge?: number | null;
   patientGender?: string | null;
+  queryClient?: QueryClient;
 }
 
 export async function downloadPrescription(
@@ -156,11 +158,20 @@ export async function downloadPrescription(
       import('@/components/pages/_app/patient-detail/prescription-pdf')
     ]);
 
+  const clinicOpts = api.clinics.queryOptions.active();
+  const prescriptionOpts = api.prescriptions.queryOptions.detail(
+    options.prescription.id
+  );
+
   const [activeClinic, prescriptionDetail] = await Promise.all([
-    api.clinics.functions.getActiveClinic().catch(() => null),
-    api.prescriptions.functions
-      .getPrescription(options.prescription.id)
-      .catch(() => null)
+    options.queryClient
+      ? options.queryClient.fetchQuery(clinicOpts).catch(() => null)
+      : api.clinics.functions.getActiveClinic().catch(() => null),
+    options.queryClient
+      ? options.queryClient.fetchQuery(prescriptionOpts).catch(() => null)
+      : api.prescriptions.functions
+          .getPrescription(options.prescription.id)
+          .catch(() => null)
   ]);
   registerPrescriptionFonts();
 

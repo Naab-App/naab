@@ -14,9 +14,11 @@ import {
   PlusIcon,
   TrashIcon
 } from '@phosphor-icons/react';
+import { useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { TruncateText } from '@/components/common/truncate-text';
 import { downloadPrescription } from '@/components/pages/_app/patient-detail/download-prescription';
 import { Badge } from '@/components/ui/badge';
 import { useServerAdvancedFilters } from '@/hooks/common/use-server-advanced-filters';
@@ -24,17 +26,18 @@ import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { usePrescriptionFilterFields } from '@/hooks/pages/_app/patient-detail/prescriptions-filter-fields';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
-interface UsePrescriptionsTableProps {
+interface UsePrescriptionsTableOptions {
   patientDetail: PatientDetailHook;
 }
 
 export type PrescriptionsTableHook = ReturnType<typeof usePrescriptionsTable>;
 
-export function usePrescriptionsTable(props: UsePrescriptionsTableProps) {
+export function usePrescriptionsTable(options: UsePrescriptionsTableOptions) {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const canCreate = true;
   const canDelete = true;
-  const patientId = props.patientDetail.patientId;
+  const patientId = options.patientDetail.patientId;
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingPrescription, setEditingPrescription] =
@@ -110,16 +113,17 @@ export function usePrescriptionsTable(props: UsePrescriptionsTableProps) {
       try {
         await downloadPrescription({
           prescription,
-          patientName: props.patientDetail.patient.fullName,
-          patientPhone: props.patientDetail.patient.phone,
-          patientAge: props.patientDetail.patient.age,
-          patientGender: props.patientDetail.patient.gender
+          patientName: options.patientDetail.patient.fullName,
+          patientPhone: options.patientDetail.patient.phone,
+          patientAge: options.patientDetail.patient.age,
+          patientGender: options.patientDetail.patient.gender,
+          queryClient
         });
       } catch {
         toast.error(t('patientDetail.prescriptions.downloadError'));
       }
     },
-    [props.patientDetail.patient, t]
+    [options.patientDetail.patient, t, queryClient]
   );
 
   const data = useMemo(() => {
@@ -148,9 +152,11 @@ export function usePrescriptionsTable(props: UsePrescriptionsTableProps) {
           const diagnosis = row.original.clinicalDiagnosis;
           if (!diagnosis) return '—';
 
-          return diagnosis.length > 60
-            ? `${diagnosis.slice(0, 60)}...`
-            : diagnosis;
+          return (
+            <TruncateText className="text-text-primary">
+              {diagnosis}
+            </TruncateText>
+          );
         }
       },
       {
@@ -165,7 +171,11 @@ export function usePrescriptionsTable(props: UsePrescriptionsTableProps) {
       {
         accessorKey: 'dentistName',
         header: t('patientDetail.prescriptions.columns.dentist'),
-        cell: ({ row }) => row.original.dentistName ?? '—'
+        cell: ({ row }) => (
+          <TruncateText className="text-text-primary">
+            {row.original.dentistName ?? '—'}
+          </TruncateText>
+        )
       },
       {
         accessorKey: 'status',

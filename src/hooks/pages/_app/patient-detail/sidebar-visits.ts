@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { api } from '@/api';
 import type { InvoiceListItem } from '@/api/invoices/types';
@@ -11,6 +11,7 @@ import { useDirection } from '@/hooks/common/use-direction';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 import { useDialogsStore } from '@/stores/dialogs/store';
+import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { getApiErrorMessage } from '@/utils/common/handle-api-error';
 
 export type VisitFilter = 'mine' | 'unpaid' | 'paid' | 'partial';
@@ -74,6 +75,10 @@ function isVisitVisibleUnderFilters(
   return true;
 }
 
+function visitHasContent(visit: VisitResponse): boolean {
+  return visit.toothTreatments.length > 0 || visit.stockItems.length > 0;
+}
+
 export function useSidebarVisits(options: UseSidebarVisitsOptions) {
   const { t, i18n } = useTranslation();
   const { diagram, patientDetail, onFiltersChange } = options;
@@ -82,11 +87,15 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
   const { isMobile, isBelow } = useBreakpoint();
   const direction = useDirection();
   const useDrawerMode = isBelow('xl');
+  const useVisits = useUserPreferencesStore((s) => s.appearance.useVisits);
+  const visitRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [activeFilters, setActiveFilters] = useState<Set<VisitFilter>>(
     new Set()
   );
   const [isFilterChanging, setIsFilterChanging] = useState(false);
+  const [pendingDeleteVisit, setPendingDeleteVisit] =
+    useState<VisitResponse | null>(null);
 
   useEffect(() => {
     if (!diagram.isFetching && isFilterChanging) {
@@ -157,34 +166,6 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
           queryFn: () => api.invoices.functions.getInvoice(invoiceId),
           staleTime: 0
         });
-        // #region agent log
-        fetch(
-          'http://127.0.0.1:7318/ingest/2ffa0043-8385-4c24-af3a-ecacc3fa03e1',
-          {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'X-Debug-Session-Id': '9a37d6'
-            },
-            body: JSON.stringify({
-              sessionId: '9a37d6',
-              runId: 'investigation-1',
-              hypothesisId: 'H5',
-              location:
-                'hooks/pages/_app/patient-detail/sidebar-visits.ts:handlePayInvoice',
-              message: 'opened payment dialog with fetched invoice',
-              data: {
-                invoiceId: invoice.id,
-                status: invoice.status,
-                totalAmount: invoice.totalAmount,
-                paidAmount: invoice.paidAmount,
-                balance: invoice.balance
-              },
-              timestamp: Date.now()
-            })
-          }
-        ).catch(() => {});
-        // #endregion
         flushSync(() => {
           openDialog('payment', {
             invoice: invoice as InvoiceListItem,
@@ -235,11 +216,36 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
     }
   }, [activeFilters, diagram, showHiddenVisitToast]);
 
+  const handleRequestDelete = useCallback(
+    (visit: VisitResponse) => {
+      if (visitHasContent(visit)) {
+        setPendingDeleteVisit(visit);
+      } else {
+        diagram.deleteVisit(visit.id);
+      }
+    },
+    [diagram]
+  );
+
+  const handleConfirmDelete = useCallback(() => {
+    if (pendingDeleteVisit) {
+      diagram.deleteVisit(pendingDeleteVisit.id);
+      setPendingDeleteVisit(null);
+    }
+  }, [diagram, pendingDeleteVisit]);
+
   const sortedVisits = useMemo(() => {
     return [...diagram.visits].sort(
       (a, b) => getVisitSortTimestamp(a) - getVisitSortTimestamp(b)
     );
   }, [diagram.visits]);
+
+  useEffect(() => {
+    if (diagram.selectedVisitId) {
+      const element = visitRefs.current.get(diagram.selectedVisitId);
+      element?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }, [diagram.selectedVisitId]);
 
   return {
     t,
@@ -260,6 +266,12 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
     currentDentistId: diagram.defaultDentistId,
     isFilterChanging,
     createVisit: handleCreateVisit,
-    isCreatingVisit: false
+    isCreatingVisit: false,
+    useVisits,
+    visitRefs,
+    pendingDeleteVisit,
+    setPendingDeleteVisit,
+    handleRequestDelete,
+    handleConfirmDelete
   };
 }

@@ -34,13 +34,11 @@ export function useDeleteStaffDialog() {
   const deleteStaffMemberMutation = api.clinics.hooks.useDeleteStaffMember({
     onSuccess: () => {
       toast.success(t('staff.editStaffDialog.removeSuccess'));
-      closeDialog(true);
     }
   });
   const cancelInvitationMutation = api.clinics.hooks.useCancelClinicInvitation({
     onSuccess: () => {
       toast.success(t('staff.editStaffDialog.removeSuccess'));
-      closeDialog(true);
     }
   });
   const openDialog = useCallback(
@@ -66,29 +64,19 @@ export function useDeleteStaffDialog() {
     },
     [canManageStaff, currentUserId, currentUserRole, t]
   );
-  const closeDialog = (force = false) => {
-    if (
-      !force &&
-      (deleteStaffMemberMutation.isPending ||
-        cancelInvitationMutation.isPending)
-    ) {
-      return;
-    }
+  const closeDialog = () => {
     setIsOpen(false);
   };
   const confirmDelete = () => {
     if (
-      deleteStaffMemberMutation.isPending ||
-      cancelInvitationMutation.isPending ||
-      deleteInFlightRef.current
+      deleteInFlightRef.current ||
+      !selectedStaff ||
+      !activeClinicQuery.data?.id
     ) {
       return;
     }
-    if (!selectedStaff || !activeClinicQuery.data?.id) {
-      return;
-    }
     deleteInFlightRef.current = true;
-    closeDialog(true);
+    setIsOpen(false);
     if (selectedStaff.status === 'pending') {
       cancelInvitationMutation.mutate(
         { invitationId: selectedStaff.memberId },
@@ -131,8 +119,6 @@ export function useDeleteStaffDialog() {
   return {
     isOpen,
     selectedStaff,
-    isDeleting:
-      deleteStaffMemberMutation.isPending || cancelInvitationMutation.isPending,
     canManageStaff,
     currentUserId,
     openDialog,

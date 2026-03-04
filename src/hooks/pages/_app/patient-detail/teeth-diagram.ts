@@ -12,8 +12,6 @@ import type {
 } from '@/api/visits/types';
 import { keepPreviousData } from '@tanstack/react-query';
 import { addMinutes } from 'date-fns';
-import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
 import { useDebounce } from '@/hooks/common/use-debounce';
 import { usePermissions } from '@/hooks/common/use-permissions';
@@ -21,8 +19,6 @@ import { useSession } from '@/hooks/common/use-session';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { parseNumeric } from '@/utils/common/currency';
-import { getApiErrorMessage } from '@/utils/common/handle-api-error';
-import { findAvailableVisitSlot } from '@/utils/common/visit-slot';
 
 export function isVisitEditLocked(_visit: VisitResponse | null): boolean {
   return false;
@@ -101,7 +97,7 @@ const EMPTY_PENDING: PendingChanges = {
   updateStockItems: []
 };
 
-const DEFAULT_VISIT_DURATION_MINUTES = 30;
+const DEFAULT_CREATED_VISIT_DURATION_MINUTES = 15;
 
 function generateTempId(): string {
   return `temp-${crypto.randomUUID()}`;
@@ -232,37 +228,6 @@ function normalizeVisitPriceOverrides(
   );
 }
 
-function parseDateOrNull(value?: string | null): Date | null {
-  if (!value) return null;
-
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) {
-    return null;
-  }
-
-  return parsed;
-}
-
-function resolveVisitDateRange(options: {
-  scheduledAt?: string | null;
-  endTime?: string | null;
-}): { start: Date; end: Date } | null {
-  const start = parseDateOrNull(options.scheduledAt);
-  if (!start) {
-    return null;
-  }
-
-  const parsedEnd = parseDateOrNull(options.endTime);
-  if (parsedEnd && parsedEnd.getTime() > start.getTime()) {
-    return { start, end: parsedEnd };
-  }
-
-  return {
-    start,
-    end: addMinutes(start, DEFAULT_VISIT_DURATION_MINUTES)
-  };
-}
-
 function subtractSyncedChanges(
   current: PendingChanges,
   synced: PendingChanges
@@ -319,7 +284,6 @@ function subtractSyncedChanges(
 export type TeethDiagramHook = ReturnType<typeof useTeethDiagram>;
 
 export function useTeethDiagram(patientDetail: PatientDetailHook) {
-  const { t } = useTranslation();
   const patientId = patientDetail.patientId;
 
   const [selectedVisitId, setSelectedVisitId] = useState<string | null>(
@@ -344,7 +308,6 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
   const tempIdMapRef = useRef<Map<string, string>>(new Map());
   const savingSnapshotRef = useRef<PendingChanges | null>(null);
   const syncCompletedRef = useRef(false);
-  const visitUpdateRequestVersionRef = useRef<Map<string, number>>(new Map());
 
   const sessionQuery = useSession();
   const permissions = usePermissions();
@@ -1026,124 +989,11 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     []
   );
 
-  const checkVisitCollision = useCallback(
-    async (options: {
-      visitId: string;
-      dentistId: string;
-      scheduledAt: string;
-      endTime?: string | null;
-    }): Promise<boolean> => {
-      const candidateRange = resolveVisitDateRange({
-        scheduledAt: options.scheduledAt,
-        endTime: options.endTime
-      });
-      if (!candidateRange) {
-        return false;
-      }
-
-      const queryStart = new Date(candidateRange.start);
-      queryStart.setHours(0, 0, 0, 0);
-      const queryEnd = new Date(candidateRange.end);
-      queryEnd.setHours(0, 0, 0, 0);
-      queryEnd.setDate(queryEnd.getDate() + 1);
-
-      const schedule = await api.dentists.functions.getDentistSchedule(
-        options.dentistId,
-        {
-          startDate: queryStart.toISOString(),
-          endDate: queryEnd.toISOString()
-        }
-      );
-
-      return (schedule.slots ?? []).some((slot) => {
-        if (slot.visitId === options.visitId) {
-          return false;
-        }
-
-        const slotRange = resolveVisitDateRange({
-          scheduledAt: slot.scheduledAt ?? null,
-          endTime: slot.endTime ?? null
-        });
-        if (!slotRange) {
-          return false;
-        }
-
-        return (
-          candidateRange.start.getTime() < slotRange.end.getTime() &&
-          slotRange.start.getTime() < candidateRange.end.getTime()
-        );
-      });
-    },
-    []
-  );
-
   const handleUpdateVisit = useCallback(
     (visitId: string, body: Partial<UpdateVisitRequest>) => {
-      const currentVisit = visits.find((visit) => visit.id === visitId) ?? null;
-      const currentDentistId = currentVisit?.dentistId ?? null;
-      const currentScheduledAt = currentVisit?.scheduledAt ?? null;
-      const currentEndTime = currentVisit?.endTime ?? null;
-
-      const nextDentistId = body.dentistId ?? currentDentistId;
-      const nextScheduledAt =
-        body.scheduledAt !== undefined ? body.scheduledAt : currentScheduledAt;
-      const nextEndTime =
-        body.endTime !== undefined ? body.endTime : currentEndTime;
-
-      const dentistChanged =
-        body.dentistId !== undefined && body.dentistId !== currentDentistId;
-      const scheduleChanged =
-        body.scheduledAt !== undefined &&
-        body.scheduledAt !== currentScheduledAt;
-      const endTimeChanged =
-        body.endTime !== undefined && body.endTime !== currentEndTime;
-
-      const shouldCheckCollision =
-        (dentistChanged || scheduleChanged || endTimeChanged) &&
-        !!nextDentistId &&
-        !!nextScheduledAt;
-
-      if (!shouldCheckCollision || !nextDentistId || !nextScheduledAt) {
-        applyVisitUpdate(visitId, body);
-
-        return;
-      }
-
-      const requestVersion =
-        (visitUpdateRequestVersionRef.current.get(visitId) ?? 0) + 1;
-      visitUpdateRequestVersionRef.current.set(visitId, requestVersion);
-
-      void (async () => {
-        try {
-          const hasCollision = await checkVisitCollision({
-            visitId,
-            dentistId: nextDentistId,
-            scheduledAt: nextScheduledAt,
-            endTime: nextEndTime
-          });
-          if (
-            visitUpdateRequestVersionRef.current.get(visitId) !== requestVersion
-          ) {
-            return;
-          }
-          if (hasCollision) {
-            toast.error(t('bigCalendar.conflicts.timeSlotConflict'));
-
-            return;
-          }
-
-          applyVisitUpdate(visitId, body);
-        } catch (error) {
-          if (
-            visitUpdateRequestVersionRef.current.get(visitId) !== requestVersion
-          ) {
-            return;
-          }
-          toast.error(getApiErrorMessage(error));
-        }
-      })();
+      applyVisitUpdate(visitId, body);
     },
-    [applyVisitUpdate, checkVisitCollision, t, visits]
+    [applyVisitUpdate]
   );
 
   const handleDeleteVisit = useCallback(
@@ -1209,24 +1059,12 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     let endTime: string | null = null;
 
     if (useVisits) {
-      const pendingVisitsAsSlots = pendingChanges.createVisits
-        .filter((cv) => cv.data.scheduledAt && cv.data.endTime)
-        .map((cv) => ({
-          scheduledAt: cv.data.scheduledAt ?? null,
-          endTime: cv.data.endTime ?? null,
-          status: 'draft' as const
-        }));
-      const allVisitsForCollision = [
-        ...allPatientVisits.map((v) => ({
-          scheduledAt: v.scheduledAt ?? null,
-          endTime: v.endTime ?? null,
-          status: v.status
-        })),
-        ...pendingVisitsAsSlots
-      ];
-      const slot = findAvailableVisitSlot(allVisitsForCollision);
-      scheduledAt = slot.scheduledAt;
-      endTime = slot.endTime;
+      const now = new Date();
+      scheduledAt = now.toISOString();
+      endTime = addMinutes(
+        now,
+        DEFAULT_CREATED_VISIT_DURATION_MINUTES
+      ).toISOString();
     }
 
     setPendingChanges((prev) => ({
@@ -1249,14 +1087,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     setSelectedVisitId(tempId);
 
     return { scheduledAt, endTime };
-  }, [
-    patientId,
-    defaultBranchId,
-    defaultDentistId,
-    useVisits,
-    allPatientVisits,
-    pendingChanges.createVisits
-  ]);
+  }, [patientId, defaultBranchId, defaultDentistId, useVisits]);
 
   const handleSetPriceOverride = useCallback(
     (treatmentId: string, price: number | null) => {

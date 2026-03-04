@@ -155,6 +155,10 @@ export const Input = (props: InputProps) => {
       return 'ltr';
     }
 
+    if (inputProps.type === 'number') {
+      return fallbackDirection;
+    }
+
     if (displayValue?.length) {
       return computeTextDirection(displayValue) ?? fallbackDirection;
     }

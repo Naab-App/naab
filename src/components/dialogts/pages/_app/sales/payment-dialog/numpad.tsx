@@ -17,7 +17,9 @@ interface NumpadProps {
 
 export function Numpad(props: NumpadProps) {
   const dispatchKey = useCallback((key: string) => {
-    window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+    document.dispatchEvent(
+      new KeyboardEvent('keydown', { key, bubbles: true })
+    );
   }, []);
 
   return (

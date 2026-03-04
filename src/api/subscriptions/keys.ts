@@ -1,8 +1,9 @@
 export const keys = {
   all: ['subscriptions'] as const,
-  list: ['subscriptions', 'list'] as const,
-  usage: ['subscriptions', 'usage'] as const,
-  plans: ['subscriptions', 'plans'] as const,
+  lists: () => [...keys.all, 'list'] as const,
+  list: (referenceId?: string) => [...keys.lists(), referenceId] as const,
+  usage: () => [...keys.all, 'usage'] as const,
+  plans: () => [...keys.all, 'plans'] as const,
   upgrade: ['subscriptions', 'upgrade'] as const,
   cancel: ['subscriptions', 'cancel'] as const,
   restore: ['subscriptions', 'restore'] as const,

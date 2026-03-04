@@ -8,3 +8,5 @@ export const savedFiltersKeys = {
   update: ['saved-filters', 'update'] as const,
   delete: ['saved-filters', 'delete'] as const
 };
+
+export const keys = savedFiltersKeys;

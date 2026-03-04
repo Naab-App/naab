@@ -5,7 +5,8 @@ import {
   onErrorExpense,
   onMutateCreateExpense,
   onMutateDeleteExpense,
-  onSettledExpenses
+  onSettledExpenses,
+  setCreatedExpenseIdFromResponse
 } from './cache-utils';
 import { keys } from './keys';
 import { functions } from './requests';
@@ -58,6 +59,9 @@ export const hooks = {
       mutationFn: functions.createExpense,
       onMutate: (variables) => onMutateCreateExpense(queryClient, variables),
       onSuccess: (data, variables, context) => {
+        if (context?.tempId) {
+          setCreatedExpenseIdFromResponse(queryClient, context.tempId, data);
+        }
         options?.onSuccess?.(data, variables, context);
       },
       onError: (error, variables, context) => {

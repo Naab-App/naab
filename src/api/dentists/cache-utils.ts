@@ -58,8 +58,8 @@ const cacheUtils = createCacheUtils<
   }),
   summary: {
     keys: { summaries: dentistsKeys.summaries },
-    createOptimisticSummary: (newDentist) => ({
-      id: crypto.randomUUID(),
+    createOptimisticSummary: (newDentist, tempId) => ({
+      id: tempId ?? crypto.randomUUID(),
       memberId: newDentist.memberId,
       userId: newDentist.memberId,
       specialization: newDentist.specialization ?? null,
@@ -88,6 +88,40 @@ export const onMutateUpdateDentist = cacheUtils.onMutateUpdate;
 export const onMutateDeleteDentist = cacheUtils.onMutateDelete;
 export const onErrorDentist = cacheUtils.onError;
 export const onSettledDentist = cacheUtils.onSettled;
+
+export function setCreatedDentistIdFromResponse(
+  queryClient: QueryClient,
+  tempId: string,
+  serverId: string
+): void {
+  queryClient.setQueriesData<DentistListResponse>(
+    { queryKey: dentistsKeys.lists() },
+    (old) => {
+      if (!old) return old;
+
+      return {
+        ...old,
+        data: old.data.map((dentist) =>
+          dentist.id === tempId ? { ...dentist, id: serverId } : dentist
+        )
+      };
+    }
+  );
+
+  queryClient.setQueriesData<DentistSummaryListResponse>(
+    { queryKey: dentistsKeys.summaries() },
+    (old) => {
+      if (!old) return old;
+
+      return {
+        ...old,
+        data: old.data.map((dentist) =>
+          dentist.id === tempId ? { ...dentist, id: serverId } : dentist
+        )
+      };
+    }
+  );
+}
 
 export interface PromoteMemberOptimisticContext {
   previousEligibleMembers: EligibleMembersResponse | undefined;

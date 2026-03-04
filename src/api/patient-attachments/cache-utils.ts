@@ -48,6 +48,28 @@ const cacheUtils = createCacheUtils<
 export const onMutateCreatePatientAttachment = cacheUtils.onMutateCreate;
 export const onMutateUpdatePatientAttachment = cacheUtils.onMutateUpdate;
 
+export function setCreatedPatientAttachmentIdFromResponse(
+  queryClient: QueryClient,
+  tempId: string,
+  serverId: string
+): void {
+  queryClient.setQueriesData<PatientAttachmentListResponse>(
+    { queryKey: patientAttachmentsKeys.lists() },
+    (old) => {
+      if (!old) return old;
+
+      return {
+        ...old,
+        data: old.data.map((attachment) =>
+          attachment.id === tempId
+            ? { ...attachment, id: serverId }
+            : attachment
+        )
+      };
+    }
+  );
+}
+
 export function onErrorPatientAttachment(
   queryClient: QueryClient,
   attachmentId: string | undefined,

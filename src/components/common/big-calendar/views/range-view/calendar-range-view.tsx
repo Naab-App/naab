@@ -31,9 +31,6 @@ import {
   calculateSnappedMoveMinutes,
   calculateSnappedResizeMinutes,
   calculateSnappedResizeTopMinutes,
-  getConflictingEvents,
-  getMaxResizeEndTime,
-  getMinResizeStartTime,
   getRangeStartDate,
   getVisibleHours
 } from '@/utils/common/big-calendar';
@@ -313,69 +310,14 @@ function CalendarRangeViewInner() {
           calendarEvent,
           newDayOffset
         );
-
-        const originalStartDate = parseISO(calendarEvent.startDate);
-        const originalEndDate = parseISO(calendarEvent.endDate);
-        const duration = differenceInMinutes(
-          originalEndDate,
-          originalStartDate
-        );
-
-        const proposedStart = addMinutes(
-          addDays(originalStartDate, newDayOffset),
-          snapped
-        );
-        const proposedEnd = addMinutes(proposedStart, duration);
-
-        const conflicts = getConflictingEvents(
-          calendar.events,
-          proposedStart,
-          proposedEnd,
-          calendarEvent.dentistId,
-          calendarEvent.patientId,
-          calendarEvent.id
-        );
-
-        hasDragConflictRef.current = conflicts.length > 0;
+        hasDragConflictRef.current = false;
         snappedDeltaMinutesRef.current = snapped;
         dayOffsetRef.current = newDayOffset;
       } else if (type === 'resize' && calendarEvent) {
-        let snapped = calculateResizeMinutes(event.delta.y, calendarEvent);
-
-        const originalEnd = parseISO(calendarEvent.endDate);
-        const maxEndTime = getMaxResizeEndTime(
-          calendar.events,
-          calendarEvent.id,
-          calendarEvent.dentistId,
-          calendarEvent.patientId,
-          originalEnd,
-          'none'
-        );
-
-        const proposedEndTime = addMinutes(originalEnd, snapped);
-        if (proposedEndTime > maxEndTime) {
-          snapped = differenceInMinutes(maxEndTime, originalEnd);
-        }
-
+        const snapped = calculateResizeMinutes(event.delta.y, calendarEvent);
         setResizeDeltaMinutes(snapped);
       } else if (type === 'resize-top' && calendarEvent) {
-        let snapped = calculateResizeTopMinutes(event.delta.y, calendarEvent);
-
-        const originalStart = parseISO(calendarEvent.startDate);
-        const minStartTime = getMinResizeStartTime(
-          calendar.events,
-          calendarEvent.id,
-          calendarEvent.dentistId,
-          calendarEvent.patientId,
-          originalStart,
-          'none'
-        );
-
-        const proposedStartTime = addMinutes(originalStart, snapped);
-        if (proposedStartTime < minStartTime) {
-          snapped = differenceInMinutes(minStartTime, originalStart);
-        }
-
+        const snapped = calculateResizeTopMinutes(event.delta.y, calendarEvent);
         setResizeTopDeltaMinutes(snapped);
       }
     },

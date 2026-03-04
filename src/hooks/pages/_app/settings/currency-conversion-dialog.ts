@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '@/api';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  type QueryClient,
+  useQuery,
+  useQueryClient
+} from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import {
@@ -48,14 +52,19 @@ function wait(ms: number): Promise<void> {
   });
 }
 
-async function waitForConversionCompletion(conversionId: string): Promise<{
+async function waitForConversionCompletion(
+  queryClient: QueryClient,
+  conversionId: string
+): Promise<{
   status: ConversionStatus;
 }> {
   const startedAt = Date.now();
 
   while (Date.now() - startedAt < CONVERSION_STATUS_MAX_WAIT_MS) {
-    const result =
-      await api.clinics.functions.getCurrencyConversion(conversionId);
+    const result = await queryClient.fetchQuery({
+      ...api.clinics.queryOptions.currencyConversionDetail(conversionId),
+      staleTime: 0
+    });
 
     if (TERMINAL_CONVERSION_STATUSES.has(result.status as ConversionStatus)) {
       return { status: result.status as ConversionStatus };
@@ -240,7 +249,7 @@ export function useCurrencyConversionDialog(
       { targetCurrency: selectedCurrency, rate },
       {
         onSuccess: (batch) => {
-          void waitForConversionCompletion(batch.id)
+          void waitForConversionCompletion(queryClient, batch.id)
             .then((result) => {
               if (result.status === 'completed') {
                 useCurrencyStore

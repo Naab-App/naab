@@ -9,6 +9,7 @@ import type {
 export interface SavedFilterOptimisticContext {
   previousList: SavedFilterResponse[] | undefined;
   hadPreviousList: boolean;
+  tempId?: string;
 }
 
 export async function onMutateCreateSavedFilter(
@@ -46,7 +47,29 @@ export async function onMutateCreateSavedFilter(
     }
   );
 
-  return { previousList, hadPreviousList: !!hadPreviousList };
+  return {
+    previousList,
+    hadPreviousList: !!hadPreviousList,
+    tempId: optimisticFilter.id
+  };
+}
+
+export function setCreatedSavedFilterIdFromResponse(
+  queryClient: QueryClient,
+  feature: string,
+  tempId: string,
+  data: SavedFilterResponse
+): void {
+  queryClient.setQueryData<SavedFilterResponse[]>(
+    savedFiltersKeys.list(feature),
+    (old) => {
+      if (!old) return old;
+
+      return old.map((filter) =>
+        filter.id === tempId ? { ...filter, id: data.id } : filter
+      );
+    }
+  );
 }
 
 export async function onMutateUpdateSavedFilter(

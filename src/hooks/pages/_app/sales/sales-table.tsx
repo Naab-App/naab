@@ -29,6 +29,7 @@ import {
   UserIcon,
   WarningCircleIcon
 } from '@phosphor-icons/react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
@@ -159,6 +160,7 @@ interface UseSalesTableOptions {
 export function useInvoicesTable(options?: UseInvoicesTableOptions) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
   const [search, setSearch] = useState('');
   const { hasPermission, hasAnyPermission } = usePermissions();
@@ -232,13 +234,16 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
     []
   );
 
-  const handleDownload = useCallback(async (invoice: InvoiceListItem) => {
-    try {
-      await downloadInvoice(invoice);
-    } catch (error) {
-      console.error('Failed to download invoice:', error);
-    }
-  }, []);
+  const handleDownload = useCallback(
+    async (invoice: InvoiceListItem) => {
+      try {
+        await downloadInvoice(invoice, queryClient);
+      } catch (error) {
+        console.error('Failed to download invoice:', error);
+      }
+    },
+    [queryClient]
+  );
 
   const handleNavigateToPatient = useCallback(
     (invoice: InvoiceListItem) => {
@@ -303,9 +308,9 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
         return (
           <div className="flex items-center gap-3">
             <UserAvatar name={patientName} size="md" />
-            <span className="font-medium text-secondary-foreground">
+            <TruncateText className="font-medium text-secondary-foreground">
               {patientName}
-            </span>
+            </TruncateText>
           </div>
         );
       }

@@ -16,6 +16,7 @@ import { useNavigate, useRouter, useSearch } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { CopyableText } from '@/components/common/copyable-text/copyable-text';
+import { TruncateText } from '@/components/common/truncate-text';
 import { UserAvatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { PERMISSIONS } from '@/constants/core/permissions';
@@ -51,14 +52,14 @@ export interface Patient {
 
 const DEFAULT_TAB_FILTER = 'all';
 
-interface UsePatientsParams {
+interface UsePatientsOptions {
   patientsData: PatientListResponse;
   isFetching?: boolean;
 }
 
 export type PatientsHook = ReturnType<typeof usePatients>;
 
-export function usePatients(params: UsePatientsParams) {
+export function usePatients(options: UsePatientsOptions) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { tab } = useSearch({ from: '/_app/patients' });
@@ -89,7 +90,7 @@ export function usePatients(params: UsePatientsParams) {
   });
   const toggleStatusDialog = useTogglePatientStatusDialog();
 
-  const patientsDataItems = params.patientsData.data;
+  const patientsDataItems = options.patientsData.data;
   const data: Patient[] = useMemo(
     () =>
       patientsDataItems?.map((p) => {
@@ -149,9 +150,9 @@ export function usePatients(params: UsePatientsParams) {
                 imageUrl={patient.avatar}
                 size="md"
               />
-              <span className="font-medium text-text-primary">
+              <TruncateText className="font-medium text-text-primary">
                 {patient.name}
-              </span>
+              </TruncateText>
             </div>
           );
         }
@@ -163,7 +164,11 @@ export function usePatients(params: UsePatientsParams) {
         cell: (info) => {
           const familyName = info.getValue<string>();
 
-          return <span className="text-text-primary">{familyName || '-'}</span>;
+          return (
+            <TruncateText className="text-text-primary">
+              {familyName || '-'}
+            </TruncateText>
+          );
         }
       },
       {
@@ -379,7 +384,7 @@ export function usePatients(params: UsePatientsParams) {
     editPatientDialog,
     toggleStatusDialog,
     isFetching:
-      (params.isFetching ?? false) ||
+      (options.isFetching ?? false) ||
       deletePatientDialog.isDeleting ||
       toggleStatusDialog.isLoading,
     tabFilter,

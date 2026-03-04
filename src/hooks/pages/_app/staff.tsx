@@ -3,6 +3,7 @@ import type {
   DataTableRowActionsConfig,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
+import { getInviteIntendedRole } from '@/api/clinics/cache-utils';
 import type { DentistListResponse } from '@/api/dentists/types';
 import type { StaffRole } from '@/schemas/pages/_app/staff/edit-staff-dialog';
 import {
@@ -16,6 +17,7 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { formatDistanceToNow } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
+import { TruncateText } from '@/components/common/truncate-text';
 import { UserAvatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { PERMISSIONS } from '@/constants/core/permissions';
@@ -75,7 +77,7 @@ interface UseInvitationsData {
   inviterId: string;
 }
 
-interface UseStaffParams {
+interface UseStaffOptions {
   membersData: UseMembersData[] | unknown;
   invitationsData: UseInvitationsData[] | unknown;
   dentistsData?: DentistListResponse | null;
@@ -84,7 +86,7 @@ interface UseStaffParams {
 
 export type StaffHook = ReturnType<typeof useStaff>;
 
-export function useStaff(params: UseStaffParams) {
+export function useStaff(options: UseStaffOptions) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { tab } = useSearch({ from: '/_app/staff' });
@@ -97,23 +99,23 @@ export function useStaff(params: UseStaffParams) {
   const canUpdateDentist = hasPermission(PERMISSIONS.DENTISTS_UPDATE);
 
   const editStaffDialog = useEditStaffDialog({
-    dentistsData: params.dentistsData ?? null
+    dentistsData: options.dentistsData ?? null
   });
   const editDentistDialog = useEditDentistDialog();
   const deleteStaffDialog = useDeleteStaffDialog();
   const inviteMemberDialog = useInviteMemberDialog();
 
-  const membersArray = Array.isArray(params.membersData)
-    ? params.membersData
+  const membersArray = Array.isArray(options.membersData)
+    ? options.membersData
     : [];
 
-  const invitationsArray = Array.isArray(params.invitationsData)
-    ? params.invitationsData
+  const invitationsArray = Array.isArray(options.invitationsData)
+    ? options.invitationsData
     : [];
 
   const dentistByUserId = useMemo(() => {
-    const dentistsArray = Array.isArray(params.dentistsData?.data)
-      ? params.dentistsData.data
+    const dentistsArray = Array.isArray(options.dentistsData?.data)
+      ? options.dentistsData.data
       : [];
     const map = new Map<
       string,
@@ -128,7 +130,7 @@ export function useStaff(params: UseStaffParams) {
     }
 
     return map;
-  }, [params.dentistsData]);
+  }, [options.dentistsData]);
 
   const dentistUserIdSet = useMemo(
     () => new Set(dentistByUserId.keys()),
@@ -177,7 +179,8 @@ export function useStaff(params: UseStaffParams) {
         name: t('staff.defaults.pendingName'),
         email: invitation.email,
         image: undefined,
-        role: (invitation.role as StaffRole) ?? 'member',
+        role: (getInviteIntendedRole(invitation.email) ??
+          invitation.role) as StaffRole,
         status: 'pending' as StaffStatus,
         createdAt: new Date(invitation.expiresAt)
       }));
@@ -261,13 +264,13 @@ export function useStaff(params: UseStaffParams) {
           return (
             <div className="flex items-center gap-3">
               <UserAvatar name={staff.name} imageUrl={staff.image} size="md" />
-              <div className="flex flex-col">
-                <span className="font-medium text-text-primary">
+              <div className="flex flex-col min-w-0">
+                <TruncateText className="font-medium text-text-primary w-fit">
                   {staff.name}
-                </span>
-                <span className="text-sm text-text-secondary">
+                </TruncateText>
+                <TruncateText className="text-sm text-text-secondary">
                   {staff.email}
-                </span>
+                </TruncateText>
               </div>
             </div>
           );
@@ -346,6 +349,10 @@ export function useStaff(params: UseStaffParams) {
         meta: { align: 'center' },
         cell: (info) => {
           const staff = info.row.original;
+
+          if (staff.status === 'pending') {
+            return <span className="text-text-secondary text-sm">-</span>;
+          }
 
           return (
             <span className="text-text-secondary text-sm">
@@ -504,10 +511,7 @@ export function useStaff(params: UseStaffParams) {
     inviteMemberDialog,
     tabFilter,
     handleTabFilterChange,
-    isFetching:
-      (params.isFetching ?? false) ||
-      deleteStaffDialog.isDeleting ||
-      inviteMemberDialog.isMutating,
+    isFetching: (options.isFetching ?? false) || inviteMemberDialog.isMutating,
     onRowClick: canUpdateDentist ? handleRowClick : undefined
   };
 }

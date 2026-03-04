@@ -10,7 +10,8 @@ import {
   onMutateCreateSavedFilter,
   onMutateDeleteSavedFilter,
   onMutateUpdateSavedFilter,
-  onSettledSavedFilter
+  onSettledSavedFilter,
+  setCreatedSavedFilterIdFromResponse
 } from './cache-utils';
 import { savedFiltersKeys } from './keys';
 import { functions } from './requests';
@@ -56,6 +57,14 @@ export const hooks = {
       onMutate: (variables) =>
         onMutateCreateSavedFilter(queryClient, variables),
       onSuccess: (data, variables, onMutateResult, mutationContext) => {
+        if (onMutateResult?.tempId) {
+          setCreatedSavedFilterIdFromResponse(
+            queryClient,
+            variables.feature,
+            onMutateResult.tempId,
+            data
+          );
+        }
         options?.onSuccess?.(data, variables, onMutateResult, mutationContext);
       },
       onError: (error, variables, onMutateResult, mutationContext) => {

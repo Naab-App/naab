@@ -21,7 +21,7 @@ import {
 
 const RESEND_COOLDOWN_MS = 60_000;
 
-interface UsePasswordDialogProps {
+interface UsePasswordDialogOptions {
   isOpen: boolean;
   onClose: () => void;
   email: string;
@@ -47,13 +47,13 @@ function isOtpStepError(error: unknown) {
   );
 }
 
-export function usePasswordDialog(props: UsePasswordDialogProps) {
+export function usePasswordDialog(options: UsePasswordDialogOptions) {
   const { t } = useTranslation();
-  const email = props.email;
-  const hasPassword = props.hasPassword;
-  const isOpen = props.isOpen;
-  const onClose = props.onClose;
-  const skipInitialOtp = props.skipInitialOtp ?? false;
+  const email = options.email;
+  const hasPassword = options.hasPassword;
+  const isOpen = options.isOpen;
+  const onClose = options.onClose;
+  const skipInitialOtp = options.skipInitialOtp ?? false;
   const queryClient = useQueryClient();
   const [step, setStep] = useState<PasswordDialogStep>('verify');
   const [isSendingCode, setIsSendingCode] = useState(false);

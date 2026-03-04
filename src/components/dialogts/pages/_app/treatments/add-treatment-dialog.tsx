@@ -86,7 +86,9 @@ export function AddTreatmentDialog(props: AddTreatmentDialogProps) {
                       type="text"
                       inputMode="decimal"
                       value={
-                        field.value === undefined || field.value === null
+                        field.value === undefined ||
+                        field.value === null ||
+                        field.value === ''
                           ? ''
                           : String(field.value)
                       }
@@ -96,7 +98,7 @@ export function AddTreatmentDialog(props: AddTreatmentDialogProps) {
                           ''
                         );
                         field.onChange(
-                          nextValue === '' ? undefined : Number(nextValue)
+                          nextValue === '' ? '' : Number(nextValue)
                         );
                       }}
                       placeholder={t(

@@ -15,7 +15,9 @@ import {
   onMutateDeleteAllergy,
   onMutateRemovePatientAllergy,
   onMutateUpdateAllergy,
-  onSettledPatientAllergy
+  onSettledPatientAllergy,
+  setAssignedPatientAllergiesFromResponse,
+  setCreatedAllergyIdFromResponse
 } from './cache-utils';
 import { allergiesKeys } from './keys';
 import { functions } from './requests';
@@ -78,6 +80,12 @@ export const hooks = {
       mutationFn: functions.createAllergy,
       ...options,
       onMutate: (variables) => onMutateCreateAllergy(queryClient, variables),
+      onSuccess: (data, variables, context, mutationContext) => {
+        if (context?.tempId) {
+          setCreatedAllergyIdFromResponse(queryClient, context.tempId, data);
+        }
+        options?.onSuccess?.(data, variables, context, mutationContext);
+      },
       onError: (error, variables, context, mutationContext) => {
         onErrorAllergy(queryClient, context);
         options?.onError?.(error, variables, context, mutationContext);
@@ -172,6 +180,14 @@ export const hooks = {
       ...options,
       onMutate: ({ patientId, body }) =>
         onMutateAssignPatientAllergies(queryClient, patientId, body),
+      onSuccess: (data, variables, context, mutationContext) => {
+        setAssignedPatientAllergiesFromResponse(
+          queryClient,
+          variables.patientId,
+          data
+        );
+        options?.onSuccess?.(data, variables, context, mutationContext);
+      },
       onError: (error, variables, context, mutationContext) => {
         onErrorPatientAllergy(queryClient, variables.patientId, context);
         options?.onError?.(error, variables, context, mutationContext);

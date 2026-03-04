@@ -17,6 +17,7 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { TruncateText } from '@/components/common/truncate-text';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/use-permissions';
 import {
@@ -32,7 +33,7 @@ export interface FamilyRow {
   memberCount: number;
 }
 
-interface UseFamiliesParams {
+interface UseFamiliesOptions {
   familiesData: FamilyResponse[];
   isFetching?: boolean;
   tabFilter?: FamilyTabFilter;
@@ -85,7 +86,7 @@ function getFormValuesFromFamily(family: FamilyRow): FamilyFormSchema {
   return { name: family.name };
 }
 
-export function useFamilies(params: UseFamiliesParams) {
+export function useFamilies(options: UseFamiliesOptions) {
   const { t } = useTranslation();
   const { hasPermission } = usePermissions();
 
@@ -95,14 +96,14 @@ export function useFamilies(params: UseFamiliesParams) {
 
   const data: FamilyRow[] = useMemo(
     () =>
-      params.familiesData.map((f) => ({
+      options.familiesData.map((f) => ({
         id: f.id,
         name: f.name,
         headPatientId: f.headPatientId,
         headPatientName: f.headPatientName,
         memberCount: f.memberCount
       })),
-    [params.familiesData]
+    [options.familiesData]
   );
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -217,9 +218,9 @@ export function useFamilies(params: UseFamiliesParams) {
       accessorKey: 'name',
       header: t('families.columns.name'),
       cell: (info) => (
-        <span className="font-medium text-text-primary">
+        <TruncateText className="font-medium text-text-primary">
           {info.getValue<string>()}
-        </span>
+        </TruncateText>
       )
     },
     {
@@ -228,7 +229,11 @@ export function useFamilies(params: UseFamiliesParams) {
       cell: (info) => {
         const name = info.getValue<string | null>();
 
-        return <span className="text-text-secondary">{name || '\u2014'}</span>;
+        return (
+          <TruncateText className="text-text-secondary">
+            {name || '\u2014'}
+          </TruncateText>
+        );
       }
     },
     {
@@ -353,9 +358,9 @@ export function useFamilies(params: UseFamiliesParams) {
     action,
     rowActions,
     labels,
-    isFetching: params.isFetching ?? false,
-    tabFilter: params.tabFilter ?? 'all',
-    handleTabFilterChange: params.onTabFilterChange,
+    isFetching: options.isFetching ?? false,
+    tabFilter: options.tabFilter ?? 'all',
+    handleTabFilterChange: options.onTabFilterChange,
     handleRowClick,
     familyDialog: familyDialogState,
     deleteDialog: deleteDialogState,

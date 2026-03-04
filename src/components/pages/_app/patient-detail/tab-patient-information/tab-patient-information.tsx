@@ -1,4 +1,3 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   PaperclipIcon,
   PhoneIcon,
@@ -19,16 +18,8 @@ import {
   TooltipContent,
   TooltipTrigger
 } from '@/components/ui/tooltip';
-import { PERMISSIONS } from '@/constants/core/permissions';
-import { usePermissions } from '@/hooks/common/use-permissions';
-import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
-import { useAttachmentsSection } from '@/hooks/pages/_app/patient-detail/attachments-section';
-import { useGlobalDropOverlay } from '@/hooks/pages/_app/patient-detail/global-drop-overlay';
-import { usePatientAttachments } from '@/hooks/pages/_app/patient-detail/patient-attachments';
-import { useTabPatientInformation } from '@/hooks/pages/_app/patient-detail/tab-patient-information';
-import { useUploadAttachmentsDialog } from '@/hooks/pages/_app/patient-detail/upload-attachments-dialog';
-import { useUploadAttachmentsDialogUi } from '@/hooks/pages/_app/patient-detail/upload-attachments-dialog-ui';
+import { useTabPatientInformationPage } from '@/hooks/pages/_app/patient-detail/tab-patient-information';
 
 interface TabPatientInformationProps {
   patientDetail: PatientDetailHook;
@@ -36,103 +27,14 @@ interface TabPatientInformationProps {
 
 export function TabPatientInformation(props: TabPatientInformationProps) {
   const { t } = useTranslation();
-  const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
-  const { hasPermission, isPermissionsReady } = usePermissions();
-  const canViewAttachments =
-    isPermissionsReady && hasPermission(PERMISSIONS.UPLOADS_READ);
-  const canUploadAttachments =
-    canViewAttachments && hasPermission(PERMISSIONS.UPLOADS_CREATE);
-
-  const tabPatientInformation = useTabPatientInformation({
+  const page = useTabPatientInformationPage({
     patientDetail: props.patientDetail
   });
-  const patientAttachments = usePatientAttachments({
-    patientDetail: props.patientDetail,
-    enabled: canViewAttachments
-  });
-  const uploadAttachmentsDialog = useUploadAttachmentsDialog({
-    patientId: props.patientDetail.patient?.id ?? '',
-    isOpen: isUploadDialogOpen,
-    setOpen: setIsUploadDialogOpen,
-    canUpload: canUploadAttachments
-  });
-  const uploadAttachmentsDialogUi = useUploadAttachmentsDialogUi({
-    uploadAttachmentsDialog
-  });
-  const storageLimit = useSubscriptionLimit('storage');
-  const attachmentsSection = useAttachmentsSection({
-    patientAttachments,
-    storageLimit
-  });
-  const sections = tabPatientInformation.sections;
-  const isStorageFull = !storageLimit.allowed;
-
-  const pendingDropFilesRef = useRef<File[]>([]);
-  const dropOpenTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const scheduleUploadDialogOpen = useCallback(() => {
-    if (dropOpenTimeoutRef.current) {
-      clearTimeout(dropOpenTimeoutRef.current);
-    }
-    dropOpenTimeoutRef.current = setTimeout(() => {
-      setIsUploadDialogOpen(true);
-      dropOpenTimeoutRef.current = null;
-    }, 0);
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (dropOpenTimeoutRef.current) {
-        clearTimeout(dropOpenTimeoutRef.current);
-      }
-    };
-  }, []);
-
-  const handleGlobalFileDrop = useCallback(
-    (files: File[]) => {
-      if (!canUploadAttachments || isStorageFull) return;
-      pendingDropFilesRef.current = files;
-      scheduleUploadDialogOpen();
-    },
-    [canUploadAttachments, isStorageFull, scheduleUploadDialogOpen]
-  );
-
-  useEffect(() => {
-    if (!isUploadDialogOpen || pendingDropFilesRef.current.length === 0) return;
-    const files = pendingDropFilesRef.current;
-    pendingDropFilesRef.current = [];
-    uploadAttachmentsDialog.handleFilesSelect(files);
-  }, [isUploadDialogOpen, uploadAttachmentsDialog.handleFilesSelect]);
-
-  useEffect(() => {
-    if (isUploadDialogOpen || typeof document === 'undefined') return;
-
-    const cleanupId = setTimeout(() => {
-      const hasOpenOverlay = Boolean(
-        document.querySelector(
-          '[data-slot="dialog-overlay"][data-state="open"], [data-slot="drawer-overlay"][data-state="open"], [data-slot="steps-dialog-overlay"][data-state="open"]'
-        )
-      );
-
-      if (!hasOpenOverlay && document.body.style.pointerEvents === 'none') {
-        document.body.style.pointerEvents = '';
-      }
-    }, 0);
-
-    return () => {
-      clearTimeout(cleanupId);
-    };
-  }, [isUploadDialogOpen]);
-
-  const globalDropOverlay = useGlobalDropOverlay({
-    onFilesDrop: handleGlobalFileDrop,
-    isEnabled: canUploadAttachments && !isUploadDialogOpen,
-    isStorageFull
-  });
+  const sections = page.sections;
 
   return (
     <>
-      <GlobalDropOverlay globalDropOverlay={globalDropOverlay} />
+      <GlobalDropOverlay globalDropOverlay={page.globalDropOverlay} />
       <div className="flex min-w-0 flex-col overflow-y-auto overflow-x-hidden flex-1 min-h-0 px-0.5 pt-4 hide-scrollbar">
         <section className="flex flex-col gap-3">
           <InformationSection
@@ -168,7 +70,7 @@ export function TabPatientInformation(props: TabPatientInformationProps) {
             />
           </>
         )}
-        {canViewAttachments && (
+        {page.canViewAttachments && (
           <section className="flex flex-col gap-3 flex-1 min-h-0 mt-6 pt-6 border-t">
             <InformationSection
               icon={
@@ -179,8 +81,8 @@ export function TabPatientInformation(props: TabPatientInformationProps) {
               }
               title={sections.attachments.title}
               action={
-                patientAttachments.attachments.length > 0 ? (
-                  !canUploadAttachments ? (
+                page.patientAttachments.attachments.length > 0 ? (
+                  !page.canUploadAttachments ? (
                     <Tooltip>
                       <TooltipTrigger
                         render={
@@ -201,7 +103,7 @@ export function TabPatientInformation(props: TabPatientInformationProps) {
                         {t('errors.permissionDenied')}
                       </TooltipContent>
                     </Tooltip>
-                  ) : isStorageFull ? (
+                  ) : page.isStorageFull ? (
                     <Tooltip>
                       <TooltipTrigger
                         render={
@@ -219,14 +121,14 @@ export function TabPatientInformation(props: TabPatientInformationProps) {
                         }
                       />
                       <TooltipContent variant="error" className="max-w-xs">
-                        {storageLimit.message}
+                        {page.storageLimit.message}
                       </TooltipContent>
                     </Tooltip>
                   ) : (
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => setIsUploadDialogOpen(true)}
+                      onClick={page.openUploadDialog}
                       className="gap-1.5"
                     >
                       <PlusIcon className="size-4" weight="bold" />
@@ -237,19 +139,16 @@ export function TabPatientInformation(props: TabPatientInformationProps) {
               }
             />
             <AttachmentsSection
-              attachmentsSection={attachmentsSection}
-              patientAttachments={patientAttachments}
-              onUploadClick={() => {
-                if (!canUploadAttachments) return;
-                setIsUploadDialogOpen(true);
-              }}
+              attachmentsSection={page.attachmentsSection}
+              patientAttachments={page.patientAttachments}
+              onUploadClick={page.openUploadDialog}
             />
           </section>
         )}
       </div>
-      {canViewAttachments && (
+      {page.canViewAttachments && (
         <UploadAttachmentsDialog
-          uploadAttachmentsDialogUi={uploadAttachmentsDialogUi}
+          uploadAttachmentsDialogUi={page.uploadAttachmentsDialogUi}
         />
       )}
     </>

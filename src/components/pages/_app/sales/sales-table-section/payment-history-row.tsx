@@ -18,10 +18,6 @@ interface PaymentHistoryRowProps {
   colSpan: number;
   onRefund?: (paymentId: string) => void;
   onUpdateAmount?: (paymentId: string) => void;
-  isRefunding?: boolean;
-  refundingPaymentId?: string | null;
-  isUpdating?: boolean;
-  updatingPaymentId?: string | null;
 }
 
 export function PaymentHistoryRow(props: PaymentHistoryRowProps) {
@@ -71,12 +67,6 @@ export function PaymentHistoryRow(props: PaymentHistoryRowProps) {
         </TableRow>
       )}
       {props.payments.map((payment) => {
-        const isCurrentlyRefunding =
-          props.isRefunding && props.refundingPaymentId === payment.id;
-        const isCurrentlyUpdating =
-          props.isUpdating && props.updatingPaymentId === payment.id;
-        const isBusy = Boolean(props.isRefunding) || Boolean(props.isUpdating);
-
         return (
           <TableRow
             key={payment.id}
@@ -108,12 +98,8 @@ export function PaymentHistoryRow(props: PaymentHistoryRowProps) {
                         e.stopPropagation();
                         props.onUpdateAmount?.(payment.id);
                       }}
-                      disabled={isBusy}
                       icon={
-                        <PencilSimpleIcon
-                          className={`size-3.5 ${isCurrentlyUpdating ? 'animate-pulse' : ''}`}
-                          weight="bold"
-                        />
+                        <PencilSimpleIcon className="size-3.5" weight="bold" />
                       }
                       tooltip={t(
                         'sales.table.paymentHistory.updateAmountTooltip'
@@ -129,10 +115,9 @@ export function PaymentHistoryRow(props: PaymentHistoryRowProps) {
                         e.stopPropagation();
                         props.onRefund?.(payment.id);
                       }}
-                      disabled={isBusy}
                       icon={
                         <ArrowCounterClockwiseIcon
-                          className={`size-3.5 ${isCurrentlyRefunding ? 'animate-spin' : ''}`}
+                          className="size-3.5"
                           weight="bold"
                         />
                       }

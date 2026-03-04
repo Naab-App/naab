@@ -19,6 +19,7 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/use-permissions';
@@ -34,7 +35,7 @@ export interface AllergyRow {
   dangerLevel: DangerLevel;
 }
 
-interface UseAllergiesParams {
+interface UseAllergiesOptions {
   allergiesData: AllergyResponse[];
   isFetching?: boolean;
   tabFilter?: AllergyTabFilter;
@@ -96,7 +97,7 @@ function getFormValuesFromAllergy(allergy: AllergyRow): AllergyFormSchema {
   };
 }
 
-export function useAllergies(params: UseAllergiesParams) {
+export function useAllergies(options: UseAllergiesOptions) {
   const { t } = useTranslation();
   const { hasPermission } = usePermissions();
 
@@ -106,13 +107,13 @@ export function useAllergies(params: UseAllergiesParams) {
 
   const data: AllergyRow[] = useMemo(
     () =>
-      params.allergiesData.map((a) => ({
+      options.allergiesData.map((a) => ({
         id: a.id,
         name: a.name,
         description: a.description,
         dangerLevel: a.dangerLevel
       })),
-    [params.allergiesData]
+    [options.allergiesData]
   );
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -229,9 +230,9 @@ export function useAllergies(params: UseAllergiesParams) {
       accessorKey: 'name',
       header: t('allergies.columns.name'),
       cell: (info) => (
-        <span className="font-medium text-text-primary">
+        <TruncateText className="font-medium text-text-primary">
           {info.getValue<string>()}
-        </span>
+        </TruncateText>
       )
     },
     {
@@ -255,9 +256,9 @@ export function useAllergies(params: UseAllergiesParams) {
         const desc = info.getValue<string | null>();
 
         return (
-          <span className="text-text-secondary truncate max-w-48 block">
+          <TruncateText className="text-text-secondary">
             {desc || '—'}
-          </span>
+          </TruncateText>
         );
       }
     }
@@ -378,9 +379,9 @@ export function useAllergies(params: UseAllergiesParams) {
     action,
     rowActions,
     labels,
-    isFetching: params.isFetching ?? false,
-    tabFilter: params.tabFilter ?? 'all',
-    handleTabFilterChange: params.onTabFilterChange,
+    isFetching: options.isFetching ?? false,
+    tabFilter: options.tabFilter ?? 'all',
+    handleTabFilterChange: options.onTabFilterChange,
     handleRowClick: canUpdateAllergies ? handleRowClick : undefined,
     allergyDialog: allergyDialogState,
     deleteDialog: deleteDialogState

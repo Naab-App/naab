@@ -15,7 +15,7 @@ import type {
   ForegroundOverride
 } from '@/utils/common/apply-preferences';
 
-export interface UseColorPickerSectionProps {
+export interface UseColorPickerSectionOptions {
   value: string;
   onChange: (color: string, coords?: ColorTransitionCoords) => void;
   foregroundOverride: ForegroundOverride;
@@ -65,10 +65,10 @@ const FOREGROUND_OVERRIDE_ORDER: ForegroundOverride[] = [
 
 export type ColorPickerSectionHook = ReturnType<typeof useColorPickerSection>;
 
-export function useColorPickerSection(props: UseColorPickerSectionProps) {
+export function useColorPickerSection(options: UseColorPickerSectionOptions) {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
-  const [localColor, setLocalColor] = useState(props.value);
+  const [localColor, setLocalColor] = useState(options.value);
   const [editingStarredColor, setEditingStarredColor] = useState<string | null>(
     null
   );
@@ -151,8 +151,8 @@ export function useColorPickerSection(props: UseColorPickerSectionProps) {
   const isCustomColorLimitReached = customColorCount >= MAX_CUSTOM_COLORS;
 
   useEffect(() => {
-    setLocalColor(props.value);
-  }, [props.value]);
+    setLocalColor(options.value);
+  }, [options.value]);
 
   useEffect(() => {
     for (const color of starredColors) {
@@ -165,10 +165,10 @@ export function useColorPickerSection(props: UseColorPickerSectionProps) {
     if (isOpen) return;
     if (customColorCount >= MAX_CUSTOM_COLORS) return;
 
-    const normalizedValue = props.value.toLowerCase();
+    const normalizedValue = options.value.toLowerCase();
     const isVisible =
-      isPresetColor(props.value) ||
-      isStarredColor(props.value, starredColors) ||
+      isPresetColor(options.value) ||
+      isStarredColor(options.value, starredColors) ||
       tempCustomColors.some(
         (tempColor) => tempColor.color.toLowerCase() === normalizedValue
       );
@@ -184,10 +184,10 @@ export function useColorPickerSection(props: UseColorPickerSectionProps) {
         return previous;
       }
 
-      return [...previous, createTempCustomColor(props.value)];
+      return [...previous, createTempCustomColor(options.value)];
     });
   }, [
-    props.value,
+    options.value,
     starredColors,
     tempCustomColors,
     isOpen,
@@ -301,8 +301,8 @@ export function useColorPickerSection(props: UseColorPickerSectionProps) {
   const handleColorChange = useCallback(
     (color: string, coords?: ColorTransitionCoords) => {
       setLocalColor(color);
-      if (color.toLowerCase() !== props.value.toLowerCase()) {
-        props.onChange(color, coords);
+      if (color.toLowerCase() !== options.value.toLowerCase()) {
+        options.onChange(color, coords);
       }
 
       const pendingAddColor = pendingAddColorRef.current;
@@ -339,7 +339,7 @@ export function useColorPickerSection(props: UseColorPickerSectionProps) {
       updateEditingTempColor(color);
     },
     [
-      props,
+      options,
       updateEditingTempColor,
       tempCustomColors,
       starredColors,
@@ -413,14 +413,14 @@ export function useColorPickerSection(props: UseColorPickerSectionProps) {
       editingTempColorRef.current = null;
       pendingAddColorRef.current = null;
       setLocalColor(color);
-      if (color.toLowerCase() !== props.value.toLowerCase()) {
-        props.onChange(color, coords);
+      if (color.toLowerCase() !== options.value.toLowerCase()) {
+        options.onChange(color, coords);
       }
       setEditingStarredColor(color);
       setActiveAnchorKey(`starred-${color}`);
       if (!isOpen) setIsOpen(true);
     },
-    [props, isOpen]
+    [options, isOpen]
   );
 
   const handleTempColorClick = useCallback(
@@ -428,14 +428,14 @@ export function useColorPickerSection(props: UseColorPickerSectionProps) {
       editingTempColorRef.current = tempColorId;
       pendingAddColorRef.current = null;
       setLocalColor(color);
-      if (color.toLowerCase() !== props.value.toLowerCase()) {
-        props.onChange(color, coords);
+      if (color.toLowerCase() !== options.value.toLowerCase()) {
+        options.onChange(color, coords);
       }
       setEditingStarredColor(null);
       setActiveAnchorKey(`temp-${tempColorId}`);
       if (!isOpen) setIsOpen(true);
     },
-    [props, isOpen]
+    [options, isOpen]
   );
 
   const handlePresetColorClick = useCallback(
@@ -459,11 +459,11 @@ export function useColorPickerSection(props: UseColorPickerSectionProps) {
 
     setEditingStarredColor(null);
     editingTempColorRef.current = null;
-    pendingAddColorRef.current = props.value;
-    setLocalColor(props.value);
+    pendingAddColorRef.current = options.value;
+    setLocalColor(options.value);
     setActiveAnchorKey('add-new');
     if (!isOpen) setIsOpen(true);
-  }, [props.value, isOpen, isCustomColorLimitReached, t]);
+  }, [options.value, isOpen, isCustomColorLimitReached, t]);
 
   const handleStarClick = useCallback(() => {
     if (editingStarredColor) {
@@ -490,7 +490,7 @@ export function useColorPickerSection(props: UseColorPickerSectionProps) {
       event.stopPropagation();
       toggleStarredColor(color);
 
-      if (color.toLowerCase() === props.value.toLowerCase()) {
+      if (color.toLowerCase() === options.value.toLowerCase()) {
         setTempCustomColors((previous) => {
           if (
             previous.some(
@@ -504,13 +504,13 @@ export function useColorPickerSection(props: UseColorPickerSectionProps) {
         });
       }
     },
-    [toggleStarredColor, props.value, createTempCustomColor]
+    [toggleStarredColor, options.value, createTempCustomColor]
   );
 
   const handleRemoveTempColor = useCallback(
     (tempColorId: string, color: string, event: React.MouseEvent) => {
       event.stopPropagation();
-      if (color.toLowerCase() === props.value.toLowerCase()) {
+      if (color.toLowerCase() === options.value.toLowerCase()) {
         return;
       }
 
@@ -521,7 +521,7 @@ export function useColorPickerSection(props: UseColorPickerSectionProps) {
         editingTempColorRef.current = null;
       }
     },
-    [props.value]
+    [options.value]
   );
 
   const handleCustomColorClick = useCallback(
@@ -584,13 +584,13 @@ export function useColorPickerSection(props: UseColorPickerSectionProps) {
     []
   );
 
-  const foregroundOverrideRef = useRef(props.foregroundOverride);
-  foregroundOverrideRef.current = props.foregroundOverride;
+  const foregroundOverrideRef = useRef(options.foregroundOverride);
+  foregroundOverrideRef.current = options.foregroundOverride;
 
   const onForegroundOverrideChangeRef = useRef(
-    props.onForegroundOverrideChange
+    options.onForegroundOverrideChange
   );
-  onForegroundOverrideChangeRef.current = props.onForegroundOverrideChange;
+  onForegroundOverrideChangeRef.current = options.onForegroundOverrideChange;
 
   const handleForegroundOverrideToggle = useCallback(() => {
     const currentIndex = FOREGROUND_OVERRIDE_ORDER.indexOf(
@@ -612,7 +612,7 @@ export function useColorPickerSection(props: UseColorPickerSectionProps) {
     isCurrentColorStarred,
     isCustomColorLimitReached,
     maxCustomColors: MAX_CUSTOM_COLORS,
-    foregroundOverride: props.foregroundOverride,
+    foregroundOverride: options.foregroundOverride,
     handleOpenChange,
     handleColorPickerInteractionStart,
     handleColorChange,

@@ -1,1 +1,1 @@
-export * from '@/hooks/pages/_app/schedule/use-schedule-page';
+export * from '@/hooks/pages/_app/schedule/schedule-page';

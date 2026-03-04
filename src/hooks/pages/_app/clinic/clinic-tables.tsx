@@ -195,9 +195,9 @@ export function useClinicTables() {
         header: t('clinic.tables.topDoctors.columns.name'),
         size: 200,
         cell: (info) => (
-          <span className="font-medium text-text-primary">
+          <TruncateText className="font-medium text-text-primary">
             {info.getValue<string>()}
-          </span>
+          </TruncateText>
         )
       },
       {
@@ -245,13 +245,13 @@ export function useClinicTables() {
           const transaction = info.row.original;
 
           return (
-            <div className="flex flex-col">
-              <span className="font-medium text-text-primary">
+            <div className="flex flex-col min-w-0">
+              <TruncateText className="font-medium text-text-primary">
                 {transaction.invoiceNumber}
-              </span>
-              <span className="text-xs text-text-secondary">
+              </TruncateText>
+              <TruncateText className="text-xs text-text-secondary">
                 {transaction.patientName}
-              </span>
+              </TruncateText>
             </div>
           );
         }
@@ -315,14 +315,14 @@ export function useClinicTables() {
           const categoryKey = getExpenseCategoryLabelKey(expense);
 
           return (
-            <div className="flex flex-col">
-              <span className="font-medium text-text-primary">
+            <div className="flex flex-col min-w-0">
+              <TruncateText className="font-medium text-text-primary">
                 {t(categoryKey)}
-              </span>
+              </TruncateText>
               {expense.branchName && (
-                <span className="text-xs text-text-secondary">
+                <TruncateText className="text-xs text-text-secondary">
                   {expense.branchName}
-                </span>
+                </TruncateText>
               )}
             </div>
           );

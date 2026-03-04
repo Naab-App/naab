@@ -194,7 +194,7 @@ export function TwoFactorDialog(props: TwoFactorDialogProps) {
       onOpenChange={twoFactorDialog.handleClose}
       title={t(`settings.twoFactor.${dialogKey}.title`)}
       icon={ShieldCheckIcon}
-      maxWidth="sm:max-w-md"
+      maxWidth="md:max-w-md"
       hideFooter
     >
       {renderContent()}

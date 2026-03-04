@@ -1,6 +1,7 @@
 import { api } from '@/api';
 import type { InvoiceListItem, InvoicePayment } from '@/api/invoices/types';
 import { appEnv } from '@/config/env';
+import type { QueryClient } from '@tanstack/react-query';
 import type { InvoiceData } from '@/components/pages/_app/sales/invoice-pdf/invoice-pdf';
 import { parseNumeric } from '@/utils/common/currency';
 
@@ -161,15 +162,25 @@ async function fetchImageAsDataUri(url: string): Promise<string | null> {
   return normalizedUrl;
 }
 
-export async function downloadInvoice(invoice: InvoiceListItem) {
+export async function downloadInvoice(
+  invoice: InvoiceListItem,
+  queryClient?: QueryClient
+) {
   const [{ pdf }, { InvoicePDF, registerInvoiceFonts }] = await Promise.all([
     import('@react-pdf/renderer'),
     import('@/components/pages/_app/sales/invoice-pdf')
   ]);
 
+  const clinicOpts = api.clinics.queryOptions.active();
+  const invoiceOpts = api.invoices.queryOptions.detail(invoice.id);
+
   const [activeClinic, invoiceDetails] = await Promise.all([
-    api.clinics.functions.getActiveClinic().catch(() => null),
-    api.invoices.functions.getInvoice(invoice.id).catch(() => null)
+    queryClient
+      ? queryClient.fetchQuery(clinicOpts).catch(() => null)
+      : api.clinics.functions.getActiveClinic().catch(() => null),
+    queryClient
+      ? queryClient.fetchQuery(invoiceOpts).catch(() => null)
+      : api.invoices.functions.getInvoice(invoice.id).catch(() => null)
   ]);
   registerInvoiceFonts();
 
@@ -181,10 +192,18 @@ export async function downloadInvoice(invoice: InvoiceListItem) {
       ? fetchImageAsDataUri(activeClinic.logo)
       : Promise.resolve(null),
     invoice.patientId
-      ? api.patients.functions.getPatient(invoice.patientId).catch(() => null)
+      ? queryClient
+        ? queryClient
+            .fetchQuery(api.patients.queryOptions.detail(invoice.patientId))
+            .catch(() => null)
+        : api.patients.functions.getPatient(invoice.patientId).catch(() => null)
       : Promise.resolve(null),
     visitId
-      ? api.visits.functions.getVisit(visitId).catch(() => null)
+      ? queryClient
+        ? queryClient
+            .fetchQuery(api.visits.queryOptions.detail(visitId))
+            .catch(() => null)
+        : api.visits.functions.getVisit(visitId).catch(() => null)
       : Promise.resolve(null)
   ]);
 
@@ -197,7 +216,11 @@ export async function downloadInvoice(invoice: InvoiceListItem) {
   let familyHeadName: string | null = null;
   if (familyId) {
     try {
-      const familyDetail = await api.families.functions.getFamily(familyId);
+      const familyDetail = queryClient
+        ? await queryClient.fetchQuery(
+            api.families.queryOptions.detail(familyId)
+          )
+        : await api.families.functions.getFamily(familyId);
       if (familyDetail.headPatientName) {
         familyHeadName = familyDetail.headPatientName;
       }

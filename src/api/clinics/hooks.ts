@@ -10,17 +10,23 @@ import {
   onErrorInvitation,
   onErrorInviteStaff,
   onErrorMember,
+  onMutateCancelInvitation,
   onMutateClinicAction,
+  onMutateDeleteStaffMember,
   onMutateInvitationAction,
   onMutateInviteStaffAction,
   onMutateMemberAction,
   onMutateUpdateClinic,
   onSettledAcceptClinicInvitation,
+  onSettledCancelStaffInvitation,
   onSettledClinic,
   onSettledConfirmTransfer,
+  onSettledDeleteStaffMember,
   onSettledInvitation,
   onSettledLeaveClinic,
-  onSettledMember
+  onSettledMember,
+  setInviteIntendedRole,
+  setInvitedStaffIdFromResponse
 } from './cache-utils';
 import { keys } from './keys';
 import { functions } from './requests';
@@ -49,8 +55,8 @@ import type {
   HasClinicPermissionResponse,
   InviteByCodeRequest,
   InviteByCodeResponse,
-  InviteClinicMemberRequest,
   InviteClinicMemberResponse,
+  InviteClinicMemberVariables,
   LeaveClinicRequest,
   LeaveClinicResponse,
   ListClinicInvitationsResponse,
@@ -229,7 +235,7 @@ export const hooks = {
   useInviteClinicMember: (
     options?: MutationCallbacks<
       InviteClinicMemberResponse,
-      InviteClinicMemberRequest,
+      InviteClinicMemberVariables,
       StaffOptimisticContext
     >
   ) => {
@@ -237,14 +243,19 @@ export const hooks = {
 
     return useMutation({
       mutationKey: keys.inviteMember,
-      mutationFn: functions.inviteClinicMember,
+      mutationFn: (variables: InviteClinicMemberVariables) => {
+        const { intendedRole: _, ...request } = variables;
+
+        return functions.inviteClinicMember(request);
+      },
       onMutate: async (request) => {
         await onMutateInvitationAction(queryClient);
+        setInviteIntendedRole(request.email, request.intendedRole);
 
         const optimisticInvitation = {
           id: `temp-${Date.now()}`,
           email: request.email,
-          role: request.role,
+          role: request.intendedRole,
           status: 'pending',
           expiresAt: new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString(),
           organizationId: request.organizationId ?? '',
@@ -264,6 +275,13 @@ export const hooks = {
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
+        if (context?.tempInvitationId) {
+          setInvitedStaffIdFromResponse(
+            queryClient,
+            context.tempInvitationId,
+            data.id
+          );
+        }
         options?.onSuccess?.(data, variables, context);
       },
       onError: (error, variables, context) => {
@@ -285,13 +303,16 @@ export const hooks = {
       mutationKey: keys.cancelInvitation,
       mutationFn: functions.cancelClinicInvitation,
       onMutate: async (request) => {
-        const context = await onMutateInvitationAction(queryClient);
+        const context = await onMutateCancelInvitation(
+          queryClient,
+          request.invitationId
+        );
         await options?.onMutate?.(request);
 
         return context;
       },
       onSettled: (data, error, variables, context) => {
-        onSettledInvitation(queryClient);
+        onSettledCancelStaffInvitation(queryClient);
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
@@ -485,13 +506,16 @@ export const hooks = {
         await functions.deleteStaffMember(organizationId, memberId);
       },
       onMutate: async (variables) => {
-        const context = await onMutateMemberAction(queryClient);
+        const context = await onMutateDeleteStaffMember(
+          queryClient,
+          variables.memberId
+        );
         await options?.onMutate?.(variables);
 
         return context;
       },
       onSettled: (data, error, variables, context) => {
-        onSettledMember(queryClient);
+        onSettledDeleteStaffMember(queryClient);
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {

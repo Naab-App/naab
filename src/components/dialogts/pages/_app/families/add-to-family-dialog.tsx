@@ -93,8 +93,9 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
       setIsSaving(true);
 
       if (currentFamilyId && currentFamilyId !== selectedFamilyId) {
-        const currentFamilyDetail =
-          await api.families.functions.getFamily(currentFamilyId);
+        const currentFamilyDetail = await queryClient.fetchQuery(
+          api.families.queryOptions.detail(currentFamilyId)
+        );
 
         const remainingMemberIds = (currentFamilyDetail.members ?? [])
           .map((member) => member.id)
@@ -115,8 +116,9 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
         });
       }
 
-      const familyDetail =
-        await api.families.functions.getFamily(selectedFamilyId);
+      const familyDetail = await queryClient.fetchQuery(
+        api.families.queryOptions.detail(selectedFamilyId)
+      );
 
       const updatedMemberIds = Array.from(
         new Set([
@@ -173,7 +175,7 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
       onOpenChange={handleOpenChange}
       title={t('families.dialog.addToFamilyTitle')}
       icon={UsersFourIcon}
-      maxWidth="sm:max-w-[500px]"
+      maxWidth="md:max-w-[500px]"
       cancelLabel={t('common.cancel')}
       confirmLabel={t('common.saveChanges')}
       onConfirm={handleSave}

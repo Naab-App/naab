@@ -263,6 +263,51 @@ export function useUploadAttachmentsDialog(
         )
       );
 
+      const createdAttachmentIds = results.flatMap((result, index) => {
+        if (result.status !== 'fulfilled') {
+          return [];
+        }
+        const optimisticItem = optimisticItems[index];
+        if (!optimisticItem) {
+          return [];
+        }
+
+        return [
+          {
+            tempId: optimisticItem.id,
+            serverId: result.value.id
+          }
+        ];
+      });
+
+      if (createdAttachmentIds.length > 0) {
+        const tempToServerId = new Map(
+          createdAttachmentIds.map((item) => [item.tempId, item.serverId])
+        );
+
+        queryClient.setQueriesData<PatientAttachmentListResponse>(
+          { queryKey: patientAttachmentsKeys.lists() },
+          (old) => {
+            if (!old) return old;
+
+            return {
+              ...old,
+              data: old.data.map((attachment) => {
+                const serverId = tempToServerId.get(
+                  attachment.id as `${string}-${string}-${string}-${string}-${string}`
+                );
+                if (!serverId) return attachment;
+
+                return {
+                  ...attachment,
+                  id: serverId as unknown as `${string}-${string}-${string}-${string}-${string}`
+                };
+              })
+            };
+          }
+        );
+      }
+
       const failedCount = results.filter((r) => r.status === 'rejected').length;
       if (failedCount > 0) {
         toast.error(t('patientDetail.uploadAttachmentsDialog.attachFailed'));

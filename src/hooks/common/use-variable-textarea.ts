@@ -48,7 +48,7 @@ interface ToolbarFollowUpState {
   anchorRect: DropdownPosition;
 }
 
-interface UseVariableTextareaParams {
+interface UseVariableTextareaOptions {
   value: string;
   onChange: (value: string) => void;
   variables: VariableDefinition[];
@@ -329,13 +329,13 @@ function insertChipAtCaret(
   placeCaretAfter(anchor);
 }
 
-export function useVariableTextarea(params: UseVariableTextareaParams) {
+export function useVariableTextarea(options: UseVariableTextareaOptions) {
   const editorRef = React.useRef<HTMLDivElement>(null);
-  const lastValueRef = React.useRef(params.value);
+  const lastValueRef = React.useRef(options.value);
   const skipNextInputRef = React.useRef(false);
   const triggerInfoRef = React.useRef<TriggerInfo | null>(null);
   const pendingFollowUpVarRef = React.useRef<string | null>(null);
-  const onChange = params.onChange;
+  const onChange = options.onChange;
 
   const [dropdown, setDropdown] =
     React.useState<DropdownState>(INITIAL_DROPDOWN);
@@ -343,8 +343,8 @@ export function useVariableTextarea(params: UseVariableTextareaParams) {
     React.useState<ToolbarFollowUpState>(INITIAL_TOOLBAR_FOLLOWUP);
 
   const variableMap = React.useMemo(
-    () => new Map(params.variables.map((v) => [v.id, v])),
-    [params.variables]
+    () => new Map(options.variables.map((v) => [v.id, v])),
+    [options.variables]
   );
 
   const dropdownItems: DropdownListItem[] = React.useMemo(() => {
@@ -359,7 +359,7 @@ export function useVariableTextarea(params: UseVariableTextareaParams) {
     }
     const normalizedQuery = normalizeVariableSearchText(dropdown.query);
 
-    return params.variables
+    return options.variables
       .filter(
         (v) =>
           normalizeVariableSearchText(v.id).includes(normalizedQuery) ||
@@ -375,7 +375,7 @@ export function useVariableTextarea(params: UseVariableTextareaParams) {
     dropdown.mode,
     dropdown.followUpVariableId,
     dropdown.query,
-    params.variables,
+    options.variables,
     variableMap
   ]);
 
@@ -386,36 +386,36 @@ export function useVariableTextarea(params: UseVariableTextareaParams) {
     return variable?.followUpItems ?? [];
   }, [toolbarFollowUp.variableId, variableMap]);
 
-  const isEmpty = !params.value || params.value.trim() === '';
+  const isEmpty = !options.value || options.value.trim() === '';
 
   React.useEffect(() => {
     const editor = editorRef.current;
     if (!editor) return;
 
-    if (editor.childNodes.length === 0 && params.value) {
-      editor.appendChild(buildEditorContent(params.value, variableMap));
-      lastValueRef.current = params.value;
+    if (editor.childNodes.length === 0 && options.value) {
+      editor.appendChild(buildEditorContent(options.value, variableMap));
+      lastValueRef.current = options.value;
     }
-  }, [params.value, variableMap]);
+  }, [options.value, variableMap]);
 
   React.useEffect(() => {
     const editor = editorRef.current;
     if (!editor) return;
-    if (params.value === lastValueRef.current) return;
+    if (options.value === lastValueRef.current) return;
 
     const currentSerialized = serializeEditorContent(editor);
-    if (params.value === currentSerialized) {
-      lastValueRef.current = params.value;
+    if (options.value === currentSerialized) {
+      lastValueRef.current = options.value;
 
       return;
     }
 
     editor.innerHTML = '';
-    if (params.value) {
-      editor.appendChild(buildEditorContent(params.value, variableMap));
+    if (options.value) {
+      editor.appendChild(buildEditorContent(options.value, variableMap));
     }
-    lastValueRef.current = params.value;
-  }, [params.value, variableMap]);
+    lastValueRef.current = options.value;
+  }, [options.value, variableMap]);
 
   const syncAndNotify = React.useCallback(() => {
     const editor = editorRef.current;

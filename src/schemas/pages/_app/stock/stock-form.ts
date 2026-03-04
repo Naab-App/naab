@@ -52,11 +52,14 @@ export function createStockFormSchema(t: TFunction) {
         message: t('stock.form.validation.minZero')
       }),
     lowStockThreshold: z
-      .number()
+      .number({ message: t('stock.form.validation.lowStockThresholdRequired') })
       .int({ message: t('common.validation.numberExceededMax') })
       .min(0, { message: t('stock.form.validation.minZero') })
       .max(99999, { message: t('common.validation.numberExceededMax') })
-      .nullable(),
+      .nullable()
+      .refine((val) => val !== null, {
+        message: t('stock.form.validation.lowStockThresholdRequired')
+      }),
     branchStocks: z.array(
       z.object({
         branchId: z.string().uuid(),

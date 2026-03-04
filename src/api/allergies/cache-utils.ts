@@ -13,6 +13,7 @@ import type {
 
 export interface AllergyOptimisticContext {
   previousLists: Map<string, AllergyListResponse>;
+  tempId?: string;
 }
 
 export interface PatientAllergyOptimisticContext {
@@ -89,7 +90,27 @@ export async function onMutateCreateAllergy(
     }
   );
 
-  return { previousLists };
+  return { previousLists, tempId: optimisticAllergy.id };
+}
+
+export function setCreatedAllergyIdFromResponse(
+  queryClient: QueryClient,
+  tempId: string,
+  data: AllergyResponse
+): void {
+  queryClient.setQueriesData<AllergyListResponse>(
+    { queryKey: allergiesKeys.lists() },
+    (old) => {
+      if (!old) return old;
+
+      return {
+        ...old,
+        data: old.data.map((allergy) =>
+          allergy.id === tempId ? { ...allergy, id: data.id } : allergy
+        )
+      };
+    }
+  );
 }
 
 export async function onMutateUpdateAllergy(
@@ -149,6 +170,60 @@ export function onErrorAllergy(
 ): void {
   if (!context) return;
   restoreAllergyLists(queryClient, context.previousLists);
+}
+
+export function setAssignedPatientAllergiesFromResponse(
+  queryClient: QueryClient,
+  patientId: string,
+  data: PatientAllergiesResponse
+): void {
+  const serverByAllergyId = new Map(
+    data.data.map((item) => [item.allergyId, item])
+  );
+
+  queryClient.setQueryData<PatientAllergiesResponse>(
+    allergiesKeys.patientAllergyList(patientId),
+    (old) => {
+      if (!old) {
+        return data;
+      }
+
+      return {
+        ...old,
+        data: old.data.map((item) => {
+          const serverItem = serverByAllergyId.get(item.allergyId);
+          if (!serverItem) return item;
+
+          return {
+            ...item,
+            id: serverItem.id
+          };
+        })
+      };
+    }
+  );
+
+  queryClient.setQueryData<PatientResponse>(
+    patientsKeys.detail(patientId),
+    (old) => {
+      if (!old?.allergies) {
+        return old;
+      }
+
+      return {
+        ...old,
+        allergies: old.allergies.map((item) => {
+          const serverItem = serverByAllergyId.get(item.allergyId);
+          if (!serverItem) return item;
+
+          return {
+            ...item,
+            id: serverItem.id
+          };
+        })
+      };
+    }
+  );
 }
 
 export async function onMutateAssignPatientAllergies(

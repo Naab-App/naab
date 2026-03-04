@@ -23,6 +23,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/use-permissions';
@@ -209,8 +210,11 @@ export function useReportsTable(options: UseReportsTableOptions) {
       accessorKey: 'branchName',
       header: t('reports.columns.branch'),
       meta: { align: 'center' },
-      cell: (info) =>
-        info.getValue<string | null>() ?? t('reports.values.allBranches')
+      cell: (info) => (
+        <TruncateText className="text-text-primary">
+          {info.getValue<string | null>() ?? t('reports.values.allBranches')}
+        </TruncateText>
+      )
     },
     {
       accessorKey: 'duration',
@@ -222,7 +226,11 @@ export function useReportsTable(options: UseReportsTableOptions) {
       accessorKey: 'createdByName',
       header: t('reports.columns.createdBy'),
       meta: { align: 'center' },
-      cell: (info) => info.getValue<string | null>() ?? '-'
+      cell: (info) => (
+        <TruncateText className="text-text-primary">
+          {info.getValue<string | null>() ?? '-'}
+        </TruncateText>
+      )
     },
     {
       accessorKey: 'status',

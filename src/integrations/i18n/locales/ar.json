@@ -40,6 +40,8 @@
     "offlineReady": "التطبيق جاهز للاستخدام بدون اتصال",
     "toast": {},
     "clickToReveal": "انقر للكشف",
+    "scrollToPreviousCard": "التمرير إلى البطاقة السابقة",
+    "scrollToNextCard": "التمرير إلى البطاقة التالية",
     "select": "اختر",
     "dentist": "طبيب الأسنان",
     "language": {
@@ -1024,7 +1026,11 @@
       "dentistRoleNote": "الموظفون بدور طبيب هم دائماً أطباء"
     },
     "deleteStaffDialog": {
-      "adminOrOwnerOnly": "فقط مالكي العيادة والمشرفين يمكنهم إزالة الموظفين"
+      "adminOrOwnerOnly": "فقط مالكي العيادة والمشرفين يمكنهم إزالة الموظفين",
+      "cancelInviteTitle": "إلغاء الدعوة",
+      "cancelInviteDescription": "هل أنت متأكد من إلغاء الدعوة المرسلة إلى {{email}}؟",
+      "cancelInviteWarning": "سيتم حذف هذه الدعوة. لم ينضم المدعو إلى العيادة بعد.",
+      "cancelInviteButton": "إلغاء الدعوة"
     },
     "inviteMemberDialog": {
       "title": "دعوة عضو",
@@ -1342,6 +1348,7 @@
         "descriptionMax": "يجب ألا يتجاوز الوصف 2000 حرف",
         "priceRequired": "يرجى إدخال السعر",
         "minZero": "يجب أن تكون القيمة صفراً أو أكثر",
+        "lowStockThresholdRequired": "يرجى إدخال حد المخزون المنخفض",
         "lowStockThresholdInteger": "يجب أن يكون حد المخزون المنخفض رقماً صحيحاً",
         "quantityInteger": "يجب أن تكون الكمية رقماً صحيحاً"
       }
@@ -2148,6 +2155,9 @@
       "confirm": "حذف",
       "cancel": "إلغاء"
     },
+    "editDialog": {
+      "title": "تعديل الدواء"
+    },
     "drugCombobox": {
       "placeholder": "ابحث أو اكتب اسم الدواء...",
       "noResults": "لا يوجد دواء مطابق",
@@ -2922,6 +2932,10 @@
     },
     "lateToast": {
       "success": "تم تحديد الزيارة كمتأخرة"
+    },
+    "noPatients": {
+      "title": "لا يوجد مرضى بعد",
+      "description": "أضف أول مريض لبدء جدولة الحجوزات."
     }
   },
   "sales": {
@@ -3000,6 +3014,7 @@
         "updateAmountDialogConfirm": "تحديث",
         "updateAmountSuccess": "تم تعديل مبلغ الدفعة بنجاح",
         "updateAmountLabel": "المبلغ الجديد",
+        "updateAmountOverpaymentNote": "إجمالي المدفوعات يتجاوز مبلغ الفاتورة. يجب إرجاع {{amount}} للمريض.",
         "methods": {
           "cash": "نقداً",
           "credit_card": "بطاقة ائتمان",
@@ -3099,7 +3114,7 @@
         "creditCard": "بطاقة ائتمان"
       },
       "cashStep": {
-        "totalPayment": "إجمالي الدفع",
+        "totalPayment": "المتبقي للدفع",
         "inputAmount": "مبلغ مخصص",
         "exactAmount": "المبلغ المطلوب",
         "notes": "ملاحظات (اختياري)",
@@ -3122,6 +3137,13 @@
         "backToCalendar": "العودة للتقويم",
         "printReceipt": "تحميل الإيصال"
       }
+    },
+    "paymentDetailsDialog": {
+      "title": "تم دفع الفاتورة بالكامل",
+      "datePrefix": "تم الدفع بتاريخ",
+      "paymentDetails": "تفاصيل الفاتورة",
+      "amountPaid": "المبلغ المدفوع",
+      "printReceipt": "تحميل الإيصال"
     }
   },
   "reports": {

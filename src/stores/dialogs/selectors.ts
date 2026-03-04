@@ -178,7 +178,7 @@ export async function openCreateVisitWithValidation(
   }
 
   const cachedUsage = queryClient.getQueryData<SubscriptionUsageResponse>(
-    subscriptionsKeys.usage
+    subscriptionsKeys.usage()
   );
 
   if (cachedUsage) {

@@ -60,7 +60,16 @@ function isPortaledPopoverTarget(target: EventTarget | null) {
     target.closest('[data-variable-dropdown]') !== null ||
     target.closest('[data-slot="select-content"]') !== null ||
     target.closest('[data-radix-select-content]') !== null ||
-    target.closest('[data-slot="select-content-mobile"]') !== null
+    target.closest('[data-slot="select-content-mobile"]') !== null ||
+    target.closest('[data-slot="popover-content"]') !== null
+  );
+}
+
+function hasOpenPortaledPopover() {
+  return (
+    document.querySelector(
+      '[data-slot="popover-content"][data-state="open"]'
+    ) !== null
   );
 }
 
@@ -306,7 +315,7 @@ function DialogContent(
         return;
       }
 
-      if (isPortaledPopoverTarget(event.target)) {
+      if (isPortaledPopoverTarget(event.target) || hasOpenPortaledPopover()) {
         event.preventDefault();
       }
     },
@@ -321,7 +330,7 @@ function DialogContent(
         return;
       }
 
-      if (isPortaledPopoverTarget(event.target)) {
+      if (isPortaledPopoverTarget(event.target) || hasOpenPortaledPopover()) {
         event.preventDefault();
       }
     },

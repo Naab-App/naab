@@ -1,5 +1,6 @@
 import type { InvoiceListItem } from '@/api/invoices/types';
 import { DataTablePage } from '@/components/common/data-table/data-table-page';
+import { PaymentDetailsDialog } from '@/components/dialogts/pages/_app/sales/payment-details-dialog';
 import { DeleteInvoiceDialog } from '@/components/dialogts/pages/_app/sales/sales-table-section/delete-invoice-dialog';
 import { InvoicePaymentsExpansionRow } from '@/components/pages/_app/sales/sales-table-section/invoice-payments-expansion-row';
 import type { SalesTableSectionHook } from '@/hooks/pages/_app/sales/sales-table-section';
@@ -11,6 +12,7 @@ interface SalesTableSectionProps {
 export function SalesTableSection(props: SalesTableSectionProps) {
   const {
     deleteInvoiceDialog,
+    paymentDetailsDialog,
     salesTable,
     handleRowClick,
     isInvoiceRowClickable,
@@ -55,6 +57,7 @@ export function SalesTableSection(props: SalesTableSectionProps) {
         serverSideTabs
       />
       <DeleteInvoiceDialog deleteInvoiceDialog={deleteInvoiceDialog} />
+      <PaymentDetailsDialog paymentDetailsDialog={paymentDetailsDialog} />
     </>
   );
 }

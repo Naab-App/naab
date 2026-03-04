@@ -21,6 +21,7 @@ import {
   UserCircleIcon,
   UsersFourIcon
 } from '@phosphor-icons/react';
+import { useQueries, useQueryClient } from '@tanstack/react-query';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -90,9 +91,6 @@ export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
   const [search, setSearch] = useState('');
   const [isAddPopoverOpen, setIsAddPopoverOpen] = useState(false);
   const [patientSearch, setPatientSearch] = useState('');
-  const [patientFamilyMap, setPatientFamilyMap] = useState<
-    Record<string, string | null>
-  >({});
   const [pickerScrollElement, setPickerScrollElement] =
     useState<HTMLDivElement | null>(null);
   const debouncedPatientSearch = useDebounce(
@@ -181,47 +179,28 @@ export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
   const isPatientPickerFetching =
     patientsQuery.isFetching || isPatientPickerSearching;
 
-  useEffect(() => {
-    if (!isAddPopoverOpen || patientItems.length === 0) return;
+  const patientDetailQueries = useQueries({
+    queries: isAddPopoverOpen
+      ? patientItems.map((item) => ({
+          ...api.patients.queryOptions.detail(item.id),
+          enabled: isAddPopoverOpen
+        }))
+      : []
+  });
 
-    const unresolvedPatientIds = patientItems
-      .map((item) => item.id)
-      .filter((patientId) => patientFamilyMap[patientId] === undefined);
+  const patientDetailsData = patientDetailQueries.map((q) => q.data);
 
-    if (unresolvedPatientIds.length === 0) return;
+  const patientFamilyMap = useMemo(() => {
+    const map: Record<string, string | null> = {};
+    for (let i = 0; i < patientItems.length; i++) {
+      const data = patientDetailsData[i];
+      if (data) {
+        map[patientItems[i].id] = getPatientFamilyId(data);
+      }
+    }
 
-    let isCancelled = false;
-
-    void Promise.all(
-      unresolvedPatientIds.map(async (patientId) => {
-        try {
-          const patient = await api.patients.functions.getPatient(patientId);
-
-          return {
-            patientId,
-            familyId: getPatientFamilyId(patient)
-          };
-        } catch {
-          return { patientId, familyId: null };
-        }
-      })
-    ).then((results) => {
-      if (isCancelled) return;
-
-      setPatientFamilyMap((prev) => {
-        const nextMap = { ...prev };
-        for (const result of results) {
-          nextMap[result.patientId] = result.familyId;
-        }
-
-        return nextMap;
-      });
-    });
-
-    return () => {
-      isCancelled = true;
-    };
-  }, [isAddPopoverOpen, patientFamilyMap, patientItems]);
+    return map;
+  }, [patientDetailsData, patientItems]);
 
   const handleRemoveMember = (memberId: string) => {
     if (!family || !props.familyId) return;
@@ -254,6 +233,8 @@ export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
     });
   };
 
+  const queryClient = useQueryClient();
+
   const handleToggleMember = useCallback(
     async (patient: FamilyCandidatePatient) => {
       if (!family || !props.familyId || manageMembersMutation.isPending) return;
@@ -264,14 +245,10 @@ export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
 
       if (patientFamilyId === undefined) {
         try {
-          const patientDetail = await api.patients.functions.getPatient(
-            patient.id
+          const patientDetail = await queryClient.fetchQuery(
+            api.patients.queryOptions.detail(patient.id)
           );
           patientFamilyId = getPatientFamilyId(patientDetail);
-          setPatientFamilyMap((prev) => ({
-            ...prev,
-            [patient.id]: patientFamilyId
-          }));
         } catch (error) {
           handleApiError(error);
 
@@ -284,8 +261,9 @@ export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
 
       if (isMemberInOtherFamily && patientFamilyId) {
         try {
-          const otherFamilyDetail =
-            await api.families.functions.getFamily(patientFamilyId);
+          const otherFamilyDetail = await queryClient.fetchQuery(
+            api.families.queryOptions.detail(patientFamilyId)
+          );
 
           const remainingMemberIds = (otherFamilyDetail.members ?? [])
             .map((member) => member.id)
@@ -297,23 +275,13 @@ export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
               ? otherFamilyDetail.headPatientId
               : (remainingMemberIds[0] ?? null);
 
-          manageMembersMutation.mutate(
-            {
-              familyId: patientFamilyId,
-              body: {
-                memberPatientIds: remainingMemberIds,
-                headPatientId: nextHeadPatientId
-              }
-            },
-            {
-              onSuccess: () => {
-                setPatientFamilyMap((prev) => ({
-                  ...prev,
-                  [patient.id]: null
-                }));
-              }
+          manageMembersMutation.mutate({
+            familyId: patientFamilyId,
+            body: {
+              memberPatientIds: remainingMemberIds,
+              headPatientId: nextHeadPatientId
             }
-          );
+          });
         } catch (error) {
           handleApiError(error);
         }
@@ -333,23 +301,13 @@ export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
             ? null
             : family.headPatientId;
 
-      manageMembersMutation.mutate(
-        {
-          familyId: currentFamilyId,
-          body: {
-            memberPatientIds: updatedMemberIds,
-            headPatientId: nextHeadPatientId
-          }
-        },
-        {
-          onSuccess: () => {
-            setPatientFamilyMap((prev) => ({
-              ...prev,
-              [patient.id]: isMemberInCurrentFamily ? null : currentFamilyId
-            }));
-          }
+      manageMembersMutation.mutate({
+        familyId: currentFamilyId,
+        body: {
+          memberPatientIds: updatedMemberIds,
+          headPatientId: nextHeadPatientId
         }
-      );
+      });
     },
     [
       family,
@@ -357,7 +315,8 @@ export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
       memberIds,
       members,
       patientFamilyMap,
-      props.familyId
+      props.familyId,
+      queryClient
     ]
   );
 
@@ -365,7 +324,6 @@ export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
     setIsAddPopoverOpen(open);
     if (!open) {
       setPatientSearch('');
-      setPatientFamilyMap({});
     }
   }, []);
 
@@ -374,7 +332,6 @@ export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
       props.onClose();
       setSearch('');
       setPatientSearch('');
-      setPatientFamilyMap({});
       setIsAddPopoverOpen(false);
     }
   };
@@ -386,7 +343,7 @@ export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
       title={family?.name ?? t('families.dialog.detailsTitle')}
       icon={UsersFourIcon}
       hideFooter
-      maxWidth="sm:max-w-[500px]"
+      maxWidth="md:max-w-[500px]"
     >
       <div className="flex flex-col gap-4 px-6 pb-6">
         <div className="flex items-center gap-2">

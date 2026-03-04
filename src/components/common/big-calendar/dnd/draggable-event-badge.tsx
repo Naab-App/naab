@@ -378,7 +378,7 @@ export const DraggableEventBadge = memo(function DraggableEventBadge(
       {canDrag && showResizeTopHandle && (
         <div
           ref={setResizeTopNodeRef}
-          className="pointer-events-none group-hover:pointer-events-auto absolute inset-x-0 top-0 z-10 cursor-n-resize touch-none outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0"
+          className="pointer-events-none group-hover:pointer-events-auto absolute inset-x-0 top-0 z-10 cursor-row-resize touch-none outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0"
           style={{ height: resizeHandleHeight }}
           {...resizeTopListeners}
           {...resizeTopAttributes}
@@ -413,7 +413,7 @@ export const DraggableEventBadge = memo(function DraggableEventBadge(
         >
           <div
             ref={setResizeNodeRef}
-            className="pointer-events-none group-hover:pointer-events-auto absolute inset-x-0 bottom-0 z-10 cursor-s-resize touch-none outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0"
+            className="pointer-events-none group-hover:pointer-events-auto absolute inset-x-0 bottom-0 z-10 cursor-row-resize touch-none outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0"
             style={{ height: resizeHandleHeight }}
             {...resizeListeners}
             {...resizeAttributes}

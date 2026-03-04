@@ -22,12 +22,12 @@ import {
   useSensor,
   useSensors
 } from '@dnd-kit/core';
+import { UsersIcon } from '@phosphor-icons/react';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import { useNavigate } from '@tanstack/react-router';
 import { addDays, addMinutes, differenceInMinutes, parseISO } from 'date-fns';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 import { CalendarContext } from '@/components/common/big-calendar/calendar-context';
 import { MIN_BADGE_HEIGHT_PX } from '@/components/common/big-calendar/dnd/draggable-event-badge';
 import { DragMoveMonitor } from '@/components/common/big-calendar/drag-move-monitor';
@@ -36,6 +36,13 @@ import { MonthEventBadge } from '@/components/common/big-calendar/shared/month-e
 import { CalendarDoctorView } from '@/components/common/big-calendar/views/doctor-view/calendar-doctor-view';
 import { CalendarMonthView } from '@/components/common/big-calendar/views/month-view/calendar-month-view';
 import { CalendarRangeView } from '@/components/common/big-calendar/views/range-view/calendar-range-view';
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle
+} from '@/components/ui/empty';
 import { Kbd } from '@/components/ui/kbd';
 import { useBigCalendar } from '@/hooks/common/big-calendar';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
@@ -50,9 +57,6 @@ import {
   calculateSnappedResizeMinutes,
   calculateSnappedResizeTopMinutes,
   filterEventsByView,
-  getConflictingEvents,
-  getMaxResizeEndTime,
-  getMinResizeStartTime,
   getPixelsPerHour
 } from '@/utils/common/big-calendar';
 import { getAdjacentCalendarZoom } from '@/utils/common/calendar-zoom';
@@ -352,37 +356,12 @@ function BigCalendarComponent(props: BigCalendarProps) {
         let pendingCallback: (() => void) | null = null;
 
         if (calendarEvent && (hasTimeChange || doctorChanged)) {
-          const events = eventsForDragRef.current;
           const duration = getMoveDurationMinutes(calendarEvent);
           const newStartDate = addMinutes(
             addDays(originalStart, dayOffset),
             snappedMinutes
           );
           const newEndDate = addMinutes(newStartDate, duration);
-
-          const effectiveDentistId = doctorChanged
-            ? currentTargetDoctorId
-            : calendarEvent.dentistId;
-
-          const conflicts = getConflictingEvents(
-            events,
-            newStartDate,
-            newEndDate,
-            effectiveDentistId,
-            calendarEvent.patientId,
-            calendarEvent.id
-          );
-
-          if (conflicts.length > 0) {
-            toast.error(t('bigCalendar.conflicts.timeSlotConflict'));
-            setIsDraggingEvent(false);
-            setActiveEvent(null);
-            clearActiveEventIdNextFrame();
-            setTargetDoctorId(null);
-            setPreviewDeltaMinutes(0);
-
-            return;
-          }
 
           if (doctorChanged && onEventDoctorChange) {
             setPendingResizes((prev) => {
@@ -450,20 +429,7 @@ function BigCalendarComponent(props: BigCalendarProps) {
 
         if (calendarEvent && snappedMinutes !== 0) {
           const originalEnd = parseISO(calendarEvent.endDate);
-          let newEndDate = addMinutes(originalEnd, snappedMinutes);
-
-          const maxEndTime = getMaxResizeEndTime(
-            eventsForDragRef.current,
-            calendarEvent.id,
-            calendarEvent.dentistId,
-            calendarEvent.patientId,
-            originalEnd,
-            'none'
-          );
-
-          if (newEndDate > maxEndTime) {
-            newEndDate = maxEndTime;
-          }
+          const newEndDate = addMinutes(originalEnd, snappedMinutes);
 
           const originalStart = parseISO(calendarEvent.startDate);
           if (newEndDate <= originalStart) {
@@ -498,20 +464,7 @@ function BigCalendarComponent(props: BigCalendarProps) {
 
         if (calendarEvent && snappedMinutes !== 0) {
           const originalStart = parseISO(calendarEvent.startDate);
-          let newStartDate = addMinutes(originalStart, snappedMinutes);
-
-          const minStartTime = getMinResizeStartTime(
-            eventsForDragRef.current,
-            calendarEvent.id,
-            calendarEvent.dentistId,
-            calendarEvent.patientId,
-            originalStart,
-            'none'
-          );
-
-          if (newStartDate < minStartTime) {
-            newStartDate = minStartTime;
-          }
+          const newStartDate = addMinutes(originalStart, snappedMinutes);
 
           const originalEnd = parseISO(calendarEvent.endDate);
           if (newStartDate >= originalEnd) {
@@ -1377,9 +1330,29 @@ function BigCalendarComponent(props: BigCalendarProps) {
               props.classNames?.viewContainer
             )}
           >
-            {calendarState.view === 'month' && <CalendarMonthView />}
-            {calendarState.view === 'range' && <CalendarRangeView />}
-            {calendarState.view === 'doctor' && <CalendarDoctorView />}
+            {props.patientsCount === 0 ? (
+              <div className="flex h-full items-center justify-center">
+                <Empty>
+                  <EmptyHeader>
+                    <EmptyMedia variant="icon">
+                      <UsersIcon className="size-5" />
+                    </EmptyMedia>
+                    <EmptyTitle>
+                      {t('reservations.noPatients.title')}
+                    </EmptyTitle>
+                    <EmptyDescription>
+                      {t('reservations.noPatients.description')}
+                    </EmptyDescription>
+                  </EmptyHeader>
+                </Empty>
+              </div>
+            ) : (
+              <>
+                {calendarState.view === 'month' && <CalendarMonthView />}
+                {calendarState.view === 'range' && <CalendarRangeView />}
+                {calendarState.view === 'doctor' && <CalendarDoctorView />}
+              </>
+            )}
           </div>
           <DragOverlay dropAnimation={null} zIndex={DRAG_OVERLAY_Z_INDEX}>
             {activeEvent && draggedOverlaySize.height > 0 ? (

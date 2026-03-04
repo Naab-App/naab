@@ -40,7 +40,7 @@ export function ExpenseDetailDialog(props: ExpenseDetailDialogProps) {
       title={t('clinic.expenseDetail.title')}
       icon={ShoppingCartIcon}
       isLoading={expenseDetailDialog.isLoading}
-      maxWidth="sm:max-w-[500px]"
+      maxWidth="md:max-w-[500px]"
       hideFooter
     >
       {expense && (

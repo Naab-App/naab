@@ -1,6 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
 import type { StockItemListItem } from '@/api/stock/types';
-import type { VisitResponse } from '@/api/visits/types';
 import {
   CalendarBlankIcon,
   CalendarIcon,
@@ -13,7 +11,6 @@ import {
 import { DeleteConfirmationDialog } from '@/components/dialogts/common/delete-confirmation-dialog/delete-confirmation-dialog';
 import { SidebarLoadingOverlay } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-loading-overlay';
 import { SidebarVisitCard } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-visit-card';
-import type { VisitStockItem } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/tab-teeth-diagram';
 import { Button } from '@/components/ui/button';
 import {
   ContextMenu,
@@ -38,7 +35,7 @@ import {
   EmptyTitle
 } from '@/components/ui/empty';
 import type { SidebarVisitsHook } from '@/hooks/pages/_app/patient-detail/sidebar-visits';
-import { useUserPreferencesStore } from '@/stores/user-preferences';
+import type { VisitStockItem } from '@/hooks/pages/_app/patient-detail/tab-teeth-diagram';
 
 interface SidebarVisitsProps {
   sidebarVisits: SidebarVisitsHook;
@@ -56,11 +53,7 @@ interface SidebarVisitsProps {
   ) => void;
 }
 
-interface VisitsListContentProps extends SidebarVisitsProps {
-  visitRefs: React.MutableRefObject<Map<string, HTMLDivElement>>;
-  onRequestDelete: (visit: VisitResponse) => void;
-  useVisits: boolean;
-}
+interface VisitsListContentProps extends SidebarVisitsProps {}
 
 function canPayVisitInvoice(visit: {
   invoiceId?: string | null;
@@ -84,7 +77,10 @@ function VisitsListContent(props: VisitsListContentProps) {
     handlePayInvoice,
     prefetchInvoice,
     handleGoToCalendar,
-    handleGoToPatientInformation
+    handleGoToPatientInformation,
+    useVisits,
+    visitRefs,
+    handleRequestDelete
   } = props.sidebarVisits;
 
   return (
@@ -95,14 +91,14 @@ function VisitsListContent(props: VisitsListContentProps) {
             <Empty>
               <EmptyHeader>
                 <EmptyMedia variant="icon">
-                  {props.useVisits ? (
+                  {useVisits ? (
                     <CalendarBlankIcon className="size-5" weight="duotone" />
                   ) : (
                     <ReceiptIcon className="size-5" weight="duotone" />
                   )}
                 </EmptyMedia>
                 <EmptyTitle>
-                  {props.useVisits
+                  {useVisits
                     ? t('teethDiagram.noVisits')
                     : t('teethDiagram.noInvoices')}
                 </EmptyTitle>
@@ -121,8 +117,8 @@ function VisitsListContent(props: VisitsListContentProps) {
             <ContextMenuTrigger asChild>
               <div
                 ref={(el) => {
-                  if (el) props.visitRefs.current.set(visit.id, el);
-                  else props.visitRefs.current.delete(visit.id);
+                  if (el) visitRefs.current.set(visit.id, el);
+                  else visitRefs.current.delete(visit.id);
                 }}
               >
                 <SidebarVisitCard
@@ -130,7 +126,7 @@ function VisitsListContent(props: VisitsListContentProps) {
                   isSelected={diagram.selectedVisitId === visit.id}
                   isLocked={diagram.isVisitLocked(visit)}
                   onSelect={() => diagram.selectVisit(visit.id)}
-                  onDelete={() => props.onRequestDelete(visit)}
+                  onDelete={() => handleRequestDelete(visit)}
                   onPayInvoice={() => handlePayInvoice(visit)}
                   onPrefetchInvoice={() => prefetchInvoice(visit)}
                   onUpdateVisit={diagram.updateVisit}
@@ -153,12 +149,12 @@ function VisitsListContent(props: VisitsListContentProps) {
                   branches={diagram.branchOptions}
                   t={t}
                   locale={locale}
-                  useVisits={props.useVisits}
+                  useVisits={useVisits}
                 />
               </div>
             </ContextMenuTrigger>
             <ContextMenuContent>
-              {props.useVisits && (
+              {useVisits && (
                 <ContextMenuItem
                   icon={<CalendarIcon weight="duotone" />}
                   onSelect={handleGoToCalendar}
@@ -183,7 +179,7 @@ function VisitsListContent(props: VisitsListContentProps) {
               <ContextMenuSeparator />
               <ContextMenuItem
                 icon={<TrashIcon weight="duotone" />}
-                onSelect={() => props.onRequestDelete(visit)}
+                onSelect={() => handleRequestDelete(visit)}
                 className="text-error focus:text-error"
               >
                 {t('common.delete')}
@@ -196,10 +192,6 @@ function VisitsListContent(props: VisitsListContentProps) {
   );
 }
 
-function visitHasContent(visit: VisitResponse): boolean {
-  return visit.toothTreatments.length > 0 || visit.stockItems.length > 0;
-}
-
 export function SidebarVisits(props: SidebarVisitsProps) {
   const {
     t,
@@ -210,38 +202,12 @@ export function SidebarVisits(props: SidebarVisitsProps) {
     setIsMobileSidebarOpen,
     isFilterChanging,
     createVisit,
-    isCreatingVisit
+    isCreatingVisit,
+    useVisits,
+    pendingDeleteVisit,
+    setPendingDeleteVisit,
+    handleConfirmDelete
   } = props.sidebarVisits;
-  const useVisits = useUserPreferencesStore((s) => s.appearance.useVisits);
-
-  const visitRefs = useRef<Map<string, HTMLDivElement>>(new Map());
-  const [pendingDeleteVisit, setPendingDeleteVisit] =
-    useState<VisitResponse | null>(null);
-
-  const handleRequestDelete = useCallback(
-    (visit: VisitResponse) => {
-      if (visitHasContent(visit)) {
-        setPendingDeleteVisit(visit);
-      } else {
-        diagram.deleteVisit(visit.id);
-      }
-    },
-    [diagram]
-  );
-
-  const handleConfirmDelete = useCallback(() => {
-    if (pendingDeleteVisit) {
-      diagram.deleteVisit(pendingDeleteVisit.id);
-      setPendingDeleteVisit(null);
-    }
-  }, [diagram, pendingDeleteVisit]);
-
-  useEffect(() => {
-    if (diagram.selectedVisitId) {
-      const element = visitRefs.current.get(diagram.selectedVisitId);
-      element?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }
-  }, [diagram.selectedVisitId]);
 
   const deleteDialog = (
     <DeleteConfirmationDialog
@@ -279,12 +245,7 @@ export function SidebarVisits(props: SidebarVisitsProps) {
           <div className="relative flex-1 min-h-0 h-full">
             <SidebarLoadingOverlay visible={isFilterChanging} />
             <div className="h-full">
-              <VisitsListContent
-                {...props}
-                visitRefs={visitRefs}
-                onRequestDelete={handleRequestDelete}
-                useVisits={useVisits}
-              />
+              <VisitsListContent {...props} />
             </div>
           </div>
           <div className="p-2 border-t border-border-default">
@@ -363,12 +324,7 @@ export function SidebarVisits(props: SidebarVisitsProps) {
             <div className="relative flex-1 min-h-0">
               <SidebarLoadingOverlay visible={isFilterChanging} />
               <div className="h-full overflow-y-auto hide-scrollbar">
-                <VisitsListContent
-                  {...props}
-                  visitRefs={visitRefs}
-                  onRequestDelete={handleRequestDelete}
-                  useVisits={useVisits}
-                />
+                <VisitsListContent {...props} />
               </div>
             </div>
             <div

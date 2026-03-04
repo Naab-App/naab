@@ -21,7 +21,6 @@ import {
   DialogHeader,
   DialogTitle
 } from '@/components/dialogts/ui/dialog';
-import type { VisitStockItem } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/tab-teeth-diagram';
 import { Button } from '@/components/ui/button';
 import {
   Empty,
@@ -36,6 +35,7 @@ import {
   PopoverContent,
   PopoverTrigger
 } from '@/components/ui/popover';
+import type { VisitStockItem } from '@/hooks/pages/_app/patient-detail/tab-teeth-diagram';
 import { useProductPicker } from '@/hooks/pages/_app/stock/product-picker';
 import { cn } from '@/utils/common/cn';
 
@@ -403,6 +403,7 @@ function ProductPickerAction(props: {
         </div>
         <div
           ref={props.productPicker.setScrollElement}
+          onWheel={(e) => e.stopPropagation()}
           className="max-h-64 overflow-auto overscroll-contain"
         >
           {props.productPicker.isLoading ? (
