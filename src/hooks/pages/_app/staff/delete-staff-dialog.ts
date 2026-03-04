@@ -68,7 +68,8 @@ export function useDeleteStaffDialog() {
   const closeDialog = (force = false) => {
     if (
       !force &&
-      (deleteStaffMemberMutation.isPending || cancelInvitationMutation.isPending)
+      (deleteStaffMemberMutation.isPending ||
+        cancelInvitationMutation.isPending)
     ) {
       return;
     }
