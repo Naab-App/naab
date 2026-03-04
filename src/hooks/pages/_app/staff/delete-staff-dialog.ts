@@ -16,6 +16,7 @@ export interface DeleteStaffData {
   name: string;
   email: string;
   role: StaffRole;
+  status: 'active' | 'pending';
 }
 
 export function useDeleteStaffDialog() {
@@ -30,6 +31,12 @@ export function useDeleteStaffDialog() {
   const currentUserId = session.data?.user?.id;
   const canManageStaff = hasPermission(PERMISSIONS.ROLES_DELETE);
   const deleteStaffMemberMutation = api.clinics.hooks.useDeleteStaffMember({
+    onSuccess: () => {
+      toast.success(t('staff.editStaffDialog.removeSuccess'));
+      closeDialog(true);
+    }
+  });
+  const cancelInvitationMutation = api.clinics.hooks.useCancelClinicInvitation({
     onSuccess: () => {
       toast.success(t('staff.editStaffDialog.removeSuccess'));
       closeDialog(true);
@@ -59,7 +66,10 @@ export function useDeleteStaffDialog() {
     [canManageStaff, currentUserId, currentUserRole, t]
   );
   const closeDialog = (force = false) => {
-    if (!force && deleteStaffMemberMutation.isPending) {
+    if (
+      !force &&
+      (deleteStaffMemberMutation.isPending || cancelInvitationMutation.isPending)
+    ) {
       return;
     }
     setIsOpen(false);
@@ -69,6 +79,15 @@ export function useDeleteStaffDialog() {
       return;
     }
     closeDialog(true);
+    if (selectedStaff.status === 'pending') {
+      cancelInvitationMutation.mutate(
+        { invitationId: selectedStaff.memberId },
+        { onError: (error: unknown) => handleApiError(error) }
+      );
+
+      return;
+    }
+
     deleteStaffMemberMutation.mutate(
       {
         organizationId: activeClinicQuery.data.id,
@@ -92,7 +111,8 @@ export function useDeleteStaffDialog() {
   return {
     isOpen,
     selectedStaff,
-    isDeleting: deleteStaffMemberMutation.isPending,
+    isDeleting:
+      deleteStaffMemberMutation.isPending || cancelInvitationMutation.isPending,
     canManageStaff,
     currentUserId,
     openDialog,
