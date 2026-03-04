@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   api,
   resetUnauthorizedRedirectState,
@@ -41,6 +41,7 @@ export function useSignIn() {
   const [isEmailLoading, setIsEmailLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [isFacebookLoading, setIsFacebookLoading] = useState(false);
+  const emailSubmitInFlightRef = useRef(false);
   const { invitation, isLoading: isInvitationLoading } =
     useInvitationData(invitationId);
 
@@ -106,6 +107,10 @@ export function useSignIn() {
   }, [queryClient]);
 
   const onSubmit = form.handleSubmit(async (values) => {
+    if (emailSubmitInFlightRef.current) {
+      return;
+    }
+    emailSubmitInFlightRef.current = true;
     setIsEmailLoading(true);
     try {
       const response = await authClient.signIn.email({
@@ -170,6 +175,8 @@ export function useSignIn() {
     } catch (error) {
       handleFormApiError(error, form);
       setIsEmailLoading(false);
+    } finally {
+      emailSubmitInFlightRef.current = false;
     }
   });
 
