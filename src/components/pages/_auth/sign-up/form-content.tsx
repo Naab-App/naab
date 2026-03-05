@@ -13,11 +13,6 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger
-} from '@/components/ui/tooltip';
 import type { SignUpHook } from '@/hooks/pages/_auth/sign-up';
 import { cn } from '@/utils/common/cn';
 
@@ -29,7 +24,7 @@ export function FormContent(props: FormContentProps) {
   const { t } = useTranslation();
   const isLoading = props.signUp.isLoading;
   const hasInvitationEmail = !!props.signUp.invitation?.email;
-  const isEmailSignUpDisabled = true;
+  // const isEmailSignUpDisabled = true;
 
   return (
     <Form<SignUpFormSchema>
@@ -131,7 +126,7 @@ export function FormContent(props: FormContentProps) {
           )}
         />
       </div>
-      <Tooltip>
+      {/* <Tooltip>
         <TooltipTrigger
           render={
             <span className="w-full cursor-not-allowed">
@@ -150,7 +145,17 @@ export function FormContent(props: FormContentProps) {
         <TooltipContent side="top">
           {t('signUp.formContent.emailSignUpDisabledTooltip')}
         </TooltipContent>
-      </Tooltip>
+      </Tooltip> */}
+      <Button
+        type="submit"
+        variant="primary"
+        weight="medium"
+        size="lgp"
+        className="w-full"
+        disabled={isLoading}
+      >
+        {t('signUp.formContent.submitButton')}
+      </Button>
       <Separator text={t('signUp.formContent.separator')} />
       <div className="relative w-full group">
         <Button

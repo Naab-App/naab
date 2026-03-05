@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { BALANCE_SYSTEM_ENABLED } from '@/constants/core/feature-flags';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/use-permissions';
 import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
@@ -80,7 +81,9 @@ export function useTabPatientInformation(
   };
 
   const hasNonZeroBalance =
-    patient?.availableBalance != null && Number(patient.availableBalance) !== 0;
+    BALANCE_SYSTEM_ENABLED &&
+    patient?.availableBalance != null &&
+    Number(patient.availableBalance) !== 0;
 
   const personalItems: TabPatientInformationItem[] = patient
     ? [
