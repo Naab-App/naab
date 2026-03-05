@@ -33,6 +33,7 @@ import type {
   VisitResponse,
   VisitStatus
 } from './types';
+import { BALANCE_SYSTEM_ENABLED } from '@/constants/core/feature-flags';
 import { parseNumeric } from '@/utils/common/currency';
 
 export interface UpdateVisitMutationVariables {
@@ -611,30 +612,46 @@ function adjustPatientFinancials(
   let nextPaid = Math.max(0, current.totalPaid);
   let nextAvailableBalance = Math.max(0, current.availableBalance);
 
-  if (delta > 0) {
-    const consumedFromBalance = Math.min(nextAvailableBalance, delta);
-    nextAvailableBalance -= consumedFromBalance;
-    nextPaid += consumedFromBalance;
-    const remainingDelta = delta - consumedFromBalance;
-    if (remainingDelta > 0) {
-      nextUnpaid += remainingDelta;
+  if (BALANCE_SYSTEM_ENABLED) {
+    if (delta > 0) {
+      const consumedFromBalance = Math.min(nextAvailableBalance, delta);
+      nextAvailableBalance -= consumedFromBalance;
+      nextPaid += consumedFromBalance;
+      const remainingDelta = delta - consumedFromBalance;
+      if (remainingDelta > 0) {
+        nextUnpaid += remainingDelta;
+      }
+    } else if (delta < 0) {
+      const reduction = Math.abs(delta);
+      const reducedFromUnpaid = Math.min(nextUnpaid, reduction);
+      nextUnpaid -= reducedFromUnpaid;
+      const remainingReduction = reduction - reducedFromUnpaid;
+      if (remainingReduction > 0) {
+        const reducedFromPaid = Math.min(nextPaid, remainingReduction);
+        nextPaid -= reducedFromPaid;
+        nextAvailableBalance += reducedFromPaid;
+      }
     }
-  } else if (delta < 0) {
-    const reduction = Math.abs(delta);
-    const reducedFromUnpaid = Math.min(nextUnpaid, reduction);
-    nextUnpaid -= reducedFromUnpaid;
-    const remainingReduction = reduction - reducedFromUnpaid;
-    if (remainingReduction > 0) {
-      const reducedFromPaid = Math.min(nextPaid, remainingReduction);
-      nextPaid -= reducedFromPaid;
-      nextAvailableBalance += reducedFromPaid;
+  } else {
+    if (delta > 0) {
+      nextUnpaid += delta;
+    } else if (delta < 0) {
+      const reduction = Math.abs(delta);
+      const reducedFromUnpaid = Math.min(nextUnpaid, reduction);
+      nextUnpaid -= reducedFromUnpaid;
+      const remainingReduction = reduction - reducedFromUnpaid;
+      if (remainingReduction > 0) {
+        nextPaid -= Math.min(nextPaid, remainingReduction);
+      }
     }
   }
 
   return {
     totalUnpaid: Math.max(0, nextUnpaid),
     totalPaid: Math.max(0, nextPaid),
-    availableBalance: Math.max(0, nextAvailableBalance)
+    availableBalance: BALANCE_SYSTEM_ENABLED
+      ? Math.max(0, nextAvailableBalance)
+      : current.availableBalance
   };
 }
 

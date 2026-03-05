@@ -76,7 +76,7 @@ export function PendingUploadRow(props: PendingUploadRowProps) {
       <div className="flex-1 min-w-0">
         <TruncateText
           as="p"
-          className="max-w-80 text-sm font-medium text-text-primary text-start"
+          className="max-w-80 text-sm font-medium text-text-primary text-start w-fit"
         >
           {props.upload.file.name}
         </TruncateText>
