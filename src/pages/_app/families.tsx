@@ -1,14 +1,20 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { api } from '@/api';
 import type { GetFamiliesQueryParams } from '@/api/families/types';
 import type { FamilyTabFilter } from '@/schemas/routes/_app/families';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { FamiliesTable } from '@/components/pages/_app/families/families-table';
 import { PERMISSIONS } from '@/constants/core/permissions';
+import type { ColumnSortMapping } from '@/hooks/common/sorting';
+import { useServerSort } from '@/hooks/common/sorting';
 import { usePermissions } from '@/hooks/common/use-permissions';
 import { useServerAdvancedFilters } from '@/hooks/common/use-server-advanced-filters';
 import { useFamilies } from '@/hooks/pages/_app/families';
 import { useFamilyFilterFields } from '@/hooks/pages/_app/families/filter-fields';
+
+const COLUMN_SORT_MAPPING: ColumnSortMapping = {
+  name: 'name'
+};
 
 const DEFAULT_TAB_FILTER: FamilyTabFilter = 'all';
 
@@ -36,6 +42,7 @@ export function FamiliesPage() {
   const { hasPermission } = usePermissions();
   const canReadFamilies = hasPermission(PERMISSIONS.FAMILIES_READ);
   const familyFilterFields = useFamilyFilterFields();
+  const serverSort = useServerSort(COLUMN_SORT_MAPPING);
 
   const handleFiltersChange = useCallback(
     (encoded: string | undefined) => {
@@ -56,36 +63,38 @@ export function FamiliesPage() {
     onFiltersChange: handleFiltersChange
   });
 
-  const queryParams = useMemo(
-    () =>
-      buildFamiliesQueryParams(
-        tabFilter,
-        search || undefined,
-        serverFilters.serializedFilter
-      ),
-    [tabFilter, search, serverFilters.serializedFilter]
-  );
+  const queryParams = useMemo(() => {
+    const baseParams = buildFamiliesQueryParams(
+      tabFilter,
+      search || undefined,
+      serverFilters.serializedFilter
+    );
+    const params: GetFamiliesQueryParams = { ...baseParams };
+    if (serverSort.sortParams.sortBy) {
+      params.sortBy = serverSort.sortParams.sortBy;
+      params.sortOrder = serverSort.sortParams.sortOrder;
+    }
+
+    return Object.keys(params).length > 0 ? params : undefined;
+  }, [
+    tabFilter,
+    search,
+    serverFilters.serializedFilter,
+    serverSort.sortParams
+  ]);
 
   const familiesQuery = api.families.hooks.useGetFamilies(queryParams, {
     enabled: canReadFamilies
   });
 
-  useEffect(() => {
-    if (tab) {
-      return;
-    }
-    navigate({
-      to: '/families',
-      search: (prev) => ({ ...prev, tab: DEFAULT_TAB_FILTER }),
-      replace: true
-    });
-  }, [navigate, tab]);
-
   const handleTabFilterChange = useCallback(
     (value: FamilyTabFilter) => {
       navigate({
         to: '/families',
-        search: (prev) => ({ ...prev, tab: value })
+        search: (prev) => ({
+          ...prev,
+          tab: value === DEFAULT_TAB_FILTER ? undefined : value
+        })
       });
     },
     [navigate]
@@ -93,6 +102,7 @@ export function FamiliesPage() {
 
   const families = useFamilies({
     familiesData: familiesQuery.data?.data ?? [],
+    isLoading: familiesQuery.isLoading,
     isFetching: familiesQuery.isFetching,
     tabFilter,
     onTabFilterChange: handleTabFilterChange
@@ -103,6 +113,7 @@ export function FamiliesPage() {
       families={families}
       advancedFilters={serverFilters.advancedFilters}
       onSearchChange={setSearch}
+      serverSort={serverSort}
     />
   );
 }

@@ -6,7 +6,7 @@ import { cn } from '@/utils/common/cn';
 const Slot = SlotPrimitive.Root;
 
 const badgeVariants = cva(
-  'inline-flex items-center justify-center rounded-md border px-2 py-0.5 text-xs font-medium w-fit whitespace-nowrap shrink-0 [&>svg]:size-3 gap-1 [&>svg]:pointer-events-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive transition-[color,box-shadow] overflow-hidden',
+  'inline-flex items-center justify-center rounded-md border font-medium w-fit whitespace-nowrap shrink-0 [&>svg]:pointer-events-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive transition-[color,box-shadow] overflow-hidden',
   {
     variants: {
       variant: {
@@ -19,10 +19,16 @@ const badgeVariants = cva(
         success: 'border-success/30 bg-success-bg text-success',
         warning: 'border-warning/30 bg-warning-bg text-warning',
         purple: 'border-purple/30 bg-purple-bg text-purple'
+      },
+      size: {
+        sm: 'h-4 px-1.5 py-0 text-[10px] gap-0.5 [&>svg]:size-2.5',
+        default: 'px-2 py-0.5 text-xs gap-1 [&>svg]:size-3',
+        lg: 'h-7 px-2.5 py-1 text-sm gap-1.5 [&>svg]:size-3.5'
       }
     },
     defaultVariants: {
-      variant: 'default'
+      variant: 'default',
+      size: 'default'
     }
   }
 );
@@ -37,6 +43,7 @@ function Badge(props: BadgeProps) {
   const {
     className,
     variant,
+    size,
     asChild = false,
     icon,
     children,
@@ -47,7 +54,7 @@ function Badge(props: BadgeProps) {
   return (
     <Comp
       data-slot="badge"
-      className={cn(badgeVariants({ variant }), className)}
+      className={cn(badgeVariants({ variant, size }), className)}
       {...(restProps as React.ComponentPropsWithoutRef<typeof Comp>)}
     >
       {icon}

@@ -1,5 +1,6 @@
 import { type Locale, getDirection } from '@/integrations/i18n/config';
 import type { FontSize, ThemeMode } from '@/stores/user-preferences';
+import { persistThemeMode } from '@/utils/common/theme-storage';
 
 export interface ColorTransitionCoords {
   x: number;
@@ -65,6 +66,8 @@ export function applyThemeMode(theme: ThemeMode) {
 
   const isDark = resolveIsDark(theme);
   const isCurrentlyDark = document.documentElement.classList.contains('dark');
+  persistThemeMode(theme);
+  document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
 
   if (isDark === isCurrentlyDark) {
     return;

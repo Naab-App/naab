@@ -74,5 +74,12 @@ export const PERMISSIONS = {
   FAMILIES_CREATE: 'families:create',
   FAMILIES_READ: 'families:read',
   FAMILIES_UPDATE: 'families:update',
-  FAMILIES_DELETE: 'families:delete'
+  FAMILIES_DELETE: 'families:delete',
+
+  MEDICINES_CREATE: 'medicines:create',
+  MEDICINES_READ: 'medicines:read',
+  MEDICINES_UPDATE: 'medicines:update',
+  MEDICINES_DELETE: 'medicines:delete',
+
+  STAFF_MANAGE: 'staff:manage'
 } as const satisfies Record<string, Permission>;

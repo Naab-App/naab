@@ -40,7 +40,7 @@ export function CalendarContent(props: CalendarContentProps) {
           size="iconMd"
           onClick={goToPrevMonth}
           icon={CaretLeftIcon}
-          iconProps={{ className: 'size-5 rtl:rotate-180' }}
+          iconProps={{ weight: 'regular', className: 'size-5 rtl:rotate-180' }}
           tooltip={t('common.tooltips.previousMonth')}
         />
         <span className="text-base font-medium text-text-primary">
@@ -52,7 +52,7 @@ export function CalendarContent(props: CalendarContentProps) {
           size="iconMd"
           onClick={goToNextMonth}
           icon={CaretRightIcon}
-          iconProps={{ className: 'size-5 rtl:rotate-180' }}
+          iconProps={{ weight: 'regular', className: 'size-5 rtl:rotate-180' }}
           tooltip={t('common.tooltips.nextMonth')}
         />
       </div>

@@ -1,5 +1,6 @@
 import { memo } from 'react';
 import { ListBulletsIcon, TrashIcon } from '@phosphor-icons/react';
+import { TruncateText } from '@/components/common/truncate-text';
 import { SidebarCatalogInlinePrice } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-catalog-inline-price';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -66,9 +67,9 @@ export const SidebarCatalogVisitTreatmentsSection = memo(
               >
                 #{toothTreatment.toothNumber}
               </Badge>
-              <span className="text-sm text-text-secondary truncate flex-1">
+              <TruncateText className="text-sm text-text-secondary flex-1">
                 {toothTreatment.treatmentName}
-              </span>
+              </TruncateText>
               <SidebarCatalogInlinePrice
                 price={toothTreatment.effectivePrice}
                 onPriceChange={(newPrice) =>

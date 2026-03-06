@@ -12,6 +12,8 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { useAppearanceSync } from '@/hooks/core/use-appearance-sync';
 import { useLanguageSync } from '@/hooks/core/use-language-sync';
 import { useThemeSync } from '@/hooks/core/use-theme-sync';
+import { useTouchFocusReset } from '@/hooks/core/use-touch-focus-reset';
+import { readStoredThemeMode } from '@/utils/common/theme-storage';
 
 export type ThemePreference = 'light' | 'dark' | 'system';
 
@@ -30,6 +32,10 @@ interface GlobalState {
 type GlobalStore = GlobalState;
 
 const storageKey = 'global-settings';
+
+function getInitialThemePreference(): ThemePreference {
+  return readStoredThemeMode() ?? 'light';
+}
 
 function changeLanguageWithResources(language: Locale): void {
   void ensureLocaleLoaded(language)
@@ -55,7 +61,7 @@ const createStorage = () => {
 export const useGlobalStore = create<GlobalStore>()(
   persist(
     (set, get) => ({
-      theme: 'light',
+      theme: getInitialThemePreference(),
       language: resolveLocale(i18n.language),
       direction: getDirection(resolveLocale(i18n.language)),
       themeAdapter: null,
@@ -135,6 +141,7 @@ export function GlobalInitializer() {
   useThemeSync();
   useLanguageSync();
   useAppearanceSync();
+  useTouchFocusReset();
 
   return null;
 }

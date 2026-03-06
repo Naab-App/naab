@@ -25,7 +25,7 @@ export function DeleteAllergyDialog(props: DeleteAllergyDialogProps) {
       isLoading={dialog.isDeleting}
       hideFooter
     >
-      <div className="px-6">
+      <div className="flex flex-col gap-4 px-6">
         <p className="text-sm text-text-secondary">
           {t('allergies.deleteAllergyDialog.description', {
             name: dialog.allergy?.name ?? ''

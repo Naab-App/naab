@@ -15,7 +15,6 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import type { ProfileHook } from '@/hooks/pages/_app/settings/profile';
-import { useTwoFactorDialog } from '@/hooks/pages/_app/settings/two-factor-dialog';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
 
 interface TwoFactorDialogProps {
@@ -26,12 +25,7 @@ export function TwoFactorDialog(props: TwoFactorDialogProps) {
   const { t } = useTranslation();
   const shouldAutoFocus = canAutoFocus();
   const { profile } = props;
-  const twoFactorDialog = useTwoFactorDialog({
-    isOpen: profile.isTwoFactorDialogOpen,
-    onClose: profile.handleCloseTwoFactorDialog,
-    email: profile.profileData.email,
-    isEnabled: profile.profileData.twoFactorEnabled
-  });
+  const twoFactorDialog = profile.twoFactorDialog;
   const dialogKey = profile.profileData.twoFactorEnabled
     ? 'disableDialog'
     : 'enableDialog';
@@ -44,9 +38,9 @@ export function TwoFactorDialog(props: TwoFactorDialogProps) {
           key="password-form"
           form={twoFactorDialog.passwordForm}
           onSubmit={twoFactorDialog.onPasswordSubmit}
-          className="flex flex-col"
+          className="flex flex-col gap-y-6"
         >
-          <div className="px-6 py-4 flex flex-col gap-y-4">
+          <div className="grid gap-5 px-6">
             <FormField
               control={twoFactorDialog.passwordForm.control}
               name="password"
@@ -107,9 +101,9 @@ export function TwoFactorDialog(props: TwoFactorDialogProps) {
         key="otp-form"
         form={twoFactorDialog.otpForm}
         onSubmit={twoFactorDialog.onOtpSubmit}
-        className="flex flex-col"
+        className="flex flex-col gap-y-6"
       >
-        <div className="px-6 py-4 flex flex-col gap-y-4">
+        <div className="grid gap-5 px-6">
           <p className="text-sm text-text-secondary text-center">
             {t(`settings.twoFactor.${dialogKey}.codeSent`, {
               email: profile.profileData.email
@@ -190,7 +184,7 @@ export function TwoFactorDialog(props: TwoFactorDialogProps) {
 
   return (
     <DialogWrapper
-      open={profile.isTwoFactorDialogOpen}
+      open={twoFactorDialog.isOpen}
       onOpenChange={twoFactorDialog.handleClose}
       title={t(`settings.twoFactor.${dialogKey}.title`)}
       icon={ShieldCheckIcon}

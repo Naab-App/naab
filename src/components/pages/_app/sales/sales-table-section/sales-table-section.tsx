@@ -38,6 +38,7 @@ export function SalesTableSection(props: SalesTableSectionProps) {
         tableId="sales"
         columns={salesTable.columns}
         data={salesTable.data}
+        isLoading={salesTable.isLoading}
         isFetching={salesTable.isFetching}
         tabs={salesTable.tabs}
         action={salesTable.action ?? undefined}
@@ -54,6 +55,8 @@ export function SalesTableSection(props: SalesTableSectionProps) {
         renderExpandedRow={renderExpandedInvoiceRow}
         tabFilter={salesTable.tabFilter}
         onTabFilterChange={salesTable.handleTabFilterChange}
+        columnSortMapping={salesTable.serverSort.columnSortMapping}
+        onSortingChange={salesTable.serverSort.onSortingChange}
         serverSideTabs
       />
       <DeleteInvoiceDialog deleteInvoiceDialog={deleteInvoiceDialog} />

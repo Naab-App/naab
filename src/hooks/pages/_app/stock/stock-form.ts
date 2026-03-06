@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { api } from '@/api';
 import type { StockItemResponse } from '@/api/stock/types';
 import {
@@ -127,18 +127,20 @@ export function useStockFormPage(
 
   const existingBranchStocks = options.stockItem?.branchStocks ?? [];
 
-  const getDefaultBranchStocks = (): StockFormInputSchema['branchStocks'] => {
-    return branches.map((branch) => {
-      const existing = existingBranchStocks.find(
-        (bs) => bs.branchId === branch.id
-      );
+  const defaultBranchStocks = useMemo<StockFormInputSchema['branchStocks']>(
+    () =>
+      branches.map((branch) => {
+        const existing = existingBranchStocks.find(
+          (bs) => bs.branchId === branch.id
+        );
 
-      return {
-        branchId: branch.id,
-        quantity: existing?.quantity ?? null
-      };
-    });
-  };
+        return {
+          branchId: branch.id,
+          quantity: existing?.quantity ?? 0
+        };
+      }),
+    [branches, options.stockItem?.branchStocks]
+  );
 
   const formSchema = useMemo(() => createStockFormSchema(t), [t]);
 
@@ -150,21 +152,50 @@ export function useStockFormPage(
       sku: options.stockItem?.sku ?? '',
       vendor: options.stockItem?.vendor ?? '',
       description: options.stockItem?.description ?? '',
-      assetValue: options.stockItem?.assetValue
-        ? parseNumeric(options.stockItem.assetValue)
-        : null,
+      assetValue:
+        options.stockItem?.assetValue != null
+          ? parseNumeric(options.stockItem.assetValue)
+          : null,
       lowStockThreshold:
         (
           options.stockItem as StockItemResponse & {
             lowStockThreshold?: number;
           }
         )?.lowStockThreshold ?? null,
-      branchStocks: getDefaultBranchStocks()
+      branchStocks: defaultBranchStocks
     },
     resolver: zodResolver(formSchema),
     mode: 'onSubmit',
     reValidateMode: 'onChange'
   });
+
+  useEffect(() => {
+    if (branches.length === 0) return;
+
+    const nextBranchStocks = defaultBranchStocks;
+    const currentBranchStocks = form.getValues('branchStocks');
+    const shouldSyncBranchStocks =
+      currentBranchStocks.length !== nextBranchStocks.length ||
+      currentBranchStocks.some((branchStock, index) => {
+        const nextBranchStock = nextBranchStocks[index];
+
+        if (!nextBranchStock) return true;
+
+        return (
+          branchStock?.branchId !== nextBranchStock.branchId ||
+          (!form.formState.isDirty &&
+            branchStock?.quantity !== nextBranchStock.quantity)
+        );
+      });
+
+    if (!shouldSyncBranchStocks) return;
+
+    form.setValue('branchStocks', nextBranchStocks, {
+      shouldDirty: false,
+      shouldTouch: false,
+      shouldValidate: false
+    });
+  }, [branches.length, defaultBranchStocks, form, form.formState.isDirty]);
 
   const imageUpload = useStockFormImage({
     currentImageUrl: form.watch('imageUrl'),

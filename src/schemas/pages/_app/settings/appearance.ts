@@ -15,10 +15,13 @@ export function createAppearanceFormSchema(t: TFunction) {
     unsavedChangesBehaviour: z.enum(['ask', 'discard']),
     calendarZoom: z
       .number()
-      .min(0.5)
+      .min(0.5, {
+        message: t('settings.appearance.validation.calendarZoomMin')
+      })
       .max(2, { message: t('common.validation.numberExceededMax') })
       .max(99999, { message: t('common.validation.numberExceededMax') }),
-    useVisits: z.boolean()
+    useVisits: z.boolean(),
+    alwaysShowNumpad: z.boolean()
   });
 }
 

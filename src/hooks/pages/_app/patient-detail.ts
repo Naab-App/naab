@@ -179,18 +179,6 @@ export function usePatientDetail(options: UsePatientDetailOptions) {
   );
 
   useEffect(() => {
-    if (tab || !patientId) {
-      return;
-    }
-    navigate({
-      to: '/patients/$patientId',
-      params: { patientId },
-      search: (prev) => ({ ...prev, tab: DEFAULT_PATIENT_TAB }),
-      replace: true
-    });
-  }, [navigate, patientId, tab]);
-
-  useEffect(() => {
     setIsFullScreen(false);
   }, []);
 
@@ -203,7 +191,10 @@ export function usePatientDetail(options: UsePatientDetailOptions) {
       navigate({
         to: '/patients/$patientId',
         params: { patientId },
-        search: (prev) => ({ ...prev, tab: nextTab })
+        search: (prev) => ({
+          ...prev,
+          tab: nextTab === DEFAULT_PATIENT_TAB ? undefined : nextTab
+        })
       });
     },
     [activeTab, navigate, patientId]

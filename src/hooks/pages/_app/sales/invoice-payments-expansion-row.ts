@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/use-permissions';
 import type { PaymentRecord } from '@/hooks/pages/_app/sales/sales-table';
+import { parseNumeric } from '@/utils/common/currency';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 interface UseInvoicePaymentsExpansionRowOptions {
@@ -33,7 +34,7 @@ function mapInvoicePaymentToRecord(payment: InvoicePayment): PaymentRecord {
 
   return {
     id: payment.id,
-    amount: parseFloat(String(payment.amount)),
+    amount: parseNumeric(payment.amount),
     paymentDate: payment.receivedAt,
     paymentMethod: payment.paymentMethod,
     receiptNumber
@@ -87,7 +88,7 @@ export function useInvoicePaymentsExpansionRow(
     if (payment) {
       setPendingRefund({
         paymentId,
-        amount: parseFloat(String(payment.amount))
+        amount: parseNumeric(payment.amount)
       });
       setRefundDialogOpen(true);
     }
@@ -107,7 +108,7 @@ export function useInvoicePaymentsExpansionRow(
   const handleUpdateAmountClick = (paymentId: string) => {
     const payment = payments.find((p) => p.id === paymentId);
     if (payment) {
-      const currentAmount = parseFloat(String(payment.amount));
+      const currentAmount = parseNumeric(payment.amount);
       setPendingUpdateAmount({ paymentId, currentAmount });
       setNewAmount(String(currentAmount));
       setUpdateDialogOpen(true);

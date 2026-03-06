@@ -68,7 +68,14 @@
         "we": "أر",
         "th": "خم",
         "fr": "جم",
-        "sa": "سب"
+        "sa": "سب",
+        "sun": "أح",
+        "mon": "إث",
+        "tue": "ثل",
+        "wed": "أر",
+        "thu": "خم",
+        "fri": "جم",
+        "sat": "سب"
       },
       "durations": {
         "15m": "١٥ دقيقة",
@@ -294,6 +301,10 @@
       "settings": "الإعدادات",
       "sales": "الفواتير",
       "stock": "المخزون",
+      "reports": "التقارير",
+      "treatments": "العلاجات",
+      "medicines": "الأدوية",
+      "allergies": "الحساسيات",
       "actions": "إجراءات"
     },
     "items": {
@@ -339,6 +350,7 @@
       "reports": ["التقارير", "التصدير", "تنزيل", "ملفات"],
       "treatments": ["العلاجات", "الإجراءات", "الأسنان", "الألوان"],
       "allergies": ["الحساسيات", "حساسية", "تفاعل", "خطر"],
+      "medicines": ["الأدوية", "وصفات", "أدوية", "صيدلية"],
       "families": ["العائلات", "عائلة", "مجموعة", "أسرة"]
     }
   },
@@ -904,7 +916,8 @@
       "validation": {
         "roleRequired": "يرجى اختيار الدور",
         "commissionRateMin": "يجب أن تكون نسبة العمولة 0% على الأقل",
-        "commissionRateInteger": "يجب أن تكون نسبة العمولة رقماً صحيحاً (بدون كسور عشرية)"
+        "commissionRateInteger": "يجب أن تكون نسبة العمولة رقماً صحيحاً (بدون كسور عشرية)",
+        "colorInvalid": "يجب أن يكون اللون بصيغة hex مثل #AABBCC"
       }
     },
     "employment": {
@@ -2147,7 +2160,11 @@
       "patient": "المريض",
       "patientPlaceholder": "ابحث عن مريض...",
       "patientRequired": "يرجى اختيار مريض",
-      "noPatients": "لم يتم العثور على مرضى"
+      "noPatients": "لم يتم العثور على مرضى",
+      "validation": {
+        "drugNameRequired": "اسم الدواء مطلوب",
+        "drugNameMax": "اسم الدواء يجب ألا يتجاوز 255 حرفاً"
+      }
     },
     "deleteDialog": {
       "title": "حذف الدواء",
@@ -2346,7 +2363,7 @@
     "tabs": {
       "profile": "الملف الشخصي",
       "clinic": "العيادة",
-      "appearance": "المظهر",
+      "appearance": "التفضيلات",
       "notifications": "الإشعارات",
       "security": "الأمان",
       "billing": "الاشتراكات"
@@ -2588,6 +2605,12 @@
         "enabled": "مفعل",
         "disabled": "معطل"
       },
+      "alwaysShowNumpad": {
+        "title": "لوحة أرقام الدفع",
+        "description": "عرض لوحة الأرقام دائمًا في نافذة الدفع النقدي، حتى على سطح المكتب",
+        "always": "دائمًا",
+        "responsive": "الأجهزة اللوحية فقط"
+      },
       "reduceMotion": {
         "title": "الحركات",
         "description": "تعطيل جميع الحركات والانتقالات وتأثيرات الحركة",
@@ -2603,6 +2626,9 @@
       "calendarZoom": {
         "title": "تكبير التقويم",
         "description": "ضبط المقياس الرأسي لعرض التقويم"
+      },
+      "validation": {
+        "calendarZoomMin": "يجب أن يكون تكبير التقويم 0.5 على الأقل"
       }
     },
     "billing": {
@@ -3862,7 +3888,9 @@
         "priceMin": "السعر لا يمكن أن يكون سالباً",
         "descriptionMax": "الوصف يجب ألا يتجاوز 1000 حرف",
         "colorRequired": "اللون مطلوب",
-        "colorInvalid": "اللون يجب أن يكون بصيغة hex مثل #AABBCC"
+        "colorInvalid": "اللون يجب أن يكون بصيغة hex مثل #AABBCC",
+        "sortOrderInteger": "ترتيب العرض يجب أن يكون رقماً صحيحاً",
+        "sortOrderMin": "ترتيب العرض لا يمكن أن يكون سالباً"
       }
     },
     "toasts": {
@@ -3938,7 +3966,12 @@
       "descriptionLabel": "الوصف",
       "descriptionPlaceholder": "أدخل وصف الحساسية",
       "cancelButton": "إلغاء",
-      "saveButton": "حفظ"
+      "saveButton": "حفظ",
+      "validation": {
+        "nameRequired": "الرجاء إدخال اسم الحساسية",
+        "nameMax": "يجب ألا يتجاوز اسم الحساسية 100 حرف",
+        "descriptionMax": "يجب ألا يتجاوز الوصف 500 حرف"
+      }
     },
     "editAllergyDialog": {
       "title": "تعديل الحساسية",
@@ -4190,7 +4223,11 @@
       "addMember": "إضافة عضو",
       "searchPatientsPlaceholder": "ابحث عن المرضى",
       "noPatients": "لا يوجد مرضى بعد",
-      "noPatientsFound": "لم يتم العثور على مرضى"
+      "noPatientsFound": "لم يتم العثور على مرضى",
+      "validation": {
+        "nameRequired": "الرجاء إدخال اسم العائلة",
+        "nameMax": "يجب ألا يتجاوز اسم العائلة 100 حرف"
+      }
     }
   }
 }

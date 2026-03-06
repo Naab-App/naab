@@ -2,10 +2,14 @@ import type { UseQueryOptions } from '@tanstack/react-query';
 
 export type DangerLevel = 'danger' | 'normal';
 
+export type AllergySortBy = 'name' | 'dangerLevel' | 'createdAt';
+
 export interface GetAllergiesQueryParams {
   dangerLevel?: DangerLevel;
   search?: string;
   filter?: string;
+  sortBy?: AllergySortBy;
+  sortOrder?: 'asc' | 'desc';
 }
 
 export interface AllergyResponse {

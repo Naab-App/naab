@@ -7,7 +7,11 @@ import type {
   FilterOperator,
   FilterRule
 } from '@/@types/common/advanced-filters';
-import { OPERATORS_BY_TYPE } from '@/@types/common/advanced-filters';
+import {
+  getDefaultOperatorForField,
+  getDefaultValueForField,
+  isNoValueOperator
+} from '@/utils/common/advanced-filter-defaults';
 import { serializeFilterForBackend } from '@/utils/common/filter-serializer';
 
 interface UseAdvancedFiltersOptions {
@@ -74,38 +78,21 @@ interface AdvancedFiltersController extends UseAdvancedFiltersReturn {
   setFields: (fields: FilterFieldDefinition[]) => void;
 }
 
-const NO_VALUE_OPERATORS: FilterOperator[] = [
-  'isEmpty',
-  'isNotEmpty',
-  'isTrue',
-  'isFalse'
-];
-
 function createId(): string {
   return crypto.randomUUID();
-}
-
-function getDefaultOperator(
-  fields: FilterFieldDefinition[],
-  fieldId: string
-): FilterOperator {
-  const field = fields.find((f) => f.id === fieldId);
-  if (!field) return 'contains';
-  const operators = OPERATORS_BY_TYPE[field.type];
-
-  return operators[0]?.value ?? 'contains';
 }
 
 function createEmptyRule(fields: FilterFieldDefinition[]): FilterRule {
   const firstField = fields[0];
   const fieldId = firstField?.id ?? '';
+  const operator = getDefaultOperatorForField(fields, fieldId);
 
   return {
     id: createId(),
     type: 'rule',
     field: fieldId,
-    operator: getDefaultOperator(fields, fieldId),
-    value: ''
+    operator,
+    value: getDefaultValueForField(fields, fieldId, operator)
   };
 }
 
@@ -229,7 +216,7 @@ function countRulesInGroup(group: FilterGroup): number {
 
 function isRuleValid(rule: FilterRule): boolean {
   if (!rule.field || !rule.operator) return false;
-  if (NO_VALUE_OPERATORS.includes(rule.operator)) return true;
+  if (isNoValueOperator(rule.operator)) return true;
   if (Array.isArray(rule.value)) return rule.value.length > 0;
   if (typeof rule.value === 'string') return rule.value.trim().length > 0;
   if (typeof rule.value === 'number') return true;

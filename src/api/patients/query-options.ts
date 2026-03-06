@@ -3,6 +3,10 @@ import {
   queryOptions as tanstackQueryOptions
 } from '@tanstack/react-query';
 import { GC_TIME, STALE_TIME } from '../common/constants';
+import {
+  PATIENTS_QUERY_GC_TIME,
+  PATIENTS_QUERY_STALE_TIME
+} from './cache-policy';
 import { keys } from './keys';
 import { functions } from './requests';
 import type {
@@ -18,22 +22,22 @@ export const queryOptions = {
     tanstackQueryOptions({
       queryKey: keys.list(params),
       queryFn: () => functions.getPatients(params),
-      staleTime: STALE_TIME.DEFAULT,
-      gcTime: GC_TIME.DEFAULT
+      staleTime: PATIENTS_QUERY_STALE_TIME,
+      gcTime: PATIENTS_QUERY_GC_TIME
     }),
   summary: (params?: GetPatientsSummaryQueryParams) =>
     tanstackQueryOptions({
       queryKey: keys.summary(params),
       queryFn: () => functions.getPatientsSummary(params),
-      staleTime: STALE_TIME.DEFAULT,
-      gcTime: GC_TIME.DEFAULT
+      staleTime: PATIENTS_QUERY_STALE_TIME,
+      gcTime: PATIENTS_QUERY_GC_TIME
     }),
   detail: (patientId: string) =>
     tanstackQueryOptions({
       queryKey: keys.detail(patientId),
       queryFn: () => functions.getPatient(patientId),
-      staleTime: STALE_TIME.DEFAULT,
-      gcTime: GC_TIME.DEFAULT
+      staleTime: PATIENTS_QUERY_STALE_TIME,
+      gcTime: PATIENTS_QUERY_GC_TIME
     }),
   dentists: (patientId: string) =>
     tanstackQueryOptions({
@@ -61,8 +65,8 @@ export const queryOptions = {
       initialPageParam: 1,
       getNextPageParam: (lastPage) =>
         lastPage.meta.hasNextPage ? lastPage.meta.page + 1 : undefined,
-      staleTime: STALE_TIME.DEFAULT,
-      gcTime: GC_TIME.DEFAULT
+      staleTime: PATIENTS_QUERY_STALE_TIME,
+      gcTime: PATIENTS_QUERY_GC_TIME
     })
 };
 

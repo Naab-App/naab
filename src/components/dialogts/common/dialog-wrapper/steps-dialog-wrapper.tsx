@@ -72,7 +72,7 @@ export function StepsDialogStepWrapper(props: StepsDialogStepWrapperProps) {
             </StepsDialogPrevious>
           )}
           <StepsDialogTitle className="min-w-0 flex-1 overflow-hidden">
-            <TruncateText className="w-full min-w-0 max-w-full">
+            <TruncateText className="min-w-0 max-w-full">
               {props.title}
             </TruncateText>
           </StepsDialogTitle>

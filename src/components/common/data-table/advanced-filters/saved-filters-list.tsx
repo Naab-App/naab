@@ -7,6 +7,7 @@ import {
   SpinnerGapIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import { TruncateText } from '@/components/common/truncate-text';
 import {
   Empty,
   EmptyDescription,
@@ -48,9 +49,9 @@ function SavedFilterCard(props: {
           props.isActive ? 'text-primary' : 'text-text-tertiary'
         )}
       />
-      <span className="text-sm font-medium text-text-primary truncate">
+      <TruncateText className="text-sm font-medium text-text-primary">
         {props.filter.name}
-      </span>
+      </TruncateText>
     </button>
   );
 }

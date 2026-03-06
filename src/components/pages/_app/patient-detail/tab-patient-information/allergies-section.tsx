@@ -41,7 +41,7 @@ export function AllergiesSection(props: AllergiesSectionProps) {
               >
                 <TruncateText
                   as="span"
-                  className="max-w-[200px] sm:max-w-[280px] w-full min-w-0"
+                  className="max-w-[200px] sm:max-w-[280px] min-w-0"
                 >
                   {item.name}
                 </TruncateText>
@@ -63,7 +63,7 @@ export function AllergiesSection(props: AllergiesSectionProps) {
                 >
                   <TruncateText
                     as="span"
-                    className="max-w-[200px] sm:max-w-[280px] w-full min-w-0"
+                    className="max-w-[200px] sm:max-w-[280px] min-w-0"
                   >
                     {item.name}
                   </TruncateText>

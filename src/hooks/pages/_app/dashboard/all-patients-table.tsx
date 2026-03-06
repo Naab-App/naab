@@ -1,7 +1,10 @@
 import { useCallback, useMemo, useState } from 'react';
 import type { FilterFieldDefinition } from '@/@types/common/advanced-filters';
 import { api } from '@/api';
-import type { GetPatientsQueryParams } from '@/api/patients/types';
+import type {
+  GetPatientsQueryParams,
+  PatientSortBy
+} from '@/api/patients/types';
 import { CheckCircleIcon, MinusCircleIcon } from '@phosphor-icons/react';
 import { useRouter } from '@tanstack/react-router';
 import type { ColumnDef, SortingState } from '@tanstack/react-table';
@@ -9,11 +12,19 @@ import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
 import { type DataTableHook, useDataTable } from '@/hooks/common/data-table';
+import type { ColumnSortMapping } from '@/hooks/common/sorting';
+import { useServerSort } from '@/hooks/common/sorting';
 import {
   type UseAdvancedFiltersReturn,
   useAdvancedFiltersSelector
 } from '@/hooks/common/use-advanced-filters';
 import { useServerAdvancedFilters } from '@/hooks/common/use-server-advanced-filters';
+
+const DASHBOARD_PATIENTS_SORT_MAPPING: ColumnSortMapping<PatientSortBy> = {
+  name: 'fullName',
+  phone: 'phone',
+  status: 'status'
+};
 
 export type PatientGender = 'male' | 'female' | 'other';
 
@@ -70,7 +81,7 @@ export function useAllPatientsTable(): AllPatientsTableHook {
   const router = useRouter();
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<FilterStatus>('all');
-  const [sorting, setSorting] = useState<SortingState>([]);
+  const serverSort = useServerSort(DASHBOARD_PATIENTS_SORT_MAPPING);
   const [resetKey, setResetKey] = useState(0);
 
   const filterFields = useMemo<FilterFieldDefinition[]>(
@@ -121,9 +132,18 @@ export function useAllPatientsTable(): AllPatientsTableHook {
     if (serverFilters.serializedFilter) {
       params.filter = serverFilters.serializedFilter;
     }
+    if (serverSort.sortParams.sortBy) {
+      params.sortBy = serverSort.sortParams.sortBy;
+      params.sortOrder = serverSort.sortParams.sortOrder;
+    }
 
     return params;
-  }, [searchTerm, statusFilter, serverFilters.serializedFilter]);
+  }, [
+    searchTerm,
+    statusFilter,
+    serverFilters.serializedFilter,
+    serverSort.sortParams
+  ]);
 
   const patientsQuery = api.patients.hooks.useGetPatients(patientsQueryParams, {
     placeholderData: (previousData) => previousData
@@ -220,27 +240,35 @@ export function useAllPatientsTable(): AllPatientsTableHook {
   const dataTable = useDataTable({
     columns,
     data: allPatients,
-    initialSorting: sorting,
-    onSortingChange: setSorting
+    initialSorting: serverSort.sorting,
+    onSortingChange: serverSort.onSortingChange,
+    columnSortMapping: DASHBOARD_PATIENTS_SORT_MAPPING
   });
 
   const handleSearchChange = useCallback((value: string) => {
     setSearchTerm(value);
   }, []);
 
-  const handleSortingChange = useCallback((columnId: string) => {
-    setSorting((previousSorting) => {
-      const currentSort = previousSorting.find((item) => item.id === columnId);
-      if (!currentSort) {
-        return [{ id: columnId, desc: true }];
-      }
-      if (currentSort.desc) {
-        return [{ id: columnId, desc: false }];
-      }
+  const handleSortingChange = useCallback(
+    (columnId: string) => {
+      serverSort.onSortingChange(
+        ((previousSorting: SortingState) => {
+          const currentSort = previousSorting.find(
+            (item) => item.id === columnId
+          );
+          if (!currentSort) {
+            return [{ id: columnId, desc: true }];
+          }
+          if (currentSort.desc) {
+            return [{ id: columnId, desc: false }];
+          }
 
-      return [];
-    });
-  }, []);
+          return [];
+        })(serverSort.sorting)
+      );
+    },
+    [serverSort]
+  );
 
   const clearAllFilters = serverFilters.advancedFilters.clearAll;
   const isAdvancedFilterActive = useAdvancedFiltersSelector(
@@ -274,7 +302,7 @@ export function useAllPatientsTable(): AllPatientsTableHook {
     statusMeta,
     searchTerm,
     statusFilter,
-    sorting,
+    sorting: serverSort.sorting,
     setStatusFilter,
     filtersAreActive,
     handleResetFilters,

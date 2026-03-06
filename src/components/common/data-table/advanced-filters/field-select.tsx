@@ -1,6 +1,7 @@
 import type { FilterFieldDefinition } from '@/@types/common/advanced-filters';
 import { TextAaIcon } from '@phosphor-icons/react';
 import { getFieldTypeIcon } from './field-type-icon';
+import { TruncateText } from '@/components/common/truncate-text';
 import {
   Select,
   SelectContent,
@@ -35,9 +36,9 @@ export function FieldSelect(props: FieldSelectProps) {
       >
         <span className="flex min-w-0 items-center gap-2">
           <SelectedIcon className="size-4 shrink-0 text-text-tertiary" />
-          <span className="min-w-0 truncate whitespace-nowrap">
+          <TruncateText className="whitespace-nowrap">
             {selectedField?.label ?? ''}
-          </span>
+          </TruncateText>
         </span>
       </SelectTrigger>
       <SelectContent>

@@ -84,7 +84,7 @@ function PriceOverrideDialogContent(props: PriceOverrideDialogContentProps) {
       onEnterSubmit={handleConfirm}
       isEnterDisabled={() => !isValid}
     >
-      <div className="px-6">
+      <div className="flex flex-col gap-4 px-6">
         <label
           htmlFor="price-override-input"
           className="text-sm font-medium text-text-primary mb-1.5 block"

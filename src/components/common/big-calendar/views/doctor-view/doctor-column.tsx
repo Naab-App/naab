@@ -6,10 +6,14 @@ import type {
 } from '@/@types/common/big-calendar';
 import { DraggableEventBadge } from '@/components/common/big-calendar/dnd/draggable-event-badge';
 import {
+  getPersistedDragToCreatePreviewStyle,
+  useDragToCreate
+} from '@/hooks/common/use-drag-to-create';
+import { usePendingVisitCreateStore } from '@/stores/pending-visit-create';
+import {
   CLICK_SLOTS_PER_HOUR,
   CLICK_SLOT_MINUTES,
   DEFAULT_PIXELS_PER_HOUR,
-  MINUTES_PER_SNAP,
   calculateOverlapPositions,
   getOverlappingEventStyle
 } from '@/utils/common/big-calendar';
@@ -19,16 +23,23 @@ import { cn } from '@/utils/common/cn';
 interface DoctorColumnProps {
   doctor: CalendarDoctor;
   hours: number[];
+  firstHour: number;
   totalHeight: number;
   allSegments: CalendarEventRenderSegment[];
   visibleSegments: CalendarEventRenderSegment[];
   hasNoVisits: boolean;
   workingHours: WorkingHours;
   selectedDayIndex: number;
+  selectedDayKey: string;
   columnWidth: number;
   pixelsPerHour: number;
   timeZone?: string;
   onTimeSlotClick?: (doctorId: string, hour: number, minute: number) => void;
+  onTimeSlotRangeSelect?: (
+    doctorId: string,
+    startMinute: number,
+    endMinute: number
+  ) => void;
   canCreateInThisColumn?: boolean;
   activeEvent: CalendarEvent | null;
   dragType: 'move' | 'resize' | 'resize-top' | null;
@@ -68,10 +79,13 @@ function areDoctorColumnPropsEqual(
     previous.hasNoVisits === next.hasNoVisits &&
     previous.workingHours === next.workingHours &&
     previous.selectedDayIndex === next.selectedDayIndex &&
+    previous.selectedDayKey === next.selectedDayKey &&
     previous.columnWidth === next.columnWidth &&
     previous.pixelsPerHour === next.pixelsPerHour &&
     previous.timeZone === next.timeZone &&
+    previous.firstHour === next.firstHour &&
     previous.onTimeSlotClick === next.onTimeSlotClick &&
+    previous.onTimeSlotRangeSelect === next.onTimeSlotRangeSelect &&
     previous.canCreateInThisColumn === next.canCreateInThisColumn &&
     previous.activeEvent?.id === next.activeEvent?.id &&
     previous.activeEvent?.dentistId === next.activeEvent?.dentistId &&
@@ -86,17 +100,30 @@ function areDoctorColumnPropsEqual(
 
 interface TimeSlotGridProps {
   hours: number[];
+  firstHour: number;
   workingHours: WorkingHours;
   selectedDayIndex: number;
-  occupiedSlots: Set<number>;
+  selectedDayKey: string;
   canCreateInThisColumn: boolean;
   doctorId: string;
   pixelsPerHour: number;
+  timeZone?: string;
   onTimeSlotClick?: (doctorId: string, hour: number, minute: number) => void;
+  onTimeSlotRangeSelect?: (
+    doctorId: string,
+    startMinute: number,
+    endMinute: number
+  ) => void;
 }
 
 const TimeSlotGrid = memo(function TimeSlotGrid(props: TimeSlotGridProps) {
-  const { canCreateInThisColumn, onTimeSlotClick, doctorId } = props;
+  const {
+    canCreateInThisColumn,
+    onTimeSlotClick,
+    onTimeSlotRangeSelect,
+    doctorId,
+    firstHour
+  } = props;
   const showHalfHourDivider =
     props.pixelsPerHour > DEFAULT_PIXELS_PER_HOUR * 0.3;
   const handleClick = useCallback(
@@ -107,8 +134,51 @@ const TimeSlotGrid = memo(function TimeSlotGrid(props: TimeSlotGridProps) {
     [canCreateInThisColumn, onTimeSlotClick, doctorId]
   );
 
+  const handleRangeSelect = useCallback(
+    (startMinute: number, endMinute: number) => {
+      onTimeSlotRangeSelect?.(doctorId, startMinute, endMinute);
+    },
+    [onTimeSlotRangeSelect, doctorId]
+  );
+
+  const { containerRef, previewStyle, handleMouseDown, handleSlotClick } =
+    useDragToCreate({
+      canCreate: canCreateInThisColumn && Boolean(onTimeSlotRangeSelect),
+      firstHour,
+      pixelsPerHour: props.pixelsPerHour,
+      onRangeSelect: handleRangeSelect,
+      onClick: handleClick
+    });
+  const pendingVisitCreateSelection = usePendingVisitCreateStore(
+    (state) => state.selection
+  );
+  const persistedPreviewStyle = useMemo(
+    () =>
+      getPersistedDragToCreatePreviewStyle({
+        selection: pendingVisitCreateSelection,
+        dayKey: props.selectedDayKey,
+        firstHour,
+        pixelsPerHour: props.pixelsPerHour,
+        timeZone: props.timeZone,
+        doctorId
+      }),
+    [
+      doctorId,
+      firstHour,
+      pendingVisitCreateSelection,
+      props.pixelsPerHour,
+      props.selectedDayKey,
+      props.timeZone
+    ]
+  );
+  const activePreviewStyle = previewStyle ?? persistedPreviewStyle;
+
   return (
-    <>
+    <div
+      ref={containerRef}
+      className="absolute inset-0"
+      onMouseDown={handleMouseDown}
+    >
       {props.hours.map((hour, hourIndex) => {
         const dayHours = props.workingHours[props.selectedDayIndex];
         const isOffHours =
@@ -130,9 +200,7 @@ const TimeSlotGrid = memo(function TimeSlotGrid(props: TimeSlotGridProps) {
               <div className="pointer-events-none absolute inset-x-0 top-0 border-b border-border/60" />
             )}
             {CLICK_SLOT_MINUTES.map((minute) => {
-              const slotMinute = hour * 60 + minute;
-              const isOccupied = props.occupiedSlots.has(slotMinute);
-              const isClickable = props.canCreateInThisColumn && !isOccupied;
+              const isClickable = props.canCreateInThisColumn;
 
               return (
                 <div
@@ -146,7 +214,9 @@ const TimeSlotGrid = memo(function TimeSlotGrid(props: TimeSlotGridProps) {
                     height: `${props.pixelsPerHour / CLICK_SLOTS_PER_HOUR}px`
                   }}
                   onClick={
-                    isClickable ? () => handleClick(hour, minute) : undefined
+                    isClickable
+                      ? () => handleSlotClick(hour, minute)
+                      : undefined
                   }
                 />
               );
@@ -157,7 +227,13 @@ const TimeSlotGrid = memo(function TimeSlotGrid(props: TimeSlotGridProps) {
           </div>
         );
       })}
-    </>
+      {activePreviewStyle && (
+        <div
+          className="pointer-events-none absolute inset-x-1 z-20 rounded-md bg-(--primary)/15 border-2 border-(--primary)/40 transition-[top,height] duration-75 ease-out"
+          style={activePreviewStyle}
+        />
+      )}
+    </div>
   );
 });
 
@@ -170,23 +246,6 @@ export const DoctorColumn = memo(function DoctorColumn(
     () => calculateOverlapPositions(props.visibleSegments),
     [props.visibleSegments]
   );
-
-  const occupiedSlots = useMemo(() => {
-    const occupied = new Set<number>();
-    for (const segment of props.allSegments) {
-      const firstSlot =
-        Math.floor(segment.startMinutes / MINUTES_PER_SNAP) * MINUTES_PER_SNAP;
-      for (
-        let m = firstSlot;
-        m < Math.min(segment.endMinutes, 24 * 60);
-        m += MINUTES_PER_SNAP
-      ) {
-        occupied.add(m);
-      }
-    }
-
-    return occupied;
-  }, [props.allSegments]);
 
   const canCreateInThisColumn = Boolean(
     props.onTimeSlotClick && props.canCreateInThisColumn
@@ -217,13 +276,16 @@ export const DoctorColumn = memo(function DoctorColumn(
       >
         <TimeSlotGrid
           hours={props.hours}
+          firstHour={props.firstHour}
           workingHours={props.workingHours}
           selectedDayIndex={props.selectedDayIndex}
-          occupiedSlots={occupiedSlots}
+          selectedDayKey={props.selectedDayKey}
           canCreateInThisColumn={canCreateInThisColumn}
           doctorId={props.doctor.id}
           pixelsPerHour={props.pixelsPerHour}
+          timeZone={props.timeZone}
           onTimeSlotClick={props.onTimeSlotClick}
+          onTimeSlotRangeSelect={props.onTimeSlotRangeSelect}
         />
         {props.visibleSegments.map((segment) => {
           const isBeingResized =

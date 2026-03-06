@@ -6,6 +6,7 @@ import { DateNavigator } from '@/components/common/big-calendar/header/date-navi
 import { FullScreenButton } from '@/components/common/big-calendar/header/fullscreen-button';
 import { RangeDaysSelect } from '@/components/common/big-calendar/header/range-days-select';
 import { ViewSwitcher } from '@/components/common/big-calendar/header/view-switcher';
+import { TruncateText } from '@/components/common/truncate-text';
 import { IconButton } from '@/components/ui/icon-button';
 import { cn } from '@/utils/common/cn';
 
@@ -61,9 +62,12 @@ export function CalendarHeader() {
             <p className="shrink-0 text-lg md:text-2xl font-semibold text-text-primary tabular-nums">
               {countValue}
             </p>
-            <p className="mt-0.5 min-w-0 truncate text-xs md:text-sm hidden sm:block">
+            <TruncateText
+              as="p"
+              className="mt-0.5 text-xs md:text-sm hidden sm:block"
+            >
               {countLabel}
-            </p>
+            </TruncateText>
           </div>
         </div>
       )}

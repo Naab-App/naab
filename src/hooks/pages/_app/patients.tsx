@@ -54,6 +54,7 @@ const DEFAULT_TAB_FILTER = 'all';
 
 interface UsePatientsOptions {
   patientsData: PatientListResponse;
+  isLoading?: boolean;
   isFetching?: boolean;
 }
 
@@ -338,7 +339,10 @@ export function usePatients(options: UsePatientsOptions) {
     (value: 'all' | 'active' | 'inactive') => {
       navigate({
         to: '/patients',
-        search: (prev) => ({ ...prev, tab: value })
+        search: (prev) => ({
+          ...prev,
+          tab: value === DEFAULT_TAB_FILTER ? undefined : value
+        })
       });
     },
     [navigate]
@@ -383,6 +387,7 @@ export function usePatients(options: UsePatientsOptions) {
     deletePatientDialog,
     editPatientDialog,
     toggleStatusDialog,
+    isLoading: options.isLoading ?? false,
     isFetching:
       (options.isFetching ?? false) ||
       deletePatientDialog.isDeleting ||

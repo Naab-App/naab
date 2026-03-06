@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import type {
   DataTableAction,
   DataTableRowActionsConfig,
@@ -13,6 +13,7 @@ import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/use-permissions';
+import { useEntityActions } from '@/hooks/core/entity-actions';
 import { formatCurrency } from '@/utils/common/currency';
 
 export type StockStatusTab = 'all' | StockStatus;
@@ -33,6 +34,7 @@ const DEFAULT_TAB_FILTER = 'all';
 
 interface UseStockOptions {
   stockData: StockItemListResponse;
+  isLoading?: boolean;
   isFetching?: boolean;
   onRestockClick?: (item: StockItem) => void;
 }
@@ -232,24 +234,28 @@ export function useStock(options: UseStockOptions) {
     [canUpdateStock, onRestockClick, t]
   );
 
-  useEffect(() => {
-    if (tab) {
-      return;
-    }
+  const handleTabFilterChange = (value: StockStatusTab) => {
     navigate({
       to: '/stock',
-      search: (prev) => ({ ...prev, tab: DEFAULT_TAB_FILTER }),
-      replace: true
+      search: (prev) => ({
+        ...prev,
+        tab: value === DEFAULT_TAB_FILTER ? undefined : value
+      })
     });
-  }, [navigate, tab]);
-
-  const handleTabFilterChange = (value: StockStatusTab) => {
-    navigate({ to: '/stock', search: (prev) => ({ ...prev, tab: value }) });
   };
+
+  const entityActions = useEntityActions('stock');
 
   const handleRowClick = (item: StockItem) => {
     navigate({ to: '/stock/$stockId/edit', params: { stockId: item.id } });
   };
+
+  const handleRowHover = useCallback(
+    (item: StockItem) => {
+      entityActions.prefetch({ id: item.id, name: item.name });
+    },
+    [entityActions]
+  );
 
   return {
     columns,
@@ -258,9 +264,11 @@ export function useStock(options: UseStockOptions) {
     action,
     rowActions,
     labels,
+    isLoading: options.isLoading ?? false,
     isFetching: options.isFetching ?? false,
     tabFilter,
     handleTabFilterChange,
-    handleRowClick: canUpdateStock ? handleRowClick : undefined
+    handleRowClick: canUpdateStock ? handleRowClick : undefined,
+    handleRowHover
   };
 }

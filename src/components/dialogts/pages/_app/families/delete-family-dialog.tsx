@@ -1,5 +1,6 @@
 import { TrashIcon, UsersFourIcon, UsersIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import { TruncateText } from '@/components/common/truncate-text';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import {
   DialogCancelButton,
@@ -24,7 +25,7 @@ export function DeleteFamilyDialog(props: DeleteFamilyDialogProps) {
       icon={TrashIcon}
       hideFooter
     >
-      <div className="px-6 flex flex-col gap-4">
+      <div className="flex flex-col gap-4 px-6">
         {dialog.family && (
           <div className="flex items-center gap-3 rounded-xl border border-border bg-background-surface/50 px-3.5 py-3">
             <div className="flex size-9 items-center justify-center rounded-full bg-destructive/10 shrink-0">
@@ -34,9 +35,9 @@ export function DeleteFamilyDialog(props: DeleteFamilyDialogProps) {
               />
             </div>
             <div className="flex flex-col min-w-0">
-              <span className="text-sm font-medium text-text-primary truncate">
+              <TruncateText className="text-sm font-medium text-text-primary">
                 {dialog.family.name}
-              </span>
+              </TruncateText>
               <span className="text-xs text-text-tertiary flex items-center gap-1">
                 <UsersIcon className="size-3" weight="regular" />
                 {t('families.dialog.memberCountLabel', {

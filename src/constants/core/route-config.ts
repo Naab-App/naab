@@ -20,12 +20,16 @@ export const ROUTE_CONFIG: Record<Route, RouteConfig> = {
   '/dashboard': { type: 'protected' },
   '/families': { type: 'protected', permission: PERMISSIONS.FAMILIES_READ },
   '/patients': { type: 'protected', permission: PERMISSIONS.PATIENTS_READ },
-  '/medicines': { type: 'protected' },
+  '/medicines': { type: 'protected', permission: PERMISSIONS.MEDICINES_READ },
   '/prescriptions': { type: 'protected' },
   '/profile': { type: 'protected' },
   '/reports': {
     type: 'protected',
-    anyOf: [PERMISSIONS.PAYMENTS_READ, PERMISSIONS.INVOICES_READ]
+    anyOf: [
+      PERMISSIONS.PAYMENTS_READ,
+      PERMISSIONS.INVOICES_READ,
+      PERMISSIONS.EXPENSES_READ
+    ]
   },
   '/reservations': {
     type: 'protected',
@@ -51,8 +55,8 @@ export const ROUTE_CONFIG: Record<Route, RouteConfig> = {
   '/set-new-password': { type: 'guest' },
   '/sign-in': { type: 'guest' },
   '/sign-up': { type: 'guest' },
-  '/verify-email': { type: 'setup' },
-  '/verify-otp': { type: 'setup' },
+  '/verify-email': { type: 'guest' },
+  '/verify-otp': { type: 'guest' },
   '/patients/$patientId': {
     type: 'protected',
     permission: PERMISSIONS.PATIENTS_READ

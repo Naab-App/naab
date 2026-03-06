@@ -1,0 +1,163 @@
+import { useMemo } from 'react';
+import type { CalendarView, RangeDays } from '@/@types/common/big-calendar';
+import { useHotkey } from '@tanstack/react-hotkeys';
+
+interface UseCalendarHotkeysOptions {
+  view: CalendarView;
+  isFullScreen: boolean | undefined;
+  onFullScreenToggle: (() => void) | undefined;
+  goToToday: () => void;
+  setRangeDays: (days: RangeDays) => void;
+}
+
+export function useCalendarHotkeys(props: UseCalendarHotkeysOptions) {
+  const { view, isFullScreen, onFullScreenToggle, goToToday, setRangeDays } =
+    props;
+
+  const reservedKeys = useMemo(() => {
+    const keys = ['f', 't'];
+    if (view === 'range') {
+      keys.push('1', '2', '3', '4', '5', '6', '7');
+    }
+
+    return keys.join(',');
+  }, [view]);
+
+  useHotkey(
+    'Escape',
+    () => {
+      onFullScreenToggle?.();
+    },
+    {
+      enabled: isFullScreen,
+      ignoreInputs: false,
+      conflictBehavior: 'allow'
+    }
+  );
+
+  useHotkey(
+    'F',
+    (event) => {
+      if (event.defaultPrevented) {
+        return;
+      }
+      onFullScreenToggle?.();
+    },
+    {
+      ignoreInputs: true
+    }
+  );
+
+  useHotkey(
+    'T',
+    (event) => {
+      if (event.defaultPrevented) {
+        return;
+      }
+      goToToday();
+    },
+    {
+      ignoreInputs: true
+    }
+  );
+
+  useHotkey(
+    '1',
+    (event) => {
+      if (event.defaultPrevented || view !== 'range') {
+        return;
+      }
+      setRangeDays(1 as RangeDays);
+    },
+    {
+      enabled: view === 'range',
+      ignoreInputs: true
+    }
+  );
+
+  useHotkey(
+    '2',
+    (event) => {
+      if (event.defaultPrevented || view !== 'range') {
+        return;
+      }
+      setRangeDays(2 as RangeDays);
+    },
+    {
+      enabled: view === 'range',
+      ignoreInputs: true
+    }
+  );
+
+  useHotkey(
+    '3',
+    (event) => {
+      if (event.defaultPrevented || view !== 'range') {
+        return;
+      }
+      setRangeDays(3 as RangeDays);
+    },
+    {
+      enabled: view === 'range',
+      ignoreInputs: true
+    }
+  );
+
+  useHotkey(
+    '4',
+    (event) => {
+      if (event.defaultPrevented || view !== 'range') {
+        return;
+      }
+      setRangeDays(4 as RangeDays);
+    },
+    {
+      enabled: view === 'range',
+      ignoreInputs: true
+    }
+  );
+
+  useHotkey(
+    '5',
+    (event) => {
+      if (event.defaultPrevented || view !== 'range') {
+        return;
+      }
+      setRangeDays(5 as RangeDays);
+    },
+    {
+      enabled: view === 'range',
+      ignoreInputs: true
+    }
+  );
+
+  useHotkey(
+    '6',
+    (event) => {
+      if (event.defaultPrevented || view !== 'range') {
+        return;
+      }
+      setRangeDays(6 as RangeDays);
+    },
+    {
+      enabled: view === 'range',
+      ignoreInputs: true
+    }
+  );
+
+  useHotkey(
+    '7',
+    (event) => {
+      if (event.defaultPrevented || view !== 'range') {
+        return;
+      }
+      setRangeDays(7 as RangeDays);
+    },
+    {
+      enabled: view === 'range',
+      ignoreInputs: true
+    }
+  );
+
+  return reservedKeys;
+}

@@ -1,5 +1,5 @@
 import type { MouseEvent, ReactNode } from 'react';
-import { Fragment, useMemo } from 'react';
+import { Fragment, useEffect, useMemo, useRef } from 'react';
 import type {
   DataTableRowActionsConfig,
   ResolvedDataTableRowAction
@@ -82,6 +82,9 @@ interface DataTableCoreProps<TData> {
   onColumnReorder?: (activeId: string, overId: string) => void;
   rowActions?: DataTableRowActionsConfig<TData>;
   hideEmptyState?: boolean;
+  highlightedRowId?: string;
+  highlightVersion?: number;
+  getRowId?: (row: TData) => string;
 }
 
 interface HeaderRenderModel<TData> {
@@ -201,6 +204,7 @@ function buildRowRenderModel<TData>(
 
 export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
   const table = props.dataTable.table;
+  const tableContainerRef = useRef<HTMLDivElement | null>(null);
   const labels = useMemo(
     () =>
       resolveEmptyState({
@@ -283,10 +287,27 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
     };
   };
 
+  useEffect(() => {
+    if (!props.highlightedRowId) {
+      return;
+    }
+
+    const resolvedRowId = props.highlightedRowId;
+    const selector = `[data-row-id="${resolvedRowId}"]`;
+    const highlightedRow =
+      tableContainerRef.current?.querySelector<HTMLElement>(selector);
+
+    highlightedRow?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'nearest'
+    });
+  }, [props.highlightVersion, props.highlightedRowId]);
+
   const emptyColSpan = Math.max(visibleColumnsCount, 1);
 
   const tableContent = (
     <Table
+      ref={tableContainerRef}
       className="table-fixed"
       containerClassName={cn(
         'rounded-xl h-full overflow-y-auto overflow-x-auto',
@@ -386,11 +407,18 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
       <TableBody>
         {rowModels.length > 0 ? (
           rowModels.map((rowModel) => {
+            const resolvedRowId = props.getRowId?.(rowModel.original);
+            const isHighlighted =
+              resolvedRowId !== undefined &&
+              resolvedRowId === props.highlightedRowId;
             const rowElement = (
               <TableRow
+                data-row-id={resolvedRowId}
                 className={cn(
                   'min-h-[52px] h-13 border-b border-border-default/40 outline-none',
                   rowModel.isClickable && 'cursor-pointer',
+                  isHighlighted &&
+                    'animate-highlight-pulse shadow-[inset_3px_0_0_0_var(--accent-primary)] [&>td]:bg-primary/10 [&:hover>td]:bg-primary/10',
                   props.getRowClassName?.(rowModel.original)
                 )}
                 onClick={getRowClickHandler(rowModel)}

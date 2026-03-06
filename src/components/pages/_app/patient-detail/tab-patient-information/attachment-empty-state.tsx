@@ -15,54 +15,37 @@ interface AttachmentEmptyStateProps {
 
 export function AttachmentEmptyState(props: AttachmentEmptyStateProps) {
   const { t } = useTranslation();
+  const isDisabled = !props.canUpload || props.isStorageFull;
+  const disabledReason = !props.canUpload
+    ? t('errors.permissionDenied')
+    : (props.storageMessage ?? null);
+  const emptyStateContent = (
+    <>
+      <div className="relative">
+        <div className="absolute -inset-4 bg-primary/5 rounded-full blur-xl" />
+        <UploadIllustration className="relative size-24" />
+      </div>
+      <h3 className="text-lg font-semibold text-text-primary mb-1">
+        {t('patientDetail.attachments.emptyTitle')}
+      </h3>
+      <p className="text-sm text-text-secondary text-center max-w-sm">
+        {t('patientDetail.attachments.dragDropHint')}
+      </p>
+    </>
+  );
 
-  if (!props.canUpload) {
+  if (isDisabled) {
     return (
       <Tooltip>
         <TooltipTrigger
           render={
             <div className="flex flex-1 flex-col items-center justify-center py-12 px-4 cursor-not-allowed opacity-60">
-              <div className="relative">
-                <div className="absolute -inset-4 bg-primary/5 rounded-full blur-xl" />
-                <UploadIllustration className="relative size-24" />
-              </div>
-              <h3 className="text-lg font-semibold text-text-primary mb-1">
-                {t('patientDetail.attachments.emptyTitle')}
-              </h3>
-              <p className="text-sm text-text-secondary text-center max-w-sm">
-                {t('patientDetail.attachments.dragDropHint')}
-              </p>
+              {emptyStateContent}
             </div>
           }
         />
         <TooltipContent variant="error" className="max-w-xs">
-          {t('errors.permissionDenied')}
-        </TooltipContent>
-      </Tooltip>
-    );
-  }
-
-  if (props.isStorageFull) {
-    return (
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <div className="flex flex-1 flex-col items-center justify-center py-12 px-4 cursor-not-allowed opacity-60">
-              <div className="relative">
-                <div className="absolute -inset-4 bg-primary/5 rounded-full blur-xl" />
-                <UploadIllustration className="relative size-24" />
-              </div>
-              <h3 className="text-lg font-semibold text-text-primary mb-1">
-                {t('patientDetail.attachments.emptyTitle')}
-              </h3>
-              <p className="text-sm text-text-secondary text-center max-w-sm">
-                {t('patientDetail.attachments.dragDropHint')}
-              </p>
-            </div>
-          }
-        />
-        <TooltipContent variant="error" className="max-w-xs">
-          {props.storageMessage}
+          {disabledReason}
         </TooltipContent>
       </Tooltip>
     );
@@ -81,16 +64,7 @@ export function AttachmentEmptyState(props: AttachmentEmptyStateProps) {
       }}
       className="flex flex-1 flex-col items-center justify-center py-12 px-4 cursor-pointer rounded-lg transition-colors hover:bg-muted/50"
     >
-      <div className="relative">
-        <div className="absolute -inset-4 bg-primary/5 rounded-full blur-xl" />
-        <UploadIllustration className="relative size-24" />
-      </div>
-      <h3 className="text-lg font-semibold text-text-primary mb-1">
-        {t('patientDetail.attachments.emptyTitle')}
-      </h3>
-      <p className="text-sm text-text-secondary text-center max-w-sm">
-        {t('patientDetail.attachments.dragDropHint')}
-      </p>
+      {emptyStateContent}
     </div>
   );
 }

@@ -16,6 +16,7 @@ export function useUnsavedChanges(options: UseUnsavedChangesOptions) {
   const { isAbove } = useBreakpoint();
   const isDesktop = isAbove('xl');
   const skipBlockingRef = useRef(false);
+  const discardingRef = useRef(false);
   const formId = useId();
   const unsavedChangesBehaviour = useUserPreferencesStore(
     (state) => state.appearance.unsavedChangesBehaviour
@@ -74,9 +75,17 @@ export function useUnsavedChanges(options: UseUnsavedChangesOptions) {
   }, [blocker]);
 
   useEffect(() => {
-    if (blocker.status === 'blocked' && isDiscardMode) {
+    if (
+      blocker.status === 'blocked' &&
+      isDiscardMode &&
+      !discardingRef.current
+    ) {
+      discardingRef.current = true;
       handleStoreDiscard();
       blocker.proceed();
+    }
+    if (blocker.status !== 'blocked') {
+      discardingRef.current = false;
     }
   }, [blocker, isDiscardMode, handleStoreDiscard]);
 

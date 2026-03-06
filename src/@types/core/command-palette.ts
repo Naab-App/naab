@@ -1,4 +1,5 @@
 import type { CommandPaletteItem } from '@/constants/core/command-palette';
+import type { EntityActionType } from '@/hooks/core/entity-actions';
 
 export type CommandPaletteLevelType =
   | 'root'
@@ -6,7 +7,8 @@ export type CommandPaletteLevelType =
   | 'patientTabs'
   | 'settings'
   | 'sales'
-  | 'staff';
+  | 'staff'
+  | 'entityList';
 
 export interface CommandPaletteLevelBase {
   type: CommandPaletteLevelType;
@@ -39,13 +41,19 @@ export interface CommandPaletteStaffLevel extends CommandPaletteLevelBase {
   type: 'staff';
 }
 
+export interface CommandPaletteEntityListLevel extends CommandPaletteLevelBase {
+  type: 'entityList';
+  entityType: EntityActionType;
+}
+
 export type CommandPaletteLevelState =
   | CommandPaletteRootLevel
   | CommandPalettePatientsLevel
   | CommandPalettePatientTabsLevel
   | CommandPaletteSettingsLevel
   | CommandPaletteSalesLevel
-  | CommandPaletteStaffLevel;
+  | CommandPaletteStaffLevel
+  | CommandPaletteEntityListLevel;
 
 export type DeepSearchRoute = 'settings' | 'sales';
 

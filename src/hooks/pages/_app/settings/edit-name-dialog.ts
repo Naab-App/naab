@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '@/api';
 import {
   type EditNameDialogFormSchema,
@@ -13,13 +13,12 @@ export type EditNameDialogHook = ReturnType<typeof useEditNameDialog>;
 
 interface EditNameDialogOptions {
   currentName: string;
-  isOpen: boolean;
-  onClose: () => void;
 }
 
 export function useEditNameDialog(options: EditNameDialogOptions) {
   const { t } = useTranslation();
   const nameInputRef = useRef<HTMLInputElement | null>(null);
+  const [isOpen, setIsOpen] = useState(false);
 
   const formSchema = useMemo(() => createEditNameFormSchema(t), [t]);
 
@@ -33,13 +32,13 @@ export function useEditNameDialog(options: EditNameDialogOptions) {
   });
 
   useEffect(() => {
-    if (options.isOpen) {
+    if (isOpen) {
       form.reset({ name: options.currentName });
     }
-  }, [options.isOpen, options.currentName, form]);
+  }, [isOpen, options.currentName, form]);
 
   useEffect(() => {
-    if (!options.isOpen) {
+    if (!isOpen) {
       return;
     }
     const input = nameInputRef.current;
@@ -49,17 +48,23 @@ export function useEditNameDialog(options: EditNameDialogOptions) {
     const valueLength = input.value.length;
     input.focus();
     input.setSelectionRange(valueLength, valueLength);
-  }, [options.isOpen]);
+  }, [isOpen]);
+
+  const openDialog = useCallback(() => {
+    setIsOpen(true);
+  }, []);
+
+  const closeDialog = useCallback(() => {
+    setIsOpen(false);
+  }, []);
 
   const updateUserMutation = api.users.hooks.useUpdateUser({
     onSuccess: () => {
-      options.onClose();
+      closeDialog();
     }
   });
 
-  const handleClose = () => {
-    options.onClose();
-  };
+  const handleClose = closeDialog;
 
   const onSubmit = form.handleSubmit((values) => {
     handleClose();
@@ -70,8 +75,11 @@ export function useEditNameDialog(options: EditNameDialogOptions) {
   });
 
   return {
+    isOpen,
     form,
     nameInputRef,
+    openDialog,
+    closeDialog,
     onSubmit,
     handleClose
   };

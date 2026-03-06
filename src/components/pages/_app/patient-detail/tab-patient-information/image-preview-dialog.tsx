@@ -36,7 +36,7 @@ export function ImagePreviewDialog(props: ImagePreviewDialogProps) {
           </div>
           <div className="flex flex-col gap-0.5 min-w-0 flex-1">
             <DialogTitle className="min-w-0 overflow-hidden">
-              <TruncateText className="w-full min-w-0 max-w-full">
+              <TruncateText className="min-w-0 max-w-full">
                 {attachment.name}
               </TruncateText>
             </DialogTitle>

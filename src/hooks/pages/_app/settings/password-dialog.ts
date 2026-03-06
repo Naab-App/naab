@@ -22,8 +22,6 @@ import {
 const RESEND_COOLDOWN_MS = 60_000;
 
 interface UsePasswordDialogOptions {
-  isOpen: boolean;
-  onClose: () => void;
   email: string;
   hasPassword: boolean;
   skipInitialOtp?: boolean;
@@ -51,10 +49,9 @@ export function usePasswordDialog(options: UsePasswordDialogOptions) {
   const { t } = useTranslation();
   const email = options.email;
   const hasPassword = options.hasPassword;
-  const isOpen = options.isOpen;
-  const onClose = options.onClose;
   const skipInitialOtp = options.skipInitialOtp ?? false;
   const queryClient = useQueryClient();
+  const [isOpen, setIsOpen] = useState(false);
   const [step, setStep] = useState<PasswordDialogStep>('verify');
   const [isSendingCode, setIsSendingCode] = useState(false);
   const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
@@ -195,6 +192,14 @@ export function usePasswordDialog(options: UsePasswordDialogOptions) {
     };
   }, [isVerifyingOtp, step]);
 
+  const openDialog = useCallback(() => {
+    setIsOpen(true);
+  }, []);
+
+  const closeDialog = useCallback(() => {
+    setIsOpen(false);
+  }, []);
+
   const verifyOtp = useCallback(
     async (otp: string) => {
       if (!email) {
@@ -274,7 +279,7 @@ export function usePasswordDialog(options: UsePasswordDialogOptions) {
         await queryClient.invalidateQueries({
           queryKey: api.auth.keys.listAccounts
         });
-        onClose();
+        closeDialog();
       } catch (error) {
         if (isOtpStepError(error)) {
           setStep('verify');
@@ -295,7 +300,7 @@ export function usePasswordDialog(options: UsePasswordDialogOptions) {
     [
       email,
       hasPassword,
-      onClose,
+      closeDialog,
       otpForm,
       passwordForm,
       queryClient,
@@ -316,10 +321,11 @@ export function usePasswordDialog(options: UsePasswordDialogOptions) {
     if (isBusy) {
       return;
     }
-    onClose();
-  }, [isBusy, onClose]);
+    closeDialog();
+  }, [closeDialog, isBusy]);
 
   return {
+    isOpen,
     step,
     otpForm,
     passwordForm,
@@ -332,6 +338,8 @@ export function usePasswordDialog(options: UsePasswordDialogOptions) {
     otpLength: EMAIL_OTP_LENGTH,
     isResendCooldownActive,
     resendAvailableAt,
+    openDialog,
+    closeDialog,
     onOtpSubmit,
     onPasswordSubmit,
     onResend,

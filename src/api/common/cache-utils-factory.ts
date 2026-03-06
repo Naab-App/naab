@@ -1,4 +1,4 @@
-import type { QueryClient } from '@tanstack/react-query';
+import type { InfiniteData, QueryClient } from '@tanstack/react-query';
 
 export interface OptimisticContext<
   TDetail,
@@ -8,6 +8,7 @@ export interface OptimisticContext<
   previousDetail: TDetail | undefined;
   previousLists: Map<string, TList>;
   previousSummaries?: Map<string, TSummaryList>;
+  previousInfiniteSummaries?: Map<string, InfiniteData<TSummaryList>>;
   tempId?: string;
 }
 
@@ -33,6 +34,7 @@ export interface SummaryConfig<
 > {
   keys: {
     summaries: () => readonly unknown[];
+    infiniteSummaries?: () => readonly unknown[];
   };
   createOptimisticSummary?: (newItem: TCreate, tempId?: string) => TSummaryItem;
   createSummaryFromResponse?: (data: TDetail) => TSummaryItem;
@@ -116,6 +118,27 @@ export function createCacheUtils<
     );
   }
 
+  function saveInfiniteSummaryQueries(
+    queryClient: QueryClient
+  ): Map<string, InfiniteData<TSummaryList>> | undefined {
+    if (!summary?.keys.infiniteSummaries) return undefined;
+
+    const summaryQueries = queryClient.getQueriesData<
+      InfiniteData<TSummaryList>
+    >({
+      queryKey: summary.keys.infiniteSummaries()
+    });
+
+    return new Map(
+      summaryQueries
+        .filter(([, data]) => data !== undefined)
+        .map(([queryKey, data]) => [
+          JSON.stringify(queryKey),
+          data as InfiniteData<TSummaryList>
+        ])
+    );
+  }
+
   function restoreQueriesFromMap<TData>(
     queryClient: QueryClient,
     previousQueries: Map<string, TData> | undefined
@@ -138,9 +161,16 @@ export function createCacheUtils<
         queryKey: summary.keys.summaries(),
         exact: false
       });
+      if (summary.keys.infiniteSummaries) {
+        await queryClient.cancelQueries({
+          queryKey: summary.keys.infiniteSummaries(),
+          exact: false
+        });
+      }
     }
     const previousLists = saveListQueries(queryClient);
     const previousSummaries = saveSummaryQueries(queryClient);
+    const previousInfiniteSummaries = saveInfiniteSummaryQueries(queryClient);
     let tempId: string | undefined;
     if (createOptimisticItem) {
       const optimisticItem = createOptimisticItem(newItem);
@@ -171,12 +201,33 @@ export function createCacheUtils<
           } as TSummaryList;
         }
       );
+      if (summary.keys.infiniteSummaries) {
+        queryClient.setQueriesData<InfiniteData<TSummaryList>>(
+          { queryKey: summary.keys.infiniteSummaries() },
+          (old) => {
+            const firstPage = old?.pages[0];
+            if (!old || !firstPage) return old;
+
+            return {
+              ...old,
+              pages: [
+                {
+                  ...firstPage,
+                  data: [optimisticSummary, ...firstPage.data]
+                } as TSummaryList,
+                ...old.pages.slice(1)
+              ]
+            };
+          }
+        );
+      }
     }
 
     return {
       previousDetail: undefined,
       previousLists,
       previousSummaries,
+      previousInfiniteSummaries,
       tempId
     };
   }
@@ -215,6 +266,24 @@ export function createCacheUtils<
           } as TSummaryList;
         }
       );
+      if (summary.keys.infiniteSummaries) {
+        queryClient.setQueriesData<InfiniteData<TSummaryList>>(
+          { queryKey: summary.keys.infiniteSummaries() },
+          (old) => {
+            if (!old?.pages?.length) return old;
+
+            return {
+              ...old,
+              pages: old.pages.map((page) => ({
+                ...page,
+                data: page.data.map((item) =>
+                  getSummaryId(item) === tempId ? summaryItem : item
+                )
+              }))
+            };
+          }
+        );
+      }
     }
   }
 
@@ -230,9 +299,16 @@ export function createCacheUtils<
         queryKey: summary.keys.summaries(),
         exact: false
       });
+      if (summary.keys.infiniteSummaries) {
+        await queryClient.cancelQueries({
+          queryKey: summary.keys.infiniteSummaries(),
+          exact: false
+        });
+      }
     }
     const previousLists = saveListQueries(queryClient);
     const previousSummaries = saveSummaryQueries(queryClient);
+    const previousInfiniteSummaries = saveInfiniteSummaryQueries(queryClient);
     const previousDetail = queryClient.getQueryData<TDetail>(keys.detail(id));
     if (previousDetail) {
       queryClient.setQueryData<TDetail>(keys.detail(id), {
@@ -274,12 +350,35 @@ export function createCacheUtils<
           } as TSummaryList;
         }
       );
+      if (summary.keys.infiniteSummaries) {
+        queryClient.setQueriesData<InfiniteData<TSummaryList>>(
+          { queryKey: summary.keys.infiniteSummaries() },
+          (old) => {
+            if (!old?.pages?.length) return old;
+
+            return {
+              ...old,
+              pages: old.pages.map((page) => ({
+                ...page,
+                data: page.data.map((item) =>
+                  getSummaryId(item) === id
+                    ? summary.updateSummaryItem
+                      ? summary.updateSummaryItem(item, updates)
+                      : { ...item, ...updates }
+                    : item
+                )
+              }))
+            };
+          }
+        );
+      }
     }
 
     return {
       previousDetail,
       previousLists,
-      previousSummaries
+      previousSummaries,
+      previousInfiniteSummaries
     };
   }
 
@@ -294,9 +393,16 @@ export function createCacheUtils<
         queryKey: summary.keys.summaries(),
         exact: false
       });
+      if (summary.keys.infiniteSummaries) {
+        await queryClient.cancelQueries({
+          queryKey: summary.keys.infiniteSummaries(),
+          exact: false
+        });
+      }
     }
     const previousLists = saveListQueries(queryClient);
     const previousSummaries = saveSummaryQueries(queryClient);
+    const previousInfiniteSummaries = saveInfiniteSummaryQueries(queryClient);
     const previousDetail = queryClient.getQueryData<TDetail>(keys.detail(id));
     queryClient.setQueriesData<TList>({ queryKey: keys.lists() }, (old) => {
       if (!old) return old;
@@ -319,13 +425,30 @@ export function createCacheUtils<
           } as TSummaryList;
         }
       );
+      if (summary.keys.infiniteSummaries) {
+        queryClient.setQueriesData<InfiniteData<TSummaryList>>(
+          { queryKey: summary.keys.infiniteSummaries() },
+          (old) => {
+            if (!old?.pages?.length) return old;
+
+            return {
+              ...old,
+              pages: old.pages.map((page) => ({
+                ...page,
+                data: page.data.filter((item) => getSummaryId(item) !== id)
+              }))
+            };
+          }
+        );
+      }
     }
     queryClient.removeQueries({ queryKey: keys.detail(id) });
 
     return {
       previousDetail,
       previousLists,
-      previousSummaries
+      previousSummaries,
+      previousInfiniteSummaries
     };
   }
 
@@ -337,6 +460,7 @@ export function createCacheUtils<
     if (context) {
       restoreQueriesFromMap(queryClient, context.previousLists);
       restoreQueriesFromMap(queryClient, context.previousSummaries);
+      restoreQueriesFromMap(queryClient, context.previousInfiniteSummaries);
 
       if (id && context.previousDetail) {
         queryClient.setQueryData(keys.detail(id), context.previousDetail);
@@ -350,6 +474,11 @@ export function createCacheUtils<
       queryClient.invalidateQueries({
         queryKey: summary.keys.summaries()
       });
+      if (summary.keys.infiniteSummaries) {
+        queryClient.invalidateQueries({
+          queryKey: summary.keys.infiniteSummaries()
+        });
+      }
     }
     if (id) {
       queryClient.invalidateQueries({ queryKey: keys.detail(id) });
@@ -363,6 +492,11 @@ export function createCacheUtils<
       queryClient.invalidateQueries({
         queryKey: summary.keys.summaries()
       });
+      if (summary.keys.infiniteSummaries) {
+        queryClient.invalidateQueries({
+          queryKey: summary.keys.infiniteSummaries()
+        });
+      }
     }
     if (id) {
       queryClient.invalidateQueries({ queryKey: keys.detail(id) });

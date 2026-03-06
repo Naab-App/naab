@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '@/api';
 import { authClient } from '@/lib/auth-client';
+import { writeResetPasswordContext } from '@/lib/reset-password-context';
 import {
   EMAIL_OTP_LENGTH,
   TWO_FACTOR_OTP_LENGTH,
@@ -82,6 +83,7 @@ export function useVerifyOtp() {
     };
   }, [resendAvailableAt]);
   const hasEmail = Boolean(email);
+  const canResend = hasEmail || isTwoFactorFlow;
   const isResendCooldownActive = Boolean(resendAvailableAt);
   const isResetPasswordFlow = type === 'reset-password';
   const hasSentInitialOtp = useRef(false);
@@ -159,9 +161,9 @@ export function useVerifyOtp() {
 
             return;
           }
+          writeResetPasswordContext({ email, otp });
           router.navigate({
             to: '/set-new-password',
-            search: { email, otp },
             replace: true
           });
         } else {
@@ -205,7 +207,15 @@ export function useVerifyOtp() {
         setIsVerifying(false);
       }
     },
-    [email, form, isResetPasswordFlow, isTwoFactorFlow, queryClient, router]
+    [
+      email,
+      form,
+      invitationId,
+      isResetPasswordFlow,
+      isTwoFactorFlow,
+      queryClient,
+      router
+    ]
   );
   const onSubmit = form.handleSubmit(async (values) => {
     await verifyOtp(values.code);
@@ -228,13 +238,14 @@ export function useVerifyOtp() {
           return;
         }
 
-        const otpType = isResetPasswordFlow
-          ? 'forget-password'
-          : 'email-verification';
-        const response = await authClient.emailOtp.sendVerificationOtp({
-          email,
-          type: otpType
-        });
+        const response = isResetPasswordFlow
+          ? await authClient.emailOtp.requestPasswordReset({
+              email
+            })
+          : await authClient.emailOtp.sendVerificationOtp({
+              email,
+              type: 'email-verification'
+            });
         if (response.error) {
           handleApiError(response.error);
 
@@ -261,6 +272,7 @@ export function useVerifyOtp() {
     onResend,
     resendAvailableAt,
     hasEmail,
+    canResend,
     isResendCooldownActive,
     email,
     type,

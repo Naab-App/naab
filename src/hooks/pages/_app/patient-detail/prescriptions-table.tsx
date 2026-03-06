@@ -21,10 +21,21 @@ import { toast } from 'sonner';
 import { TruncateText } from '@/components/common/truncate-text';
 import { downloadPrescription } from '@/components/pages/_app/patient-detail/download-prescription';
 import { Badge } from '@/components/ui/badge';
+import { PERMISSIONS } from '@/constants/core/permissions';
+import type { ColumnSortMapping } from '@/hooks/common/sorting';
+import { useServerSort } from '@/hooks/common/sorting';
+import { usePermissions } from '@/hooks/common/use-permissions';
 import { useServerAdvancedFilters } from '@/hooks/common/use-server-advanced-filters';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { usePrescriptionFilterFields } from '@/hooks/pages/_app/patient-detail/prescriptions-filter-fields';
 import { handleApiError } from '@/utils/common/handle-api-error';
+
+type PrescriptionSortBy = 'status' | 'createdAt';
+
+const PRESCRIPTION_SORT_MAPPING: ColumnSortMapping<PrescriptionSortBy> = {
+  status: 'status',
+  createdAt: 'createdAt'
+};
 
 interface UsePrescriptionsTableOptions {
   patientDetail: PatientDetailHook;
@@ -35,8 +46,15 @@ export type PrescriptionsTableHook = ReturnType<typeof usePrescriptionsTable>;
 export function usePrescriptionsTable(options: UsePrescriptionsTableOptions) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const canCreate = true;
-  const canDelete = true;
+  const { hasAnyPermission } = usePermissions();
+  const canCreate = hasAnyPermission([
+    PERMISSIONS.MY_VISITS_CREATE,
+    PERMISSIONS.OTHER_VISITS_CREATE
+  ]);
+  const canDelete = hasAnyPermission([
+    PERMISSIONS.MY_VISITS_DELETE,
+    PERMISSIONS.OTHER_VISITS_DELETE
+  ]);
   const patientId = options.patientDetail.patientId;
 
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -51,12 +69,13 @@ export function usePrescriptionsTable(options: UsePrescriptionsTableOptions) {
     fields: prescriptionFilterFields,
     feature: 'prescriptions'
   });
+  const serverSort = useServerSort(PRESCRIPTION_SORT_MAPPING, [
+    { id: 'createdAt', desc: true }
+  ]);
 
   const queryParams = useMemo(() => {
     const params: PrescriptionListFilters = {
       patientId,
-      sortBy: 'createdAt',
-      sortOrder: 'desc',
       limit: 100
     };
     if (search) {
@@ -65,9 +84,18 @@ export function usePrescriptionsTable(options: UsePrescriptionsTableOptions) {
     if (serverFilters.serializedFilter) {
       params.filter = serverFilters.serializedFilter;
     }
+    if (serverSort.sortParams.sortBy) {
+      params.sortBy = serverSort.sortParams.sortBy as PrescriptionSortBy;
+      params.sortOrder = serverSort.sortParams.sortOrder;
+    }
 
     return params;
-  }, [patientId, search, serverFilters.serializedFilter]);
+  }, [
+    patientId,
+    search,
+    serverFilters.serializedFilter,
+    serverSort.sortParams
+  ]);
 
   const prescriptionsQuery =
     api.prescriptions.hooks.useGetPrescriptions(queryParams);
@@ -277,6 +305,8 @@ export function usePrescriptionsTable(options: UsePrescriptionsTableOptions) {
     labels,
     advancedFilters: serverFilters.advancedFilters,
     onSearchChange: setSearch,
+    serverSort,
+    isLoading: prescriptionsQuery.isLoading,
     isFetching: prescriptionsQuery.isFetching,
     dialogOpen,
     editingPrescription,

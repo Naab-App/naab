@@ -3,6 +3,7 @@ import {
   type SupportedClinicCurrency,
   isSupportedClinicCurrency
 } from '@/constants/pages/_app/settings/currency-conversion';
+import { useCurrencyConversionDialog } from '@/hooks/pages/_app/settings/currency-conversion-dialog';
 
 export type CurrencyConversionSettingsHook = ReturnType<
   typeof useCurrencyConversionSettings
@@ -28,10 +29,17 @@ export function useCurrencyConversionSettings() {
   const handleCloseDialog = useCallback(() => {
     setIsDialogOpen(false);
   }, []);
+  const dialog = useCurrencyConversionDialog({
+    isOpen: isDialogOpen,
+    onClose: handleCloseDialog,
+    selectedCurrency,
+    onCurrencyChange: handleCurrencyChange
+  });
 
   return {
     selectedCurrency,
     isDialogOpen,
+    dialog,
     handleCurrencyChange,
     handleOpenDialog,
     handleCloseDialog

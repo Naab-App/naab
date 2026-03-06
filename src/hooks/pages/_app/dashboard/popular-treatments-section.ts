@@ -51,11 +51,34 @@ export function usePopularTreatmentsSection() {
       0
     );
 
+    if (totalCount === 0) {
+      return top10.map((item: PopularTreatmentItem, index: number) => ({
+        title: item.title,
+        count: item.count,
+        percentage: 0,
+        color: TREATMENT_COLORS[index] ?? DEFAULT_TREATMENT_COLOR
+      }));
+    }
+
+    const rawPercentages = top10.map(
+      (item: PopularTreatmentItem) => (item.count / totalCount) * 100
+    );
+    const floored = rawPercentages.map(Math.floor);
+    let remaining = 100 - floored.reduce((a, b) => a + b, 0);
+    const remainders = rawPercentages
+      .map((raw, i) => ({ index: i, remainder: raw - floored[i] }))
+      .sort((a, b) => b.remainder - a.remainder);
+
+    for (const entry of remainders) {
+      if (remaining <= 0) break;
+      floored[entry.index] += 1;
+      remaining -= 1;
+    }
+
     return top10.map((item: PopularTreatmentItem, index: number) => ({
       title: item.title,
       count: item.count,
-      percentage:
-        totalCount > 0 ? Math.round((item.count / totalCount) * 100) : 0,
+      percentage: floored[index],
       color: TREATMENT_COLORS[index] ?? DEFAULT_TREATMENT_COLOR
     }));
   }, [query.data]);

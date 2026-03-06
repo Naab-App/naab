@@ -1,13 +1,13 @@
 import { useTranslation } from 'react-i18next';
+import { AuthPageHeader } from '@/components/pages/_auth/auth-page-header';
 
 export function PageHeader() {
   const { t } = useTranslation();
 
   return (
-    <p className="text-4xl tracking-tight text-center mb-2">
-      {t('signIn.pageHeader.title')}
-      <br />
-      <span className="text-xl">{t('signIn.pageHeader.subtitle')}</span>
-    </p>
+    <AuthPageHeader
+      title={t('signIn.pageHeader.title')}
+      subtitle={t('signIn.pageHeader.subtitle')}
+    />
   );
 }

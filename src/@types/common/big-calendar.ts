@@ -141,10 +141,16 @@ export interface BigCalendarProps {
   onEventsDelete?: (events: CalendarEvent[]) => void;
   onDatePress?: (date: Date) => void;
   onTimeSlotPress?: (date: Date, hour: number, minute: number) => void;
+  onTimeSlotRangeSelect?: (startDate: Date, endDate: Date) => void;
   onTimeSlotWithDoctorPress?: (
     date: Date,
     hour: number,
     minute: number,
+    doctorId: string
+  ) => void;
+  onTimeSlotRangeWithDoctorSelect?: (
+    startDate: Date,
+    endDate: Date,
     doctorId: string
   ) => void;
   canCreateInDoctorColumn?: (doctorId: string) => boolean;

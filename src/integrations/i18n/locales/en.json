@@ -79,7 +79,14 @@
         "we": "We",
         "th": "Th",
         "fr": "Fr",
-        "sa": "Sa"
+        "sa": "Sa",
+        "sun": "Su",
+        "mon": "Mo",
+        "tue": "Tu",
+        "wed": "We",
+        "thu": "Th",
+        "fri": "Fr",
+        "sat": "Sa"
       },
       "durations": {
         "15m": "15 minutes",
@@ -282,6 +289,10 @@
       "settings": "Settings",
       "sales": "Sales",
       "stock": "Stock",
+      "reports": "Reports",
+      "treatments": "Treatments",
+      "medicines": "Medicines",
+      "allergies": "Allergies",
       "actions": "Actions"
     },
     "items": {
@@ -334,6 +345,13 @@
       "reports": ["reports", "exports", "download", "files"],
       "treatments": ["treatments", "procedures", "tooth", "catalog"],
       "allergies": ["allergies", "allergy", "sensitivity", "reaction"],
+      "medicines": [
+        "medicines",
+        "prescriptions",
+        "drugs",
+        "medication",
+        "pharmacy"
+      ],
       "families": ["families", "family", "group", "household"]
     }
   },
@@ -887,7 +905,8 @@
       "validation": {
         "roleRequired": "Please select a role",
         "commissionRateMin": "Commission rate must be at least 0%",
-        "commissionRateInteger": "Commission rate must be a whole number (no decimals)"
+        "commissionRateInteger": "Commission rate must be a whole number (no decimals)",
+        "colorInvalid": "Color must be a valid hex code like #AABBCC"
       }
     },
     "employment": {
@@ -2070,7 +2089,11 @@
       "patient": "Patient",
       "patientPlaceholder": "Search for a patient...",
       "patientRequired": "Please select a patient",
-      "noPatients": "No patients found"
+      "noPatients": "No patients found",
+      "validation": {
+        "drugNameRequired": "Drug name is required",
+        "drugNameMax": "Drug name must be at most 255 characters"
+      }
     },
     "deleteDialog": {
       "title": "Delete Medicine",
@@ -2265,7 +2288,7 @@
     "tabs": {
       "profile": "Profile",
       "clinic": "Clinic",
-      "appearance": "Appearance",
+      "appearance": "Appearance & Preferences",
       "notifications": "Notifications",
       "security": "Security",
       "billing": "Billing"
@@ -2503,6 +2526,12 @@
         "enabled": "Enabled",
         "disabled": "Disabled"
       },
+      "alwaysShowNumpad": {
+        "title": "Payment numpad",
+        "description": "Always show the numpad in the cash payment dialog, even on desktop",
+        "always": "Always",
+        "responsive": "Tablet only"
+      },
       "reduceMotion": {
         "title": "Animations",
         "description": "Disable all animations, transitions, and motion effects",
@@ -2518,6 +2547,9 @@
       "calendarZoom": {
         "title": "Calendar zoom",
         "description": "Adjust the vertical scale of the calendar view"
+      },
+      "validation": {
+        "calendarZoomMin": "Calendar zoom must be at least 0.5"
       }
     },
     "billing": {
@@ -3689,7 +3721,9 @@
         "priceMin": "Price cannot be negative",
         "descriptionMax": "Description must be at most 1000 characters",
         "colorRequired": "Color is required",
-        "colorInvalid": "Color must be a valid hex code like #AABBCC"
+        "colorInvalid": "Color must be a valid hex code like #AABBCC",
+        "sortOrderInteger": "Sort order must be a whole number",
+        "sortOrderMin": "Sort order cannot be negative"
       }
     },
     "toasts": {
@@ -3757,7 +3791,12 @@
       "descriptionLabel": "Description",
       "descriptionPlaceholder": "Describe the allergy...",
       "cancelButton": "Cancel",
-      "saveButton": "Save"
+      "saveButton": "Save",
+      "validation": {
+        "nameRequired": "Please enter the allergy name",
+        "nameMax": "Allergy name must be at most 100 characters",
+        "descriptionMax": "Description must be at most 500 characters"
+      }
     },
     "editAllergyDialog": {
       "title": "Edit Allergy",
@@ -3990,7 +4029,11 @@
       "addMember": "Add member",
       "searchPatientsPlaceholder": "Search patients",
       "noPatients": "No patients available",
-      "noPatientsFound": "No patients found"
+      "noPatientsFound": "No patients found",
+      "validation": {
+        "nameRequired": "Please enter the family name",
+        "nameMax": "Family name must be at most 100 characters"
+      }
     }
   }
 }

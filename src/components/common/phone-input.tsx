@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/popover';
 import { usePhoneInput } from '@/hooks/common/phone-input';
 import { useDirection } from '@/hooks/common/use-direction';
+import { usePrefetchCountryFlags } from '@/hooks/common/use-prefetch-country-flags';
 import { cn } from '@/utils/common/cn';
 
 const phoneInputVariants = cva(
@@ -61,6 +62,7 @@ interface PhoneInputProps extends PhoneInputVariantProps {
 export function PhoneInput(props: PhoneInputProps) {
   const { t } = useTranslation();
   const direction = useDirection();
+  usePrefetchCountryFlags();
   const phoneInput = usePhoneInput({
     defaultCountryCode: props.defaultCountryCode,
     value: props.value,

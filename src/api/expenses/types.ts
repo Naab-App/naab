@@ -39,6 +39,8 @@ export interface ExpenseListResponse {
   };
 }
 
+export type ExpenseSortBy = 'category' | 'totalAmount' | 'createdAt';
+
 export interface ExpenseQueryParams {
   page?: number;
   limit?: number;
@@ -48,6 +50,8 @@ export interface ExpenseQueryParams {
   endDate?: string;
   search?: string;
   filter?: string;
+  sortBy?: ExpenseSortBy;
+  sortOrder?: 'asc' | 'desc';
 }
 
 export interface CreateExpenseRequest {

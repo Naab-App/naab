@@ -46,11 +46,11 @@ export function StaffListItem(props: StaffListItemProps) {
           {member.name}
         </TruncateText>
         <div className="flex items-center gap-1.5 mt-0.5">
-          <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4">
+          <Badge variant="outline" size="sm">
             {t(`staff.roles.${member.role}`)}
           </Badge>
           {member.isDentist && member.role !== 'dentist' && (
-            <Badge variant="secondary" className="text-[10px] px-1.5 py-0 h-4">
+            <Badge variant="secondary" size="sm">
               {t('staff.roles.dentist')}
             </Badge>
           )}

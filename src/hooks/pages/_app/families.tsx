@@ -12,6 +12,7 @@ import {
   PlusIcon,
   UsersFourIcon
 } from '@phosphor-icons/react';
+import { useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -35,6 +36,7 @@ export interface FamilyRow {
 
 interface UseFamiliesOptions {
   familiesData: FamilyResponse[];
+  isLoading?: boolean;
   isFetching?: boolean;
   tabFilter?: FamilyTabFilter;
   onTabFilterChange?: (value: FamilyTabFilter) => void;
@@ -42,7 +44,15 @@ interface UseFamiliesOptions {
 
 function createFamilyFormSchema(t: (key: string) => string) {
   return z.object({
-    name: z.string().trim().min(1, t('families.dialog.nameLabel')).max(100)
+    name: z
+      .string()
+      .trim()
+      .min(1, {
+        message: t('families.dialog.validation.nameRequired')
+      })
+      .max(100, {
+        message: t('families.dialog.validation.nameMax')
+      })
   });
 }
 
@@ -89,6 +99,7 @@ function getFormValuesFromFamily(family: FamilyRow): FamilyFormSchema {
 export function useFamilies(options: UseFamiliesOptions) {
   const { t } = useTranslation();
   const { hasPermission } = usePermissions();
+  const queryClient = useQueryClient();
 
   const canCreateFamilies = hasPermission(PERMISSIONS.FAMILIES_CREATE);
   const canUpdateFamilies = hasPermission(PERMISSIONS.FAMILIES_UPDATE);
@@ -322,6 +333,15 @@ export function useFamilies(options: UseFamiliesOptions) {
     [openDetailsDialog]
   );
 
+  const handleRowHover = useCallback(
+    (family: FamilyRow) => {
+      void queryClient
+        .ensureQueryData(api.families.queryOptions.detail(family.id))
+        .catch(() => undefined);
+    },
+    [queryClient]
+  );
+
   const familyDialogState: FamilyDialogState = {
     isOpen: isDialogOpen,
     isEditMode: selectedFamily !== null,
@@ -358,10 +378,12 @@ export function useFamilies(options: UseFamiliesOptions) {
     action,
     rowActions,
     labels,
+    isLoading: options.isLoading ?? false,
     isFetching: options.isFetching ?? false,
     tabFilter: options.tabFilter ?? 'all',
     handleTabFilterChange: options.onTabFilterChange,
     handleRowClick,
+    handleRowHover,
     familyDialog: familyDialogState,
     deleteDialog: deleteDialogState,
     detailsDialog: detailsDialogState

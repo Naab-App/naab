@@ -142,8 +142,9 @@ function DialogListContent<T extends { id: string }>(
       )}
       <div className="shrink-0 px-4 pt-3 pb-2 flex items-center gap-2">
         <Input
-          size="3xl"
-          variant="ghost"
+          {...(isMobile
+            ? { size: '3xl' as const, variant: 'ghost' as const }
+            : {})}
           className="flex-1 min-w-0"
           value={props.searchQuery}
           onChange={(e) => props.onSearchChange(e.target.value)}

@@ -1302,46 +1302,6 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
       };
     }
 
-    // #region agent log
-    fetch('http://127.0.0.1:7318/ingest/2ffa0043-8385-4c24-af3a-ecacc3fa03e1', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Debug-Session-Id': '9a37d6'
-      },
-      body: JSON.stringify({
-        sessionId: '9a37d6',
-        runId: 'investigation-1',
-        hypothesisId: 'H1',
-        location:
-          'hooks/pages/_app/patient-detail/teeth-diagram.ts:handleBatchSave',
-        message: 'batch sync operations prepared',
-        data: {
-          pending: {
-            createVisits: pendingChanges.createVisits.length,
-            updateVisits: pendingChanges.updateVisits.length,
-            addTreatments: pendingChanges.addTreatments.length,
-            removeTreatmentIds: pendingChanges.removeTreatmentIds.length,
-            updateTreatments: pendingChanges.updateTreatments.length,
-            addStockItems: pendingChanges.addStockItems.length,
-            removeStockItemIds: pendingChanges.removeStockItemIds.length
-          },
-          operations: {
-            addTreatments: operations.addTreatments?.length ?? 0,
-            removeTreatmentIds: operations.removeTreatmentIds?.length ?? 0,
-            removeTreatmentIdsSample: (
-              operations.removeTreatmentIds ?? []
-            ).slice(0, 10),
-            updateTreatments: operations.updateTreatments?.length ?? 0
-          },
-          selectedVisitId,
-          visitDentistId
-        },
-        timestamp: Date.now()
-      })
-    }).catch(() => {});
-    // #endregion
-
     return batchSyncMutateAsync({
       patientId,
       operations,

@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { TruncateText } from '@/components/common/truncate-text';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
   Popover,
@@ -62,7 +63,7 @@ export function MultiSelectValue(props: MultiSelectValueProps) {
             selectedLabels.length === 0 && 'text-text-tertiary'
           )}
         >
-          <span className="truncate">{displayText}</span>
+          <TruncateText>{displayText}</TruncateText>
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-56 p-1.5">
@@ -77,7 +78,9 @@ export function MultiSelectValue(props: MultiSelectValueProps) {
                 checked={value.includes(option.value)}
                 className="pointer-events-none"
               />
-              <span className="text-text-primary truncate">{option.label}</span>
+              <TruncateText className="text-text-primary">
+                {option.label}
+              </TruncateText>
             </button>
           ))}
         </div>

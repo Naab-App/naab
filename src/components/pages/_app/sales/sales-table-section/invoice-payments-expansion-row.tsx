@@ -79,7 +79,7 @@ export function InvoicePaymentsExpansionRow(
         confirmDisabled={!expansionRow.isUpdateAmountValid()}
         onConfirm={expansionRow.handleConfirmUpdateAmount}
       >
-        <div className="grid gap-2 px-6">
+        <div className="flex flex-col gap-4 px-6">
           <Label htmlFor="update-payment-amount">
             {expansionRow.t('sales.table.paymentHistory.updateAmountLabel')}
           </Label>
@@ -91,7 +91,6 @@ export function InvoicePaymentsExpansionRow(
             value={expansionRow.newAmount}
             onChange={(e) => expansionRow.setNewAmount(e.target.value)}
             autoFocus
-            dir="ltr"
           />
         </div>
       </DialogWrapper>

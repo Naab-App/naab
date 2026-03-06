@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type {
   DataTableAction,
   DataTableRowActionsConfig,
@@ -192,24 +192,28 @@ export function useReportsTable(options: UseReportsTableOptions) {
       accessorKey: 'createdAt',
       header: t('reports.columns.createdAt'),
       meta: { align: 'center' },
+      enableSorting: false,
       cell: (info) => formatDate(i18n.language, info.getValue<string>())
     },
     {
       accessorKey: 'entityType',
       header: t('reports.columns.entityType'),
       meta: { align: 'center' },
+      enableSorting: false,
       cell: (info) => t(`reports.entityType.${info.getValue<string>()}`)
     },
     {
       accessorKey: 'format',
       header: t('reports.columns.format'),
       meta: { align: 'center' },
+      enableSorting: false,
       cell: (info) => t(`reports.format.${info.getValue<string>()}`)
     },
     {
       accessorKey: 'branchName',
       header: t('reports.columns.branch'),
       meta: { align: 'center' },
+      enableSorting: false,
       cell: (info) => (
         <TruncateText className="text-text-primary">
           {info.getValue<string | null>() ?? t('reports.values.allBranches')}
@@ -220,12 +224,14 @@ export function useReportsTable(options: UseReportsTableOptions) {
       accessorKey: 'duration',
       header: t('reports.columns.duration'),
       meta: { align: 'center' },
+      enableSorting: false,
       cell: (info) => t(`reports.duration.${info.getValue<string>()}`)
     },
     {
       accessorKey: 'createdByName',
       header: t('reports.columns.createdBy'),
       meta: { align: 'center' },
+      enableSorting: false,
       cell: (info) => (
         <TruncateText className="text-text-primary">
           {info.getValue<string | null>() ?? '-'}
@@ -236,6 +242,7 @@ export function useReportsTable(options: UseReportsTableOptions) {
       accessorKey: 'status',
       header: t('reports.columns.status'),
       meta: { align: 'center' },
+      enableSorting: false,
       cell: (info) => {
         const status = info.getValue<ExportJobResponse['status']>();
         const icon =
@@ -268,6 +275,7 @@ export function useReportsTable(options: UseReportsTableOptions) {
       accessorKey: 'fileSizeBytes',
       header: t('reports.columns.fileSize'),
       meta: { align: 'center' },
+      enableSorting: false,
       cell: (info) => formatFileSize(info.getValue<number | null>(), t)
     }
   ];
@@ -373,21 +381,13 @@ export function useReportsTable(options: UseReportsTableOptions) {
       ]
     );
 
-  useEffect(() => {
-    if (tab) {
-      return;
-    }
-    navigate({
-      to: '/reports',
-      search: (prev) => ({ ...prev, tab: DEFAULT_TAB_FILTER }),
-      replace: true
-    });
-  }, [navigate, tab]);
-
   const handleTabFilterChange = (value: ReportsTabFilter) => {
     navigate({
       to: '/reports',
-      search: (prev) => ({ ...prev, tab: value })
+      search: (prev) => ({
+        ...prev,
+        tab: value === DEFAULT_TAB_FILTER ? undefined : value
+      })
     });
   };
 

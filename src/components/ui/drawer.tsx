@@ -281,7 +281,7 @@ const DrawerContent = React.forwardRef<
         onCloseAutoFocus={handleCloseAutoFocus}
       >
         {isBottomDrawer && (
-          <style>{`[data-vaul-drawer][data-vaul-drawer-direction='bottom']::after{background-color:inherit}`}</style>
+          <style>{`[data-vaul-drawer][data-vaul-drawer-direction='bottom']::after{background-color:inherit;height:200vh}`}</style>
         )}
         <InDrawerContext.Provider value={true}>
           {showDragHandle && isBottomDrawer && <DrawerHandle />}

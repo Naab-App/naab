@@ -1,3 +1,4 @@
+import { useCallback, useRef } from 'react';
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
 import { Command } from 'cmdk';
 import { TruncateText } from '@/components/common/truncate-text';
@@ -18,12 +19,21 @@ export function ItemRow(props: ItemRowProps) {
   const { itemRow } = props;
   const Icon = itemRow.item.icon;
   const ChevronIcon = direction === 'rtl' ? CaretLeftIcon : CaretRightIcon;
+  const prefetchedRef = useRef(false);
+
+  const handlePointerMove = useCallback(() => {
+    itemRow.onPointerMove?.();
+    if (!prefetchedRef.current && itemRow.item.onPrefetch) {
+      prefetchedRef.current = true;
+      itemRow.item.onPrefetch();
+    }
+  }, [itemRow]);
 
   return (
     <Command.Item
       value={itemRow.item.id}
       onSelect={itemRow.onSelect}
-      onPointerMove={itemRow.onPointerMove}
+      onPointerMove={handlePointerMove}
       className="group flex items-center justify-between gap-x-3 rounded-lg px-3 py-3 text-md font-medium border border-transparent cursor-pointer data-[selected=true]:bg-secondary data-[selected=true]:border-[#0000000d]"
     >
       <span className="flex items-center gap-x-3 min-w-0">

@@ -5,16 +5,16 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useUserAvatarUpload } from '@/hooks/pages/_app/settings/avatar-upload';
+import { useDeleteAccountDialog } from '@/hooks/pages/_app/settings/delete-account-dialog';
+import { useEditNameDialog } from '@/hooks/pages/_app/settings/edit-name-dialog';
+import { usePasswordDialog } from '@/hooks/pages/_app/settings/password-dialog';
+import { useTwoFactorDialog } from '@/hooks/pages/_app/settings/two-factor-dialog';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 export type ProfileHook = ReturnType<typeof useProfile>;
 
 export function useProfile() {
   const { t } = useTranslation();
-  const [isEditingName, setIsEditingName] = useState(false);
-  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
-  const [isPasswordDialogOpen, setIsPasswordDialogOpen] = useState(false);
-  const [isTwoFactorDialogOpen, setIsTwoFactorDialogOpen] = useState(false);
   const [isSendingPasswordOtp, setIsSendingPasswordOtp] = useState(false);
   const [isIdCopied, setIsIdCopied] = useState(false);
   const [isCodeCopied, setIsCodeCopied] = useState(false);
@@ -48,6 +48,19 @@ export function useProfile() {
     Boolean(user?.id) && listAccountsQuery.isPending;
   const avatarUpload = useUserAvatarUpload({
     userId: profileData.id
+  });
+  const editNameDialog = useEditNameDialog({
+    currentName: profileData.name
+  });
+  const deleteAccountDialog = useDeleteAccountDialog();
+  const passwordDialog = usePasswordDialog({
+    email: profileData.email,
+    hasPassword,
+    skipInitialOtp: true
+  });
+  const twoFactorDialog = useTwoFactorDialog({
+    email: profileData.email,
+    isEnabled: profileData.twoFactorEnabled
   });
 
   useEffect(() => {
@@ -88,18 +101,6 @@ export function useProfile() {
       }, 2000);
     }
   }, [profileData.invitationCode, t]);
-  const handleEditName = useCallback(() => {
-    setIsEditingName(true);
-  }, []);
-  const handleCloseEditName = useCallback(() => {
-    setIsEditingName(false);
-  }, []);
-  const handleDeleteAccount = useCallback(() => {
-    setIsDeletingAccount(true);
-  }, []);
-  const handleCloseDeleteAccount = useCallback(() => {
-    setIsDeletingAccount(false);
-  }, []);
   const handleOpenPasswordDialog = useCallback(async () => {
     const userEmail = profileData.email;
     if (!userEmail || isSendingPasswordOtp) {
@@ -116,35 +117,29 @@ export function useProfile() {
 
         return;
       }
-      setIsPasswordDialogOpen(true);
+      passwordDialog.openDialog();
     } catch (error) {
       handleApiError(error);
     } finally {
       setIsSendingPasswordOtp(false);
     }
-  }, [profileData.email, isSendingPasswordOtp]);
-  const handleClosePasswordDialog = useCallback(() => {
-    setIsPasswordDialogOpen(false);
-  }, []);
+  }, [profileData.email, isSendingPasswordOtp, passwordDialog]);
   const handleOpenTwoFactorDialog = useCallback(() => {
     if (!hasPassword && !isPasswordStatusLoading) {
       toast.error(t('settings.twoFactor.passwordRequired'));
 
       return;
     }
-    setIsTwoFactorDialogOpen(true);
-  }, [hasPassword, isPasswordStatusLoading, t]);
-  const handleCloseTwoFactorDialog = useCallback(() => {
-    setIsTwoFactorDialogOpen(false);
-  }, []);
+    twoFactorDialog.openDialog();
+  }, [hasPassword, isPasswordStatusLoading, t, twoFactorDialog]);
 
   return {
     profileData,
     avatarUpload,
-    isEditingName,
-    isDeletingAccount,
-    isPasswordDialogOpen,
-    isTwoFactorDialogOpen,
+    editNameDialog,
+    deleteAccountDialog,
+    passwordDialog,
+    twoFactorDialog,
     hasPassword,
     isPasswordStatusLoading,
     isSendingPasswordOtp,
@@ -152,13 +147,9 @@ export function useProfile() {
     isCodeCopied,
     handleCopyId,
     handleCopyCode,
-    handleEditName,
-    handleCloseEditName,
-    handleDeleteAccount,
-    handleCloseDeleteAccount,
+    handleEditName: editNameDialog.openDialog,
+    handleDeleteAccount: deleteAccountDialog.openDialog,
     handleOpenPasswordDialog,
-    handleClosePasswordDialog,
-    handleOpenTwoFactorDialog,
-    handleCloseTwoFactorDialog
+    handleOpenTwoFactorDialog
   };
 }

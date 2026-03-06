@@ -1,11 +1,8 @@
 import { useCallback, useRef } from 'react';
-import {
-  CaretRightIcon,
-  type Icon,
-  type IconProps
-} from '@phosphor-icons/react';
+import { type Icon, type IconProps } from '@phosphor-icons/react';
 import { Link, useRouter, useRouterState } from '@tanstack/react-router';
-import { AnimatePresence, motion } from 'motion/react';
+import { ExpandChevron } from '@/components/pages/_app/side-bar/navigation-links/navigation-link/expand-chevron';
+import { NestedLinksList } from '@/components/pages/_app/side-bar/navigation-links/navigation-link/nested-links-list';
 import { buttonVariants } from '@/components/ui/button';
 import { useDirection } from '@/hooks/common/use-direction';
 import type { SidebarHook } from '@/hooks/pages/_app/sidebar';
@@ -133,9 +130,7 @@ export function NavigationLink(props: NavigationLinkProps) {
   );
 
   const prefetchCurrentLink = useCallback(() => {
-    if (href) {
-      prefetchRoute(href);
-    }
+    if (href) prefetchRoute(href);
     nestedLinks?.forEach((child) => prefetchRoute(child.href));
   }, [prefetchRoute, href, nestedLinks]);
 
@@ -146,9 +141,7 @@ export function NavigationLink(props: NavigationLinkProps) {
 
         return;
       }
-      if (!href || !canHandlePointerNavigation(event)) {
-        return;
-      }
+      if (!href || !canHandlePointerNavigation(event)) return;
 
       suppressParentPointerClickRef.current = true;
       event.preventDefault();
@@ -166,17 +159,13 @@ export function NavigationLink(props: NavigationLinkProps) {
 
         return;
       }
-      if (event.detail !== 0) {
-        return;
-      }
+      if (event.detail !== 0) return;
       if (!hasChildren) {
         onNavigate?.();
 
         return;
       }
-      if (isSelfActive) {
-        event.preventDefault();
-      }
+      if (isSelfActive) event.preventDefault();
     },
     [hasChildren, href, isSelfActive, onNavigate]
   );
@@ -187,15 +176,12 @@ export function NavigationLink(props: NavigationLinkProps) {
 
       return;
     }
-
     onNavigate?.();
   }, [hasChildren, onNavigate, onToggleExpand]);
 
   const handleChildMouseDown = useCallback(
     (event: React.MouseEvent<HTMLAnchorElement>, childHref: string) => {
-      if (!canHandlePointerNavigation(event)) {
-        return;
-      }
+      if (!canHandlePointerNavigation(event)) return;
       suppressChildPointerClickRef.current = true;
       event.preventDefault();
       onNavigate?.();
@@ -212,17 +198,11 @@ export function NavigationLink(props: NavigationLinkProps) {
 
         return;
       }
-      if (event.detail !== 0) {
-        return;
-      }
+      if (event.detail !== 0) return;
       onNavigate?.();
     },
     [onNavigate]
   );
-
-  const handlePointerEnter = useCallback(() => {
-    prefetchCurrentLink();
-  }, [prefetchCurrentLink]);
 
   const handleChildPointerEnter = useCallback(
     (childHref: string) => {
@@ -243,7 +223,7 @@ export function NavigationLink(props: NavigationLinkProps) {
       )}
       onMouseDown={handleParentLinkMouseDown}
       onClick={handleParentLinkClick}
-      onPointerEnter={handlePointerEnter}
+      onPointerEnter={prefetchCurrentLink}
     >
       <NavigationIcon {...DEFAULT_ICON_PROPS} />
       <p
@@ -254,47 +234,24 @@ export function NavigationLink(props: NavigationLinkProps) {
       >
         {label}
       </p>
-      <AnimatePresence initial={false}>
-        {hasChildren && isSidebarOpen && (
-          <motion.button
-            type="button"
-            initial={false}
-            animate={{ rotate: chevronRotation, opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={chevronTransition}
-            className={cn(
-              'shrink-0 p-0.5 -m-0.5 rounded cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
-              !canCollapse && 'pointer-events-none'
-            )}
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              onToggleExpand();
-            }}
-            onMouseDown={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-            }}
-            aria-label={props.isExpanded ? 'Collapse' : 'Expand'}
-            aria-expanded={props.isExpanded}
-          >
-            <CaretRightIcon className="size-4" weight="bold" />
-          </motion.button>
-        )}
-      </AnimatePresence>
+      <ExpandChevron
+        isVisible={!!hasChildren && isSidebarOpen}
+        rotation={chevronRotation}
+        canCollapse={canCollapse}
+        isExpanded={props.isExpanded}
+        transition={chevronTransition}
+        onToggle={onToggleExpand}
+      />
     </Link>
   ) : (
     <button
       type="button"
       className={cn(
-        buttonVariants({
-          variant: 'ghost',
-          size: 'md'
-        }),
+        buttonVariants({ variant: 'ghost', size: 'md' }),
         'justify-start rounded-lg overflow-hidden w-full'
       )}
       onMouseDown={handleParentButtonMouseDown}
-      onPointerEnter={handlePointerEnter}
+      onPointerEnter={prefetchCurrentLink}
     >
       <NavigationIcon {...DEFAULT_ICON_PROPS} />
       <p
@@ -305,135 +262,35 @@ export function NavigationLink(props: NavigationLinkProps) {
       >
         {label}
       </p>
-      <AnimatePresence initial={false}>
-        {hasChildren && isSidebarOpen && (
-          <motion.button
-            type="button"
-            initial={false}
-            animate={{ rotate: chevronRotation, opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={chevronTransition}
-            className={cn(
-              'shrink-0 p-0.5 -m-0.5 rounded cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
-              !canCollapse && 'pointer-events-none'
-            )}
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              onToggleExpand();
-            }}
-            onMouseDown={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-            }}
-            aria-label={props.isExpanded ? 'Collapse' : 'Expand'}
-            aria-expanded={props.isExpanded}
-          >
-            <CaretRightIcon className="size-4" weight="bold" />
-          </motion.button>
-        )}
-      </AnimatePresence>
+      <ExpandChevron
+        isVisible={!!hasChildren && isSidebarOpen}
+        rotation={chevronRotation}
+        canCollapse={canCollapse}
+        isExpanded={props.isExpanded}
+        transition={chevronTransition}
+        onToggle={onToggleExpand}
+      />
     </button>
   );
 
   return (
     <div className="flex flex-col">
       {parentElement}
-      <AnimatePresence initial={false}>
-        {hasChildren && props.isExpanded && (
-          <motion.div
-            initial={
-              !shouldAnimate ? false : { height: 0, opacity: 0, marginTop: 0 }
-            }
-            animate={{
-              height: 'auto',
-              opacity: 1,
-              marginTop: 4
-            }}
-            exit={{ height: 0, opacity: 0, marginTop: 0 }}
-            transition={expandTransition}
-            className="overflow-hidden"
-          >
-            <motion.div
-              initial={false}
-              animate={{
-                marginInlineStart: isSidebarOpen ? 14 : 0,
-                paddingInlineStart: isSidebarOpen ? 8 : 0,
-                borderInlineStartWidth: isSidebarOpen ? 1 : 0
-              }}
-              transition={innerTransition}
-              className="flex flex-col gap-1 border-s border-border"
-            >
-              <AnimatePresence>
-                {nestedLinks.map((child, index) => {
-                  const ChildIcon = child.icon;
-                  const isChildLinkActive = isPathActive(
-                    currentPathname,
-                    child.href
-                  );
-
-                  return (
-                    <motion.div
-                      key={child.href}
-                      initial={
-                        !shouldAnimate || reduceMotion
-                          ? false
-                          : { opacity: 0, filter: 'blur(2px)' }
-                      }
-                      animate={{ opacity: 1, filter: 'blur(0px)' }}
-                      exit={{ opacity: 0, filter: 'blur(2px)' }}
-                      transition={
-                        reduceMotion
-                          ? { duration: 0, delay: 0 }
-                          : {
-                              duration: !shouldAnimate ? 0 : 0.2,
-                              delay: !shouldAnimate ? 0 : index * 0.03,
-                              ease: [0.25, 0.46, 0.45, 0.94] as const
-                            }
-                      }
-                    >
-                      <Link
-                        to={child.href}
-                        aria-label={isSidebarOpen ? undefined : child.label}
-                        className={cn(
-                          buttonVariants({
-                            variant: isChildLinkActive ? 'secondary' : 'ghost',
-                            size: 'md'
-                          }),
-                          'justify-start rounded-lg overflow-hidden h-[34px] px-2.5'
-                        )}
-                        onMouseDown={(event) =>
-                          handleChildMouseDown(event, child.href)
-                        }
-                        onClick={handleChildClick}
-                        onPointerEnter={() =>
-                          handleChildPointerEnter(child.href)
-                        }
-                      >
-                        <ChildIcon
-                          weight="duotone"
-                          className="size-4 shrink-0"
-                        />
-                        <p
-                          aria-hidden={!isSidebarOpen}
-                          className={cn(
-                            'text-sm font-medium text-start whitespace-nowrap overflow-hidden transition-[opacity,width,margin] duration-300',
-                            isSidebarOpen
-                              ? 'opacity-100 w-full ms-2'
-                              : 'opacity-0 w-0 ms-0'
-                          )}
-                        >
-                          {child.label}
-                        </p>
-                      </Link>
-                    </motion.div>
-                  );
-                })}
-              </AnimatePresence>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {hasChildren && (
+        <NestedLinksList
+          links={nestedLinks}
+          currentPathname={currentPathname}
+          isSidebarOpen={isSidebarOpen}
+          isExpanded={props.isExpanded}
+          shouldAnimate={shouldAnimate}
+          reduceMotion={reduceMotion}
+          expandTransition={expandTransition}
+          innerTransition={innerTransition}
+          onChildMouseDown={handleChildMouseDown}
+          onChildClick={handleChildClick}
+          onChildPointerEnter={handleChildPointerEnter}
+        />
+      )}
     </div>
   );
 }

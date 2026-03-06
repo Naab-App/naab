@@ -106,6 +106,7 @@ export function createPhoneSchema(options: {
   if (isRequired) {
     return z
       .string()
+      .trim()
       .min(1, {
         message: options.requiredMessage ?? options.invalidMessage
       })
@@ -116,13 +117,15 @@ export function createPhoneSchema(options: {
 
   return z
     .string()
+    .trim()
     .optional()
     .refine(
       (value) => {
-        if (!value || value.trim() === '') return true;
+        if (!value) return true;
 
         return validatePhone(value).valid;
       },
       { message: options.invalidMessage }
-    );
+    )
+    .transform((value) => (value === '' ? undefined : value));
 }

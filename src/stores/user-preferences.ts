@@ -33,6 +33,7 @@ interface AppearancePreferences {
   calendarZoom: number;
   languageDetected: boolean;
   useVisits: boolean;
+  alwaysShowNumpad: boolean;
 }
 
 export interface DirtyAppearanceFields {
@@ -87,7 +88,8 @@ const DEFAULT_APPEARANCE: AppearancePreferences = {
   unsavedChangesBehaviour: 'ask',
   calendarZoom: 1,
   languageDetected: false,
-  useVisits: true
+  useVisits: true,
+  alwaysShowNumpad: false
 };
 
 const DEFAULT_DIRTY_FIELDS: DirtyAppearanceFields = {

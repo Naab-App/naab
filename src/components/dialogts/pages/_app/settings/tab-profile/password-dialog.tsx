@@ -14,26 +14,18 @@ import {
   FormLabel,
   FormMessage
 } from '@/components/ui/form';
-import { usePasswordDialog } from '@/hooks/pages/_app/settings/password-dialog';
 import type { ProfileHook } from '@/hooks/pages/_app/settings/profile';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
 
 interface PasswordDialogProps {
   profile: ProfileHook;
-  skipInitialOtp?: boolean;
 }
 
 export function PasswordDialog(props: PasswordDialogProps) {
   const { t } = useTranslation();
   const shouldAutoFocus = canAutoFocus();
   const { profile } = props;
-  const passwordDialog = usePasswordDialog({
-    isOpen: profile.isPasswordDialogOpen,
-    onClose: profile.handleClosePasswordDialog,
-    email: profile.profileData.email,
-    hasPassword: profile.hasPassword,
-    skipInitialOtp: props.skipInitialOtp
-  });
+  const passwordDialog = profile.passwordDialog;
   const dialogKey = profile.hasPassword ? 'changeDialog' : 'setDialog';
   const isBusy =
     passwordDialog.isSendingCode ||
@@ -46,9 +38,9 @@ export function PasswordDialog(props: PasswordDialogProps) {
           key="password-form"
           form={passwordDialog.passwordForm}
           onSubmit={passwordDialog.onPasswordSubmit}
-          className="flex flex-col"
+          className="flex flex-col gap-y-6"
         >
-          <div className="px-6 pb-4 flex flex-col gap-y-4">
+          <div className="grid gap-5 px-6">
             <p className="text-sm text-text-secondary">
               {t('settings.password.passwordStepDescription')}
             </p>
@@ -124,9 +116,9 @@ export function PasswordDialog(props: PasswordDialogProps) {
         key="otp-form"
         form={passwordDialog.otpForm}
         onSubmit={passwordDialog.onOtpSubmit}
-        className="flex flex-col"
+        className="flex flex-col gap-y-6"
       >
-        <div className="px-6 py-4 flex flex-col gap-y-4">
+        <div className="grid gap-5 px-6">
           <p className="text-sm text-text-secondary text-center">
             {t(`settings.password.${dialogKey}.codeSent`, {
               email: profile.profileData.email
@@ -202,7 +194,7 @@ export function PasswordDialog(props: PasswordDialogProps) {
 
   return (
     <DialogWrapper
-      open={profile.isPasswordDialogOpen}
+      open={passwordDialog.isOpen}
       onOpenChange={passwordDialog.handleClose}
       title={t(`settings.password.${dialogKey}.title`)}
       icon={LockKeyIcon}

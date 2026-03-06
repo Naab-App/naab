@@ -1,5 +1,6 @@
 import { memo, useMemo } from 'react';
 import { ClockCounterClockwiseIcon, XIcon } from '@phosphor-icons/react';
+import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
 import {
   Empty,
@@ -98,9 +99,9 @@ export const SidebarCatalogTreatmentHistorySection = memo(
                     >
                       #{item.toothNumber}
                     </Badge>
-                    <span className="text-sm text-text-secondary truncate flex-1">
+                    <TruncateText className="text-sm text-text-secondary flex-1">
                       {item.treatmentName}
-                    </span>
+                    </TruncateText>
                     <span className="text-xs text-text-tertiary tabular-nums shrink-0">
                       {formatCurrency(item.effectivePrice)}
                     </span>

@@ -131,6 +131,11 @@ export function restoreDentistPatientCount(
   }
 }
 
+/**
+ * Uses dentistShareAmount (not full payment) for totalSales because the
+ * dashboard and sales stats are scoped to the logged-in dentist's share.
+ * fullPaymentAmount is only used for totalUnpaid deduction when provided.
+ */
 export async function optimisticallyAdjustSalesStats(
   queryClient: QueryClient,
   dentistShareAmount: number,

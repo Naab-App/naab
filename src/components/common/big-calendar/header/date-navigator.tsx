@@ -24,7 +24,8 @@ export function DateNavigator() {
     locale,
     calendar.rangeDays
   );
-  const showRangeDatePicker = calendar.view === 'range';
+  const showDatePicker =
+    calendar.view === 'range' || calendar.view === 'doctor';
   const simpleDatePicker = useSimpleDatePicker({
     value: calendar.selectedDate,
     onChange: (date) => {
@@ -47,7 +48,7 @@ export function DateNavigator() {
           className="size-9 md:size-10 xl:border-transparent xl:bg-transparent xl:hover:bg-secondary xl:active:bg-secondary-active"
           onClick={calendar.goToPrevious}
         />
-        {showRangeDatePicker ? (
+        {showDatePicker ? (
           <Popover
             open={simpleDatePicker.isOpen}
             onOpenChange={simpleDatePicker.setIsOpen}
@@ -56,13 +57,13 @@ export function DateNavigator() {
               <button
                 type="button"
                 aria-label={t('common.filters.date.selectDate')}
-                className="inline-flex min-w-32 items-center justify-center rounded-lg px-2 py-1 text-base md:text-lg font-medium text-text-primary transition-colors hover:bg-background-elevated focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-border-default"
+                className="cursor-pointer inline-flex min-w-32 items-center justify-center rounded-lg px-2 py-1 text-base md:text-lg font-medium text-text-primary transition-colors hover:bg-background-elevated focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-border-default"
               >
                 {currentRangeText}
               </button>
             </PopoverTrigger>
             <PopoverContent
-              className="w-auto p-0"
+              className="z-[100] w-auto p-0"
               align="center"
               sideOffset={6}
             >

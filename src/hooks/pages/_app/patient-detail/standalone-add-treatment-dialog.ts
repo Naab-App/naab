@@ -9,10 +9,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import {
-  getApiErrorMessage,
-  handleApiError
-} from '@/utils/common/handle-api-error';
+import { handleFormApiError } from '@/utils/common/handle-api-error';
 
 const FORM_DEFAULTS: AddTreatmentDialogFormInputSchema = {
   name: '',
@@ -39,9 +36,7 @@ export function useStandaloneAddTreatmentDialog() {
     reValidateMode: 'onChange'
   });
 
-  const createMutation = api.treatments.hooks.useCreateTreatment({
-    onError: (error) => toast.error(getApiErrorMessage(error))
-  });
+  const createMutation = api.treatments.hooks.useCreateTreatment();
 
   const openCreateDialog = useCallback(() => {
     form.reset(FORM_DEFAULTS);
@@ -52,25 +47,25 @@ export function useStandaloneAddTreatmentDialog() {
     setIsOpen(false);
   }, []);
 
-  const onSubmit = form.handleSubmit((values) => {
-    closeDialog();
-    createMutation.mutate(
-      {
+  const onSubmit = form.handleSubmit(async (values) => {
+    try {
+      await createMutation.mutateAsync({
         name: values.name.trim(),
         price: values.price ?? 0,
         color: values.color.toUpperCase(),
         isActive: true
-      },
-      {
-        onSuccess: () => toast.success(t('treatments.toasts.createSuccess')),
-        onError: (error) => handleApiError(error)
-      }
-    );
+      });
+      toast.success(t('treatments.toasts.createSuccess'));
+      closeDialog();
+    } catch (error) {
+      handleFormApiError(error, form, { name: 'name' as never });
+    }
   });
 
   return {
     isOpen,
     isEditMode: false as const,
+    isSubmitting: createMutation.isPending,
     selectedTreatment: null,
     form,
     openCreateDialog,

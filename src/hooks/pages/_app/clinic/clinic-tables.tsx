@@ -1,10 +1,16 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type { DataTableTabsConfig } from '@/@types/common/data-table';
 import { api } from '@/api';
-import type { Expense, ExpenseQueryParams } from '@/api/expenses/types';
+import type {
+  Expense,
+  ExpenseQueryParams,
+  ExpenseSortBy
+} from '@/api/expenses/types';
 import type {
   DentistEarning,
+  DentistSortBy,
   RecentTransaction,
+  TransactionSortBy,
   TreasuryQueryParams
 } from '@/api/treasury/types';
 import {
@@ -14,9 +20,13 @@ import {
 } from '@phosphor-icons/react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import type { ColumnDef, SortingState } from '@tanstack/react-table';
+import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
+import type { ColumnSortMapping } from '@/hooks/common/sorting';
+import { useServerSort } from '@/hooks/common/sorting';
+import { useDentistEarningsColumns } from '@/hooks/common/table-columns/dentist-earnings-columns';
+import { useRecentTransactionsColumns } from '@/hooks/common/table-columns/recent-transactions-columns';
 import { useServerAdvancedFilters } from '@/hooks/common/use-server-advanced-filters';
 import {
   useClinicDentistFilterFields,
@@ -25,6 +35,27 @@ import {
 } from '@/hooks/pages/_app/clinic/filter-fields';
 import { formatCurrency } from '@/utils/common/currency';
 import { formatDate } from '@/utils/common/date-format';
+
+const CLINIC_DENTIST_SORT_MAPPING: ColumnSortMapping<DentistSortBy> = {
+  dentistName: 'dentistName',
+  commissionRate: 'commissionRate',
+  procedureCount: 'visitCount',
+  totalEarnings: 'totalEarnings'
+};
+
+const CLINIC_TRANSACTION_SORT_MAPPING: ColumnSortMapping<TransactionSortBy> = {
+  invoiceNumber: 'invoiceNumber',
+  totalAmount: 'totalAmount',
+  clinicShare: 'clinicShare',
+  dentistShare: 'dentistShare',
+  receivedAt: 'receivedAt'
+};
+
+const CLINIC_EXPENSE_SORT_MAPPING: ColumnSortMapping<ExpenseSortBy> = {
+  category: 'category',
+  totalAmount: 'totalAmount',
+  createdAt: 'createdAt'
+};
 
 export type ClinicTabFilter = 'top-doctors' | 'transactions' | 'expenses';
 
@@ -79,10 +110,9 @@ export function useClinicTables() {
   const { tab, filters } = useSearch({ from: '/_app/clinic' });
   const tabFilter = toClinicTabFilter(tab);
 
-  const [dentistSorting, setDentistSorting] = useState<SortingState>([]);
-  const [transactionSorting, setTransactionSorting] = useState<SortingState>(
-    []
-  );
+  const dentistSort = useServerSort(CLINIC_DENTIST_SORT_MAPPING);
+  const transactionSort = useServerSort(CLINIC_TRANSACTION_SORT_MAPPING);
+  const expenseSort = useServerSort(CLINIC_EXPENSE_SORT_MAPPING);
 
   const [dentistSearch, setDentistSearch] = useState('');
   const [transactionSearch, setTransactionSearch] = useState('');
@@ -130,18 +160,6 @@ export function useClinicTables() {
     onFiltersChange: tabFilter === 'expenses' ? handleFiltersChange : undefined
   });
 
-  useEffect(() => {
-    if (tab === tabFilter) {
-      return;
-    }
-
-    navigate({
-      to: '/clinic',
-      search: (previousSearch) => ({ ...previousSearch, tab: tabFilter }),
-      replace: true
-    });
-  }, [navigate, tab, tabFilter]);
-
   const summaryQueryParams = useMemo(() => {
     const params: TreasuryQueryParams = {};
     const activeSearch =
@@ -156,6 +174,14 @@ export function useClinicTables() {
     if (activeFilter) {
       params.filter = activeFilter;
     }
+    if (dentistSort.sortParams.sortBy) {
+      params.dentistSortBy = dentistSort.sortParams.sortBy;
+      params.dentistSortOrder = dentistSort.sortParams.sortOrder;
+    }
+    if (transactionSort.sortParams.sortBy) {
+      params.transactionSortBy = transactionSort.sortParams.sortBy;
+      params.transactionSortOrder = transactionSort.sortParams.sortOrder;
+    }
 
     return Object.keys(params).length > 0 ? params : undefined;
   }, [
@@ -163,7 +189,9 @@ export function useClinicTables() {
     dentistSearch,
     transactionSearch,
     dentistServerFilters.serializedFilter,
-    transactionServerFilters.serializedFilter
+    transactionServerFilters.serializedFilter,
+    dentistSort.sortParams,
+    transactionSort.sortParams
   ]);
 
   const expenseQueryParams = useMemo(() => {
@@ -174,9 +202,17 @@ export function useClinicTables() {
     if (expenseServerFilters.serializedFilter) {
       params.filter = expenseServerFilters.serializedFilter;
     }
+    if (expenseSort.sortParams.sortBy) {
+      params.sortBy = expenseSort.sortParams.sortBy;
+      params.sortOrder = expenseSort.sortParams.sortOrder;
+    }
 
     return params;
-  }, [expenseSearch, expenseServerFilters.serializedFilter]);
+  }, [
+    expenseSearch,
+    expenseServerFilters.serializedFilter,
+    expenseSort.sortParams
+  ]);
 
   const summaryQuery = useQuery({
     ...api.treasury.queryOptions.summary(summaryQueryParams),
@@ -188,121 +224,15 @@ export function useClinicTables() {
     placeholderData: keepPreviousData
   });
 
-  const dentistColumns = useMemo<ColumnDef<DentistEarning>[]>(
-    () => [
-      {
-        accessorKey: 'dentistName',
-        header: t('clinic.tables.topDoctors.columns.name'),
-        size: 200,
-        cell: (info) => (
-          <TruncateText className="font-medium text-text-primary">
-            {info.getValue<string>()}
-          </TruncateText>
-        )
-      },
-      {
-        accessorKey: 'commissionRate',
-        header: t('clinic.tables.topDoctors.columns.rate'),
-        size: 100,
-        meta: { align: 'center' },
-        cell: (info) => (
-          <span className="text-text-secondary">
-            {info.getValue<number>()}%
-          </span>
-        )
-      },
-      {
-        accessorKey: 'procedureCount',
-        header: t('clinic.tables.topDoctors.columns.procedures'),
-        size: 120,
-        meta: { align: 'center' },
-        cell: (info) => (
-          <span className="text-text-secondary">{info.getValue<number>()}</span>
-        )
-      },
-      {
-        accessorKey: 'totalEarnings',
-        header: t('clinic.tables.topDoctors.columns.earnings'),
-        size: 150,
-        meta: { align: 'start' },
-        cell: (info) => (
-          <span className="font-medium text-success">
-            {formatCurrency(info.getValue<number>())}
-          </span>
-        )
-      }
-    ],
-    [t]
-  );
+  const dentistColumns = useDentistEarningsColumns({
+    translationPrefix: 'clinic.tables.topDoctors',
+    earningsAlign: 'start'
+  });
 
-  const transactionColumns = useMemo<ColumnDef<RecentTransaction>[]>(
-    () => [
-      {
-        accessorKey: 'invoiceNumber',
-        header: t('clinic.tables.transactions.columns.invoice'),
-        size: 150,
-        cell: (info) => {
-          const transaction = info.row.original;
-
-          return (
-            <div className="flex flex-col min-w-0">
-              <TruncateText className="font-medium text-text-primary">
-                {transaction.invoiceNumber}
-              </TruncateText>
-              <TruncateText className="text-xs text-text-secondary">
-                {transaction.patientName}
-              </TruncateText>
-            </div>
-          );
-        }
-      },
-      {
-        accessorKey: 'totalAmount',
-        header: t('clinic.tables.transactions.columns.total'),
-        size: 120,
-        meta: { align: 'center' },
-        cell: (info) => (
-          <span className="font-medium text-text-primary">
-            {formatCurrency(info.getValue<number>())}
-          </span>
-        )
-      },
-      {
-        accessorKey: 'clinicShare',
-        header: t('clinic.tables.transactions.columns.clinic'),
-        size: 120,
-        meta: { align: 'center' },
-        cell: (info) => (
-          <span className="font-medium text-success">
-            {formatCurrency(info.getValue<number>())}
-          </span>
-        )
-      },
-      {
-        accessorKey: 'dentistShare',
-        header: t('clinic.tables.transactions.columns.dentist'),
-        size: 120,
-        meta: { align: 'center' },
-        cell: (info) => (
-          <span className="text-text-secondary">
-            {formatCurrency(info.getValue<number>())}
-          </span>
-        )
-      },
-      {
-        accessorKey: 'receivedAt',
-        header: t('clinic.tables.transactions.columns.date'),
-        size: 150,
-        meta: { align: 'start' },
-        cell: (info) => (
-          <span className="text-sm text-text-secondary">
-            {formatDate(i18n.language, info.getValue<string>())}
-          </span>
-        )
-      }
-    ],
-    [i18n.language, t]
-  );
+  const transactionColumns = useRecentTransactionsColumns({
+    translationPrefix: 'clinic.tables.transactions',
+    dateAlign: 'start'
+  });
 
   const expenseColumns = useMemo<ColumnDef<Expense>[]>(
     () => [
@@ -441,7 +371,7 @@ export function useClinicTables() {
         to: '/clinic',
         search: (previousSearch) => ({
           ...previousSearch,
-          tab: nextTab,
+          tab: nextTab === DEFAULT_TAB_FILTER ? undefined : nextTab,
           filters: undefined
         })
       });
@@ -464,10 +394,9 @@ export function useClinicTables() {
     dentistsData,
     transactionsData,
     expensesData,
-    dentistSorting,
-    onDentistSortingChange: setDentistSorting,
-    transactionSorting,
-    onTransactionSortingChange: setTransactionSorting,
+    dentistSort,
+    transactionSort,
+    expenseSort,
     dentistAdvancedFilters: dentistServerFilters.advancedFilters,
     onDentistSearchChange: setDentistSearch,
     transactionAdvancedFilters: transactionServerFilters.advancedFilters,

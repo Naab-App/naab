@@ -1,5 +1,6 @@
 import { memo } from 'react';
 import { PencilSimpleIcon } from '@phosphor-icons/react';
+import { TruncateText } from '@/components/common/truncate-text';
 import { cn } from '@/utils/common/cn';
 import { formatCurrency } from '@/utils/common/currency';
 
@@ -34,13 +35,13 @@ export const SidebarCatalogCard = memo(function SidebarCatalogCard(
         style={{ backgroundColor: props.treatment.color }}
       />
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium text-text-primary truncate">
+        <TruncateText as="p" className="text-sm font-medium text-text-primary">
           {props.treatment.name}
-        </p>
+        </TruncateText>
         {props.treatment.code && (
-          <p className="text-xs text-text-tertiary truncate">
+          <TruncateText as="p" className="text-xs text-text-tertiary">
             {props.treatment.code}
-          </p>
+          </TruncateText>
         )}
       </div>
       <div className="flex items-center gap-1.5 shrink-0">

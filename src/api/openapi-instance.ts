@@ -1,5 +1,10 @@
 import type { paths } from '@/@types/generated/api';
 import { appEnv } from '@/config/env';
+import {
+  addSentryBreadcrumb,
+  captureException,
+  trackApiCall
+} from '@/integrations/sentry';
 import { performFullLogout, registerSetLoggingOutGlobal } from '@/lib/logout';
 import createClient from 'openapi-fetch';
 import { useConnectionStore } from '@/stores/connection';
@@ -282,6 +287,17 @@ const customFetch = async (
     credentials: 'include'
   };
 
+  const method = resolveMethod(input, init);
+  const endpoint = extractEndpoint(input);
+  const startTime = performance.now();
+
+  addSentryBreadcrumb({
+    category: 'api',
+    message: `${method} ${endpoint}`,
+    level: 'info',
+    data: { method, endpoint }
+  });
+
   let res: Response;
   try {
     res = await fetch(input, requestInit);
@@ -295,11 +311,18 @@ const customFetch = async (
         'Network error: Unable to connect to server'
       ) as HttpError;
       error.isNetworkError = true;
-      error.endpoint = extractEndpoint(input);
+      error.endpoint = endpoint;
+
+      trackApiCall(method, endpoint, 0, performance.now() - startTime);
+      captureException(error, { method, endpoint });
+
       throw error;
     }
     throw fetchError;
   }
+
+  const durationMs = performance.now() - startTime;
+  trackApiCall(method, endpoint, res.status, durationMs);
 
   const { issue, setIssue } = useConnectionStore.getState();
   if (issue === 'backend-down' || issue === 'rate-limited') {
@@ -327,6 +350,15 @@ const customFetch = async (
 
     if (res.status === 403) {
       httpError.isPermissionError = true;
+    }
+
+    if (res.status >= 500) {
+      captureException(httpError, {
+        method,
+        endpoint,
+        status: res.status,
+        error_code: code
+      });
     }
 
     throw httpError;

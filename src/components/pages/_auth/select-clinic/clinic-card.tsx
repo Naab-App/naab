@@ -16,7 +16,7 @@ interface ClinicCardProps {
 
 export function ClinicCard(props: ClinicCardProps) {
   const { t } = useTranslation();
-  const isDisabled = false;
+  const isDisabled = !props.hasAccess;
 
   return (
     <button
@@ -46,16 +46,19 @@ export function ClinicCard(props: ClinicCardProps) {
           <div className="flex items-center gap-x-2 min-w-0 overflow-hidden">
             <TruncateText
               as="p"
-              className="w-full !max-w-[140px] min-w-0 max-w-full truncate text-text-primary text-sm font-medium"
+              className="!max-w-[140px] max-w-full text-text-primary text-sm font-medium"
             >
               {props.name}
             </TruncateText>
           </div>
-          <p className="text-text-secondary text-xs max-w-[220px] text-start truncate">
+          <TruncateText
+            as="p"
+            className="text-text-secondary text-xs max-w-[220px] text-start"
+          >
             {props.ownerName
               ? t('switchClinic.clinicOwner', { name: props.ownerName })
               : t('switchClinic.noOwner')}
-          </p>
+          </TruncateText>
         </div>
       </div>
       <div className="flex items-center gap-x-2 shrink-0">

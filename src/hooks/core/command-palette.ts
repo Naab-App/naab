@@ -19,11 +19,19 @@ import type {
   CommandPaletteGroup,
   CommandPaletteItem
 } from '@/constants/core/command-palette';
-import { COMMAND_PALETTE_GROUPS } from '@/constants/core/command-palette';
+import {
+  COMMAND_PALETTE_GROUPS,
+  ENTITY_LIST_NAV_ITEMS
+} from '@/constants/core/command-palette';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { useDebounce } from '@/hooks/common/use-debounce';
 import { useDirection } from '@/hooks/common/use-direction';
 import { usePermissions } from '@/hooks/common/use-permissions';
+import {
+  useCommandPaletteEntityList,
+  useGlobalEntitySearch
+} from '@/hooks/core/command-palette-entity-list';
+import type { EntityActionType } from '@/hooks/core/entity-actions';
 import { useDialogsStore } from '@/stores/dialogs/store';
 import {
   type CommandPaletteTranslate,
@@ -122,12 +130,17 @@ export function useCommandPalette() {
 
   const close = useCallback(() => closeDialog('commandPalette'), [closeDialog]);
 
-  const [levelStack, setLevelStack] = useState<CommandPaletteLevelState[]>([
-    ROOT_LEVEL
+  interface LevelStackEntry {
+    level: CommandPaletteLevelState;
+    savedSelectedId?: string;
+  }
+
+  const [levelStack, setLevelStack] = useState<LevelStackEntry[]>([
+    { level: ROOT_LEVEL }
   ]);
   const [selectedId, setSelectedId] = useState<string | undefined>();
 
-  const currentLevel = levelStack[levelStack.length - 1] ?? ROOT_LEVEL;
+  const currentLevel = levelStack[levelStack.length - 1]?.level ?? ROOT_LEVEL;
   const initialAutoOpenQuery = commandPaletteOpenOptions?.initialQuery;
   const autoOpenBypassConsumedRef = useRef(false);
 
@@ -138,8 +151,10 @@ export function useCommandPalette() {
     }
     setLevelStack([
       {
-        ...ROOT_LEVEL,
-        query: initialAutoOpenQuery ?? ''
+        level: {
+          ...ROOT_LEVEL,
+          query: initialAutoOpenQuery ?? ''
+        }
       }
     ]);
     setSelectedId(undefined);
@@ -150,11 +165,13 @@ export function useCommandPalette() {
       updater: (level: CommandPaletteLevelState) => CommandPaletteLevelState
     ) => {
       setLevelStack((prev) => {
-        const existing = prev.length ? prev : [ROOT_LEVEL];
-        const current = existing[existing.length - 1] ?? ROOT_LEVEL;
-        const next = updater(current);
+        const existing = prev.length ? prev : [{ level: ROOT_LEVEL }];
+        const currentEntry = existing[existing.length - 1] ?? {
+          level: ROOT_LEVEL
+        };
+        const next = updater(currentEntry.level);
 
-        return [...existing.slice(0, -1), next];
+        return [...existing.slice(0, -1), { ...currentEntry, level: next }];
       });
     },
     []
@@ -169,17 +186,28 @@ export function useCommandPalette() {
   );
 
   const pushLevel = useCallback((next: CommandPaletteLevelState) => {
-    setLevelStack((prev) => [...prev, next]);
+    setLevelStack((prev) => {
+      const updated = prev.map((entry, i) =>
+        i === prev.length - 1
+          ? { ...entry, savedSelectedId: selectedIdRef.current }
+          : entry
+      );
+
+      return [...updated, { level: next }];
+    });
     setSelectedId(undefined);
   }, []);
 
   const goBack = useCallback(() => {
     setLevelStack((prev) => {
-      if (prev.length <= 1) return prev.length ? prev : [ROOT_LEVEL];
+      if (prev.length <= 1) return prev.length ? prev : [{ level: ROOT_LEVEL }];
 
-      return prev.slice(0, -1);
+      const parentStack = prev.slice(0, -1);
+      const parentEntry = parentStack[parentStack.length - 1];
+      setSelectedId(parentEntry?.savedSelectedId);
+
+      return parentStack;
     });
-    setSelectedId(undefined);
   }, []);
 
   const canGoBack = levelStack.length > 1;
@@ -199,6 +227,13 @@ export function useCommandPalette() {
   const openStaffLevel = useCallback(() => {
     pushLevel({ type: 'staff', query: '' });
   }, [pushLevel]);
+
+  const openEntityListLevel = useCallback(
+    (entityType: EntityActionType) => {
+      pushLevel({ type: 'entityList', entityType, query: '' });
+    },
+    [pushLevel]
+  );
 
   const openPatientTabsLevel = useCallback(
     (params: { patientId: string; patientName: string }) => {
@@ -286,6 +321,16 @@ export function useCommandPalette() {
     enabled:
       shouldGlobalSearch || currentLevel.type === 'staff' || shouldPrefetchStaff
   });
+
+  const entityListLevel =
+    currentLevel.type === 'entityList' ? currentLevel : null;
+  const entityList = useCommandPaletteEntityList(entityListLevel, close);
+
+  const globalEntitySearch = useGlobalEntitySearch(
+    effectiveRootSearch,
+    shouldGlobalSearch && currentLevel.type === 'root',
+    close
+  );
 
   const breadcrumb = useMemo(
     () => getCommandPaletteBreadcrumb(currentLevel, t),
@@ -514,6 +559,17 @@ export function useCommandPalette() {
             return { ...item, onOpenSubLevel: openStaffLevel };
           }
 
+          const entityNavItem = ENTITY_LIST_NAV_ITEMS.find(
+            (n) => n.id === item.id
+          );
+          if (entityNavItem) {
+            return {
+              ...item,
+              onOpenSubLevel: () =>
+                openEntityListLevel(entityNavItem.entityType)
+            };
+          }
+
           return item;
         });
 
@@ -539,7 +595,8 @@ export function useCommandPalette() {
     openPatientsLevel,
     openSalesLevel,
     openSettingsLevel,
-    openStaffLevel
+    openStaffLevel,
+    openEntityListLevel
   ]);
 
   const rawGroups = useMemo<CommandPaletteGroup[]>(() => {
@@ -594,6 +651,10 @@ export function useCommandPalette() {
               items: globalStaffItems
             });
           }
+
+          for (const group of globalEntitySearch.groups) {
+            filteredGroups.push(group);
+          }
         }
 
         return filteredGroups;
@@ -634,6 +695,19 @@ export function useCommandPalette() {
           'commandPalette.groups.staff',
           staffGroupItems
         );
+      case 'entityList': {
+        const navItem = ENTITY_LIST_NAV_ITEMS.find(
+          (n) => n.entityType === currentLevel.entityType
+        );
+        const groupLabelKey =
+          navItem?.groupLabelKey ?? 'commandPalette.groups.navigation';
+
+        return createSingleGroup(
+          `entityList.${currentLevel.entityType}`,
+          groupLabelKey,
+          entityList.items
+        );
+      }
       default:
         return [];
     }
@@ -642,6 +716,8 @@ export function useCommandPalette() {
     canShowGlobalSearch,
     currentLevel,
     deepSearchConfigs,
+    entityList.items,
+    globalEntitySearch.groups,
     globalPatientsItems,
     globalStaffItems,
     patientTabsGroupItems,
@@ -652,14 +728,16 @@ export function useCommandPalette() {
     t
   ]);
 
-  const isPatientsResultsScope =
-    currentLevel.type === 'patients' || shouldGlobalSearch;
-  const isStaffResultsScope =
-    currentLevel.type === 'staff' || shouldGlobalSearch;
+  const isGlobalSearchVisible = canShowGlobalSearch;
 
   const isFetchingVisibleResults =
-    (isPatientsResultsScope && patientsSummaryQuery.isFetching) ||
-    (isStaffResultsScope && staffQuery.isFetching);
+    (currentLevel.type === 'patients' && patientsSummaryQuery.isFetching) ||
+    (currentLevel.type === 'staff' && staffQuery.isFetching) ||
+    (currentLevel.type === 'entityList' && entityList.isFetching) ||
+    (isGlobalSearchVisible &&
+      (patientsSummaryQuery.isFetching ||
+        staffQuery.isFetching ||
+        globalEntitySearch.isFetching));
 
   const isSearchTransitioning =
     (currentLevel.type === 'root' && rootSearchValue !== effectiveRootSearch) ||
@@ -676,11 +754,18 @@ export function useCommandPalette() {
   } | null>(null);
 
   const isWaitingForSearchData =
-    (isPatientsResultsScope &&
+    (currentLevel.type === 'patients' &&
       patientsSearchQuery !== undefined &&
       !patientsSummaryQuery.data &&
       !patientsSummaryQuery.isError) ||
-    (isStaffResultsScope && !staffQuery.data && !staffQuery.isError);
+    (currentLevel.type === 'staff' &&
+      !staffQuery.data &&
+      !staffQuery.isError) ||
+    (isGlobalSearchVisible &&
+      ((patientsSearchQuery !== undefined &&
+        !patientsSummaryQuery.data &&
+        !patientsSummaryQuery.isError) ||
+        (!staffQuery.data && !staffQuery.isError)));
 
   const shouldKeepPreviousResults =
     hasActiveSearchQuery &&
@@ -697,6 +782,8 @@ export function useCommandPalette() {
     switch (currentLevel.type) {
       case 'patientTabs':
         return `patientTabs:${currentLevel.patientId}`;
+      case 'entityList':
+        return `entityList:${currentLevel.entityType}`;
       default:
         return currentLevel.type;
     }
@@ -754,7 +841,11 @@ export function useCommandPalette() {
 
   const hasResults = groups.some((group) => group.items.length > 0);
 
-  const isFetching = patientsSummaryQuery.isFetching || staffQuery.isFetching;
+  const isFetching =
+    patientsSummaryQuery.isFetching ||
+    staffQuery.isFetching ||
+    entityList.isFetching ||
+    globalEntitySearch.isFetching;
 
   const isFetchingNextPage = patientsSummaryQuery.isFetchingNextPage;
 

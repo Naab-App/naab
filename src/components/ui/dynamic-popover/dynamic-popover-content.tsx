@@ -3,243 +3,12 @@ import { createPortal } from 'react-dom';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import { AnimatePresence, motion } from 'motion/react';
 import { Drawer, DrawerContent } from '@/components/ui/drawer';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
+import { useDynamicPopover } from '@/components/ui/dynamic-popover/dynamic-popover-context';
 import { useDirection } from '@/hooks/common/use-direction';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { cn } from '@/utils/common/cn';
 
 type PanelId = string;
-
-interface TriggerEntry {
-  ref: React.RefObject<HTMLElement | null>;
-  index: number;
-}
-
-interface DynamicPopoverState {
-  activePanel: PanelId | null;
-  previousPanel: PanelId | null;
-  direction: number;
-}
-
-type DynamicPopoverAction =
-  | { type: 'OPEN'; panelId: PanelId; direction: number }
-  | { type: 'CLOSE' }
-  | { type: 'TOGGLE'; panelId: PanelId; direction: number };
-
-interface DynamicPopoverContextValue {
-  state: DynamicPopoverState;
-  triggersRef: React.RefObject<Map<PanelId, TriggerEntry>>;
-  open: (panelId: PanelId) => void;
-  close: () => void;
-  toggle: (panelId: PanelId) => void;
-  registerTrigger: (
-    panelId: PanelId,
-    ref: React.RefObject<HTMLElement | null>,
-    index: number
-  ) => void;
-  unregisterTrigger: (panelId: PanelId) => void;
-  isMobile: boolean;
-}
-
-const DynamicPopoverContext =
-  React.createContext<DynamicPopoverContextValue | null>(null);
-
-function useDynamicPopover() {
-  const context = React.useContext(DynamicPopoverContext);
-  if (!context) {
-    throw new Error('useDynamicPopover must be used within DynamicPopover');
-  }
-
-  return context;
-}
-
-function reducer(
-  state: DynamicPopoverState,
-  action: DynamicPopoverAction
-): DynamicPopoverState {
-  switch (action.type) {
-    case 'OPEN':
-      return {
-        activePanel: action.panelId,
-        previousPanel: state.activePanel,
-        direction: action.direction
-      };
-    case 'CLOSE':
-      return {
-        activePanel: null,
-        previousPanel: state.activePanel,
-        direction: state.direction
-      };
-    case 'TOGGLE':
-      if (state.activePanel === action.panelId) {
-        return {
-          activePanel: null,
-          previousPanel: state.activePanel,
-          direction: state.direction
-        };
-      }
-
-      return {
-        activePanel: action.panelId,
-        previousPanel: state.activePanel,
-        direction: action.direction
-      };
-    default:
-      return state;
-  }
-}
-
-function getAnimationDirection(
-  triggers: Map<PanelId, TriggerEntry>,
-  from: PanelId | null,
-  to: PanelId,
-  isRTL: boolean
-): number {
-  if (!from) return 0;
-  const fromEntry = triggers.get(from);
-  const toEntry = triggers.get(to);
-  if (!fromEntry || !toEntry) return 1;
-  const rawDir = toEntry.index > fromEntry.index ? 1 : -1;
-
-  return isRTL ? -rawDir : rawDir;
-}
-
-interface DynamicPopoverProps {
-  children: React.ReactNode;
-  onPanelChange?: (panelId: PanelId | null) => void;
-}
-
-function DynamicPopover(props: DynamicPopoverProps) {
-  const { isMobile } = useBreakpoint();
-  const textDirection = useDirection();
-  const isRTL = textDirection === 'rtl';
-
-  const [state, dispatch] = React.useReducer(reducer, {
-    activePanel: null,
-    previousPanel: null,
-    direction: 0
-  });
-
-  const triggersRef = React.useRef<Map<PanelId, TriggerEntry>>(new Map());
-  const stateRef = React.useRef(state);
-  stateRef.current = state;
-
-  const onPanelChangeRef = React.useRef(props.onPanelChange);
-  onPanelChangeRef.current = props.onPanelChange;
-
-  const open = React.useCallback(
-    (panelId: PanelId) => {
-      const dir = getAnimationDirection(
-        triggersRef.current,
-        stateRef.current.activePanel,
-        panelId,
-        isRTL
-      );
-      dispatch({ type: 'OPEN', panelId, direction: dir });
-      onPanelChangeRef.current?.(panelId);
-    },
-    [isRTL]
-  );
-
-  const close = React.useCallback(() => {
-    (document.activeElement as HTMLElement)?.blur();
-    dispatch({ type: 'CLOSE' });
-    onPanelChangeRef.current?.(null);
-  }, []);
-
-  const toggle = React.useCallback(
-    (panelId: PanelId) => {
-      if (stateRef.current.activePanel === panelId) {
-        close();
-      } else {
-        open(panelId);
-      }
-    },
-    [open, close]
-  );
-
-  const registerTrigger = React.useCallback(
-    (
-      panelId: PanelId,
-      ref: React.RefObject<HTMLElement | null>,
-      index: number
-    ) => {
-      triggersRef.current.set(panelId, { ref, index });
-    },
-    []
-  );
-
-  const unregisterTrigger = React.useCallback((panelId: PanelId) => {
-    triggersRef.current.delete(panelId);
-  }, []);
-
-  const contextValue = React.useMemo<DynamicPopoverContextValue>(
-    () => ({
-      state,
-      triggersRef,
-      open,
-      close,
-      toggle,
-      registerTrigger,
-      unregisterTrigger,
-      isMobile
-    }),
-    [state, open, close, toggle, registerTrigger, unregisterTrigger, isMobile]
-  );
-
-  return (
-    <DynamicPopoverContext.Provider value={contextValue}>
-      {props.children}
-    </DynamicPopoverContext.Provider>
-  );
-}
-
-interface UseDynamicPopoverTriggerResult {
-  ref: React.RefObject<HTMLElement | null>;
-  isActive: boolean;
-  toggle: () => void;
-  triggerProps: {
-    'data-state': 'open' | 'closed';
-    'aria-expanded': boolean;
-    'aria-haspopup': 'dialog';
-  };
-}
-
-function useDynamicPopoverTrigger(
-  panelId: PanelId,
-  index: number
-): UseDynamicPopoverTriggerResult {
-  const {
-    registerTrigger,
-    unregisterTrigger,
-    toggle: contextToggle,
-    state
-  } = useDynamicPopover();
-  const ref = React.useRef<HTMLElement>(null);
-
-  React.useEffect(() => {
-    registerTrigger(panelId, ref, index);
-
-    return () => unregisterTrigger(panelId);
-  }, [panelId, index, registerTrigger, unregisterTrigger]);
-
-  const isActive = state.activePanel === panelId;
-
-  const toggle = React.useCallback(() => {
-    contextToggle(panelId);
-  }, [contextToggle, panelId]);
-
-  const triggerProps = React.useMemo(
-    () => ({
-      'data-state': (isActive ? 'open' : 'closed') as 'open' | 'closed',
-      'aria-expanded': isActive,
-      'aria-haspopup': 'dialog' as const
-    }),
-    [isActive]
-  );
-
-  return { ref, isActive, toggle, triggerProps };
-}
 
 interface DynamicPopoverPanelProps {
   panelId: PanelId;
@@ -247,7 +16,7 @@ interface DynamicPopoverPanelProps {
   className?: string;
 }
 
-function DynamicPopoverPanel(props: DynamicPopoverPanelProps) {
+export function DynamicPopoverPanel(props: DynamicPopoverPanelProps) {
   return <>{props.children}</>;
 }
 
@@ -255,7 +24,7 @@ interface DynamicPopoverCloseProps extends React.ButtonHTMLAttributes<HTMLButton
   asChild?: boolean;
 }
 
-function DynamicPopoverClose(props: DynamicPopoverCloseProps) {
+export function DynamicPopoverClose(props: DynamicPopoverCloseProps) {
   const { close } = useDynamicPopover();
   const onClickRef = React.useRef(props.onClick);
   onClickRef.current = props.onClick;
@@ -295,7 +64,7 @@ interface DynamicPopoverContentProps {
   className?: string;
 }
 
-function DynamicPopoverContent(props: DynamicPopoverContentProps) {
+export function DynamicPopoverContent(props: DynamicPopoverContentProps) {
   const context = useDynamicPopover();
 
   if (context.isMobile) {
@@ -394,8 +163,8 @@ function DynamicPopoverDesktopContent(
   const [position, setPosition] = React.useState({ left: 0, top: 0 });
   const [isLayoutReady, setIsLayoutReady] = React.useState(false);
   const hasBeenMeasured = React.useRef(false);
+  const hasCompletedInitialPlacement = React.useRef(false);
   const resizeRafRef = React.useRef<number | null>(null);
-  const layoutReadyRafRef = React.useRef<number | null>(null);
   const previousActivePanelRef = React.useRef<PanelId | null>(null);
 
   const align = internalProps.props.align ?? 'end';
@@ -468,12 +237,9 @@ function DynamicPopoverDesktopContent(
       return nextPosition;
     });
     if (!isLayoutReady) {
-      if (layoutReadyRafRef.current !== null) {
-        window.cancelAnimationFrame(layoutReadyRafRef.current);
-      }
-      layoutReadyRafRef.current = window.requestAnimationFrame(() => {
-        layoutReadyRafRef.current = null;
-        setIsLayoutReady(true);
+      setIsLayoutReady(true);
+      requestAnimationFrame(() => {
+        hasCompletedInitialPlacement.current = true;
       });
     }
     hasBeenMeasured.current = true;
@@ -499,20 +265,15 @@ function DynamicPopoverDesktopContent(
     });
   }, [state.activePanel, updateLayout]);
 
-  React.useLayoutEffect(() => {
-    if (!state.activePanel) {
-      return;
-    }
-
-    updateLayout();
-    if (!activePanelRef.current) {
-      const retryFrame = window.requestAnimationFrame(() => {
+  const activePanelCallbackRef = React.useCallback(
+    (node: HTMLDivElement | null) => {
+      activePanelRef.current = node;
+      if (node && state.activePanel) {
         updateLayout();
-      });
-
-      return () => window.cancelAnimationFrame(retryFrame);
-    }
-  }, [state.activePanel, updateLayout]);
+      }
+    },
+    [state.activePanel, updateLayout]
+  );
 
   React.useEffect(() => {
     const previousPanel = previousActivePanelRef.current;
@@ -523,14 +284,11 @@ function DynamicPopoverDesktopContent(
       setMeasuredSize(null);
       setPosition({ left: 0, top: 0 });
       hasBeenMeasured.current = false;
+      hasCompletedInitialPlacement.current = false;
       activePanelRef.current = null;
       if (resizeRafRef.current !== null) {
         window.cancelAnimationFrame(resizeRafRef.current);
         resizeRafRef.current = null;
-      }
-      if (layoutReadyRafRef.current !== null) {
-        window.cancelAnimationFrame(layoutReadyRafRef.current);
-        layoutReadyRafRef.current = null;
       }
     } else if (!previousPanel) {
       setIsLayoutReady(false);
@@ -544,10 +302,6 @@ function DynamicPopoverDesktopContent(
       if (resizeRafRef.current !== null) {
         window.cancelAnimationFrame(resizeRafRef.current);
         resizeRafRef.current = null;
-      }
-      if (layoutReadyRafRef.current !== null) {
-        window.cancelAnimationFrame(layoutReadyRafRef.current);
-        layoutReadyRafRef.current = null;
       }
 
       return;
@@ -571,10 +325,6 @@ function DynamicPopoverDesktopContent(
       if (resizeRafRef.current !== null) {
         window.cancelAnimationFrame(resizeRafRef.current);
         resizeRafRef.current = null;
-      }
-      if (layoutReadyRafRef.current !== null) {
-        window.cancelAnimationFrame(layoutReadyRafRef.current);
-        layoutReadyRafRef.current = null;
       }
     };
   }, [isOpen, scheduleLayoutUpdate]);
@@ -674,10 +424,18 @@ function DynamicPopoverDesktopContent(
             y: reduceMotion
               ? INSTANT_TRANSITION
               : { duration: 0.18, ease: CONTENT_TRANSITION.ease },
-            left: isLayoutReady ? CONTENT_TRANSITION : INSTANT_TRANSITION,
-            top: isLayoutReady ? CONTENT_TRANSITION : INSTANT_TRANSITION,
-            width: isLayoutReady ? CONTENT_TRANSITION : INSTANT_TRANSITION,
-            height: isLayoutReady ? CONTENT_TRANSITION : INSTANT_TRANSITION
+            left: hasCompletedInitialPlacement.current
+              ? CONTENT_TRANSITION
+              : INSTANT_TRANSITION,
+            top: hasCompletedInitialPlacement.current
+              ? CONTENT_TRANSITION
+              : INSTANT_TRANSITION,
+            width: hasCompletedInitialPlacement.current
+              ? CONTENT_TRANSITION
+              : INSTANT_TRANSITION,
+            height: hasCompletedInitialPlacement.current
+              ? CONTENT_TRANSITION
+              : INSTANT_TRANSITION
           }}
           style={{
             ...(!shouldAnimateSize ? { width: 'auto', height: 'auto' } : {}),
@@ -692,7 +450,7 @@ function DynamicPopoverDesktopContent(
             >
               <motion.div
                 key={state.activePanel}
-                ref={activePanelRef}
+                ref={activePanelCallbackRef}
                 custom={state.direction}
                 className={activePanelElement.props.className}
                 variants={
@@ -739,23 +497,12 @@ function DynamicPopoverMobileContent(
     >
       <DrawerContent
         side="bottom"
+        fitContent
         showCloseButton={false}
-        className={cn(
-          '!w-full !max-w-none p-0',
-          activePanelElement?.props.className
-        )}
+        className="w-full max-w-none p-0"
       >
         {activePanelElement?.props.children}
       </DrawerContent>
     </Drawer>
   );
 }
-
-export {
-  DynamicPopover,
-  DynamicPopoverClose,
-  DynamicPopoverContent,
-  DynamicPopoverPanel,
-  useDynamicPopover,
-  useDynamicPopoverTrigger
-};

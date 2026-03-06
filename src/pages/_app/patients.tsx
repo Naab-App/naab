@@ -1,15 +1,29 @@
 import { useCallback, useMemo, useState } from 'react';
 import { api } from '@/api';
 import { createEmptyPaginatedResponse } from '@/api/common/api-helpers';
-import type { GetPatientsQueryParams } from '@/api/patients/types';
+import type {
+  GetPatientsQueryParams,
+  PatientSortBy
+} from '@/api/patients/types';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { PatientsTable } from '@/components/pages/_app/patients/patients-table/patients-table';
 import { PERMISSIONS } from '@/constants/core/permissions';
+import type { ColumnSortMapping } from '@/hooks/common/sorting';
+import { useServerSort } from '@/hooks/common/sorting';
 import { usePermissions } from '@/hooks/common/use-permissions';
 import { useServerAdvancedFilters } from '@/hooks/common/use-server-advanced-filters';
 import { usePatients } from '@/hooks/pages/_app/patients';
 import { usePatientFilterFields } from '@/hooks/pages/_app/patients/filter-fields';
+
+const COLUMN_SORT_MAPPING: ColumnSortMapping<PatientSortBy> = {
+  name: 'fullName',
+  phone: 'phone',
+  status: 'status',
+  totalAmount: 'totalInvoiced',
+  totalPaid: 'totalPaid',
+  totalUnpaid: 'totalUnpaid'
+};
 
 function buildPatientsQueryParams(
   tab: string,
@@ -34,6 +48,7 @@ export function PatientsPage() {
   const tabFilter = tab ?? 'all';
   const [search, setSearch] = useState<string>('');
   const patientFilterFields = usePatientFilterFields();
+  const serverSort = useServerSort(COLUMN_SORT_MAPPING);
 
   const handleFiltersChange = useCallback(
     (encoded: string | undefined) => {
@@ -54,15 +69,24 @@ export function PatientsPage() {
     onFiltersChange: handleFiltersChange
   });
 
-  const queryParams = useMemo(
-    () =>
-      buildPatientsQueryParams(
-        tabFilter,
-        search || undefined,
-        serverFilters.serializedFilter
-      ),
-    [tabFilter, search, serverFilters.serializedFilter]
-  );
+  const queryParams = useMemo(() => {
+    const params = buildPatientsQueryParams(
+      tabFilter,
+      search || undefined,
+      serverFilters.serializedFilter
+    );
+    if (serverSort.sortParams.sortBy) {
+      params.sortBy = serverSort.sortParams.sortBy;
+      params.sortOrder = serverSort.sortParams.sortOrder;
+    }
+
+    return params;
+  }, [
+    tabFilter,
+    search,
+    serverFilters.serializedFilter,
+    serverSort.sortParams
+  ]);
 
   const patientsQuery = api.patients.hooks.useGetPatients(queryParams, {
     enabled: canReadPatients
@@ -70,6 +94,7 @@ export function PatientsPage() {
 
   const patients = usePatients({
     patientsData: patientsQuery.data ?? createEmptyPaginatedResponse(),
+    isLoading: patientsQuery.isLoading,
     isFetching: patientsQuery.isFetching
   });
 
@@ -91,6 +116,7 @@ export function PatientsPage() {
       onTabPrefetch={prefetchTabData}
       advancedFilters={serverFilters.advancedFilters}
       onSearchChange={setSearch}
+      serverSort={serverSort}
     />
   );
 }

@@ -1,15 +1,9 @@
 import type { DataTableAction } from '@/@types/common/data-table';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { DisabledTooltipButton } from '@/components/common/disabled-tooltip-button';
+import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger
-} from '@/components/ui/tooltip';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { usePermissions } from '@/hooks/common/use-permissions';
-import { cn } from '@/utils/common/cn';
 
 interface LimitedActionButtonProps {
   action: DataTableAction;
@@ -26,26 +20,14 @@ export function LimitedActionButton(props: LimitedActionButtonProps) {
 
   if (props.action.disabled && props.action.disabledReason) {
     return (
-      <TooltipProvider>
-        <Tooltip>
-          <TooltipTrigger
-            className={cn(
-              buttonVariants({
-                variant: 'primary',
-                size: isMobile ? 'iconMd' : 'lgp',
-                disabled: true
-              }),
-              'cursor-not-allowed pointer-events-auto'
-            )}
-          >
-            {Icon && <Icon weight="regular" className="size-4.5 md:size-5" />}
-            {!isMobile && props.action.label}
-          </TooltipTrigger>
-          <TooltipContent variant="error" className="max-w-xs">
-            {props.action.disabledReason}
-          </TooltipContent>
-        </Tooltip>
-      </TooltipProvider>
+      <DisabledTooltipButton
+        reason={props.action.disabledReason}
+        variant="primary"
+        size={isMobile ? 'iconMd' : 'lgp'}
+      >
+        {Icon && <Icon weight="regular" className="size-4.5 md:size-5" />}
+        {!isMobile && props.action.label}
+      </DisabledTooltipButton>
     );
   }
 

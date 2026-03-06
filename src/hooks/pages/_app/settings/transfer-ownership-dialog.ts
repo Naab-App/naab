@@ -16,11 +16,6 @@ import { handleApiError } from '@/utils/common/handle-api-error';
 
 const RESEND_COOLDOWN_MS = 60_000;
 
-interface UseTransferOwnershipDialogProps {
-  isOpen: boolean;
-  onClose: () => void;
-}
-
 export type TransferOwnershipStep = 'select' | 'password' | 'verify';
 
 const createPasswordSchema = (t: (key: string) => string) =>
@@ -36,12 +31,10 @@ export type TransferOwnershipDialogHook = ReturnType<
   typeof useTransferOwnershipDialog
 >;
 
-export function useTransferOwnershipDialog(
-  props: UseTransferOwnershipDialogProps
-) {
-  const { isOpen, onClose } = props;
+export function useTransferOwnershipDialog() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  const [isOpen, setIsOpen] = useState(false);
 
   const otpFormSchema = useMemo(
     () => createVerifyOtpFormSchema(t, TWO_FACTOR_OTP_LENGTH),
@@ -140,6 +133,14 @@ export function useTransferOwnershipDialog(
     };
   }, [resendAvailableAt]);
 
+  const openDialog = useCallback(() => {
+    setIsOpen(true);
+  }, []);
+
+  const closeDialog = useCallback(() => {
+    setIsOpen(false);
+  }, []);
+
   const sendOtp = useCallback(
     (password: string) => {
       if (!selectedOwnerId) return;
@@ -192,7 +193,7 @@ export function useTransferOwnershipDialog(
   const verifyOtp = useCallback(
     (otp: string) => {
       setIsVerifying(true);
-      onClose();
+      closeDialog();
       confirmTransferMutation.mutate(
         { otp },
         {
@@ -212,7 +213,7 @@ export function useTransferOwnershipDialog(
         }
       );
     },
-    [confirmTransferMutation, onClose, queryClient, t]
+    [closeDialog, confirmTransferMutation, queryClient, t]
   );
 
   const onOtpSubmit = otpForm.handleSubmit((values) => {
@@ -223,10 +224,11 @@ export function useTransferOwnershipDialog(
     if (isSendingCode || isVerifying) {
       return;
     }
-    onClose();
-  }, [isSendingCode, isVerifying, onClose]);
+    closeDialog();
+  }, [closeDialog, isSendingCode, isVerifying]);
 
   return {
+    isOpen,
     step,
     setStep,
     eligibleOwners,
@@ -243,6 +245,8 @@ export function useTransferOwnershipDialog(
     inputRef,
     passwordInputRef,
     otpLength: TWO_FACTOR_OTP_LENGTH,
+    openDialog,
+    closeDialog,
     onPasswordSubmit,
     onResend,
     onOtpSubmit,

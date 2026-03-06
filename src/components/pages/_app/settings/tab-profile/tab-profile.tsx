@@ -133,11 +133,8 @@ export function TabProfile() {
         }}
       />
       <EditNameDialog profile={profile} />
-      <DeleteAccountDialog
-        isOpen={profile.isDeletingAccount}
-        onClose={profile.handleCloseDeleteAccount}
-      />
-      <PasswordDialog profile={profile} skipInitialOtp />
+      <DeleteAccountDialog profile={profile} />
+      <PasswordDialog profile={profile} />
       <TwoFactorDialog profile={profile} />
     </div>
   );

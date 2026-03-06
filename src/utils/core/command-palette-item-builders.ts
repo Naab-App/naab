@@ -10,6 +10,7 @@ import {
 } from '@phosphor-icons/react';
 import type { TFunction } from 'i18next';
 import type { CommandPaletteItem } from '@/constants/core/command-palette';
+import { ENTITY_LIST_NAV_ITEMS } from '@/constants/core/command-palette';
 import type { PatientDetailTab } from '@/hooks/pages/_app/patient-detail';
 import type { InvoiceTabFilter } from '@/hooks/pages/_app/sales/sales-table';
 
@@ -93,6 +94,16 @@ export function getCommandPaletteBreadcrumb(
       return [t('commandPalette.items.sales')];
     case 'staff':
       return [t('commandPalette.items.staff')];
+    case 'entityList': {
+      const navItem = ENTITY_LIST_NAV_ITEMS.find(
+        (item) => item.entityType === currentLevel.entityType
+      );
+      if (navItem) {
+        return [t(navItem.labelKey)];
+      }
+
+      return null;
+    }
     default:
       return null;
   }

@@ -272,9 +272,11 @@ html[data-reduce-motion='true'] .animate-spin {
   padding: 0;
 }
 
-[data-sonner-toaster] [data-close-button]:hover {
-  background: var(--background-elevated);
-  color: var(--text-primary);
+@media (hover: hover) {
+  [data-sonner-toaster] [data-close-button]:hover {
+    background: var(--background-elevated);
+    color: var(--text-primary);
+  }
 }
 
 [data-sonner-toaster] [data-close-button]:focus-visible {

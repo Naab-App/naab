@@ -146,6 +146,61 @@
         setMetaContent('meta[property="og:locale"]', meta.ogLocale);
       })();
     </script>
+    <script>
+      (() => {
+        const NEXT_THEME_STORAGE_KEY = 'dms-theme';
+        const USER_PREFERENCES_STORAGE_KEY = 'user-preferences';
+
+        const isThemeMode = (value) =>
+          value === 'light' || value === 'dark' || value === 'system';
+
+        const readStoredTheme = () => {
+          try {
+            const rawPreferences = localStorage.getItem(
+              USER_PREFERENCES_STORAGE_KEY
+            );
+
+            if (rawPreferences) {
+              const parsedPreferences = JSON.parse(rawPreferences);
+              const storedUserTheme =
+                parsedPreferences?.state?.appearance?.theme ??
+                parsedPreferences?.appearance?.theme;
+
+              if (isThemeMode(storedUserTheme)) {
+                return storedUserTheme;
+              }
+            }
+
+            const storedNextTheme = localStorage.getItem(
+              NEXT_THEME_STORAGE_KEY
+            );
+            if (isThemeMode(storedNextTheme)) {
+              return storedNextTheme;
+            }
+          } catch {
+            return 'light';
+          }
+
+          return 'light';
+        };
+
+        const storedTheme = readStoredTheme();
+        const prefersDark = window.matchMedia(
+          '(prefers-color-scheme: dark)'
+        ).matches;
+        const isDark =
+          storedTheme === 'dark' || (storedTheme === 'system' && prefersDark);
+
+        document.documentElement.classList.toggle('dark', isDark);
+        document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+
+        try {
+          localStorage.setItem(NEXT_THEME_STORAGE_KEY, storedTheme);
+        } catch {
+          return;
+        }
+      })();
+    </script>
 
     <!-- Favicon & Icons -->
     <link rel="icon" href="/favicon.png" />

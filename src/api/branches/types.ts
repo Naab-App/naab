@@ -19,14 +19,23 @@ export type UpdateBranchRequest = NonNullable<
 export type UpdateBranchResponse =
   paths['/api/v1/branches/{branchId}']['patch']['responses']['200']['content']['application/json'];
 
+export type BranchSortBy =
+  | 'name'
+  | 'phone'
+  | 'address'
+  | 'isActive'
+  | 'createdAt';
+
 export type GetBranchesQueryParams = Omit<
   NonNullable<paths['/api/v1/branches']['get']['parameters']['query']>,
-  'isActive' | 'isMain'
+  'isActive' | 'isMain' | 'sortBy' | 'sortOrder'
 > & {
   isActive?: boolean;
   isMain?: boolean;
   search?: string;
   filter?: string;
+  sortBy?: BranchSortBy;
+  sortOrder?: 'asc' | 'desc';
 };
 
 export type BranchesQueryOptions<TData> = Omit<

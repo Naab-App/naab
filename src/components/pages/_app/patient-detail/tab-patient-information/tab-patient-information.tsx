@@ -5,19 +5,14 @@ import {
   UserCircleIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import { LimitedButton } from '@/components/common/limited-button';
 import { UploadAttachmentsDialog } from '@/components/dialogts/pages/_app/patient-detail/tab-patient-information/upload-attachements-dialog/upload-attachments-dialog';
 import { AllergiesSection } from '@/components/pages/_app/patient-detail/tab-patient-information/allergies-section';
 import { AttachmentsSection } from '@/components/pages/_app/patient-detail/tab-patient-information/attachments-section';
 import { GlobalDropOverlay } from '@/components/pages/_app/patient-detail/tab-patient-information/global-drop-overlay';
 import { InformationItemsGrid } from '@/components/pages/_app/patient-detail/tab-patient-information/information-items-grid';
 import { InformationSection } from '@/components/pages/_app/patient-detail/tab-patient-information/information-section';
-import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger
-} from '@/components/ui/tooltip';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { useTabPatientInformationPage } from '@/hooks/pages/_app/patient-detail/tab-patient-information';
 
@@ -31,6 +26,13 @@ export function TabPatientInformation(props: TabPatientInformationProps) {
     patientDetail: props.patientDetail
   });
   const sections = page.sections;
+  const isUploadActionDisabled =
+    !page.canUploadAttachments || page.isStorageFull;
+  const uploadDisabledReason = !page.canUploadAttachments
+    ? t('errors.permissionDenied')
+    : page.isStorageFull
+      ? (page.storageLimit.message ?? null)
+      : null;
 
   return (
     <>
@@ -82,59 +84,17 @@ export function TabPatientInformation(props: TabPatientInformationProps) {
               title={sections.attachments.title}
               action={
                 page.patientAttachments.attachments.length > 0 ? (
-                  !page.canUploadAttachments ? (
-                    <Tooltip>
-                      <TooltipTrigger
-                        render={
-                          <span>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              disabled
-                              className="gap-1.5"
-                            >
-                              <PlusIcon className="size-4" weight="bold" />
-                              {t('patientDetail.attachments.uploadButton')}
-                            </Button>
-                          </span>
-                        }
-                      />
-                      <TooltipContent variant="error" className="max-w-xs">
-                        {t('errors.permissionDenied')}
-                      </TooltipContent>
-                    </Tooltip>
-                  ) : page.isStorageFull ? (
-                    <Tooltip>
-                      <TooltipTrigger
-                        render={
-                          <span>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              disabled
-                              className="gap-1.5"
-                            >
-                              <PlusIcon className="size-4" weight="bold" />
-                              {t('patientDetail.attachments.uploadButton')}
-                            </Button>
-                          </span>
-                        }
-                      />
-                      <TooltipContent variant="error" className="max-w-xs">
-                        {page.storageLimit.message}
-                      </TooltipContent>
-                    </Tooltip>
-                  ) : (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={page.openUploadDialog}
-                      className="gap-1.5"
-                    >
-                      <PlusIcon className="size-4" weight="bold" />
-                      {t('patientDetail.attachments.uploadButton')}
-                    </Button>
-                  )
+                  <LimitedButton
+                    variant="outline"
+                    size="sm"
+                    onClick={page.openUploadDialog}
+                    className="gap-1.5"
+                    disabled={isUploadActionDisabled}
+                    disabledReason={uploadDisabledReason}
+                  >
+                    <PlusIcon className="size-4" weight="bold" />
+                    {t('patientDetail.attachments.uploadButton')}
+                  </LimitedButton>
                 ) : undefined
               }
             />

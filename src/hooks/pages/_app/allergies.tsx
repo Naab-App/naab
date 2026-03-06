@@ -23,6 +23,7 @@ import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/use-permissions';
+import { useEntityActions } from '@/hooks/core/entity-actions';
 import {
   getApiErrorMessage,
   handleApiError
@@ -37,6 +38,7 @@ export interface AllergyRow {
 
 interface UseAllergiesOptions {
   allergiesData: AllergyResponse[];
+  isLoading?: boolean;
   isFetching?: boolean;
   tabFilter?: AllergyTabFilter;
   onTabFilterChange?: (value: AllergyTabFilter) => void;
@@ -47,10 +49,20 @@ function createAllergyFormSchema(t: (key: string) => string) {
     name: z
       .string()
       .trim()
-      .min(1, t('allergies.addAllergyDialog.nameLabel'))
-      .max(100),
+      .min(1, {
+        message: t('allergies.addAllergyDialog.validation.nameRequired')
+      })
+      .max(100, {
+        message: t('allergies.addAllergyDialog.validation.nameMax')
+      }),
     dangerLevel: z.enum(['danger', 'normal']),
-    description: z.string().max(500).optional().nullable()
+    description: z
+      .string()
+      .max(500, {
+        message: t('allergies.addAllergyDialog.validation.descriptionMax')
+      })
+      .optional()
+      .nullable()
   });
 }
 
@@ -372,6 +384,15 @@ export function useAllergies(options: UseAllergiesOptions) {
     confirm: confirmDelete
   };
 
+  const entityActions = useEntityActions('allergies');
+
+  const handleRowHover = useCallback(
+    (allergy: AllergyRow) => {
+      entityActions.prefetch({ id: allergy.id, name: allergy.name });
+    },
+    [entityActions]
+  );
+
   return {
     columns,
     data,
@@ -379,10 +400,12 @@ export function useAllergies(options: UseAllergiesOptions) {
     action,
     rowActions,
     labels,
+    isLoading: options.isLoading ?? false,
     isFetching: options.isFetching ?? false,
     tabFilter: options.tabFilter ?? 'all',
     handleTabFilterChange: options.onTabFilterChange,
     handleRowClick: canUpdateAllergies ? handleRowClick : undefined,
+    handleRowHover,
     allergyDialog: allergyDialogState,
     deleteDialog: deleteDialogState
   };

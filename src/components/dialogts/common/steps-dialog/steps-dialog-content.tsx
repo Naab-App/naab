@@ -256,7 +256,7 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
                     data-slot="steps-dialog-title"
                     className="min-w-0 flex-1 truncate text-lg leading-[1.5] font-medium text-start"
                   >
-                    <TruncateText className="w-full min-w-0 max-w-full">
+                    <TruncateText className="min-w-0 max-w-full">
                       {effectiveConfig.title}
                     </TruncateText>
                   </DialogPrimitive.Title>

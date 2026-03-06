@@ -1,4 +1,4 @@
-import type { QueryClient } from '@tanstack/react-query';
+import type { InfiniteData, QueryClient } from '@tanstack/react-query';
 import type { OptimisticContext } from '../common/cache-utils-factory';
 import { createCacheUtils } from '../common/cache-utils-factory';
 import { treasuryKeys } from '../treasury/keys';
@@ -57,7 +57,10 @@ const cacheUtils = createCacheUtils<
     updatedAt: new Date().toISOString()
   }),
   summary: {
-    keys: { summaries: dentistsKeys.summaries },
+    keys: {
+      summaries: dentistsKeys.summaries,
+      infiniteSummaries: dentistsKeys.infiniteSummaries
+    },
     createOptimisticSummary: (newDentist, tempId) => ({
       id: tempId ?? crypto.randomUUID(),
       memberId: newDentist.memberId,
@@ -118,6 +121,23 @@ export function setCreatedDentistIdFromResponse(
         data: old.data.map((dentist) =>
           dentist.id === tempId ? { ...dentist, id: serverId } : dentist
         )
+      };
+    }
+  );
+
+  queryClient.setQueriesData<InfiniteData<DentistSummaryListResponse>>(
+    { queryKey: dentistsKeys.infiniteSummaries() },
+    (old) => {
+      if (!old?.pages?.length) return old;
+
+      return {
+        ...old,
+        pages: old.pages.map((page) => ({
+          ...page,
+          data: page.data.map((dentist) =>
+            dentist.id === tempId ? { ...dentist, id: serverId } : dentist
+          )
+        }))
       };
     }
   );

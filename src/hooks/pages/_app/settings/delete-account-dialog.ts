@@ -12,25 +12,21 @@ import { handleApiError } from '@/utils/common/handle-api-error';
 
 export type DeleteAccountDialogHook = ReturnType<typeof useDeleteAccountDialog>;
 
-interface DeleteAccountDialogOptions {
-  isOpen: boolean;
-  onClose: () => void;
-}
-
-export function useDeleteAccountDialog(options: DeleteAccountDialogOptions) {
+export function useDeleteAccountDialog() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const setLoggingOut = useAuthStore((state) => state.setLoggingOut);
+  const [isOpen, setIsOpen] = useState(false);
   const [confirmationEmail, setConfirmationEmail] = useState('');
   const [selectedOwnerId, setSelectedOwnerId] = useState<string | null>(null);
   const session = useSession();
   const userEmail = session.data?.user?.email ?? '';
   const ownedClinicsQuery = api.accountDeletion.hooks.useGetOwnedClinics({
-    enabled: options.isOpen
+    enabled: isOpen
   });
   const eligibleOwnersQuery = api.accountDeletion.hooks.useGetEligibleOwners({
-    enabled: options.isOpen
+    enabled: isOpen
   });
   const initiateDeletionMutation =
     api.accountDeletion.hooks.useInitiateAccountDeletion();
@@ -41,14 +37,20 @@ export function useDeleteAccountDialog(options: DeleteAccountDialogOptions) {
     ownedClinicsQuery.isLoading || eligibleOwnersQuery.isLoading;
 
   useEffect(() => {
-    if (!options.isOpen) return;
+    if (!isOpen) return;
     setConfirmationEmail('');
     setSelectedOwnerId(null);
-  }, [options.isOpen]);
+  }, [isOpen]);
 
-  const handleClose = useCallback(() => {
-    options.onClose();
-  }, [options]);
+  const openDialog = useCallback(() => {
+    setIsOpen(true);
+  }, []);
+
+  const closeDialog = useCallback(() => {
+    setIsOpen(false);
+  }, []);
+
+  const handleClose = closeDialog;
   const handleConfirmationEmailChange = useCallback((value: string) => {
     setConfirmationEmail(value);
   }, []);
@@ -56,7 +58,7 @@ export function useDeleteAccountDialog(options: DeleteAccountDialogOptions) {
     setSelectedOwnerId(ownerId);
   }, []);
   const handleDelete = useCallback(() => {
-    options.onClose();
+    closeDialog();
     initiateDeletionMutation.mutate(
       {
         confirmEmail: confirmationEmail,
@@ -87,10 +89,10 @@ export function useDeleteAccountDialog(options: DeleteAccountDialogOptions) {
       }
     );
   }, [
-    options,
     initiateDeletionMutation,
     confirmationEmail,
     selectedOwnerId,
+    closeDialog,
     setLoggingOut,
     t,
     queryClient,
@@ -101,12 +103,15 @@ export function useDeleteAccountDialog(options: DeleteAccountDialogOptions) {
   const canDelete = isEmailConfirmationValid && !isDeleting && !isLoadingData;
 
   return {
+    isOpen,
     confirmationEmail,
     selectedOwnerId,
     userEmail,
     isOwner,
     eligibleOwners,
     isLoadingData,
+    openDialog,
+    closeDialog,
     handleConfirmationEmailChange,
     handleOwnerSelect,
     handleClose,

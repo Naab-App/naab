@@ -5,7 +5,8 @@ export const stockSearchSchema = z.object({
   category: z.string().optional(),
   vendor: z.string().optional(),
   branchId: z.string().uuid().optional(),
-  filters: z.string().optional()
+  filters: z.string().optional(),
+  highlightId: z.string().optional()
 });
 
 export type StockSearch = z.infer<typeof stockSearchSchema>;

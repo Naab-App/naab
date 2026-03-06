@@ -25,7 +25,7 @@ export function SendSmsDialog() {
       onConfirm={sendSms.handleSend}
       maxWidth="md:max-w-[560px]"
     >
-      <div className="flex flex-col gap-4 px-6 py-1">
+      <div className="flex flex-col gap-4 px-6">
         <VariableTextarea
           value={sendSms.message}
           onChange={sendSms.setMessage}

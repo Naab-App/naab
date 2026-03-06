@@ -22,13 +22,24 @@ export type UpdateTreatmentRequest = NonNullable<
 export type UpdateTreatmentResponse =
   paths['/api/v1/treatments/{treatmentId}']['patch']['responses']['200']['content']['application/json'];
 
+export type TreatmentSortBy =
+  | 'name'
+  | 'code'
+  | 'isActive'
+  | 'price'
+  | 'sortOrder'
+  | 'createdAt'
+  | 'updatedAt';
+
 export type GetTreatmentsQueryParams = Omit<
   NonNullable<paths['/api/v1/treatments']['get']['parameters']['query']>,
-  'isActive'
+  'isActive' | 'sortBy' | 'sortOrder'
 > & {
   isActive?: boolean;
   search?: string;
   filter?: string;
+  sortBy?: TreatmentSortBy;
+  sortOrder?: 'asc' | 'desc';
 };
 
 export type GetTreatmentsSummaryQueryParams =

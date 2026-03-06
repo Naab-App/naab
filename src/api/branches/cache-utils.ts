@@ -1,6 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 import type { OptimisticContext } from '../common/cache-utils-factory';
 import { createCacheUtils } from '../common/cache-utils-factory';
+import { dashboardKeys } from '../dashboard/keys';
 import { branchesKeys } from './keys';
 import type {
   BranchListResponse,
@@ -52,7 +53,10 @@ export const onMutateUpdateBranch = cacheUtils.onMutateUpdate;
 export const onErrorBranch = cacheUtils.onError;
 export const setCreatedBranchFromResponse = cacheUtils.setCreatedFromResponse;
 
-/** No-op: optimistic updates are sufficient, never invalidate branches list */
-export function onSettledBranch(_queryClient: QueryClient, _id?: string): void {
-  // Intentionally empty - list is already optimistic
+export function onSettledBranch(queryClient: QueryClient, id?: string): void {
+  queryClient.invalidateQueries({ queryKey: branchesKeys.lists() });
+  if (id) {
+    queryClient.invalidateQueries({ queryKey: branchesKeys.detail(id) });
+  }
+  queryClient.invalidateQueries({ queryKey: dashboardKeys.stockOverview() });
 }

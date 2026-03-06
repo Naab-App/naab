@@ -1,11 +1,6 @@
+import { DisabledTooltipButton } from '@/components/common/disabled-tooltip-button';
 import type { ButtonProps } from '@/components/ui/button';
-import { Button, buttonVariants } from '@/components/ui/button';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger
-} from '@/components/ui/tooltip';
-import { cn } from '@/utils/common/cn';
+import { Button } from '@/components/ui/button';
 
 interface LimitedButtonProps extends ButtonProps {
   disabledReason?: string | null;
@@ -17,24 +12,17 @@ export function LimitedButton(props: LimitedButtonProps) {
   const isDisabledWithReason = disabled && !!disabledReason;
   if (isDisabledWithReason) {
     return (
-      <Tooltip>
-        <TooltipTrigger
-          className={cn(
-            buttonVariants({
-              variant: props.variant ?? 'primary',
-              size: props.size ?? 'lg',
-              disabled: true
-            }),
-            'cursor-not-allowed pointer-events-auto',
-            className
-          )}
-        >
-          {children}
-        </TooltipTrigger>
-        <TooltipContent variant="error" className="max-w-xs">
-          {disabledReason}
-        </TooltipContent>
-      </Tooltip>
+      <DisabledTooltipButton
+        reason={disabledReason}
+        className={className}
+        variant={props.variant}
+        size={props.size}
+        layout={props.layout}
+        weight={props.weight}
+        roundness={props.roundness}
+      >
+        {children}
+      </DisabledTooltipButton>
     );
   }
 

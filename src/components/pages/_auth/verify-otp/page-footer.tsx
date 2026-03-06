@@ -28,7 +28,7 @@ export function PageFooter(props: PageFooterProps) {
         {buttonText}
       </Button>
       <div className="flex items-center justify-center text-sm text-text-tertiary">
-        {!verifyOtp.hasEmail ? (
+        {!verifyOtp.canResend ? (
           <span>{t('verifyOtp.pageFooter.resendUnavailable')}</span>
         ) : verifyOtp.isResendCooldownActive && verifyOtp.resendAvailableAt ? (
           <span className="flex items-center gap-x-1">

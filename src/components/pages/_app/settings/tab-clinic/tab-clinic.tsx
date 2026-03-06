@@ -68,10 +68,7 @@ export function TabClinic() {
         />
       )}
       <EditClinicNameDialog clinic={clinic} />
-      <TransferOwnershipDialog
-        isOpen={clinic.isTransferringOwnership}
-        onClose={clinic.handleCloseTransferOwnership}
-      />
+      <TransferOwnershipDialog clinic={clinic} />
       {SHOW_PRICE_CONVERSION && (
         <CurrencyConversionDialog currencyConversion={currencyConversion} />
       )}

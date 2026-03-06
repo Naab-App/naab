@@ -1,3 +1,4 @@
+import { sentryVitePlugin } from '@sentry/vite-plugin';
 import tailwindcss from '@tailwindcss/vite';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import viteReact from '@vitejs/plugin-react';
@@ -20,6 +21,11 @@ export default defineConfig(({ mode }) => {
     .update(buildHashSource)
     .digest('hex')
     .slice(0, 8);
+
+  const sentryAuthToken = env.SENTRY_AUTH_TOKEN;
+  const sentryOrg = env.SENTRY_ORG;
+  const sentryProject = env.SENTRY_PROJECT;
+  const isSentryConfigured = sentryAuthToken && sentryOrg && sentryProject;
 
   return {
     define: {
@@ -89,7 +95,23 @@ export default defineConfig(({ mode }) => {
             }
           ]
         }
-      })
+      }),
+      ...(isSentryConfigured
+        ? [
+            sentryVitePlugin({
+              org: sentryOrg,
+              project: sentryProject,
+              authToken: sentryAuthToken,
+              release: {
+                name: `naab-fe@${buildHash}`
+              },
+              sourcemaps: {
+                filesToDeleteAfterUpload: ['./dist/**/*.map']
+              },
+              telemetry: false
+            })
+          ]
+        : [])
     ],
     server: {
       host: true,
@@ -112,6 +134,7 @@ export default defineConfig(({ mode }) => {
     build: {
       target: 'esnext',
       minify: 'esbuild',
+      sourcemap: isSentryConfigured ? 'hidden' : false,
       rollupOptions: {
         output: {
           manualChunks: {
@@ -121,7 +144,8 @@ export default defineConfig(({ mode }) => {
               '@tanstack/react-table'
             ],
             'vendor-ui': ['radix-ui', 'motion'],
-            'vendor-charts': ['recharts']
+            'vendor-charts': ['recharts'],
+            'vendor-sentry': ['@sentry/react']
           }
         }
       },

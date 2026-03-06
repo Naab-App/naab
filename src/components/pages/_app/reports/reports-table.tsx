@@ -1,8 +1,13 @@
 import { DataTablePage } from '@/components/common/data-table/data-table-page';
+import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import type { ReportsTableHook } from '@/hooks/pages/_app/reports/reports-table';
+
+const EMPTY_SORT_MAPPING: ColumnSortMapping = {};
 
 interface ReportsTableProps {
   reportsTable: ReportsTableHook;
+  highlightedRowId?: string;
+  onHighlightHandled?: () => void;
   onTabPrefetch?: (
     value: Parameters<ReportsTableHook['handleTabFilterChange']>[0]
   ) => Promise<void>;
@@ -25,6 +30,11 @@ export function ReportsTable(props: ReportsTableProps) {
       tabFilter={props.reportsTable.tabFilter}
       onTabFilterChange={props.reportsTable.handleTabFilterChange}
       onTabPrefetch={props.onTabPrefetch}
+      highlightedRowId={props.highlightedRowId}
+      onHighlightHandled={props.onHighlightHandled}
+      searchResetToken={props.highlightedRowId}
+      getRowId={(row) => row.id}
+      columnSortMapping={EMPTY_SORT_MAPPING}
       serverSideTabs
     />
   );

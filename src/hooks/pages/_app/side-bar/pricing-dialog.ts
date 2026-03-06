@@ -3,6 +3,7 @@ import { api } from '@/api';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useSubscription } from '@/hooks/common/use-subscription';
+import { getApiErrorMessage } from '@/utils/common/handle-api-error';
 
 export interface PricingPlanFeature {
   textKey: string;
@@ -168,11 +169,7 @@ export function usePricingDialog(initialOpen = false): PricingDialogHook {
             }
           },
           onError: (error) => {
-            const errorMessage =
-              error instanceof Error
-                ? error.message
-                : t('errors.checkoutSessionFailed');
-            toast.error(errorMessage);
+            toast.error(getApiErrorMessage(error));
             setSelectedPlanId(null);
             setIsUpgrading(false);
           }

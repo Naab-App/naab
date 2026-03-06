@@ -48,7 +48,7 @@ export function PatientAllergySelector(props: PatientAllergySelectorProps) {
             >
               <TruncateText
                 as="span"
-                className="w-full min-w-0 max-w-[120px] sm:max-w-[180px]"
+                className="min-w-0 max-w-[120px] sm:max-w-[180px]"
               >
                 {allergy.name}
               </TruncateText>

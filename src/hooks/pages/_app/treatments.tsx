@@ -29,11 +29,9 @@ import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/use-permissions';
+import { useEntityActions } from '@/hooks/core/entity-actions';
 import { formatCurrency, parseNumeric } from '@/utils/common/currency';
-import {
-  getApiErrorMessage,
-  handleApiError
-} from '@/utils/common/handle-api-error';
+import { handleFormApiError } from '@/utils/common/handle-api-error';
 
 export type TreatmentStatus = 'active' | 'inactive';
 
@@ -48,6 +46,7 @@ interface TreatmentRow {
 
 interface UseTreatmentsOptions {
   treatmentsData: TreatmentListResponse;
+  isLoading?: boolean;
   isFetching?: boolean;
   tabFilter?: TreatmentTabFilter;
   onTabFilterChange?: (value: TreatmentTabFilter) => void;
@@ -56,6 +55,7 @@ interface UseTreatmentsOptions {
 interface TreatmentDialogState {
   isOpen: boolean;
   isEditMode: boolean;
+  isSubmitting: boolean;
   selectedTreatment: TreatmentRow | null;
   form: UseFormReturn<
     AddTreatmentDialogFormInputSchema,
@@ -155,17 +155,8 @@ export function useTreatments(options: UseTreatmentsOptions) {
     reValidateMode: 'onChange'
   });
 
-  const createTreatmentMutation = api.treatments.hooks.useCreateTreatment({
-    onError: (error) => {
-      toast.error(getApiErrorMessage(error));
-    }
-  });
-
-  const updateTreatmentMutation = api.treatments.hooks.useUpdateTreatment({
-    onError: (error) => {
-      toast.error(getApiErrorMessage(error));
-    }
-  });
+  const createTreatmentMutation = api.treatments.hooks.useCreateTreatment();
+  const updateTreatmentMutation = api.treatments.hooks.useUpdateTreatment();
 
   const openCreateDialog = useCallback(() => {
     setSelectedTreatment(null);
@@ -186,7 +177,10 @@ export function useTreatments(options: UseTreatmentsOptions) {
     setIsDialogOpen(false);
   }, []);
 
-  const onSubmit = form.handleSubmit((values) => {
+  const isSubmitting =
+    createTreatmentMutation.isPending || updateTreatmentMutation.isPending;
+
+  const onSubmit = form.handleSubmit(async (values) => {
     const payload = {
       name: values.name.trim(),
       price: values.price ?? 0,
@@ -194,21 +188,20 @@ export function useTreatments(options: UseTreatmentsOptions) {
       isActive: selectedTreatment ? values.isActive : true
     };
 
-    closeDialog();
-
-    if (selectedTreatment) {
-      updateTreatmentMutation.mutate(
-        { treatmentId: selectedTreatment.id, body: payload },
-        {
-          onSuccess: () => toast.success(t('treatments.toasts.updateSuccess')),
-          onError: (error) => handleApiError(error)
-        }
-      );
-    } else {
-      createTreatmentMutation.mutate(payload, {
-        onSuccess: () => toast.success(t('treatments.toasts.createSuccess')),
-        onError: (error) => handleApiError(error)
-      });
+    try {
+      if (selectedTreatment) {
+        await updateTreatmentMutation.mutateAsync({
+          treatmentId: selectedTreatment.id,
+          body: payload
+        });
+        toast.success(t('treatments.toasts.updateSuccess'));
+      } else {
+        await createTreatmentMutation.mutateAsync(payload);
+        toast.success(t('treatments.toasts.createSuccess'));
+      }
+      closeDialog();
+    } catch (error) {
+      handleFormApiError(error, form, { name: 'name' as never });
     }
   });
 
@@ -303,20 +296,6 @@ export function useTreatments(options: UseTreatmentsOptions) {
     ]
   };
 
-  const customFilterFn = useCallback(
-    (item: TreatmentRow, filterValue: string) => {
-      if (filterValue === 'active') {
-        return item.isActive;
-      }
-      if (filterValue === 'inactive') {
-        return !item.isActive;
-      }
-
-      return true;
-    },
-    []
-  );
-
   const action: DataTableAction | null = canUpdateTreatments
     ? {
         label: t('treatments.action.addTreatment'),
@@ -370,6 +349,7 @@ export function useTreatments(options: UseTreatmentsOptions) {
   const dialogState: TreatmentDialogState = {
     isOpen: isDialogOpen,
     isEditMode: selectedTreatment !== null,
+    isSubmitting,
     selectedTreatment,
     form,
     openCreateDialog,
@@ -378,6 +358,15 @@ export function useTreatments(options: UseTreatmentsOptions) {
     onSubmit
   };
 
+  const entityActions = useEntityActions('treatments');
+
+  const handleRowHover = useCallback(
+    (treatment: TreatmentRow) => {
+      entityActions.prefetch({ id: treatment.id, name: treatment.name });
+    },
+    [entityActions]
+  );
+
   return {
     columns,
     data,
@@ -385,12 +374,13 @@ export function useTreatments(options: UseTreatmentsOptions) {
     action,
     rowActions,
     labels,
-    customFilterFn,
+    isLoading: options.isLoading ?? false,
     isFetching: options.isFetching ?? false,
     tabFilter: options.tabFilter ?? 'all',
     handleTabFilterChange: options.onTabFilterChange,
     handleRowClick:
       canReadTreatments && canUpdateTreatments ? handleRowClick : undefined,
+    handleRowHover,
     addTreatmentDialog: dialogState
   };
 }

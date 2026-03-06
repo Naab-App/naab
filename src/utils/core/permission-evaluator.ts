@@ -16,12 +16,18 @@ export function hasPermission(
     return false;
   }
 
-  const permissions = permissionsData.permissions as string[];
+  if (permissionsData.isOwner) {
+    return true;
+  }
 
-  return Boolean(
-    permissionsData.isOwner ||
+  const permissions = permissionsData.permissions;
+  if (!Array.isArray(permissions)) {
+    return false;
+  }
+
+  return (
     permissions.includes(permission) ||
-    permissions.includes(OWNER_WILDCARD)
+    (permissions as string[]).includes(OWNER_WILDCARD)
   );
 }
 

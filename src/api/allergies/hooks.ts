@@ -5,6 +5,7 @@ import {
   useQueryClient
 } from '@tanstack/react-query';
 import { GC_TIME, STALE_TIME } from '../common/constants';
+import { patientsKeys } from '../patients/keys';
 import {
   type AllergyOptimisticContext,
   type PatientAllergyOptimisticContext,
@@ -92,6 +93,18 @@ export const hooks = {
       },
       onSettled: (data, error, variables, context, mutationContext) => {
         queryClient.invalidateQueries({ queryKey: allergiesKeys.lists() });
+        queryClient.invalidateQueries({
+          queryKey: allergiesKeys.patientAllergies(),
+          exact: false
+        });
+        queryClient.invalidateQueries({
+          queryKey: patientsKeys.lists(),
+          exact: false
+        });
+        queryClient.invalidateQueries({
+          queryKey: patientsKeys.details(),
+          exact: false
+        });
         options?.onSettled?.(data, error, variables, context, mutationContext);
       }
     });
@@ -153,6 +166,18 @@ export const hooks = {
       },
       onSettled: (data, error, allergyId, context, mutationContext) => {
         queryClient.invalidateQueries({ queryKey: allergiesKeys.lists() });
+        queryClient.invalidateQueries({
+          queryKey: allergiesKeys.patientAllergies(),
+          exact: false
+        });
+        queryClient.invalidateQueries({
+          queryKey: patientsKeys.lists(),
+          exact: false
+        });
+        queryClient.invalidateQueries({
+          queryKey: patientsKeys.details(),
+          exact: false
+        });
         options?.onSettled?.(data, error, allergyId, context, mutationContext);
       }
     });

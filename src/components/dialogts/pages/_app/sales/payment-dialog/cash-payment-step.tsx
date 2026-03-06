@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useCashPaymentStep } from '@/hooks/pages/_app/sales/cash-payment-step';
 import type { UsePaymentDialogHook } from '@/hooks/pages/_app/sales/payment-dialog';
+import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { formatCurrency } from '@/utils/common/currency';
 
 interface CashPaymentStepProps {
@@ -20,6 +21,9 @@ export function CashPaymentStep(props: CashPaymentStepProps) {
   const { t } = useTranslation();
   const { isMobile } = useBreakpoint();
   const { goNext } = useStepsDialog();
+  const alwaysShowNumpad = useUserPreferencesStore(
+    (state) => state.appearance.alwaysShowNumpad
+  );
 
   const cashPaymentStep = useCashPaymentStep({
     paymentDialog: props.paymentDialog
@@ -98,7 +102,7 @@ export function CashPaymentStep(props: CashPaymentStepProps) {
           </div>
         </div>
         <Numpad
-          className="xl:hidden mt-6"
+          className={alwaysShowNumpad ? 'mt-6' : 'xl:hidden mt-6'}
           disabled={cashPaymentStep.isLoading}
         />
       </div>

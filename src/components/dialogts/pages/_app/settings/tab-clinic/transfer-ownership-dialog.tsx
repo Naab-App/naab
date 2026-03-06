@@ -23,25 +23,21 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select';
-import { useTransferOwnershipDialog } from '@/hooks/pages/_app/settings/transfer-ownership-dialog';
+import type { ClinicSettingsHook } from '@/hooks/pages/_app/settings/clinic-settings';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
 
 interface TransferOwnershipDialogProps {
-  isOpen: boolean;
-  onClose: () => void;
+  clinic: ClinicSettingsHook;
 }
 
 export function TransferOwnershipDialog(props: TransferOwnershipDialogProps) {
   const { t } = useTranslation();
   const shouldAutoFocus = canAutoFocus();
-  const dialog = useTransferOwnershipDialog({
-    isOpen: props.isOpen,
-    onClose: props.onClose
-  });
+  const dialog = props.clinic.transferOwnershipDialog;
   const isLoading = dialog.isSendingCode || dialog.isVerifying;
 
   const renderSelectOwnerStep = () => (
-    <div className="px-6 flex flex-col gap-y-4">
+    <div className="grid gap-5 px-6">
       <p className="text-sm text-text-secondary">
         {t('settings.clinic.transferOwnership.selectOwnerDescription')}
       </p>
@@ -89,9 +85,9 @@ export function TransferOwnershipDialog(props: TransferOwnershipDialogProps) {
       key="password-form"
       form={dialog.passwordForm}
       onSubmit={dialog.onPasswordSubmit}
-      className="flex flex-col"
+      className="flex flex-col gap-y-6"
     >
-      <div className="px-6 flex flex-col gap-y-4">
+      <div className="grid gap-5 px-6">
         <div className="flex items-center gap-x-3 p-3 rounded-lg bg-background-surface border border-border-default">
           <Avatar className="size-9">
             <AvatarImage src={dialog.selectedOwner?.image ?? undefined} />
@@ -168,9 +164,9 @@ export function TransferOwnershipDialog(props: TransferOwnershipDialogProps) {
       key="otp-form"
       form={dialog.otpForm}
       onSubmit={dialog.onOtpSubmit}
-      className="flex flex-col"
+      className="flex flex-col gap-y-6"
     >
-      <div className="px-6 flex flex-col gap-y-4">
+      <div className="grid gap-5 px-6">
         <p className="text-sm text-text-secondary text-center">
           {t('settings.clinic.transferOwnership.codeSent')}
         </p>
@@ -280,7 +276,7 @@ export function TransferOwnershipDialog(props: TransferOwnershipDialogProps) {
 
   return (
     <DialogWrapper
-      open={props.isOpen}
+      open={dialog.isOpen}
       onOpenChange={dialog.handleClose}
       title={t('settings.clinic.transferOwnership.title')}
       icon={UserSwitchIcon}

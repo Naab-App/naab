@@ -28,6 +28,7 @@ import {
   type ServerPaginationConfig,
   useDataTable
 } from '@/hooks/common/data-table';
+import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import type { UseAdvancedFiltersReturn } from '@/hooks/common/use-advanced-filters';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useColumnSettings } from '@/hooks/common/use-column-settings';
@@ -88,12 +89,18 @@ interface DataTablePageProps<TData, TValue, TTab extends string = string> {
   initialSorting?: SortingState;
   onSortingChange?: (sorting: SortingState) => void;
   serverPagination?: ServerPaginationConfig;
+  columnSortMapping?: ColumnSortMapping;
   serverSideTabs?: boolean;
+  serverSideSearch?: boolean;
   filterFields?: FilterFieldDefinition[];
   advancedFilters?: UseAdvancedFiltersReturn;
   minVisibleColumns?: number;
   minVisibleRows?: number;
   rowHeight?: number;
+  highlightedRowId?: string;
+  getRowId?: (row: TData) => string;
+  onHighlightHandled?: () => void;
+  searchResetToken?: string;
 }
 
 const DEFAULT_TABLE_ROW_HEIGHT = 45;
@@ -169,51 +176,15 @@ function DataTablePageInner<
     }
   );
 
-  const isDataFetching = props.isFetching ?? props.isLoading ?? false;
-  const hasLoadingSignal =
-    typeof props.isFetching !== 'undefined' ||
-    typeof props.isLoading !== 'undefined';
-  const hasStartedInitialLoad = useRef(false);
-  const hasCompletedInitialLoad = useRef(!hasLoadingSignal);
-  const INITIAL_LOAD_RESOLVE_FALLBACK_MS = 150;
-  const [hasInitialLoadResolveFallback, setHasInitialLoadResolveFallback] =
-    useState(false);
-
-  if (isDataFetching) {
-    hasStartedInitialLoad.current = true;
-  }
-
-  if (
-    !hasCompletedInitialLoad.current &&
-    (props.data.length > 0 ||
-      (hasStartedInitialLoad.current && !isDataFetching) ||
-      hasInitialLoadResolveFallback)
-  ) {
-    hasCompletedInitialLoad.current = true;
-  }
-
-  useEffect(() => {
-    if (
-      hasCompletedInitialLoad.current ||
-      hasStartedInitialLoad.current ||
-      isDataFetching
-    ) {
-      if (hasInitialLoadResolveFallback) {
-        setHasInitialLoadResolveFallback(false);
-      }
-
-      return;
-    }
-
-    const timeout = setTimeout(() => {
-      setHasInitialLoadResolveFallback(true);
-    }, INITIAL_LOAD_RESOLVE_FALLBACK_MS);
-
-    return () => clearTimeout(timeout);
-  }, [isDataFetching, hasInitialLoadResolveFallback]);
-
   const defaultPageSize = props.pageSize ?? 10;
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const isDataFetching = props.isFetching ?? props.isLoading ?? false;
+  const handledHighlightIdRef = useRef<string | null>(null);
+  const highlightTimeoutRef = useRef<number | null>(null);
+  const [activeHighlightedRowId, setActiveHighlightedRowId] = useState<
+    string | undefined
+  >();
+  const [highlightVersion, setHighlightVersion] = useState(0);
 
   const mobileScroll = useMobileInfiniteScroll({
     data: props.data,
@@ -232,18 +203,24 @@ function DataTablePageInner<
   }
 
   const stableData = stableDataRef.current;
+  const hasStableData = stableData.length > 0;
+  const hasIncomingData = effectiveData.length > 0;
+  const isInitialLoading = isDataFetching && !hasStableData && !hasIncomingData;
 
   const hasTabs = Boolean(props.tabs);
   const hasControlledTabs = hasTabs && typeof props.tabFilter !== 'undefined';
 
   const shouldHoldData =
     isDataFetching &&
+    !isInitialLoading &&
     props.data.length === 0 &&
     stableData.length > 0 &&
     !mobileScroll.isLoadingMore;
+  const hasVisibleTableData = stableData.length > 0 || effectiveData.length > 0;
   const isTableBusy =
     isDataFetching &&
-    hasCompletedInitialLoad.current &&
+    !isInitialLoading &&
+    hasVisibleTableData &&
     !mobileScroll.isLoadingMore;
 
   const MIN_BUSY_DISPLAY_MS = 400;
@@ -355,10 +332,28 @@ function DataTablePageInner<
     initialSorting: props.initialSorting,
     onSortingChange: props.onSortingChange,
     serverPagination: mobileScroll.effectiveServerPagination,
-    serverSideTabs: props.serverSideTabs
+    serverSideTabs: props.serverSideTabs,
+    serverSideSearch: props.serverSideSearch,
+    columnSortMapping: props.columnSortMapping
   });
 
-  const { setPageSize: setDataTablePageSize } = dataTable;
+  const {
+    currentPage,
+    goToPage,
+    pageSize,
+    setPageSize: setDataTablePageSize,
+    setSearchQuery,
+    table
+  } = dataTable;
+
+  useEffect(() => {
+    if (!props.searchResetToken) {
+      return;
+    }
+
+    setSearchQuery('');
+    props.onSearchChange?.('');
+  }, [props.onSearchChange, props.searchResetToken, setSearchQuery]);
   const wasMobileRef = useRef(isMobile);
 
   useEffect(() => {
@@ -432,12 +427,9 @@ function DataTablePageInner<
   ]);
 
   const shouldShowLoadingState =
-    hasCompletedInitialLoad.current &&
-    isDataFetching &&
-    stableData.length === 0 &&
-    effectiveData.length === 0;
+    isInitialLoading && stableData.length === 0 && effectiveData.length === 0;
   const shouldHideInitialEmptyState =
-    !hasCompletedInitialLoad.current && tableData.length === 0;
+    shouldShowLoadingState && tableData.length === 0;
 
   const MIN_LOADING_DISPLAY_MS = 400;
   const [delayedShowLoading, setDelayedShowLoading] = useState(
@@ -476,6 +468,78 @@ function DataTablePageInner<
   const canExpandRow = props.canExpand;
   const renderExpandedRow = props.renderExpandedRow;
 
+  useEffect(() => {
+    if (!props.highlightedRowId) {
+      handledHighlightIdRef.current = null;
+
+      return;
+    }
+    if (!props.getRowId) {
+      return;
+    }
+
+    const allRows = table.getPrePaginationRowModel().rows;
+    const targetIndex = allRows.findIndex(
+      (row) => props.getRowId?.(row.original) === props.highlightedRowId
+    );
+
+    if (targetIndex < 0) {
+      return;
+    }
+
+    if (!isMobile) {
+      const targetPage = Math.floor(targetIndex / Math.max(pageSize, 1)) + 1;
+
+      if (currentPage !== targetPage) {
+        goToPage(targetPage);
+
+        return;
+      }
+    }
+
+    if (handledHighlightIdRef.current === props.highlightedRowId) {
+      return;
+    }
+
+    handledHighlightIdRef.current = props.highlightedRowId;
+    setActiveHighlightedRowId(props.highlightedRowId);
+    setHighlightVersion((previous) => previous + 1);
+    props.onHighlightHandled?.();
+  }, [
+    currentPage,
+    goToPage,
+    isMobile,
+    pageSize,
+    props.getRowId,
+    props.highlightedRowId,
+    props.onHighlightHandled,
+    table
+  ]);
+
+  useEffect(() => {
+    if (!activeHighlightedRowId) {
+      return;
+    }
+
+    if (highlightTimeoutRef.current !== null) {
+      window.clearTimeout(highlightTimeoutRef.current);
+    }
+
+    highlightTimeoutRef.current = window.setTimeout(() => {
+      setActiveHighlightedRowId((current) =>
+        current === activeHighlightedRowId ? undefined : current
+      );
+      highlightTimeoutRef.current = null;
+    }, 2200);
+
+    return () => {
+      if (highlightTimeoutRef.current !== null) {
+        window.clearTimeout(highlightTimeoutRef.current);
+        highlightTimeoutRef.current = null;
+      }
+    };
+  }, [activeHighlightedRowId, highlightVersion]);
+
   const dataTableCoreProps = {
     dataTable,
     labels: tableLabels,
@@ -488,7 +552,10 @@ function DataTablePageInner<
     canExpand: canExpandRow,
     renderExpandedRow,
     onRowHover: delayedBusy ? undefined : onRowHover,
-    onColumnReorder: tableId ? columnSettings.reorderColumns : undefined
+    onColumnReorder: tableId ? columnSettings.reorderColumns : undefined,
+    highlightedRowId: activeHighlightedRowId,
+    highlightVersion,
+    getRowId: props.getRowId
   };
 
   return (
@@ -530,7 +597,7 @@ function DataTablePageInner<
           customFilter={customFilter}
           columnSettings={tableId ? columnSettings : undefined}
           advancedFilters={advancedFilters}
-          isLoading={isDataFetching && !hasCompletedInitialLoad.current}
+          isLoading={isInitialLoading}
         />
       </div>
       <div

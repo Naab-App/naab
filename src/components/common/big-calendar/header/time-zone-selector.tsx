@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { TimeZoneRow } from '@/components/common/big-calendar/header/time-zone-row';
+import { TruncateText } from '@/components/common/truncate-text';
 import { Button } from '@/components/ui/button';
 import {
   Popover,
@@ -77,13 +78,13 @@ export function TimeZoneSelector(props: TimeZoneSelectorProps) {
                   <span className="shrink-0 text-sm tabular-nums text-text-tertiary">
                     {option.offsetLabel}
                   </span>
-                  <span className="min-w-0 truncate text-text-primary">
+                  <TruncateText className="text-text-primary">
                     {option.longName}
-                  </span>
+                  </TruncateText>
                   {!timeZoneSelector.isArabic && (
-                    <span className="min-w-0 truncate text-text-secondary">
+                    <TruncateText className="text-text-secondary">
                       {option.city}
-                    </span>
+                    </TruncateText>
                   )}
                 </button>
               ))}

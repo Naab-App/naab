@@ -41,12 +41,13 @@ export function ClinicTableSection() {
           tableId="clinic-top-doctors"
           columns={clinicTables.dentistColumns}
           data={clinicTables.dentistsData}
+          isLoading={clinicTables.isLoading}
           isFetching={clinicTables.isFetching}
           labels={clinicTables.labels.topDoctors}
-          initialSorting={clinicTables.dentistSorting}
-          onSortingChange={clinicTables.onDentistSortingChange}
           advancedFilters={clinicTables.dentistAdvancedFilters}
           onSearchChange={clinicTables.onDentistSearchChange}
+          columnSortMapping={clinicTables.dentistSort.columnSortMapping}
+          onSortingChange={clinicTables.dentistSort.onSortingChange}
           containerClassName={tableContainerClassName}
         />
       )}
@@ -55,12 +56,13 @@ export function ClinicTableSection() {
           tableId="clinic-transactions"
           columns={clinicTables.transactionColumns}
           data={clinicTables.transactionsData}
+          isLoading={clinicTables.isLoading}
           isFetching={clinicTables.isFetching}
           labels={clinicTables.labels.transactions}
-          initialSorting={clinicTables.transactionSorting}
-          onSortingChange={clinicTables.onTransactionSortingChange}
           advancedFilters={clinicTables.transactionAdvancedFilters}
           onSearchChange={clinicTables.onTransactionSearchChange}
+          columnSortMapping={clinicTables.transactionSort.columnSortMapping}
+          onSortingChange={clinicTables.transactionSort.onSortingChange}
           containerClassName={tableContainerClassName}
         />
       )}
@@ -69,11 +71,14 @@ export function ClinicTableSection() {
           tableId="clinic-expenses"
           columns={clinicTables.expenseColumns}
           data={clinicTables.expensesData}
+          isLoading={clinicTables.isLoading}
           isFetching={clinicTables.isFetching}
           labels={clinicTables.labels.expenses}
           advancedFilters={clinicTables.expenseAdvancedFilters}
           onSearchChange={clinicTables.onExpenseSearchChange}
           onRowClick={handleExpenseRowClick}
+          columnSortMapping={clinicTables.expenseSort.columnSortMapping}
+          onSortingChange={clinicTables.expenseSort.onSortingChange}
           containerClassName={tableContainerClassName}
         />
       )}

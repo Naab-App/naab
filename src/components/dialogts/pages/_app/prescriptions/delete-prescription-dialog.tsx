@@ -27,7 +27,7 @@ export function DeletePrescriptionTemplateDialog(
       icon={TrashIcon}
       hideFooter
     >
-      <div className="px-6 py-2">
+      <div className="flex flex-col gap-4 px-6">
         <p className="text-sm text-text-secondary">
           {t('prescriptionsPage.deleteDialog.description')}
         </p>

@@ -19,6 +19,9 @@ export function ReservationsPage() {
         isFullScreen={reservations.isFullScreen}
         onFullScreenToggle={reservations.handleFullScreenToggle}
         onTimeSlotWithDoctorPress={reservations.handleTimeSlotWithDoctorPress}
+        onTimeSlotRangeWithDoctorSelect={
+          reservations.handleTimeSlotRangeWithDoctorSelect
+        }
         canCreateInDoctorColumn={reservations.canCreateInDoctorColumn}
         onEventPress={reservations.handleEventPress}
         onEventConfirm={reservations.handleEventConfirm}

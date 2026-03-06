@@ -1,44 +1,25 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CalendarEvent } from '@/@types/common/big-calendar';
-import { useDndMonitor } from '@dnd-kit/core';
-import { CalendarXIcon } from '@phosphor-icons/react';
-import {
-  addDays,
-  addMinutes,
-  differenceInMinutes,
-  format,
-  parseISO
-} from 'date-fns';
+import { addDays, addMinutes, parseISO } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
 import { useCalendarContext } from '@/components/common/big-calendar/calendar-context';
-import { TimeZoneSelector } from '@/components/common/big-calendar/header/time-zone-selector';
-import { CalendarTimeline } from '@/components/common/big-calendar/shared/calendar-timeline';
 import { useColumnOverflow } from '@/components/common/big-calendar/shared/overflow-indicators';
 import { VerticalScrollHints } from '@/components/common/big-calendar/shared/vertical-scroll-hints';
-import { RangeDayColumn } from '@/components/common/big-calendar/views/range-view/range-day-column';
-import { RangeDropOverlayLayer } from '@/components/common/big-calendar/views/range-view/range-drop-overlay';
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle
-} from '@/components/ui/empty';
+import { RangeViewCompactNotice } from '@/components/common/big-calendar/views/range-view/calendar-range-view/range-view-compact-notice';
+import { RangeViewGridBody } from '@/components/common/big-calendar/views/range-view/calendar-range-view/range-view-grid-body';
+import { RangeViewHeader } from '@/components/common/big-calendar/views/range-view/calendar-range-view/range-view-header';
+import { RangeViewTimeGutter } from '@/components/common/big-calendar/views/range-view/calendar-range-view/range-view-time-gutter';
+import { useRangeViewDnd } from '@/components/common/big-calendar/views/range-view/calendar-range-view/use-range-view-dnd';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import {
-  MINUTES_PER_SNAP,
-  calculateSnappedMoveMinutes,
-  calculateSnappedResizeMinutes,
-  calculateSnappedResizeTopMinutes,
   getRangeStartDate,
   getVisibleHours
 } from '@/utils/common/big-calendar';
 import type { CalendarEventRenderSegment } from '@/utils/common/big-calendar-segments';
 import {
   buildDayWindowsForDates,
-  buildEventRenderSegments,
-  eventSpansMultipleDays
+  buildEventRenderSegments
 } from '@/utils/common/big-calendar-segments';
 import {
   EVENT_WINDOW_OVERSCAN_MINUTES,
@@ -49,41 +30,22 @@ import { cn } from '@/utils/common/cn';
 import {
   createDateInTimeZone,
   getDateKeyInTimeZone,
-  getTimePartsInTimeZone,
-  getWeekdayIndexInTimeZone
+  getTimePartsInTimeZone
 } from '@/utils/common/time-zone';
 
 const VIEWPORT_SELECTOR = '[data-slot="scroll-area-viewport"]';
-const EMPTY_SEGMENTS: CalendarEventRenderSegment[] = [];
 const SCROLL_THRESHOLD_PX = 80;
 const SCROLL_THROTTLE_MS = 100;
 
 function CalendarRangeViewInner() {
-  const { t, i18n } = useTranslation();
+  const { i18n } = useTranslation();
   const calendar = useCalendarContext();
   const locale = i18n.language === 'ar' ? ar : enUS;
   const selectedTimeZone = calendar.timeZone;
   const onTimeSlotPress = calendar.onTimeSlotPress;
+  const onTimeSlotRangeSelect = calendar.onTimeSlotRangeSelect;
   const pixelsPerHour = calendar.pixelsPerHour;
 
-  const [activeEvent, setActiveEvent] = useState<CalendarEvent | null>(null);
-  const [dragType, setDragType] = useState<
-    'move' | 'resize' | 'resize-top' | null
-  >(null);
-  const snappedDeltaMinutesRef = useRef(0);
-  const dayOffsetRef = useRef(0);
-  const hasDragConflictRef = useRef(false);
-  const columnWidthRef = useRef(0);
-  const isDraggingRef = useRef(false);
-
-  const [resizingEventId, setResizingEventId] = useState<
-    CalendarEvent['id'] | null
-  >(null);
-  const [resizeDeltaMinutes, setResizeDeltaMinutes] = useState(0);
-  const [resizingTopEventId, setResizingTopEventId] = useState<
-    CalendarEvent['id'] | null
-  >(null);
-  const [resizeTopDeltaMinutes, setResizeTopDeltaMinutes] = useState(0);
   const [viewportElement, setViewportElement] = useState<HTMLElement | null>(
     null
   );
@@ -96,255 +58,12 @@ function CalendarRangeViewInner() {
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const hasScrolledToNow = useRef(false);
 
-  const calculateSnappedMinutes = useCallback(
-    (
-      deltaY: number,
-      event: CalendarEvent | null,
-      targetDayOffset: number
-    ): number => {
-      if (!event) {
-        const rawMinutes = (deltaY / pixelsPerHour) * 60;
-
-        return Math.round(rawMinutes / MINUTES_PER_SNAP) * MINUTES_PER_SNAP;
-      }
-
-      const startDate = parseISO(event.startDate);
-      const endDate = parseISO(event.endDate);
-
-      let snapped = calculateSnappedMoveMinutes(
-        deltaY,
-        startDate,
-        pixelsPerHour
-      );
-
-      const eventDuration = differenceInMinutes(endDate, startDate);
-      const proposedStart = addMinutes(
-        addDays(startDate, targetDayOffset),
-        snapped
-      );
-      const proposedEnd = addMinutes(proposedStart, eventDuration);
-
-      const bypassWorkingHoursClamp =
-        eventSpansMultipleDays(startDate, endDate, selectedTimeZone) ||
-        eventSpansMultipleDays(proposedStart, proposedEnd, selectedTimeZone);
-      if (bypassWorkingHoursClamp) {
-        return snapped;
-      }
-
-      const startWeekday = getWeekdayIndexInTimeZone(
-        startDate,
-        selectedTimeZone
-      );
-      const targetDayOfWeek = (startWeekday + targetDayOffset + 7) % 7;
-      const workingHoursForDay = calendar.workingHours[targetDayOfWeek];
-
-      if (workingHoursForDay) {
-        const startTimeParts = getTimePartsInTimeZone(
-          startDate,
-          selectedTimeZone
-        );
-        const eventStartMinutes =
-          startTimeParts.hour * 60 + startTimeParts.minute;
-        const workingStartMinutes = workingHoursForDay.from * 60;
-        const workingEndMinutes = workingHoursForDay.to * 60;
-
-        const minOffset = workingStartMinutes - eventStartMinutes;
-        const maxOffset =
-          workingEndMinutes - (eventStartMinutes + eventDuration);
-
-        snapped = Math.max(minOffset, Math.min(maxOffset, snapped));
-      }
-
-      return snapped;
-    },
-    [calendar.workingHours, selectedTimeZone, pixelsPerHour]
-  );
-
-  const calculateResizeMinutes = useCallback(
-    (deltaY: number, event: CalendarEvent | null): number => {
-      if (!event) {
-        const rawMinutes = (deltaY / pixelsPerHour) * 60;
-
-        return Math.round(rawMinutes / MINUTES_PER_SNAP) * MINUTES_PER_SNAP;
-      }
-
-      const startDate = parseISO(event.startDate);
-      const endDate = parseISO(event.endDate);
-
-      let snapped = calculateSnappedResizeMinutes(
-        deltaY,
-        endDate,
-        startDate,
-        pixelsPerHour
-      );
-
-      const proposedEnd = addMinutes(endDate, snapped);
-      const bypassWorkingHoursClamp =
-        eventSpansMultipleDays(startDate, endDate, selectedTimeZone) ||
-        eventSpansMultipleDays(startDate, proposedEnd, selectedTimeZone);
-      if (bypassWorkingHoursClamp) {
-        return snapped;
-      }
-
-      const dayOfWeek = getWeekdayIndexInTimeZone(startDate, selectedTimeZone);
-      const workingHoursForDay = calendar.workingHours[dayOfWeek];
-
-      if (workingHoursForDay) {
-        const endTimeParts = getTimePartsInTimeZone(endDate, selectedTimeZone);
-        const eventEndMinutes = endTimeParts.hour * 60 + endTimeParts.minute;
-        const workingEndMinutes = workingHoursForDay.to * 60;
-        const maxResize = workingEndMinutes - eventEndMinutes;
-        snapped = Math.min(maxResize, snapped);
-      }
-
-      return snapped;
-    },
-    [calendar.workingHours, selectedTimeZone, pixelsPerHour]
-  );
-
-  const calculateResizeTopMinutes = useCallback(
-    (deltaY: number, event: CalendarEvent | null): number => {
-      if (!event) {
-        const rawMinutes = (deltaY / pixelsPerHour) * 60;
-
-        return Math.round(rawMinutes / MINUTES_PER_SNAP) * MINUTES_PER_SNAP;
-      }
-
-      const startDate = parseISO(event.startDate);
-      const endDate = parseISO(event.endDate);
-
-      let snapped = calculateSnappedResizeTopMinutes(
-        deltaY,
-        startDate,
-        endDate,
-        pixelsPerHour
-      );
-
-      const proposedStart = addMinutes(startDate, snapped);
-      const bypassWorkingHoursClamp =
-        eventSpansMultipleDays(startDate, endDate, selectedTimeZone) ||
-        eventSpansMultipleDays(proposedStart, endDate, selectedTimeZone);
-      if (bypassWorkingHoursClamp) {
-        return snapped;
-      }
-
-      const dayOfWeek = getWeekdayIndexInTimeZone(startDate, selectedTimeZone);
-      const workingHoursForDay = calendar.workingHours[dayOfWeek];
-
-      if (workingHoursForDay) {
-        const startTimeParts = getTimePartsInTimeZone(
-          startDate,
-          selectedTimeZone
-        );
-        const eventStartMinutes =
-          startTimeParts.hour * 60 + startTimeParts.minute;
-        const workingStartMinutes = workingHoursForDay.from * 60;
-        const minResize = workingStartMinutes - eventStartMinutes;
-        snapped = Math.max(minResize, snapped);
-      }
-
-      return snapped;
-    },
-    [calendar.workingHours, selectedTimeZone, pixelsPerHour]
-  );
-
-  const calculateDayOffset = useCallback(
-    (deltaX: number): number => {
-      if (columnWidthRef.current === 0) return 0;
-      const offset = Math.round(deltaX / columnWidthRef.current);
-
-      return Math.max(
-        -(calendar.rangeDays - 1),
-        Math.min(calendar.rangeDays - 1, offset)
-      );
-    },
-    [calendar.rangeDays]
-  );
-
-  useDndMonitor({
-    onDragStart(event) {
-      const calendarEvent = event.active.data.current?.event as
-        | CalendarEvent
-        | undefined;
-      const type = event.active.data.current?.type as
-        | 'move'
-        | 'resize'
-        | 'resize-top'
-        | undefined;
-
-      if (calendarEvent && type) {
-        isDraggingRef.current = true;
-        setDragType(type);
-        if (type === 'move') {
-          setActiveEvent(calendarEvent);
-          snappedDeltaMinutesRef.current = 0;
-          dayOffsetRef.current = 0;
-          hasDragConflictRef.current = false;
-          if (gridRef.current) {
-            columnWidthRef.current =
-              gridRef.current.offsetWidth / calendar.rangeDays;
-          }
-        } else if (type === 'resize') {
-          setResizingEventId(calendarEvent.id);
-          setResizeDeltaMinutes(0);
-        } else if (type === 'resize-top') {
-          setResizingTopEventId(calendarEvent.id);
-          setResizeTopDeltaMinutes(0);
-        }
-      }
-    },
-    onDragMove(event) {
-      const calendarEvent = event.active.data.current?.event as
-        | CalendarEvent
-        | undefined;
-      const type = event.active.data.current?.type as
-        | 'move'
-        | 'resize'
-        | 'resize-top'
-        | undefined;
-
-      if (type === 'move' && calendarEvent) {
-        const newDayOffset = calculateDayOffset(event.delta.x);
-        const snapped = calculateSnappedMinutes(
-          event.delta.y,
-          calendarEvent,
-          newDayOffset
-        );
-        hasDragConflictRef.current = false;
-        snappedDeltaMinutesRef.current = snapped;
-        dayOffsetRef.current = newDayOffset;
-      } else if (type === 'resize' && calendarEvent) {
-        const snapped = calculateResizeMinutes(event.delta.y, calendarEvent);
-        setResizeDeltaMinutes(snapped);
-      } else if (type === 'resize-top' && calendarEvent) {
-        const snapped = calculateResizeTopMinutes(event.delta.y, calendarEvent);
-        setResizeTopDeltaMinutes(snapped);
-      }
-    },
-    onDragEnd() {
-      isDraggingRef.current = false;
-      setActiveEvent(null);
-      setDragType(null);
-      snappedDeltaMinutesRef.current = 0;
-      dayOffsetRef.current = 0;
-      hasDragConflictRef.current = false;
-      setResizingEventId(null);
-      setResizeDeltaMinutes(0);
-      setResizingTopEventId(null);
-      setResizeTopDeltaMinutes(0);
-    },
-    onDragCancel() {
-      isDraggingRef.current = false;
-      setActiveEvent(null);
-      setDragType(null);
-      snappedDeltaMinutesRef.current = 0;
-      dayOffsetRef.current = 0;
-      hasDragConflictRef.current = false;
-      setResizingEventId(null);
-      setResizeDeltaMinutes(0);
-      setResizingTopEventId(null);
-      setResizeTopDeltaMinutes(0);
-    }
+  const dnd = useRangeViewDnd({
+    pixelsPerHour,
+    rangeDays: calendar.rangeDays,
+    selectedTimeZone,
+    workingHours: calendar.workingHours,
+    gridRef
   });
 
   const todayKey = useMemo(
@@ -432,6 +151,39 @@ function CalendarRangeViewInner() {
     [onTimeSlotPress, selectedTimeZone]
   );
 
+  const handleTimeSlotRangeSelect = useCallback(
+    (day: Date, startMinute: number, endMinute: number) => {
+      const startHour = Math.floor(startMinute / 60);
+      const startMin = startMinute % 60;
+      const endHour = Math.floor(endMinute / 60);
+      const endMin = endMinute % 60;
+
+      const startDate = createDateInTimeZone(
+        {
+          year: day.getFullYear(),
+          month: day.getMonth() + 1,
+          day: day.getDate(),
+          hour: startHour,
+          minute: startMin
+        },
+        selectedTimeZone
+      );
+      const endDate = createDateInTimeZone(
+        {
+          year: day.getFullYear(),
+          month: day.getMonth() + 1,
+          day: day.getDate(),
+          hour: endHour,
+          minute: endMin
+        },
+        selectedTimeZone
+      );
+
+      onTimeSlotRangeSelect?.(startDate, endDate);
+    },
+    [onTimeSlotRangeSelect, selectedTimeZone]
+  );
+
   const totalRowsHeight = hours.length * pixelsPerHour;
 
   useEffect(() => {
@@ -461,7 +213,7 @@ function CalendarRangeViewInner() {
       const previous = scrollStateRef.current;
       const scrollDelta = Math.abs(next.scrollTop - previous.scrollTop);
       const viewportChanged = previous.viewportHeight !== next.viewportHeight;
-      const dragging = isDraggingRef.current;
+      const dragging = dnd.isDraggingRef.current;
       const now = Date.now();
       const timeSinceLastUpdate = now - lastScrollUpdate;
       const skipped =
@@ -532,47 +284,41 @@ function CalendarRangeViewInner() {
 
   const previewEvents = useMemo(() => {
     if (
-      dragType === 'resize' &&
-      resizingEventId !== null &&
-      resizeDeltaMinutes !== 0
+      dnd.dragType === 'resize' &&
+      dnd.resizingEventId !== null &&
+      dnd.resizeDeltaMinutes !== 0
     ) {
       return calendar.filteredEvents.map((event) => {
-        if (event.id !== resizingEventId) return event;
+        if (event.id !== dnd.resizingEventId) return event;
         const originalEnd = parseISO(event.endDate);
-        const nextEnd = addMinutes(originalEnd, resizeDeltaMinutes);
+        const nextEnd = addMinutes(originalEnd, dnd.resizeDeltaMinutes);
 
-        return {
-          ...event,
-          endDate: nextEnd.toISOString()
-        };
+        return { ...event, endDate: nextEnd.toISOString() };
       });
     }
 
     if (
-      dragType === 'resize-top' &&
-      resizingTopEventId !== null &&
-      resizeTopDeltaMinutes !== 0
+      dnd.dragType === 'resize-top' &&
+      dnd.resizingTopEventId !== null &&
+      dnd.resizeTopDeltaMinutes !== 0
     ) {
       return calendar.filteredEvents.map((event) => {
-        if (event.id !== resizingTopEventId) return event;
+        if (event.id !== dnd.resizingTopEventId) return event;
         const originalStart = parseISO(event.startDate);
-        const nextStart = addMinutes(originalStart, resizeTopDeltaMinutes);
+        const nextStart = addMinutes(originalStart, dnd.resizeTopDeltaMinutes);
 
-        return {
-          ...event,
-          startDate: nextStart.toISOString()
-        };
+        return { ...event, startDate: nextStart.toISOString() };
       });
     }
 
     return calendar.filteredEvents;
   }, [
     calendar.filteredEvents,
-    dragType,
-    resizeDeltaMinutes,
-    resizeTopDeltaMinutes,
-    resizingEventId,
-    resizingTopEventId
+    dnd.dragType,
+    dnd.resizeDeltaMinutes,
+    dnd.resizeTopDeltaMinutes,
+    dnd.resizingEventId,
+    dnd.resizingTopEventId
   ]);
 
   const segments = useMemo(
@@ -587,9 +333,7 @@ function CalendarRangeViewInner() {
   );
 
   const initialVisitStartMinutes = useMemo(() => {
-    if (segments.length === 0) {
-      return null;
-    }
+    if (segments.length === 0) return null;
 
     let earliestSegment = segments[0];
     let earliestSegmentTimestamp = Date.parse(earliestSegment.startDate);
@@ -608,12 +352,9 @@ function CalendarRangeViewInner() {
   }, [segments]);
 
   useEffect(() => {
-    if (hasScrolledToNow.current || !viewportElement) {
+    if (hasScrolledToNow.current || !viewportElement) return;
+    if (initialVisitStartMinutes === null && calendar.events.length === 0)
       return;
-    }
-    if (initialVisitStartMinutes === null && calendar.events.length === 0) {
-      return;
-    }
 
     const fallbackTimeParts = getTimePartsInTimeZone(
       new Date(),
@@ -670,27 +411,19 @@ function CalendarRangeViewInner() {
 
   const forcedEventIds = useMemo(() => {
     const result = new Set<CalendarEvent['id']>();
-    if (activeEvent) {
-      result.add(activeEvent.id);
-    }
-    if (resizingEventId !== null) {
-      result.add(resizingEventId);
-    }
-    if (resizingTopEventId !== null) {
-      result.add(resizingTopEventId);
-    }
+    if (dnd.activeEvent) result.add(dnd.activeEvent.id);
+    if (dnd.resizingEventId !== null) result.add(dnd.resizingEventId);
+    if (dnd.resizingTopEventId !== null) result.add(dnd.resizingTopEventId);
 
     return result;
-  }, [activeEvent, resizingEventId, resizingTopEventId]);
+  }, [dnd.activeEvent, dnd.resizingEventId, dnd.resizingTopEventId]);
 
   const visibleSegmentsByDayKey = useMemo(() => {
     const result = new Map<string, CalendarEventRenderSegment[]>();
     for (const dayKey of rangeDateKeys) {
       const daySegments = segmentsByDayKey.get(dayKey) ?? [];
       const visibleSegments = daySegments.filter((segment) => {
-        if (forcedEventIds.has(segment.id)) {
-          return true;
-        }
+        if (forcedEventIds.has(segment.id)) return true;
 
         return eventIntersectsMinuteWindow(
           segment.startMinutes,
@@ -725,10 +458,7 @@ function CalendarRangeViewInner() {
         const sameSegments = daySegments.every((segment, index) => {
           const previousSegment = previousSegments[index];
           if (!previousSegment) return false;
-
-          if (previousSegment === segment) {
-            return true;
-          }
+          if (previousSegment === segment) return true;
 
           return (
             previousSegment.segmentKey === segment.segmentKey &&
@@ -760,9 +490,7 @@ function CalendarRangeViewInner() {
       }
     }
 
-    if (!hasChanges && result.size === previous.size) {
-      return previous;
-    }
+    if (!hasChanges && result.size === previous.size) return previous;
 
     previousVisibleSegmentsByDayKeyRef.current = result;
 
@@ -771,21 +499,7 @@ function CalendarRangeViewInner() {
 
   return (
     <>
-      {showCompactNotice && (
-        <div className="flex flex-col items-center justify-center border-b py-4 sm:hidden">
-          <Empty>
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <CalendarXIcon className="size-5" />
-              </EmptyMedia>
-              <EmptyTitle>{t('bigCalendar.weekViewNotAvailable')}</EmptyTitle>
-              <EmptyDescription>
-                {t('bigCalendar.switchToOtherView')}
-              </EmptyDescription>
-            </EmptyHeader>
-          </Empty>
-        </div>
-      )}
+      {showCompactNotice && <RangeViewCompactNotice />}
       <div
         className={cn(
           showCompactNotice
@@ -794,154 +508,59 @@ function CalendarRangeViewInner() {
           viewClassName
         )}
       >
-        <div>
-          <div className="relative z-20 flex border-b border-border/80">
-            <div className="min-w-[60px] w-12 md:w-18 shrink-0">
-              <TimeZoneSelector
-                value={calendar.timeZone}
-                onChange={calendar.setTimeZone}
-              />
-            </div>
-            <div className="grid flex-1 divide-x border-s" style={gridStyle}>
-              {rangeDates.map((day, dayIndex) => {
-                const dayKey = rangeDateKeys[dayIndex];
-
-                return (
-                  <div
-                    key={day.toISOString()}
-                    className="relative py-2 text-center text-xs font-medium text-muted-foreground"
-                  >
-                    {format(day, 'EE', { locale })}{' '}
-                    <span
-                      className={cn(
-                        'ms-1 font-semibold text-foreground',
-                        dayKey === todayKey &&
-                          'rounded bg-(--primary) px-1.5 text-text-inverted'
-                      )}
-                    >
-                      {format(day, 'd', { locale })}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
+        <RangeViewHeader
+          rangeDates={rangeDates}
+          rangeDateKeys={rangeDateKeys}
+          todayKey={todayKey}
+          gridStyle={gridStyle}
+          locale={locale}
+          timeZone={calendar.timeZone}
+          onTimeZoneChange={calendar.setTimeZone}
+        />
         <div className="relative flex-1 min-h-0">
           <ScrollArea ref={scrollAreaRef} className="h-full" type="always">
             <div className="flex flex-col">
               <div className="flex overflow-hidden">
-                <div
-                  className="relative min-w-[60px] w-12 md:w-18 shrink-0 transition-[height] duration-200 ease-out"
-                  style={{ height: `${totalRowsHeight}px` }}
-                >
-                  {hours.map((hour, hourIndex) => (
-                    <div
-                      key={hour}
-                      className="absolute inset-x-0 transition-[height,transform] duration-200 ease-out"
-                      style={{
-                        height: `${pixelsPerHour}px`,
-                        transform: `translateY(${hourIndex * pixelsPerHour}px)`
-                      }}
-                    >
-                      <div className="absolute -top-3 end-1 md:end-2 flex h-6 items-center">
-                        {hourIndex !== 0 && (
-                          <span className="text-xs text-muted-foreground">
-                            {format(
-                              new Date().setHours(hour, 0, 0, 0),
-                              'hh a',
-                              {
-                                locale
-                              }
-                            )}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                <div
-                  className="relative flex-1 border-s transition-[height] duration-200 ease-out"
-                  style={{ height: `${totalRowsHeight}px` }}
-                >
-                  <div
-                    ref={gridRef}
-                    data-calendar-grid
-                    className="grid h-full divide-x"
-                    style={gridStyle}
-                  >
-                    {rangeDates.map((day, dayIndex) => {
-                      const dayKey = rangeDateKeys[dayIndex];
-                      const allDaySegments =
-                        segmentsByDayKey.get(dayKey) ?? EMPTY_SEGMENTS;
-                      const visibleDaySegments =
-                        stableVisibleSegmentsByDayKey.get(dayKey) ??
-                        EMPTY_SEGMENTS;
-                      const timelineDay = rangeTimelineDays[dayIndex] ?? day;
-                      const isResizeTarget =
-                        dragType === 'resize' &&
-                        resizingEventId !== null &&
-                        visibleDaySegments.some(
-                          (segment) => segment.id === resizingEventId
-                        );
-                      const columnResizeDeltaMinutes = isResizeTarget
-                        ? resizeDeltaMinutes
-                        : 0;
-                      const isResizeTopTarget =
-                        dragType === 'resize-top' &&
-                        resizingTopEventId !== null &&
-                        visibleDaySegments.some(
-                          (segment) => segment.id === resizingTopEventId
-                        );
-                      const columnResizeTopDeltaMinutes = isResizeTopTarget
-                        ? resizeTopDeltaMinutes
-                        : 0;
-
-                      return (
-                        <RangeDayColumn
-                          key={day.toISOString()}
-                          day={day}
-                          timelineDay={timelineDay}
-                          hours={hours}
-                          allSegments={allDaySegments}
-                          visibleSegments={visibleDaySegments}
-                          workingHours={calendar.workingHours}
-                          timeZone={selectedTimeZone}
-                          firstHour={earliestEventHour}
-                          lastHour={latestEventHour}
-                          patientsCount={calendar.patientsCount ?? 0}
-                          activeEventId={activeEvent?.id ?? null}
-                          dragType={dragType}
-                          resizingEventId={resizingEventId}
-                          resizeDeltaMinutes={columnResizeDeltaMinutes}
-                          resizingTopEventId={resizingTopEventId}
-                          resizeTopDeltaMinutes={columnResizeTopDeltaMinutes}
-                          disableDragDrop={calendar.disableDragDrop}
-                          onTimeSlotClick={handleTimeSlotClick}
-                          pixelsPerHour={pixelsPerHour}
-                        />
-                      );
-                    })}
-                  </div>
-                  <RangeDropOverlayLayer
-                    activeEvent={activeEvent}
-                    dragType={dragType}
-                    rangeDayWindows={rangeDayWindows}
-                    gridStyle={gridStyle}
-                    snappedDeltaMinutesRef={snappedDeltaMinutesRef}
-                    dayOffsetRef={dayOffsetRef}
-                    hasDragConflictRef={hasDragConflictRef}
-                    firstHour={earliestEventHour}
-                    lastHour={latestEventHour}
-                    timeZone={selectedTimeZone}
-                  />
-                  <CalendarTimeline
-                    firstVisibleHour={earliestEventHour}
-                    lastVisibleHour={latestEventHour}
-                    days={rangeTimelineDays}
-                    timeZone={selectedTimeZone}
-                  />
-                </div>
+                <RangeViewTimeGutter
+                  hours={hours}
+                  pixelsPerHour={pixelsPerHour}
+                  totalRowsHeight={totalRowsHeight}
+                  locale={locale}
+                />
+                <RangeViewGridBody
+                  gridRef={gridRef}
+                  gridStyle={gridStyle}
+                  totalRowsHeight={totalRowsHeight}
+                  rangeDates={rangeDates}
+                  rangeDateKeys={rangeDateKeys}
+                  rangeTimelineDays={rangeTimelineDays}
+                  rangeDayWindows={rangeDayWindows}
+                  segmentsByDayKey={segmentsByDayKey}
+                  stableVisibleSegmentsByDayKey={stableVisibleSegmentsByDayKey}
+                  hours={hours}
+                  earliestEventHour={earliestEventHour}
+                  latestEventHour={latestEventHour}
+                  pixelsPerHour={pixelsPerHour}
+                  selectedTimeZone={selectedTimeZone}
+                  workingHours={calendar.workingHours}
+                  patientsCount={calendar.patientsCount ?? 0}
+                  disableDragDrop={calendar.disableDragDrop ?? false}
+                  activeEvent={dnd.activeEvent}
+                  dragType={dnd.dragType}
+                  resizingEventId={dnd.resizingEventId}
+                  resizeDeltaMinutes={dnd.resizeDeltaMinutes}
+                  resizingTopEventId={dnd.resizingTopEventId}
+                  resizeTopDeltaMinutes={dnd.resizeTopDeltaMinutes}
+                  snappedDeltaMinutesRef={dnd.snappedDeltaMinutesRef}
+                  dayOffsetRef={dnd.dayOffsetRef}
+                  hasDragConflictRef={dnd.hasDragConflictRef}
+                  onTimeSlotClick={handleTimeSlotClick}
+                  onTimeSlotRangeSelect={
+                    onTimeSlotRangeSelect
+                      ? handleTimeSlotRangeSelect
+                      : undefined
+                  }
+                />
               </div>
             </div>
           </ScrollArea>

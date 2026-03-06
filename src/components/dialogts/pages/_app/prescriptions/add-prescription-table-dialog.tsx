@@ -23,16 +23,28 @@ import {
 import { Input } from '@/components/ui/input';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
-const addTemplateSchema = z.object({
-  drugName: z.string().trim().min(1).max(255),
-  dosage: z.string().optional().default(''),
-  route: z.string().optional().default(''),
-  frequency: z.string().optional().default(''),
-  duration: z.string().optional().default(''),
-  specialInstructions: z.string().optional().default('')
-});
+function createAddTemplateSchema(t: (key: string) => string) {
+  return z.object({
+    drugName: z
+      .string()
+      .trim()
+      .min(1, {
+        message: t('prescriptionsPage.addDialog.validation.drugNameRequired')
+      })
+      .max(255, {
+        message: t('prescriptionsPage.addDialog.validation.drugNameMax')
+      }),
+    dosage: z.string().optional().default(''),
+    route: z.string().optional().default(''),
+    frequency: z.string().optional().default(''),
+    duration: z.string().optional().default(''),
+    specialInstructions: z.string().optional().default('')
+  });
+}
 
-type AddTemplateFormValues = z.infer<typeof addTemplateSchema>;
+type AddTemplateFormValues = z.infer<
+  ReturnType<typeof createAddTemplateSchema>
+>;
 
 interface EditData {
   id: string;
@@ -57,7 +69,7 @@ export function AddPrescriptionTemplateDialog(
   const isEditMode = !!props.editData;
 
   const form = useForm<AddTemplateFormValues>({
-    resolver: zodResolver(addTemplateSchema) as never,
+    resolver: zodResolver(createAddTemplateSchema(t)) as never,
     defaultValues: {
       drugName: '',
       dosage: '',
@@ -159,9 +171,9 @@ export function AddPrescriptionTemplateDialog(
       <Form
         form={form}
         onSubmit={handleSubmit}
-        className="flex flex-col gap-y-4"
+        className="flex flex-col gap-y-6"
       >
-        <div className="px-6 flex flex-col gap-y-4">
+        <div className="grid gap-5 px-6">
           <FormField
             control={form.control}
             name="drugName"

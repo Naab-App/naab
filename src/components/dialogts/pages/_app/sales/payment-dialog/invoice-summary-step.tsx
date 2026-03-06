@@ -1,5 +1,6 @@
 import { ReceiptIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import { TruncateText } from '@/components/common/truncate-text';
 import { StepsDialogStep } from '@/components/dialogts/common/steps-dialog/steps-dialog-step';
 import { TreatmentsTable } from '@/components/dialogts/pages/_app/sales/payment-dialog/treatments-table';
 import { Badge } from '@/components/ui/badge';
@@ -44,14 +45,14 @@ export function InvoiceSummaryStep(props: InvoiceSummaryStepProps) {
               {t('sales.paymentDialog.billTo')}
             </p>
             <div className="flex min-w-0 items-center gap-2">
-              <p className="min-w-0 flex-1 truncate text-text-primary text-sm font-medium">
+              <TruncateText
+                as="p"
+                className="flex-1 text-text-primary text-sm font-medium"
+              >
                 {props.billToName}
-              </p>
+              </TruncateText>
               {props.isBillingToFamilyHead ? (
-                <Badge
-                  variant="warning"
-                  className="h-5 shrink-0 rounded-full px-2 text-[10px] font-semibold"
-                >
+                <Badge variant="warning">
                   {t('sales.paymentDialog.familyHeadBadge')}
                 </Badge>
               ) : null}

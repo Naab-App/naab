@@ -155,11 +155,13 @@ export function useAvatarUpload(options: UseAvatarUploadOptions) {
   const handleConfirmDelete = useCallback(async () => {
     try {
       await options.onDelete?.();
+      revokePreviousBlob();
+      setPreviewUrl(null);
       setIsDeleteDialogOpen(false);
     } catch {
       void 0;
     }
-  }, [options]);
+  }, [options, revokePreviousBlob]);
 
   return {
     inputRef,

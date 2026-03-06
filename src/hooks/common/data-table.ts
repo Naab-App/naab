@@ -13,6 +13,11 @@ import {
   getSortedRowModel,
   useReactTable
 } from '@tanstack/react-table';
+import type { ColumnSortMapping, SortingParams } from '@/hooks/common/sorting';
+import {
+  applyColumnSortMapping,
+  getSortingParams
+} from '@/hooks/common/sorting';
 
 export interface ServerPaginationConfig {
   page: number;
@@ -39,9 +44,15 @@ interface UseDataTableOptions<TData, TValue> {
 
   onSortingChange?: (sorting: SortingState) => void;
 
+  manualSorting?: boolean;
+
   serverPagination?: ServerPaginationConfig;
 
   serverSideTabs?: boolean;
+
+  serverSideSearch?: boolean;
+
+  columnSortMapping?: ColumnSortMapping;
 }
 
 export type DataTableHook<TData> = ReturnType<typeof useDataTable<TData>>;
@@ -63,11 +74,23 @@ export function useDataTable<TData, TValue = unknown>(
     sortDescFirst = true,
     onSortingChange: onSortingChangeProp,
     serverPagination,
-    serverSideTabs = false
+    serverSideTabs = false,
+    serverSideSearch = false,
+    columnSortMapping
   } = options;
 
   const isServerPaginated = Boolean(serverPagination);
+  const isServerSorted = Boolean(columnSortMapping);
   const skipClientTabFilter = isServerPaginated || serverSideTabs;
+  const skipClientSearch = isServerPaginated || serverSideSearch;
+
+  const effectiveColumns = useMemo(
+    () =>
+      columnSortMapping
+        ? applyColumnSortMapping(columns, columnSortMapping)
+        : columns,
+    [columns, columnSortMapping]
+  );
 
   const [sorting, setSorting] = useState<SortingState>(initialSorting);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
@@ -119,7 +142,12 @@ export function useDataTable<TData, TValue = unknown>(
       }
     }
 
-    if (searchQuery && searchFields && searchFields.length > 0) {
+    if (
+      !skipClientSearch &&
+      searchQuery &&
+      searchFields &&
+      searchFields.length > 0
+    ) {
       const lowerQuery = searchQuery.toLowerCase();
       result = result.filter((row) =>
         searchFields.some((field) => {
@@ -140,7 +168,8 @@ export function useDataTable<TData, TValue = unknown>(
     searchQuery,
     searchFields,
     isServerPaginated,
-    skipClientTabFilter
+    skipClientTabFilter,
+    skipClientSearch
   ]);
 
   const handleSortingChange = useCallback(
@@ -163,7 +192,7 @@ export function useDataTable<TData, TValue = unknown>(
 
   const table = useReactTable({
     data: filteredData,
-    columns,
+    columns: effectiveColumns,
     state: {
       sorting,
       columnFilters,
@@ -175,7 +204,7 @@ export function useDataTable<TData, TValue = unknown>(
     autoResetPageIndex: isServerPaginated ? false : autoResetPageIndex,
     sortDescFirst,
     manualPagination: isServerPaginated,
-    manualSorting: isServerPaginated,
+    manualSorting: isServerPaginated || isServerSorted,
     pageCount: serverPageCount,
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
@@ -293,6 +322,12 @@ export function useDataTable<TData, TValue = unknown>(
     onVisibleRowsChange(visibleRows);
   }, [onVisibleRowsChange, table]);
 
+  const sortParams: SortingParams = useMemo(
+    () =>
+      columnSortMapping ? getSortingParams(sorting, columnSortMapping) : {},
+    [sorting, columnSortMapping]
+  );
+
   return {
     table,
     tabFilter,
@@ -312,6 +347,7 @@ export function useDataTable<TData, TValue = unknown>(
     canGoNext,
     canGoPrevious,
     sorting,
+    sortParams,
     isServerPaginated
   };
 }

@@ -7,10 +7,15 @@ import {
 import { GC_TIME, STALE_TIME } from '../common/constants';
 import type { MutationCallbacks } from '../common/types';
 import {
+  PATIENTS_QUERY_GC_TIME,
+  PATIENTS_QUERY_STALE_TIME
+} from './cache-policy';
+import {
   type PatientOptimisticContext,
   onErrorPatient,
   onMutateCreatePatient,
   onMutateUpdatePatient,
+  onSettledPatient,
   setPatientCreatedFromResponse
 } from './cache-utils';
 import { keys } from './keys';
@@ -42,8 +47,8 @@ export const hooks = {
     return useQuery({
       queryKey: keys.list(params),
       queryFn: () => functions.getPatients(params),
-      staleTime: STALE_TIME.DEFAULT,
-      gcTime: GC_TIME.DEFAULT,
+      staleTime: PATIENTS_QUERY_STALE_TIME,
+      gcTime: PATIENTS_QUERY_GC_TIME,
       ...options
     });
   },
@@ -55,8 +60,8 @@ export const hooks = {
     return useQuery({
       queryKey: keys.summary(params),
       queryFn: () => functions.getPatientsSummary(params),
-      staleTime: STALE_TIME.DEFAULT,
-      gcTime: GC_TIME.DEFAULT,
+      staleTime: PATIENTS_QUERY_STALE_TIME,
+      gcTime: PATIENTS_QUERY_GC_TIME,
       ...options
     });
   },
@@ -80,8 +85,8 @@ export const hooks = {
     return useQuery({
       queryKey: keys.detail(patientId),
       queryFn: () => functions.getPatient(patientId),
-      staleTime: STALE_TIME.DEFAULT,
-      gcTime: GC_TIME.DEFAULT,
+      staleTime: PATIENTS_QUERY_STALE_TIME,
+      gcTime: PATIENTS_QUERY_GC_TIME,
       enabled: !!patientId,
       ...options
     });
@@ -128,6 +133,9 @@ export const hooks = {
       onError: (error, variables, context) => {
         onErrorPatient(queryClient, undefined, context);
         options?.onError?.(error, variables, context);
+      },
+      onSettled: () => {
+        onSettledPatient(queryClient);
       }
     });
   },
@@ -165,6 +173,9 @@ export const hooks = {
       onError: (error, variables, context) => {
         onErrorPatient(queryClient, variables.patientId, context);
         options?.onError?.(error, variables, context);
+      },
+      onSettled: (_data, _error, variables) => {
+        onSettledPatient(queryClient, variables.patientId);
       }
     });
   },
@@ -194,6 +205,9 @@ export const hooks = {
       onError: (error, patientId, context) => {
         onErrorPatient(queryClient, patientId, context);
         options?.onError?.(error, patientId, context);
+      },
+      onSettled: (_data, _error, patientId) => {
+        onSettledPatient(queryClient, patientId);
       }
     });
   },
@@ -224,6 +238,9 @@ export const hooks = {
       onError: (error, patientId, context) => {
         onErrorPatient(queryClient, patientId, context);
         options?.onError?.(error, patientId, context);
+      },
+      onSettled: (_data, _error, patientId) => {
+        onSettledPatient(queryClient, patientId);
       }
     });
   },

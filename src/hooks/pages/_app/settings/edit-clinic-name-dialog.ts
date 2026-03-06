@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '@/api';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
@@ -8,8 +8,6 @@ import { z } from 'zod';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 interface UseEditClinicNameDialogOptions {
-  isOpen: boolean;
-  onClose: () => void;
   currentName: string;
 }
 
@@ -33,9 +31,10 @@ export type EditClinicNameDialogHook = ReturnType<
 export function useEditClinicNameDialog(
   options: UseEditClinicNameDialogOptions
 ) {
-  const { isOpen, onClose, currentName } = options;
+  const { currentName } = options;
   const { t } = useTranslation();
   const updateClinicMutation = api.clinics.hooks.useUpdateClinic();
+  const [isOpen, setIsOpen] = useState(false);
 
   const schema = useMemo(() => createEditClinicNameSchema(t), [t]);
 
@@ -52,8 +51,16 @@ export function useEditClinicNameDialog(
     }
   }, [isOpen, currentName, form]);
 
+  const openDialog = useCallback(() => {
+    setIsOpen(true);
+  }, []);
+
+  const closeDialog = useCallback(() => {
+    setIsOpen(false);
+  }, []);
+
   const onSubmit = form.handleSubmit((values) => {
-    onClose();
+    closeDialog();
     updateClinicMutation.mutate(
       { data: { name: values.name } },
       {
@@ -64,12 +71,13 @@ export function useEditClinicNameDialog(
     );
   });
 
-  const handleClose = useCallback(() => {
-    onClose();
-  }, [onClose]);
+  const handleClose = closeDialog;
 
   return {
+    isOpen,
     form,
+    openDialog,
+    closeDialog,
     onSubmit,
     handleClose
   };

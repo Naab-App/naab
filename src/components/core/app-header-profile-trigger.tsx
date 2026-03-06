@@ -45,7 +45,7 @@ export function AppHeaderProfileTrigger(props: AppHeaderProfileTriggerProps) {
         ) : (
           <TruncateText
             as="p"
-            className="w-full min-w-0 max-w-full text-xs text-text-tertiary group-hover:text-text-secondary duration-200 transition-colors text-start"
+            className="min-w-0 max-w-full text-xs text-text-tertiary group-hover:text-text-secondary duration-200 transition-colors text-start"
           >
             {t(`settings.profile.roles.${props.userRole}`, props.userRole)}
           </TruncateText>

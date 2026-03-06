@@ -66,8 +66,12 @@ export function TabVisitHistory(props: TabVisitHistoryProps) {
         onEventResize={tabVisitHistory.handleEventResize}
         onEventDoctorChange={tabVisitHistory.handleEventDoctorChange}
         onTimeSlotPress={tabVisitHistory.handleTimeSlotPress}
+        onTimeSlotRangeSelect={tabVisitHistory.handleTimeSlotRangeSelect}
         onTimeSlotWithDoctorPress={
           tabVisitHistory.handleTimeSlotWithDoctorPress
+        }
+        onTimeSlotRangeWithDoctorSelect={
+          tabVisitHistory.handleTimeSlotRangeWithDoctorSelect
         }
         renderers={visitHistoryRenderers}
         onEventPress={

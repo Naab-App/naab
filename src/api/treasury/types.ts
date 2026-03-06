@@ -1,10 +1,28 @@
 import type { UseQueryOptions } from '@tanstack/react-query';
 
+export type DentistSortBy =
+  | 'dentistName'
+  | 'commissionRate'
+  | 'visitCount'
+  | 'totalEarnings';
+
+export type TransactionSortBy =
+  | 'createdAt'
+  | 'receivedAt'
+  | 'invoiceNumber'
+  | 'totalAmount'
+  | 'clinicShare'
+  | 'dentistShare';
+
 export interface TreasuryQueryParams {
   startDate?: string;
   endDate?: string;
   search?: string;
   filter?: string;
+  dentistSortBy?: DentistSortBy;
+  dentistSortOrder?: 'asc' | 'desc';
+  transactionSortBy?: TransactionSortBy;
+  transactionSortOrder?: 'asc' | 'desc';
 }
 
 export interface TreasuryBalanceResponse {

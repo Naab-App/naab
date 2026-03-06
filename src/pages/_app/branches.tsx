@@ -1,42 +1,41 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '@/api';
-import type { GetBranchesQueryParams } from '@/api/branches/types';
+import type {
+  BranchSortBy,
+  GetBranchesQueryParams
+} from '@/api/branches/types';
 import { createEmptyPaginatedResponse } from '@/api/common/api-helpers';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { BranchesTable } from '@/components/pages/_app/branches/branches-table';
 import { PERMISSIONS } from '@/constants/core/permissions';
+import type { ColumnSortMapping } from '@/hooks/common/sorting';
+import { useServerSort } from '@/hooks/common/sorting';
 import { usePermissions } from '@/hooks/common/use-permissions';
 import { useServerAdvancedFilters } from '@/hooks/common/use-server-advanced-filters';
 import { useBranches } from '@/hooks/pages/_app/branches';
 import { useBranchFilterFields } from '@/hooks/pages/_app/branches/filter-fields';
 
+const BRANCHES_SORT_MAPPING: ColumnSortMapping<BranchSortBy> = {
+  name: 'name',
+  phone: 'phone',
+  address: 'address',
+  createdAt: 'createdAt',
+  status: 'isActive'
+};
+
 function buildBranchesQueryParams(
   tab: string,
   search: string | undefined,
   filter: string | undefined
-): GetBranchesQueryParams | undefined {
+): GetBranchesQueryParams {
   const params: GetBranchesQueryParams = {};
-  let hasParams = false;
+  if (tab === 'active') params.isActive = true;
+  if (tab === 'inactive') params.isActive = false;
+  if (search) params.search = search;
+  if (filter) params.filter = filter;
 
-  if (tab === 'active') {
-    params.isActive = true;
-    hasParams = true;
-  }
-  if (tab === 'inactive') {
-    params.isActive = false;
-    hasParams = true;
-  }
-  if (search) {
-    params.search = search;
-    hasParams = true;
-  }
-  if (filter) {
-    params.filter = filter;
-    hasParams = true;
-  }
-
-  return hasParams ? params : undefined;
+  return params;
 }
 
 export function BranchesPage() {
@@ -44,10 +43,13 @@ export function BranchesPage() {
   const navigate = useNavigate();
   const { hasPermission } = usePermissions();
   const canReadBranches = hasPermission(PERMISSIONS.BRANCHES_READ);
-  const { tab, filters } = useSearch({ from: '/_app/branches' });
+  const { tab, filters, editId, highlightId } = useSearch({
+    from: '/_app/branches'
+  });
   const tabFilter = tab ?? 'all';
   const [search, setSearch] = useState<string>('');
   const branchFilterFields = useBranchFilterFields();
+  const serverSort = useServerSort(BRANCHES_SORT_MAPPING);
 
   const handleFiltersChange = useCallback(
     (encoded: string | undefined) => {
@@ -68,15 +70,24 @@ export function BranchesPage() {
     onFiltersChange: handleFiltersChange
   });
 
-  const queryParams = useMemo(
-    () =>
-      buildBranchesQueryParams(
-        tabFilter,
-        search || undefined,
-        serverFilters.serializedFilter
-      ),
-    [tabFilter, search, serverFilters.serializedFilter]
-  );
+  const queryParams = useMemo(() => {
+    const params = buildBranchesQueryParams(
+      tabFilter,
+      search || undefined,
+      serverFilters.serializedFilter
+    );
+    if (serverSort.sortParams.sortBy) {
+      params.sortBy = serverSort.sortParams.sortBy;
+      params.sortOrder = serverSort.sortParams.sortOrder;
+    }
+
+    return Object.keys(params).length > 0 ? params : undefined;
+  }, [
+    tabFilter,
+    search,
+    serverFilters.serializedFilter,
+    serverSort.sortParams
+  ]);
 
   const branchesQuery = api.branches.hooks.useGetBranches(queryParams, {
     enabled: canReadBranches
@@ -96,14 +107,54 @@ export function BranchesPage() {
 
   const branches = useBranches({
     branchesData: branchesQuery.data ?? createEmptyPaginatedResponse(),
+    isLoading: branchesQuery.isLoading,
     isFetching: branchesQuery.isFetching
   });
+
+  const editIdConsumedRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!editId || editIdConsumedRef.current === editId) return;
+    if (!branchesQuery.data?.data) return;
+    editIdConsumedRef.current = editId;
+    const branch = branchesQuery.data.data.find((b) => b.id === editId);
+    if (branch) {
+      branches.addBranchDialog.openDialog(branch);
+    }
+    navigate({
+      to: '/branches',
+      search: { tab, filters, editId: undefined },
+      replace: true
+    });
+  }, [
+    editId,
+    branchesQuery.data,
+    branches.addBranchDialog,
+    navigate,
+    tab,
+    filters
+  ]);
+
+  const handleHighlightHandled = useCallback(() => {
+    navigate({
+      to: '/branches',
+      search: {
+        tab,
+        filters,
+        editId: undefined,
+        highlightId: undefined
+      },
+      replace: true
+    });
+  }, [editId, filters, navigate, tab]);
 
   return (
     <BranchesTable
       branches={branches}
       advancedFilters={serverFilters.advancedFilters}
       onSearchChange={setSearch}
+      serverSort={serverSort}
+      highlightedRowId={highlightId}
+      onHighlightHandled={handleHighlightHandled}
       onTabPrefetch={prefetchTabData}
     />
   );

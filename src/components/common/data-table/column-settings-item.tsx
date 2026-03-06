@@ -86,7 +86,7 @@ export function ColumnSettingsItem(props: ColumnSettingsItemProps) {
         variant="ghost"
         size="equal"
         className={cn(
-          'shrink-0 rounded-sm p-0',
+          'shrink-0 rounded-sm p-0 me-auto',
           inDrawer ? 'size-9' : 'size-7',
           columnSettingsItem.toggleDisabled && 'opacity-60'
         )}

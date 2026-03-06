@@ -47,6 +47,7 @@ export function TabInvoices(props: TabInvoicesProps) {
         tableId="patient-invoices"
         columns={invoicesTable.columns}
         data={invoicesTable.data}
+        isLoading={invoicesTable.isLoading}
         isFetching={invoicesTable.isFetching}
         rowActions={invoicesTable.rowActions}
         labels={invoicesTable.labels}
@@ -58,6 +59,8 @@ export function TabInvoices(props: TabInvoicesProps) {
         renderExpandedRow={renderExpandedInvoiceRow}
         shouldIgnoreRowClick={shouldIgnoreRowClick}
         getRowClassName={getRowClassName}
+        columnSortMapping={invoicesTable.serverSort.columnSortMapping}
+        onSortingChange={invoicesTable.serverSort.onSortingChange}
         containerClassName="px-0"
       />
       <DeleteInvoiceDialog

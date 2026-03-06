@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import type {
   DataTableAction,
   DataTableTabsConfig
@@ -19,6 +19,7 @@ import { Badge } from '@/components/ui/badge';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/use-permissions';
 import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
+import { useEntityActions } from '@/hooks/core/entity-actions';
 import { useAddBranchDialog } from '@/hooks/pages/_app/branches/add-branch-dialog';
 import { formatDate } from '@/utils/common/date-format';
 
@@ -40,6 +41,7 @@ export interface Branch {
 
 interface UseBranchesOptions {
   branchesData: BranchListResponse;
+  isLoading?: boolean;
   isFetching?: boolean;
 }
 
@@ -76,6 +78,7 @@ export function useBranches(options: UseBranchesOptions) {
   const { hasPermission } = usePermissions();
   const canCreateBranch = hasPermission(PERMISSIONS.BRANCHES_CREATE);
   const canUpdateBranch = hasPermission(PERMISSIONS.BRANCHES_UPDATE);
+  const entityActions = useEntityActions('branches');
 
   const rawBranches = useMemo(
     () => options.branchesData.data ?? [],
@@ -222,18 +225,6 @@ export function useBranches(options: UseBranchesOptions) {
     [t]
   );
 
-  useEffect(() => {
-    if (tab === tabFilter) {
-      return;
-    }
-
-    navigate({
-      to: '/branches',
-      search: (previousSearch) => ({ ...previousSearch, tab: tabFilter }),
-      replace: true
-    });
-  }, [navigate, tab, tabFilter]);
-
   const handleTabFilterChange = useCallback(
     (value: BranchTabFilter) => {
       if (value === tabFilter) {
@@ -242,7 +233,10 @@ export function useBranches(options: UseBranchesOptions) {
 
       navigate({
         to: '/branches',
-        search: (previousSearch) => ({ ...previousSearch, tab: value })
+        search: (previousSearch) => ({
+          ...previousSearch,
+          tab: value === DEFAULT_TAB_FILTER ? undefined : value
+        })
       });
     },
     [navigate, tabFilter]
@@ -259,6 +253,13 @@ export function useBranches(options: UseBranchesOptions) {
     [addBranchDialog, canUpdateBranch, originalBranchesMap]
   );
 
+  const handleRowHover = useCallback(
+    (branch: Branch) => {
+      entityActions.prefetch({ id: branch.id, name: branch.name });
+    },
+    [entityActions]
+  );
+
   return {
     columns,
     data,
@@ -266,9 +267,11 @@ export function useBranches(options: UseBranchesOptions) {
     action,
     labels,
     addBranchDialog,
+    isLoading: options.isLoading ?? false,
     isFetching: options.isFetching ?? false,
     tabFilter,
     handleTabFilterChange,
-    handleRowClick: canUpdateBranch ? handleRowClick : undefined
+    handleRowClick: canUpdateBranch ? handleRowClick : undefined,
+    handleRowHover
   };
 }

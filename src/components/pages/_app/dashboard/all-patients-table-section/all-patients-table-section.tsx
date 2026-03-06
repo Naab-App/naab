@@ -96,15 +96,16 @@ export function AllPatientsTableSection() {
             </Select>
           }
         />
-        <div className="relative min-h-[240px]">
+        <div className="relative flex-1 min-h-[240px]">
           <div
             className={cn(
-              'rounded-lg md:rounded-xl overflow-hidden transition-opacity duration-300 ease-out min-h-[240px]',
+              'rounded-lg md:rounded-xl overflow-hidden transition-opacity duration-300 ease-out h-full',
               isTransitioning && 'opacity-40 pointer-events-none'
             )}
           >
             <DataTableCore
               dataTable={allPatientsTable.dataTable}
+              containerClassName="h-full"
               headerClassName="bg-transparent [&_tr]:border-b [&_tr]:border-border-default"
               headerRowClassName="bg-transparent border-b border-border-default hover:bg-transparent"
               headerCellClassName="text-black"

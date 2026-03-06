@@ -10,6 +10,8 @@ import type {
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { PERMISSIONS } from '@/constants/core/permissions';
+import { usePermissions } from '@/hooks/common/use-permissions';
 
 function areStringSetsEqual(a: Set<string>, b: Set<string>) {
   if (a === b) return true;
@@ -169,6 +171,8 @@ export function useStaffDetail(options: UseStaffDetailOptions) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { searchQuery, setSearchQuery } = options;
+  const { hasPermission } = usePermissions();
+  const canEditPermissions = hasPermission(PERMISSIONS.ROLES_UPDATE);
   const [pendingPermissions, setPendingPermissions] =
     useState<Set<string> | null>(null);
 
@@ -266,6 +270,7 @@ export function useStaffDetail(options: UseStaffDetailOptions) {
 
   const handleTogglePermission = useCallback(
     (_permissionId: string, permissionName: string) => {
+      if (!canEditPermissions) return;
       const currentPermissions = pendingPermissions
         ? new Set(pendingPermissions)
         : new Set(serverPermissions);
@@ -328,10 +333,16 @@ export function useStaffDetail(options: UseStaffDetailOptions) {
           : currentPermissions
       );
     },
-    [pendingPermissions, permissionActionsMap, serverPermissions]
+    [
+      canEditPermissions,
+      pendingPermissions,
+      permissionActionsMap,
+      serverPermissions
+    ]
   );
 
   const handleSaveChanges = useCallback(() => {
+    if (!canEditPermissions) return;
     if (!pendingPermissions || !options.groupedPermissions) return;
 
     const allPermissions = options.groupedPermissions.groups.flatMap(
@@ -346,6 +357,7 @@ export function useStaffDetail(options: UseStaffDetailOptions) {
       body: { permissionIds }
     });
   }, [
+    canEditPermissions,
     pendingPermissions,
     options.groupedPermissions,
     selectedMemberId,
@@ -371,6 +383,7 @@ export function useStaffDetail(options: UseStaffDetailOptions) {
     handleTogglePermission,
     handleSaveChanges,
     handleDiscardChanges,
+    canEditPermissions,
     isLoading: options.isLoading,
     isSaving: setMemberPermissionsMutation.isPending
   };

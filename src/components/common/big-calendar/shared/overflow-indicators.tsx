@@ -8,9 +8,12 @@ import {
 import type { CalendarEvent } from '@/@types/common/big-calendar';
 import { DEFAULT_PIXELS_PER_HOUR } from '@/utils/common/big-calendar';
 import type { TimeGridMinuteBounds } from '@/utils/common/big-calendar-segments';
+import {
+  SCROLL_EDGE_EPSILON,
+  getNormalizedScrollLeft
+} from '@/utils/common/rtl-scroll';
 
 const VIEWPORT_SELECTOR = '[data-slot="scroll-area-viewport"]';
-const SCROLL_EDGE_EPSILON = 2;
 
 function getScrollViewport(
   scrollAreaRef: RefObject<HTMLDivElement | null>
@@ -220,58 +223,6 @@ export function useColumnOverflow(
       hasAnyBelow: below.size > 0
     };
   }, [pixelBoundsByColumn, scrollState, headerOffset]);
-}
-
-type RtlScrollBehavior = 'negative' | 'reverse' | 'default';
-
-let rtlScrollBehaviorCache: RtlScrollBehavior | null = null;
-
-function detectRtlScrollBehavior(): RtlScrollBehavior {
-  if (rtlScrollBehaviorCache) return rtlScrollBehaviorCache;
-  if (typeof document === 'undefined') return 'reverse';
-
-  const el = document.createElement('div');
-  el.style.width = '4px';
-  el.style.height = '1px';
-  el.style.position = 'absolute';
-  el.style.top = '-9999px';
-  el.style.overflow = 'scroll';
-  el.style.direction = 'rtl';
-
-  const child = document.createElement('div');
-  child.style.width = '8px';
-  child.style.height = '1px';
-  el.appendChild(child);
-  document.body.appendChild(el);
-
-  if (el.scrollLeft > 0) {
-    rtlScrollBehaviorCache = 'default';
-  } else {
-    el.scrollLeft = 1;
-    rtlScrollBehaviorCache = el.scrollLeft === 0 ? 'negative' : 'reverse';
-  }
-
-  document.body.removeChild(el);
-
-  return rtlScrollBehaviorCache;
-}
-
-function getNormalizedScrollLeft(viewport: HTMLElement): number {
-  const maxScroll = Math.max(0, viewport.scrollWidth - viewport.clientWidth);
-  if (maxScroll <= SCROLL_EDGE_EPSILON) return 0;
-
-  const direction = getComputedStyle(viewport).direction;
-  if (direction !== 'rtl') return viewport.scrollLeft;
-
-  const behavior = detectRtlScrollBehavior();
-  switch (behavior) {
-    case 'negative':
-      return viewport.scrollLeft + maxScroll;
-    case 'reverse':
-      return maxScroll - viewport.scrollLeft;
-    default:
-      return viewport.scrollLeft;
-  }
 }
 
 function hasEventsInPhysicalRange(

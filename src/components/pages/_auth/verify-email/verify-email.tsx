@@ -15,7 +15,11 @@ export function VerifyEmail(props: VerifyEmailProps) {
   return (
     <AuthPageWrapper>
       <PageHeader email={verifyEmail.email} />
-      <Form form={verifyEmail.form} className="flex flex-col gap-y-6">
+      <Form
+        form={verifyEmail.form}
+        onSubmit={verifyEmail.onSubmit}
+        className="flex flex-col gap-y-6"
+      >
         <OtpInput verifyEmail={verifyEmail} />
         <PageFooter verifyEmail={verifyEmail} />
       </Form>

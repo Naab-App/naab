@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type {
   CalendarDoctor,
   CalendarEvent,
@@ -20,9 +20,11 @@ import {
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { PERMISSIONS } from '@/constants/core/permissions';
+import { useDeleteDialogState } from '@/hooks/common/use-delete-dialog-state';
 import { usePermissions } from '@/hooks/common/use-permissions';
 import { useSession } from '@/hooks/common/use-session';
 import { usePaymentDialog } from '@/hooks/pages/_app/sales/payment-dialog';
+import { usePendingVisitCreateStore } from '@/stores/pending-visit-create';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import {
   getRangeEndDate,
@@ -68,6 +70,15 @@ export function useTabVisitHistory(
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const paymentDialog = usePaymentDialog();
+  const clearPendingVisitCreateSelection = usePendingVisitCreateStore(
+    (state) => state.clearSelection
+  );
+  const pendingVisitCreateSelection = usePendingVisitCreateStore(
+    (state) => state.selection
+  );
+  const setPendingVisitCreateSelection = usePendingVisitCreateStore(
+    (state) => state.setSelection
+  );
   const storedPreferences = useUserPreferencesStore((state) => state.calendar);
   const { hasPermission, hasAnyPermission } = usePermissions();
 
@@ -142,6 +153,7 @@ export function useTabVisitHistory(
       );
     },
     onError: (error) => {
+      clearPendingVisitCreateSelection();
       handleApiError(error);
     }
   });
@@ -163,9 +175,6 @@ export function useTabVisitHistory(
     storedPreferences.rangeDays
   );
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
-  const [pendingDeleteEvents, setPendingDeleteEvents] = useState<
-    CalendarEvent[]
-  >([]);
 
   const rangeStart = useMemo(() => {
     if (view === 'month') {
@@ -305,6 +314,30 @@ export function useTabVisitHistory(
     t
   ]);
 
+  useEffect(() => {
+    if (!pendingVisitCreateSelection) {
+      return;
+    }
+
+    const hasMatchingEvent = events.some((event) => {
+      if (
+        pendingVisitCreateSelection.dentistId &&
+        event.dentistId !== pendingVisitCreateSelection.dentistId
+      ) {
+        return false;
+      }
+
+      return (
+        event.startDate === pendingVisitCreateSelection.startDate &&
+        event.endDate === pendingVisitCreateSelection.endDate
+      );
+    });
+
+    if (hasMatchingEvent) {
+      clearPendingVisitCreateSelection();
+    }
+  }, [clearPendingVisitCreateSelection, events, pendingVisitCreateSelection]);
+
   const handleEventDrop = useCallback(
     (event: CalendarEvent, newStartDate: Date, newEndDate: Date) => {
       if (event.isReadOnly) return;
@@ -403,6 +436,49 @@ export function useTabVisitHistory(
     [createVisitFromSlot]
   );
 
+  const createVisitFromRange = useCallback(
+    (startDate: Date, endDate: Date, doctorId?: string) => {
+      const branchId = defaultBranchId;
+      const resolvedDentistId = doctorId ?? defaultDentistId;
+      if (!branchId || !resolvedDentistId) return;
+
+      setPendingVisitCreateSelection({
+        startDate: startDate.toISOString(),
+        endDate: endDate.toISOString(),
+        dentistId: resolvedDentistId
+      });
+
+      createVisitMutation.mutate({
+        patientId,
+        dentistId: resolvedDentistId,
+        branchId,
+        scheduledAt: startDate.toISOString(),
+        endTime: endDate.toISOString()
+      });
+    },
+    [
+      createVisitMutation,
+      defaultBranchId,
+      defaultDentistId,
+      patientId,
+      setPendingVisitCreateSelection
+    ]
+  );
+
+  const handleTimeSlotRangeSelect = useCallback(
+    (startDate: Date, endDate: Date) => {
+      createVisitFromRange(startDate, endDate);
+    },
+    [createVisitFromRange]
+  );
+
+  const handleTimeSlotRangeWithDoctorSelect = useCallback(
+    (startDate: Date, endDate: Date, doctorId: string) => {
+      createVisitFromRange(startDate, endDate, doctorId);
+    },
+    [createVisitFromRange]
+  );
+
   const handleShowDetails = useCallback(
     (event: CalendarEvent) => {
       if (!event.visitId) return;
@@ -443,43 +519,34 @@ export function useTabVisitHistory(
     [t, updateVisitMutation]
   );
 
-  const handleEventsDelete = useCallback((eventsToDelete: CalendarEvent[]) => {
-    const deletableEvents = eventsToDelete.filter((event) => {
-      if (event.isReadOnly) return false;
+  const executeDeleteVisits = useCallback(
+    (events: CalendarEvent[]) => {
+      events.forEach((event) => {
+        if (!event.visitId || !event.patientId) return;
 
-      return Boolean(event.visitId && event.patientId);
-    });
-
-    if (deletableEvents.length === 0) {
-      return;
-    }
-
-    setPendingDeleteEvents(deletableEvents);
-  }, []);
-
-  const closeDeleteVisitDialog = useCallback(() => {
-    setPendingDeleteEvents([]);
-  }, []);
-
-  const confirmDeleteVisits = useCallback(() => {
-    if (pendingDeleteEvents.length === 0) {
-      return;
-    }
-
-    const eventsToDelete = pendingDeleteEvents;
-    setPendingDeleteEvents([]);
-
-    eventsToDelete.forEach((event) => {
-      if (!event.visitId || !event.patientId) {
-        return;
-      }
-
-      deleteVisitMutation.mutate({
-        visitId: String(event.visitId),
-        patientId: event.patientId
+        deleteVisitMutation.mutate({
+          visitId: String(event.visitId),
+          patientId: event.patientId
+        });
       });
-    });
-  }, [deleteVisitMutation, pendingDeleteEvents]);
+    },
+    [deleteVisitMutation]
+  );
+
+  const deleteDialog = useDeleteDialogState(executeDeleteVisits);
+
+  const handleEventsDelete = useCallback(
+    (eventsToDelete: CalendarEvent[]) => {
+      const deletableEvents = eventsToDelete.filter((event) => {
+        if (event.isReadOnly) return false;
+
+        return Boolean(event.visitId && event.patientId);
+      });
+
+      deleteDialog.open(deletableEvents);
+    },
+    [deleteDialog.open]
+  );
 
   const handlePayInvoicePress = useCallback(
     async (event: CalendarEvent) => {
@@ -527,14 +594,20 @@ export function useTabVisitHistory(
     handleEventStatusToggle: canEditVisit ? handleEventStatusToggle : undefined,
     handleEventsDelete: canDeleteVisit ? handleEventsDelete : undefined,
     deleteVisitDialog: {
-      isOpen: pendingDeleteEvents.length > 0,
-      events: pendingDeleteEvents,
-      closeDialog: closeDeleteVisitDialog,
-      confirmDelete: confirmDeleteVisits
+      isOpen: deleteDialog.isOpen,
+      events: deleteDialog.items,
+      closeDialog: deleteDialog.close,
+      confirmDelete: deleteDialog.confirm
     },
     handleTimeSlotPress: canCreateVisit ? handleTimeSlotPress : undefined,
+    handleTimeSlotRangeSelect: canCreateVisit
+      ? handleTimeSlotRangeSelect
+      : undefined,
     handleTimeSlotWithDoctorPress: canCreateVisit
       ? handleTimeSlotWithDoctorPress
+      : undefined,
+    handleTimeSlotRangeWithDoctorSelect: canCreateVisit
+      ? handleTimeSlotRangeWithDoctorSelect
       : undefined,
     handleShowDetails,
     handleViewPatientPress,

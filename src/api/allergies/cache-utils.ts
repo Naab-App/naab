@@ -1,6 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { patientsKeys } from '../patients/keys';
-import type { PatientResponse } from '../patients/types';
+import type { PatientListResponse, PatientResponse } from '../patients/types';
 import { allergiesKeys } from './keys';
 import type {
   AllergyListResponse,
@@ -11,14 +11,32 @@ import type {
   UpdateAllergyRequest
 } from './types';
 
+type PatientListQuerySnapshot = [
+  readonly unknown[],
+  PatientListResponse | undefined
+];
+type PatientDetailQuerySnapshot = [
+  readonly unknown[],
+  PatientResponse | undefined
+];
+type PatientAllergyQuerySnapshot = [
+  readonly unknown[],
+  PatientAllergiesResponse | undefined
+];
+type CachedPatientAllergy = NonNullable<PatientResponse['allergies']>[number];
+
 export interface AllergyOptimisticContext {
   previousLists: Map<string, AllergyListResponse>;
+  previousPatientAllergies?: PatientAllergyQuerySnapshot[];
+  previousPatientLists?: PatientListQuerySnapshot[];
+  previousPatientDetails?: PatientDetailQuerySnapshot[];
   tempId?: string;
 }
 
 export interface PatientAllergyOptimisticContext {
   previousPatientAllergies: PatientAllergiesResponse | undefined;
   previousPatientDetail: PatientResponse | undefined;
+  previousPatientLists: PatientListQuerySnapshot[];
 }
 
 function getAllergyMapFromCache(queryClient: QueryClient) {
@@ -61,6 +79,166 @@ function restoreAllergyLists(
     const queryKey = JSON.parse(serializedKey) as readonly unknown[];
     queryClient.setQueryData(queryKey, data);
   }
+}
+
+function savePatientAllergyQueries(
+  queryClient: QueryClient
+): PatientAllergyQuerySnapshot[] {
+  return queryClient.getQueriesData<PatientAllergiesResponse>({
+    queryKey: allergiesKeys.patientAllergies()
+  });
+}
+
+function savePatientListQueries(
+  queryClient: QueryClient
+): PatientListQuerySnapshot[] {
+  return queryClient.getQueriesData<PatientListResponse>({
+    queryKey: patientsKeys.lists()
+  });
+}
+
+function savePatientDetailQueries(
+  queryClient: QueryClient
+): PatientDetailQuerySnapshot[] {
+  return queryClient.getQueriesData<PatientResponse>({
+    queryKey: patientsKeys.details()
+  });
+}
+
+function restoreQuerySnapshots<TData>(
+  queryClient: QueryClient,
+  snapshots: Array<[readonly unknown[], TData | undefined]> | undefined
+): void {
+  if (!snapshots?.length) {
+    return;
+  }
+
+  for (const [queryKey, data] of snapshots) {
+    if (data === undefined) {
+      queryClient.removeQueries({ queryKey, exact: true });
+
+      continue;
+    }
+
+    queryClient.setQueryData(queryKey, data);
+  }
+}
+
+function updatePatientAllergyQueries(
+  queryClient: QueryClient,
+  updater: (
+    allergy: PatientAllergiesResponse['data'][number]
+  ) => PatientAllergiesResponse['data'][number] | null
+): void {
+  queryClient.setQueriesData<PatientAllergiesResponse>(
+    { queryKey: allergiesKeys.patientAllergies() },
+    (old) => {
+      if (!old) return old;
+
+      let didChange = false;
+      const nextData: PatientAllergiesResponse['data'] = [];
+
+      for (const allergy of old.data) {
+        const nextAllergy = updater(allergy);
+        if (nextAllergy === null) {
+          didChange = true;
+
+          continue;
+        }
+        if (nextAllergy !== allergy) {
+          didChange = true;
+        }
+        nextData.push(nextAllergy);
+      }
+
+      return didChange
+        ? {
+            ...old,
+            data: nextData
+          }
+        : old;
+    }
+  );
+}
+
+function updatePatientRecordAllergies<T extends PatientResponse>(
+  patient: T,
+  updater: (allergy: CachedPatientAllergy) => CachedPatientAllergy | null
+): T {
+  if (!patient.allergies?.length) {
+    return patient;
+  }
+
+  let didChange = false;
+  const nextAllergies: CachedPatientAllergy[] = [];
+
+  for (const allergy of patient.allergies) {
+    const nextAllergy = updater(allergy);
+    if (nextAllergy === null) {
+      didChange = true;
+
+      continue;
+    }
+    if (nextAllergy !== allergy) {
+      didChange = true;
+    }
+    nextAllergies.push(nextAllergy);
+  }
+
+  if (!didChange) {
+    return patient;
+  }
+
+  return {
+    ...patient,
+    allergies: nextAllergies,
+    hasDangerAllergy: nextAllergies.some(
+      (allergy) => allergy.dangerLevel === 'danger'
+    )
+  } as T;
+}
+
+function updateAllPatientListQueries(
+  queryClient: QueryClient,
+  updater: (patient: PatientResponse) => PatientResponse
+): void {
+  queryClient.setQueriesData<PatientListResponse>(
+    { queryKey: patientsKeys.lists() },
+    (old) => {
+      if (!old) return old;
+
+      let didChange = false;
+      const nextData = old.data.map((patient) => {
+        const nextPatient = updater(patient);
+        if (nextPatient !== patient) {
+          didChange = true;
+        }
+
+        return nextPatient;
+      });
+
+      return didChange
+        ? {
+            ...old,
+            data: nextData
+          }
+        : old;
+    }
+  );
+}
+
+function updateAllPatientDetailQueries(
+  queryClient: QueryClient,
+  updater: (patient: PatientResponse) => PatientResponse
+): void {
+  queryClient.setQueriesData<PatientResponse>(
+    { queryKey: patientsKeys.details() },
+    (old) => {
+      if (!old) return old;
+
+      return updater(old);
+    }
+  );
 }
 
 export async function onMutateCreateAllergy(
@@ -119,8 +297,23 @@ export async function onMutateUpdateAllergy(
   updates: UpdateAllergyRequest
 ): Promise<AllergyOptimisticContext> {
   await queryClient.cancelQueries({ queryKey: allergiesKeys.lists() });
+  await queryClient.cancelQueries({
+    queryKey: allergiesKeys.patientAllergies(),
+    exact: false
+  });
+  await queryClient.cancelQueries({
+    queryKey: patientsKeys.lists(),
+    exact: false
+  });
+  await queryClient.cancelQueries({
+    queryKey: patientsKeys.details(),
+    exact: false
+  });
 
   const previousLists = saveAllergyLists(queryClient);
+  const previousPatientAllergies = savePatientAllergyQueries(queryClient);
+  const previousPatientLists = savePatientListQueries(queryClient);
+  const previousPatientDetails = savePatientDetailQueries(queryClient);
 
   queryClient.setQueriesData<AllergyListResponse>(
     { queryKey: allergiesKeys.lists() },
@@ -138,7 +331,53 @@ export async function onMutateUpdateAllergy(
     }
   );
 
-  return { previousLists };
+  updatePatientAllergyQueries(queryClient, (allergy) =>
+    allergy.allergyId === allergyId
+      ? {
+          ...allergy,
+          ...(updates.name !== undefined && { name: updates.name }),
+          ...(updates.description !== undefined && {
+            description: updates.description
+          }),
+          ...(updates.dangerLevel !== undefined && {
+            dangerLevel: updates.dangerLevel
+          })
+        }
+      : allergy
+  );
+  updateAllPatientListQueries(queryClient, (patient) =>
+    updatePatientRecordAllergies(patient, (allergy) =>
+      allergy.allergyId === allergyId
+        ? {
+            ...allergy,
+            ...(updates.name !== undefined && { name: updates.name }),
+            ...(updates.dangerLevel !== undefined && {
+              dangerLevel: updates.dangerLevel
+            })
+          }
+        : allergy
+    )
+  );
+  updateAllPatientDetailQueries(queryClient, (patient) =>
+    updatePatientRecordAllergies(patient, (allergy) =>
+      allergy.allergyId === allergyId
+        ? {
+            ...allergy,
+            ...(updates.name !== undefined && { name: updates.name }),
+            ...(updates.dangerLevel !== undefined && {
+              dangerLevel: updates.dangerLevel
+            })
+          }
+        : allergy
+    )
+  );
+
+  return {
+    previousLists,
+    previousPatientAllergies,
+    previousPatientLists,
+    previousPatientDetails
+  };
 }
 
 export async function onMutateDeleteAllergy(
@@ -146,8 +385,23 @@ export async function onMutateDeleteAllergy(
   allergyId: string
 ): Promise<AllergyOptimisticContext> {
   await queryClient.cancelQueries({ queryKey: allergiesKeys.lists() });
+  await queryClient.cancelQueries({
+    queryKey: allergiesKeys.patientAllergies(),
+    exact: false
+  });
+  await queryClient.cancelQueries({
+    queryKey: patientsKeys.lists(),
+    exact: false
+  });
+  await queryClient.cancelQueries({
+    queryKey: patientsKeys.details(),
+    exact: false
+  });
 
   const previousLists = saveAllergyLists(queryClient);
+  const previousPatientAllergies = savePatientAllergyQueries(queryClient);
+  const previousPatientLists = savePatientListQueries(queryClient);
+  const previousPatientDetails = savePatientDetailQueries(queryClient);
 
   queryClient.setQueriesData<AllergyListResponse>(
     { queryKey: allergiesKeys.lists() },
@@ -161,7 +415,26 @@ export async function onMutateDeleteAllergy(
     }
   );
 
-  return { previousLists };
+  updatePatientAllergyQueries(queryClient, (allergy) =>
+    allergy.allergyId === allergyId ? null : allergy
+  );
+  updateAllPatientListQueries(queryClient, (patient) =>
+    updatePatientRecordAllergies(patient, (allergy) =>
+      allergy.allergyId === allergyId ? null : allergy
+    )
+  );
+  updateAllPatientDetailQueries(queryClient, (patient) =>
+    updatePatientRecordAllergies(patient, (allergy) =>
+      allergy.allergyId === allergyId ? null : allergy
+    )
+  );
+
+  return {
+    previousLists,
+    previousPatientAllergies,
+    previousPatientLists,
+    previousPatientDetails
+  };
 }
 
 export function onErrorAllergy(
@@ -170,6 +443,9 @@ export function onErrorAllergy(
 ): void {
   if (!context) return;
   restoreAllergyLists(queryClient, context.previousLists);
+  restoreQuerySnapshots(queryClient, context.previousPatientAllergies);
+  restoreQuerySnapshots(queryClient, context.previousPatientLists);
+  restoreQuerySnapshots(queryClient, context.previousPatientDetails);
 }
 
 export function setAssignedPatientAllergiesFromResponse(
@@ -224,6 +500,35 @@ export function setAssignedPatientAllergiesFromResponse(
       };
     }
   );
+
+  queryClient.setQueriesData<PatientListResponse>(
+    { queryKey: patientsKeys.lists() },
+    (old) => {
+      if (!old) {
+        return old;
+      }
+
+      return {
+        ...old,
+        data: old.data.map((patient) =>
+          patient.id === patientId
+            ? {
+                ...patient,
+                allergies: patient.allergies?.map((item) => {
+                  const serverItem = serverByAllergyId.get(item.allergyId);
+                  if (!serverItem) return item;
+
+                  return {
+                    ...item,
+                    id: serverItem.id
+                  };
+                })
+              }
+            : patient
+        )
+      };
+    }
+  );
 }
 
 export async function onMutateAssignPatientAllergies(
@@ -237,6 +542,10 @@ export async function onMutateAssignPatientAllergies(
   await queryClient.cancelQueries({
     queryKey: patientsKeys.detail(patientId)
   });
+  await queryClient.cancelQueries({
+    queryKey: patientsKeys.lists(),
+    exact: false
+  });
 
   const previousPatientAllergies =
     queryClient.getQueryData<PatientAllergiesResponse>(
@@ -245,6 +554,7 @@ export async function onMutateAssignPatientAllergies(
   const previousPatientDetail = queryClient.getQueryData<PatientResponse>(
     patientsKeys.detail(patientId)
   );
+  const previousPatientLists = savePatientListQueries(queryClient);
 
   const allergyMap = getAllergyMapFromCache(queryClient);
   const previousDetailAllergies = previousPatientDetail?.allergies ?? [];
@@ -293,7 +603,40 @@ export async function onMutateAssignPatientAllergies(
     });
   }
 
-  return { previousPatientAllergies, previousPatientDetail };
+  queryClient.setQueriesData<PatientListResponse>(
+    { queryKey: patientsKeys.lists() },
+    (old) => {
+      if (!old) return old;
+
+      const hasDangerAllergy = newPatientAllergies.some(
+        (allergy) => allergy.dangerLevel === 'danger'
+      );
+
+      return {
+        ...old,
+        data: old.data.map((patient) =>
+          patient.id === patientId
+            ? {
+                ...patient,
+                allergies: newPatientAllergies.map((allergy) => ({
+                  id: allergy.id,
+                  allergyId: allergy.allergyId,
+                  name: allergy.name,
+                  dangerLevel: allergy.dangerLevel
+                })),
+                hasDangerAllergy
+              }
+            : patient
+        )
+      };
+    }
+  );
+
+  return {
+    previousPatientAllergies,
+    previousPatientDetail,
+    previousPatientLists
+  };
 }
 
 export async function onMutateRemovePatientAllergy(
@@ -307,6 +650,10 @@ export async function onMutateRemovePatientAllergy(
   await queryClient.cancelQueries({
     queryKey: patientsKeys.detail(patientId)
   });
+  await queryClient.cancelQueries({
+    queryKey: patientsKeys.lists(),
+    exact: false
+  });
 
   const previousPatientAllergies =
     queryClient.getQueryData<PatientAllergiesResponse>(
@@ -315,6 +662,7 @@ export async function onMutateRemovePatientAllergy(
   const previousPatientDetail = queryClient.getQueryData<PatientResponse>(
     patientsKeys.detail(patientId)
   );
+  const previousPatientLists = savePatientListQueries(queryClient);
 
   queryClient.setQueryData<PatientAllergiesResponse>(
     allergiesKeys.patientAllergyList(patientId),
@@ -348,7 +696,43 @@ export async function onMutateRemovePatientAllergy(
     });
   }
 
-  return { previousPatientAllergies, previousPatientDetail };
+  queryClient.setQueriesData<PatientListResponse>(
+    { queryKey: patientsKeys.lists() },
+    (old) => {
+      if (!old) return old;
+
+      const remainingAllergies = (previousPatientAllergies?.data ?? []).filter(
+        (allergy) => allergy.allergyId !== allergyId
+      );
+      const hasDangerAllergy = remainingAllergies.some(
+        (allergy) => allergy.dangerLevel === 'danger'
+      );
+
+      return {
+        ...old,
+        data: old.data.map((patient) =>
+          patient.id === patientId
+            ? {
+                ...patient,
+                allergies: remainingAllergies.map((allergy) => ({
+                  id: allergy.id,
+                  allergyId: allergy.allergyId,
+                  name: allergy.name,
+                  dangerLevel: allergy.dangerLevel
+                })),
+                hasDangerAllergy
+              }
+            : patient
+        )
+      };
+    }
+  );
+
+  return {
+    previousPatientAllergies,
+    previousPatientDetail,
+    previousPatientLists
+  };
 }
 
 export function onErrorPatientAllergy(
@@ -370,6 +754,7 @@ export function onErrorPatientAllergy(
       context.previousPatientDetail
     );
   }
+  restoreQuerySnapshots(queryClient, context.previousPatientLists);
 }
 
 export function onSettledPatientAllergy(
@@ -377,6 +762,10 @@ export function onSettledPatientAllergy(
   patientId?: string
 ): void {
   queryClient.invalidateQueries({ queryKey: allergiesKeys.patientAllergies() });
+  queryClient.invalidateQueries({
+    queryKey: patientsKeys.lists(),
+    exact: false
+  });
   if (patientId) {
     queryClient.invalidateQueries({
       queryKey: patientsKeys.detail(patientId)

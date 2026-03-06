@@ -66,6 +66,7 @@ export function useSelectClinic() {
     const clinicsList = getClinics.data ?? [];
     if (
       clinicsList.length === 1 &&
+      clinicsList[0].hasAccess &&
       selectedClinicId === null &&
       !getClinics.isLoading
     ) {
@@ -82,6 +83,8 @@ export function useSelectClinic() {
   }, [router]);
 
   const handleSelect = (clinicId: string) => {
+    const clinic = getClinics.data?.find((c) => c.id === clinicId);
+    if (clinic && !clinic.hasAccess) return;
     setSelectedClinicId(clinicId);
   };
 
@@ -89,8 +92,13 @@ export function useSelectClinic() {
     router.navigate({ to: '/create-clinic' });
   };
 
+  const selectedClinicHasAccess =
+    selectedClinicId !== null &&
+    (getClinics.data?.find((c) => c.id === selectedClinicId)?.hasAccess ??
+      false);
+
   const handleContinue = async () => {
-    if (!selectedClinicId) {
+    if (!selectedClinicId || !selectedClinicHasAccess) {
       return;
     }
 
@@ -267,7 +275,8 @@ export function useSelectClinic() {
   });
 
   const isSwitching = switchClinic.isPending || isNavigating;
-  const canContinue = selectedClinicId !== null && !isSwitching;
+  const canContinue =
+    selectedClinicId !== null && selectedClinicHasAccess && !isSwitching;
 
   return {
     selectedClinicId,

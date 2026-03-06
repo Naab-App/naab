@@ -1,62 +1,21 @@
 import type { CSSProperties } from 'react';
-import { memo, useCallback, useEffect, useRef } from 'react';
+import { memo, useEffect, useRef } from 'react';
 import type { CalendarEvent } from '@/@types/common/big-calendar';
 import { useDraggable } from '@dnd-kit/core';
 import { useCalendarContext } from '@/components/common/big-calendar/calendar-context';
+import {
+  addPixelDeltaToLength,
+  parsePixelLength
+} from '@/components/common/big-calendar/dnd/draggable-event-badge/pixel-utils';
+import { useTouchScrollPassthrough } from '@/components/common/big-calendar/dnd/draggable-event-badge/use-touch-scroll-passthrough';
 import { EventContextMenu } from '@/components/common/big-calendar/shared/event-context-menu';
 import { MonthEventBadge } from '@/components/common/big-calendar/shared/month-event-badge';
 import { cn } from '@/utils/common/cn';
-
-const DRAG_ACTIVATION_DELAY = 200;
-const SCROLL_ACTIVATION_THRESHOLD = 8;
 
 export const MIN_BADGE_HEIGHT_PX = 22;
 const MAX_RESIZE_HANDLE_HEIGHT_PX = 12;
 const MIN_RESIZE_HANDLE_HEIGHT_PX = 4;
 const MIN_DRAG_CENTER_ZONE_HEIGHT_PX = 12;
-
-function parsePixelLength(value: string | number | undefined): number | null {
-  if (typeof value === 'number' && Number.isFinite(value)) {
-    return value;
-  }
-  if (typeof value !== 'string') {
-    return null;
-  }
-
-  const normalized = value.trim();
-  if (!normalized.endsWith('px')) {
-    return null;
-  }
-
-  const parsed = Number.parseFloat(normalized);
-
-  return Number.isFinite(parsed) ? parsed : null;
-}
-
-function addPixelDeltaToLength(
-  baseValue: CSSProperties['height'] | CSSProperties['marginTop'] | undefined,
-  deltaPx: number,
-  fallbackValue: string
-): CSSProperties['height'] | CSSProperties['marginTop'] {
-  if (typeof baseValue === 'number' && Number.isFinite(baseValue)) {
-    return baseValue + deltaPx;
-  }
-
-  if (typeof baseValue === 'string' && baseValue.trim().length > 0) {
-    const parsedPx = parsePixelLength(baseValue);
-    if (parsedPx !== null) {
-      return `${parsedPx + deltaPx}px`;
-    }
-
-    if (deltaPx === 0) {
-      return baseValue;
-    }
-
-    return `calc(${baseValue} + ${deltaPx}px)`;
-  }
-
-  return fallbackValue;
-}
 
 interface DraggableEventBadgeProps {
   event: CalendarEvent;
@@ -131,15 +90,6 @@ export const DraggableEventBadge = memo(function DraggableEventBadge(
   const disableInternalResizeLayoutPreview =
     props.disableInternalResizeLayoutPreview ?? false;
 
-  const touchStateRef = useRef<{
-    startX: number;
-    startY: number;
-    startTime: number;
-    isScrolling: boolean;
-    lastX: number;
-    lastY: number;
-  } | null>(null);
-
   const {
     attributes: moveAttributes,
     listeners: moveListeners,
@@ -163,10 +113,7 @@ export const DraggableEventBadge = memo(function DraggableEventBadge(
   } = useDraggable({
     id: `event-resize-${dragInstanceId}`,
     disabled: disableDragDrop || isReadOnly,
-    data: {
-      event: props.event,
-      type: 'resize'
-    }
+    data: { event: props.event, type: 'resize' }
   });
 
   const {
@@ -177,106 +124,14 @@ export const DraggableEventBadge = memo(function DraggableEventBadge(
   } = useDraggable({
     id: `event-resize-top-${dragInstanceId}`,
     disabled: disableDragDrop || isReadOnly,
-    data: {
-      event: props.event,
-      type: 'resize-top'
-    }
+    data: { event: props.event, type: 'resize-top' }
   });
 
-  const findScrollableParent = useCallback(
-    (element: HTMLElement | null): HTMLElement | null => {
-      let current = element;
-      while (current) {
-        const style = window.getComputedStyle(current);
-        const overflowY = style.overflowY;
-        if (
-          (overflowY === 'auto' || overflowY === 'scroll') &&
-          current.scrollHeight > current.clientHeight
-        ) {
-          return current;
-        }
-
-        if (
-          current.hasAttribute('data-slot') &&
-          current.getAttribute('data-slot') === 'scroll-area-viewport'
-        ) {
-          return current;
-        }
-
-        current = current.parentElement;
-      }
-
-      return null;
-    },
-    []
+  const touchHandlers = useTouchScrollPassthrough(
+    nodeRef,
+    canDrag,
+    isMoveDragging
   );
-
-  const handleTouchStart = useCallback(
-    (e: React.TouchEvent) => {
-      if (!canDrag) return;
-      const touch = e.touches[0];
-      if (!touch) return;
-
-      touchStateRef.current = {
-        startX: touch.clientX,
-        startY: touch.clientY,
-        startTime: Date.now(),
-        isScrolling: false,
-        lastX: touch.clientX,
-        lastY: touch.clientY
-      };
-    },
-    [canDrag]
-  );
-
-  const handleTouchMove = useCallback(
-    (e: React.TouchEvent) => {
-      const state = touchStateRef.current;
-      if (!state || !canDrag) return;
-
-      const touch = e.touches[0];
-      if (!touch) return;
-
-      const deltaX = touch.clientX - state.startX;
-      const deltaY = touch.clientY - state.startY;
-      const elapsed = Date.now() - state.startTime;
-
-      if (!state.isScrolling && elapsed < DRAG_ACTIVATION_DELAY) {
-        const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
-        if (distance > SCROLL_ACTIVATION_THRESHOLD) {
-          state.isScrolling = true;
-        }
-      }
-
-      if (state.isScrolling) {
-        const scrollDeltaX = state.lastX - touch.clientX;
-        const scrollDeltaY = state.lastY - touch.clientY;
-        state.lastX = touch.clientX;
-        state.lastY = touch.clientY;
-
-        const scrollable = findScrollableParent(nodeRef.current);
-        if (scrollable) {
-          if (scrollDeltaX !== 0) {
-            scrollable.scrollLeft += scrollDeltaX;
-          }
-          if (scrollDeltaY !== 0) {
-            scrollable.scrollTop += scrollDeltaY;
-          }
-        }
-      }
-    },
-    [canDrag, findScrollableParent]
-  );
-
-  const handleTouchEnd = useCallback(() => {
-    touchStateRef.current = null;
-  }, []);
-
-  useEffect(() => {
-    if (isMoveDragging) {
-      touchStateRef.current = null;
-    }
-  }, [isMoveDragging]);
 
   const { pixelsPerHour, view } = useCalendarContext();
   const isMoving = (props.activeEventId ?? null) === props.event.id;
@@ -370,10 +225,10 @@ export const DraggableEventBadge = memo(function DraggableEventBadge(
         visibility: isMoving ? 'hidden' : 'visible',
         opacity: isMoving ? 0 : 1
       }}
-      onTouchStart={handleTouchStart}
-      onTouchMove={handleTouchMove}
-      onTouchEnd={handleTouchEnd}
-      onTouchCancel={handleTouchEnd}
+      onTouchStart={touchHandlers.handleTouchStart}
+      onTouchMove={touchHandlers.handleTouchMove}
+      onTouchEnd={touchHandlers.handleTouchEnd}
+      onTouchCancel={touchHandlers.handleTouchEnd}
     >
       {canDrag && showResizeTopHandle && (
         <div

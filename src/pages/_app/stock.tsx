@@ -1,12 +1,14 @@
 import { useCallback, useMemo, useState } from 'react';
 import { api } from '@/api';
 import { createEmptyPaginatedResponse } from '@/api/common/api-helpers';
-import type { GetStockItemsQueryParams } from '@/api/stock/types';
+import type { GetStockItemsQueryParams, StockSortBy } from '@/api/stock/types';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { RestockDialog } from '@/components/dialogts/pages/_app/stock/restock-dialog/restock-dialog';
 import { StockTable } from '@/components/pages/_app/stock/stock-table/stock-table';
 import { PERMISSIONS } from '@/constants/core/permissions';
+import type { ColumnSortMapping } from '@/hooks/common/sorting';
+import { useServerSort } from '@/hooks/common/sorting';
 import { usePermissions } from '@/hooks/common/use-permissions';
 import { useServerAdvancedFilters } from '@/hooks/common/use-server-advanced-filters';
 import { useStock } from '@/hooks/pages/_app/stock';
@@ -14,33 +16,27 @@ import { useStockFilterFields } from '@/hooks/pages/_app/stock/filter-fields';
 import { useRestockDialog } from '@/hooks/pages/_app/stock/restock-dialog';
 import { useStockFilters } from '@/hooks/pages/_app/stock/stock-filters';
 
+const COLUMN_SORT_MAPPING: ColumnSortMapping<StockSortBy> = {
+  name: 'name',
+  category: 'category',
+  sku: 'sku',
+  vendor: 'vendor',
+  assetValue: 'assetValue'
+};
+
 function buildStockQueryParams(
   tab: string,
   branchId: string | undefined,
   search: string | undefined,
   filter: string | undefined
-): GetStockItemsQueryParams | undefined {
+): GetStockItemsQueryParams {
   const params: GetStockItemsQueryParams = {};
-  let hasParams = false;
+  if (branchId) params.branchId = branchId;
+  if (tab !== 'all') params.status = tab as GetStockItemsQueryParams['status'];
+  if (search) params.search = search;
+  if (filter) params.filter = filter;
 
-  if (branchId) {
-    params.branchId = branchId;
-    hasParams = true;
-  }
-  if (tab !== 'all') {
-    params.status = tab as GetStockItemsQueryParams['status'];
-    hasParams = true;
-  }
-  if (search) {
-    params.search = search;
-    hasParams = true;
-  }
-  if (filter) {
-    params.filter = filter;
-    hasParams = true;
-  }
-
-  return hasParams ? params : undefined;
+  return params;
 }
 
 export function StockPage() {
@@ -48,10 +44,13 @@ export function StockPage() {
   const navigate = useNavigate();
   const { hasPermission } = usePermissions();
   const canReadStock = hasPermission(PERMISSIONS.STOCK_READ);
-  const { tab, filters } = useSearch({ from: '/_app/stock' });
+  const { tab, category, vendor, branchId, filters, highlightId } = useSearch({
+    from: '/_app/stock'
+  });
   const tabFilter = tab ?? 'all';
   const [search, setSearch] = useState<string>('');
   const stockFilterFields = useStockFilterFields();
+  const serverSort = useServerSort(COLUMN_SORT_MAPPING);
 
   const handleFiltersChange = useCallback(
     (encoded: string | undefined) => {
@@ -75,21 +74,26 @@ export function StockPage() {
   const restockDialog = useRestockDialog();
   const stockFilters = useStockFilters();
 
-  const queryParams = useMemo(
-    () =>
-      buildStockQueryParams(
-        tabFilter,
-        stockFilters.selectedBranchId,
-        search || undefined,
-        serverFilters.serializedFilter
-      ),
-    [
+  const queryParams = useMemo(() => {
+    const params = buildStockQueryParams(
       tabFilter,
       stockFilters.selectedBranchId,
-      search,
+      search || undefined,
       serverFilters.serializedFilter
-    ]
-  );
+    );
+    if (serverSort.sortParams.sortBy) {
+      params.sortBy = serverSort.sortParams.sortBy;
+      params.sortOrder = serverSort.sortParams.sortOrder;
+    }
+
+    return Object.keys(params).length > 0 ? params : undefined;
+  }, [
+    tabFilter,
+    stockFilters.selectedBranchId,
+    search,
+    serverFilters.serializedFilter,
+    serverSort.sortParams
+  ]);
 
   const stockItemsQuery = api.stock.hooks.useGetStockItems(queryParams, {
     enabled: canReadStock
@@ -114,6 +118,7 @@ export function StockPage() {
 
   const stock = useStock({
     stockData: stockItemsQuery.data ?? createEmptyPaginatedResponse(),
+    isLoading: stockItemsQuery.isLoading,
     isFetching: stockItemsQuery.isFetching,
     onRestockClick: (item) =>
       restockDialog.handleOpenWithItem(
@@ -126,6 +131,21 @@ export function StockPage() {
       )
   });
 
+  const handleHighlightHandled = useCallback(() => {
+    navigate({
+      to: '/stock',
+      search: {
+        tab,
+        category,
+        vendor,
+        branchId,
+        filters,
+        highlightId: undefined
+      },
+      replace: true
+    });
+  }, [branchId, category, filters, navigate, tab, vendor]);
+
   return (
     <>
       <StockTable
@@ -133,6 +153,9 @@ export function StockPage() {
         stockFilters={stockFilters}
         advancedFilters={serverFilters.advancedFilters}
         onSearchChange={setSearch}
+        serverSort={serverSort}
+        highlightedRowId={highlightId}
+        onHighlightHandled={handleHighlightHandled}
         onTabPrefetch={prefetchTabData}
       />
       <RestockDialog restockDialog={restockDialog} />

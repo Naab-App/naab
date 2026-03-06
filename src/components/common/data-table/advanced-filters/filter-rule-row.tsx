@@ -26,6 +26,12 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/menu';
 import type { UseAdvancedFiltersReturn } from '@/hooks/common/use-advanced-filters';
+import {
+  getDefaultOperatorForField,
+  getDefaultValueForField,
+  isMultiValueOperator,
+  isNoValueOperator
+} from '@/utils/common/advanced-filter-defaults';
 import { cn } from '@/utils/common/cn';
 
 interface FilterRuleRowProps {
@@ -54,17 +60,19 @@ export function FilterRuleRow(props: FilterRuleRowProps) {
 
   const handleFieldChange = useCallback(
     (fieldId: string) => {
-      const newField = props.advancedFilters.fields.find(
-        (item) => item.id === fieldId
+      const firstOperator = getDefaultOperatorForField(
+        props.advancedFilters.fields,
+        fieldId
       );
-      const newOperators = newField
-        ? OPERATORS_BY_TYPE[newField.type]
-        : OPERATORS_BY_TYPE.string;
-      const firstOperator = newOperators[0]?.value ?? 'contains';
+
       props.advancedFilters.updateRule(rule.id, {
         field: fieldId,
         operator: firstOperator,
-        value: ''
+        value: getDefaultValueForField(
+          props.advancedFilters.fields,
+          fieldId,
+          firstOperator
+        )
       });
     },
     [props.advancedFilters, rule.id]
@@ -72,26 +80,49 @@ export function FilterRuleRow(props: FilterRuleRowProps) {
 
   const handleOperatorChange = useCallback(
     (operator: string) => {
-      const noValueOps = ['isEmpty', 'isNotEmpty', 'isTrue', 'isFalse'];
-      const isMultiSelect = operator === 'isAnyOf' || operator === 'isNoneOf';
-      const wasMultiSelect =
-        rule.operator === 'isAnyOf' || rule.operator === 'isNoneOf';
+      const nextOperator = operator as FilterOperator;
+      const isMultiSelect = isMultiValueOperator(nextOperator);
+      const wasMultiSelect = isMultiValueOperator(rule.operator);
+      const defaultValue = getDefaultValueForField(
+        props.advancedFilters.fields,
+        rule.field,
+        nextOperator
+      );
 
       let newValue: string | number | boolean | string[] = rule.value;
-      if (noValueOps.includes(operator)) {
+      if (isNoValueOperator(nextOperator)) {
         newValue = '';
       } else if (isMultiSelect && !wasMultiSelect) {
-        newValue = [];
+        if (Array.isArray(rule.value)) {
+          newValue =
+            rule.value.length > 0
+              ? rule.value
+              : Array.isArray(defaultValue)
+                ? defaultValue
+                : [];
+        } else if (rule.value === '') {
+          newValue = Array.isArray(defaultValue) ? defaultValue : [];
+        } else {
+          newValue = [String(rule.value)];
+        }
       } else if (!isMultiSelect && wasMultiSelect) {
-        newValue = '';
+        newValue =
+          Array.isArray(rule.value) && rule.value.length > 0
+            ? rule.value[0]
+            : defaultValue;
+      } else if (
+        rule.value === '' ||
+        (Array.isArray(rule.value) && rule.value.length === 0)
+      ) {
+        newValue = defaultValue;
       }
 
       props.advancedFilters.updateRule(rule.id, {
-        operator: operator as FilterOperator,
+        operator: nextOperator,
         value: newValue
       });
     },
-    [props.advancedFilters, rule.id, rule.operator, rule.value]
+    [props.advancedFilters, rule.field, rule.id, rule.operator, rule.value]
   );
 
   const handleValueChange = useCallback(

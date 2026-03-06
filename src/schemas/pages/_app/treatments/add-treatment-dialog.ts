@@ -56,8 +56,12 @@ export function createAddTreatmentFormSchema(t: TFunction) {
     isActive: z.boolean(),
     sortOrder: z
       .number()
-      .int()
-      .min(0)
+      .int({
+        message: t('treatments.addTreatmentDialog.validation.sortOrderInteger')
+      })
+      .min(0, {
+        message: t('treatments.addTreatmentDialog.validation.sortOrderMin')
+      })
       .max(99999, { message: t('common.validation.numberExceededMax') })
   });
 }

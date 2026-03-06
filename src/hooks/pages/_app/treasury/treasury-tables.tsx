@@ -1,16 +1,37 @@
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type { DataTableTabsConfig } from '@/@types/common/data-table';
 import { api } from '@/api';
-import type { DentistEarning, RecentTransaction } from '@/api/treasury/types';
+import type {
+  DentistEarning,
+  DentistSortBy,
+  RecentTransaction,
+  TransactionSortBy,
+  TreasuryQueryParams
+} from '@/api/treasury/types';
 import { ReceiptIcon, UsersIcon } from '@phosphor-icons/react';
-import { useSuspenseQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
-import { TruncateText } from '@/components/common/truncate-text';
-import { useTableAdvancedFilters } from '@/hooks/common/use-table-advanced-filters';
-import { formatCurrency } from '@/utils/common/currency';
-import { formatDate } from '@/utils/common/date-format';
+import type { ColumnSortMapping } from '@/hooks/common/sorting';
+import { useServerSort } from '@/hooks/common/sorting';
+import { useDentistEarningsColumns } from '@/hooks/common/table-columns/dentist-earnings-columns';
+import { useRecentTransactionsColumns } from '@/hooks/common/table-columns/recent-transactions-columns';
+import { useServerAdvancedFilters } from '@/hooks/common/use-server-advanced-filters';
+
+const DENTIST_SORT_MAPPING: ColumnSortMapping<DentistSortBy> = {
+  dentistName: 'dentistName',
+  commissionRate: 'commissionRate',
+  procedureCount: 'visitCount',
+  totalEarnings: 'totalEarnings'
+};
+
+const TRANSACTION_SORT_MAPPING: ColumnSortMapping<TransactionSortBy> = {
+  invoiceNumber: 'invoiceNumber',
+  totalAmount: 'totalAmount',
+  clinicShare: 'clinicShare',
+  dentistShare: 'dentistShare',
+  receivedAt: 'receivedAt'
+};
 
 export type TreasuryTabFilter = 'top-doctors' | 'transactions';
 
@@ -42,140 +63,93 @@ function toTreasuryTabFilter(value: string | undefined): TreasuryTabFilter {
 }
 
 export function useTreasuryTables() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const navigate = useNavigate();
-  const { tab } = useSearch({ from: '/_app/treasury' });
+  const { tab, filters } = useSearch({ from: '/_app/treasury' });
   const tabFilter = toTreasuryTabFilter(tab);
 
-  useEffect(() => {
-    if (tab === tabFilter) {
-      return;
+  const [dentistSearch, setDentistSearch] = useState('');
+  const [transactionSearch, setTransactionSearch] = useState('');
+  const dentistSort = useServerSort(DENTIST_SORT_MAPPING);
+  const transactionSort = useServerSort(TRANSACTION_SORT_MAPPING);
+
+  const handleFiltersChange = useCallback(
+    (encoded: string | undefined) => {
+      navigate({
+        from: '/treasury',
+        to: '/treasury',
+        search: (prev) => ({ ...prev, filters: encoded }),
+        replace: true
+      });
+    },
+    [navigate]
+  );
+
+  const dentistFilterParam = tabFilter === 'top-doctors' ? filters : undefined;
+  const transactionFilterParam =
+    tabFilter === 'transactions' ? filters : undefined;
+
+  const dentistServerFilters = useServerAdvancedFilters({
+    fields: [],
+    feature: 'treasury-dentists',
+    initialFilterParam: dentistFilterParam,
+    onFiltersChange:
+      tabFilter === 'top-doctors' ? handleFiltersChange : undefined
+  });
+  const transactionServerFilters = useServerAdvancedFilters({
+    fields: [],
+    feature: 'treasury-transactions',
+    initialFilterParam: transactionFilterParam,
+    onFiltersChange:
+      tabFilter === 'transactions' ? handleFiltersChange : undefined
+  });
+
+  const summaryQueryParams = useMemo(() => {
+    const params: TreasuryQueryParams = {};
+    const activeSearch =
+      tabFilter === 'top-doctors' ? dentistSearch : transactionSearch;
+    const activeFilter =
+      tabFilter === 'top-doctors'
+        ? dentistServerFilters.serializedFilter
+        : transactionServerFilters.serializedFilter;
+    if (activeSearch) {
+      params.search = activeSearch;
+    }
+    if (activeFilter) {
+      params.filter = activeFilter;
+    }
+    if (dentistSort.sortParams.sortBy) {
+      params.dentistSortBy = dentistSort.sortParams.sortBy;
+      params.dentistSortOrder = dentistSort.sortParams.sortOrder;
+    }
+    if (transactionSort.sortParams.sortBy) {
+      params.transactionSortBy = transactionSort.sortParams.sortBy;
+      params.transactionSortOrder = transactionSort.sortParams.sortOrder;
     }
 
-    navigate({
-      to: '/treasury',
-      search: (previousSearch) => ({ ...previousSearch, tab: tabFilter }),
-      replace: true
-    });
-  }, [navigate, tab, tabFilter]);
+    return Object.keys(params).length > 0 ? params : undefined;
+  }, [
+    tabFilter,
+    dentistSearch,
+    transactionSearch,
+    dentistServerFilters.serializedFilter,
+    transactionServerFilters.serializedFilter,
+    dentistSort.sortParams,
+    transactionSort.sortParams
+  ]);
 
-  const summaryQuery = useSuspenseQuery(api.treasury.queryOptions.summary());
+  const summaryQuery = useQuery({
+    ...api.treasury.queryOptions.summary(summaryQueryParams),
+    placeholderData: keepPreviousData
+  });
 
-  const dentistColumns = useMemo<ColumnDef<DentistEarning>[]>(
-    () => [
-      {
-        accessorKey: 'dentistName',
-        header: t('treasury.tables.topDoctors.columns.name'),
-        size: 200,
-        cell: (info) => (
-          <TruncateText className="font-medium text-text-primary">
-            {info.getValue<string>()}
-          </TruncateText>
-        )
-      },
-      {
-        accessorKey: 'commissionRate',
-        header: t('treasury.tables.topDoctors.columns.rate'),
-        size: 100,
-        meta: { align: 'center' },
-        cell: (info) => (
-          <span className="text-text-secondary">
-            {info.getValue<number>()}%
-          </span>
-        )
-      },
-      {
-        accessorKey: 'procedureCount',
-        header: t('treasury.tables.topDoctors.columns.procedures'),
-        size: 120,
-        meta: { align: 'center' },
-        cell: (info) => (
-          <span className="text-text-secondary">{info.getValue<number>()}</span>
-        )
-      },
-      {
-        accessorKey: 'totalEarnings',
-        header: t('treasury.tables.topDoctors.columns.earnings'),
-        size: 150,
-        meta: { align: 'end' },
-        cell: (info) => (
-          <span className="font-medium text-success">
-            {formatCurrency(info.getValue<number>())}
-          </span>
-        )
-      }
-    ],
-    [t]
-  );
+  const dentistColumns = useDentistEarningsColumns({
+    translationPrefix: 'treasury.tables.topDoctors'
+  });
 
-  const transactionColumns = useMemo<ColumnDef<RecentTransaction>[]>(
-    () => [
-      {
-        accessorKey: 'invoiceNumber',
-        header: t('treasury.tables.transactions.columns.invoice'),
-        size: 150,
-        cell: (info) => {
-          const transaction = info.row.original;
-
-          return (
-            <div className="flex flex-col min-w-0">
-              <TruncateText className="font-medium text-text-primary">
-                {transaction.invoiceNumber}
-              </TruncateText>
-              <TruncateText className="text-xs text-text-secondary">
-                {transaction.patientName}
-              </TruncateText>
-            </div>
-          );
-        }
-      },
-      {
-        accessorKey: 'totalAmount',
-        header: t('treasury.tables.transactions.columns.total'),
-        size: 120,
-        meta: { align: 'center' },
-        cell: (info) => (
-          <span className="font-medium text-text-primary">
-            {formatCurrency(info.getValue<number>())}
-          </span>
-        )
-      },
-      {
-        accessorKey: 'clinicShare',
-        header: t('treasury.tables.transactions.columns.clinic'),
-        size: 120,
-        meta: { align: 'center' },
-        cell: (info) => (
-          <span className="font-medium text-success">
-            {formatCurrency(info.getValue<number>())}
-          </span>
-        )
-      },
-      {
-        accessorKey: 'dentistShare',
-        header: t('treasury.tables.transactions.columns.dentist'),
-        size: 120,
-        meta: { align: 'center' },
-        cell: (info) => (
-          <span className="text-text-secondary">
-            {formatCurrency(info.getValue<number>())}
-          </span>
-        )
-      },
-      {
-        accessorKey: 'receivedAt',
-        header: t('treasury.tables.transactions.columns.date'),
-        size: 150,
-        meta: { align: 'end' },
-        cell: (info) => (
-          <span className="text-sm text-text-secondary">
-            {formatDate(i18n.language, info.getValue<string>())}
-          </span>
-        )
-      }
-    ],
-    [i18n.language, t]
-  );
+  const transactionColumns = useRecentTransactionsColumns({
+    translationPrefix: 'treasury.tables.transactions'
+  });
 
   const tabs = useMemo<DataTableTabsConfig<DentistEarning | RecentTransaction>>(
     () => ({
@@ -233,27 +207,17 @@ export function useTreasuryTables() {
 
       navigate({
         to: '/treasury',
-        search: (previousSearch) => ({ ...previousSearch, tab: nextTab })
+        search: (previousSearch) => ({
+          ...previousSearch,
+          tab: nextTab === DEFAULT_TAB_FILTER ? undefined : nextTab
+        })
       });
     },
     [navigate, tabFilter]
   );
 
-  const dentistsData = summaryQuery.data.byDentist;
-  const transactionsData = summaryQuery.data.recentTransactions;
-
-  const dentistFilters = useTableAdvancedFilters(
-    dentistColumns,
-    dentistsData,
-    undefined,
-    'treasury-dentists'
-  );
-  const transactionFilters = useTableAdvancedFilters(
-    transactionColumns,
-    transactionsData,
-    undefined,
-    'treasury-transactions'
-  );
+  const dentistsData = summaryQuery.data?.byDentist ?? [];
+  const transactionsData = summaryQuery.data?.recentTransactions ?? [];
 
   return {
     tabFilter,
@@ -262,9 +226,15 @@ export function useTreasuryTables() {
     handleTabFilterChange,
     dentistColumns,
     transactionColumns,
-    dentistsData: dentistFilters.data,
-    transactionsData: transactionFilters.data,
-    dentistAdvancedFilters: dentistFilters.advancedFilters,
-    transactionAdvancedFilters: transactionFilters.advancedFilters
+    dentistsData,
+    transactionsData,
+    dentistAdvancedFilters: dentistServerFilters.advancedFilters,
+    onDentistSearchChange: setDentistSearch,
+    transactionAdvancedFilters: transactionServerFilters.advancedFilters,
+    onTransactionSearchChange: setTransactionSearch,
+    dentistSort,
+    transactionSort,
+    isLoading: summaryQuery.isLoading,
+    isFetching: summaryQuery.isFetching
   };
 }

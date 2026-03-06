@@ -48,7 +48,7 @@ export function SaveFilterDialog(props: SaveFilterDialogProps) {
       onEnterSubmit={handleConfirm}
       isEnterDisabled={() => name.trim().length === 0}
     >
-      <div className="grid gap-2 px-6">
+      <div className="flex flex-col gap-4 px-6">
         <label className="text-sm font-medium text-text-primary">
           {t('common.advancedFilter.saveDialog.nameLabel')}
         </label>

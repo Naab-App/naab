@@ -4,9 +4,9 @@ import {
   SpinnerIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import { TruncateText } from '@/components/common/truncate-text';
 import { PatientPickerItem } from '@/components/dialogts/pages/_app/patient-detail/patient-picker-item';
 import { UserAvatar } from '@/components/ui/avatar';
-import { Input } from '@/components/ui/input';
 import {
   Popover,
   PopoverContent,
@@ -35,6 +35,10 @@ export function PatientPicker(props: PatientPickerProps) {
   });
 
   const displayName = patientPicker.displayedPatient?.fullName ?? null;
+  const searchPlaceholder = t(
+    'patientDetail.createVisitDialog.patientPicker.searchPlaceholder',
+    'Search patients...'
+  );
 
   return (
     <Popover
@@ -56,9 +60,9 @@ export function PatientPicker(props: PatientPickerProps) {
                 size="xs"
                 className="size-6 shrink-0"
               />
-              <span className="min-w-0 truncate text-text-primary">
+              <TruncateText className="text-text-primary">
                 {displayName}
-              </span>
+              </TruncateText>
             </div>
           ) : (
             <span className="min-w-0 flex-1 text-text-tertiary">
@@ -76,34 +80,34 @@ export function PatientPicker(props: PatientPickerProps) {
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        sideOffset={4}
-        className="w-[var(--radix-popover-trigger-width)] overflow-hidden p-0"
+        side="bottom"
+        sideOffset={8}
+        className="flex max-h-(--radix-popover-content-available-height) w-[var(--radix-popover-trigger-width)] flex-col overflow-hidden p-0"
       >
-        <div className="px-3 pt-2.5 pb-1.5">
-          <Input
-            size="md"
+        <div className="flex items-center gap-2 border-b border-border-default px-3 py-2.5">
+          <MagnifyingGlassIcon
+            className="size-4 text-text-tertiary"
+            weight="regular"
+          />
+          <input
+            ref={patientPicker.searchInputRef}
+            type="text"
             value={patientPicker.searchQuery}
             onChange={(e) => patientPicker.setSearchQuery(e.target.value)}
             onKeyDown={patientPicker.handleKeyDown}
-            placeholder={t(
-              'patientDetail.createVisitDialog.patientPicker.searchPlaceholder',
-              'Search patients...'
-            )}
-            prefixIcon={
-              <MagnifyingGlassIcon className="size-4.5" weight="regular" />
-            }
-            suffixIcon={
-              patientPicker.isFetching ? (
-                <SpinnerIcon className="size-4 animate-spin text-text-tertiary" />
-              ) : undefined
-            }
-            autoFocus
+            placeholder={searchPlaceholder}
+            autoComplete="off"
+            spellCheck={false}
+            className="flex-1 bg-transparent text-sm text-text-primary outline-none placeholder:text-text-tertiary"
           />
+          {patientPicker.isFetching && (
+            <SpinnerIcon className="size-4 shrink-0 animate-spin text-text-tertiary" />
+          )}
         </div>
         <div
           ref={patientPicker.setScrollElement}
           onWheel={(e) => e.stopPropagation()}
-          className="max-h-64 overflow-auto overscroll-contain"
+          className="max-h-64 min-h-0 flex-1 overflow-auto overscroll-contain"
         >
           {patientPicker.isLoading ? (
             <div className="flex items-center justify-center gap-2 py-6 text-sm text-text-secondary">

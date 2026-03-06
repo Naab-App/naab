@@ -40,14 +40,14 @@ export function InformationItemsGrid(props: InformationItemsGridProps) {
                     ? 'noreferrer'
                     : undefined
                 }
-                className="text-sm text-primary hover:underline w-full min-w-0 max-w-full"
+                className="text-sm text-primary hover:underline min-w-0 max-w-full"
               >
                 {item.value}
               </TruncateText>
             ) : (
               <TruncateText
                 as="span"
-                className={`text-sm w-full min-w-0 max-w-full ${item.isPlaceholder ? 'text-text-tertiary' : 'text-text-primary'}`}
+                className={`text-sm min-w-0 max-w-full ${item.isPlaceholder ? 'text-text-tertiary' : 'text-text-primary'}`}
               >
                 {item.value}
               </TruncateText>

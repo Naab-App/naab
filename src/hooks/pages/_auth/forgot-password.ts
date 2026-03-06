@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { api } from '@/api';
 import { authClient } from '@/lib/auth-client';
+import { clearResetPasswordContext } from '@/lib/reset-password-context';
 import {
   type ForgotPasswordFormSchema,
   createForgotPasswordFormSchema
@@ -21,6 +22,9 @@ export function useForgotPassword() {
   const queryClient = useQueryClient();
   const [isLoading, setIsLoading] = useState(false);
   const formSchema = useMemo(() => createForgotPasswordFormSchema(t), [t]);
+  useEffect(() => {
+    clearResetPasswordContext();
+  }, []);
   const form = useForm<ForgotPasswordFormSchema>({
     defaultValues: FORM_DEFAULT_VALUES,
     resolver: zodResolver(formSchema),
@@ -30,9 +34,8 @@ export function useForgotPassword() {
   const onSubmit = form.handleSubmit(async (values) => {
     setIsLoading(true);
     try {
-      const response = await authClient.emailOtp.sendVerificationOtp({
-        email: values.email,
-        type: 'forget-password'
+      const response = await authClient.emailOtp.requestPasswordReset({
+        email: values.email
       });
       if (response.error) {
         handleFormApiError(response.error, form);

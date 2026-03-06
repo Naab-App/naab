@@ -15,6 +15,7 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { Form } from '@/components/common/form-wrapper';
+import { TruncateText } from '@/components/common/truncate-text';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import {
   DialogCancelButton,
@@ -216,9 +217,9 @@ export function PrescriptionDialog(props: PrescriptionDialogProps) {
       <Form
         form={form}
         onSubmit={handleSubmit}
-        className="flex flex-col gap-y-5"
+        className="flex flex-col gap-y-6"
       >
-        <div className="px-6">
+        <div className="grid gap-5 px-6">
           <FormField
             control={form.control}
             name="clinicalDiagnosis"
@@ -242,8 +243,6 @@ export function PrescriptionDialog(props: PrescriptionDialogProps) {
               </FormItem>
             )}
           />
-        </div>
-        <div className="px-6">
           <FormField
             control={form.control}
             name="drugNames"
@@ -339,9 +338,9 @@ export function PrescriptionDialog(props: PrescriptionDialogProps) {
                                 }
                               }}
                             >
-                              <span className="min-w-0 flex-1 truncate text-text-primary">
+                              <TruncateText className="flex-1 text-text-primary">
                                 {optionName}
-                              </span>
+                              </TruncateText>
                               {field.value.includes(optionName) && (
                                 <CheckIcon
                                   size={16}

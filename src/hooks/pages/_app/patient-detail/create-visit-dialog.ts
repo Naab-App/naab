@@ -6,7 +6,7 @@ import {
 } from '@/schemas/pages/_app/patient-detail/create-visit-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useDebouncer } from '@tanstack/react-pacer';
-import { addMinutes, format } from 'date-fns';
+import { addMinutes, differenceInMinutes, format } from 'date-fns';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -20,6 +20,7 @@ import type {
   CreateVisitDialogPatient
 } from '@/stores/dialogs/store';
 import { useDialogsStore } from '@/stores/dialogs/store';
+import { usePendingVisitCreateStore } from '@/stores/pending-visit-create';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 const DEFAULT_DURATION_MINUTES = 15;
@@ -78,6 +79,15 @@ const getDefaultValues = (
   }
 
   const endDate = addMinutes(startDate, DEFAULT_DURATION_MINUTES);
+  const rangeEndDate = options?.endDate ? new Date(options.endDate) : null;
+  const resolvedEndDate =
+    rangeEndDate && rangeEndDate.getTime() > startDate.getTime()
+      ? rangeEndDate
+      : endDate;
+  const durationMinutes = Math.max(
+    DEFAULT_DURATION_MINUTES,
+    differenceInMinutes(resolvedEndDate, startDate)
+  );
 
   return {
     patientId: options?.patientId ?? defaultPatientId ?? '',
@@ -86,10 +96,10 @@ const getDefaultValues = (
     title: '',
     notes: '',
     scheduledDateTime: startDate,
-    duration: DEFAULT_DURATION_MINUTES,
+    duration: durationMinutes,
     date: format(baseDate, 'yyyy-MM-dd'),
     startTime: format(startDate, 'HH:mm'),
-    endTime: format(endDate, 'HH:mm')
+    endTime: format(resolvedEndDate, 'HH:mm')
   };
 };
 
@@ -115,6 +125,9 @@ export function useCreateVisitDialog(options: UseCreateVisitDialogOptions) {
   const closeFn = useDialogsStore((state) => state.close);
   const openOptions = useDialogsStore((state) => state.getData('createVisit'));
   const extras = useDialogsStore((state) => state.getExtras('createVisit'));
+  const clearPendingVisitCreateSelection = usePendingVisitCreateStore(
+    (state) => state.clearSelection
+  );
   const isEditMode = extras?.isEditMode ?? false;
 
   const openDialog = (payload?: CreateVisitDialogOpenOptions) =>
@@ -244,6 +257,10 @@ export function useCreateVisitDialog(options: UseCreateVisitDialogOptions) {
   const createVisitMutation = api.visits.hooks.useCreateVisit({
     onSuccess: () => {
       closeFn('createVisit');
+    },
+    onError: (error) => {
+      clearPendingVisitCreateSelection();
+      handleApiError(error);
     }
   });
 
@@ -254,6 +271,7 @@ export function useCreateVisitDialog(options: UseCreateVisitDialogOptions) {
   });
 
   const closeDialog = () => {
+    clearPendingVisitCreateSelection();
     closeFn('createVisit');
   };
 
@@ -272,9 +290,8 @@ export function useCreateVisitDialog(options: UseCreateVisitDialogOptions) {
     const startDate = buildDateTime(values.date, values.startTime);
     const endDate = buildDateTime(values.date, values.endTime);
 
-    closeDialog();
-
     if (isEditMode && editData) {
+      closeFn('createVisit');
       updateVisitMutation.mutate(
         {
           visitId: editData.id,
@@ -290,18 +307,16 @@ export function useCreateVisitDialog(options: UseCreateVisitDialogOptions) {
         { onError: (error) => handleApiError(error) }
       );
     } else {
-      createVisitMutation.mutate(
-        {
-          patientId: values.patientId,
-          dentistId: values.dentistId,
-          branchId: values.branchId,
-          title: values.title || null,
-          notes: values.notes || null,
-          scheduledAt: startDate.toISOString(),
-          endTime: endDate.toISOString()
-        },
-        { onError: (error) => handleApiError(error) }
-      );
+      closeFn('createVisit');
+      createVisitMutation.mutate({
+        patientId: values.patientId,
+        dentistId: values.dentistId,
+        branchId: values.branchId,
+        title: values.title || null,
+        notes: values.notes || null,
+        scheduledAt: startDate.toISOString(),
+        endTime: endDate.toISOString()
+      });
     }
   });
 

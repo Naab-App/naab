@@ -23,6 +23,7 @@ export interface CreateVisitDialogOpenOptions {
   date?: Date;
   hour?: number;
   minute?: number;
+  endDate?: Date;
   patientId?: string;
   patient?: CreateVisitDialogPatient;
   dentistId?: string;

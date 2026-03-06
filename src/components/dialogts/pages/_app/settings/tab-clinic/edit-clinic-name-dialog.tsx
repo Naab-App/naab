@@ -16,7 +16,6 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import type { ClinicSettingsHook } from '@/hooks/pages/_app/settings/clinic-settings';
-import { useEditClinicNameDialog } from '@/hooks/pages/_app/settings/edit-clinic-name-dialog';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
 
 interface EditClinicNameDialogProps {
@@ -26,17 +25,12 @@ interface EditClinicNameDialogProps {
 export function EditClinicNameDialog(props: EditClinicNameDialogProps) {
   const { t } = useTranslation();
   const shouldAutoFocus = canAutoFocus();
-  const { clinic } = props;
-  const dialog = useEditClinicNameDialog({
-    isOpen: clinic.isEditingName,
-    onClose: clinic.handleCloseEditName,
-    currentName: clinic.clinicData.name
-  });
+  const dialog = props.clinic.editNameDialog;
 
   return (
     <DialogWrapper
-      open={clinic.isEditingName}
-      onOpenChange={(open) => !open && clinic.handleCloseEditName()}
+      open={dialog.isOpen}
+      onOpenChange={dialog.handleClose}
       title={t('settings.clinic.editNameDialog.title')}
       icon={PencilSimpleIcon}
       hideFooter

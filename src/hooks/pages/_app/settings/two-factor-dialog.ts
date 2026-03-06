@@ -21,8 +21,6 @@ import {
 const RESEND_COOLDOWN_MS = 60_000;
 
 interface UseTwoFactorDialogOptions {
-  isOpen: boolean;
-  onClose: () => void;
   email: string;
   isEnabled: boolean;
 }
@@ -32,9 +30,10 @@ export type TwoFactorDialogStep = 'password' | 'verify';
 export type TwoFactorDialogHook = ReturnType<typeof useTwoFactorDialog>;
 
 export function useTwoFactorDialog(options: UseTwoFactorDialogOptions) {
-  const { isOpen, onClose, isEnabled } = options;
+  const { isEnabled } = options;
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  const [isOpen, setIsOpen] = useState(false);
   const otpFormSchema = useMemo(
     () => createVerifyOtpFormSchema(t, TWO_FACTOR_OTP_LENGTH),
     [t]
@@ -117,6 +116,15 @@ export function useTwoFactorDialog(options: UseTwoFactorDialogOptions) {
       window.clearTimeout(timeoutId);
     };
   }, [resendAvailableAt]);
+
+  const openDialog = useCallback(() => {
+    setIsOpen(true);
+  }, []);
+
+  const closeDialog = useCallback(() => {
+    setIsOpen(false);
+  }, []);
+
   const sendCodeForEnable = useCallback(
     async (password: string) => {
       setIsSendingCode(true);
@@ -222,13 +230,13 @@ export function useTwoFactorDialog(options: UseTwoFactorDialogOptions) {
         await queryClient.invalidateQueries({
           queryKey: api.auth.keys.getSession
         });
-        onClose();
+        closeDialog();
       } catch (error) {
         handleFormApiError(error, otpForm, { code: 'code', otp: 'code' });
         setIsVerifying(false);
       }
     },
-    [onClose, otpForm, queryClient, t]
+    [closeDialog, otpForm, queryClient, t]
   );
   const verifyDisableOtp = useCallback(
     async (otp: string) => {
@@ -267,13 +275,13 @@ export function useTwoFactorDialog(options: UseTwoFactorDialogOptions) {
         await queryClient.invalidateQueries({
           queryKey: api.auth.keys.getSession
         });
-        onClose();
+        closeDialog();
       } catch (error) {
         handleFormApiError(error, otpForm, { code: 'code', otp: 'code' });
         setIsVerifying(false);
       }
     },
-    [onClose, otpForm, queryClient, storedPassword, t]
+    [closeDialog, otpForm, queryClient, storedPassword, t]
   );
   const onOtpSubmit = otpForm.handleSubmit(async (values) => {
     if (isEnabled) {
@@ -286,10 +294,11 @@ export function useTwoFactorDialog(options: UseTwoFactorDialogOptions) {
     if (isSendingCode || isVerifying) {
       return;
     }
-    onClose();
-  }, [isSendingCode, isVerifying, onClose]);
+    closeDialog();
+  }, [closeDialog, isSendingCode, isVerifying]);
 
   return {
+    isOpen,
     otpForm,
     passwordForm,
     step,
@@ -301,6 +310,8 @@ export function useTwoFactorDialog(options: UseTwoFactorDialogOptions) {
     inputRef,
     passwordInputRef,
     otpLength: TWO_FACTOR_OTP_LENGTH,
+    openDialog,
+    closeDialog,
     onPasswordSubmit,
     onResend,
     onOtpSubmit,

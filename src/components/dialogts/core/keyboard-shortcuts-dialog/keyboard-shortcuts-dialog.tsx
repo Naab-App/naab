@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { KeyboardIcon } from '@phosphor-icons/react';
 import { useHotkey } from '@tanstack/react-hotkeys';
-import { useNavigate } from '@tanstack/react-router';
+import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import { ShortcutRow } from '@/components/dialogts/core/keyboard-shortcuts-dialog/shortcut-row';
@@ -84,6 +84,11 @@ export function KeyboardShortcutsDialog() {
   const isTablePage = useIsTablePage();
   const isBigCalendarPage = useIsBigCalendarPage();
   const isTeethDiagramPage = useIsTeethDiagramPage();
+  const isAppearanceSettingsTab = useRouterState({
+    select: (state) =>
+      state.location.pathname === '/settings' &&
+      new URLSearchParams(state.location.searchStr).get('tab') === 'appearance'
+  });
   const areGlobalShortcutsEnabled =
     !hasConnectionIssue && !isCommandPaletteOpen;
   const visibleGroups = useMemo(
@@ -156,26 +161,29 @@ export function KeyboardShortcutsDialog() {
 
   return (
     <>
-      {!isTablePage && !isBigCalendarPage && !isTeethDiagramPage && (
-        <IconButton
-          variant="outline"
-          size="equal"
-          icon={KeyboardIcon}
-          iconProps={{ className: 'size-5', weight: 'duotone' }}
-          tooltip={
-            <span className="flex items-center gap-1.5">
-              {t('keyboardShortcuts.button.tooltip')}
-              <KbdGroup>
-                <Kbd keyId="mod" />
-                <Kbd keyId="." />
-              </KbdGroup>
-            </span>
-          }
-          tooltipContentProps={{ side: 'top', sideOffset: 8 }}
-          className="hidden md:inline-flex xl:fixed end-4 bottom-4 z-40 size-10 rounded-full shadow-lg hover:shadow-xl transition-shadow"
-          onClick={open}
-        />
-      )}
+      {!isTablePage &&
+        !isBigCalendarPage &&
+        !isTeethDiagramPage &&
+        !isAppearanceSettingsTab && (
+          <IconButton
+            variant="outline"
+            size="equal"
+            icon={KeyboardIcon}
+            iconProps={{ className: 'size-5', weight: 'duotone' }}
+            tooltip={
+              <span className="flex items-center gap-1.5">
+                {t('keyboardShortcuts.button.tooltip')}
+                <KbdGroup>
+                  <Kbd keyId="mod" />
+                  <Kbd keyId="." />
+                </KbdGroup>
+              </span>
+            }
+            tooltipContentProps={{ side: 'top', sideOffset: 8 }}
+            className="hidden md:inline-flex xl:fixed end-4 bottom-4 z-40 size-10 rounded-full shadow-lg hover:shadow-xl transition-shadow"
+            onClick={open}
+          />
+        )}
       <DialogWrapper
         open={isOpen}
         onOpenChange={(openState) => !openState && close()}

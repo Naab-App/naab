@@ -140,7 +140,10 @@ export function CompactDateRangePicker(props: CompactDateRangePickerProps) {
               size="iconXs"
               onClick={goToPrevMonth}
               icon={CaretLeftIcon}
-              iconProps={{ className: 'size-4 rtl:rotate-180' }}
+              iconProps={{
+                weight: 'regular',
+                className: 'size-4 rtl:rotate-180'
+              }}
               tooltip={t('common.tooltips.previousMonth')}
             />
             <div className="flex flex-col sm:flex-row gap-4 flex-1">
@@ -165,7 +168,10 @@ export function CompactDateRangePicker(props: CompactDateRangePickerProps) {
               size="iconXs"
               onClick={goToNextMonth}
               icon={CaretRightIcon}
-              iconProps={{ className: 'size-4 rtl:rotate-180' }}
+              iconProps={{
+                weight: 'regular',
+                className: 'size-4 rtl:rotate-180'
+              }}
               tooltip={t('common.tooltips.nextMonth')}
             />
           </div>

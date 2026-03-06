@@ -87,6 +87,28 @@ function useSelectItemHighlight() {
   return { itemRef, onMouseEnter };
 }
 
+const SELECT_TRIGGER_CLASS_NAME =
+  'flex h-10 cursor-pointer items-center justify-between gap-x-3 overflow-hidden rounded-lg border border-border-default bg-background-base px-3 outline-none transition-all duration-200 focus-visible:ring-0.4';
+
+const SELECT_TRIGGER_ICON_CLASS_NAME = 'size-4 shrink-0 opacity-50';
+
+const SELECT_LABEL_CLASS_NAME = 'text-muted-foreground px-2 py-1.5 text-xs';
+
+const SELECT_SEPARATOR_CLASS_NAME =
+  'bg-border pointer-events-none -mx-1 my-1 h-px';
+
+function renderSelectTriggerContent(children: React.ReactNode) {
+  if (typeof children === 'string') {
+    return (
+      <TruncateText className="flex-1 min-w-0 text-start">
+        {children}
+      </TruncateText>
+    );
+  }
+
+  return <span className="min-w-0 text-start truncate">{children}</span>;
+}
+
 function Select(props: React.ComponentProps<typeof SelectPrimitive.Root>) {
   const {
     children,
@@ -299,22 +321,18 @@ function SelectTrigger(
         data-slot="select-trigger"
         data-size={size}
         dir={direction}
-        className={cn(
-          'h-10 flex items-center justify-between px-3 gap-x-3 rounded-lg outline-none focus-visible:ring-0.4 cursor-pointer transition-all border border-transparent duration-200 bg-background-base border-border-default overflow-hidden',
-          className
-        )}
-        onClick={() => mobileContext.setOpen(true)}
+        className={cn(SELECT_TRIGGER_CLASS_NAME, className)}
+        onClick={(event) => {
+          onClickProp?.(event);
+          if (!event.defaultPrevented) {
+            mobileContext.setOpen(true);
+          }
+        }}
         {...triggerPropsWithoutRef}
       >
-        {typeof children === 'string' ? (
-          <TruncateText className="flex-1 min-w-0 text-start">
-            {children}
-          </TruncateText>
-        ) : (
-          <span className="min-w-0 text-start truncate">{children}</span>
-        )}
+        {renderSelectTriggerContent(children)}
         <CaretDownIcon
-          className="size-4 opacity-50 shrink-0"
+          className={SELECT_TRIGGER_ICON_CLASS_NAME}
           weight="regular"
         />
       </button>
@@ -326,10 +344,7 @@ function SelectTrigger(
       data-slot="select-trigger"
       data-size={size}
       dir={direction}
-      className={cn(
-        'h-10 flex items-center justify-between px-3 gap-x-3 rounded-lg outline-none focus-visible:ring-0.4 cursor-pointer transition-all border border-transparent duration-200 bg-background-base border-border-default overflow-hidden',
-        className
-      )}
+      className={cn(SELECT_TRIGGER_CLASS_NAME, className)}
       onClick={
         desktopSelectOpen
           ? (e) => {
@@ -340,16 +355,10 @@ function SelectTrigger(
       }
       {...triggerProps}
     >
-      {typeof children === 'string' ? (
-        <TruncateText className="flex-1 min-w-0 text-start">
-          {children}
-        </TruncateText>
-      ) : (
-        <span className="min-w-0 text-start truncate">{children}</span>
-      )}
+      {renderSelectTriggerContent(children)}
       <SelectPrimitive.Icon asChild>
         <CaretDownIcon
-          className="size-4 opacity-50 shrink-0"
+          className={SELECT_TRIGGER_ICON_CLASS_NAME}
           weight="regular"
         />
       </SelectPrimitive.Icon>
@@ -420,7 +429,7 @@ function SelectContent(
           dir={direction}
           onCloseAutoFocus={handleCloseAutoFocus}
           className={cn(
-            'bg-background-base text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 relative z-50 max-h-(--radix-select-content-available-height) min-w-32 origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-lg border shadow-md',
+            'bg-background-base text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 relative z-50 max-h-(--radix-select-content-available-height) min-w-32 origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-lg border border-border-default shadow-md',
             position === 'popper' &&
               'data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1',
             className
@@ -488,7 +497,7 @@ function SelectLabel(
     return (
       <div
         data-slot="select-label"
-        className={cn('text-muted-foreground px-2 py-1.5 text-xs', className)}
+        className={cn(SELECT_LABEL_CLASS_NAME, className)}
         {...labelPropsWithoutRef}
       />
     );
@@ -497,7 +506,7 @@ function SelectLabel(
   return (
     <SelectPrimitive.Label
       data-slot="select-label"
-      className={cn('text-muted-foreground px-2 py-1.5 text-xs', className)}
+      className={cn(SELECT_LABEL_CLASS_NAME, className)}
       {...labelProps}
     />
   );
@@ -508,6 +517,8 @@ function SelectItem(props: React.ComponentProps<typeof SelectPrimitive.Item>) {
     className,
     children,
     value,
+    disabled = false,
+    onClick: onClickProp,
     onMouseEnter: onMouseEnterProp,
     ...itemProps
   } = props;
@@ -534,14 +545,22 @@ function SelectItem(props: React.ComponentProps<typeof SelectPrimitive.Item>) {
       <button
         type="button"
         data-slot="select-item"
+        disabled={disabled}
         className={cn(
           'relative w-full cursor-pointer flex items-center gap-3 rounded-lg px-3 py-3 text-base outline-hidden select-none transition-colors',
           isSelected
             ? 'bg-secondary text-secondary-foreground'
             : 'hover:bg-background-subtle',
+          disabled && 'pointer-events-none opacity-50',
           className
         )}
-        onClick={() => mobileContext.onValueChange?.(value, labelText)}
+        onClick={(event) => {
+          onClickProp?.(event as never);
+          if (event.defaultPrevented || disabled) {
+            return;
+          }
+          mobileContext.onValueChange?.(value, labelText);
+        }}
       >
         <span className="min-w-0 text-start truncate">{children}</span>
         {isSelected && <CheckIcon className="size-5 shrink-0" weight="bold" />}
@@ -553,11 +572,13 @@ function SelectItem(props: React.ComponentProps<typeof SelectPrimitive.Item>) {
     <SelectPrimitive.Item
       ref={itemRef}
       data-slot="select-item"
+      disabled={disabled}
       value={value}
       className={cn(
         "relative z-10 cursor-pointer focus:text-accent-foreground [&_svg:not([class*='text-'])]:text-muted-foreground flex w-full items-center gap-2 rounded-sm py-1.5 ps-2 pe-8 text-sm outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className
       )}
+      onClick={onClickProp}
       onMouseEnter={handleMouseEnter}
       {...itemProps}
     >
@@ -582,10 +603,7 @@ function SelectSeparator(
     return (
       <div
         data-slot="select-separator"
-        className={cn(
-          'bg-border pointer-events-none -mx-1 my-1 h-px',
-          className
-        )}
+        className={cn(SELECT_SEPARATOR_CLASS_NAME, className)}
         {...separatorPropsWithoutRef}
       />
     );
@@ -594,7 +612,7 @@ function SelectSeparator(
   return (
     <SelectPrimitive.Separator
       data-slot="select-separator"
-      className={cn('bg-border pointer-events-none -mx-1 my-1 h-px', className)}
+      className={cn(SELECT_SEPARATOR_CLASS_NAME, className)}
       {...separatorProps}
     />
   );

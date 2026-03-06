@@ -1,24 +1,14 @@
 import type { StockItemListItem } from '@/api/stock/types';
 import {
   CalendarBlankIcon,
-  CalendarIcon,
   PlusIcon,
   ReceiptIcon,
-  TrashIcon,
-  UserIcon,
   XIcon
 } from '@phosphor-icons/react';
 import { DeleteConfirmationDialog } from '@/components/dialogts/common/delete-confirmation-dialog/delete-confirmation-dialog';
 import { SidebarLoadingOverlay } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-loading-overlay';
-import { SidebarVisitCard } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-visit-card';
+import { VisitsListContent } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-visit-card/visits-list-content';
 import { Button } from '@/components/ui/button';
-import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuSeparator,
-  ContextMenuTrigger
-} from '@/components/ui/context-menu';
 import {
   Drawer,
   DrawerClose,
@@ -27,13 +17,6 @@ import {
   DrawerTitle,
   DrawerTrigger
 } from '@/components/ui/drawer';
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle
-} from '@/components/ui/empty';
 import type { SidebarVisitsHook } from '@/hooks/pages/_app/patient-detail/sidebar-visits';
 import type { VisitStockItem } from '@/hooks/pages/_app/patient-detail/tab-teeth-diagram';
 
@@ -53,142 +36,25 @@ interface SidebarVisitsProps {
   ) => void;
 }
 
-interface VisitsListContentProps extends SidebarVisitsProps {}
-
-function canPayVisitInvoice(visit: {
-  invoiceId?: string | null;
-  invoiceStatus?: string | null;
-  id: string;
-}): boolean {
+function CreateVisitButton(props: {
+  useVisits: boolean;
+  onClick: () => void;
+  disabled: boolean;
+  t: SidebarVisitsHook['t'];
+}) {
   return (
-    Boolean(visit.invoiceId) &&
-    visit.invoiceStatus !== 'paid' &&
-    visit.invoiceStatus !== 'cancelled' &&
-    !visit.id.startsWith('temp-')
-  );
-}
-
-function VisitsListContent(props: VisitsListContentProps) {
-  const {
-    t,
-    locale,
-    diagram,
-    sortedVisits,
-    handlePayInvoice,
-    prefetchInvoice,
-    handleGoToCalendar,
-    handleGoToPatientInformation,
-    useVisits,
-    visitRefs,
-    handleRequestDelete
-  } = props.sidebarVisits;
-
-  return (
-    <div className="space-y-1.5 h-full">
-      <div className="px-2 pt-2 pb-2 space-y-1.5 h-full overflow-y-auto hide-scrollbar">
-        {sortedVisits.length === 0 && !diagram.isLoading && (
-          <div className="flex items-center justify-center py-8 h-full">
-            <Empty>
-              <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  {useVisits ? (
-                    <CalendarBlankIcon className="size-5" weight="duotone" />
-                  ) : (
-                    <ReceiptIcon className="size-5" weight="duotone" />
-                  )}
-                </EmptyMedia>
-                <EmptyTitle>
-                  {useVisits
-                    ? t('teethDiagram.noVisits')
-                    : t('teethDiagram.noInvoices')}
-                </EmptyTitle>
-                <EmptyDescription>
-                  {t(
-                    'teethDiagram.dropToCreate',
-                    'Drop a treatment on a tooth to start'
-                  )}
-                </EmptyDescription>
-              </EmptyHeader>
-            </Empty>
-          </div>
-        )}
-        {sortedVisits.map((visit) => (
-          <ContextMenu key={visit.id}>
-            <ContextMenuTrigger asChild>
-              <div
-                ref={(el) => {
-                  if (el) visitRefs.current.set(visit.id, el);
-                  else visitRefs.current.delete(visit.id);
-                }}
-              >
-                <SidebarVisitCard
-                  visit={visit}
-                  isSelected={diagram.selectedVisitId === visit.id}
-                  isLocked={diagram.isVisitLocked(visit)}
-                  onSelect={() => diagram.selectVisit(visit.id)}
-                  onDelete={() => handleRequestDelete(visit)}
-                  onPayInvoice={() => handlePayInvoice(visit)}
-                  onPrefetchInvoice={() => prefetchInvoice(visit)}
-                  onUpdateVisit={diagram.updateVisit}
-                  onRemoveToothTreatment={diagram.removeToothTreatment}
-                  onSelectStockItem={(item, quantity) =>
-                    props.onSelectStockItem?.(visit.id, item, quantity)
-                  }
-                  onRemoveStockItem={(itemId) =>
-                    props.onRemoveStockItem?.(visit.id, itemId)
-                  }
-                  onUpdateStockItemQuantity={(stockItemId, quantity) =>
-                    props.onUpdateStockItemQuantity?.(
-                      visit.id,
-                      stockItemId,
-                      quantity
-                    )
-                  }
-                  stockItems={props.stockItemsMap?.[visit.id] ?? []}
-                  dentists={diagram.dentistOptions}
-                  branches={diagram.branchOptions}
-                  t={t}
-                  locale={locale}
-                  useVisits={useVisits}
-                />
-              </div>
-            </ContextMenuTrigger>
-            <ContextMenuContent>
-              {useVisits && (
-                <ContextMenuItem
-                  icon={<CalendarIcon weight="duotone" />}
-                  onSelect={handleGoToCalendar}
-                >
-                  {t('teethDiagram.contextMenu.goToCalendar')}
-                </ContextMenuItem>
-              )}
-              <ContextMenuItem
-                icon={<UserIcon weight="duotone" />}
-                onSelect={handleGoToPatientInformation}
-              >
-                {t('teethDiagram.contextMenu.goToPatientInformation')}
-              </ContextMenuItem>
-              {canPayVisitInvoice(visit) && (
-                <ContextMenuItem
-                  icon={<ReceiptIcon weight="duotone" />}
-                  onSelect={() => handlePayInvoice(visit)}
-                >
-                  {t('teethDiagram.payInvoice')}
-                </ContextMenuItem>
-              )}
-              <ContextMenuSeparator />
-              <ContextMenuItem
-                icon={<TrashIcon weight="duotone" />}
-                onSelect={() => handleRequestDelete(visit)}
-                className="text-error focus:text-error"
-              >
-                {t('common.delete')}
-              </ContextMenuItem>
-            </ContextMenuContent>
-          </ContextMenu>
-        ))}
-      </div>
-    </div>
+    <Button
+      variant="primary"
+      size="lgp"
+      className="w-full justify-center gap-1.5"
+      onClick={props.onClick}
+      disabled={props.disabled}
+    >
+      <PlusIcon className="size-4" weight="bold" />
+      {props.useVisits
+        ? props.t('teethDiagram.newVisit')
+        : props.t('teethDiagram.newInvoice')}
+    </Button>
   );
 }
 
@@ -206,7 +72,8 @@ export function SidebarVisits(props: SidebarVisitsProps) {
     useVisits,
     pendingDeleteVisit,
     setPendingDeleteVisit,
-    handleConfirmDelete
+    handleConfirmDelete,
+    canCreateVisit
   } = props.sidebarVisits;
 
   const deleteDialog = (
@@ -248,20 +115,16 @@ export function SidebarVisits(props: SidebarVisitsProps) {
               <VisitsListContent {...props} />
             </div>
           </div>
-          <div className="p-2 border-t border-border-default">
-            <Button
-              variant="primary"
-              size="lgp"
-              className="w-full justify-center gap-1.5"
-              onClick={createVisit}
-              disabled={diagram.isCreatingVisit || isCreatingVisit}
-            >
-              <PlusIcon className="size-4" weight="bold" />
-              {useVisits
-                ? t('teethDiagram.newVisit')
-                : t('teethDiagram.newInvoice')}
-            </Button>
-          </div>
+          {canCreateVisit && (
+            <div className="p-2 border-t border-border-default">
+              <CreateVisitButton
+                useVisits={useVisits}
+                onClick={createVisit}
+                disabled={diagram.isCreatingVisit || isCreatingVisit}
+                t={t}
+              />
+            </div>
+          )}
         </div>
         {deleteDialog}
       </>
@@ -327,25 +190,22 @@ export function SidebarVisits(props: SidebarVisitsProps) {
                 <VisitsListContent {...props} />
               </div>
             </div>
-            <div
-              className="shrink-0 px-2 pt-2 border-t border-border-default"
-              style={{
-                paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom, 0px))'
-              }}
-            >
-              <Button
-                variant="primary"
-                size="lgp"
-                className="w-full justify-center gap-1.5"
-                onClick={createVisit}
-                disabled={diagram.isCreatingVisit || isCreatingVisit}
+            {canCreateVisit && (
+              <div
+                className="shrink-0 px-2 pt-2 border-t border-border-default"
+                style={{
+                  paddingBottom:
+                    'calc(1.5rem + env(safe-area-inset-bottom, 0px))'
+                }}
               >
-                <PlusIcon className="size-4" weight="bold" />
-                {useVisits
-                  ? t('teethDiagram.newVisit')
-                  : t('teethDiagram.newInvoice')}
-              </Button>
-            </div>
+                <CreateVisitButton
+                  useVisits={useVisits}
+                  onClick={createVisit}
+                  disabled={diagram.isCreatingVisit || isCreatingVisit}
+                  t={t}
+                />
+              </div>
+            )}
           </div>
         </DrawerContent>
       </Drawer>

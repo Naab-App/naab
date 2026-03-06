@@ -1,3 +1,4 @@
+import { TruncateText } from '@/components/common/truncate-text';
 import { cn } from '@/utils/common/cn';
 import type { TimeZoneOption } from '@/utils/common/time-zone';
 
@@ -33,21 +34,21 @@ export function TimeZoneRow(props: TimeZoneRowProps) {
           <span className="shrink-0 text-sm text-text-tertiary tabular-nums">
             {props.option.offsetLabel}
           </span>
-          <span className="min-w-0 truncate text-text-primary">
+          <TruncateText className="text-text-primary">
             {props.option.longName}
-          </span>
+          </TruncateText>
         </>
       ) : (
         <>
           <span className="shrink-0 text-sm text-text-primary tabular-nums">
             {props.option.offsetLabel}
           </span>
-          <span className="min-w-0 truncate text-text-primary">
+          <TruncateText className="text-text-primary">
             {props.option.longName}
-          </span>
-          <span className="min-w-0 truncate text-text-secondary">
+          </TruncateText>
+          <TruncateText className="text-text-secondary">
             {props.option.city}
-          </span>
+          </TruncateText>
         </>
       )}
     </button>

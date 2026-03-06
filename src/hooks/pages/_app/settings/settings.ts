@@ -52,7 +52,8 @@ function getAppearanceDefaults(
     reduceMotion: appearance.reduceMotion,
     unsavedChangesBehaviour: appearance.unsavedChangesBehaviour,
     calendarZoom: appearance.calendarZoom,
-    useVisits: appearance.useVisits
+    useVisits: appearance.useVisits,
+    alwaysShowNumpad: appearance.alwaysShowNumpad
   };
 }
 
@@ -102,17 +103,6 @@ export function useSettings() {
   const { isDirty } = form.formState;
   const formState = form.watch();
   const shouldWarnOnLeave = isDirty && activeTab === 'appearance';
-
-  useEffect(() => {
-    if (tab) {
-      return;
-    }
-    navigate({
-      to: '/settings',
-      search: (prev) => ({ ...prev, tab: DEFAULT_SETTINGS_TAB }),
-      replace: true
-    });
-  }, [navigate, tab]);
 
   useEffect(() => {
     if (activeTab !== 'appearance') {
@@ -172,9 +162,10 @@ export function useSettings() {
   const handleThemeChange = useCallback(
     (theme: ThemeMode) => {
       form.setValue('theme', theme, { shouldDirty: true });
+      store.setAppearance({ theme });
       applyThemeMode(theme);
     },
-    [form]
+    [form, store]
   );
 
   const handleLanguageChange = useCallback(
@@ -261,6 +252,16 @@ export function useSettings() {
     [form, store]
   );
 
+  const handleAlwaysShowNumpadChange = useCallback(
+    (alwaysShowNumpad: boolean) => {
+      form.setValue('alwaysShowNumpad', alwaysShowNumpad, {
+        shouldDirty: true
+      });
+      store.setAppearance({ alwaysShowNumpad });
+    },
+    [form, store]
+  );
+
   const handleSave = useCallback(async () => {
     setIsSaving(true);
 
@@ -319,6 +320,7 @@ export function useSettings() {
     }
 
     store.setAppearance({
+      theme: defaults.theme,
       language: defaults.language,
       sidebar: defaults.sidebar,
       sidebarLastOpen: savedSidebarLastOpenRef.current,
@@ -327,7 +329,8 @@ export function useSettings() {
       reduceMotion: defaults.reduceMotion,
       unsavedChangesBehaviour: defaults.unsavedChangesBehaviour,
       calendarZoom: defaults.calendarZoom,
-      useVisits: defaults.useVisits
+      useVisits: defaults.useVisits,
+      alwaysShowNumpad: defaults.alwaysShowNumpad
     });
 
     form.reset();
@@ -342,7 +345,10 @@ export function useSettings() {
     (nextTab: SettingsTab) => {
       navigate({
         to: '/settings',
-        search: (prev) => ({ ...prev, tab: nextTab })
+        search: (prev) => ({
+          ...prev,
+          tab: nextTab === DEFAULT_SETTINGS_TAB ? undefined : nextTab
+        })
       });
     },
     [navigate]
@@ -366,6 +372,7 @@ export function useSettings() {
     handleUnsavedChangesBehaviourChange,
     handleCalendarZoomChange,
     handleUseVisitsChange,
+    handleAlwaysShowNumpadChange,
     handleSave,
     handleCancel,
     unsavedChangesDialog

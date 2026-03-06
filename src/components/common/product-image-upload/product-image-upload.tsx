@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { CloudArrowUpIcon, PackageIcon, XIcon } from '@phosphor-icons/react';
+import {
+  CircleNotchIcon,
+  CloudArrowUpIcon,
+  PackageIcon,
+  XIcon
+} from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { IconButton } from '@/components/ui/icon-button';
@@ -152,9 +157,13 @@ export function ProductImageUpload(props: ProductImageUploadProps) {
     (event: React.MouseEvent) => {
       event.stopPropagation();
       if (isDeleteDisabled) return;
+      if (previewUrl?.startsWith('blob:')) {
+        URL.revokeObjectURL(previewUrl);
+      }
+      setPreviewUrl(null);
       props.onDelete?.();
     },
-    [isDeleteDisabled, props]
+    [isDeleteDisabled, previewUrl, props]
   );
 
   return (
@@ -181,12 +190,25 @@ export function ProductImageUpload(props: ProductImageUploadProps) {
         onDrop={handleDrop}
       >
         {currentImage ? (
-          <img
-            src={currentImage}
-            alt={t('stock.form.productImage')}
-            loading="lazy"
-            className="size-full object-contain"
-          />
+          <>
+            <img
+              src={currentImage}
+              alt={t('stock.form.productImage')}
+              loading="lazy"
+              className={cn(
+                'size-full object-contain transition-opacity duration-200',
+                isUploadInProgress && 'opacity-40'
+              )}
+            />
+            {isUploadInProgress && (
+              <div className="absolute inset-0 flex items-center justify-center">
+                <CircleNotchIcon
+                  className="size-8 animate-spin text-primary"
+                  weight="bold"
+                />
+              </div>
+            )}
+          </>
         ) : (
           <div className="flex flex-col items-center gap-3 p-6 text-center">
             <div className="flex size-14 items-center justify-center rounded-xl bg-primary/10">

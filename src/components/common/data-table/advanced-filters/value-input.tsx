@@ -39,6 +39,11 @@ export function ValueInput(props: ValueInputProps) {
       );
     }
 
+    const selectedOption =
+      props.field.options.find(
+        (option) => option.value === String(props.value)
+      ) ?? props.field.options[0];
+
     return (
       <Select value={String(props.value)} onValueChange={props.onChange}>
         <SelectTrigger
@@ -47,7 +52,9 @@ export function ValueInput(props: ValueInputProps) {
             VALUE_CONTROL_WIDTH_CLASS
           )}
         >
-          <SelectValue placeholder={t('common.advancedFilter.value')} />
+          <SelectValue placeholder={t('common.advancedFilter.value')}>
+            {selectedOption?.label}
+          </SelectValue>
         </SelectTrigger>
         <SelectContent>
           {props.field.options.map((option) => (

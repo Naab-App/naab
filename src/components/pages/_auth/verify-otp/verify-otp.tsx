@@ -15,7 +15,11 @@ export function VerifyOtp(props: VerifyOtpProps) {
   return (
     <AuthPageWrapper>
       <PageHeader verifyOtp={verifyOtp} />
-      <Form form={verifyOtp.form} className="flex flex-col gap-y-6">
+      <Form
+        form={verifyOtp.form}
+        onSubmit={verifyOtp.onSubmit}
+        className="flex flex-col gap-y-6"
+      >
         <OtpInput verifyOtp={verifyOtp} />
         <PageFooter verifyOtp={verifyOtp} />
       </Form>

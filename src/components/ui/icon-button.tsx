@@ -7,30 +7,6 @@ import {
   TooltipProvider,
   TooltipTrigger
 } from '@/components/ui/tooltip';
-import { cn } from '@/utils/common/cn';
-
-const DEFAULT_ICON_PROPS: IconProps = {
-  weight: 'duotone',
-  className: 'size-5 shrink-0'
-};
-
-function renderIcon(
-  icon: Icon | React.ReactNode,
-  iconProps?: Partial<IconProps>
-): React.ReactNode {
-  if (React.isValidElement(icon)) {
-    return icon;
-  }
-  if (typeof icon === 'function' || typeof icon === 'object') {
-    return React.createElement(icon as Icon, {
-      ...DEFAULT_ICON_PROPS,
-      ...iconProps,
-      className: cn(DEFAULT_ICON_PROPS.className, iconProps?.className)
-    });
-  }
-
-  return icon;
-}
 
 export type IconButtonProps = Omit<
   ButtonProps,
@@ -58,15 +34,22 @@ function IconButton(props: IconButtonProps) {
 
   const resolvedAriaLabel =
     ariaLabel ?? (typeof tooltip === 'string' ? tooltip : undefined);
+  const resolvedIconProps: Partial<IconProps> = {
+    weight: 'regular',
+    ...iconProps
+  };
 
   return (
     <TooltipProvider>
       <Tooltip>
         <TooltipTrigger
           render={
-            <Button {...buttonProps} aria-label={resolvedAriaLabel}>
-              {renderIcon(icon, iconProps)}
-            </Button>
+            <Button
+              {...buttonProps}
+              aria-label={resolvedAriaLabel}
+              prefixIcon={icon}
+              prefixIconProps={resolvedIconProps}
+            />
           }
         />
         <TooltipContent {...tooltipContentProps}>{tooltip}</TooltipContent>

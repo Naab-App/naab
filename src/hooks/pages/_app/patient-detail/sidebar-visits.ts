@@ -6,8 +6,10 @@ import type { VisitListFilters, VisitResponse } from '@/api/visits/types';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useDirection } from '@/hooks/common/use-direction';
+import { usePermissions } from '@/hooks/common/use-permissions';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 import { useDialogsStore } from '@/stores/dialogs/store';
@@ -88,6 +90,16 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
   const direction = useDirection();
   const useDrawerMode = isBelow('xl');
   const useVisits = useUserPreferencesStore((s) => s.appearance.useVisits);
+  const { hasAnyPermission, hasPermission } = usePermissions();
+  const canCreateVisit = hasAnyPermission([
+    PERMISSIONS.MY_VISITS_CREATE,
+    PERMISSIONS.OTHER_VISITS_CREATE
+  ]);
+  const canDeleteVisit = hasAnyPermission([
+    PERMISSIONS.MY_VISITS_DELETE,
+    PERMISSIONS.OTHER_VISITS_DELETE
+  ]);
+  const canPayInvoice = hasPermission(PERMISSIONS.PAYMENTS_CREATE);
   const visitRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [activeFilters, setActiveFilters] = useState<Set<VisitFilter>>(
@@ -151,6 +163,7 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
 
   const handlePayInvoice = useCallback(
     async (visit: VisitResponse) => {
+      if (!canPayInvoice) return;
       const invoiceId = visit.invoiceId;
       if (!invoiceId) return;
       if (
@@ -177,7 +190,7 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
         toast.error(getApiErrorMessage(error));
       }
     },
-    [openDialog, queryClient]
+    [canPayInvoice, openDialog, queryClient]
   );
 
   const clearAllFilters = useCallback(() => {
@@ -201,6 +214,7 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
   }, [clearAllFilters, t]);
 
   const handleCreateVisit = useCallback(() => {
+    if (!canCreateVisit) return;
     const result = diagram.createVisit();
     const scheduledAt = result?.scheduledAt ?? null;
 
@@ -214,17 +228,18 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
     if (!visible) {
       showHiddenVisitToast();
     }
-  }, [activeFilters, diagram, showHiddenVisitToast]);
+  }, [canCreateVisit, activeFilters, diagram, showHiddenVisitToast]);
 
   const handleRequestDelete = useCallback(
     (visit: VisitResponse) => {
+      if (!canDeleteVisit) return;
       if (visitHasContent(visit)) {
         setPendingDeleteVisit(visit);
       } else {
         diagram.deleteVisit(visit.id);
       }
     },
-    [diagram]
+    [canDeleteVisit, diagram]
   );
 
   const handleConfirmDelete = useCallback(() => {
@@ -272,6 +287,9 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
     pendingDeleteVisit,
     setPendingDeleteVisit,
     handleRequestDelete,
-    handleConfirmDelete
+    handleConfirmDelete,
+    canCreateVisit,
+    canDeleteVisit,
+    canPayInvoice
   };
 }

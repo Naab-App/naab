@@ -2,9 +2,7 @@ import { MonitorIcon, MoonIcon, SunIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { AppearanceOptionPicker } from '@/components/pages/_app/settings/tab-appearance/appearance-option-picker';
 import { AppearanceSection } from '@/components/pages/_app/settings/tab-appearance/appearance-section';
-import { PERMISSIONS } from '@/constants/core/permissions';
 import { THEME_MODE_OPTIONS } from '@/constants/pages/_app/settings';
-import { usePermissions } from '@/hooks/common/use-permissions';
 import type { ThemeMode } from '@/stores/user-preferences';
 
 interface ThemeModeSectionProps {
@@ -20,12 +18,8 @@ const THEME_ICONS: Record<string, typeof SunIcon> = {
 
 export function ThemeModeSection(props: ThemeModeSectionProps) {
   const { t } = useTranslation();
-  const { hasPermission, isPermissionsReady } = usePermissions();
-  const canChangeTheme = hasPermission(PERMISSIONS.UPLOADS_CREATE);
-  const isPermissionDenied = isPermissionsReady && !canChangeTheme;
 
   const handleValueChange = (value: string) => {
-    if (isPermissionDenied) return;
     props.onChange(value as ThemeMode);
   };
 
@@ -50,7 +44,6 @@ export function ThemeModeSection(props: ThemeModeSectionProps) {
         value={props.value}
         onValueChange={handleValueChange}
         options={options}
-        disabled={isPermissionDenied}
       />
     </AppearanceSection>
   );

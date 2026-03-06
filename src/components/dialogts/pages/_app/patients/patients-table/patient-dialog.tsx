@@ -11,7 +11,6 @@ import {
   DialogFooter
 } from '@/components/dialogts/ui/dialog';
 import { PatientAllergySelector } from '@/components/pages/_app/patients/patients-table/patient-allergy-selector';
-import { Button } from '@/components/ui/button';
 import {
   FormControl,
   FormField,
@@ -136,23 +135,19 @@ export function PatientDialog(props: PatientDialogProps) {
           <DialogCancelButton layout="dialogAction">
             {t('common.cancel')}
           </DialogCancelButton>
-          {dialog.isEditMode ? (
-            <Button type="submit" variant="primary" layout="dialogAction">
-              {saveLabel}
-            </Button>
-          ) : (
-            <LimitedButton
-              type="submit"
-              variant="primary"
-              layout="dialogAction"
-              disabled={dialog.isLimitReached}
-              disabledReason={
-                dialog.isLimitReached ? dialog.patientLimit.message : null
-              }
-            >
-              {saveLabel}
-            </LimitedButton>
-          )}
+          <LimitedButton
+            type="submit"
+            variant="primary"
+            layout="dialogAction"
+            disabled={!dialog.isEditMode && dialog.isLimitReached}
+            disabledReason={
+              !dialog.isEditMode && dialog.isLimitReached
+                ? dialog.patientLimit.message
+                : null
+            }
+          >
+            {saveLabel}
+          </LimitedButton>
         </DialogFooter>
       </Form>
     </DialogWrapper>

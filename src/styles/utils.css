@@ -74,14 +74,16 @@
   scrollbar-color: transparent transparent;
 }
 
-.scrollbar-hidden:hover::-webkit-scrollbar-thumb,
-.hover\:scrollbar-visible:hover::-webkit-scrollbar-thumb {
-  background: var(--border-dark);
-}
+@media (hover: hover) {
+  .scrollbar-hidden:hover::-webkit-scrollbar-thumb,
+  .hover\:scrollbar-visible:hover::-webkit-scrollbar-thumb {
+    background: var(--border-dark);
+  }
 
-.scrollbar-hidden:hover,
-.hover\:scrollbar-visible:hover {
-  scrollbar-color: var(--border-dark) transparent;
+  .scrollbar-hidden:hover,
+  .hover\:scrollbar-visible:hover {
+    scrollbar-color: var(--border-dark) transparent;
+  }
 }
 
 .calendar-off-hours {
@@ -293,29 +295,31 @@ input[type='password']::-webkit-outer-spin-button {
   transition: scale 300ms ease-out;
 }
 
-.group\/card:hover
-  [data-slot='empty-media'][data-variant='icon']
-  > [aria-hidden='true']:first-child,
-.group\/table:hover
-  [data-slot='empty-media'][data-variant='icon']
-  > [aria-hidden='true']:first-child {
-  rotate: -16deg;
-}
+@media (hover: hover) {
+  .group\/card:hover
+    [data-slot='empty-media'][data-variant='icon']
+    > [aria-hidden='true']:first-child,
+  .group\/table:hover
+    [data-slot='empty-media'][data-variant='icon']
+    > [aria-hidden='true']:first-child {
+    rotate: -16deg;
+  }
 
-.group\/card:hover
-  [data-slot='empty-media'][data-variant='icon']
-  > [aria-hidden='true']:nth-child(2),
-.group\/table:hover
-  [data-slot='empty-media'][data-variant='icon']
-  > [aria-hidden='true']:nth-child(2) {
-  rotate: 16deg;
-}
+  .group\/card:hover
+    [data-slot='empty-media'][data-variant='icon']
+    > [aria-hidden='true']:nth-child(2),
+  .group\/table:hover
+    [data-slot='empty-media'][data-variant='icon']
+    > [aria-hidden='true']:nth-child(2) {
+    rotate: 16deg;
+  }
 
-.group\/card:hover
-  [data-slot='empty-media'][data-variant='icon']
-  > div:last-child,
-.group\/table:hover
-  [data-slot='empty-media'][data-variant='icon']
-  > div:last-child {
-  scale: 1.05;
+  .group\/card:hover
+    [data-slot='empty-media'][data-variant='icon']
+    > div:last-child,
+  .group\/table:hover
+    [data-slot='empty-media'][data-variant='icon']
+    > div:last-child {
+    scale: 1.05;
+  }
 }

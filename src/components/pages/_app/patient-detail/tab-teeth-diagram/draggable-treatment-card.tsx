@@ -1,6 +1,7 @@
 import { memo, useCallback, useRef } from 'react';
 import { useDraggable } from '@dnd-kit/core';
 import { PencilSimpleIcon } from '@phosphor-icons/react';
+import { TruncateText } from '@/components/common/truncate-text';
 import { cn } from '@/utils/common/cn';
 import { formatCurrency } from '@/utils/common/currency';
 
@@ -150,9 +151,9 @@ export const DraggableTreatmentCard = memo(function DraggableTreatmentCard(
           style={{ backgroundColor: treatment.color }}
           aria-hidden="true"
         />
-        <span className="text-xs font-medium text-text-primary truncate min-w-0">
+        <TruncateText className="text-xs font-medium text-text-primary">
           {treatment.name}
-        </span>
+        </TruncateText>
       </div>
       <div className="flex items-center justify-between gap-1">
         <span

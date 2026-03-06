@@ -69,6 +69,17 @@ function getCachedSessionProperties(): SessionProperties | null {
   return getSessionPropertiesFromResponse(cachedSession);
 }
 
+function getVerifyEmailSearch(
+  session: SessionProperties
+): { email: string } | undefined {
+  const email = session.user?.email;
+  if (!email) {
+    return undefined;
+  }
+
+  return { email };
+}
+
 export function guardRoute(routePath: Route): void | Promise<void> {
   if (isLoggingOut()) return;
   if (routePath === '/oauth-callback') return;
@@ -124,7 +135,11 @@ export function guardRoute(routePath: Route): void | Promise<void> {
           throw redirect({ to: '/sign-in', replace: true });
         }
         if (!session.isEmailVerified) {
-          throw redirect({ to: '/verify-email', replace: true });
+          throw redirect({
+            to: '/verify-email',
+            search: getVerifyEmailSearch(session),
+            replace: true
+          });
         }
         if (!session.activeOrganizationId) {
           throw redirect({ to: '/select-clinic', replace: true });
@@ -144,7 +159,11 @@ export function guardRoute(routePath: Route): void | Promise<void> {
           throw redirect({ to: '/sign-in', replace: true });
         }
         if (!asyncSession.isEmailVerified) {
-          throw redirect({ to: '/verify-email', replace: true });
+          throw redirect({
+            to: '/verify-email',
+            search: getVerifyEmailSearch(asyncSession),
+            replace: true
+          });
         }
         if (!asyncSession.activeOrganizationId) {
           throw redirect({ to: '/select-clinic', replace: true });

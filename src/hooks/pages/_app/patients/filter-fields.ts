@@ -67,5 +67,3 @@ export function usePatientFilterFields(): FilterFieldDefinition[] {
     [t]
   );
 }
-
-export const PATIENT_FILTER_FIELDS: FilterFieldDefinition[] = [];

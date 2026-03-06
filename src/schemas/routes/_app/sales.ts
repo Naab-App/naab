@@ -11,7 +11,7 @@ export const salesSearchSchema = z.object({
       'overdue',
       'cancelled'
     ])
-    .default('all'),
+    .optional(),
   filters: z.string().optional()
 });
 

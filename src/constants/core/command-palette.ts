@@ -8,10 +8,14 @@ import {
   GearIcon,
   HouseIcon,
   IdentificationBadgeIcon,
+  PackageIcon,
   PillIcon,
+  PrescriptionIcon,
   StethoscopeIcon,
-  UsersIcon
+  UsersIcon,
+  WarningDiamondIcon
 } from '@phosphor-icons/react';
+import type { EntityActionType } from '@/hooks/core/entity-actions';
 
 type Route = FileRouteTypes['fullPaths'];
 
@@ -26,6 +30,7 @@ export interface CommandPaletteItem {
   to?: Route;
   onSelect?: () => void;
   onOpenSubLevel?: () => void;
+  onPrefetch?: () => void;
   closeOnSelect?: boolean;
 }
 
@@ -34,6 +39,73 @@ export interface CommandPaletteGroup {
   labelKey: string;
   items: CommandPaletteItem[];
 }
+
+export interface EntityListNavItem {
+  id: string;
+  entityType: EntityActionType;
+  labelKey: string;
+  groupLabelKey: string;
+  icon: Icon;
+  keywordsKey: string;
+  to: Route;
+}
+
+export const ENTITY_LIST_NAV_ITEMS: EntityListNavItem[] = [
+  {
+    id: 'navigation.branches',
+    entityType: 'branches',
+    labelKey: 'commandPalette.items.branches',
+    groupLabelKey: 'commandPalette.groups.branches',
+    icon: BuildingsIcon,
+    keywordsKey: 'commandPalette.keywords.branches',
+    to: '/branches'
+  },
+  {
+    id: 'navigation.reports',
+    entityType: 'reports',
+    labelKey: 'commandPalette.items.reports',
+    groupLabelKey: 'commandPalette.groups.reports',
+    icon: FileArrowDownIcon,
+    keywordsKey: 'commandPalette.keywords.reports',
+    to: '/reports'
+  },
+  {
+    id: 'navigation.treatments',
+    entityType: 'treatments',
+    labelKey: 'commandPalette.items.treatments',
+    groupLabelKey: 'commandPalette.groups.treatments',
+    icon: PillIcon,
+    keywordsKey: 'commandPalette.keywords.treatments',
+    to: '/treatments'
+  },
+  {
+    id: 'navigation.medicines',
+    entityType: 'medicines',
+    labelKey: 'commandPalette.items.prescriptions',
+    groupLabelKey: 'commandPalette.groups.medicines',
+    icon: PrescriptionIcon,
+    keywordsKey: 'commandPalette.keywords.medicines',
+    to: '/medicines'
+  },
+  {
+    id: 'navigation.stock',
+    entityType: 'stock',
+    labelKey: 'commandPalette.items.stock',
+    groupLabelKey: 'commandPalette.groups.stock',
+    icon: PackageIcon,
+    keywordsKey: 'commandPalette.keywords.stock',
+    to: '/stock'
+  },
+  {
+    id: 'navigation.allergies',
+    entityType: 'allergies',
+    labelKey: 'commandPalette.items.allergies',
+    groupLabelKey: 'commandPalette.groups.allergies',
+    icon: WarningDiamondIcon,
+    keywordsKey: 'commandPalette.keywords.allergies',
+    to: '/allergies'
+  }
+];
 
 export const COMMAND_PALETTE_GROUPS: CommandPaletteGroup[] = [
   {
@@ -95,6 +167,27 @@ export const COMMAND_PALETTE_GROUPS: CommandPaletteGroup[] = [
         icon: PillIcon,
         keywordsKey: 'commandPalette.keywords.treatments',
         to: '/treatments'
+      },
+      {
+        id: 'navigation.medicines',
+        labelKey: 'commandPalette.items.prescriptions',
+        icon: PrescriptionIcon,
+        keywordsKey: 'commandPalette.keywords.medicines',
+        to: '/medicines'
+      },
+      {
+        id: 'navigation.stock',
+        labelKey: 'commandPalette.items.stock',
+        icon: PackageIcon,
+        keywordsKey: 'commandPalette.keywords.stock',
+        to: '/stock'
+      },
+      {
+        id: 'navigation.allergies',
+        labelKey: 'commandPalette.items.allergies',
+        icon: WarningDiamondIcon,
+        keywordsKey: 'commandPalette.keywords.allergies',
+        to: '/allergies'
       },
       {
         id: 'navigation.clinic',

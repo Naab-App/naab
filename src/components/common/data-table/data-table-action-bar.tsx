@@ -6,17 +6,11 @@ import { useDebouncer } from '@tanstack/react-pacer';
 import { useTranslation } from 'react-i18next';
 import { AdvancedFilterTrigger } from '@/components/common/data-table/advanced-filters/advanced-filter-trigger';
 import { ColumnSettingsPopover } from '@/components/common/data-table/column-settings-popover';
+import { EntriesCounter } from '@/components/common/data-table/data-table-action-bar/entries-counter';
+import { MobileSearchDrawer } from '@/components/common/data-table/data-table-action-bar/mobile-search-drawer';
 import { LimitedActionButton } from '@/components/common/limited-action-button';
-import { Button } from '@/components/ui/button';
-import { Drawer, DrawerContent } from '@/components/ui/drawer';
 import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
-import { Skeleton } from '@/components/ui/skeleton';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger
-} from '@/components/ui/tooltip';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
 import type { DataTableHook } from '@/hooks/common/data-table';
 import type { UseAdvancedFiltersReturn } from '@/hooks/common/use-advanced-filters';
@@ -24,8 +18,6 @@ import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import type { UseColumnSettingsReturn } from '@/hooks/common/use-column-settings';
 import { useDataTablePageStore } from '@/stores/data-table-page';
 import { cn } from '@/utils/common/cn';
-
-const MAX_HEADER_ROWS_DISPLAY = 99;
 
 interface DataTableActionBarProps<TData> {
   dataTable: DataTableHook<TData>;
@@ -46,11 +38,12 @@ interface DataTableActionBarProps<TData> {
 export function DataTableActionBar<TData>(
   props: DataTableActionBarProps<TData>
 ) {
-  const { i18n, t } = useTranslation();
+  const { t } = useTranslation();
   const { isMobile, isDesktop } = useBreakpoint();
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isSearchDrawerOpen, setIsSearchDrawerOpen] = useState(false);
   const [inputValue, setInputValue] = useState(props.dataTable.searchQuery);
+  const previousSearchQueryRef = useRef(props.dataTable.searchQuery);
   const inputRef = useRef<HTMLInputElement>(null);
   const mobileSearchMode = props.mobileSearchMode ?? 'drawer';
   const isMobileDrawerSearch = isMobile && mobileSearchMode === 'drawer';
@@ -69,33 +62,20 @@ export function DataTableActionBar<TData>(
   );
 
   const entriesKey = props.entriesKey ?? 'common.dataTable.entries';
-  const EntriesIcon = props.entriesIcon;
   const placeholder =
     props.searchPlaceholder ?? t('common.dataTable.searchPlaceholder');
-  const shouldShowTotalRowsTooltip =
-    props.dataTable.totalRows > MAX_HEADER_ROWS_DISPLAY;
-  const displayedTotalRows = shouldShowTotalRowsTooltip
-    ? `+${MAX_HEADER_ROWS_DISPLAY}`
-    : String(props.dataTable.totalRows);
-  const totalRowsTooltipLabel = props.dataTable.totalRows.toLocaleString(
-    i18n.language
-  );
-  const totalRowsElement = props.isLoading ? (
-    <Skeleton className="h-7 md:h-8 w-[8.86px] shrink-0" />
-  ) : (
-    <p
-      className={cn(
-        'text-lg md:text-2xl font-semibold text-text-primary tabular-nums',
-        shouldShowTotalRowsTooltip && 'cursor-help'
-      )}
-    >
-      {displayedTotalRows}
-    </p>
-  );
 
   useEffect(() => {
+    if (
+      props.dataTable.searchQuery === '' &&
+      previousSearchQueryRef.current !== props.dataTable.searchQuery
+    ) {
+      debouncer.cancel();
+    }
+
+    previousSearchQueryRef.current = props.dataTable.searchQuery;
     setInputValue(props.dataTable.searchQuery);
-  }, [props.dataTable.searchQuery]);
+  }, [debouncer, props.dataTable.searchQuery]);
 
   const handleToggleSearch = () => {
     if (isSearchOpen) {
@@ -130,16 +110,12 @@ export function DataTableActionBar<TData>(
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const value = event.target.value;
     setInputValue(value);
-    if (isMobileDrawerSearch) {
-      return;
-    }
+    if (isMobileDrawerSearch) return;
     debouncer.maybeExecute(value);
   };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key !== 'Escape' || !isMobile) {
-      return;
-    }
+    if (event.key !== 'Escape' || !isMobile) return;
 
     if (isMobileDrawerSearch && isSearchDrawerOpen) {
       setIsSearchDrawerOpen(false);
@@ -179,9 +155,7 @@ export function DataTableActionBar<TData>(
   }, [setFocusSearch, clearFocusSearch]);
 
   useEffect(() => {
-    if (!isMobile || (!isSearchOpen && !isSearchDrawerOpen)) {
-      return;
-    }
+    if (!isMobile || (!isSearchOpen && !isSearchDrawerOpen)) return;
 
     const animationFrameId = window.requestAnimationFrame(() => {
       inputRef.current?.focus();
@@ -205,29 +179,12 @@ export function DataTableActionBar<TData>(
       <div className="flex flex-col gap-2">
         <div className="flex flex-row items-center justify-between gap-2 md:gap-3">
           {!props.hideEntries && (
-            <div className="flex items-center gap-2 md:gap-3">
-              {EntriesIcon && (
-                <div className="bg-background-elevated size-10 flex items-center justify-center rounded-lg shrink-0">
-                  <EntriesIcon
-                    className="size-5.5 md:size-6 text-text-secondary"
-                    weight="bold"
-                  />
-                </div>
-              )}
-              <div className="flex items-center gap-x-1.5 text-sm md:text-sm text-text-tertiary">
-                {shouldShowTotalRowsTooltip ? (
-                  <Tooltip>
-                    <TooltipTrigger render={totalRowsElement} />
-                    <TooltipContent>{totalRowsTooltipLabel}</TooltipContent>
-                  </Tooltip>
-                ) : (
-                  totalRowsElement
-                )}
-                <p className="mt-0.5">
-                  {t(entriesKey, { count: props.dataTable.totalRows })}
-                </p>
-              </div>
-            </div>
+            <EntriesCounter
+              totalRows={props.dataTable.totalRows}
+              entriesKey={entriesKey}
+              entriesIcon={props.entriesIcon}
+              isLoading={props.isLoading}
+            />
           )}
           <div
             className={cn(
@@ -250,11 +207,10 @@ export function DataTableActionBar<TData>(
                 }
                 placeholder={placeholder}
                 className={cn(
-                  'min-w-0 flex-1',
-                  !props.alwaysVisibleSearch &&
-                    !isMobile &&
-                    !props.hideEntries &&
-                    'w-[240px] max-w-2xl'
+                  'min-w-0',
+                  !props.alwaysVisibleSearch && !isMobile && !props.hideEntries
+                    ? 'basis-50 shrink max-w-2xl'
+                    : 'flex-1'
                 )}
               />
             ) : (
@@ -284,37 +240,16 @@ export function DataTableActionBar<TData>(
         </div>
       </div>
       {isMobileDrawerSearch && (
-        <Drawer
-          open={isSearchDrawerOpen}
+        <MobileSearchDrawer
+          isOpen={isSearchDrawerOpen}
           onOpenChange={handleSearchDrawerOpenChange}
-        >
-          <DrawerContent side="bottom" showCloseButton={false} className="p-0">
-            <form className="grid grid-cols-1" onSubmit={handleSearchSubmit}>
-              <Input
-                ref={inputRef}
-                value={inputValue}
-                onChange={handleInputChange}
-                onKeyDown={handleKeyDown}
-                autoFocus
-                variant="ghost"
-                size="3xl"
-                prefixIcon={
-                  <MagnifyingGlassIcon
-                    className="size-5 text-text-secondary"
-                    weight="regular"
-                  />
-                }
-                placeholder={placeholder}
-                className="min-w-0 flex-1"
-              />
-              <div className="p-4 pt-2">
-                <Button type="submit" variant="primary" size="lg" layout="full">
-                  {t('common.dataTable.search')}
-                </Button>
-              </div>
-            </form>
-          </DrawerContent>
-        </Drawer>
+          inputValue={inputValue}
+          onInputChange={handleInputChange}
+          onKeyDown={handleKeyDown}
+          onSubmit={handleSearchSubmit}
+          inputRef={inputRef}
+          placeholder={placeholder}
+        />
       )}
     </>
   );

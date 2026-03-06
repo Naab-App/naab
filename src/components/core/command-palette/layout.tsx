@@ -361,8 +361,8 @@ export function CommandPaletteLayout(props: CommandPaletteLayoutProps) {
               transition={desktopContent.transition}
               style={
                 lockedHeight !== null
-                  ? { height: lockedHeight, maxHeight: '85dvh' }
-                  : { maxHeight: '85dvh' }
+                  ? { height: lockedHeight, maxHeight: '600px' }
+                  : { maxHeight: '600px' }
               }
               role="dialog"
               aria-modal="true"

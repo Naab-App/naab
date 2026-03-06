@@ -95,11 +95,13 @@ export function ContentSection(props: ContentSectionProps) {
     }
   }, [props.commandPalette]);
 
+  const isEmptyQuery = props.commandPalette.query.trim().length === 0;
+
   const shouldShowEmptyState =
     !props.commandPalette.hasResults &&
-    (!props.commandPalette.isFetchingVisibleResults ||
-      (props.commandPalette.query.trim().length > 0 &&
-        hadVisibleEmptyStateRef.current));
+    (isEmptyQuery ||
+      !props.commandPalette.isFetchingVisibleResults ||
+      hadVisibleEmptyStateRef.current);
 
   useEffect(() => {
     if (shouldShowEmptyState) {

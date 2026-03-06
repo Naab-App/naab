@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import type {
   DataTableRowActionsConfig,
   DataTableTabsConfig
@@ -6,6 +6,7 @@ import type {
 import { getInviteIntendedRole } from '@/api/clinics/cache-utils';
 import type { DentistListResponse } from '@/api/dentists/types';
 import type { StaffRole } from '@/schemas/pages/_app/staff/edit-staff-dialog';
+import type { StaffSearch } from '@/schemas/routes/_app/staff';
 import {
   IdentificationBadgeIcon,
   PencilSimpleIcon,
@@ -81,6 +82,7 @@ interface UseStaffOptions {
   membersData: UseMembersData[] | unknown;
   invitationsData: UseInvitationsData[] | unknown;
   dentistsData?: DentistListResponse | null;
+  isLoading?: boolean;
   isFetching?: boolean;
 }
 
@@ -468,22 +470,16 @@ export function useStaff(options: UseStaffOptions) {
     ]
   );
 
-  useEffect(() => {
-    if (tab) {
-      return;
-    }
-    navigate({
-      to: '/staff',
-      search: { tab: DEFAULT_TAB_FILTER },
-      replace: true
-    });
-  }, [navigate, tab]);
-
   const handleTabFilterChange = useCallback(
     (value: string) => {
       navigate({
         to: '/staff',
-        search: { tab: value as typeof DEFAULT_TAB_FILTER }
+        search: {
+          tab:
+            value === DEFAULT_TAB_FILTER
+              ? undefined
+              : (value as StaffSearch['tab'])
+        }
       });
     },
     [navigate]
@@ -511,6 +507,7 @@ export function useStaff(options: UseStaffOptions) {
     inviteMemberDialog,
     tabFilter,
     handleTabFilterChange,
+    isLoading: options.isLoading ?? false,
     isFetching: (options.isFetching ?? false) || inviteMemberDialog.isMutating,
     onRowClick: canUpdateDentist ? handleRowClick : undefined
   };

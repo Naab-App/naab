@@ -21,6 +21,7 @@ import type { BadgeProps } from '@/components/ui/badge';
 import { Badge } from '@/components/ui/badge';
 import { useSubscription } from '@/hooks/common/use-subscription';
 import { formatDate } from '@/utils/common/date-format';
+import { getApiErrorMessage } from '@/utils/common/handle-api-error';
 import { getStripeLocale } from '@/utils/common/stripe-locale';
 
 const PLAN_UI_META: Record<
@@ -177,11 +178,7 @@ export function useBilling() {
           setUpgradingPlanId(null);
         }
       } catch (error) {
-        const errorMessage =
-          error instanceof Error
-            ? error.message
-            : t('settings.billing.errors.upgradeFailed');
-        toast.error(errorMessage);
+        toast.error(getApiErrorMessage(error));
         setUpgradingPlanId(null);
       }
     },
@@ -224,11 +221,7 @@ export function useBilling() {
         setIsOpeningPortal(false);
       }
     } catch (error) {
-      const errorMessage =
-        error instanceof Error
-          ? error.message
-          : t('settings.billing.errors.portalFailed');
-      toast.error(errorMessage);
+      toast.error(getApiErrorMessage(error));
       setIsOpeningPortal(false);
     }
   }, [

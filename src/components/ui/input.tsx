@@ -105,6 +105,14 @@ type InputProps = Omit<React.ComponentProps<'input'>, keyof InputVariantProps> &
     ignoreEffectiveDir?: boolean;
   };
 
+function isNumericInputLike(props: React.ComponentProps<'input'>) {
+  return (
+    props.type === 'number' ||
+    props.inputMode === 'decimal' ||
+    props.inputMode === 'numeric'
+  );
+}
+
 const InputIcon = (props: {
   icon?: React.ReactNode;
   hasValue: boolean;
@@ -155,7 +163,7 @@ export const Input = (props: InputProps) => {
       return 'ltr';
     }
 
-    if (inputProps.type === 'number') {
+    if (isNumericInputLike(inputProps)) {
       return fallbackDirection;
     }
 

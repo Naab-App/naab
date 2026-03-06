@@ -62,6 +62,7 @@ export function AddTreatmentDialog(props: AddTreatmentDialogProps) {
                   <Input
                     autoComplete="off"
                     autoFocus
+                    disabled={dialog.isSubmitting}
                     placeholder={t(
                       'treatments.addTreatmentDialog.namePlaceholder'
                     )}
@@ -207,10 +208,19 @@ export function AddTreatmentDialog(props: AddTreatmentDialogProps) {
           )}
         </div>
         <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
-          <DialogCancelButton layout="dialogAction">
+          <DialogCancelButton
+            layout="dialogAction"
+            disabled={dialog.isSubmitting}
+          >
             {t('common.cancel')}
           </DialogCancelButton>
-          <Button type="submit" variant="primary" layout="dialogAction">
+          <Button
+            type="submit"
+            variant="primary"
+            layout="dialogAction"
+            disabled={dialog.isSubmitting}
+            loading={dialog.isSubmitting}
+          >
             {dialog.isEditMode ? t('common.saveChanges') : t('common.create')}
           </Button>
         </DialogFooter>

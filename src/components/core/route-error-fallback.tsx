@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { captureException } from '@/integrations/sentry';
 import { ArrowClockwiseIcon, ToothIcon } from '@phosphor-icons/react';
 import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -47,6 +48,17 @@ export function RouteErrorFallback(props: RouteErrorFallbackProps) {
 
     void router.navigate({ to: '/sign-in', replace: true });
   }, [isLogoutAbort, router]);
+
+  useEffect(() => {
+    if (
+      props.error &&
+      !isLogoutAbort &&
+      !isConnectionOverlayActive &&
+      !isRateLimitError(props.error)
+    ) {
+      captureException(props.error, { source: 'route_error_fallback' });
+    }
+  }, [props.error, isLogoutAbort, isConnectionOverlayActive]);
 
   if (
     isLogoutAbort ||

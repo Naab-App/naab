@@ -51,7 +51,7 @@ export function PaymentDetailsDialog(props: PaymentDetailsDialogProps) {
         </div>
       }
     >
-      <div className="flex flex-col gap-6 px-6">
+      <div className="flex flex-col gap-4 px-6">
         <div className="flex flex-col items-center text-center gap-2">
           <div className="flex flex-col gap-y-3.5 items-center">
             <PaymentSuccessIcon size={70} />

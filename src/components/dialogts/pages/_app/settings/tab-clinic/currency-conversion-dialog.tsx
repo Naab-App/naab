@@ -16,7 +16,6 @@ import {
   SelectValue
 } from '@/components/ui/select';
 import { TARGET_CLINIC_CURRENCIES } from '@/constants/pages/_app/settings/currency-conversion';
-import { useCurrencyConversionDialog } from '@/hooks/pages/_app/settings/currency-conversion-dialog';
 import type { CurrencyConversionSettingsHook } from '@/hooks/pages/_app/settings/currency-conversion-settings';
 
 interface CurrencyConversionDialogProps {
@@ -28,12 +27,7 @@ export function CurrencyConversionDialog(props: CurrencyConversionDialogProps) {
   const originalAmountText = t(
     'settings.clinic.currencyConversion.dialog.originalAmountValue'
   );
-  const currencyConversionDialog = useCurrencyConversionDialog({
-    isOpen: props.currencyConversion.isDialogOpen,
-    onClose: props.currencyConversion.handleCloseDialog,
-    selectedCurrency: props.currencyConversion.selectedCurrency,
-    onCurrencyChange: props.currencyConversion.handleCurrencyChange
-  });
+  const currencyConversionDialog = props.currencyConversion.dialog;
 
   return (
     <DialogWrapper
@@ -46,7 +40,7 @@ export function CurrencyConversionDialog(props: CurrencyConversionDialogProps) {
       onConfirm={currencyConversionDialog.handleConfirm}
       confirmDisabled={!currencyConversionDialog.isSuggestedPriceValid}
     >
-      <div className="px-6 flex flex-col gap-4">
+      <div className="flex flex-col gap-4 px-6">
         <div className="flex flex-col gap-2.5">
           <Label htmlFor="clinic-currency-conversion-target">
             {t('settings.clinic.currencyConversion.dialog.targetCurrencyLabel')}

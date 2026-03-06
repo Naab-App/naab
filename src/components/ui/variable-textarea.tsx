@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { CaretRightIcon } from '@phosphor-icons/react';
 import { type VariantProps, cva } from 'class-variance-authority';
 import { useTranslation } from 'react-i18next';
+import { TruncateText } from '@/components/common/truncate-text';
 import {
   type DropdownListItem,
   type FollowUpItem,
@@ -96,7 +97,7 @@ function FloatingList(props: FloatingListProps) {
             {item.icon && (
               <span className="shrink-0 text-text-tertiary">{item.icon}</span>
             )}
-            <span className="flex-1 truncate">{item.label}</span>
+            <TruncateText className="flex-1">{item.label}</TruncateText>
             {item.hasFollowUp && (
               <CaretRightIcon className="ms-auto size-3.5 shrink-0 text-text-tertiary rtl:rotate-180" />
             )}

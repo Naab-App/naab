@@ -1,3 +1,8 @@
+import {
+  clearResetPasswordContext,
+  readResetPasswordContext,
+  writeResetPasswordContext
+} from '@/lib/reset-password-context';
 import { setNewPasswordSearchSchema } from '@/schemas/routes/_auth/set-new-password';
 import {
   createFileRoute,
@@ -12,8 +17,23 @@ export const Route = createFileRoute('/_auth/set-new-password')({
   ),
   validateSearch: setNewPasswordSearchSchema,
   beforeLoad: ({ search }) => {
-    if (!search.email || !search.otp) {
-      throw redirect({ to: '/forgot-password' });
+    if (search.email && search.otp) {
+      writeResetPasswordContext({
+        email: search.email,
+        otp: search.otp
+      });
+      throw redirect({
+        to: '/set-new-password',
+        replace: true
+      });
+    }
+
+    if (!readResetPasswordContext()) {
+      clearResetPasswordContext();
+      throw redirect({
+        to: '/forgot-password',
+        replace: true
+      });
     }
   }
 });

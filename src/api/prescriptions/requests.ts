@@ -15,6 +15,8 @@ function toQueryParams(
 
   if (filters.patientId) params.patientId = filters.patientId;
   if (filters.status) params.status = filters.status;
+  if (filters.search) params.search = filters.search;
+  if (filters.filter) params.filter = filters.filter;
   if (filters.page !== undefined) params.page = String(filters.page);
   if (filters.limit !== undefined) params.limit = String(filters.limit);
   if (filters.sortBy) params.sortBy = filters.sortBy;

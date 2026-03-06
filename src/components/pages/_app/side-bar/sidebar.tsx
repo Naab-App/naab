@@ -1,6 +1,4 @@
-import { useEffect, useMemo } from 'react';
-import { useHotkey } from '@tanstack/react-hotkeys';
-import { AnimatePresence, motion, useMotionValue } from 'motion/react';
+import { useMemo } from 'react';
 import { ClinicSwitcher } from '@/components/pages/_app/side-bar/clinic-switcher';
 import { GlobalSearch } from '@/components/pages/_app/side-bar/global-search';
 import {
@@ -11,17 +9,14 @@ import {
 } from '@/components/pages/_app/side-bar/navigation-links/navigation-links';
 import { SideBarHeader } from '@/components/pages/_app/side-bar/sidebar-header';
 import { UpgradeReminder } from '@/components/pages/_app/side-bar/upgrade-reminder';
+import { Drawer, DrawerContent } from '@/components/ui/drawer';
 import { useDirection } from '@/hooks/common/use-direction';
-import { useSwipeToDismiss } from '@/hooks/common/use-swipe-to-dismiss';
 import { useClinicSwitcher } from '@/hooks/pages/_app/side-bar/clinic-switcher';
 import { useNavigationLinks } from '@/hooks/pages/_app/side-bar/navigation-links';
 import { useUpgradeReminder } from '@/hooks/pages/_app/side-bar/upgrade-reminder';
 import { useSidebar } from '@/hooks/pages/_app/sidebar';
 import type { SidebarHook } from '@/hooks/pages/_app/sidebar';
-import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { cn } from '@/utils/common/cn';
-
-const INSTANT_TRANSITION = { duration: 0 };
 
 const LINK_CONFIGS = {
   patientLinks: PATIENT_LINKS,
@@ -32,20 +27,7 @@ const LINK_CONFIGS = {
 export function Sidebar() {
   const sidebar = useSidebar();
   const direction = useDirection();
-  const reduceMotion = useUserPreferencesStore(
-    (state) => state.appearance.reduceMotion
-  );
-
-  const translateX = direction === 'rtl' ? '100%' : '-100%';
-  const backdropTransition = reduceMotion
-    ? INSTANT_TRANSITION
-    : { duration: 0.2 };
-  const panelTransition = reduceMotion
-    ? INSTANT_TRANSITION
-    : { duration: 0.25, ease: 'easeOut' as const };
-  const backdropInitial = reduceMotion ? { opacity: 1 } : { opacity: 0 };
-  const panelInitial = reduceMotion ? { x: 0 } : { x: translateX };
-  const panelExit = reduceMotion ? { x: 0 } : { x: translateX };
+  const drawerDirection = direction === 'rtl' ? 'right' : 'left';
 
   const mobileSidebar = useMemo<SidebarHook>(
     () => ({
@@ -57,39 +39,6 @@ export function Sidebar() {
       closeMobile: sidebar.closeMobile
     }),
     [sidebar.closeMobile]
-  );
-
-  const swipeDirection = direction === 'rtl' ? 'right' : 'left';
-  const motionValue = useMotionValue(0);
-  const swipeToDismiss = useSwipeToDismiss({
-    direction: swipeDirection,
-    onDismiss: sidebar.closeMobile
-  });
-
-  useEffect(() => {
-    if (sidebar.isMobileOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [sidebar.isMobileOpen]);
-
-  useHotkey(
-    'Escape',
-    () => {
-      if (sidebar.isMobileOpen) {
-        sidebar.closeMobile();
-      }
-    },
-    {
-      enabled: sidebar.isMobileOpen,
-      ignoreInputs: false,
-      conflictBehavior: 'allow'
-    }
   );
 
   const mobileNavigationLinks = useNavigationLinks({
@@ -110,45 +59,37 @@ export function Sidebar() {
   return (
     <>
       <div className="md:hidden">
-        <AnimatePresence>
-          {sidebar.isMobileOpen && (
-            <>
-              <motion.div
-                initial={backdropInitial}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={backdropTransition}
-                className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm"
-                onClick={sidebar.closeMobile}
+        <Drawer
+          direction={drawerDirection}
+          open={sidebar.isMobileOpen}
+          onOpenChange={(open) => {
+            if (!open) sidebar.closeMobile();
+          }}
+        >
+          <DrawerContent
+            side={direction === 'rtl' ? 'right' : 'left'}
+            showCloseButton={false}
+            showDragHandle={false}
+            disableSwipe={false}
+            className="w-[85vw] max-w-72 bg-background-surface p-0 flex flex-col safe-top safe-bottom"
+          >
+            <div className="flex items-center p-3 border-b border-border-default">
+              <SideBarHeader sidebar={mobileSidebar} />
+            </div>
+            <div className="flex flex-1 flex-col p-3 gap-y-3 overflow-y-auto hide-scrollbar">
+              <NavigationLinks
+                navigationLinks={mobileNavigationLinks}
+                sidebar={mobileSidebar}
+                onNavigate={sidebar.closeMobile}
               />
-              <motion.aside
-                initial={panelInitial}
-                animate={{ x: 0 }}
-                exit={panelExit}
-                transition={panelTransition}
-                style={{ x: motionValue }}
-                {...swipeToDismiss.dragProps}
-                className="fixed inset-y-0 start-0 z-50 w-[85vw] max-w-72 bg-background-surface border-e flex flex-col safe-top safe-bottom"
-              >
-                <div className="flex items-center p-3 border-b border-border-default">
-                  <SideBarHeader sidebar={mobileSidebar} />
-                </div>
-                <div className="flex flex-1 flex-col p-3 gap-y-3 overflow-y-auto hide-scrollbar">
-                  <NavigationLinks
-                    navigationLinks={mobileNavigationLinks}
-                    sidebar={mobileSidebar}
-                    onNavigate={sidebar.closeMobile}
-                  />
-                  <UpgradeReminder upgradeReminder={mobileUpgradeReminder} />
-                </div>
-                <ClinicSwitcher
-                  sidebar={mobileSidebar}
-                  clinicSwitcher={clinicSwitcher}
-                />
-              </motion.aside>
-            </>
-          )}
-        </AnimatePresence>
+              <UpgradeReminder upgradeReminder={mobileUpgradeReminder} />
+            </div>
+            <ClinicSwitcher
+              sidebar={mobileSidebar}
+              clinicSwitcher={clinicSwitcher}
+            />
+          </DrawerContent>
+        </Drawer>
       </div>
       <div
         className={cn(

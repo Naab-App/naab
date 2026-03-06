@@ -19,6 +19,9 @@ interface OperatorSelectProps {
 
 export function OperatorSelect(props: OperatorSelectProps) {
   const { t } = useTranslation();
+  const selectedOperator =
+    props.operators.find((operator) => operator.value === props.value) ??
+    props.operators[0];
 
   return (
     <Select value={props.value} onValueChange={props.onChange}>
@@ -28,7 +31,9 @@ export function OperatorSelect(props: OperatorSelectProps) {
           OPERATOR_TRIGGER_WIDTH_CLASS
         )}
       >
-        <SelectValue />
+        <SelectValue>
+          {selectedOperator ? t(selectedOperator.labelKey) : undefined}
+        </SelectValue>
       </SelectTrigger>
       <SelectContent>
         {props.operators.map((operator) => (

@@ -2,10 +2,14 @@ import { memo, useCallback, useMemo } from 'react';
 import type { CalendarEvent, WorkingHours } from '@/@types/common/big-calendar';
 import { DraggableEventBadge } from '@/components/common/big-calendar/dnd/draggable-event-badge';
 import {
+  getPersistedDragToCreatePreviewStyle,
+  useDragToCreate
+} from '@/hooks/common/use-drag-to-create';
+import { usePendingVisitCreateStore } from '@/stores/pending-visit-create';
+import {
   CLICK_SLOTS_PER_HOUR,
   CLICK_SLOT_MINUTES,
   DEFAULT_PIXELS_PER_HOUR,
-  MINUTES_PER_SNAP,
   isWorkingHour
 } from '@/utils/common/big-calendar';
 import type { CalendarEventRenderSegment } from '@/utils/common/big-calendar-segments';
@@ -119,6 +123,7 @@ function calculateSegmentOverlapPositions(
 
 interface RangeDayColumnProps {
   day: Date;
+  dayKey: string;
   timelineDay: Date;
   hours: number[];
   allSegments: CalendarEventRenderSegment[];
@@ -137,6 +142,11 @@ interface RangeDayColumnProps {
   disableDragDrop: boolean;
   pixelsPerHour: number;
   onTimeSlotClick: (day: Date, hour: number, minute: number) => void;
+  onTimeSlotRangeSelect?: (
+    day: Date,
+    startMinute: number,
+    endMinute: number
+  ) => void;
 }
 
 function areHoursEqual(previous: number[], next: number[]) {
@@ -155,6 +165,7 @@ function areRangeDayColumnPropsEqual(
 ) {
   return (
     previous.day === next.day &&
+    previous.dayKey === next.dayKey &&
     previous.timelineDay === next.timelineDay &&
     areHoursEqual(previous.hours, next.hours) &&
     previous.allSegments === next.allSegments &&
@@ -172,27 +183,34 @@ function areRangeDayColumnPropsEqual(
     previous.resizeTopDeltaMinutes === next.resizeTopDeltaMinutes &&
     Boolean(previous.disableDragDrop) === Boolean(next.disableDragDrop) &&
     previous.pixelsPerHour === next.pixelsPerHour &&
-    previous.onTimeSlotClick === next.onTimeSlotClick
+    previous.onTimeSlotClick === next.onTimeSlotClick &&
+    previous.onTimeSlotRangeSelect === next.onTimeSlotRangeSelect
   );
 }
 
 interface RangeTimeSlotGridProps {
   hours: number[];
+  dayKey: string;
   timelineDay: Date;
   workingHours: WorkingHours;
   timeZone?: string;
-  occupiedSlots: Set<number>;
   canCreate: boolean;
   day: Date;
+  firstHour: number;
   pixelsPerHour: number;
   onTimeSlotClick: (day: Date, hour: number, minute: number) => void;
+  onTimeSlotRangeSelect?: (
+    day: Date,
+    startMinute: number,
+    endMinute: number
+  ) => void;
 }
 
 const RangeTimeSlotGrid = memo(function RangeTimeSlotGrid(
   props: RangeTimeSlotGridProps
 ) {
-  const { pixelsPerHour } = props;
-  const { canCreate, onTimeSlotClick, day } = props;
+  const { pixelsPerHour, firstHour } = props;
+  const { canCreate, onTimeSlotClick, onTimeSlotRangeSelect, day } = props;
   const showHalfHourDivider = pixelsPerHour > DEFAULT_PIXELS_PER_HOUR * 0.3;
 
   const handleClick = useCallback(
@@ -203,8 +221,49 @@ const RangeTimeSlotGrid = memo(function RangeTimeSlotGrid(
     [canCreate, onTimeSlotClick, day]
   );
 
+  const handleRangeSelect = useCallback(
+    (startMinute: number, endMinute: number) => {
+      onTimeSlotRangeSelect?.(day, startMinute, endMinute);
+    },
+    [onTimeSlotRangeSelect, day]
+  );
+
+  const { containerRef, previewStyle, handleMouseDown, handleSlotClick } =
+    useDragToCreate({
+      canCreate: canCreate && Boolean(onTimeSlotRangeSelect),
+      firstHour,
+      pixelsPerHour,
+      onRangeSelect: handleRangeSelect,
+      onClick: handleClick
+    });
+  const pendingVisitCreateSelection = usePendingVisitCreateStore(
+    (state) => state.selection
+  );
+  const persistedPreviewStyle = useMemo(
+    () =>
+      getPersistedDragToCreatePreviewStyle({
+        selection: pendingVisitCreateSelection,
+        dayKey: props.dayKey,
+        firstHour,
+        pixelsPerHour,
+        timeZone: props.timeZone
+      }),
+    [
+      firstHour,
+      pendingVisitCreateSelection,
+      pixelsPerHour,
+      props.dayKey,
+      props.timeZone
+    ]
+  );
+  const activePreviewStyle = previewStyle ?? persistedPreviewStyle;
+
   return (
-    <>
+    <div
+      ref={containerRef}
+      className="absolute inset-0"
+      onMouseDown={handleMouseDown}
+    >
       {props.hours.map((hour, hourIndex) => {
         const isOffHours = !isWorkingHour(
           props.timelineDay,
@@ -230,9 +289,6 @@ const RangeTimeSlotGrid = memo(function RangeTimeSlotGrid(
             )}
             {canCreate &&
               CLICK_SLOT_MINUTES.map((minute) => {
-                const slotMinute = hour * 60 + minute;
-                if (props.occupiedSlots.has(slotMinute)) return null;
-
                 return (
                   <div
                     key={minute}
@@ -241,7 +297,7 @@ const RangeTimeSlotGrid = memo(function RangeTimeSlotGrid(
                       top: `${(minute / 60) * pixelsPerHour}px`,
                       height: `${pixelsPerHour / CLICK_SLOTS_PER_HOUR}px`
                     }}
-                    onClick={() => handleClick(hour, minute)}
+                    onClick={() => handleSlotClick(hour, minute)}
                   />
                 );
               })}
@@ -251,7 +307,13 @@ const RangeTimeSlotGrid = memo(function RangeTimeSlotGrid(
           </div>
         );
       })}
-    </>
+      {activePreviewStyle && (
+        <div
+          className="pointer-events-none absolute inset-x-1 z-20 rounded-md bg-(--primary)/15 border-2 border-(--primary)/40 transition-[top,height] duration-75 ease-out"
+          style={activePreviewStyle}
+        />
+      )}
+    </div>
   );
 });
 
@@ -263,37 +325,22 @@ export const RangeDayColumn = memo(function RangeDayColumn(
     [props.visibleSegments]
   );
 
-  const occupiedSlots = useMemo(() => {
-    const occupied = new Set<number>();
-    for (const segment of props.allSegments) {
-      const firstSlot =
-        Math.floor(segment.startMinutes / MINUTES_PER_SNAP) * MINUTES_PER_SNAP;
-      for (
-        let m = firstSlot;
-        m < Math.min(segment.endMinutes, 24 * 60);
-        m += MINUTES_PER_SNAP
-      ) {
-        occupied.add(m);
-      }
-    }
-
-    return occupied;
-  }, [props.allSegments]);
-
   const canCreate = props.patientsCount > 0;
 
   return (
     <div className="relative h-full">
       <RangeTimeSlotGrid
         hours={props.hours}
+        dayKey={props.dayKey}
         timelineDay={props.timelineDay}
         workingHours={props.workingHours}
         timeZone={props.timeZone}
-        occupiedSlots={occupiedSlots}
         canCreate={canCreate}
         day={props.day}
+        firstHour={props.firstHour}
         pixelsPerHour={props.pixelsPerHour}
         onTimeSlotClick={props.onTimeSlotClick}
+        onTimeSlotRangeSelect={props.onTimeSlotRangeSelect}
       />
       {props.visibleSegments.map((segment) => {
         const position = overlapPositions.get(segment.id) ?? {

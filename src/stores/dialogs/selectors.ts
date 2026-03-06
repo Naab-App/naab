@@ -3,6 +3,10 @@ import type { CalendarEvent } from '@/@types/common/big-calendar';
 import { branchesKeys } from '@/api/branches/keys';
 import { getBranchesFn } from '@/api/branches/requests';
 import type { BranchListResponse } from '@/api/branches/types';
+import {
+  PATIENTS_QUERY_GC_TIME,
+  PATIENTS_QUERY_STALE_TIME
+} from '@/api/patients/cache-policy';
 import { patientsKeys } from '@/api/patients/keys';
 import { getPatientsSummaryFn } from '@/api/patients/requests';
 import type { PatientSummaryListResponse } from '@/api/patients/types';
@@ -13,59 +17,33 @@ import type { TFunction } from 'i18next';
 import { toast } from 'sonner';
 import {
   type CreateVisitDialogOpenOptions,
+  type DialogId,
   type PaymentDialogPayload,
   type SendSmsDialogPayload,
   type VisitDetails,
   useDialogsStore
 } from '@/stores/dialogs/store';
 
-export const useCommandPaletteDialog = () => {
-  const isOpen = useDialogsStore((s) => s.isOpen('commandPalette'));
+function useSimpleDialog(id: DialogId) {
+  const isOpen = useDialogsStore((s) => s.isOpen(id));
   const openFn = useDialogsStore((s) => s.open);
   const closeFn = useDialogsStore((s) => s.close);
   const toggleFn = useDialogsStore((s) => s.toggle);
 
-  const open = useCallback(() => openFn('commandPalette'), [openFn]);
-  const close = useCallback(() => closeFn('commandPalette'), [closeFn]);
-  const toggle = useCallback(() => toggleFn('commandPalette'), [toggleFn]);
+  const open = useCallback(() => openFn(id), [openFn, id]);
+  const close = useCallback(() => closeFn(id), [closeFn, id]);
+  const toggle = useCallback(() => toggleFn(id), [toggleFn, id]);
 
   return useMemo(
     () => ({ isOpen, open, close, toggle }),
     [isOpen, open, close, toggle]
   );
-};
+}
 
-export const useKeyboardShortcutsDialog = () => {
-  const isOpen = useDialogsStore((s) => s.isOpen('keyboardShortcuts'));
-  const openFn = useDialogsStore((s) => s.open);
-  const closeFn = useDialogsStore((s) => s.close);
-  const toggleFn = useDialogsStore((s) => s.toggle);
-
-  const open = useCallback(() => openFn('keyboardShortcuts'), [openFn]);
-  const close = useCallback(() => closeFn('keyboardShortcuts'), [closeFn]);
-  const toggle = useCallback(() => toggleFn('keyboardShortcuts'), [toggleFn]);
-
-  return useMemo(
-    () => ({ isOpen, open, close, toggle }),
-    [isOpen, open, close, toggle]
-  );
-};
-
-export const useMobileSidebarDialog = () => {
-  const isOpen = useDialogsStore((s) => s.isOpen('mobileSidebar'));
-  const openFn = useDialogsStore((s) => s.open);
-  const closeFn = useDialogsStore((s) => s.close);
-  const toggleFn = useDialogsStore((s) => s.toggle);
-
-  const open = useCallback(() => openFn('mobileSidebar'), [openFn]);
-  const close = useCallback(() => closeFn('mobileSidebar'), [closeFn]);
-  const toggle = useCallback(() => toggleFn('mobileSidebar'), [toggleFn]);
-
-  return useMemo(
-    () => ({ isOpen, open, close, toggle }),
-    [isOpen, open, close, toggle]
-  );
-};
+export const useCommandPaletteDialog = () => useSimpleDialog('commandPalette');
+export const useKeyboardShortcutsDialog = () =>
+  useSimpleDialog('keyboardShortcuts');
+export const useMobileSidebarDialog = () => useSimpleDialog('mobileSidebar');
 
 export const useCreateVisitDialog = () => {
   const isOpen = useDialogsStore((s) => s.isOpen('createVisit'));
@@ -125,7 +103,8 @@ export async function openCreateVisitWithValidation(
       const patients = await queryClient.fetchQuery({
         queryKey: patientsKeys.summary({ page: 1, limit: 20 }),
         queryFn: () => getPatientsSummaryFn({ page: 1, limit: 20 }),
-        staleTime: 1000 * 60 * 5
+        staleTime: PATIENTS_QUERY_STALE_TIME,
+        gcTime: PATIENTS_QUERY_GC_TIME
       });
       hasPatients = patients.data.length > 0;
     } catch {

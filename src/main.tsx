@@ -8,6 +8,7 @@ import {
   resolveLocale
 } from '@/integrations/i18n/config';
 import { syncDocumentMeta } from '@/integrations/i18n/document-meta';
+import { initSentry } from '@/integrations/sentry';
 import { setRouterInstance } from '@/lib/router';
 import { scheduleAfterFirstPaint } from '@/lib/schedule-after-first-paint';
 import { routeTree } from '@/routeTree.gen';
@@ -228,6 +229,7 @@ function mountApp() {
 }
 
 async function initApp() {
+  initSentry();
   registerAssetPreloadRecovery();
   initializeReactScanInDev();
   preloadInitialAuthPage();

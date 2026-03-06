@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type {
   CalendarDoctor,
   CalendarEvent,
@@ -16,10 +16,12 @@ import { addMinutes, startOfDay } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { PERMISSIONS } from '@/constants/core/permissions';
+import { useDeleteDialogState } from '@/hooks/common/use-delete-dialog-state';
 import { usePermissions } from '@/hooks/common/use-permissions';
 import { usePaymentDialog } from '@/hooks/pages/_app/sales/payment-dialog';
 import { openCreateVisitWithValidation } from '@/stores/dialogs/selectors';
 import type { CreateVisitDialogOpenOptions } from '@/stores/dialogs/store';
+import { usePendingVisitCreateStore } from '@/stores/pending-visit-create';
 import { getApiErrorMessage } from '@/utils/common/handle-api-error';
 import {
   isVisitLate,
@@ -127,11 +129,17 @@ export function useReservationsCalendar() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const paymentDialog = usePaymentDialog();
+  const clearPendingVisitCreateSelection = usePendingVisitCreateStore(
+    (state) => state.clearSelection
+  );
+  const pendingVisitCreateSelection = usePendingVisitCreateStore(
+    (state) => state.selection
+  );
+  const setPendingVisitCreateSelection = usePendingVisitCreateStore(
+    (state) => state.setSelection
+  );
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [isFullScreen, setIsFullScreen] = useState(false);
-  const [pendingDeleteEvents, setPendingDeleteEvents] = useState<
-    CalendarEvent[]
-  >([]);
   const { dentistId: selectedDentistId } = useSearch({
     from: '/_app/reservations'
   });
@@ -275,6 +283,30 @@ export function useReservationsCalendar() {
     }));
   }, [doctors]);
 
+  useEffect(() => {
+    if (!pendingVisitCreateSelection) {
+      return;
+    }
+
+    const hasMatchingEvent = events.some((event) => {
+      if (
+        pendingVisitCreateSelection.dentistId &&
+        event.dentistId !== pendingVisitCreateSelection.dentistId
+      ) {
+        return false;
+      }
+
+      return (
+        event.startDate === pendingVisitCreateSelection.startDate &&
+        event.endDate === pendingVisitCreateSelection.endDate
+      );
+    });
+
+    if (hasMatchingEvent) {
+      clearPendingVisitCreateSelection();
+    }
+  }, [clearPendingVisitCreateSelection, events, pendingVisitCreateSelection]);
+
   const handleSelectedDateChange = useCallback((date: Date) => {
     setSelectedDate(date);
   }, []);
@@ -304,6 +336,44 @@ export function useReservationsCalendar() {
       );
     },
     [canCreateVisitForDentist, queryClient, t]
+  );
+
+  const handleTimeSlotRangeWithDoctorSelect = useCallback(
+    async (startDate: Date, endDate: Date, doctorId: string) => {
+      const canCreateForSelectedDoctor = canCreateVisitForDentist(doctorId);
+      if (!canCreateForSelectedDoctor) {
+        return;
+      }
+      setPendingVisitCreateSelection({
+        startDate: startDate.toISOString(),
+        endDate: endDate.toISOString(),
+        dentistId: doctorId
+      });
+
+      const didOpenCreateVisit = await openCreateVisitWithValidation(
+        queryClient,
+        t,
+        {
+          date: startDate,
+          hour: startDate.getHours(),
+          minute: startDate.getMinutes(),
+          endDate,
+          dentistId: doctorId
+        } as CreateVisitDialogOpenOptions,
+        { canCreateVisit: canCreateForSelectedDoctor }
+      );
+
+      if (!didOpenCreateVisit) {
+        clearPendingVisitCreateSelection();
+      }
+    },
+    [
+      canCreateVisitForDentist,
+      clearPendingVisitCreateSelection,
+      queryClient,
+      setPendingVisitCreateSelection,
+      t
+    ]
   );
 
   const handleEventPress = useCallback(
@@ -386,6 +456,22 @@ export function useReservationsCalendar() {
     [canInteractWithDentist, doctors, updateVisit, t]
   );
 
+  const executeDeleteVisits = useCallback(
+    (events: CalendarEvent[]) => {
+      events.forEach((event) => {
+        if (!event.visitId || !event.patientId) return;
+
+        deleteVisit.mutate({
+          visitId: String(event.visitId),
+          patientId: event.patientId
+        });
+      });
+    },
+    [deleteVisit]
+  );
+
+  const deleteDialog = useDeleteDialogState(executeDeleteVisits);
+
   const handleEventsDelete = useCallback(
     (eventsToDelete: CalendarEvent[]) => {
       const deletableEvents = eventsToDelete.filter((event) => {
@@ -395,38 +481,10 @@ export function useReservationsCalendar() {
         return Boolean(event.visitId && event.patientId);
       });
 
-      if (deletableEvents.length === 0) {
-        return;
-      }
-
-      setPendingDeleteEvents(deletableEvents);
+      deleteDialog.open(deletableEvents);
     },
-    [canInteractWithDentist]
+    [canInteractWithDentist, deleteDialog.open]
   );
-
-  const closeDeleteVisitDialog = useCallback(() => {
-    setPendingDeleteEvents([]);
-  }, []);
-
-  const confirmDeleteVisits = useCallback(() => {
-    if (pendingDeleteEvents.length === 0) {
-      return;
-    }
-
-    const eventsToDelete = pendingDeleteEvents;
-    setPendingDeleteEvents([]);
-
-    eventsToDelete.forEach((event) => {
-      if (!event.visitId || !event.patientId) {
-        return;
-      }
-
-      deleteVisit.mutate({
-        visitId: String(event.visitId),
-        patientId: event.patientId
-      });
-    });
-  }, [deleteVisit, pendingDeleteEvents]);
 
   const handleEventConfirm = useCallback(
     (event: CalendarEvent) => {
@@ -534,6 +592,9 @@ export function useReservationsCalendar() {
     handleTimeSlotWithDoctorPress: canCreateVisit
       ? handleTimeSlotWithDoctorPress
       : undefined,
+    handleTimeSlotRangeWithDoctorSelect: canCreateVisit
+      ? handleTimeSlotRangeWithDoctorSelect
+      : undefined,
     canCreateInDoctorColumn: canCreateVisit
       ? canCreateVisitForDentist
       : undefined,
@@ -554,10 +615,10 @@ export function useReservationsCalendar() {
       canUpdateVisit && !isDentistRole ? handleEventDoctorChange : undefined,
     handleEventsDelete: canDeleteVisit ? handleEventsDelete : undefined,
     deleteVisitDialog: {
-      isOpen: pendingDeleteEvents.length > 0,
-      events: pendingDeleteEvents,
-      closeDialog: closeDeleteVisitDialog,
-      confirmDelete: confirmDeleteVisits
+      isOpen: deleteDialog.isOpen,
+      events: deleteDialog.items,
+      closeDialog: deleteDialog.close,
+      confirmDelete: deleteDialog.confirm
     },
     patientsCount,
     visibleDentistsCount,

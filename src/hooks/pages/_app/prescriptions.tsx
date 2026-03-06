@@ -15,6 +15,9 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { TruncateText } from '@/components/common/truncate-text';
+import { PERMISSIONS } from '@/constants/core/permissions';
+import { usePermissions } from '@/hooks/common/use-permissions';
+import { useEntityActions } from '@/hooks/core/entity-actions';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 export interface TemplateRow {
@@ -31,9 +34,9 @@ export interface TemplateRow {
 
 interface UsePrescriptionTemplatesOptions {
   templatesData: PrescriptionTemplateResponse[];
+  isLoading?: boolean;
   isFetching?: boolean;
   onSearchChange?: (value: string) => void;
-  search?: string;
 }
 
 interface TemplateDialogState {
@@ -53,6 +56,7 @@ interface DeleteDialogState {
 interface EditDialogState {
   isOpen: boolean;
   template: TemplateRow | null;
+  open: (template: TemplateRow) => void;
   close: () => void;
 }
 
@@ -64,42 +68,31 @@ export function usePrescriptionTemplates(
   options: UsePrescriptionTemplatesOptions
 ) {
   const { t } = useTranslation();
-  const canCreate = true;
-  const canDelete = true;
-  const canEdit = true;
+  const { hasPermission } = usePermissions();
+  const canCreate = hasPermission(PERMISSIONS.MEDICINES_CREATE);
+  const canDelete = hasPermission(PERMISSIONS.MEDICINES_DELETE);
+  const canEdit = hasPermission(PERMISSIONS.MEDICINES_UPDATE);
 
   const data: TemplateRow[] = useMemo(
     () =>
-      options.templatesData
-        .filter((tmpl) => {
-          if (!options.search) return true;
+      options.templatesData.map((tmpl) => {
+        const primaryMedication = [...tmpl.medications].sort(
+          (a, b) => a.sortOrder - b.sortOrder
+        )[0];
 
-          const searchLower = options.search.toLowerCase();
-          const nameMatch = tmpl.name.toLowerCase().includes(searchLower);
-          const drugMatch = tmpl.medications.some((m) =>
-            m.drugName.toLowerCase().includes(searchLower)
-          );
-
-          return nameMatch || drugMatch;
-        })
-        .map((tmpl) => {
-          const primaryMedication = [...tmpl.medications].sort(
-            (a, b) => a.sortOrder - b.sortOrder
-          )[0];
-
-          return {
-            id: tmpl.id,
-            name: tmpl.name,
-            dosage: primaryMedication?.dosage ?? null,
-            route: primaryMedication?.route ?? null,
-            frequency: primaryMedication?.frequency ?? null,
-            duration: primaryMedication?.duration ?? null,
-            specialInstructions: primaryMedication?.specialInstructions ?? null,
-            createdAt: tmpl.createdAt,
-            updatedAt: tmpl.updatedAt
-          };
-        }),
-    [options.templatesData, options.search]
+        return {
+          id: tmpl.id,
+          name: tmpl.name,
+          dosage: primaryMedication?.dosage ?? null,
+          route: primaryMedication?.route ?? null,
+          frequency: primaryMedication?.frequency ?? null,
+          duration: primaryMedication?.duration ?? null,
+          specialInstructions: primaryMedication?.specialInstructions ?? null,
+          createdAt: tmpl.createdAt,
+          updatedAt: tmpl.updatedAt
+        };
+      }),
+    [options.templatesData]
   );
 
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
@@ -294,8 +287,18 @@ export function usePrescriptionTemplates(
   const editDialog: EditDialogState = {
     isOpen: isEditOpen,
     template: editTarget,
+    open: handleEdit,
     close: closeEditDialog
   };
+
+  const entityActions = useEntityActions('medicines');
+
+  const handleRowHover = useCallback(
+    (template: TemplateRow) => {
+      entityActions.prefetch({ id: template.id, name: template.name });
+    },
+    [entityActions]
+  );
 
   return {
     columns: columnsWithActions,
@@ -303,8 +306,10 @@ export function usePrescriptionTemplates(
     action,
     rowActions,
     labels,
+    isLoading: options.isLoading ?? false,
     isFetching: options.isFetching ?? false,
     onSearchChange: options.onSearchChange,
+    handleRowHover,
     addDialog,
     editDialog,
     deleteDialog

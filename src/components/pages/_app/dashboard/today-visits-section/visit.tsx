@@ -77,7 +77,7 @@ export function Visit(props: VisitProps) {
                 {labels.patientLabel}
               </TruncateText>
               {isLate && (
-                <Badge variant="error" className="px-1.5 py-0 text-[10px]">
+                <Badge variant="error" size="sm">
                   {t('bigCalendar.late')}
                 </Badge>
               )}
@@ -128,7 +128,7 @@ export function Visit(props: VisitProps) {
                   {labels.patientLabel}
                 </TruncateText>
                 {isLate && (
-                  <Badge variant="error" className="px-1.5 py-0 text-[10px]">
+                  <Badge variant="error" size="sm">
                     {t('bigCalendar.late')}
                   </Badge>
                 )}

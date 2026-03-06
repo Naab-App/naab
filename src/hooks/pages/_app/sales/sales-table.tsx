@@ -10,6 +10,7 @@ import type {
   GetInvoicesQueryParams,
   InvoiceListItem,
   InvoicePayment,
+  InvoiceSortBy,
   InvoiceStatus
 } from '@/api/invoices/types';
 import {
@@ -38,11 +39,23 @@ import { downloadInvoice } from '@/components/pages/_app/sales/download-invoice'
 import { UserAvatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { PERMISSIONS } from '@/constants/core/permissions';
+import type { ColumnSortMapping } from '@/hooks/common/sorting';
+import { useServerSort } from '@/hooks/common/sorting';
 import { usePermissions } from '@/hooks/common/use-permissions';
 import { useServerAdvancedFilters } from '@/hooks/common/use-server-advanced-filters';
 import { useInvoiceFilterFields } from '@/hooks/pages/_app/sales/filter-fields';
 import { formatCurrency, parseNumeric } from '@/utils/common/currency';
 import { formatDate } from '@/utils/common/date-format';
+
+const INVOICES_SORT_MAPPING: ColumnSortMapping<InvoiceSortBy> = {
+  invoiceNumber: 'invoiceNumber',
+  patient: 'patientName',
+  address: 'address',
+  createdAt: 'createdAt',
+  totalAmount: 'totalAmount',
+  balance: 'balance',
+  status: 'status'
+};
 
 export type { InvoiceStatus, InvoicePayment };
 
@@ -177,6 +190,7 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
     initialFilterParam: options?.initialFilterParam,
     onFiltersChange: options?.onFiltersChange
   });
+  const serverSort = useServerSort(INVOICES_SORT_MAPPING);
 
   const onDeleteInvoice = options?.onDeleteInvoice;
 
@@ -196,13 +210,18 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
     if (serverFilters.serializedFilter) {
       params.filter = serverFilters.serializedFilter;
     }
+    if (serverSort.sortParams.sortBy) {
+      params.sortBy = serverSort.sortParams.sortBy;
+      params.sortOrder = serverSort.sortParams.sortOrder;
+    }
 
     return params;
   }, [
     options?.patientId,
     options?.status,
     search,
-    serverFilters.serializedFilter
+    serverFilters.serializedFilter,
+    serverSort.sortParams
   ]);
 
   const shouldFetch = options?.patientId ? Boolean(options.patientId) : true;
@@ -563,7 +582,8 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
     isFetching: invoicesQuery.isFetching,
     isError: invoicesQuery.isError,
     error: invoicesQuery.error,
-    refetch: invoicesQuery.refetch
+    refetch: invoicesQuery.refetch,
+    serverSort
   };
 }
 
@@ -604,7 +624,10 @@ export function useSalesTable(options?: UseSalesTableOptions) {
     }
     navigate({
       to: '/sales',
-      search: (prev) => ({ ...prev, tab: nextTab })
+      search: (prev) => ({
+        ...prev,
+        tab: nextTab === DEFAULT_TAB_FILTER ? undefined : nextTab
+      })
     });
   };
 
