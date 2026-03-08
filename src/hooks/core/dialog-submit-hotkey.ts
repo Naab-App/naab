@@ -34,7 +34,7 @@ export function useDialogSubmitHotkey() {
 
   useHotkey(
     'Enter',
-    (event) => {
+    (event: KeyboardEvent) => {
       if (hasConnectionIssue || event.isComposing) {
         return;
       }

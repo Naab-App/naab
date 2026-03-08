@@ -141,7 +141,7 @@ export function CommandPaletteLayout(props: CommandPaletteLayoutProps) {
 
   useHotkey(
     'Mod+K',
-    (event) => {
+    (event: KeyboardEvent) => {
       if (event.isComposing) {
         return;
       }
@@ -168,7 +168,7 @@ export function CommandPaletteLayout(props: CommandPaletteLayoutProps) {
 
   useHotkey(
     'Escape',
-    (event) => {
+    (event: KeyboardEvent) => {
       const dialogsStore = useDialogsStore.getState();
       if (!dialogsStore.isOpen('commandPalette')) {
         return;

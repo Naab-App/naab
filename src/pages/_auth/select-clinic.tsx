@@ -10,7 +10,7 @@ export function SelectClinicPage() {
 
   useHotkey(
     'Enter',
-    (event) => {
+    (event: KeyboardEvent) => {
       const active = document.activeElement;
       if (
         active instanceof HTMLButtonElement ||

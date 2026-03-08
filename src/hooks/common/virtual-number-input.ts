@@ -130,7 +130,7 @@ export function useVirtualNumberInput(
 
   useHotkey(
     'Backspace',
-    (event) => {
+    (event: KeyboardEvent) => {
       if (!canHandleKey(event)) return;
       removeLastCharacter();
     },
@@ -143,7 +143,7 @@ export function useVirtualNumberInput(
 
   useHotkey(
     'Delete',
-    (event) => {
+    (event: KeyboardEvent) => {
       if (!canHandleKey(event)) return;
       clearValue();
     },
@@ -156,7 +156,7 @@ export function useVirtualNumberInput(
 
   useHotkey(
     '.',
-    (event) => {
+    (event: KeyboardEvent) => {
       if (!canHandleKey(event)) return;
       appendDecimalPoint();
     },
@@ -169,7 +169,7 @@ export function useVirtualNumberInput(
 
   useHotkey(
     ',',
-    (event) => {
+    (event: KeyboardEvent) => {
       if (!canHandleKey(event)) return;
       appendDecimalPoint();
     },
@@ -182,7 +182,7 @@ export function useVirtualNumberInput(
 
   useHotkey(
     '0',
-    (event) => {
+    (event: KeyboardEvent) => {
       if (!canHandleKey(event)) return;
       appendDigit('0');
     },
@@ -195,7 +195,7 @@ export function useVirtualNumberInput(
 
   useHotkey(
     '1',
-    (event) => {
+    (event: KeyboardEvent) => {
       if (!canHandleKey(event)) return;
       appendDigit('1');
     },
@@ -208,7 +208,7 @@ export function useVirtualNumberInput(
 
   useHotkey(
     '2',
-    (event) => {
+    (event: KeyboardEvent) => {
       if (!canHandleKey(event)) return;
       appendDigit('2');
     },
@@ -221,7 +221,7 @@ export function useVirtualNumberInput(
 
   useHotkey(
     '3',
-    (event) => {
+    (event: KeyboardEvent) => {
       if (!canHandleKey(event)) return;
       appendDigit('3');
     },
@@ -234,7 +234,7 @@ export function useVirtualNumberInput(
 
   useHotkey(
     '4',
-    (event) => {
+    (event: KeyboardEvent) => {
       if (!canHandleKey(event)) return;
       appendDigit('4');
     },
@@ -247,7 +247,7 @@ export function useVirtualNumberInput(
 
   useHotkey(
     '5',
-    (event) => {
+    (event: KeyboardEvent) => {
       if (!canHandleKey(event)) return;
       appendDigit('5');
     },
@@ -260,7 +260,7 @@ export function useVirtualNumberInput(
 
   useHotkey(
     '6',
-    (event) => {
+    (event: KeyboardEvent) => {
       if (!canHandleKey(event)) return;
       appendDigit('6');
     },
@@ -273,7 +273,7 @@ export function useVirtualNumberInput(
 
   useHotkey(
     '7',
-    (event) => {
+    (event: KeyboardEvent) => {
       if (!canHandleKey(event)) return;
       appendDigit('7');
     },
@@ -286,7 +286,7 @@ export function useVirtualNumberInput(
 
   useHotkey(
     '8',
-    (event) => {
+    (event: KeyboardEvent) => {
       if (!canHandleKey(event)) return;
       appendDigit('8');
     },
@@ -299,7 +299,7 @@ export function useVirtualNumberInput(
 
   useHotkey(
     '9',
-    (event) => {
+    (event: KeyboardEvent) => {
       if (!canHandleKey(event)) return;
       appendDigit('9');
     },

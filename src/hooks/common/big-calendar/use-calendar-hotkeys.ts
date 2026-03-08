@@ -37,7 +37,7 @@ export function useCalendarHotkeys(props: UseCalendarHotkeysOptions) {
 
   useHotkey(
     'F',
-    (event) => {
+    (event: KeyboardEvent) => {
       if (event.defaultPrevented) {
         return;
       }
@@ -63,7 +63,7 @@ export function useCalendarHotkeys(props: UseCalendarHotkeysOptions) {
 
   useHotkey(
     '1',
-    (event) => {
+    (event: KeyboardEvent) => {
       if (event.defaultPrevented || view !== 'range') {
         return;
       }
@@ -77,7 +77,7 @@ export function useCalendarHotkeys(props: UseCalendarHotkeysOptions) {
 
   useHotkey(
     '2',
-    (event) => {
+    (event: KeyboardEvent) => {
       if (event.defaultPrevented || view !== 'range') {
         return;
       }
@@ -91,7 +91,7 @@ export function useCalendarHotkeys(props: UseCalendarHotkeysOptions) {
 
   useHotkey(
     '3',
-    (event) => {
+    (event: KeyboardEvent) => {
       if (event.defaultPrevented || view !== 'range') {
         return;
       }
@@ -105,7 +105,7 @@ export function useCalendarHotkeys(props: UseCalendarHotkeysOptions) {
 
   useHotkey(
     '4',
-    (event) => {
+    (event: KeyboardEvent) => {
       if (event.defaultPrevented || view !== 'range') {
         return;
       }
@@ -119,7 +119,7 @@ export function useCalendarHotkeys(props: UseCalendarHotkeysOptions) {
 
   useHotkey(
     '5',
-    (event) => {
+    (event: KeyboardEvent) => {
       if (event.defaultPrevented || view !== 'range') {
         return;
       }
@@ -133,7 +133,7 @@ export function useCalendarHotkeys(props: UseCalendarHotkeysOptions) {
 
   useHotkey(
     '6',
-    (event) => {
+    (event: KeyboardEvent) => {
       if (event.defaultPrevented || view !== 'range') {
         return;
       }
@@ -147,7 +147,7 @@ export function useCalendarHotkeys(props: UseCalendarHotkeysOptions) {
 
   useHotkey(
     '7',
-    (event) => {
+    (event: KeyboardEvent) => {
       if (event.defaultPrevented || view !== 'range') {
         return;
       }
