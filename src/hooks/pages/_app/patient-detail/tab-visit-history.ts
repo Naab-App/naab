@@ -399,13 +399,12 @@ export function useTabVisitHistory(
   );
 
   const createVisitFromSlot = useCallback(
-    (date: Date, hour: number, minute: number, doctorId?: string) => {
+    (date: Date, _hour: number, _minute: number, doctorId?: string) => {
       const branchId = defaultBranchId;
       const resolvedDentistId = doctorId ?? defaultDentistId;
       if (!branchId || !resolvedDentistId) return;
 
       const requestedStart = new Date(date);
-      requestedStart.setHours(hour, minute, 0, 0);
       const requestedEnd = addMinutes(
         requestedStart,
         DEFAULT_VISIT_DURATION_MINUTES

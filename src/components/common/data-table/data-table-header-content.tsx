@@ -31,14 +31,14 @@ export function DataTableHeaderContent<TData>(
       <button
         type="button"
         className={cn(
-          'flex items-center gap-1.5 px-2 min-w-0 w-full h-full text-sm cursor-pointer outline-none',
+          'flex items-center gap-1.5 px-2 min-w-0 w-full h-full text-sm text-inherit cursor-pointer outline-none',
           alignClasses.justify
         )}
         onClick={(event) => {
           toggleSorting?.(event);
         }}
       >
-        <TruncateText>{headerContent}</TruncateText>
+        <TruncateText className="text-inherit">{headerContent}</TruncateText>
         <span
           aria-hidden
           className="inline-flex shrink-0 flex-col items-center justify-center leading-none"
@@ -69,7 +69,7 @@ export function DataTableHeaderContent<TData>(
   return (
     <div
       className={cn(
-        'flex items-center gap-1.5 text-sm min-w-0 overflow-hidden text-ellipsis',
+        'flex items-center gap-1.5 text-sm text-inherit min-w-0 overflow-hidden text-ellipsis',
         alignClasses.justify
       )}
     >

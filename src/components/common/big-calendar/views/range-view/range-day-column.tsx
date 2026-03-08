@@ -362,7 +362,7 @@ export const RangeDayColumn = memo(function RangeDayColumn(
         return (
           <div
             key={segment.segmentKey}
-            className="absolute z-10 px-0.5 py-1 hover:z-15"
+            className="absolute z-10 px-0.5 hover:z-15"
             style={style}
           >
             <DraggableEventBadge

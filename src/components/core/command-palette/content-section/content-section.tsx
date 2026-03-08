@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useRef } from 'react';
+import { Fragment, useCallback, useRef } from 'react';
 import {
   CaretLeftIcon,
   CaretRightIcon,
@@ -10,6 +10,7 @@ import { TruncateText } from '@/components/common/truncate-text';
 import { ItemRow } from '@/components/core/command-palette/content-section/item-row';
 import {
   Empty,
+  EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle
@@ -77,7 +78,6 @@ export function ContentSection(props: ContentSectionProps) {
   const translation = useTranslation();
   const { isMobile } = useBreakpoint();
   const listRef = useRef<HTMLDivElement>(null);
-  const hadVisibleEmptyStateRef = useRef(false);
 
   const handleScroll = useCallback(() => {
     const element = listRef.current;
@@ -95,24 +95,9 @@ export function ContentSection(props: ContentSectionProps) {
     }
   }, [props.commandPalette]);
 
-  const isEmptyQuery = props.commandPalette.query.trim().length === 0;
-
   const shouldShowEmptyState =
     !props.commandPalette.hasResults &&
-    (isEmptyQuery ||
-      !props.commandPalette.isFetchingVisibleResults ||
-      hadVisibleEmptyStateRef.current);
-
-  useEffect(() => {
-    if (shouldShowEmptyState) {
-      hadVisibleEmptyStateRef.current = true;
-
-      return;
-    }
-    if (props.commandPalette.hasResults) {
-      hadVisibleEmptyStateRef.current = false;
-    }
-  }, [props.commandPalette.hasResults, shouldShowEmptyState]);
+    !props.commandPalette.isResolvingVisibleResults;
 
   return (
     <Command.List
@@ -161,13 +146,16 @@ export function ContentSection(props: ContentSectionProps) {
           </Command.Group>
         ))}
       {shouldShowEmptyState && (
-        <Command.Empty className="flex h-full min-h-full items-center justify-center">
-          <Empty>
+        <Command.Empty className="flex h-full min-h-[18rem] items-center justify-center py-6">
+          <Empty className="max-w-sm gap-3 rounded-2xl border border-border-default/70 bg-background-surface px-6 py-8 shadow-sm">
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <MagnifyingGlassIcon className="size-5" />
               </EmptyMedia>
               <EmptyTitle>{translation.t('commandPalette.empty')}</EmptyTitle>
+              <EmptyDescription>
+                {translation.t('commandPalette.emptyDescription')}
+              </EmptyDescription>
             </EmptyHeader>
           </Empty>
         </Command.Empty>

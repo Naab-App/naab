@@ -120,7 +120,7 @@ export function RangeDropOverlayLayer(props: RangeDropOverlayLayerProps) {
         return (
           <div key={dayWindow.dayKey} className="relative">
             <div
-              className="absolute z-10 px-0.5 py-1"
+              className="absolute z-10 px-0.5"
               style={{
                 top: `${top}%`,
                 height: `${height}%`,

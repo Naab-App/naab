@@ -754,6 +754,7 @@ export function useCommandPalette() {
   } | null>(null);
 
   const isWaitingForSearchData =
+    (currentLevel.type === 'root' && !isPermissionsReady) ||
     (currentLevel.type === 'patients' &&
       patientsSearchQuery !== undefined &&
       !patientsSummaryQuery.data &&
@@ -840,6 +841,8 @@ export function useCommandPalette() {
   }, [selectedId, flatItems]);
 
   const hasResults = groups.some((group) => group.items.length > 0);
+  const isResolvingVisibleResults =
+    isSearchTransitioning || isFetchingVisibleResults || isWaitingForSearchData;
 
   const isFetching =
     patientsSummaryQuery.isFetching ||
@@ -949,6 +952,7 @@ export function useCommandPalette() {
     onSelectItem,
     isFetching,
     isFetchingVisibleResults,
+    isResolvingVisibleResults,
     isFetchingNextPage,
     hasNextPage,
     fetchNextPage,

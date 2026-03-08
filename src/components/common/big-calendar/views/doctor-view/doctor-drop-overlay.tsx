@@ -139,7 +139,7 @@ export function ActiveDropOverlayLayer(props: ActiveDropOverlayLayerProps) {
       }}
     >
       <div
-        className="absolute z-5 px-0.5 py-1"
+        className="absolute z-5 px-0.5"
         style={{
           ...style,
           minHeight:

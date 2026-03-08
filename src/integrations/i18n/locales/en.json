@@ -315,6 +315,7 @@
       "loadMore": "Load more..."
     },
     "empty": "No results found.",
+    "emptyDescription": "Try a different keyword or open another section.",
     "loading": "Loading...",
     "footer": {
       "navigate": "Navigate",

@@ -316,13 +316,12 @@ export function useReservationsCalendar() {
   }, []);
 
   const handleTimeSlotWithDoctorPress = useCallback(
-    (date: Date, hour: number, minute: number, doctorId: string) => {
+    (date: Date, _hour: number, _minute: number, doctorId: string) => {
       const canCreateForSelectedDoctor = canCreateVisitForDentist(doctorId);
       if (!canCreateForSelectedDoctor) {
         return;
       }
       const requestedStart = new Date(date);
-      requestedStart.setHours(hour, minute, 0, 0);
       openCreateVisitWithValidation(
         queryClient,
         t,
