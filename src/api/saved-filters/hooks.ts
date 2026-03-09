@@ -11,6 +11,7 @@ import {
   onMutateDeleteSavedFilter,
   onMutateUpdateSavedFilter,
   onSettledSavedFilter,
+  setSavedFilterFromResponse,
   setCreatedSavedFilterIdFromResponse
 } from './cache-utils';
 import { savedFiltersKeys } from './keys';
@@ -72,7 +73,6 @@ export const hooks = {
         options?.onError?.(error, variables, onMutateResult, mutationContext);
       },
       onSettled: (data, error, variables, onMutateResult, mutationContext) => {
-        onSettledSavedFilter(queryClient, variables.feature);
         options?.onSettled?.(
           data,
           error,
@@ -107,6 +107,12 @@ export const hooks = {
       onMutate: ({ filterId, body, feature }) =>
         onMutateUpdateSavedFilter(queryClient, filterId, body, feature),
       onSuccess: (data, variables, onMutateResult, mutationContext) => {
+        setSavedFilterFromResponse(
+          queryClient,
+          variables.feature,
+          variables.filterId,
+          data
+        );
         options?.onSuccess?.(data, variables, onMutateResult, mutationContext);
       },
       onError: (error, variables, onMutateResult, mutationContext) => {
@@ -114,7 +120,6 @@ export const hooks = {
         options?.onError?.(error, variables, onMutateResult, mutationContext);
       },
       onSettled: (data, error, variables, onMutateResult, mutationContext) => {
-        onSettledSavedFilter(queryClient, variables.feature);
         options?.onSettled?.(
           data,
           error,

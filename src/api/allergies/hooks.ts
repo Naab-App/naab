@@ -17,6 +17,7 @@ import {
   onMutateRemovePatientAllergy,
   onMutateUpdateAllergy,
   onSettledPatientAllergy,
+  setAllergyFromResponse,
   setAssignedPatientAllergiesFromResponse,
   setCreatedAllergyIdFromResponse
 } from './cache-utils';
@@ -92,19 +93,6 @@ export const hooks = {
         options?.onError?.(error, variables, context, mutationContext);
       },
       onSettled: (data, error, variables, context, mutationContext) => {
-        queryClient.invalidateQueries({ queryKey: allergiesKeys.lists() });
-        queryClient.invalidateQueries({
-          queryKey: allergiesKeys.patientAllergies(),
-          exact: false
-        });
-        queryClient.invalidateQueries({
-          queryKey: patientsKeys.lists(),
-          exact: false
-        });
-        queryClient.invalidateQueries({
-          queryKey: patientsKeys.details(),
-          exact: false
-        });
         options?.onSettled?.(data, error, variables, context, mutationContext);
       }
     });
@@ -132,12 +120,15 @@ export const hooks = {
       ...options,
       onMutate: ({ allergyId, body }) =>
         onMutateUpdateAllergy(queryClient, allergyId, body),
+      onSuccess: (data, variables, context, mutationContext) => {
+        setAllergyFromResponse(queryClient, variables.allergyId, data);
+        options?.onSuccess?.(data, variables, context, mutationContext);
+      },
       onError: (error, variables, context, mutationContext) => {
         onErrorAllergy(queryClient, context);
         options?.onError?.(error, variables, context, mutationContext);
       },
       onSettled: (data, error, variables, context, mutationContext) => {
-        queryClient.invalidateQueries({ queryKey: allergiesKeys.lists() });
         options?.onSettled?.(data, error, variables, context, mutationContext);
       }
     });

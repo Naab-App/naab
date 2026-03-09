@@ -8,7 +8,8 @@ import {
   onMutateUpdateTreatment,
   onSettledCreateTreatment,
   onSettledTreatment,
-  onSuccessCreateTreatment
+  onSuccessCreateTreatment,
+  onSuccessUpdateTreatment
 } from './cache-utils';
 import { keys } from './keys';
 import { functions } from './requests';
@@ -141,6 +142,7 @@ export const hooks = {
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
+        onSuccessUpdateTreatment(queryClient, variables.treatmentId, data);
         options?.onSuccess?.(data, variables, context);
       }
     });

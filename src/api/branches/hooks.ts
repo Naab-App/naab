@@ -7,6 +7,7 @@ import {
   onMutateCreateBranch,
   onMutateUpdateBranch,
   onSettledBranch,
+  setBranchFromResponse,
   setCreatedBranchFromResponse
 } from './cache-utils';
 import { keys } from './keys';
@@ -74,15 +75,14 @@ export const hooks = {
         onErrorBranch(queryClient, undefined, context);
         options?.onError?.(error, variables, context);
       },
-      onSettled: (data, error, variables, context) => {
-        onSettledBranch(queryClient);
-        options?.onSettled?.(data, error, variables, context);
-      },
       onSuccess: (data, variables, context) => {
         if (context?.tempId && data && setCreatedBranchFromResponse) {
           setCreatedBranchFromResponse(queryClient, context.tempId, data);
         }
         options?.onSuccess?.(data, variables, context);
+      },
+      onSettled: (data, error, variables, context) => {
+        options?.onSettled?.(data, error, variables, context);
       }
     });
   },
@@ -118,12 +118,12 @@ export const hooks = {
         onErrorBranch(queryClient, variables.branchId, context);
         options?.onError?.(error, variables, context);
       },
-      onSettled: (data, error, variables, context) => {
-        onSettledBranch(queryClient, variables.branchId);
-        options?.onSettled?.(data, error, variables, context);
-      },
       onSuccess: (data, variables, context) => {
+        setBranchFromResponse?.(queryClient, variables.branchId, data);
         options?.onSuccess?.(data, variables, context);
+      },
+      onSettled: (data, error, variables, context) => {
+        options?.onSettled?.(data, error, variables, context);
       }
     });
   },

@@ -66,8 +66,24 @@ export function setCreatedSavedFilterIdFromResponse(
       if (!old) return old;
 
       return old.map((filter) =>
-        filter.id === tempId ? { ...filter, id: data.id } : filter
+        filter.id === tempId ? data : filter
       );
+    }
+  );
+}
+
+export function setSavedFilterFromResponse(
+  queryClient: QueryClient,
+  feature: string,
+  filterId: string,
+  data: SavedFilterResponse
+): void {
+  queryClient.setQueryData<SavedFilterResponse[]>(
+    savedFiltersKeys.list(feature),
+    (old) => {
+      if (!old) return old;
+
+      return old.map((filter) => (filter.id === filterId ? data : filter));
     }
   );
 }

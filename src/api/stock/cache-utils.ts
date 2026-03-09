@@ -132,7 +132,11 @@ export function onSuccessCreateStock(
   context: StockOptimisticContext | undefined
 ): void {
   const tempId = context?.tempId;
-  if (!tempId) return;
+  if (!tempId) {
+    return;
+  }
+
+  queryClient.setQueryData<StockItemResponse>(stockKeys.detail(data.id), data);
 
   queryClient.setQueriesData<StockItemListResponse>(
     { queryKey: stockKeys.lists() },
@@ -142,7 +146,7 @@ export function onSuccessCreateStock(
       return {
         ...old,
         data: old.data.map((item) =>
-          item.id === tempId ? { ...item, id: data.id } : item
+          item.id === tempId ? (data as StockItemListItem) : item
         )
       };
     }
@@ -158,7 +162,44 @@ export function onSuccessCreateStock(
         pages: old.pages.map((page) => ({
           ...page,
           data: page.data.map((item) =>
-            item.id === tempId ? { ...item, id: data.id } : item
+            item.id === tempId ? (data as StockItemListItem) : item
+          )
+        }))
+      };
+    }
+  );
+}
+
+export function onSuccessUpdateStock(
+  queryClient: QueryClient,
+  stockItemId: string,
+  data: StockItemResponse
+): void {
+  queryClient.setQueryData<StockItemResponse>(stockKeys.detail(stockItemId), data);
+  queryClient.setQueriesData<StockItemListResponse>(
+    { queryKey: stockKeys.lists() },
+    (old) => {
+      if (!old) return old;
+
+      return {
+        ...old,
+        data: old.data.map((item) =>
+          item.id === stockItemId ? (data as StockItemListItem) : item
+        )
+      };
+    }
+  );
+  queryClient.setQueriesData<InfiniteData<StockItemListResponse>>(
+    { queryKey: stockKeys.infiniteLists() },
+    (old) => {
+      if (!old?.pages?.length) return old;
+
+      return {
+        ...old,
+        pages: old.pages.map((page) => ({
+          ...page,
+          data: page.data.map((item) =>
+            item.id === stockItemId ? (data as StockItemListItem) : item
           )
         }))
       };

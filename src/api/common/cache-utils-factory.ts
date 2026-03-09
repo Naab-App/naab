@@ -287,6 +287,58 @@ export function createCacheUtils<
     }
   }
 
+  function setUpdatedFromResponse(
+    queryClient: QueryClient,
+    id: string,
+    data: TDetail
+  ): void {
+    queryClient.setQueryData<TDetail>(keys.detail(id), data);
+    queryClient.setQueriesData<TList>({ queryKey: keys.lists() }, (old) => {
+      if (!old) return old;
+
+      return {
+        ...old,
+        data: old.data.map((item) =>
+          getItemId(item) === id ? (data as unknown as TListItem) : item
+        )
+      } as TList;
+    });
+    if (summary?.createSummaryFromResponse) {
+      const summaryItem = summary.createSummaryFromResponse(data);
+      queryClient.setQueriesData<TSummaryList>(
+        { queryKey: summary.keys.summaries() },
+        (old) => {
+          if (!old) return old;
+
+          return {
+            ...old,
+            data: old.data.map((item) =>
+              getSummaryId(item) === id ? summaryItem : item
+            )
+          } as TSummaryList;
+        }
+      );
+      if (summary.keys.infiniteSummaries) {
+        queryClient.setQueriesData<InfiniteData<TSummaryList>>(
+          { queryKey: summary.keys.infiniteSummaries() },
+          (old) => {
+            if (!old?.pages?.length) return old;
+
+            return {
+              ...old,
+              pages: old.pages.map((page) => ({
+                ...page,
+                data: page.data.map((item) =>
+                  getSummaryId(item) === id ? summaryItem : item
+                )
+              }))
+            };
+          }
+        );
+      }
+    }
+  }
+
   async function onMutateUpdate(
     queryClient: QueryClient,
     id: string,
@@ -510,6 +562,7 @@ export function createCacheUtils<
     onMutateDelete,
     onError,
     onSettled,
+    setUpdatedFromResponse,
     setCreatedFromResponse: createOptimisticItem
       ? setCreatedFromResponse
       : undefined

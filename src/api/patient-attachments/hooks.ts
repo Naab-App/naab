@@ -6,7 +6,8 @@ import {
   onMutateDeletePatientAttachment,
   onMutateUpdatePatientAttachment,
   onSettledPatientAttachment,
-  setCreatedPatientAttachmentIdFromResponse
+  setCreatedPatientAttachmentFromResponse,
+  setPatientAttachmentFromResponse
 } from './cache-utils';
 import { keys } from './keys';
 import { functions } from './requests';
@@ -102,19 +103,18 @@ export const hooks = {
         }
         options?.onError?.(error, variables, context);
       },
-      onSettled: (data, error, variables, context) => {
-        onSettledPatientAttachment(queryClient, undefined, variables.patientId);
-        options?.onSettled?.(data, error, variables, context);
-      },
       onSuccess: (data, variables, context) => {
         if (context?.tempId) {
-          setCreatedPatientAttachmentIdFromResponse(
+          setCreatedPatientAttachmentFromResponse(
             queryClient,
             context.tempId,
-            data.id
+            data
           );
         }
         options?.onSuccess?.(data, variables, context);
+      },
+      onSettled: (data, error, variables, context) => {
+        options?.onSettled?.(data, error, variables, context);
       }
     });
   },
@@ -166,16 +166,16 @@ export const hooks = {
         }
         options?.onError?.(error, variables, context);
       },
-      onSettled: (data, error, variables, context) => {
-        onSettledPatientAttachment(
+      onSuccess: (data, variables, context) => {
+        setPatientAttachmentFromResponse(
           queryClient,
           variables.attachmentId,
-          variables.patientId
+          data
         );
-        options?.onSettled?.(data, error, variables, context);
-      },
-      onSuccess: (data, variables, context) => {
         options?.onSuccess?.(data, variables, context);
+      },
+      onSettled: (data, error, variables, context) => {
+        options?.onSettled?.(data, error, variables, context);
       }
     });
   },

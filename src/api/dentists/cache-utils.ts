@@ -1,4 +1,4 @@
-import type { InfiniteData, QueryClient } from '@tanstack/react-query';
+import type { QueryClient } from '@tanstack/react-query';
 import type { OptimisticContext } from '../common/cache-utils-factory';
 import { createCacheUtils } from '../common/cache-utils-factory';
 import { treasuryKeys } from '../treasury/keys';
@@ -73,6 +73,18 @@ const cacheUtils = createCacheUtils<
         image: null
       }
     }),
+    createSummaryFromResponse: (data) => ({
+      id: data.id,
+      memberId: data.memberId,
+      userId: data.userId,
+      specialization: data.specialization ?? null,
+      color: data.color,
+      user: {
+        id: data.user.id,
+        name: data.user.name,
+        image: data.user.image ?? null
+      }
+    }),
     shouldUpdateSummary: (updates) => updates.specialization !== undefined,
     updateSummaryItem: (item, updates) => ({
       ...item,
@@ -91,57 +103,8 @@ export const onMutateUpdateDentist = cacheUtils.onMutateUpdate;
 export const onMutateDeleteDentist = cacheUtils.onMutateDelete;
 export const onErrorDentist = cacheUtils.onError;
 export const onSettledDentist = cacheUtils.onSettled;
-
-export function setCreatedDentistIdFromResponse(
-  queryClient: QueryClient,
-  tempId: string,
-  serverId: string
-): void {
-  queryClient.setQueriesData<DentistListResponse>(
-    { queryKey: dentistsKeys.lists() },
-    (old) => {
-      if (!old) return old;
-
-      return {
-        ...old,
-        data: old.data.map((dentist) =>
-          dentist.id === tempId ? { ...dentist, id: serverId } : dentist
-        )
-      };
-    }
-  );
-
-  queryClient.setQueriesData<DentistSummaryListResponse>(
-    { queryKey: dentistsKeys.summaries() },
-    (old) => {
-      if (!old) return old;
-
-      return {
-        ...old,
-        data: old.data.map((dentist) =>
-          dentist.id === tempId ? { ...dentist, id: serverId } : dentist
-        )
-      };
-    }
-  );
-
-  queryClient.setQueriesData<InfiniteData<DentistSummaryListResponse>>(
-    { queryKey: dentistsKeys.infiniteSummaries() },
-    (old) => {
-      if (!old?.pages?.length) return old;
-
-      return {
-        ...old,
-        pages: old.pages.map((page) => ({
-          ...page,
-          data: page.data.map((dentist) =>
-            dentist.id === tempId ? { ...dentist, id: serverId } : dentist
-          )
-        }))
-      };
-    }
-  );
-}
+export const setDentistCreatedFromResponse = cacheUtils.setCreatedFromResponse;
+export const setDentistFromResponse = cacheUtils.setUpdatedFromResponse;
 
 export interface PromoteMemberOptimisticContext {
   previousEligibleMembers: EligibleMembersResponse | undefined;

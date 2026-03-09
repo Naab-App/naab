@@ -16,6 +16,7 @@ import {
   onMutateCreatePatient,
   onMutateUpdatePatient,
   onSettledPatient,
+  setPatientFromResponse,
   setPatientCreatedFromResponse
 } from './cache-utils';
 import { keys } from './keys';
@@ -134,8 +135,8 @@ export const hooks = {
         onErrorPatient(queryClient, undefined, context);
         options?.onError?.(error, variables, context);
       },
-      onSettled: () => {
-        onSettledPatient(queryClient);
+      onSettled: (data, error, variables, context) => {
+        options?.onSettled?.(data, error, variables, context);
       }
     });
   },
@@ -168,14 +169,15 @@ export const hooks = {
         return context;
       },
       onSuccess: (data, variables, context) => {
+        setPatientFromResponse?.(queryClient, variables.patientId, data);
         options?.onSuccess?.(data, variables, context);
       },
       onError: (error, variables, context) => {
         onErrorPatient(queryClient, variables.patientId, context);
         options?.onError?.(error, variables, context);
       },
-      onSettled: (_data, _error, variables) => {
-        onSettledPatient(queryClient, variables.patientId);
+      onSettled: (data, error, variables, context) => {
+        options?.onSettled?.(data, error, variables, context);
       }
     });
   },

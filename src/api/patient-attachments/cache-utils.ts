@@ -48,11 +48,15 @@ const cacheUtils = createCacheUtils<
 export const onMutateCreatePatientAttachment = cacheUtils.onMutateCreate;
 export const onMutateUpdatePatientAttachment = cacheUtils.onMutateUpdate;
 
-export function setCreatedPatientAttachmentIdFromResponse(
+export function setCreatedPatientAttachmentFromResponse(
   queryClient: QueryClient,
   tempId: string,
-  serverId: string
+  data: PatientAttachmentResponse
 ): void {
+  queryClient.setQueryData<PatientAttachmentResponse>(
+    patientAttachmentsKeys.detail(data.id),
+    data
+  );
   queryClient.setQueriesData<PatientAttachmentListResponse>(
     { queryKey: patientAttachmentsKeys.lists() },
     (old) => {
@@ -61,9 +65,31 @@ export function setCreatedPatientAttachmentIdFromResponse(
       return {
         ...old,
         data: old.data.map((attachment) =>
-          attachment.id === tempId
-            ? { ...attachment, id: serverId }
-            : attachment
+          attachment.id === tempId ? data : attachment
+        )
+      };
+    }
+  );
+}
+
+export function setPatientAttachmentFromResponse(
+  queryClient: QueryClient,
+  attachmentId: string,
+  data: PatientAttachmentResponse
+): void {
+  queryClient.setQueryData<PatientAttachmentResponse>(
+    patientAttachmentsKeys.detail(attachmentId),
+    data
+  );
+  queryClient.setQueriesData<PatientAttachmentListResponse>(
+    { queryKey: patientAttachmentsKeys.lists() },
+    (old) => {
+      if (!old) return old;
+
+      return {
+        ...old,
+        data: old.data.map((attachment) =>
+          attachment.id === attachmentId ? data : attachment
         )
       };
     }

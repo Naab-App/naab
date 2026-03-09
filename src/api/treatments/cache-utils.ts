@@ -293,14 +293,10 @@ export function onErrorTreatment(
 }
 
 export function onSettledTreatment(
-  queryClient: QueryClient,
-  treatmentId?: string
+  _queryClient: QueryClient,
+  _treatmentId?: string
 ): void {
-  cacheUtils.onSettled(queryClient, treatmentId);
-  queryClient.invalidateQueries({
-    queryKey: dashboardKeys.popularTreatments()
-  });
-  queryClient.invalidateQueries({ queryKey: dashboardKeys.init() });
+  // No invalidation: optimistic updates and success reconciliation keep cache in sync.
 }
 
 export function onSuccessCreateTreatment(
@@ -395,22 +391,46 @@ export function onSuccessCreateTreatment(
   );
 }
 
-export function onSettledCreateTreatment(
+export function onSuccessUpdateTreatment(
   queryClient: QueryClient,
-  treatmentId?: string
+  treatmentId: string,
+  treatment: TreatmentResponse
 ): void {
-  queryClient.invalidateQueries({
-    queryKey: treatmentsKeys.lists(),
-    refetchType: 'none'
-  });
-  queryClient.invalidateQueries({
-    queryKey: treatmentsKeys.summaries(),
-    refetchType: 'none'
-  });
-  if (treatmentId) {
-    queryClient.invalidateQueries({
-      queryKey: treatmentsKeys.detail(treatmentId),
-      refetchType: 'none'
-    });
-  }
+  const summaryItem = toSummaryItem(treatment);
+
+  queryClient.setQueryData<TreatmentResponse>(
+    treatmentsKeys.detail(treatmentId),
+    treatment
+  );
+  queryClient.setQueriesData<TreatmentListResponse>(
+    { queryKey: treatmentsKeys.lists() },
+    (old) => {
+      if (!old) return old;
+
+      return {
+        ...old,
+        data: old.data.map((item) => (item.id === treatmentId ? treatment : item))
+      };
+    }
+  );
+  queryClient.setQueriesData<TreatmentSummaryListResponse>(
+    { queryKey: treatmentsKeys.summaries() },
+    (old) => {
+      if (!old) return old;
+
+      return {
+        ...old,
+        data: old.data.map((item) =>
+          item.id === treatmentId ? summaryItem : item
+        )
+      };
+    }
+  );
+}
+
+export function onSettledCreateTreatment(
+  _queryClient: QueryClient,
+  _treatmentId?: string
+): void {
+  // No invalidation: optimistic updates and success reconciliation keep cache in sync.
 }

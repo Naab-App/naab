@@ -26,7 +26,8 @@ import {
   onMutatePromoteMember,
   onMutateUpdateDentist,
   onSettledDentist,
-  setCreatedDentistIdFromResponse
+  setDentistCreatedFromResponse,
+  setDentistFromResponse
 } from './cache-utils';
 import { keys } from './keys';
 import { functions } from './requests';
@@ -148,15 +149,14 @@ export const hooks = {
         onErrorDentist(queryClient, undefined, context);
         options?.onError?.(error, variables, context);
       },
-      onSettled: (data, error, variables, context) => {
-        onSettledDentist(queryClient);
-        options?.onSettled?.(data, error, variables, context);
-      },
       onSuccess: (data, variables, context) => {
         if (context?.tempId) {
-          setCreatedDentistIdFromResponse(queryClient, context.tempId, data.id);
+          setDentistCreatedFromResponse?.(queryClient, context.tempId, data);
         }
         options?.onSuccess?.(data, variables, context);
+      },
+      onSettled: (data, error, variables, context) => {
+        options?.onSettled?.(data, error, variables, context);
       }
     });
   },
@@ -242,12 +242,12 @@ export const hooks = {
         }
         options?.onError?.(error, variables, context);
       },
-      onSettled: (data, error, variables, context) => {
-        onSettledDentist(queryClient, variables.dentistId);
-        options?.onSettled?.(data, error, variables, context);
-      },
       onSuccess: (data, variables, context) => {
+        setDentistFromResponse?.(queryClient, variables.dentistId, data);
         options?.onSuccess?.(data, variables, context);
+      },
+      onSettled: (data, error, variables, context) => {
+        options?.onSettled?.(data, error, variables, context);
       }
     });
   },

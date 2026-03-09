@@ -69,7 +69,6 @@ export const hooks = {
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
-        onSettledExpenses(queryClient);
         options?.onSettled?.(data, error, variables, context);
       }
     });

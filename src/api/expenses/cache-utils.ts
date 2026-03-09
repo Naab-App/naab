@@ -144,6 +144,7 @@ export function setCreatedExpenseIdFromResponse(
   tempId: string,
   data: Expense
 ): void {
+  queryClient.setQueryData<Expense>(keys.detail(data.id), data);
   queryClient.setQueriesData<ExpenseListResponse>(
     { queryKey: keys.lists() },
     (old) => {
@@ -152,7 +153,7 @@ export function setCreatedExpenseIdFromResponse(
       return {
         ...old,
         data: old.data.map((expense) =>
-          expense.id === tempId ? { ...expense, id: data.id } : expense
+          expense.id === tempId ? data : expense
         )
       };
     }

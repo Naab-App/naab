@@ -52,6 +52,7 @@ export const onMutateCreateBranch = cacheUtils.onMutateCreate;
 export const onMutateUpdateBranch = cacheUtils.onMutateUpdate;
 export const onErrorBranch = cacheUtils.onError;
 export const setCreatedBranchFromResponse = cacheUtils.setCreatedFromResponse;
+export const setBranchFromResponse = cacheUtils.setUpdatedFromResponse;
 
 export function onSettledBranch(queryClient: QueryClient, id?: string): void {
   queryClient.invalidateQueries({ queryKey: branchesKeys.lists() });

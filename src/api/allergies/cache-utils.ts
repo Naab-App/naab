@@ -284,10 +284,60 @@ export function setCreatedAllergyIdFromResponse(
       return {
         ...old,
         data: old.data.map((allergy) =>
-          allergy.id === tempId ? { ...allergy, id: data.id } : allergy
+          allergy.id === tempId ? data : allergy
         )
       };
     }
+  );
+}
+
+export function setAllergyFromResponse(
+  queryClient: QueryClient,
+  allergyId: string,
+  data: AllergyResponse
+): void {
+  queryClient.setQueriesData<AllergyListResponse>(
+    { queryKey: allergiesKeys.lists() },
+    (old) => {
+      if (!old) return old;
+
+      return {
+        ...old,
+        data: old.data.map((allergy) => (allergy.id === allergyId ? data : allergy))
+      };
+    }
+  );
+  updatePatientAllergyQueries(queryClient, (allergy) =>
+    allergy.allergyId === allergyId
+      ? {
+          ...allergy,
+          name: data.name,
+          description: data.description,
+          dangerLevel: data.dangerLevel
+        }
+      : allergy
+  );
+  updateAllPatientListQueries(queryClient, (patient) =>
+    updatePatientRecordAllergies(patient, (allergy) =>
+      allergy.allergyId === allergyId
+        ? {
+            ...allergy,
+            name: data.name,
+            dangerLevel: data.dangerLevel
+          }
+        : allergy
+    )
+  );
+  updateAllPatientDetailQueries(queryClient, (patient) =>
+    updatePatientRecordAllergies(patient, (allergy) =>
+      allergy.allergyId === allergyId
+        ? {
+            ...allergy,
+            name: data.name,
+            dangerLevel: data.dangerLevel
+          }
+        : allergy
+    )
   );
 }
 
@@ -758,17 +808,8 @@ export function onErrorPatientAllergy(
 }
 
 export function onSettledPatientAllergy(
-  queryClient: QueryClient,
-  patientId?: string
+  _queryClient: QueryClient,
+  _patientId?: string
 ): void {
-  queryClient.invalidateQueries({ queryKey: allergiesKeys.patientAllergies() });
-  queryClient.invalidateQueries({
-    queryKey: patientsKeys.lists(),
-    exact: false
-  });
-  if (patientId) {
-    queryClient.invalidateQueries({
-      queryKey: patientsKeys.detail(patientId)
-    });
-  }
+  // No invalidation: optimistic updates and success reconciliation keep cache in sync.
 }

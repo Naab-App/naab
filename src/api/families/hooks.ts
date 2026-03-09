@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { GC_TIME, STALE_TIME } from '../common/constants';
 import type { MutationCallbacks } from '../common/types';
-import { patientsKeys } from '../patients/keys';
 import {
   type FamilyOptimisticContext,
   onErrorFamily,
@@ -76,7 +75,6 @@ export const hooks = {
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
-        onSettledFamily(queryClient, undefined, error);
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
@@ -120,7 +118,6 @@ export const hooks = {
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
-        onSettledFamily(queryClient, variables?.familyId, error);
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
@@ -197,22 +194,6 @@ export const hooks = {
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
-        onSettledFamily(queryClient, variables?.familyId, error);
-
-        const affectedPatientIds = new Set(
-          variables?.body.memberPatientIds ?? []
-        );
-        if (context?.previousDetail?.members) {
-          for (const member of context.previousDetail.members) {
-            affectedPatientIds.add(member.id);
-          }
-        }
-        for (const patientId of affectedPatientIds) {
-          void queryClient.invalidateQueries({
-            queryKey: patientsKeys.detail(patientId)
-          });
-        }
-
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
