@@ -77,18 +77,6 @@ function registerAssetPreloadRecovery() {
   });
 }
 
-function initializeReactScanInDev() {
-  if (!import.meta.env.DEV) {
-    return;
-  }
-
-  void import('react-scan')
-    .then(({ scan }) => {
-      scan({ enabled: true });
-    })
-    .catch(() => undefined);
-}
-
 function normalizePathname(pathname: string): string {
   if (pathname !== '/' && pathname.endsWith('/')) {
     return pathname.slice(0, -1);
@@ -231,7 +219,6 @@ function mountApp() {
 async function initApp() {
   initSentry();
   registerAssetPreloadRecovery();
-  initializeReactScanInDev();
   preloadInitialAuthPage();
   await preloadInitialLocale().catch(() => undefined);
   applyInitialDocumentLocale();

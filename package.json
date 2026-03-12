@@ -106,7 +106,7 @@
     "globals": "^17.3.0",
     "husky": "^9.1.7",
     "prettier": "^3.8.1",
-    "react-scan": "^0.5.0",
+
     "rollup-plugin-visualizer": "^6.0.5",
     "ttf2woff": "^3.0.0",
     "typescript": "5.6",
