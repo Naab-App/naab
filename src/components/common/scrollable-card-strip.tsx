@@ -12,14 +12,10 @@ interface ScrollableCardStripProps {
   containerRef?: RefObject<HTMLDivElement | null>;
 }
 
-export function ScrollableCardStrip({
-  children,
-  className,
-  containerRef: externalRef
-}: ScrollableCardStripProps) {
+export function ScrollableCardStrip(props: ScrollableCardStripProps) {
   const { t } = useTranslation();
   const internalRef = useRef<HTMLDivElement>(null);
-  const scrollContainerRef = externalRef ?? internalRef;
+  const scrollContainerRef = props.containerRef ?? internalRef;
   const scrollHints = useHorizontalScrollHints(scrollContainerRef);
   const cardStepScroll = useHorizontalCardStepScroll(scrollContainerRef);
   const touchScreen = useTouchScreen();
@@ -32,47 +28,57 @@ export function ScrollableCardStrip({
         ref={scrollContainerRef}
         className={cn(
           '@container flex w-full min-w-0 overflow-x-auto snap-x snap-proximity hide-scrollbar [--stat-gap:0.375rem] md:[--stat-gap:1rem] gap-[var(--stat-gap)]',
-          className
+          props.className
         )}
       >
-        {children}
+        {props.children}
       </div>
-      {!touchScreen && (
-        <button
-          type="button"
-          aria-label={t('common.scrollToPreviousCard')}
-          onClick={cardStepScroll.scrollToPreviousCard}
-          className={cn(
-            'absolute inset-y-0 left-0 z-10 flex w-12 cursor-pointer items-center justify-start ps-2 transition-opacity duration-300',
-            showLeftHint
-              ? 'pointer-events-auto opacity-100'
-              : 'pointer-events-none opacity-0'
-          )}
-        >
-          <CaretLeftIcon
-            className="size-4 text-text-secondary animate-scroll-hint-left"
-            weight="bold"
-          />
-        </button>
-      )}
-      {!touchScreen && (
-        <button
-          type="button"
-          aria-label={t('common.scrollToNextCard')}
-          onClick={cardStepScroll.scrollToNextCard}
-          className={cn(
-            'absolute inset-y-0 right-0 z-10 flex w-12 cursor-pointer items-center justify-end pe-2 transition-opacity duration-300',
-            showRightHint
-              ? 'pointer-events-auto opacity-100'
-              : 'pointer-events-none opacity-0'
-          )}
-        >
-          <CaretRightIcon
-            className="size-4 text-text-secondary animate-scroll-hint-right"
-            weight="bold"
-          />
-        </button>
-      )}
+      <button
+        type="button"
+        aria-label={t('common.scrollToPreviousCard')}
+        onClick={
+          touchScreen.isPrimaryTouch
+            ? undefined
+            : cardStepScroll.scrollToPreviousCard
+        }
+        className={cn(
+          'absolute inset-y-0 start-0 z-10 flex w-12 items-center justify-start ps-2 transition-opacity duration-300',
+          touchScreen.isPrimaryTouch
+            ? 'pointer-events-none'
+            : 'cursor-pointer',
+          showLeftHint
+            ? !touchScreen.isPrimaryTouch && 'pointer-events-auto'
+            : 'pointer-events-none opacity-0'
+        )}
+      >
+        <CaretLeftIcon
+          className="size-4 text-text-secondary animate-scroll-hint-left"
+          weight="bold"
+        />
+      </button>
+      <button
+        type="button"
+        aria-label={t('common.scrollToNextCard')}
+        onClick={
+          touchScreen.isPrimaryTouch
+            ? undefined
+            : cardStepScroll.scrollToNextCard
+        }
+        className={cn(
+          'absolute inset-y-0 end-0 z-10 flex w-12 items-center justify-end pe-2 transition-opacity duration-300',
+          touchScreen.isPrimaryTouch
+            ? 'pointer-events-none'
+            : 'cursor-pointer',
+          showRightHint
+            ? !touchScreen.isPrimaryTouch && 'pointer-events-auto'
+            : 'pointer-events-none opacity-0'
+        )}
+      >
+        <CaretRightIcon
+          className="size-4 text-text-secondary animate-scroll-hint-right"
+          weight="bold"
+        />
+      </button>
     </div>
   );
 }

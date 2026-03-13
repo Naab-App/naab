@@ -66,6 +66,16 @@ const TABLE_SHORTCUT_GROUP: ShortcutGroup = {
   ]
 };
 
+const DEV_TOOLS_SHORTCUT_GROUP: ShortcutGroup = {
+  titleKey: 'keyboardShortcuts.groups.devTools',
+  shortcuts: [
+    {
+      labelKey: 'keyboardShortcuts.shortcuts.recordSession',
+      keys: ['ctrl', 'B']
+    }
+  ]
+};
+
 export function KeyboardShortcutsDialog() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -91,13 +101,13 @@ export function KeyboardShortcutsDialog() {
   });
   const areGlobalShortcutsEnabled =
     !hasConnectionIssue && !isCommandPaletteOpen;
-  const visibleGroups = useMemo(
-    () =>
-      isTablePage
-        ? [...SHORTCUT_GROUPS, TABLE_SHORTCUT_GROUP]
-        : SHORTCUT_GROUPS,
-    [isTablePage]
-  );
+  const isDevEnvironment = !import.meta.env.PROD;
+  const visibleGroups = useMemo(() => {
+    const groups = [...SHORTCUT_GROUPS];
+    if (isTablePage) groups.push(TABLE_SHORTCUT_GROUP);
+    if (isDevEnvironment) groups.push(DEV_TOOLS_SHORTCUT_GROUP);
+    return groups;
+  }, [isTablePage, isDevEnvironment]);
 
   useHotkey(
     { key: '.', ctrl: true },

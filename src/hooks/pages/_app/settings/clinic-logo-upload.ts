@@ -1,5 +1,8 @@
 import { useCallback, useMemo } from 'react';
 import { api } from '@/api';
+import { clinicsKeys } from '@/api/clinics/keys';
+import { functions as clinicFunctions } from '@/api/clinics/requests';
+import type { GetActiveClinicResponse } from '@/api/clinics/types';
 import {
   deleteFileFn,
   getPresignedUploadUrlFn,
@@ -17,6 +20,15 @@ const FALLBACK_ALLOWED_IMAGE_TYPES = [
   'image/gif'
 ];
 
+function preloadImage(src: string): Promise<void> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve();
+    img.onerror = () => resolve();
+    img.src = src;
+  });
+}
+
 interface UseClinicLogoUploadOptions {
   clinicId: string;
 }
@@ -31,7 +43,6 @@ export type ClinicLogoUploadHook = ReturnType<typeof useClinicLogoUpload>;
 export function useClinicLogoUpload(options: UseClinicLogoUploadOptions) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const updateClinicMutation = api.clinics.hooks.useUpdateClinic();
 
   const uploadMutation = useMutation<
     { logoUrl: string },
@@ -54,19 +65,36 @@ export function useClinicLogoUpload(options: UseClinicLogoUploadOptions) {
       const logoUrl = getPublicUrlFromPresignedUrl(presigned.uploadUrl);
 
       try {
-        await updateClinicMutation.mutateAsync({ data: { logo: logoUrl } });
+        await clinicFunctions.updateClinic({ data: { logo: logoUrl } });
       } catch (error) {
         await deleteFileFn({ key: presigned.key }).catch(() => undefined);
         throw error;
       }
 
+      await preloadImage(logoUrl);
+
       return { logoUrl };
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: api.clinics.keys.active });
-      queryClient.invalidateQueries({ queryKey: api.clinics.keys.lists() });
+    onSuccess: (data) => {
+      queryClient.setQueryData<GetActiveClinicResponse>(
+        clinicsKeys.active,
+        (old) => {
+          if (!old) return old;
+
+          return { ...old, logo: data.logoUrl };
+        }
+      );
+
       queryClient.invalidateQueries({
-        queryKey: api.clinics.keys.listWithOwner()
+        queryKey: clinicsKeys.active,
+        refetchType: 'none'
+      });
+      queryClient.invalidateQueries({
+        queryKey: clinicsKeys.lists(),
+        refetchType: 'none'
+      });
+      queryClient.invalidateQueries({
+        queryKey: clinicsKeys.listWithOwner()
       });
     }
   });

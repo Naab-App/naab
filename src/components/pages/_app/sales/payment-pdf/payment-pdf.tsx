@@ -7,8 +7,8 @@ import {
   Text,
   View
 } from '@react-pdf/renderer';
-import { getCurrencySymbol } from '@/utils/common/currency';
-import { formatDateTime, toLocaleTag } from '@/utils/common/date-format';
+import { getCurrencyCode, getCurrencyLocale } from '@/utils/common/currency';
+import { formatDateTime } from '@/utils/common/date-format';
 
 const MAX_CLINIC_NAME_LENGTH = 30;
 const CLINIC_LOGO_SIZE = 56;
@@ -69,13 +69,26 @@ function truncateText(text: string, maxLength: number): string {
   return `${text.slice(0, maxLength).trimEnd()}...`;
 }
 
-function formatCurrency(amount: number, language: string): string {
-  const localizedAmount = amount.toLocaleString(toLocaleTag(language), {
+const CURRENCY_LABELS: Record<string, Record<string, string>> = {
+  ILS: { ar: 'شيكل', en: 'ILS' },
+  USD: { ar: 'دولار', en: 'USD' }
+};
+
+function getCurrencyLabel(language: string): string {
+  const code = getCurrencyCode();
+  const labels = CURRENCY_LABELS[code];
+
+  return labels?.[language] ?? code;
+}
+
+function formatCurrency(amount: number, language: string, isRtl: boolean): string {
+  const localizedAmount = amount.toLocaleString(getCurrencyLocale(), {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2
   });
+  const label = getCurrencyLabel(language);
 
-  return `${localizedAmount} ${getCurrencySymbol()}`;
+  return isRtl ? `${label} ${localizedAmount}` : `${localizedAmount} ${label}`;
 }
 
 function createStyles(direction: 'ltr' | 'rtl') {
@@ -303,6 +316,7 @@ interface PaymentPDFProps {
 }
 
 export function PaymentPDF(props: PaymentPDFProps) {
+  const isRtl = props.data.direction === 'rtl';
   const styles = createStyles(props.data.direction);
   const clinicName = truncateText(
     props.data.clinicName,
@@ -393,7 +407,7 @@ export function PaymentPDF(props: PaymentPDFProps) {
               {props.data.labels.amountApplied}
             </Text>
             <Text style={styles.heroAmount}>
-              {formatCurrency(props.data.amountApplied, props.data.language)}
+              {formatCurrency(props.data.amountApplied, props.data.language, isRtl)}
             </Text>
             <View style={styles.miniRow}>
               <Text style={styles.miniLabel}>
@@ -402,7 +416,8 @@ export function PaymentPDF(props: PaymentPDFProps) {
               <Text style={styles.miniValue}>
                 {formatCurrency(
                   props.data.remainingBalance,
-                  props.data.language
+                  props.data.language,
+                  isRtl
                 )}
               </Text>
             </View>
@@ -415,7 +430,7 @@ export function PaymentPDF(props: PaymentPDFProps) {
               {props.data.labels.invoiceTotal}
             </Text>
             <Text style={styles.summaryValue}>
-              {formatCurrency(props.data.invoiceTotal, props.data.language)}
+              {formatCurrency(props.data.invoiceTotal, props.data.language, isRtl)}
             </Text>
           </View>
           <View style={styles.summaryRow}>
@@ -425,7 +440,8 @@ export function PaymentPDF(props: PaymentPDFProps) {
             <Text style={styles.summaryValue}>
               {formatCurrency(
                 props.data.balanceBeforePayment,
-                props.data.language
+                props.data.language,
+                isRtl
               )}
             </Text>
           </View>
@@ -434,7 +450,7 @@ export function PaymentPDF(props: PaymentPDFProps) {
               {props.data.labels.amountApplied}
             </Text>
             <Text style={styles.summaryValue}>
-              {formatCurrency(props.data.amountApplied, props.data.language)}
+              {formatCurrency(props.data.amountApplied, props.data.language, isRtl)}
             </Text>
           </View>
           {hasAmountReceived ? (
@@ -445,7 +461,8 @@ export function PaymentPDF(props: PaymentPDFProps) {
               <Text style={styles.summaryValue}>
                 {formatCurrency(
                   props.data.amountReceived ?? 0,
-                  props.data.language
+                  props.data.language,
+                  isRtl
                 )}
               </Text>
             </View>
@@ -458,7 +475,8 @@ export function PaymentPDF(props: PaymentPDFProps) {
               <Text style={styles.summaryValue}>
                 {formatCurrency(
                   props.data.changeAmount ?? 0,
-                  props.data.language
+                  props.data.language,
+                  isRtl
                 )}
               </Text>
             </View>
@@ -468,7 +486,7 @@ export function PaymentPDF(props: PaymentPDFProps) {
               {props.data.labels.totalPaid}
             </Text>
             <Text style={styles.summaryValue}>
-              {formatCurrency(props.data.totalPaid, props.data.language)}
+              {formatCurrency(props.data.totalPaid, props.data.language, isRtl)}
             </Text>
           </View>
           <View style={[styles.summaryRow, styles.summaryRowLast]}>
@@ -476,7 +494,7 @@ export function PaymentPDF(props: PaymentPDFProps) {
               {props.data.labels.remainingBalance}
             </Text>
             <Text style={styles.summaryValue}>
-              {formatCurrency(props.data.remainingBalance, props.data.language)}
+              {formatCurrency(props.data.remainingBalance, props.data.language, isRtl)}
             </Text>
           </View>
         </View>

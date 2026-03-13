@@ -258,7 +258,7 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
   useEffect(() => {
     if (diagram.selectedVisitId) {
       const element = visitRefs.current.get(diagram.selectedVisitId);
-      element?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      element?.scrollIntoView({ behavior: 'instant', block: 'nearest' });
     }
   }, [diagram.selectedVisitId]);
 

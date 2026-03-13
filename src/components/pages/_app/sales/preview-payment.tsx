@@ -9,10 +9,7 @@ import {
 import type { QueryClient } from '@tanstack/react-query';
 import type { PaymentPDFData } from '@/components/pages/_app/sales/payment-pdf';
 import { parseNumeric } from '@/utils/common/currency';
-import {
-  openPdfPreviewWindow,
-  previewPdfBlobInNewTab
-} from '@/utils/common/pdf-preview';
+import { printPdfBlob } from '@/utils/common/pdf-preview';
 import { fetchCachedImageDataUri } from '@/utils/common/remote-assets';
 
 function getPatientFullName(patient: InvoiceListItem['patient']): string {
@@ -183,8 +180,6 @@ function getPaymentMethodLabel(
 export async function previewPaymentReceipt(
   options: PreviewPaymentReceiptOptions
 ) {
-  const previewWindow = openPdfPreviewWindow();
-
   try {
     const [{ pdf }, { PaymentPDF, registerPaymentFonts }] = await Promise.all([
       import('@react-pdf/renderer'),
@@ -330,12 +325,8 @@ export async function previewPaymentReceipt(
     };
 
     const blob = await pdf(<PaymentPDF data={paymentPdfData} />).toBlob();
-    previewPdfBlobInNewTab(blob, previewWindow);
+    printPdfBlob(blob);
   } catch (error) {
-    if (previewWindow && !previewWindow.closed) {
-      previewWindow.close();
-    }
-
     throw error;
   }
 }

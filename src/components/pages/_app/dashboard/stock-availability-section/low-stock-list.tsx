@@ -1,12 +1,9 @@
-import { useRef } from 'react';
-import { CaretDownIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import { ScrollableListContainer } from '@/components/common/scrollable-list-container';
 import {
   type LowStockBranchItem,
   StockItem
 } from '@/components/pages/_app/dashboard/stock-availability-section/stock-item';
-import { useBottomScrollAwareness } from '@/hooks/common/use-bottom-scroll-awareness';
-import { cn } from '@/utils/common/cn';
 
 interface BranchLookup {
   id: string;
@@ -22,8 +19,6 @@ interface LowStockListProps {
 
 export function LowStockList(props: LowStockListProps) {
   const { t } = useTranslation();
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
-  const showBelowAwareness = useBottomScrollAwareness(scrollContainerRef);
 
   if (props.items.length === 0) return null;
 
@@ -34,34 +29,17 @@ export function LowStockList(props: LowStockListProps) {
           {t('dashboard.stockAvailability.lowStockSection')}
         </span>
       </div>
-      <div className="relative flex-1 min-h-0">
-        <div
-          ref={scrollContainerRef}
-          className="flex flex-col gap-y-2 h-full overflow-y-auto hide-scrollbar"
-        >
-          {props.items.map((item) => (
-            <StockItem
-              key={`${item.stockItemId}-${item.branchId}`}
-              item={item}
-              onRestock={props.onRestock}
-              showQuantity={props.showQuantity}
-              branches={props.branches}
-            />
-          ))}
-        </div>
-        <div
-          aria-hidden
-          className={cn(
-            'pointer-events-none absolute inset-x-0 bottom-2 z-10 flex justify-center transition-opacity duration-300',
-            showBelowAwareness ? 'opacity-100' : 'opacity-0'
-          )}
-        >
-          <CaretDownIcon
-            className="size-4 text-text-secondary animate-scroll-hint-down"
-            weight="bold"
+      <ScrollableListContainer className="flex flex-col gap-y-2">
+        {props.items.map((item) => (
+          <StockItem
+            key={`${item.stockItemId}-${item.branchId}`}
+            item={item}
+            onRestock={props.onRestock}
+            showQuantity={props.showQuantity}
+            branches={props.branches}
           />
-        </div>
-      </div>
+        ))}
+      </ScrollableListContainer>
     </div>
   );
 }

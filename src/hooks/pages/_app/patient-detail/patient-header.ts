@@ -13,10 +13,10 @@ import { usePatientAvatarUpload } from '@/hooks/pages/_app/patient-detail/avatar
 import { useUploadAttachmentsDialog } from '@/hooks/pages/_app/patient-detail/upload-attachments-dialog';
 import { useUploadAttachmentsDialogUi } from '@/hooks/pages/_app/patient-detail/upload-attachments-dialog-ui';
 import { usePatientDialog } from '@/hooks/pages/_app/patients/patient-dialog';
-import {
-  openCreateVisitWithValidation,
-  useSendSmsDialog
-} from '@/stores/dialogs/selectors';
+import { subscriptionsKeys } from '@/api/subscriptions/keys';
+import type { SubscriptionUsageResponse } from '@/api/subscriptions/types';
+import { useSendSmsDialog } from '@/stores/dialogs/selectors';
+import { usePendingAddVisitStore } from '@/stores/pending-add-visit';
 import { handleApiError } from '@/utils/common/handle-api-error';
 import { prefetchCachedRemoteAsset } from '@/utils/common/remote-assets';
 
@@ -179,14 +179,43 @@ export function usePatientHeader(options: UsePatientHeaderOptions) {
     });
   };
 
+  const setPendingAddVisit = usePendingAddVisitStore(
+    (state) => state.setPending
+  );
+
   const handleOpenCreateVisit = useCallback(() => {
-    void openCreateVisitWithValidation(
-      queryClient,
-      t,
-      { patientId: options.patientDetail.patientId },
-      { canCreateVisit }
+    if (!canCreateVisit) {
+      toast.error(
+        t(
+          'patientDetail.createVisitDialog.noPermissionToast',
+          "You don't have permission to create visits."
+        )
+      );
+
+      return;
+    }
+
+    const cachedUsage = queryClient.getQueryData<SubscriptionUsageResponse>(
+      subscriptionsKeys.usage()
     );
-  }, [canCreateVisit, options.patientDetail.patientId, queryClient, t]);
+
+    if (cachedUsage) {
+      const visitUsage = cachedUsage.visits;
+      if (visitUsage && !visitUsage.unlimited && visitUsage.remaining <= 0) {
+        toast.error(
+          t('subscriptionLimits.visits', {
+            used: visitUsage.used,
+            limit: visitUsage.limit
+          })
+        );
+
+        return;
+      }
+    }
+
+    setPendingAddVisit(options.patientDetail.patientId);
+    options.patientDetail.setActiveTab('teeth-diagram');
+  }, [canCreateVisit, options.patientDetail, queryClient, setPendingAddVisit, t]);
 
   const openDeletePatientDialog = () => setIsDeletePatientOpen(true);
   const closeDeletePatientDialog = () => setIsDeletePatientOpen(false);

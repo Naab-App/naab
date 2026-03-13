@@ -42,6 +42,8 @@
     "clickToReveal": "انقر للكشف",
     "scrollToPreviousCard": "التمرير إلى البطاقة السابقة",
     "scrollToNextCard": "التمرير إلى البطاقة التالية",
+    "scrollUp": "التمرير للأعلى",
+    "scrollDown": "التمرير للأسفل",
     "select": "اختر",
     "dentist": "طبيب الأسنان",
     "language": {
@@ -2356,6 +2358,8 @@
       "setAction": "تعيين كلمة المرور",
       "changeAction": "تغيير كلمة المرور",
       "cancelButton": "إلغاء",
+      "nextButton": "التالي",
+      "backButton": "رجوع",
       "passwordStepDescription": "أنشئ كلمة مرور قوية لحسابك.",
       "passwordLabel": "كلمة المرور الجديدة",
       "passwordPlaceholder": "أدخل كلمة المرور الجديدة",
@@ -3058,6 +3062,7 @@
         "refund": "استرداد",
         "refundSuccess": "تم استرداد الدفعة بنجاح",
         "refundTooltip": "استرداد هذه الدفعة",
+        "previewReceiptTooltip": "معاينة إيصال الدفع",
         "refundDialogTitle": "استرداد الدفعة",
         "refundDialogDescription": "هل أنت متأكد أنك تريد استرداد هذه الدفعة بمبلغ {{amount}}؟",
         "refundDialogCancel": "إلغاء",
@@ -3223,6 +3228,58 @@
       "defaultClinicName": "عيادة الأسنان",
       "paymentMethods": {
         "unknown": "غير محددة"
+      }
+    },
+    "invoicePdf": {
+      "issueDate": "تاريخ الإصدار",
+      "invoice": "فاتورة",
+      "customer": "العميل",
+      "billTo": "الفاتورة إلى",
+      "familyHeadBadge": "رب الأسرة",
+      "invoiceDetails": "تفاصيل الفاتورة",
+      "invoiceNo": "رقم الفاتورة",
+      "invoiceDate": "تاريخ الفاتورة",
+      "title": "العنوان",
+      "payment": "الدفع",
+      "dueDate": "تاريخ الاستحقاق",
+      "treatmentInformation": "معلومات العلاج",
+      "status": "الحالة",
+      "treatment": "العلاج",
+      "description": "الوصف",
+      "qty": "الكمية",
+      "price": "السعر",
+      "amount": "المبلغ",
+      "subtotal": "المجموع الفرعي",
+      "tax": "الضريبة",
+      "paid": "المدفوع",
+      "total": "الإجمالي",
+      "dentist": "الطبيب",
+      "dentistCount_zero": "لا يوجد أطباء",
+      "dentistCount_one": "طبيب واحد",
+      "dentistCount_two": "طبيبان",
+      "dentistCount_few": "{{count}} أطباء",
+      "dentistCount_many": "{{count}} طبيبًا",
+      "dentistCount_other": "{{count}} طبيب",
+      "treatmentCount_zero": "لا توجد علاجات",
+      "treatmentCount_one": "علاج واحد",
+      "treatmentCount_two": "علاجان",
+      "treatmentCount_few": "{{count}} علاجات",
+      "treatmentCount_many": "{{count}} علاجًا",
+      "treatmentCount_other": "{{count}} علاج",
+      "defaultClinicName": "عيادة الأسنان",
+      "months": {
+        "january": "يناير",
+        "february": "فبراير",
+        "march": "مارس",
+        "april": "أبريل",
+        "may": "مايو",
+        "june": "يونيو",
+        "july": "يوليو",
+        "august": "أغسطس",
+        "september": "سبتمبر",
+        "october": "أكتوبر",
+        "november": "نوفمبر",
+        "december": "ديسمبر"
       }
     }
   },
@@ -3468,7 +3525,8 @@
     "groups": {
       "general": "عام",
       "actions": "الإجراءات",
-      "tables": "الجداول"
+      "tables": "الجداول",
+      "devTools": "أدوات التطوير"
     },
     "shortcuts": {
       "openSearch": "فتح البحث",
@@ -3476,7 +3534,8 @@
       "toggleTheme": "تبديل المظهر",
       "addPatient": "إضافة مريض جديد",
       "switchClinic": "تبديل العيادة",
-      "focusTableSearch": "التركيز على بحث الجدول"
+      "focusTableSearch": "التركيز على بحث الجدول",
+      "recordSession": "تسجيل الجلسة"
     }
   },
   "notifications": {
@@ -3516,58 +3575,6 @@
         "title": "دعوة للانضمام إلى عيادة",
         "description": "قام {{inviterName}} بدعوتك للانضمام إلى {{organizationName}}"
       }
-    }
-  },
-  "invoicePdf": {
-    "issueDate": "تاريخ الإصدار",
-    "invoice": "فاتورة",
-    "customer": "العميل",
-    "billTo": "الفاتورة إلى",
-    "familyHeadBadge": "رب الأسرة",
-    "invoiceDetails": "تفاصيل الفاتورة",
-    "invoiceNo": "رقم الفاتورة",
-    "invoiceDate": "تاريخ الفاتورة",
-    "title": "العنوان",
-    "payment": "الدفع",
-    "dueDate": "تاريخ الاستحقاق",
-    "treatmentInformation": "معلومات العلاج",
-    "status": "الحالة",
-    "treatment": "العلاج",
-    "description": "الوصف",
-    "qty": "الكمية",
-    "price": "السعر",
-    "amount": "المبلغ",
-    "subtotal": "المجموع الفرعي",
-    "tax": "الضريبة",
-    "paid": "المدفوع",
-    "total": "الإجمالي",
-    "dentist": "الطبيب",
-    "dentistCount_zero": "لا يوجد أطباء",
-    "dentistCount_one": "طبيب واحد",
-    "dentistCount_two": "طبيبان",
-    "dentistCount_few": "{{count}} أطباء",
-    "dentistCount_many": "{{count}} طبيبًا",
-    "dentistCount_other": "{{count}} طبيب",
-    "treatmentCount_zero": "لا توجد علاجات",
-    "treatmentCount_one": "علاج واحد",
-    "treatmentCount_two": "علاجان",
-    "treatmentCount_few": "{{count}} علاجات",
-    "treatmentCount_many": "{{count}} علاجًا",
-    "treatmentCount_other": "{{count}} علاج",
-    "defaultClinicName": "عيادة الأسنان",
-    "months": {
-      "january": "يناير",
-      "february": "فبراير",
-      "march": "مارس",
-      "april": "أبريل",
-      "may": "مايو",
-      "june": "يونيو",
-      "july": "يوليو",
-      "august": "أغسطس",
-      "september": "سبتمبر",
-      "october": "أكتوبر",
-      "november": "نوفمبر",
-      "december": "ديسمبر"
     }
   },
   "healthCheck": {
@@ -4309,6 +4316,23 @@
         "nameRequired": "الرجاء إدخال اسم العائلة",
         "nameMax": "يجب ألا يتجاوز اسم العائلة 100 حرف"
       }
+    }
+  },
+  "sessionRecording": {
+    "recording": "تسجيل",
+    "stop": "إيقاف",
+    "toast": {
+      "started": "بدأ تسجيل الجلسة",
+      "downloaded": "تم تنزيل التسجيل بنجاح"
+    },
+    "dialog": {
+      "title": "حفظ تسجيل الجلسة",
+      "description": "مدة التسجيل: {{duration}}. أدخل التفاصيل وقم بتنزيل ملف التسجيل.",
+      "titleField": "العنوان",
+      "titlePlaceholder": "مثال: خطأ: نموذج المريض يتعطل عند الحفظ",
+      "descriptionField": "الوصف",
+      "descriptionPlaceholder": "صف خطوات إعادة إنتاج المشكلة...",
+      "submit": "تنزيل التسجيل"
     }
   }
 }

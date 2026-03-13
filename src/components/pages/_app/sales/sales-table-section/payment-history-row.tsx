@@ -1,6 +1,7 @@
 import { Fragment } from 'react';
 import {
   ArrowCounterClockwiseIcon,
+  EyeIcon,
   PencilSimpleIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
@@ -18,6 +19,7 @@ interface PaymentHistoryRowProps {
   colSpan: number;
   onRefund?: (paymentId: string) => void;
   onUpdateAmount?: (paymentId: string) => void;
+  onPreviewReceipt?: (paymentId: string) => void;
 }
 
 export function PaymentHistoryRow(props: PaymentHistoryRowProps) {
@@ -30,7 +32,10 @@ export function PaymentHistoryRow(props: PaymentHistoryRowProps) {
     return label === key ? method : label;
   };
 
-  const hasActions = Boolean(props.onRefund) || Boolean(props.onUpdateAmount);
+  const hasActions =
+    Boolean(props.onRefund) ||
+    Boolean(props.onUpdateAmount) ||
+    Boolean(props.onPreviewReceipt);
   const baseColumnsCount = 4 + (hasActions ? 1 : 0);
   const fillerColSpan = Math.max(1, props.colSpan - baseColumnsCount);
 
@@ -89,6 +94,23 @@ export function PaymentHistoryRow(props: PaymentHistoryRowProps) {
             {hasActions && (
               <TableCell className="text-[15px] py-3">
                 <div className="flex items-center gap-1">
+                  {props.onPreviewReceipt && (
+                    <IconButton
+                      variant="ghost"
+                      size="equal"
+                      className="size-6 p-0 text-text-secondary hover:text-secondary-foreground hover:bg-secondary/50"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        props.onPreviewReceipt?.(payment.id);
+                      }}
+                      icon={
+                        <EyeIcon className="size-3.5" weight="bold" />
+                      }
+                      tooltip={t(
+                        'sales.table.paymentHistory.previewReceiptTooltip'
+                      )}
+                    />
+                  )}
                   {props.onUpdateAmount && (
                     <IconButton
                       variant="ghost"

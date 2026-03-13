@@ -1,0 +1,80 @@
+import { useState } from 'react';
+import { VideoCameraIcon } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
+import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { canAutoFocus } from '@/utils/common/can-auto-focus';
+
+interface SessionRecordingDialogProps {
+  open: boolean;
+  duration: string;
+  onOpenChange: (open: boolean) => void;
+  onSubmit: (title: string, description: string) => void;
+}
+
+export function SessionRecordingDialog(props: SessionRecordingDialogProps) {
+  const { t } = useTranslation();
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const shouldAutoFocus = canAutoFocus();
+
+  const handleConfirm = () => {
+    if (!title.trim()) return;
+    props.onSubmit(title.trim(), description.trim());
+    setTitle('');
+    setDescription('');
+  };
+
+  const handleOpenChange = (open: boolean) => {
+    if (!open) {
+      setTitle('');
+      setDescription('');
+    }
+    props.onOpenChange(open);
+  };
+
+  return (
+    <DialogWrapper
+      open={props.open}
+      onOpenChange={handleOpenChange}
+      title={t('sessionRecording.dialog.title')}
+      description={t('sessionRecording.dialog.description', { duration: props.duration })}
+      icon={VideoCameraIcon}
+      cancelLabel={t('common.cancel')}
+      confirmLabel={t('sessionRecording.dialog.submit')}
+      onConfirm={handleConfirm}
+      confirmDisabled={!title.trim()}
+      onEnterSubmit={handleConfirm}
+      isEnterDisabled={() => !title.trim()}
+    >
+      <div className="grid gap-5 px-6">
+        <div className="grid gap-2">
+          <Label htmlFor="session-recording-title">
+            {t('sessionRecording.dialog.titleField')}
+          </Label>
+          <Input
+            id="session-recording-title"
+            autoFocus={shouldAutoFocus}
+            placeholder={t('sessionRecording.dialog.titlePlaceholder')}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+          />
+        </div>
+        <div className="grid gap-2">
+          <Label htmlFor="session-recording-description">
+            {t('sessionRecording.dialog.descriptionField')}
+          </Label>
+          <Textarea
+            id="session-recording-description"
+            placeholder={t('sessionRecording.dialog.descriptionPlaceholder')}
+            className="min-h-[100px] resize-none"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+          />
+        </div>
+      </div>
+    </DialogWrapper>
+  );
+}

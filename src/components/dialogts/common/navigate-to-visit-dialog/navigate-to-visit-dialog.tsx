@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { CalendarCheckIcon } from '@phosphor-icons/react';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -11,8 +12,17 @@ export function NavigateToVisitDialog() {
   const event = useDialogsStore((state) => state.getData('navigateToVisit'));
   const closeFn = useDialogsStore((state) => state.close);
   const close = () => closeFn('navigateToVisit');
+  const [lastEvent, setLastEvent] = useState(event);
 
-  const hasVisit = Boolean(event?.visitId && event?.patientId);
+  useEffect(() => {
+    if (event) {
+      setLastEvent(event);
+    }
+  }, [event]);
+
+  const displayEvent = event ?? lastEvent;
+
+  const hasVisit = Boolean(displayEvent?.visitId && displayEvent?.patientId);
 
   const handleOpenChange = (nextOpen: boolean) => {
     if (!nextOpen) {
@@ -21,7 +31,7 @@ export function NavigateToVisitDialog() {
   };
 
   const handleConfirm = () => {
-    if (!event?.patientId || !event?.visitId) {
+    if (!displayEvent?.patientId || !displayEvent?.visitId) {
       close();
 
       return;
@@ -31,13 +41,13 @@ export function NavigateToVisitDialog() {
     navigate({
       to: '/patients/$patientId',
       params: {
-        patientId: event.patientId
+        patientId: displayEvent.patientId
       },
-      search: { tab: 'teeth-diagram', visitId: event.visitId }
+      search: { tab: 'teeth-diagram', visitId: displayEvent.visitId }
     });
   };
 
-  if (!event) {
+  if (!displayEvent) {
     return null;
   }
 

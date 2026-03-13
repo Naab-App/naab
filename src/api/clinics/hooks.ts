@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { GC_TIME, STALE_TIME } from '../common/constants';
 import type { MutationCallbacks } from '../common/types';
+import { auth } from '../auth/index';
 import {
   type ClinicOptimisticContext,
   type InvitationOptimisticContext,
@@ -126,6 +127,7 @@ export const hooks = {
       },
       onSettled: (data, error, variables, context) => {
         onSettledClinic(queryClient);
+        queryClient.invalidateQueries({ queryKey: auth.keys.getSession });
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
@@ -188,6 +190,7 @@ export const hooks = {
       },
       onSettled: (data, error, variables, context) => {
         onSettledClinic(queryClient);
+        queryClient.invalidateQueries({ queryKey: auth.keys.getSession });
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
@@ -219,6 +222,7 @@ export const hooks = {
       },
       onSettled: (data, error, variables, context) => {
         onSettledClinic(queryClient);
+        queryClient.invalidateQueries({ queryKey: auth.keys.getSession });
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {

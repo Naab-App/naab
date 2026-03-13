@@ -26,6 +26,7 @@ export function TabInvoices(props: TabInvoicesProps) {
       payments={invoice.payments}
       colSpan={colSpan}
       invoiceId={invoice.id}
+      invoice={invoice}
     />
   );
 

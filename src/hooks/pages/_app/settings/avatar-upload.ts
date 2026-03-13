@@ -20,6 +20,15 @@ const FALLBACK_ALLOWED_IMAGE_TYPES = [
   'image/gif'
 ];
 
+function preloadImage(src: string): Promise<void> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve();
+    img.onerror = () => resolve();
+    img.src = src;
+  });
+}
+
 interface UseUserAvatarUploadOptions {
   userId: string;
 }
@@ -189,6 +198,8 @@ export function useUserAvatarUpload(options: UseUserAvatarUploadOptions) {
         throw error;
       }
 
+      await preloadImage(imageUrl);
+
       return { imageUrl };
     },
     onMutate: async (variables) => {
@@ -332,14 +343,17 @@ export function useUserAvatarUpload(options: UseUserAvatarUploadOptions) {
       });
       queryClient.invalidateQueries({ queryKey: usersKeys.all });
       queryClient.invalidateQueries({
-        queryKey: AFFECTED_QUERY_KEYS.dentistLists()
+        queryKey: AFFECTED_QUERY_KEYS.dentistLists(),
+        refetchType: 'none'
       });
       queryClient.invalidateQueries({
-        queryKey: AFFECTED_QUERY_KEYS.clinicMembers()
+        queryKey: AFFECTED_QUERY_KEYS.clinicMembers(),
+        refetchType: 'none'
       });
       queryClient.invalidateQueries({
         queryKey: AFFECTED_QUERY_KEYS.clinicStaff(),
-        exact: false
+        exact: false,
+        refetchType: 'none'
       });
     }
   });

@@ -53,6 +53,8 @@
     "clickToReveal": "Click to reveal",
     "scrollToPreviousCard": "Scroll to previous card",
     "scrollToNextCard": "Scroll to next card",
+    "scrollUp": "Scroll up",
+    "scrollDown": "Scroll down",
     "select": "Select",
     "dentist": "Dentist",
     "language": {
@@ -2281,6 +2283,8 @@
       "setAction": "Set password",
       "changeAction": "Change password",
       "cancelButton": "Cancel",
+      "nextButton": "Next",
+      "backButton": "Back",
       "passwordStepDescription": "Create a strong password for your account.",
       "passwordLabel": "New Password",
       "passwordPlaceholder": "Enter new password",
@@ -2955,6 +2959,7 @@
         "refund": "Refund",
         "refundSuccess": "Payment refunded successfully",
         "refundTooltip": "Refund this payment",
+        "previewReceiptTooltip": "Preview payment receipt",
         "refundDialogTitle": "Refund Payment",
         "refundDialogDescription": "Are you sure you want to refund this payment of {{amount}}?",
         "refundDialogCancel": "Cancel",
@@ -3112,6 +3117,50 @@
       "defaultClinicName": "Dental Clinic",
       "paymentMethods": {
         "unknown": "Not specified"
+      }
+    },
+    "invoicePdf": {
+      "issueDate": "Issue Date",
+      "invoice": "Invoice",
+      "customer": "Customer",
+      "billTo": "Bill To",
+      "familyHeadBadge": "Family Head",
+      "invoiceDetails": "Invoice Details",
+      "invoiceNo": "Invoice No.",
+      "invoiceDate": "Invoice Date",
+      "title": "Title",
+      "payment": "Payment",
+      "dueDate": "Due Date",
+      "treatmentInformation": "Treatment Information",
+      "status": "Status",
+      "treatment": "Treatment",
+      "description": "Description",
+      "qty": "Qty",
+      "price": "Price",
+      "amount": "Amount",
+      "subtotal": "Subtotal",
+      "tax": "Tax",
+      "paid": "Paid",
+      "total": "Total",
+      "dentist": "Dentist",
+      "dentistCount_one": "{{count}} dentist",
+      "dentistCount_other": "{{count}} dentists",
+      "treatmentCount_one": "{{count}} treatment",
+      "treatmentCount_other": "{{count}} treatments",
+      "defaultClinicName": "Dental Clinic",
+      "months": {
+        "january": "January",
+        "february": "February",
+        "march": "March",
+        "april": "April",
+        "may": "May",
+        "june": "June",
+        "july": "July",
+        "august": "August",
+        "september": "September",
+        "october": "October",
+        "november": "November",
+        "december": "December"
       }
     }
   },
@@ -3325,7 +3374,8 @@
     "groups": {
       "general": "General",
       "actions": "Actions",
-      "tables": "Tables"
+      "tables": "Tables",
+      "devTools": "Dev Tools"
     },
     "shortcuts": {
       "openSearch": "Open search",
@@ -3333,7 +3383,8 @@
       "toggleTheme": "Toggle theme",
       "addPatient": "Add new patient",
       "switchClinic": "Switch clinic",
-      "focusTableSearch": "Focus table search"
+      "focusTableSearch": "Focus table search",
+      "recordSession": "Record session"
     }
   },
   "notifications": {
@@ -3418,50 +3469,6 @@
     "ready": "Ready",
     "fileTooLarge": "File size exceeds limit",
     "invalidFileType": "Invalid file type"
-  },
-  "invoicePdf": {
-    "issueDate": "Issue Date",
-    "invoice": "Invoice",
-    "customer": "Customer",
-    "billTo": "Bill To",
-    "familyHeadBadge": "Family Head",
-    "invoiceDetails": "Invoice Details",
-    "invoiceNo": "Invoice No.",
-    "invoiceDate": "Invoice Date",
-    "title": "Title",
-    "payment": "Payment",
-    "dueDate": "Due Date",
-    "treatmentInformation": "Treatment Information",
-    "status": "Status",
-    "treatment": "Treatment",
-    "description": "Description",
-    "qty": "Qty",
-    "price": "Price",
-    "amount": "Amount",
-    "subtotal": "Subtotal",
-    "tax": "Tax",
-    "paid": "Paid",
-    "total": "Total",
-    "dentist": "Dentist",
-    "dentistCount_one": "{{count}} dentist",
-    "dentistCount_other": "{{count}} dentists",
-    "treatmentCount_one": "{{count}} treatment",
-    "treatmentCount_other": "{{count}} treatments",
-    "defaultClinicName": "Dental Clinic",
-    "months": {
-      "january": "January",
-      "february": "February",
-      "march": "March",
-      "april": "April",
-      "may": "May",
-      "june": "June",
-      "july": "July",
-      "august": "August",
-      "september": "September",
-      "october": "October",
-      "november": "November",
-      "december": "December"
-    }
   },
   "apiErrors": {
     "default": {
@@ -4107,6 +4114,23 @@
         "nameRequired": "Please enter the family name",
         "nameMax": "Family name must be at most 100 characters"
       }
+    }
+  },
+  "sessionRecording": {
+    "recording": "REC",
+    "stop": "Stop",
+    "toast": {
+      "started": "Session recording started",
+      "downloaded": "Recording downloaded successfully"
+    },
+    "dialog": {
+      "title": "Save Session Recording",
+      "description": "Recording duration: {{duration}}. Enter details and download the recording file.",
+      "titleField": "Title",
+      "titlePlaceholder": "e.g. Bug: Patient form crashes on save",
+      "descriptionField": "Description",
+      "descriptionPlaceholder": "Describe the steps to reproduce the issue...",
+      "submit": "Download Recording"
     }
   }
 }

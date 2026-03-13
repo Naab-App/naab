@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { api } from '@/api';
-import type { InvoicePayment } from '@/api/invoices/types';
+import type { InvoiceListItem, InvoicePayment } from '@/api/invoices/types';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { previewPaymentReceipt } from '@/components/pages/_app/sales/preview-payment';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/use-permissions';
 import type { PaymentRecord } from '@/hooks/pages/_app/sales/sales-table';
@@ -12,6 +14,7 @@ import { handleApiError } from '@/utils/common/handle-api-error';
 interface UseInvoicePaymentsExpansionRowOptions {
   payments?: InvoicePayment[];
   invoiceId: string;
+  invoice?: InvoiceListItem;
 }
 
 interface PendingRefund {
@@ -49,6 +52,7 @@ export function useInvoicePaymentsExpansionRow(
   options: UseInvoicePaymentsExpansionRowOptions
 ) {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const invoiceDetailQuery = api.invoices.hooks.useGetInvoice(
     options.invoiceId,
     {
@@ -149,6 +153,26 @@ export function useInvoicePaymentsExpansionRow(
     if (!open) setNewAmount('');
   };
 
+  const handlePreviewReceipt = useCallback(
+    async (paymentId: string) => {
+      if (!options.invoice) return;
+
+      const payment = payments.find((p) => p.id === paymentId);
+      try {
+        await previewPaymentReceipt({
+          invoice: options.invoice,
+          queryClient,
+          paymentHint: payment
+            ? { paymentId: payment.id }
+            : { paymentId }
+        });
+      } catch (error) {
+        console.error('Failed to preview payment receipt:', error);
+      }
+    },
+    [options.invoice, payments, queryClient]
+  );
+
   return {
     t,
     records,
@@ -166,6 +190,7 @@ export function useInvoicePaymentsExpansionRow(
     handleConfirmRefund,
     handleUpdateAmountClick,
     handleConfirmUpdateAmount,
-    isUpdateAmountValid
+    isUpdateAmountValid,
+    handlePreviewReceipt
   };
 }

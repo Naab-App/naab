@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
-import { CheckCircleIcon, XIcon } from '@phosphor-icons/react';
+import {
+  CheckCircleIcon,
+  TrashSimpleIcon,
+  XIcon
+} from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import { getAttachmentAppearance } from '@/components/pages/_app/patient-detail/tab-patient-information/attachment-file-appearance';
-import { IconButton } from '@/components/ui/icon-button';
 import type { PendingUpload } from '@/hooks/pages/_app/patient-detail/upload-attachments-dialog';
 import { cn } from '@/utils/common/cn';
 
@@ -49,13 +52,21 @@ export function PendingUploadRow(props: PendingUploadRowProps) {
     contentType: props.upload.contentType,
     fileName: props.upload.file.name
   });
+  const progress = Math.round(props.upload.progress);
 
   useEffect(() => {
     setIsImagePreviewError(false);
   }, []);
 
   return (
-    <div className="flex items-center gap-3 px-5 py-3 border-b border-border-subtle last:border-b-0">
+    <div
+      className={cn(
+        'flex items-center gap-3 rounded-xl border p-3 transition-colors',
+        isError
+          ? 'border-destructive/30 bg-destructive/5'
+          : 'border-border-default bg-background-surface/40'
+      )}
+    >
       <div
         className={cn(
           'size-10 rounded-lg flex items-center justify-center ring-1 shrink-0 overflow-hidden',
@@ -76,19 +87,21 @@ export function PendingUploadRow(props: PendingUploadRowProps) {
       <div className="flex-1 min-w-0">
         <TruncateText
           as="p"
-          className="max-w-80 text-sm font-medium text-text-primary text-start w-fit"
+          className="text-sm font-medium text-text-primary text-start w-fit max-w-full"
         >
           {props.upload.file.name}
         </TruncateText>
-        <div className="flex items-center gap-2 text-xs text-text-secondary">
+        <div className="flex items-center gap-1.5 text-xs text-text-secondary mt-0.5">
           <span>{formatBytes(props.upload.file.size, t)}</span>
-          <span>•</span>
+          <span className="text-text-tertiary">·</span>
           {isUploading && (
-            <span className="text-primary">{t('fileUpload.uploading')}</span>
+            <span className="text-primary font-medium">
+              {progress}% · {t('fileUpload.uploading')}
+            </span>
           )}
           {isAttached && (
-            <span className="text-success flex items-center gap-1">
-              <CheckCircleIcon className="size-3" weight="fill" />
+            <span className="text-success flex items-center gap-1 font-medium">
+              <CheckCircleIcon className="size-3.5" weight="fill" />
               {t('fileUpload.completed')}
             </span>
           )}
@@ -97,19 +110,24 @@ export function PendingUploadRow(props: PendingUploadRowProps) {
           )}
         </div>
       </div>
-      {!isAttached && (
-        <IconButton
-          variant="ghost"
-          size="sm"
-          className={cn(
-            'size-8 p-0 text-text-secondary hover:text-text-primary'
-          )}
-          onClick={props.onRemove}
-          disabled={isUploading}
-          icon={<XIcon className="size-4" weight="bold" />}
-          tooltip={t('common.cancel')}
-        />
-      )}
+      <button
+        type="button"
+        className={cn(
+          'size-7 flex items-center justify-center rounded-lg shrink-0 transition-colors cursor-pointer',
+          isUploading
+            ? 'text-text-tertiary hover:text-text-primary hover:bg-background-surface'
+            : 'text-text-tertiary hover:text-destructive hover:bg-destructive/10'
+        )}
+        onClick={props.onRemove}
+        disabled={isUploading}
+        aria-label={isAttached ? t('common.delete') : t('common.cancel')}
+      >
+        {isAttached || isError ? (
+          <TrashSimpleIcon className="size-4" weight="bold" />
+        ) : (
+          <XIcon className="size-4" weight="bold" />
+        )}
+      </button>
     </div>
   );
 }

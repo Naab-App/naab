@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '@/api';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useSubscription } from '@/hooks/common/use-subscription';
 import { usePricingDialog } from '@/hooks/pages/_app/side-bar/pricing-dialog';
 import type { SidebarHook } from '@/hooks/pages/_app/sidebar';
 
 const TRIAL_DURATION_DAYS = 14;
-const MIN_VIEWPORT_HEIGHT = 700;
+const MIN_VIEWPORT_HEIGHT = 500;
 
 function useShortViewportHeight(minHeight: number) {
   const [isShort, setIsShort] = useState(() => {
@@ -54,7 +53,6 @@ export function useUpgradeReminder(options: UseUpgradeReminderOptions) {
   const organizationId = activeClinic?.id;
   const pricingDialog = usePricingDialog();
   const subscription = useSubscription(organizationId);
-  const { isMobile } = useBreakpoint();
   const isShortViewport = useShortViewportHeight(MIN_VIEWPORT_HEIGHT);
   const sparkleColor = useSparkleColor();
 
@@ -66,7 +64,6 @@ export function useUpgradeReminder(options: UseUpgradeReminderOptions) {
     isClinicLoading ||
     subscription.isLoading ||
     !organizationId ||
-    isMobile ||
     isShortViewport ||
     (subscription.isActive && !subscription.cancelAtPeriodEnd);
 

@@ -8,10 +8,7 @@ import {
 import type { QueryClient } from '@tanstack/react-query';
 import type { InvoiceData } from '@/components/pages/_app/sales/invoice-pdf/invoice-pdf';
 import { parseNumeric } from '@/utils/common/currency';
-import {
-  openPdfPreviewWindow,
-  previewPdfBlobInNewTab
-} from '@/utils/common/pdf-preview';
+import { printPdfBlob } from '@/utils/common/pdf-preview';
 import { fetchCachedImageDataUri } from '@/utils/common/remote-assets';
 
 function getPatientFullName(patient: InvoiceListItem['patient']): string {
@@ -68,8 +65,6 @@ export async function downloadInvoice(
   invoice: InvoiceListItem,
   queryClient?: QueryClient
 ) {
-  const previewWindow = openPdfPreviewWindow();
-
   try {
     const [{ pdf }, { InvoicePDF, registerInvoiceFonts }] = await Promise.all([
       import('@react-pdf/renderer'),
@@ -271,12 +266,8 @@ export async function downloadInvoice(
         : undefined
     };
     const blob = await pdf(<InvoicePDF data={invoiceData} />).toBlob();
-    previewPdfBlobInNewTab(blob, previewWindow);
+    printPdfBlob(blob);
   } catch (error) {
-    if (previewWindow && !previewWindow.closed) {
-      previewWindow.close();
-    }
-
     throw error;
   }
 }

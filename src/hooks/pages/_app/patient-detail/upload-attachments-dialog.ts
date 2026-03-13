@@ -340,6 +340,12 @@ export function useUploadAttachmentsDialog(
       for (const file of fileArray) {
         const validationError = validateFile(file);
         if (validationError) {
+          if (
+            hasDirectories &&
+            validationError.code === 'INVALID_FILE_TYPE'
+          ) {
+            continue;
+          }
           errorMessages.add(validationError.message);
         } else {
           validFiles.push(file);

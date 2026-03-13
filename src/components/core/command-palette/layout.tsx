@@ -135,6 +135,7 @@ export function CommandPaletteLayout(props: CommandPaletteLayoutProps) {
   const contentRef = useRef<HTMLDivElement | null>(null);
   const wasOpenRef = useRef(false);
   const baselineHeightRef = useRef<number | null>(null);
+  const hasBaselineForSessionRef = useRef(false);
   const paletteReducedMotion = usePaletteReducedMotion();
   const [lockedHeight, setLockedHeight] = useState<number | null>(null);
 
@@ -193,6 +194,7 @@ export function CommandPaletteLayout(props: CommandPaletteLayoutProps) {
     wasOpenRef.current = isOpen;
 
     if (isOpen && !wasOpen) {
+      hasBaselineForSessionRef.current = false;
       setLockedHeight(baselineHeightRef.current);
     }
   }, [isOpen]);
@@ -202,19 +204,26 @@ export function CommandPaletteLayout(props: CommandPaletteLayoutProps) {
       return;
     }
 
+    if (hasBaselineForSessionRef.current) {
+      if (baselineHeightRef.current && lockedHeight !== baselineHeightRef.current) {
+        setLockedHeight(baselineHeightRef.current);
+      }
+
+      return;
+    }
+
     const el = contentRef.current;
     const savedHeight = el.style.height;
     el.style.height = 'auto';
     const naturalHeight = el.offsetHeight;
     el.style.height = savedHeight;
 
-    if (naturalHeight <= 0) {
-      return;
+    if (naturalHeight > 0) {
+      hasBaselineForSessionRef.current = true;
+      baselineHeightRef.current = naturalHeight;
+      setLockedHeight(naturalHeight);
     }
-
-    baselineHeightRef.current = naturalHeight;
-    setLockedHeight(naturalHeight);
-  }, [isOpen, props.isDefaultRootView]);
+  }, [isOpen, props.isDefaultRootView, lockedHeight]);
 
   useEffect(() => {
     const { registerDialog, unregisterDialog } = useDialogsStore.getState();

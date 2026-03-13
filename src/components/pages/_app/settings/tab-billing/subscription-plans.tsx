@@ -1,4 +1,5 @@
 import { LoadingSpinner } from '@/components/common/loading-spinner';
+import { ScrollableCardStrip } from '@/components/common/scrollable-card-strip';
 import { PlanCardCompact } from '@/components/pages/_app/settings/tab-billing/plan-card-compact';
 import type { BillingHook } from '@/hooks/pages/_app/settings/billing';
 
@@ -16,7 +17,7 @@ export function SubscriptionPlans(props: SubscriptionPlansProps) {
   }
 
   return (
-    <div className="flex gap-3 md:gap-4 overflow-x-auto pb-2 md:pb-0 md:grid md:grid-cols-3 md:overflow-visible">
+    <ScrollableCardStrip className="gap-3 md:gap-4 pb-2 md:pb-0 md:grid md:grid-cols-3 md:overflow-visible md:snap-none">
       {props.billing.plans.map((plan, index) => (
         <div
           key={plan.id}
@@ -30,6 +31,6 @@ export function SubscriptionPlans(props: SubscriptionPlansProps) {
           />
         </div>
       ))}
-    </div>
+    </ScrollableCardStrip>
   );
 }

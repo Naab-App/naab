@@ -29,6 +29,7 @@ export function SalesTableSection(props: SalesTableSectionProps) {
       payments={invoice.payments}
       colSpan={colSpan}
       invoiceId={invoice.id}
+      invoice={invoice}
     />
   );
 

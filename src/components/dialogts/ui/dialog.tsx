@@ -243,6 +243,16 @@ function DialogOverlay(
   );
 }
 
+function useFrozenChildren(children: React.ReactNode, open: boolean) {
+  const frozenRef = React.useRef<React.ReactNode>(children);
+
+  if (open) {
+    frozenRef.current = children;
+  }
+
+  return open ? children : frozenRef.current;
+}
+
 function DialogContent(
   props: React.ComponentProps<typeof DialogPrimitive.Content> & {
     showCloseButton?: boolean;
@@ -272,6 +282,7 @@ function DialogContent(
   const { isMobile } = useBreakpoint();
   const direction = useDirection();
   const dialogReducedMotion = useDialogReducedMotion();
+  const frozenChildren = useFrozenChildren(children, open);
 
   const loadingAnimation =
     dialogReducedMotion || disableAnimations
@@ -380,7 +391,7 @@ function DialogContent(
           aria-describedby={ariaDescribedBy}
           {...drawerContentProps}
         >
-          {children}
+          {frozenChildren}
           <AnimatePresence>
             {isLoading && (
               <motion.div
@@ -433,7 +444,7 @@ function DialogContent(
         style={style}
         {...contentProps}
       >
-        {children}
+        {frozenChildren}
         {showCloseButton && (
           <DialogPrimitive.Close
             type="button"

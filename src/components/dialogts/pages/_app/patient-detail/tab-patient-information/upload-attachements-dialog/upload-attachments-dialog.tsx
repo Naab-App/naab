@@ -79,12 +79,12 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
       bodyClassName="hide-scrollbar"
       hideFooter
     >
-      <div className="flex flex-col">
+      <div className="flex flex-col pb-6">
         <div
           role={canUpload ? 'button' : undefined}
           tabIndex={canUpload ? 0 : undefined}
           className={cn(
-            'mx-6 rounded-xl border-2 border-dashed',
+            'mx-6 rounded-xl border-2 border-dashed overflow-hidden relative',
             isStorageFull
               ? 'border-destructive/50 bg-destructive/5'
               : isDragActive
@@ -109,7 +109,15 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
         >
-          <div className="flex flex-col items-center justify-center py-8 px-4">
+          <div
+            className="absolute inset-0 pointer-events-none opacity-50"
+            style={{
+              backgroundImage:
+                'linear-gradient(to right, var(--border-default) 1px, transparent 1px), linear-gradient(to bottom, var(--border-default) 1px, transparent 1px)',
+              backgroundSize: '28px 28px'
+            }}
+          />
+          <div className="relative flex flex-col items-center justify-center py-8 px-4">
             {isStorageFull ? (
               <>
                 <div className="mb-4 flex items-center justify-center size-16 rounded-full bg-destructive/10">
@@ -167,13 +175,11 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
           aria-label={t('fileUpload.selectFiles')}
         />
         {hasFiles && (
-          <div className="border-t border-border-subtle mt-4">
-            <div className="px-6 py-3">
-              <p className="text-sm font-medium text-text-primary">
-                {uploadsTitle}
-              </p>
-            </div>
-            <div className="max-h-[240px] overflow-y-auto hide-scrollbar">
+          <div className="mt-4 px-6">
+            <p className="text-sm font-medium text-text-primary mb-3">
+              {uploadsTitle}
+            </p>
+            <div className="flex flex-col gap-2 max-h-[280px] overflow-y-auto hide-scrollbar">
               {pendingUploads.map((upload) => (
                 <PendingUploadRow
                   key={upload.id}

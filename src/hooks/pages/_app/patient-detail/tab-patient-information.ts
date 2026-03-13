@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BALANCE_SYSTEM_ENABLED } from '@/constants/core/feature-flags';
 import { PERMISSIONS } from '@/constants/core/permissions';
@@ -241,7 +241,8 @@ interface TabPatientInformationPageOptions {
 export function useTabPatientInformationPage(
   options: TabPatientInformationPageOptions
 ) {
-  const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
+  const isUploadDialogOpen = options.patientDetail.isUploadDialogOpen;
+  const setIsUploadDialogOpen = options.patientDetail.setIsUploadDialogOpen;
   const { hasPermission, isPermissionsReady } = usePermissions();
   const canViewAttachments =
     isPermissionsReady && hasPermission(PERMISSIONS.UPLOADS_READ);

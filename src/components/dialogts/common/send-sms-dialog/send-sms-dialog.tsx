@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { ChatCircleDotsIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
@@ -7,8 +8,17 @@ import { useSendSmsDialog } from '@/hooks/common/send-sms-dialog';
 export function SendSmsDialog() {
   const { t } = useTranslation();
   const sendSms = useSendSmsDialog();
+  const [lastPayload, setLastPayload] = useState(sendSms.payload);
 
-  if (!sendSms.payload) {
+  useEffect(() => {
+    if (sendSms.payload) {
+      setLastPayload(sendSms.payload);
+    }
+  }, [sendSms.payload]);
+
+  const displayPayload = sendSms.payload ?? lastPayload;
+
+  if (!displayPayload) {
     return null;
   }
 

@@ -2,10 +2,7 @@ import { api } from '@/api';
 import type { PrescriptionResponse } from '@/api/prescriptions/types';
 import type { QueryClient } from '@tanstack/react-query';
 import type { PrescriptionPDFData } from '@/components/pages/_app/patient-detail/prescription-pdf';
-import {
-  openPdfPreviewWindow,
-  previewPdfBlobInNewTab
-} from '@/utils/common/pdf-preview';
+import { printPdfBlob } from '@/utils/common/pdf-preview';
 import { fetchCachedImageDataUri } from '@/utils/common/remote-assets';
 
 interface DownloadPrescriptionOptions {
@@ -20,8 +17,6 @@ interface DownloadPrescriptionOptions {
 export async function downloadPrescription(
   options: DownloadPrescriptionOptions
 ) {
-  const previewWindow = openPdfPreviewWindow();
-
   try {
     const [{ pdf }, { PrescriptionPDF, registerPrescriptionFonts }] =
       await Promise.all([
@@ -71,12 +66,8 @@ export async function downloadPrescription(
     };
 
     const blob = await pdf(<PrescriptionPDF data={pdfData} />).toBlob();
-    previewPdfBlobInNewTab(blob, previewWindow);
+    printPdfBlob(blob);
   } catch (error) {
-    if (previewWindow && !previewWindow.closed) {
-      previewWindow.close();
-    }
-
     throw error;
   }
 }

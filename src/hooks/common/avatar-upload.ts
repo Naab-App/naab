@@ -124,8 +124,6 @@ export function useAvatarUpload(options: UseAvatarUploadOptions) {
           id: toastId,
           duration: 4000
         });
-        blobUrlRef.current = null;
-        URL.revokeObjectURL(nextPreviewUrl);
       } catch {
         setPreviewUrl(null);
         blobUrlRef.current = null;

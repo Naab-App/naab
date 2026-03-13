@@ -10,6 +10,26 @@ import {
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 import { cn } from '@/utils/common/cn';
 
+type BranchOption = TeethDiagramHook['branchOptions'][number];
+
+function formatBranchLocation(
+  branch: BranchOption | undefined,
+  noAddressLabel: string
+): string {
+  if (!branch) return noAddressLabel;
+  const address = branch.address?.trim();
+  const city = branch.city?.trim();
+  const state = branch.state?.trim();
+  const postalCode = branch.postalCode?.trim();
+  const country = branch.country?.trim();
+  const code = branch.code?.trim();
+  if (address) return address;
+  const parts = [city, state, postalCode, country].filter(Boolean);
+  if (parts.length > 0) return parts.join(', ');
+  if (code && code.toUpperCase() !== 'MAIN') return code;
+  return noAddressLabel;
+}
+
 interface BranchPickerPopoverProps {
   visit: VisitResponse;
   branches: TeethDiagramHook['branchOptions'];
@@ -49,10 +69,10 @@ export function BranchPickerPopover(props: BranchPickerPopoverProps) {
               as="p"
               className="max-w-full text-xs text-text-tertiary"
             >
-              {props.currentBranch?.address ??
-                props.currentBranch?.city ??
-                props.currentBranch?.code ??
-                props.t('stock.filters.branch')}
+              {formatBranchLocation(
+                props.currentBranch,
+                props.t('switchClinic.modal.noAddress')
+              )}
             </TruncateText>
           </div>
         </button>
@@ -96,10 +116,10 @@ export function BranchPickerPopover(props: BranchPickerPopoverProps) {
                   as="p"
                   className="max-w-full text-xs text-text-tertiary"
                 >
-                  {branch.address ??
-                    branch.city ??
-                    branch.code ??
-                    props.t('stock.filters.branch')}
+                  {formatBranchLocation(
+                    branch,
+                    props.t('switchClinic.modal.noAddress')
+                  )}
                 </TruncateText>
               </div>
               {branch.id === props.visit.branchId && (

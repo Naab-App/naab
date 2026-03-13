@@ -1,36 +1,56 @@
 import { useEffect, useState } from 'react';
 
-function detectTouchScreen(): boolean {
-  if (typeof window === 'undefined') return false;
-
-  return (
-    window.matchMedia('(pointer: coarse)').matches ||
-    window.matchMedia('(hover: none)').matches ||
-    navigator.maxTouchPoints > 0
-  );
+interface TouchScreenState {
+  isPrimaryTouch: boolean;
+  hasTouchCapability: boolean;
 }
 
-export function useTouchScreen(): boolean {
-  const [isTouchScreen, setIsTouchScreen] = useState(detectTouchScreen);
+function detectTouchScreen(): TouchScreenState {
+  if (typeof window === 'undefined') {
+    return { isPrimaryTouch: false, hasTouchCapability: false };
+  }
+
+  const isPrimaryTouch =
+    window.matchMedia('(pointer: coarse)').matches &&
+    window.matchMedia('(hover: none)').matches;
+
+  const hasTouchCapability =
+    window.matchMedia('(any-pointer: coarse)').matches ||
+    navigator.maxTouchPoints > 0;
+
+  return { isPrimaryTouch, hasTouchCapability };
+}
+
+export function useTouchScreen(): TouchScreenState {
+  const [state, setState] = useState(detectTouchScreen);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
     const pointerQuery = window.matchMedia('(pointer: coarse)');
     const hoverQuery = window.matchMedia('(hover: none)');
-    const updateTouchScreen = () => {
-      setIsTouchScreen(detectTouchScreen());
+    const anyPointerQuery = window.matchMedia('(any-pointer: coarse)');
+    const update = () => {
+      const next = detectTouchScreen();
+      setState((prev) =>
+        prev.isPrimaryTouch === next.isPrimaryTouch &&
+        prev.hasTouchCapability === next.hasTouchCapability
+          ? prev
+          : next
+      );
     };
 
-    updateTouchScreen();
-    pointerQuery.addEventListener('change', updateTouchScreen);
-    hoverQuery.addEventListener('change', updateTouchScreen);
+    update();
+    pointerQuery.addEventListener('change', update);
+    hoverQuery.addEventListener('change', update);
+    anyPointerQuery.addEventListener('change', update);
 
     return () => {
-      pointerQuery.removeEventListener('change', updateTouchScreen);
-      hoverQuery.removeEventListener('change', updateTouchScreen);
+      pointerQuery.removeEventListener('change', update);
+      hoverQuery.removeEventListener('change', update);
+      anyPointerQuery.removeEventListener('change', update);
     };
   }, []);
 
-  return isTouchScreen;
+  return state;
 }

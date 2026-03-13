@@ -97,15 +97,16 @@ export function ContentSection(props: ContentSectionProps) {
 
   const shouldShowEmptyState =
     !props.commandPalette.hasResults &&
-    !props.commandPalette.isResolvingVisibleResults;
+    (!props.commandPalette.isResolvingVisibleResults ||
+      !props.commandPalette.hasRawResults);
 
   return (
     <Command.List
       ref={listRef}
       onScroll={handleScroll}
       className={cn(
-        'min-h-0 flex-1 overflow-y-auto px-3',
-        shouldShowEmptyState ? 'py-0' : 'py-2'
+        'min-h-0 flex-1 px-3',
+        shouldShowEmptyState ? 'overflow-hidden py-0' : 'overflow-y-auto py-2'
       )}
     >
       {props.commandPalette.hasResults &&
@@ -146,7 +147,11 @@ export function ContentSection(props: ContentSectionProps) {
           </Command.Group>
         ))}
       {shouldShowEmptyState && (
-        <Command.Empty className="flex h-full min-h-[18rem] items-center justify-center py-6">
+        <div
+          role="presentation"
+          className="flex h-full items-center justify-center py-6"
+          cmdk-empty=""
+        >
           <Empty>
             <EmptyHeader>
               <EmptyMedia variant="icon">
@@ -158,7 +163,7 @@ export function ContentSection(props: ContentSectionProps) {
               </EmptyDescription>
             </EmptyHeader>
           </Empty>
-        </Command.Empty>
+        </div>
       )}
     </Command.List>
   );

@@ -10,14 +10,30 @@ import {
 } from '@react-pdf/renderer';
 import { getCurrencyCode, getCurrencyLocale } from '@/utils/common/currency';
 import { formatDateLong } from '@/utils/common/date-format';
+import { RTL_LANGUAGES } from '@/integrations/i18n/config';
 
 const FALLBACK_VALUE = '-';
 
-function formatCurrency(amount: number): string {
-  return `${amount.toLocaleString(getCurrencyLocale(), {
+const CURRENCY_LABELS: Record<string, Record<string, string>> = {
+  ILS: { ar: 'شيكل', en: 'ILS' },
+  USD: { ar: 'دولار', en: 'USD' }
+};
+
+function getCurrencyLabel(language: string): string {
+  const code = getCurrencyCode();
+  const labels = CURRENCY_LABELS[code];
+
+  return labels?.[language] ?? code;
+}
+
+function formatCurrency(amount: number, language: string, isRtl: boolean): string {
+  const formattedAmount = amount.toLocaleString(getCurrencyLocale(), {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2
-  })} ${getCurrencyCode()}`;
+  });
+  const label = getCurrencyLabel(language);
+
+  return isRtl ? `${label} ${formattedAmount}` : `${formattedAmount} ${label}`;
 }
 
 const MAX_CLINIC_NAME_LENGTH = 25;
@@ -104,215 +120,227 @@ export function registerInvoiceFonts() {
 
 const CLINIC_LOGO_SIZE = 56;
 
-const styles = StyleSheet.create({
-  page: {
-    fontFamily: 'Tajawal',
-    fontSize: 10,
-    padding: 40,
-    backgroundColor: '#ffffff',
-    color: '#000000'
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 16
-  },
-  headerLeft: {
-    flex: 1,
-    alignItems: 'flex-start'
-  },
-  headerCenter: {
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    maxWidth: 200,
-    overflow: 'hidden'
-  },
-  headerRight: {
-    flex: 1,
-    alignItems: 'flex-end'
-  },
-  clinicName: {
-    fontSize: 16,
-    fontWeight: 700,
-    color: '#000000',
-    textAlign: 'center'
-  },
-  logoImage: {
-    width: CLINIC_LOGO_SIZE,
-    height: CLINIC_LOGO_SIZE,
-    objectFit: 'cover',
-    marginBottom: 4
-  },
-  headerLabel: {
-    fontSize: 9,
-    color: '#666666'
-  },
-  headerValue: {
-    fontSize: 11,
-    color: '#000000',
-    marginTop: 2
-  },
-  divider: {
-    height: 3,
-    backgroundColor: '#000000',
-    marginBottom: 24
-  },
-  infoSection: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 24
-  },
-  infoColumn: {
-    width: '32%',
-    paddingLeft: 16
-  },
-  infoColumnBorder: {
-    borderLeftWidth: 1,
-    borderLeftColor: '#cccccc',
-    paddingLeft: 16
-  },
-  infoLabel: {
-    fontSize: 10,
-    fontWeight: 700,
-    color: '#000000',
-    marginBottom: 8,
-    textAlign: 'left'
-  },
-  infoText: {
-    fontSize: 9,
-    color: '#333333',
-    marginBottom: 2,
-    textAlign: 'left'
-  },
-  infoTextBold: {
-    fontSize: 10,
-    fontWeight: 500,
-    color: '#000000',
-    marginBottom: 2,
-    textAlign: 'left'
-  },
-  infoBadge: {
-    alignSelf: 'flex-start',
-    fontSize: 8,
-    fontWeight: 700,
-    color: '#000000',
-    borderWidth: 1,
-    borderColor: '#000000',
-    borderRadius: 999,
-    paddingVertical: 2,
-    paddingHorizontal: 6,
-    marginBottom: 4
-  },
-  table: {
-    marginBottom: 24,
-    borderTopWidth: 1,
-    borderTopColor: '#000000',
-    paddingTop: 4
-  },
-  tableHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderBottomWidth: 1,
-    borderBottomColor: '#000000',
-    paddingVertical: 6,
-    marginBottom: 2
-  },
-  tableHeaderText: {
-    fontSize: 10,
-    fontWeight: 700,
-    color: '#000000'
-  },
-  tableRow: {
-    flexDirection: 'row',
-    paddingVertical: 4
-  },
-  tableRowBorder: {
-    borderBottomWidth: 1,
-    borderBottomColor: '#cccccc'
-  },
-  tableCol1: {
-    width: '70%',
-    textAlign: 'left'
-  },
-  tableCol2: {
-    width: '30%',
-    textAlign: 'right'
-  },
-  itemName: {
-    fontSize: 10,
-    color: '#000000',
-    textAlign: 'left'
-  },
-  tableText: {
-    fontSize: 10,
-    color: '#000000'
-  },
-  summarySection: {
-    marginTop: 32,
-    alignItems: 'flex-end'
-  },
-  summaryTable: {
-    minWidth: 240,
-    borderTopWidth: 1,
-    borderTopColor: '#000000',
-    paddingTop: 12
-  },
-  summaryRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    flexWrap: 'nowrap',
-    paddingBottom: 10
-  },
-  summaryLabel: {
-    fontSize: 10,
-    color: '#000000',
-    marginRight: 32,
-    flexShrink: 0
-  },
-  summaryValue: {
-    fontSize: 10,
-    color: '#000000',
-    textAlign: 'right',
-    flexShrink: 0
-  },
-  totalRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingTop: 10,
-    borderTopWidth: 2,
-    borderTopColor: '#000000'
-  },
-  totalLabel: {
-    fontSize: 12,
-    fontWeight: 700,
-    color: '#000000',
-    marginRight: 32,
-    flexShrink: 0
-  },
-  totalValue: {
-    fontSize: 14,
-    fontWeight: 700,
-    color: '#000000',
-    textAlign: 'right',
-    flexShrink: 0
-  },
-  statusBadge: {
-    fontSize: 10,
-    fontWeight: 700,
-    color: '#000000',
-    marginBottom: 4,
-    textAlign: 'left'
-  },
-  totalAmount: {
-    fontSize: 14,
-    fontWeight: 700,
-    color: '#000000',
-    marginTop: 4,
-    textAlign: 'left'
-  }
-});
+function createStyles(isRtl: boolean) {
+  const dir = isRtl ? 'rtl' : 'ltr';
+  const startAlign = isRtl ? ('right' as const) : ('left' as const);
+  const endAlign = isRtl ? ('left' as const) : ('right' as const);
+  const flexStart = isRtl ? ('flex-end' as const) : ('flex-start' as const);
+  const flexEnd = isRtl ? ('flex-start' as const) : ('flex-end' as const);
+  const rowDirection = isRtl ? ('row-reverse' as const) : ('row' as const);
+
+  return StyleSheet.create({
+    page: {
+      fontFamily: 'Tajawal',
+      fontSize: 10,
+      padding: 40,
+      backgroundColor: '#ffffff',
+      color: '#000000',
+      direction: dir
+    },
+    header: {
+      flexDirection: rowDirection,
+      alignItems: 'center',
+      marginBottom: 16
+    },
+    headerStart: {
+      flex: 1,
+      alignItems: flexStart
+    },
+    headerCenter: {
+      alignItems: 'center',
+      paddingHorizontal: 16,
+      maxWidth: 200,
+      overflow: 'hidden'
+    },
+    headerEnd: {
+      flex: 1,
+      alignItems: flexEnd
+    },
+    clinicName: {
+      fontSize: 16,
+      fontWeight: 700,
+      color: '#000000',
+      textAlign: 'center'
+    },
+    logoImage: {
+      width: CLINIC_LOGO_SIZE,
+      height: CLINIC_LOGO_SIZE,
+      objectFit: 'cover',
+      marginBottom: 4
+    },
+    headerLabel: {
+      fontSize: 9,
+      color: '#666666',
+      textAlign: startAlign
+    },
+    headerValue: {
+      fontSize: 11,
+      color: '#000000',
+      marginTop: 2,
+      textAlign: startAlign
+    },
+    divider: {
+      height: 3,
+      backgroundColor: '#000000',
+      marginBottom: 24
+    },
+    infoSection: {
+      flexDirection: rowDirection,
+      justifyContent: 'space-between',
+      marginBottom: 24
+    },
+    infoColumn: {
+      width: '32%',
+      ...(isRtl ? { paddingRight: 16 } : { paddingLeft: 16 })
+    },
+    infoColumnBorder: {
+      ...(isRtl
+        ? { borderRightWidth: 1, borderRightColor: '#cccccc', paddingRight: 16 }
+        : { borderLeftWidth: 1, borderLeftColor: '#cccccc', paddingLeft: 16 })
+    },
+    infoLabel: {
+      fontSize: 10,
+      fontWeight: 700,
+      color: '#000000',
+      marginBottom: 8,
+      textAlign: startAlign
+    },
+    infoText: {
+      fontSize: 9,
+      color: '#333333',
+      marginBottom: 2,
+      textAlign: startAlign
+    },
+    infoTextBold: {
+      fontSize: 10,
+      fontWeight: 500,
+      color: '#000000',
+      marginBottom: 2,
+      textAlign: startAlign
+    },
+    infoBadge: {
+      alignSelf: flexStart,
+      fontSize: 8,
+      fontWeight: 700,
+      color: '#000000',
+      borderWidth: 1,
+      borderColor: '#000000',
+      borderRadius: 999,
+      paddingVertical: 2,
+      paddingHorizontal: 6,
+      marginBottom: 4
+    },
+    table: {
+      marginBottom: 24,
+      borderTopWidth: 1,
+      borderTopColor: '#000000',
+      paddingTop: 4
+    },
+    tableHeader: {
+      flexDirection: rowDirection,
+      alignItems: 'center',
+      borderBottomWidth: 1,
+      borderBottomColor: '#000000',
+      paddingVertical: 6,
+      marginBottom: 2
+    },
+    tableHeaderText: {
+      fontSize: 10,
+      fontWeight: 700,
+      color: '#000000'
+    },
+    tableRow: {
+      flexDirection: rowDirection,
+      paddingVertical: 4
+    },
+    tableRowBorder: {
+      borderBottomWidth: 1,
+      borderBottomColor: '#cccccc'
+    },
+    tableCol1: {
+      width: '70%',
+      textAlign: startAlign
+    },
+    tableCol2: {
+      width: '30%',
+      textAlign: endAlign
+    },
+    itemName: {
+      fontSize: 10,
+      color: '#000000',
+      textAlign: startAlign
+    },
+    tableText: {
+      fontSize: 10,
+      color: '#000000'
+    },
+    summarySection: {
+      marginTop: 32,
+      alignItems: flexEnd
+    },
+    summaryTable: {
+      minWidth: 240,
+      borderTopWidth: 1,
+      borderTopColor: '#000000',
+      paddingTop: 12
+    },
+    summaryRow: {
+      flexDirection: rowDirection,
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      flexWrap: 'nowrap',
+      paddingBottom: 10
+    },
+    summaryLabel: {
+      fontSize: 10,
+      color: '#000000',
+      ...(isRtl ? { marginLeft: 32 } : { marginRight: 32 }),
+      flexShrink: 0
+    },
+    summaryValue: {
+      fontSize: 10,
+      color: '#000000',
+      textAlign: endAlign,
+      flexShrink: 0
+    },
+    totalRow: {
+      flexDirection: rowDirection,
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      paddingTop: 10,
+      borderTopWidth: 2,
+      borderTopColor: '#000000'
+    },
+    totalLabel: {
+      fontSize: 12,
+      fontWeight: 700,
+      color: '#000000',
+      ...(isRtl ? { marginLeft: 32 } : { marginRight: 32 }),
+      flexShrink: 0
+    },
+    totalValue: {
+      fontSize: 14,
+      fontWeight: 700,
+      color: '#000000',
+      textAlign: endAlign,
+      flexShrink: 0
+    },
+    statusBadge: {
+      fontSize: 10,
+      fontWeight: 700,
+      color: '#000000',
+      marginBottom: 4,
+      textAlign: startAlign
+    },
+    totalAmount: {
+      fontSize: 14,
+      fontWeight: 700,
+      color: '#000000',
+      marginTop: 4,
+      textAlign: startAlign
+    }
+  });
+}
 
 function formatInvoiceDate(language: string, date: Date): string {
   return formatDateLong(language, date);
@@ -324,12 +352,16 @@ interface InvoicePDFProps {
 
 export function InvoicePDF(props: InvoicePDFProps) {
   const paidAmount = props.data.paidAmount ?? 0;
+  const isRtl = RTL_LANGUAGES.includes(
+    props.data.language as (typeof RTL_LANGUAGES)[number]
+  );
+  const styles = createStyles(isRtl);
 
   return (
     <Document>
       <Page size="A4" style={styles.page}>
         <View style={styles.header}>
-          <View style={styles.headerLeft}>
+          <View style={styles.headerStart}>
             <Text style={styles.headerLabel}>
               {props.data.labels.invoiceNumber}
             </Text>
@@ -346,7 +378,7 @@ export function InvoicePDF(props: InvoicePDFProps) {
               </Text>
             )}
           </View>
-          <View style={styles.headerRight}>
+          <View style={styles.headerEnd}>
             <Text style={styles.headerLabel}>
               {props.data.labels.issueDate}
             </Text>
@@ -387,7 +419,7 @@ export function InvoicePDF(props: InvoicePDFProps) {
               {props.data.labels.status}: {props.data.statusLabel}
             </Text>
             <Text style={styles.totalAmount}>
-              {formatCurrency(props.data.total)}
+              {formatCurrency(props.data.total, props.data.language, isRtl)}
             </Text>
           </View>
         </View>
@@ -413,7 +445,7 @@ export function InvoicePDF(props: InvoicePDFProps) {
                 {treatment.treatmentName}
               </Text>
               <Text style={[styles.tableText, styles.tableCol2]}>
-                {formatCurrency(treatment.effectivePrice)}
+                {formatCurrency(treatment.effectivePrice, props.data.language, isRtl)}
               </Text>
             </View>
           ))}
@@ -425,27 +457,27 @@ export function InvoicePDF(props: InvoicePDFProps) {
                 {props.data.labels.subtotal}
               </Text>
               <Text style={styles.summaryValue}>
-                {formatCurrency(props.data.subtotal)}
+                {formatCurrency(props.data.subtotal, props.data.language, isRtl)}
               </Text>
             </View>
             {props.data.tax > 0 ? (
               <View style={styles.summaryRow}>
                 <Text style={styles.summaryLabel}>{props.data.labels.tax}</Text>
                 <Text style={styles.summaryValue}>
-                  {formatCurrency(props.data.tax)}
+                  {formatCurrency(props.data.tax, props.data.language, isRtl)}
                 </Text>
               </View>
             ) : null}
             <View style={styles.summaryRow}>
               <Text style={styles.summaryLabel}>{props.data.labels.paid}</Text>
               <Text style={styles.summaryValue}>
-                {formatCurrency(paidAmount)}
+                {formatCurrency(paidAmount, props.data.language, isRtl)}
               </Text>
             </View>
             <View style={styles.totalRow}>
               <Text style={styles.totalLabel}>{props.data.labels.total}</Text>
               <Text style={styles.totalValue}>
-                {formatCurrency(props.data.total)}
+                {formatCurrency(props.data.total, props.data.language, isRtl)}
               </Text>
             </View>
           </View>

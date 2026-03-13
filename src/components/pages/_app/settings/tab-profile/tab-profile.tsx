@@ -100,7 +100,6 @@ export function TabProfile() {
           label: passwordActionLabel,
           onClick: profile.handleOpenPasswordDialog,
           disabled: profile.isPasswordStatusLoading,
-          loading: profile.isSendingPasswordOtp,
           variant: profile.hasPassword ? 'outline' : 'primary'
         }}
       />

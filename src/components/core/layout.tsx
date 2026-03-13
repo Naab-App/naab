@@ -27,8 +27,7 @@ export function Layout() {
   return (
     <>
       <Toaster />
-      {!isAuthRoute &&
-        (isLayoutManagersReady ? <DeferredLayoutManagers /> : null)}
+      {isLayoutManagersReady ? <DeferredLayoutManagers /> : null}
     </>
   );
 }

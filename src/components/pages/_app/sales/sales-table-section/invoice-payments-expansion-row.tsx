@@ -1,4 +1,4 @@
-import type { InvoicePayment } from '@/api/invoices/types';
+import type { InvoiceListItem, InvoicePayment } from '@/api/invoices/types';
 import {
   ArrowCounterClockwiseIcon,
   PencilSimpleIcon
@@ -14,6 +14,7 @@ interface InvoicePaymentsExpansionRowProps {
   payments?: InvoicePayment[];
   colSpan: number;
   invoiceId: string;
+  invoice?: InvoiceListItem;
 }
 
 export function InvoicePaymentsExpansionRow(
@@ -21,7 +22,8 @@ export function InvoicePaymentsExpansionRow(
 ) {
   const expansionRow = useInvoicePaymentsExpansionRow({
     payments: props.payments,
-    invoiceId: props.invoiceId
+    invoiceId: props.invoiceId,
+    invoice: props.invoice
   });
 
   return (
@@ -29,6 +31,7 @@ export function InvoicePaymentsExpansionRow(
       <PaymentHistoryRow
         payments={expansionRow.records}
         colSpan={props.colSpan}
+        onPreviewReceipt={expansionRow.handlePreviewReceipt}
         onRefund={
           expansionRow.canDeletePayment && expansionRow.hasFreshPayments
             ? expansionRow.handleRefundClick

@@ -87,7 +87,13 @@ function getVerifyEmailSearch(
 
 export function guardRoute(routePath: Route): void | Promise<void> {
   if (routePath === '/sign-in') {
-    return performSignInEntryCleanup();
+    const session = getCachedSessionProperties();
+    // Only run cleanup when user is not authenticated (e.g. navigating to sign-in after 401).
+    // Skip when authenticated — they may be prefetching for logout; we must not log them out.
+    if (!session?.isAuthenticated) {
+      return performSignInEntryCleanup();
+    }
+    return;
   }
 
   if (isLoggingOut()) return;

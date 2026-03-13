@@ -25,10 +25,9 @@ const RESEND_COOLDOWN_MS = 60_000;
 interface UsePasswordDialogOptions {
   email: string;
   hasPassword: boolean;
-  skipInitialOtp?: boolean;
 }
 
-export type PasswordDialogStep = 'verify' | 'password';
+export type PasswordDialogStep = 'password' | 'verify';
 export type PasswordDialogHook = ReturnType<typeof usePasswordDialog>;
 
 function isOtpStepError(error: unknown) {
@@ -50,16 +49,13 @@ export function usePasswordDialog(options: UsePasswordDialogOptions) {
   const { t } = useTranslation();
   const email = options.email;
   const hasPassword = options.hasPassword;
-  const skipInitialOtp = options.skipInitialOtp ?? false;
   const queryClient = useQueryClient();
   const [isOpen, setIsOpen] = useState(false);
-  const [step, setStep] = useState<PasswordDialogStep>('verify');
+  const [step, setStep] = useState<PasswordDialogStep>('password');
   const [isSendingCode, setIsSendingCode] = useState(false);
-  const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
   const [isSubmittingPassword, setIsSubmittingPassword] = useState(false);
   const [resendAvailableAt, setResendAvailableAt] = useState<Date | null>(null);
-  const [verifiedOtp, setVerifiedOtp] = useState<string | null>(null);
-  const hasSentInitialOtpRef = useRef(false);
+  const pendingPasswordRef = useRef<string | null>(null);
   const otpInputRef = useRef<HTMLInputElement | null>(null);
   const passwordInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -87,7 +83,7 @@ export function usePasswordDialog(options: UsePasswordDialogOptions) {
 
   const code = useWatch({ control: otpForm.control, name: 'code' }) ?? '';
   const isOtpComplete = code.length === EMAIL_OTP_LENGTH;
-  const isBusy = isSendingCode || isVerifyingOtp || isSubmittingPassword;
+  const isBusy = isSendingCode || isSubmittingPassword;
   const isResendCooldownActive = Boolean(resendAvailableAt);
 
   const sendOtp = useCallback(async () => {
@@ -120,34 +116,17 @@ export function usePasswordDialog(options: UsePasswordDialogOptions) {
 
   useEffect(() => {
     if (!isOpen) {
-      hasSentInitialOtpRef.current = false;
-
       return;
     }
 
-    setStep('verify');
+    setStep('password');
     otpForm.reset({ code: '' });
     passwordForm.reset({ password: '', confirmPassword: '' });
     setResendAvailableAt(null);
-    setVerifiedOtp(null);
+    pendingPasswordRef.current = null;
     setIsSendingCode(false);
-    setIsVerifyingOtp(false);
     setIsSubmittingPassword(false);
-
-    if (!email || hasSentInitialOtpRef.current) {
-      return;
-    }
-    hasSentInitialOtpRef.current = true;
-    if (skipInitialOtp) {
-      setResendAvailableAt(new Date(Date.now() + RESEND_COOLDOWN_MS));
-
-      return;
-    }
-    const sendInitialOtp = async () => {
-      await sendOtp();
-    };
-    sendInitialOtp();
-  }, [email, isOpen, otpForm, passwordForm, sendOtp, skipInitialOtp]);
+  }, [isOpen, otpForm, passwordForm]);
 
   useEffect(() => {
     if (!resendAvailableAt) {
@@ -169,18 +148,7 @@ export function usePasswordDialog(options: UsePasswordDialogOptions) {
   }, [resendAvailableAt]);
 
   useEffect(() => {
-    if (step !== 'password' || !canAutoFocus()) {
-      return;
-    }
-    const timeoutId = setTimeout(() => {
-      passwordInputRef.current?.focus();
-    }, 100);
-
-    return () => clearTimeout(timeoutId);
-  }, [step]);
-
-  useEffect(() => {
-    if (isVerifyingOtp || step !== 'verify' || !canAutoFocus()) {
+    if (isSendingCode || step !== 'verify' || !canAutoFocus()) {
       return;
     }
     const handleClick = () => {
@@ -191,7 +159,7 @@ export function usePasswordDialog(options: UsePasswordDialogOptions) {
     return () => {
       document.removeEventListener('click', handleClick);
     };
-  }, [isVerifyingOtp, step]);
+  }, [isSendingCode, step]);
 
   const openDialog = useCallback(() => {
     setIsOpen(true);
@@ -201,60 +169,43 @@ export function usePasswordDialog(options: UsePasswordDialogOptions) {
     setIsOpen(false);
   }, []);
 
-  const verifyOtp = useCallback(
-    async (otp: string) => {
-      if (!email) {
-        return;
-      }
-      setIsVerifyingOtp(true);
-      try {
-        const response = await authClient.emailOtp.checkVerificationOtp({
-          email,
-          otp,
-          type: 'forget-password'
-        });
-        if (response.error) {
-          handleFormApiError(response.error, otpForm, {
-            code: 'code',
-            otp: 'code'
-          });
+  const proceedToOtpStep = useCallback(async () => {
+    const sent = await sendOtp();
+    if (sent) {
+      otpForm.reset({ code: '' });
+      setStep('verify');
+    }
+  }, [sendOtp, otpForm]);
 
-          return;
-        }
-        setVerifiedOtp(otp);
-        setStep('password');
-      } catch (error) {
-        handleFormApiError(error, otpForm, {
-          code: 'code',
-          otp: 'code'
-        });
-      } finally {
-        setIsVerifyingOtp(false);
-      }
-    },
-    [email, otpForm]
-  );
-
-  const onOtpSubmit = otpForm.handleSubmit(async (values) => {
-    await verifyOtp(values.code);
+  const onPasswordSubmit = passwordForm.handleSubmit(async (values) => {
+    pendingPasswordRef.current = values.password;
+    await proceedToOtpStep();
   });
 
-  const submitPassword = useCallback(
-    async (newPassword: string) => {
-      if (!email || !verifiedOtp) {
+  const goBackToPassword = useCallback(() => {
+    if (isBusy) {
+      return;
+    }
+    otpForm.reset({ code: '' });
+    setResendAvailableAt(null);
+    setStep('password');
+  }, [isBusy, otpForm]);
+
+  const submitWithOtp = useCallback(
+    async (otp: string) => {
+      const pendingPassword = pendingPasswordRef.current;
+      if (!email || !pendingPassword) {
         return;
       }
       setIsSubmittingPassword(true);
       try {
         const response = await authClient.emailOtp.resetPassword({
           email,
-          otp: verifiedOtp,
-          password: newPassword
+          otp,
+          password: pendingPassword
         });
         if (response.error) {
           if (isOtpStepError(response.error)) {
-            setStep('verify');
-            setVerifiedOtp(null);
             otpForm.setValue('code', '');
             handleFormApiError(response.error, otpForm, {
               code: 'code',
@@ -264,6 +215,8 @@ export function usePasswordDialog(options: UsePasswordDialogOptions) {
             return;
           }
           handleFormApiError(response.error, passwordForm);
+          setStep('password');
+          pendingPasswordRef.current = null;
 
           return;
         }
@@ -283,8 +236,6 @@ export function usePasswordDialog(options: UsePasswordDialogOptions) {
         closeDialog();
       } catch (error) {
         if (isOtpStepError(error)) {
-          setStep('verify');
-          setVerifiedOtp(null);
           otpForm.setValue('code', '');
           handleFormApiError(error, otpForm, {
             code: 'code',
@@ -294,24 +245,17 @@ export function usePasswordDialog(options: UsePasswordDialogOptions) {
           return;
         }
         handleFormApiError(error, passwordForm);
+        setStep('password');
+        pendingPasswordRef.current = null;
       } finally {
         setIsSubmittingPassword(false);
       }
     },
-    [
-      email,
-      hasPassword,
-      closeDialog,
-      otpForm,
-      passwordForm,
-      queryClient,
-      t,
-      verifiedOtp
-    ]
+    [email, hasPassword, closeDialog, otpForm, passwordForm, queryClient, t]
   );
 
-  const onPasswordSubmit = passwordForm.handleSubmit(async (values) => {
-    await submitPassword(values.password);
+  const onOtpSubmit = otpForm.handleSubmit(async (values) => {
+    await submitWithOtp(values.code);
   });
 
   const onResend = useCallback(async () => {
@@ -333,7 +277,6 @@ export function usePasswordDialog(options: UsePasswordDialogOptions) {
     otpInputRef,
     passwordInputRef,
     isSendingCode,
-    isVerifyingOtp,
     isSubmittingPassword,
     isOtpComplete,
     otpLength: EMAIL_OTP_LENGTH,
@@ -344,6 +287,7 @@ export function usePasswordDialog(options: UsePasswordDialogOptions) {
     onOtpSubmit,
     onPasswordSubmit,
     onResend,
+    goBackToPassword,
     handleClose
   };
 }

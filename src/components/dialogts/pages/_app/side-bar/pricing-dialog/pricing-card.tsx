@@ -1,6 +1,4 @@
-import { useState } from 'react';
-import { CaretDownIcon, StarIcon } from '@phosphor-icons/react';
-import { AnimatePresence, motion } from 'motion/react';
+import { StarIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import { PricingFeature } from '@/components/dialogts/pages/_app/side-bar/pricing-dialog/pricing-feature';
@@ -21,7 +19,6 @@ interface PricingCardProps {
 
 export function PricingCard(props: PricingCardProps) {
   const { t } = useTranslation();
-  const [showFeatures, setShowFeatures] = useState(false);
   const handleClick = () => {
     if (!isCurrentPlan) {
       openWhatsApp();
@@ -95,54 +92,6 @@ export function PricingCard(props: PricingCardProps) {
         <p className="text-sm text-text-secondary mt-2 line-clamp-2">
           {t(props.plan.descriptionKey)}
         </p>
-        <Button
-          variant="link"
-          size="link"
-          className="text-xs text-text-tertiary hover:text-text-secondary gap-1 mt-3"
-          onClick={() => setShowFeatures(!showFeatures)}
-        >
-          <motion.span
-            animate={{ rotate: showFeatures ? 180 : 0 }}
-            transition={{ duration: 0.2 }}
-            className="flex items-center"
-          >
-            <CaretDownIcon className="size-3.5" />
-          </motion.span>
-          {showFeatures
-            ? t('pricingDialog.hideFeatures')
-            : t('pricingDialog.showFeatures')}
-        </Button>
-        <AnimatePresence initial={false}>
-          {showFeatures && (
-            <motion.div
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 'auto', opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.2, ease: 'easeInOut' }}
-              className="overflow-hidden"
-            >
-              <div className="mt-3 pt-3 border-t border-border-default">
-                {props.plan.featuresHeaderKey && (
-                  <h3 className="font-medium text-sm text-text-primary mb-2">
-                    {t(props.plan.featuresHeaderKey)}
-                  </h3>
-                )}
-                <ul className="flex flex-col gap-2">
-                  {props.plan.features.map((feature) => (
-                    <PricingFeature
-                      key={feature.textKey}
-                      pricingFeature={{
-                        textKey: feature.textKey,
-                        hasTooltip: feature.hasTooltip,
-                        compact: true
-                      }}
-                    />
-                  ))}
-                </ul>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
       </div>
     );
   }

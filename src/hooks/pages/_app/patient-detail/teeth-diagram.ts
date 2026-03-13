@@ -17,6 +17,7 @@ import { useDebounce } from '@/hooks/common/use-debounce';
 import { usePermissions } from '@/hooks/common/use-permissions';
 import { useSession } from '@/hooks/common/use-session';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
+import { usePendingAddVisitStore } from '@/stores/pending-add-visit';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { parseNumeric } from '@/utils/common/currency';
 
@@ -345,6 +346,10 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
   const defaultBranchId = useMemo(
     () => branchOptions[0]?.id ?? null,
     [branchOptions]
+  );
+
+  const consumePendingAddVisit = usePendingAddVisitStore(
+    (state) => state.consumePending
   );
 
   const visitsQuery = api.visits.hooks.useGetVisits(
@@ -1086,8 +1091,21 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     }));
     setSelectedVisitId(tempId);
 
-    return { scheduledAt, endTime };
+    return { tempId, scheduledAt, endTime };
   }, [patientId, defaultBranchId, defaultDentistId, useVisits]);
+
+  useEffect(() => {
+    if (!defaultBranchId || !defaultDentistId) return;
+    if (consumePendingAddVisit(patientId)) {
+      handleCreateVisit();
+    }
+  }, [
+    consumePendingAddVisit,
+    defaultBranchId,
+    defaultDentistId,
+    handleCreateVisit,
+    patientId
+  ]);
 
   const handleSetPriceOverride = useCallback(
     (treatmentId: string, price: number | null) => {

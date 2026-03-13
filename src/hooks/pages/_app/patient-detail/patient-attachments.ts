@@ -4,11 +4,7 @@ import type { PatientAttachment as ApiPatientAttachment } from '@/api/patient-at
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
-import {
-  isPdfFile,
-  openPdfPreviewWindow,
-  previewPdfUrlInNewTab
-} from '@/utils/common/pdf-preview';
+import { isPdfFile, printPdfFromUrl } from '@/utils/common/pdf-preview';
 
 export type AttachmentType =
   | 'image'
@@ -102,10 +98,8 @@ export function usePatientAttachments(options: UsePatientAttachmentsOptions) {
   const handlePreviewPdf = async (attachment: PatientAttachment) => {
     if (!attachment.url || !isPdfAttachment(attachment)) return;
 
-    const previewWindow = openPdfPreviewWindow();
-
     try {
-      await previewPdfUrlInNewTab(attachment.url, previewWindow);
+      await printPdfFromUrl(attachment.url);
     } catch {
       toast.error(t('patientDetail.attachments.previewFailed'));
     }

@@ -532,7 +532,7 @@ export function useCommandPalette() {
   }, [currentLevel, close, router]);
 
   const augmentedRootGroups = useMemo<CommandPaletteGroup[]>(() => {
-    if (!isPermissionsReady) {
+    if (!isPermissionsReady && false) {
       return [];
     }
 
@@ -754,7 +754,7 @@ export function useCommandPalette() {
   } | null>(null);
 
   const isWaitingForSearchData =
-    (currentLevel.type === 'root' && !isPermissionsReady) ||
+    (currentLevel.type === 'root' && false) ||
     (currentLevel.type === 'patients' &&
       patientsSearchQuery !== undefined &&
       !patientsSummaryQuery.data &&
@@ -841,6 +841,7 @@ export function useCommandPalette() {
   }, [selectedId, flatItems]);
 
   const hasResults = groups.some((group) => group.items.length > 0);
+  const hasRawResults = rawGroups.some((group) => group.items.length > 0);
   const isResolvingVisibleResults =
     isSearchTransitioning || isFetchingVisibleResults || isWaitingForSearchData;
 
@@ -947,6 +948,7 @@ export function useCommandPalette() {
     setQuery,
     groups,
     hasResults,
+    hasRawResults,
     selectedId,
     setSelectedId,
     onSelectItem,

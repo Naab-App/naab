@@ -90,6 +90,7 @@ export function usePatientDetail(options: UsePatientDetailOptions) {
 
   const [isEditNotesOpen, setIsEditNotesOpen] = useState(false);
   const [isFullScreen, setIsFullScreen] = useState(false);
+  const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
 
   const patientQuery = api.patients.hooks.useGetPatient(patientId);
 
@@ -224,6 +225,8 @@ export function usePatientDetail(options: UsePatientDetailOptions) {
     closeEditNotesDialog,
     isFullScreen,
     toggleFullScreen,
+    isUploadDialogOpen,
+    setIsUploadDialogOpen,
     deletePatient: handleDeletePatient,
     isDeletingPatient: deletePatientMutation.isPending
   };

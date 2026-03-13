@@ -187,7 +187,6 @@ export function onErrorClinic(
 export function onSettledClinic(queryClient: QueryClient): void {
   queryClient.invalidateQueries({ queryKey: clinicsKeys.all });
   queryClient.invalidateQueries({ queryKey: clinicsKeys.active });
-  queryClient.invalidateQueries({ queryKey: auth.keys.getSession });
 }
 
 export interface InvitationOptimisticContext {
@@ -349,17 +348,20 @@ export function onSettledAcceptClinicInvitation(
 ): void {
   onSettledInvitation(queryClient);
   onSettledClinic(queryClient);
+  queryClient.invalidateQueries({ queryKey: auth.keys.getSession });
 }
 
 export function onSettledLeaveClinic(queryClient: QueryClient): void {
   onSettledInvitation(queryClient);
   onSettledMember(queryClient);
   onSettledClinic(queryClient);
+  queryClient.invalidateQueries({ queryKey: auth.keys.getSession });
 }
 
 export function onSettledConfirmTransfer(queryClient: QueryClient): void {
   onSettledClinic(queryClient);
   queryClient.invalidateQueries({ queryKey: clinicsKeys.activeMemberRole });
+  queryClient.invalidateQueries({ queryKey: auth.keys.getSession });
 }
 
 export async function onMutateStaffAction(
