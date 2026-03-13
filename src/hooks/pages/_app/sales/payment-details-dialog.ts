@@ -3,7 +3,7 @@ import { api } from '@/api';
 import type { InvoiceListItem } from '@/api/invoices/types';
 import { useQueryClient } from '@tanstack/react-query';
 import { parseNumeric } from '@/utils/common/currency';
-import { downloadInvoice } from '@/utils/pages/sales';
+import { previewPaymentReceipt } from '@/utils/pages/sales';
 
 export type UsePaymentDetailsDialogHook = ReturnType<
   typeof usePaymentDetailsDialog
@@ -84,9 +84,12 @@ export function usePaymentDetailsDialog() {
 
     setIsPrinting(true);
     try {
-      await downloadInvoice(invoiceSnapshot, queryClient);
+      await previewPaymentReceipt({
+        invoice: invoiceSnapshot,
+        queryClient
+      });
     } catch (error) {
-      console.error('Failed to generate invoice PDF:', error);
+      console.error('Failed to preview payment receipt PDF:', error);
     } finally {
       setIsPrinting(false);
     }

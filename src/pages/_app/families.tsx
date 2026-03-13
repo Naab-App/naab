@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { api } from '@/api';
 import type { GetFamiliesQueryParams } from '@/api/families/types';
 import type { FamilyTabFilter } from '@/schemas/routes/_app/families';
+import { keepPreviousData } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { FamiliesTable } from '@/components/pages/_app/families/families-table';
 import { PERMISSIONS } from '@/constants/core/permissions';
@@ -13,7 +14,9 @@ import { useFamilies } from '@/hooks/pages/_app/families';
 import { useFamilyFilterFields } from '@/hooks/pages/_app/families/filter-fields';
 
 const COLUMN_SORT_MAPPING: ColumnSortMapping = {
-  name: 'name'
+  name: 'name',
+  headPatientName: 'headPatientName',
+  memberCount: 'memberCount'
 };
 
 const DEFAULT_TAB_FILTER: FamilyTabFilter = 'all';
@@ -84,7 +87,8 @@ export function FamiliesPage() {
   ]);
 
   const familiesQuery = api.families.hooks.useGetFamilies(queryParams, {
-    enabled: canReadFamilies
+    enabled: canReadFamilies,
+    placeholderData: keepPreviousData
   });
 
   const handleTabFilterChange = useCallback(

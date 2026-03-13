@@ -16,8 +16,8 @@ import {
   onMutateCreatePatient,
   onMutateUpdatePatient,
   onSettledPatient,
-  setPatientFromResponse,
-  setPatientCreatedFromResponse
+  setPatientCreatedFromResponse,
+  setPatientFromResponse
 } from './cache-utils';
 import { keys } from './keys';
 import { queryOptions } from './query-options';

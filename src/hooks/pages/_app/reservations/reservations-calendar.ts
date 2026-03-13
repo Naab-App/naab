@@ -75,7 +75,7 @@ function transformVisitToCalendarEvent(
   isReadOnly = false
 ): CalendarEvent {
   const patientName = visit.title ?? 'Unknown Patient';
-  const late = isVisitLate(visit.status);
+  const late = isVisitLate(visit.lateByMinutes);
   const startDate = visit.scheduledAt ?? new Date().toISOString();
   const endDate =
     visit.endTime ??
@@ -105,6 +105,7 @@ function transformVisitToCalendarEvent(
     isReadOnly,
     readOnlyReasons: [],
     isLate: late,
+    lateByMinutes: visit.lateByMinutes ?? null,
     status: visit.status
   };
 }
@@ -145,6 +146,8 @@ export function useReservationsCalendar() {
   });
   const navigate = useNavigate();
   const updateVisit = api.visits.hooks.useUpdateVisit();
+  const checkInVisit = api.visits.hooks.useCheckInVisit();
+  const markVisitNoShow = api.visits.hooks.useMarkVisitNoShow();
   const deleteVisit = api.visits.hooks.useDeleteVisit({
     onError: (error) => {
       toast.error(getApiErrorMessage(error));
@@ -492,42 +495,54 @@ export function useReservationsCalendar() {
       if (!event.visitId) return;
       if (!event.patientId) return;
 
-      updateVisit.mutate({
-        visitId: String(event.visitId),
-        body: { status: 'in_progress' },
-        patientId: event.patientId
-      });
+      checkInVisit.mutate(
+        { visitId: String(event.visitId), patientId: event.patientId },
+        {
+          onSuccess: () => {
+            toast.success(t('reservations.checkInToast.success'));
+          }
+        }
+      );
     },
-    [canInteractWithDentist, updateVisit]
+    [canInteractWithDentist, checkInVisit, t]
   );
 
-  const handleEventStatusToggle = useCallback(
+  const handleEventAccept = useCallback(
     (event: CalendarEvent) => {
       if (event.isReadOnly) return;
       if (!canInteractWithDentist(event.dentistId)) return;
       if (!event.visitId) return;
       if (!event.patientId) return;
 
-      const isLate = event.status === 'late';
-      const newStatus = isLate ? 'completed' : 'late';
-
-      updateVisit.mutate(
-        {
-          visitId: String(event.visitId),
-          body: { status: newStatus },
-          patientId: event.patientId
-        },
+      checkInVisit.mutate(
+        { visitId: String(event.visitId), patientId: event.patientId },
         {
           onSuccess: () => {
-            const messageKey = isLate
-              ? 'reservations.completeToast.success'
-              : 'reservations.lateToast.success';
-            toast.success(t(messageKey));
+            toast.success(t('reservations.checkInToast.success'));
           }
         }
       );
     },
-    [canInteractWithDentist, updateVisit, t]
+    [canInteractWithDentist, checkInVisit, t]
+  );
+
+  const handleEventReject = useCallback(
+    (event: CalendarEvent) => {
+      if (event.isReadOnly) return;
+      if (!canInteractWithDentist(event.dentistId)) return;
+      if (!event.visitId) return;
+      if (!event.patientId) return;
+
+      markVisitNoShow.mutate(
+        { visitId: String(event.visitId), patientId: event.patientId },
+        {
+          onSuccess: () => {
+            toast.success(t('reservations.noShowToast.success'));
+          }
+        }
+      );
+    },
+    [canInteractWithDentist, markVisitNoShow, t]
   );
 
   const handleShowDetails = useCallback(
@@ -599,9 +614,8 @@ export function useReservationsCalendar() {
       : undefined,
     handleEventPress: canUpdateVisit ? handleEventPress : undefined,
     handleEventConfirm: canUpdateVisit ? handleEventConfirm : undefined,
-    handleEventStatusToggle: canUpdateVisit
-      ? handleEventStatusToggle
-      : undefined,
+    handleEventAccept: canUpdateVisit ? handleEventAccept : undefined,
+    handleEventReject: canUpdateVisit ? handleEventReject : undefined,
     handleShowDetails: handleShowDetails,
     handleViewPatientPress: hasPermission(PERMISSIONS.PATIENTS_READ)
       ? handleViewPatientPress

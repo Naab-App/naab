@@ -20,7 +20,7 @@ export function AttachmentsSection(props: AttachmentsSectionProps) {
     canDelete,
     selectedImage,
     imageDialogOpen,
-    handleImageClick,
+    handleAttachmentClick,
     handleDialogClose,
     isStorageFull,
     storageMessage,
@@ -38,7 +38,7 @@ export function AttachmentsSection(props: AttachmentsSectionProps) {
           attachments={props.patientAttachments.attachments}
           patientAttachments={props.patientAttachments}
           language={i18n.language}
-          onImageClick={handleImageClick}
+          onAttachmentClick={handleAttachmentClick}
           canDelete={canDelete}
         />
       ) : (

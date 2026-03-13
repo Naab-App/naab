@@ -61,11 +61,15 @@ export function VisitCard(props: VisitCardProps) {
   const showInvoiceSection =
     props.visit.status === 'completed' && !!props.visit.invoiceId;
 
+  const effectiveDisplayStatus =
+    props.visit.isLate && props.visit.displayStatus === 'in_progress'
+      ? 'late'
+      : props.visit.displayStatus;
   const statusStyle =
-    STATUS_STYLES[props.visit.displayStatus] ?? DEFAULT_STATUS_STYLE;
+    STATUS_STYLES[effectiveDisplayStatus] ?? DEFAULT_STATUS_STYLE;
   const statusLabel = t(
-    `teethDiagram.visitStatus.${props.visit.displayStatus}`,
-    props.visit.displayStatus
+    `teethDiagram.visitStatus.${effectiveDisplayStatus}`,
+    effectiveDisplayStatus
   );
 
   return (

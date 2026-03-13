@@ -11,8 +11,8 @@ import {
   onMutateDeleteSavedFilter,
   onMutateUpdateSavedFilter,
   onSettledSavedFilter,
-  setSavedFilterFromResponse,
-  setCreatedSavedFilterIdFromResponse
+  setCreatedSavedFilterIdFromResponse,
+  setSavedFilterFromResponse
 } from './cache-utils';
 import { savedFiltersKeys } from './keys';
 import { functions } from './requests';

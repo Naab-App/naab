@@ -8,6 +8,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { canAutoFocus } from '@/utils/common/can-auto-focus';
 
 export type EditNotesDialogHook = ReturnType<typeof useEditNotesDialog>;
 
@@ -43,6 +44,11 @@ export function useEditNotesDialog(options: EditNotesDialogOptions) {
     if (!options.isOpen) {
       return;
     }
+
+    if (!canAutoFocus()) {
+      return;
+    }
+
     const textarea = notesInputRef.current;
     if (!textarea) {
       return;

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { api } from '@/api';
 import { patientAttachmentsKeys } from '@/api/patient-attachments/keys';
 import { createPatientAttachmentFn } from '@/api/patient-attachments/requests';
@@ -11,6 +11,10 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { getApiErrorMessage } from '@/utils/common/handle-api-error';
+import {
+  PATIENT_ATTACHMENT_ACCEPTED_FILE_TYPES,
+  isPatientAttachmentFile
+} from '@/utils/common/patient-attachment-upload';
 
 const FALLBACK_MAX_FILE_SIZE = 10 * 1024 * 1024;
 
@@ -18,7 +22,22 @@ function getContentType(file: File): string {
   return file.type || 'application/octet-stream';
 }
 
-export type PendingUploadStatus = 'uploading' | 'uploaded' | 'error';
+function getFileExtension(fileName: string): string {
+  const extension = fileName.split('.').pop()?.trim();
+
+  return extension ? extension : 'bin';
+}
+
+function createAttachmentUploadFileName(
+  patientId: string,
+  originalFileName: string
+): string {
+  const extension = getFileExtension(originalFileName);
+
+  return `attachment-${patientId}-${crypto.randomUUID()}.${extension}`;
+}
+
+export type PendingUploadStatus = 'uploading' | 'attached' | 'error';
 
 export interface PendingUpload {
   id: string;
@@ -26,9 +45,17 @@ export interface PendingUpload {
   progress: number;
   status: PendingUploadStatus;
   error?: string;
-  s3Key?: string;
   contentType: string;
   blobUrl: string;
+}
+
+type PatientAttachmentId = PatientAttachmentListResponse['data'][number]['id'];
+
+interface CreateOptimisticAttachmentOptions {
+  file: File;
+  contentType: string;
+  blobUrl: string;
+  s3Key: string;
 }
 
 export type UploadAttachmentsDialogHook = ReturnType<
@@ -42,6 +69,10 @@ interface UploadAttachmentsDialogOptions {
   canUpload?: boolean;
 }
 
+interface FileSelectionOptions {
+  hasDirectories?: boolean;
+}
+
 export function useUploadAttachmentsDialog(
   options: UploadAttachmentsDialogOptions
 ) {
@@ -50,10 +81,11 @@ export function useUploadAttachmentsDialog(
   const canUploadPermission = options.canUpload ?? true;
 
   const [pendingUploads, setPendingUploads] = useState<PendingUpload[]>([]);
-  const [isUploading, setIsUploading] = useState(false);
+  const [activeUploadCount, setActiveUploadCount] = useState(0);
 
   useEffect(() => {
     if (options.isOpen) return;
+    setActiveUploadCount(0);
     setPendingUploads((prev) => {
       prev.forEach((f) => {
         if (f.blobUrl) URL.revokeObjectURL(f.blobUrl);
@@ -65,10 +97,8 @@ export function useUploadAttachmentsDialog(
 
   const { data: uploadConfig } = api.uploads.hooks.useUploadConfig();
   const maxFileSize = uploadConfig?.maxFileSize ?? FALLBACK_MAX_FILE_SIZE;
-
-  const acceptedFileTypes = useMemo(() => {
-    return [];
-  }, []);
+  const acceptedFileTypes = PATIENT_ATTACHMENT_ACCEPTED_FILE_TYPES;
+  const isUploading = activeUploadCount > 0;
 
   const formatMaxSize = useCallback((bytes: number) => {
     const sizeMb = bytes / 1024 / 1024;
@@ -78,6 +108,13 @@ export function useUploadAttachmentsDialog(
 
   const validateFile = useCallback(
     (file: File): { message: string; code: string } | null => {
+      if (!isPatientAttachmentFile(file)) {
+        return {
+          message: t('patientDetail.uploadAttachmentsDialog.invalidFileType'),
+          code: 'INVALID_FILE_TYPE'
+        };
+      }
+
       if (file.size > maxFileSize) {
         return {
           message: t('patientDetail.uploadAttachmentsDialog.fileTooLarge', {
@@ -92,8 +129,96 @@ export function useUploadAttachmentsDialog(
     [formatMaxSize, maxFileSize, t]
   );
 
+  const addOptimisticAttachment = useCallback(
+    async (
+      optimisticAttachment: CreateOptimisticAttachmentOptions
+    ): Promise<PatientAttachmentId> => {
+      await queryClient.cancelQueries({
+        queryKey: patientAttachmentsKeys.list({ patientId: options.patientId })
+      });
+
+      const optimisticId = crypto.randomUUID() as PatientAttachmentId;
+      const now = new Date().toISOString();
+
+      queryClient.setQueryData<PatientAttachmentListResponse>(
+        patientAttachmentsKeys.list({ patientId: options.patientId }),
+        (old) => {
+          if (!old) return old;
+
+          return {
+            ...old,
+            data: [
+              {
+                id: optimisticId,
+                patientId: options.patientId,
+                organizationId: '',
+                key: optimisticAttachment.s3Key,
+                filename: optimisticAttachment.file.name,
+                contentType: optimisticAttachment.contentType,
+                size: optimisticAttachment.file.size,
+                thumbnailKey: null,
+                notes: null,
+                url: optimisticAttachment.blobUrl,
+                thumbnailUrl: optimisticAttachment.blobUrl,
+                createdAt: now,
+                updatedAt: now
+              },
+              ...old.data
+            ],
+            meta: { ...old.meta, total: old.meta.total + 1 }
+          };
+        }
+      );
+
+      return optimisticId;
+    },
+    [options.patientId, queryClient]
+  );
+
+  const removeOptimisticAttachment = useCallback(
+    (optimisticId: PatientAttachmentId) => {
+      queryClient.setQueryData<PatientAttachmentListResponse>(
+        patientAttachmentsKeys.list({ patientId: options.patientId }),
+        (old) => {
+          if (!old) return old;
+
+          return {
+            ...old,
+            data: old.data.filter(
+              (attachment) => attachment.id !== optimisticId
+            ),
+            meta: { ...old.meta, total: Math.max(0, old.meta.total - 1) }
+          };
+        }
+      );
+    },
+    [options.patientId, queryClient]
+  );
+
+  const replaceOptimisticAttachment = useCallback(
+    (
+      optimisticId: PatientAttachmentId,
+      nextAttachment: PatientAttachmentListResponse['data'][number]
+    ) => {
+      queryClient.setQueryData<PatientAttachmentListResponse>(
+        patientAttachmentsKeys.list({ patientId: options.patientId }),
+        (old) => {
+          if (!old) return old;
+
+          return {
+            ...old,
+            data: old.data.map((attachment) =>
+              attachment.id === optimisticId ? nextAttachment : attachment
+            )
+          };
+        }
+      );
+    },
+    [options.patientId, queryClient]
+  );
+
   const uploadFileToS3 = useCallback(
-    async (file: File): Promise<void> => {
+    async (file: File): Promise<boolean> => {
       const fileId = `${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
       const contentType = getContentType(file);
       const blobUrl = URL.createObjectURL(file);
@@ -115,8 +240,10 @@ export function useUploadAttachmentsDialog(
           prev.map((f) => (f.id === fileId ? { ...f, progress: 10 } : f))
         );
 
-        const extension = file.name.split('.').pop() || 'bin';
-        const fileName = `attachment-${options.patientId}-${Date.now()}.${extension}`;
+        const fileName = createAttachmentUploadFileName(
+          options.patientId,
+          file.name
+        );
 
         const presigned = await getPresignedUploadUrlFn({
           category: 'document',
@@ -130,6 +257,31 @@ export function useUploadAttachmentsDialog(
         );
 
         await uploadToPresignedUrlFn(presigned.uploadUrl, file);
+        setPendingUploads((prev) =>
+          prev.map((f) => (f.id === fileId ? { ...f, progress: 80 } : f))
+        );
+
+        const optimisticId = await addOptimisticAttachment({
+          file,
+          contentType,
+          blobUrl,
+          s3Key: presigned.key
+        });
+
+        try {
+          const createdAttachment = await createPatientAttachmentFn({
+            patientId: options.patientId,
+            key: presigned.key,
+            filename: file.name,
+            contentType,
+            size: file.size
+          });
+
+          replaceOptimisticAttachment(optimisticId, createdAttachment);
+        } catch (error) {
+          removeOptimisticAttachment(optimisticId);
+          throw error;
+        }
 
         setPendingUploads((prev) =>
           prev.map((f) =>
@@ -137,12 +289,13 @@ export function useUploadAttachmentsDialog(
               ? {
                   ...f,
                   progress: 100,
-                  status: 'uploaded',
-                  s3Key: presigned.key
+                  status: 'attached'
                 }
               : f
           )
         );
+
+        return true;
       } catch (error) {
         const errorMessage = getApiErrorMessage(error);
 
@@ -151,13 +304,23 @@ export function useUploadAttachmentsDialog(
             f.id === fileId ? { ...f, status: 'error', error: errorMessage } : f
           )
         );
+
+        return false;
       }
     },
-    [options.patientId, t]
+    [
+      addOptimisticAttachment,
+      options.patientId,
+      removeOptimisticAttachment,
+      replaceOptimisticAttachment
+    ]
   );
 
   const handleFilesSelect = useCallback(
-    async (files: FileList | File[]) => {
+    async (
+      files: FileList | File[],
+      selectionOptions?: FileSelectionOptions
+    ) => {
       if (!canUploadPermission) {
         toast.error(t('errors.permissionDenied'));
 
@@ -165,23 +328,52 @@ export function useUploadAttachmentsDialog(
       }
       const fileArray = Array.from(files);
       const validFiles: File[] = [];
+      const errorMessages = new Set<string>();
+      const hasDirectories = selectionOptions?.hasDirectories ?? false;
+
+      if (hasDirectories) {
+        errorMessages.add(
+          t('patientDetail.uploadAttachmentsDialog.folderNotSupported')
+        );
+      }
 
       for (const file of fileArray) {
         const validationError = validateFile(file);
         if (validationError) {
-          toast.error(validationError.message);
+          errorMessages.add(validationError.message);
         } else {
           validFiles.push(file);
         }
       }
 
+      errorMessages.forEach((message) => {
+        toast.error(message);
+      });
+
       if (validFiles.length === 0) return;
 
-      setIsUploading(true);
-      await Promise.all(validFiles.map((file) => uploadFileToS3(file)));
-      setIsUploading(false);
+      setActiveUploadCount((prev) => prev + validFiles.length);
+
+      try {
+        const results = await Promise.all(
+          validFiles.map((file) => uploadFileToS3(file))
+        );
+
+        if (results.some((result) => !result)) {
+          toast.error(t('patientDetail.uploadAttachmentsDialog.attachFailed'));
+        } else {
+          toast.success(
+            t('patientDetail.uploadAttachmentsDialog.uploadSuccess')
+          );
+        }
+      } finally {
+        setActiveUploadCount((prev) => Math.max(0, prev - validFiles.length));
+        await queryClient.invalidateQueries({
+          queryKey: patientAttachmentsKeys.all
+        });
+      }
     },
-    [canUploadPermission, validateFile, uploadFileToS3, t]
+    [canUploadPermission, queryClient, t, uploadFileToS3, validateFile]
   );
 
   const removePendingFile = useCallback((id: string) => {
@@ -194,133 +386,6 @@ export function useUploadAttachmentsDialog(
       return prev.filter((f) => f.id !== id);
     });
   }, []);
-
-  const handleSubmit = useCallback(async () => {
-    if (!canUploadPermission) {
-      toast.error(t('errors.permissionDenied'));
-
-      return;
-    }
-
-    const uploadedFiles = pendingUploads.filter(
-      (f) => f.status === 'uploaded' && f.s3Key
-    );
-    if (uploadedFiles.length === 0) return;
-
-    const blobUrlsToRevoke = uploadedFiles
-      .map((f) => f.blobUrl)
-      .filter(Boolean);
-
-    setPendingUploads([]);
-    options.setOpen(false);
-    toast.success(t('patientDetail.uploadAttachmentsDialog.uploadSuccess'));
-
-    await queryClient.cancelQueries({
-      queryKey: patientAttachmentsKeys.lists(),
-      exact: false
-    });
-
-    const now = new Date().toISOString();
-    const optimisticItems = uploadedFiles.map((upload) => ({
-      id: crypto.randomUUID(),
-      patientId: options.patientId,
-      organizationId: '',
-      key: upload.s3Key!,
-      filename: upload.file.name,
-      contentType: upload.contentType,
-      size: upload.file.size,
-      thumbnailKey: null,
-      notes: null,
-      url: upload.blobUrl,
-      thumbnailUrl: upload.blobUrl,
-      createdAt: now,
-      updatedAt: now
-    }));
-
-    queryClient.setQueriesData<PatientAttachmentListResponse>(
-      { queryKey: patientAttachmentsKeys.lists() },
-      (old) => {
-        if (!old) return old;
-
-        return {
-          ...old,
-          data: [...optimisticItems, ...old.data],
-          meta: { ...old.meta, total: old.meta.total + optimisticItems.length }
-        };
-      }
-    );
-
-    try {
-      const results = await Promise.allSettled(
-        uploadedFiles.map((upload) =>
-          createPatientAttachmentFn({
-            patientId: options.patientId,
-            key: upload.s3Key!,
-            filename: upload.file.name,
-            contentType: upload.contentType,
-            size: upload.file.size
-          })
-        )
-      );
-
-      const createdAttachmentIds = results.flatMap((result, index) => {
-        if (result.status !== 'fulfilled') {
-          return [];
-        }
-        const optimisticItem = optimisticItems[index];
-        if (!optimisticItem) {
-          return [];
-        }
-
-        return [
-          {
-            tempId: optimisticItem.id,
-            serverId: result.value.id
-          }
-        ];
-      });
-
-      if (createdAttachmentIds.length > 0) {
-        const tempToServerId = new Map(
-          createdAttachmentIds.map((item) => [item.tempId, item.serverId])
-        );
-
-        queryClient.setQueriesData<PatientAttachmentListResponse>(
-          { queryKey: patientAttachmentsKeys.lists() },
-          (old) => {
-            if (!old) return old;
-
-            return {
-              ...old,
-              data: old.data.map((attachment) => {
-                const serverId = tempToServerId.get(
-                  attachment.id as `${string}-${string}-${string}-${string}-${string}`
-                );
-                if (!serverId) return attachment;
-
-                return {
-                  ...attachment,
-                  id: serverId as unknown as `${string}-${string}-${string}-${string}-${string}`
-                };
-              })
-            };
-          }
-        );
-      }
-
-      const failedCount = results.filter((r) => r.status === 'rejected').length;
-      if (failedCount > 0) {
-        toast.error(t('patientDetail.uploadAttachmentsDialog.attachFailed'));
-      }
-    } catch {
-      toast.error(t('patientDetail.uploadAttachmentsDialog.attachFailed'));
-    } finally {
-      await queryClient.invalidateQueries({
-        queryKey: patientAttachmentsKeys.all
-      });
-      blobUrlsToRevoke.forEach((url) => URL.revokeObjectURL(url));
-    }
-  }, [canUploadPermission, pendingUploads, options, queryClient, t]);
 
   const handleCancel = useCallback(() => {
     if (isUploading) return;
@@ -338,18 +403,14 @@ export function useUploadAttachmentsDialog(
     [options, handleCancel]
   );
 
-  const uploadedCount = pendingUploads.filter(
-    (f) => f.status === 'uploaded'
+  const attachedCount = pendingUploads.filter(
+    (f) => f.status === 'attached'
   ).length;
-  const hasUploadedFiles = uploadedCount > 0;
-  const hasFailedUploads = pendingUploads.some((f) => f.status === 'error');
-  const canSubmit = hasUploadedFiles && !isUploading;
 
   return {
     isOpen: options.isOpen,
     handleOpenChange,
     handleCancel,
-    handleSubmit,
     handleFilesSelect,
     removePendingFile,
     validateFile,
@@ -357,9 +418,6 @@ export function useUploadAttachmentsDialog(
     isUploading,
     acceptedFileTypes,
     maxFileSize,
-    hasUploadedFiles,
-    hasFailedUploads,
-    canSubmit,
-    uploadedCount
+    attachedCount
   };
 }

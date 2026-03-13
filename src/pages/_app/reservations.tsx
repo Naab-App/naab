@@ -25,7 +25,8 @@ export function ReservationsPage() {
         canCreateInDoctorColumn={reservations.canCreateInDoctorColumn}
         onEventPress={reservations.handleEventPress}
         onEventConfirm={reservations.handleEventConfirm}
-        onEventStatusToggle={reservations.handleEventStatusToggle}
+        onEventAccept={reservations.handleEventAccept}
+        onEventReject={reservations.handleEventReject}
         onShowDetails={reservations.handleShowDetails}
         onViewPatientPress={reservations.handleViewPatientPress}
         onPayInvoicePress={reservations.handlePayInvoicePress}

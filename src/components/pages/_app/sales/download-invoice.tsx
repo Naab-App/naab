@@ -1,9 +1,18 @@
 import { api } from '@/api';
 import type { InvoiceListItem, InvoicePayment } from '@/api/invoices/types';
-import { appEnv } from '@/config/env';
+import {
+  ensureLocaleLoaded,
+  i18n,
+  resolveLocale
+} from '@/integrations/i18n/config';
 import type { QueryClient } from '@tanstack/react-query';
 import type { InvoiceData } from '@/components/pages/_app/sales/invoice-pdf/invoice-pdf';
 import { parseNumeric } from '@/utils/common/currency';
+import {
+  openPdfPreviewWindow,
+  previewPdfBlobInNewTab
+} from '@/utils/common/pdf-preview';
+import { fetchCachedImageDataUri } from '@/utils/common/remote-assets';
 
 function getPatientFullName(patient: InvoiceListItem['patient']): string {
   if (!patient) return '-';
@@ -12,7 +21,7 @@ function getPatientFullName(patient: InvoiceListItem['patient']): string {
 }
 
 function getPatientPhone(
-  patient: InvoiceListItem['patient'],
+  patient: InvoiceListItem['patient'] | null | undefined,
   patientDetail: { phone?: string | null } | null
 ): string | null {
   if (patientDetail?.phone) {
@@ -26,307 +35,248 @@ function getPatientPhone(
   return null;
 }
 
-function normalizeClinicLogoUrl(url: string): string {
-  const trimmedUrl = url.trim();
-  if (!trimmedUrl) {
+type Translate = (
+  key: string,
+  options?: Record<string, number | string>
+) => string;
+
+function getStatusLabel(
+  status: InvoiceListItem['status'],
+  t: Translate
+): string {
+  const key = `sales.table.tabs.${status}`;
+  const label = t(key);
+
+  return label === key ? status : label;
+}
+
+function getDentistDisplay(dentistNames: string[], t: Translate): string {
+  if (dentistNames.length === 0) {
     return '';
   }
 
-  if (trimmedUrl.startsWith('data:') || trimmedUrl.startsWith('blob:')) {
-    return trimmedUrl;
+  if (dentistNames.length === 1) {
+    return `${t('sales.invoicePdf.dentist')}: ${dentistNames[0]}`;
   }
 
-  try {
-    return new URL(trimmedUrl).toString();
-  } catch {
-    const apiBaseUrl = appEnv.VITE_API_BASE_URL;
-
-    if (apiBaseUrl) {
-      try {
-        return new URL(trimmedUrl, apiBaseUrl).toString();
-      } catch {
-        void 0;
-      }
-    }
-
-    if (typeof window !== 'undefined') {
-      try {
-        return new URL(trimmedUrl, window.location.origin).toString();
-      } catch {
-        return trimmedUrl;
-      }
-    }
-
-    return trimmedUrl;
-  }
-}
-
-async function convertBlobToDataUri(blob: Blob): Promise<string | null> {
-  return new Promise((resolve) => {
-    const reader = new FileReader();
-    reader.onloadend = () => resolve(reader.result as string);
-    reader.onerror = () => resolve(null);
-    reader.readAsDataURL(blob);
+  return t('sales.invoicePdf.dentistCount', {
+    count: dentistNames.length
   });
-}
-
-async function convertBlobToGrayscaleDataUri(
-  blob: Blob
-): Promise<string | null> {
-  if (typeof window === 'undefined' || typeof document === 'undefined') {
-    return convertBlobToDataUri(blob);
-  }
-
-  const imageUrl = URL.createObjectURL(blob);
-
-  try {
-    const image = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const element = new window.Image();
-      element.onload = () => resolve(element);
-      element.onerror = () => reject(new Error('Failed to load image'));
-      element.src = imageUrl;
-    });
-
-    const width = Math.max(1, image.naturalWidth || image.width || 1);
-    const height = Math.max(1, image.naturalHeight || image.height || 1);
-
-    const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
-
-    const context = canvas.getContext('2d');
-    if (!context) {
-      return convertBlobToDataUri(blob);
-    }
-
-    context.drawImage(image, 0, 0, width, height);
-
-    const imageData = context.getImageData(0, 0, width, height);
-    const { data } = imageData;
-
-    for (let index = 0; index < data.length; index += 4) {
-      const red = data[index];
-      const green = data[index + 1];
-      const blue = data[index + 2];
-      const grayscale = Math.round(red * 0.299 + green * 0.587 + blue * 0.114);
-
-      data[index] = grayscale;
-      data[index + 1] = grayscale;
-      data[index + 2] = grayscale;
-    }
-
-    context.putImageData(imageData, 0, 0);
-
-    return canvas.toDataURL(blob.type || 'image/png');
-  } catch {
-    return convertBlobToDataUri(blob);
-  } finally {
-    URL.revokeObjectURL(imageUrl);
-  }
-}
-
-async function fetchImageAsDataUri(url: string): Promise<string | null> {
-  const normalizedUrl = normalizeClinicLogoUrl(url);
-
-  if (!normalizedUrl) {
-    return null;
-  }
-
-  const fetchers = [
-    () => fetch(normalizedUrl),
-    () => fetch(normalizedUrl, { credentials: 'include' })
-  ];
-
-  try {
-    for (const fetchLogo of fetchers) {
-      try {
-        const response = await fetchLogo();
-        if (!response.ok) {
-          continue;
-        }
-
-        const blob = await response.blob();
-        const dataUri = await convertBlobToGrayscaleDataUri(blob);
-
-        if (dataUri) {
-          return dataUri;
-        }
-      } catch {
-        void 0;
-      }
-    }
-  } catch {
-    void 0;
-  }
-
-  return normalizedUrl;
 }
 
 export async function downloadInvoice(
   invoice: InvoiceListItem,
   queryClient?: QueryClient
 ) {
-  const [{ pdf }, { InvoicePDF, registerInvoiceFonts }] = await Promise.all([
-    import('@react-pdf/renderer'),
-    import('@/components/pages/_app/sales/invoice-pdf')
-  ]);
+  const previewWindow = openPdfPreviewWindow();
 
-  const clinicOpts = api.clinics.queryOptions.active();
-  const invoiceOpts = api.invoices.queryOptions.detail(invoice.id);
+  try {
+    const [{ pdf }, { InvoicePDF, registerInvoiceFonts }] = await Promise.all([
+      import('@react-pdf/renderer'),
+      import('@/components/pages/_app/sales/invoice-pdf')
+    ]);
 
-  const [activeClinic, invoiceDetails] = await Promise.all([
-    queryClient
-      ? queryClient.fetchQuery(clinicOpts).catch(() => null)
-      : api.clinics.functions.getActiveClinic().catch(() => null),
-    queryClient
-      ? queryClient.fetchQuery(invoiceOpts).catch(() => null)
-      : api.invoices.functions.getInvoice(invoice.id).catch(() => null)
-  ]);
-  registerInvoiceFonts();
+    const clinicOpts = api.clinics.queryOptions.active();
+    const invoiceOpts = api.invoices.queryOptions.detail(invoice.id);
 
-  const effectiveInvoice = invoiceDetails ?? invoice;
-  const visitId = effectiveInvoice.visitId ?? invoice.visitId;
+    const [activeClinic, invoiceDetails] = await Promise.all([
+      queryClient
+        ? queryClient.fetchQuery(clinicOpts).catch(() => null)
+        : api.clinics.functions.getActiveClinic().catch(() => null),
+      queryClient
+        ? queryClient.fetchQuery(invoiceOpts).catch(() => null)
+        : api.invoices.functions.getInvoice(invoice.id).catch(() => null)
+    ]);
+    registerInvoiceFonts();
 
-  const [clinicLogo, patientDetail, visitDetail] = await Promise.all([
-    activeClinic?.logo
-      ? fetchImageAsDataUri(activeClinic.logo)
-      : Promise.resolve(null),
-    invoice.patientId
-      ? queryClient
+    const effectiveInvoice = invoiceDetails ?? invoice;
+    const locale = resolveLocale(i18n.resolvedLanguage ?? i18n.language);
+    await ensureLocaleLoaded(locale);
+
+    const t = i18n.getFixedT(locale);
+    const visitId = effectiveInvoice.visitId ?? invoice.visitId;
+    const effectivePatientId = effectiveInvoice.patientId ?? invoice.patientId;
+
+    const [clinicLogo, patientDetail, visitDetail] = await Promise.all([
+      activeClinic?.logo
+        ? fetchCachedImageDataUri(activeClinic.logo, {
+            queryClient,
+            grayscale: true
+          })
+        : Promise.resolve(null),
+      effectivePatientId
         ? queryClient
-            .fetchQuery(api.patients.queryOptions.detail(invoice.patientId))
-            .catch(() => null)
-        : api.patients.functions.getPatient(invoice.patientId).catch(() => null)
-      : Promise.resolve(null),
-    visitId
-      ? queryClient
+          ? queryClient
+              .fetchQuery(api.patients.queryOptions.detail(effectivePatientId))
+              .catch(() => null)
+          : api.patients.functions
+              .getPatient(effectivePatientId)
+              .catch(() => null)
+        : Promise.resolve(null),
+      visitId
         ? queryClient
-            .fetchQuery(api.visits.queryOptions.detail(visitId))
-            .catch(() => null)
-        : api.visits.functions.getVisit(visitId).catch(() => null)
-      : Promise.resolve(null)
-  ]);
+          ? queryClient
+              .fetchQuery(api.visits.queryOptions.detail(visitId))
+              .catch(() => null)
+          : api.visits.functions.getVisit(visitId).catch(() => null)
+        : Promise.resolve(null)
+    ]);
 
-  const patientDetailRecord = patientDetail as Record<string, unknown> | null;
-  const familyId =
-    typeof patientDetailRecord?.familyId === 'string'
-      ? patientDetailRecord.familyId
-      : null;
+    const patientDetailRecord = patientDetail as Record<string, unknown> | null;
+    const familyId =
+      typeof patientDetailRecord?.familyId === 'string'
+        ? patientDetailRecord.familyId
+        : null;
 
-  let familyHeadName: string | null = null;
-  if (familyId) {
-    try {
-      const familyDetail = queryClient
-        ? await queryClient.fetchQuery(
-            api.families.queryOptions.detail(familyId)
-          )
-        : await api.families.functions.getFamily(familyId);
-      if (familyDetail.headPatientName) {
-        familyHeadName = familyDetail.headPatientName;
+    let familyHeadName: string | null = null;
+    if (familyId) {
+      try {
+        const familyDetail = queryClient
+          ? await queryClient.fetchQuery(
+              api.families.queryOptions.detail(familyId)
+            )
+          : await api.families.functions.getFamily(familyId);
+        if (familyDetail.headPatientName) {
+          familyHeadName = familyDetail.headPatientName;
+        }
+      } catch {
+        void 0;
       }
-    } catch {
-      void 0;
     }
+
+    const invoicePatient = effectiveInvoice.patient ?? invoice.patient ?? null;
+    const invoicePatientName = getPatientFullName(invoicePatient);
+    const billingPatient =
+      effectiveInvoice.billingPatient ?? invoice.billingPatient;
+    const isBillingToFamilyHeadFromBillingPatient = Boolean(
+      billingPatient?.id &&
+      invoicePatient?.id &&
+      billingPatient.id !== invoicePatient.id
+    );
+    const isBillingToFamilyHeadFromFamily =
+      !billingPatient?.fullName &&
+      Boolean(familyHeadName && familyHeadName !== invoicePatientName);
+    const isBillingToFamilyHead =
+      isBillingToFamilyHeadFromBillingPatient ||
+      isBillingToFamilyHeadFromFamily;
+    const billToName =
+      billingPatient?.fullName?.trim() || familyHeadName || invoicePatientName;
+    const billToPhone = isBillingToFamilyHead
+      ? null
+      : getPatientPhone(invoicePatient, patientDetail);
+
+    const dentistNames: string[] = [];
+    if (visitDetail?.dentistName) {
+      dentistNames.push(visitDetail.dentistName);
+    }
+
+    const subtotal = parseNumeric(
+      effectiveInvoice.totalAmount ?? invoice.totalAmount
+    );
+    const tax = 0;
+    const total = subtotal + tax;
+    const paidAmount = parseNumeric(
+      effectiveInvoice.paidAmount ?? invoice.paidAmount
+    );
+    interface RawTreatment {
+      id: string;
+      treatmentName: string;
+      toothNumber: number;
+      effectivePrice: number | string | null | undefined;
+    }
+    const detailRecord = invoiceDetails as Record<string, unknown> | null;
+    const invoiceRecord = invoice as Record<string, unknown>;
+    const treatments: InvoiceData['treatments'] = (
+      ((detailRecord?.treatments as RawTreatment[]) ?? []).length > 0
+        ? (detailRecord?.treatments as RawTreatment[])
+        : ((invoiceRecord?.treatments as RawTreatment[]) ?? [])
+    ).map((t) => ({
+      id: t.id,
+      treatmentName: t.treatmentName,
+      toothNumber: t.toothNumber,
+      effectivePrice: parseNumeric(t.effectivePrice)
+    }));
+
+    const effectiveStatus = effectiveInvoice.status ?? invoice.status;
+    const statusLabel = getStatusLabel(effectiveStatus, t);
+    const dentistDisplay = getDentistDisplay(dentistNames, t);
+    const treatmentCountLabel = t('sales.invoicePdf.treatmentCount', {
+      count: treatments.length
+    });
+    const effectiveDueDate = effectiveInvoice.dueDate ?? invoice.dueDate;
+    const effectiveCreatedAt = effectiveInvoice.createdAt ?? invoice.createdAt;
+    const payments = invoiceDetails?.payments ?? [];
+    const latestPayment = payments.reduce<InvoicePayment | null>(
+      (latest, current) => {
+        if (!latest) return current;
+
+        return new Date(current.receivedAt).getTime() >
+          new Date(latest.receivedAt).getTime()
+          ? current
+          : latest;
+      },
+      null
+    );
+
+    const isPaid = effectiveStatus === 'paid';
+    const isPartiallyPaid = effectiveStatus === 'partial';
+    const invoiceForPdf: InvoiceListItem = {
+      ...invoice,
+      status: effectiveStatus,
+      totalAmount: String(subtotal),
+      paidAmount: String(paidAmount),
+      dueDate: effectiveDueDate ?? null
+    };
+    const labels: InvoiceData['labels'] = {
+      issueDate: t('sales.invoicePdf.issueDate'),
+      invoiceNumber: t('sales.invoicePdf.invoiceNo'),
+      billTo: t('sales.invoicePdf.billTo'),
+      familyHeadBadge: t('sales.invoicePdf.familyHeadBadge'),
+      treatmentInformation: t('sales.invoicePdf.treatmentInformation'),
+      status: t('sales.invoicePdf.status'),
+      treatment: t('sales.invoicePdf.treatment'),
+      price: t('sales.invoicePdf.price'),
+      subtotal: t('sales.invoicePdf.subtotal'),
+      tax: t('sales.invoicePdf.tax'),
+      paid: t('sales.invoicePdf.paid'),
+      total: t('sales.invoicePdf.total')
+    };
+    const invoiceData: InvoiceData = {
+      language: locale,
+      labels,
+      invoice: invoiceForPdf,
+      treatments,
+      billToName,
+      billToPhone,
+      isBillingToFamilyHead,
+      clinicName: activeClinic?.name ?? t('sales.invoicePdf.defaultClinicName'),
+      clinicLogo,
+      dentistNames,
+      dentistDisplay,
+      treatmentCountLabel,
+      subtotal,
+      tax,
+      total,
+      invoiceDate: new Date(effectiveCreatedAt),
+      dueDate: effectiveDueDate
+        ? new Date(effectiveDueDate as string)
+        : undefined,
+      isPaid,
+      isPartiallyPaid,
+      paidAmount,
+      statusLabel,
+      paymentMethod: latestPayment?.paymentMethod ?? undefined,
+      paidAt: latestPayment?.receivedAt
+        ? new Date(latestPayment.receivedAt)
+        : undefined
+    };
+    const blob = await pdf(<InvoicePDF data={invoiceData} />).toBlob();
+    previewPdfBlobInNewTab(blob, previewWindow);
+  } catch (error) {
+    if (previewWindow && !previewWindow.closed) {
+      previewWindow.close();
+    }
+
+    throw error;
   }
-
-  const patientName = familyHeadName ?? getPatientFullName(invoice.patient);
-  const patientPhone = getPatientPhone(invoice.patient, patientDetail);
-
-  const dentistNames: string[] = [];
-  if (visitDetail?.dentistName) {
-    dentistNames.push(visitDetail.dentistName);
-  }
-
-  const subtotal = parseNumeric(
-    effectiveInvoice.totalAmount ?? invoice.totalAmount
-  );
-  const tax = 0;
-  const total = subtotal + tax;
-  const paidAmount = parseNumeric(
-    effectiveInvoice.paidAmount ?? invoice.paidAmount
-  );
-  const remainingAmount = Math.max(
-    parseNumeric(
-      effectiveInvoice.balance ?? invoice.balance ?? total - paidAmount
-    ),
-    0
-  );
-  interface RawTreatment {
-    id: string;
-    treatmentName: string;
-    toothNumber: number;
-    effectivePrice: number | string | null | undefined;
-  }
-  const detailRecord = invoiceDetails as Record<string, unknown> | null;
-  const invoiceRecord = invoice as Record<string, unknown>;
-  const treatments: InvoiceData['treatments'] = (
-    ((detailRecord?.treatments as RawTreatment[]) ?? []).length > 0
-      ? (detailRecord?.treatments as RawTreatment[])
-      : ((invoiceRecord?.treatments as RawTreatment[]) ?? [])
-  ).map((t) => ({
-    id: t.id,
-    treatmentName: t.treatmentName,
-    toothNumber: t.toothNumber,
-    effectivePrice: parseNumeric(t.effectivePrice)
-  }));
-
-  const effectiveStatus = effectiveInvoice.status ?? invoice.status;
-  const effectiveDueDate = effectiveInvoice.dueDate ?? invoice.dueDate;
-  const effectiveCreatedAt = effectiveInvoice.createdAt ?? invoice.createdAt;
-  const payments = invoiceDetails?.payments ?? [];
-  const latestPayment = payments.reduce<InvoicePayment | null>(
-    (latest, current) => {
-      if (!latest) return current;
-
-      return new Date(current.receivedAt).getTime() >
-        new Date(latest.receivedAt).getTime()
-        ? current
-        : latest;
-    },
-    null
-  );
-
-  const isPaid = effectiveStatus === 'paid';
-  const isPartiallyPaid = effectiveStatus === 'partial';
-  const invoiceForPdf: InvoiceListItem = {
-    ...invoice,
-    status: effectiveStatus,
-    totalAmount: String(subtotal),
-    paidAmount: String(paidAmount),
-    balance: String(remainingAmount),
-    dueDate: effectiveDueDate ?? null
-  };
-  const invoiceData: InvoiceData = {
-    invoice: invoiceForPdf,
-    treatments,
-    patientName,
-    patientPhone,
-    clinicName: activeClinic?.name ?? 'Dental Clinic',
-    clinicLogo,
-    dentistNames,
-    subtotal,
-    tax,
-    total,
-    remainingAmount,
-    invoiceDate: new Date(effectiveCreatedAt),
-    dueDate: effectiveDueDate
-      ? new Date(effectiveDueDate as string)
-      : undefined,
-    isPaid,
-    isPartiallyPaid,
-    paidAmount,
-    paymentMethod: latestPayment?.paymentMethod ?? undefined,
-    paidAt: latestPayment?.receivedAt
-      ? new Date(latestPayment.receivedAt)
-      : undefined
-  };
-  const blob = await pdf(<InvoicePDF data={invoiceData} />).toBlob();
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `Invoice_${invoice.invoiceNumber}_${new Date().toISOString().split('T')[0]}.pdf`;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
 }

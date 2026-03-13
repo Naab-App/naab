@@ -6,7 +6,7 @@ export interface MousePosition {
 }
 
 interface UseGlobalDropOverlayOptions {
-  onFilesDrop: (files: File[]) => void;
+  onDrop: (dataTransfer: DataTransfer | null | undefined) => void;
   isEnabled?: boolean;
   isStorageFull?: boolean;
 }
@@ -16,7 +16,7 @@ export type GlobalDropOverlayHook = ReturnType<typeof useGlobalDropOverlay>;
 export function useGlobalDropOverlay(options: UseGlobalDropOverlayOptions) {
   const [isDragging, setIsDragging] = useState(false);
   const dragCounter = useRef(0);
-  const { onFilesDrop } = options;
+  const { onDrop } = options;
   const isEnabled = options.isEnabled ?? true;
   const isStorageFull = options.isStorageFull ?? false;
 
@@ -87,12 +87,9 @@ export function useGlobalDropOverlay(options: UseGlobalDropOverlayOptions) {
       e.stopPropagation();
       resetDragState();
       if (!isEnabled || isStorageFull) return;
-      const files = Array.from(e.dataTransfer?.files ?? []);
-      if (files.length > 0) {
-        onFilesDrop(files);
-      }
+      onDrop(e.dataTransfer);
     },
-    [isEnabled, isStorageFull, onFilesDrop, resetDragState]
+    [isEnabled, isStorageFull, onDrop, resetDragState]
   );
 
   useEffect(() => {

@@ -2,6 +2,7 @@ import * as React from 'react';
 import { MinusIcon } from '@phosphor-icons/react';
 import { type VariantProps, cva } from 'class-variance-authority';
 import { OTPInput, OTPInputContext } from 'input-otp';
+import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
 
 const inputOTPContainerVariants = cva(
@@ -65,20 +66,30 @@ const InputOTP = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof OTPInput> & {
     containerClassName?: string;
   } & InputOTPContainerVariantProps
->(({ className, containerClassName, spacing, ...props }, ref) => (
-  <div dir="ltr" className="w-full">
-    <OTPInput
-      ref={ref}
-      data-slot="input-otp"
-      containerClassName={cn(
-        inputOTPContainerVariants({ spacing }),
-        containerClassName
-      )}
-      className={cn('text-text-primary disabled:cursor-not-allowed', className)}
-      {...props}
-    />
-  </div>
-));
+>((props, ref) => {
+  const { className, containerClassName, spacing, autoFocus, ...otpProps } =
+    props;
+  const resolvedAutoFocus = autoFocus && canAutoFocus();
+
+  return (
+    <div dir="ltr" className="w-full">
+      <OTPInput
+        ref={ref}
+        data-slot="input-otp"
+        containerClassName={cn(
+          inputOTPContainerVariants({ spacing }),
+          containerClassName
+        )}
+        className={cn(
+          'text-text-primary disabled:cursor-not-allowed',
+          className
+        )}
+        {...otpProps}
+        autoFocus={resolvedAutoFocus}
+      />
+    </div>
+  );
+});
 InputOTP.displayName = 'InputOTP';
 
 const InputOTPGroup = React.forwardRef<

@@ -3,11 +3,16 @@ import type { SessionResponse } from '@/api/auth/types';
 import type { MyPermissionsResponse } from '@/api/permissions/types';
 import { i18n } from '@/integrations/i18n/config';
 import { queryClient } from '@/integrations/tanstack-query/root-provider';
+import { performSignInEntryCleanup } from '@/lib/logout';
 import type { EnsureQueryDataOptions, QueryKey } from '@tanstack/react-query';
 import { redirect } from '@tanstack/react-router';
 import { toast } from 'sonner';
 import type { Permission } from '@/constants/core/permissions';
 import { type Route, getRouteType } from '@/constants/core/route-config';
+import {
+  isInvalidActiveOrganizationError,
+  recoverInvalidActiveOrganization
+} from '@/utils/common/active-organization-recovery';
 import {
   canAccessRoute,
   hasPermission
@@ -81,6 +86,10 @@ function getVerifyEmailSearch(
 }
 
 export function guardRoute(routePath: Route): void | Promise<void> {
+  if (routePath === '/sign-in') {
+    return performSignInEntryCleanup();
+  }
+
   if (isLoggingOut()) return;
   if (routePath === '/oauth-callback') return;
 
@@ -213,12 +222,24 @@ async function checkRoutePermissionAsync(
     throw redirect({ to: '/select-clinic', replace: true });
   }
 
-  const permissionsData = await ensureQueryDataWithRevalidation(
-    api.permissions.queryOptions.my({
-      organizationId: activeOrganizationId,
-      userId: session.user?.id ?? null
-    })
-  );
+  let permissionsData: MyPermissionsResponse;
+
+  try {
+    permissionsData = await ensureQueryDataWithRevalidation(
+      api.permissions.queryOptions.my({
+        organizationId: activeOrganizationId,
+        userId: session.user?.id ?? null
+      })
+    );
+  } catch (error) {
+    if (isInvalidActiveOrganizationError(error)) {
+      await recoverInvalidActiveOrganization();
+      toast.error(i18n.t('errors.codes.NO_ACTIVE_ORGANIZATION'));
+      throw redirect({ to: '/select-clinic', replace: true });
+    }
+
+    throw error;
+  }
 
   if (!permissionsData || !canAccessRoute(routePath, permissionsData)) {
     toast.error(i18n.t('errors.permissionDenied'));

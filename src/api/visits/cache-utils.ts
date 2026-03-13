@@ -30,8 +30,7 @@ import type {
   SyncVisitInvoicesResponse,
   UpdateVisitRequest,
   VisitListResponse,
-  VisitResponse,
-  VisitStatus
+  VisitResponse
 } from './types';
 import { BALANCE_SYSTEM_ENABLED } from '@/constants/core/feature-flags';
 import { parseNumeric } from '@/utils/common/currency';
@@ -42,10 +41,14 @@ export interface UpdateVisitMutationVariables {
   patientId: string;
 }
 
+export interface VisitAttendanceMutationVariables {
+  visitId: string;
+  patientId: string;
+}
+
 export interface VisitOptimisticContext {
   previousVisitLists: Map<string, VisitListResponse>;
   previousDentistPatientCounts: Map<string, number | undefined>;
-  previousPatientDetail?: PatientResponse;
   previousVisitDetail?: VisitResponse;
   previousInvoiceLists?: [
     readonly unknown[],
@@ -167,7 +170,9 @@ export async function onMutateCreateVisit(
     status: 'draft',
     scheduledAt: variables.scheduledAt ?? null,
     endTime: variables.endTime ?? null,
+    checkedInAt: null,
     completedAt: null,
+    lateByMinutes: null,
     cancellationReason: null,
     totalPrice: 0,
     dentistName: optimisticDentistName,
@@ -355,36 +360,9 @@ export async function onMutateUpdateVisit(
     }
   }
 
-  let previousPatientDetail: PatientResponse | undefined;
-  if (variables.body.status) {
-    const existingVisit = findVisitInCachedLists(
-      previousVisitLists,
-      variables.visitId
-    );
-    const oldStatus: VisitStatus | undefined = existingVisit?.status;
-    const newStatus: VisitStatus = variables.body.status as VisitStatus;
-    const wasLate = oldStatus === 'late';
-    const isNowLate = newStatus === 'late';
-
-    if (wasLate !== isNowLate) {
-      const patientKey = patientsKeys.detail(variables.patientId);
-      previousPatientDetail =
-        queryClient.getQueryData<PatientResponse>(patientKey);
-      if (previousPatientDetail) {
-        const currentCount = previousPatientDetail.lateVisitCount ?? 0;
-        const delta = isNowLate ? 1 : -1;
-        queryClient.setQueryData<PatientResponse>(patientKey, {
-          ...previousPatientDetail,
-          lateVisitCount: Math.max(0, currentCount + delta)
-        });
-      }
-    }
-  }
-
   return {
     previousVisitLists,
     previousDentistPatientCounts,
-    previousPatientDetail,
     previousVisitDetail
   };
 }
@@ -797,7 +775,7 @@ function findTreatmentPriceInVisits(
 
 export function onErrorVisit(
   queryClient: QueryClient,
-  patientId: string | undefined,
+  _patientId: string | undefined,
   visitId: string | undefined,
   context: VisitOptimisticContext | undefined
 ): void {
@@ -811,13 +789,6 @@ export function onErrorVisit(
 
   if (context.previousVisitDetail && visitId) {
     queryClient.setQueryData(keys.detail(visitId), context.previousVisitDetail);
-  }
-
-  if (context.previousPatientDetail && patientId) {
-    queryClient.setQueryData(
-      patientsKeys.detail(patientId),
-      context.previousPatientDetail
-    );
   }
 
   if (context.previousInvoiceLists) {
@@ -917,6 +888,9 @@ export function onSettledVisit(
 
   queryClient.invalidateQueries({
     queryKey: keys.toothHistoryByPatient(patientId)
+  });
+  queryClient.invalidateQueries({
+    queryKey: keys.punctualityByPatient(patientId)
   });
 
   queryClient.invalidateQueries({

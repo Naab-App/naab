@@ -4,6 +4,11 @@ import type { PatientAttachment as ApiPatientAttachment } from '@/api/patient-at
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
+import {
+  isPdfFile,
+  openPdfPreviewWindow,
+  previewPdfUrlInNewTab
+} from '@/utils/common/pdf-preview';
 
 export type AttachmentType =
   | 'image'
@@ -42,6 +47,10 @@ function getAttachmentType(contentType: string): AttachmentType {
   }
 
   return 'other';
+}
+
+function isPdfAttachment(attachment: PatientAttachment): boolean {
+  return isPdfFile(attachment.name, attachment.contentType);
 }
 
 export function usePatientAttachments(options: UsePatientAttachmentsOptions) {
@@ -90,21 +99,15 @@ export function usePatientAttachments(options: UsePatientAttachmentsOptions) {
 
   const handleUpload = async (_files: FileList) => {};
 
-  const handleDownload = async (attachment: PatientAttachment) => {
-    if (!attachment.url) return;
+  const handlePreviewPdf = async (attachment: PatientAttachment) => {
+    if (!attachment.url || !isPdfAttachment(attachment)) return;
+
+    const previewWindow = openPdfPreviewWindow();
+
     try {
-      const response = await fetch(attachment.url);
-      const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = attachment.name;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
+      await previewPdfUrlInNewTab(attachment.url, previewWindow);
     } catch {
-      toast.error(t('patientDetail.attachments.downloadFailed'));
+      toast.error(t('patientDetail.attachments.previewFailed'));
     }
   };
 
@@ -152,7 +155,7 @@ export function usePatientAttachments(options: UsePatientAttachmentsOptions) {
     formatFileSize,
     getFileExtension,
     handleUpload,
-    handleDownload,
+    handlePreviewPdf,
     requestDelete,
     confirmDelete,
     cancelDelete

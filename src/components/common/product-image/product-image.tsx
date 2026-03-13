@@ -1,5 +1,6 @@
 import { PackageIcon } from '@phosphor-icons/react';
 import { type VariantProps, cva } from 'class-variance-authority';
+import { CachedImage } from '@/components/common/cached-image';
 import { cn } from '@/utils/common/cn';
 
 const productImageVariants = cva(
@@ -48,7 +49,7 @@ export function ProductImage(props: ProductImageProps) {
       )}
     >
       {props.imageUrl ? (
-        <img
+        <CachedImage
           src={props.imageUrl}
           alt={props.name}
           loading="lazy"

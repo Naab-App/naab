@@ -5,7 +5,7 @@ import type {
   GetBranchesQueryParams
 } from '@/api/branches/types';
 import { createEmptyPaginatedResponse } from '@/api/common/api-helpers';
-import { useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { BranchesTable } from '@/components/pages/_app/branches/branches-table';
 import { PERMISSIONS } from '@/constants/core/permissions';
@@ -90,7 +90,8 @@ export function BranchesPage() {
   ]);
 
   const branchesQuery = api.branches.hooks.useGetBranches(queryParams, {
-    enabled: canReadBranches
+    enabled: canReadBranches,
+    placeholderData: keepPreviousData
   });
 
   const prefetchTabData = useCallback(

@@ -1,7 +1,11 @@
 import { useCallback, useMemo, useState } from 'react';
 import { api } from '@/api';
 import type { ListClinicStaffParams, StaffSortBy } from '@/api/clinics/types';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient
+} from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { StaffTable } from '@/components/pages/_app/staff/staff-table/staff-table';
 import { PERMISSIONS } from '@/constants/core/permissions';
@@ -18,13 +22,33 @@ const STAFF_SORT_MAPPING: ColumnSortMapping<StaffSortBy> = {
   createdAt: 'createdAt'
 };
 
+function buildStaffQueryParams(
+  tab: string,
+  search: string | undefined,
+  filter: string | undefined
+): ListClinicStaffParams {
+  const params: ListClinicStaffParams = {};
+  if (tab !== 'all') {
+    params.role = tab;
+  }
+  if (search) {
+    params.search = search;
+  }
+  if (filter) {
+    params.filter = filter;
+  }
+
+  return params;
+}
+
 export function StaffPage() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { hasPermission } = usePermissions();
   const canReadStaff = hasPermission(PERMISSIONS.STAFF_READ);
   const [search, setSearch] = useState('');
-  const { filters } = useSearch({ from: '/_app/staff' });
+  const { tab, filters } = useSearch({ from: '/_app/staff' });
+  const tabFilter = tab ?? 'all';
   const staffFilterFields = useStaffFilterFields();
   const serverSort = useServerSort(STAFF_SORT_MAPPING);
 
@@ -48,37 +72,46 @@ export function StaffPage() {
   });
 
   const queryParams = useMemo(() => {
-    const params: ListClinicStaffParams = {};
-    if (search) {
-      params.search = search;
-    }
-    if (serverFilters.serializedFilter) {
-      params.filter = serverFilters.serializedFilter;
-    }
+    const params = buildStaffQueryParams(
+      tabFilter,
+      search || undefined,
+      serverFilters.serializedFilter
+    );
     if (serverSort.sortParams.sortBy) {
       params.sortBy = serverSort.sortParams.sortBy;
       params.sortOrder = serverSort.sortParams.sortOrder;
     }
 
     return Object.keys(params).length > 0 ? params : undefined;
-  }, [search, serverFilters.serializedFilter, serverSort.sortParams]);
+  }, [
+    search,
+    serverFilters.serializedFilter,
+    serverSort.sortParams,
+    tabFilter
+  ]);
 
   const staffQuery = api.clinics.hooks.useListClinicStaff(queryParams, {
-    enabled: canReadStaff
+    enabled: canReadStaff,
+    placeholderData: keepPreviousData
   });
   const { data: dentistsData } = useQuery({
     ...api.dentists.queryOptions.list(),
     enabled: canReadStaff
   });
 
-  const prefetchTabData = useCallback(async () => {
-    if (!canReadStaff) {
-      return;
-    }
-    await queryClient.ensureQueryData(
-      api.clinics.queryOptions.staffList(undefined)
-    );
-  }, [canReadStaff, queryClient]);
+  const prefetchTabData = useCallback(
+    async (value: string) => {
+      if (!canReadStaff) {
+        return;
+      }
+      await queryClient.ensureQueryData(
+        api.clinics.queryOptions.staffList(
+          buildStaffQueryParams(value, undefined, undefined)
+        )
+      );
+    },
+    [canReadStaff, queryClient]
+  );
 
   const staff = useStaff({
     membersData: staffQuery.data?.members ?? [],

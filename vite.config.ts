@@ -9,9 +9,31 @@ import { defineConfig, loadEnv } from 'vite';
 import { compression } from 'vite-plugin-compression2';
 import { VitePWA } from 'vite-plugin-pwa';
 
+function resolveDevProxyTarget(
+  env: Record<string, string>
+): string | undefined {
+  const explicitTarget =
+    env.VITE_API_PROXY_TARGET?.trim() || env.API_PROXY_TARGET?.trim();
+  if (explicitTarget) {
+    return explicitTarget;
+  }
+
+  const openApiUrl = env.OPENAPI_URL?.trim();
+  if (!openApiUrl) {
+    return undefined;
+  }
+
+  try {
+    return new URL(openApiUrl).origin;
+  } catch {
+    return undefined;
+  }
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   const isAnalyzeEnabled = env.VITE_ANALYZE === 'true';
+  const devProxyTarget = resolveDevProxyTarget(env);
   const buildHashSource =
     env.VITE_BUILD_HASH ||
     env.GITHUB_SHA ||
@@ -116,7 +138,18 @@ export default defineConfig(({ mode }) => {
     server: {
       host: true,
       port: Number(env.VITE_DEV_PORT || 3000),
-      strictPort: true
+      strictPort: true,
+      proxy: devProxyTarget
+        ? {
+            '/api': {
+              target: devProxyTarget,
+              changeOrigin: true,
+              cookieDomainRewrite: {
+                '*': 'localhost'
+              }
+            }
+          }
+        : undefined
     },
     preview: {
       host: true,

@@ -1,6 +1,7 @@
 import { CaretDownIcon, MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { type VariantProps, cva } from 'class-variance-authority';
 import { useTranslation } from 'react-i18next';
+import { CachedImage } from '@/components/common/cached-image';
 import { PhoneInputCountryItem } from '@/components/common/phone-input-country-item';
 import {
   Empty,
@@ -94,7 +95,7 @@ export function PhoneInput(props: PhoneInputProps) {
             className="flex h-full shrink-0 cursor-pointer items-center gap-1 border-e border-border-default bg-background-surface px-3 transition-colors hover:bg-secondary"
           >
             <div className="flex h-4 w-6 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-border-default bg-background-muted">
-              <img
+              <CachedImage
                 src={`https://purecatamphetamine.github.io/country-flag-icons/3x2/${phoneInput.selectedCountry.code}.svg`}
                 alt={selectedLabel}
                 className="h-full w-full object-cover"

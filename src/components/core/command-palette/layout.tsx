@@ -12,6 +12,7 @@ import { Drawer, DrawerContent } from '@/components/ui/drawer';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useDialogsStore } from '@/stores/dialogs/store';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
+import { canAutoFocus } from '@/utils/common/can-auto-focus';
 
 const INSTANT_TRANSITION = { duration: 0 } as const;
 
@@ -292,7 +293,7 @@ export function CommandPaletteLayout(props: CommandPaletteLayoutProps) {
   }, [isOpen, close]);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || !canAutoFocus()) return;
     const id = setTimeout(() => {
       const input =
         contentRef.current?.querySelector<HTMLInputElement>('input');

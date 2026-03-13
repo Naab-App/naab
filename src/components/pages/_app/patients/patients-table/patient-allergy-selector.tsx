@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/popover';
 import { usePatientAllergySelector } from '@/hooks/pages/_app/patients/patient-allergy-selector';
 import type { UsePatientDialogHook } from '@/hooks/pages/_app/patients/patient-dialog';
+import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
 
 interface PatientAllergySelectorProps {
@@ -104,7 +105,7 @@ export function PatientAllergySelector(props: PatientAllergySelectorProps) {
             }
             placeholder={t('patientAllergies.comboboxPlaceholder')}
             className="flex-1 bg-transparent text-sm text-text-primary outline-none placeholder:text-text-tertiary"
-            autoFocus
+            autoFocus={canAutoFocus()}
           />
         </div>
         <div className="max-h-56 overflow-y-auto overflow-x-hidden overscroll-contain p-1">
@@ -135,7 +136,7 @@ export function PatientAllergySelector(props: PatientAllergySelectorProps) {
                         : 'bg-primary'
                     )}
                   />
-                  <TruncateText as="span" className="min-w-0 text-start !w-fit">
+                  <TruncateText as="span" className="min-w-0 text-start w-fit!">
                     {allergy.name}
                   </TruncateText>
                   {isSelected && (

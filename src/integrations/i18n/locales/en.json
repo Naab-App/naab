@@ -587,6 +587,21 @@
       "description": "This invitation does not exist or has already been used.",
       "goHome": "Go Home"
     },
+    "mismatch": {
+      "title": "This invitation belongs to another account",
+      "descriptionAuthenticated": "This invitation was sent to a different email address than the account you're currently using.",
+      "descriptionUnauthenticated": "This invitation was sent to a specific email address. Sign in with that account, or create it first, to continue.",
+      "currentAccount": "You're currently signed in as {{email}}.",
+      "continueCurrentAccount": "Continue with current account",
+      "signOutAndSignIn": "Sign out and sign in",
+      "signInRequired": "Use the invited account to accept this invitation."
+    },
+    "error": {
+      "title": "Couldn't load the invitation",
+      "description": "Something went wrong while loading this invitation. Please try again.",
+      "retry": "Try Again",
+      "goHome": "Go Home"
+    },
     "loading": {
       "title": "Loading Invitation",
       "description": "Please wait while we fetch the invitation details..."
@@ -1495,6 +1510,7 @@
       "PATIENT_TIME_CONFLICT": "This patient already has a visit at this time.",
       "DENTIST_TIME_CONFLICT": "This dentist already has a visit at this time.",
       "INVITATION_EXPIRED": "This invitation has expired.",
+      "YOU_ARE_NOT_THE_RECIPIENT_OF_THE_INVITATION": "This invitation belongs to another account.",
       "ALREADY_MEMBER": "This user is already a member of your clinic.",
       "CANNOT_REMOVE_OWNER": "Cannot remove the clinic owner.",
       "CANNOT_LEAVE_AS_OWNER": "You cannot leave as the clinic owner. Transfer ownership first.",
@@ -1707,6 +1723,8 @@
     },
     "eventActions": {
       "viewPatient": "View Patient",
+      "accept": "Accept",
+      "reject": "Reject",
       "markLate": "Set Late",
       "markOnTime": "Set Not Late",
       "markComplete": "Set Not Late",
@@ -1726,6 +1744,7 @@
       "invoices": "Invoices",
       "prescriptions": "Prescriptions"
     },
+    "addVisitAction": "Add Visit",
     "callAction": "Call",
     "smsAction": "Send SMS",
     "sendVisitReminder": "Send Visit Reminder",
@@ -1871,9 +1890,9 @@
       "count_other": "{{count}} files",
       "emptyTitle": "No attachments",
       "uploadButton": "Upload",
-      "dragDropHint": "Drag and drop files anywhere on this page to upload",
-      "dropToUpload": "Drop files to upload",
-      "releaseToUpload": "Release to upload your files",
+      "dragDropHint": "Drag and drop images or PDF files anywhere on this page to upload",
+      "dropToUpload": "Drop images or PDFs to upload",
+      "releaseToUpload": "Release to upload your images or PDFs",
       "storageFullTitle": "Storage limit reached",
       "storageFullDescription": "You cannot upload files. Upgrade your plan for more storage.",
       "types": {
@@ -1891,12 +1910,14 @@
       },
       "deleteSuccess": "Attachment deleted successfully",
       "deleteFailed": "Failed to delete attachment",
-      "downloadFailed": "Failed to download attachment"
+      "previewFailed": "Failed to preview attachment"
     },
     "uploadAttachmentsDialog": {
       "title": "Upload Attachments",
       "description": "Upload files to this patient's record",
       "uploadDisabled": "File uploads are currently disabled",
+      "invalidFileType": "Only image files and PDF files are allowed.",
+      "folderNotSupported": "Folders are not supported. Only image files and PDF files are allowed.",
       "fileTooLarge": "File is too large. Maximum size: {{size}} MB",
       "uploadFailed": "Failed to upload file. Please try again.",
       "uploadSuccess": "Files attached successfully",
@@ -1905,6 +1926,7 @@
       "attachFiles": "Attach {{count}} file(s)",
       "attach": "Attach",
       "uploadingFiles": "Uploading files...",
+      "filesAttached": "{{count}} file(s) attached",
       "filesReadyToAttach": "{{count}} file(s) ready to attach"
     },
     "visitHistory": {
@@ -2045,8 +2067,8 @@
         "success": "Prescription deleted successfully",
         "error": "Failed to delete prescription"
       },
-      "downloadPdf": "Download PDF",
-      "downloadError": "Failed to download prescription PDF"
+      "previewPdf": "Preview PDF",
+      "previewError": "Failed to preview prescription PDF"
     }
   },
   "prescriptionsPage": {
@@ -2857,6 +2879,12 @@
     "lateToast": {
       "success": "Visit marked as late"
     },
+    "checkInToast": {
+      "success": "Patient checked in"
+    },
+    "noShowToast": {
+      "success": "Visit marked as no-show"
+    },
     "noPatients": {
       "title": "No patients yet",
       "description": "Add your first patient to start scheduling reservations."
@@ -2911,7 +2939,7 @@
       },
       "actions": {
         "cancel": "Cancel",
-        "download": "Download",
+        "preview": "Preview PDF",
         "togglePayments": "Show/Hide Payments",
         "delete": "Delete"
       },
@@ -3060,6 +3088,31 @@
       "paymentDetails": "Invoice Details",
       "amountPaid": "Amount Paid",
       "printReceipt": "Print Receipt"
+    },
+    "paymentPdf": {
+      "documentType": "Payment Receipt",
+      "title": "Payment Summary",
+      "patient": "Patient",
+      "patientPhone": "Phone",
+      "paymentInformation": "Payment Information",
+      "invoiceNumber": "Invoice #",
+      "receiptNumber": "Receipt No.",
+      "paymentDate": "Payment Date",
+      "paymentMethod": "Payment Method",
+      "status": "Status",
+      "summary": "Payment Summary",
+      "invoiceTotal": "Invoice Total",
+      "balanceBeforePayment": "Balance Before Payment",
+      "amountApplied": "Applied to Invoice",
+      "amountReceived": "Amount Received",
+      "change": "Change",
+      "totalPaid": "Total Paid",
+      "remainingBalance": "Remaining Balance",
+      "notes": "Notes",
+      "defaultClinicName": "Dental Clinic",
+      "paymentMethods": {
+        "unknown": "Not specified"
+      }
     }
   },
   "reports": {
@@ -3370,18 +3423,31 @@
     "issueDate": "Issue Date",
     "invoice": "Invoice",
     "customer": "Customer",
+    "billTo": "Bill To",
+    "familyHeadBadge": "Family Head",
     "invoiceDetails": "Invoice Details",
     "invoiceNo": "Invoice No.",
     "invoiceDate": "Invoice Date",
     "title": "Title",
     "payment": "Payment",
     "dueDate": "Due Date",
+    "treatmentInformation": "Treatment Information",
+    "status": "Status",
+    "treatment": "Treatment",
     "description": "Description",
     "qty": "Qty",
     "price": "Price",
     "amount": "Amount",
     "subtotal": "Subtotal",
+    "tax": "Tax",
+    "paid": "Paid",
     "total": "Total",
+    "dentist": "Dentist",
+    "dentistCount_one": "{{count}} dentist",
+    "dentistCount_other": "{{count}} dentists",
+    "treatmentCount_one": "{{count}} treatment",
+    "treatmentCount_other": "{{count}} treatments",
+    "defaultClinicName": "Dental Clinic",
     "months": {
       "january": "January",
       "february": "February",
@@ -3488,6 +3554,12 @@
       },
       "acceptInvite": {
         "badRequest": "Unable to accept invitation.",
+        "notRecipient": "This invitation belongs to another account.",
+        "notFound": "Invitation not found.",
+        "expired": "This invitation has expired."
+      },
+      "getInvitation": {
+        "notRecipient": "This invitation belongs to another account.",
         "notFound": "Invitation not found.",
         "expired": "This invitation has expired."
       },

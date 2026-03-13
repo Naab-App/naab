@@ -19,6 +19,7 @@ import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useDialogSubmit } from '@/hooks/common/use-dialog-submit';
 import { useDirection } from '@/hooks/common/use-direction';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
+import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
 
 const REDUCED_LOADING_ANIMATION = {
@@ -134,6 +135,10 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
       }
 
       event.preventDefault();
+
+      if (!canAutoFocus()) {
+        return;
+      }
 
       const firstInput = getFirstFocusableInput(content);
 
@@ -254,7 +259,7 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
                   </button>
                   <DialogPrimitive.Title
                     data-slot="steps-dialog-title"
-                    className="min-w-0 flex-1 truncate text-lg leading-[1.5] font-medium text-start"
+                    className="min-w-0 flex-1 truncate text-lg leading-normal font-medium text-start"
                   >
                     <TruncateText className="min-w-0 max-w-full">
                       {effectiveConfig.title}

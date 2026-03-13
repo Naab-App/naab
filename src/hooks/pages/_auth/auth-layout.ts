@@ -12,7 +12,7 @@ const GUEST_AUTH_PATHS = new Set([
   '/forgot-password',
   '/set-new-password'
 ]);
-const SESSION_COOKIE_CLEANUP_AUTH_PATHS = new Set(['/sign-in', '/sign-up']);
+const SESSION_COOKIE_CLEANUP_AUTH_PATHS = new Set(['/sign-up']);
 const SESSION_COOKIE_CLEANUP_INTERVAL_MS = 1000;
 
 export function useAuthLayout() {

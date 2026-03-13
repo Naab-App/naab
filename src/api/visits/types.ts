@@ -7,8 +7,7 @@ export type VisitStatus =
   | 'in_progress'
   | 'completed'
   | 'cancelled'
-  | 'no_show'
-  | 'late';
+  | 'no_show';
 
 export type VisitWriteStatus = VisitStatus;
 
@@ -52,7 +51,9 @@ export interface VisitResponse {
   status: VisitStatus;
   scheduledAt?: string | null;
   endTime?: string | null;
+  checkedInAt?: string | null;
   completedAt?: string | null;
+  lateByMinutes?: number | null;
   cancellationReason?: string | null;
   totalPrice: number;
   dentistName?: string | null;
@@ -103,6 +104,19 @@ export interface ToothHistoryItem {
 
 export interface ToothHistoryResponse {
   data: ToothHistoryItem[];
+}
+
+export interface PatientPunctualitySummary {
+  totalVisits?: number;
+  checkedInVisits?: number;
+  onTimeVisits?: number;
+  lateVisits?: number;
+  noShowVisits?: number;
+  averageLateMinutes?: number | null;
+}
+
+export interface PatientPunctualityResponse extends PatientPunctualitySummary {
+  data?: PatientPunctualitySummary;
 }
 
 export interface CreateVisitRequest {

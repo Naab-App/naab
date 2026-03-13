@@ -6,7 +6,7 @@ import type {
   TreatmentSortBy
 } from '@/api/treatments/types';
 import type { TreatmentTabFilter } from '@/schemas/routes/_app/treatments';
-import { useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { TreatmentsTable } from '@/components/pages/_app/treatments/treatments-table';
 import { PERMISSIONS } from '@/constants/core/permissions';
@@ -94,7 +94,8 @@ export function TreatmentsPage() {
   ]);
 
   const treatmentsQuery = api.treatments.hooks.useGetTreatments(queryParams, {
-    enabled: canReadTreatments
+    enabled: canReadTreatments,
+    placeholderData: keepPreviousData
   });
 
   const handleTabFilterChange = useCallback(

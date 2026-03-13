@@ -81,6 +81,8 @@ export function useCalendarDragHandlers(props: UseCalendarDragHandlersOptions) {
   });
   const [previewDeltaMinutes, setPreviewDeltaMinutes] = useState(0);
   const [isDraggingEvent, setIsDraggingEvent] = useState(false);
+  const [isEventInteractionActive, setIsEventInteractionActive] =
+    useState(false);
   const [pendingMoves, setPendingMoves] = useState<
     Map<CalendarEvent['id'], PendingMoveOverride>
   >(new Map());
@@ -194,6 +196,7 @@ export function useCalendarDragHandlers(props: UseCalendarDragHandlersOptions) {
 
       headerShieldRectRef.current =
         props.headerRef.current?.getBoundingClientRect() ?? null;
+      setIsEventInteractionActive(true);
       setIsDraggingEvent(true);
 
       if (type === 'move') {
@@ -229,6 +232,7 @@ export function useCalendarDragHandlers(props: UseCalendarDragHandlersOptions) {
         | undefined;
 
       if (calendarEvent && isEventEditLocked(calendarEvent)) {
+        setIsEventInteractionActive(false);
         setIsDraggingEvent(false);
         setActiveEvent(null);
         clearActiveEventIdImmediately();
@@ -332,6 +336,7 @@ export function useCalendarDragHandlers(props: UseCalendarDragHandlersOptions) {
           }
         }
 
+        setIsEventInteractionActive(false);
         setIsDraggingEvent(false);
         setActiveEvent(null);
         clearActiveEventIdNextFrame();
@@ -353,6 +358,7 @@ export function useCalendarDragHandlers(props: UseCalendarDragHandlersOptions) {
 
           const originalStart = parseISO(calendarEvent.startDate);
           if (newEndDate <= originalStart) {
+            setIsEventInteractionActive(false);
             setIsDraggingEvent(false);
 
             return;
@@ -371,6 +377,7 @@ export function useCalendarDragHandlers(props: UseCalendarDragHandlersOptions) {
             props.onEventResize?.(calendarEvent, originalStart, newEndDate);
         }
 
+        setIsEventInteractionActive(false);
         setIsDraggingEvent(false);
         clearActiveEventIdImmediately();
         resizeCallback?.();
@@ -388,6 +395,7 @@ export function useCalendarDragHandlers(props: UseCalendarDragHandlersOptions) {
 
           const originalEnd = parseISO(calendarEvent.endDate);
           if (newStartDate >= originalEnd) {
+            setIsEventInteractionActive(false);
             setIsDraggingEvent(false);
 
             return;
@@ -407,10 +415,12 @@ export function useCalendarDragHandlers(props: UseCalendarDragHandlersOptions) {
             props.onEventResize?.(calendarEvent, newStartDate, originalEnd);
         }
 
+        setIsEventInteractionActive(false);
         setIsDraggingEvent(false);
         clearActiveEventIdImmediately();
         resizeCallback?.();
       } else {
+        setIsEventInteractionActive(false);
         setIsDraggingEvent(false);
         clearActiveEventIdImmediately();
       }
@@ -432,6 +442,7 @@ export function useCalendarDragHandlers(props: UseCalendarDragHandlersOptions) {
 
   const handleDragCancel = useCallback(() => {
     headerShieldRectRef.current = null;
+    setIsEventInteractionActive(false);
     setIsDraggingEvent(false);
     setActiveEvent(null);
     clearActiveEventIdImmediately();
@@ -589,6 +600,7 @@ export function useCalendarDragHandlers(props: UseCalendarDragHandlersOptions) {
       draggedOverlaySize,
       previewDeltaMinutes,
       isDraggingEvent,
+      isEventInteractionActive,
       pendingMoves,
       pendingResizes,
       headerShieldRectRef,
@@ -608,6 +620,7 @@ export function useCalendarDragHandlers(props: UseCalendarDragHandlersOptions) {
       draggedOverlaySize,
       previewDeltaMinutes,
       isDraggingEvent,
+      isEventInteractionActive,
       pendingMoves,
       pendingResizes,
       pixelsPerHour,

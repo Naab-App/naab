@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useLayoutEffect } from 'react';
 import { ENFORCE_ENGLISH_ONLY } from '@/config/feature-flags';
 import {
   type Locale,
@@ -27,7 +27,7 @@ export function useLanguageSync() {
   );
   const setAppearance = useUserPreferencesStore((store) => store.setAppearance);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (ENFORCE_ENGLISH_ONLY) {
       syncLanguage('en');
       applyLanguageChange('en');
@@ -48,7 +48,7 @@ export function useLanguageSync() {
     };
   }, [syncLanguage]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (ENFORCE_ENGLISH_ONLY) {
       return;
     }
@@ -67,7 +67,7 @@ export function useLanguageSync() {
     }
   }, [languageDetected, setAppearance]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (ENFORCE_ENGLISH_ONLY) {
       return;
     }

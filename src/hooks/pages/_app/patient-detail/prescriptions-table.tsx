@@ -9,7 +9,7 @@ import type {
   PrescriptionResponse
 } from '@/api/prescriptions/types';
 import {
-  DownloadSimpleIcon,
+  EyeIcon,
   NotepadIcon,
   PlusIcon,
   TrashIcon
@@ -19,7 +19,7 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { TruncateText } from '@/components/common/truncate-text';
-import { downloadPrescription } from '@/components/pages/_app/patient-detail/download-prescription';
+import { downloadPrescription as previewPrescription } from '@/components/pages/_app/patient-detail/download-prescription';
 import { Badge } from '@/components/ui/badge';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
@@ -136,10 +136,10 @@ export function usePrescriptionsTable(options: UsePrescriptionsTableOptions) {
     }
   }, [deleteTarget, deleteMutation]);
 
-  const handleDownload = useCallback(
+  const handlePreview = useCallback(
     async (prescription: PrescriptionResponse) => {
       try {
-        await downloadPrescription({
+        await previewPrescription({
           prescription,
           patientName: options.patientDetail.patient.fullName,
           patientPhone: options.patientDetail.patient.phone,
@@ -148,7 +148,7 @@ export function usePrescriptionsTable(options: UsePrescriptionsTableOptions) {
           queryClient
         });
       } catch {
-        toast.error(t('patientDetail.prescriptions.downloadError'));
+        toast.error(t('patientDetail.prescriptions.previewError'));
       }
     },
     [options.patientDetail.patient, t, queryClient]
@@ -250,11 +250,11 @@ export function usePrescriptionsTable(options: UsePrescriptionsTableOptions) {
       getActions: (row: PrescriptionResponse) => {
         const actions: RowAction[] = [
           {
-            key: 'download',
-            label: t('patientDetail.prescriptions.downloadPdf'),
-            icon: DownloadSimpleIcon,
+            key: 'preview',
+            label: t('patientDetail.prescriptions.previewPdf'),
+            icon: EyeIcon,
             onClick: () => {
-              void handleDownload(row);
+              void handlePreview(row);
             }
           }
         ];
@@ -271,7 +271,7 @@ export function usePrescriptionsTable(options: UsePrescriptionsTableOptions) {
         return actions;
       }
     } satisfies DataTableRowActionsConfig<PrescriptionResponse>;
-  }, [t, canDelete, openDeleteDialog, handleDownload]);
+  }, [t, canDelete, openDeleteDialog, handlePreview]);
 
   const action = useMemo<DataTableAction | undefined>(() => {
     if (!canCreate) return undefined;

@@ -3,9 +3,9 @@ import { isPermissionError } from '@/api';
 import '@/config/env';
 import {
   ensureLocaleLoaded,
+  getBootstrapLocale,
   getDirection,
-  i18n,
-  resolveLocale
+  i18n
 } from '@/integrations/i18n/config';
 import { syncDocumentMeta } from '@/integrations/i18n/document-meta';
 import { initSentry } from '@/integrations/sentry';
@@ -22,31 +22,82 @@ import { RootProviders } from '@/components/core/root-providers';
 import { RouteErrorFallback } from '@/components/core/route-error-fallback';
 import { RoutePending } from '@/components/core/route-pending';
 import { useAppUpdateStore } from '@/stores/app-update';
+import {
+  isInvalidActiveOrganizationError,
+  recoverInvalidActiveOrganization
+} from '@/utils/common/active-organization-recovery';
 import { clearLegacyApiCaches } from '@/utils/common/clear-legacy-api-caches';
 
-const assetReloadKey = 'naab:asset-reload-retry';
+const assetReloadParamKey = '__asset_reload';
+const assetReloadStorageKeyPrefix = 'naab:asset-reload-retry:';
+const assetReloadBuildToken = import.meta.env.VITE_BUILD_HASH || 'dev';
 
-function reloadToLatestBuildOnce() {
+function getAssetReloadAttemptKey(pathname: string) {
+  return `${assetReloadStorageKeyPrefix}${assetReloadBuildToken}:${normalizePathname(
+    pathname
+  )}`;
+}
+
+async function clearServiceWorkerCaches() {
+  if (typeof caches === 'undefined') {
+    return;
+  }
+
+  const cacheKeys = await caches.keys();
+  await Promise.allSettled(
+    cacheKeys.map((cacheKey) => {
+      return caches.delete(cacheKey);
+    })
+  );
+}
+
+async function unregisterServiceWorkers() {
+  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) {
+    return;
+  }
+
+  const registrations = await navigator.serviceWorker.getRegistrations();
+  await Promise.allSettled(
+    registrations.map((registration) => {
+      return registration.unregister();
+    })
+  );
+}
+
+async function reloadToLatestBuildOnce() {
   if (typeof window === 'undefined') {
     return;
   }
 
-  if (sessionStorage.getItem(assetReloadKey) === '1') {
+  const attemptKey = getAssetReloadAttemptKey(window.location.pathname);
+  if (sessionStorage.getItem(attemptKey) === '1') {
     return;
   }
 
-  sessionStorage.setItem(assetReloadKey, '1');
+  sessionStorage.setItem(attemptKey, '1');
+  await Promise.allSettled([
+    unregisterServiceWorkers(),
+    clearServiceWorkerCaches()
+  ]);
+
   const nextUrl = new URL(window.location.href);
-  nextUrl.searchParams.set('v', Date.now().toString());
+  nextUrl.searchParams.set(assetReloadParamKey, Date.now().toString());
   window.location.replace(nextUrl.toString());
 }
 
-function clearAssetReloadRetryFlag() {
+function cleanupAssetReloadSearchParam() {
   if (typeof window === 'undefined') {
     return;
   }
 
-  sessionStorage.removeItem(assetReloadKey);
+  const nextUrl = new URL(window.location.href);
+  if (!nextUrl.searchParams.has(assetReloadParamKey)) {
+    return;
+  }
+
+  nextUrl.searchParams.delete(assetReloadParamKey);
+  const cleanedUrl = `${nextUrl.pathname}${nextUrl.search}${nextUrl.hash}`;
+  window.history.replaceState(window.history.state, '', cleanedUrl);
 }
 
 function registerAssetPreloadRecovery() {
@@ -56,7 +107,7 @@ function registerAssetPreloadRecovery() {
 
   window.addEventListener('vite:preloadError', (event) => {
     event.preventDefault();
-    reloadToLatestBuildOnce();
+    void reloadToLatestBuildOnce();
   });
 
   window.addEventListener('unhandledrejection', (event) => {
@@ -73,7 +124,7 @@ function registerAssetPreloadRecovery() {
     }
 
     event.preventDefault();
-    reloadToLatestBuildOnce();
+    void reloadToLatestBuildOnce();
   });
 }
 
@@ -137,6 +188,15 @@ const router = createRouter({
   defaultViewTransition: false,
   defaultErrorComponent: RouteErrorFallback,
   defaultOnCatch: (error) => {
+    if (isInvalidActiveOrganizationError(error)) {
+      toast.error(i18n.t('errors.codes.NO_ACTIVE_ORGANIZATION'));
+      void recoverInvalidActiveOrganization().finally(() => {
+        void router.navigate({ to: '/select-clinic', replace: true });
+      });
+
+      return;
+    }
+
     if (isPermissionError(error)) {
       toast.error(i18n.t('errors.permissionDenied'));
       void router.navigate({ to: '/dashboard', replace: true });
@@ -161,7 +221,7 @@ function applyInitialDocumentLocale() {
     return;
   }
 
-  const locale = resolveLocale(i18n.resolvedLanguage ?? i18n.language);
+  const locale = getBootstrapLocale();
   const direction = getDirection(locale);
 
   document.documentElement.lang = locale;
@@ -171,11 +231,11 @@ function applyInitialDocumentLocale() {
     document.body.dir = direction;
   }
 
-  syncDocumentMeta(i18n.resolvedLanguage ?? i18n.language);
+  syncDocumentMeta(locale);
 }
 
 async function preloadInitialLocale() {
-  const locale = resolveLocale(i18n.resolvedLanguage ?? i18n.language);
+  const locale = getBootstrapLocale();
   await ensureLocaleLoaded(locale);
 
   if (i18n.language !== locale) {
@@ -236,7 +296,7 @@ async function initApp() {
   await preloadInitialLocale().catch(() => undefined);
   applyInitialDocumentLocale();
   mountApp();
-  clearAssetReloadRetryFlag();
+  cleanupAssetReloadSearchParam();
   scheduleNonCriticalStartupTasks();
 }
 

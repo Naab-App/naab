@@ -2,6 +2,7 @@ export * from '@/components/common/avatar-upload';
 export * from '@/components/common/big-calendar';
 export * from '@/components/common/block-chart';
 export * from '@/components/common/card-select';
+export * from '@/components/common/cached-image';
 export * from '@/components/common/compact-date-range-picker';
 export * from '@/components/common/copyable-text';
 export * from '@/components/common/count-down';

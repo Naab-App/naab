@@ -42,14 +42,12 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
   const {
     isOpen,
     handleOpenChange,
-    handleSubmit,
     removePendingFile,
     pendingUploads,
     isUploading,
     acceptedFileTypes,
     maxFileSize,
-    canSubmit,
-    uploadedCount,
+    attachedCount,
     canUploadByPermission,
     isStorageFull,
     hasFiles,
@@ -63,6 +61,14 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
     triggerFileInput
   } = ui;
 
+  const uploadsTitle = isUploading
+    ? t('patientDetail.uploadAttachmentsDialog.uploadingFiles')
+    : attachedCount > 0
+      ? t('patientDetail.uploadAttachmentsDialog.filesAttached', {
+          count: attachedCount
+        })
+      : t('patientDetail.uploadAttachmentsDialog.uploadFailed');
+
   return (
     <DialogWrapper
       open={isOpen}
@@ -71,16 +77,7 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
       icon={UploadSimpleIcon}
       maxWidth="md:max-w-[520px]"
       bodyClassName="hide-scrollbar"
-      cancelLabel={t('common.cancel')}
-      confirmLabel={
-        uploadedCount > 0
-          ? t('patientDetail.uploadAttachmentsDialog.attachFiles', {
-              count: uploadedCount
-            })
-          : t('patientDetail.uploadAttachmentsDialog.attach')
-      }
-      onConfirm={handleSubmit}
-      confirmDisabled={!canSubmit}
+      hideFooter
     >
       <div className="flex flex-col">
         <div
@@ -173,14 +170,7 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
           <div className="border-t border-border-subtle mt-4">
             <div className="px-6 py-3">
               <p className="text-sm font-medium text-text-primary">
-                {isUploading
-                  ? t('patientDetail.uploadAttachmentsDialog.uploadingFiles')
-                  : t(
-                      'patientDetail.uploadAttachmentsDialog.filesReadyToAttach',
-                      {
-                        count: uploadedCount
-                      }
-                    )}
+                {uploadsTitle}
               </p>
             </div>
             <div className="max-h-[240px] overflow-y-auto hide-scrollbar">

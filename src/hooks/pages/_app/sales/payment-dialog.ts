@@ -16,7 +16,7 @@ import type {
 import { useDialogsStore } from '@/stores/dialogs/store';
 import { parseNumeric } from '@/utils/common/currency';
 import { getApiErrorMessage } from '@/utils/common/handle-api-error';
-import { downloadInvoice } from '@/utils/pages/sales';
+import { previewPaymentReceipt } from '@/utils/pages/sales';
 
 export interface Visit {
   id: string;
@@ -391,9 +391,21 @@ export function usePaymentDialog() {
     }
 
     try {
-      await downloadInvoice(invoice, queryClient);
+      await previewPaymentReceipt({
+        invoice,
+        queryClient,
+        paymentHint: paymentResult
+          ? {
+              paidAt: paymentResult.paidAt,
+              amountPaid: paymentResult.amountPaid,
+              amountReceived: paymentResult.amountReceived,
+              changeMoney: paymentResult.changeMoney,
+              paymentMethod: paymentResult.paymentMethod
+            }
+          : undefined
+      });
     } catch (error) {
-      console.error('Failed to generate invoice PDF:', error);
+      console.error('Failed to preview payment receipt PDF:', error);
     }
   };
 

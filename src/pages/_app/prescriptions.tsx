@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '@/api';
 import type { PrescriptionTemplateListFilters } from '@/api/prescription-templates/types';
+import { keepPreviousData } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { PrescriptionsTable } from '@/components/pages/_app/prescriptions';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
@@ -39,8 +40,10 @@ export function PrescriptionsPage() {
     return params;
   }, [search, serverSort.sortParams]);
 
-  const templatesQuery =
-    api.prescriptionTemplates.hooks.useGetTemplates(queryParams);
+  const templatesQuery = api.prescriptionTemplates.hooks.useGetTemplates(
+    queryParams,
+    { placeholderData: keepPreviousData }
+  );
 
   const handleSearchChange = useCallback((value: string) => {
     setSearch(value);

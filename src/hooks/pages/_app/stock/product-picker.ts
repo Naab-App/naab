@@ -4,6 +4,7 @@ import type { StockItemListItem } from '@/api/stock/types';
 import { useDebouncer } from '@tanstack/react-pacer';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
+import { canAutoFocus } from '@/utils/common/can-auto-focus';
 
 interface UseProductPickerOptions {
   branchId: string;
@@ -144,7 +145,7 @@ export function useProductPicker(options: UseProductPickerOptions) {
   }, []);
 
   React.useEffect(() => {
-    if (isOpen && searchInputRef.current) {
+    if (isOpen && searchInputRef.current && canAutoFocus()) {
       setTimeout(() => {
         searchInputRef.current?.focus();
       }, 0);

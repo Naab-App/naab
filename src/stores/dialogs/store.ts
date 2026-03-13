@@ -37,8 +37,7 @@ export type VisitStatus =
   | 'in_progress'
   | 'completed'
   | 'cancelled'
-  | 'no_show'
-  | 'late';
+  | 'no_show';
 
 export type VisitWriteStatus =
   | 'draft'

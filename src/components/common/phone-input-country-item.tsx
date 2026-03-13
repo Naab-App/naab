@@ -1,4 +1,5 @@
 import { CheckIcon } from '@phosphor-icons/react';
+import { CachedImage } from '@/components/common/cached-image';
 import { TruncateText } from '@/components/common/truncate-text';
 import type { Country } from '@/constants/common/countries';
 import { cn } from '@/utils/common/cn';
@@ -26,7 +27,7 @@ export function PhoneInputCountryItem(props: PhoneInputCountryItemProps) {
       )}
     >
       <div className="flex h-5 w-7 shrink-0 items-center justify-center border border-border-default bg-background-muted rounded-md overflow-hidden">
-        <img
+        <CachedImage
           src={`https://purecatamphetamine.github.io/country-flag-icons/3x2/${props.country.code}.svg`}
           alt={props.label}
           className="h-full w-full object-cover"

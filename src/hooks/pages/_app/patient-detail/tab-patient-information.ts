@@ -12,6 +12,10 @@ import { useUploadAttachmentsDialog } from '@/hooks/pages/_app/patient-detail/up
 import { useUploadAttachmentsDialogUi } from '@/hooks/pages/_app/patient-detail/upload-attachments-dialog-ui';
 import { formatCurrency } from '@/utils/common/currency';
 import { formatDateTime } from '@/utils/common/date-format';
+import {
+  getPatientAttachmentDropPayload,
+  isPatientAttachmentFile
+} from '@/utils/common/patient-attachment-upload';
 
 type BadgeVariant =
   | 'default'
@@ -268,6 +272,7 @@ export function useTabPatientInformationPage(
   const isStorageFull = !storageLimit.allowed;
 
   const pendingDropFilesRef = useRef<File[]>([]);
+  const pendingDropHasDirectoriesRef = useRef(false);
   const dropOpenTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const scheduleUploadDialogOpen = useCallback(() => {
@@ -288,20 +293,43 @@ export function useTabPatientInformationPage(
     };
   }, []);
 
-  const handleGlobalFileDrop = useCallback(
-    (files: File[]) => {
+  const handleGlobalDrop = useCallback(
+    (dataTransfer: DataTransfer | null | undefined) => {
       if (!canUploadAttachments || isStorageFull) return;
-      pendingDropFilesRef.current = files;
+      const dropPayload = getPatientAttachmentDropPayload(dataTransfer);
+      const hasValidFiles = dropPayload.files.some((file) =>
+        isPatientAttachmentFile(file)
+      );
+
+      if (!hasValidFiles) {
+        uploadAttachmentsDialog.handleFilesSelect(dropPayload.files, {
+          hasDirectories: dropPayload.hasDirectories
+        });
+
+        return;
+      }
+
+      pendingDropFilesRef.current = dropPayload.files;
+      pendingDropHasDirectoriesRef.current = dropPayload.hasDirectories;
       scheduleUploadDialogOpen();
     },
-    [canUploadAttachments, isStorageFull, scheduleUploadDialogOpen]
+    [
+      canUploadAttachments,
+      isStorageFull,
+      scheduleUploadDialogOpen,
+      uploadAttachmentsDialog.handleFilesSelect
+    ]
   );
 
   useEffect(() => {
     if (!isUploadDialogOpen || pendingDropFilesRef.current.length === 0) return;
     const files = pendingDropFilesRef.current;
+    const hasDirectories = pendingDropHasDirectoriesRef.current;
     pendingDropFilesRef.current = [];
-    uploadAttachmentsDialog.handleFilesSelect(files);
+    pendingDropHasDirectoriesRef.current = false;
+    uploadAttachmentsDialog.handleFilesSelect(files, {
+      hasDirectories
+    });
   }, [isUploadDialogOpen, uploadAttachmentsDialog.handleFilesSelect]);
 
   useEffect(() => {
@@ -325,7 +353,7 @@ export function useTabPatientInformationPage(
   }, [isUploadDialogOpen]);
 
   const globalDropOverlay = useGlobalDropOverlay({
-    onFilesDrop: handleGlobalFileDrop,
+    onDrop: handleGlobalDrop,
     isEnabled: canUploadAttachments && !isUploadDialogOpen,
     isStorageFull
   });

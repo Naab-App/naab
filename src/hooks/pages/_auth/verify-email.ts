@@ -12,6 +12,7 @@ import { useRouter, useSearch } from '@tanstack/react-router';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/verify-email';
+import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 const RESEND_COOLDOWN_MS = 60_000;
@@ -40,6 +41,10 @@ export function useVerifyEmail() {
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
+    if (!canAutoFocus()) {
+      return;
+    }
+
     inputRef.current?.focus();
   }, []);
 

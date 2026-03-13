@@ -5,7 +5,7 @@ import type {
   GetAllergiesQueryParams
 } from '@/api/allergies/types';
 import type { AllergyTabFilter } from '@/schemas/routes/_app/allergies';
-import { useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { AllergiesTable } from '@/components/pages/_app/allergies/allergies-table';
 import { PERMISSIONS } from '@/constants/core/permissions';
@@ -102,7 +102,8 @@ export function AllergiesPage() {
   ]);
 
   const allergiesQuery = api.allergies.hooks.useGetAllergies(queryParams, {
-    enabled: canReadAllergies
+    enabled: canReadAllergies,
+    placeholderData: keepPreviousData
   });
 
   const handleTabFilterChange = useCallback(

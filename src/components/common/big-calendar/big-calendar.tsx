@@ -70,6 +70,8 @@ function BigCalendarComponent(props: BigCalendarProps) {
   const [hideEscapeHint, setHideEscapeHint] = useState(true);
   const rootRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
+  const escapeCancelActionRef = useRef<(() => void) | null>(null);
+  const [hasEscapeCancelAction, setHasEscapeCancelAction] = useState(false);
 
   const { isFullScreen, onFullScreenToggle, onEventPress } = props;
   const effectiveRangeDays = isMobile ? 1 : props.rangeDays;
@@ -131,6 +133,27 @@ function BigCalendarComponent(props: BigCalendarProps) {
     onEventResize: props.onEventResize,
     onEventDoctorChange: props.onEventDoctorChange
   });
+
+  const setEscapeCancelAction = useCallback(
+    (cancelAction: (() => void) | null) => {
+      escapeCancelActionRef.current = cancelAction;
+      setHasEscapeCancelAction(Boolean(cancelAction));
+    },
+    []
+  );
+
+  const cancelEscapeCancelAction = useCallback(() => {
+    const cancelAction = escapeCancelActionRef.current;
+    if (!cancelAction) {
+      return false;
+    }
+
+    escapeCancelActionRef.current = null;
+    setHasEscapeCancelAction(false);
+    cancelAction();
+
+    return true;
+  }, []);
 
   useDragScroll(dragHandlers.isDraggingEvent, rootRef);
 
@@ -222,6 +245,9 @@ function BigCalendarComponent(props: BigCalendarProps) {
     view: calendarState.view,
     isFullScreen,
     onFullScreenToggle,
+    isEventInteractionActive: dragHandlers.isEventInteractionActive,
+    hasEscapeCancelAction,
+    cancelEscapeCancelAction,
     goToToday: calendarState.goToToday,
     setRangeDays: calendarState.setRangeDays
   });
@@ -285,9 +311,9 @@ function BigCalendarComponent(props: BigCalendarProps) {
       disableDragDrop: props.disableDragDrop ?? false,
       onEventPress: handleInternalEventPress,
       onEventConfirm: props.onEventConfirm,
-      onEventStatusToggle: props.onEventStatusToggle,
+      onEventAccept: props.onEventAccept,
+      onEventReject: props.onEventReject,
       onViewPatientPress: props.onViewPatientPress,
-      onMarkLate: props.onMarkLate,
       onPayInvoicePress: props.onPayInvoicePress,
       onShowDetails: props.onShowDetails,
       onEventDrop: props.onEventDrop,
@@ -316,7 +342,10 @@ function BigCalendarComponent(props: BigCalendarProps) {
       toggleEventSelection: eventSelection.toggleEventSelection,
       clearSelectedEvents: eventSelection.clearSelectedEvents,
       deleteSelectedEvents: eventSelection.deleteSelectedEvents,
-      setTargetDoctorId: dragHandlers.setTargetDoctorId
+      setTargetDoctorId: dragHandlers.setTargetDoctorId,
+      hasEscapeCancelAction,
+      setEscapeCancelAction,
+      cancelEscapeCancelAction
     }),
     [
       dragHandlers.pixelsPerHour,
@@ -346,9 +375,9 @@ function BigCalendarComponent(props: BigCalendarProps) {
       props.disableDragDrop,
       handleInternalEventPress,
       props.onEventConfirm,
-      props.onEventStatusToggle,
+      props.onEventAccept,
+      props.onEventReject,
       props.onViewPatientPress,
-      props.onMarkLate,
       props.onPayInvoicePress,
       props.onShowDetails,
       props.onEventDrop,
@@ -377,7 +406,10 @@ function BigCalendarComponent(props: BigCalendarProps) {
       eventSelection.toggleEventSelection,
       eventSelection.clearSelectedEvents,
       eventSelection.deleteSelectedEvents,
-      dragHandlers.setTargetDoctorId
+      dragHandlers.setTargetDoctorId,
+      hasEscapeCancelAction,
+      setEscapeCancelAction,
+      cancelEscapeCancelAction
     ]
   );
 
@@ -504,7 +536,7 @@ function BigCalendarComponent(props: BigCalendarProps) {
             dragHandlers.headerShieldRectRef.current &&
             createPortal(
               <div
-                className="pointer-events-none fixed z-[41] overflow-hidden bg-background"
+                className="pointer-events-none fixed z-41 overflow-hidden bg-background"
                 style={{
                   top: dragHandlers.headerShieldRectRef.current.top,
                   left: dragHandlers.headerShieldRectRef.current.left,

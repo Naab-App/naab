@@ -3,7 +3,7 @@ import type {
   DataTableRowActionsConfig,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
-import { getInviteIntendedRole } from '@/api/clinics/cache-utils';
+import { resolveInviteIntendedRole } from '@/api/clinics/cache-utils';
 import type { DentistListResponse } from '@/api/dentists/types';
 import type { StaffRole } from '@/schemas/pages/_app/staff/edit-staff-dialog';
 import type { StaffSearch } from '@/schemas/routes/_app/staff';
@@ -34,7 +34,9 @@ import {
 import { useEditStaffDialog } from '@/hooks/pages/_app/staff/edit-staff-dialog';
 import { useInviteMemberDialog } from '@/hooks/pages/_app/staff/invite-member-dialog';
 
-const DEFAULT_TAB_FILTER = 'all';
+type StaffTabFilter = Exclude<StaffSearch['tab'], undefined>;
+
+const DEFAULT_TAB_FILTER: StaffTabFilter = 'all';
 
 export type StaffStatus = 'active' | 'pending';
 
@@ -86,13 +88,28 @@ interface UseStaffOptions {
   isFetching?: boolean;
 }
 
+function matchesStaffTabFilter(
+  staff: StaffMember,
+  tabFilter: StaffTabFilter
+): boolean {
+  if (tabFilter === DEFAULT_TAB_FILTER) {
+    return true;
+  }
+
+  if (tabFilter === 'dentist') {
+    return staff.role === 'dentist' || Boolean(staff.dentistId);
+  }
+
+  return staff.role === tabFilter;
+}
+
 export type StaffHook = ReturnType<typeof useStaff>;
 
 export function useStaff(options: UseStaffOptions) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { tab } = useSearch({ from: '/_app/staff' });
-  const tabFilter = tab ?? DEFAULT_TAB_FILTER;
+  const tabFilter = (tab ?? DEFAULT_TAB_FILTER) as StaffTabFilter;
   const locale = i18n.language as 'ar' | 'en';
   const dateLocale = locale === 'ar' ? ar : enUS;
 
@@ -139,7 +156,7 @@ export function useStaff(options: UseStaffOptions) {
     [dentistByUserId]
   );
 
-  const data: StaffMember[] = useMemo(() => {
+  const allStaff: StaffMember[] = useMemo(() => {
     const members: StaffMember[] = membersArray.map(
       (member: UseMembersData) => {
         const dentistMeta = dentistByUserId.get(member.userId);
@@ -181,14 +198,21 @@ export function useStaff(options: UseStaffOptions) {
         name: t('staff.defaults.pendingName'),
         email: invitation.email,
         image: undefined,
-        role: (getInviteIntendedRole(invitation.email) ??
-          invitation.role) as StaffRole,
+        role: resolveInviteIntendedRole(invitation) as StaffRole,
         status: 'pending' as StaffStatus,
         createdAt: new Date(invitation.expiresAt)
       }));
 
     return [...members, ...invitations];
   }, [dentistByUserId, invitationsArray, membersArray, t]);
+
+  const data = useMemo(() => {
+    if (tabFilter === DEFAULT_TAB_FILTER) {
+      return allStaff;
+    }
+
+    return allStaff.filter((staff) => matchesStaffTabFilter(staff, tabFilter));
+  }, [allStaff, tabFilter]);
 
   const openDeleteDialogFn = deleteStaffDialog.openDialog;
   const openDeleteDialog = useCallback(
@@ -474,12 +498,13 @@ export function useStaff(options: UseStaffOptions) {
     (value: string) => {
       navigate({
         to: '/staff',
-        search: {
+        search: (prev) => ({
+          ...prev,
           tab:
             value === DEFAULT_TAB_FILTER
               ? undefined
               : (value as StaffSearch['tab'])
-        }
+        })
       });
     },
     [navigate]

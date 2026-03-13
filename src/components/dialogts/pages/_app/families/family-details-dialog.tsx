@@ -50,6 +50,7 @@ import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { useDebounce } from '@/hooks/common/use-debounce';
 import { usePermissions } from '@/hooks/common/use-permissions';
+import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
@@ -457,7 +458,7 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
                           )}
                           autoComplete="off"
                           spellCheck={false}
-                          autoFocus={isAddPopoverOpen}
+                          autoFocus={isAddPopoverOpen && canAutoFocus()}
                           className="flex-1 bg-transparent text-sm text-text-primary outline-none placeholder:text-text-tertiary"
                         />
                         {isPatientPickerFetching && (

@@ -1,6 +1,7 @@
 import { TrashIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { getAttachmentAppearance } from './attachment-file-appearance';
+import { CachedImage } from '@/components/common/cached-image';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
 import { IconButton } from '@/components/ui/icon-button';
@@ -11,6 +12,7 @@ import type {
 } from '@/hooks/pages/_app/patient-detail/patient-attachments';
 import { cn } from '@/utils/common/cn';
 import { formatDate } from '@/utils/common/date-format';
+import { isPdfFile } from '@/utils/common/pdf-preview';
 
 function isImageType(type: AttachmentType): boolean {
   return type === 'image' || type === 'xray';
@@ -20,7 +22,7 @@ interface AttachmentCardProps {
   attachment: PatientAttachment;
   patientAttachments: PatientAttachmentsHook;
   language: string;
-  onImageClick: (attachment: PatientAttachment) => void;
+  onAttachmentClick: (attachment: PatientAttachment) => void;
   canDelete: boolean;
 }
 
@@ -32,10 +34,12 @@ export function AttachmentCard(props: AttachmentCardProps) {
     fileName: props.attachment.name
   });
   const isImage = isImageType(props.attachment.type);
+  const isPdf = isPdfFile(props.attachment.name, props.attachment.contentType);
+  const isPreviewable = isImage || isPdf;
   const thumbnailUrl = props.attachment.thumbnailUrl ?? props.attachment.url;
   const handleClick = () => {
-    if (isImage) {
-      props.onImageClick(props.attachment);
+    if (isPreviewable) {
+      props.onAttachmentClick(props.attachment);
     }
   };
 
@@ -43,13 +47,13 @@ export function AttachmentCard(props: AttachmentCardProps) {
     <div
       className={cn(
         'group relative flex items-center gap-3 p-3 rounded-xl border border-border-default bg-background-card hover:bg-background-surface/60 transition-all duration-200',
-        isImage && 'cursor-pointer hover:shadow-sm'
+        isPreviewable && 'cursor-pointer hover:shadow-sm'
       )}
       onClick={handleClick}
-      role={isImage ? 'button' : undefined}
-      tabIndex={isImage ? 0 : undefined}
+      role={isPreviewable ? 'button' : undefined}
+      tabIndex={isPreviewable ? 0 : undefined}
       onKeyDown={(event) => {
-        if (isImage && (event.key === 'Enter' || event.key === ' ')) {
+        if (isPreviewable && (event.key === 'Enter' || event.key === ' ')) {
           event.preventDefault();
           handleClick();
         }
@@ -57,7 +61,7 @@ export function AttachmentCard(props: AttachmentCardProps) {
     >
       {isImage ? (
         <div className="size-14 shrink-0 overflow-hidden rounded-full bg-background-muted border border-border-dark">
-          <img
+          <CachedImage
             src={thumbnailUrl}
             alt={props.attachment.name}
             className="aspect-square size-full min-w-0 min-h-0 object-cover transition-transform duration-200 group-hover:scale-105"

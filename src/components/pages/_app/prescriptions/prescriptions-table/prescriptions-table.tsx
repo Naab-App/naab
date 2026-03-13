@@ -31,6 +31,7 @@ export function PrescriptionsTable(props: PrescriptionsTableProps) {
         getRowId={(row) => row.id}
         columnSortMapping={props.serverSort.columnSortMapping}
         onSortingChange={props.serverSort.onSortingChange}
+        serverSideSearch
       />
       <AddPrescriptionTemplateDialog
         isOpen={props.prescriptionTemplates.addDialog.isOpen}

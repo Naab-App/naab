@@ -7,6 +7,7 @@ import {
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 export type EditNameDialogHook = ReturnType<typeof useEditNameDialog>;
@@ -41,6 +42,11 @@ export function useEditNameDialog(options: EditNameDialogOptions) {
     if (!isOpen) {
       return;
     }
+
+    if (!canAutoFocus()) {
+      return;
+    }
+
     const input = nameInputRef.current;
     if (!input) {
       return;

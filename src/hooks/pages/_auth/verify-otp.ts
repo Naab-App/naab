@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { api } from '@/api';
 import { authClient } from '@/lib/auth-client';
 import { writeResetPasswordContext } from '@/lib/reset-password-context';
+import { syncFreshAuthSession } from '@/lib/sync-auth-session';
 import {
   EMAIL_OTP_LENGTH,
   TWO_FACTOR_OTP_LENGTH,
@@ -14,6 +14,7 @@ import { useRouter, useSearch } from '@tanstack/react-router';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/verify-otp';
+import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import {
   handleApiError,
   handleFormApiError
@@ -47,10 +48,18 @@ export function useVerifyOtp() {
   });
   const inputRef = useRef<HTMLInputElement | null>(null);
   useEffect(() => {
+    if (!canAutoFocus()) {
+      return;
+    }
+
     inputRef.current?.focus();
   }, []);
 
   useEffect(() => {
+    if (!canAutoFocus()) {
+      return;
+    }
+
     const handleClick = () => {
       if (!isVerifying) {
         inputRef.current?.focus();
@@ -125,9 +134,7 @@ export function useVerifyOtp() {
 
             return;
           }
-          await queryClient.invalidateQueries({
-            queryKey: api.auth.keys.getSession
-          });
+          await syncFreshAuthSession(queryClient);
           if (invitationId) {
             router.navigate({
               to: '/accept-invitation/$invitationId',
@@ -186,9 +193,7 @@ export function useVerifyOtp() {
 
             return;
           }
-          await queryClient.invalidateQueries({
-            queryKey: api.auth.keys.getSession
-          });
+          await syncFreshAuthSession(queryClient);
           if (invitationId) {
             router.navigate({
               to: '/accept-invitation/$invitationId',

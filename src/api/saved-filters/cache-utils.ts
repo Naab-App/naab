@@ -65,9 +65,7 @@ export function setCreatedSavedFilterIdFromResponse(
     (old) => {
       if (!old) return old;
 
-      return old.map((filter) =>
-        filter.id === tempId ? data : filter
-      );
+      return old.map((filter) => (filter.id === tempId ? data : filter));
     }
   );
 }

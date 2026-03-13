@@ -1,5 +1,6 @@
 import type * as React from 'react';
 import { type VariantProps, cva } from 'class-variance-authority';
+import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
 
 const textareaVariants = cva(
@@ -34,7 +35,7 @@ function Textarea(props: TextareaProps) {
     ...textareaProps
   } = props;
   const textareaVariant = textareaProps['aria-invalid'] ? 'error' : variant;
-  const resolvedAutoFocus = rawAutoFocus;
+  const resolvedAutoFocus = rawAutoFocus && canAutoFocus();
 
   return (
     <textarea

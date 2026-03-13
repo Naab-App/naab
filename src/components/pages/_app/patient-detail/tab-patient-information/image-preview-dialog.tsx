@@ -1,4 +1,5 @@
 import { ImageIcon, XIcon } from '@phosphor-icons/react';
+import { CachedImage } from '@/components/common/cached-image';
 import { TruncateText } from '@/components/common/truncate-text';
 import {
   Dialog,
@@ -53,7 +54,7 @@ export function ImagePreviewDialog(props: ImagePreviewDialogProps) {
           </div>
         </DialogHeader>
         <div className="flex flex-1 items-center justify-center min-h-0 overflow-hidden bg-background-base p-4 md:p-6">
-          <img
+          <CachedImage
             src={attachment.url}
             alt={attachment.name}
             className="max-w-full max-h-[70vh] object-contain rounded-lg"

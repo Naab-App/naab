@@ -35,8 +35,14 @@ export const keys = {
   toothHistoryByPatient: (patientId: string) =>
     [...keys.toothHistory(), patientId] as const,
 
+  punctuality: () => [...keys.all, 'punctuality'] as const,
+  punctualityByPatient: (patientId: string) =>
+    [...keys.punctuality(), patientId] as const,
+
   create: ['visits', 'create'] as const,
   update: ['visits', 'update'] as const,
+  checkIn: ['visits', 'check-in'] as const,
+  markNoShow: ['visits', 'mark-no-show'] as const,
   delete: ['visits', 'delete'] as const,
 
   addToothTreatment: ['visits', 'tooth-treatments', 'add'] as const,

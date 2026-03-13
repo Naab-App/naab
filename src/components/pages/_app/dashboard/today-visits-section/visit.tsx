@@ -50,7 +50,7 @@ export function Visit(props: VisitProps) {
     unknownDentistLabel: t('dashboard.todayVisits.unknownDentist')
   });
   const actions = getVisitActionState({ visit, todayVisits });
-  const isLate = visit.status === 'late';
+  const isLate = (visit.raw.lateByMinutes ?? 0) > 0;
 
   if (!actions.hasAnyAction) {
     return (

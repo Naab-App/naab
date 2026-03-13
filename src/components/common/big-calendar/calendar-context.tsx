@@ -12,9 +12,9 @@ export interface CalendarContextValue extends UseBigCalendarReturn {
   disableDragDrop: boolean;
   onEventPress?: (event: CalendarEvent) => void;
   onEventConfirm?: (event: CalendarEvent) => void;
-  onEventStatusToggle?: (event: CalendarEvent) => void;
+  onEventAccept?: (event: CalendarEvent) => void;
+  onEventReject?: (event: CalendarEvent) => void;
   onViewPatientPress?: (event: CalendarEvent) => void;
-  onMarkLate?: (event: CalendarEvent) => void;
   onPayInvoicePress?: (event: CalendarEvent) => void;
   onShowDetails?: (event: CalendarEvent) => void;
   onEventDrop?: (
@@ -66,6 +66,9 @@ export interface CalendarContextValue extends UseBigCalendarReturn {
   clearSelectedEvents: () => void;
   deleteSelectedEvents: () => void;
   setTargetDoctorId: (doctorId: string | null) => void;
+  hasEscapeCancelAction: boolean;
+  setEscapeCancelAction: (cancelAction: (() => void) | null) => void;
+  cancelEscapeCancelAction: () => boolean;
 }
 
 export const CalendarContext = createContext<CalendarContextValue | null>(null);

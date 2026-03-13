@@ -175,7 +175,10 @@ export function onSuccessUpdateStock(
   stockItemId: string,
   data: StockItemResponse
 ): void {
-  queryClient.setQueryData<StockItemResponse>(stockKeys.detail(stockItemId), data);
+  queryClient.setQueryData<StockItemResponse>(
+    stockKeys.detail(stockItemId),
+    data
+  );
   queryClient.setQueriesData<StockItemListResponse>(
     { queryKey: stockKeys.lists() },
     (old) => {

@@ -54,7 +54,7 @@ export function PatientHeaderProfile(props: PatientHeaderProfileProps) {
             className={cn(
               'absolute -bottom-1.5 inset-x-0 flex justify-center rounded-md',
               badgeStack.hasMultiple &&
-                'cursor-pointer focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2'
+                'cursor-pointer focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-offset-2'
             )}
             whileTap={badgeStack.hasMultiple ? { scale: 0.95 } : undefined}
             transition={{ type: 'spring', stiffness: 400, damping: 20 }}

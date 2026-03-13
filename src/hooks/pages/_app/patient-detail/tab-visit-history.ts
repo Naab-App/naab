@@ -164,6 +164,18 @@ export function useTabVisitHistory(
     }
   });
 
+  const checkInVisitMutation = api.visits.hooks.useCheckInVisit({
+    onError: (error) => {
+      handleApiError(error);
+    }
+  });
+
+  const markVisitNoShowMutation = api.visits.hooks.useMarkVisitNoShow({
+    onError: (error) => {
+      handleApiError(error);
+    }
+  });
+
   const deleteVisitMutation = api.visits.hooks.useDeleteVisit({
     onError: (error) => {
       handleApiError(error);
@@ -276,7 +288,7 @@ export function useTabVisitHistory(
             DEFAULT_VISIT_DURATION_MINUTES
           ).toISOString();
 
-        const late = isVisitLate(visit.status);
+        const late = isVisitLate(visit.lateByMinutes);
 
         return {
           id: visit.id,
@@ -295,7 +307,8 @@ export function useTabVisitHistory(
           invoiceStatus: visit.invoiceStatus ?? null,
           isReadOnly: false,
           readOnlyReasons: [],
-          isLate: late
+          isLate: late,
+          lateByMinutes: visit.lateByMinutes ?? null
         };
       });
 
@@ -491,31 +504,38 @@ export function useTabVisitHistory(
     [navigate, patientId]
   );
 
-  const handleEventStatusToggle = useCallback(
+  const handleEventAccept = useCallback(
     (event: CalendarEvent) => {
       if (event.isReadOnly) return;
       if (!event.visitId || !event.patientId) return;
 
-      const isLate = event.status === 'late';
-      const newStatus = isLate ? 'completed' : 'late';
-
-      updateVisitMutation.mutate(
-        {
-          visitId: event.visitId,
-          body: { status: newStatus },
-          patientId: event.patientId
-        },
+      checkInVisitMutation.mutate(
+        { visitId: event.visitId, patientId: event.patientId },
         {
           onSuccess: () => {
-            const messageKey = isLate
-              ? 'reservations.completeToast.success'
-              : 'reservations.lateToast.success';
-            toast.success(t(messageKey));
+            toast.success(t('reservations.checkInToast.success'));
           }
         }
       );
     },
-    [t, updateVisitMutation]
+    [t, checkInVisitMutation]
+  );
+
+  const handleEventReject = useCallback(
+    (event: CalendarEvent) => {
+      if (event.isReadOnly) return;
+      if (!event.visitId || !event.patientId) return;
+
+      markVisitNoShowMutation.mutate(
+        { visitId: event.visitId, patientId: event.patientId },
+        {
+          onSuccess: () => {
+            toast.success(t('reservations.noShowToast.success'));
+          }
+        }
+      );
+    },
+    [t, markVisitNoShowMutation]
   );
 
   const executeDeleteVisits = useCallback(
@@ -590,7 +610,8 @@ export function useTabVisitHistory(
     handleEventDrop: canEditVisit ? handleEventDrop : undefined,
     handleEventResize: canEditVisit ? handleEventResize : undefined,
     handleEventDoctorChange: canEditVisit ? handleEventDoctorChange : undefined,
-    handleEventStatusToggle: canEditVisit ? handleEventStatusToggle : undefined,
+    handleEventAccept: canEditVisit ? handleEventAccept : undefined,
+    handleEventReject: canEditVisit ? handleEventReject : undefined,
     handleEventsDelete: canDeleteVisit ? handleEventsDelete : undefined,
     deleteVisitDialog: {
       isOpen: deleteDialog.isOpen,

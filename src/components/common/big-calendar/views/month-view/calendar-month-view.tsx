@@ -24,8 +24,6 @@ function CalendarMonthViewInner() {
 
   const locale = i18n.language === 'ar' ? ar : enUS;
   const selectedTimeZone = calendar.timeZone;
-  const onTimeSlotPress = calendar.onTimeSlotPress;
-  const patientsCount = calendar.patientsCount ?? 0;
 
   const cells = useMemo(
     () => getCalendarCells(calendar.selectedDate, calendar.weekStartsOn),
@@ -107,9 +105,6 @@ function CalendarMonthViewInner() {
                 events={eventsByCellKey.get(cellKey) ?? EMPTY_CELL_EVENTS}
                 isFirstColumn={index % 7 === 0}
                 todayKey={todayKey}
-                timeZone={selectedTimeZone}
-                patientsCount={patientsCount}
-                onTimeSlotPress={onTimeSlotPress}
                 onNavigateToDay={navigateToDay}
               />
             );

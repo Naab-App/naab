@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { type VariantProps, cva } from 'class-variance-authority';
 import { useDirection } from '@/hooks/common/use-direction';
+import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
 import { computeTextDirection } from '@/utils/common/compute-text-direction';
 
@@ -178,6 +179,7 @@ export const Input = (props: InputProps) => {
     return fallbackDirection;
   })();
   const resolvedDir = ignoreEffectiveDir ? fallbackDirection : effectiveDir;
+  const resolvedAutoFocus = rawAutoFocus && canAutoFocus();
 
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const originalOnChange = inputProps.onChange;
@@ -230,7 +232,7 @@ export const Input = (props: InputProps) => {
           inputProps.type === 'password' && 'password-input-hide-reveal'
         )}
         {...inputProps}
-        autoFocus={rawAutoFocus}
+        autoFocus={resolvedAutoFocus}
         tabIndex={inputProps.readOnly ? -1 : inputProps.tabIndex}
         value={value ?? ''}
         onChange={handleInputChange}

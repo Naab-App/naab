@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/popover';
 import { useProductPicker } from '@/hooks/pages/_app/stock/product-picker';
 import type { RestockDialogHook } from '@/hooks/pages/_app/stock/restock-dialog';
+import { canAutoFocus } from '@/utils/common/can-auto-focus';
 
 interface ProductPickerProps {
   restockDialog: RestockDialogHook;
@@ -59,7 +60,7 @@ export function ProductPicker(props: ProductPickerProps) {
             onKeyDown={productPicker.handleKeyDown}
             placeholder={t('stock.restockDialog.searchPlaceholder')}
             className="flex-1 bg-transparent text-sm text-text-primary outline-none placeholder:text-text-tertiary"
-            autoFocus
+            autoFocus={canAutoFocus()}
           />
           {productPicker.isFetching && (
             <SpinnerIcon className="size-4 shrink-0 animate-spin text-text-tertiary" />

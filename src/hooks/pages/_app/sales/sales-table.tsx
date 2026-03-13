@@ -19,7 +19,7 @@ import {
   CaretRightIcon,
   CheckCircleIcon,
   ClockIcon,
-  DownloadSimpleIcon,
+  EyeIcon,
   FileArrowDownIcon,
   PencilSimpleIcon,
   PercentIcon,
@@ -35,7 +35,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
-import { downloadInvoice } from '@/components/pages/_app/sales/download-invoice';
+import { downloadInvoice as previewInvoice } from '@/components/pages/_app/sales/download-invoice';
 import { UserAvatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { PERMISSIONS } from '@/constants/core/permissions';
@@ -253,12 +253,12 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
     []
   );
 
-  const handleDownload = useCallback(
+  const handlePreview = useCallback(
     async (invoice: InvoiceListItem) => {
       try {
-        await downloadInvoice(invoice, queryClient);
+        await previewInvoice(invoice, queryClient);
       } catch (error) {
-        console.error('Failed to download invoice:', error);
+        console.error('Failed to preview invoice PDF:', error);
       }
     },
     [queryClient]
@@ -494,13 +494,13 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
               ]
             : []),
           {
-            key: 'download',
-            label: t('sales.table.actions.download'),
-            icon: DownloadSimpleIcon,
+            key: 'preview',
+            label: t('sales.table.actions.preview'),
+            icon: EyeIcon,
             inlineButtonClassName:
               'text-text-secondary hover:text-secondary-foreground hover:bg-secondary/50',
             onClick: () => {
-              void handleDownload(invoice);
+              void handlePreview(invoice);
             }
           },
           {
@@ -555,7 +555,7 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
       canReadPatient,
       canReadVisit,
       expandedRows,
-      handleDownload,
+      handlePreview,
       handleNavigateToPatient,
       handleNavigateToVisit,
       onDeleteInvoice,

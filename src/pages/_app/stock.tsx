@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { api } from '@/api';
 import { createEmptyPaginatedResponse } from '@/api/common/api-helpers';
 import type { GetStockItemsQueryParams, StockSortBy } from '@/api/stock/types';
-import { useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { RestockDialog } from '@/components/dialogts/pages/_app/stock/restock-dialog/restock-dialog';
 import { StockTable } from '@/components/pages/_app/stock/stock-table/stock-table';
@@ -96,7 +96,8 @@ export function StockPage() {
   ]);
 
   const stockItemsQuery = api.stock.hooks.useGetStockItems(queryParams, {
-    enabled: canReadStock
+    enabled: canReadStock,
+    placeholderData: keepPreviousData
   });
 
   const prefetchTabData = useCallback(

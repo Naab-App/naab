@@ -6,6 +6,7 @@ import {
   type InvitationOptimisticContext,
   type MemberOptimisticContext,
   type StaffOptimisticContext,
+  clearInviteIntendedRole,
   onErrorClinic,
   onErrorInvitation,
   onErrorInviteStaff,
@@ -25,6 +26,8 @@ import {
   onSettledInvitation,
   onSettledLeaveClinic,
   onSettledMember,
+  patchInvitationRole,
+  persistInviteIntendedRole,
   setInviteIntendedRole,
   setInvitedStaffIdFromResponse
 } from './cache-utils';
@@ -275,6 +278,8 @@ export const hooks = {
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
+        persistInviteIntendedRole(data.id, variables.intendedRole);
+
         if (context?.tempInvitationId) {
           setInvitedStaffIdFromResponse(
             queryClient,
@@ -282,9 +287,13 @@ export const hooks = {
             data.id
           );
         }
+
+        patchInvitationRole(queryClient, data.id, variables.intendedRole);
+        clearInviteIntendedRole({ email: variables.email });
         options?.onSuccess?.(data, variables, context);
       },
       onError: (error, variables, context) => {
+        clearInviteIntendedRole({ email: variables.email });
         onErrorInviteStaff(queryClient, context);
         options?.onError?.(error, variables, context);
       }
@@ -644,6 +653,8 @@ export const hooks = {
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
+        persistInviteIntendedRole(data.id, variables.role);
+        patchInvitationRole(queryClient, data.id, variables.role);
         options?.onSuccess?.(data, variables, context);
       },
       onError: (error, variables, context) => {

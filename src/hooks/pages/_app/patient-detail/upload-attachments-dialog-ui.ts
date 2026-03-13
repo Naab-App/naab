@@ -9,6 +9,7 @@ import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/use-permissions';
 import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
 import type { UploadAttachmentsDialogHook } from '@/hooks/pages/_app/patient-detail/upload-attachments-dialog';
+import { getPatientAttachmentDropPayload } from '@/utils/common/patient-attachment-upload';
 
 const DRAG_LEAVE_TIMEOUT_MS = 200;
 
@@ -37,15 +38,13 @@ export function useUploadAttachmentsDialogUi(
   const {
     isOpen,
     handleOpenChange,
-    handleSubmit,
     handleFilesSelect,
     removePendingFile,
     pendingUploads,
     isUploading,
     acceptedFileTypes,
     maxFileSize,
-    canSubmit,
-    uploadedCount
+    attachedCount
   } = options.uploadAttachmentsDialog;
 
   const hasFiles = pendingUploads.length > 0;
@@ -82,9 +81,11 @@ export function useUploadAttachmentsDialogUi(
       e.preventDefault();
       resetGlobalDrag();
       if (!canUpload) return;
-      const files = Array.from(e.dataTransfer?.files ?? []);
-      if (files.length > 0) {
-        handleFilesSelect(files);
+      const dropPayload = getPatientAttachmentDropPayload(e.dataTransfer);
+      if (dropPayload.files.length > 0 || dropPayload.hasDirectories) {
+        handleFilesSelect(dropPayload.files, {
+          hasDirectories: dropPayload.hasDirectories
+        });
       }
     };
 
@@ -125,9 +126,11 @@ export function useUploadAttachmentsDialogUi(
       setIsDragging(false);
       resetGlobalDrag();
       if (!canUpload) return;
-      const droppedFiles = e.dataTransfer.files;
-      if (droppedFiles.length > 0) {
-        handleFilesSelect(droppedFiles);
+      const dropPayload = getPatientAttachmentDropPayload(e.dataTransfer);
+      if (dropPayload.files.length > 0 || dropPayload.hasDirectories) {
+        handleFilesSelect(dropPayload.files, {
+          hasDirectories: dropPayload.hasDirectories
+        });
       }
     },
     [handleFilesSelect, canUpload, resetGlobalDrag]
@@ -157,14 +160,12 @@ export function useUploadAttachmentsDialogUi(
   return {
     isOpen,
     handleOpenChange,
-    handleSubmit,
     removePendingFile,
     pendingUploads,
     isUploading,
     acceptedFileTypes,
     maxFileSize,
-    canSubmit,
-    uploadedCount,
+    attachedCount,
     canUploadByPermission,
     isStorageFull,
     hasFiles,

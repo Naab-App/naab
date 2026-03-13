@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useLayoutEffect } from 'react';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import {
   applyFontSize,
@@ -19,13 +19,13 @@ export function useAppearanceSync() {
   const reduceMotion = useUserPreferencesStore(
     (store) => store.appearance.reduceMotion
   );
-  useEffect(() => {
+  useLayoutEffect(() => {
     applyPrimaryColor(primaryColor, foregroundOverride);
   }, [primaryColor, foregroundOverride]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     applyFontSize(fontSize);
   }, [fontSize]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     applyReduceMotion(reduceMotion);
   }, [reduceMotion]);
 }

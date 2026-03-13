@@ -101,8 +101,14 @@ export const API_ERROR_CONFIG: ApiErrorConfig = {
     },
     '/api/auth/organization/accept-invitation': {
       400: 'apiErrors.organization.acceptInvite.badRequest',
+      403: 'apiErrors.organization.acceptInvite.notRecipient',
       404: 'apiErrors.organization.acceptInvite.notFound',
       410: 'apiErrors.organization.acceptInvite.expired'
+    },
+    '/api/auth/organization/get-invitation': {
+      403: 'apiErrors.organization.getInvitation.notRecipient',
+      404: 'apiErrors.organization.getInvitation.notFound',
+      410: 'apiErrors.organization.getInvitation.expired'
     },
     '/api/auth/organization/reject-invitation': {
       404: 'apiErrors.organization.rejectInvite.notFound',

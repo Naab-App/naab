@@ -12,6 +12,7 @@ import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 const RESEND_COOLDOWN_MS = 60_000;
@@ -92,7 +93,7 @@ export function useTransferOwnershipDialog() {
   }, [isOpen, otpForm, passwordForm]);
 
   useEffect(() => {
-    if (step === 'password') {
+    if (step === 'password' && canAutoFocus()) {
       const timeoutId = setTimeout(() => {
         passwordInputRef.current?.focus();
       }, 100);
@@ -102,7 +103,7 @@ export function useTransferOwnershipDialog() {
   }, [step]);
 
   useEffect(() => {
-    if (!isVerifying && step === 'verify') {
+    if (!isVerifying && step === 'verify' && canAutoFocus()) {
       const handleClick = () => {
         inputRef.current?.focus();
       };

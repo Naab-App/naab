@@ -9,6 +9,7 @@ import { useDialogSubmit } from '@/hooks/common/use-dialog-submit';
 import { useDirection } from '@/hooks/common/use-direction';
 import { useDialogsStore } from '@/stores/dialogs/store';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
+import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
 
 const LOADING_ANIMATION = {
@@ -298,6 +299,10 @@ function DialogContent(
 
       event.preventDefault();
 
+      if (!canAutoFocus()) {
+        return;
+      }
+
       const firstInput = getFirstFocusableInput(content);
 
       if (firstInput) {
@@ -414,7 +419,7 @@ function DialogContent(
         onPointerDownOutside={handlePointerDownOutside}
         aria-describedby={ariaDescribedBy}
         className={cn(
-          'bg-background fixed z-50 flex min-h-0 w-full flex-col gap-6 overflow-x-hidden overflow-y-auto border shadow-lg',
+          'bg-background fixed z-50 flex min-h-0 w-full flex-col gap-6 overflow-x-hidden overflow-y-auto border shadow-lg outline-none',
           'top-[50%] left-[50%] max-h-[85dvh] translate-x-[-50%] translate-y-[-50%] rounded-3xl',
           !dialogReducedMotion &&
             !disableAnimations &&

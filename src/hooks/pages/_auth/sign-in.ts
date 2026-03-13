@@ -1,10 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  api,
-  resetUnauthorizedRedirectState,
-  setLoggingOutGlobal
-} from '@/api';
+import { resetUnauthorizedRedirectState, setLoggingOutGlobal } from '@/api';
 import { authClient } from '@/lib/auth-client';
+import { syncFreshAuthSession } from '@/lib/sync-auth-session';
 import {
   type SignInFormSchema,
   createSignInFormSchema
@@ -25,9 +22,6 @@ import {
 } from '@/utils/common/handle-api-error';
 
 export type SignInHook = ReturnType<typeof useSignIn>;
-
-const SESSION_SYNC_MAX_ATTEMPTS = 3;
-const SESSION_SYNC_RETRY_DELAY_MS = 200;
 
 export function useSignIn() {
   const { t } = useTranslation();
@@ -50,6 +44,24 @@ export function useSignIn() {
     resetUnauthorizedRedirectState();
     useAuthStore.getState().setLoggingOut(false);
   }, []);
+
+  useEffect(() => {
+    if (invitationId) {
+      return;
+    }
+
+    const pendingId = sessionStorage.getItem('pendingInvitationId');
+    if (!pendingId) {
+      return;
+    }
+
+    sessionStorage.removeItem('pendingInvitationId');
+    router.navigate({
+      to: '/sign-in',
+      search: { invitationId: pendingId },
+      replace: true
+    });
+  }, [invitationId, router]);
 
   useEffect(() => {
     if (oauthError) {
@@ -80,31 +92,6 @@ export function useSignIn() {
       form.setValue('email', invitation.email);
     }
   }, [invitation?.email, form]);
-
-  const syncFreshSession = useCallback(async () => {
-    await queryClient.cancelQueries({ queryKey: api.auth.keys.getSession });
-    queryClient.removeQueries({ queryKey: api.auth.keys.getSession });
-
-    for (let attempt = 0; attempt < SESSION_SYNC_MAX_ATTEMPTS; attempt += 1) {
-      const sessionResponse = await queryClient.fetchQuery({
-        queryKey: api.auth.keys.getSession,
-        queryFn: api.auth.functions.getFreshSession,
-        staleTime: 0
-      });
-
-      if (sessionResponse?.data?.user) {
-        return;
-      }
-
-      if (attempt < SESSION_SYNC_MAX_ATTEMPTS - 1) {
-        await new Promise<void>((resolve) => {
-          window.setTimeout(() => {
-            resolve();
-          }, SESSION_SYNC_RETRY_DELAY_MS);
-        });
-      }
-    }
-  }, [queryClient]);
 
   const onSubmit = form.handleSubmit(async (values) => {
     if (emailSubmitInFlightRef.current) {
@@ -158,7 +145,7 @@ export function useSignIn() {
 
         return;
       }
-      await syncFreshSession();
+      await syncFreshAuthSession(queryClient);
 
       if (invitationId) {
         router.navigate({

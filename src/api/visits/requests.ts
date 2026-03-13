@@ -5,6 +5,7 @@ import type {
   BatchSyncRequest,
   BatchSyncResponse,
   CreateVisitRequest,
+  PatientPunctualityResponse,
   SyncVisitInvoicesRequest,
   SyncVisitInvoicesResponse,
   ToothHistoryResponse,
@@ -96,6 +97,35 @@ async function updateVisitFn(visitId: string, body: UpdateVisitRequest) {
   );
 }
 
+async function checkInVisitFn(visitId: string) {
+  const response = await apiClient.POST(
+    '/api/v1/visits/{visitId}/check-in' as never,
+    {
+      params: { path: { visitId } }
+    } as never
+  );
+
+  return ensureData(
+    response.data as VisitResponse | undefined,
+    `/api/v1/visits/${visitId}/check-in`
+  );
+}
+
+async function markVisitNoShowFn(visitId: string) {
+  const response = await apiClient.PUT(
+    '/api/v1/visits/{visitId}' as never,
+    {
+      params: { path: { visitId } },
+      body: { status: 'no_show' }
+    } as never
+  );
+
+  return ensureData(
+    response.data as VisitResponse | undefined,
+    `/api/v1/visits/${visitId}`
+  );
+}
+
 async function deleteVisitFn(visitId: string) {
   const response = await apiClient.DELETE(
     '/api/v1/visits/{visitId}' as never,
@@ -172,6 +202,20 @@ async function getToothHistoryFn(patientId: string) {
   );
 }
 
+async function getPatientPunctualityFn(patientId: string) {
+  const response = await apiClient.GET(
+    '/api/v1/visits/patient/{patientId}/punctuality' as never,
+    {
+      params: { path: { patientId } }
+    } as never
+  );
+
+  return ensureData(
+    response.data as PatientPunctualityResponse | undefined,
+    `/api/v1/visits/patient/${patientId}/punctuality`
+  );
+}
+
 async function syncVisitInvoicesFn(body: SyncVisitInvoicesRequest) {
   const response = await apiClient.POST(
     '/api/v1/visits/sync-invoices' as never,
@@ -205,11 +249,14 @@ export const functions = {
   getVisit: getVisitFn,
   createVisit: createVisitFn,
   updateVisit: updateVisitFn,
+  checkInVisit: checkInVisitFn,
+  markVisitNoShow: markVisitNoShowFn,
   deleteVisit: deleteVisitFn,
   addToothTreatment: addToothTreatmentFn,
   updateToothTreatment: updateToothTreatmentFn,
   removeToothTreatment: removeToothTreatmentFn,
   getToothHistory: getToothHistoryFn,
+  getPatientPunctuality: getPatientPunctualityFn,
   syncVisitInvoices: syncVisitInvoicesFn,
   batchSync: batchSyncFn
 };
@@ -219,11 +266,14 @@ export {
   getVisitFn,
   createVisitFn,
   updateVisitFn,
+  checkInVisitFn,
+  markVisitNoShowFn,
   deleteVisitFn,
   addToothTreatmentFn,
   updateToothTreatmentFn,
   removeToothTreatmentFn,
   getToothHistoryFn,
+  getPatientPunctualityFn,
   syncVisitInvoicesFn,
   batchSyncFn
 };

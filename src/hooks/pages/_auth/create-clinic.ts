@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/create-clinic';
 import { useSession } from '@/hooks/common/use-session';
 import { useDialogsStore } from '@/stores/dialogs/store';
+import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import {
   handleApiError,
   handleFormApiError
@@ -82,6 +83,10 @@ export function useCreateClinic() {
   };
 
   useEffect(() => {
+    if (!canAutoFocus()) {
+      return;
+    }
+
     inputRef.current?.focus();
   }, []);
 

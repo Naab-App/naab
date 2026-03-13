@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CheckCircleIcon, TrashIcon, XIcon } from '@phosphor-icons/react';
+import { CheckCircleIcon, XIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import { getAttachmentAppearance } from '@/components/pages/_app/patient-detail/tab-patient-information/attachment-file-appearance';
@@ -41,7 +41,7 @@ interface PendingUploadRowProps {
 export function PendingUploadRow(props: PendingUploadRowProps) {
   const { t } = useTranslation();
   const isUploading = props.upload.status === 'uploading';
-  const isUploaded = props.upload.status === 'uploaded';
+  const isAttached = props.upload.status === 'attached';
   const isError = props.upload.status === 'error';
   const isImage = props.upload.contentType.toLowerCase().startsWith('image/');
   const [isImagePreviewError, setIsImagePreviewError] = useState(false);
@@ -86,10 +86,10 @@ export function PendingUploadRow(props: PendingUploadRowProps) {
           {isUploading && (
             <span className="text-primary">{t('fileUpload.uploading')}</span>
           )}
-          {isUploaded && (
+          {isAttached && (
             <span className="text-success flex items-center gap-1">
               <CheckCircleIcon className="size-3" weight="fill" />
-              {t('fileUpload.ready')}
+              {t('fileUpload.completed')}
             </span>
           )}
           {isError && (
@@ -97,26 +97,19 @@ export function PendingUploadRow(props: PendingUploadRowProps) {
           )}
         </div>
       </div>
-      <IconButton
-        variant="ghost"
-        size="sm"
-        className={cn(
-          'size-8 p-0',
-          isUploaded
-            ? 'text-text-secondary hover:text-destructive hover:bg-destructive/10 active:bg-destructive/15'
-            : 'text-text-secondary hover:text-text-primary'
-        )}
-        onClick={props.onRemove}
-        disabled={isUploading}
-        icon={
-          isUploaded ? (
-            <TrashIcon className="size-4" weight="duotone" />
-          ) : (
-            <XIcon className="size-4" weight="bold" />
-          )
-        }
-        tooltip={isUploaded ? t('common.remove') : t('common.cancel')}
-      />
+      {!isAttached && (
+        <IconButton
+          variant="ghost"
+          size="sm"
+          className={cn(
+            'size-8 p-0 text-text-secondary hover:text-text-primary'
+          )}
+          onClick={props.onRemove}
+          disabled={isUploading}
+          icon={<XIcon className="size-4" weight="bold" />}
+          tooltip={t('common.cancel')}
+        />
+      )}
     </div>
   );
 }

@@ -54,6 +54,7 @@ export interface CalendarEvent {
   isReadOnly?: boolean;
   readOnlyReasons?: Array<'DENTIST_ARCHIVED' | 'PATIENT_ARCHIVED'>;
   isLate?: boolean;
+  lateByMinutes?: number | null;
   status?: string;
 }
 
@@ -117,9 +118,9 @@ export interface BigCalendarProps {
   renderers?: CalendarRenderers;
   onEventPress?: (event: CalendarEvent) => void;
   onEventConfirm?: (event: CalendarEvent) => void;
-  onEventStatusToggle?: (event: CalendarEvent) => void;
+  onEventAccept?: (event: CalendarEvent) => void;
+  onEventReject?: (event: CalendarEvent) => void;
   onViewPatientPress?: (event: CalendarEvent) => void;
-  onMarkLate?: (event: CalendarEvent) => void;
   onPayInvoicePress?: (event: CalendarEvent) => void;
   onShowDetails?: (event: CalendarEvent) => void;
   onEventDrop?: (

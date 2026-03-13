@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '@/api';
 import { executeClinicSwitch } from '@/api/clinics/switch-runtime';
+import { ERROR_CODES } from '@/lib/errors/constants';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useDialogsStore } from '@/stores/dialogs/store';
-import { handleApiError } from '@/utils/common/handle-api-error';
+import { getApiError, handleApiError } from '@/utils/common/handle-api-error';
+
+const RECIPIENT_MISMATCH_CODE =
+  ERROR_CODES.YOU_ARE_NOT_THE_RECIPIENT_OF_THE_INVITATION;
 
 export interface UnifiedListItem {
   type: 'invitation' | 'clinic';
@@ -33,8 +37,15 @@ export function useSelectClinic() {
   const [leavingIds, setLeavingIds] = useState<Set<string>>(new Set());
   const stableOrderRef = useRef<string[]>([]);
 
+  const getSession = api.auth.hooks.useGetSession();
   const getClinics = api.clinics.hooks.useGetClinicsWithOwner();
-  const getActiveClinic = api.clinics.hooks.useGetActiveClinic();
+  const sessionData = getSession.data?.data?.session as
+    | { activeOrganizationId?: string | null }
+    | undefined;
+  const sessionActiveOrgId = sessionData?.activeOrganizationId ?? null;
+  const getActiveClinic = api.clinics.hooks.useGetActiveClinic({
+    enabled: !!sessionActiveOrgId
+  });
   const switchClinic = api.clinics.hooks.useSwitchClinic();
   const userInvitations = api.clinics.hooks.useListUserInvitations();
   const acceptInvitation = api.clinics.hooks.useAcceptClinicInvitation();
@@ -78,7 +89,10 @@ export function useSelectClinic() {
     const pendingId = sessionStorage.getItem('pendingInvitationId');
     if (pendingId) {
       sessionStorage.removeItem('pendingInvitationId');
-      router.navigate({ to: `/accept-invitation/${pendingId}` });
+      router.navigate({
+        to: '/accept-invitation/$invitationId',
+        params: { invitationId: pendingId }
+      });
     }
   }, [router]);
 
@@ -101,16 +115,6 @@ export function useSelectClinic() {
     if (!selectedClinicId || !selectedClinicHasAccess) {
       return;
     }
-
-    const sessionData = queryClient.getQueryData(api.auth.keys.getSession) as
-      | Awaited<ReturnType<typeof api.auth.functions.getSession>>
-      | undefined;
-    const sessionActiveOrgId =
-      (
-        sessionData?.data?.session as
-          | { activeOrganizationId?: string | null }
-          | undefined
-      )?.activeOrganizationId ?? null;
 
     if (
       selectedClinicId === activeClinicId ||
@@ -155,6 +159,23 @@ export function useSelectClinic() {
         toast.success(t('toasts.invitationAccepted'));
         await Promise.all([getClinics.refetch(), userInvitations.refetch()]);
       } catch (error) {
+        const apiError = getApiError(error);
+
+        if (apiError.isCode(RECIPIENT_MISMATCH_CODE)) {
+          setLeavingIds((prev) => {
+            const next = new Set(prev);
+            next.delete(invitationId);
+
+            return next;
+          });
+          router.navigate({
+            to: '/accept-invitation/$invitationId',
+            params: { invitationId }
+          });
+
+          return;
+        }
+
         handleApiError(error);
         setLeavingIds((prev) => {
           const next = new Set(prev);
@@ -166,7 +187,7 @@ export function useSelectClinic() {
         setAcceptingId(null);
       }
     },
-    [acceptInvitation, t, getClinics, userInvitations]
+    [acceptInvitation, getClinics, router, t, userInvitations]
   );
 
   const handleRejectInvitation = useCallback(

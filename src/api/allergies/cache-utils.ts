@@ -303,7 +303,9 @@ export function setAllergyFromResponse(
 
       return {
         ...old,
-        data: old.data.map((allergy) => (allergy.id === allergyId ? data : allergy))
+        data: old.data.map((allergy) =>
+          allergy.id === allergyId ? data : allergy
+        )
       };
     }
   );

@@ -63,8 +63,6 @@ export interface PatientData {
   updatedAt: string;
   allergies: PatientAllergyItem[];
   hasDangerAllergy: boolean;
-  lateVisitCount: number;
-  isOftenLate: boolean;
   availableBalance: number;
   linkCode?: string;
   linkToken?: string;
@@ -151,12 +149,6 @@ export function usePatientDetail(options: UsePatientDetailOptions) {
       hasDangerAllergy:
         (patientData as PatientResponse & { hasDangerAllergy?: boolean })
           .hasDangerAllergy ?? false,
-      lateVisitCount:
-        (patientData as PatientResponse & { lateVisitCount?: number })
-          .lateVisitCount ?? 0,
-      isOftenLate:
-        ((patientData as PatientResponse & { lateVisitCount?: number })
-          .lateVisitCount ?? 0) >= 3,
       availableBalance:
         (patientData as PatientResponse & { availableBalance?: number })
           .availableBalance ?? 0,

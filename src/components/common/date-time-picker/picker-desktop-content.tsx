@@ -8,6 +8,7 @@ import { DurationTiles } from '@/components/common/date-time-picker/duration-til
 import { PickerConflictError } from '@/components/common/date-time-picker/picker-conflict-error';
 import { Button } from '@/components/ui/button';
 import type { UseDateTimePickerReturn } from '@/hooks/common/date-time-picker';
+import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
 
 interface PickerPosition {
@@ -102,7 +103,7 @@ export function PickerDesktopContent(props: PickerDesktopContentProps) {
                   onTimeNext={props.handleTimeNext}
                   dateError={props.dateTimePicker.dateInputError}
                   timeError={props.dateTimePicker.timeInputError}
-                  autoFocus={true}
+                  autoFocus={canAutoFocus()}
                   showDate={props.includesDate}
                   showTime={props.includesTime}
                   direction={props.direction}

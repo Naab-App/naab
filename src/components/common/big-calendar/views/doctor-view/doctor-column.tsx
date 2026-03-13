@@ -4,6 +4,7 @@ import type {
   CalendarEvent,
   WorkingHours
 } from '@/@types/common/big-calendar';
+import { useCalendarContext } from '@/components/common/big-calendar/calendar-context';
 import { DraggableEventBadge } from '@/components/common/big-calendar/dnd/draggable-event-badge';
 import {
   getPersistedDragToCreatePreviewStyle,
@@ -117,6 +118,7 @@ interface TimeSlotGridProps {
 }
 
 const TimeSlotGrid = memo(function TimeSlotGrid(props: TimeSlotGridProps) {
+  const calendar = useCalendarContext();
   const {
     canCreateInThisColumn,
     onTimeSlotClick,
@@ -147,7 +149,8 @@ const TimeSlotGrid = memo(function TimeSlotGrid(props: TimeSlotGridProps) {
       firstHour,
       pixelsPerHour: props.pixelsPerHour,
       onRangeSelect: handleRangeSelect,
-      onClick: handleClick
+      onClick: handleClick,
+      setEscapeCancelAction: calendar.setEscapeCancelAction
     });
   const pendingVisitCreateSelection = usePendingVisitCreateStore(
     (state) => state.selection
@@ -258,7 +261,7 @@ export const DoctorColumn = memo(function DoctorColumn(
     >
       {props.hasNoVisits && (
         <div
-          className="pointer-events-none absolute inset-0 z-[1]"
+          className="pointer-events-none absolute inset-0 z-1"
           style={{
             background: `repeating-linear-gradient(
               -45deg,
@@ -308,7 +311,7 @@ export const DoctorColumn = memo(function DoctorColumn(
           return (
             <div
               key={segment.segmentKey}
-              className="absolute z-[5] px-0.5 hover:z-[15]"
+              className="absolute z-5 px-0.5 hover:z-15"
               style={style}
             >
               <DraggableEventBadge

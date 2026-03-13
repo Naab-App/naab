@@ -1,7 +1,12 @@
 import { queryOptions } from '@tanstack/react-query';
 import { GC_TIME, STALE_TIME } from '../common/constants';
 import { keys } from './keys';
-import { getToothHistoryFn, getVisitFn, getVisitsFn } from './requests';
+import {
+  getPatientPunctualityFn,
+  getToothHistoryFn,
+  getVisitFn,
+  getVisitsFn
+} from './requests';
 import type { VisitListFilters } from './types';
 
 export function visitsListQueryOptions(filters: VisitListFilters) {
@@ -31,8 +36,18 @@ export function toothHistoryQueryOptions(patientId: string) {
   });
 }
 
+export function patientPunctualityQueryOptions(patientId: string) {
+  return queryOptions({
+    queryKey: keys.punctualityByPatient(patientId),
+    queryFn: () => getPatientPunctualityFn(patientId),
+    staleTime: STALE_TIME.DEFAULT,
+    gcTime: GC_TIME.DEFAULT
+  });
+}
+
 export const visitsQueryOptions = {
   list: visitsListQueryOptions,
   detail: visitDetailQueryOptions,
-  toothHistory: toothHistoryQueryOptions
+  toothHistory: toothHistoryQueryOptions,
+  patientPunctuality: patientPunctualityQueryOptions
 };

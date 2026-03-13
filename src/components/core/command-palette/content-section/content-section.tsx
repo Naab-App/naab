@@ -147,7 +147,7 @@ export function ContentSection(props: ContentSectionProps) {
         ))}
       {shouldShowEmptyState && (
         <Command.Empty className="flex h-full min-h-[18rem] items-center justify-center py-6">
-          <Empty className="max-w-sm gap-3 rounded-2xl border border-border-default/70 bg-background-surface px-6 py-8 shadow-sm">
+          <Empty>
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <MagnifyingGlassIcon className="size-5" />

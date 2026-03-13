@@ -5,6 +5,7 @@ import { useContext, useEffect, useRef } from 'react';
 import { DialogStackContext } from '@/components/dialogts/vendor/kibo-ui/dialog-stack/dialog-stack-context';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useDirection } from '@/hooks/common/use-direction';
+import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
 
 export type DialogStackContentProps = HTMLAttributes<HTMLDivElement> & {
@@ -63,6 +64,10 @@ export function DialogStackContent(props: DialogStackContentProps) {
     prevActiveRef.current = isActive;
 
     if (!isActive || wasActive || !context.isOpen) {
+      return;
+    }
+
+    if (!canAutoFocus()) {
       return;
     }
 

@@ -1,4 +1,5 @@
 import {
+  CalendarPlusIcon,
   DotsThreeVerticalIcon,
   FileArrowUpIcon,
   PencilSimpleIcon,
@@ -15,6 +16,8 @@ interface PatientHeaderActionsProps {
   patientHeader: PatientHeaderHook;
 }
 
+type PriorityActionKey = 'addVisit' | 'call' | 'uploadFiles';
+
 export function PatientHeaderActions(props: PatientHeaderActionsProps) {
   const { t } = useTranslation();
   const patient = props.patientHeader.patient;
@@ -30,10 +33,42 @@ export function PatientHeaderActions(props: PatientHeaderActionsProps) {
     }
     void props.patientHeader.prefetchQrDialog();
   };
+  const priorityActionKeys: PriorityActionKey[] = [];
+  if (props.patientHeader.canCreateVisit) {
+    priorityActionKeys.push('addVisit');
+  }
+  if (props.patientHeader.contactAction === 'call') {
+    priorityActionKeys.push('call');
+  }
+  if (props.patientHeader.canUploadAttachments) {
+    priorityActionKeys.push('uploadFiles');
+  }
+  const visiblePriorityActionKeys = new Set<PriorityActionKey>(
+    priorityActionKeys.slice(0, 2)
+  );
+  const overflowPriorityActionKeys = priorityActionKeys.slice(2);
+  const showActionsMenu =
+    overflowPriorityActionKeys.length > 0 ||
+    props.patientHeader.canEditPatient ||
+    props.patientHeader.canManageFamily;
 
   return (
     <div className="flex items-center gap-2 self-center">
-      {props.patientHeader.contactAction === 'call' && (
+      {visiblePriorityActionKeys.has('addVisit') && (
+        <Button
+          variant="outline"
+          size="equal"
+          className="sm:w-auto sm:px-3"
+          aria-label={t('patientDetail.addVisitAction')}
+          prefixIcon={CalendarPlusIcon}
+          onClick={props.patientHeader.handleOpenCreateVisit}
+        >
+          <span className="hidden sm:inline">
+            {t('patientDetail.addVisitAction')}
+          </span>
+        </Button>
+      )}
+      {visiblePriorityActionKeys.has('call') && (
         <Tooltip>
           <TooltipTrigger
             render={
@@ -41,6 +76,7 @@ export function PatientHeaderActions(props: PatientHeaderActionsProps) {
                 variant="outline"
                 size="equal"
                 className="sm:w-auto sm:px-3"
+                aria-label={t('patientDetail.callAction')}
                 prefixIcon={PhoneIcon}
                 onClick={props.patientHeader.handleContactAction}
               />
@@ -55,11 +91,12 @@ export function PatientHeaderActions(props: PatientHeaderActionsProps) {
           </TooltipPopup>
         </Tooltip>
       )}
-      {props.patientHeader.canUploadAttachments && (
+      {visiblePriorityActionKeys.has('uploadFiles') && (
         <Button
           variant="outline"
           size="equal"
-          className="sm:w-auto sm:px-3 max-md:hidden"
+          className="sm:w-auto sm:px-3"
+          aria-label={t('patientDetail.uploadFilesAction')}
           prefixIcon={FileArrowUpIcon}
           onClick={props.patientHeader.openUploadDialog}
         >
@@ -68,69 +105,70 @@ export function PatientHeaderActions(props: PatientHeaderActionsProps) {
           </span>
         </Button>
       )}
-      <Menu onOpenChange={handleActionsMenuOpenChange}>
-        <MenuTrigger render={<Button variant="outline" size="equal" />}>
-          <DotsThreeVerticalIcon className="size-5" />
-        </MenuTrigger>
-        <MenuPopup align="end" className="w-52">
-          {/* {props.patientHeader.hasPhone && (
-            <MenuItem
-              className="cursor-pointer"
-              onClick={props.patientHeader.handleOpenSendSmsDialog}
-            >
-              <ChatCircleDotsIcon className="size-4" />
-              {t('patientDetail.smsAction')}
-            </MenuItem>
-          )}
-          {props.patientHeader.hasPhone && (
-            <MenuItem
-              className="cursor-pointer"
-              onClick={props.patientHeader.handleSendVisitReminder}
-            >
-              <BellRingingIcon className="size-4" />
-              {t('patientDetail.sendVisitReminder')}
-            </MenuItem>
-          )}
-          {hasLinkCode && (
-            <>
+      {showActionsMenu && (
+        <Menu onOpenChange={handleActionsMenuOpenChange}>
+          <MenuTrigger
+            render={
+              <Button
+                variant="outline"
+                size="equal"
+                aria-label={t('common.menu')}
+              />
+            }
+          >
+            <DotsThreeVerticalIcon className="size-5" />
+          </MenuTrigger>
+          <MenuPopup align="end" className="w-52">
+            {overflowPriorityActionKeys.includes('addVisit') && (
               <MenuItem
                 className="cursor-pointer"
-                onClick={props.patientHeader.openQrDialog}
+                onClick={props.patientHeader.handleOpenCreateVisit}
               >
-                <QrCodeIcon className="size-4" />
-                {t('patientDetail.linkCode.showQr')}
+                <CalendarPlusIcon className="size-4" />
+                {t('patientDetail.addVisitAction')}
               </MenuItem>
+            )}
+            {overflowPriorityActionKeys.includes('call') && (
               <MenuItem
                 className="cursor-pointer"
-                onClick={props.patientHeader.handleCopyLinkCode}
+                onClick={props.patientHeader.handleContactAction}
               >
-                <CopyIcon className="size-4" />
-                {t('patientDetail.linkCode.copyInviteCode')}
+                <PhoneIcon className="size-4" />
+                {t('patientDetail.callAction')}
               </MenuItem>
-            </>
-          )} */}
-          {props.patientHeader.canEditPatient && (
-            <MenuItem
-              className="cursor-pointer"
-              onClick={props.patientHeader.editPatientDialog.openDialog}
-            >
-              <PencilSimpleIcon className="size-4" />
-              {t('patientDetail.edit')}
-            </MenuItem>
-          )}
-          {props.patientHeader.canManageFamily && (
-            <MenuItem
-              className="cursor-pointer"
-              onClick={props.patientHeader.openAddToFamilyDialog}
-            >
-              <UsersFourIcon className="size-4" />
-              {patient.familyId
-                ? t('families.dialog.editTitle')
-                : t('families.action.addToFamily')}
-            </MenuItem>
-          )}
-        </MenuPopup>
-      </Menu>
+            )}
+            {overflowPriorityActionKeys.includes('uploadFiles') && (
+              <MenuItem
+                className="cursor-pointer"
+                onClick={props.patientHeader.openUploadDialog}
+              >
+                <FileArrowUpIcon className="size-4" />
+                {t('patientDetail.uploadFilesAction')}
+              </MenuItem>
+            )}
+            {props.patientHeader.canEditPatient && (
+              <MenuItem
+                className="cursor-pointer"
+                onClick={props.patientHeader.editPatientDialog.openDialog}
+              >
+                <PencilSimpleIcon className="size-4" />
+                {t('patientDetail.edit')}
+              </MenuItem>
+            )}
+            {props.patientHeader.canManageFamily && (
+              <MenuItem
+                className="cursor-pointer"
+                onClick={props.patientHeader.openAddToFamilyDialog}
+              >
+                <UsersFourIcon className="size-4" />
+                {patient.familyId
+                  ? t('families.dialog.editTitle')
+                  : t('families.action.addToFamily')}
+              </MenuItem>
+            )}
+          </MenuPopup>
+        </Menu>
+      )}
     </div>
   );
 }

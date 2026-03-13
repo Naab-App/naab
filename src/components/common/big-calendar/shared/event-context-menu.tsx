@@ -1,7 +1,8 @@
 import { type ReactNode, memo } from 'react';
 import type { CalendarEvent } from '@/@types/common/big-calendar';
 import {
-  ClockIcon,
+  CheckCircleIcon,
+  ProhibitIcon,
   ReceiptIcon,
   ToothIcon,
   TrashIcon,
@@ -60,16 +61,20 @@ export const EventContextMenu = memo(function EventContextMenu(
             {t('bigCalendar.navigateToVisit.confirm')}
           </ContextMenuItem>
         )}
-        {eventContextMenu.canToggleLate && (
+        {eventContextMenu.canAccept && (
           <ContextMenuItem
-            icon={<ClockIcon weight="duotone" />}
-            onSelect={eventContextMenu.handleToggleLate}
+            icon={<CheckCircleIcon weight="duotone" />}
+            onSelect={eventContextMenu.handleAccept}
           >
-            {t(
-              eventContextMenu.isLate
-                ? 'bigCalendar.eventActions.markOnTime'
-                : 'bigCalendar.eventActions.markLate'
-            )}
+            {t('bigCalendar.eventActions.accept')}
+          </ContextMenuItem>
+        )}
+        {eventContextMenu.canReject && (
+          <ContextMenuItem
+            icon={<ProhibitIcon weight="duotone" />}
+            onSelect={eventContextMenu.handleReject}
+          >
+            {t('bigCalendar.eventActions.reject')}
           </ContextMenuItem>
         )}
         {eventContextMenu.canPayInvoice && (

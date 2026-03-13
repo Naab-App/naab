@@ -409,7 +409,9 @@ export function onSuccessUpdateTreatment(
 
       return {
         ...old,
-        data: old.data.map((item) => (item.id === treatmentId ? treatment : item))
+        data: old.data.map((item) =>
+          item.id === treatmentId ? treatment : item
+        )
       };
     }
   );

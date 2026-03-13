@@ -13,6 +13,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import {
   getApiError,
   handleApiError,
@@ -168,7 +169,7 @@ export function usePasswordDialog(options: UsePasswordDialogOptions) {
   }, [resendAvailableAt]);
 
   useEffect(() => {
-    if (step !== 'password') {
+    if (step !== 'password' || !canAutoFocus()) {
       return;
     }
     const timeoutId = setTimeout(() => {
@@ -179,7 +180,7 @@ export function usePasswordDialog(options: UsePasswordDialogOptions) {
   }, [step]);
 
   useEffect(() => {
-    if (isVerifyingOtp || step !== 'verify') {
+    if (isVerifyingOtp || step !== 'verify' || !canAutoFocus()) {
       return;
     }
     const handleClick = () => {

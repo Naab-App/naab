@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import { UserIcon, XIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import { UploadOverlay } from '@/components/common/upload-overlay/upload-overlay';
 import { DeleteConfirmationDialog } from '@/components/dialogts/common/delete-confirmation-dialog/delete-confirmation-dialog';
 import { IconButton } from '@/components/ui/icon-button';
 import { PERMISSIONS } from '@/constants/core/permissions';
@@ -75,37 +76,49 @@ export const AvatarUpload = memo(function AvatarUpload(
         onClick={avatarUpload.handlePickFile}
         onKeyDown={avatarUpload.handleKeyDown}
       >
-        {currentImageSrc ? (
-          <img
-            src={currentImageSrc}
-            alt={props.name}
-            loading="lazy"
-            className={cn(
-              'aspect-square size-full min-w-0 min-h-0 rounded-full object-cover',
-              props.imageClassName
-            )}
-          />
-        ) : (
-          <div
-            className={cn(
-              'size-full flex items-center justify-center bg-primary/10',
-              props.fallbackClassName
-            )}
-          >
-            {avatarUpload.initials ? (
-              <span
-                className={cn(
-                  'text-xl font-semibold text-primary',
-                  props.initialsClassName
-                )}
-              >
-                {avatarUpload.initials}
-              </span>
-            ) : (
-              <UserIcon className="size-8 text-primary" weight="duotone" />
-            )}
-          </div>
-        )}
+        <div
+          className={cn(
+            'size-full transition-opacity duration-200',
+            isUploadInProgress && 'opacity-40'
+          )}
+        >
+          {currentImageSrc ? (
+            <img
+              src={currentImageSrc}
+              alt={props.name}
+              loading="lazy"
+              className={cn(
+                'aspect-square size-full min-w-0 min-h-0 rounded-full object-cover',
+                props.imageClassName
+              )}
+            />
+          ) : (
+            <div
+              className={cn(
+                'size-full flex items-center justify-center bg-primary/10',
+                props.fallbackClassName
+              )}
+            >
+              {avatarUpload.initials ? (
+                <span
+                  className={cn(
+                    'text-xl font-semibold text-primary',
+                    props.initialsClassName
+                  )}
+                >
+                  {avatarUpload.initials}
+                </span>
+              ) : (
+                <UserIcon className="size-8 text-primary" weight="duotone" />
+              )}
+            </div>
+          )}
+        </div>
+        <UploadOverlay
+          isVisible={isUploadInProgress}
+          spinnerSize="xxs"
+          className="rounded-full"
+        />
       </div>
       {avatarUpload.currentImage &&
         props.onDelete &&

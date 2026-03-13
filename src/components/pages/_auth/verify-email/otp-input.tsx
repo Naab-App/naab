@@ -7,6 +7,7 @@ import {
   InputOTPSlot
 } from '@/components/ui/input-otp';
 import type { VerifyEmailHook } from '@/hooks/pages/_auth/verify-email';
+import { canAutoFocus } from '@/utils/common/can-auto-focus';
 
 interface OtpInputProps {
   verifyEmail: VerifyEmailHook;
@@ -15,6 +16,10 @@ interface OtpInputProps {
 export function OtpInput(props: OtpInputProps) {
   const verifyEmail = props.verifyEmail;
   useEffect(() => {
+    if (!canAutoFocus()) {
+      return;
+    }
+
     const handleClick = () => {
       if (!verifyEmail.isVerifying) {
         verifyEmail.inputRef.current?.focus();

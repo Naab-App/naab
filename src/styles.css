@@ -26,7 +26,15 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border;
+  }
+  :focus {
+    outline: none;
+  }
+  :focus:not(:focus-visible) {
+    --tw-ring-color: transparent !important;
+    --tw-ring-offset-shadow: 0 0 #0000 !important;
+    --tw-ring-shadow: 0 0 #0000 !important;
   }
   body {
     @apply bg-background text-foreground;
@@ -280,8 +288,7 @@ html[data-reduce-motion='true'] .animate-spin {
 }
 
 [data-sonner-toaster] [data-close-button]:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: -1px;
+  background: var(--background-elevated);
   color: var(--text-primary);
 }
 

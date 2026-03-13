@@ -18,14 +18,20 @@ import { usePaymentDialog } from '@/hooks/pages/_app/sales/payment-dialog';
 import { getApiErrorMessage } from '@/utils/common/handle-api-error';
 
 type ApiVisit = VisitListResponse['data'][number];
-const LATE_TOGGLEABLE_STATUSES = [
+
+const ACCEPTABLE_STATUSES = [
   'draft',
   'scheduled',
   'confirmed',
-  'in_progress',
-  'completed',
-  'late'
-];
+  'no_show'
+] as const;
+
+const REJECTABLE_STATUSES = [
+  'draft',
+  'scheduled',
+  'confirmed',
+  'in_progress'
+] as const;
 
 export interface TodayVisit {
   id: string;
@@ -126,7 +132,13 @@ export function useTodayVisitsSection() {
     placeholderData: (previousData) => previousData
   });
 
-  const updateVisit = api.visits.hooks.useUpdateVisit({
+  const checkInVisit = api.visits.hooks.useCheckInVisit({
+    onError: (error) => {
+      toast.error(getApiErrorMessage(error));
+    }
+  });
+
+  const markVisitNoShow = api.visits.hooks.useMarkVisitNoShow({
     onError: (error) => {
       toast.error(getApiErrorMessage(error));
     }
@@ -197,29 +209,38 @@ export function useTodayVisitsSection() {
     [navigate]
   );
 
-  const handleStatusToggle = useCallback(
+  const handleAccept = useCallback(
     (visit: TodayVisit) => {
       if (!visit.patientId || !visit.id) return;
-      if (!LATE_TOGGLEABLE_STATUSES.includes(visit.status)) return;
-      const isLate = visit.status === 'late';
-      const newStatus = isLate ? 'in_progress' : 'late';
-      updateVisit.mutate(
-        {
-          visitId: visit.id,
-          body: { status: newStatus },
-          patientId: visit.patientId
-        },
+      if (!ACCEPTABLE_STATUSES.includes(visit.status as (typeof ACCEPTABLE_STATUSES)[number])) return;
+
+      checkInVisit.mutate(
+        { visitId: visit.id, patientId: visit.patientId },
         {
           onSuccess: () => {
-            const messageKey = isLate
-              ? 'reservations.completeToast.success'
-              : 'reservations.lateToast.success';
-            toast.success(t(messageKey));
+            toast.success(t('reservations.checkInToast.success'));
           }
         }
       );
     },
-    [t, updateVisit]
+    [t, checkInVisit]
+  );
+
+  const handleReject = useCallback(
+    (visit: TodayVisit) => {
+      if (!visit.patientId || !visit.id) return;
+      if (!REJECTABLE_STATUSES.includes(visit.status as (typeof REJECTABLE_STATUSES)[number])) return;
+
+      markVisitNoShow.mutate(
+        { visitId: visit.id, patientId: visit.patientId },
+        {
+          onSuccess: () => {
+            toast.success(t('reservations.noShowToast.success'));
+          }
+        }
+      );
+    },
+    [t, markVisitNoShow]
   );
 
   const handlePayInvoice = useCallback(
@@ -290,7 +311,8 @@ export function useTodayVisitsSection() {
     canPayInvoice: canReadInvoices && canCreatePayments,
     handleVisitClick,
     handleViewPatient,
-    handleStatusToggle,
+    handleAccept,
+    handleReject,
     handlePayInvoice,
     handleDeleteVisit,
     deleteVisitDialog: {

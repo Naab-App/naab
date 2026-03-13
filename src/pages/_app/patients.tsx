@@ -5,7 +5,7 @@ import type {
   GetPatientsQueryParams,
   PatientSortBy
 } from '@/api/patients/types';
-import { useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { PatientsTable } from '@/components/pages/_app/patients/patients-table/patients-table';
 import { PERMISSIONS } from '@/constants/core/permissions';
@@ -89,7 +89,8 @@ export function PatientsPage() {
   ]);
 
   const patientsQuery = api.patients.hooks.useGetPatients(queryParams, {
-    enabled: canReadPatients
+    enabled: canReadPatients,
+    placeholderData: keepPreviousData
   });
 
   const patients = usePatients({

@@ -5,13 +5,18 @@ import type {
   TodayVisitsSectionHook
 } from '@/hooks/pages/_app/dashboard/today-visits-section';
 
-const LATE_TOGGLEABLE_STATUSES: TodayVisit['status'][] = [
+const ACCEPTABLE_STATUSES: TodayVisit['status'][] = [
   'draft',
   'scheduled',
   'confirmed',
-  'in_progress',
-  'completed',
-  'late'
+  'no_show'
+];
+
+const REJECTABLE_STATUSES: TodayVisit['status'][] = [
+  'draft',
+  'scheduled',
+  'confirmed',
+  'in_progress'
 ];
 
 export interface VisitTimingState {
@@ -29,7 +34,8 @@ export interface VisitDisplayLabels {
 export interface VisitActionState {
   canShowDetails: boolean;
   canViewPatient: boolean;
-  canToggleLate: boolean;
+  canAccept: boolean;
+  canReject: boolean;
   canPayInvoice: boolean;
   canDelete: boolean;
   hasAnyAction: boolean;
@@ -88,10 +94,15 @@ export function getVisitActionState(
   const { visit, todayVisits } = params;
   const canShowDetails = Boolean(visit.id);
   const canViewPatient = todayVisits.canViewPatient && Boolean(visit.patientId);
-  const canToggleLate =
+  const canAccept =
     todayVisits.canUpdateVisit &&
     Boolean(visit.id) &&
-    LATE_TOGGLEABLE_STATUSES.includes(visit.status) &&
+    ACCEPTABLE_STATUSES.includes(visit.status) &&
+    !visit.isReadOnly;
+  const canReject =
+    todayVisits.canUpdateVisit &&
+    Boolean(visit.id) &&
+    REJECTABLE_STATUSES.includes(visit.status) &&
     !visit.isReadOnly;
   const canPayInvoice =
     todayVisits.canPayInvoice &&
@@ -103,13 +114,15 @@ export function getVisitActionState(
   return {
     canShowDetails,
     canViewPatient,
-    canToggleLate,
+    canAccept,
+    canReject,
     canPayInvoice,
     canDelete,
     hasAnyAction:
       canShowDetails ||
       canViewPatient ||
-      canToggleLate ||
+      canAccept ||
+      canReject ||
       canPayInvoice ||
       canDelete
   };

@@ -11,7 +11,7 @@ type ApiVisit = VisitListResponse['data'][number];
 
 export type VisitStatus = ApiVisit['status'];
 
-export type VisitDisplayStatus = VisitStatus | 'late';
+export type VisitDisplayStatus = VisitStatus;
 
 export interface ScheduleVisit {
   id: string;
@@ -120,7 +120,7 @@ function transformApiVisit(
     ? (branchNameMap.get(visit.branchId) ?? '')
     : '';
 
-  const isLate = isVisitLate(visit.status);
+  const isLate = isVisitLate(visit.lateByMinutes);
   const displayStatus = visit.status;
 
   return {
@@ -179,8 +179,7 @@ export function useSchedulePage(): UseSchedulePageResult {
   const sections = useMemo(() => {
     const now = new Date();
     const current = scheduleVisits.filter(
-      (visit) =>
-        visit.displayStatus === 'in_progress' || visit.displayStatus === 'late'
+      (visit) => visit.displayStatus === 'in_progress'
     );
 
     const upcoming = scheduleVisits.filter(

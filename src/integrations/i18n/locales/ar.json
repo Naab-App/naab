@@ -586,6 +586,21 @@
       "description": "هذه الدعوة غير موجودة أو تم استخدامها بالفعل.",
       "goHome": "الذهاب للرئيسية"
     },
+    "mismatch": {
+      "title": "هذه الدعوة مخصصة لحساب آخر",
+      "descriptionAuthenticated": "تم إرسال هذه الدعوة إلى بريد إلكتروني مختلف عن الحساب الذي تستخدمه حالياً.",
+      "descriptionUnauthenticated": "تم إرسال هذه الدعوة إلى بريد إلكتروني محدد. سجّل الدخول بهذا الحساب أو أنشئه أولاً للمتابعة.",
+      "currentAccount": "أنت مسجل الدخول حالياً باسم {{email}}.",
+      "continueCurrentAccount": "المتابعة بالحساب الحالي",
+      "signOutAndSignIn": "تسجيل الخروج ثم تسجيل الدخول",
+      "signInRequired": "استخدم الحساب المدعو لقبول هذه الدعوة."
+    },
+    "error": {
+      "title": "تعذر تحميل الدعوة",
+      "description": "حدث خطأ أثناء تحميل هذه الدعوة. يرجى المحاولة مرة أخرى.",
+      "retry": "إعادة المحاولة",
+      "goHome": "الذهاب للرئيسية"
+    },
     "loading": {
       "title": "جارٍ تحميل الدعوة",
       "description": "يرجى الانتظار بينما نجلب تفاصيل الدعوة..."
@@ -1534,6 +1549,7 @@
       "PATIENT_TIME_CONFLICT": "هذا المريض لديه زيارة أخرى في هذا الوقت.",
       "DENTIST_TIME_CONFLICT": "هذا الطبيب لديه زيارة أخرى في هذا الوقت.",
       "INVITATION_EXPIRED": "انتهت صلاحية هذه الدعوة.",
+      "YOU_ARE_NOT_THE_RECIPIENT_OF_THE_INVITATION": "هذه الدعوة مخصصة لحساب آخر.",
       "ALREADY_MEMBER": "هذا المستخدم عضو بالفعل في عيادتك.",
       "CANNOT_REMOVE_OWNER": "لا يمكن إزالة مالك العيادة.",
       "CANNOT_LEAVE_AS_OWNER": "لا يمكنك المغادرة كمالك للعيادة. قم بنقل الملكية أولاً.",
@@ -1758,6 +1774,8 @@
     },
     "eventActions": {
       "viewPatient": "عرض المريض",
+      "accept": "قبول",
+      "reject": "رفض",
       "markLate": "تحديد كمتأخر",
       "markOnTime": "تحديد كغير متأخر",
       "markComplete": "تحديد كغير متأخر",
@@ -1777,6 +1795,7 @@
       "invoices": "الفواتير",
       "prescriptions": "الروشتات"
     },
+    "addVisitAction": "إضافة زيارة",
     "callAction": "اتصال",
     "smsAction": "إرسال رسالة نصية",
     "sendVisitReminder": "تذكير بالزيارة القادمة",
@@ -1926,9 +1945,9 @@
       "count_other": "{{count}} ملف",
       "emptyTitle": "لا توجد مرفقات",
       "uploadButton": "رفع",
-      "dragDropHint": "اسحب وأفلت الملفات في أي مكان على هذه الصفحة للرفع",
-      "dropToUpload": "أفلت الملفات للرفع",
-      "releaseToUpload": "أفلت لرفع ملفاتك",
+      "dragDropHint": "اسحب وأفلت ملفات الصور أو ملفات PDF في أي مكان على هذه الصفحة للرفع",
+      "dropToUpload": "أفلت الصور أو ملفات PDF لرفعها",
+      "releaseToUpload": "حرر الملفات لرفع الصور أو ملفات PDF",
       "storageFullTitle": "لقد وصلت للحد الأقصى من مساحة التخزين",
       "storageFullDescription": "لا يمكنك رفع الملفات. قم بترقية خطتك للحصول على مساحة أكبر.",
       "types": {
@@ -1946,12 +1965,14 @@
       },
       "deleteSuccess": "تم حذف المرفق بنجاح",
       "deleteFailed": "فشل حذف المرفق",
-      "downloadFailed": "فشل تحميل المرفق"
+      "previewFailed": "فشل معاينة المرفق"
     },
     "uploadAttachmentsDialog": {
       "title": "رفع المرفقات",
       "description": "قم برفع الملفات إلى سجل هذا المريض",
       "uploadDisabled": "رفع الملفات معطل حالياً",
+      "invalidFileType": "يُسمح فقط بملفات الصور وملفات PDF.",
+      "folderNotSupported": "المجلدات غير مدعومة. يُسمح فقط بملفات الصور وملفات PDF.",
       "fileTooLarge": "حجم الملف كبير جداً. الحد الأقصى: {{size}} ميجابايت",
       "uploadFailed": "فشل رفع الملف. يرجى المحاولة مرة أخرى.",
       "uploadSuccess": "تم إرفاق الملفات بنجاح",
@@ -1960,6 +1981,7 @@
       "attachFiles": "إرفاق {{count}} ملف",
       "attach": "إرفاق",
       "uploadingFiles": "جارٍ رفع الملفات...",
+      "filesAttached": "تم إرفاق {{count}} ملف",
       "filesReadyToAttach": "{{count}} ملف جاهز للإرفاق"
     },
     "visitHistory": {
@@ -2108,8 +2130,8 @@
         "success": "تم حذف الروشتة بنجاح",
         "error": "فشل حذف الروشتة"
       },
-      "downloadPdf": "تحميل PDF",
-      "downloadError": "فشل تحميل ملف الروشتة"
+      "previewPdf": "معاينة PDF",
+      "previewError": "فشل معاينة ملف الروشتة"
     }
   },
   "prescriptionsPage": {
@@ -2960,6 +2982,12 @@
     "lateToast": {
       "success": "تم تحديد الزيارة كمتأخرة"
     },
+    "checkInToast": {
+      "success": "تم تسجيل حضور المريض"
+    },
+    "noShowToast": {
+      "success": "تم تحديد الزيارة كغياب"
+    },
     "noPatients": {
       "title": "لا يوجد مرضى بعد",
       "description": "أضف أول مريض لبدء جدولة الحجوزات."
@@ -3014,7 +3042,7 @@
       },
       "actions": {
         "cancel": "إلغاء",
-        "download": "تحميل",
+        "preview": "معاينة PDF",
         "togglePayments": "إظهار/إخفاء المدفوعات",
         "delete": "حذف"
       },
@@ -3171,6 +3199,31 @@
       "paymentDetails": "تفاصيل الفاتورة",
       "amountPaid": "المبلغ المدفوع",
       "printReceipt": "تحميل الإيصال"
+    },
+    "paymentPdf": {
+      "documentType": "إيصال دفع",
+      "title": "ملخص الدفع",
+      "patient": "المريض",
+      "patientPhone": "الهاتف",
+      "paymentInformation": "معلومات الدفع",
+      "invoiceNumber": "رقم الفاتورة",
+      "receiptNumber": "رقم الإيصال",
+      "paymentDate": "تاريخ الدفع",
+      "paymentMethod": "طريقة الدفع",
+      "status": "الحالة",
+      "summary": "ملخص الدفع",
+      "invoiceTotal": "إجمالي الفاتورة",
+      "balanceBeforePayment": "الرصيد قبل الدفع",
+      "amountApplied": "المبلغ المسدد",
+      "amountReceived": "المبلغ المستلم",
+      "change": "الباقي",
+      "totalPaid": "إجمالي المدفوع",
+      "remainingBalance": "الرصيد المتبقي",
+      "notes": "ملاحظات",
+      "defaultClinicName": "عيادة الأسنان",
+      "paymentMethods": {
+        "unknown": "غير محددة"
+      }
     }
   },
   "reports": {
@@ -3469,18 +3522,39 @@
     "issueDate": "تاريخ الإصدار",
     "invoice": "فاتورة",
     "customer": "العميل",
+    "billTo": "الفاتورة إلى",
+    "familyHeadBadge": "رب الأسرة",
     "invoiceDetails": "تفاصيل الفاتورة",
     "invoiceNo": "رقم الفاتورة",
     "invoiceDate": "تاريخ الفاتورة",
     "title": "العنوان",
     "payment": "الدفع",
     "dueDate": "تاريخ الاستحقاق",
+    "treatmentInformation": "معلومات العلاج",
+    "status": "الحالة",
+    "treatment": "العلاج",
     "description": "الوصف",
     "qty": "الكمية",
     "price": "السعر",
     "amount": "المبلغ",
     "subtotal": "المجموع الفرعي",
+    "tax": "الضريبة",
+    "paid": "المدفوع",
     "total": "الإجمالي",
+    "dentist": "الطبيب",
+    "dentistCount_zero": "لا يوجد أطباء",
+    "dentistCount_one": "طبيب واحد",
+    "dentistCount_two": "طبيبان",
+    "dentistCount_few": "{{count}} أطباء",
+    "dentistCount_many": "{{count}} طبيبًا",
+    "dentistCount_other": "{{count}} طبيب",
+    "treatmentCount_zero": "لا توجد علاجات",
+    "treatmentCount_one": "علاج واحد",
+    "treatmentCount_two": "علاجان",
+    "treatmentCount_few": "{{count}} علاجات",
+    "treatmentCount_many": "{{count}} علاجًا",
+    "treatmentCount_other": "{{count}} علاج",
+    "defaultClinicName": "عيادة الأسنان",
     "months": {
       "january": "يناير",
       "february": "فبراير",
@@ -3647,6 +3721,12 @@
       },
       "acceptInvite": {
         "badRequest": "تعذر قبول الدعوة.",
+        "notRecipient": "هذه الدعوة مخصصة لحساب آخر.",
+        "notFound": "الدعوة غير موجودة.",
+        "expired": "انتهت صلاحية هذه الدعوة."
+      },
+      "getInvitation": {
+        "notRecipient": "هذه الدعوة مخصصة لحساب آخر.",
         "notFound": "الدعوة غير موجودة.",
         "expired": "انتهت صلاحية هذه الدعوة."
       },

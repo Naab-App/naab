@@ -1,16 +1,27 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '@/api';
 import type { GetClinicInvitationResponse } from '@/api/clinics/types';
+import { ERROR_CODES } from '@/lib/errors/constants';
+import { performFullLogout } from '@/lib/logout';
 import { useQueryClient } from '@tanstack/react-query';
 import { useParams, useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useSession } from '@/hooks/common/use-session';
-import { handleApiError } from '@/utils/common/handle-api-error';
+import { getApiError, handleApiError } from '@/utils/common/handle-api-error';
 
 export type AcceptInvitationHook = ReturnType<typeof useAcceptInvitation>;
 
-type InvitationStatus = 'loading' | 'valid' | 'expired' | 'not-found' | 'error';
+type InvitationStatus =
+  | 'loading'
+  | 'valid'
+  | 'expired'
+  | 'not-found'
+  | 'recipient-mismatch'
+  | 'error';
+
+const RECIPIENT_MISMATCH_CODE =
+  ERROR_CODES.YOU_ARE_NOT_THE_RECIPIENT_OF_THE_INVITATION;
 
 export function useAcceptInvitation() {
   const { t } = useTranslation();
@@ -24,6 +35,7 @@ export function useAcceptInvitation() {
   const [status, setStatus] = useState<InvitationStatus>('loading');
   const [isAccepting, setIsAccepting] = useState(false);
   const [isRejecting, setIsRejecting] = useState(false);
+  const [isSigningOut, setIsSigningOut] = useState(false);
 
   const acceptMutation = api.clinics.hooks.useAcceptClinicInvitation();
   const rejectMutation = api.clinics.hooks.useRejectClinicInvitation();
@@ -33,18 +45,28 @@ export function useAcceptInvitation() {
   const isLoading = status === 'loading';
   const isExpired = status === 'expired';
   const isNotFound = status === 'not-found';
+  const isRecipientMismatch = status === 'recipient-mismatch';
   const isError = status === 'error';
   const isValid = status === 'valid';
+  const currentUserEmail = session.data?.user?.email ?? '';
+  const activeOrganizationId =
+    (
+      session.data?.session as
+        | { activeOrganizationId?: string | null }
+        | undefined
+    )?.activeOrganizationId ?? null;
 
   const fetchInvitation = useCallback(
     async (skipLoadingState = false) => {
       if (!invitationId) {
+        setInvitation(null);
         setStatus('not-found');
 
         return;
       }
 
       if (!skipLoadingState) {
+        setInvitation(null);
         setStatus('loading');
       }
 
@@ -79,6 +101,32 @@ export function useAcceptInvitation() {
         setInvitation(data);
         setStatus('valid');
       } catch (error) {
+        const apiError = getApiError(error);
+
+        if (apiError.isCode(RECIPIENT_MISMATCH_CODE)) {
+          setInvitation(null);
+          setStatus('recipient-mismatch');
+
+          return;
+        }
+
+        if (
+          apiError.isCode('INVITATION_NOT_FOUND') ||
+          apiError.isNotFoundError()
+        ) {
+          setInvitation(null);
+          setStatus('not-found');
+
+          return;
+        }
+
+        if (apiError.isCode('INVITATION_EXPIRED') || apiError.isStatus(410)) {
+          setInvitation(null);
+          setStatus('expired');
+
+          return;
+        }
+
         setStatus('error');
         handleApiError(error);
       }
@@ -117,7 +165,33 @@ export function useAcceptInvitation() {
 
       router.navigate({ to: '/dashboard', replace: true });
     } catch (error) {
+      const apiError = getApiError(error);
+
+      if (apiError.isCode(RECIPIENT_MISMATCH_CODE)) {
+        setInvitation(null);
+        setStatus('recipient-mismatch');
+
+        return;
+      }
+
+      if (
+        apiError.isCode('INVITATION_NOT_FOUND') ||
+        apiError.isNotFoundError()
+      ) {
+        setInvitation(null);
+        setStatus('not-found');
+
+        return;
+      }
+
+      if (apiError.isCode('INVITATION_EXPIRED') || apiError.isStatus(410)) {
+        setStatus('expired');
+
+        return;
+      }
+
       handleApiError(error);
+    } finally {
       setIsAccepting(false);
     }
   }, [invitationId, isAuthenticated, acceptMutation, t, queryClient, router]);
@@ -134,6 +208,7 @@ export function useAcceptInvitation() {
       router.navigate({ to: '/select-clinic', replace: true });
     } catch (error) {
       handleApiError(error);
+    } finally {
       setIsRejecting(false);
     }
   }, [invitationId, isAuthenticated, rejectMutation, t, router]);
@@ -156,6 +231,23 @@ export function useAcceptInvitation() {
     router.navigate({ to: '/sign-up' });
   }, [router, invitationId]);
 
+  const handleContinueWithCurrentAccount = useCallback(() => {
+    router.navigate({
+      to: activeOrganizationId ? '/dashboard' : '/select-clinic',
+      replace: true
+    });
+  }, [activeOrganizationId, router]);
+
+  const handleSignOutToSwitchAccount = useCallback(async () => {
+    if (!invitationId) {
+      return;
+    }
+
+    sessionStorage.setItem('pendingInvitationId', invitationId);
+    setIsSigningOut(true);
+    await performFullLogout();
+  }, [invitationId]);
+
   return {
     invitation,
     invitationId,
@@ -163,15 +255,21 @@ export function useAcceptInvitation() {
     isLoading,
     isExpired,
     isNotFound,
+    isRecipientMismatch,
     isError,
     isValid,
     isAuthenticated,
+    currentUserEmail,
+    activeOrganizationId,
     isAccepting,
     isRejecting,
+    isSigningOut,
     handleAccept,
     handleReject,
     handleSignIn,
     handleSignUp,
+    handleContinueWithCurrentAccount,
+    handleSignOutToSwitchAccount,
     refetch: fetchInvitation
   };
 }

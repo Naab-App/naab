@@ -8,16 +8,15 @@ const STATUS_COLOR_MAP: Partial<Record<VisitStatus, EventColor>> = {
   in_progress: 'purple',
   completed: 'gray',
   cancelled: 'red',
-  no_show: 'orange',
-  late: 'gray'
+  no_show: 'orange'
 };
 
 export function mapVisitStatusToColor(status: VisitStatus): EventColor {
   return STATUS_COLOR_MAP[status] ?? 'blue';
 }
 
-export function isVisitLate(status: string): boolean {
-  return status === 'late';
+export function isVisitLate(lateByMinutes?: number | null): boolean {
+  return (lateByMinutes ?? 0) > 0;
 }
 
 export function isVisitInvoiceLocked(

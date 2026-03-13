@@ -3,6 +3,7 @@ import { navigateTo } from '@/lib/router';
 import { useAuthStore } from '@/stores/auth';
 
 const QUERY_CACHE_STORAGE_KEY = 'dms-query-cache-v1';
+const SIGN_OUT_TIMEOUT_MS = 3000;
 const BETTER_AUTH_SESSION_COOKIE_NAMES = [
   'better-auth.session_data',
   '__Secure-better-auth.session_data',
@@ -40,6 +41,27 @@ function clearPersistedQueryCache(): void {
   }
 }
 
+async function clearClientAuthState(): Promise<void> {
+  if (queryClientRef) {
+    await queryClientRef.cancelQueries();
+    queryClientRef.clear();
+  }
+
+  clearPersistedQueryCache();
+  clearBetterAuthCookieCache();
+}
+
+async function signOutBetterAuth(): Promise<void> {
+  try {
+    await Promise.race([
+      authClient.signOut(),
+      new Promise((resolve) => setTimeout(resolve, SIGN_OUT_TIMEOUT_MS))
+    ]);
+  } catch {
+    void 0;
+  }
+}
+
 export function clearBetterAuthCookieCache(): void {
   try {
     if (typeof document === 'undefined') return;
@@ -58,6 +80,7 @@ export function clearBetterAuthCookieCache(): void {
 }
 
 let isPerformingLogout = false;
+let signInEntryCleanupPromise: Promise<void> | null = null;
 
 export async function performFullLogout(): Promise<void> {
   if (isPerformingLogout) return;
@@ -69,29 +92,40 @@ export async function performFullLogout(): Promise<void> {
     }
 
     useAuthStore.getState().setLoggingOut(true);
-
-    if (queryClientRef) {
-      queryClientRef.cancelQueries();
-      queryClientRef.clear();
-    }
-
-    clearPersistedQueryCache();
-    clearBetterAuthCookieCache();
-
-    try {
-      await Promise.race([
-        authClient.signOut(),
-        new Promise((resolve) => setTimeout(resolve, 3000))
-      ]);
-    } catch {
-      void 0;
-    }
+    await clearClientAuthState();
+    await signOutBetterAuth();
 
     navigateTo('/sign-in', { replace: true });
   } finally {
     setTimeout(() => {
       isPerformingLogout = false;
     }, 1000);
+  }
+}
+
+export async function performSignInEntryCleanup(): Promise<void> {
+  if (isPerformingLogout) {
+    return;
+  }
+
+  if (signInEntryCleanupPromise) {
+    return signInEntryCleanupPromise;
+  }
+
+  signInEntryCleanupPromise = (async () => {
+    await clearClientAuthState();
+    await signOutBetterAuth();
+    await clearClientAuthState();
+    useAuthStore.getState().setLoggingOut(false);
+    if (setLoggingOutGlobalRef) {
+      setLoggingOutGlobalRef(false);
+    }
+  })();
+
+  try {
+    await signInEntryCleanupPromise;
+  } finally {
+    signInEntryCleanupPromise = null;
   }
 }
 

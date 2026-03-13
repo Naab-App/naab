@@ -6,6 +6,7 @@ import type {
   PatientAttachment,
   PatientAttachmentsHook
 } from '@/hooks/pages/_app/patient-detail/patient-attachments';
+import { isPdfFile } from '@/utils/common/pdf-preview';
 
 export type AttachmentsSectionHook = ReturnType<typeof useAttachmentsSection>;
 
@@ -25,9 +26,17 @@ export function useAttachmentsSection(options: UseAttachmentsSectionOptions) {
   );
   const [imageDialogOpen, setImageDialogOpen] = useState(false);
 
-  const handleImageClick = (attachment: PatientAttachment) => {
-    setSelectedImage(attachment);
-    setImageDialogOpen(true);
+  const handleAttachmentClick = (attachment: PatientAttachment) => {
+    if (attachment.type === 'image' || attachment.type === 'xray') {
+      setSelectedImage(attachment);
+      setImageDialogOpen(true);
+
+      return;
+    }
+
+    if (isPdfFile(attachment.name, attachment.contentType)) {
+      void options.patientAttachments.handlePreviewPdf(attachment);
+    }
   };
 
   const handleDialogClose = (open: boolean) => {
@@ -47,7 +56,7 @@ export function useAttachmentsSection(options: UseAttachmentsSectionOptions) {
     canDelete,
     selectedImage,
     imageDialogOpen,
-    handleImageClick,
+    handleAttachmentClick,
     handleDialogClose,
     isStorageFull,
     storageMessage,

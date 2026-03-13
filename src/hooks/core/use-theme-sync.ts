@@ -1,33 +1,21 @@
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { useTheme } from 'next-themes';
-import { type ThemePreference, useGlobalStore } from '@/stores/global';
-import { useUserPreferencesStore } from '@/stores/user-preferences';
+import {
+  type ThemeMode,
+  useUserPreferencesStore
+} from '@/stores/user-preferences';
 import { applyThemeMode } from '@/utils/common/apply-preferences';
 
 export function useThemeSync() {
   const themeContext = useTheme();
-  const theme = useGlobalStore((store) => store.theme);
-  const syncTheme = useGlobalStore((store) => store.syncTheme);
-  const setThemeAdapter = useGlobalStore((store) => store.setThemeAdapter);
-  const themeContextTheme = themeContext.theme as ThemePreference | undefined;
+  const theme = useUserPreferencesStore((store) => store.appearance.theme);
+  const themeContextTheme = themeContext.theme as ThemeMode | undefined;
   const themeContextSetter = themeContext.setTheme;
-  const lastAppliedTheme = useRef<ThemePreference | null>(null);
+  const lastAppliedTheme = useRef<ThemeMode | null>(null);
   const isSyncingTheme = useRef(false);
-  const themeContextThemeRef = useRef<ThemePreference | undefined>(
-    themeContextTheme
-  );
-  const userPreferencesTheme = useUserPreferencesStore(
-    (store) => store.appearance.theme
-  );
-  useEffect(() => {
-    if (themeContextSetter) {
-      setThemeAdapter((newTheme) => {
-        isSyncingTheme.current = true;
-        themeContextSetter(newTheme);
-      });
-    }
-  }, [themeContextSetter, setThemeAdapter]);
-  useEffect(() => {
+  const themeContextThemeRef = useRef<ThemeMode | undefined>(themeContextTheme);
+
+  useLayoutEffect(() => {
     if (!themeContextSetter) {
       return;
     }
@@ -42,7 +30,7 @@ export function useThemeSync() {
     }
     themeContextSetter(theme);
   }, [theme, themeContextSetter]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!themeContextTheme) {
       return;
     }
@@ -59,7 +47,7 @@ export function useThemeSync() {
     if (themeContextThemeRef.current === nextTheme) {
       return;
     }
-    if (!userPreferencesTheme || userPreferencesTheme !== nextTheme) {
+    if (theme !== nextTheme) {
       return;
     }
     themeContextThemeRef.current = nextTheme;
@@ -67,20 +55,5 @@ export function useThemeSync() {
       lastAppliedTheme.current = nextTheme;
       applyThemeMode(nextTheme);
     }
-    if (theme !== nextTheme) {
-      syncTheme(nextTheme);
-    }
-  }, [syncTheme, themeContextTheme, theme, userPreferencesTheme]);
-  useEffect(() => {
-    if (!userPreferencesTheme) {
-      return;
-    }
-    if (userPreferencesTheme !== theme) {
-      if (lastAppliedTheme.current !== userPreferencesTheme) {
-        lastAppliedTheme.current = userPreferencesTheme;
-        applyThemeMode(userPreferencesTheme);
-      }
-      syncTheme(userPreferencesTheme);
-    }
-  }, [userPreferencesTheme, theme, syncTheme]);
+  }, [themeContextTheme, theme]);
 }

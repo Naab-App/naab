@@ -45,8 +45,11 @@
     <script>
       (() => {
         const LANGUAGE_STORAGE_KEY = 'clinic-manager:language';
+        const THEME_STORAGE_KEY = 'dms-theme';
         const USER_PREFERENCES_STORAGE_KEY = 'user-preferences';
         const FALLBACK_LANGUAGE = 'ar';
+        const DEFAULT_PRIMARY = '#2e6acd';
+        const HEX_REGEX = /^#[0-9a-fA-F]{6}$/;
 
         const localizedMeta = {
           en: {
@@ -64,141 +67,124 @@
         };
 
         const normalizeLanguage = (language) => {
-          if (typeof language !== 'string') {
-            return null;
-          }
-
-          const normalized = language.replace(/"/g, '').split('-')[0];
-
-          if (normalized === 'ar' || normalized === 'en') {
-            return normalized;
-          }
-
-          return null;
+          if (typeof language !== 'string') return null;
+          const n = String(language).replace(/"/g, '').split('-')[0];
+          return n === 'ar' || n === 'en' ? n : null;
         };
 
-        const readUserPreferenceLanguage = () => {
-          const rawPreferences = localStorage.getItem(
-            USER_PREFERENCES_STORAGE_KEY
+        const isThemeMode = (v) =>
+          v === 'light' || v === 'dark' || v === 'system';
+        const isFontSize = (v) =>
+          v === 'small' || v === 'medium' || v === 'large';
+
+        function readUserPreferences() {
+          try {
+            const raw = localStorage.getItem(USER_PREFERENCES_STORAGE_KEY);
+            if (!raw) return null;
+            const parsed = JSON.parse(raw);
+            const app = parsed?.state?.appearance ?? parsed?.appearance;
+            return app || null;
+          } catch {
+            return null;
+          }
+        }
+
+        function resolveLanguage() {
+          const prefs = readUserPreferences();
+          const prefLang = prefs?.language;
+          if (prefLang === 'system') {
+            return normalizeLanguage(navigator.language) ?? FALLBACK_LANGUAGE;
+          }
+          if (normalizeLanguage(prefLang)) return normalizeLanguage(prefLang);
+          const cached = normalizeLanguage(
+            localStorage.getItem(LANGUAGE_STORAGE_KEY)
           );
-          if (!rawPreferences) {
-            return null;
-          }
-
-          try {
-            const parsedPreferences = JSON.parse(rawPreferences);
-            const appearanceLanguage =
-              parsedPreferences?.state?.appearance?.language ??
-              parsedPreferences?.appearance?.language;
-
-            if (appearanceLanguage === 'system') {
-              return normalizeLanguage(navigator.language);
-            }
-
-            return normalizeLanguage(appearanceLanguage);
-          } catch {
-            return null;
-          }
-        };
-
-        const resolveInitialLanguage = () => {
-          try {
-            const cachedLanguage = normalizeLanguage(
-              localStorage.getItem(LANGUAGE_STORAGE_KEY)
-            );
-            if (cachedLanguage) {
-              return cachedLanguage;
-            }
-
-            const preferenceLanguage = readUserPreferenceLanguage();
-            if (preferenceLanguage) {
-              return preferenceLanguage;
-            }
-          } catch {
-            return FALLBACK_LANGUAGE;
-          }
-
+          if (cached) return cached;
           return normalizeLanguage(navigator.language) ?? FALLBACK_LANGUAGE;
-        };
+        }
 
-        const setMetaContent = (selector, content) => {
-          const element = document.querySelector(selector);
-          if (element) {
-            element.setAttribute('content', content);
-          }
-        };
+        function resolveTheme() {
+          const prefs = readUserPreferences();
+          const t = prefs?.theme;
+          if (isThemeMode(t)) return t;
+          const stored = localStorage.getItem(THEME_STORAGE_KEY);
+          return isThemeMode(stored) ? stored : 'light';
+        }
 
-        const language = resolveInitialLanguage();
+        function resolvePrimaryColor() {
+          const prefs = readUserPreferences();
+          const c = prefs?.primaryColor;
+          if (typeof c === 'string' && HEX_REGEX.test(c.trim()))
+            return c.trim();
+          return DEFAULT_PRIMARY;
+        }
+
+        function contrastForeground(hex) {
+          const v = hex.replace('#', '');
+          if (v.length !== 6) return '#ffffff';
+          const r = parseInt(v.slice(0, 2), 16) / 255;
+          const g = parseInt(v.slice(2, 4), 16) / 255;
+          const b = parseInt(v.slice(4, 6), 16) / 255;
+          const toLin = (c) =>
+            c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+          const L = 0.2126 * toLin(r) + 0.7152 * toLin(g) + 0.0722 * toLin(b);
+          return 1.05 / (L + 0.05) >= 3 ? '#ffffff' : '#000000';
+        }
+
+        function resolveFontSize() {
+          const prefs = readUserPreferences();
+          const f = prefs?.fontSize;
+          return isFontSize(f) ? f : 'medium';
+        }
+
+        function resolveReduceMotion() {
+          const prefs = readUserPreferences();
+          return Boolean(prefs?.reduceMotion);
+        }
+
+        const language = resolveLanguage();
         const direction = language === 'ar' ? 'rtl' : 'ltr';
-        const meta =
-          localizedMeta[language] ?? localizedMeta[FALLBACK_LANGUAGE];
-
-        document.documentElement.lang = language;
-        document.documentElement.dir = direction;
-        document.title = meta.title;
-
-        setMetaContent('meta[name="title"]', meta.title);
-        setMetaContent('meta[property="og:title"]', meta.title);
-        setMetaContent('meta[name="twitter:title"]', meta.title);
-        setMetaContent('meta[name="description"]', meta.description);
-        setMetaContent('meta[property="og:description"]', meta.description);
-        setMetaContent('meta[name="twitter:description"]', meta.description);
-        setMetaContent('meta[property="og:locale"]', meta.ogLocale);
-      })();
-    </script>
-    <script>
-      (() => {
-        const NEXT_THEME_STORAGE_KEY = 'dms-theme';
-        const USER_PREFERENCES_STORAGE_KEY = 'user-preferences';
-
-        const isThemeMode = (value) =>
-          value === 'light' || value === 'dark' || value === 'system';
-
-        const readStoredTheme = () => {
-          try {
-            const rawPreferences = localStorage.getItem(
-              USER_PREFERENCES_STORAGE_KEY
-            );
-
-            if (rawPreferences) {
-              const parsedPreferences = JSON.parse(rawPreferences);
-              const storedUserTheme =
-                parsedPreferences?.state?.appearance?.theme ??
-                parsedPreferences?.appearance?.theme;
-
-              if (isThemeMode(storedUserTheme)) {
-                return storedUserTheme;
-              }
-            }
-
-            const storedNextTheme = localStorage.getItem(
-              NEXT_THEME_STORAGE_KEY
-            );
-            if (isThemeMode(storedNextTheme)) {
-              return storedNextTheme;
-            }
-          } catch {
-            return 'light';
-          }
-
-          return 'light';
-        };
-
-        const storedTheme = readStoredTheme();
+        const storedTheme = resolveTheme();
         const prefersDark = window.matchMedia(
           '(prefers-color-scheme: dark)'
         ).matches;
         const isDark =
           storedTheme === 'dark' || (storedTheme === 'system' && prefersDark);
+        const primaryColor = resolvePrimaryColor();
+        const fontSize = resolveFontSize();
+        const reduceMotion = resolveReduceMotion();
 
+        document.documentElement.lang = language;
+        document.documentElement.dir = direction;
         document.documentElement.classList.toggle('dark', isDark);
         document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+        document.documentElement.dataset.fontSize = fontSize;
+        if (reduceMotion)
+          document.documentElement.dataset.reduceMotion = 'true';
+
+        document.documentElement.style.setProperty('--primary', primaryColor);
+        document.documentElement.style.setProperty(
+          '--primary-foreground',
+          contrastForeground(primaryColor)
+        );
+
+        const meta =
+          localizedMeta[language] ?? localizedMeta[FALLBACK_LANGUAGE];
+        document.title = meta.title;
+        const setMeta = (sel, content) =>
+          document.querySelector(sel)?.setAttribute('content', content);
+        setMeta('meta[name="title"]', meta.title);
+        setMeta('meta[property="og:title"]', meta.title);
+        setMeta('meta[name="twitter:title"]', meta.title);
+        setMeta('meta[name="description"]', meta.description);
+        setMeta('meta[property="og:description"]', meta.description);
+        setMeta('meta[name="twitter:description"]', meta.description);
+        setMeta('meta[property="og:locale"]', meta.ogLocale);
 
         try {
-          localStorage.setItem(NEXT_THEME_STORAGE_KEY, storedTheme);
-        } catch {
-          return;
-        }
+          localStorage.setItem(THEME_STORAGE_KEY, storedTheme);
+          localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
+        } catch {}
       })();
     </script>
 

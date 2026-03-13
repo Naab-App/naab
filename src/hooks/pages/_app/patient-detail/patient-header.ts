@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { api } from '@/api';
+import type { PatientPunctualityResponse } from '@/api/visits/types';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -12,8 +13,12 @@ import { usePatientAvatarUpload } from '@/hooks/pages/_app/patient-detail/avatar
 import { useUploadAttachmentsDialog } from '@/hooks/pages/_app/patient-detail/upload-attachments-dialog';
 import { useUploadAttachmentsDialogUi } from '@/hooks/pages/_app/patient-detail/upload-attachments-dialog-ui';
 import { usePatientDialog } from '@/hooks/pages/_app/patients/patient-dialog';
-import { useSendSmsDialog } from '@/stores/dialogs/selectors';
+import {
+  openCreateVisitWithValidation,
+  useSendSmsDialog
+} from '@/stores/dialogs/selectors';
 import { handleApiError } from '@/utils/common/handle-api-error';
+import { prefetchCachedRemoteAsset } from '@/utils/common/remote-assets';
 
 type ContactAction = 'call' | 'email' | null;
 
@@ -33,6 +38,18 @@ export function usePatientHeader(options: UsePatientHeaderOptions) {
   const prefetchedQrTokenRef = useRef<string | null>(null);
 
   const patient = options.patientDetail.patient;
+  const patientId = options.patientDetail.patientId;
+
+  const punctualityQuery = api.visits.hooks.useGetPatientPunctuality(
+    patientId,
+    { enabled: !!patientId }
+  );
+  const punctuality = punctualityQuery.data as
+    | PatientPunctualityResponse
+    | undefined;
+  const lateVisits =
+    punctuality?.lateVisits ?? punctuality?.data?.lateVisits ?? 0;
+  const isOftenLate = lateVisits >= 3;
 
   const regenerateLinkMutation = api.patients.hooks.useRegenerateLink({
     onSuccess: () => {
@@ -41,7 +58,11 @@ export function usePatientHeader(options: UsePatientHeaderOptions) {
     onError: (error) => handleApiError(error)
   });
 
-  const { hasPermission } = usePermissions();
+  const { hasPermission, hasAnyPermission } = usePermissions();
+  const canCreateVisit = hasAnyPermission([
+    PERMISSIONS.MY_VISITS_CREATE,
+    PERMISSIONS.OTHER_VISITS_CREATE
+  ]);
   const canEditPatient = hasPermission(PERMISSIONS.PATIENTS_UPDATE);
   const canDeletePatient = hasPermission(PERMISSIONS.PATIENTS_DELETE);
   const canUploadAttachments = hasPermission(PERMISSIONS.UPLOADS_CREATE);
@@ -59,7 +80,7 @@ export function usePatientHeader(options: UsePatientHeaderOptions) {
       });
     }
 
-    if (patient?.isOftenLate) {
+    if (isOftenLate) {
       items.push({
         key: 'often-late',
         variant: 'warning',
@@ -71,7 +92,7 @@ export function usePatientHeader(options: UsePatientHeaderOptions) {
   }, [
     patient?.allergies.length,
     patient?.hasDangerAllergy,
-    patient?.isOftenLate,
+    isOftenLate,
     t
   ]);
 
@@ -158,6 +179,15 @@ export function usePatientHeader(options: UsePatientHeaderOptions) {
     });
   };
 
+  const handleOpenCreateVisit = useCallback(() => {
+    void openCreateVisitWithValidation(
+      queryClient,
+      t,
+      { patientId: options.patientDetail.patientId },
+      { canCreateVisit }
+    );
+  }, [canCreateVisit, options.patientDetail.patientId, queryClient, t]);
+
   const openDeletePatientDialog = () => setIsDeletePatientOpen(true);
   const closeDeletePatientDialog = () => setIsDeletePatientOpen(false);
   const openUploadDialog = () => setIsUploadDialogOpen(true);
@@ -188,9 +218,9 @@ export function usePatientHeader(options: UsePatientHeaderOptions) {
     if (!linkToken || prefetchedQrTokenRef.current === linkToken) {
       return;
     }
+    const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(linkToken)}`;
 
-    const qrCodeImage = new Image();
-    qrCodeImage.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(linkToken)}`;
+    void prefetchCachedRemoteAsset(qrCodeUrl, { queryClient });
     prefetchedQrTokenRef.current = linkToken;
   }, [options.patientDetail.patientId, patient?.linkToken, queryClient]);
 
@@ -217,6 +247,7 @@ export function usePatientHeader(options: UsePatientHeaderOptions) {
     regenerateLinkMutation,
     editPatientDialog,
     uploadAttachmentsDialogUi,
+    canCreateVisit,
     canEditPatient,
     canDeletePatient,
     canUploadAttachments,
@@ -234,6 +265,7 @@ export function usePatientHeader(options: UsePatientHeaderOptions) {
     openQrDialog,
     prefetchQrDialog,
     handleQrDialogOpenChange,
+    handleOpenCreateVisit,
     handleContactAction,
     handleOpenSendSmsDialog,
     handleSendVisitReminder,

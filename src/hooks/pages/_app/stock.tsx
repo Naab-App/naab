@@ -9,6 +9,7 @@ import { PackageIcon, PlusIcon } from '@phosphor-icons/react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
+import { ProductImage } from '@/components/common/product-image';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
 import { PERMISSIONS } from '@/constants/core/permissions';
@@ -88,11 +89,11 @@ export function useStock(options: UseStockOptions) {
         return (
           <div className="flex items-center gap-3">
             {item.imageUrl ? (
-              <img
-                src={item.imageUrl}
-                alt={item.name}
-                loading="lazy"
-                className="h-10 w-10 rounded-md object-cover"
+              <ProductImage
+                name={item.name}
+                imageUrl={item.imageUrl}
+                size="md"
+                className="rounded-md"
               />
             ) : (
               <div className="bg-background-elevated shrink-0 flex h-10 w-10 items-center justify-center rounded-md">

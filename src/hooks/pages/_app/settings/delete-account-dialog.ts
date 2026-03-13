@@ -32,7 +32,10 @@ export function useDeleteAccountDialog() {
     api.accountDeletion.hooks.useInitiateAccountDeletion();
   const isDeleting = initiateDeletionMutation.isPending;
   const isOwner = ownedClinicsQuery.data?.isOwner ?? false;
+  const ownedClinics = ownedClinicsQuery.data?.clinics ?? [];
   const eligibleOwners = eligibleOwnersQuery.data?.owners ?? [];
+  const selectedOwner =
+    eligibleOwners.find((owner) => owner.userId === selectedOwnerId) ?? null;
   const isLoadingData =
     ownedClinicsQuery.isLoading || eligibleOwnersQuery.isLoading;
 
@@ -99,6 +102,8 @@ export function useDeleteAccountDialog() {
     navigate
   ]);
   const isEmailConfirmationValid =
+    confirmationEmail.length > 0 &&
+    userEmail.length > 0 &&
     confirmationEmail.toLowerCase() === userEmail.toLowerCase();
   const canDelete = isEmailConfirmationValid && !isDeleting && !isLoadingData;
 
@@ -108,7 +113,9 @@ export function useDeleteAccountDialog() {
     selectedOwnerId,
     userEmail,
     isOwner,
+    ownedClinics,
     eligibleOwners,
+    selectedOwner,
     isLoadingData,
     openDialog,
     closeDialog,

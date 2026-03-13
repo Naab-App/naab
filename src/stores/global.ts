@@ -120,7 +120,6 @@ export const useGlobalStore = create<GlobalStore>()(
         if (ENFORCE_ENGLISH_ONLY) {
           state.language = 'en';
           state.direction = 'ltr';
-          changeLanguageWithResources('en');
 
           return;
         }
@@ -130,8 +129,6 @@ export const useGlobalStore = create<GlobalStore>()(
         }
 
         state.direction = getDirection(state.language);
-
-        changeLanguageWithResources(state.language);
       }
     }
   )

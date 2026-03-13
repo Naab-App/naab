@@ -6,13 +6,24 @@ interface UseCalendarHotkeysOptions {
   view: CalendarView;
   isFullScreen: boolean | undefined;
   onFullScreenToggle: (() => void) | undefined;
+  isEventInteractionActive: boolean;
+  hasEscapeCancelAction: boolean;
+  cancelEscapeCancelAction: () => boolean;
   goToToday: () => void;
   setRangeDays: (days: RangeDays) => void;
 }
 
 export function useCalendarHotkeys(props: UseCalendarHotkeysOptions) {
-  const { view, isFullScreen, onFullScreenToggle, goToToday, setRangeDays } =
-    props;
+  const {
+    view,
+    isFullScreen,
+    onFullScreenToggle,
+    isEventInteractionActive,
+    hasEscapeCancelAction,
+    cancelEscapeCancelAction,
+    goToToday,
+    setRangeDays
+  } = props;
 
   const reservedKeys = useMemo(() => {
     const keys = ['f', 't'];
@@ -25,12 +36,28 @@ export function useCalendarHotkeys(props: UseCalendarHotkeysOptions) {
 
   useHotkey(
     'Escape',
-    () => {
+    (event: KeyboardEvent) => {
+      if (cancelEscapeCancelAction()) {
+        event.preventDefault();
+        event.stopPropagation();
+
+        return;
+      }
+
+      if (isEventInteractionActive || !isFullScreen) {
+        return;
+      }
+
+      event.preventDefault();
+      event.stopPropagation();
       onFullScreenToggle?.();
     },
     {
-      enabled: isFullScreen,
+      enabled:
+        isFullScreen || hasEscapeCancelAction || isEventInteractionActive,
       ignoreInputs: false,
+      preventDefault: false,
+      stopPropagation: false,
       conflictBehavior: 'allow'
     }
   );

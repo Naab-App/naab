@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CurrencyDollarIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
@@ -17,9 +17,11 @@ export function PriceOverrideDialog(props: PriceOverrideDialogProps) {
   const state = props.diagram.priceOverrideDialog;
   const [lastState, setLastState] = useState(state);
 
-  if (state && state !== lastState) {
-    setLastState(state);
-  }
+  useEffect(() => {
+    if (state) {
+      setLastState(state);
+    }
+  }, [state]);
 
   const isOpen = state !== null;
   const displayState = state ?? lastState;
@@ -41,15 +43,23 @@ interface PriceOverrideDialogContentProps {
   open: boolean;
 }
 
+function getPriceOverrideValue(
+  state: NonNullable<TeethDiagramHook['priceOverrideDialog']>
+) {
+  return state.overriddenPrice !== null
+    ? String(state.overriddenPrice)
+    : String(state.originalPrice);
+}
+
 function PriceOverrideDialogContent(props: PriceOverrideDialogContentProps) {
   const { t } = useTranslation();
   const shouldAutoFocus = canAutoFocus();
 
-  const [price, setPrice] = useState(
-    props.state.overriddenPrice !== null
-      ? String(props.state.overriddenPrice)
-      : String(props.state.originalPrice)
-  );
+  const [price, setPrice] = useState(() => getPriceOverrideValue(props.state));
+
+  useEffect(() => {
+    setPrice(getPriceOverrideValue(props.state));
+  }, [props.open, props.state]);
 
   const parsedPrice = Number(price);
   const isValid =

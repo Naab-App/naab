@@ -4,13 +4,13 @@ import type { LoadingSpinnerProps } from '@/components/common/loading-spinner';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { cn } from '@/utils/common/cn';
 
-const EXIT_OVERLAY_TRANSITION = {
-  duration: 0.45,
+const OVERLAY_TRANSITION = {
+  duration: 0.24,
   ease: [0.22, 1, 0.36, 1]
 } as const;
 
-const EXIT_SPINNER_TRANSITION = {
-  duration: 0.3,
+const SPINNER_TRANSITION = {
+  duration: 0.24,
   ease: [0.22, 1, 0.36, 1]
 } as const;
 
@@ -30,21 +30,22 @@ export function UploadOverlay(props: UploadOverlayProps) {
         <motion.div
           key="upload-overlay"
           role="status"
+          aria-busy="true"
           aria-live="polite"
-          initial={{ opacity: 1 }}
+          initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={EXIT_OVERLAY_TRANSITION}
+          transition={OVERLAY_TRANSITION}
           className={cn(
-            'absolute inset-0 flex items-center justify-center bg-background-base/70 backdrop-blur-sm',
+            'absolute inset-0 z-10 flex items-center justify-center bg-background-base/70 backdrop-blur-sm',
             props.className
           )}
         >
           <motion.div
-            initial={{ scale: 1, opacity: 1, filter: 'blur(0px)' }}
+            initial={{ scale: 0.88, opacity: 0, filter: 'blur(6px)' }}
             animate={{ scale: 1, opacity: 1, filter: 'blur(0px)' }}
             exit={{ scale: 0.6, opacity: 0, filter: 'blur(4px)' }}
-            transition={EXIT_SPINNER_TRANSITION}
+            transition={SPINNER_TRANSITION}
           >
             <LoadingSpinner size={spinnerSize} color="default" removePadding />
           </motion.div>

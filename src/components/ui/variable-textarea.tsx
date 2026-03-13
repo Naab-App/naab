@@ -10,6 +10,7 @@ import {
   type VariableDefinition,
   useVariableTextarea
 } from '@/hooks/common/use-variable-textarea';
+import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
 
 const editorVariants = cva(
@@ -119,7 +120,7 @@ function VariableTextarea(props: VariableTextareaProps) {
       ? 'error'
       : props.variant;
 
-  const resolvedAutoFocus = props.autoFocus;
+  const resolvedAutoFocus = props.autoFocus && canAutoFocus();
 
   const vt = useVariableTextarea({
     value: props.value,

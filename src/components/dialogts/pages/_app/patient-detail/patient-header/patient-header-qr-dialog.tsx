@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckIcon, CopyIcon, QrCodeIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import { CachedImage } from '@/components/common/cached-image';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import { Tooltip, TooltipPopup, TooltipTrigger } from '@/components/ui/tooltip';
 import type { PatientHeaderHook } from '@/hooks/pages/_app/patient-detail/patient-header';
@@ -52,7 +53,7 @@ export function PatientHeaderQrDialog(props: PatientHeaderQrDialogProps) {
     >
       <div className="flex flex-col items-center gap-4 px-6 pb-6">
         <div className="bg-white p-4 rounded-xl">
-          <img
+          <CachedImage
             src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(patient.linkToken)}`}
             alt={t('patientDetail.linkCode.qrTitle')}
             className="size-52"

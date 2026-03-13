@@ -1,12 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  CircleNotchIcon,
-  CloudArrowUpIcon,
-  PackageIcon,
-  XIcon
-} from '@phosphor-icons/react';
+import { CloudArrowUpIcon, PackageIcon, XIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { CachedImage } from '@/components/common/cached-image';
+import { UploadOverlay } from '@/components/common/upload-overlay/upload-overlay';
 import { IconButton } from '@/components/ui/icon-button';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/use-permissions';
@@ -189,55 +186,54 @@ export function ProductImageUpload(props: ProductImageUploadProps) {
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
       >
-        {currentImage ? (
-          <>
-            <img
+        <div
+          className={cn(
+            'size-full transition-opacity duration-200',
+            isUploadInProgress && 'opacity-40'
+          )}
+        >
+          {currentImage ? (
+            <CachedImage
               src={currentImage}
               alt={t('stock.form.productImage')}
               loading="lazy"
-              className={cn(
-                'size-full object-contain transition-opacity duration-200',
-                isUploadInProgress && 'opacity-40'
-              )}
+              className="size-full object-contain"
             />
-            {isUploadInProgress && (
-              <div className="absolute inset-0 flex items-center justify-center">
-                <CircleNotchIcon
-                  className="size-8 animate-spin text-primary"
-                  weight="bold"
-                />
+          ) : (
+            <div className="flex size-full flex-col items-center justify-center gap-3 p-6 text-center">
+              <div className="flex size-14 items-center justify-center rounded-xl bg-primary/10">
+                {isDragOver ? (
+                  <CloudArrowUpIcon
+                    size={28}
+                    weight="duotone"
+                    className="text-primary"
+                  />
+                ) : (
+                  <PackageIcon
+                    size={28}
+                    weight="duotone"
+                    className="text-primary"
+                  />
+                )}
               </div>
-            )}
-          </>
-        ) : (
-          <div className="flex flex-col items-center gap-3 p-6 text-center">
-            <div className="flex size-14 items-center justify-center rounded-xl bg-primary/10">
-              {isDragOver ? (
-                <CloudArrowUpIcon
-                  size={28}
-                  weight="duotone"
-                  className="text-primary"
-                />
-              ) : (
-                <PackageIcon
-                  size={28}
-                  weight="duotone"
-                  className="text-primary"
-                />
-              )}
+              <div className="flex flex-col gap-1">
+                <p className="text-sm font-medium text-text-primary">
+                  {isDragOver
+                    ? t('stock.form.dropImage')
+                    : t('stock.form.clickToUpload')}
+                </p>
+                <p className="text-xs text-text-tertiary">
+                  {t('stock.form.dragAndDrop')}
+                </p>
+              </div>
             </div>
-            <div className="flex flex-col gap-1">
-              <p className="text-sm font-medium text-text-primary">
-                {isDragOver
-                  ? t('stock.form.dropImage')
-                  : t('stock.form.clickToUpload')}
-              </p>
-              <p className="text-xs text-text-tertiary">
-                {t('stock.form.dragAndDrop')}
-              </p>
-            </div>
-          </div>
-        )}
+          )}
+        </div>
+        <UploadOverlay
+          isVisible={isUploadInProgress}
+          spinnerSize="xs"
+          className="rounded-xl"
+        />
       </div>
       {currentImage &&
         props.onDelete &&

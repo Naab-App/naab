@@ -10,18 +10,117 @@ import type {
   UpdateClinicRequest
 } from './types';
 
-const pendingInviteRoles = new Map<string, string>();
+const INVITE_ROLE_STORAGE_KEY = 'naab.clinics.invite-intended-roles';
+
+const pendingInviteRolesByEmail = new Map<string, string>();
+const persistedInviteRolesById = new Map<string, string>();
+
+let arePersistedInviteRolesLoaded = false;
+
+function normalizeInviteEmail(email: string): string {
+  return email.trim().toLowerCase();
+}
+
+function canUseInviteRoleStorage(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.sessionStorage !== 'undefined'
+  );
+}
+
+function loadPersistedInviteRoles(): void {
+  if (arePersistedInviteRolesLoaded || !canUseInviteRoleStorage()) {
+    arePersistedInviteRolesLoaded = true;
+
+    return;
+  }
+
+  try {
+    const storedValue = window.sessionStorage.getItem(INVITE_ROLE_STORAGE_KEY);
+
+    if (!storedValue) {
+      arePersistedInviteRolesLoaded = true;
+
+      return;
+    }
+
+    const parsedValue = JSON.parse(storedValue) as Record<string, unknown>;
+
+    Object.entries(parsedValue).forEach(([invitationId, role]) => {
+      if (typeof role === 'string') {
+        persistedInviteRolesById.set(invitationId, role);
+      }
+    });
+  } catch {
+    if (canUseInviteRoleStorage()) {
+      window.sessionStorage.removeItem(INVITE_ROLE_STORAGE_KEY);
+    }
+  }
+
+  arePersistedInviteRolesLoaded = true;
+}
+
+function syncPersistedInviteRoles(): void {
+  loadPersistedInviteRoles();
+
+  if (!canUseInviteRoleStorage()) {
+    return;
+  }
+
+  window.sessionStorage.setItem(
+    INVITE_ROLE_STORAGE_KEY,
+    JSON.stringify(Object.fromEntries(persistedInviteRolesById))
+  );
+}
 
 export function setInviteIntendedRole(email: string, role: string): void {
-  pendingInviteRoles.set(email.toLowerCase(), role);
+  pendingInviteRolesByEmail.set(normalizeInviteEmail(email), role);
 }
 
-export function getInviteIntendedRole(email: string): string | undefined {
-  return pendingInviteRoles.get(email.toLowerCase());
+export function persistInviteIntendedRole(
+  invitationId: string,
+  role: string
+): void {
+  if (!invitationId) {
+    return;
+  }
+
+  loadPersistedInviteRoles();
+  persistedInviteRolesById.set(invitationId, role);
+  syncPersistedInviteRoles();
 }
 
-export function clearInviteIntendedRole(email: string): void {
-  pendingInviteRoles.delete(email.toLowerCase());
+export function resolveInviteIntendedRole(
+  invitation: Pick<StaffInvitation, 'id' | 'email' | 'role'>
+): string {
+  loadPersistedInviteRoles();
+
+  const persistedRole = persistedInviteRolesById.get(invitation.id);
+
+  if (persistedRole) {
+    return persistedRole;
+  }
+
+  const pendingRole = pendingInviteRolesByEmail.get(
+    normalizeInviteEmail(invitation.email)
+  );
+
+  return pendingRole ?? invitation.role;
+}
+
+export function clearInviteIntendedRole(reference: {
+  email?: string;
+  invitationId?: string;
+}): void {
+  if (reference.email) {
+    pendingInviteRolesByEmail.delete(normalizeInviteEmail(reference.email));
+  }
+
+  if (reference.invitationId) {
+    loadPersistedInviteRoles();
+    persistedInviteRolesById.delete(reference.invitationId);
+    syncPersistedInviteRoles();
+  }
 }
 
 export interface ClinicOptimisticContext {

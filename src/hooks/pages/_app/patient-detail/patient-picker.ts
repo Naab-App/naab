@@ -4,6 +4,7 @@ import type { PatientSummaryListResponse } from '@/api/patients/types';
 import { useDebouncer } from '@tanstack/react-pacer';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
+import { canAutoFocus } from '@/utils/common/can-auto-focus';
 
 export type PatientPickerItem = PatientSummaryListResponse['data'][number];
 
@@ -154,7 +155,7 @@ export function usePatientPicker(options: UsePatientPickerOptions) {
   );
 
   React.useEffect(() => {
-    if (isOpen && searchInputRef.current) {
+    if (isOpen && searchInputRef.current && canAutoFocus()) {
       setTimeout(() => {
         searchInputRef.current?.focus();
       }, 0);

@@ -8,7 +8,7 @@ interface AttachmentsListProps {
   attachments: PatientAttachment[];
   patientAttachments: PatientAttachmentsHook;
   language: string;
-  onImageClick: (attachment: PatientAttachment) => void;
+  onAttachmentClick: (attachment: PatientAttachment) => void;
   canDelete: boolean;
 }
 
@@ -21,7 +21,7 @@ export function AttachmentsList(props: AttachmentsListProps) {
           attachment={attachment}
           patientAttachments={props.patientAttachments}
           language={props.language}
-          onImageClick={props.onImageClick}
+          onAttachmentClick={props.onAttachmentClick}
           canDelete={props.canDelete}
         />
       ))}

@@ -1,6 +1,7 @@
 import * as React from 'react';
 import {
-  ClockIcon,
+  CheckCircleIcon,
+  ProhibitIcon,
   ReceiptIcon,
   ToothIcon,
   TrashIcon,
@@ -38,7 +39,6 @@ function getVisitContextActions(
   actions: VisitActionState,
   t: (key: string) => string
 ): VisitContextAction[] {
-  const isLate = visit.status === 'late';
   const items: VisitContextAction[] = [];
 
   if (actions.canShowDetails) {
@@ -50,16 +50,21 @@ function getVisitContextActions(
     });
   }
 
-  if (actions.canToggleLate) {
+  if (actions.canAccept) {
     items.push({
-      key: 'toggle-late',
-      icon: <ClockIcon weight="duotone" />,
-      label: t(
-        isLate
-          ? 'bigCalendar.eventActions.markOnTime'
-          : 'bigCalendar.eventActions.markLate'
-      ),
-      onSelect: () => todayVisits.handleStatusToggle(visit)
+      key: 'accept',
+      icon: <CheckCircleIcon weight="duotone" />,
+      label: t('bigCalendar.eventActions.accept'),
+      onSelect: () => todayVisits.handleAccept(visit)
+    });
+  }
+
+  if (actions.canReject) {
+    items.push({
+      key: 'reject',
+      icon: <ProhibitIcon weight="duotone" />,
+      label: t('bigCalendar.eventActions.reject'),
+      onSelect: () => todayVisits.handleReject(visit)
     });
   }
 

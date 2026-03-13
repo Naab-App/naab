@@ -1,5 +1,6 @@
 import { memo, useCallback, useMemo } from 'react';
 import type { CalendarEvent, WorkingHours } from '@/@types/common/big-calendar';
+import { useCalendarContext } from '@/components/common/big-calendar/calendar-context';
 import { DraggableEventBadge } from '@/components/common/big-calendar/dnd/draggable-event-badge';
 import {
   getPersistedDragToCreatePreviewStyle,
@@ -209,6 +210,7 @@ interface RangeTimeSlotGridProps {
 const RangeTimeSlotGrid = memo(function RangeTimeSlotGrid(
   props: RangeTimeSlotGridProps
 ) {
+  const calendar = useCalendarContext();
   const { pixelsPerHour, firstHour } = props;
   const { canCreate, onTimeSlotClick, onTimeSlotRangeSelect, day } = props;
   const showHalfHourDivider = pixelsPerHour > DEFAULT_PIXELS_PER_HOUR * 0.3;
@@ -234,7 +236,8 @@ const RangeTimeSlotGrid = memo(function RangeTimeSlotGrid(
       firstHour,
       pixelsPerHour,
       onRangeSelect: handleRangeSelect,
-      onClick: handleClick
+      onClick: handleClick,
+      setEscapeCancelAction: calendar.setEscapeCancelAction
     });
   const pendingVisitCreateSelection = usePendingVisitCreateStore(
     (state) => state.selection

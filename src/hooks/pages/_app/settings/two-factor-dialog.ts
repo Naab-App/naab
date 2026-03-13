@@ -13,6 +13,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import {
   handleApiError,
   handleFormApiError
@@ -77,26 +78,38 @@ export function useTwoFactorDialog(options: UseTwoFactorDialogOptions) {
   }, [isOpen, otpForm, passwordForm]);
 
   useEffect(() => {
-    if (step === 'password') {
-      const timeoutId = setTimeout(() => {
-        passwordInputRef.current?.focus();
-      }, 100);
-
-      return () => clearTimeout(timeoutId);
+    if (step !== 'password') {
+      return;
     }
+
+    if (!canAutoFocus()) {
+      return;
+    }
+
+    const timeoutId = setTimeout(() => {
+      passwordInputRef.current?.focus();
+    }, 100);
+
+    return () => clearTimeout(timeoutId);
   }, [step]);
 
   useEffect(() => {
-    if (!isVerifying && step === 'verify') {
-      const handleClick = () => {
-        inputRef.current?.focus();
-      };
-      document.addEventListener('click', handleClick);
-
-      return () => {
-        document.removeEventListener('click', handleClick);
-      };
+    if (isVerifying || step !== 'verify') {
+      return;
     }
+
+    if (!canAutoFocus()) {
+      return;
+    }
+
+    const handleClick = () => {
+      inputRef.current?.focus();
+    };
+    document.addEventListener('click', handleClick);
+
+    return () => {
+      document.removeEventListener('click', handleClick);
+    };
   }, [isVerifying, step]);
   useEffect(() => {
     if (!resendAvailableAt) {

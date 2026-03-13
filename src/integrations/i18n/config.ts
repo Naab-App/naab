@@ -43,6 +43,22 @@ export function resolveLocale(language?: string | null): Locale {
   return FALLBACK_LOCALE;
 }
 
+export function getBootstrapLocale(): Locale {
+  if (ENFORCE_ENGLISH_ONLY) {
+    return 'en';
+  }
+
+  if (typeof document !== 'undefined' && document.documentElement?.lang) {
+    return resolveLocale(document.documentElement.lang);
+  }
+
+  if (typeof localStorage !== 'undefined') {
+    return resolveLocale(localStorage.getItem(LANGUAGE_STORAGE_KEY));
+  }
+
+  return resolveLocale(navigator?.language) ?? FALLBACK_LOCALE;
+}
+
 const detectionOptions = {
   order: ['localStorage', 'navigator', 'htmlTag'],
   lookupLocalStorage: LANGUAGE_STORAGE_KEY,

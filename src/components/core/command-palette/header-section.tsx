@@ -2,6 +2,7 @@ import { MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { Command } from 'cmdk';
 import { useTranslation } from 'react-i18next';
 import type { CommandPaletteHook } from '@/hooks/core/command-palette';
+import { canAutoFocus } from '@/utils/common/can-auto-focus';
 
 interface HeaderSectionProps {
   commandPalette: CommandPaletteHook;
@@ -22,7 +23,7 @@ export function HeaderSection(props: HeaderSectionProps) {
           placeholder={translation.t('commandPalette.searchPlaceholder')}
           value={props.commandPalette.query}
           onValueChange={props.commandPalette.setQuery}
-          autoFocus
+          autoFocus={canAutoFocus()}
         />
       </div>
     </div>
