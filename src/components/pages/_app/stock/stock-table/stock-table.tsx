@@ -16,6 +16,7 @@ interface StockTableProps {
   onTabPrefetch?: (
     value: Parameters<StockHook['handleTabFilterChange']>[0]
   ) => Promise<void>;
+  showInitialSkeleton?: boolean;
 }
 
 export function StockTable(props: StockTableProps) {
@@ -49,6 +50,7 @@ export function StockTable(props: StockTableProps) {
           disabled={props.stock.isFetching}
         />
       }
+      showInitialSkeleton={props.showInitialSkeleton}
     />
   );
 }

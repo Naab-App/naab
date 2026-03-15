@@ -14,6 +14,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { CopyableText } from '@/components/common/copyable-text/copyable-text';
+import { DATA_TABLE_SKELETONS } from '@/components/common/data-table/data-table-skeleton-presets';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
 import { PERMISSIONS } from '@/constants/core/permissions';
@@ -98,6 +99,7 @@ export function useBranches(options: UseBranchesOptions) {
       {
         accessorKey: 'name',
         header: t('branches.columns.name'),
+        meta: DATA_TABLE_SKELETONS.text(['64%']),
         cell: (info) => {
           const branch = info.row.original;
 
@@ -111,7 +113,10 @@ export function useBranches(options: UseBranchesOptions) {
       {
         accessorKey: 'phone',
         header: t('branches.columns.phone'),
-        meta: { align: 'center' },
+        meta: {
+          align: 'center',
+          ...DATA_TABLE_SKELETONS.text(['5.5rem'])
+        },
         cell: (info) => {
           const value = info.getValue<string>();
           if (!value) {
@@ -126,6 +131,7 @@ export function useBranches(options: UseBranchesOptions) {
       {
         accessorKey: 'address',
         header: t('branches.columns.address'),
+        meta: DATA_TABLE_SKELETONS.text(['72%']),
         cell: (info) => {
           const value = info.getValue<string>();
 
@@ -141,7 +147,10 @@ export function useBranches(options: UseBranchesOptions) {
       {
         accessorKey: 'createdAt',
         header: t('branches.columns.createdAt'),
-        meta: { align: 'center' },
+        meta: {
+          align: 'center',
+          ...DATA_TABLE_SKELETONS.text(['5.75rem'])
+        },
         cell: (info) => (
           <span className="text-text-primary">
             {formatDate(i18n.language, info.getValue<string>())}
@@ -151,7 +160,10 @@ export function useBranches(options: UseBranchesOptions) {
       {
         accessorKey: 'status',
         header: t('branches.columns.status'),
-        meta: { align: 'center' },
+        meta: {
+          align: 'center',
+          ...DATA_TABLE_SKELETONS.badge(['5rem'])
+        },
         cell: (info) => {
           const branch = info.row.original;
 

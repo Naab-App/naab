@@ -18,6 +18,7 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { DATA_TABLE_SKELETONS } from '@/components/common/data-table/data-table-skeleton-presets';
 import { TruncateText } from '@/components/common/truncate-text';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/use-permissions';
@@ -228,6 +229,7 @@ export function useFamilies(options: UseFamiliesOptions) {
     {
       accessorKey: 'name',
       header: t('families.columns.name'),
+      meta: DATA_TABLE_SKELETONS.text(['62%']),
       cell: (info) => (
         <TruncateText className="font-medium text-text-primary">
           {info.getValue<string>()}
@@ -237,6 +239,7 @@ export function useFamilies(options: UseFamiliesOptions) {
     {
       accessorKey: 'headPatientName',
       header: t('families.columns.headPatient'),
+      meta: DATA_TABLE_SKELETONS.text(['58%']),
       cell: (info) => {
         const name = info.getValue<string | null>();
 
@@ -250,7 +253,10 @@ export function useFamilies(options: UseFamiliesOptions) {
     {
       accessorKey: 'memberCount',
       header: t('families.columns.memberCount'),
-      meta: { align: 'center' },
+      meta: {
+        align: 'center',
+        ...DATA_TABLE_SKELETONS.number()
+      },
       cell: (info) => (
         <span className="text-text-secondary">{info.getValue<number>()}</span>
       )
@@ -260,7 +266,10 @@ export function useFamilies(options: UseFamiliesOptions) {
   const actionsColumn: ColumnDef<FamilyRow> = {
     id: 'actions',
     header: '',
-    meta: { align: 'end' }
+    meta: {
+      align: 'end',
+      ...DATA_TABLE_SKELETONS.iconActions()
+    }
   };
 
   const columns: ColumnDef<FamilyRow>[] =

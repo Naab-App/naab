@@ -23,6 +23,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { DATA_TABLE_SKELETONS } from '@/components/common/data-table/data-table-skeleton-presets';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
 import { PERMISSIONS } from '@/constants/core/permissions';
@@ -191,28 +192,40 @@ export function useReportsTable(options: UseReportsTableOptions) {
     {
       accessorKey: 'createdAt',
       header: t('reports.columns.createdAt'),
-      meta: { align: 'center' },
+      meta: {
+        align: 'center',
+        ...DATA_TABLE_SKELETONS.text(['5.75rem'])
+      },
       enableSorting: false,
       cell: (info) => formatDate(i18n.language, info.getValue<string>())
     },
     {
       accessorKey: 'entityType',
       header: t('reports.columns.entityType'),
-      meta: { align: 'center' },
+      meta: {
+        align: 'center',
+        ...DATA_TABLE_SKELETONS.text(['4.75rem'])
+      },
       enableSorting: false,
       cell: (info) => t(`reports.entityType.${info.getValue<string>()}`)
     },
     {
       accessorKey: 'format',
       header: t('reports.columns.format'),
-      meta: { align: 'center' },
+      meta: {
+        align: 'center',
+        ...DATA_TABLE_SKELETONS.text(['3.75rem'])
+      },
       enableSorting: false,
       cell: (info) => t(`reports.format.${info.getValue<string>()}`)
     },
     {
       accessorKey: 'branchName',
       header: t('reports.columns.branch'),
-      meta: { align: 'center' },
+      meta: {
+        align: 'center',
+        ...DATA_TABLE_SKELETONS.text(['6rem'])
+      },
       enableSorting: false,
       cell: (info) => (
         <TruncateText className="text-text-primary">
@@ -223,14 +236,20 @@ export function useReportsTable(options: UseReportsTableOptions) {
     {
       accessorKey: 'duration',
       header: t('reports.columns.duration'),
-      meta: { align: 'center' },
+      meta: {
+        align: 'center',
+        ...DATA_TABLE_SKELETONS.text(['4.5rem'])
+      },
       enableSorting: false,
       cell: (info) => t(`reports.duration.${info.getValue<string>()}`)
     },
     {
       accessorKey: 'createdByName',
       header: t('reports.columns.createdBy'),
-      meta: { align: 'center' },
+      meta: {
+        align: 'center',
+        ...DATA_TABLE_SKELETONS.text(['5.25rem'])
+      },
       enableSorting: false,
       cell: (info) => (
         <TruncateText className="text-text-primary">
@@ -241,7 +260,10 @@ export function useReportsTable(options: UseReportsTableOptions) {
     {
       accessorKey: 'status',
       header: t('reports.columns.status'),
-      meta: { align: 'center' },
+      meta: {
+        align: 'center',
+        ...DATA_TABLE_SKELETONS.badge(['5rem'])
+      },
       enableSorting: false,
       cell: (info) => {
         const status = info.getValue<ExportJobResponse['status']>();
@@ -274,7 +296,10 @@ export function useReportsTable(options: UseReportsTableOptions) {
     {
       accessorKey: 'fileSizeBytes',
       header: t('reports.columns.fileSize'),
-      meta: { align: 'center' },
+      meta: {
+        align: 'center',
+        ...DATA_TABLE_SKELETONS.text(['4.25rem'])
+      },
       enableSorting: false,
       cell: (info) => formatFileSize(info.getValue<number | null>(), t)
     }
@@ -283,7 +308,11 @@ export function useReportsTable(options: UseReportsTableOptions) {
   const actionsColumn: ColumnDef<ExportJobResponse> = {
     id: 'actions',
     header: '',
-    meta: { align: 'center', actionsWidth: 108 }
+    meta: {
+      align: 'center',
+      actionsWidth: 108,
+      ...DATA_TABLE_SKELETONS.iconActions(['1.9rem', '1.9rem'])
+    }
   };
 
   const columns: ColumnDef<ExportJobResponse>[] = canReadAnyExports

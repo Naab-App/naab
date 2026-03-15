@@ -16,13 +16,12 @@ import type {
 import type { Icon } from '@phosphor-icons/react';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import type { ColumnDef, SortingState } from '@tanstack/react-table';
-import { useTranslation } from 'react-i18next';
 import { DataTableActionBar } from '@/components/common/data-table/data-table-action-bar';
 import { DataTableCore } from '@/components/common/data-table/data-table-core';
 import { DataTablePagination } from '@/components/common/data-table/data-table-pagination';
+import { DataTableSkeleton } from '@/components/common/data-table/data-table-skeleton';
 import { DataTableTabs } from '@/components/common/data-table/data-table-tabs';
 import { InfiniteScrollSentinel } from '@/components/common/data-table/infinite-scroll-sentinel';
-import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { TableLoadingOverlay } from '@/components/common/table-loading-overlay';
 import {
   type ServerPaginationConfig,
@@ -32,6 +31,7 @@ import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import type { UseAdvancedFiltersReturn } from '@/hooks/common/use-advanced-filters';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useColumnSettings } from '@/hooks/common/use-column-settings';
+import { useInitialSkeleton } from '@/hooks/common/use-initial-skeleton';
 import {
   MOBILE_CLIENT_PAGE_SIZE,
   useMobileInfiniteScroll
@@ -101,6 +101,7 @@ interface DataTablePageProps<TData, TValue, TTab extends string = string> {
   getRowId?: (row: TData) => string;
   onHighlightHandled?: () => void;
   searchResetToken?: string;
+  showInitialSkeleton?: boolean;
 }
 
 const DEFAULT_TABLE_ROW_HEIGHT = 45;
@@ -122,7 +123,6 @@ function DataTablePageInner<
   TValue = unknown,
   TTab extends string = string
 >(props: DataTablePageProps<TData, TValue, TTab>) {
-  const { t } = useTranslation();
   const { isMobile } = useBreakpoint();
   const registerDataTablePage = useDataTablePageStore(
     (state) => state.register
@@ -428,17 +428,22 @@ function DataTablePageInner<
 
   const shouldShowLoadingState =
     isInitialLoading && stableData.length === 0 && effectiveData.length === 0;
+  const shouldShowInitialSkeleton = useInitialSkeleton({
+    enabled: props.showInitialSkeleton
+  });
+  const shouldShowTableSkeleton =
+    shouldShowInitialSkeleton || shouldShowLoadingState;
   const shouldHideInitialEmptyState =
-    shouldShowLoadingState && tableData.length === 0;
+    shouldShowTableSkeleton && tableData.length === 0;
 
   const MIN_LOADING_DISPLAY_MS = 400;
   const [delayedShowLoading, setDelayedShowLoading] = useState(
-    shouldShowLoadingState
+    shouldShowTableSkeleton
   );
   const loadingShownAtRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (shouldShowLoadingState) {
+    if (shouldShowTableSkeleton) {
       loadingShownAtRef.current = Date.now();
       setDelayedShowLoading(true);
     } else {
@@ -450,7 +455,7 @@ function DataTablePageInner<
 
       return () => clearTimeout(timeout);
     }
-  }, [shouldShowLoadingState]);
+  }, [shouldShowTableSkeleton]);
   const tabsConfig = props.tabs;
   const tableLabels = props.labels;
   const tableAction = props.action;
@@ -557,6 +562,10 @@ function DataTablePageInner<
     highlightVersion,
     getRowId: props.getRowId
   };
+  const skeletonRowCount = Math.max(
+    props.minVisibleRows ?? Math.min(defaultPageSize, 8),
+    4
+  );
 
   return (
     <div
@@ -564,7 +573,7 @@ function DataTablePageInner<
         'flex flex-col h-full min-h-0 w-full overflow-hidden px-4 pb-0 md:pb-4',
         props.containerClassName
       )}
-      aria-busy={isDataFetching}
+      aria-busy={isDataFetching || delayedShowLoading}
     >
       {tabsConfig && (
         <DataTableTabs
@@ -597,7 +606,7 @@ function DataTablePageInner<
           customFilter={customFilter}
           columnSettings={tableId ? columnSettings : undefined}
           advancedFilters={advancedFilters}
-          isLoading={isInitialLoading}
+          isLoading={delayedShowLoading}
         />
       </div>
       <div
@@ -608,43 +617,52 @@ function DataTablePageInner<
         )}
       >
         <>
-          <div
-            className={cn(
-              'absolute inset-0 z-10 flex items-center justify-center rounded-xl bg-background/40 transition-opacity duration-300 ease-out',
-              delayedShowLoading
-                ? 'opacity-100'
-                : 'pointer-events-none opacity-0'
-            )}
-            aria-hidden={!delayedShowLoading}
-          >
-            <LoadingSpinner color="primary" size="xs" removePadding />
-            <span className="sr-only">{t('common.tooltips.loading')}</span>
-          </div>
-          <div
-            className={cn(
-              'h-full transition-opacity duration-300 ease-out',
-              isMobile && 'h-auto',
-              delayedShowLoading && 'pointer-events-none opacity-0',
-              !delayedShowLoading && 'opacity-100',
-              delayedBusy && 'opacity-80 pointer-events-none'
-            )}
-            style={
-              tableContentMinHeight
-                ? {
-                    minHeight: `min(100%, ${tableContentMinHeight}px)`
-                  }
-                : undefined
-            }
-          >
-            <DataTableCore
-              {...dataTableCoreProps}
-              hideEmptyState={shouldHideInitialEmptyState}
-              containerClassName={
-                isMobile ? 'h-auto overflow-y-visible' : undefined
+          {delayedShowLoading ? (
+            <div
+              className={cn('h-full transition-opacity duration-300 ease-out', isMobile && 'h-auto')}
+              style={
+                tableContentMinHeight
+                  ? {
+                      minHeight: `min(100%, ${tableContentMinHeight}px)`
+                    }
+                  : undefined
               }
-            />
-          </div>
-          <TableLoadingOverlay isActive={delayedBusy} />
+            >
+              <DataTableSkeleton
+                table={table}
+                rowCount={skeletonRowCount}
+                rowHeight={effectiveRowHeight}
+                actionsColumnWidth={rowActions?.actionsColumnWidth}
+                containerClassName={
+                  isMobile ? 'h-auto overflow-y-visible' : undefined
+                }
+              />
+            </div>
+          ) : (
+            <div
+              className={cn(
+                'h-full transition-opacity duration-300 ease-out',
+                isMobile && 'h-auto',
+                delayedBusy && 'opacity-80 pointer-events-none'
+              )}
+              style={
+                tableContentMinHeight
+                  ? {
+                      minHeight: `min(100%, ${tableContentMinHeight}px)`
+                    }
+                  : undefined
+              }
+            >
+              <DataTableCore
+                {...dataTableCoreProps}
+                hideEmptyState={shouldHideInitialEmptyState}
+                containerClassName={
+                  isMobile ? 'h-auto overflow-y-visible' : undefined
+                }
+              />
+            </div>
+          )}
+          <TableLoadingOverlay isActive={delayedBusy && !delayedShowLoading} />
           {isMobile && (
             <InfiniteScrollSentinel
               sentinelRef={mobileScroll.sentinelRef}

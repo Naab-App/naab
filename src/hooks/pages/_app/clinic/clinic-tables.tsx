@@ -22,6 +22,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
+import { DATA_TABLE_SKELETONS } from '@/components/common/data-table/data-table-skeleton-presets';
 import { TruncateText } from '@/components/common/truncate-text';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useServerSort } from '@/hooks/common/sorting';
@@ -240,6 +241,7 @@ export function useClinicTables() {
         accessorKey: 'category',
         header: t('clinic.tables.expenses.columns.category'),
         size: 150,
+        meta: DATA_TABLE_SKELETONS.stacked(['60%', '46%']),
         cell: (info) => {
           const expense = info.row.original;
           const categoryKey = getExpenseCategoryLabelKey(expense);
@@ -262,7 +264,10 @@ export function useClinicTables() {
         accessorKey: 'totalAmount',
         header: t('clinic.tables.expenses.columns.amount'),
         size: 150,
-        meta: { align: 'center' },
+        meta: {
+          align: 'center',
+          ...DATA_TABLE_SKELETONS.currency()
+        },
         cell: (info) => (
           <span className="font-medium text-error">
             {formatNegativeCurrency(info.getValue<number>())}
@@ -273,6 +278,7 @@ export function useClinicTables() {
         accessorKey: 'notes',
         header: t('clinic.tables.expenses.columns.notes'),
         size: 200,
+        meta: DATA_TABLE_SKELETONS.text(['78%']),
         cell: (info) => (
           <TruncateText className="text-text-secondary">
             {info.getValue<string>() || '-'}
@@ -283,7 +289,10 @@ export function useClinicTables() {
         accessorKey: 'createdAt',
         header: t('clinic.tables.expenses.columns.date'),
         size: 150,
-        meta: { align: 'start' },
+        meta: {
+          align: 'start',
+          ...DATA_TABLE_SKELETONS.text(['5.75rem'])
+        },
         cell: (info) => (
           <span className="text-sm text-text-secondary">
             {formatDate(i18n.language, info.getValue<string>())}

@@ -30,6 +30,7 @@ export * from '@/hooks/common/use-horizontal-card-step-scroll';
 export * from '@/hooks/common/use-horizontal-scroll-hints';
 export * from '@/hooks/common/use-medication-suggestions';
 export * from '@/hooks/common/use-mobile-infinite-scroll';
+export * from '@/hooks/common/use-initial-skeleton';
 export * from '@/hooks/common/use-permissions';
 export * from '@/hooks/common/use-popup-oauth';
 export * from '@/hooks/common/use-prefetch-country-flags';

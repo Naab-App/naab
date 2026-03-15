@@ -1,7 +1,9 @@
 import { getRouteApi } from '@tanstack/react-router';
 import { AnimatePresence, motion } from 'motion/react';
+import { PatientHeaderSkeleton } from '@/components/pages/_app/patient-detail/patient-detail-skeletons';
 import { PatientHeader } from '@/components/pages/_app/patient-detail/patient-header/patient-header';
 import { PatientTabs } from '@/components/pages/_app/patient-detail/patient-tabs';
+import { useInitialSkeleton } from '@/hooks/common/use-initial-skeleton';
 import { usePatientDetail } from '@/hooks/pages/_app/patient-detail';
 
 const routeApi = getRouteApi('/_app/patients_/$patientId');
@@ -9,6 +11,9 @@ const routeApi = getRouteApi('/_app/patients_/$patientId');
 export function PatientDetailPage() {
   const loaderData = routeApi.useLoaderData();
   const patientDetail = usePatientDetail(loaderData);
+  const showInitialSkeleton = useInitialSkeleton({
+    enabled: loaderData.showInitialSkeleton
+  });
   const isPatientInformationTab =
     patientDetail.activeTab === 'patient-information';
 
@@ -24,12 +29,19 @@ export function PatientDetailPage() {
             transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
             style={{ overflow: 'hidden' }}
           >
-            <PatientHeader patientDetail={patientDetail} />
+            {showInitialSkeleton ? (
+              <PatientHeaderSkeleton />
+            ) : (
+              <PatientHeader patientDetail={patientDetail} />
+            )}
           </motion.div>
         )}
       </AnimatePresence>
       <div className="flex-1 min-h-0">
-        <PatientTabs patientDetail={patientDetail} />
+        <PatientTabs
+          patientDetail={patientDetail}
+          showInitialSkeleton={showInitialSkeleton}
+        />
       </div>
     </div>
   );

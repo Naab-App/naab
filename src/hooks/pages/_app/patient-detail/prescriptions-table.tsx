@@ -18,6 +18,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { DATA_TABLE_SKELETONS } from '@/components/common/data-table/data-table-skeleton-presets';
 import { TruncateText } from '@/components/common/truncate-text';
 import { downloadPrescription as previewPrescription } from '@/components/pages/_app/patient-detail/download-prescription';
 import { Badge } from '@/components/ui/badge';
@@ -176,6 +177,7 @@ export function usePrescriptionsTable(options: UsePrescriptionsTableOptions) {
       {
         accessorKey: 'clinicalDiagnosis',
         header: t('patientDetail.prescriptions.columns.clinicalDiagnosis'),
+        meta: DATA_TABLE_SKELETONS.text(['74%']),
         cell: ({ row }) => {
           const diagnosis = row.original.clinicalDiagnosis;
           if (!diagnosis) return '—';
@@ -190,6 +192,10 @@ export function usePrescriptionsTable(options: UsePrescriptionsTableOptions) {
       {
         accessorKey: 'medicationCount',
         header: t('patientDetail.prescriptions.columns.medications'),
+        meta: {
+          align: 'center',
+          ...DATA_TABLE_SKELETONS.number()
+        },
         cell: ({ row }) => {
           return t('patientDetail.prescriptions.medicationCount', {
             count: row.original.medicationCount
@@ -199,6 +205,7 @@ export function usePrescriptionsTable(options: UsePrescriptionsTableOptions) {
       {
         accessorKey: 'dentistName',
         header: t('patientDetail.prescriptions.columns.dentist'),
+        meta: DATA_TABLE_SKELETONS.text(['56%']),
         cell: ({ row }) => (
           <TruncateText className="text-text-primary">
             {row.original.dentistName ?? '—'}
@@ -208,6 +215,10 @@ export function usePrescriptionsTable(options: UsePrescriptionsTableOptions) {
       {
         accessorKey: 'status',
         header: t('patientDetail.prescriptions.columns.status'),
+        meta: {
+          align: 'center',
+          ...DATA_TABLE_SKELETONS.badge(['5rem'])
+        },
         cell: ({ row }) => {
           const status = row.original.status;
 
@@ -221,6 +232,10 @@ export function usePrescriptionsTable(options: UsePrescriptionsTableOptions) {
       {
         accessorKey: 'createdAt',
         header: t('patientDetail.prescriptions.columns.date'),
+        meta: {
+          align: 'center',
+          ...DATA_TABLE_SKELETONS.text(['5.75rem'])
+        },
         cell: ({ row }) => {
           const date = new Date(row.original.createdAt);
 
@@ -231,7 +246,10 @@ export function usePrescriptionsTable(options: UsePrescriptionsTableOptions) {
         id: 'actions',
         header: '',
         enableSorting: false,
-        meta: { actionsWidth: 120 }
+        meta: {
+          actionsWidth: 120,
+          ...DATA_TABLE_SKELETONS.iconActions(['1.9rem', '1.9rem'])
+        }
       }
     ],
     [t, statusBadgeVariant]

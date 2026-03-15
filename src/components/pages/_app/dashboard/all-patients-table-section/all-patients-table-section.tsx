@@ -2,6 +2,7 @@ import { FunnelSimpleIcon, UsersIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { DataTableActionBar } from '@/components/common/data-table/data-table-action-bar';
 import { DataTableCore } from '@/components/common/data-table/data-table-core';
+import { DataTableSkeleton } from '@/components/common/data-table/data-table-skeleton';
 import { TableLoadingOverlay } from '@/components/common/table-loading-overlay';
 import { AllPatientsTableFooter } from '@/components/pages/_app/dashboard/all-patients-table-section/table-footer';
 import {
@@ -20,18 +21,28 @@ import {
   SelectValue
 } from '@/components/ui/select';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
+import { useInitialSkeleton } from '@/hooks/common/use-initial-skeleton';
 import {
   type PatientRow,
   useAllPatientsTable
 } from '@/hooks/pages/_app/dashboard/all-patients-table';
 import { cn } from '@/utils/common/cn';
 
-export function AllPatientsTableSection() {
+interface AllPatientsTableSectionProps {
+  showInitialSkeleton?: boolean;
+}
+
+export function AllPatientsTableSection(props: AllPatientsTableSectionProps) {
   const { t } = useTranslation();
   const { isMobile } = useBreakpoint();
   const allPatientsTable = useAllPatientsTable();
+  const showInitialSkeleton = useInitialSkeleton({
+    enabled: props.showInitialSkeleton
+  });
   const isTransitioning =
     allPatientsTable.isLoading || allPatientsTable.isPlaceholderData;
+  const shouldShowSkeleton =
+    showInitialSkeleton || (allPatientsTable.isLoading && allPatientsTable.patients.length === 0);
   const handlePatientRowClick = (row: PatientRow) => {
     allPatientsTable.handleRowClick(row.id);
   };
@@ -56,6 +67,7 @@ export function AllPatientsTableSection() {
           mobileSearchMode="inline"
           alwaysVisibleSearch
           hideEntries
+          isLoading={shouldShowSkeleton}
           customFilter={
             <Select
               value={allPatientsTable.statusFilter}
@@ -97,35 +109,49 @@ export function AllPatientsTableSection() {
           }
         />
         <div className="relative flex-1 min-h-[240px]">
-          <div
-            className={cn(
-              'rounded-lg md:rounded-xl overflow-hidden transition-opacity duration-300 ease-out h-full',
-              isTransitioning && 'opacity-40 pointer-events-none'
-            )}
-          >
-            <DataTableCore
-              dataTable={allPatientsTable.dataTable}
+          {shouldShowSkeleton ? (
+            <DataTableSkeleton
+              table={allPatientsTable.dataTable.table}
+              rowCount={4}
+              rowHeight={45}
               containerClassName="h-full"
               headerClassName="bg-transparent [&_tr]:border-b [&_tr]:border-border-default"
               headerRowClassName="bg-transparent border-b border-border-default hover:bg-transparent"
               headerCellClassName="text-black"
-              labels={{
-                emptyTitle: t('dashboard.allCustomers.table.emptyMessage'),
-                emptyDescription: t(
-                  'dashboard.allCustomers.table.emptyDescription'
-                ),
-                emptyIcon: UsersIcon
-              }}
-              onRowClick={handlePatientRowClick}
             />
-          </div>
-          <TableLoadingOverlay isActive={isTransitioning} />
+          ) : (
+            <>
+              <div
+                className={cn(
+                  'rounded-lg md:rounded-xl overflow-hidden transition-opacity duration-300 ease-out h-full',
+                  isTransitioning && 'opacity-40 pointer-events-none'
+                )}
+              >
+                <DataTableCore
+                  dataTable={allPatientsTable.dataTable}
+                  containerClassName="h-full"
+                  headerClassName="bg-transparent [&_tr]:border-b [&_tr]:border-border-default"
+                  headerRowClassName="bg-transparent border-b border-border-default hover:bg-transparent"
+                  headerCellClassName="text-black"
+                  labels={{
+                    emptyTitle: t('dashboard.allCustomers.table.emptyMessage'),
+                    emptyDescription: t(
+                      'dashboard.allCustomers.table.emptyDescription'
+                    ),
+                    emptyIcon: UsersIcon
+                  }}
+                  onRowClick={handlePatientRowClick}
+                />
+              </div>
+              <TableLoadingOverlay isActive={isTransitioning} />
+            </>
+          )}
         </div>
       </CardContent>
       <CardFooter
         className={cn(
           'w-full mt-auto p-0 md:p-0',
-          isTransitioning && 'pointer-events-none'
+          (isTransitioning || shouldShowSkeleton) && 'pointer-events-none'
         )}
       >
         <AllPatientsTableFooter allPatientsTable={allPatientsTable} />

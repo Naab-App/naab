@@ -7,6 +7,7 @@ import type { SalesTableSectionHook } from '@/hooks/pages/_app/sales/sales-table
 
 interface SalesTableSectionProps {
   salesTableSection: SalesTableSectionHook;
+  showInitialSkeleton?: boolean;
 }
 
 export function SalesTableSection(props: SalesTableSectionProps) {
@@ -59,6 +60,7 @@ export function SalesTableSection(props: SalesTableSectionProps) {
         columnSortMapping={salesTable.serverSort.columnSortMapping}
         onSortingChange={salesTable.serverSort.onSortingChange}
         serverSideTabs
+        showInitialSkeleton={props.showInitialSkeleton}
       />
       <DeleteInvoiceDialog deleteInvoiceDialog={deleteInvoiceDialog} />
       <PaymentDetailsDialog paymentDetailsDialog={paymentDetailsDialog} />

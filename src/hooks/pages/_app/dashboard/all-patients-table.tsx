@@ -9,6 +9,7 @@ import { CheckCircleIcon, MinusCircleIcon } from '@phosphor-icons/react';
 import { useRouter } from '@tanstack/react-router';
 import type { ColumnDef, SortingState } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
+import { DATA_TABLE_SKELETONS } from '@/components/common/data-table/data-table-skeleton-presets';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
 import { type DataTableHook, useDataTable } from '@/hooks/common/data-table';
@@ -184,6 +185,7 @@ export function useAllPatientsTable(): AllPatientsTableHook {
         accessorKey: 'name',
         id: 'name',
         header: t('dashboard.allCustomers.table.headers.name'),
+        meta: DATA_TABLE_SKELETONS.text(['62%']),
         cell: ({ row }) => (
           <TruncateText className="max-w-[120px] xl:max-w-none">
             {row.original.name}
@@ -195,12 +197,20 @@ export function useAllPatientsTable(): AllPatientsTableHook {
         accessorKey: 'phone',
         id: 'phone',
         header: t('dashboard.allCustomers.table.headers.phone'),
+        meta: {
+          align: 'center',
+          ...DATA_TABLE_SKELETONS.text(['5.5rem'])
+        },
         cell: ({ row }) => <span dir="ltr">{row.original.phone || '-'}</span>
       },
       {
         accessorKey: 'gender',
         id: 'gender',
         header: t('dashboard.allCustomers.table.headers.gender'),
+        meta: {
+          align: 'center',
+          ...DATA_TABLE_SKELETONS.text(['4rem'])
+        },
         cell: ({ row }) => {
           const gender = row.original.gender;
           if (!gender) return '-';
@@ -212,6 +222,10 @@ export function useAllPatientsTable(): AllPatientsTableHook {
         accessorKey: 'status',
         id: 'status',
         header: t('dashboard.allCustomers.table.headers.status'),
+        meta: {
+          align: 'center',
+          ...DATA_TABLE_SKELETONS.badge(['5rem'])
+        },
         cell: ({ row }) => {
           const status = row.original.status;
           const meta = statusMeta[status];

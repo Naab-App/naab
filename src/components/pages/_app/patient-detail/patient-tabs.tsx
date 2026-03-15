@@ -1,6 +1,11 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Tab, Tabs } from '@/components/common/custom-tabs';
+import {
+  PatientInformationSkeleton,
+  PatientTeethDiagramSkeleton,
+  PatientVisitHistorySkeleton
+} from '@/components/pages/_app/patient-detail/patient-detail-skeletons';
 import { TabInvoices } from '@/components/pages/_app/patient-detail/tab-invoices';
 import { TabPatientInformation } from '@/components/pages/_app/patient-detail/tab-patient-information/tab-patient-information';
 import { TabPrescriptions } from '@/components/pages/_app/patient-detail/tab-prescriptions/tab-prescriptions';
@@ -14,6 +19,7 @@ import { useUserPreferencesStore } from '@/stores/user-preferences';
 
 interface PatientTabsProps {
   patientDetail: PatientDetailHook;
+  showInitialSkeleton?: boolean;
 }
 
 export function PatientTabs(props: PatientTabsProps) {
@@ -50,6 +56,33 @@ export function PatientTabs(props: PatientTabsProps) {
     props.patientDetail.setActiveTab(value as PatientDetailTab);
   };
   const renderTabContent = () => {
+    if (props.showInitialSkeleton) {
+      switch (props.patientDetail.activeTab) {
+        case 'patient-information':
+          return <PatientInformationSkeleton />;
+        case 'teeth-diagram':
+          return <PatientTeethDiagramSkeleton />;
+        case 'visit-history':
+          return <PatientVisitHistorySkeleton />;
+        case 'invoices':
+          return (
+            <TabInvoices
+              patientDetail={props.patientDetail}
+              showInitialSkeleton
+            />
+          );
+        case 'prescriptions':
+          return (
+            <TabPrescriptions
+              patientDetail={props.patientDetail}
+              showInitialSkeleton
+            />
+          );
+        default:
+          return <PatientInformationSkeleton />;
+      }
+    }
+
     switch (props.patientDetail.activeTab) {
       case 'patient-information':
         return <TabPatientInformation patientDetail={props.patientDetail} />;

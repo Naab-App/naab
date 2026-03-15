@@ -16,6 +16,7 @@ import { useNavigate, useRouter, useSearch } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { CopyableText } from '@/components/common/copyable-text/copyable-text';
+import { DATA_TABLE_SKELETONS } from '@/components/common/data-table/data-table-skeleton-presets';
 import { TruncateText } from '@/components/common/truncate-text';
 import { UserAvatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -141,6 +142,7 @@ export function usePatients(options: UsePatientsOptions) {
       {
         accessorKey: 'name',
         header: t('patients.columns.name'),
+        meta: DATA_TABLE_SKELETONS.avatarText(),
         cell: (info) => {
           const patient = info.row.original;
 
@@ -161,7 +163,10 @@ export function usePatients(options: UsePatientsOptions) {
       {
         accessorKey: 'family',
         header: t('patients.columns.family'),
-        meta: { columnSettingsDefaultVisible: false },
+        meta: {
+          columnSettingsDefaultVisible: false,
+          ...DATA_TABLE_SKELETONS.text(['62%'])
+        },
         cell: (info) => {
           const familyName = info.getValue<string>();
 
@@ -175,6 +180,7 @@ export function usePatients(options: UsePatientsOptions) {
       {
         accessorKey: 'phone',
         header: t('patients.columns.phone'),
+        meta: DATA_TABLE_SKELETONS.text(['5.5rem']),
         cell: (info) => {
           const phone = info.getValue<string>();
           if (!phone) {
@@ -189,7 +195,10 @@ export function usePatients(options: UsePatientsOptions) {
       {
         accessorKey: 'status',
         header: t('patients.columns.status'),
-        meta: { align: 'center' },
+        meta: {
+          align: 'center',
+          ...DATA_TABLE_SKELETONS.badge(['5rem'])
+        },
         cell: (info) => {
           const patient = info.row.original;
 
@@ -215,7 +224,10 @@ export function usePatients(options: UsePatientsOptions) {
       {
         accessorKey: 'totalAmount',
         header: t('patients.columns.totalAmount'),
-        meta: { align: 'center' },
+        meta: {
+          align: 'center',
+          ...DATA_TABLE_SKELETONS.currency()
+        },
         cell: (info) => (
           <span dir="ltr" className="font-medium text-text-primary">
             {formatCurrency(info.getValue<number>())}
@@ -225,7 +237,10 @@ export function usePatients(options: UsePatientsOptions) {
       {
         accessorKey: 'totalPaid',
         header: t('patients.columns.totalPaid'),
-        meta: { align: 'center' },
+        meta: {
+          align: 'center',
+          ...DATA_TABLE_SKELETONS.currency()
+        },
         cell: (info) => (
           <span dir="ltr" className="text-success font-medium">
             {formatCurrency(info.getValue<number>())}
@@ -235,7 +250,10 @@ export function usePatients(options: UsePatientsOptions) {
       {
         accessorKey: 'totalUnpaid',
         header: t('patients.columns.totalUnpaid'),
-        meta: { align: 'center' },
+        meta: {
+          align: 'center',
+          ...DATA_TABLE_SKELETONS.currency()
+        },
         cell: (info) => {
           const value = info.getValue<number>();
 
@@ -260,7 +278,10 @@ export function usePatients(options: UsePatientsOptions) {
       {
         id: 'actions',
         header: '',
-        meta: { align: 'center' }
+        meta: {
+          align: 'center',
+          ...DATA_TABLE_SKELETONS.iconActions()
+        }
       } as ColumnDef<Patient>
     ];
   }, [canUpdatePatient, t]);

@@ -61,6 +61,7 @@ function getDentistDisplay(dentistNames: string[], t: Translate): string {
   });
 }
 
+/* eslint-disable no-useless-catch */
 export async function downloadInvoice(
   invoice: InvoiceListItem,
   queryClient?: QueryClient
@@ -139,7 +140,7 @@ export async function downloadInvoice(
       }
     }
 
-    const invoicePatient = effectiveInvoice.patient ?? invoice.patient ?? null;
+    const invoicePatient = effectiveInvoice.patient ?? invoice.patient ?? undefined;
     const invoicePatientName = getPatientFullName(invoicePatient);
     const billingPatient =
       effectiveInvoice.billingPatient ?? invoice.billingPatient;
@@ -271,3 +272,4 @@ export async function downloadInvoice(
     throw error;
   }
 }
+/* eslint-enable no-useless-catch */

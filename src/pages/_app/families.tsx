@@ -3,7 +3,7 @@ import { api } from '@/api';
 import type { GetFamiliesQueryParams } from '@/api/families/types';
 import type { FamilyTabFilter } from '@/schemas/routes/_app/families';
 import { keepPreviousData } from '@tanstack/react-query';
-import { useNavigate, useSearch } from '@tanstack/react-router';
+import { getRouteApi, useNavigate, useSearch } from '@tanstack/react-router';
 import { FamiliesTable } from '@/components/pages/_app/families/families-table';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
@@ -20,6 +20,7 @@ const COLUMN_SORT_MAPPING: ColumnSortMapping = {
 };
 
 const DEFAULT_TAB_FILTER: FamilyTabFilter = 'all';
+const routeApi = getRouteApi('/_app/families');
 
 function buildFamiliesQueryParams(
   _tabValue: FamilyTabFilter | undefined,
@@ -38,6 +39,7 @@ function buildFamiliesQueryParams(
 }
 
 export function FamiliesPage() {
+  const loaderData = routeApi.useLoaderData();
   const navigate = useNavigate();
   const { tab, filters } = useSearch({ from: '/_app/families' });
   const tabFilter = tab ?? DEFAULT_TAB_FILTER;
@@ -118,6 +120,7 @@ export function FamiliesPage() {
       advancedFilters={serverFilters.advancedFilters}
       onSearchChange={setSearch}
       serverSort={serverSort}
+      showInitialSkeleton={loaderData.showInitialSkeleton}
     />
   );
 }

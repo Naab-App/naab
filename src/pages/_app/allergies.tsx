@@ -6,7 +6,7 @@ import type {
 } from '@/api/allergies/types';
 import type { AllergyTabFilter } from '@/schemas/routes/_app/allergies';
 import { keepPreviousData, useQueryClient } from '@tanstack/react-query';
-import { useNavigate, useSearch } from '@tanstack/react-router';
+import { getRouteApi, useNavigate, useSearch } from '@tanstack/react-router';
 import { AllergiesTable } from '@/components/pages/_app/allergies/allergies-table';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
@@ -22,6 +22,7 @@ const COLUMN_SORT_MAPPING: ColumnSortMapping<AllergySortBy> = {
 };
 
 const DEFAULT_TAB_FILTER: AllergyTabFilter = 'all';
+const routeApi = getRouteApi('/_app/allergies');
 
 function buildAllergiesQueryParams(
   tabValue: AllergyTabFilter | undefined,
@@ -43,6 +44,7 @@ function buildAllergiesQueryParams(
 }
 
 export function AllergiesPage() {
+  const loaderData = routeApi.useLoaderData();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { tab, filters, editId, highlightId } = useSearch({
@@ -191,6 +193,7 @@ export function AllergiesPage() {
       highlightedRowId={highlightId}
       onHighlightHandled={handleHighlightHandled}
       serverSort={serverSort}
+      showInitialSkeleton={loaderData.showInitialSkeleton}
     />
   );
 }

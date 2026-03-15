@@ -1,25 +1,20 @@
 import type { Expense } from '@/api/expenses/types';
 import { Tabs } from '@/components/common/custom-tabs';
 import { DataTablePage } from '@/components/common/data-table/data-table-page';
-import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { ExpenseDetailDialog } from '@/components/dialogts/pages/_app/clinic/expense-detail-dialog';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useClinicTables } from '@/hooks/pages/_app/clinic/clinic-tables';
 import { useExpenseDetailDialog } from '@/hooks/pages/_app/clinic/expense-detail-dialog';
 import { cn } from '@/utils/common/cn';
 
-export function ClinicTableSection() {
+interface ClinicTableSectionProps {
+  showInitialSkeleton?: boolean;
+}
+
+export function ClinicTableSection(props: ClinicTableSectionProps) {
   const clinicTables = useClinicTables();
   const expenseDetailDialog = useExpenseDetailDialog();
   const { isMobile } = useBreakpoint();
-
-  if (clinicTables.isLoading) {
-    return (
-      <div className="flex flex-col flex-1 min-h-0 w-full px-4 md:pt-4 pb-4 items-center justify-center">
-        <LoadingSpinner size="lg" />
-      </div>
-    );
-  }
 
   const handleExpenseRowClick = (expense: Expense) => {
     expenseDetailDialog.handleOpen(expense);
@@ -49,6 +44,7 @@ export function ClinicTableSection() {
           columnSortMapping={clinicTables.dentistSort.columnSortMapping}
           onSortingChange={clinicTables.dentistSort.onSortingChange}
           containerClassName={tableContainerClassName}
+          showInitialSkeleton={props.showInitialSkeleton}
         />
       )}
       {clinicTables.tabFilter === 'transactions' && (
@@ -64,6 +60,7 @@ export function ClinicTableSection() {
           columnSortMapping={clinicTables.transactionSort.columnSortMapping}
           onSortingChange={clinicTables.transactionSort.onSortingChange}
           containerClassName={tableContainerClassName}
+          showInitialSkeleton={props.showInitialSkeleton}
         />
       )}
       {clinicTables.tabFilter === 'expenses' && (
@@ -80,6 +77,7 @@ export function ClinicTableSection() {
           columnSortMapping={clinicTables.expenseSort.columnSortMapping}
           onSortingChange={clinicTables.expenseSort.onSortingChange}
           containerClassName={tableContainerClassName}
+          showInitialSkeleton={props.showInitialSkeleton}
         />
       )}
       <ExpenseDetailDialog expenseDetailDialog={expenseDetailDialog} />

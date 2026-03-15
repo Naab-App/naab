@@ -27,9 +27,9 @@ interface DragDropEntry {
   isDirectory: boolean;
 }
 
-interface DragDropItemWithEntry extends DataTransferItem {
+type DragDropItemWithEntry = DataTransferItem & {
   webkitGetAsEntry?: () => DragDropEntry | null;
-}
+};
 
 export interface PatientAttachmentDropPayload {
   files: File[];

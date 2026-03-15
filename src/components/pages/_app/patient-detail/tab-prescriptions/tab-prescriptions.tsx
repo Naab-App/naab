@@ -6,6 +6,7 @@ import { usePrescriptionsTable } from '@/hooks/pages/_app/patient-detail/prescri
 
 interface TabPrescriptionsProps {
   patientDetail: PatientDetailHook;
+  showInitialSkeleton?: boolean;
 }
 
 export function TabPrescriptions(props: TabPrescriptionsProps) {
@@ -29,6 +30,7 @@ export function TabPrescriptions(props: TabPrescriptionsProps) {
         columnSortMapping={prescriptionsTable.serverSort.columnSortMapping}
         onSortingChange={prescriptionsTable.serverSort.onSortingChange}
         containerClassName="px-0"
+        showInitialSkeleton={props.showInitialSkeleton}
       />
       <PrescriptionDialog
         open={prescriptionsTable.dialogOpen}

@@ -6,7 +6,7 @@ import type {
   PatientSortBy
 } from '@/api/patients/types';
 import { keepPreviousData, useQueryClient } from '@tanstack/react-query';
-import { useNavigate, useSearch } from '@tanstack/react-router';
+import { getRouteApi, useNavigate, useSearch } from '@tanstack/react-router';
 import { PatientsTable } from '@/components/pages/_app/patients/patients-table/patients-table';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
@@ -24,6 +24,7 @@ const COLUMN_SORT_MAPPING: ColumnSortMapping<PatientSortBy> = {
   totalPaid: 'totalPaid',
   totalUnpaid: 'totalUnpaid'
 };
+const routeApi = getRouteApi('/_app/patients');
 
 function buildPatientsQueryParams(
   tab: string,
@@ -40,6 +41,7 @@ function buildPatientsQueryParams(
 }
 
 export function PatientsPage() {
+  const loaderData = routeApi.useLoaderData();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { hasPermission } = usePermissions();
@@ -118,6 +120,7 @@ export function PatientsPage() {
       advancedFilters={serverFilters.advancedFilters}
       onSearchChange={setSearch}
       serverSort={serverSort}
+      showInitialSkeleton={loaderData.showInitialSkeleton}
     />
   );
 }

@@ -34,6 +34,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
+import { DATA_TABLE_SKELETONS } from '@/components/common/data-table/data-table-skeleton-presets';
 import { TruncateText } from '@/components/common/truncate-text';
 import { downloadInvoice as previewInvoice } from '@/components/pages/_app/sales/download-invoice';
 import { UserAvatar } from '@/components/ui/avatar';
@@ -296,6 +297,7 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
     {
       accessorKey: 'invoiceNumber',
       header: t('sales.table.columns.invoiceNumber'),
+      meta: DATA_TABLE_SKELETONS.stacked(['5.5rem', '3.25rem']),
       cell: (info) => {
         const invoice = info.row.original;
         const isNew = isNewInvoice(invoice.createdAt);
@@ -320,6 +322,7 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
     {
       accessorKey: 'patient',
       header: t('sales.table.columns.patientName'),
+      meta: DATA_TABLE_SKELETONS.avatarText(),
       cell: (info) => {
         const invoice = info.row.original;
         const patientName = getPatientFullName(invoice.patient);
@@ -337,6 +340,7 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
     {
       id: 'dentist',
       header: t('common.dentist'),
+      meta: DATA_TABLE_SKELETONS.text(['62%']),
       enableSorting: false,
       cell: (info) => (
         <TruncateText className="text-text-secondary block max-w-40">
@@ -347,6 +351,7 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
     {
       accessorKey: 'address',
       header: t('sales.table.columns.address'),
+      meta: DATA_TABLE_SKELETONS.text(['72%']),
       cell: (info) => {
         const invoice = info.row.original;
         const address = invoice.patient?.address;
@@ -361,6 +366,10 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
     {
       accessorKey: 'createdAt',
       header: t('sales.table.columns.createdAt'),
+      meta: {
+        align: 'center',
+        ...DATA_TABLE_SKELETONS.text(['5.75rem'])
+      },
       cell: (info) => (
         <span className="text-text-primary">
           {formatDate(i18n.language, info.getValue<string>())}
@@ -370,6 +379,10 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
     {
       accessorKey: 'totalAmount',
       header: t('sales.table.columns.totalAmount'),
+      meta: {
+        align: 'center',
+        ...DATA_TABLE_SKELETONS.currency()
+      },
       cell: (info) => (
         <span className="text-text-primary font-medium">
           {formatCurrency(info.getValue<number>())}
@@ -379,6 +392,10 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
     {
       accessorKey: 'balance',
       header: t('sales.table.columns.balance'),
+      meta: {
+        align: 'center',
+        ...DATA_TABLE_SKELETONS.currency()
+      },
       cell: (info) => {
         const balance = info.getValue<number>();
         const colorClass = balance > 0 ? 'text-red-500' : 'text-green-600';
@@ -393,6 +410,10 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
     {
       accessorKey: 'status',
       header: t('sales.table.columns.status'),
+      meta: {
+        align: 'center',
+        ...DATA_TABLE_SKELETONS.badge(['5rem'])
+      },
       cell: (info) => {
         const status = info.getValue<InvoiceStatus>();
         const statusMeta: Record<
@@ -428,7 +449,10 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
       id: 'actions',
       header: '',
       enableSorting: false,
-      meta: { actionsWidth: 132 }
+      meta: {
+        actionsWidth: 132,
+        ...DATA_TABLE_SKELETONS.iconActions()
+      }
     }
   ];
 

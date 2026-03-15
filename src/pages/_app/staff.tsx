@@ -6,7 +6,7 @@ import {
   useQuery,
   useQueryClient
 } from '@tanstack/react-query';
-import { useNavigate, useSearch } from '@tanstack/react-router';
+import { getRouteApi, useNavigate, useSearch } from '@tanstack/react-router';
 import { StaffTable } from '@/components/pages/_app/staff/staff-table/staff-table';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
@@ -21,6 +21,7 @@ const STAFF_SORT_MAPPING: ColumnSortMapping<StaffSortBy> = {
   role: 'role',
   createdAt: 'createdAt'
 };
+const routeApi = getRouteApi('/_app/staff');
 
 function buildStaffQueryParams(
   tab: string,
@@ -42,6 +43,7 @@ function buildStaffQueryParams(
 }
 
 export function StaffPage() {
+  const loaderData = routeApi.useLoaderData();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { hasPermission } = usePermissions();
@@ -128,6 +130,7 @@ export function StaffPage() {
       advancedFilters={serverFilters.advancedFilters}
       onSearchChange={setSearch}
       serverSort={serverSort}
+      showInitialSkeleton={loaderData.showInitialSkeleton}
     />
   );
 }

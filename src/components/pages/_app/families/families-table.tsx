@@ -11,6 +11,7 @@ interface FamiliesTableProps {
   advancedFilters: UseAdvancedFiltersReturn;
   onSearchChange: (value: string) => void;
   serverSort: ServerSortHook;
+  showInitialSkeleton?: boolean;
 }
 
 export function FamiliesTable(props: FamiliesTableProps) {
@@ -34,6 +35,7 @@ export function FamiliesTable(props: FamiliesTableProps) {
         onRowHover={props.families.handleRowHover}
         columnSortMapping={props.serverSort.columnSortMapping}
         onSortingChange={props.serverSort.onSortingChange}
+        showInitialSkeleton={props.showInitialSkeleton}
       />
       <AddFamilyDialog familyDialog={props.families.familyDialog} />
       <DeleteFamilyDialog deleteDialog={props.families.deleteDialog} />

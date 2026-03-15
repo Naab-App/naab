@@ -3,7 +3,8 @@ import { PERMISSIONS } from '@/constants/core/permissions';
 import { handleResourceNotFound } from '@/utils/common/handle-resource-not-found';
 import {
   ensureQueryDataWithRevalidation,
-  prefetchCachedAppQueries
+  prefetchCachedAppQueries,
+  shouldShowInitialSkeletonForQueries
 } from '@/utils/core/route-guards';
 
 function prefetchPatientDetailQueries(
@@ -84,6 +85,9 @@ export async function loader(ctx: {
   deps: PatientDetailLoaderDeps;
 }) {
   const patientId = ctx.params.patientId;
+  const showInitialSkeleton = shouldShowInitialSkeletonForQueries(
+    api.patients.queryOptions.detail(patientId)
+  );
   const prefetches: Promise<unknown>[] = [ensurePatientDentists(patientId)];
 
   if (ctx.deps.isVisitHistoryTab) {
@@ -113,5 +117,5 @@ export async function loader(ctx: {
     ...prefetches
   ]);
 
-  return { patientData };
+  return { patientData, showInitialSkeleton };
 }

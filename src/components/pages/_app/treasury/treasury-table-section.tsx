@@ -1,21 +1,16 @@
 import { Tabs } from '@/components/common/custom-tabs';
 import { DataTablePage } from '@/components/common/data-table/data-table-page';
-import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useTreasuryTables } from '@/hooks/pages/_app/treasury/treasury-tables';
 import { cn } from '@/utils/common/cn';
 
-export function TreasuryTableSection() {
+interface TreasuryTableSectionProps {
+  showInitialSkeleton?: boolean;
+}
+
+export function TreasuryTableSection(props: TreasuryTableSectionProps) {
   const treasuryTables = useTreasuryTables();
   const { isMobile } = useBreakpoint();
-
-  if (treasuryTables.isLoading) {
-    return (
-      <div className="flex flex-col flex-1 min-h-0 w-full px-4 md:pt-4 pb-4 items-center justify-center">
-        <LoadingSpinner size="lg" />
-      </div>
-    );
-  }
 
   const tableContainerClassName = cn('pt-0', !isMobile && 'pb-4');
 
@@ -41,6 +36,7 @@ export function TreasuryTableSection() {
           columnSortMapping={treasuryTables.dentistSort.columnSortMapping}
           onSortingChange={treasuryTables.dentistSort.onSortingChange}
           containerClassName={tableContainerClassName}
+          showInitialSkeleton={props.showInitialSkeleton}
         />
       )}
       {treasuryTables.tabFilter === 'transactions' && (
@@ -56,6 +52,7 @@ export function TreasuryTableSection() {
           columnSortMapping={treasuryTables.transactionSort.columnSortMapping}
           onSortingChange={treasuryTables.transactionSort.onSortingChange}
           containerClassName={tableContainerClassName}
+          showInitialSkeleton={props.showInitialSkeleton}
         />
       )}
     </div>

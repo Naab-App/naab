@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '@/api';
 import type { PrescriptionTemplateListFilters } from '@/api/prescription-templates/types';
 import { keepPreviousData } from '@tanstack/react-query';
-import { useNavigate, useSearch } from '@tanstack/react-router';
+import { getRouteApi, useNavigate, useSearch } from '@tanstack/react-router';
 import { PrescriptionsTable } from '@/components/pages/_app/prescriptions';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useServerSort } from '@/hooks/common/sorting';
@@ -16,8 +16,10 @@ const COLUMN_SORT_MAPPING: ColumnSortMapping<PrescriptionTemplateSortBy> = {
   name: 'name',
   updatedAt: 'createdAt'
 };
+const routeApi = getRouteApi('/_app/medicines');
 
 export function PrescriptionsPage() {
+  const loaderData = routeApi.useLoaderData();
   const navigate = useNavigate();
   const searchParams = useSearch({ from: '/_app/medicines' });
   const editId = searchParams?.editId;
@@ -104,6 +106,7 @@ export function PrescriptionsPage() {
       highlightedRowId={highlightId}
       onHighlightHandled={handleHighlightHandled}
       serverSort={serverSort}
+      showInitialSkeleton={loaderData.showInitialSkeleton}
     />
   );
 }

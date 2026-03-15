@@ -6,13 +6,18 @@ import { PERMISSIONS } from '@/constants/core/permissions';
 import {
   ensureQueryDataWithRevalidation,
   getCachedAppData,
-  prefetchQueries
+  prefetchQueries,
+  shouldShowInitialSkeletonForQueries
 } from '@/utils/core/route-guards';
 
-export async function loader(): Promise<void> {
+export async function loader() {
   const { permissionsData } = getCachedAppData();
   const myDentistId = permissionsData?.dentistId ?? null;
   const todayStr = format(new Date(), 'yyyy-MM-dd');
+  const showInitialSkeleton = shouldShowInitialSkeletonForQueries(
+    api.dashboard.queryOptions.salesStats(),
+    api.patients.queryOptions.list()
+  );
 
   const [initData] = await Promise.all([
     ensureQueryDataWithRevalidation(api.dashboard.queryOptions.init()).catch(
@@ -38,4 +43,6 @@ export async function loader(): Promise<void> {
   if (initData) {
     seedDashboardCaches(queryClient, initData);
   }
+
+  return { showInitialSkeleton };
 }

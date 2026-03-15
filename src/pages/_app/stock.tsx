@@ -3,7 +3,7 @@ import { api } from '@/api';
 import { createEmptyPaginatedResponse } from '@/api/common/api-helpers';
 import type { GetStockItemsQueryParams, StockSortBy } from '@/api/stock/types';
 import { keepPreviousData, useQueryClient } from '@tanstack/react-query';
-import { useNavigate, useSearch } from '@tanstack/react-router';
+import { getRouteApi, useNavigate, useSearch } from '@tanstack/react-router';
 import { RestockDialog } from '@/components/dialogts/pages/_app/stock/restock-dialog/restock-dialog';
 import { StockTable } from '@/components/pages/_app/stock/stock-table/stock-table';
 import { PERMISSIONS } from '@/constants/core/permissions';
@@ -23,6 +23,7 @@ const COLUMN_SORT_MAPPING: ColumnSortMapping<StockSortBy> = {
   vendor: 'vendor',
   assetValue: 'assetValue'
 };
+const routeApi = getRouteApi('/_app/stock');
 
 function buildStockQueryParams(
   tab: string,
@@ -40,6 +41,7 @@ function buildStockQueryParams(
 }
 
 export function StockPage() {
+  const loaderData = routeApi.useLoaderData();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { hasPermission } = usePermissions();
@@ -158,6 +160,7 @@ export function StockPage() {
         highlightedRowId={highlightId}
         onHighlightHandled={handleHighlightHandled}
         onTabPrefetch={prefetchTabData}
+        showInitialSkeleton={loaderData.showInitialSkeleton}
       />
       <RestockDialog restockDialog={restockDialog} />
     </>

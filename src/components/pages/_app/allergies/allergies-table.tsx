@@ -15,6 +15,7 @@ interface AllergiesTableProps {
   onTabPrefetch?: (
     value: Parameters<NonNullable<AllergiesHook['handleTabFilterChange']>>[0]
   ) => Promise<void>;
+  showInitialSkeleton?: boolean;
 }
 
 export function AllergiesTable(props: AllergiesTableProps) {
@@ -44,6 +45,7 @@ export function AllergiesTable(props: AllergiesTableProps) {
         columnSortMapping={props.serverSort.columnSortMapping}
         onSortingChange={props.serverSort.onSortingChange}
         serverSideTabs
+        showInitialSkeleton={props.showInitialSkeleton}
       />
       <AddAllergyDialog allergyDialog={props.allergies.allergyDialog} />
       <DeleteAllergyDialog deleteDialog={props.allergies.deleteDialog} />

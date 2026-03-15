@@ -9,6 +9,7 @@ import type { SettingsHook } from '@/hooks/pages/_app/settings/settings';
 
 interface SettingsTabsProps {
   settings: SettingsHook;
+  showInitialSkeleton?: boolean;
 }
 
 export function SettingsTabs(props: SettingsTabsProps) {
@@ -47,7 +48,7 @@ export function SettingsTabs(props: SettingsTabsProps) {
           </div>
         );
       case 'billing':
-        return <TabBilling />;
+        return <TabBilling showInitialSkeleton={props.showInitialSkeleton} />;
       default:
         return <TabProfile />;
     }

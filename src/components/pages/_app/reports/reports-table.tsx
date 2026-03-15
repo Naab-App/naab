@@ -11,6 +11,7 @@ interface ReportsTableProps {
   onTabPrefetch?: (
     value: Parameters<ReportsTableHook['handleTabFilterChange']>[0]
   ) => Promise<void>;
+  showInitialSkeleton?: boolean;
 }
 
 export function ReportsTable(props: ReportsTableProps) {
@@ -36,6 +37,7 @@ export function ReportsTable(props: ReportsTableProps) {
       getRowId={(row) => row.id}
       columnSortMapping={EMPTY_SORT_MAPPING}
       serverSideTabs
+      showInitialSkeleton={props.showInitialSkeleton}
     />
   );
 }

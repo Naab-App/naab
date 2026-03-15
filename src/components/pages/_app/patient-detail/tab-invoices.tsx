@@ -9,6 +9,7 @@ import { cn } from '@/utils/common/cn';
 
 interface TabInvoicesProps {
   patientDetail: PatientDetailHook;
+  showInitialSkeleton?: boolean;
 }
 
 export function TabInvoices(props: TabInvoicesProps) {
@@ -63,6 +64,7 @@ export function TabInvoices(props: TabInvoicesProps) {
         columnSortMapping={invoicesTable.serverSort.columnSortMapping}
         onSortingChange={invoicesTable.serverSort.onSortingChange}
         containerClassName="px-0"
+        showInitialSkeleton={props.showInitialSkeleton}
       />
       <DeleteInvoiceDialog
         deleteInvoiceDialog={patientInvoicesTable.deleteInvoiceDialog}

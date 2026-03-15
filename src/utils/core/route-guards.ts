@@ -93,6 +93,7 @@ export function guardRoute(routePath: Route): void | Promise<void> {
     if (!session?.isAuthenticated) {
       return performSignInEntryCleanup();
     }
+
     return;
   }
 
@@ -316,4 +317,10 @@ export async function prefetchCachedAppQueries(
   const { permissionsData } = getCachedAppData();
 
   await prefetchQueries(permissionsData, entries);
+}
+
+export function shouldShowInitialSkeletonForQueries(
+  ...queries: Array<{ queryKey: QueryKey }>
+): boolean {
+  return queries.some((query) => queryClient.getQueryState(query.queryKey) == null);
 }

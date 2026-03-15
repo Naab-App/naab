@@ -10,6 +10,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { ProductImage } from '@/components/common/product-image';
+import { DATA_TABLE_SKELETONS } from '@/components/common/data-table/data-table-skeleton-presets';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
 import { PERMISSIONS } from '@/constants/core/permissions';
@@ -83,6 +84,7 @@ export function useStock(options: UseStockOptions) {
     {
       accessorKey: 'name',
       header: t('stock.columns.name'),
+      meta: DATA_TABLE_SKELETONS.avatarText(['68%', '36%']),
       cell: (info) => {
         const item = info.row.original;
 
@@ -110,6 +112,7 @@ export function useStock(options: UseStockOptions) {
     {
       accessorKey: 'category',
       header: t('stock.columns.category'),
+      meta: DATA_TABLE_SKELETONS.text(['56%']),
       cell: (info) => {
         const category = info.getValue<string | null>();
 
@@ -123,6 +126,7 @@ export function useStock(options: UseStockOptions) {
     {
       accessorKey: 'sku',
       header: t('stock.columns.sku'),
+      meta: DATA_TABLE_SKELETONS.text(['4.75rem']),
       cell: (info) => {
         const sku = info.getValue<string | null>();
 
@@ -136,6 +140,7 @@ export function useStock(options: UseStockOptions) {
     {
       accessorKey: 'vendor',
       header: t('stock.columns.vendor'),
+      meta: DATA_TABLE_SKELETONS.text(['58%']),
       cell: (info) => {
         const vendor = info.getValue<string | null>();
 
@@ -149,7 +154,10 @@ export function useStock(options: UseStockOptions) {
     {
       accessorKey: 'quantity',
       header: t('stock.columns.quantity'),
-      meta: { align: 'center' },
+      meta: {
+        align: 'center',
+        ...DATA_TABLE_SKELETONS.number()
+      },
       cell: (info) => (
         <span className="text-text-primary font-medium">
           {info.getValue<number>()}
@@ -159,13 +167,19 @@ export function useStock(options: UseStockOptions) {
     {
       accessorKey: 'status',
       header: t('stock.columns.status'),
-      meta: { align: 'center' },
+      meta: {
+        align: 'center',
+        ...DATA_TABLE_SKELETONS.badge(['5rem'])
+      },
       cell: (info) => getStatusBadge(info.getValue<StockStatus>())
     },
     {
       accessorKey: 'assetValue',
       header: t('stock.columns.assetValue'),
-      meta: { align: 'center' },
+      meta: {
+        align: 'center',
+        ...DATA_TABLE_SKELETONS.currency()
+      },
       cell: (info) => (
         <span dir="ltr" className="text-text-primary font-medium">
           {formatCurrency(info.getValue<number>())}
@@ -177,7 +191,10 @@ export function useStock(options: UseStockOptions) {
           {
             id: 'actions',
             header: t('stock.columns.actions'),
-            meta: { align: 'center' as const }
+            meta: {
+              align: 'center' as const,
+              ...DATA_TABLE_SKELETONS.iconActions(['4.25rem'])
+            }
           }
         ]
       : [])

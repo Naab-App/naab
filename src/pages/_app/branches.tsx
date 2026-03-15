@@ -6,7 +6,7 @@ import type {
 } from '@/api/branches/types';
 import { createEmptyPaginatedResponse } from '@/api/common/api-helpers';
 import { keepPreviousData, useQueryClient } from '@tanstack/react-query';
-import { useNavigate, useSearch } from '@tanstack/react-router';
+import { getRouteApi, useNavigate, useSearch } from '@tanstack/react-router';
 import { BranchesTable } from '@/components/pages/_app/branches/branches-table';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
@@ -23,6 +23,7 @@ const BRANCHES_SORT_MAPPING: ColumnSortMapping<BranchSortBy> = {
   createdAt: 'createdAt',
   status: 'isActive'
 };
+const routeApi = getRouteApi('/_app/branches');
 
 function buildBranchesQueryParams(
   tab: string,
@@ -39,6 +40,7 @@ function buildBranchesQueryParams(
 }
 
 export function BranchesPage() {
+  const loaderData = routeApi.useLoaderData();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { hasPermission } = usePermissions();
@@ -157,6 +159,7 @@ export function BranchesPage() {
       highlightedRowId={highlightId}
       onHighlightHandled={handleHighlightHandled}
       onTabPrefetch={prefetchTabData}
+      showInitialSkeleton={loaderData.showInitialSkeleton}
     />
   );
 }

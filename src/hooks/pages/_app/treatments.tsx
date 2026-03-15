@@ -25,6 +25,7 @@ import type { UseFormReturn } from 'react-hook-form';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { DATA_TABLE_SKELETONS } from '@/components/common/data-table/data-table-skeleton-presets';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
 import { PERMISSIONS } from '@/constants/core/permissions';
@@ -219,6 +220,7 @@ export function useTreatments(options: UseTreatmentsOptions) {
     {
       accessorKey: 'name',
       header: t('treatments.columns.name'),
+      meta: DATA_TABLE_SKELETONS.text(['62%']),
       cell: (info) => (
         <TruncateText className="font-medium text-text-primary">
           {info.getValue<string>()}
@@ -228,6 +230,7 @@ export function useTreatments(options: UseTreatmentsOptions) {
     {
       accessorKey: 'price',
       header: t('treatments.columns.price'),
+      meta: DATA_TABLE_SKELETONS.currency(),
       cell: (info) => (
         <span className="text-text-primary">
           {formatCurrency(info.getValue<number>())}
@@ -237,6 +240,10 @@ export function useTreatments(options: UseTreatmentsOptions) {
     {
       accessorKey: 'color',
       header: t('treatments.columns.color'),
+      meta: {
+        align: 'center',
+        ...DATA_TABLE_SKELETONS.swatch()
+      },
       cell: (info) => {
         const color = info.getValue<string>();
 
@@ -252,6 +259,10 @@ export function useTreatments(options: UseTreatmentsOptions) {
     {
       accessorKey: 'status',
       header: t('treatments.columns.status'),
+      meta: {
+        align: 'center',
+        ...DATA_TABLE_SKELETONS.badge(['5rem'])
+      },
       cell: (info) => {
         const treatment = info.row.original;
 
@@ -281,7 +292,10 @@ export function useTreatments(options: UseTreatmentsOptions) {
   const actionsColumn: ColumnDef<TreatmentRow> = {
     id: 'actions',
     header: '',
-    meta: { align: 'end' }
+    meta: {
+      align: 'end',
+      ...DATA_TABLE_SKELETONS.iconActions()
+    }
   };
 
   const columns: ColumnDef<TreatmentRow>[] = canUpdateTreatments

@@ -14,6 +14,7 @@ import {
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { DATA_TABLE_SKELETONS } from '@/components/common/data-table/data-table-skeleton-presets';
 import { TruncateText } from '@/components/common/truncate-text';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/use-permissions';
@@ -153,6 +154,7 @@ export function usePrescriptionTemplates(
       {
         accessorKey: 'name',
         header: t('prescriptionsPage.columns.name'),
+        meta: DATA_TABLE_SKELETONS.stacked(['66%', '54%']),
         cell: (info) => {
           const row = info.row.original;
 
@@ -173,26 +175,34 @@ export function usePrescriptionTemplates(
       {
         accessorKey: 'dosage',
         header: t('patientDetail.prescriptions.dialog.dosage'),
+        meta: DATA_TABLE_SKELETONS.text(['62%']),
         cell: (info) => info.getValue<string | null>() ?? '—'
       },
       {
         accessorKey: 'route',
         header: t('patientDetail.prescriptions.dialog.route'),
+        meta: DATA_TABLE_SKELETONS.text(['56%']),
         cell: (info) => info.getValue<string | null>() ?? '—'
       },
       {
         accessorKey: 'frequency',
         header: t('patientDetail.prescriptions.dialog.frequency'),
+        meta: DATA_TABLE_SKELETONS.text(['60%']),
         cell: (info) => info.getValue<string | null>() ?? '—'
       },
       {
         accessorKey: 'duration',
         header: t('patientDetail.prescriptions.dialog.duration'),
+        meta: DATA_TABLE_SKELETONS.text(['58%']),
         cell: (info) => info.getValue<string | null>() ?? '—'
       },
       {
         accessorKey: 'updatedAt',
         header: t('prescriptionsPage.columns.date'),
+        meta: {
+          align: 'center',
+          ...DATA_TABLE_SKELETONS.text(['5.75rem'])
+        },
         cell: (info) => {
           const date = new Date(info.getValue<string>());
 
@@ -210,7 +220,10 @@ export function usePrescriptionTemplates(
   const actionsColumn: ColumnDef<TemplateRow> = {
     id: 'actions',
     header: '',
-    meta: { align: 'end' }
+    meta: {
+      align: 'end',
+      ...DATA_TABLE_SKELETONS.iconActions()
+    }
   };
 
   const columnsWithActions: ColumnDef<TemplateRow>[] =

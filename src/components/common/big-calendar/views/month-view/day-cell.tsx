@@ -3,6 +3,7 @@ import type {
   CalendarCell,
   CalendarEventWithPosition
 } from '@/@types/common/big-calendar';
+import { useTranslation } from 'react-i18next';
 import { EventBullet } from '@/components/common/big-calendar/shared/event-bullet';
 import { MonthEventBadge } from '@/components/common/big-calendar/shared/month-event-badge';
 import { cn } from '@/utils/common/cn';
@@ -29,6 +30,7 @@ function areDayCellPropsEqual(previous: DayCellProps, next: DayCellProps) {
 }
 
 export const DayCell = memo(function DayCell(props: DayCellProps) {
+  const { t } = useTranslation();
   const { day, currentMonth, date } = props.cell;
 
   const isTodayCell = useMemo(

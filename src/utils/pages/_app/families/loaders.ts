@@ -1,6 +1,14 @@
 import { api } from '@/api';
-import { prefetchCachedAppQueries } from '@/utils/core/route-guards';
+import {
+  prefetchCachedAppQueries,
+  shouldShowInitialSkeletonForQueries
+} from '@/utils/core/route-guards';
 
-export async function loader(): Promise<void> {
+export async function loader() {
+  const familiesQuery = api.families.queryOptions.list();
+  const showInitialSkeleton = shouldShowInitialSkeletonForQueries(familiesQuery);
+
   await prefetchCachedAppQueries([[null, api.families.queryOptions.list()]]);
+
+  return { showInitialSkeleton };
 }

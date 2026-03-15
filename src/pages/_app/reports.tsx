@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { api } from '@/api';
 import type { ExportEntityType } from '@/api/exports/types';
 import { queryClient } from '@/integrations/tanstack-query/root-provider';
-import { useNavigate, useSearch } from '@tanstack/react-router';
+import { getRouteApi, useNavigate, useSearch } from '@tanstack/react-router';
 import { PermissionGate } from '@/components/common/permission-gate';
 import { ExportDialog } from '@/components/dialogts/pages/_app/reports/export-dialog';
 import { ReportsTable } from '@/components/pages/_app/reports/reports-table';
@@ -10,7 +10,10 @@ import { PERMISSIONS } from '@/constants/core/permissions';
 import { useExportDialog } from '@/hooks/pages/_app/reports/export-dialog';
 import { useReportsTable } from '@/hooks/pages/_app/reports/reports-table';
 
+const routeApi = getRouteApi('/_app/reports');
+
 export function ReportsPage() {
+  const loaderData = routeApi.useLoaderData();
   const navigate = useNavigate();
   const { tab, filters, highlightId } = useSearch({ from: '/_app/reports' });
   const exportDialog = useExportDialog();
@@ -51,6 +54,7 @@ export function ReportsPage() {
           highlightedRowId={highlightId}
           onHighlightHandled={handleHighlightHandled}
           onTabPrefetch={handleTabPrefetch}
+          showInitialSkeleton={loaderData.showInitialSkeleton}
         />
         <ExportDialog exportDialog={exportDialog} />
       </div>

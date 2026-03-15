@@ -13,6 +13,7 @@ interface TreatmentsTableProps {
   highlightedRowId?: string;
   onHighlightHandled?: () => void;
   onTabPrefetch?: (value: TreatmentTabFilter) => Promise<void>;
+  showInitialSkeleton?: boolean;
 }
 
 export function TreatmentsTable(props: TreatmentsTableProps) {
@@ -43,6 +44,7 @@ export function TreatmentsTable(props: TreatmentsTableProps) {
         serverSideTabs
         minVisibleRows={2}
         rowHeight={45}
+        showInitialSkeleton={props.showInitialSkeleton}
       />
       <AddTreatmentDialog
         addTreatmentDialog={props.treatments.addTreatmentDialog}

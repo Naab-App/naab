@@ -14,6 +14,7 @@ interface PatientsTableProps {
   onTabPrefetch?: (
     value: Parameters<PatientsHook['handleTabFilterChange']>[0]
   ) => Promise<void>;
+  showInitialSkeleton?: boolean;
 }
 
 export function PatientsTable(props: PatientsTableProps) {
@@ -39,6 +40,7 @@ export function PatientsTable(props: PatientsTableProps) {
         columnSortMapping={props.serverSort.columnSortMapping}
         onSortingChange={props.serverSort.onSortingChange}
         serverSideTabs
+        showInitialSkeleton={props.showInitialSkeleton}
       />
       <PatientDialog patientDialog={props.patients.addPatientDialog} />
       <DeletePatientDialog

@@ -17,6 +17,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { DATA_TABLE_SKELETONS } from '@/components/common/data-table/data-table-skeleton-presets';
 import type { BadgeProps } from '@/components/ui/badge';
 import { Badge } from '@/components/ui/badge';
 import { useSubscription } from '@/hooks/common/use-subscription';
@@ -281,6 +282,7 @@ export function useBilling() {
     {
       accessorKey: 'plan',
       header: t('settings.billing.history.columns.plan'),
+      meta: DATA_TABLE_SKELETONS.avatarText(['5rem', '4rem']),
       enableSorting: false,
       cell: (info) => {
         const planId = info.getValue<BillingPlanId>();
@@ -300,6 +302,10 @@ export function useBilling() {
     {
       accessorKey: 'status',
       header: t('settings.billing.history.columns.status'),
+      meta: {
+        align: 'center',
+        ...DATA_TABLE_SKELETONS.badge(['5rem'])
+      },
       enableSorting: false,
       cell: (info) => {
         const status = info.getValue<string>();
@@ -315,6 +321,10 @@ export function useBilling() {
     {
       accessorKey: 'periodEnd',
       header: t('settings.billing.history.columns.renewalDate'),
+      meta: {
+        align: 'center',
+        ...DATA_TABLE_SKELETONS.text(['5.75rem'])
+      },
       enableSorting: false,
       cell: (info) => {
         const periodEnd = info.getValue<string>();

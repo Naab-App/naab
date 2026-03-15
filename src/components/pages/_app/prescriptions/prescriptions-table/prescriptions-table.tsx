@@ -9,6 +9,7 @@ interface PrescriptionsTableProps {
   serverSort: ServerSortHook;
   highlightedRowId?: string;
   onHighlightHandled?: () => void;
+  showInitialSkeleton?: boolean;
 }
 
 export function PrescriptionsTable(props: PrescriptionsTableProps) {
@@ -32,6 +33,7 @@ export function PrescriptionsTable(props: PrescriptionsTableProps) {
         columnSortMapping={props.serverSort.columnSortMapping}
         onSortingChange={props.serverSort.onSortingChange}
         serverSideSearch
+        showInitialSkeleton={props.showInitialSkeleton}
       />
       <AddPrescriptionTemplateDialog
         isOpen={props.prescriptionTemplates.addDialog.isOpen}

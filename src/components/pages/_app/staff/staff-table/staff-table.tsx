@@ -15,6 +15,7 @@ interface StaffTableProps {
   onTabPrefetch?: (
     value: Parameters<StaffHook['handleTabFilterChange']>[0]
   ) => Promise<void>;
+  showInitialSkeleton?: boolean;
 }
 
 export function StaffTable(props: StaffTableProps) {
@@ -39,6 +40,7 @@ export function StaffTable(props: StaffTableProps) {
         columnSortMapping={props.serverSort.columnSortMapping}
         onSortingChange={props.serverSort.onSortingChange}
         serverSideTabs
+        showInitialSkeleton={props.showInitialSkeleton}
       />
       <EditStaffDialog editStaffDialog={props.staff.editStaffDialog} />
       <EditDentistDialog editDentistDialog={props.staff.editDentistDialog} />

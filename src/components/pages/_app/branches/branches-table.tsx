@@ -14,6 +14,7 @@ interface BranchesTableProps {
   onTabPrefetch?: (
     value: Parameters<BranchesHook['handleTabFilterChange']>[0]
   ) => Promise<void>;
+  showInitialSkeleton?: boolean;
 }
 
 export function BranchesTable(props: BranchesTableProps) {
@@ -42,6 +43,7 @@ export function BranchesTable(props: BranchesTableProps) {
         columnSortMapping={props.serverSort.columnSortMapping}
         onSortingChange={props.serverSort.onSortingChange}
         serverSideTabs
+        showInitialSkeleton={props.showInitialSkeleton}
       />
       <AddBranchDialog addBranchDialog={props.branches.addBranchDialog} />
     </>

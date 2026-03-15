@@ -5,7 +5,7 @@ import { MouseSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core';
 import type { Cell, Column, Header, Table } from '@tanstack/react-table';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 
-type ColumnAlign = 'start';
+type ColumnAlign = 'start' | 'center' | 'end';
 type SortState = 'asc' | 'desc' | false;
 type HeaderAriaSort = 'ascending' | 'descending' | 'none' | undefined;
 
@@ -163,11 +163,41 @@ function buildColumnSizing<TData>(
   return { widths, minWidths };
 }
 
+export function getDataTableColumnSizing<TData>(
+  columns: Column<TData, unknown>[],
+  sharedActionsWidth?: number
+): ColumnSizingResult {
+  return buildColumnSizing(columns, sharedActionsWidth);
+}
+
 export function getColumnAlign(_meta?: unknown): ColumnAlign {
+  if (
+    _meta &&
+    typeof _meta === 'object' &&
+    'align' in _meta &&
+    (_meta.align === 'center' || _meta.align === 'end')
+  ) {
+    return _meta.align;
+  }
+
   return 'start';
 }
 
 export function getAlignClasses(_align: ColumnAlign) {
+  if (_align === 'center') {
+    return {
+      text: 'text-center',
+      justify: 'justify-center'
+    } as const;
+  }
+
+  if (_align === 'end') {
+    return {
+      text: 'text-end',
+      justify: 'justify-end'
+    } as const;
+  }
+
   return ALIGN_CLASSES;
 }
 
@@ -257,7 +287,7 @@ export function useDataTableCoreLogic<TData>(
   const filterCells = useCallback((cells: Cell<TData, unknown>[]) => cells, []);
 
   const columnSizing = useMemo(() => {
-    return buildColumnSizing(
+    return getDataTableColumnSizing(
       renderedLeafColumns,
       rowActions?.actionsColumnWidth
     );

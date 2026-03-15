@@ -18,6 +18,7 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { formatDistanceToNow } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
+import { DATA_TABLE_SKELETONS } from '@/components/common/data-table/data-table-skeleton-presets';
 import { TruncateText } from '@/components/common/truncate-text';
 import { UserAvatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -283,7 +284,10 @@ export function useStaff(options: UseStaffOptions) {
       {
         accessorKey: 'name',
         header: t('staff.columns.name'),
-        meta: { align: 'start' },
+        meta: {
+          align: 'start',
+          ...DATA_TABLE_SKELETONS.avatarText()
+        },
         cell: (info) => {
           const staff = info.row.original;
 
@@ -305,7 +309,10 @@ export function useStaff(options: UseStaffOptions) {
       {
         accessorKey: 'role',
         header: t('staff.columns.role'),
-        meta: { align: 'start' },
+        meta: {
+          align: 'start',
+          ...DATA_TABLE_SKELETONS.badge(['6rem'])
+        },
         cell: (info) => {
           const staff = info.row.original;
           const isAlsoDentist =
@@ -336,7 +343,10 @@ export function useStaff(options: UseStaffOptions) {
       {
         accessorKey: 'status',
         header: t('staff.columns.status'),
-        meta: { align: 'center' },
+        meta: {
+          align: 'center',
+          ...DATA_TABLE_SKELETONS.badge(['5rem'])
+        },
         cell: (info) => {
           const staff = info.row.original;
           const meta = statusMeta[staff.status];
@@ -353,7 +363,10 @@ export function useStaff(options: UseStaffOptions) {
             {
               accessorKey: 'commissionRate',
               header: t('staff.columns.commission'),
-              meta: { align: 'center' },
+              meta: {
+                align: 'center',
+                ...DATA_TABLE_SKELETONS.number()
+              },
               cell: (info: { row: { original: StaffMember } }) => {
                 const staff = info.row.original;
                 const isDentist = Boolean(staff.dentistId);
@@ -372,7 +385,10 @@ export function useStaff(options: UseStaffOptions) {
       {
         accessorKey: 'createdAt',
         header: t('staff.columns.joinedAt'),
-        meta: { align: 'center' },
+        meta: {
+          align: 'center',
+          ...DATA_TABLE_SKELETONS.text(['5.75rem'])
+        },
         cell: (info) => {
           const staff = info.row.original;
 
@@ -397,7 +413,10 @@ export function useStaff(options: UseStaffOptions) {
       {
         id: 'actions',
         header: '',
-        meta: { align: 'end' }
+        meta: {
+          align: 'end',
+          ...DATA_TABLE_SKELETONS.iconActions()
+        }
       } as ColumnDef<StaffMember>
     ];
   }, [canReadDentists, dateLocale, dentistUserIdSet, t]);

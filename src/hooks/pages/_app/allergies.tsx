@@ -19,6 +19,7 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { DATA_TABLE_SKELETONS } from '@/components/common/data-table/data-table-skeleton-presets';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
 import { PERMISSIONS } from '@/constants/core/permissions';
@@ -241,6 +242,7 @@ export function useAllergies(options: UseAllergiesOptions) {
     {
       accessorKey: 'name',
       header: t('allergies.columns.name'),
+      meta: DATA_TABLE_SKELETONS.text(['62%']),
       cell: (info) => (
         <TruncateText className="font-medium text-text-primary">
           {info.getValue<string>()}
@@ -250,7 +252,10 @@ export function useAllergies(options: UseAllergiesOptions) {
     {
       accessorKey: 'dangerLevel',
       header: t('allergies.columns.dangerLevel'),
-      meta: { align: 'center' },
+      meta: {
+        align: 'center',
+        ...DATA_TABLE_SKELETONS.badge(['5.5rem'])
+      },
       cell: (info) => {
         const level = info.getValue<DangerLevel>();
 
@@ -264,6 +269,7 @@ export function useAllergies(options: UseAllergiesOptions) {
     {
       accessorKey: 'description',
       header: t('allergies.columns.description'),
+      meta: DATA_TABLE_SKELETONS.text(['78%']),
       cell: (info) => {
         const desc = info.getValue<string | null>();
 
@@ -279,7 +285,10 @@ export function useAllergies(options: UseAllergiesOptions) {
   const actionsColumn: ColumnDef<AllergyRow> = {
     id: 'actions',
     header: '',
-    meta: { align: 'end' }
+    meta: {
+      align: 'end',
+      ...DATA_TABLE_SKELETONS.iconActions()
+    }
   };
 
   const columns: ColumnDef<AllergyRow>[] =

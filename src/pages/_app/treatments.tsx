@@ -7,7 +7,7 @@ import type {
 } from '@/api/treatments/types';
 import type { TreatmentTabFilter } from '@/schemas/routes/_app/treatments';
 import { keepPreviousData, useQueryClient } from '@tanstack/react-query';
-import { useNavigate, useSearch } from '@tanstack/react-router';
+import { getRouteApi, useNavigate, useSearch } from '@tanstack/react-router';
 import { TreatmentsTable } from '@/components/pages/_app/treatments/treatments-table';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
@@ -24,6 +24,7 @@ const COLUMN_SORT_MAPPING: ColumnSortMapping<TreatmentSortBy> = {
 };
 
 const DEFAULT_TAB_FILTER: TreatmentTabFilter = 'all';
+const routeApi = getRouteApi('/_app/treatments');
 
 function buildTreatmentsQueryParams(
   tab: string,
@@ -40,6 +41,7 @@ function buildTreatmentsQueryParams(
 }
 
 export function TreatmentsPage() {
+  const loaderData = routeApi.useLoaderData();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { tab, filters, editId, highlightId } = useSearch({
@@ -183,6 +185,7 @@ export function TreatmentsPage() {
       onHighlightHandled={handleHighlightHandled}
       onTabPrefetch={prefetchTabData}
       serverSort={serverSort}
+      showInitialSkeleton={loaderData.showInitialSkeleton}
     />
   );
 }
