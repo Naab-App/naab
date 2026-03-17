@@ -98,7 +98,7 @@ export function AdvancedFilterTrigger(props: AdvancedFilterTriggerProps) {
       <PopoverContent
         align="end"
         sideOffset={8}
-        className="sm:w-auto sm:max-w-4xl p-0 data-[state=open]:animate-none data-[state=closed]:animate-none"
+        className="sm:w-auto sm:max-w-4xl p-0"
       >
         <AdvancedFilterBuilder
           advancedFilters={props.advancedFilters}
