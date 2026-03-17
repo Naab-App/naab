@@ -14,10 +14,10 @@ export function AllPatientsTableFooter(props: AllPatientsTableFooterProps) {
   return (
     <div className="flex flex-row w-full items-center justify-between gap-2 md:gap-3 border-t border-border-default pt-3 md:pt-4 text-sm text-text-secondary">
       <span className="text-start shrink-0 min-w-[120px]">
-        {t('dashboard.allCustomers.pagination.summary', {
-          start: String(dataTable.startEntry),
-          end: String(dataTable.endEntry),
-          total: String(dataTable.totalRows)
+        {t('common.dataTable.showingEntries', {
+          start: dataTable.startEntry,
+          end: dataTable.endEntry,
+          total: dataTable.totalRows
         })}
       </span>
       <div className="flex items-center gap-1.5 md:gap-2">
