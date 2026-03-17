@@ -33,24 +33,103 @@ No `.env.example` is committed. Without `VITE_API_BASE_URL` pointing to a runnin
 
 ### Local Backend (`naab-be`)
 
-The backend repo can be cloned alongside this project for full-stack local development. It runs on **port 5050** (Hono + Bun) with PostgreSQL on port 15432 via Docker Compose.
+The backend repo (`Naab-App/naab-be`) runs on **port 5050** (Hono + Bun) with PostgreSQL on port 15432 via Docker Compose.
 
-**Setup summary (if backend is needed):**
+#### Cloning (SSH deploy key required)
 
-1. Clone `naab-be` into `/workspace/naab-be` (requires SSH deploy key or repo access)
-2. `cd /workspace/naab-be && bun install`
-3. Create `/workspace/naab-be/.env` (ask the user for credentials — includes DB, Stripe, AWS, Google OAuth, etc.)
-4. `sudo docker compose up -d` (starts PostgreSQL on port 15432)
-5. `npx drizzle-kit push --force` (pushes schema to DB; `--force` skips interactive confirmation)
-6. `bun run dev` (starts backend with hot reload)
+The Cursor Cloud VM's git config rewrites all SSH URLs to HTTPS with the workspace access token, which only covers `naab-fe`. To clone `naab-be` you **must** bypass those rewrite rules:
 
-**Test account:** After creating a user via sign-up, email verification must be bypassed manually:
+```bash
+# 1. Generate an SSH key (if not already present) and ask user to add it as a deploy key on naab-be
+ssh-keygen -t ed25519 -C "cursor-cloud-agent" -f ~/.ssh/id_ed25519 -N ""
+cat ~/.ssh/id_ed25519.pub  # user adds this to GitHub → naab-be → Settings → Deploy keys
+
+# 2. Clone, bypassing global git URL rewrite rules
+ssh-keyscan github.com >> ~/.ssh/known_hosts 2>/dev/null
+GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null \
+  GIT_SSH_COMMAND="ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no" \
+  git clone git@github.com:Naab-App/naab-be.git /workspace/naab-be
+
+# 3. Configure SSH for future git ops inside the cloned repo
+cd /workspace/naab-be
+git config core.sshCommand "ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no"
+```
+
+#### Docker setup (needed for PostgreSQL)
+
+The Cloud Agent VM is a Docker container inside Firecracker — extra steps are required:
+
+```bash
+# Install Docker (if not already installed)
+sudo install -m 0755 -d /etc/apt/keyrings
+curl --retry 3 --retry-delay 5 -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo gpg --dearmor -o /etc/apt/keyrings/docker.gpg
+sudo chmod a+r /etc/apt/keyrings/docker.gpg
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+sudo apt-get update -qq
+sudo apt-get install -y -qq docker-ce=5:28.5.2-1~ubuntu.24.04~noble docker-ce-cli=5:28.5.2-1~ubuntu.24.04~noble containerd.io docker-buildx-plugin docker-compose-plugin
+
+# Configure for nested Docker (fuse-overlayfs + iptables-legacy)
+sudo apt-get install -y -qq fuse-overlayfs
+sudo mkdir -p /etc/docker
+printf '%s\n' '{' '  "storage-driver": "fuse-overlayfs"' '}' | sudo tee /etc/docker/daemon.json
+sudo update-alternatives --set iptables /usr/sbin/iptables-legacy
+sudo update-alternatives --set ip6tables /usr/sbin/ip6tables-legacy
+
+# Start Docker daemon
+sudo dockerd &>/tmp/dockerd.log &
+sleep 3
+```
+
+#### Backend setup steps
+
+```bash
+# 1. Install dependencies
+cd /workspace/naab-be && bun install
+
+# 2. Create .env (minimal working config — no external services needed for basic dev)
+cat > /workspace/naab-be/.env << 'EOF'
+NODE_ENV=development
+PORT=5050
+HOST=localhost
+CORS_ORIGIN=http://localhost:3000
+DATABASE_URL=postgresql://dms_user:dms_password@127.0.0.1:15432/dms_db
+LOG_LEVEL=info
+BETTER_AUTH_SECRET=cursor-cloud-dev-secret-key-32chars!!
+BETTER_AUTH_URL=http://localhost:5050
+EXPORTS_DIR=./storage/exports
+EOF
+
+# 3. Start PostgreSQL
+cd /workspace/naab-be && sudo docker compose up -d
+
+# 4. Push DB schema (non-interactive)
+npx drizzle-kit push --force
+
+# 5. Start backend (hot-reload)
+bun run dev
+```
+
+#### Backend `.env` key values
+
+| Variable | Value | Notes |
+|---|---|---|
+| `PORT` | `5050` | Must match frontend's `VITE_API_BASE_URL` |
+| `CORS_ORIGIN` | `http://localhost:3000` | Frontend dev server URL |
+| `DATABASE_URL` | `postgresql://dms_user:dms_password@127.0.0.1:15432/dms_db` | Matches docker-compose.yml |
+| `BETTER_AUTH_SECRET` | Any 32+ char string | Not production — any value works |
+| `BETTER_AUTH_URL` | `http://localhost:5050` | Backend's own URL |
+
+AWS SES, Stripe, Google OAuth, S3 are all optional and gracefully degrade.
+
+#### Test account creation
+
+After creating a user via sign-up, email verification must be bypassed manually (no real email is sent without AWS SES credentials):
 
 ```sql
 sudo docker exec dms-postgres psql -U dms_user -d dms_db -c "UPDATE \"user\" SET email_verified = true WHERE email = 'YOUR_EMAIL';"
 ```
 
-Email OTP delivery requires real AWS SES credentials and will not work with placeholder values.
+After verification, navigate to `/sign-in` — the session from registration may still be active so the user may be auto-redirected to onboarding/dashboard.
 
 ### Known Issue
 
