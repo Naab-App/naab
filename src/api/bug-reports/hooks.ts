@@ -3,7 +3,9 @@ import type { MutationCallbacks } from '../common/types';
 import { keys } from './keys';
 import { functions } from './requests';
 import type {
+  BugReportListItem,
   BugReportResponse,
+  BugReportsListResponse,
   BugReportsQueryOptions,
   CreateBugReportReplayUploadUrlRequest,
   CreateBugReportReplayUploadUrlResponse,
@@ -11,6 +13,125 @@ import type {
   CreateBugReportResponse,
   GetBugReportsQueryParams
 } from './types';
+
+interface BugReportOptimisticContext {
+  previousLists: [readonly unknown[], BugReportsListResponse | undefined][];
+  tempId: string;
+}
+
+function createBugReportListItem(
+  bugReport: CreateBugReportRequest | CreateBugReportResponse,
+  id: string
+): BugReportListItem {
+  const timestamp =
+    bugReport.recordedAt && bugReport.recordedAt.length > 0
+      ? bugReport.recordedAt
+      : new Date().toISOString();
+  const createdAt =
+    'createdAt' in bugReport && typeof bugReport.createdAt === 'string'
+      ? bugReport.createdAt
+      : new Date().toISOString();
+  const updatedAt =
+    'updatedAt' in bugReport && typeof bugReport.updatedAt === 'string'
+      ? bugReport.updatedAt
+      : createdAt;
+
+  return {
+    id,
+    title: bugReport.title,
+    description: bugReport.description ?? null,
+    currentUrl: bugReport.currentUrl,
+    recordedAt: timestamp,
+    durationMs: bugReport.durationMs,
+    eventCount: bugReport.eventCount,
+    replayContentType: bugReport.replayContentType,
+    replaySizeBytes: bugReport.replaySizeBytes,
+    createdAt,
+    updatedAt
+  };
+}
+
+function queryMatchesBugReport(
+  queryKey: readonly unknown[],
+  bugReport: BugReportListItem
+): boolean {
+  const params = queryKey[2] as GetBugReportsQueryParams | undefined;
+
+  if (params?.page && params.page > 1) {
+    return false;
+  }
+
+  const search = params?.search?.trim().toLowerCase();
+
+  if (!search) {
+    return true;
+  }
+
+  return [bugReport.title, bugReport.description ?? '', bugReport.currentUrl]
+    .join(' ')
+    .toLowerCase()
+    .includes(search);
+}
+
+function prependBugReportToLists(
+  queryClient: ReturnType<typeof useQueryClient>,
+  bugReport: BugReportListItem
+): void {
+  const listQueries = queryClient.getQueriesData<BugReportsListResponse>({
+    queryKey: keys.lists()
+  });
+
+  listQueries.forEach(([queryKey, data]) => {
+    if (!data || !queryMatchesBugReport(queryKey, bugReport)) {
+      return;
+    }
+
+    const limit = data.meta?.limit;
+    const nextData =
+      typeof limit === 'number' && limit > 0
+        ? [bugReport, ...data.data].slice(0, limit)
+        : [bugReport, ...data.data];
+
+    queryClient.setQueryData<BugReportsListResponse>(queryKey, {
+      ...data,
+      data: nextData,
+      meta: {
+        ...data.meta,
+        total: data.meta.total + 1
+      }
+    });
+  });
+}
+
+function replaceBugReportInLists(
+  queryClient: ReturnType<typeof useQueryClient>,
+  tempId: string,
+  bugReport: BugReportListItem
+): void {
+  const listQueries = queryClient.getQueriesData<BugReportsListResponse>({
+    queryKey: keys.lists()
+  });
+
+  listQueries.forEach(([queryKey, data]) => {
+    if (!data) {
+      return;
+    }
+
+    const existingIndex = data.data.findIndex((item) => item.id === tempId);
+
+    if (existingIndex === -1) {
+      return;
+    }
+
+    const nextData = [...data.data];
+    nextData[existingIndex] = bugReport;
+
+    queryClient.setQueryData<BugReportsListResponse>(queryKey, {
+      ...data,
+      data: nextData
+    });
+  });
+}
 
 export const hooks = {
   useGetBugReports: (
@@ -90,7 +211,7 @@ export const hooks = {
     options?: MutationCallbacks<
       CreateBugReportResponse,
       CreateBugReportRequest,
-      void
+      BugReportOptimisticContext
     >
   ) => {
     const queryClient = useQueryClient();
@@ -99,16 +220,35 @@ export const hooks = {
       CreateBugReportResponse,
       Error,
       CreateBugReportRequest,
-      void
+      BugReportOptimisticContext
     >({
       mutationKey: keys.create,
       mutationFn: functions.createBugReport,
       onMutate: async (variables) => {
+        await queryClient.cancelQueries({
+          queryKey: keys.lists(),
+          exact: false
+        });
+
+        const previousLists = queryClient.getQueriesData<BugReportsListResponse>(
+          {
+            queryKey: keys.lists()
+          }
+        );
+        const tempId = `temp-bug-report-${crypto.randomUUID()}`;
+
+        prependBugReportToLists(
+          queryClient,
+          createBugReportListItem(variables, tempId)
+        );
         await options?.onMutate?.(variables);
 
-        return undefined;
+        return { previousLists, tempId };
       },
       onError: (error, variables, context) => {
+        context?.previousLists.forEach(([queryKey, data]) => {
+          queryClient.setQueryData(queryKey, data);
+        });
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
@@ -117,6 +257,13 @@ export const hooks = {
       },
       onSuccess: (data, variables, context) => {
         queryClient.setQueryData<BugReportResponse>(keys.detail(data.id), data);
+        if (context) {
+          replaceBugReportInLists(
+            queryClient,
+            context.tempId,
+            createBugReportListItem(data, data.id)
+          );
+        }
         options?.onSuccess?.(data, variables, context);
       }
     });

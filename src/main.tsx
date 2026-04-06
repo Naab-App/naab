@@ -1,6 +1,6 @@
 import { StrictMode, Suspense, lazy } from 'react';
 import { isPermissionError } from '@/api/api-errors';
-import '@/config/env';
+import { appEnv } from '@/config/env';
 import {
   ensureLocaleLoaded,
   getBootstrapLocale,
@@ -8,6 +8,7 @@ import {
   i18n
 } from '@/integrations/i18n/config';
 import { syncDocumentMeta } from '@/integrations/i18n/document-meta';
+import { warmConnection } from '@/lib/network-warmup';
 import { setRouterInstance } from '@/lib/router';
 import { scheduleAfterFirstPaint } from '@/lib/schedule-after-first-paint';
 import { startStartupHealthProbe } from '@/lib/startup-health-probe';
@@ -37,6 +38,8 @@ const SentryNavigationTracker = lazy(() =>
 const assetReloadParamKey = '__asset_reload';
 const assetReloadStorageKeyPrefix = 'naab:asset-reload-retry:';
 const assetReloadBuildToken = import.meta.env.VITE_BUILD_HASH || 'dev';
+
+warmConnection(appEnv.VITE_API_BASE_URL);
 
 function getAssetReloadAttemptKey(pathname: string) {
   return `${assetReloadStorageKeyPrefix}${assetReloadBuildToken}:${normalizePathname(

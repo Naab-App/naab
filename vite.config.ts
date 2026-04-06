@@ -84,17 +84,17 @@ export default defineConfig(({ mode }) => {
         manifest: false,
         workbox: {
           cleanupOutdatedCaches: true,
-          globPatterns: ['**/*.{css,html,ico,png,svg,webp,woff,woff2,ttf}'],
+          globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,woff,woff2,ttf}'],
           globIgnores: ['**/stats.html'],
           runtimeCaching: [
             {
               urlPattern: /\/assets\/.*\.(?:js|css)$/i,
-              handler: 'StaleWhileRevalidate',
+              handler: 'CacheFirst',
               options: {
                 cacheName: 'app-assets-cache',
                 expiration: {
                   maxEntries: 250,
-                  maxAgeSeconds: 60 * 60 * 24 * 7
+                  maxAgeSeconds: 60 * 60 * 24 * 365
                 },
                 cacheableResponse: {
                   statuses: [0, 200]

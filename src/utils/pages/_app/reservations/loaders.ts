@@ -35,13 +35,36 @@ export async function loader(ctx: {
 }): Promise<void> {
   const { permissionsData } = getCachedAppData();
   const visitsRange = getVisitsDateRangeIso();
-
-  const visitsData = await ensureQueryDataWithRevalidation(
+  const visitsPromise = ensureQueryDataWithRevalidation(
     api.visits.queryOptions.list({
       start: visitsRange.start,
       end: visitsRange.end
     })
   );
+  const independentPrefetchPromise = prefetchQueries(permissionsData, [
+    [
+      PERMISSIONS.DENTISTS_READ,
+      api.dentists.queryOptions.summary({ page: 1, limit: 100 })
+    ],
+    [
+      PERMISSIONS.BRANCHES_READ,
+      api.branches.queryOptions.list({ limit: 100, isActive: true })
+    ]
+  ]);
+  const deferredPrefetches: Promise<unknown>[] = [];
+
+  if (
+    permissionsData &&
+    hasPermission(permissionsData, PERMISSIONS.PATIENTS_READ)
+  ) {
+    deferredPrefetches.push(
+      queryClient.prefetchInfiniteQuery(
+        api.patients.queryOptions.infiniteSummary({ search: '', limit: 20 })
+      )
+    );
+  }
+
+  const visitsData = await visitsPromise;
   const visitDentistIds = visitsData.data.map((visit) => visit.dentistId);
   const visitPatientIds = visitsData.data.map((visit) => visit.patientId);
 
@@ -60,40 +83,15 @@ export async function loader(ctx: {
       )
     ],
     [
-      PERMISSIONS.DENTISTS_READ,
-      api.dentists.queryOptions.summary({ page: 1, limit: 100 })
-    ],
-    [
       PERMISSIONS.PATIENTS_READ,
       api.patients.queryOptions.list(
         buildQueryParamsFromMustInclude(patientMustInclude)
       )
-    ],
-    [
-      PERMISSIONS.PATIENTS_READ,
-      api.patients.queryOptions.summary({ page: 1, limit: 20 })
-    ],
-    [
-      PERMISSIONS.BRANCHES_READ,
-      api.branches.queryOptions.list({ limit: 100, isActive: true })
     ]
   ]);
 
-  const deferredPrefetches: Promise<unknown>[] = [];
-
-  if (
-    permissionsData &&
-    hasPermission(permissionsData, PERMISSIONS.PATIENTS_READ)
-  ) {
-    deferredPrefetches.push(
-      queryClient.prefetchInfiniteQuery(
-        api.patients.queryOptions.infiniteSummary({ search: '', limit: 20 })
-      )
-    );
-  }
-
   await runLoaderPrefetchPlan({
-    critical: [criticalPrefetchPromise] as const,
+    critical: [independentPrefetchPromise, criticalPrefetchPromise] as const,
     deferred: deferredPrefetches
   });
 }

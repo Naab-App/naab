@@ -5,6 +5,11 @@ import { clinicsKeys } from './keys';
 import type {
   ClinicListResponse,
   ClinicResponse,
+  CreateCurrencyConversionRequest,
+  CurrencyConversionBatchResponse,
+  GetActiveClinicResponse,
+  GetActiveCurrencyConversionResponse,
+  ListClinicStaffParams,
   ListClinicStaffResponse,
   StaffInvitation,
   UpdateClinicRequest
@@ -279,6 +284,200 @@ export interface MemberOptimisticContext {
   previousStaffLists: Map<string, ListClinicStaffResponse>;
 }
 
+interface ClinicMemberRecord {
+  id: string;
+  userId?: string;
+  role?: string;
+  user?: {
+    email?: string | null;
+  };
+}
+
+function isClinicMemberRecord(value: unknown): value is ClinicMemberRecord {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof (value as { id?: unknown }).id === 'string'
+  );
+}
+
+function isClinicMemberList(value: unknown): value is ClinicMemberRecord[] {
+  return Array.isArray(value) && value.every(isClinicMemberRecord);
+}
+
+function matchesMemberReference(
+  member: ClinicMemberRecord,
+  reference: string
+): boolean {
+  const normalizedReference = normalizeInviteEmail(reference);
+
+  return (
+    member.id === reference ||
+    member.userId === reference ||
+    normalizeInviteEmail(member.user?.email ?? '') === normalizedReference
+  );
+}
+
+function decrementStaffTotal(
+  meta: ListClinicStaffResponse['meta'],
+  removedCount: number
+): ListClinicStaffResponse['meta'] {
+  if (!meta || removedCount <= 0) {
+    return meta;
+  }
+
+  return {
+    ...meta,
+    total: Math.max(0, meta.total - removedCount)
+  };
+}
+
+function updateMemberRoleInStaffLists(
+  queryClient: QueryClient,
+  memberId: string,
+  role: string
+): void {
+  const staffQueries = queryClient.getQueriesData<ListClinicStaffResponse>({
+    queryKey: clinicsKeys.staff()
+  });
+
+  staffQueries.forEach(([queryKey, data]) => {
+    if (!data) return;
+
+    const params = Array.isArray(queryKey)
+      ? (queryKey[2] as ListClinicStaffParams | undefined)
+      : undefined;
+    const matchingMember = data.members.find((member) => member.id === memberId);
+
+    if (!matchingMember) {
+      return;
+    }
+
+    if (
+      params &&
+      typeof params === 'object' &&
+      'role' in params &&
+      typeof params.role === 'string' &&
+      params.role !== role
+    ) {
+      const nextMembers = data.members.filter((member) => member.id !== memberId);
+
+      queryClient.setQueryData<ListClinicStaffResponse>(queryKey, {
+        ...data,
+        members: nextMembers,
+        meta: decrementStaffTotal(
+          data.meta,
+          data.members.length - nextMembers.length
+        )
+      });
+
+      return;
+    }
+
+    queryClient.setQueryData<ListClinicStaffResponse>(queryKey, {
+      ...data,
+      members: data.members.map((member) =>
+        member.id === memberId ? { ...member, role } : member
+      )
+    });
+  });
+}
+
+function removeMemberFromStaffLists(
+  queryClient: QueryClient,
+  reference: string
+): void {
+  const staffQueries = queryClient.getQueriesData<ListClinicStaffResponse>({
+    queryKey: clinicsKeys.staff()
+  });
+
+  staffQueries.forEach(([queryKey, data]) => {
+    if (!data) return;
+
+    const nextMembers = data.members.filter(
+      (member) => !matchesMemberReference(member, reference)
+    );
+    const removedCount = data.members.length - nextMembers.length;
+
+    if (removedCount === 0) {
+      return;
+    }
+
+    queryClient.setQueryData<ListClinicStaffResponse>(queryKey, {
+      ...data,
+      members: nextMembers,
+      meta: decrementStaffTotal(data.meta, removedCount)
+    });
+  });
+}
+
+export function setClinicMemberRole(
+  queryClient: QueryClient,
+  memberId: string,
+  role: string
+): void {
+  queryClient.setQueryData(clinicsKeys.membersList(), (current) => {
+    if (!isClinicMemberList(current)) {
+      return current;
+    }
+
+    return current.map((member) =>
+      member.id === memberId ? { ...member, role } : member
+    );
+  });
+
+  queryClient.setQueryData(clinicsKeys.activeMember, (current) => {
+    if (!isClinicMemberRecord(current) || current.id !== memberId) {
+      return current;
+    }
+
+    return {
+      ...current,
+      role
+    };
+  });
+
+  const activeMember = queryClient.getQueryData(clinicsKeys.activeMember);
+  if (isClinicMemberRecord(activeMember) && activeMember.id === memberId) {
+    queryClient.setQueryData(clinicsKeys.activeMemberRole, (current) => {
+      if (typeof current !== 'object' || current === null) {
+        return { role };
+      }
+
+      return {
+        ...(current as Record<string, unknown>),
+        role
+      };
+    });
+  }
+
+  updateMemberRoleInStaffLists(queryClient, memberId, role);
+}
+
+export function removeClinicMemberFromCaches(
+  queryClient: QueryClient,
+  reference: string
+): void {
+  queryClient.setQueryData(clinicsKeys.membersList(), (current) => {
+    if (!isClinicMemberList(current)) {
+      return current;
+    }
+
+    return current.filter((member) => !matchesMemberReference(member, reference));
+  });
+
+  const activeMember = queryClient.getQueryData(clinicsKeys.activeMember);
+  if (
+    isClinicMemberRecord(activeMember) &&
+    matchesMemberReference(activeMember, reference)
+  ) {
+    queryClient.removeQueries({ queryKey: clinicsKeys.activeMember });
+    queryClient.removeQueries({ queryKey: clinicsKeys.activeMemberRole });
+  }
+
+  removeMemberFromStaffLists(queryClient, reference);
+}
+
 export async function onMutateMemberAction(
   queryClient: QueryClient
 ): Promise<MemberOptimisticContext> {
@@ -305,6 +504,29 @@ export async function onMutateMemberAction(
     previousActiveMemberRole,
     previousStaffLists
   };
+}
+
+export async function onMutateUpdateMemberRole(
+  queryClient: QueryClient,
+  memberId: string,
+  role: string
+): Promise<MemberOptimisticContext> {
+  const context = await onMutateMemberAction(queryClient);
+
+  setClinicMemberRole(queryClient, memberId, role);
+
+  return context;
+}
+
+export async function onMutateRemoveClinicMember(
+  queryClient: QueryClient,
+  memberIdOrEmail: string
+): Promise<MemberOptimisticContext> {
+  const context = await onMutateMemberAction(queryClient);
+
+  removeClinicMemberFromCaches(queryClient, memberIdOrEmail);
+
+  return context;
 }
 
 export function onErrorMember(
@@ -362,6 +584,126 @@ export function onSettledConfirmTransfer(queryClient: QueryClient): void {
   onSettledClinic(queryClient);
   queryClient.invalidateQueries({ queryKey: clinicsKeys.activeMemberRole });
   queryClient.invalidateQueries({ queryKey: auth.keys.getSession });
+}
+
+export interface CurrencyConversionOptimisticContext {
+  previousActiveCurrencyConversion:
+    | GetActiveCurrencyConversionResponse
+    | undefined;
+  previousActiveClinic: GetActiveClinicResponse | undefined;
+  tempConversionId: string;
+}
+
+function inferSourceCurrency(
+  activeClinic: GetActiveClinicResponse | undefined,
+  previousActiveCurrencyConversion:
+    | GetActiveCurrencyConversionResponse
+    | undefined,
+  targetCurrency: string
+): string {
+  if (activeClinic?.currency) {
+    return activeClinic.currency;
+  }
+
+  if (previousActiveCurrencyConversion?.fromCurrency) {
+    return previousActiveCurrencyConversion.fromCurrency;
+  }
+
+  return targetCurrency === 'USD' ? 'ILS' : 'USD';
+}
+
+export async function onMutateCreateCurrencyConversion(
+  queryClient: QueryClient,
+  body: CreateCurrencyConversionRequest
+): Promise<CurrencyConversionOptimisticContext> {
+  await queryClient.cancelQueries({
+    queryKey: clinicsKeys.activeCurrencyConversion
+  });
+
+  const previousActiveCurrencyConversion =
+    queryClient.getQueryData<GetActiveCurrencyConversionResponse>(
+      clinicsKeys.activeCurrencyConversion
+    );
+  const previousActiveClinic = queryClient.getQueryData<GetActiveClinicResponse>(
+    clinicsKeys.active
+  );
+  const tempConversionId = `temp-currency-conversion-${crypto.randomUUID()}`;
+  const now = new Date().toISOString();
+  const optimisticConversion: CurrencyConversionBatchResponse = {
+    id: tempConversionId,
+    organizationId: previousActiveClinic?.id ?? '',
+    fromCurrency: inferSourceCurrency(
+      previousActiveClinic,
+      previousActiveCurrencyConversion,
+      body.targetCurrency
+    ),
+    toCurrency: body.targetCurrency,
+    rate: body.rate,
+    status: 'pending',
+    requestedAt: now,
+    startedAt: null,
+    completedAt: null,
+    errorMessage: null,
+    affectedRowCounts: null,
+    note: null
+  };
+
+  queryClient.setQueryData<GetActiveCurrencyConversionResponse>(
+    clinicsKeys.activeCurrencyConversion,
+    optimisticConversion
+  );
+  queryClient.setQueryData<CurrencyConversionBatchResponse>(
+    clinicsKeys.currencyConversionDetail(tempConversionId),
+    optimisticConversion
+  );
+
+  return {
+    previousActiveCurrencyConversion,
+    previousActiveClinic,
+    tempConversionId
+  };
+}
+
+export function onErrorCurrencyConversion(
+  queryClient: QueryClient,
+  context: CurrencyConversionOptimisticContext | undefined
+): void {
+  if (!context) {
+    queryClient.invalidateQueries({
+      queryKey: clinicsKeys.activeCurrencyConversion
+    });
+
+    return;
+  }
+
+  queryClient.setQueryData(
+    clinicsKeys.activeCurrencyConversion,
+    context.previousActiveCurrencyConversion
+  );
+  queryClient.removeQueries({
+    queryKey: clinicsKeys.currencyConversionDetail(context.tempConversionId)
+  });
+}
+
+export function onSuccessCurrencyConversion(
+  queryClient: QueryClient,
+  data: CurrencyConversionBatchResponse,
+  context: CurrencyConversionOptimisticContext | undefined
+): void {
+  queryClient.setQueryData<GetActiveCurrencyConversionResponse>(
+    clinicsKeys.activeCurrencyConversion,
+    data
+  );
+  queryClient.setQueryData<CurrencyConversionBatchResponse>(
+    clinicsKeys.currencyConversionDetail(data.id),
+    data
+  );
+
+  if (context?.tempConversionId && context.tempConversionId !== data.id) {
+    queryClient.removeQueries({
+      queryKey: clinicsKeys.currencyConversionDetail(context.tempConversionId)
+    });
+  }
 }
 
 export async function onMutateStaffAction(

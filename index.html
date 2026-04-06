@@ -210,6 +210,33 @@
     <link rel="manifest" href="/manifest.json" />
     <script>
       (() => {
+        const apiBaseUrl = '%VITE_API_BASE_URL%';
+
+        try {
+          const apiOrigin = new URL(apiBaseUrl).origin;
+          const dnsPrefetchHref = `//${new URL(apiOrigin).hostname}`;
+          const ensureLink = (rel, href, crossOrigin) => {
+            const selector = `link[rel="${rel}"][href="${href}"]`;
+            if (document.head.querySelector(selector)) {
+              return;
+            }
+
+            const link = document.createElement('link');
+            link.rel = rel;
+            link.href = href;
+            if (crossOrigin) {
+              link.crossOrigin = 'anonymous';
+            }
+            document.head.appendChild(link);
+          };
+
+          ensureLink('dns-prefetch', dnsPrefetchHref, false);
+          ensureLink('preconnect', apiOrigin, true);
+        } catch {}
+      })();
+    </script>
+    <script>
+      (() => {
         const assetReloadKeyPrefix = 'naab:asset-reload-retry:';
         const assetReloadParamKey = '__asset_reload';
         const legacyAssetReloadParamKey = 'v';
