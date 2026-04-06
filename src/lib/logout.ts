@@ -1,8 +1,12 @@
 import { authClient } from '@/lib/auth-client';
+import { PERSISTED_QUERY_CACHE_STORAGE_KEY } from '@/integrations/tanstack-query/persistence';
 import { navigateTo } from '@/lib/router';
 import { useAuthStore } from '@/stores/auth';
 
-const QUERY_CACHE_STORAGE_KEY = 'dms-query-cache-v1';
+const LEGACY_QUERY_CACHE_STORAGE_KEYS = [
+  'dms-query-cache-v1',
+  PERSISTED_QUERY_CACHE_STORAGE_KEY
+] as const;
 const SIGN_OUT_TIMEOUT_MS = 3000;
 const BETTER_AUTH_SESSION_COOKIE_NAMES = [
   'better-auth.session_data',
@@ -31,10 +35,13 @@ export function registerSetLoggingOutGlobal(
   setLoggingOutGlobalRef = fn;
 }
 
-function clearPersistedQueryCache(): void {
+export function clearPersistedQueryCache(): void {
   try {
     if (typeof window !== 'undefined') {
-      window.sessionStorage.removeItem(QUERY_CACHE_STORAGE_KEY);
+      for (const cacheKey of LEGACY_QUERY_CACHE_STORAGE_KEYS) {
+        window.sessionStorage.removeItem(cacheKey);
+        window.localStorage.removeItem(cacheKey);
+      }
     }
   } catch {
     void 0;

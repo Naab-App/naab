@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { api, setLoggingOutGlobal } from '@/api';
 import { authClient } from '@/lib/auth-client';
+import { clearPersistedQueryCache } from '@/lib/logout';
 import {
   CaretLeftIcon,
   CaretRightIcon,
@@ -61,7 +62,7 @@ export function AppHeader() {
     queryClient.cancelQueries();
     queryClient.clear();
     try {
-      window.sessionStorage.removeItem('dms-query-cache-v1');
+      clearPersistedQueryCache();
     } catch {
       void 0;
     }

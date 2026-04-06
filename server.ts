@@ -26,6 +26,10 @@ function getCacheControl(pathname: string): string {
     return 'no-cache, no-store, must-revalidate';
   }
 
+  if (pathname === '/manifest.json') {
+    return 'public, max-age=0, must-revalidate';
+  }
+
   if (pathname === '/sw.js' || pathname.startsWith('/workbox-')) {
     return 'no-cache';
   }

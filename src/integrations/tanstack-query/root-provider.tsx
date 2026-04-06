@@ -1,15 +1,27 @@
 import { type ReactNode } from 'react';
 import { GC_TIME, STALE_TIME } from '@/api/common/constants';
 import { trackQueryPerformance } from '@/integrations/sentry/metrics';
+import {
+  PERSISTED_QUERY_CACHE_STORAGE_KEY,
+  PERSISTED_QUERY_MAX_AGE_MS,
+  shouldPersistQueryKey
+} from '@/integrations/tanstack-query/persistence';
 import { registerQueryClient } from '@/lib/logout';
 import type { Query, QueryCacheNotifyEvent } from '@tanstack/query-core';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  QueryClient,
+  QueryClientProvider,
+  defaultShouldDehydrateQuery
+} from '@tanstack/react-query';
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
+import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister';
 
 interface ProviderProps {
   children: ReactNode;
 }
 
-const MAX_AGE_MS = GC_TIME.LONG;
+const MAX_AGE_MS = Math.max(GC_TIME.LONG, PERSISTED_QUERY_MAX_AGE_MS);
+const queryCacheBuster = import.meta.env.VITE_BUILD_HASH || 'dev';
 
 function shouldRetryQuery(failureCount: number, error: unknown): boolean {
   if (failureCount >= 1) return false;
@@ -95,10 +107,41 @@ queryClient.getQueryCache().subscribe((event: QueryCacheNotifyEvent) => {
 
 registerQueryClient(queryClient);
 
+const queryPersister =
+  typeof window === 'undefined'
+    ? null
+    : createSyncStoragePersister({
+        storage: window.localStorage,
+        key: PERSISTED_QUERY_CACHE_STORAGE_KEY
+      });
+
 export function Provider(props: ProviderProps) {
+  if (!queryPersister) {
+    return (
+      <QueryClientProvider client={queryClient}>
+        {props.children}
+      </QueryClientProvider>
+    );
+  }
+
   return (
-    <QueryClientProvider client={queryClient}>
+    <PersistQueryClientProvider
+      client={queryClient}
+      persistOptions={{
+        persister: queryPersister,
+        buster: queryCacheBuster,
+        maxAge: PERSISTED_QUERY_MAX_AGE_MS,
+        dehydrateOptions: {
+          shouldDehydrateQuery: (query) =>
+            defaultShouldDehydrateQuery(query) &&
+            shouldPersistQueryKey(query.queryKey)
+        }
+      }}
+      onSuccess={() => {
+        void queryClient.resumePausedMutations();
+      }}
+    >
       {props.children}
-    </QueryClientProvider>
+    </PersistQueryClientProvider>
   );
 }
