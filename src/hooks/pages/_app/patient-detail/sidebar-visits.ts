@@ -59,8 +59,6 @@ export interface PendingDeleteTreatmentPlan {
   visitIds: string[];
 }
 
-const TREATMENT_PLAN_TRANSFER_DURATION_MS = 20000;
-
 function getVisitSortTimestamp(visit: VisitResponse): number {
   const source = visit.scheduledAt ?? visit.createdAt;
   const parsed = new Date(source).getTime();
@@ -187,9 +185,6 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
   const visitEntranceBaselineRef = useRef(false);
   const knownVisitIdsForEntranceRef = useRef<Set<string>>(new Set());
   const creatingTreatmentPlanVisitIdsRef = useRef<Set<string>>(new Set());
-  const treatmentPlanEntranceTimeoutIdsRef = useRef<Map<string, number>>(
-    new Map()
-  );
   const treatmentPlanRenderIdByPlanIdRef = useRef<Map<string, string>>(
     new Map()
   );
@@ -214,92 +209,6 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
     useState<PendingDeleteTreatmentPlan | null>(null);
   const [visitEntranceIds, setVisitEntranceIds] = useState<Set<string>>(
     () => new Set()
-  );
-  const [enteringTreatmentPlanRenderIds, setEnteringTreatmentPlanRenderIds] =
-    useState<Set<string>>(() => new Set());
-  const [
-    treatmentPlanEntranceShellHeights,
-    setTreatmentPlanEntranceShellHeights
-  ] = useState<Map<string, number>>(() => new Map());
-  const clearTreatmentPlanEntrance = useCallback((renderId: string) => {
-    const timeoutId = treatmentPlanEntranceTimeoutIdsRef.current.get(renderId);
-
-    if (timeoutId) {
-      window.clearTimeout(timeoutId);
-      treatmentPlanEntranceTimeoutIdsRef.current.delete(renderId);
-    }
-
-    setEnteringTreatmentPlanRenderIds((prev) => {
-      if (!prev.has(renderId)) {
-        return prev;
-      }
-
-      const next = new Set(prev);
-      next.delete(renderId);
-
-      return next;
-    });
-
-    setTreatmentPlanEntranceShellHeights((prev) => {
-      if (!prev.has(renderId)) {
-        return prev;
-      }
-
-      const next = new Map(prev);
-      next.delete(renderId);
-
-      return next;
-    });
-  }, []);
-  const registerTreatmentPlanEntrance = useCallback(
-    (planId: string, renderId: string) => {
-      treatmentPlanRenderIdByPlanIdRef.current.set(planId, renderId);
-
-      const existingTimeoutId =
-        treatmentPlanEntranceTimeoutIdsRef.current.get(renderId);
-
-      if (existingTimeoutId) {
-        window.clearTimeout(existingTimeoutId);
-      }
-
-      setEnteringTreatmentPlanRenderIds((prev) => {
-        if (prev.has(renderId)) {
-          return prev;
-        }
-
-        const next = new Set(prev);
-        next.add(renderId);
-
-        return next;
-      });
-
-      const timeoutId = window.setTimeout(() => {
-        treatmentPlanEntranceTimeoutIdsRef.current.delete(renderId);
-        setEnteringTreatmentPlanRenderIds((prev) => {
-          if (!prev.has(renderId)) {
-            return prev;
-          }
-
-          const next = new Set(prev);
-          next.delete(renderId);
-
-          return next;
-        });
-        setTreatmentPlanEntranceShellHeights((prev) => {
-          if (!prev.has(renderId)) {
-            return prev;
-          }
-
-          const next = new Map(prev);
-          next.delete(renderId);
-
-          return next;
-        });
-      }, TREATMENT_PLAN_TRANSFER_DURATION_MS);
-
-      treatmentPlanEntranceTimeoutIdsRef.current.set(renderId, timeoutId);
-    },
-    []
   );
   const treatmentPlansQuery = api.treatmentPlans.hooks.useGetTreatmentPlans(
     patientDetail.patientId
@@ -509,7 +418,7 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
     (options?: { treatmentPlanId?: string | null }) => {
       if (!canCreateVisit) return;
       const result = diagram.createVisit(options);
-      if (result?.tempId) {
+      if (result?.tempId && !options?.treatmentPlanId) {
         registerVisitEntrance(result.tempId);
       }
 
@@ -584,21 +493,10 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
         'New treatment plan'
       );
 
-      const previousStandaloneShell = visitRefs.current.get(visitId);
-      const entranceShellMinHeightPx = previousStandaloneShell
-        ? Math.round(previousStandaloneShell.getBoundingClientRect().height)
-        : null;
-
-      if (entranceShellMinHeightPx != null) {
-        setTreatmentPlanEntranceShellHeights((prev) => {
-          const next = new Map(prev);
-          next.set(treatmentPlanRenderId, entranceShellMinHeightPx);
-
-          return next;
-        });
-      }
-
-      registerTreatmentPlanEntrance(tempTreatmentPlanId, treatmentPlanRenderId);
+      treatmentPlanRenderIdByPlanIdRef.current.set(
+        tempTreatmentPlanId,
+        treatmentPlanRenderId
+      );
       setCreatingTreatmentPlanVisitIds((prev) => {
         const next = new Set(prev);
         next.add(visitId);
@@ -635,7 +533,10 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
               : entry
           )
         );
-        registerTreatmentPlanEntrance(createdPlan.id, treatmentPlanRenderId);
+        treatmentPlanRenderIdByPlanIdRef.current.set(
+          createdPlan.id,
+          treatmentPlanRenderId
+        );
         setCollapsedTreatmentPlanIds((prev) =>
           replaceTreatmentPlanId(prev, tempTreatmentPlanId, createdPlan.id)
         );
@@ -650,7 +551,6 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
           );
         }
       } catch (error) {
-        clearTreatmentPlanEntrance(treatmentPlanRenderId);
         setOptimisticTreatmentPlans((prev) =>
           prev.filter((entry) => entry.renderId !== treatmentPlanRenderId)
         );
@@ -681,11 +581,9 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
     },
     [
       canCreateTreatmentPlanFromVisit,
-      clearTreatmentPlanEntrance,
       createTreatmentPlanMutation,
       diagram.visits,
       handleCreateVisitInTreatmentPlan,
-      registerTreatmentPlanEntrance,
       t
     ]
   );
@@ -750,14 +648,7 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
     knownVisitIdsForEntranceRef.current = new Set();
     setVisitEntranceIds(new Set<string>());
 
-    for (const id of treatmentPlanEntranceTimeoutIdsRef.current.values()) {
-      window.clearTimeout(id);
-    }
-
-    treatmentPlanEntranceTimeoutIdsRef.current.clear();
     treatmentPlanRenderIdByPlanIdRef.current.clear();
-    setEnteringTreatmentPlanRenderIds(new Set<string>());
-    setTreatmentPlanEntranceShellHeights(new Map());
   }, [patientDetail.patientId]);
 
   useEffect(() => {
@@ -771,18 +662,21 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
     }
 
     const previous = knownVisitIdsForEntranceRef.current;
-    const brandNewTempIds = sortedVisits
-      .map((visit) => visit.id)
-      .filter((id) => !previous.has(id) && id.startsWith('temp-'));
+    const brandNewTempVisits = sortedVisits.filter(
+      (visit) =>
+        !previous.has(visit.id) &&
+        visit.id.startsWith('temp-') &&
+        !visit.treatmentPlanId
+    );
 
     knownVisitIdsForEntranceRef.current = currentIds;
 
-    if (brandNewTempIds.length === 0) {
+    if (brandNewTempVisits.length === 0) {
       return;
     }
 
-    brandNewTempIds.forEach((tempId) => {
-      registerVisitEntrance(tempId);
+    brandNewTempVisits.forEach((visit) => {
+      registerVisitEntrance(visit.id);
     });
   }, [registerVisitEntrance, sortedVisits]);
 
@@ -838,9 +732,8 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
           type: 'treatment-plan' as const,
           plan: resolvedPlan,
           renderId,
-          shouldAnimateEntrance: enteringTreatmentPlanRenderIds.has(renderId),
-          entranceShellMinHeightPx:
-            treatmentPlanEntranceShellHeights.get(renderId),
+          shouldAnimateEntrance: false,
+          entranceShellMinHeightPx: undefined,
           visits: sortedPlanVisits,
           totalPrice:
             resolvedPlan.invoice?.totalAmount != null
@@ -863,11 +756,9 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
       (a, b) => getSidebarListItemTimestamp(a) - getSidebarListItemTimestamp(b)
     );
   }, [
-    enteringTreatmentPlanRenderIds,
     optimisticTreatmentPlans,
     sortedVisits,
     t,
-    treatmentPlanEntranceShellHeights,
     treatmentPlansQuery.data?.data
   ]);
 

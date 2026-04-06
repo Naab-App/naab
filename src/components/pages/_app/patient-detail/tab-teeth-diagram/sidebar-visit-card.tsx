@@ -35,13 +35,19 @@ import {
 export const sidebarVisitCardRootClass =
   'group relative w-full border border-solid border-border-default bg-background-base text-start shadow-none transition-[border-color,box-shadow,background-color] duration-200';
 
-const visitCardChipClass =
-  'flex min-h-0 items-center rounded-xl border-0 bg-visit-card-chip-fill px-2 py-2.5 shadow-none';
+function visitCardChipClassForVariant(variant: 'standalone' | 'nested') {
+  return cn(
+    'flex min-h-0 items-center border-0 bg-visit-card-chip-fill px-2 py-2.5 shadow-none',
+    variant === 'nested' ? 'rounded-md' : 'rounded-xl'
+  );
+}
 
-const visitCardChipStaticClass = cn(
-  visitCardChipClass,
-  'pointer-events-none min-w-0 w-full gap-1 text-start text-sm leading-4 text-text-primary'
-);
+function visitCardChipStaticClassForVariant(variant: 'standalone' | 'nested') {
+  return cn(
+    visitCardChipClassForVariant(variant),
+    'pointer-events-none min-w-0 w-full gap-1 text-start text-sm leading-4 text-text-primary'
+  );
+}
 
 const visitCardDateTextClass =
   "min-w-0 flex-1 whitespace-normal text-start font-['Tajawal',sans-serif] text-base font-normal leading-6 text-[#0A0A0A] [leading-trim:both] [text-edge:cap]";
@@ -243,9 +249,13 @@ interface SidebarVisitCardSummaryProps {
   sidebarVisitCard: ReturnType<typeof useSidebarVisitCard>;
   t: TFunction;
   visit: VisitResponse;
+  variant: 'standalone' | 'nested';
 }
 
 function SidebarVisitCardSummary(props: SidebarVisitCardSummaryProps) {
+  const chipClass = visitCardChipClassForVariant(props.variant);
+  const chipStaticClass = visitCardChipStaticClassForVariant(props.variant);
+
   return (
     <div className="grid grid-cols-2 gap-1">
       <BranchPickerPopover
@@ -256,7 +266,7 @@ function SidebarVisitCardSummary(props: SidebarVisitCardSummaryProps) {
         onOpenChange={props.sidebarVisitCard.setIsBranchPopoverOpen}
         onSelect={props.sidebarVisitCard.handleBranchSelect}
         t={props.t}
-        triggerClassName={visitCardChipClass}
+        triggerClassName={chipClass}
       />
       <DentistPickerPopover
         visit={props.visit}
@@ -266,11 +276,11 @@ function SidebarVisitCardSummary(props: SidebarVisitCardSummaryProps) {
         onOpenChange={props.sidebarVisitCard.setIsDentistPopoverOpen}
         onSelect={props.sidebarVisitCard.handleDentistSelect}
         t={props.t}
-        triggerClassName={visitCardChipClass}
+        triggerClassName={chipClass}
       />
       {props.showVisitSummary ? (
         <div className="contents">
-          <div className={visitCardChipStaticClass}>
+          <div className={chipStaticClass}>
             <ToothIcon
               size={16}
               weight="duotone"
@@ -290,7 +300,7 @@ function SidebarVisitCardSummary(props: SidebarVisitCardSummaryProps) {
               </span>
             </span>
           </div>
-          <div className={visitCardChipStaticClass}>
+          <div className={chipStaticClass}>
             <FirstAidKitIcon
               size={16}
               weight="duotone"
@@ -389,7 +399,7 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
       : {
           borderWidth: 0,
           borderRadius: 16,
-          borderColor: 'transparent'
+          borderColor: 'red'
         };
 
   return (
@@ -445,6 +455,7 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
               sidebarVisitCard={sidebarVisitCard}
               t={props.t}
               visit={visit}
+              variant={variant}
             />
           </motion.div>
         </motion.div>
