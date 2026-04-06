@@ -21,7 +21,6 @@ interface ActiveDropOverlayLayerProps {
   columnOffsetMultiplier: number;
   dragOverDoctorIdRef: RefObject<string | null>;
   snappedDeltaMinutesRef: RefObject<number>;
-  dragDeltaYRef?: RefObject<number>;
   hasDragConflictRef: RefObject<boolean>;
   segmentsByDoctorId: Map<string, CalendarEventRenderSegment[]>;
   sessionOverlapOrderByEventId?: ReadonlyMap<CalendarEvent['id'], number>;
@@ -41,7 +40,6 @@ export function ActiveDropOverlayLayer(props: ActiveDropOverlayLayerProps) {
   const [, forceRender] = useReducer((x: number) => x + 1, 0);
   const lastRenderedRef = useRef({
     snappedDelta: 0,
-    dragDeltaY: 0,
     hasDragConflict: false,
     dragOverDoctorId: null as string | null
   });
@@ -50,12 +48,10 @@ export function ActiveDropOverlayLayer(props: ActiveDropOverlayLayerProps) {
     onDragMove() {
       const cur = lastRenderedRef.current;
       const nextSnap = props.snappedDeltaMinutesRef.current;
-      const nextDeltaY = props.dragDeltaYRef?.current ?? 0;
       const nextConflict = props.hasDragConflictRef.current;
       const nextDoctor = props.dragOverDoctorIdRef.current;
       if (
         cur.snappedDelta !== nextSnap ||
-        cur.dragDeltaY !== nextDeltaY ||
         cur.hasDragConflict !== nextConflict ||
         cur.dragOverDoctorId !== nextDoctor
       ) {
@@ -68,7 +64,6 @@ export function ActiveDropOverlayLayer(props: ActiveDropOverlayLayerProps) {
     onDragEnd() {
       lastRenderedRef.current = {
         snappedDelta: 0,
-        dragDeltaY: 0,
         hasDragConflict: false,
         dragOverDoctorId: null
       };
@@ -77,7 +72,6 @@ export function ActiveDropOverlayLayer(props: ActiveDropOverlayLayerProps) {
     onDragCancel() {
       lastRenderedRef.current = {
         snappedDelta: 0,
-        dragDeltaY: 0,
         hasDragConflict: false,
         dragOverDoctorId: null
       };
@@ -91,12 +85,10 @@ export function ActiveDropOverlayLayer(props: ActiveDropOverlayLayerProps) {
 
   const dragOverDoctorId = props.dragOverDoctorIdRef.current;
   const snappedDeltaMinutes = props.snappedDeltaMinutesRef.current;
-  const dragDeltaY = props.dragDeltaYRef?.current ?? 0;
   const hasDragConflict = props.hasDragConflictRef.current;
 
   lastRenderedRef.current = {
     snappedDelta: snappedDeltaMinutes,
-    dragDeltaY,
     hasDragConflict,
     dragOverDoctorId
   };
@@ -151,7 +143,7 @@ export function ActiveDropOverlayLayer(props: ActiveDropOverlayLayerProps) {
   const baseTopPx = Number.parseFloat(style.top);
   const baseHeightPx = Number.parseFloat(style.height);
   const snappedPixelY = (snappedDeltaMinutes / 60) * pixelsPerHour;
-  const previewTopPx = baseTopPx + (dragDeltaY - snappedPixelY);
+  const previewTopPx = baseTopPx + snappedPixelY;
   const previewHeightPx = Math.max(
     MIN_BADGE_HEIGHT_PX,
     Number.isFinite(baseHeightPx) ? baseHeightPx : MIN_BADGE_HEIGHT_PX

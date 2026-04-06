@@ -4,6 +4,7 @@ import { applyCurrencyServerState } from '@/lib/currency-conversion';
 import { scheduleAfterFirstPaint } from '@/lib/schedule-after-first-paint';
 import { startOfDay } from 'date-fns';
 import { preloadNotificationsPopover } from '@/components/core/notifications-popover/query-options';
+import { runLoaderPrefetchPlan } from '@/utils/core/loader-prefetch';
 import {
   ensureQueryDataCached,
   ensureQueryDataWithRevalidation
@@ -64,31 +65,42 @@ export async function loader(): Promise<void> {
     });
   });
 
-  const nonBlockingPrefetches: Array<Promise<unknown>> = [
-    Promise.all([activeClinicPromise, activeCurrencyConversionPromise])
-      .then(([activeClinic, activeCurrencyConversion]) => {
-        applyCurrencyServerState({
-          clinicCurrency: activeClinic?.currency,
-          activeConversion: activeCurrencyConversion
-        });
+  const applyCurrencyServerStatePromise = Promise.all([
+    activeClinicPromise,
+    activeCurrencyConversionPromise
+  ])
+    .then(([activeClinic, activeCurrencyConversion]) => {
+      applyCurrencyServerState({
+        clinicCurrency: activeClinic?.currency,
+        activeConversion: activeCurrencyConversion
+      });
 
-        return undefined;
-      })
-      .catch(() => undefined),
-    ensureQueryDataCached(
-      api.notifications.queryOptions.list({
-        limit: 20
-      })
-    ),
-    ensureQueryDataCached(api.clinics.queryOptions.activeMemberRole()),
-    ensureQueryDataCached(api.subscriptions.queryOptions.usage())
-  ];
+      return undefined;
+    })
+    .catch(() => undefined);
+  const notificationsPrefetchPromise = ensureQueryDataCached(
+    api.notifications.queryOptions.list({
+      limit: 20
+    })
+  );
+  const activeMemberRolePrefetchPromise = ensureQueryDataCached(
+    api.clinics.queryOptions.activeMemberRole()
+  );
+  const subscriptionUsagePrefetchPromise = ensureQueryDataCached(
+    api.subscriptions.queryOptions.usage()
+  );
 
-  await Promise.all([subscriptionInfoPromise, activeCurrencyConversionPromise]);
+  await runLoaderPrefetchPlan({
+    critical: [subscriptionInfoPromise, activeCurrencyConversionPromise] as const,
+    deferred: [
+      applyCurrencyServerStatePromise,
+      notificationsPrefetchPromise,
+      activeMemberRolePrefetchPromise,
+      subscriptionUsagePrefetchPromise
+    ]
+  });
 
   void scheduleAfterFirstPaint(() => {
     void preloadNotificationsPopover();
   });
-
-  void Promise.allSettled(nonBlockingPrefetches);
 }

@@ -276,6 +276,10 @@ function areSidebarTreatmentsDndPropsEqual(
 ): boolean {
   return (
     previousProps.layout === nextProps.layout &&
+    previousProps.diagram.selectedVisitId ===
+      nextProps.diagram.selectedVisitId &&
+    previousProps.diagram.canOpenPriceOverride ===
+      nextProps.diagram.canOpenPriceOverride &&
     previousProps.diagram.catalogSearch === nextProps.diagram.catalogSearch &&
     previousProps.diagram.filteredCatalog ===
       nextProps.diagram.filteredCatalog &&

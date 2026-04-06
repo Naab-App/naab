@@ -7,6 +7,7 @@ import {
   getCachedAppData,
   prefetchQueries
 } from '@/utils/core/route-guards';
+import { runLoaderPrefetchPlan } from '@/utils/core/loader-prefetch';
 import { getVisitsDateRangeIso } from '@/utils/pages/_app/loaders';
 
 function buildMustIncludeParam(ids: Array<string | null | undefined>): string {
@@ -51,7 +52,7 @@ export async function loader(ctx: {
   ]);
   const patientMustInclude = buildMustIncludeParam(visitPatientIds);
 
-  await prefetchQueries(permissionsData, [
+  const criticalPrefetchPromise = prefetchQueries(permissionsData, [
     [
       PERMISSIONS.DENTISTS_READ,
       api.dentists.queryOptions.list(
@@ -78,12 +79,21 @@ export async function loader(ctx: {
     ]
   ]);
 
+  const deferredPrefetches: Promise<unknown>[] = [];
+
   if (
     permissionsData &&
     hasPermission(permissionsData, PERMISSIONS.PATIENTS_READ)
   ) {
-    await queryClient.prefetchInfiniteQuery(
-      api.patients.queryOptions.infiniteSummary({ search: '', limit: 20 })
+    deferredPrefetches.push(
+      queryClient.prefetchInfiniteQuery(
+        api.patients.queryOptions.infiniteSummary({ search: '', limit: 20 })
+      )
     );
   }
+
+  await runLoaderPrefetchPlan({
+    critical: [criticalPrefetchPromise] as const,
+    deferred: deferredPrefetches
+  });
 }

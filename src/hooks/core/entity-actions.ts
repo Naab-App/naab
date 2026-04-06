@@ -69,12 +69,14 @@ export function useEntityActions(entityType: EntityActionType): EntityActions {
     (item: EntityActionItem) => {
       switch (entityType) {
         case 'branches': {
+          void router.preloadRoute({ to: '/branches' }).catch(() => undefined);
           void queryClient
             .ensureQueryData(api.branches.queryOptions.detail(item.id))
             .catch(() => undefined);
           break;
         }
         case 'treatments': {
+          void router.preloadRoute({ to: '/treatments' }).catch(() => undefined);
           void queryClient
             .ensureQueryData(api.treatments.queryOptions.detail(item.id))
             .catch(() => undefined);
@@ -89,6 +91,7 @@ export function useEntityActions(entityType: EntityActionType): EntityActions {
               })
               .catch(() => undefined);
           } else {
+            void router.preloadRoute({ to: '/stock' }).catch(() => undefined);
             void queryClient
               .ensureQueryData(api.stock.queryOptions.detail(item.id))
               .catch(() => undefined);
@@ -96,6 +99,7 @@ export function useEntityActions(entityType: EntityActionType): EntityActions {
           break;
         }
         case 'medicines': {
+          void router.preloadRoute({ to: '/medicines' }).catch(() => undefined);
           void queryClient
             .ensureQueryData(
               api.prescriptionTemplates.queryOptions.detail(item.id)
@@ -103,9 +107,14 @@ export function useEntityActions(entityType: EntityActionType): EntityActions {
             .catch(() => undefined);
           break;
         }
-        case 'allergies':
-        case 'reports':
+        case 'allergies': {
+          void router.preloadRoute({ to: '/allergies' }).catch(() => undefined);
           break;
+        }
+        case 'reports': {
+          void router.preloadRoute({ to: '/reports' }).catch(() => undefined);
+          break;
+        }
       }
     },
     [canClickStockRow, entityType, queryClient, router]
@@ -116,6 +125,17 @@ export function useEntityActions(entityType: EntityActionType): EntityActions {
       const navigateToHighlight = async () => {
         switch (entityType) {
           case 'branches': {
+            void router
+              .preloadRoute({
+                to: '/branches',
+                search: {
+                  tab: undefined,
+                  filters: undefined,
+                  editId: undefined,
+                  highlightId: item.id
+                }
+              })
+              .catch(() => undefined);
             await router.navigate({
               to: '/branches',
               search: {
@@ -128,6 +148,17 @@ export function useEntityActions(entityType: EntityActionType): EntityActions {
             break;
           }
           case 'treatments': {
+            void router
+              .preloadRoute({
+                to: '/treatments',
+                search: {
+                  tab: undefined,
+                  filters: undefined,
+                  editId: undefined,
+                  highlightId: item.id
+                }
+              })
+              .catch(() => undefined);
             await router.navigate({
               to: '/treatments',
               search: {
@@ -140,6 +171,17 @@ export function useEntityActions(entityType: EntityActionType): EntityActions {
             break;
           }
           case 'allergies': {
+            void router
+              .preloadRoute({
+                to: '/allergies',
+                search: {
+                  tab: undefined,
+                  filters: undefined,
+                  editId: undefined,
+                  highlightId: item.id
+                }
+              })
+              .catch(() => undefined);
             await router.navigate({
               to: '/allergies',
               search: {
@@ -152,6 +194,17 @@ export function useEntityActions(entityType: EntityActionType): EntityActions {
             break;
           }
           case 'medicines': {
+            void router
+              .preloadRoute({
+                to: '/medicines',
+                search: {
+                  tab: undefined,
+                  filters: undefined,
+                  editId: undefined,
+                  highlightId: item.id
+                }
+              })
+              .catch(() => undefined);
             await router.navigate({
               to: '/medicines',
               search: {
@@ -164,6 +217,16 @@ export function useEntityActions(entityType: EntityActionType): EntityActions {
             break;
           }
           case 'reports': {
+            void router
+              .preloadRoute({
+                to: '/reports',
+                search: {
+                  tab: undefined,
+                  filters: undefined,
+                  highlightId: item.id
+                }
+              })
+              .catch(() => undefined);
             await router.navigate({
               to: '/reports',
               search: {
@@ -177,6 +240,19 @@ export function useEntityActions(entityType: EntityActionType): EntityActions {
           case 'stock': {
             const branchId = await resolveStockHighlightBranchId(item.id);
 
+            void router
+              .preloadRoute({
+                to: '/stock',
+                search: {
+                  tab: undefined,
+                  category: undefined,
+                  vendor: undefined,
+                  filters: undefined,
+                  branchId,
+                  highlightId: item.id
+                }
+              })
+              .catch(() => undefined);
             await router.navigate({
               to: '/stock',
               search: {
@@ -196,6 +272,17 @@ export function useEntityActions(entityType: EntityActionType): EntityActions {
       switch (entityType) {
         case 'branches': {
           if (canClickBranchesRow) {
+            void router
+              .preloadRoute({
+                to: '/branches',
+                search: {
+                  tab: undefined,
+                  filters: undefined,
+                  editId: item.id,
+                  highlightId: undefined
+                }
+              })
+              .catch(() => undefined);
             void router.navigate({
               to: '/branches',
               search: {
@@ -212,6 +299,17 @@ export function useEntityActions(entityType: EntityActionType): EntityActions {
         }
         case 'treatments': {
           if (canClickTreatmentsRow) {
+            void router
+              .preloadRoute({
+                to: '/treatments',
+                search: {
+                  tab: undefined,
+                  filters: undefined,
+                  editId: item.id,
+                  highlightId: undefined
+                }
+              })
+              .catch(() => undefined);
             void router.navigate({
               to: '/treatments',
               search: {
@@ -228,6 +326,12 @@ export function useEntityActions(entityType: EntityActionType): EntityActions {
         }
         case 'stock': {
           if (canClickStockRow) {
+            void router
+              .preloadRoute({
+                to: '/stock/$stockId/edit',
+                params: { stockId: item.id }
+              })
+              .catch(() => undefined);
             void router.navigate({
               to: '/stock/$stockId/edit',
               params: { stockId: item.id }
@@ -239,6 +343,17 @@ export function useEntityActions(entityType: EntityActionType): EntityActions {
         }
         case 'allergies': {
           if (canClickAllergiesRow) {
+            void router
+              .preloadRoute({
+                to: '/allergies',
+                search: {
+                  tab: undefined,
+                  filters: undefined,
+                  editId: item.id,
+                  highlightId: undefined
+                }
+              })
+              .catch(() => undefined);
             void router.navigate({
               to: '/allergies',
               search: {

@@ -1390,7 +1390,8 @@ export function onSettledVisit(
   visitId?: string,
   _error?: Error | null,
   _forceInvalidate?: boolean,
-  _skipVisitListsInvalidateOnSuccess?: boolean
+  _skipVisitListsInvalidateOnSuccess?: boolean,
+  _skipPatientIndexInvalidationOnSuccess?: boolean
 ): void {
   const invalidateVisitLists =
     Boolean(_error) ||
@@ -1411,6 +1412,11 @@ export function onSettledVisit(
 
   const broadSideRefetchType = isLightDeleteSettled ? 'inactive' : 'active';
 
+  const skipPatientIndexInvalidation =
+    !_error &&
+    !_forceInvalidate &&
+    Boolean(_skipPatientIndexInvalidationOnSuccess);
+
   if (invalidateVisitLists) {
     queryClient.invalidateQueries({ queryKey: keys.lists() });
   }
@@ -1426,22 +1432,24 @@ export function onSettledVisit(
     queryKey: keys.punctualityByPatient(patientId)
   });
 
-  queryClient.invalidateQueries({
-    queryKey: patientsKeys.lists(),
-    refetchType: patientIndexRefetchType
-  });
-  queryClient.invalidateQueries({
-    queryKey: patientsKeys.summaries(),
-    refetchType: patientIndexRefetchType
-  });
-  queryClient.invalidateQueries({
-    queryKey: patientsKeys.infiniteSummaries(),
-    refetchType: patientIndexRefetchType
-  });
-  queryClient.invalidateQueries({
-    queryKey: patientsKeys.detail(patientId),
-    refetchType: patientRefetchType
-  });
+  if (!skipPatientIndexInvalidation) {
+    queryClient.invalidateQueries({
+      queryKey: patientsKeys.lists(),
+      refetchType: patientIndexRefetchType
+    });
+    queryClient.invalidateQueries({
+      queryKey: patientsKeys.summaries(),
+      refetchType: patientIndexRefetchType
+    });
+    queryClient.invalidateQueries({
+      queryKey: patientsKeys.infiniteSummaries(),
+      refetchType: patientIndexRefetchType
+    });
+    queryClient.invalidateQueries({
+      queryKey: patientsKeys.detail(patientId),
+      refetchType: patientRefetchType
+    });
+  }
 
   queryClient.invalidateQueries({
     queryKey: invoicesKeys.lists(),

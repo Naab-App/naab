@@ -1,4 +1,4 @@
-import { type MouseEvent, memo } from 'react';
+import { type MouseEvent, memo, useCallback, useMemo } from 'react';
 import type { VisitResponse } from '@/api/visits/types';
 import {
   FirstAidKitIcon,
@@ -14,6 +14,7 @@ import { BranchPickerPopover } from '@/components/pages/_app/patient-detail/tab-
 import { DentistPickerPopover } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-visit-card/dentist-picker-popover';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
+import { useMouseImmediatePress } from '@/hooks/common/use-mouse-immediate-press';
 import {
   resolveDurationMinutes,
   useSidebarVisitCard
@@ -35,19 +36,13 @@ import {
 export const sidebarVisitCardRootClass =
   'group relative w-full border border-solid border-border-default bg-background-base text-start shadow-none transition-[border-color,box-shadow,background-color] duration-200';
 
-function visitCardChipClassForVariant(variant: 'standalone' | 'nested') {
-  return cn(
-    'flex min-h-0 items-center border-0 bg-visit-card-chip-fill px-2 py-2.5 shadow-none',
-    variant === 'nested' ? 'rounded-md' : 'rounded-xl'
-  );
-}
+const visitCardChipClass =
+  'flex min-h-0 items-center border-0 bg-visit-card-chip-fill px-2 py-2.5 shadow-none rounded-xl';
 
-function visitCardChipStaticClassForVariant(variant: 'standalone' | 'nested') {
-  return cn(
-    visitCardChipClassForVariant(variant),
-    'pointer-events-none min-w-0 w-full gap-1 text-start text-sm leading-4 text-text-primary'
-  );
-}
+const visitCardChipStaticClass = cn(
+  visitCardChipClass,
+  'pointer-events-none min-w-0 w-full gap-1 text-start text-sm leading-4 text-text-primary'
+);
 
 const visitCardDateTextClass =
   "min-w-0 flex-1 whitespace-normal text-start font-['Tajawal',sans-serif] text-base font-normal leading-6 text-[#0A0A0A] [leading-trim:both] [text-edge:cap]";
@@ -71,15 +66,12 @@ const VISIT_BODY_STATIC_STYLE = {
 
 const STANDALONE_VISIT_BODY_ANIMATE = {
   borderWidth: 0,
-  borderRadius: 24,
   paddingInline: 16,
   paddingTop: 16,
   paddingBottom: 0
 } as const;
 
 const NESTED_VISIT_BODY_ANIMATE = {
-  borderWidth: 1,
-  borderRadius: 14,
   paddingInline: 10,
   paddingTop: 10,
   paddingBottom: 10
@@ -140,13 +132,13 @@ export function SidebarCardFooter(props: SidebarCardFooterProps) {
         className="flex min-w-0 flex-wrap items-baseline gap-x-0.5 gap-y-0.5 text-base font-medium leading-6 tabular-nums"
         dir="ltr"
       >
-        <span translate="no" className="text-success">
+        <span translate="no" className="text-text-primary">
           {formatCurrency(total)}
         </span>
         <span className="font-normal text-text-secondary" aria-hidden="true">
           /
         </span>
-        <span translate="no" className="text-text-primary">
+        <span translate="no" className="text-success">
           {formatCurrencyAmountOnly(paid)}
         </span>
       </div>
@@ -249,13 +241,9 @@ interface SidebarVisitCardSummaryProps {
   sidebarVisitCard: ReturnType<typeof useSidebarVisitCard>;
   t: TFunction;
   visit: VisitResponse;
-  variant: 'standalone' | 'nested';
 }
 
 function SidebarVisitCardSummary(props: SidebarVisitCardSummaryProps) {
-  const chipClass = visitCardChipClassForVariant(props.variant);
-  const chipStaticClass = visitCardChipStaticClassForVariant(props.variant);
-
   return (
     <div className="grid grid-cols-2 gap-1">
       <BranchPickerPopover
@@ -266,7 +254,7 @@ function SidebarVisitCardSummary(props: SidebarVisitCardSummaryProps) {
         onOpenChange={props.sidebarVisitCard.setIsBranchPopoverOpen}
         onSelect={props.sidebarVisitCard.handleBranchSelect}
         t={props.t}
-        triggerClassName={chipClass}
+        triggerClassName={visitCardChipClass}
       />
       <DentistPickerPopover
         visit={props.visit}
@@ -276,11 +264,11 @@ function SidebarVisitCardSummary(props: SidebarVisitCardSummaryProps) {
         onOpenChange={props.sidebarVisitCard.setIsDentistPopoverOpen}
         onSelect={props.sidebarVisitCard.handleDentistSelect}
         t={props.t}
-        triggerClassName={chipClass}
+        triggerClassName={visitCardChipClass}
       />
       {props.showVisitSummary ? (
         <div className="contents">
-          <div className={chipStaticClass}>
+          <div className={visitCardChipStaticClass}>
             <ToothIcon
               size={16}
               weight="duotone"
@@ -300,7 +288,7 @@ function SidebarVisitCardSummary(props: SidebarVisitCardSummaryProps) {
               </span>
             </span>
           </div>
-          <div className={chipStaticClass}>
+          <div className={visitCardChipStaticClass}>
             <FirstAidKitIcon
               size={16}
               weight="duotone"
@@ -371,44 +359,67 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
   const cardDir = i18n.dir() as 'rtl' | 'ltr';
   const visitBodyLayoutId = `visit-card-body-${visit.id}`;
   const standaloneCardStateClass = isSelected ? 'ring-1 ring-primary/10' : '';
-  const nestedCardStateClass = isSelected ? 'ring-1 ring-primary/10' : '';
+  const nestedCardStateClass = isSelected
+    ? 'border-[color:color-mix(in_srgb,var(--primary)_75%,var(--border-default))]'
+    : '';
   const visitBodyAnimate =
     variant === 'nested'
       ? NESTED_VISIT_BODY_ANIMATE
       : STANDALONE_VISIT_BODY_ANIMATE;
+  const isNested = variant === 'nested';
   const systemReducedMotion = useReducedMotion();
-  const visitMorphTransition = systemReducedMotion
-    ? { duration: 0 }
-    : {
-        ...VISIT_BODY_STYLE_TRANSITION,
-        layout: {
-          duration: VISIT_CARD_MORPH_DURATION_SECONDS,
-          ease: [0.16, 1, 0.3, 1] as const
-        }
-      };
+  const visitMorphTransition =
+    systemReducedMotion || isNested
+      ? { duration: 0 }
+      : {
+          ...VISIT_BODY_STYLE_TRANSITION,
+          layout: {
+            duration: VISIT_CARD_MORPH_DURATION_SECONDS,
+            ease: [0.16, 1, 0.3, 1] as const
+          }
+        };
   const outerShellTransition = visitMorphTransition;
+  const { bindPress } = useMouseImmediatePress();
+  const canHandleVisitCardImmediatePress = useCallback(
+    (event: React.PointerEvent<Element>) => {
+      const t = event.target;
+      if (!(t instanceof Element)) return true;
+      const interactive = t.closest(
+        'button, a[href], input, select, textarea'
+      );
+      if (!interactive) return true;
+      return !event.currentTarget.contains(interactive);
+    },
+    []
+  );
+  const selectPress = useMemo(
+    () =>
+      bindPress(
+        () => props.onSelect(),
+        canHandleVisitCardImmediatePress
+      ),
+    [bindPress, props.onSelect, canHandleVisitCardImmediatePress]
+  );
   const outerShellAnimate =
     variant === 'standalone'
       ? {
           borderWidth: 1,
-          borderRadius: 24,
           borderColor: isSelected
             ? SELECTED_STANDALONE_BORDER_COLOR
             : 'var(--border-default)'
         }
-      : {
-          borderWidth: 0,
-          borderRadius: 16,
-          borderColor: 'red'
-        };
+      : undefined;
 
   return (
     <motion.div
-      layout
+      layout={!isNested}
       dir={cardDir}
       role="button"
       tabIndex={0}
-      onClick={props.onSelect}
+      onPointerDown={selectPress.onPointerDown}
+      onPointerUp={selectPress.onPointerUp}
+      onPointerCancel={selectPress.onPointerCancel}
+      onClick={selectPress.onClick}
       onMouseEnter={props.onPrefetchInvoice}
       onKeyDown={(event) => {
         if (event.key === 'Enter' || event.key === ' ') {
@@ -420,24 +431,30 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
       animate={outerShellAnimate}
       transition={outerShellTransition}
       className={cn(
-        'group relative w-full border-solid bg-background-base text-start shadow-none',
+        'group relative w-full rounded-2xl border-solid bg-background-base text-start shadow-none',
         variant === 'standalone' && 'cursor-pointer overflow-hidden',
         variant === 'standalone' && standaloneCardStateClass,
-        variant === 'nested' && 'cursor-pointer overflow-hidden text-start',
+        variant === 'nested' &&
+          'cursor-pointer overflow-hidden border border-border-default text-start',
         variant === 'nested' && nestedCardStateClass
       )}
     >
       <div className={cn('flex flex-col', variant === 'standalone' && 'gap-2')}>
         <motion.div
-          layout
-          layoutId={visitBodyLayoutId}
+          layout={!isNested}
+          layoutId={isNested ? undefined : visitBodyLayoutId}
           initial={false}
           animate={visitBodyAnimate}
           transition={visitMorphTransition}
           className="flex flex-col gap-2 bg-background-base shadow-none"
-          style={VISIT_BODY_STATIC_STYLE}
+          style={isNested ? undefined : VISIT_BODY_STATIC_STYLE}
         >
-          <motion.div layout transition={VISIT_BODY_LAYOUT_TRANSITION}>
+          <motion.div
+            layout={!isNested}
+            transition={
+              isNested ? { duration: 0 } : VISIT_BODY_LAYOUT_TRANSITION
+            }
+          >
             <SidebarVisitCardHeader
               deleteTooltip={props.t('common.delete')}
               locale={props.locale}
@@ -447,7 +464,12 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
               visit={visit}
             />
           </motion.div>
-          <motion.div layout transition={VISIT_BODY_LAYOUT_TRANSITION}>
+          <motion.div
+            layout={!isNested}
+            transition={
+              isNested ? { duration: 0 } : VISIT_BODY_LAYOUT_TRANSITION
+            }
+          >
             <SidebarVisitCardSummary
               dentists={props.dentists}
               branches={props.branches}
@@ -455,7 +477,6 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
               sidebarVisitCard={sidebarVisitCard}
               t={props.t}
               visit={visit}
-              variant={variant}
             />
           </motion.div>
         </motion.div>

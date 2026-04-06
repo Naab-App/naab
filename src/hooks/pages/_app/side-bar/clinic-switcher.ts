@@ -25,6 +25,7 @@ export function useClinicSwitcher() {
     : { duration: 0.3, ease: [0.4, 0, 0.2, 1] as const };
 
   const handleSwitchClinic = () => {
+    prefetchRoute('/select-clinic');
     navigate({ to: '/select-clinic' });
   };
 

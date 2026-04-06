@@ -202,7 +202,7 @@ const VisitCardShell = forwardRef<
 
   return (
     <motion.div
-      layout
+      layout={variant === 'standalone'}
       initial={false}
       transition={VISIT_LAYOUT_TRANSITION}
       ref={setVisitRef}
@@ -684,9 +684,8 @@ function VisitsListContentComponent(props: VisitsListContentProps) {
             return (
               <motion.div
                 key={item.renderId}
-                layout
                 initial={false}
-                transition={VISIT_LAYOUT_TRANSITION}
+                transition={{ duration: 0 }}
                 className="w-full"
               >
                 <SidebarTreatmentPlanCard
@@ -695,6 +694,7 @@ function VisitsListContentComponent(props: VisitsListContentProps) {
                   totalPrice={item.totalPrice}
                   invoicePaidAmount={item.invoicePaidAmount}
                   canPayInvoice={canPayInvoice}
+                  treatmentPlanId={item.plan.id}
                   invoiceId={item.invoiceId}
                   invoiceStatus={item.invoiceStatus}
                   canDelete={
@@ -718,13 +718,15 @@ function VisitsListContentComponent(props: VisitsListContentProps) {
                   onPayInvoice={async () => {
                     await handlePayTreatmentPlanInvoice(
                       item.invoiceId,
-                      item.invoiceStatus
+                      item.invoiceStatus,
+                      item.plan.id
                     );
                   }}
                   onPrefetchInvoice={() => {
                     prefetchTreatmentPlanInvoice(
                       item.invoiceId,
-                      item.invoiceStatus
+                      item.invoiceStatus,
+                      item.plan.id
                     );
                   }}
                   shouldAnimateEntrance={item.shouldAnimateEntrance}

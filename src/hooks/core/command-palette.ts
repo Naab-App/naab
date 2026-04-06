@@ -252,6 +252,12 @@ export function useCommandPalette() {
 
   const navigateToPatient = useCallback(
     (patientId: string) => {
+      void router
+        .preloadRoute({
+        to: '/patients/$patientId',
+        params: { patientId }
+        })
+        .catch(() => undefined);
       close();
       router.navigate({
         to: '/patients/$patientId',
@@ -263,6 +269,12 @@ export function useCommandPalette() {
 
   const navigateToStaffMember = useCallback(
     (memberId: string) => {
+      void router
+        .preloadRoute({
+        to: '/staff',
+        search: { memberId }
+        })
+        .catch(() => undefined);
       close();
       router.navigate({
         to: '/staff',
@@ -468,6 +480,12 @@ export function useCommandPalette() {
   const allSettingsItems = useMemo<CommandPaletteItem[]>(
     () =>
       buildSettingsItems((tab) => {
+        void router
+          .preloadRoute({
+          to: '/settings',
+          search: { tab }
+          })
+          .catch(() => undefined);
         close();
         router.navigate({
           to: '/settings',
@@ -485,6 +503,12 @@ export function useCommandPalette() {
   const allSalesItems = useMemo<CommandPaletteItem[]>(
     () =>
       buildSalesItems((tab) => {
+        void router
+          .preloadRoute({
+          to: '/sales',
+          search: { tab }
+          })
+          .catch(() => undefined);
         close();
         router.navigate({
           to: '/sales',
@@ -527,6 +551,13 @@ export function useCommandPalette() {
     return buildPatientTabsItems({
       patientId: currentLevel.patientId,
       onSelectTab: (tab) => {
+        void router
+          .preloadRoute({
+            to: '/patients/$patientId',
+            params: { patientId: currentLevel.patientId },
+            search: { tab }
+          })
+          .catch(() => undefined);
         close();
         router.navigate({
           to: '/patients/$patientId',
@@ -879,6 +910,7 @@ export function useCommandPalette() {
       }
 
       if (!item.to) return;
+      void router.preloadRoute({ to: item.to }).catch(() => undefined);
       close();
       router.navigate({ to: item.to });
     },

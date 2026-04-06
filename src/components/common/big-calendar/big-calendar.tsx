@@ -6,7 +6,6 @@ import type {
 } from '@/@types/common/big-calendar';
 import {
   DndContext,
-  DragOverlay,
   MouseSensor,
   TouchSensor,
   useSensor,
@@ -17,13 +16,13 @@ import { useNavigate } from '@tanstack/react-router';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { CalendarContext } from '@/components/common/big-calendar/calendar-context';
+import { CalendarDragOverlay } from '@/components/common/big-calendar/calendar-drag-overlay';
 import { MIN_BADGE_HEIGHT_PX } from '@/components/common/big-calendar/dnd/draggable-event-badge';
 import { DragMoveMonitor } from '@/components/common/big-calendar/drag-move-monitor';
 import {
   CalendarHeader,
   type CalendarHeaderProps
 } from '@/components/common/big-calendar/header/calendar-header';
-import { MonthEventBadge } from '@/components/common/big-calendar/shared/month-event-badge';
 import { CalendarDoctorView } from '@/components/common/big-calendar/views/doctor-view/calendar-doctor-view';
 import { CalendarMonthView } from '@/components/common/big-calendar/views/month-view/calendar-month-view';
 import { CalendarRangeView } from '@/components/common/big-calendar/views/range-view/calendar-range-view';
@@ -53,8 +52,6 @@ import {
   filterEventsByView
 } from '@/utils/common/big-calendar';
 import { cn } from '@/utils/common/cn';
-
-const DRAG_OVERLAY_Z_INDEX = 19;
 
 function BigCalendarComponent(props: BigCalendarProps) {
   const { t } = useTranslation();
@@ -409,6 +406,17 @@ function BigCalendarComponent(props: BigCalendarProps) {
 
   const contextValue = useMemo(
     () => ({
+      dragOverlay:
+        dragHandlers.activeEvent !== null &&
+        dragHandlers.draggedOverlaySize.height > 0
+          ? {
+              event: dragHandlers.activeEvent,
+              baseWidth: dragHandlers.draggedOverlaySize.width,
+              baseHeight: dragHandlers.draggedOverlaySize.height,
+              previewWidth: dragHandlers.draggedOverlayPreviewWidth,
+              previewHeight: dragHandlers.draggedOverlayPreviewHeight
+            }
+          : null,
       pixelsPerHour: dragHandlers.pixelsPerHour,
       view: calendarState.view,
       setView: calendarState.setView,
@@ -483,6 +491,11 @@ function BigCalendarComponent(props: BigCalendarProps) {
       setOptimisticPatientArrival
     }),
     [
+      dragHandlers.activeEvent,
+      dragHandlers.draggedOverlayPreviewHeight,
+      dragHandlers.draggedOverlayPreviewWidth,
+      dragHandlers.draggedOverlaySize.height,
+      dragHandlers.draggedOverlaySize.width,
       dragHandlers.pixelsPerHour,
       calendarState.view,
       calendarState.setView,
@@ -506,10 +519,6 @@ function BigCalendarComponent(props: BigCalendarProps) {
       calendarState.goToPrevious,
       calendarState.goToNext,
       dragHandlers.activeEventId,
-      dragHandlers.activeEvent,
-      dragHandlers.draggedOverlaySize.height,
-      dragHandlers.draggedOverlayPreviewHeight,
-      dragHandlers.draggedOverlayPreviewWidth,
       dragHandlers.sessionOverlapOrderByEventId,
       props.disableDragDrop,
       handleInternalEventPress,
@@ -589,7 +598,10 @@ function BigCalendarComponent(props: BigCalendarProps) {
           onClick={handleRootClick}
           onWheel={handleCalendarZoomWheel}
         >
-          <div ref={headerRef} className="min-w-0 shrink-0 overflow-x-hidden">
+          <div
+            ref={headerRef}
+            className="relative z-40 min-w-0 shrink-0 overflow-x-hidden"
+          >
             <CalendarHeader {...calendarHeaderProps} />
           </div>
           <div
@@ -622,30 +634,10 @@ function BigCalendarComponent(props: BigCalendarProps) {
               </>
             )}
           </div>
-          <DragOverlay dropAnimation={null} zIndex={DRAG_OVERLAY_Z_INDEX}>
-            {dragHandlers.activeEvent &&
-            dragHandlers.draggedOverlaySize.height > 0 ? (
-              <div
-                style={{
-                  width:
-                    (dragHandlers.draggedOverlayPreviewWidth ??
-                      dragHandlers.draggedOverlaySize.width) > 0
-                      ? (dragHandlers.draggedOverlayPreviewWidth ??
-                        dragHandlers.draggedOverlaySize.width)
-                      : undefined,
-                  height: Math.max(
-                    dragHandlers.draggedOverlayPreviewHeight ??
-                      dragHandlers.draggedOverlaySize.height,
-                    MIN_BADGE_HEIGHT_PX
-                  ),
-                  minHeight: MIN_BADGE_HEIGHT_PX,
-                  filter: 'drop-shadow(0 8px 16px rgba(0, 0, 0, 0.12))'
-                }}
-              >
-                <MonthEventBadge event={dragHandlers.activeEvent} />
-              </div>
-            ) : null}
-          </DragOverlay>
+          {(calendarState.view !== 'doctor' ||
+            (calendarState.doctors?.length ?? 0) === 0) && (
+            <CalendarDragOverlay />
+          )}
           <DragMoveMonitor
             onPreviewDeltaChange={dragHandlers.handlePreviewDeltaChange}
             calculateSnappedMinutes={dragHandlers.calculateSnappedMinutes}

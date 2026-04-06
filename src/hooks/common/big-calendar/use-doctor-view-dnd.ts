@@ -46,7 +46,6 @@ export function useDoctorViewDnd(props: UseDoctorViewDndOptions) {
   const [resizeTopDeltaMinutes, setResizeTopDeltaMinutes] = useState(0);
 
   const snappedDeltaMinutesRef = useRef(0);
-  const dragDeltaYRef = useRef(0);
   const hasDragConflictRef = useRef(false);
   const dragOverDoctorIdRef = useRef<string | null>(null);
   const lastPointerXRef = useRef<number | null>(null);
@@ -206,7 +205,6 @@ export function useDoctorViewDnd(props: UseDoctorViewDndOptions) {
             pointerRatioWithinColumn: initialLocation.pointerRatioWithinColumn
           });
           snappedDeltaMinutesRef.current = 0;
-          dragDeltaYRef.current = 0;
           hasDragConflictRef.current = false;
           dragOverDoctorIdRef.current =
             initialLocation.doctorId ?? calendarEvent.dentistId ?? null;
@@ -267,7 +265,6 @@ export function useDoctorViewDnd(props: UseDoctorViewDndOptions) {
         }
         hasDragConflictRef.current = false;
         snappedDeltaMinutesRef.current = snapped;
-        dragDeltaYRef.current = event.delta.y;
         setMovePreview((previous) =>
           previous.snappedDeltaMinutes === snapped &&
           previous.dragOverDoctorId === dragOverDoctorIdRef.current &&
@@ -356,7 +353,6 @@ export function useDoctorViewDnd(props: UseDoctorViewDndOptions) {
         pointerRatioWithinColumn: null
       });
       snappedDeltaMinutesRef.current = 0;
-      dragDeltaYRef.current = 0;
       hasDragConflictRef.current = false;
       dragOverDoctorIdRef.current = null;
       setResizingEventId(null);
@@ -423,7 +419,6 @@ export function useDoctorViewDnd(props: UseDoctorViewDndOptions) {
     resizingTopEventId,
     resizeTopDeltaMinutes,
     snappedDeltaMinutesRef,
-    dragDeltaYRef,
     hasDragConflictRef,
     dragOverDoctorIdRef,
     isDraggingRef

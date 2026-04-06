@@ -40,7 +40,6 @@ interface DoctorViewColumnsGridProps {
   resizingTopEventId: CalendarEvent['id'] | null;
   resizeTopDeltaMinutes: number;
   snappedDeltaMinutesRef: RefObject<number>;
-  dragDeltaYRef?: RefObject<number>;
   hasDragConflictRef: RefObject<boolean>;
   dragOverDoctorIdRef: RefObject<string | null>;
   sessionOverlapOrderByEventId?: ReadonlyMap<CalendarEvent['id'], number>;
@@ -162,7 +161,6 @@ export function DoctorViewColumnsGrid(props: DoctorViewColumnsGridProps) {
         columnOffsetMultiplier={props.columnOffsetMultiplier}
         dragOverDoctorIdRef={props.dragOverDoctorIdRef}
         snappedDeltaMinutesRef={props.snappedDeltaMinutesRef}
-        dragDeltaYRef={props.dragDeltaYRef}
         hasDragConflictRef={props.hasDragConflictRef}
         segmentsByDoctorId={props.segmentsByDoctorId}
         sessionOverlapOrderByEventId={props.sessionOverlapOrderByEventId}

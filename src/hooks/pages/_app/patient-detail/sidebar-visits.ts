@@ -127,6 +127,44 @@ function createFallbackTreatmentPlan(
   };
 }
 
+function getTreatmentPlanSidebarTotalPrice(
+  plan: TreatmentPlanListItem,
+  diagramVisits: VisitResponse[]
+): number {
+  const invoiceTotal =
+    plan.invoice?.totalAmount != null
+      ? parseNumeric(plan.invoice.totalAmount)
+      : null;
+
+  if (invoiceTotal != null && invoiceTotal > 0) {
+    return invoiceTotal;
+  }
+
+  const visitIds = new Set(diagramVisits.map((v) => v.id));
+  const sumFromPlanApi = plan.visits.reduce((sum, row) => {
+    if (!visitIds.has(row.id)) {
+      return sum;
+    }
+
+    return sum + parseNumeric(row.totalPrice);
+  }, 0);
+
+  if (sumFromPlanApi > 0) {
+    return sumFromPlanApi;
+  }
+
+  const sumFromDiagramVisits = diagramVisits.reduce(
+    (sum, v) => sum + parseNumeric(v.totalPrice),
+    0
+  );
+
+  if (sumFromDiagramVisits > 0) {
+    return sumFromDiagramVisits;
+  }
+
+  return invoiceTotal ?? 0;
+}
+
 function replaceTreatmentPlanId(
   ids: Set<string>,
   currentId: string,
@@ -344,6 +382,41 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
     [queryClient]
   );
 
+  const prefetchTreatmentPlanInvoice = useCallback(
+    (
+      invoiceId?: string | null,
+      invoiceStatus?: string | null,
+      treatmentPlanId?: string | null
+    ) => {
+      if (
+        invoiceId &&
+        invoiceStatus !== 'paid' &&
+        invoiceStatus !== 'cancelled'
+      ) {
+        prefetchInvoiceById(invoiceId, invoiceStatus);
+
+        return;
+      }
+
+      if (
+        invoiceStatus === 'paid' ||
+        invoiceStatus === 'cancelled'
+      ) {
+        return;
+      }
+
+      if (
+        treatmentPlanId &&
+        !treatmentPlanId.startsWith('temp-treatment-plan-')
+      ) {
+        void queryClient.prefetchQuery(
+          api.treatmentPlans.queryOptions.detail(treatmentPlanId)
+        );
+      }
+    },
+    [prefetchInvoiceById, queryClient]
+  );
+
   const handlePayInvoiceById = useCallback(
     async (invoiceId?: string | null, invoiceStatus?: string | null) => {
       if (!canPayInvoice) return;
@@ -370,6 +443,45 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
       }
     },
     [canPayInvoice, openDialog, queryClient]
+  );
+
+  const handlePayTreatmentPlanInvoice = useCallback(
+    async (
+      invoiceId: string | null,
+      invoiceStatus: string | null,
+      treatmentPlanId: string
+    ) => {
+      let resolvedInvoiceId = invoiceId;
+      let resolvedStatus = invoiceStatus;
+
+      if (
+        !resolvedInvoiceId &&
+        treatmentPlanId &&
+        !treatmentPlanId.startsWith('temp-treatment-plan-')
+      ) {
+        try {
+          const plan = await queryClient.fetchQuery({
+            ...api.treatmentPlans.queryOptions.detail(treatmentPlanId),
+            staleTime: 0
+          });
+          resolvedInvoiceId = plan.invoice?.id ?? null;
+          resolvedStatus = plan.invoice?.status ?? null;
+        } catch (error) {
+          toast.error(getApiErrorMessage(error));
+
+          return;
+        }
+      }
+
+      if (!resolvedInvoiceId) {
+        toast.error(t('errors.default'));
+
+        return;
+      }
+
+      await handlePayInvoiceById(resolvedInvoiceId, resolvedStatus);
+    },
+    [handlePayInvoiceById, queryClient, t]
   );
 
   const prefetchInvoice = useCallback(
@@ -520,7 +632,8 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
         const createdPlan = await createTreatmentPlanMutation.mutateAsync({
           patientId: baseVisit.patientId,
           title: optimisticTitle,
-          baseVisitId: visitId
+          baseVisitId: visitId,
+          clientTempId: tempTreatmentPlanId
         });
 
         setOptimisticTreatmentPlans((prev) =>
@@ -735,13 +848,10 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
           shouldAnimateEntrance: false,
           entranceShellMinHeightPx: undefined,
           visits: sortedPlanVisits,
-          totalPrice:
-            resolvedPlan.invoice?.totalAmount != null
-              ? parseNumeric(resolvedPlan.invoice.totalAmount)
-              : sortedPlanVisits.reduce(
-                  (sum, currentVisit) => sum + currentVisit.totalPrice,
-                  0
-                ),
+          totalPrice: getTreatmentPlanSidebarTotalPrice(
+            resolvedPlan,
+            sortedPlanVisits
+          ),
           invoiceId: resolvedPlan.invoice?.id ?? null,
           invoiceStatus: resolvedPlan.invoice?.status ?? null,
           invoicePaidAmount:
@@ -863,9 +973,9 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
     isMobileSidebarOpen,
     setIsMobileSidebarOpen,
     handlePayInvoice,
-    handlePayTreatmentPlanInvoice: handlePayInvoiceById,
+    handlePayTreatmentPlanInvoice,
     prefetchInvoice,
-    prefetchTreatmentPlanInvoice: prefetchInvoiceById,
+    prefetchTreatmentPlanInvoice,
     handleGoToCalendar,
     handleGoToPatientInformation,
     sortedVisits,

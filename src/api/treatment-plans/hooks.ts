@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { QueryClient } from '@tanstack/react-query';
 import type { MutationCallbacks } from '../common/types';
 import {
   type TreatmentPlanCascadeOptimisticSnapshot,
@@ -9,105 +8,28 @@ import {
 import { invoicesKeys } from '../invoices/keys';
 import { visitsKeys } from '../visits/keys';
 import type { VisitListResponse } from '../visits/types';
+import {
+  type CreateTreatmentPlanMutationVariables,
+  type TreatmentPlanOptimisticContext,
+  onErrorTreatmentPlan,
+  onMutateCreateTreatmentPlan,
+  onMutateUpdateTreatmentPlan,
+  setCreatedTreatmentPlanFromResponse,
+  setUpdatedTreatmentPlanFromResponse
+} from './cache-utils';
 import { keys } from './keys';
 import { functions } from './requests';
 import type {
-  CreateTreatmentPlanRequest,
   CreateTreatmentPlanResponse,
   GetTreatmentPlansQueryParams,
-  TreatmentPlanResponse,
-  TreatmentPlansListResponse,
   TreatmentPlansQueryOptions,
   UpdateTreatmentPlanRequest,
   UpdateTreatmentPlanResponse
 } from './types';
 
-function matchesTreatmentPlanFilters(
-  plan: TreatmentPlanResponse,
-  filters?: GetTreatmentPlansQueryParams
-): boolean {
-  if (!filters) {
-    return true;
-  }
-
-  if (filters.patientId && filters.patientId !== plan.patientId) {
-    return false;
-  }
-
-  if (filters.search) {
-    const searchTerm = filters.search.trim().toLowerCase();
-    if (
-      searchTerm.length > 0 &&
-      !plan.title.toLowerCase().includes(searchTerm)
-    ) {
-      return false;
-    }
-  }
-
-  return true;
-}
-
 export type DeleteTreatmentPlanOptimisticContext = {
   previousVisitLists: [readonly unknown[], VisitListResponse | undefined][];
 } & TreatmentPlanCascadeOptimisticSnapshot;
-
-function sortTreatmentPlans(
-  items: TreatmentPlanResponse[],
-  filters?: GetTreatmentPlansQueryParams
-): TreatmentPlanResponse[] {
-  const sortBy = filters?.sortBy ?? 'createdAt';
-  const sortOrder = filters?.sortOrder ?? 'desc';
-  const sorted = [...items].sort((a, b) => {
-    if (sortBy === 'title') {
-      return a.title.localeCompare(b.title);
-    }
-
-    return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
-  });
-
-  return sortOrder === 'asc' ? sorted : sorted.reverse();
-}
-
-function syncTreatmentPlanLists(
-  queryClient: QueryClient,
-  plan: TreatmentPlanResponse
-): void {
-  const listQueries = queryClient.getQueriesData<TreatmentPlansListResponse>({
-    queryKey: keys.lists()
-  });
-
-  for (const [queryKey, existingData] of listQueries) {
-    if (!existingData) {
-      continue;
-    }
-
-    const filters = (queryKey as readonly unknown[])[2] as
-      | GetTreatmentPlansQueryParams
-      | undefined;
-    const shouldInclude = matchesTreatmentPlanFilters(plan, filters);
-    const alreadyExists = existingData.data.some((item) => item.id === plan.id);
-    const data = existingData.data.filter((item) => item.id !== plan.id);
-
-    const nextData = shouldInclude
-      ? sortTreatmentPlans([...data, plan], filters)
-      : data;
-    const totalDelta =
-      shouldInclude && !alreadyExists
-        ? 1
-        : !shouldInclude && alreadyExists
-          ? -1
-          : 0;
-
-    queryClient.setQueryData<TreatmentPlansListResponse>(queryKey, {
-      ...existingData,
-      data: nextData,
-      meta: {
-        ...existingData.meta,
-        total: Math.max(0, existingData.meta.total + totalDelta)
-      }
-    });
-  }
-}
 
 export const hooks = {
   useGetTreatmentPlans: (
@@ -140,8 +62,8 @@ export const hooks = {
   useCreateTreatmentPlan: (
     options?: MutationCallbacks<
       CreateTreatmentPlanResponse,
-      CreateTreatmentPlanRequest,
-      void
+      CreateTreatmentPlanMutationVariables,
+      TreatmentPlanOptimisticContext
     >
   ) => {
     const queryClient = useQueryClient();
@@ -149,17 +71,23 @@ export const hooks = {
     return useMutation<
       CreateTreatmentPlanResponse,
       Error,
-      CreateTreatmentPlanRequest,
-      void
+      CreateTreatmentPlanMutationVariables,
+      TreatmentPlanOptimisticContext
     >({
       mutationKey: keys.create,
-      mutationFn: functions.createTreatmentPlan,
+      mutationFn: ({ clientTempId: _clientTempId, ...body }) =>
+        functions.createTreatmentPlan(body),
       onMutate: async (variables) => {
+        const context = await onMutateCreateTreatmentPlan(
+          queryClient,
+          variables
+        );
         await options?.onMutate?.(variables);
 
-        return undefined;
+        return context;
       },
       onError: (error, variables, context) => {
+        onErrorTreatmentPlan(queryClient, undefined, context);
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
@@ -167,11 +95,7 @@ export const hooks = {
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
-        queryClient.setQueryData<TreatmentPlanResponse>(
-          keys.detail(data.id),
-          data
-        );
-        syncTreatmentPlanLists(queryClient, data);
+        setCreatedTreatmentPlanFromResponse(queryClient, data, context);
         queryClient.invalidateQueries({ queryKey: visitsKeys.all });
         queryClient.invalidateQueries({ queryKey: invoicesKeys.all });
         options?.onSuccess?.(data, variables, context);
@@ -183,7 +107,7 @@ export const hooks = {
     options?: MutationCallbacks<
       UpdateTreatmentPlanResponse,
       { treatmentPlanId: string; body: UpdateTreatmentPlanRequest },
-      void
+      TreatmentPlanOptimisticContext
     >
   ) => {
     const queryClient = useQueryClient();
@@ -192,17 +116,23 @@ export const hooks = {
       UpdateTreatmentPlanResponse,
       Error,
       { treatmentPlanId: string; body: UpdateTreatmentPlanRequest },
-      void
+      TreatmentPlanOptimisticContext
     >({
       mutationKey: keys.update,
       mutationFn: ({ treatmentPlanId, body }) =>
         functions.updateTreatmentPlan(treatmentPlanId, body),
       onMutate: async (variables) => {
+        const context = await onMutateUpdateTreatmentPlan(
+          queryClient,
+          variables.treatmentPlanId,
+          variables.body
+        );
         await options?.onMutate?.(variables);
 
-        return undefined;
+        return context;
       },
       onError: (error, variables, context) => {
+        onErrorTreatmentPlan(queryClient, variables.treatmentPlanId, context);
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
@@ -213,11 +143,7 @@ export const hooks = {
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
-        queryClient.setQueryData<TreatmentPlanResponse>(
-          keys.detail(variables.treatmentPlanId),
-          data
-        );
-        syncTreatmentPlanLists(queryClient, data);
+        setUpdatedTreatmentPlanFromResponse(queryClient, data);
         options?.onSuccess?.(data, variables, context);
       }
     });

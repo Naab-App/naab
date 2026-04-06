@@ -634,13 +634,12 @@ export function useReservationsCalendar() {
     [paymentDialog, queryClient]
   );
 
-  const visitsInViewLabel = useMemo(
-    () =>
-      t('bigCalendar.visitsInView', {
-        count: visitsInSelectedTimelineCount
-      }),
-    [t, visitsInSelectedTimelineCount]
-  );
+  const visitsInViewLabel =
+    visitsInSelectedTimelineCount === 1
+      ? t('bigCalendar.visitsInView_one')
+      : t('bigCalendar.visitsInView_other', {
+          count: visitsInSelectedTimelineCount
+        });
 
   return {
     events,

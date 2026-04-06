@@ -164,7 +164,10 @@ export const hooks = {
           queryClient,
           variables.patientId,
           variables.visitId,
-          error
+          error,
+          undefined,
+          false,
+          true
         );
         options?.onSettled?.(data, error, variables, context);
       },

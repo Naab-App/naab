@@ -6,9 +6,6 @@ import { TruncateText } from '@/components/common/truncate-text';
 import { cn } from '@/utils/common/cn';
 import { formatCurrency } from '@/utils/common/currency';
 
-const CLICK_MOVE_THRESHOLD_PX = 5;
-const TOUCH_CLICK_MAX_DURATION_MS = 180;
-
 export interface DraggableTreatment {
   id: string;
   name: string;
@@ -59,13 +56,6 @@ const DraggableTreatmentCardInner = forwardRef<
   const isEdited =
     overriddenPrice !== undefined && overriddenPrice !== treatment.price;
   const wasDraggingRef = useRef(false);
-  const pointerDownPosRef = useRef<{
-    x: number;
-    y: number;
-    button: number;
-    pointerType: string;
-    startedAt: number;
-  } | null>(null);
 
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: `treatment-${treatment.id}`,
@@ -93,16 +83,8 @@ const DraggableTreatmentCardInner = forwardRef<
   const handlePointerDown = useCallback(
     (e: React.PointerEvent) => {
       if (isInteractionDisabled) return;
-      if (document.querySelector('[data-dms-dialog-open="true"]')) return;
 
       wasDraggingRef.current = false;
-      pointerDownPosRef.current = {
-        x: e.clientX,
-        y: e.clientY,
-        button: e.button,
-        pointerType: e.pointerType,
-        startedAt: Date.now()
-      };
       if (e.button === 0) {
         listeners?.onPointerDown?.(e);
       }
@@ -110,38 +92,15 @@ const DraggableTreatmentCardInner = forwardRef<
     [isInteractionDisabled, listeners]
   );
 
-  const handlePointerUp = useCallback(
-    (e: React.PointerEvent) => {
+  const handleClick = useCallback(
+    (event: React.MouseEvent) => {
       if (isInteractionDisabled) return;
-      const startPos = pointerDownPosRef.current;
-      if (!startPos) return;
-
-      const movedDistance = Math.sqrt(
-        Math.pow(e.clientX - startPos.x, 2) +
-          Math.pow(e.clientY - startPos.y, 2)
-      );
-      const pressDurationMs = Date.now() - startPos.startedAt;
-      const isTouchTapIntent =
-        startPos.pointerType !== 'touch' ||
-        pressDurationMs <= TOUCH_CLICK_MAX_DURATION_MS;
-
-      if (
-        startPos.button === 0 &&
-        !wasDraggingRef.current &&
-        movedDistance < CLICK_MOVE_THRESHOLD_PX &&
-        isTouchTapIntent &&
-        onClickCard
-      ) {
-        onClickCard();
-      }
-      pointerDownPosRef.current = null;
+      if (event.button !== 0) return;
+      if (wasDraggingRef.current) return;
+      onClickCard?.();
     },
     [isInteractionDisabled, onClickCard]
   );
-
-  const handlePointerCancel = useCallback(() => {
-    pointerDownPosRef.current = null;
-  }, []);
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
@@ -177,8 +136,7 @@ const DraggableTreatmentCardInner = forwardRef<
       {...listeners}
       style={mergedStyle}
       onPointerDown={handlePointerDown}
-      onPointerUp={handlePointerUp}
-      onPointerCancel={handlePointerCancel}
+      onClick={handleClick}
       onKeyDown={handleKeyDown}
       className={cn(
         layout === 'figma-row'

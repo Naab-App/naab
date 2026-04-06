@@ -51,8 +51,9 @@ export function AppHeader() {
   const notificationsClose = useNotificationsStore((state) => state.close);
 
   const handleSettings = useCallback(() => {
+    prefetchRoute('/settings');
     navigate({ to: '/settings' });
-  }, [navigate]);
+  }, [navigate, prefetchRoute]);
 
   const performSignOut = useCallback(() => {
     setLoggingOutGlobal(true);
@@ -74,8 +75,11 @@ export function AppHeader() {
 
   const openFn = useDialogsStore((state) => state.open);
   const handleSwitchClinic = useCallback(
-    () => navigate({ to: '/select-clinic' }),
-    [navigate]
+    () => {
+      prefetchRoute('/select-clinic');
+      navigate({ to: '/select-clinic' });
+    },
+    [navigate, prefetchRoute]
   );
   const openMobileSidebar = useCallback(
     () => openFn('mobileSidebar'),
@@ -106,7 +110,7 @@ export function AppHeader() {
   const currentBreadcrumb = breadcrumbs.items[breadcrumbs.items.length - 1];
 
   return (
-    <div className="flex items-center justify-between ps-3 md:ps-6 border-b border-border-default bg-background-base">
+    <div className="relative z-30 flex items-center justify-between ps-3 md:ps-6 border-b border-border-default bg-background-base">
       <div className="flex items-center gap-x-2">
         <IconButton
           variant="ghost"

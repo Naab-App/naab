@@ -47,6 +47,7 @@ interface SidebarTreatmentPlanCardProps {
   totalPrice: number | string;
   invoicePaidAmount?: number;
   canPayInvoice: boolean;
+  treatmentPlanId: string;
   invoiceId: string | null;
   invoiceStatus: string | null;
   onToggleCollapse: () => void;
@@ -70,9 +71,13 @@ export function SidebarTreatmentPlanCard(props: SidebarTreatmentPlanCardProps) {
     (s) => s.appearance.reduceMotion
   );
   const shouldReduceMotion = appReduceMotion || systemReducedMotion;
+  const canResolveInvoiceForPay =
+    Boolean(props.invoiceId) ||
+    (Boolean(props.treatmentPlanId) &&
+      !props.treatmentPlanId.startsWith('temp-treatment-plan-'));
   const canPayTreatmentPlanFooter =
     props.canPayInvoice &&
-    Boolean(props.invoiceId) &&
+    canResolveInvoiceForPay &&
     props.invoiceStatus !== 'paid' &&
     props.invoiceStatus !== 'cancelled' &&
     parseNumeric(props.totalPrice) > 0;
@@ -103,7 +108,6 @@ export function SidebarTreatmentPlanCard(props: SidebarTreatmentPlanCardProps) {
 
   return (
     <motion.div
-      layout
       initial={false}
       transition={CARD_LAYOUT_TRANSITION}
       dir={cardDir}
@@ -116,31 +120,25 @@ export function SidebarTreatmentPlanCard(props: SidebarTreatmentPlanCardProps) {
       )}
     >
       <motion.div
-        layout
         initial={shouldAnimateHeader ? { opacity: 0, y: -10 } : false}
         animate={{ opacity: 1, y: 0 }}
         transition={
           shouldAnimateHeader ? HEADER_ENTRANCE_TRANSITION : INSTANT_TRANSITION
         }
-        className="flex w-full items-center gap-1 px-4 pt-4 pb-3"
+        className="relative flex w-full items-center gap-1 px-4 pt-4 pb-3"
       >
-        <button
-          type="button"
-          className="min-w-0 flex-1 px-0 py-0 text-start"
-          onClick={props.onToggleCollapse}
-          aria-expanded={!props.isCollapsed}
-        >
+        <span className="pointer-events-none min-w-0 flex-1 text-start">
           <span className="block text-base font-medium leading-6 text-text-primary">
             {props.title}
           </span>
-        </button>
+        </span>
         {props.canDelete && props.onRequestDelete ? (
           <IconButton
             icon={TrashIcon}
             tooltip={props.deleteTooltip ?? props.t('common.delete')}
             variant="emptyDestructive"
             size="equal"
-            className="size-7 shrink-0"
+            className="relative z-[2] size-7 shrink-0"
             iconProps={{ className: 'size-4' }}
             onClick={(event) => {
               event.stopPropagation();
@@ -148,13 +146,7 @@ export function SidebarTreatmentPlanCard(props: SidebarTreatmentPlanCardProps) {
             }}
           />
         ) : null}
-        <button
-          type="button"
-          className="flex shrink-0 text-text-secondary"
-          onClick={props.onToggleCollapse}
-          aria-expanded={!props.isCollapsed}
-          aria-label={props.t('teethDiagram.treatmentPlanCollapseToggle')}
-        >
+        <span className="pointer-events-none flex shrink-0 text-text-secondary">
           <motion.span
             initial={false}
             animate={{ rotate: chevronRotation }}
@@ -163,7 +155,14 @@ export function SidebarTreatmentPlanCard(props: SidebarTreatmentPlanCardProps) {
           >
             <CaretRightIcon className="size-5" weight="bold" />
           </motion.span>
-        </button>
+        </span>
+        <button
+          type="button"
+          className="absolute inset-0 z-[1] cursor-pointer rounded-t-2xl"
+          onClick={props.onToggleCollapse}
+          aria-expanded={!props.isCollapsed}
+          aria-label={props.t('teethDiagram.treatmentPlanCollapseToggle')}
+        />
       </motion.div>
       <div
         className={cn(

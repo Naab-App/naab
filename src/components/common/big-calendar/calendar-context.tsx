@@ -8,7 +8,16 @@ import type {
   UseBigCalendarReturn
 } from '@/hooks/common/big-calendar';
 
+export interface CalendarDragOverlayState {
+  event: CalendarEvent;
+  baseWidth: number;
+  baseHeight: number;
+  previewWidth: number | null;
+  previewHeight: number | null;
+}
+
 export interface CalendarContextValue extends UseBigCalendarReturn {
+  dragOverlay: CalendarDragOverlayState | null;
   pixelsPerHour: number;
   activeEventId: CalendarEvent['id'] | null;
   draggedOverlayHeight: number;

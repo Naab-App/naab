@@ -5,6 +5,7 @@ import { ApiError } from '@/lib/errors/api-error';
 import { ERROR_CODES } from '@/lib/errors/constants';
 import { useQueryClient } from '@tanstack/react-query';
 import {
+  type ActiveClinicCurrencyConversion,
   type SupportedClinicCurrency,
   isValidCurrencyConversionRate,
   mapBatchToActiveClinicCurrencyConversion
@@ -82,7 +83,21 @@ export function useCurrencyConversionDialog(
       return;
     }
 
+    const previousState = useCurrencyStore.getState();
+    const previousActiveConversion = previousState.activeConversion;
+    const previousStableCurrency = previousState.stableCurrency;
+
     try {
+      const optimisticConversion: ActiveClinicCurrencyConversion = {
+        conversionId: `temp-currency-conversion-${crypto.randomUUID()}`,
+        sourceCurrency: props.sourceCurrency,
+        targetCurrency: props.targetCurrency,
+        rate: trimmedRate,
+        status: 'pending'
+      };
+
+      setActiveConversion(optimisticConversion);
+
       const batch = await createConversionMutation.mutateAsync({
         targetCurrency: props.targetCurrency,
         rate: trimmedRate,
@@ -110,6 +125,12 @@ export function useCurrencyConversionDialog(
 
           return;
         }
+      }
+
+      if (previousActiveConversion) {
+        setActiveConversion(previousActiveConversion);
+      } else {
+        useCurrencyStore.getState().clearActiveConversion(previousStableCurrency);
       }
 
       handleApiError(error);
