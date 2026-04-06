@@ -1,3 +1,4 @@
+import type { CredentialResponse } from '@react-oauth/google';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { resetUnauthorizedRedirectState, setLoggingOutGlobal } from '@/api';
 import { authClient } from '@/lib/auth-client';
@@ -167,31 +168,55 @@ export function useSignIn() {
     }
   });
 
-  const onGoogleLogin = useCallback(async () => {
-    setIsGoogleLoading(true);
-    try {
-      if (invitationId) {
-        sessionStorage.setItem('pendingInvitationId', invitationId);
-      }
-      const baseUrl = window.location.origin;
-      const errorCallbackUrl = invitationId
-        ? `${baseUrl}/sign-in?invitationId=${invitationId}`
-        : `${baseUrl}/sign-in`;
-      const callbackUrl = `${baseUrl}/select-clinic`;
-      const response = await authClient.signIn.social({
-        provider: 'google',
-        callbackURL: callbackUrl,
-        errorCallbackURL: errorCallbackUrl
-      });
-      if (response?.error) {
-        handleApiError(response.error);
+  const onGoogleLogin = useCallback(
+    async (credentialResponse: CredentialResponse) => {
+      setIsGoogleLoading(true);
+      try {
+        if (!credentialResponse.credential) {
+          throw new Error('Google credential missing');
+        }
+        if (invitationId) {
+          sessionStorage.setItem('pendingInvitationId', invitationId);
+        }
+        const response = await authClient.signIn.social({
+          provider: 'google',
+          idToken: { token: credentialResponse.credential }
+        });
+        if (response?.error) {
+          sessionStorage.removeItem('pendingInvitationId');
+          handleApiError(response.error);
+          setIsGoogleLoading(false);
+
+          return;
+        }
+        sessionStorage.removeItem('pendingInvitationId');
+        await syncFreshAuthSession(queryClient);
+
+        if (invitationId) {
+          router.navigate({
+            to: '/accept-invitation/$invitationId',
+            params: { invitationId },
+            replace: true
+          });
+        } else {
+          router.navigate({
+            to: '/select-clinic',
+            replace: true
+          });
+        }
+      } catch (error) {
+        sessionStorage.removeItem('pendingInvitationId');
+        handleApiError(error);
         setIsGoogleLoading(false);
       }
-    } catch (error) {
-      handleApiError(error);
-      setIsGoogleLoading(false);
-    }
-  }, [invitationId]);
+    },
+    [invitationId, queryClient, router]
+  );
+
+  const onGoogleLoginError = useCallback(() => {
+    setIsGoogleLoading(false);
+    toast.error(t('errors.oauth.default'));
+  }, [t]);
 
   const onFacebookLogin = async () => {
     setIsFacebookLoading(true);
@@ -223,6 +248,7 @@ export function useSignIn() {
     form,
     onSubmit,
     onGoogleLogin,
+    onGoogleLoginError,
     onFacebookLogin,
     isEmailLoading,
     isGoogleLoading,

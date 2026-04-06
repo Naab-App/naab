@@ -7,8 +7,8 @@ import {
   Text,
   View
 } from '@react-pdf/renderer';
-import { getCurrencyCode, getCurrencyLocale } from '@/utils/common/currency';
-import { formatDateTime } from '@/utils/common/date-format';
+import { formatDateTimeSpaceSeparated } from '@/utils/common/date-format';
+import { InvoiceCurrencyText } from '@/components/pages/_app/sales/invoice-pdf/invoice-pdf';
 
 const MAX_CLINIC_NAME_LENGTH = 30;
 const CLINIC_LOGO_SIZE = 56;
@@ -17,24 +17,15 @@ const FALLBACK_VALUE = '-';
 let arePaymentFontsRegistered = false;
 
 export interface PaymentPDFLabels {
-  documentType: string;
-  title: string;
   patient: string;
-  patientPhone: string;
   paymentInformation: string;
   invoiceNumber: string;
   receiptNumber: string;
   paymentDate: string;
-  paymentMethod: string;
   status: string;
   summary: string;
-  invoiceTotal: string;
-  balanceBeforePayment: string;
   amountApplied: string;
-  amountReceived: string;
-  change: string;
-  totalPaid: string;
-  remainingBalance: string;
+  remainingBalanceAfterPayment: string;
   notes: string;
 }
 
@@ -45,18 +36,11 @@ export interface PaymentPDFData {
   clinicName: string;
   clinicLogo?: string | null;
   patientName: string;
-  patientPhone?: string | null;
   invoiceNumber: string;
   receiptNumber: string;
   paymentDate: Date;
-  paymentMethodLabel: string;
   invoiceStatusLabel: string;
-  invoiceTotal: number;
-  balanceBeforePayment: number;
   amountApplied: number;
-  amountReceived?: number;
-  changeAmount?: number;
-  totalPaid: number;
   remainingBalance: number;
   notes?: string | null;
 }
@@ -67,28 +51,6 @@ function truncateText(text: string, maxLength: number): string {
   }
 
   return `${text.slice(0, maxLength).trimEnd()}...`;
-}
-
-const CURRENCY_LABELS: Record<string, Record<string, string>> = {
-  ILS: { ar: 'شيكل', en: 'ILS' },
-  USD: { ar: 'دولار', en: 'USD' }
-};
-
-function getCurrencyLabel(language: string): string {
-  const code = getCurrencyCode();
-  const labels = CURRENCY_LABELS[code];
-
-  return labels?.[language] ?? code;
-}
-
-function formatCurrency(amount: number, language: string, isRtl: boolean): string {
-  const localizedAmount = amount.toLocaleString(getCurrencyLocale(), {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  });
-  const label = getCurrencyLabel(language);
-
-  return isRtl ? `${label} ${localizedAmount}` : `${localizedAmount} ${label}`;
 }
 
 function createStyles(direction: 'ltr' | 'rtl') {
@@ -114,7 +76,11 @@ function createStyles(direction: 'ltr' | 'rtl') {
       fontSize: 10,
       padding: 40,
       backgroundColor: '#ffffff',
-      color: '#111111'
+      color: '#111111',
+      direction
+    },
+    textDirection: {
+      direction
     },
     header: {
       flexDirection: rowDirection,
@@ -146,32 +112,17 @@ function createStyles(direction: 'ltr' | 'rtl') {
       objectFit: 'cover',
       marginBottom: 4
     },
-    headerKicker: {
-      fontSize: 9,
-      color: '#666666',
-      textAlign: textStart,
-      marginBottom: 4
-    },
-    headerTitle: {
-      fontSize: 18,
-      fontWeight: 700,
-      color: '#111111',
-      textAlign: textStart
-    },
     headerLabel: {
       fontSize: 9,
       color: '#666666',
-      textAlign: textEnd
+      textAlign: textStart
     },
     headerValue: {
       fontSize: 11,
       fontWeight: 500,
       color: '#111111',
-      textAlign: textEnd,
+      textAlign: textStart,
       marginTop: 2
-    },
-    metaBlock: {
-      marginTop: 8
     },
     divider: {
       height: 3,
@@ -213,62 +164,74 @@ function createStyles(direction: 'ltr' | 'rtl') {
       textAlign: textStart,
       marginBottom: 4
     },
-    heroAmount: {
-      fontSize: 16,
-      fontWeight: 700,
+    textStrongInline: {
+      fontSize: 10,
+      fontWeight: 500,
       color: '#111111',
-      textAlign: textEnd,
-      marginBottom: 6
+      marginBottom: 0
     },
-    miniRow: {
-      flexDirection: rowDirection,
-      justifyContent: 'space-between',
+    infoInvoiceNumberRow: {
+      flexDirection: 'row',
       alignItems: 'center',
-      marginBottom: 4
+      flexWrap: 'wrap',
+      width: '100%'
     },
-    miniLabel: {
-      fontSize: 9,
-      color: '#666666',
-      textAlign: textStart
+    invoiceNumberValue: {
+      direction: 'ltr',
+      flexShrink: 0
     },
-    miniValue: {
-      fontSize: 9,
-      color: '#111111',
-      textAlign: textEnd,
-      maxWidth: 120
-    },
-    summarySection: {
+    summaryTable: {
+      marginBottom: 24,
       borderTopWidth: 1,
-      borderTopColor: '#111111',
-      paddingTop: 12
+      borderTopColor: '#000000',
+      flexGrow: 0
+    },
+    summaryHeader: {
+      flexDirection: rowDirection,
+      alignItems: 'flex-start',
+      alignSelf: 'stretch',
+      flexGrow: 0,
+      borderBottomWidth: 1,
+      borderBottomColor: '#000000',
+      paddingTop: 7,
+      paddingBottom: 12,
+      marginBottom: 2
     },
     summaryTitle: {
       fontSize: 10,
       fontWeight: 700,
-      color: '#111111',
+      lineHeight: 1.15,
+      color: '#000000',
       textAlign: textStart,
-      marginBottom: 8
+      width: '100%'
     },
     summaryRow: {
       flexDirection: rowDirection,
       justifyContent: 'space-between',
       alignItems: 'center',
-      paddingVertical: 7,
+      flexWrap: 'nowrap',
+      width: '100%',
+      paddingVertical: 8,
       borderBottomWidth: 1,
-      borderBottomColor: '#e4e4e7'
+      borderBottomColor: '#cccccc'
     },
     summaryRowLast: {
       borderBottomWidth: 0
     },
     summaryLabel: {
       fontSize: 10,
-      color: '#111111',
-      textAlign: textStart
+      color: '#000000',
+      textAlign: textStart,
+      maxWidth: '58%',
+      ...(isRtl ? { marginLeft: 16 } : { marginRight: 16 }),
+      flexShrink: 1
     },
     summaryValue: {
       fontSize: 10,
-      color: '#111111',
-      textAlign: textEnd
+      color: '#000000',
+      textAlign: textEnd,
+      flexShrink: 0,
+      minWidth: 72
     },
     notesSection: {
       marginTop: 20,
@@ -322,19 +285,18 @@ export function PaymentPDF(props: PaymentPDFProps) {
     props.data.clinicName,
     MAX_CLINIC_NAME_LENGTH
   );
-  const hasAmountReceived = typeof props.data.amountReceived === 'number';
-  const hasChange =
-    typeof props.data.changeAmount === 'number' && props.data.changeAmount > 0;
 
   return (
     <Document>
       <Page size="A4" style={styles.page}>
         <View style={styles.header}>
           <View style={styles.headerStart}>
-            <Text style={styles.headerKicker}>
-              {props.data.labels.documentType}
+            <Text style={styles.headerLabel}>
+              {props.data.labels.receiptNumber}
             </Text>
-            <Text style={styles.headerTitle}>{props.data.labels.title}</Text>
+            <Text style={styles.headerValue}>
+              {props.data.receiptNumber || FALLBACK_VALUE}
+            </Text>
           </View>
           <View style={styles.headerCenter}>
             {props.data.clinicLogo ? (
@@ -347,16 +309,11 @@ export function PaymentPDF(props: PaymentPDFProps) {
               {props.data.labels.paymentDate}
             </Text>
             <Text style={styles.headerValue}>
-              {formatDateTime(props.data.language, props.data.paymentDate)}
+              {formatDateTimeSpaceSeparated(
+                props.data.language,
+                props.data.paymentDate
+              )}
             </Text>
-            <View style={styles.metaBlock}>
-              <Text style={styles.headerLabel}>
-                {props.data.labels.receiptNumber}
-              </Text>
-              <Text style={styles.headerValue}>
-                {props.data.receiptNumber || FALLBACK_VALUE}
-              </Text>
-            </View>
           </View>
         </View>
         <View style={styles.divider} />
@@ -366,136 +323,57 @@ export function PaymentPDF(props: PaymentPDFProps) {
             <Text style={styles.textStrong}>
               {props.data.patientName || FALLBACK_VALUE}
             </Text>
-            {props.data.patientPhone ? (
-              <View style={styles.miniRow}>
-                <Text style={styles.miniLabel}>
-                  {props.data.labels.patientPhone}
-                </Text>
-                <Text style={styles.miniValue}>{props.data.patientPhone}</Text>
-              </View>
-            ) : null}
           </View>
           <View style={[styles.infoColumn, styles.infoColumnBorder]}>
             <Text style={styles.sectionLabel}>
               {props.data.labels.paymentInformation}
             </Text>
-            <View style={styles.miniRow}>
-              <Text style={styles.miniLabel}>
+            <View style={[styles.infoInvoiceNumberRow, styles.textDirection]}>
+              <Text style={styles.textStrongInline}>
                 {props.data.labels.invoiceNumber}
+                {': '}
               </Text>
-              <Text style={styles.miniValue}>
+              <Text style={[styles.textStrongInline, styles.invoiceNumberValue]}>
                 {props.data.invoiceNumber || FALLBACK_VALUE}
-              </Text>
-            </View>
-            <View style={styles.miniRow}>
-              <Text style={styles.miniLabel}>
-                {props.data.labels.paymentMethod}
-              </Text>
-              <Text style={styles.miniValue}>
-                {props.data.paymentMethodLabel || FALLBACK_VALUE}
-              </Text>
-            </View>
-            <View style={styles.miniRow}>
-              <Text style={styles.miniLabel}>{props.data.labels.status}</Text>
-              <Text style={styles.miniValue}>
-                {props.data.invoiceStatusLabel || FALLBACK_VALUE}
               </Text>
             </View>
           </View>
           <View style={[styles.infoColumn, styles.infoColumnBorder]}>
-            <Text style={styles.sectionLabel}>
-              {props.data.labels.amountApplied}
+            <Text style={styles.sectionLabel}>{props.data.labels.status}</Text>
+            <Text style={styles.textStrong}>
+              {props.data.invoiceStatusLabel || FALLBACK_VALUE}
             </Text>
-            <Text style={styles.heroAmount}>
-              {formatCurrency(props.data.amountApplied, props.data.language, isRtl)}
-            </Text>
-            <View style={styles.miniRow}>
-              <Text style={styles.miniLabel}>
-                {props.data.labels.remainingBalance}
-              </Text>
-              <Text style={styles.miniValue}>
-                {formatCurrency(
-                  props.data.remainingBalance,
-                  props.data.language,
-                  isRtl
-                )}
-              </Text>
-            </View>
           </View>
         </View>
-        <View style={styles.summarySection}>
-          <Text style={styles.summaryTitle}>{props.data.labels.summary}</Text>
-          <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>
-              {props.data.labels.invoiceTotal}
-            </Text>
-            <Text style={styles.summaryValue}>
-              {formatCurrency(props.data.invoiceTotal, props.data.language, isRtl)}
-            </Text>
-          </View>
-          <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>
-              {props.data.labels.balanceBeforePayment}
-            </Text>
-            <Text style={styles.summaryValue}>
-              {formatCurrency(
-                props.data.balanceBeforePayment,
-                props.data.language,
-                isRtl
-              )}
-            </Text>
+        <View style={styles.summaryTable}>
+          <View style={styles.summaryHeader}>
+            <Text style={styles.summaryTitle}>{props.data.labels.summary}</Text>
           </View>
           <View style={styles.summaryRow}>
             <Text style={styles.summaryLabel}>
               {props.data.labels.amountApplied}
             </Text>
-            <Text style={styles.summaryValue}>
-              {formatCurrency(props.data.amountApplied, props.data.language, isRtl)}
-            </Text>
-          </View>
-          {hasAmountReceived ? (
-            <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>
-                {props.data.labels.amountReceived}
-              </Text>
-              <Text style={styles.summaryValue}>
-                {formatCurrency(
-                  props.data.amountReceived ?? 0,
-                  props.data.language,
-                  isRtl
-                )}
-              </Text>
-            </View>
-          ) : null}
-          {hasChange ? (
-            <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>
-                {props.data.labels.change}
-              </Text>
-              <Text style={styles.summaryValue}>
-                {formatCurrency(
-                  props.data.changeAmount ?? 0,
-                  props.data.language,
-                  isRtl
-                )}
-              </Text>
-            </View>
-          ) : null}
-          <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>
-              {props.data.labels.totalPaid}
-            </Text>
-            <Text style={styles.summaryValue}>
-              {formatCurrency(props.data.totalPaid, props.data.language, isRtl)}
-            </Text>
+            <InvoiceCurrencyText
+              amount={props.data.amountApplied}
+              language={props.data.language}
+              isRtl={isRtl}
+              rtlClusterJustify="start"
+              style={styles.summaryValue}
+              textDirection={styles.textDirection}
+            />
           </View>
           <View style={[styles.summaryRow, styles.summaryRowLast]}>
             <Text style={styles.summaryLabel}>
-              {props.data.labels.remainingBalance}
+              {props.data.labels.remainingBalanceAfterPayment}
             </Text>
-            <Text style={styles.summaryValue}>
-              {formatCurrency(props.data.remainingBalance, props.data.language, isRtl)}
-            </Text>
+            <InvoiceCurrencyText
+              amount={props.data.remainingBalance}
+              language={props.data.language}
+              isRtl={isRtl}
+              rtlClusterJustify="start"
+              style={styles.summaryValue}
+              textDirection={styles.textDirection}
+            />
           </View>
         </View>
         {props.data.notes ? (

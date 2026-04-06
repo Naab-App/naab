@@ -7,6 +7,7 @@ import {
 } from 'react';
 import type { CalendarEvent } from '@/@types/common/big-calendar';
 import {
+  CheckCircleIcon,
   ClockIcon,
   LockIcon,
   ToothIcon,
@@ -42,6 +43,7 @@ interface DefaultEventBadgeProps {
   isReadOnly: boolean;
   isSelected: boolean;
   showFocusRing: boolean;
+  enableHoverState: boolean;
   showPersonBadge: boolean;
   showDragHoverIndicator: boolean;
   className?: string;
@@ -103,13 +105,31 @@ export function DefaultEventBadge(props: DefaultEventBadgeProps) {
   });
   const isCondensedLayout = layout !== 'full';
   const classes = getBadgeSizeClasses(heightTier);
+  const patientArrived = Boolean(
+    calendar.getEffectivePatientArrivedAtIso(props.event)
+  );
 
   const topEndIcon = props.isReadOnly ? (
     <LockIcon weight="fill" color="white" className={classes.icon} />
+  ) : patientArrived ? (
+    <CheckCircleIcon
+      weight="fill"
+      className={cn(classes.icon, 'text-white')}
+    />
   ) : props.isLate ? (
     <ClockIcon weight="fill" color="white" className={classes.icon} />
   ) : (
     <ToothIcon weight="fill" color="white" className={classes.icon} />
+  );
+
+  const endIconContainerClass = props.isLate
+    ? 'bg-slate-500'
+    : !props.doctorColor && 'bg-primary/80';
+
+  const endIconContainerStyle = getIconContainerStyle(
+    props.doctorColor,
+    props.isLate,
+    props.isDark
   );
 
   return (
@@ -124,7 +144,11 @@ export function DefaultEventBadge(props: DefaultEventBadgeProps) {
           classes.rootSpacing,
           classes.rootText,
           props.isLate
-            ? 'text-slate-600 border border-slate-300 bg-slate-50 hover:bg-slate-100 dark:text-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800'
+            ? cn(
+                'text-slate-600 border border-slate-300 bg-slate-50 dark:text-slate-300 dark:border-slate-700 dark:bg-slate-900',
+                props.enableHoverState &&
+                  'hover:bg-slate-100 dark:hover:bg-slate-800'
+              )
             : props.doctorColor
               ? 'border'
               : 'text-primary border border-primary/15',
@@ -133,6 +157,7 @@ export function DefaultEventBadge(props: DefaultEventBadgeProps) {
             (props.isSelected ? 'bg-primary-light-active' : 'bg-primary-light'),
           !props.isLate &&
             !props.doctorColor &&
+            props.enableHoverState &&
             'hover:bg-primary-light-active/80',
           'focus:outline-none focus-visible:outline-none',
           props.showFocusRing && 'focus-visible:ring-1 focus-visible:ring-ring',
@@ -145,7 +170,7 @@ export function DefaultEventBadge(props: DefaultEventBadgeProps) {
         onKeyDown={props.onKeyDown}
         onClick={props.onClick}
       >
-        <EventHoverActions event={props.event} />
+        {props.enableHoverState && <EventHoverActions event={props.event} />}
         <div
           className={cn(
             'flex min-h-0 w-full overflow-hidden',
@@ -197,15 +222,9 @@ export function DefaultEventBadge(props: DefaultEventBadgeProps) {
                 className={cn(
                   'ms-auto shrink-0 rounded-lg flex items-center justify-center',
                   classes.iconContainer,
-                  props.isLate
-                    ? 'bg-slate-500'
-                    : !props.doctorColor && 'bg-primary/80'
+                  endIconContainerClass
                 )}
-                style={getIconContainerStyle(
-                  props.doctorColor,
-                  props.isLate,
-                  props.isDark
-                )}
+                style={endIconContainerStyle}
               >
                 {topEndIcon}
               </div>
@@ -225,15 +244,9 @@ export function DefaultEventBadge(props: DefaultEventBadgeProps) {
                   className={cn(
                     'shrink-0 rounded-lg flex items-center justify-center',
                     classes.iconContainer,
-                    props.isLate
-                      ? 'bg-slate-500'
-                      : !props.doctorColor && 'bg-primary/80'
+                    endIconContainerClass
                   )}
-                  style={getIconContainerStyle(
-                    props.doctorColor,
-                    props.isLate,
-                    props.isDark
-                  )}
+                  style={endIconContainerStyle}
                 >
                   {topEndIcon}
                 </div>

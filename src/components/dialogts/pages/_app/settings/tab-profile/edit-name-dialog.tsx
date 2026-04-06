@@ -66,7 +66,7 @@ export function EditNameDialog(props: EditNameDialogProps) {
             )}
           />
         </div>
-        <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
+        <DialogFooter>
           <DialogCancelButton layout="dialogAction">
             {t('settings.editNameDialog.cancelButton')}
           </DialogCancelButton>

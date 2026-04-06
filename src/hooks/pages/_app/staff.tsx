@@ -14,7 +14,7 @@ import {
   UserPlusIcon
 } from '@phosphor-icons/react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import type { ColumnDef } from '@tanstack/react-table';
+import type { ColumnDef, SortingState } from '@tanstack/react-table';
 import { formatDistanceToNow } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
@@ -86,6 +86,7 @@ interface UseStaffOptions {
   dentistsData?: DentistListResponse | null;
   isLoading?: boolean;
   isFetching?: boolean;
+  tableSorting?: SortingState;
 }
 
 function matchesStaffTabFilter(
@@ -207,12 +208,25 @@ export function useStaff(options: UseStaffOptions) {
   }, [dentistByUserId, invitationsArray, membersArray, t]);
 
   const data = useMemo(() => {
-    if (tabFilter === DEFAULT_TAB_FILTER) {
-      return allStaff;
+    let rows =
+      tabFilter === DEFAULT_TAB_FILTER
+        ? allStaff
+        : allStaff.filter((staff) => matchesStaffTabFilter(staff, tabFilter));
+
+    const sort = options.tableSorting?.[0];
+    if (sort?.id === 'status') {
+      rows = [...rows].sort((a, b) => {
+        const cmp = a.status.localeCompare(b.status);
+        if (cmp !== 0) {
+          return sort.desc ? -cmp : cmp;
+        }
+
+        return a.name.localeCompare(b.name);
+      });
     }
 
-    return allStaff.filter((staff) => matchesStaffTabFilter(staff, tabFilter));
-  }, [allStaff, tabFilter]);
+    return rows;
+  }, [allStaff, options.tableSorting, tabFilter]);
 
   const openDeleteDialogFn = deleteStaffDialog.openDialog;
   const openDeleteDialog = useCallback(

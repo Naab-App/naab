@@ -19,6 +19,7 @@ import {
 } from '@/components/ui/drawer';
 import type { SidebarVisitsHook } from '@/hooks/pages/_app/patient-detail/sidebar-visits';
 import type { VisitStockItem } from '@/hooks/pages/_app/patient-detail/tab-teeth-diagram';
+import { formatCurrency } from '@/utils/common/currency';
 
 interface SidebarVisitsProps {
   sidebarVisits: SidebarVisitsHook;
@@ -73,6 +74,9 @@ export function SidebarVisits(props: SidebarVisitsProps) {
     pendingDeleteVisit,
     setPendingDeleteVisit,
     handleConfirmDelete,
+    pendingDeleteTreatmentPlan,
+    setPendingDeleteTreatmentPlan,
+    handleConfirmDeleteTreatmentPlan,
     canCreateVisit
   } = props.sidebarVisits;
 
@@ -105,6 +109,34 @@ export function SidebarVisits(props: SidebarVisitsProps) {
     />
   );
 
+  const treatmentPlanDeleteDialog = (
+    <DeleteConfirmationDialog
+      open={!!pendingDeleteTreatmentPlan}
+      onOpenChange={(open) => {
+        if (!open) setPendingDeleteTreatmentPlan(null);
+      }}
+      title={t('teethDiagram.deleteTreatmentPlanDialog.title')}
+      description={
+        pendingDeleteTreatmentPlan
+          ? t('teethDiagram.deleteTreatmentPlanDialog.description', {
+              title: pendingDeleteTreatmentPlan.title
+            })
+          : undefined
+      }
+      confirmLabel={t('teethDiagram.deleteTreatmentPlanDialog.confirmButton')}
+      onConfirm={handleConfirmDeleteTreatmentPlan}
+    >
+      {pendingDeleteTreatmentPlan &&
+      pendingDeleteTreatmentPlan.invoicePaidAmount > 0 ? (
+        <p className="mt-2 text-sm text-text-secondary">
+          {t('teethDiagram.deleteTreatmentPlanDialog.descriptionPaidBalance', {
+            amount: formatCurrency(pendingDeleteTreatmentPlan.invoicePaidAmount)
+          })}
+        </p>
+      ) : null}
+    </DeleteConfirmationDialog>
+  );
+
   if (!useDrawerMode) {
     return (
       <>
@@ -127,6 +159,7 @@ export function SidebarVisits(props: SidebarVisitsProps) {
           )}
         </div>
         {deleteDialog}
+        {treatmentPlanDeleteDialog}
       </>
     );
   }
@@ -138,32 +171,38 @@ export function SidebarVisits(props: SidebarVisitsProps) {
         onOpenChange={setIsMobileSidebarOpen}
         direction={direction === 'rtl' ? 'right' : 'left'}
       >
-        <DrawerTrigger asChild>
-          <Button
-            type="button"
-            variant="primary"
-            size="equal"
-            roundness="full"
-            className="fixed start-6 !bottom-7 z-40 size-14 rounded-3xl shadow-sm transition-transform duration-200 active:scale-95"
-            style={{ bottom: 'calc(env(safe-area-inset-bottom) + 5rem)' }}
-            aria-label={
-              useVisits
-                ? t('patientDetail.tabs.visitHistory')
-                : t('patientDetail.tabs.invoices')
-            }
-          >
-            {useVisits ? (
-              <CalendarBlankIcon className="size-6.5" weight="duotone" />
-            ) : (
-              <ReceiptIcon className="size-6.5" weight="duotone" />
-            )}
-            <span className="sr-only">
-              {useVisits
-                ? t('patientDetail.tabs.visitHistory')
-                : t('patientDetail.tabs.invoices')}
-            </span>
-          </Button>
-        </DrawerTrigger>
+        <div
+          className="flex self-stretch items-end ps-3 pt-3"
+          style={{
+            paddingBottom: 'calc(1rem + env(safe-area-inset-bottom, 0px))'
+          }}
+        >
+          <DrawerTrigger asChild>
+            <Button
+              type="button"
+              variant="primary"
+              size="equal"
+              roundness="full"
+              className="size-14 shrink-0 rounded-3xl shadow-sm transition-transform duration-200 active:scale-95"
+              aria-label={
+                useVisits
+                  ? t('patientDetail.tabs.visitHistory')
+                  : t('patientDetail.tabs.invoices')
+              }
+            >
+              {useVisits ? (
+                <CalendarBlankIcon className="size-6.5" weight="duotone" />
+              ) : (
+                <ReceiptIcon className="size-6.5" weight="duotone" />
+              )}
+              <span className="sr-only">
+                {useVisits
+                  ? t('patientDetail.tabs.visitHistory')
+                  : t('patientDetail.tabs.invoices')}
+              </span>
+            </Button>
+          </DrawerTrigger>
+        </div>
         <DrawerContent
           side={direction === 'rtl' ? 'right' : 'left'}
           showCloseButton={false}
@@ -210,6 +249,7 @@ export function SidebarVisits(props: SidebarVisitsProps) {
         </DrawerContent>
       </Drawer>
       {deleteDialog}
+      {treatmentPlanDeleteDialog}
     </>
   );
 }

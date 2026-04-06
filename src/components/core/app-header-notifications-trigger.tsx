@@ -1,8 +1,8 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { api } from '@/api';
 import { BellIcon } from '@phosphor-icons/react';
 import { useQueryClient } from '@tanstack/react-query';
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import {
   queryOptions as notificationsPopoverQueryOptions,
@@ -17,10 +17,22 @@ import {
   TooltipTrigger
 } from '@/components/ui/tooltip';
 import { useNotificationsStore } from '@/stores/notifications';
+import { useUserPreferencesStore } from '@/stores/user-preferences';
+
+const BELL_REMINDER_INTERVAL_MS = 7000;
 
 export function AppHeaderNotificationsTrigger() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  const systemReducedMotion = useReducedMotion();
+  const appReduceMotion = useUserPreferencesStore(
+    (state) => state.appearance.reduceMotion
+  );
+  const disableBellMotion = !!(
+    systemReducedMotion ||
+    appReduceMotion
+  );
+  const [bellWiggleKey, setBellWiggleKey] = useState(0);
   const hasNewNotification = useNotificationsStore(
     (state) => state.hasNewNotification
   );
@@ -37,6 +49,25 @@ export function AppHeaderNotificationsTrigger() {
     'notifications',
     0
   );
+
+  useEffect(() => {
+    if (!hasNewNotification || disableBellMotion) return;
+    setBellWiggleKey((key) => key + 1);
+  }, [hasNewNotification, disableBellMotion]);
+
+  useEffect(() => {
+    if (!hasNewNotification || !disableBellMotion) return;
+    setHasNewNotification(false);
+  }, [hasNewNotification, disableBellMotion, setHasNewNotification]);
+
+  useEffect(() => {
+    if (unreadCount <= 0 || disableBellMotion) return;
+    const id = window.setInterval(() => {
+      setBellWiggleKey((key) => key + 1);
+    }, BELL_REMINDER_INTERVAL_MS);
+
+    return () => window.clearInterval(id);
+  }, [unreadCount, disableBellMotion]);
 
   const handleBellAnimationComplete = useCallback(() => {
     setHasNewNotification(false);
@@ -72,13 +103,23 @@ export function AppHeaderNotificationsTrigger() {
             }
           >
             <motion.div
+              key={bellWiggleKey}
+              initial={{ rotate: 0 }}
               animate={
-                hasNewNotification
-                  ? { rotate: [0, -10, 10, -6, 6, 0] }
-                  : { rotate: 0 }
+                disableBellMotion || bellWiggleKey === 0
+                  ? { rotate: 0 }
+                  : { rotate: [0, -10, 10, -6, 6, 0] }
               }
-              transition={{ duration: 0.6, ease: 'easeInOut' }}
-              onAnimationComplete={handleBellAnimationComplete}
+              transition={{
+                duration:
+                  disableBellMotion || bellWiggleKey === 0 ? 0 : 0.6,
+                ease: 'easeInOut'
+              }}
+              onAnimationComplete={
+                disableBellMotion || bellWiggleKey === 0
+                  ? undefined
+                  : handleBellAnimationComplete
+              }
             >
               <BellIcon className="size-6 text-text-secondary" />
             </motion.div>

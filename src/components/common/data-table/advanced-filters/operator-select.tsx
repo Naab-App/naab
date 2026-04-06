@@ -1,3 +1,4 @@
+import { useLayoutEffect } from 'react';
 import type { FilterOperator } from '@/@types/common/advanced-filters';
 import { useTranslation } from 'react-i18next';
 import {
@@ -19,20 +20,33 @@ interface OperatorSelectProps {
 
 export function OperatorSelect(props: OperatorSelectProps) {
   const { t } = useTranslation();
-  const selectedOperator =
+  const resolvedOperator =
     props.operators.find((operator) => operator.value === props.value) ??
     props.operators[0];
 
+  useLayoutEffect(() => {
+    if (!resolvedOperator) {
+      return;
+    }
+    if (resolvedOperator.value !== props.value) {
+      props.onChange(resolvedOperator.value);
+    }
+  }, [resolvedOperator?.value, props.value, props.onChange]);
+
+  if (!resolvedOperator) {
+    return null;
+  }
+
   return (
-    <Select value={props.value} onValueChange={props.onChange}>
+    <Select value={resolvedOperator.value} onValueChange={props.onChange}>
       <SelectTrigger
         className={cn(
           'h-9 gap-2 text-sm px-3 whitespace-nowrap',
           OPERATOR_TRIGGER_WIDTH_CLASS
         )}
       >
-        <SelectValue>
-          {selectedOperator ? t(selectedOperator.labelKey) : undefined}
+        <SelectValue placeholder={t('common.advancedFilter.operator')}>
+          {t(resolvedOperator.labelKey)}
         </SelectValue>
       </SelectTrigger>
       <SelectContent>

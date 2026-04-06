@@ -6,6 +6,7 @@ import {
   type Country,
   getDefaultCountry
 } from '@/constants/common/countries';
+import { findCountryByDialCode } from '@/schemas/common/phone';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
 
 interface UsePhoneInputOptions {
@@ -172,17 +173,21 @@ export function usePhoneInput(options: UsePhoneInputOptions = {}) {
   }, [isOpen]);
 
   React.useEffect(() => {
-    if (value) {
-      const dialCodeMatch = COUNTRIES.find((c) =>
-        value?.startsWith(c.dialCode)
-      );
-      if (dialCodeMatch) {
-        setSelectedCountry(dialCodeMatch);
-        setPhoneNumber(value.slice(dialCodeMatch.dialCode.length));
-      } else {
-        setPhoneNumber(value);
-      }
+    if (!value) {
+      return;
     }
+
+    const compact = value.replace(/\s/g, '');
+    const dialCodeMatch = findCountryByDialCode(compact);
+
+    if (dialCodeMatch) {
+      setSelectedCountry(dialCodeMatch);
+      setPhoneNumber(compact.slice(dialCodeMatch.dialCode.length));
+
+      return;
+    }
+
+    setPhoneNumber(value);
   }, [value]);
 
   return {

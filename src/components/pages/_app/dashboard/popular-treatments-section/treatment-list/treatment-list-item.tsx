@@ -1,13 +1,15 @@
+import { useTranslation } from 'react-i18next';
+
 import { TruncateText } from '@/components/common/truncate-text';
 import type { TreatmentItem } from '@/hooks/pages/_app/dashboard/popular-treatments-section';
 import { getContrastForeground } from '@/utils/common/apply-preferences';
 
 interface TreatmentListItemProps {
   treatment: TreatmentItem;
-  usedLabel: string;
 }
 
 export function TreatmentListItem(props: TreatmentListItemProps) {
+  const { t } = useTranslation();
   const badgeColor = props.treatment.color;
   const badgeTextColor = getContrastForeground(badgeColor);
 
@@ -24,7 +26,9 @@ export function TreatmentListItem(props: TreatmentListItemProps) {
       </div>
       <div className="flex items-center gap-x-3 shrink-0">
         <span className="@max-[260px]:hidden text-text-tertiary text-xs tabular-nums">
-          {props.treatment.count} {props.usedLabel}
+          {t('dashboard.popularTreatments.useCount', {
+            count: props.treatment.count
+          })}
         </span>
         <span
           className="inline-flex items-center justify-center rounded-lg px-2.5 py-1 text-xs font-semibold tabular-nums min-w-10"

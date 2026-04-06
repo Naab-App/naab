@@ -124,12 +124,11 @@ export function useCreateClinic() {
             });
             await executeClinicSwitch({
               queryClient,
-              router,
-              skipRouterInvalidate: true
+              router
             });
 
             closeDialog('mobileSidebar');
-            router.navigate({ to: '/dashboard', replace: true });
+            router.navigate({ to: '/', replace: true });
           } catch (error) {
             setIsNavigating(false);
             handleApiError(error);

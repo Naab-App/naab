@@ -1,5 +1,6 @@
 import { CaretRightIcon, UserIcon } from '@phosphor-icons/react';
 import { ar, enUS } from 'date-fns/locale';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import { VisitContextActions } from '@/components/pages/_app/dashboard/today-visits-section/visit-context-actions';
@@ -16,6 +17,7 @@ import {
   ContextMenuContent,
   ContextMenuTrigger
 } from '@/components/ui/context-menu';
+import { useMouseImmediatePress } from '@/hooks/common/use-mouse-immediate-press';
 import type {
   TodayVisit,
   TodayVisitsSectionHook
@@ -51,13 +53,22 @@ export function Visit(props: VisitProps) {
   });
   const actions = getVisitActionState({ visit, todayVisits });
   const isLate = (visit.raw.lateByMinutes ?? 0) > 0;
+  const { bindPress } = useMouseImmediatePress();
+  const visitPress = useMemo(
+    () => bindPress(() => todayVisits.handleVisitClick(visit)),
+    [bindPress, todayVisits, visit]
+  );
 
   if (!actions.hasAnyAction) {
     return (
       <Card
         padding="compact"
         className="group cursor-pointer bg-background-base hover:bg-background-surface transition-colors"
-        onClick={() => todayVisits.handleVisitClick(visit)}
+        onPointerEnter={() => todayVisits.handleVisitHover(visit)}
+        onPointerDown={visitPress.onPointerDown}
+        onPointerUp={visitPress.onPointerUp}
+        onPointerCancel={visitPress.onPointerCancel}
+        onClick={visitPress.onClick}
       >
         <CardContent className="flex gap-x-3 items-center p-0">
           <VisitTimeIndicator
@@ -72,7 +83,7 @@ export function Visit(props: VisitProps) {
             <div className="flex items-center gap-1.5 min-w-0">
               <TruncateText
                 as="p"
-                className="text-text-primary text-base max-w-full"
+                className="text-text-primary text-base"
               >
                 {labels.patientLabel}
               </TruncateText>
@@ -84,7 +95,7 @@ export function Visit(props: VisitProps) {
             </div>
             <p className="flex gap-x-1 items-center text-text-tertiary text-sm min-w-0">
               <UserIcon className="size-4 shrink-0" />
-              <TruncateText className="max-w-full">
+              <TruncateText>
                 {labels.dentistLabel}
               </TruncateText>
             </p>
@@ -108,7 +119,11 @@ export function Visit(props: VisitProps) {
               ? 'bg-background-surface'
               : 'bg-background-base hover:bg-background-surface'
           )}
-          onClick={() => todayVisits.handleVisitClick(visit)}
+          onPointerEnter={() => todayVisits.handleVisitHover(visit)}
+          onPointerDown={visitPress.onPointerDown}
+          onPointerUp={visitPress.onPointerUp}
+          onPointerCancel={visitPress.onPointerCancel}
+          onClick={visitPress.onClick}
         >
           <CardContent className="flex gap-x-3 items-center p-0">
             <VisitTimeIndicator
@@ -123,7 +138,7 @@ export function Visit(props: VisitProps) {
               <div className="flex items-center gap-1.5 min-w-0">
                 <TruncateText
                   as="p"
-                  className="text-text-primary text-base max-w-full"
+                  className="text-text-primary text-base"
                 >
                   {labels.patientLabel}
                 </TruncateText>
@@ -135,7 +150,7 @@ export function Visit(props: VisitProps) {
               </div>
               <p className="flex gap-x-1 items-center text-text-tertiary text-sm min-w-0">
                 <UserIcon className="size-4 shrink-0" />
-                <TruncateText className="max-w-full">
+                <TruncateText>
                   {labels.dentistLabel}
                 </TruncateText>
               </p>

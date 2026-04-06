@@ -8,12 +8,6 @@ import {
   useState
 } from 'react';
 import { isLtrOnlyText } from '@/lib/text-direction';
-import {
-  Tooltip,
-  TooltipPopup,
-  TooltipProvider,
-  TooltipTrigger
-} from '@/components/ui/tooltip';
 import { useDirection } from '@/hooks/common/use-direction';
 import { cn } from '@/utils/common/cn';
 
@@ -39,10 +33,22 @@ type TruncateTextProps<T extends TruncateTextElement = 'span'> = Omit<
   disableTooltip?: boolean;
 };
 
+function nativeTitleFromChildren(
+  isTruncated: boolean,
+  children: React.ReactNode
+): string | undefined {
+  if (!isTruncated) return undefined;
+  if (typeof children === 'string' || typeof children === 'number') {
+    return String(children);
+  }
+
+  return undefined;
+}
+
 export function TruncateText<T extends TruncateTextElement = 'span'>(
   props: TruncateTextProps<T>
 ) {
-  const { disableTooltip, title: _title, ...rest } = props;
+  const { disableTooltip, title: titleProp, ...rest } = props;
   const Component = (props.as ?? 'span') as ElementType;
   const documentDir = useDirection();
   const ref = useRef<HTMLElement>(null);
@@ -51,7 +57,8 @@ export function TruncateText<T extends TruncateTextElement = 'span'>(
   const checkTruncation = useCallback(() => {
     const el = ref.current;
     if (!el) return;
-    setIsTruncated(el.scrollWidth > el.clientWidth);
+    const next = el.scrollWidth > el.clientWidth;
+    setIsTruncated((prev) => (prev === next ? prev : next));
   }, []);
 
   useEffect(() => {
@@ -73,44 +80,26 @@ export function TruncateText<T extends TruncateTextElement = 'span'>(
     return isLtrOnlyText(props.children) ? 'ltr' : undefined;
   }, [props.children, documentDir]);
 
-  if (disableTooltip || !isTruncated) {
-    return (
-      <Component
-        {...rest}
-        ref={ref}
-        dir={dir}
-        className={cn(
-          'block min-w-0 max-w-fit truncate w-fit',
-          dir === 'ltr' && 'truncate-ltr',
-          props.className
-        )}
-      >
-        {props.children}
-      </Component>
-    );
-  }
+  const mergedTitle =
+    titleProp !== undefined
+      ? titleProp
+      : disableTooltip
+        ? undefined
+        : nativeTitleFromChildren(isTruncated, props.children);
 
   return (
-    <TooltipProvider delay={500}>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <Component
-              {...rest}
-              ref={ref}
-              dir={dir}
-              className={cn(
-                'block min-w-0 max-w-fit truncate w-fit',
-                dir === 'ltr' && 'truncate-ltr',
-                props.className
-              )}
-            >
-              {props.children}
-            </Component>
-          }
-        />
-        <TooltipPopup>{props.children}</TooltipPopup>
-      </Tooltip>
-    </TooltipProvider>
+    <Component
+      {...rest}
+      ref={ref}
+      dir={dir}
+      title={mergedTitle}
+      className={cn(
+        'block min-w-0 max-w-fit w-fit truncate',
+        dir === 'ltr' && 'truncate-ltr',
+        props.className
+      )}
+    >
+      {props.children}
+    </Component>
   );
 }

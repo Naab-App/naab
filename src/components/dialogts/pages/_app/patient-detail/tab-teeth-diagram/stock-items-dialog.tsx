@@ -24,7 +24,6 @@ import {
 import { Button } from '@/components/ui/button';
 import {
   Empty,
-  EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle
@@ -122,7 +121,8 @@ export function StockItemsDialog(props: StockItemsDialogProps) {
     branchId,
     selectedIds: draftSelectedIds,
     onSelect: handleDraftSelect,
-    onRemove: handleDraftRemove
+    onRemove: handleDraftRemove,
+    excludeOutOfStock: true
   });
 
   useEffect(() => {
@@ -131,7 +131,11 @@ export function StockItemsDialog(props: StockItemsDialogProps) {
     }
 
     void queryClient.prefetchInfiniteQuery(
-      api.stock.queryOptions.infiniteList({ search: undefined, branchId })
+      api.stock.queryOptions.infiniteList({
+        search: undefined,
+        branchId,
+        excludeOutOfStock: 'true'
+      })
     );
   }, [branchId, open, queryClient]);
 
@@ -251,11 +255,6 @@ export function StockItemsDialog(props: StockItemsDialogProps) {
                         ? t('stock.restockDialog.noProducts')
                         : t('stock.restockDialog.emptyStateTitle')}
                     </EmptyTitle>
-                    {!searchQuery && (
-                      <EmptyDescription>
-                        {t('stock.restockDialog.emptyStateDescription')}
-                      </EmptyDescription>
-                    )}
                   </EmptyHeader>
                 </Empty>
               </div>
@@ -282,7 +281,7 @@ export function StockItemsDialog(props: StockItemsDialogProps) {
             )}
           </div>
         </div>
-        <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
+        <DialogFooter>
           <DialogCancelButton layout="dialogAction">
             {t('common.close')}
           </DialogCancelButton>

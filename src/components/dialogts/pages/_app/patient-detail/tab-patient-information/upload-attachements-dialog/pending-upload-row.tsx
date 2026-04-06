@@ -4,6 +4,7 @@ import {
   TrashSimpleIcon,
   XIcon
 } from '@phosphor-icons/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import { getAttachmentAppearance } from '@/components/pages/_app/patient-detail/tab-patient-information/attachment-file-appearance';
@@ -43,6 +44,7 @@ interface PendingUploadRowProps {
 
 export function PendingUploadRow(props: PendingUploadRowProps) {
   const { t } = useTranslation();
+  const reduceMotion = useReducedMotion();
   const isUploading = props.upload.status === 'uploading';
   const isAttached = props.upload.status === 'attached';
   const isError = props.upload.status === 'error';
@@ -52,11 +54,14 @@ export function PendingUploadRow(props: PendingUploadRowProps) {
     contentType: props.upload.contentType,
     fileName: props.upload.file.name
   });
-  const progress = Math.round(props.upload.progress);
 
   useEffect(() => {
     setIsImagePreviewError(false);
   }, []);
+
+  const statusTransition = reduceMotion
+    ? { duration: 0 }
+    : { duration: 0.12, ease: 'easeInOut' as const };
 
   return (
     <div
@@ -87,27 +92,37 @@ export function PendingUploadRow(props: PendingUploadRowProps) {
       <div className="flex-1 min-w-0">
         <TruncateText
           as="p"
-          className="text-sm font-medium text-text-primary text-start w-fit max-w-full"
+          className="text-sm font-medium text-text-primary text-start w-fit"
         >
           {props.upload.file.name}
         </TruncateText>
-        <div className="flex items-center gap-1.5 text-xs text-text-secondary mt-0.5">
+        <div className="flex items-center gap-1.5 text-xs text-text-secondary mt-0.5 min-h-4">
           <span>{formatBytes(props.upload.file.size, t)}</span>
           <span className="text-text-tertiary">·</span>
-          {isUploading && (
-            <span className="text-primary font-medium">
-              {progress}% · {t('fileUpload.uploading')}
-            </span>
-          )}
-          {isAttached && (
-            <span className="text-success flex items-center gap-1 font-medium">
-              <CheckCircleIcon className="size-3.5" weight="fill" />
-              {t('fileUpload.completed')}
-            </span>
-          )}
-          {isError && (
-            <span className="text-destructive">{props.upload.error}</span>
-          )}
+          <span className="min-w-0">
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.span
+                key={props.upload.status}
+                className={cn(
+                  'inline-flex items-center gap-1',
+                  isUploading && 'text-primary font-medium',
+                  isAttached && 'text-success font-medium',
+                  isError && 'text-destructive'
+                )}
+                initial={{ opacity: reduceMotion ? 1 : 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: reduceMotion ? 1 : 0 }}
+                transition={statusTransition}
+              >
+                {isAttached ? (
+                  <CheckCircleIcon className="size-3.5" weight="fill" />
+                ) : null}
+                {isUploading ? t('fileUpload.uploading') : null}
+                {isAttached ? t('fileUpload.completed') : null}
+                {isError ? props.upload.error : null}
+              </motion.span>
+            </AnimatePresence>
+          </span>
         </div>
       </div>
       <button

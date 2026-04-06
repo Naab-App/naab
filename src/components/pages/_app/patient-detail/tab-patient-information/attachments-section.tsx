@@ -40,6 +40,9 @@ export function AttachmentsSection(props: AttachmentsSectionProps) {
           language={i18n.language}
           onAttachmentClick={handleAttachmentClick}
           canDelete={canDelete}
+          onLoadMore={props.patientAttachments.fetchNextAttachmentsPage}
+          hasMore={props.patientAttachments.hasNextAttachmentsPage}
+          isLoadingMore={props.patientAttachments.isFetchingNextAttachmentsPage}
         />
       ) : (
         <AttachmentEmptyState

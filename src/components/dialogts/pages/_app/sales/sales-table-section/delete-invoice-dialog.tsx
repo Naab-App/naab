@@ -15,7 +15,7 @@ export function DeleteInvoiceDialog(props: DeleteInvoiceDialogProps) {
   const paidAmount = invoice?.paidAmount ?? 0;
   const hasPayments = parseNumeric(paidAmount) > 0;
   const description = hasPayments
-    ? t('sales.deleteInvoiceDialog.descriptionWithPayments', {
+    ? t('sales.deleteInvoiceDialog.descriptionWithRefund', {
         invoiceNumber,
         amount: formatCurrency(paidAmount)
       })
@@ -34,18 +34,9 @@ export function DeleteInvoiceDialog(props: DeleteInvoiceDialogProps) {
       description={description}
       icon={hasPayments ? WarningCircleIcon : undefined}
       cancelLabel={t('sales.deleteInvoiceDialog.cancelButton')}
-      confirmLabel={
-        hasPayments
-          ? t('common.close')
-          : t('sales.deleteInvoiceDialog.confirmButton')
-      }
+      confirmLabel={t('sales.deleteInvoiceDialog.confirmButton')}
       confirmVariant={hasPayments ? 'outline' : 'destructive'}
-      confirmDisabled={hasPayments}
-      onConfirm={
-        hasPayments
-          ? props.deleteInvoiceDialog.closeDialog
-          : props.deleteInvoiceDialog.confirmDelete
-      }
+      onConfirm={props.deleteInvoiceDialog.confirmDelete}
     />
   );
 }

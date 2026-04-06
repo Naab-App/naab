@@ -86,7 +86,7 @@ export function DialogStackWrapper(props: DialogStackWrapperProps) {
           </DialogStackPrevious>
         )}
         <DialogStackTitle className="min-w-0 flex-1 overflow-hidden">
-          <TruncateText className="min-w-0 max-w-full">
+          <TruncateText className="min-w-0">
             {props.title}
           </TruncateText>
         </DialogStackTitle>
@@ -103,7 +103,7 @@ export function DialogStackWrapper(props: DialogStackWrapperProps) {
       {props.footer ? (
         props.footer
       ) : !hideFooter ? (
-        <DialogStackFooter className="px-6 py-5 border-t border-border-subtle flex-row justify-end">
+        <DialogStackFooter className="px-6 py-5 border-t border-border-default flex-row justify-end">
           {showBackButton &&
             (backAsStackPrevious ? (
               <DialogStackPrevious

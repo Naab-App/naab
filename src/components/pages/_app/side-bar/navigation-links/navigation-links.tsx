@@ -28,7 +28,7 @@ export const PATIENT_LINKS: NavigationLinkConfig[] = [
   {
     icon: HouseIcon,
     labelKey: 'commandPalette.items.dashboard',
-    href: '/dashboard'
+    href: '/'
   },
   {
     icon: UsersIcon,

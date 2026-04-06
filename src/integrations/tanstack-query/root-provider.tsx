@@ -1,6 +1,8 @@
 import { type ReactNode } from 'react';
 import { GC_TIME, STALE_TIME } from '@/api/common/constants';
+import { trackQueryPerformance } from '@/integrations/sentry/metrics';
 import { registerQueryClient } from '@/lib/logout';
+import type { Query, QueryCacheNotifyEvent } from '@tanstack/query-core';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 interface ProviderProps {
@@ -25,6 +27,25 @@ function shouldRetryQuery(failureCount: number, error: unknown): boolean {
   return true;
 }
 
+const SLOW_QUERY_METRICS_THRESHOLD_MS = 2000;
+
+const queryFetchStartByQuery = new WeakMap<Query, number>();
+
+function summarizeQueryKeyForMetrics(queryKey: readonly unknown[]): string {
+  if (queryKey.length === 0) {
+    return 'empty';
+  }
+  const head = queryKey[0];
+  if (typeof head === 'string') {
+    const tail = queryKey.length > 1 ? `+${queryKey.length - 1}` : '';
+    const base = `${head}${tail}`;
+
+    return base.length > 64 ? `${base.slice(0, 61)}...` : base;
+  }
+
+  return 'complex';
+}
+
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -39,6 +60,37 @@ export const queryClient = new QueryClient({
       retry: 0
     }
   }
+});
+
+queryClient.getQueryCache().subscribe((event: QueryCacheNotifyEvent) => {
+  if (event.type !== 'updated') {
+    return;
+  }
+  const query = event.query;
+  if (query.state.fetchStatus === 'fetching') {
+    queryFetchStartByQuery.set(query, performance.now());
+
+    return;
+  }
+  if (query.state.fetchStatus !== 'idle') {
+    return;
+  }
+  const start = queryFetchStartByQuery.get(query);
+  if (start === undefined) {
+    return;
+  }
+  queryFetchStartByQuery.delete(query);
+  const durationMs = performance.now() - start;
+  if (durationMs < SLOW_QUERY_METRICS_THRESHOLD_MS) {
+    return;
+  }
+  const status: 'success' | 'error' =
+    query.state.status === 'error' ? 'error' : 'success';
+  trackQueryPerformance(
+    summarizeQueryKeyForMetrics(query.queryKey),
+    durationMs,
+    status
+  );
 });
 
 registerQueryClient(queryClient);

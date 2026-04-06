@@ -1,6 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
 import { api } from '@/api';
-import { createEmptyPaginatedResponse } from '@/api/common/api-helpers';
 import type { GetStockItemsQueryParams, StockSortBy } from '@/api/stock/types';
 import { keepPreviousData, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
@@ -10,6 +9,7 @@ import { PERMISSIONS } from '@/constants/core/permissions';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useServerSort } from '@/hooks/common/sorting';
 import { usePermissions } from '@/hooks/common/use-permissions';
+import { useResolvedPaginatedQueryData } from '@/hooks/common/use-resolved-paginated-query-data';
 import { useServerAdvancedFilters } from '@/hooks/common/use-server-advanced-filters';
 import { useStock } from '@/hooks/pages/_app/stock';
 import { useStockFilterFields } from '@/hooks/pages/_app/stock/filter-fields';
@@ -21,7 +21,9 @@ const COLUMN_SORT_MAPPING: ColumnSortMapping<StockSortBy> = {
   category: 'category',
   sku: 'sku',
   vendor: 'vendor',
-  assetValue: 'assetValue'
+  quantity: 'quantity',
+  assetValue: 'assetValue',
+  status: 'quantity'
 };
 
 function buildStockQueryParams(
@@ -100,6 +102,12 @@ export function StockPage() {
     placeholderData: keepPreviousData
   });
 
+  const resolvedStockData = useResolvedPaginatedQueryData(
+    stockItemsQuery.data,
+    stockItemsQuery.isFetching,
+    canReadStock
+  );
+
   const prefetchTabData = useCallback(
     async (value: string) => {
       if (!canReadStock) return;
@@ -118,7 +126,7 @@ export function StockPage() {
   );
 
   const stock = useStock({
-    stockData: stockItemsQuery.data ?? createEmptyPaginatedResponse(),
+    stockData: resolvedStockData,
     isLoading: stockItemsQuery.isLoading,
     isFetching: stockItemsQuery.isFetching,
     onRestockClick: (item) =>

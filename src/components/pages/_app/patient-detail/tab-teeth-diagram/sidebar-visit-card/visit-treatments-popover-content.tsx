@@ -3,28 +3,31 @@ import type { RefObject } from 'react';
 import type { ToothTreatmentResponse, VisitResponse } from '@/api/visits/types';
 import { XCircleIcon } from '@phosphor-icons/react';
 import type { TFunction } from 'i18next';
-import { AnimatePresence, motion } from 'motion/react';
+import { motion } from 'motion/react';
+import {
+  FloatingListSlabLayer,
+  getFloatingSlabLayout,
+  isSlabOverItem,
+  type FloatingSlabState
+} from '@/components/ui/floating-list-slab';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
+import { cn } from '@/utils/common/cn';
 import { formatCurrency } from '@/utils/common/currency';
-
-interface HighlightRect {
-  top: number;
-  left: number;
-  width: number;
-  height: number;
-}
 
 interface VisitTreatmentRowProps {
   treatment: ToothTreatmentResponse;
   isLocked: boolean;
   onRemove: (toothTreatmentId: string) => void;
   containerRef: RefObject<HTMLDivElement | null>;
-  onHighlight: (rect: HighlightRect) => void;
+  slab: FloatingSlabState | null;
+  onHighlight: (slab: FloatingSlabState) => void;
 }
 
 function VisitTreatmentRow(props: VisitTreatmentRowProps) {
   const [isHovered, setIsHovered] = useState(false);
   const itemRef = useRef<HTMLButtonElement>(null);
+  const isUnderSlab = isSlabOverItem(props.slab, props.treatment.id);
+  const showErrorStyle = isHovered || isUnderSlab;
 
   const handleMouseEnter = useCallback(() => {
     setIsHovered(true);
@@ -32,20 +35,12 @@ function VisitTreatmentRow(props: VisitTreatmentRowProps) {
       return;
     }
 
-    const itemRect = itemRef.current.getBoundingClientRect();
-    const containerRect = props.containerRef.current.getBoundingClientRect();
-
     props.onHighlight({
-      top:
-        itemRect.top - containerRect.top + props.containerRef.current.scrollTop,
-      left:
-        itemRect.left -
-        containerRect.left +
-        props.containerRef.current.scrollLeft,
-      width: itemRect.width,
-      height: itemRect.height
+      layout: getFloatingSlabLayout(itemRef.current, props.containerRef.current),
+      itemKey: props.treatment.id,
+      variant: 'error'
     });
-  }, [props]);
+  }, [props.containerRef, props.onHighlight, props.treatment.id]);
 
   if (props.isLocked) {
     return (
@@ -74,32 +69,45 @@ function VisitTreatmentRow(props: VisitTreatmentRowProps) {
       onClick={() => props.onRemove(props.treatment.id)}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={() => setIsHovered(false)}
-      className="relative z-10 flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-start"
+      className={cn(
+        'relative z-10 flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-start transition-colors duration-200',
+        showErrorStyle ? 'text-error' : 'text-text-primary'
+      )}
     >
       <span className="relative flex size-5 shrink-0 items-center justify-center">
         <motion.span
           initial={false}
-          animate={{ opacity: isHovered ? 0 : 1 }}
+          animate={{ opacity: showErrorStyle ? 0 : 1 }}
           transition={{ duration: 0.15 }}
           className="absolute top-1/2 left-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full ring-1 ring-black/5"
           style={{ backgroundColor: props.treatment.treatmentColor }}
         />
         <motion.span
           initial={false}
-          animate={{ opacity: isHovered ? 1 : 0 }}
+          animate={{ opacity: showErrorStyle ? 1 : 0 }}
           transition={{ duration: 0.15 }}
           className="absolute inset-0 flex items-center justify-center"
         >
           <XCircleIcon className="size-5 text-error" weight="fill" />
         </motion.span>
       </span>
-      <span className="flex-1 truncate text-sm font-medium text-text-primary">
-        <span className="text-text-tertiary">
+      <span className="flex-1 truncate text-sm font-medium text-inherit">
+        <span
+          className={cn(
+            'transition-colors duration-200',
+            showErrorStyle ? 'text-error/80' : 'text-text-tertiary'
+          )}
+        >
           #{props.treatment.toothNumber}
         </span>{' '}
         {props.treatment.treatmentName}
       </span>
-      <span className="shrink-0 text-xs tabular-nums text-text-tertiary">
+      <span
+        className={cn(
+          'shrink-0 text-xs tabular-nums transition-colors duration-200',
+          showErrorStyle ? 'text-error/80' : 'text-text-tertiary'
+        )}
+      >
         {formatCurrency(props.treatment.effectivePrice)}
       </span>
     </button>
@@ -118,9 +126,7 @@ export function VisitTreatmentsPopoverContent(
 ) {
   const breakpoint = useBreakpoint();
   const containerRef = useRef<HTMLDivElement>(null);
-  const [highlightRect, setHighlightRect] = useState<HighlightRect | null>(
-    null
-  );
+  const [slab, setSlab] = useState<FloatingSlabState | null>(null);
 
   const groupedByTooth = useMemo(() => {
     const groups = new Map<number, ToothTreatmentResponse[]>();
@@ -148,34 +154,15 @@ export function VisitTreatmentsPopoverContent(
   return (
     <div
       ref={containerRef}
-      onMouseLeave={() => setHighlightRect(null)}
+      onMouseLeave={() => setSlab(null)}
       className="relative max-h-60 overflow-auto overscroll-contain hide-scrollbar"
     >
-      <AnimatePresence>
-        {highlightRect && !props.isLocked && breakpoint.isAbove('2xl') && (
-          <motion.div
-            key="visit-highlight"
-            className="pointer-events-none absolute z-0 rounded-lg bg-error/10"
-            initial={false}
-            animate={{
-              x: highlightRect.left,
-              y: highlightRect.top,
-              width: highlightRect.width,
-              height: highlightRect.height,
-              opacity: 1
-            }}
-            exit={{ opacity: 0 }}
-            transition={{
-              type: 'spring',
-              stiffness: 400,
-              damping: 25,
-              mass: 1,
-              opacity: { duration: 0.15 }
-            }}
-            style={{ top: 0, left: 0 }}
-          />
-        )}
-      </AnimatePresence>
+      <FloatingListSlabLayer
+        motionKey="visit-highlight"
+        roundedClassName="rounded-lg"
+        show={!props.isLocked && breakpoint.isAbove('2xl')}
+        slab={slab}
+      />
       {groupedByTooth.map(([toothNumber, treatments], groupIndex) => (
         <div key={toothNumber}>
           {groupIndex > 0 && (
@@ -190,7 +177,8 @@ export function VisitTreatmentsPopoverContent(
                 props.onRemoveToothTreatment(props.visit.id, toothTreatmentId)
               }
               containerRef={containerRef}
-              onHighlight={setHighlightRect}
+              slab={slab}
+              onHighlight={setSlab}
             />
           ))}
         </div>

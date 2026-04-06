@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '@/api';
 import { authClient } from '@/lib/auth-client';
+import {
+  OTP_RESEND_COOLDOWN_MS,
+  clearOtpResendCooldown,
+  persistOtpResendNotBefore,
+  readPersistedOtpResendNotBefore
+} from '@/lib/otp-resend-cooldown';
 import type { PasswordDialogFormSchema } from '@/schemas/pages/_app/settings/password-dialog';
 import { createPasswordDialogFormSchema } from '@/schemas/pages/_app/settings/password-dialog';
 import {
@@ -20,7 +26,7 @@ import {
   handleFormApiError
 } from '@/utils/common/handle-api-error';
 
-const RESEND_COOLDOWN_MS = 60_000;
+const SETTINGS_PASSWORD_OTP_FLOW = 'settings-password-change' as const;
 
 interface UsePasswordDialogOptions {
   email: string;
@@ -101,8 +107,13 @@ export function usePasswordDialog(options: UsePasswordDialogOptions) {
 
         return false;
       }
-      const nextAvailableAt = Date.now() + RESEND_COOLDOWN_MS;
+      const nextAvailableAt = Date.now() + OTP_RESEND_COOLDOWN_MS;
       setResendAvailableAt(new Date(nextAvailableAt));
+      persistOtpResendNotBefore(
+        SETTINGS_PASSWORD_OTP_FLOW,
+        email,
+        nextAvailableAt
+      );
 
       return true;
     } catch (error) {
@@ -122,11 +133,22 @@ export function usePasswordDialog(options: UsePasswordDialogOptions) {
     setStep('password');
     otpForm.reset({ code: '' });
     passwordForm.reset({ password: '', confirmPassword: '' });
-    setResendAvailableAt(null);
+    const notBefore = readPersistedOtpResendNotBefore(
+      SETTINGS_PASSWORD_OTP_FLOW,
+      email
+    );
+    if (notBefore !== null && notBefore > Date.now()) {
+      setResendAvailableAt(new Date(notBefore));
+    } else {
+      if (notBefore !== null && notBefore <= Date.now()) {
+        clearOtpResendCooldown(SETTINGS_PASSWORD_OTP_FLOW, email);
+      }
+      setResendAvailableAt(null);
+    }
     pendingPasswordRef.current = null;
     setIsSendingCode(false);
     setIsSubmittingPassword(false);
-  }, [isOpen, otpForm, passwordForm]);
+  }, [isOpen, otpForm, passwordForm, email]);
 
   useEffect(() => {
     if (!resendAvailableAt) {
@@ -135,17 +157,19 @@ export function usePasswordDialog(options: UsePasswordDialogOptions) {
     const msRemaining = resendAvailableAt.getTime() - Date.now();
     if (msRemaining <= 0) {
       setResendAvailableAt(null);
+      clearOtpResendCooldown(SETTINGS_PASSWORD_OTP_FLOW, email);
 
       return;
     }
     const timeoutId = window.setTimeout(() => {
       setResendAvailableAt(null);
+      clearOtpResendCooldown(SETTINGS_PASSWORD_OTP_FLOW, email);
     }, msRemaining + 1000);
 
     return () => {
       window.clearTimeout(timeoutId);
     };
-  }, [resendAvailableAt]);
+  }, [resendAvailableAt, email]);
 
   useEffect(() => {
     if (isSendingCode || step !== 'verify' || !canAutoFocus()) {
@@ -170,12 +194,23 @@ export function usePasswordDialog(options: UsePasswordDialogOptions) {
   }, []);
 
   const proceedToOtpStep = useCallback(async () => {
+    const notBefore = readPersistedOtpResendNotBefore(
+      SETTINGS_PASSWORD_OTP_FLOW,
+      email
+    );
+    if (notBefore !== null && notBefore > Date.now()) {
+      setResendAvailableAt(new Date(notBefore));
+      otpForm.reset({ code: '' });
+      setStep('verify');
+
+      return;
+    }
     const sent = await sendOtp();
     if (sent) {
       otpForm.reset({ code: '' });
       setStep('verify');
     }
-  }, [sendOtp, otpForm]);
+  }, [sendOtp, otpForm, email]);
 
   const onPasswordSubmit = passwordForm.handleSubmit(async (values) => {
     pendingPasswordRef.current = values.password;
@@ -187,7 +222,6 @@ export function usePasswordDialog(options: UsePasswordDialogOptions) {
       return;
     }
     otpForm.reset({ code: '' });
-    setResendAvailableAt(null);
     setStep('password');
   }, [isBusy, otpForm]);
 
@@ -233,6 +267,8 @@ export function usePasswordDialog(options: UsePasswordDialogOptions) {
         await queryClient.invalidateQueries({
           queryKey: api.auth.keys.listAccounts
         });
+        clearOtpResendCooldown(SETTINGS_PASSWORD_OTP_FLOW, email);
+        setResendAvailableAt(null);
         closeDialog();
       } catch (error) {
         if (isOtpStepError(error)) {
@@ -251,7 +287,15 @@ export function usePasswordDialog(options: UsePasswordDialogOptions) {
         setIsSubmittingPassword(false);
       }
     },
-    [email, hasPassword, closeDialog, otpForm, passwordForm, queryClient, t]
+    [
+      email,
+      hasPassword,
+      closeDialog,
+      otpForm,
+      passwordForm,
+      queryClient,
+      t
+    ]
   );
 
   const onOtpSubmit = otpForm.handleSubmit(async (values) => {

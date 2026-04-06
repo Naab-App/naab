@@ -13,7 +13,7 @@ export interface RouteConfig {
 }
 
 export const ROUTE_CONFIG: Record<Route, RouteConfig> = {
-  '/': { type: 'guest' },
+  '/': { type: 'protected' },
   '/allergies': { type: 'protected', permission: PERMISSIONS.ALLERGIES_READ },
   '/branches': { type: 'protected', permission: PERMISSIONS.BRANCHES_READ },
   '/clinic': { type: 'protected', permission: PERMISSIONS.TREASURY_READ },

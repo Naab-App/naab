@@ -18,7 +18,8 @@ import { useAllergyFilterFields } from '@/hooks/pages/_app/allergies/filter-fiel
 
 const COLUMN_SORT_MAPPING: ColumnSortMapping<AllergySortBy> = {
   name: 'name',
-  dangerLevel: 'dangerLevel'
+  dangerLevel: 'dangerLevel',
+  description: 'description'
 };
 
 const DEFAULT_TAB_FILTER: AllergyTabFilter = 'all';

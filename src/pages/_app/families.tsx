@@ -12,6 +12,10 @@ import { usePermissions } from '@/hooks/common/use-permissions';
 import { useServerAdvancedFilters } from '@/hooks/common/use-server-advanced-filters';
 import { useFamilies } from '@/hooks/pages/_app/families';
 import { useFamilyFilterFields } from '@/hooks/pages/_app/families/filter-fields';
+import {
+  combineSerializedBackendFilters,
+  serializeBackendRuleFilter
+} from '@/utils/common/filter-serializer';
 
 const COLUMN_SORT_MAPPING: ColumnSortMapping = {
   name: 'name',
@@ -21,17 +25,44 @@ const COLUMN_SORT_MAPPING: ColumnSortMapping = {
 
 const DEFAULT_TAB_FILTER: FamilyTabFilter = 'all';
 
+function getFamiliesTabFilter(
+  tabValue: FamilyTabFilter | undefined
+): string | undefined {
+  if (tabValue === 'single') {
+    return serializeBackendRuleFilter({
+      field: 'memberCount',
+      operator: 'eq',
+      value: 1
+    });
+  }
+
+  if (tabValue === 'multiple') {
+    return serializeBackendRuleFilter({
+      field: 'memberCount',
+      operator: 'gt',
+      value: 1
+    });
+  }
+
+  return undefined;
+}
+
 function buildFamiliesQueryParams(
-  _tabValue: FamilyTabFilter | undefined,
+  tabValue: FamilyTabFilter | undefined,
   search: string | undefined,
   filter: string | undefined
 ): GetFamiliesQueryParams | undefined {
   const params: GetFamiliesQueryParams = {};
+  const combinedFilter = combineSerializedBackendFilters([
+    filter,
+    getFamiliesTabFilter(tabValue)
+  ]);
+
   if (search) {
     params.search = search;
   }
-  if (filter) {
-    params.filter = filter;
+  if (combinedFilter) {
+    params.filter = combinedFilter;
   }
 
   return Object.keys(params).length > 0 ? params : undefined;

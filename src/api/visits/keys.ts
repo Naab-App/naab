@@ -41,8 +41,6 @@ export const keys = {
 
   create: ['visits', 'create'] as const,
   update: ['visits', 'update'] as const,
-  checkIn: ['visits', 'check-in'] as const,
-  markNoShow: ['visits', 'mark-no-show'] as const,
   delete: ['visits', 'delete'] as const,
 
   addToothTreatment: ['visits', 'tooth-treatments', 'add'] as const,

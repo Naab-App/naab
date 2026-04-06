@@ -8,7 +8,7 @@ import type {
   PricingPlan
 } from '@/hooks/pages/_app/side-bar/pricing-dialog';
 import { cn } from '@/utils/common/cn';
-import { getCurrencySymbol } from '@/utils/common/currency';
+import { formatSubscriptionPlanPrice } from '@/utils/common/subscription-display-pricing';
 import { openWhatsApp } from '@/utils/common/whatsapp';
 
 interface PricingCardProps {
@@ -28,7 +28,16 @@ export function PricingCard(props: PricingCardProps) {
   const isCurrentPlan = props.pricingDialog.currentPlanId === props.plan.id;
   const isTrialing = props.pricingDialog.isTrialing && isCurrentPlan;
   const compact = props.compact ?? false;
-  const symbol = getCurrencySymbol();
+  const priceLabel = formatSubscriptionPlanPrice(
+    props.plan.price,
+    props.plan.currency
+  );
+  const monthlyPriceLabel = props.plan.priceMonthly
+    ? formatSubscriptionPlanPrice(
+        props.plan.priceMonthly,
+        props.plan.currency
+      )
+    : null;
 
   if (compact) {
     return (
@@ -65,8 +74,7 @@ export function PricingCard(props: PricingCardProps) {
             </div>
             <div className="flex items-baseline gap-1.5">
               <span className="text-2xl font-medium tracking-tight text-text-primary">
-                {symbol}
-                {props.plan.price}
+                {priceLabel}
               </span>
               {props.plan.price > 0 && (
                 <span className="text-xs text-text-secondary">
@@ -128,8 +136,7 @@ export function PricingCard(props: PricingCardProps) {
       <div className="mb-6">
         <div className="flex items-end gap-1">
           <span className="text-5xl font-medium tracking-tight text-text-primary">
-            {symbol}
-            {props.plan.price}
+            {priceLabel}
           </span>
           {props.plan.price > 0 && (
             <div className="flex flex-col mb-1.5 text-sm text-text-secondary leading-tight">
@@ -137,10 +144,9 @@ export function PricingCard(props: PricingCardProps) {
             </div>
           )}
         </div>
-        {props.plan.priceMonthly && (
+        {monthlyPriceLabel && (
           <div className="mt-2 text-base text-text-secondary">
-            {symbol}
-            {props.plan.priceMonthly} {t('pricingDialog.billedMonthly')}
+            {monthlyPriceLabel} {t('pricingDialog.billedMonthly')}
           </div>
         )}
       </div>

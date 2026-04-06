@@ -32,17 +32,28 @@ function getLinkKey(link: NavigationLinkConfig) {
   return link.href ?? link.labelKey;
 }
 
+function isNavigationGroupActiveForPath(
+  pathname: string,
+  link: NavigationLinkConfig
+): boolean {
+  if (!link.children?.length) {
+    return false;
+  }
+
+  const parentActive = link.href ? isPathActive(pathname, link.href) : false;
+  const childActive = link.children.some((child) =>
+    isPathActive(pathname, child.href)
+  );
+  return parentActive || childActive;
+}
+
 function findActiveGroupKey(
   pathname: string,
   allLinks: NavigationLinkConfig[]
 ): string | null {
   for (const link of allLinks) {
     if (!link.children?.length) continue;
-    const parentActive = link.href ? isPathActive(pathname, link.href) : false;
-    const childActive = link.children.some((child) =>
-      isPathActive(pathname, child.href)
-    );
-    if (parentActive || childActive) {
+    if (isNavigationGroupActiveForPath(pathname, link)) {
       return getLinkKey(link);
     }
   }
@@ -57,6 +68,73 @@ interface UseNavigationLinksOptions {
   patientLinks: NavigationLinkConfig[];
   clinicLinks: NavigationLinkConfig[];
   settingsLinks: NavigationLinkConfig[];
+}
+
+export const sidebarNavPathnameSyncRef = {
+  isFirstPathnameEffect: true,
+  prevPathname: ''
+};
+
+export function useSidebarNavPathnameSync(options: UseNavigationLinksOptions) {
+  const currentPathname = useRouterState({
+    select: (state) => state.location.pathname
+  });
+
+  const allConfigLinks = useMemo(
+    () => [
+      ...options.patientLinks,
+      ...options.clinicLinks,
+      ...options.settingsLinks
+    ],
+    [options.patientLinks, options.clinicLinks, options.settingsLinks]
+  );
+
+  const activeGroupKeyForPath = useMemo(
+    () => findActiveGroupKey(currentPathname, allConfigLinks),
+    [currentPathname, allConfigLinks]
+  );
+
+  const setExpandedKeysWithContext = useSidebarNavStore(
+    (state) => state.setExpandedKeysWithContext
+  );
+
+  useEffect(() => {
+    const pathnameChanged =
+      sidebarNavPathnameSyncRef.prevPathname !== currentPathname;
+    sidebarNavPathnameSyncRef.prevPathname = currentPathname;
+    if (!pathnameChanged && !sidebarNavPathnameSyncRef.isFirstPathnameEffect) {
+      return;
+    }
+
+    sidebarNavPathnameSyncRef.isFirstPathnameEffect = false;
+    const fromSidebar = useSidebarNavStore.getState().pendingSidebarNavigation;
+    setExpandedKeysWithContext(
+      (prev) => {
+        const filtered = prev.filter((key) => {
+          const link = allConfigLinks.find((l) => getLinkKey(l) === key);
+          if (!link?.children?.length) {
+            return false;
+          }
+
+          return isNavigationGroupActiveForPath(currentPathname, link);
+        });
+        if (
+          activeGroupKeyForPath &&
+          !filtered.includes(activeGroupKeyForPath)
+        ) {
+          return [...filtered, activeGroupKeyForPath];
+        }
+
+        return filtered;
+      },
+      { mode: 'pathname', pathnameFromSidebar: fromSidebar }
+    );
+  }, [
+    currentPathname,
+    activeGroupKeyForPath,
+    allConfigLinks,
+    setExpandedKeysWithContext
+  ]);
 }
 
 export function useNavigationLinks(options: UseNavigationLinksOptions) {
@@ -84,13 +162,13 @@ export function useNavigationLinks(options: UseNavigationLinksOptions) {
 
   const isInitialRender = useRef(true);
   const prevSidebarOpen = useRef(options.sidebar.isOpen);
-  const prevPathnameRef = useRef(currentPathname);
-  const isFirstPathnameEffect = useRef(true);
 
   const expandedKeys = useSidebarNavStore((state) => state.expandedKeys);
-  const setExpandedKeys = useSidebarNavStore((state) => state.setExpandedKeys);
+  const setExpandedKeysWithContext = useSidebarNavStore(
+    (state) => state.setExpandedKeysWithContext
+  );
   const resolvedExpandedKeys =
-    isFirstPathnameEffect.current &&
+    sidebarNavPathnameSyncRef.isFirstPathnameEffect &&
     options.sidebar.isOpen &&
     expandedKeys.length === 0 &&
     initialActiveGroupKey
@@ -106,47 +184,36 @@ export function useNavigationLinks(options: UseNavigationLinksOptions) {
     const wasOpen = prevSidebarOpen.current;
     prevSidebarOpen.current = options.sidebar.isOpen;
     if (wasOpen && !options.sidebar.isOpen) {
-      setExpandedKeys([]);
+      setExpandedKeysWithContext([], {
+        mode: 'pathname',
+        pathnameFromSidebar: false
+      });
     }
     if (!wasOpen && options.sidebar.isOpen) {
       const activeKey = findActiveGroupKey(currentPathname, allConfigLinks);
-      setExpandedKeys(activeKey ? [activeKey] : []);
+      setExpandedKeysWithContext(activeKey ? [activeKey] : [], {
+        mode: 'pathname',
+        pathnameFromSidebar: false
+      });
     }
   }, [
     options.sidebar.isOpen,
     currentPathname,
     allConfigLinks,
-    setExpandedKeys
-  ]);
-
-  useEffect(() => {
-    if (!options.sidebar.isOpen) return;
-    const pathnameChanged = prevPathnameRef.current !== currentPathname;
-    prevPathnameRef.current = currentPathname;
-    if (!pathnameChanged && !isFirstPathnameEffect.current) return;
-    isFirstPathnameEffect.current = false;
-    const activeKey = initialActiveGroupKey;
-    if (activeKey) {
-      setExpandedKeys((prev) =>
-        prev.includes(activeKey) ? prev : [...prev, activeKey]
-      );
-    }
-  }, [
-    currentPathname,
-    options.sidebar.isOpen,
-    initialActiveGroupKey,
-    setExpandedKeys
+    setExpandedKeysWithContext
   ]);
 
   const handleToggleExpand = useCallback(
     (linkKey: string) => {
-      setExpandedKeys((prev) =>
-        prev.includes(linkKey)
-          ? prev.filter((key) => key !== linkKey)
-          : [...prev, linkKey]
+      setExpandedKeysWithContext(
+        (prev) =>
+          prev.includes(linkKey)
+            ? prev.filter((key) => key !== linkKey)
+            : [...prev, linkKey],
+        { mode: 'toggle' }
       );
     },
-    [setExpandedKeys]
+    [setExpandedKeysWithContext]
   );
 
   const filterLinks = useMemo(() => {

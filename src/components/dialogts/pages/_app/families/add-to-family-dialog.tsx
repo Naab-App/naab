@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { api } from '@/api';
 import type { FamilyResponse } from '@/api/families/types';
 import { patientsKeys } from '@/api/patients/keys';
@@ -34,8 +34,27 @@ import { useDebounce } from '@/hooks/common/use-debounce';
 import { cn } from '@/utils/common/cn';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
+const FAMILY_PICKER_AVATAR_COLORS = [
+  'bg-blue-500 text-white',
+  'bg-emerald-500 text-white',
+  'bg-violet-500 text-white',
+  'bg-rose-500 text-white',
+  'bg-amber-500 text-white',
+  'bg-cyan-500 text-white',
+  'bg-fuchsia-500 text-white',
+  'bg-orange-500 text-white',
+  'bg-teal-500 text-white',
+  'bg-indigo-500 text-white'
+] as const;
+
+function pickRandomFamilyPickerAvatarColor(): string {
+  const index = Math.floor(Math.random() * FAMILY_PICKER_AVATAR_COLORS.length);
+  return FAMILY_PICKER_AVATAR_COLORS[index] ?? FAMILY_PICKER_AVATAR_COLORS[0];
+}
+
 interface AddToFamilyDialogProps {
   isOpen: boolean;
+  openNonce: number;
   patientId: string;
   currentFamilyId?: string | null;
   onClose: () => void;
@@ -49,6 +68,7 @@ interface AddToFamilyDialogContentProps {
   selectedId: string | null;
   isProcessing: boolean;
   onSelect: (family: FamilyResponse) => void;
+  avatarFallbackColorClassName: string;
 }
 
 function AddToFamilyDialogContent(props: AddToFamilyDialogContentProps) {
@@ -88,13 +108,13 @@ function AddToFamilyDialogContent(props: AddToFamilyDialogContentProps) {
   );
 
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col gap-y-3">
       {isMobile ? (
         searchInput
       ) : (
-        <div className="shrink-0 px-4 pt-3 pb-2">{searchInput}</div>
+        <div className="shrink-0 px-4">{searchInput}</div>
       )}
-      <div className="overflow-hidden px-6 pb-6">
+      <div className="overflow-hidden px-4 pb-0">
         {props.isLoading ? (
           <div className="flex items-center justify-center py-8">
             <LoadingSpinner color="primary" size="xs" removePadding />
@@ -146,7 +166,10 @@ function AddToFamilyDialogContent(props: AddToFamilyDialogContentProps) {
                   )}
                 >
                   <Avatar size="md" className="shrink-0">
-                    <AvatarFallback className="text-sm font-medium bg-primary text-primary-foreground">
+                    <AvatarFallback
+                      size="md"
+                      colorClassName={props.avatarFallbackColorClassName}
+                    >
                       {getInitialsFromName(family.name)}
                     </AvatarFallback>
                   </Avatar>
@@ -194,6 +217,8 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [avatarFallbackColorClassName, setAvatarFallbackColorClassName] =
+    useState(pickRandomFamilyPickerAvatarColor);
 
   const debouncedSearch = useDebounce(search, SEARCH_INPUT_DEBOUNCE_MS);
 
@@ -212,6 +237,11 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
     !!selectedFamily &&
     selectedFamily.id !== (props.currentFamilyId ?? null) &&
     !isProcessing;
+
+  useLayoutEffect(() => {
+    if (!props.isOpen) return;
+    setAvatarFallbackColorClassName(pickRandomFamilyPickerAvatarColor());
+  }, [props.isOpen, props.openNonce]);
 
   useEffect(() => {
     if (!props.isOpen) {
@@ -340,6 +370,7 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
         selectedId={selectedId}
         isProcessing={isProcessing}
         onSelect={handleSelect}
+        avatarFallbackColorClassName={avatarFallbackColorClassName}
       />
     </DialogWrapper>
   );

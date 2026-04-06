@@ -74,7 +74,7 @@ export function ExpenseDetailDialog(props: ExpenseDetailDialogProps) {
           </div>
           {expense.notes && (
             <div className="rounded-lg bg-secondary/50 p-3 overflow-hidden">
-              <p className="text-sm text-text-secondary break-all">
+              <p className="text-sm text-text-secondary break-words">
                 {expense.notes}
               </p>
             </div>

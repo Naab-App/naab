@@ -10,11 +10,26 @@ import {
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useDirection } from '@/hooks/common/use-direction';
 import { cn } from '@/utils/common/cn';
+import { handleOpenOverlayAutoFocus } from '@/utils/common/open-overlay-autofocus';
+import { hapticFromPointerEvent } from '@/utils/common/haptics';
+
+const SuppressFloatingOverlayMotionContext = React.createContext(false);
+
+function useSuppressFloatingOverlayMotion() {
+  return React.useContext(SuppressFloatingOverlayMotionContext);
+}
 
 type PopoverMode = 'popover' | 'drawer';
 type PopoverContentProps = React.ComponentProps<
   typeof PopoverPrimitive.Content
->;
+> & {
+  /**
+   * Runs fade/slide enter on an inner wrapper so Radix / floating-ui
+   * positioning `transform` on the content root does not cancel the animation
+   * (common for wide panels).
+   */
+  nestedEnterAnimation?: boolean;
+};
 type PopoverOutsideInteractionEvent = Parameters<
   NonNullable<PopoverContentProps['onInteractOutside']>
 >[0];
@@ -126,7 +141,8 @@ function Popover(props: React.ComponentProps<typeof PopoverPrimitive.Root>) {
 function PopoverTrigger(
   props: React.ComponentProps<typeof PopoverPrimitive.Trigger>
 ) {
-  const { onClick: onClickProp, ...triggerProps } = props;
+  const { onClick: onClickProp, onPointerDown: onPointerDownProp, ...triggerProps } =
+    props;
   const mode = usePopoverMode();
   const popoverOpenContext = React.useContext(PopoverOpenContext);
   const cleanupRef = React.useRef<(() => void) | null>(null);
@@ -161,14 +177,32 @@ function PopoverTrigger(
     [onClickProp, popoverOpenContext]
   );
 
+  const handlePointerDown = React.useCallback(
+    (event: React.PointerEvent<HTMLButtonElement>) => {
+      onPointerDownProp?.(event);
+      if (event.defaultPrevented || triggerProps.disabled) {
+        return;
+      }
+      hapticFromPointerEvent(event);
+    },
+    [onPointerDownProp, triggerProps.disabled]
+  );
+
   if (mode === 'drawer') {
-    return <DrawerTrigger {...triggerProps} onClick={handleClick} />;
+    return (
+      <DrawerTrigger
+        {...triggerProps}
+        onPointerDown={handlePointerDown}
+        onClick={handleClick}
+      />
+    );
   }
 
   return (
     <PopoverPrimitive.Trigger
       data-slot="popover-trigger"
       {...triggerProps}
+      onPointerDown={handlePointerDown}
       onClick={handleClick}
     />
   );
@@ -177,6 +211,7 @@ function PopoverTrigger(
 function PopoverContent(props: PopoverContentProps) {
   const {
     className,
+    nestedEnterAnimation = false,
     align = 'center',
     sideOffset = 4,
     collisionPadding = 16,
@@ -184,12 +219,14 @@ function PopoverContent(props: PopoverContentProps) {
     onInteractOutside,
     onPointerDownOutside,
     onCloseAutoFocus,
+    onOpenAutoFocus: userOnOpenAutoFocus,
     ...contentProps
   } = props;
   const mode = usePopoverMode();
   const inDrawer = useInDrawer();
   const direction = useDirection();
   const shouldContainOutsideInteractions = mode === 'popover' && inDrawer;
+  const suppressFloatingOverlayMotion = useSuppressFloatingOverlayMotion();
 
   const handleInteractOutside = React.useCallback<
     NonNullable<PopoverContentProps['onInteractOutside']>
@@ -225,6 +262,13 @@ function PopoverContent(props: PopoverContentProps) {
     [onCloseAutoFocus]
   );
 
+  const handleOpenAutoFocus = React.useCallback(
+    (event: Event) => {
+      handleOpenOverlayAutoFocus(event, userOnOpenAutoFocus);
+    },
+    [userOnOpenAutoFocus]
+  );
+
   if (mode === 'drawer') {
     return (
       <DrawerContent
@@ -236,11 +280,26 @@ function PopoverContent(props: PopoverContentProps) {
           className
         )}
         onCloseAutoFocus={handleCloseAutoFocus}
+        onOpenAutoFocus={handleOpenAutoFocus}
       >
         {children}
       </DrawerContent>
     );
   }
+
+  const surfaceMotionClassName = (() => {
+    if (suppressFloatingOverlayMotion && !nestedEnterAnimation) {
+      return '';
+    }
+    if (nestedEnterAnimation) {
+      return 'data-[state=closed]:animate-out data-[state=closed]:fade-out-0';
+    }
+
+    return 'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:slide-out-to-top-2 data-[state=open]:slide-in-from-top-2';
+  })();
+
+  const defaultPopoverPanelClassName =
+    'bg-background-base text-popover-foreground w-[calc(100vw-2rem)] sm:w-72 max-w-sm rounded-xl border p-4 shadow-md';
 
   return (
     <PopoverPrimitive.Portal>
@@ -253,13 +312,37 @@ function PopoverContent(props: PopoverContentProps) {
         onCloseAutoFocus={handleCloseAutoFocus}
         onInteractOutside={handleInteractOutside}
         onPointerDownOutside={handlePointerDownOutside}
-        className={cn(
-          'bg-background-base text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:slide-out-to-top-2 data-[state=open]:slide-in-from-top-2 z-50 w-[calc(100vw-2rem)] sm:w-72 max-w-sm origin-(--radix-popover-content-transform-origin) rounded-xl border p-4 shadow-md outline-hidden',
-          className
-        )}
+        className={
+          nestedEnterAnimation
+            ? cn(
+                'z-50 w-max max-w-[calc(100vw-2rem)] origin-(--radix-popover-content-transform-origin) border-0 bg-transparent p-0 shadow-none rounded-none outline-hidden',
+                surfaceMotionClassName
+              )
+            : cn(
+                defaultPopoverPanelClassName,
+                'z-50 origin-(--radix-popover-content-transform-origin) outline-hidden',
+                surfaceMotionClassName,
+                className
+              )
+        }
         {...contentProps}
+        onOpenAutoFocus={handleOpenAutoFocus}
       >
-        {children}
+        {nestedEnterAnimation ? (
+          <div
+            className={cn(
+              'animate-in fade-in-0 slide-in-from-top-2 duration-200 ease-out outline-hidden',
+              defaultPopoverPanelClassName,
+              className
+            )}
+          >
+            <SuppressFloatingOverlayMotionContext.Provider value={true}>
+              {children}
+            </SuppressFloatingOverlayMotionContext.Provider>
+          </div>
+        ) : (
+          children
+        )}
       </PopoverPrimitive.Content>
     </PopoverPrimitive.Portal>
   );
@@ -301,5 +384,6 @@ export {
   PopoverClose,
   PopoverContent,
   PopoverTrigger,
-  usePopoverMode
+  usePopoverMode,
+  useSuppressFloatingOverlayMotion
 };

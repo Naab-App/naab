@@ -3,7 +3,8 @@ import { useUserPreferencesStore } from '@/stores/user-preferences';
 import {
   applyFontSize,
   applyPrimaryColor,
-  applyReduceMotion
+  applyReduceMotion,
+  stripLegacyDarkSchemeClasses
 } from '@/utils/common/apply-preferences';
 
 export function useAppearanceSync() {
@@ -19,6 +20,9 @@ export function useAppearanceSync() {
   const reduceMotion = useUserPreferencesStore(
     (store) => store.appearance.reduceMotion
   );
+  useLayoutEffect(() => {
+    stripLegacyDarkSchemeClasses();
+  }, []);
   useLayoutEffect(() => {
     applyPrimaryColor(primaryColor, foregroundOverride);
   }, [primaryColor, foregroundOverride]);

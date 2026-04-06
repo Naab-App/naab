@@ -12,6 +12,7 @@ import { RangeViewHeader } from '@/components/common/big-calendar/views/range-vi
 import { RangeViewTimeGutter } from '@/components/common/big-calendar/views/range-view/calendar-range-view/range-view-time-gutter';
 import { useRangeViewDnd } from '@/components/common/big-calendar/views/range-view/calendar-range-view/use-range-view-dnd';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { useDirection } from '@/hooks/common/use-direction';
 import {
   getRangeStartDate,
   getVisibleHours
@@ -39,6 +40,7 @@ const SCROLL_THROTTLE_MS = 100;
 
 function CalendarRangeViewInner() {
   const { i18n } = useTranslation();
+  const direction = useDirection();
   const calendar = useCalendarContext();
   const locale = i18n.language === 'ar' ? ar : enUS;
   const selectedTimeZone = calendar.timeZone;
@@ -63,7 +65,8 @@ function CalendarRangeViewInner() {
     rangeDays: calendar.rangeDays,
     selectedTimeZone,
     workingHours: calendar.workingHours,
-    gridRef
+    gridRef,
+    direction
   });
 
   const todayKey = useMemo(

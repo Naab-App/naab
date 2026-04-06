@@ -80,13 +80,13 @@ export function usePatientDetail(options: UsePatientDetailOptions) {
   const navigate = useNavigate();
   const router = useRouter();
   const routeParams = useParams({ from: '/_app/patients_/$patientId' });
-  const { tab, visitId: visitIdFromSearch } = useSearch({
-    from: '/_app/patients_/$patientId'
+  const tab = useSearch({
+    from: '/_app/patients_/$patientId',
+    select: (s) => s.tab
   });
   const patientId = routeParams.patientId;
   const normalizedTab = tab === 'visit-history' ? 'visit-history' : tab;
   const activeTab = normalizedTab ?? DEFAULT_PATIENT_TAB;
-  const initialVisitId = visitIdFromSearch ?? undefined;
 
   const [isEditNotesOpen, setIsEditNotesOpen] = useState(false);
   const [isFullScreen, setIsFullScreen] = useState(false);
@@ -217,7 +217,6 @@ export function usePatientDetail(options: UsePatientDetailOptions) {
     patientId,
     patient,
     activeTab,
-    initialVisitId,
     setActiveTab: handleSetActiveTab,
     prefetchTab,
     isEditNotesOpen,

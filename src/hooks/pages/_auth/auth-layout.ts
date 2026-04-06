@@ -38,6 +38,7 @@ export function useAuthLayout() {
   const shouldShowSignOut =
     pathname.startsWith('/select-clinic') ||
     pathname.startsWith('/create-clinic') ||
+    pathname === '/' ||
     pathname.startsWith('/dashboard');
   const shouldRedirectGuest = GUEST_AUTH_PATHS.has(pathname);
 
@@ -71,7 +72,7 @@ export function useAuthLayout() {
 
     void navigate({
       to: cachedSession.data?.session?.activeOrganizationId
-        ? '/dashboard'
+        ? '/'
         : '/select-clinic',
       replace: true
     });

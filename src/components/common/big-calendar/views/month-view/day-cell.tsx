@@ -1,4 +1,5 @@
 import { memo, useCallback, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import type {
   CalendarCell,
   CalendarEventWithPosition
@@ -29,6 +30,7 @@ function areDayCellPropsEqual(previous: DayCellProps, next: DayCellProps) {
 }
 
 export const DayCell = memo(function DayCell(props: DayCellProps) {
+  const { t } = useTranslation();
   const { day, currentMonth, date } = props.cell;
 
   const isTodayCell = useMemo(
@@ -90,14 +92,14 @@ export const DayCell = memo(function DayCell(props: DayCellProps) {
           return (
             <div key={eventKey} className="lg:flex-1">
               {event && (
-                <>
+                <div data-calendar-pan-skip className="contents">
                   <EventBullet className="lg:hidden" color={event.color} />
                   <MonthEventBadge
                     className="hidden lg:flex"
                     event={event}
                     variant="month-cell"
                   />
-                </>
+                </div>
               )}
             </div>
           );

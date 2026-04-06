@@ -19,7 +19,7 @@ export function ProfileRow(props: ProfileRowProps) {
           {props.label}
         </span>
         {typeof props.value === 'string' || typeof props.value === 'number' ? (
-          <TruncateText className="w-fit min-w-0 max-w-full text-sm md:text-base text-text-primary">
+          <TruncateText className="w-fit min-w-0 text-sm md:text-base text-text-primary">
             {String(props.value)}
           </TruncateText>
         ) : (

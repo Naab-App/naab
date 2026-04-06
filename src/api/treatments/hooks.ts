@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { GC_TIME, STALE_TIME } from '../common/constants';
+import { createCachedListPlaceholderData } from '../common/query-placeholders';
 import type { MutationCallbacks } from '../common/types';
 import {
   type TreatmentOptimisticContext,
@@ -30,12 +31,20 @@ export const hooks = {
       Awaited<ReturnType<typeof functions.getTreatments>>
     >
   ) => {
+    const queryClient = useQueryClient();
+    const { placeholderData, ...queryOptions } = options ?? {};
+
     return useQuery({
       queryKey: keys.list(params),
       queryFn: () => functions.getTreatments(params),
       staleTime: STALE_TIME.LONG,
       gcTime: GC_TIME.LONG,
-      ...options
+      placeholderData: createCachedListPlaceholderData(
+        queryClient,
+        keys.lists(),
+        placeholderData
+      ),
+      ...queryOptions
     });
   },
 

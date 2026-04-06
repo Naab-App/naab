@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { GC_TIME, STALE_TIME } from '../common/constants';
+import { createCachedListPlaceholderData } from '../common/query-placeholders';
 import type { MutationCallbacks } from '../common/types';
 import {
   onErrorTemplate,
@@ -31,12 +32,20 @@ export const hooks = {
       Awaited<ReturnType<typeof functions.getTemplates>>
     >
   ) => {
+    const queryClient = useQueryClient();
+    const { placeholderData, ...queryOptions } = options ?? {};
+
     return useQuery({
       queryKey: keys.list(filters),
       queryFn: () => functions.getTemplates(filters),
       staleTime: STALE_TIME.DEFAULT,
       gcTime: GC_TIME.DEFAULT,
-      ...options
+      placeholderData: createCachedListPlaceholderData(
+        queryClient,
+        keys.lists(),
+        placeholderData
+      ),
+      ...queryOptions
     });
   },
 

@@ -100,6 +100,7 @@ export function PickerDesktopContent(props: PickerDesktopContentProps) {
                   minutes={props.dateTimePicker.minutes}
                   onDateInput={props.dateTimePicker.handleFlexibleDateInput}
                   onTimeInput={props.dateTimePicker.handleFlexibleTimeInput}
+                  onApply={props.handleApply}
                   onTimeNext={props.handleTimeNext}
                   dateError={props.dateTimePicker.dateInputError}
                   timeError={props.dateTimePicker.timeInputError}
@@ -129,6 +130,7 @@ export function PickerDesktopContent(props: PickerDesktopContentProps) {
                       ref={props.durationInputRef}
                       dateTimePicker={props.dateTimePicker}
                       onPrev={props.handleDurationPrev}
+                      onApply={props.handleApply}
                       direction={props.direction}
                     />
                   </div>

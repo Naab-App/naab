@@ -1,4 +1,7 @@
 import * as Sentry from '@sentry/react';
+import type { AnyRouter } from '@tanstack/react-router';
+import { bindSentrySdk } from '@/integrations/sentry/facade';
+import { isSentryEnabled } from '@/integrations/sentry/sentry-env';
 
 const SENTRY_DSN = import.meta.env.VITE_SENTRY_DSN;
 const SENTRY_ENVIRONMENT =
@@ -6,25 +9,45 @@ const SENTRY_ENVIRONMENT =
 const BUILD_HASH = import.meta.env.VITE_BUILD_HASH || 'dev';
 const IS_PRODUCTION = import.meta.env.PROD;
 
-function shouldEnableSentry(): boolean {
-  return typeof SENTRY_DSN === 'string' && SENTRY_DSN.trim().length > 0;
+const BROWSER_TRACING_OPTIONS = {
+  shouldCreateSpanForRequest(url: string): boolean {
+    return !url.includes('/api/v1/health');
+  },
+  beforeStartSpan(context: { name: string }) {
+    return {
+      ...context,
+      name: context.name
+        .replace(/\/[0-9a-f-]{36}/gi, '/:id')
+        .replace(/\/\d+/g, '/:id')
+    };
+  }
+};
+
+interface InitSentryProps {
+  router: AnyRouter;
 }
 
-export function initSentry(): void {
-  if (!shouldEnableSentry()) {
+export function initSentry(props: InitSentryProps): void {
+  if (!isSentryEnabled()) {
     return;
   }
+
+  const tracingIntegration = Sentry.tanstackRouterBrowserTracingIntegration(
+    props.router,
+    BROWSER_TRACING_OPTIONS
+  );
 
   Sentry.init({
     dsn: SENTRY_DSN,
     environment: SENTRY_ENVIRONMENT,
     release: `naab-fe@${BUILD_HASH}`,
-    enabled: shouldEnableSentry(),
+    enabled: isSentryEnabled(),
 
     enableLogs: true,
+    enableMetrics: true,
 
     integrations: [
-      Sentry.browserTracingIntegration(),
+      tracingIntegration,
       Sentry.replayIntegration({
         maskAllText: true,
         blockAllMedia: true
@@ -85,66 +108,8 @@ export function initSentry(): void {
       /^moz-extension:\/\//i
     ]
   });
-}
 
-export function setSentryUser(user: {
-  id: string;
-  email?: string;
-  clinicId?: string;
-  role?: string;
-}): void {
-  if (!shouldEnableSentry()) return;
-
-  Sentry.setUser({
-    id: user.id,
-    email: user.email
-  });
-
-  if (user.clinicId) {
-    Sentry.setTag('clinic_id', user.clinicId);
-  }
-
-  if (user.role) {
-    Sentry.setTag('user_role', user.role);
-  }
-}
-
-export function clearSentryUser(): void {
-  if (!shouldEnableSentry()) return;
-
-  Sentry.setUser(null);
-}
-
-export function setSentryTag(key: string, value: string): void {
-  if (!shouldEnableSentry()) return;
-
-  Sentry.setTag(key, value);
-}
-
-export function addSentryBreadcrumb(breadcrumb: Sentry.Breadcrumb): void {
-  if (!shouldEnableSentry()) return;
-
-  Sentry.addBreadcrumb(breadcrumb);
-}
-
-export function captureException(
-  error: unknown,
-  context?: Record<string, unknown>
-): void {
-  if (!shouldEnableSentry()) return;
-
-  Sentry.captureException(error, {
-    extra: context
-  });
-}
-
-export function captureMessage(
-  message: string,
-  level: Sentry.SeverityLevel = 'info'
-): void {
-  if (!shouldEnableSentry()) return;
-
-  Sentry.captureMessage(message, level);
+  bindSentrySdk(Sentry);
 }
 
 export { Sentry };

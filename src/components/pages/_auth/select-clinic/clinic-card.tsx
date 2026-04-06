@@ -21,6 +21,7 @@ export function ClinicCard(props: ClinicCardProps) {
   return (
     <button
       type="button"
+      data-select-clinic-card=""
       onClick={() => !isDisabled && props.onSelect(props.id)}
       disabled={isDisabled}
       className={cn(
@@ -46,7 +47,7 @@ export function ClinicCard(props: ClinicCardProps) {
           <div className="flex items-center gap-x-2 min-w-0 overflow-hidden">
             <TruncateText
               as="p"
-              className="!max-w-[140px] max-w-full text-text-primary text-sm font-medium"
+              className="!max-w-[140px] text-text-primary text-sm font-medium"
             >
               {props.name}
             </TruncateText>

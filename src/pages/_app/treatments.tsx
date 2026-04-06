@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '@/api';
-import { createEmptyPaginatedResponse } from '@/api/common/api-helpers';
 import type {
   GetTreatmentsQueryParams,
   TreatmentSortBy
@@ -13,6 +12,7 @@ import { PERMISSIONS } from '@/constants/core/permissions';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useServerSort } from '@/hooks/common/sorting';
 import { usePermissions } from '@/hooks/common/use-permissions';
+import { useResolvedPaginatedQueryData } from '@/hooks/common/use-resolved-paginated-query-data';
 import { useServerAdvancedFilters } from '@/hooks/common/use-server-advanced-filters';
 import { useTreatments } from '@/hooks/pages/_app/treatments';
 import { useTreatmentFilterFields } from '@/hooks/pages/_app/treatments/filter-fields';
@@ -20,6 +20,7 @@ import { useTreatmentFilterFields } from '@/hooks/pages/_app/treatments/filter-f
 const COLUMN_SORT_MAPPING: ColumnSortMapping<TreatmentSortBy> = {
   name: 'name',
   price: 'price',
+  color: 'color',
   status: 'isActive'
 };
 
@@ -98,6 +99,12 @@ export function TreatmentsPage() {
     placeholderData: keepPreviousData
   });
 
+  const resolvedTreatmentsData = useResolvedPaginatedQueryData(
+    treatmentsQuery.data,
+    treatmentsQuery.isFetching,
+    canReadTreatments
+  );
+
   const handleTabFilterChange = useCallback(
     (value: TreatmentTabFilter) => {
       navigate({
@@ -124,7 +131,7 @@ export function TreatmentsPage() {
   );
 
   const treatments = useTreatments({
-    treatmentsData: treatmentsQuery.data ?? createEmptyPaginatedResponse(),
+    treatmentsData: resolvedTreatmentsData,
     isLoading: treatmentsQuery.isLoading,
     isFetching: treatmentsQuery.isFetching,
     tabFilter,
@@ -134,9 +141,10 @@ export function TreatmentsPage() {
   const editIdConsumedRef = useRef<string | null>(null);
   useEffect(() => {
     if (!editId || editIdConsumedRef.current === editId) return;
-    if (!treatmentsQuery.data?.data) return;
+    const treatmentRows = resolvedTreatmentsData.data;
+    if (!treatmentRows?.length) return;
     editIdConsumedRef.current = editId;
-    const treatment = treatmentsQuery.data.data.find((t) => t.id === editId);
+    const treatment = treatmentRows.find((t) => t.id === editId);
     if (treatment) {
       treatments.addTreatmentDialog.openEditDialog({
         id: treatment.id,
@@ -154,7 +162,7 @@ export function TreatmentsPage() {
     });
   }, [
     editId,
-    treatmentsQuery.data,
+    resolvedTreatmentsData.data,
     treatments.addTreatmentDialog,
     navigate,
     tab,

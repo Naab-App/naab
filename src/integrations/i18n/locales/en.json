@@ -151,6 +151,7 @@
       "shownInTable": "Shown in table",
       "hiddenFromTable": "Hidden from table",
       "loadingMore": "Loading more data",
+      "openRow": "Open row",
       "columns": {
         "createdAt": "Created At"
       }
@@ -167,6 +168,7 @@
       "duplicate": "Duplicate",
       "turnIntoGroup": "Turn into group",
       "value": "Value",
+      "operator": "Operator",
       "emptyState": {
         "title": "No filters applied",
         "description": "Add filter rules to narrow down your results",
@@ -221,6 +223,18 @@
     "offline": {
       "title": "No Internet Connection",
       "description": "You're currently offline. We'll automatically reconnect you as soon as your connection is restored."
+    },
+    "subscriptionAccessOverlay": {
+      "trialExpired": {
+        "title": "Your free trial has ended",
+        "description": "To keep using Naab, subscribe to a plan now. Contact us and we will help you reactivate your clinic."
+      },
+      "subscriptionRequired": {
+        "title": "Subscription required",
+        "description": "This clinic no longer has an active subscription. Subscribe now to restore access and continue working."
+      },
+      "subscribeNow": "Subscribe Now",
+      "contact": "Contact Us"
     },
     "noDoctorsTooltip": "You must create a doctor before creating a visit",
     "noBranchesTooltip": "You need to create a branch first",
@@ -381,7 +395,8 @@
       "subtitle": "Your most used treatments",
       "emptyTitle": "No treatments yet",
       "emptyDescription": "Popular treatments will appear here once you add visits.",
-      "used": "used",
+      "useCount_one": "{{count}} use",
+      "useCount_other": "{{count}} uses",
       "showMore": "Show more",
       "showLess": "Show less",
       "totalLabel": "TOTAL",
@@ -536,7 +551,6 @@
         "other": "Other"
       },
       "pagination": {
-        "summary": "Showing {{start}} - {{end}} of {{total}} patients",
         "previous": "Previous",
         "next": "Next",
         "previousAria": "Previous page",
@@ -1683,6 +1697,8 @@
     "noDoctorsDescription": "Add doctors to see their schedules",
     "upcomingVisits": "Upcoming Visits",
     "visibleDentists": "Visible dentists",
+    "visitsInView_one": "Visit in view",
+    "visitsInView_other": "Visits in view",
     "deleteSelected": "Delete selected",
     "goToDate": "Go to date",
     "weekViewNotAvailable": "Multi-day view is not available on smaller devices.",
@@ -1700,7 +1716,7 @@
     "addVisit": "Add",
     "untitledVisit": "Visit",
     "unknownPatient": "Unknown Patient",
-    "late": "Late",
+    "late": "Overdue",
     "timeZone": {
       "selectorLabel": "Select timezone",
       "searchPlaceholder": "Search timezones",
@@ -1723,10 +1739,12 @@
       "confirmButton": "Delete Visit",
       "confirmButtonMultiple": "Delete {{count}} Visits"
     },
+    "eventActionsSheetTitle": "Visit actions",
+    "eventActionsSheetDescription": "Quick actions for this calendar visit.",
     "eventActions": {
       "viewPatient": "View Patient",
-      "accept": "Accept",
-      "reject": "Reject",
+      "patientArrived": "Patient arrived",
+      "patientNotArrived": "Patient not arrived",
       "markLate": "Set Late",
       "markOnTime": "Set Not Late",
       "markComplete": "Set Not Late",
@@ -1748,6 +1766,7 @@
     },
     "addVisitAction": "Add Visit",
     "callAction": "Call",
+    "phoneCopied": "Phone number copied to clipboard",
     "smsAction": "Send SMS",
     "sendVisitReminder": "Send Visit Reminder",
     "visitReminderTemplate": "Hello $patient_name, this is a friendly reminder about your upcoming visit at $clinic_name. Please arrive on time. Thank you.",
@@ -2076,9 +2095,8 @@
   "prescriptionsPage": {
     "tabs": {
       "all": "All Medicines",
-      "active": "Active",
-      "completed": "Completed",
-      "cancelled": "Cancelled"
+      "single": "Single Medicine",
+      "multiple": "Multiple Medicines"
     },
     "columns": {
       "name": "Name",
@@ -2137,6 +2155,7 @@
   },
   "sidebar": {
     "brandName": "My Smart Clinic",
+    "expandSidebar": "Expand sidebar",
     "globalSearch": {
       "placeholder": "Search anything..",
       "ariaLabel": "Open command palette"
@@ -2285,7 +2304,6 @@
       "cancelButton": "Cancel",
       "nextButton": "Next",
       "backButton": "Back",
-      "passwordStepDescription": "Create a strong password for your account.",
       "passwordLabel": "New Password",
       "passwordPlaceholder": "Enter new password",
       "confirmPasswordLabel": "Confirm Password",
@@ -2322,12 +2340,8 @@
     },
     "clinic": {
       "clinicName": "Clinic name",
-      "clinicId": "Clinic ID",
       "slug": "Slug",
       "change": "Change",
-      "copy": "Copy",
-      "copied": "Copied",
-      "idCopied": "Clinic ID copied to clipboard",
       "noName": "No name set",
       "changeLogo": "Change logo",
       "logo": {
@@ -2347,52 +2361,40 @@
         }
       },
       "currencyConversion": {
-        "label": "Currency conversion",
-        "description": "Preview converted prices before enabling this setting",
-        "action": "Preview",
-        "selectCurrencyAriaLabel": "Select output currency",
+        "label": "Clinic currency",
+        "description": "Choose which currency the clinic uses for all money values.",
+        "ownerOnlyDescription": "Only the clinic owner can change the clinic currency.",
+        "lockedDescription": "A currency conversion is already running. Changes are locked until it finishes.",
         "currencies": {
-          "ILS": "Israeli Shekel (ILS)",
-          "USD": "US Dollar (USD)"
+          "ILS": "ILS",
+          "USD": "USD"
         },
         "dialog": {
-          "title": "Currency Conversion Preview",
-          "description": "UI preview only. This does not change invoice or treatment prices yet.",
-          "targetCurrencyLabel": "Switch to",
-          "baseAmountLabel": "Base price in ILS",
-          "baseAmountHint": "Current input: {{amount}}",
-          "originalAmountValue": "1 ILS",
-          "suggestedPriceLabel": "Suggested converted price",
-          "fetchLiveAction": "Fetch live",
-          "convertedPriceLabel": "Live converted price",
-          "liveRateLabel": "Market rate",
-          "liveRatePending": "Waiting for the latest rate",
-          "lastUpdatedAt": "Updated at {{time}}",
-          "retry": "Retry rate fetch",
-          "fallbackTitle": "Using fallback conversion rate",
-          "fallbackDescription": "Live rate is temporarily unavailable. A safe fallback rate is being used for preview.",
-          "invalidAmount": "Enter a valid amount",
-          "invalidAmountDescription": "Use a positive number to see a suggested converted price.",
-          "recommendationHintWithBuffer": "Recommendation adds a {{bufferPercent}}% buffer and rounds up for cleaner pricing.",
-          "recommendationHintNoBuffer": "No buffer is added when the selected currency matches ILS.",
-          "adjustmentLabel": "Recommendation adjustment",
-          "adjustmentHint": "Difference between live conversion and suggested amount.",
-          "doneAction": "Done"
+          "title": "Change clinic currency",
+          "confirmAction": "Start conversion",
+          "multiplierLabel": "Currency multiplier",
+          "multiplierPlaceholder": "Enter multiplier",
+          "invalidRate": "Enter a valid positive decimal."
         },
         "states": {
-          "pending": {
-            "title": "Converting currency...",
-            "description": "All monetary values are being converted. This may take a moment."
-          },
           "completed": {
             "title": "Currency converted successfully",
-            "description": "All prices have been updated to the new currency."
+            "description": "All clinic amounts were refreshed in the new currency."
           },
           "failed": {
             "title": "Currency conversion failed",
-            "description": "Something went wrong during the conversion. Please try again."
-          },
-          "submitFailed": "Failed to start currency conversion. Please try again."
+            "description": "Something went wrong during the conversion. The clinic was restored to its current currency."
+          }
+        },
+        "overlay": {
+          "pendingTitle": "Converting clinic currency",
+          "pendingDescription": "All clinic money values are being updated. Please wait until the conversion finishes.",
+          "completedTitle": "Finishing currency update",
+          "completedDescription": "The conversion finished. We are refreshing the clinic data now.",
+          "fromLabel": "From",
+          "toLabel": "To",
+          "rateLabel": "Rate",
+          "previewExample": "{{sourceAmount}} {{sourceCurrency}} -> {{targetAmount}} {{targetCurrency}}"
         }
       },
       "transferOwnership": {
@@ -2402,7 +2404,7 @@
         "title": "Transfer Ownership",
         "selectOwnerDescription": "Select a staff member to transfer ownership to. Once transferred, you will be demoted to admin.",
         "selectPlaceholder": "Select new owner",
-        "noEligibleOwners": "No eligible staff members to transfer ownership to. Invite or add staff members first.",
+        "noEligibleOwners": "No eligible members in your clinic.",
         "passwordDescription": "Enter your password to confirm the ownership transfer.",
         "passwordLabel": "Current Password",
         "passwordPlaceholder": "Enter your password",
@@ -2524,7 +2526,7 @@
         "light": "Light",
         "lightDescription": "Bright and clear",
         "dark": "Dark",
-        "darkDescription": "Easy on the eyes",
+        "darkDescription": "Iron ghost — neutral gray surfaces, easy on the eyes",
         "system": "System",
         "systemDescription": "Matches your device"
       },
@@ -2576,7 +2578,7 @@
         "description": "Adjust the vertical scale of the calendar view"
       },
       "validation": {
-        "calendarZoomMin": "Calendar zoom must be at least 0.5"
+        "calendarZoomMin": "Calendar zoom must be at least {{min}}"
       }
     },
     "billing": {
@@ -2883,11 +2885,9 @@
     "lateToast": {
       "success": "Visit marked as late"
     },
-    "checkInToast": {
-      "success": "Patient checked in"
-    },
-    "noShowToast": {
-      "success": "Visit marked as no-show"
+    "patientArrivalToast": {
+      "arrived": "Patient marked as arrived",
+      "notArrived": "Patient marked as not arrived"
     },
     "noPatients": {
       "title": "No patients yet",
@@ -2943,7 +2943,8 @@
       },
       "actions": {
         "cancel": "Cancel",
-        "preview": "Preview PDF",
+        "preview": "Preview invoice",
+        "previewDisabledNoItems": "There are no treatments",
         "togglePayments": "Show/Hide Payments",
         "delete": "Delete"
       },
@@ -2959,7 +2960,7 @@
         "refund": "Refund",
         "refundSuccess": "Payment refunded successfully",
         "refundTooltip": "Refund this payment",
-        "previewReceiptTooltip": "Preview payment receipt",
+        "previewReceiptTooltip": "Preview payment",
         "refundDialogTitle": "Refund Payment",
         "refundDialogDescription": "Are you sure you want to refund this payment of {{amount}}?",
         "refundDialogCancel": "Cancel",
@@ -2975,7 +2976,8 @@
         "methods": {
           "cash": "Cash",
           "credit_card": "Credit Card",
-          "bank_transfer": "Bank Transfer"
+          "bank_transfer": "Bank Transfer",
+          "balance": "Balance"
         }
       },
       "paymentStatus": {
@@ -3005,13 +3007,12 @@
       "newBadge": "NEW"
     },
     "deleteInvoiceDialog": {
-      "title": "Cancel Invoice",
-      "description": "Are you sure you want to cancel invoice {{invoiceNumber}}? This action cannot be undone.",
-      "descriptionWithRefund": "Are you sure you want to cancel invoice {{invoiceNumber}}? The paid amount of {{amount}} will be refunded.",
-      "refundWarning": "This invoice has {{amount}} in payments that will be marked as refunded.",
+      "title": "Delete Invoice",
+      "description": "Are you sure you want to delete invoice {{invoiceNumber}}? This action cannot be undone.",
+      "descriptionWithRefund": "Are you sure you want to delete invoice {{invoiceNumber}}? The paid amount of {{amount}} will be moved to the patient's balance.",
       "cancelButton": "Keep Invoice",
-      "confirmButton": "Cancel Invoice",
-      "success": "Invoice cancelled successfully."
+      "confirmButton": "Delete Invoice",
+      "success": "Invoice deleted successfully."
     },
     "paymentDialog": {
       "billId": "Bill ID",
@@ -3084,7 +3085,7 @@
         "hoursSpent": "Duration",
         "paymentMethod": "Payment method",
         "backToCalendar": "Back to Calendar",
-        "printReceipt": "Print Receipt"
+        "printReceipt": "Preview receipt"
       }
     },
     "paymentDetailsDialog": {
@@ -3092,32 +3093,20 @@
       "datePrefix": "Date",
       "paymentDetails": "Invoice Details",
       "amountPaid": "Amount Paid",
-      "printReceipt": "Print Receipt"
+      "printReceipt": "Preview receipt"
     },
     "paymentPdf": {
-      "documentType": "Payment Receipt",
-      "title": "Payment Summary",
       "patient": "Patient",
-      "patientPhone": "Phone",
       "paymentInformation": "Payment Information",
       "invoiceNumber": "Invoice #",
       "receiptNumber": "Receipt No.",
       "paymentDate": "Payment Date",
-      "paymentMethod": "Payment Method",
       "status": "Status",
       "summary": "Payment Summary",
-      "invoiceTotal": "Invoice Total",
-      "balanceBeforePayment": "Balance Before Payment",
-      "amountApplied": "Applied to Invoice",
-      "amountReceived": "Amount Received",
-      "change": "Change",
-      "totalPaid": "Total Paid",
-      "remainingBalance": "Remaining Balance",
+      "amountApplied": "Amount paid",
+      "remainingBalanceAfterPayment": "Amount remaining after payment",
       "notes": "Notes",
-      "defaultClinicName": "Dental Clinic",
-      "paymentMethods": {
-        "unknown": "Not specified"
-      }
+      "defaultClinicName": "Dental Clinic"
     },
     "invoicePdf": {
       "issueDate": "Issue Date",
@@ -3137,6 +3126,7 @@
       "description": "Description",
       "qty": "Qty",
       "price": "Price",
+      "noTreatmentsOnPlan": "There are no treatments on this plan.",
       "amount": "Amount",
       "subtotal": "Subtotal",
       "tax": "Tax",
@@ -3374,8 +3364,7 @@
     "groups": {
       "general": "General",
       "actions": "Actions",
-      "tables": "Tables",
-      "devTools": "Dev Tools"
+      "tables": "Tables"
     },
     "shortcuts": {
       "openSearch": "Open search",
@@ -3391,6 +3380,11 @@
     "title": "Notifications",
     "new": "New",
     "markAllAsRead": "Mark all as read",
+    "contextMenu": {
+      "downloadExport": "Download",
+      "markAsRead": "Mark as read",
+      "downloadFailed": "Could not download the export."
+    },
     "showAll": "Show all",
     "empty": "No notifications",
     "emptyDescription": "Notifications will appear here when something happens",
@@ -3401,16 +3395,13 @@
       },
       "paymentReceived": {
         "title": "Payment Received",
-        "description": "Payment of ₪{{amount}} received for invoice {{invoiceNumber}}"
-      },
-      "firstPatient": {
-        "title": "Congratulations!",
-        "description": "You just added your first patient to the system"
+        "description": "Payment of ₪{{amount}} received for invoice {{invoiceNumber}}",
+        "descriptionWithPayer": "Payment of ₪{{amount}} received from {{payerName}} for invoice {{invoiceNumber}}"
       },
       "visitAssigned": {
         "title": "New Visit Assigned",
         "description": "{{assignedBy}} assigned you a visit with {{patientName}}",
-        "action": "View Schedule"
+        "action": "View Visit"
       },
       "permissionChanged": {
         "title": "Permissions Updated",
@@ -3418,7 +3409,7 @@
       },
       "exportReady": {
         "title": "Export Is Ready",
-        "description": "{{entityType}} export {{fileName}} is ready to download."
+        "description": "Your export is ready to download."
       },
       "clinicInvited": {
         "title": "Clinic Invitation",
@@ -3430,7 +3421,8 @@
     "title": "Connection Lost",
     "description": "We're having trouble connecting to the server. Please check your internet connection or try again.",
     "tryAgain": "Try Again",
-    "checking": "Checking connection..."
+    "checking": "Checking connection...",
+    "serverUnavailable": "Server unavailable"
   },
   "sse": {
     "connectionFailed": "Connection to the server was lost. Real-time updates are unavailable.",
@@ -3719,6 +3711,13 @@
         "tooLarge": "File is too large. Please select a smaller file."
       }
     },
+    "bugReports": {
+      "create": {
+        "badRequest": "Unable to submit the bug report. Please review the details and try again.",
+        "uploadFailed": "Unable to upload the replay file. Please try again.",
+        "storageUnavailable": "Bug report storage is currently unavailable. Please try again in a moment."
+      }
+    },
     "roles": {
       "notFound": "Role not found.",
       "create": {
@@ -3924,6 +3923,10 @@
       "partial": "Partially paid"
     },
     "newVisit": "New visit",
+    "addNewVisitGhost": "Add new visit",
+    "newTreatmentPlan": "New treatment plan",
+    "fallbackTreatmentPlanTitle": "Treatment plan",
+    "treatmentPlanVisitCreateFailed": "Treatment plan was created, but the new visit couldn't be added.",
     "newInvoice": "New invoice",
     "visitCreatedHidden": "Visit added",
     "visitCreatedHiddenDescription": "The new visit is hidden by the upcoming visits filter",
@@ -3934,6 +3937,8 @@
     "addTreatment": "Add treatment",
     "searchAddTreatment": "Search and add treatment...",
     "removeTreatment": "Remove treatment",
+    "creditToPatientAccountToast": "{{amount}} was sent to the patient's account.",
+    "removeTreatmentPaidGuard": "Can't remove this treatment. The paid amount would be higher than the invoice total.",
     "totalPrice": "Total",
     "notAddedTreatments": "Not added",
     "treatments": "treatments",
@@ -3955,15 +3960,18 @@
     "invoiceTreatments": "Invoice Treatments",
     "treatmentCatalog": "Treatment Catalog",
     "treatmentHistory": "Treatment History",
-    "searchTreatments": "Search treatments...",
+    "searchTreatments": "Search in treatments...",
+    "catalogDragHint": "Drag the treatment to the tooth to add it",
+    "attachMedicalEquipment": "Attach medical equipment",
     "noTreatmentsFound": "No treatments found",
     "noTreatmentsFoundDescription": "Try adjusting your search or add treatments to your catalog",
     "noTreatmentsInCatalogDescription": "No treatments in your catalog yet.",
     "noTreatmentsSearchDescription": "Try adjusting your search",
-    "addFirstTreatment": "Add a new treatment",
     "noTreatmentsAdded": "No treatments added",
     "noTreatmentsInVisit": "No treatments in this visit",
     "noTreatmentsInInvoice": "No treatments in this invoice",
+    "equipmentChipLabel": "Equipment",
+    "treatmentsChipLabel": "Treatments",
     "noUsedItems": "No used items",
     "total": "Total",
     "filteringByTooth": "Filtering by tooth",
@@ -3980,8 +3988,7 @@
       "late": "Late"
     },
     "priceOverride": {
-      "title": "Set Session Price",
-      "description": "Override the price of \"{{name}}\" for this session only.",
+      "title": "Set temporary price",
       "originalPrice": "Original price",
       "sessionPrice": "Session price",
       "sessionPricePlaceholder": "Enter treatment price",
@@ -4002,6 +4009,14 @@
       "title": "Delete Invoice",
       "description": "Are you sure you want to delete the invoice for {{name}}? This action cannot be undone.",
       "confirmButton": "Delete Invoice"
+    },
+    "treatmentPlanCollapseToggle": "Expand or collapse treatment plan",
+    "deleteTreatmentPlanDialog": {
+      "title": "Delete treatment plan",
+      "description": "This will delete \"{{title}}\", every visit inside it, and the related bill. This cannot be undone.",
+      "descriptionPaidBalance": "{{amount}} will be moved to this patient's account balance.",
+      "confirmButton": "Delete treatment plan",
+      "success": "Treatment plan deleted"
     },
     "visitLocked": "Visit is locked due to payment",
     "visitLockedDescription": "This visit has been partially paid and cannot be modified",
@@ -4050,7 +4065,9 @@
   "families": {
     "title": "Families",
     "tabs": {
-      "all": "All Families"
+      "all": "All Families",
+      "single": "Single Member",
+      "multiple": "Multiple Members"
     },
     "columns": {
       "name": "Name",
@@ -4121,16 +4138,17 @@
     "stop": "Stop",
     "toast": {
       "started": "Session recording started",
-      "downloaded": "Recording downloaded successfully"
+      "downloaded": "Recording downloaded successfully",
+      "submitted": "Bug report submitted successfully"
     },
     "dialog": {
-      "title": "Save Session Recording",
-      "description": "Recording duration: {{duration}}. Enter details and download the recording file.",
+      "title": "Submit Bug Report",
+      "description": "Enter details and submit the replay to the backend.",
       "titleField": "Title",
       "titlePlaceholder": "e.g. Bug: Patient form crashes on save",
       "descriptionField": "Description",
       "descriptionPlaceholder": "Describe the steps to reproduce the issue...",
-      "submit": "Download Recording"
+      "submit": "Submit Bug Report"
     }
   }
 }

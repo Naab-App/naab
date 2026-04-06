@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
+import { memo } from 'react';
 import { ToothSchema } from '@/components/common/teeth-schema/tooth-schema';
 import { resolveToothPaletteFromTreatments } from '@/components/common/teeth-schema/treatment-colors';
 import type {
@@ -45,7 +46,7 @@ const TEETH_CONFIG: ToothConfig[] = [
     tooth: 11,
     size: 35,
     className: 'absolute left-26 top-2.5',
-    labelOffset: { x: -8, y: -50 }
+    labelOffset: { x: -5, y: -52 }
   },
   {
     tooth: 12,
@@ -69,7 +70,7 @@ const TEETH_CONFIG: ToothConfig[] = [
     tooth: 15,
     size: 40,
     className: 'absolute left-6.5 top-18.5',
-    labelOffset: { x: -45, y: -21 }
+    labelOffset: { x: -46, y: -21 }
   },
   {
     tooth: 16,
@@ -81,7 +82,7 @@ const TEETH_CONFIG: ToothConfig[] = [
     tooth: 17,
     size: 47,
     className: 'absolute left-2 top-34.5',
-    labelOffset: { x: -50, y: 4 }
+    labelOffset: { x: -58, y: -5 }
   },
   {
     tooth: 18,
@@ -94,7 +95,7 @@ const TEETH_CONFIG: ToothConfig[] = [
     tooth: 21,
     size: 33,
     className: 'absolute left-34.5 top-2.5',
-    labelOffset: { x: 8, y: -50 }
+    labelOffset: { x: 3, y: -51 }
   },
   {
     tooth: 22,
@@ -130,7 +131,7 @@ const TEETH_CONFIG: ToothConfig[] = [
     tooth: 27,
     size: 47,
     className: 'absolute left-55.5 top-34.5',
-    labelOffset: { x: 50, y: 4 }
+    labelOffset: { x: 55, y: -3 }
   },
   {
     tooth: 28,
@@ -143,7 +144,7 @@ const TEETH_CONFIG: ToothConfig[] = [
     tooth: 41,
     size: 34,
     className: 'absolute left-26.5 top-103',
-    labelOffset: { x: -8, y: 50 }
+    labelOffset: { x: -5, y: 55 }
   },
   {
     tooth: 42,
@@ -167,19 +168,19 @@ const TEETH_CONFIG: ToothConfig[] = [
     tooth: 45,
     size: 43,
     className: 'absolute left-6 top-90',
-    labelOffset: { x: -45, y: 21 }
+    labelOffset: { x: -50, y: 16 }
   },
   {
     tooth: 46,
     size: 48,
     className: 'absolute left-3 top-80.5',
-    labelOffset: { x: -49, y: 9 }
+    labelOffset: { x: -52, y: 9 }
   },
   {
     tooth: 47,
     size: 45,
     className: 'absolute left-2 top-71',
-    labelOffset: { x: -50, y: -4 }
+    labelOffset: { x: -55, y: 4 }
   },
   {
     tooth: 48,
@@ -192,7 +193,7 @@ const TEETH_CONFIG: ToothConfig[] = [
     tooth: 31,
     size: 34,
     className: 'absolute left-34.5 top-103',
-    labelOffset: { x: 8, y: 50 }
+    labelOffset: { x: 3, y: 55 }
   },
   {
     tooth: 32,
@@ -228,7 +229,7 @@ const TEETH_CONFIG: ToothConfig[] = [
     tooth: 37,
     size: 48,
     className: 'absolute left-55.5 top-70.5',
-    labelOffset: { x: 50, y: -4 }
+    labelOffset: { x: 55, y: 3 }
   },
   {
     tooth: 38,
@@ -254,14 +255,21 @@ interface ToothNumberLabelProps {
   offset: LabelOffset;
   size: number;
   isSelected: boolean;
+  hasHoverEffect: boolean;
 }
 
 function ToothNumberLabel(props: ToothNumberLabelProps) {
   return (
     <span
+      data-tooth-number-label
       className={cn(
         'pointer-events-none absolute whitespace-nowrap text-xs font-medium leading-none transition-colors duration-200',
-        props.isSelected ? 'text-primary' : 'text-text-tooth'
+        props.isSelected
+          ? 'text-primary'
+          : 'text-text-tooth',
+        props.hasHoverEffect &&
+          !props.isSelected &&
+          'group-hover:text-primary'
       )}
       style={getLabelStyle(props.offset, props.size)}
     >
@@ -270,7 +278,7 @@ function ToothNumberLabel(props: ToothNumberLabelProps) {
   );
 }
 
-export function TeethSchema(props: TeethSchemaProps) {
+function TeethSchemaComponent(props: TeethSchemaProps) {
   const {
     orientation: orientationProp,
     selectedTooth,
@@ -319,6 +327,9 @@ export function TeethSchema(props: TeethSchemaProps) {
             treatmentCatalogMap
           );
           const isSelected = selectedTooth === toothNumber;
+          const hasHoverEffect = getToothHasHoverEffect
+            ? getToothHasHoverEffect(toothNumber)
+            : true;
 
           const numberLabel = showNumbers ? (
             <ToothNumberLabel
@@ -326,17 +337,16 @@ export function TeethSchema(props: TeethSchemaProps) {
               offset={config.labelOffset}
               size={config.size}
               isSelected={isSelected}
+              hasHoverEffect={hasHoverEffect}
             />
           ) : null;
 
           if (renderToothWrapper) {
-            const hasHoverEffect = getToothHasHoverEffect
-              ? getToothHasHoverEffect(toothNumber)
-              : true;
-
             return renderToothWrapper(
               toothNumber,
-              <>
+              <div
+                className={cn('relative', hasHoverEffect && 'group')}
+              >
                 <ToothSchema
                   key={toothNumber}
                   config={{ tooth: config.tooth, size: config.size }}
@@ -347,18 +357,26 @@ export function TeethSchema(props: TeethSchemaProps) {
                   onClick={onToothSelect}
                 />
                 {numberLabel}
-              </>,
+              </div>,
               config
             );
           }
 
           return (
-            <div key={toothNumber} className={cn('relative', config.className)}>
+            <div
+              key={toothNumber}
+              className={cn(
+                'relative',
+                hasHoverEffect && 'group',
+                config.className
+              )}
+            >
               <ToothSchema
                 config={{ tooth: config.tooth, size: config.size }}
                 status={getStatus(toothNumber)}
                 customColors={customColors}
                 isSelected={isSelected}
+                hasHoverEffect={hasHoverEffect}
                 onClick={onToothSelect}
               />
               {numberLabel}
@@ -375,5 +393,9 @@ export function TeethSchema(props: TeethSchemaProps) {
     </div>
   );
 }
+
+export const TeethSchema = memo(TeethSchemaComponent);
+
+TeethSchema.displayName = 'TeethSchema';
 
 export { TEETH_CONFIG };

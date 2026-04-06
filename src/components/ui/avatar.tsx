@@ -5,6 +5,7 @@ import { Avatar as AvatarPrimitive } from 'radix-ui';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   isImageSrcCached,
+  markImageSrcLoaded,
   useCachedImageSrc
 } from '@/hooks/common/use-cached-image-src';
 import { getContrastForeground } from '@/utils/common/apply-preferences';
@@ -86,7 +87,7 @@ function Avatar(props: AvatarProps) {
 function AvatarImage(
   props: React.ComponentProps<typeof AvatarPrimitive.Image>
 ) {
-  const { className, src, ...rest } = props;
+  const { className, onLoadingStatusChange, src, ...rest } = props;
   const resolvedSrc = useCachedImageSrc(src, {
     keepPreviousWhileLoading: true
   });
@@ -99,6 +100,13 @@ function AvatarImage(
       data-slot="avatar-image"
       className={cn('aspect-square size-full object-cover', className)}
       src={resolvedSrc}
+      onLoadingStatusChange={(status) => {
+        if (status === 'loaded') {
+          markImageSrcLoaded(resolvedSrc);
+        }
+
+        onLoadingStatusChange?.(status);
+      }}
       {...rest}
     />
   );

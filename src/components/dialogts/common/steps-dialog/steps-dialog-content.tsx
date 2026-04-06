@@ -9,18 +9,21 @@ import { TruncateText } from '@/components/common/truncate-text';
 import {
   LOADING_ANIMATION,
   type StepConfig,
-  StepsDialogContext,
-  getFirstFocusableInput
+  StepsDialogContext
 } from '@/components/dialogts/common/steps-dialog/context';
 import { StepsDialogOverlay } from '@/components/dialogts/common/steps-dialog/steps-dialog-overlay';
 import { StepsDialogPortal } from '@/components/dialogts/common/steps-dialog/steps-dialog-portal';
 import { Button } from '@/components/ui/button';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
+import {
+  DrawerClose,
+  DrawerContent,
+  DrawerTitle
+} from '@/components/ui/drawer';
 import { useDialogSubmit } from '@/hooks/common/use-dialog-submit';
 import { useDirection } from '@/hooks/common/use-direction';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
-import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
+import { handleOpenOverlayAutoFocus } from '@/utils/common/open-overlay-autofocus';
 
 const REDUCED_LOADING_ANIMATION = {
   initial: { opacity: 1 },
@@ -54,7 +57,7 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
   const dialogId = context?.dialogId ?? '';
   const open = context?.open ?? false;
   const visualOpen = context?.visualOpen ?? false;
-  const { isMobile } = useBreakpoint();
+  const presentation = context?.presentation ?? 'dialog';
   const direction = useDirection();
   const reduceMotion = useUserPreferencesStore(
     (s) => s.appearance.reduceMotion
@@ -123,30 +126,19 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
 
   const handleOpenAutoFocus = React.useCallback(
     (event: Event) => {
-      onOpenAutoFocus?.(event);
+      if (presentation === 'drawer') {
+        onOpenAutoFocus?.(event);
+        if (event.defaultPrevented) {
+          return;
+        }
 
-      if (event.defaultPrevented) {
+        event.preventDefault();
+
         return;
       }
-
-      const content = event.currentTarget as HTMLElement | null;
-      if (!content) {
-        return;
-      }
-
-      event.preventDefault();
-
-      if (!canAutoFocus()) {
-        return;
-      }
-
-      const firstInput = getFirstFocusableInput(content);
-
-      if (firstInput) {
-        firstInput.focus({ preventScroll: true });
-      }
+      handleOpenOverlayAutoFocus(event, onOpenAutoFocus);
     },
-    [onOpenAutoFocus]
+    [onOpenAutoFocus, presentation]
   );
 
   const handleBack = () => {
@@ -155,28 +147,245 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
   };
 
   const contentAnimation = reduceMotion
-    ? isMobile
-      ? {
-          open: { opacity: 1, y: 0 },
-          closed: { opacity: 1, y: 0 },
-          transition: { duration: 0 }
-        }
-      : {
-          open: { opacity: 1, scale: 1, x: '-50%', y: '-50%' },
-          closed: { opacity: 1, scale: 1, x: '-50%', y: '-50%' },
-          transition: { duration: 0 }
-        }
-    : isMobile
-      ? {
-          open: { opacity: 1, y: 0 },
-          closed: { opacity: 0, y: '100%' },
-          transition: { duration: 0.2, ease: 'easeOut' as const }
-        }
-      : {
-          open: { opacity: 1, scale: 1, x: '-50%', y: '-50%' },
-          closed: { opacity: 0, scale: 0.95, x: '-50%', y: '-50%' },
-          transition: { duration: 0.15, ease: 'easeInOut' as const }
-        };
+    ? {
+        open: { opacity: 1, scale: 1, x: '-50%', y: '-50%' },
+        closed: { opacity: 1, scale: 1, x: '-50%', y: '-50%' },
+        transition: { duration: 0 }
+      }
+    : {
+        open: { opacity: 1, scale: 1, x: '-50%', y: '-50%' },
+        closed: { opacity: 0, scale: 0.95, x: '-50%', y: '-50%' },
+        transition: { duration: 0.15, ease: 'easeInOut' as const }
+      };
+
+  const footerSection =
+    effectiveConfig?.footer ? (
+      <div className="sticky bottom-0 z-10 bg-background">
+        {effectiveConfig.footer}
+      </div>
+    ) : (
+      effectiveConfig &&
+      !hideFooter && (
+        <div className="flex flex-row gap-2 px-6 py-5 border-t border-border-default shrink-0 sticky bottom-0 z-10 bg-background">
+          {showBackButton && !shouldShowIcon && (
+            <Button
+              type="button"
+              variant="outline"
+              size="xl"
+              className="flex-1 text-base font-medium"
+              disabled={isLoading}
+              onClick={handleBack}
+            >
+              {backLabel}
+            </Button>
+          )}
+          <Button
+            type="button"
+            variant="primary"
+            size="xl"
+            className="flex-1 text-base font-medium"
+            disabled={nextDisabled || isLoading}
+            onClick={handleNext}
+          >
+            {nextLabel}
+          </Button>
+        </div>
+      )
+    );
+
+  const loadingOverlay = (
+    <AnimatePresence>
+      {isLoading && (
+        <motion.div
+          className={cn(
+            'absolute inset-0 z-20 flex items-center justify-center bg-background/60',
+            !reduceMotion && 'backdrop-blur-sm'
+          )}
+          role="status"
+          aria-live="polite"
+          layout={false}
+          initial={
+            (reduceMotion ? REDUCED_LOADING_ANIMATION : LOADING_ANIMATION)
+              .initial
+          }
+          animate={
+            (reduceMotion ? REDUCED_LOADING_ANIMATION : LOADING_ANIMATION)
+              .animate
+          }
+          exit={
+            (reduceMotion ? REDUCED_LOADING_ANIMATION : LOADING_ANIMATION).exit
+          }
+          transition={
+            (reduceMotion ? REDUCED_LOADING_ANIMATION : LOADING_ANIMATION)
+              .transition
+          }
+        >
+          <LoadingSpinner color="primary" size="sm" removePadding />
+          <span className="sr-only">Loading</span>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+
+  const closeButtonClassName =
+    "ring-offset-background focus:ring-ring data-[state=open]:bg-accent data-[state=open]:text-muted-foreground absolute top-4 end-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 z-10";
+
+  if (presentation === 'drawer') {
+    return (
+      <DrawerContent
+        side="bottom"
+        showCloseButton={false}
+        className={cn(
+          'relative p-0 gap-0 flex flex-col overflow-hidden shadow-lg max-h-[95dvh] w-full',
+          className
+        )}
+        dir={direction}
+        onOpenAutoFocus={handleOpenAutoFocus}
+        onCloseAutoFocus={(e) => e.preventDefault()}
+        aria-describedby={ariaDescribedBy}
+        aria-busy={isLoading}
+        style={style}
+      >
+        {effectiveConfig && (
+          <DrawerTitle data-slot="steps-dialog-title" className="sr-only">
+            {effectiveConfig.title}
+          </DrawerTitle>
+        )}
+        {!effectiveConfig && (
+          <DrawerTitle data-slot="steps-dialog-title" className="sr-only">
+            Dialog
+          </DrawerTitle>
+        )}
+        {!effectiveConfig && showCloseButton && (
+          <DrawerClose data-slot="steps-dialog-close" className={closeButtonClassName}>
+            <XIcon className="size-5" />
+            <span className="sr-only">Close</span>
+          </DrawerClose>
+        )}
+        <div
+          data-slot="steps-dialog-body"
+          data-vaul-no-drag=""
+          className="flex-1 min-h-0 overflow-y-auto"
+        >
+          {children}
+        </div>
+        {footerSection}
+        {loadingOverlay}
+      </DrawerContent>
+    );
+  }
+
+  const dialogSheet = (
+    <motion.div
+      data-slot="steps-dialog-content"
+      layout={false}
+      className={cn(
+        'bg-background fixed w-full border shadow-lg overflow-hidden p-0 outline-none pointer-events-auto flex flex-col',
+        'inset-x-0 bottom-0 top-auto rounded-t-2xl max-h-[95dvh]',
+        'md:inset-auto md:top-[50%] md:left-[50%] md:rounded-3xl md:max-h-[85dvh]',
+        maxWidth,
+        className
+      )}
+      aria-busy={isLoading}
+      style={style}
+      initial={contentAnimation.closed}
+      animate={open ? contentAnimation.open : contentAnimation.closed}
+      transition={contentAnimation.transition}
+    >
+      {effectiveConfig && (
+        <div className="flex min-w-0 flex-row items-center gap-2 px-6 pt-0 pb-3 bg-background-base border-b border-border-subtle md:pt-4 md:bg-background-surface shrink-0 sticky top-0 z-10">
+          <button
+            type="button"
+            disabled={shouldShowIcon}
+            className={cn(
+              'relative rounded-xl bg-background-base p-2 border flex items-center justify-center overflow-hidden transition-colors size-10',
+              !shouldShowIcon &&
+                'cursor-pointer hover:bg-secondary-hover/50',
+              shouldShowIcon && 'cursor-default'
+            )}
+            onClick={handleBack}
+          >
+            <AnimatePresence mode="popLayout">
+              {shouldShowIcon && displayIcon && (
+                <motion.div
+                  key={`icon-${displayIcon.displayName || displayIcon.name || 'default'}`}
+                  className="absolute inset-0 flex items-center justify-center"
+                  initial={{ scale: 0.7, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={{ scale: 0.7, opacity: 0 }}
+                  transition={{ duration: 0.2, ease: 'easeInOut' }}
+                >
+                  {React.createElement(displayIcon, {
+                    size: 24,
+                    weight: displayIconWeight
+                  })}
+                </motion.div>
+              )}
+              {!shouldShowIcon && (
+                <motion.div
+                  key="back"
+                  className="absolute inset-0 flex items-center justify-center"
+                  initial={{ scale: 0.7, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={{ scale: 0.7, opacity: 0 }}
+                  transition={{ duration: 0.2, ease: 'easeInOut' }}
+                >
+                  <ArrowLeftIcon
+                    size={24}
+                    weight="regular"
+                    className="rtl:rotate-180"
+                  />
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </button>
+          <DialogPrimitive.Title
+            data-slot="steps-dialog-title"
+            className="min-w-0 flex-1 truncate text-lg leading-normal font-medium text-start"
+          >
+            <TruncateText className="min-w-0">
+              {effectiveConfig.title}
+            </TruncateText>
+          </DialogPrimitive.Title>
+          {effectiveConfig.headerAction}
+          {showCloseButton && (
+            <DialogPrimitive.Close
+              data-slot="steps-dialog-close"
+              className="ring-offset-background focus:ring-ring data-[state=open]:bg-accent data-[state=open]:text-muted-foreground rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+            >
+              <XIcon className="size-5" />
+              <span className="sr-only">Close</span>
+            </DialogPrimitive.Close>
+          )}
+        </div>
+      )}
+      {!effectiveConfig && (
+        <DialogPrimitive.Title
+          data-slot="steps-dialog-title"
+          className="sr-only"
+        >
+          Dialog
+        </DialogPrimitive.Title>
+      )}
+      {!effectiveConfig && showCloseButton && (
+        <DialogPrimitive.Close
+          data-slot="steps-dialog-close"
+          className={closeButtonClassName}
+        >
+          <XIcon className="size-5" />
+          <span className="sr-only">Close</span>
+        </DialogPrimitive.Close>
+      )}
+      <div
+        data-slot="steps-dialog-body"
+        className="flex-1 min-h-0 overflow-y-auto"
+      >
+        {children}
+      </div>
+      {footerSection}
+      {loadingOverlay}
+    </motion.div>
+  );
 
   return (
     <StepsDialogPortal>
@@ -194,194 +403,7 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
             onCloseAutoFocus={(e) => e.preventDefault()}
             aria-describedby={ariaDescribedBy}
           >
-            <motion.div
-              data-slot="steps-dialog-content"
-              layout={false}
-              className={cn(
-                'bg-background fixed w-full border shadow-lg overflow-hidden p-0 outline-none pointer-events-auto flex flex-col',
-                'inset-x-0 bottom-0 top-auto rounded-t-2xl max-h-[95dvh]',
-                'md:inset-auto md:top-[50%] md:left-[50%] md:rounded-3xl md:max-h-[85dvh]',
-                maxWidth,
-                className
-              )}
-              aria-busy={isLoading}
-              style={style}
-              initial={contentAnimation.closed}
-              animate={open ? contentAnimation.open : contentAnimation.closed}
-              transition={contentAnimation.transition}
-            >
-              {effectiveConfig && !isMobile && (
-                <div className="flex min-w-0 flex-row items-center gap-2 px-6 pt-0 pb-3 bg-background-base border-b border-border-subtle md:pt-4 md:bg-background-surface shrink-0 sticky top-0 z-10">
-                  <button
-                    type="button"
-                    disabled={shouldShowIcon}
-                    className={cn(
-                      'relative rounded-xl bg-background-base p-2 border flex items-center justify-center overflow-hidden transition-colors size-10',
-                      !shouldShowIcon &&
-                        'cursor-pointer hover:bg-secondary-hover/50',
-                      shouldShowIcon && 'cursor-default'
-                    )}
-                    onClick={handleBack}
-                  >
-                    <AnimatePresence mode="popLayout">
-                      {shouldShowIcon && displayIcon && (
-                        <motion.div
-                          key={`icon-${displayIcon.displayName || displayIcon.name || 'default'}`}
-                          className="absolute inset-0 flex items-center justify-center"
-                          initial={{ scale: 0.7, opacity: 0 }}
-                          animate={{ scale: 1, opacity: 1 }}
-                          exit={{ scale: 0.7, opacity: 0 }}
-                          transition={{ duration: 0.2, ease: 'easeInOut' }}
-                        >
-                          {React.createElement(displayIcon, {
-                            size: 24,
-                            weight: displayIconWeight
-                          })}
-                        </motion.div>
-                      )}
-                      {!shouldShowIcon && (
-                        <motion.div
-                          key="back"
-                          className="absolute inset-0 flex items-center justify-center"
-                          initial={{ scale: 0.7, opacity: 0 }}
-                          animate={{ scale: 1, opacity: 1 }}
-                          exit={{ scale: 0.7, opacity: 0 }}
-                          transition={{ duration: 0.2, ease: 'easeInOut' }}
-                        >
-                          <ArrowLeftIcon
-                            size={24}
-                            weight="regular"
-                            className="rtl:rotate-180"
-                          />
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                  </button>
-                  <DialogPrimitive.Title
-                    data-slot="steps-dialog-title"
-                    className="min-w-0 flex-1 truncate text-lg leading-normal font-medium text-start"
-                  >
-                    <TruncateText className="min-w-0 max-w-full">
-                      {effectiveConfig.title}
-                    </TruncateText>
-                  </DialogPrimitive.Title>
-                  {effectiveConfig.headerAction}
-                  {showCloseButton && (
-                    <DialogPrimitive.Close
-                      data-slot="steps-dialog-close"
-                      className="ring-offset-background focus:ring-ring data-[state=open]:bg-accent data-[state=open]:text-muted-foreground rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
-                    >
-                      <XIcon className="size-5" />
-                      <span className="sr-only">Close</span>
-                    </DialogPrimitive.Close>
-                  )}
-                </div>
-              )}
-              {effectiveConfig && isMobile && (
-                <DialogPrimitive.Title
-                  data-slot="steps-dialog-title"
-                  className="sr-only"
-                >
-                  {effectiveConfig.title}
-                </DialogPrimitive.Title>
-              )}
-              {!effectiveConfig && (
-                <DialogPrimitive.Title
-                  data-slot="steps-dialog-title"
-                  className="sr-only"
-                >
-                  Dialog
-                </DialogPrimitive.Title>
-              )}
-              {!effectiveConfig && showCloseButton && (
-                <DialogPrimitive.Close
-                  data-slot="steps-dialog-close"
-                  className="ring-offset-background focus:ring-ring data-[state=open]:bg-accent data-[state=open]:text-muted-foreground absolute top-4 end-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 z-10"
-                >
-                  <XIcon className="size-5" />
-                  <span className="sr-only">Close</span>
-                </DialogPrimitive.Close>
-              )}
-              <div
-                data-slot="steps-dialog-body"
-                className="flex-1 min-h-0 overflow-y-auto"
-              >
-                {children}
-              </div>
-              {effectiveConfig?.footer ? (
-                <div className="sticky bottom-0 z-10 bg-background">
-                  {effectiveConfig.footer}
-                </div>
-              ) : (
-                effectiveConfig &&
-                !hideFooter && (
-                  <div className="flex flex-row gap-2 px-6 py-5 border-t border-border-subtle shrink-0 sticky bottom-0 z-10 bg-background">
-                    {showBackButton && !shouldShowIcon && (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="xl"
-                        className="flex-1 text-base font-medium"
-                        disabled={isLoading}
-                        onClick={handleBack}
-                      >
-                        {backLabel}
-                      </Button>
-                    )}
-                    <Button
-                      type="button"
-                      variant="primary"
-                      size="xl"
-                      className="flex-1 text-base font-medium"
-                      disabled={nextDisabled || isLoading}
-                      onClick={handleNext}
-                    >
-                      {nextLabel}
-                    </Button>
-                  </div>
-                )
-              )}
-              <AnimatePresence>
-                {isLoading && (
-                  <motion.div
-                    className={cn(
-                      'absolute inset-0 z-20 flex items-center justify-center bg-background/60',
-                      !reduceMotion && 'backdrop-blur-sm'
-                    )}
-                    role="status"
-                    aria-live="polite"
-                    layout={false}
-                    initial={
-                      (reduceMotion
-                        ? REDUCED_LOADING_ANIMATION
-                        : LOADING_ANIMATION
-                      ).initial
-                    }
-                    animate={
-                      (reduceMotion
-                        ? REDUCED_LOADING_ANIMATION
-                        : LOADING_ANIMATION
-                      ).animate
-                    }
-                    exit={
-                      (reduceMotion
-                        ? REDUCED_LOADING_ANIMATION
-                        : LOADING_ANIMATION
-                      ).exit
-                    }
-                    transition={
-                      (reduceMotion
-                        ? REDUCED_LOADING_ANIMATION
-                        : LOADING_ANIMATION
-                      ).transition
-                    }
-                  >
-                    <LoadingSpinner color="primary" size="sm" removePadding />
-                    <span className="sr-only">Loading</span>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </motion.div>
+            {dialogSheet}
           </DialogPrimitive.Content>
         </div>
       )}

@@ -5,8 +5,11 @@ import { Dialog as DialogPrimitive } from 'radix-ui';
 import {
   CONTENT_ANIMATION,
   type StepConfig,
+  type StepsDialogPresentation,
   StepsDialogContext
 } from '@/components/dialogts/common/steps-dialog/context';
+import { Drawer } from '@/components/ui/drawer';
+import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useDialogsStore } from '@/stores/dialogs/store';
 
 interface StepsDialogProps extends React.ComponentProps<
@@ -38,6 +41,8 @@ export function StepsDialog(props: StepsDialogProps) {
   const [, forceUpdate] = React.useReducer((x) => x + 1, 0);
   const dialogId = React.useId();
   const dialogIdRef = React.useRef(`steps-dialog-${dialogId}`);
+  const { isMobile } = useBreakpoint();
+  const presentation: StepsDialogPresentation = isMobile ? 'drawer' : 'dialog';
 
   const open = isControlled ? openProp : uncontrolledOpen;
 
@@ -103,13 +108,29 @@ export function StepsDialog(props: StepsDialogProps) {
 
   const goNext = React.useCallback(() => {
     setDirection(1);
-    setActiveStep((prev) => Math.min(prev + 1, totalSteps - 1));
+    setActiveStep((prev) => {
+      if (totalSteps <= 0) {
+        return prev;
+      }
+
+      return Math.min(prev + 1, totalSteps - 1);
+    });
   }, [totalSteps]);
 
   const goPrevious = React.useCallback(() => {
     setDirection(-1);
     setActiveStep((prev) => Math.max(prev - 1, 0));
   }, []);
+
+  React.useEffect(() => {
+    if (totalSteps <= 0) {
+      return;
+    }
+
+    setActiveStep((prev) =>
+      Math.min(Math.max(prev, 0), totalSteps - 1)
+    );
+  }, [totalSteps]);
 
   const registerStepConfig = React.useCallback(
     (index: number, config: StepConfig) => {
@@ -146,6 +167,7 @@ export function StepsDialog(props: StepsDialogProps) {
   const contextValue = React.useMemo(
     () => ({
       dialogId: dialogIdRef.current,
+      presentation,
       open: effectiveOpen,
       visualOpen: delayedRootOpen,
       activeStep,
@@ -162,6 +184,7 @@ export function StepsDialog(props: StepsDialogProps) {
       unregisterStepConfig
     }),
     [
+      presentation,
       effectiveOpen,
       delayedRootOpen,
       activeStep,
@@ -178,13 +201,23 @@ export function StepsDialog(props: StepsDialogProps) {
 
   return (
     <StepsDialogContext.Provider value={contextValue}>
-      <DialogPrimitive.Root
-        data-slot="steps-dialog"
-        open={delayedRootOpen}
-        onOpenChange={handleOpenChange}
-      >
-        {children}
-      </DialogPrimitive.Root>
+      {presentation === 'drawer' ? (
+        <Drawer
+          data-slot="steps-dialog"
+          open={effectiveOpen}
+          onOpenChange={handleOpenChange}
+        >
+          {children}
+        </Drawer>
+      ) : (
+        <DialogPrimitive.Root
+          data-slot="steps-dialog"
+          open={delayedRootOpen}
+          onOpenChange={handleOpenChange}
+        >
+          {children}
+        </DialogPrimitive.Root>
+      )}
     </StepsDialogContext.Provider>
   );
 }

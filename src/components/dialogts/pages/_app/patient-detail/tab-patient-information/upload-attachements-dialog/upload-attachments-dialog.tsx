@@ -44,10 +44,8 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
     handleOpenChange,
     removePendingFile,
     pendingUploads,
-    isUploading,
     acceptedFileTypes,
     maxFileSize,
-    attachedCount,
     canUploadByPermission,
     isStorageFull,
     hasFiles,
@@ -61,20 +59,13 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
     triggerFileInput
   } = ui;
 
-  const uploadsTitle = isUploading
-    ? t('patientDetail.uploadAttachmentsDialog.uploadingFiles')
-    : attachedCount > 0
-      ? t('patientDetail.uploadAttachmentsDialog.filesAttached', {
-          count: attachedCount
-        })
-      : t('patientDetail.uploadAttachmentsDialog.uploadFailed');
-
   return (
     <DialogWrapper
       open={isOpen}
       onOpenChange={handleOpenChange}
       title={t('patientDetail.uploadAttachmentsDialog.title')}
       icon={UploadSimpleIcon}
+      iconWeight="regular"
       maxWidth="md:max-w-[520px]"
       bodyClassName="hide-scrollbar"
       hideFooter
@@ -84,7 +75,7 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
           role={canUpload ? 'button' : undefined}
           tabIndex={canUpload ? 0 : undefined}
           className={cn(
-            'mx-6 rounded-xl border-2 border-dashed overflow-hidden relative',
+            'mx-6 rounded-xl border-2 border-dashed overflow-hidden relative transition-colors duration-200 ease-out',
             isStorageFull
               ? 'border-destructive/50 bg-destructive/5'
               : isDragActive
@@ -176,10 +167,7 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
         />
         {hasFiles && (
           <div className="mt-4 px-6">
-            <p className="text-sm font-medium text-text-primary mb-3">
-              {uploadsTitle}
-            </p>
-            <div className="flex flex-col gap-2 max-h-[280px] overflow-y-auto hide-scrollbar">
+            <div className="flex flex-col gap-2 max-h-[280px] overflow-y-auto hide-scrollbar border-t border-border-subtle pt-4">
               {pendingUploads.map((upload) => (
                 <PendingUploadRow
                   key={upload.id}

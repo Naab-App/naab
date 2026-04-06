@@ -1,9 +1,13 @@
 import { api } from '@/api';
+import { queryClient } from '@/integrations/tanstack-query/root-provider';
+import { applyCurrencyServerState } from '@/lib/currency-conversion';
+import { scheduleAfterFirstPaint } from '@/lib/schedule-after-first-paint';
 import { startOfDay } from 'date-fns';
 import { preloadNotificationsPopover } from '@/components/core/notifications-popover/query-options';
-import type { ClinicCurrency } from '@/stores/currency';
-import { useCurrencyStore } from '@/stores/currency';
-import { ensureQueryDataWithRevalidation } from '@/utils/core/route-guards';
+import {
+  ensureQueryDataCached,
+  ensureQueryDataWithRevalidation
+} from '@/utils/core/route-guards';
 
 const DEFAULT_VISITS_PAST_DAYS = 7;
 const DEFAULT_VISITS_FUTURE_DAYS = 30;
@@ -42,37 +46,49 @@ export async function loader(): Promise<void> {
   const activeClinicPromise = ensureQueryDataWithRevalidation(
     api.clinics.queryOptions.active()
   );
+  const activeCurrencyConversionPromise = queryClient.fetchQuery({
+    ...api.clinics.queryOptions.activeCurrencyConversion(),
+    staleTime: 0
+  });
+
+  const subscriptionInfoPromise = activeClinicPromise.then((activeClinic) => {
+    if (!activeClinic?.id) {
+      return undefined;
+    }
+
+    return queryClient.fetchQuery({
+      ...api.subscriptions.queryOptions.info(activeClinic.id),
+      queryFn: api.subscriptions.functions.getSubscriptionInfo,
+      staleTime: 0,
+      retry: false
+    });
+  });
 
   const nonBlockingPrefetches: Array<Promise<unknown>> = [
-    activeClinicPromise
-      .then((activeClinic) => {
-        const clinicCurrency = (
-          activeClinic as { currency?: string } | undefined
-        )?.currency as ClinicCurrency | undefined;
-        if (clinicCurrency) {
-          useCurrencyStore.getState().setCurrency(clinicCurrency);
-        }
+    Promise.all([activeClinicPromise, activeCurrencyConversionPromise])
+      .then(([activeClinic, activeCurrencyConversion]) => {
+        applyCurrencyServerState({
+          clinicCurrency: activeClinic?.currency,
+          activeConversion: activeCurrencyConversion
+        });
 
-        if (!activeClinic?.id) {
-          return undefined;
-        }
-
-        return ensureQueryDataWithRevalidation(
-          api.subscriptions.queryOptions.list(activeClinic.id)
-        );
+        return undefined;
       })
       .catch(() => undefined),
-    ensureQueryDataWithRevalidation(
+    ensureQueryDataCached(
       api.notifications.queryOptions.list({
         limit: 20
       })
     ),
-    preloadNotificationsPopover(),
-    ensureQueryDataWithRevalidation(
-      api.clinics.queryOptions.activeMemberRole()
-    ),
-    ensureQueryDataWithRevalidation(api.subscriptions.queryOptions.usage())
+    ensureQueryDataCached(api.clinics.queryOptions.activeMemberRole()),
+    ensureQueryDataCached(api.subscriptions.queryOptions.usage())
   ];
+
+  await Promise.all([subscriptionInfoPromise, activeCurrencyConversionPromise]);
+
+  void scheduleAfterFirstPaint(() => {
+    void preloadNotificationsPopover();
+  });
 
   void Promise.allSettled(nonBlockingPrefetches);
 }

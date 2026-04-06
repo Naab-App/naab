@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { api } from '@/api';
+import type { TreatmentRow, TreatmentsHook } from '@/hooks/pages/_app/treatments';
 import {
   type AddTreatmentDialogFormInputSchema,
   type AddTreatmentDialogFormSchema,
@@ -10,18 +11,25 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { handleFormApiError } from '@/utils/common/handle-api-error';
+import { getAddTreatmentCreateFormDefaults } from '@/utils/pages/_app/treatments/add-treatment-create-defaults';
 
-const FORM_DEFAULTS: AddTreatmentDialogFormInputSchema = {
-  name: '',
-  price: '',
-  color: '#3B82F6',
-  isActive: true,
-  sortOrder: 0
-};
+function getFormValuesFromTreatment(
+  treatment: TreatmentRow
+): AddTreatmentDialogFormSchema {
+  return {
+    name: treatment.name,
+    price: treatment.price,
+    color: treatment.color,
+    isActive: treatment.isActive,
+    sortOrder: 0
+  };
+}
 
-export function useStandaloneAddTreatmentDialog() {
+export function useStandaloneAddTreatmentDialog(): TreatmentsHook['addTreatmentDialog'] {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
+  const [selectedTreatment, setSelectedTreatment] =
+    useState<TreatmentRow | null>(null);
 
   const formSchema = useMemo(() => createAddTreatmentFormSchema(t), [t]);
 
@@ -30,32 +38,55 @@ export function useStandaloneAddTreatmentDialog() {
     unknown,
     AddTreatmentDialogFormSchema
   >({
-    defaultValues: FORM_DEFAULTS,
+    defaultValues: getAddTreatmentCreateFormDefaults(),
     resolver: zodResolver(formSchema),
     mode: 'onSubmit',
     reValidateMode: 'onChange'
   });
 
   const createMutation = api.treatments.hooks.useCreateTreatment();
+  const updateMutation = api.treatments.hooks.useUpdateTreatment();
 
   const openCreateDialog = useCallback(() => {
-    form.reset(FORM_DEFAULTS);
+    setSelectedTreatment(null);
+    form.reset(getAddTreatmentCreateFormDefaults());
     setIsOpen(true);
   }, [form]);
+
+  const openEditDialog = useCallback(
+    (treatment: TreatmentRow) => {
+      setSelectedTreatment(treatment);
+      form.reset(getFormValuesFromTreatment(treatment));
+      setIsOpen(true);
+    },
+    [form]
+  );
 
   const closeDialog = useCallback(() => {
     setIsOpen(false);
   }, []);
 
+  const isSubmitting = createMutation.isPending || updateMutation.isPending;
+
   const onSubmit = form.handleSubmit(async (values) => {
+    const payload = {
+      name: values.name.trim(),
+      price: values.price ?? 0,
+      color: values.color.toUpperCase(),
+      isActive: selectedTreatment ? values.isActive : true
+    };
+
     try {
-      await createMutation.mutateAsync({
-        name: values.name.trim(),
-        price: values.price ?? 0,
-        color: values.color.toUpperCase(),
-        isActive: true
-      });
-      toast.success(t('treatments.toasts.createSuccess'));
+      if (selectedTreatment) {
+        await updateMutation.mutateAsync({
+          treatmentId: selectedTreatment.id,
+          body: payload
+        });
+        toast.success(t('treatments.toasts.updateSuccess'));
+      } else {
+        await createMutation.mutateAsync(payload);
+        toast.success(t('treatments.toasts.createSuccess'));
+      }
       closeDialog();
     } catch (error) {
       handleFormApiError(error, form, { name: 'name' as never });
@@ -64,12 +95,12 @@ export function useStandaloneAddTreatmentDialog() {
 
   return {
     isOpen,
-    isEditMode: false as const,
-    isSubmitting: createMutation.isPending,
-    selectedTreatment: null,
+    isEditMode: selectedTreatment !== null,
+    isSubmitting,
+    selectedTreatment,
     form,
     openCreateDialog,
-    openEditDialog: openCreateDialog,
+    openEditDialog,
     closeDialog,
     onSubmit
   };

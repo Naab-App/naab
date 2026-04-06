@@ -10,7 +10,9 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from '@/components/ui/menu';
 import { Tooltip, TooltipPopup, TooltipTrigger } from '@/components/ui/tooltip';
+import { COPY_CONTROL_TRANSITION_CLASSNAME } from '@/constants/common/copy-control';
 import type { PatientHeaderHook } from '@/hooks/pages/_app/patient-detail/patient-header';
+import { cn } from '@/utils/common/cn';
 
 interface PatientHeaderActionsProps {
   patientHeader: PatientHeaderHook;
@@ -73,12 +75,21 @@ export function PatientHeaderActions(props: PatientHeaderActionsProps) {
           <TooltipTrigger
             render={
               <Button
-                variant="outline"
+                variant={
+                  props.patientHeader.isPhoneCopied ? 'success' : 'outline'
+                }
                 size="equal"
-                className="sm:w-auto sm:px-3"
+                className={cn(
+                  'sm:w-auto sm:px-3',
+                  COPY_CONTROL_TRANSITION_CLASSNAME
+                )}
                 aria-label={t('patientDetail.callAction')}
                 prefixIcon={PhoneIcon}
-                onClick={props.patientHeader.handleContactAction}
+                onPointerDown={props.patientHeader.handlePhoneCallPointerDown}
+                onPointerCancel={
+                  props.patientHeader.handlePhoneCallPointerCancel
+                }
+                onClick={props.patientHeader.handlePhoneCallClick}
               />
             }
           >
@@ -131,7 +142,11 @@ export function PatientHeaderActions(props: PatientHeaderActionsProps) {
             {overflowPriorityActionKeys.includes('call') && (
               <MenuItem
                 className="cursor-pointer"
-                onClick={props.patientHeader.handleContactAction}
+                onPointerDown={props.patientHeader.handlePhoneCallPointerDown}
+                onPointerCancel={
+                  props.patientHeader.handlePhoneCallPointerCancel
+                }
+                onClick={props.patientHeader.handlePhoneCallClick}
               >
                 <PhoneIcon className="size-4" />
                 {t('patientDetail.callAction')}

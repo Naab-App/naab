@@ -116,6 +116,7 @@ export function PatientDialog(props: PatientDialogProps) {
                 <FormLabel>{t('patients.patientDialog.phoneLabel')}</FormLabel>
                 <FormControl>
                   <PhoneInput
+                    normalizeIlPsOnBlur
                     placeholder={t('patients.patientDialog.phonePlaceholder')}
                     {...field}
                   />
@@ -131,7 +132,7 @@ export function PatientDialog(props: PatientDialogProps) {
             <PatientAllergySelector allergies={dialog.allergies} />
           </div>
         </div>
-        <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
+        <DialogFooter>
           <DialogCancelButton layout="dialogAction">
             {t('common.cancel')}
           </DialogCancelButton>

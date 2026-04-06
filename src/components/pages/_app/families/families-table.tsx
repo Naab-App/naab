@@ -34,6 +34,7 @@ export function FamiliesTable(props: FamiliesTableProps) {
         onRowHover={props.families.handleRowHover}
         columnSortMapping={props.serverSort.columnSortMapping}
         onSortingChange={props.serverSort.onSortingChange}
+        serverSideTabs
       />
       <AddFamilyDialog familyDialog={props.families.familyDialog} />
       <DeleteFamilyDialog deleteDialog={props.families.deleteDialog} />

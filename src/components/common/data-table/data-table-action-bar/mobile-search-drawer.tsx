@@ -1,7 +1,7 @@
 import { MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
-import { Drawer, DrawerContent } from '@/components/ui/drawer';
+import { Drawer, DrawerContent, DrawerFooter } from '@/components/ui/drawer';
 import { Input } from '@/components/ui/input';
 
 interface MobileSearchDrawerProps {
@@ -27,7 +27,6 @@ export function MobileSearchDrawer(props: MobileSearchDrawerProps) {
             value={props.inputValue}
             onChange={props.onInputChange}
             onKeyDown={props.onKeyDown}
-            autoFocus
             variant="ghost"
             size="3xl"
             prefixIcon={
@@ -39,11 +38,11 @@ export function MobileSearchDrawer(props: MobileSearchDrawerProps) {
             placeholder={props.placeholder}
             className="min-w-0 flex-1"
           />
-          <div className="p-4 pt-2">
+          <DrawerFooter>
             <Button type="submit" variant="primary" size="lg" layout="full">
               {t('common.dataTable.search')}
             </Button>
-          </div>
+          </DrawerFooter>
         </form>
       </DrawerContent>
     </Drawer>

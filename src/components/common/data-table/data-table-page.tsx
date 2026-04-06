@@ -1,4 +1,8 @@
-import type { MouseEvent, ReactNode } from 'react';
+import type {
+  MouseEvent,
+  PointerEvent,
+  ReactNode
+} from 'react';
 import {
   memo,
   useEffect,
@@ -15,7 +19,11 @@ import type {
 } from '@/@types/common/data-table';
 import type { Icon } from '@phosphor-icons/react';
 import { useHotkey } from '@tanstack/react-hotkeys';
-import type { ColumnDef, SortingState } from '@tanstack/react-table';
+import type {
+  ColumnDef,
+  SortingState,
+  VisibilityState
+} from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { DataTableActionBar } from '@/components/common/data-table/data-table-action-bar';
 import { DataTableCore } from '@/components/common/data-table/data-table-core';
@@ -32,10 +40,7 @@ import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import type { UseAdvancedFiltersReturn } from '@/hooks/common/use-advanced-filters';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useColumnSettings } from '@/hooks/common/use-column-settings';
-import {
-  MOBILE_CLIENT_PAGE_SIZE,
-  useMobileInfiniteScroll
-} from '@/hooks/common/use-mobile-infinite-scroll';
+import { useMobileInfiniteScroll } from '@/hooks/common/use-mobile-infinite-scroll';
 import { useTableAdvancedFilters } from '@/hooks/common/use-table-advanced-filters';
 import { useConnectionStore } from '@/stores/connection';
 import { useDataTablePageStore } from '@/stores/data-table-page';
@@ -70,7 +75,7 @@ interface DataTablePageProps<TData, TValue, TTab extends string = string> {
   isRowClickable?: (row: TData) => boolean;
   shouldIgnoreRowClick?: (
     row: TData,
-    event: MouseEvent<HTMLTableRowElement>
+    event: MouseEvent<HTMLTableRowElement> | PointerEvent<HTMLTableRowElement>
   ) => boolean;
   getRowClassName?: (row: TData) => string;
   isRowExpanded?: (row: TData) => boolean;
@@ -90,9 +95,11 @@ interface DataTablePageProps<TData, TValue, TTab extends string = string> {
   onSortingChange?: (sorting: SortingState) => void;
   serverPagination?: ServerPaginationConfig;
   columnSortMapping?: ColumnSortMapping;
+  clientSortedColumnIds?: string[];
   serverSideTabs?: boolean;
   serverSideSearch?: boolean;
   filterFields?: FilterFieldDefinition[];
+  savedFiltersFeature?: string;
   advancedFilters?: UseAdvancedFiltersReturn;
   minVisibleColumns?: number;
   minVisibleRows?: number;
@@ -105,6 +112,9 @@ interface DataTablePageProps<TData, TValue, TTab extends string = string> {
 
 const DEFAULT_TABLE_ROW_HEIGHT = 45;
 const TABLE_HEADER_HEIGHT = 50;
+const tableDataSnapshotCache = new Map<string, unknown[]>();
+/** Last non-empty `props.data` per `tableId` while the table had rows (used during refetch gaps). */
+const lastNonEmptyRowsByTableId = new Map<string, unknown[]>();
 
 function getColumnId<TData, TValue>(column: ColumnDef<TData, TValue>): string {
   if ('accessorKey' in column && column.accessorKey) {
@@ -178,7 +188,14 @@ function DataTablePageInner<
 
   const defaultPageSize = props.pageSize ?? 10;
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
-  const isDataFetching = props.isFetching ?? props.isLoading ?? false;
+  // Use OR (not ??): refetch sets isFetching true while isLoading is often false; and ?? would
+  // wrongly prefer isFetching when it is explicitly false while isLoading is still true.
+  const isDataFetching =
+    (props.isFetching ?? false) || (props.isLoading ?? false);
+  const sharedStableData =
+    props.tableId && tableDataSnapshotCache.has(props.tableId)
+      ? (tableDataSnapshotCache.get(props.tableId) as TData[])
+      : undefined;
   const handledHighlightIdRef = useRef<string | null>(null);
   const highlightTimeoutRef = useRef<number | null>(null);
   const [activeHighlightedRowId, setActiveHighlightedRowId] = useState<
@@ -195,11 +212,37 @@ function DataTablePageInner<
     scrollContainerRef
   });
 
-  const effectiveData = mobileScroll.displayData;
-  const stableDataRef = useRef<TData[]>(effectiveData);
+  if (props.tableId && props.data.length > 0) {
+    lastNonEmptyRowsByTableId.set(props.tableId, [...props.data]);
+  }
+
+  const displayDataFromScroll = mobileScroll.displayData;
+  const lastNonEmptyForTable =
+    props.tableId && isDataFetching
+      ? (lastNonEmptyRowsByTableId.get(props.tableId) as TData[] | undefined)
+      : undefined;
+  const snapshotCacheForTable =
+    props.tableId && isDataFetching && tableDataSnapshotCache.has(props.tableId)
+      ? (tableDataSnapshotCache.get(props.tableId) as TData[])
+      : undefined;
+  const effectiveData =
+    displayDataFromScroll.length > 0
+      ? displayDataFromScroll
+      : lastNonEmptyForTable && lastNonEmptyForTable.length > 0
+        ? lastNonEmptyForTable
+        : snapshotCacheForTable && snapshotCacheForTable.length > 0
+          ? snapshotCacheForTable
+          : displayDataFromScroll;
+
+  const stableDataRef = useRef<TData[]>(sharedStableData ?? effectiveData);
 
   if (!isDataFetching || effectiveData.length > 0) {
     stableDataRef.current = effectiveData;
+    if (props.tableId) {
+      if (effectiveData.length > 0 || !isDataFetching) {
+        tableDataSnapshotCache.set(props.tableId, effectiveData);
+      }
+    }
   }
 
   const stableData = stableDataRef.current;
@@ -223,35 +266,14 @@ function DataTablePageInner<
     hasVisibleTableData &&
     !mobileScroll.isLoadingMore;
 
-  const MIN_BUSY_DISPLAY_MS = 400;
-  const [delayedBusy, setDelayedBusy] = useState(false);
-  const busyShownAtRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    if (isTableBusy) {
-      busyShownAtRef.current = Date.now();
-      setDelayedBusy(true);
-    } else if (delayedBusy) {
-      const elapsed = busyShownAtRef.current
-        ? Date.now() - busyShownAtRef.current
-        : 0;
-      const remaining = Math.max(0, MIN_BUSY_DISPLAY_MS - elapsed);
-      const timeout = setTimeout(() => {
-        setDelayedBusy(false);
-        busyShownAtRef.current = null;
-      }, remaining);
-
-      return () => clearTimeout(timeout);
-    }
-  }, [isTableBusy, delayedBusy]);
-
   const rawTableData = shouldHoldData ? stableData : effectiveData;
 
   const hasExternalAdvancedFilters = Boolean(props.advancedFilters);
   const internalFilters = useTableAdvancedFilters(
     props.columns,
     rawTableData,
-    hasExternalAdvancedFilters ? [] : props.filterFields
+    hasExternalAdvancedFilters ? [] : props.filterFields,
+    props.savedFiltersFeature
   );
   const tableData = hasExternalAdvancedFilters
     ? rawTableData
@@ -277,51 +299,45 @@ function DataTablePageInner<
     columns: props.columns as ColumnDef<TData, unknown>[],
     minVisibleColumns: props.minVisibleColumns
   });
-
-  const orderedColumns = useMemo(() => {
+  const columnVisibility = useMemo<VisibilityState | undefined>(() => {
     if (!props.tableId || columnSettings.isLoading) {
-      return props.columns;
+      return undefined;
     }
 
-    const columnMap = new Map(
-      props.columns.map((col) => [getColumnId(col), col])
-    );
+    return columnSettings.columnVisibility;
+  }, [
+    props.tableId,
+    columnSettings.columnVisibility,
+    columnSettings.isLoading
+  ]);
+  const columnOrder = useMemo<string[] | undefined>(() => {
+    if (!props.tableId || columnSettings.isLoading) {
+      return undefined;
+    }
 
-    const settingsColumnIds = new Set(
-      columnSettings.columns.map((col) => col.id)
-    );
+    const seenColumnIds = new Set(columnSettings.columnOrder);
+    const fullColumnOrder = [...columnSettings.columnOrder];
 
-    const orderedCols: ColumnDef<TData, TValue>[] = [];
-
-    for (const setting of columnSettings.columns) {
-      if (!setting.visible) {
+    for (const column of props.columns) {
+      const columnId = getColumnId(column);
+      if (!columnId || seenColumnIds.has(columnId)) {
         continue;
       }
-      const col = columnMap.get(setting.id);
-      if (col) {
-        orderedCols.push(col);
-      }
+
+      seenColumnIds.add(columnId);
+      fullColumnOrder.push(columnId);
     }
 
-    for (const col of props.columns) {
-      const colId = getColumnId(col);
-      if (colId === 'actions') {
-        orderedCols.push(col);
-      } else if (!settingsColumnIds.has(colId)) {
-        orderedCols.push(col);
-      }
-    }
-
-    return orderedCols;
+    return fullColumnOrder;
   }, [
     props.tableId,
     props.columns,
-    columnSettings.columns,
+    columnSettings.columnOrder,
     columnSettings.isLoading
   ]);
 
   const dataTable = useDataTable({
-    columns: orderedColumns,
+    columns: props.columns,
     data: tableData,
     tabs: props.tabs,
     pageSize: mobileScroll.effectivePageSize,
@@ -334,7 +350,10 @@ function DataTablePageInner<
     serverPagination: mobileScroll.effectiveServerPagination,
     serverSideTabs: props.serverSideTabs,
     serverSideSearch: props.serverSideSearch,
-    columnSortMapping: props.columnSortMapping
+    columnSortMapping: props.columnSortMapping,
+    clientSortedColumnIds: props.clientSortedColumnIds,
+    columnVisibility,
+    columnOrder
   });
 
   const {
@@ -358,6 +377,8 @@ function DataTablePageInner<
 
   useEffect(() => {
     if (props.serverPagination) {
+      wasMobileRef.current = isMobile;
+
       return;
     }
 
@@ -365,14 +386,14 @@ function DataTablePageInner<
     wasMobileRef.current = isMobile;
 
     if (isMobile) {
-      if (dataTable.pageSize !== MOBILE_CLIENT_PAGE_SIZE) {
-        setDataTablePageSize(MOBILE_CLIENT_PAGE_SIZE);
+      if (dataTable.pageSize !== mobileScroll.effectivePageSize) {
+        setDataTablePageSize(mobileScroll.effectivePageSize);
       }
 
       return;
     }
 
-    if (wasMobile && dataTable.pageSize === MOBILE_CLIENT_PAGE_SIZE) {
+    if (wasMobile && !isMobile) {
       setDataTablePageSize(defaultPageSize);
     }
   }, [
@@ -380,7 +401,8 @@ function DataTablePageInner<
     setDataTablePageSize,
     props.serverPagination,
     defaultPageSize,
-    dataTable.pageSize
+    dataTable.pageSize,
+    mobileScroll.effectivePageSize
   ]);
 
   const {
@@ -431,26 +453,6 @@ function DataTablePageInner<
   const shouldHideInitialEmptyState =
     shouldShowLoadingState && tableData.length === 0;
 
-  const MIN_LOADING_DISPLAY_MS = 400;
-  const [delayedShowLoading, setDelayedShowLoading] = useState(
-    shouldShowLoadingState
-  );
-  const loadingShownAtRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    if (shouldShowLoadingState) {
-      loadingShownAtRef.current = Date.now();
-      setDelayedShowLoading(true);
-    } else {
-      const elapsed = loadingShownAtRef.current
-        ? Date.now() - loadingShownAtRef.current
-        : 0;
-      const remaining = Math.max(0, MIN_LOADING_DISPLAY_MS - elapsed);
-      const timeout = setTimeout(() => setDelayedShowLoading(false), remaining);
-
-      return () => clearTimeout(timeout);
-    }
-  }, [shouldShowLoadingState]);
   const tabsConfig = props.tabs;
   const tableLabels = props.labels;
   const tableAction = props.action;
@@ -467,6 +469,7 @@ function DataTablePageInner<
   const isRowExpanded = props.isRowExpanded;
   const canExpandRow = props.canExpand;
   const renderExpandedRow = props.renderExpandedRow;
+  const shouldRenderPagination = !isMobile && dataTable.pageCount > 1;
 
   useEffect(() => {
     if (!props.highlightedRowId) {
@@ -544,14 +547,14 @@ function DataTablePageInner<
     dataTable,
     labels: tableLabels,
     rowActions,
-    onRowClick: delayedBusy ? undefined : onRowClick,
+    onRowClick,
     isRowClickable,
     shouldIgnoreRowClick,
     getRowClassName,
     isRowExpanded,
     canExpand: canExpandRow,
     renderExpandedRow,
-    onRowHover: delayedBusy ? undefined : onRowHover,
+    onRowHover,
     onColumnReorder: tableId ? columnSettings.reorderColumns : undefined,
     highlightedRowId: activeHighlightedRowId,
     highlightVersion,
@@ -598,24 +601,25 @@ function DataTablePageInner<
           columnSettings={tableId ? columnSettings : undefined}
           advancedFilters={advancedFilters}
           isLoading={isInitialLoading}
+          isFetching={isDataFetching}
         />
       </div>
       <div
         ref={scrollContainerRef}
         className={cn(
           'mt-3 md:mt-6 flex-1 min-h-0 relative',
-          isMobile && 'overflow-y-auto scrollbar-hidden'
+          isMobile && 'overflow-auto scrollbar-hidden'
         )}
       >
         <>
           <div
             className={cn(
               'absolute inset-0 z-10 flex items-center justify-center rounded-xl bg-background/40 transition-opacity duration-300 ease-out',
-              delayedShowLoading
+              shouldShowLoadingState
                 ? 'opacity-100'
                 : 'pointer-events-none opacity-0'
             )}
-            aria-hidden={!delayedShowLoading}
+            aria-hidden={!shouldShowLoadingState}
           >
             <LoadingSpinner color="primary" size="xs" removePadding />
             <span className="sr-only">{t('common.tooltips.loading')}</span>
@@ -624,9 +628,9 @@ function DataTablePageInner<
             className={cn(
               'h-full transition-opacity duration-300 ease-out',
               isMobile && 'h-auto',
-              delayedShowLoading && 'pointer-events-none opacity-0',
-              !delayedShowLoading && 'opacity-100',
-              delayedBusy && 'opacity-80 pointer-events-none'
+              shouldShowLoadingState && 'pointer-events-none opacity-0',
+              !shouldShowLoadingState && 'opacity-100',
+              isTableBusy && 'opacity-90'
             )}
             style={
               tableContentMinHeight
@@ -639,12 +643,13 @@ function DataTablePageInner<
             <DataTableCore
               {...dataTableCoreProps}
               hideEmptyState={shouldHideInitialEmptyState}
+              suppressRowInteractions={isTableBusy}
               containerClassName={
-                isMobile ? 'h-auto overflow-y-visible' : undefined
+                isMobile ? 'h-auto overflow-visible' : undefined
               }
             />
           </div>
-          <TableLoadingOverlay isActive={delayedBusy} />
+          <TableLoadingOverlay isActive={isTableBusy} />
           {isMobile && (
             <InfiniteScrollSentinel
               sentinelRef={mobileScroll.sentinelRef}
@@ -654,15 +659,19 @@ function DataTablePageInner<
           )}
         </>
       </div>
-      {!isMobile && (
+      {shouldRenderPagination && (
         <div
           className={cn(
             'shrink-0 mt-auto transition-opacity duration-300 ease-out',
-            delayedShowLoading && 'pointer-events-none opacity-60',
-            delayedBusy && 'pointer-events-none'
+            shouldShowLoadingState && 'pointer-events-none opacity-60',
+            isTableBusy && 'pointer-events-none'
           )}
         >
-          <DataTablePagination dataTable={dataTable} labels={tableLabels} />
+          <DataTablePagination
+            dataTable={dataTable}
+            labels={tableLabels}
+            isLoading={isDataFetching}
+          />
         </div>
       )}
     </div>

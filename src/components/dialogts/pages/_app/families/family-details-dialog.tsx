@@ -408,11 +408,11 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
         contentHeight !== undefined ? { height: contentHeight } : undefined
       }
     >
-      <div ref={contentRef} className="flex flex-col">
+      <div ref={contentRef} className="flex flex-col gap-y-3">
         {isMobile ? (
           searchInput
         ) : (
-          <div className="shrink-0 px-4 pt-3 pb-2">
+          <div className="shrink-0 px-4">
             <div className="flex items-center gap-2">
               {searchInput}
               <HideOnMobileDialog>
@@ -584,7 +584,7 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
             </div>
           </div>
         )}
-        <div className="overflow-hidden px-6 pb-6">
+        <div className="overflow-hidden px-4 pb-6">
           {familyQuery.isLoading ? (
             <div className="flex items-center justify-center">
               <LoadingSpinner color="primary" size="xs" removePadding />

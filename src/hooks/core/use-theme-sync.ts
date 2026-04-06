@@ -4,7 +4,10 @@ import {
   type ThemeMode,
   useUserPreferencesStore
 } from '@/stores/user-preferences';
-import { applyThemeMode } from '@/utils/common/apply-preferences';
+import {
+  applyThemeMode,
+  syncPwaThemeColor
+} from '@/utils/common/apply-preferences';
 
 export function useThemeSync() {
   const themeContext = useTheme();
@@ -29,6 +32,7 @@ export function useThemeSync() {
       applyThemeMode(theme);
     }
     themeContextSetter(theme);
+    syncPwaThemeColor();
   }, [theme, themeContextSetter]);
   useLayoutEffect(() => {
     if (!themeContextTheme) {
@@ -55,5 +59,6 @@ export function useThemeSync() {
       lastAppliedTheme.current = nextTheme;
       applyThemeMode(nextTheme);
     }
+    syncPwaThemeColor();
   }, [themeContextTheme, theme]);
 }

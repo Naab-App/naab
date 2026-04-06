@@ -15,6 +15,8 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { PERMISSIONS } from '@/constants/core/permissions';
+import { usePermissions } from '@/hooks/common/use-permissions';
 import { useUnsavedChanges } from '@/hooks/common/use-unsaved-changes';
 import {
   type FontSize,
@@ -72,6 +74,122 @@ function resolveSidebarOpenState(
   }
 }
 
+function getKeyboardEventTarget(event: KeyboardEvent): HTMLElement | null {
+  if (event.target instanceof HTMLElement) {
+    return event.target;
+  }
+
+  return document.activeElement instanceof HTMLElement
+    ? document.activeElement
+    : null;
+}
+
+function isTextLikeElement(element: HTMLElement | null) {
+  if (!element) {
+    return false;
+  }
+
+  if (element.tagName === 'TEXTAREA') {
+    return true;
+  }
+
+  if (element.tagName === 'INPUT') {
+    const input = element as HTMLInputElement;
+    const type = input.type;
+
+    if (
+      type === 'checkbox' ||
+      type === 'radio' ||
+      type === 'button' ||
+      type === 'submit' ||
+      type === 'reset' ||
+      type === 'file'
+    ) {
+      return false;
+    }
+
+    return true;
+  }
+
+  return Boolean(
+    element.isContentEditable ||
+      element.closest?.('[contenteditable="true"], [role="textbox"]')
+  );
+}
+
+function isSubmitTriggerElement(element: HTMLElement | null) {
+  return element instanceof HTMLButtonElement && element.type === 'submit';
+}
+
+function isOverlaySelectionElement(element: HTMLElement | null) {
+  if (!element) {
+    return false;
+  }
+
+  return Boolean(
+    element.closest?.(
+      [
+        '[role="option"]',
+        '[role="listbox"]',
+        '[data-slot="select-content"]',
+        '[data-slot="select-item"]',
+        '[data-slot="popover-content"]'
+      ].join(', ')
+    )
+  );
+}
+
+const APPEARANCE_ENTER_SAVE_DOM_BLOCKERS = [
+  '[data-dms-dialog-open="true"]',
+  '[data-slot="steps-dialog-content"]',
+  '[data-slot="dialog-stack-content"]',
+  '[data-vaul-drawer][data-state="open"]',
+  'dialog[open]',
+  '[data-dms-command-palette-root="true"]',
+  '[role="alertdialog"][aria-modal="true"]',
+  '[role="dialog"][aria-modal="true"]'
+].join(', ');
+
+function isElementVisiblyLaidOut(element: HTMLElement) {
+  return element.getClientRects().length > 0;
+}
+
+function hasVisibleAppearanceEnterSaveDomBlocker() {
+  if (typeof document === 'undefined') {
+    return false;
+  }
+
+  const elements = document.querySelectorAll<HTMLElement>(
+    APPEARANCE_ENTER_SAVE_DOM_BLOCKERS
+  );
+
+  for (const element of elements) {
+    if (isElementVisiblyLaidOut(element)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+function shouldDeferAppearanceEnterSave(target: HTMLElement | null) {
+  if (hasVisibleAppearanceEnterSaveDomBlocker()) {
+    return true;
+  }
+
+  if (typeof document === 'undefined') {
+    return false;
+  }
+
+  const root =
+    target ??
+    (document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null);
+
+  return Boolean(root?.closest(APPEARANCE_ENTER_SAVE_DOM_BLOCKERS));
+}
+
 export function useSettings() {
   const { t, i18n } = useTranslation();
   const store = useUserPreferencesStore();
@@ -79,6 +197,10 @@ export function useSettings() {
   const queryClient = useQueryClient();
   const { tab } = useSearch({ from: '/_app/settings' });
   const activeTab = tab ?? DEFAULT_SETTINGS_TAB;
+  const { isOwner, hasPermission, isPermissionsReady } = usePermissions();
+  const canAccessBilling =
+    isPermissionsReady &&
+    (isOwner || hasPermission(PERMISSIONS.SUBSCRIPTION_MANAGE));
 
   const [isSaving, setIsSaving] = useState(false);
 
@@ -130,6 +252,23 @@ export function useSettings() {
       .prefetchQuery(api.accountDeletion.queryOptions.eligibleOwners())
       .catch(() => void 0);
   }, [activeTab, queryClient]);
+
+  useEffect(() => {
+    if (activeTab !== 'billing' || !isPermissionsReady) {
+      return;
+    }
+
+    if (!canAccessBilling) {
+      navigate({
+        to: '/settings',
+        search: (prev) => ({
+          ...prev,
+          tab: undefined
+        }),
+        replace: true
+      });
+    }
+  }, [activeTab, canAccessBilling, isPermissionsReady, navigate]);
 
   const handlePrimaryColorChange = useCallback(
     (color: string, coords?: ColorTransitionCoords) => {
@@ -262,46 +401,57 @@ export function useSettings() {
     [form, store]
   );
 
-  const handleSave = useCallback(async () => {
+  const saveAppearance = useCallback(async (values: AppearanceFormSchema) => {
     setIsSaving(true);
 
-    const values = form.getValues();
+    try {
+      const nextAppearance: Parameters<typeof store.setAppearance>[0] = {
+        ...values
+      };
+      if (values.sidebar === 'open') {
+        nextAppearance.sidebarLastOpen = true;
+      } else if (values.sidebar === 'closed') {
+        nextAppearance.sidebarLastOpen = false;
+      }
 
-    const nextAppearance: Parameters<typeof store.setAppearance>[0] = {
-      ...values
-    };
-    if (values.sidebar === 'open') {
-      nextAppearance.sidebarLastOpen = true;
-    } else if (values.sidebar === 'closed') {
-      nextAppearance.sidebarLastOpen = false;
+      store.setAppearance(nextAppearance);
+
+      const resolvedLanguage = resolveLanguagePreference(values.language);
+      if (resolvedLanguage !== i18n.language) {
+        await ensureLocaleLoaded(resolvedLanguage);
+        await i18n.changeLanguage(resolvedLanguage);
+        document.documentElement.dir = getDirection(resolvedLanguage);
+        document.documentElement.lang = resolvedLanguage;
+      }
+
+      applyThemeMode(values.theme);
+      applyPrimaryColor(values.primaryColor, values.foregroundOverride);
+      applyFontSize(values.fontSize);
+      applyReduceMotion(values.reduceMotion);
+
+      const currentSidebarLastOpen =
+        useUserPreferencesStore.getState().appearance.sidebarLastOpen;
+      savedSidebarLastOpenRef.current = currentSidebarLastOpen;
+      appearanceEntrySidebarOpenRef.current = resolveSidebarOpenState(
+        values.sidebar,
+        currentSidebarLastOpen
+      );
+      form.reset(values);
+      toast.success(t('settings.saveSuccess'));
+    } catch {
+      toast.error(t('toast.error.saveFailed'));
+    } finally {
+      setIsSaving(false);
     }
-
-    store.setAppearance(nextAppearance);
-
-    const resolvedLanguage = resolveLanguagePreference(values.language);
-    if (resolvedLanguage !== i18n.language) {
-      await ensureLocaleLoaded(resolvedLanguage);
-      await i18n.changeLanguage(resolvedLanguage);
-      document.documentElement.dir = getDirection(resolvedLanguage);
-      document.documentElement.lang = resolvedLanguage;
-    }
-
-    applyThemeMode(values.theme);
-    applyPrimaryColor(values.primaryColor, values.foregroundOverride);
-    applyFontSize(values.fontSize);
-    applyReduceMotion(values.reduceMotion);
-
-    const currentSidebarLastOpen =
-      useUserPreferencesStore.getState().appearance.sidebarLastOpen;
-    savedSidebarLastOpenRef.current = currentSidebarLastOpen;
-    appearanceEntrySidebarOpenRef.current = resolveSidebarOpenState(
-      values.sidebar,
-      currentSidebarLastOpen
-    );
-    form.reset(values);
-    setIsSaving(false);
-    toast.success(t('settings.saveSuccess'));
   }, [form, store, i18n, t]);
+
+  const submitAppearanceForm = useMemo(
+    () =>
+      form.handleSubmit(saveAppearance, () => {
+        toast.error(t('errors.validationError'));
+      }),
+    [form, saveAppearance, t]
+  );
 
   const handleCancel = useCallback(async () => {
     const defaults = form.formState.defaultValues as AppearanceFormSchema;
@@ -341,6 +491,44 @@ export function useSettings() {
     onLeave: handleCancel
   });
 
+  useEffect(() => {
+    const appearanceEnterSaveActive =
+      activeTab === 'appearance' && isDirty && !isSaving;
+
+    if (!appearanceEnterSaveActive) {
+      return;
+    }
+
+    const onDocumentEnterCapture = (event: KeyboardEvent) => {
+      if (event.key !== 'Enter' || event.isComposing) {
+        return;
+      }
+
+      const target = getKeyboardEventTarget(event);
+      if (shouldDeferAppearanceEnterSave(target)) {
+        return;
+      }
+
+      if (
+        isTextLikeElement(target) ||
+        isSubmitTriggerElement(target) ||
+        isOverlaySelectionElement(target)
+      ) {
+        return;
+      }
+
+      event.preventDefault();
+      event.stopPropagation();
+      void submitAppearanceForm();
+    };
+
+    document.addEventListener('keydown', onDocumentEnterCapture, true);
+
+    return () => {
+      document.removeEventListener('keydown', onDocumentEnterCapture, true);
+    };
+  }, [activeTab, isDirty, isSaving, submitAppearanceForm]);
+
   const setActiveTab = useCallback(
     (nextTab: SettingsTab) => {
       navigate({
@@ -357,6 +545,8 @@ export function useSettings() {
   return {
     activeTab,
     setActiveTab,
+    canAccessBilling,
+    form,
     formState,
     isDirty,
     isSaving,
@@ -373,7 +563,7 @@ export function useSettings() {
     handleCalendarZoomChange,
     handleUseVisitsChange,
     handleAlwaysShowNumpadChange,
-    handleSave,
+    submitAppearanceForm,
     handleCancel,
     unsavedChangesDialog
   };

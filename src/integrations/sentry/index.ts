@@ -3,11 +3,11 @@ export {
   captureException,
   captureMessage,
   clearSentryUser,
-  initSentry,
-  Sentry,
   setSentryTag,
   setSentryUser
-} from './config';
+} from './facade';
+export { initSentry } from './config';
+export { isSentryEnabled } from './sentry-env';
 export {
   logApiRequest,
   logAuthEvent,

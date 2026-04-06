@@ -42,6 +42,7 @@ interface FilterRuleRowProps {
   isConnectorEditable: boolean;
   parentConnector: 'and' | 'or';
   depth: number;
+  isFirstValueFocusTarget?: boolean;
 }
 
 export function FilterRuleRow(props: FilterRuleRowProps) {
@@ -161,6 +162,7 @@ export function FilterRuleRow(props: FilterRuleRowProps) {
             operator={rule.operator}
             value={rule.value}
             onChange={handleValueChange}
+            isFirstValueFocusTarget={props.isFirstValueFocusTarget}
           />
         )}
       </div>

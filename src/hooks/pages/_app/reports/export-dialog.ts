@@ -45,7 +45,7 @@ const DURATION_OPTIONS: ExportDuration[] = [
   'last_year',
   'all_time'
 ];
-const EXPORT_STATUS_POLL_INTERVAL_MS = 3000;
+const EXPORT_STATUS_POLL_INTERVAL_MS = 300;
 const EXPORT_STATUS_MAX_WAIT_MS = 10 * 60 * 1000;
 
 const TERMINAL_EXPORT_STATUSES = new Set<ExportJobResponse['status']>([

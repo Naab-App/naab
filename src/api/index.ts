@@ -2,6 +2,7 @@ import { accountDeletion } from './account-deletion/index';
 import { allergies } from './allergies/index';
 import { auth } from './auth/index';
 import { branches } from './branches/index';
+import { bugReports } from './bug-reports/index';
 import { clinics } from './clinics/index';
 import { dashboard } from './dashboard/index';
 import { dentists } from './dentists/index';
@@ -20,6 +21,7 @@ import { savedFilters } from './saved-filters/index';
 import { stock } from './stock/index';
 import { subscriptions } from './subscriptions/index';
 import { treasury } from './treasury/index';
+import { treatmentPlans } from './treatment-plans/index';
 import { treatments } from './treatments/index';
 import { uploads } from './uploads/index';
 import { userPreferences } from './user-preferences/index';
@@ -31,6 +33,7 @@ export const api = {
   allergies,
   auth,
   branches,
+  bugReports,
   clinics,
   dashboard,
   dentists,
@@ -49,6 +52,7 @@ export const api = {
   stock,
   subscriptions,
   treatments,
+  treatmentPlans,
   visits,
   treasury,
   uploads,
@@ -59,7 +63,7 @@ export const api = {
 export {
   apiClient,
   isLoggingOut,
-  isPermissionError,
   resetUnauthorizedRedirectState,
   setLoggingOutGlobal
 } from './openapi-instance';
+export { isPermissionError } from './api-errors';

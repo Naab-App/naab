@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { GC_TIME, STALE_TIME } from '../common/constants';
+import { createCachedListPlaceholderData } from '../common/query-placeholders';
 import type { MutationCallbacks } from '../common/types';
 import { auth } from '../auth/index';
 import {
@@ -51,6 +52,7 @@ import type {
   CurrencyConversionBatchResponse,
   DeleteClinicResponse,
   EligibleOwnersResponse,
+  GetActiveCurrencyConversionResponse,
   GetActiveClinicMemberResponse,
   GetActiveClinicMemberRoleResponse,
   GetActiveClinicResponse,
@@ -236,6 +238,26 @@ export const hooks = {
     return useQuery({
       queryKey: keys.active,
       queryFn: functions.getActiveClinic,
+      ...options
+    });
+  },
+  useGetActiveCurrencyConversion: (
+    options?: ClinicsQueryOptions<GetActiveCurrencyConversionResponse>
+  ) => {
+    return useQuery({
+      queryKey: keys.activeCurrencyConversion,
+      queryFn: functions.getActiveCurrencyConversion,
+      ...options
+    });
+  },
+  useGetCurrencyConversion: (
+    conversionId: string,
+    options?: ClinicsQueryOptions<CurrencyConversionBatchResponse>
+  ) => {
+    return useQuery({
+      queryKey: keys.currencyConversionDetail(conversionId),
+      queryFn: () => functions.getCurrencyConversion(conversionId),
+      enabled: !!conversionId,
       ...options
     });
   },
@@ -460,12 +482,20 @@ export const hooks = {
     params?: ListClinicStaffParams,
     options?: ClinicsQueryOptions<ListClinicStaffResponse>
   ) => {
+    const queryClient = useQueryClient();
+    const { placeholderData, ...queryOptions } = options ?? {};
+
     return useQuery({
       queryKey: keys.staffList(params),
       queryFn: () => functions.listClinicStaff(params),
       staleTime: STALE_TIME.DEFAULT,
       gcTime: GC_TIME.DEFAULT,
-      ...options
+      placeholderData: createCachedListPlaceholderData(
+        queryClient,
+        keys.staff(),
+        placeholderData
+      ),
+      ...queryOptions
     });
   },
   useRemoveClinicMember: (
@@ -727,6 +757,7 @@ export const hooks = {
       mutationFn: functions.createCurrencyConversion,
       onSuccess: (data, variables, context) => {
         onSettledClinic(queryClient);
+        queryClient.invalidateQueries({ queryKey: keys.activeCurrencyConversion });
         options?.onSuccess?.(data, variables, context);
       },
       onError: options?.onError,

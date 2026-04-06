@@ -17,15 +17,12 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { useEditNotesDialog } from '@/hooks/pages/_app/patient-detail/edit-notes-dialog';
 import type { PatientHeaderHook } from '@/hooks/pages/_app/patient-detail/patient-header';
-import { canAutoFocus } from '@/utils/common/can-auto-focus';
-
 interface EditNotesDialogProps {
   patientHeader: PatientHeaderHook;
 }
 
 export function EditNotesDialog(props: EditNotesDialogProps) {
   const { t } = useTranslation();
-  const shouldAutoFocus = canAutoFocus();
   const { patientHeader } = props;
   const editNotesDialog = useEditNotesDialog({
     patientId: patientHeader.patientDetail.patientId,
@@ -58,7 +55,6 @@ export function EditNotesDialog(props: EditNotesDialogProps) {
                 </FormLabel>
                 <FormControl>
                   <Textarea
-                    autoFocus={shouldAutoFocus}
                     placeholder={t(
                       'patientDetail.editNotesDialog.notesPlaceholder'
                     )}
@@ -75,7 +71,7 @@ export function EditNotesDialog(props: EditNotesDialogProps) {
             )}
           />
         </div>
-        <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
+        <DialogFooter>
           <DialogCancelButton layout="dialogAction">
             {t('patientDetail.editNotesDialog.cancelButton')}
           </DialogCancelButton>

@@ -9,9 +9,9 @@ import { canAutoFocus } from '@/utils/common/can-auto-focus';
 
 interface SessionRecordingDialogProps {
   open: boolean;
-  duration: string;
+  isLoading?: boolean;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (title: string, description: string) => void;
+  onSubmit: (title: string, description: string) => Promise<void> | void;
 }
 
 export function SessionRecordingDialog(props: SessionRecordingDialogProps) {
@@ -20,14 +20,23 @@ export function SessionRecordingDialog(props: SessionRecordingDialogProps) {
   const [description, setDescription] = useState('');
   const shouldAutoFocus = canAutoFocus();
 
-  const handleConfirm = () => {
-    if (!title.trim()) return;
-    props.onSubmit(title.trim(), description.trim());
-    setTitle('');
-    setDescription('');
+  const handleConfirm = async () => {
+    if (!title.trim() || props.isLoading) return;
+
+    try {
+      await props.onSubmit(title.trim(), description.trim());
+      setTitle('');
+      setDescription('');
+    } catch {
+      void 0;
+    }
   };
 
   const handleOpenChange = (open: boolean) => {
+    if (!open && props.isLoading) {
+      return;
+    }
+
     if (!open) {
       setTitle('');
       setDescription('');
@@ -40,14 +49,14 @@ export function SessionRecordingDialog(props: SessionRecordingDialogProps) {
       open={props.open}
       onOpenChange={handleOpenChange}
       title={t('sessionRecording.dialog.title')}
-      description={t('sessionRecording.dialog.description', { duration: props.duration })}
       icon={VideoCameraIcon}
+      isLoading={props.isLoading}
       cancelLabel={t('common.cancel')}
       confirmLabel={t('sessionRecording.dialog.submit')}
       onConfirm={handleConfirm}
-      confirmDisabled={!title.trim()}
+      confirmDisabled={!title.trim() || props.isLoading}
       onEnterSubmit={handleConfirm}
-      isEnterDisabled={() => !title.trim()}
+      isEnterDisabled={() => !title.trim() || !!props.isLoading}
     >
       <div className="grid gap-5 px-6">
         <div className="grid gap-2">

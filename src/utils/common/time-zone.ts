@@ -1,3 +1,5 @@
+import { isArabicLocale } from '@/utils/common/date-format';
+
 export interface TimeZoneOption {
   value: string;
   offsetLabel: string;
@@ -41,7 +43,7 @@ const WEEKDAY_INDEX_BY_SHORT: Record<string, number> = {
 const cachedOptionsByKey = new Map<string, TimeZoneOption[]>();
 
 function resolveTimeZone(timeZone?: string): string {
-  return timeZone ?? getSystemTimeZone();
+  return getCanonicalTimeZone(timeZone) ?? getSystemTimeZone();
 }
 
 function resolveLocale(locale?: string): string {
@@ -148,11 +150,27 @@ export function getDateKeyFromDate(date: Date): string {
 
 export function getSystemTimeZone(): string {
   try {
-    return (
-      Intl.DateTimeFormat().resolvedOptions().timeZone || DEFAULT_TIME_ZONE
-    );
+    const resolvedTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+    return getCanonicalTimeZone(resolvedTimeZone) ?? DEFAULT_TIME_ZONE;
   } catch {
     return DEFAULT_TIME_ZONE;
+  }
+}
+
+export function getCanonicalTimeZone(
+  timeZone: string | null | undefined
+): string | null {
+  if (!timeZone) {
+    return null;
+  }
+
+  try {
+    return new Intl.DateTimeFormat(DEFAULT_PARTS_LOCALE, {
+      timeZone
+    }).resolvedOptions().timeZone;
+  } catch {
+    return null;
   }
 }
 
@@ -373,16 +391,22 @@ export function formatTimeInTimeZone(
   timeZone: string | undefined,
   locale: string
 ): string {
+  const resolved = resolveLocale(locale);
+  const digitOpts = isArabicLocale(resolved)
+    ? ({ numberingSystem: 'latn' } as const)
+    : {};
   try {
-    return new Intl.DateTimeFormat(resolveLocale(locale), {
+    return new Intl.DateTimeFormat(resolved, {
       timeZone: resolveTimeZone(timeZone),
       hour: 'numeric',
-      minute: '2-digit'
+      minute: '2-digit',
+      ...digitOpts
     }).format(date);
   } catch {
-    return date.toLocaleTimeString(resolveLocale(locale), {
+    return date.toLocaleTimeString(resolved, {
       hour: 'numeric',
-      minute: '2-digit'
+      minute: '2-digit',
+      ...digitOpts
     });
   }
 }

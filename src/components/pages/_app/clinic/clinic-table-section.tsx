@@ -1,7 +1,6 @@
 import type { Expense } from '@/api/expenses/types';
 import { Tabs } from '@/components/common/custom-tabs';
 import { DataTablePage } from '@/components/common/data-table/data-table-page';
-import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { ExpenseDetailDialog } from '@/components/dialogts/pages/_app/clinic/expense-detail-dialog';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useClinicTables } from '@/hooks/pages/_app/clinic/clinic-tables';
@@ -12,14 +11,6 @@ export function ClinicTableSection() {
   const clinicTables = useClinicTables();
   const expenseDetailDialog = useExpenseDetailDialog();
   const { isMobile } = useBreakpoint();
-
-  if (clinicTables.isLoading) {
-    return (
-      <div className="flex flex-col flex-1 min-h-0 w-full px-4 md:pt-4 pb-4 items-center justify-center">
-        <LoadingSpinner size="lg" />
-      </div>
-    );
-  }
 
   const handleExpenseRowClick = (expense: Expense) => {
     expenseDetailDialog.handleOpen(expense);
@@ -41,8 +32,8 @@ export function ClinicTableSection() {
           tableId="clinic-top-doctors"
           columns={clinicTables.dentistColumns}
           data={clinicTables.dentistsData}
-          isLoading={clinicTables.isLoading}
-          isFetching={clinicTables.isFetching}
+          isLoading={clinicTables.summaryIsLoading}
+          isFetching={clinicTables.summaryIsFetching}
           labels={clinicTables.labels.topDoctors}
           advancedFilters={clinicTables.dentistAdvancedFilters}
           onSearchChange={clinicTables.onDentistSearchChange}
@@ -56,8 +47,8 @@ export function ClinicTableSection() {
           tableId="clinic-transactions"
           columns={clinicTables.transactionColumns}
           data={clinicTables.transactionsData}
-          isLoading={clinicTables.isLoading}
-          isFetching={clinicTables.isFetching}
+          isLoading={clinicTables.summaryIsLoading}
+          isFetching={clinicTables.summaryIsFetching}
           labels={clinicTables.labels.transactions}
           advancedFilters={clinicTables.transactionAdvancedFilters}
           onSearchChange={clinicTables.onTransactionSearchChange}
@@ -71,8 +62,8 @@ export function ClinicTableSection() {
           tableId="clinic-expenses"
           columns={clinicTables.expenseColumns}
           data={clinicTables.expensesData}
-          isLoading={clinicTables.isLoading}
-          isFetching={clinicTables.isFetching}
+          isLoading={clinicTables.expensesIsLoading}
+          isFetching={clinicTables.expensesIsFetching}
           labels={clinicTables.labels.expenses}
           advancedFilters={clinicTables.expenseAdvancedFilters}
           onSearchChange={clinicTables.onExpenseSearchChange}

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 export const prescriptionsSearchSchema = z.object({
-  tab: z.enum(['all', 'active', 'completed', 'cancelled']).optional(),
+  tab: z.enum(['all', 'single', 'multiple']).optional(),
   filters: z.string().optional(),
   editId: z.string().optional(),
   highlightId: z.string().optional()

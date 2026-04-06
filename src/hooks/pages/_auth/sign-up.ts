@@ -1,3 +1,4 @@
+import type { CredentialResponse } from '@react-oauth/google';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '@/api';
 import { authClient } from '@/lib/auth-client';
@@ -126,31 +127,48 @@ export function useSignUp() {
     }
   });
 
-  const onGoogleLogin = useCallback(async () => {
-    setIsGoogleLoading(true);
-    try {
-      if (invitationId) {
-        sessionStorage.setItem('pendingInvitationId', invitationId);
-      }
-      const baseUrl = window.location.origin;
-      const errorCallbackUrl = invitationId
-        ? `${baseUrl}/sign-up?invitationId=${invitationId}`
-        : `${baseUrl}/sign-up`;
-      const callbackUrl = `${baseUrl}/select-clinic`;
-      const response = await authClient.signIn.social({
-        provider: 'google',
-        callbackURL: callbackUrl,
-        errorCallbackURL: errorCallbackUrl
-      });
-      if (response?.error) {
-        handleApiError(response.error);
+  const onGoogleLogin = useCallback(
+    async (credentialResponse: CredentialResponse) => {
+      setIsGoogleLoading(true);
+      try {
+        if (!credentialResponse.credential) {
+          throw new Error('Google credential missing');
+        }
+        const response = await authClient.signIn.social({
+          provider: 'google',
+          idToken: { token: credentialResponse.credential }
+        });
+        if (response?.error) {
+          handleApiError(response.error);
+          setIsGoogleLoading(false);
+
+          return;
+        }
+        queryClient.removeQueries({ queryKey: api.auth.keys.getSession });
+        if (invitationId) {
+          router.navigate({
+            to: '/accept-invitation/$invitationId',
+            params: { invitationId },
+            replace: true
+          });
+        } else {
+          router.navigate({
+            to: '/select-clinic',
+            replace: true
+          });
+        }
+      } catch (error) {
+        handleApiError(error);
         setIsGoogleLoading(false);
       }
-    } catch (error) {
-      handleApiError(error);
-      setIsGoogleLoading(false);
-    }
-  }, [invitationId]);
+    },
+    [invitationId, queryClient, router]
+  );
+
+  const onGoogleLoginError = useCallback(() => {
+    setIsGoogleLoading(false);
+    toast.error(t('errors.oauth.default'));
+  }, [t]);
 
   const onFacebookLogin = async () => {
     setIsFacebookLoading(true);
@@ -184,6 +202,7 @@ export function useSignUp() {
     form,
     onSubmit,
     onGoogleLogin,
+    onGoogleLoginError,
     onFacebookLogin,
     isLoading,
     isEmailLoading,

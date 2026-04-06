@@ -52,6 +52,7 @@ export const keys = {
     'currency-conversion',
     'create'
   ] as const,
+  activeCurrencyConversion: ['clinics', 'currency-conversion', 'active'] as const,
   currencyConversionDetail: (conversionId: string) =>
     [...keys.currencyConversion(), conversionId] as const
 };

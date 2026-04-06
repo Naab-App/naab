@@ -207,7 +207,7 @@ export function AddTreatmentDialog(props: AddTreatmentDialogProps) {
             />
           )}
         </div>
-        <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
+        <DialogFooter>
           <DialogCancelButton
             layout="dialogAction"
             disabled={dialog.isSubmitting}

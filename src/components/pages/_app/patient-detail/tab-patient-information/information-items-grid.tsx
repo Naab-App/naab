@@ -47,7 +47,7 @@ export function InformationItemsGrid(props: InformationItemsGridProps) {
             ) : (
               <TruncateText
                 as="span"
-                className={`text-sm min-w-0 max-w-full ${item.isPlaceholder ? 'text-text-tertiary' : 'text-text-primary'}`}
+                className={`text-sm min-w-0 ${item.isPlaceholder ? 'text-text-tertiary' : 'text-text-primary'}`}
               >
                 {item.value}
               </TruncateText>

@@ -4,17 +4,22 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { ForegroundOverride } from '@/utils/common/apply-preferences';
 import { snapCalendarZoom } from '@/utils/common/calendar-zoom';
-import { getSystemTimeZone } from '@/utils/common/time-zone';
+import {
+  getCanonicalTimeZone,
+  getSystemTimeZone
+} from '@/utils/common/time-zone';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
 export type FontSize = 'small' | 'medium' | 'large';
 export type SidebarPreference = 'open' | 'closed' | 'remember';
 export type UnsavedChangesBehaviour = 'ask' | 'discard';
+export type CalendarTimeZoneMode = 'system' | 'manual';
 
 interface CalendarPreferences {
   view: CalendarView;
   rangeDays: RangeDays;
   timeZone: string;
+  timeZoneMode: CalendarTimeZoneMode;
 }
 
 interface AppearancePreferences {
@@ -56,7 +61,10 @@ interface UserPreferencesState {
   dirtyFields: DirtyAppearanceFields;
   setCalendarView: (view: CalendarView) => void;
   setCalendarRangeDays: (rangeDays: RangeDays) => void;
-  setCalendarTimeZone: (timeZone: string) => void;
+  setCalendarTimeZone: (
+    timeZone: string,
+    mode?: CalendarTimeZoneMode
+  ) => void;
   setPrimaryColor: (color: string) => void;
   setForegroundOverride: (override: ForegroundOverride) => void;
   setFontSize: (size: FontSize) => void;
@@ -101,13 +109,37 @@ function sanitizeCalendarZoom(zoom: number): number {
   return snapCalendarZoom(zoom);
 }
 
+function sanitizeCalendarTimeZone(
+  timeZone: string | null | undefined,
+  fallback: string
+): string {
+  return getCanonicalTimeZone(timeZone) ?? fallback;
+}
+
+type LegacyPersistedAppearance = Partial<AppearancePreferences> & {
+  darkColorScheme?: unknown;
+};
+
+function withoutLegacyAppearanceFields(
+  appearance: LegacyPersistedAppearance | undefined
+): Partial<AppearancePreferences> {
+  if (!appearance) {
+    return {};
+  }
+
+  const { darkColorScheme: _legacyDarkScheme, ...rest } = appearance;
+
+  return rest;
+}
+
 export const useUserPreferencesStore = create<UserPreferencesState>()(
   persist(
     (set, get) => ({
       calendar: {
         view: 'month',
         rangeDays: 1,
-        timeZone: getSystemTimeZone()
+        timeZone: getSystemTimeZone(),
+        timeZoneMode: 'system'
       },
       appearance: DEFAULT_APPEARANCE,
       dirtyFields: DEFAULT_DIRTY_FIELDS,
@@ -119,9 +151,13 @@ export const useUserPreferencesStore = create<UserPreferencesState>()(
         set((state) => ({
           calendar: { ...state.calendar, rangeDays }
         })),
-      setCalendarTimeZone: (timeZone) =>
+      setCalendarTimeZone: (timeZone, mode = 'manual') =>
         set((state) => ({
-          calendar: { ...state.calendar, timeZone }
+          calendar: {
+            ...state.calendar,
+            timeZone: sanitizeCalendarTimeZone(timeZone, getSystemTimeZone()),
+            timeZoneMode: mode
+          }
         })),
       setPrimaryColor: (primaryColor) =>
         set((state) => ({
@@ -223,16 +259,29 @@ export const useUserPreferencesStore = create<UserPreferencesState>()(
           | undefined;
 
         const isReturningUser = persisted?.appearance !== undefined;
+        const systemTimeZone = getSystemTimeZone();
+        const persistedTimeZone = sanitizeCalendarTimeZone(
+          persisted?.calendar?.timeZone,
+          systemTimeZone
+        );
+        const persistedTimeZoneMode = persisted?.calendar?.timeZoneMode;
+        const mergedTimeZoneMode =
+          persistedTimeZoneMode === 'manual' ? 'manual' : 'system';
 
         return {
           ...currentState,
           calendar: {
             ...currentState.calendar,
-            ...persisted?.calendar
+            ...persisted?.calendar,
+            timeZone:
+              mergedTimeZoneMode === 'system'
+                ? systemTimeZone
+                : persistedTimeZone,
+            timeZoneMode: mergedTimeZoneMode
           },
           appearance: {
             ...DEFAULT_APPEARANCE,
-            ...persisted?.appearance,
+            ...withoutLegacyAppearanceFields(persisted?.appearance),
             calendarZoom: sanitizeCalendarZoom(
               persisted?.appearance?.calendarZoom ??
                 DEFAULT_APPEARANCE.calendarZoom

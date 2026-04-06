@@ -64,9 +64,10 @@ export function applyThemeMode(theme: ThemeMode) {
     return;
   }
 
-  const isDark = resolveIsDark(theme);
+  void theme;
+  const isDark = resolveIsDark('light');
   const isCurrentlyDark = document.documentElement.classList.contains('dark');
-  persistThemeMode(theme);
+  persistThemeMode('light');
   document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
 
   if (isDark === isCurrentlyDark) {
@@ -76,6 +77,20 @@ export function applyThemeMode(theme: ThemeMode) {
   withoutTransitions(() => {
     applyDarkModeClass(isDark);
   });
+}
+
+/** Removes legacy `dark-scheme-*` classes from persisted HTML class lists. */
+export function stripLegacyDarkSchemeClasses(): void {
+  if (typeof document === 'undefined') {
+    return;
+  }
+
+  const root = document.documentElement;
+  for (const cls of [...root.classList]) {
+    if (cls.startsWith('dark-scheme-')) {
+      root.classList.remove(cls);
+    }
+  }
 }
 
 export function applyPrimaryColor(
@@ -103,6 +118,7 @@ export function applyPrimaryColor(
   root.style.setProperty('--primary-active', activeColor);
 
   applyAccentPalette(color);
+  syncPwaThemeColor();
 }
 
 export function applyPrimaryColorWithTransition(
@@ -424,6 +440,27 @@ function rgbToHex(rgb: Rgb): string {
   const b = clamp(rgb.b).toString(16).padStart(2, '0');
 
   return `#${r}${g}${b}`;
+}
+
+export const PWA_THEME_COLOR = '#0a0a0a';
+
+export function resolvePwaThemeColorFromPrimary(_primaryInput: string): string {
+  return PWA_THEME_COLOR;
+}
+
+export function syncPwaThemeColor(): void {
+  if (typeof document === 'undefined') {
+    return;
+  }
+
+  let meta = document.querySelector('meta[name="theme-color"]');
+  if (!meta) {
+    meta = document.createElement('meta');
+    meta.setAttribute('name', 'theme-color');
+    document.head.appendChild(meta);
+  }
+
+  meta.setAttribute('content', PWA_THEME_COLOR);
 }
 
 export interface UserPreferences {

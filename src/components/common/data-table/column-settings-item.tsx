@@ -42,12 +42,13 @@ export function ColumnSettingsItem(props: ColumnSettingsItemProps) {
   return (
     <div
       ref={sortable.setNodeRef}
+      data-column-settings-item-id={columnSettingsItem.column.id}
       style={style}
       className={cn(
         'group flex items-center gap-2 rounded-md touch-none transition-colors',
         inDrawer ? 'px-3 py-2.5 gap-3' : 'px-2 py-1.5',
         sortable.isDragging
-          ? 'bg-background-surface'
+          ? 'pointer-events-none opacity-0 outline-none ring-0'
           : 'hover:bg-background-surface',
         !columnSettingsItem.column.visible &&
           !sortable.isDragging &&

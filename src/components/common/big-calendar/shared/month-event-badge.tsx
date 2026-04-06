@@ -6,6 +6,8 @@ import { useTranslation } from 'react-i18next';
 import { useCalendarContext } from '@/components/common/big-calendar/calendar-context';
 import { DefaultEventBadge } from '@/components/common/big-calendar/shared/month-event-badge/default-event-badge';
 import { MonthCellBadge } from '@/components/common/big-calendar/shared/month-event-badge/month-cell-badge';
+import { useCalendarUiNow } from '@/hooks/common/use-calendar-ui-now';
+import { deriveCalendarEventLateAndColor } from '@/utils/common/visit-status';
 import { formatTimeInTimeZone } from '@/utils/common/time-zone';
 
 type MonthEventBadgeVariant = 'default' | 'month-cell';
@@ -16,6 +18,7 @@ interface MonthEventBadgeProps {
   className?: string;
   style?: CSSProperties;
   showPersonBadge?: boolean;
+  enableHoverState?: boolean;
   showDragHoverIndicator?: boolean;
   showFocusRing?: boolean;
   previewDeltaMinutes?: number;
@@ -33,6 +36,7 @@ export const MonthEventBadge = memo(function MonthEventBadge(
   const isDark = theme.resolvedTheme === 'dark';
   const variant = props.variant ?? 'default';
   const showFocusRing = props.showFocusRing ?? true;
+  const enableHoverState = props.enableHoverState ?? true;
   const locale = i18n.language === 'ar' ? 'ar-EG' : 'en-US';
   const originalStart = parseISO(props.event.startDate);
   const originalEnd = parseISO(props.event.endDate);
@@ -54,8 +58,45 @@ export const MonthEventBadge = memo(function MonthEventBadge(
         ? addMinutes(originalEnd, previewResizeDelta)
         : originalEnd;
 
+  const calendarUiNow = useCalendarUiNow();
+  const effectivePatientArrivedAtIso = calendar.getEffectivePatientArrivedAtIso(
+    props.event
+  );
+  const derivedLate = useMemo(() => {
+    const baseStart = parseISO(props.event.startDate);
+    const baseEnd = parseISO(props.event.endDate);
+    const effectiveScheduledAt =
+      previewDelta !== 0
+        ? addMinutes(baseStart, previewDelta)
+        : previewResizeTopDelta !== 0
+          ? addMinutes(baseStart, previewResizeTopDelta)
+          : baseStart;
+    const effectiveEndAt =
+      previewDelta !== 0
+        ? addMinutes(baseEnd, previewDelta)
+        : previewResizeDelta !== 0
+          ? addMinutes(baseEnd, previewResizeDelta)
+          : baseEnd;
+
+    return deriveCalendarEventLateAndColor({
+      status: props.event.status,
+      effectiveScheduledAt,
+      effectiveEndAt,
+      patientArrivedAtIso: effectivePatientArrivedAtIso,
+      now: calendarUiNow
+    });
+  }, [
+    props.event.startDate,
+    props.event.endDate,
+    previewDelta,
+    previewResizeDelta,
+    previewResizeTopDelta,
+    props.event.status,
+    effectivePatientArrivedAtIso,
+    calendarUiNow
+  ]);
+  const isLate = derivedLate.isLate;
   const isSelected = calendar.isEventSelected(props.event.id);
-  const isLate = props.event.isLate ?? false;
   const isReadOnly = props.event.isReadOnly ?? false;
 
   const doctorColor = useMemo(() => {
@@ -113,6 +154,7 @@ export const MonthEventBadge = memo(function MonthEventBadge(
         isReadOnly={isReadOnly}
         isSelected={isSelected}
         showFocusRing={showFocusRing}
+        enableHoverState={enableHoverState}
         className={props.className}
         style={props.style}
         onKeyDown={handleKeyDown}
@@ -137,6 +179,7 @@ export const MonthEventBadge = memo(function MonthEventBadge(
       isReadOnly={isReadOnly}
       isSelected={isSelected}
       showFocusRing={showFocusRing}
+      enableHoverState={enableHoverState}
       showPersonBadge={showPersonBadge}
       showDragHoverIndicator={showDragHoverIndicator}
       className={props.className}

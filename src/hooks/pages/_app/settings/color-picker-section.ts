@@ -282,7 +282,20 @@ export function useColorPickerSection(options: UseColorPickerSectionOptions) {
 
     customColors.sort((first, second) => first.order - second.order);
 
-    return customColors;
+    const dedupedByColor: VisibleCustomColor[] = [];
+    const seenNormalizedColors = new Set<string>();
+
+    for (let index = customColors.length - 1; index >= 0; index -= 1) {
+      const entry = customColors[index];
+      const normalized = entry.color.toLowerCase();
+      if (seenNormalizedColors.has(normalized)) continue;
+      seenNormalizedColors.add(normalized);
+      dedupedByColor.push(entry);
+    }
+
+    dedupedByColor.reverse();
+
+    return dedupedByColor;
   }, [starredColors, tempCustomColors, getCustomColorOrder]);
 
   const updateEditingTempColor = useCallback((newColor: string) => {
@@ -485,45 +498,6 @@ export function useColorPickerSection(options: UseColorPickerSectionOptions) {
     setActiveAnchorKey(`starred-${localColor}`);
   }, [localColor, editingStarredColor, toggleStarredColor, updateStarredColor]);
 
-  const handleRemoveStarred = useCallback(
-    (color: string, event: React.MouseEvent) => {
-      event.stopPropagation();
-      toggleStarredColor(color);
-
-      if (color.toLowerCase() === options.value.toLowerCase()) {
-        setTempCustomColors((previous) => {
-          if (
-            previous.some(
-              (item) => item.color.toLowerCase() === color.toLowerCase()
-            )
-          ) {
-            return previous;
-          }
-
-          return [...previous, createTempCustomColor(color)];
-        });
-      }
-    },
-    [toggleStarredColor, options.value, createTempCustomColor]
-  );
-
-  const handleRemoveTempColor = useCallback(
-    (tempColorId: string, color: string, event: React.MouseEvent) => {
-      event.stopPropagation();
-      if (color.toLowerCase() === options.value.toLowerCase()) {
-        return;
-      }
-
-      setTempCustomColors((previous) =>
-        previous.filter((item) => item.id !== tempColorId)
-      );
-      if (editingTempColorRef.current === tempColorId) {
-        editingTempColorRef.current = null;
-      }
-    },
-    [options.value]
-  );
-
   const handleCustomColorClick = useCallback(
     (
       customColor: VisibleCustomColor,
@@ -549,26 +523,6 @@ export function useColorPickerSection(options: UseColorPickerSectionOptions) {
       );
     },
     [handleStarredColorClick, handleTempColorClick]
-  );
-
-  const handleRemoveCustomColor = useCallback(
-    (
-      customColor: VisibleCustomColor,
-      event: React.MouseEvent<HTMLButtonElement>
-    ) => {
-      if (customColor.source === 'starred') {
-        handleRemoveStarred(customColor.color, event);
-
-        return;
-      }
-
-      if (!customColor.tempId) {
-        return;
-      }
-
-      handleRemoveTempColor(customColor.tempId, customColor.color, event);
-    },
-    [handleRemoveStarred, handleRemoveTempColor]
   );
 
   const registerAnchorElement = useCallback(
@@ -620,7 +574,6 @@ export function useColorPickerSection(options: UseColorPickerSectionOptions) {
     handleCustomColorClick,
     handleAddNewClick,
     handleStarClick,
-    handleRemoveCustomColor,
     handleForegroundOverrideToggle,
     registerAnchorElement
   };

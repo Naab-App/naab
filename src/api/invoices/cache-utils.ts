@@ -23,6 +23,8 @@ import {
   saveTreasuryQueries
 } from '../treasury/cache-utils';
 import { treasuryKeys } from '../treasury/keys';
+import { treatmentPlansKeys } from '../treatment-plans/keys';
+import type { TreatmentPlansListResponse } from '../treatment-plans/types';
 import { visitsKeys } from '../visits/keys';
 import type { VisitListResponse } from '../visits/types';
 import { invoicesKeys } from './keys';
@@ -46,6 +48,7 @@ type InvoicePayment = NonNullable<InvoiceResponse['payments']>[number];
 
 function buildOptimisticPayment(
   invoiceId: string,
+  patientId: string,
   paymentAmount: number,
   paymentBody: AddInvoicePaymentRequest,
   optimisticPaymentId: string
@@ -55,10 +58,13 @@ function buildOptimisticPayment(
   return {
     id: optimisticPaymentId,
     invoiceId,
+    patientId,
     organizationId: '',
     paymentNumber: 0,
     amount: String(paymentAmount),
     paymentMethod: paymentBody.paymentMethod ?? 'cash',
+    sourceType: 'direct_payment',
+    isReadOnly: false,
     reference: null,
     receivedAt: paymentBody.receivedAt ?? now,
     notes: paymentBody.notes ?? null,
@@ -128,6 +134,7 @@ export interface AddPaymentOptimisticContext {
   previousLists: [readonly unknown[], InvoiceListResponse | undefined][];
   previousDetail: InvoiceResponse | undefined;
   previousVisits: [readonly unknown[], VisitListResponse | undefined][];
+  previousTreatmentPlans: [readonly unknown[], TreatmentPlansListResponse | undefined][];
   previousSalesStats: SalesStatsResponse | undefined;
   previousDashboardStats: DashboardStatsResponse | undefined;
   previousTreasury: TreasuryOptimisticContext | undefined;
@@ -144,12 +151,6 @@ export async function onMutateAddPayment(
   const optimisticPaymentId = `optimistic-payment-${invoiceId}-${Date.now()}-${Math.random()
     .toString(36)
     .slice(2, 8)}`;
-  const optimisticPayment = buildOptimisticPayment(
-    invoiceId,
-    paymentAmount,
-    paymentBody,
-    optimisticPaymentId
-  );
 
   await queryClient.cancelQueries({
     queryKey: invoicesKeys.lists(),
@@ -184,6 +185,20 @@ export async function onMutateAddPayment(
       }
     }
   }
+
+  const patientId =
+    getInvoicePatientId(previousDetail) ??
+    listQueries
+      .flatMap(([, listData]) => listData?.data ?? [])
+      .find((invoice) => invoice.id === invoiceId)?.patientId ??
+    '';
+  const optimisticPayment = buildOptimisticPayment(
+    invoiceId,
+    patientId,
+    paymentAmount,
+    paymentBody,
+    optimisticPaymentId
+  );
 
   const newStatus: InvoiceResponse['status'] =
     baseBalance - paymentAmount <= 0 ? 'paid' : 'partial';
@@ -240,9 +255,12 @@ export async function onMutateAddPayment(
     });
   }
 
-  const patientId = getInvoicePatientId(previousDetail);
   let previousVisits: [readonly unknown[], VisitListResponse | undefined][] =
     [];
+  let previousTreatmentPlans: [
+    readonly unknown[],
+    TreatmentPlansListResponse | undefined
+  ][] = [];
 
   if (patientId) {
     await queryClient.cancelQueries({
@@ -286,9 +304,82 @@ export async function onMutateAddPayment(
           data: old.data.map((visit) => {
             if (visit.invoiceId !== invoiceId) return visit;
 
+            const nextPaid =
+              parseNumeric(visit.invoicePaidAmount) + paymentAmount;
+
             return {
               ...visit,
-              invoiceStatus: newStatus
+              invoiceStatus: newStatus,
+              invoicePaidAmount: nextPaid
+            };
+          })
+        };
+      }
+    );
+
+    await queryClient.cancelQueries({
+      queryKey: treatmentPlansKeys.lists(),
+      predicate: (query) => {
+        const filters = query.queryKey[2] as { patientId?: string } | undefined;
+
+        return filters?.patientId === patientId;
+      }
+    });
+
+    const treatmentPlanQueries = queryClient.getQueriesData<
+      TreatmentPlansListResponse
+    >({
+      queryKey: treatmentPlansKeys.lists(),
+      predicate: (query) => {
+        const filters = query.queryKey[2] as { patientId?: string } | undefined;
+
+        return filters?.patientId === patientId;
+      }
+    });
+    previousTreatmentPlans = treatmentPlanQueries.map(
+      ([key, data]) =>
+        [key, data] as [
+          readonly unknown[],
+          TreatmentPlansListResponse | undefined
+        ]
+    );
+
+    queryClient.setQueriesData<TreatmentPlansListResponse>(
+      {
+        queryKey: treatmentPlansKeys.lists(),
+        predicate: (query) => {
+          const filters = query.queryKey[2] as
+            | { patientId?: string }
+            | undefined;
+
+          return filters?.patientId === patientId;
+        }
+      },
+      (old) => {
+        if (!old) return old;
+
+        return {
+          ...old,
+          data: old.data.map((plan) => {
+            if (plan.invoice?.id !== invoiceId) return plan;
+
+            const inv = plan.invoice;
+            const nextPaidAmount = parseNumeric(inv.paidAmount) + paymentAmount;
+            const nextBalance = Math.max(
+              0,
+              parseNumeric(inv.balance) - paymentAmount
+            );
+            const planStatus: typeof inv.status =
+              nextBalance <= 0 ? 'paid' : 'partial';
+
+            return {
+              ...plan,
+              invoice: {
+                ...inv,
+                paidAmount: String(nextPaidAmount),
+                balance: String(nextBalance),
+                status: planStatus
+              }
             };
           })
         };
@@ -337,6 +428,7 @@ export async function onMutateAddPayment(
     previousLists,
     previousDetail,
     previousVisits,
+    previousTreatmentPlans,
     previousSalesStats,
     previousDashboardStats,
     previousTreasury,
@@ -363,6 +455,10 @@ export function onErrorAddPayment(
   }
 
   for (const [key, data] of context.previousVisits) {
+    queryClient.setQueryData(key, data);
+  }
+
+  for (const [key, data] of context.previousTreatmentPlans) {
     queryClient.setQueryData(key, data);
   }
 
@@ -437,6 +533,8 @@ function invalidateRelatedInvoiceQueries(queryClient: QueryClient): void {
   queryClient.invalidateQueries({
     queryKey: patientsKeys.infiniteSummaries()
   });
+  queryClient.invalidateQueries({ queryKey: patientsKeys.details() });
+  queryClient.invalidateQueries({ queryKey: treatmentPlansKeys.all });
   queryClient.invalidateQueries({ queryKey: visitsKeys.lists() });
   queryClient.invalidateQueries({ queryKey: treasuryKeys.all });
 }
@@ -460,13 +558,115 @@ export function onSettledPayment(
 export interface DeleteInvoiceVariables {
   invoiceId: string;
   visitId?: string | null;
+  treatmentPlanId?: string | null;
   patientId?: string | null;
 }
 
 export interface DeleteInvoiceOptimisticContext extends InvoiceOptimisticContext {
   previousInvoiceLists: [readonly unknown[], InvoiceListResponse | undefined][];
   previousVisitLists: [readonly unknown[], VisitListResponse | undefined][];
+  previousTreatmentPlanLists: [
+    readonly unknown[],
+    TreatmentPlansListResponse | undefined
+  ][];
   previousDashboardStats: DashboardStatsResponse | undefined;
+}
+
+export interface TreatmentPlanCascadeOptimisticSnapshot {
+  previousTreatmentPlanLists: [
+    readonly unknown[],
+    TreatmentPlansListResponse | undefined
+  ][];
+}
+
+export async function applyOptimisticTreatmentPlanCascadeRemoval(
+  queryClient: QueryClient,
+  treatmentPlanId: string,
+  visitListQueries: [readonly unknown[], VisitListResponse | undefined][]
+): Promise<TreatmentPlanCascadeOptimisticSnapshot> {
+  await queryClient.cancelQueries({
+    queryKey: treatmentPlansKeys.lists(),
+    exact: false
+  });
+
+  const treatmentPlanListQueries = queryClient.getQueriesData<
+    TreatmentPlansListResponse
+  >({
+    queryKey: treatmentPlansKeys.lists()
+  });
+  const previousTreatmentPlanLists = treatmentPlanListQueries.map(
+    ([key, data]) =>
+      [key, data] as [readonly unknown[], TreatmentPlansListResponse | undefined]
+  );
+
+  const visitDetailIdsToRemove = new Set<string>();
+  for (const [, data] of visitListQueries) {
+    for (const v of data?.data ?? []) {
+      if (v.treatmentPlanId === treatmentPlanId) {
+        visitDetailIdsToRemove.add(v.id);
+      }
+    }
+  }
+
+  queryClient.setQueriesData<TreatmentPlansListResponse>(
+    { queryKey: treatmentPlansKeys.lists() },
+    (old) => {
+      if (!old) return old;
+      if (!old.data.some((p) => p.id === treatmentPlanId)) {
+        return old;
+      }
+
+      return {
+        ...old,
+        data: old.data.filter((p) => p.id !== treatmentPlanId),
+        meta: {
+          ...old.meta,
+          total: Math.max(0, old.meta.total - 1)
+        }
+      };
+    }
+  );
+
+  queryClient.setQueriesData<VisitListResponse>(
+    { queryKey: visitsKeys.lists() },
+    (old) => {
+      if (!old) return old;
+      const filtered = old.data.filter(
+        (v) => v.treatmentPlanId !== treatmentPlanId
+      );
+      const removed = old.data.length - filtered.length;
+
+      return {
+        ...old,
+        data: filtered,
+        meta: {
+          ...old.meta,
+          total: Math.max(0, old.meta.total - removed)
+        }
+      };
+    }
+  );
+
+  queryClient.removeQueries({
+    queryKey: treatmentPlansKeys.detail(treatmentPlanId)
+  });
+
+  for (const visitDetailId of visitDetailIdsToRemove) {
+    queryClient.removeQueries({
+      queryKey: visitsKeys.detail(visitDetailId)
+    });
+  }
+
+  return { previousTreatmentPlanLists };
+}
+
+export function restoreTreatmentPlanCascadeSnapshots(
+  queryClient: QueryClient,
+  snapshot: TreatmentPlanCascadeOptimisticSnapshot
+): void {
+  for (const [key, data] of snapshot.previousTreatmentPlanLists) {
+    queryClient.setQueryData(key, data);
+  }
 }
 
 export async function onMutateDeleteInvoiceWithVisit(
@@ -498,6 +698,11 @@ export async function onMutateDeleteInvoiceWithVisit(
       [key, data] as [readonly unknown[], VisitListResponse | undefined]
   );
 
+  let previousTreatmentPlanLists: [
+    readonly unknown[],
+    TreatmentPlansListResponse | undefined
+  ][] = [];
+
   if (variables.visitId) {
     queryClient.setQueriesData<VisitListResponse>(
       { queryKey: visitsKeys.lists() },
@@ -506,13 +711,24 @@ export async function onMutateDeleteInvoiceWithVisit(
 
         return {
           ...old,
-          data: old.data.filter((v) => v.id !== variables.visitId)
+          data: old.data.filter((v) => v.id !== variables.visitId),
+          meta: {
+            ...old.meta,
+            total: Math.max(0, old.meta.total - 1)
+          }
         };
       }
     );
     queryClient.removeQueries({
       queryKey: visitsKeys.detail(variables.visitId)
     });
+  } else if (variables.treatmentPlanId) {
+    const cascade = await applyOptimisticTreatmentPlanCascadeRemoval(
+      queryClient,
+      variables.treatmentPlanId,
+      visitListQueries as [readonly unknown[], VisitListResponse | undefined][]
+    );
+    previousTreatmentPlanLists = cascade.previousTreatmentPlanLists;
   }
 
   const invoiceDetail = queryClient.getQueryData<InvoiceResponse>(
@@ -550,6 +766,7 @@ export async function onMutateDeleteInvoiceWithVisit(
     ...baseContext,
     previousInvoiceLists,
     previousVisitLists,
+    previousTreatmentPlanLists,
     previousDashboardStats
   };
 }
@@ -581,9 +798,19 @@ export function onErrorDeleteInvoiceWithVisit(
     queryClient.setQueryData(key, data);
   }
 
+  for (const [key, data] of context.previousTreatmentPlanLists) {
+    queryClient.setQueryData(key, data);
+  }
+
   if (variables.visitId) {
     queryClient.invalidateQueries({
       queryKey: visitsKeys.detail(variables.visitId)
+    });
+  }
+
+  if (variables.treatmentPlanId) {
+    queryClient.invalidateQueries({
+      queryKey: treatmentPlansKeys.detail(variables.treatmentPlanId)
     });
   }
 
@@ -608,8 +835,12 @@ export function onSettledDeleteInvoiceWithVisit(
     queryClient.invalidateQueries({
       queryKey: visitsKeys.toothHistoryByPatient(variables.patientId)
     });
-    queryClient.invalidateQueries({
-      queryKey: patientsKeys.detail(variables.patientId)
+  }
+  queryClient.invalidateQueries({ queryKey: patientsKeys.details() });
+  queryClient.invalidateQueries({ queryKey: treatmentPlansKeys.all });
+  if (variables.treatmentPlanId) {
+    queryClient.removeQueries({
+      queryKey: treatmentPlansKeys.detail(variables.treatmentPlanId)
     });
   }
 }

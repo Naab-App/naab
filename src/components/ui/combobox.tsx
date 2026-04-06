@@ -1,9 +1,15 @@
 import * as React from 'react';
 import { Combobox as ComboboxPrimitive } from '@base-ui/react';
 import { CaretDownIcon, CheckIcon, XIcon } from '@phosphor-icons/react';
-import { AnimatePresence, motion } from 'motion/react';
+import {
+  FloatingListSlabLayer,
+  getFloatingSlabLayout,
+  isSlabOverItem,
+  type FloatingSlabState
+} from '@/components/ui/floating-list-slab';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { cn } from '@/utils/common/cn';
+import { hapticFromPointerEvent } from '@/utils/common/haptics';
 
 type ComboboxSize = 'sm' | 'default';
 
@@ -18,16 +24,9 @@ type ComboboxListProps = Omit<ComboboxPrimitive.List.Props, 'children'> & {
     | ((item: unknown, index: number) => React.ReactNode);
 };
 
-interface HighlightRect {
-  top: number;
-  left: number;
-  width: number;
-  height: number;
-}
-
 interface ComboboxHighlightContextValue {
-  highlightRect: HighlightRect | null;
-  setHighlightRect: (rect: HighlightRect | null) => void;
+  slab: FloatingSlabState | null;
+  setSlab: (state: FloatingSlabState | null) => void;
   containerRef: React.RefObject<HTMLDivElement | null>;
 }
 
@@ -53,7 +52,7 @@ function useComboboxHighlight() {
   return React.useContext(ComboboxHighlightContext);
 }
 
-function useComboboxItemHighlight() {
+function useComboboxItemHighlight(itemKey: string) {
   const highlightContext = useComboboxHighlight();
   const itemRef = React.useRef<HTMLDivElement>(null);
 
@@ -63,16 +62,11 @@ function useComboboxItemHighlight() {
     const container = highlightContext.containerRef.current;
     if (!container) return;
 
-    const itemRect = itemRef.current.getBoundingClientRect();
-    const containerRect = container.getBoundingClientRect();
-
-    highlightContext.setHighlightRect({
-      top: itemRect.top - containerRect.top + container.scrollTop,
-      left: itemRect.left - containerRect.left + container.scrollLeft,
-      width: itemRect.width,
-      height: itemRect.height
+    highlightContext.setSlab({
+      layout: getFloatingSlabLayout(itemRef.current, container),
+      itemKey: String(itemKey)
     });
-  }, [highlightContext]);
+  }, [highlightContext, itemKey]);
 
   return { itemRef, onMouseEnter };
 }
@@ -185,8 +179,7 @@ function ComboboxContent(
   } = props;
 
   const internalAnchorRef = React.useContext(ComboboxInternalAnchorContext);
-  const [highlightRect, setHighlightRect] =
-    React.useState<HighlightRect | null>(null);
+  const [slab, setSlab] = React.useState<FloatingSlabState | null>(null);
   const containerRef = React.useRef<HTMLDivElement>(null);
   const resolvedAnchor = React.useMemo(() => {
     if (anchor !== undefined) {
@@ -201,8 +194,8 @@ function ComboboxContent(
   }, [anchor, internalAnchorRef]);
 
   const contextValue = React.useMemo(
-    () => ({ highlightRect, setHighlightRect, containerRef }),
-    [highlightRect]
+    () => ({ slab, setSlab, containerRef }),
+    [slab]
   );
 
   return (
@@ -245,7 +238,7 @@ function ComboboxList(props: ComboboxListProps) {
   const handleMouseLeave: ComboboxPrimitive.List.Props['onMouseLeave'] = (
     event
   ) => {
-    highlightContext?.setHighlightRect(null);
+    highlightContext?.setSlab(null);
     onMouseLeave?.(event);
   };
 
@@ -260,34 +253,12 @@ function ComboboxList(props: ComboboxListProps) {
       onMouseLeave={handleMouseLeave}
       {...listProps}
     >
-      <AnimatePresence>
-        {highlightContext?.highlightRect && isAbove('2xl') && (
-          <motion.div
-            key="combobox-highlight"
-            className="pointer-events-none absolute z-0 rounded-sm bg-secondary"
-            initial={false}
-            animate={{
-              x: highlightContext.highlightRect.left,
-              y: highlightContext.highlightRect.top,
-              width: highlightContext.highlightRect.width,
-              height: highlightContext.highlightRect.height,
-              opacity: 1
-            }}
-            exit={{ opacity: 0 }}
-            transition={{
-              type: 'spring',
-              stiffness: 400,
-              damping: 25,
-              mass: 1,
-              opacity: { duration: 0.15 }
-            }}
-            style={{
-              top: 0,
-              left: 0
-            }}
-          />
-        )}
-      </AnimatePresence>
+      <FloatingListSlabLayer
+        motionKey="combobox-highlight"
+        roundedClassName="rounded-sm"
+        show={isAbove('2xl')}
+        slab={highlightContext?.slab ?? null}
+      />
       {renderItems ? (
         <ComboboxPrimitive.Collection>
           {renderItems}
@@ -303,11 +274,19 @@ function ComboboxItem(props: ComboboxPrimitive.Item.Props) {
   const {
     className,
     children,
+    disabled,
+    value,
     onMouseEnter: onMouseEnterProp,
+    onPointerDown: onPointerDownProp,
     ...itemProps
   } = props;
 
-  const { itemRef, onMouseEnter } = useComboboxItemHighlight();
+  const autoKey = React.useId();
+  const itemKey =
+    value != null && String(value) !== '' ? String(value) : autoKey;
+  const highlightContext = useComboboxHighlight();
+  const { itemRef, onMouseEnter } = useComboboxItemHighlight(itemKey);
+  const isUnderSlab = isSlabOverItem(highlightContext?.slab, itemKey);
 
   const handleMouseEnter: ComboboxPrimitive.Item.Props['onMouseEnter'] = (
     event
@@ -320,11 +299,22 @@ function ComboboxItem(props: ComboboxPrimitive.Item.Props) {
     <ComboboxPrimitive.Item
       ref={itemRef}
       data-slot="combobox-item"
+      value={value}
       className={cn(
-        "relative z-10 flex w-full cursor-pointer items-center gap-2 rounded-sm py-1.5 ps-2 pe-8 text-sm text-text-primary outline-hidden select-none transition-colors data-[highlighted]:text-text-primary data-[selected]:font-medium data-[selected]:text-primary data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "relative z-10 flex w-full cursor-pointer items-center gap-2 rounded-sm py-1.5 ps-2 pe-8 text-sm text-text-secondary outline-hidden select-none transition-colors duration-200 data-[selected]:font-medium data-[selected]:text-text-primary data-[highlighted]:text-secondary-foreground data-[selected]:data-[highlighted]:text-secondary-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_div]:text-inherit [&_p]:text-inherit [&_span]:text-inherit [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg]:text-current [&_svg:not([class*='size-'])]:size-4",
+        isUnderSlab &&
+          "text-secondary-foreground data-[selected]:text-secondary-foreground",
         className
       )}
+      disabled={disabled}
       onMouseEnter={handleMouseEnter}
+      onPointerDown={(e) => {
+        onPointerDownProp?.(e);
+        if (e.defaultPrevented || disabled) {
+          return;
+        }
+        hapticFromPointerEvent(e);
+      }}
       {...itemProps}
     >
       {children}
@@ -335,7 +325,7 @@ function ComboboxItem(props: ComboboxPrimitive.Item.Props) {
         }
       >
         <CheckIcon
-          className="pointer-events-none size-4 text-primary"
+          className="pointer-events-none size-4 text-current"
           weight="bold"
         />
       </ComboboxPrimitive.ItemIndicator>

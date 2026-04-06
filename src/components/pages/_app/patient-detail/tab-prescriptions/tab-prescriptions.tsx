@@ -21,14 +21,18 @@ export function TabPrescriptions(props: TabPrescriptionsProps) {
         data={prescriptionsTable.data}
         isLoading={prescriptionsTable.isLoading}
         isFetching={prescriptionsTable.isFetching}
+        tabs={prescriptionsTable.tabs}
         action={prescriptionsTable.action}
         rowActions={prescriptionsTable.rowActions}
         labels={prescriptionsTable.labels}
         advancedFilters={prescriptionsTable.advancedFilters}
         onSearchChange={prescriptionsTable.onSearchChange}
+        tabFilter={prescriptionsTable.tabFilter}
+        onTabFilterChange={prescriptionsTable.handleTabFilterChange}
         columnSortMapping={prescriptionsTable.serverSort.columnSortMapping}
         onSortingChange={prescriptionsTable.serverSort.onSortingChange}
         containerClassName="px-0"
+        serverSideTabs
       />
       <PrescriptionDialog
         open={prescriptionsTable.dialogOpen}

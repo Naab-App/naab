@@ -114,6 +114,26 @@ export default defineConfig(({ mode }) => {
                   statuses: [0, 200]
                 }
               }
+            },
+            {
+              urlPattern: ({ request, url }) =>
+                request.destination === 'image' &&
+                [
+                  'naap-s3.s3.eu-north-1.amazonaws.com',
+                  'api.qrserver.com',
+                  'purecatamphetamine.github.io'
+                ].includes(url.hostname),
+              handler: 'StaleWhileRevalidate',
+              options: {
+                cacheName: 'remote-image-cache',
+                expiration: {
+                  maxEntries: 300,
+                  maxAgeSeconds: 60 * 60 * 24 * 30
+                },
+                cacheableResponse: {
+                  statuses: [0, 200]
+                }
+              }
             }
           ]
         }

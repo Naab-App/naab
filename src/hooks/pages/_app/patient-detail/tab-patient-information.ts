@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BALANCE_SYSTEM_ENABLED } from '@/constants/core/feature-flags';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/use-permissions';
 import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
@@ -84,11 +83,6 @@ export function useTabPatientInformation(
     return genderLabels.unknown;
   };
 
-  const hasNonZeroBalance =
-    BALANCE_SYSTEM_ENABLED &&
-    patient?.availableBalance != null &&
-    Number(patient.availableBalance) !== 0;
-
   const personalItems: TabPatientInformationItem[] = patient
     ? [
         {
@@ -110,20 +104,16 @@ export function useTabPatientInformation(
               }
             ]
           : []),
-        ...(hasNonZeroBalance
-          ? [
-              {
-                label: t(
-                  'patientDetail.patientInformation.fields.availableBalance'
-                ),
-                value: formatCurrency(patient.availableBalance),
-                isPlaceholder: false,
-                badgeVariant: (Number(patient.availableBalance) < 0
-                  ? 'destructive'
-                  : 'success') as BadgeVariant
-              }
-            ]
-          : [])
+        {
+          label: t('patientDetail.patientInformation.fields.availableBalance'),
+          value: formatCurrency(patient.availableBalance ?? 0),
+          isPlaceholder: false,
+          badgeVariant: (Number(patient.availableBalance ?? 0) < 0
+            ? 'destructive'
+            : Number(patient.availableBalance ?? 0) > 0
+              ? 'success'
+              : 'default') as BadgeVariant
+        }
       ]
     : [];
 

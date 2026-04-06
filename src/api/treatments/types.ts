@@ -27,6 +27,7 @@ export type TreatmentSortBy =
   | 'code'
   | 'isActive'
   | 'price'
+  | 'color'
   | 'sortOrder'
   | 'createdAt'
   | 'updatedAt';

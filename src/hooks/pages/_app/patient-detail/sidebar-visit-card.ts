@@ -47,10 +47,6 @@ export function useSidebarVisitCard(options: UseSidebarVisitCardOptions) {
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
   const [isDentistPopoverOpen, setIsDentistPopoverOpen] = useState(false);
   const [isBranchPopoverOpen, setIsBranchPopoverOpen] = useState(false);
-  const [isTreatmentsPopoverOpen, setIsTreatmentsPopoverOpen] = useState(false);
-  const [isViewOnlyItemsPopoverOpen, setIsViewOnlyItemsPopoverOpen] =
-    useState(false);
-  const [isStockDialogOpen, setIsStockDialogOpen] = useState(false);
   const isPayingInvoiceRef = useRef(false);
   const datePickerTriggerRef = useRef<HTMLButtonElement>(null);
 
@@ -87,7 +83,6 @@ export function useSidebarVisitCard(options: UseSidebarVisitCardOptions) {
     [branches, visit.branchId]
   );
 
-  const hasStockItems = stockItems.length > 0;
   const treatmentCount = visit.toothTreatments.length;
   const stockItemCount = stockItems.length;
   const isTemp = visit.id.startsWith('temp-');
@@ -101,7 +96,6 @@ export function useSidebarVisitCard(options: UseSidebarVisitCardOptions) {
     !isTemp &&
     !hasZeroPrice &&
     Boolean(onPayInvoice);
-  const showPayInvoiceButton = !isInvoicePaid && !isInvoiceCancelled;
 
   const handleDateChange = useCallback(
     (date: Date | null) => {
@@ -190,25 +184,17 @@ export function useSidebarVisitCard(options: UseSidebarVisitCardOptions) {
     setIsDentistPopoverOpen,
     isBranchPopoverOpen,
     setIsBranchPopoverOpen,
-    isTreatmentsPopoverOpen,
-    setIsTreatmentsPopoverOpen,
-    isViewOnlyItemsPopoverOpen,
-    setIsViewOnlyItemsPopoverOpen,
-    isStockDialogOpen,
-    setIsStockDialogOpen,
     datePickerTriggerRef,
     dateValue,
     duration,
     currentDentist,
     currentBranch,
-    hasStockItems,
     treatmentCount,
     stockItemCount,
     isTemp,
     isInvoicePaid,
     isInvoiceCancelled,
     canPayInvoice,
-    showPayInvoiceButton,
     handleDateChange,
     handleDurationChange,
     handleDentistSelect,

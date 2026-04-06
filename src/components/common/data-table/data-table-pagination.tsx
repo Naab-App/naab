@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState
+} from 'react';
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
@@ -11,6 +17,7 @@ import {
   SelectValue
 } from '@/components/ui/select';
 import type { DataTableHook } from '@/hooks/common/data-table';
+import { useMouseImmediatePress } from '@/hooks/common/use-mouse-immediate-press';
 import { useDirection } from '@/hooks/common/use-direction';
 import { useDataTablePageStore } from '@/stores/data-table-page';
 
@@ -27,6 +34,7 @@ interface DataTablePaginationProps<TData> {
   nextLabel?: string;
   pageSizeOptions?: number[];
   documentsKey?: string;
+  isLoading?: boolean;
 }
 
 function getPageNumbers(
@@ -89,19 +97,78 @@ export function DataTablePagination<TData>(
 
   const PreviousIcon = isRtl ? CaretRightIcon : CaretLeftIcon;
   const NextIcon = isRtl ? CaretLeftIcon : CaretRightIcon;
+  const [stableEntries, setStableEntries] = useState(() => ({
+    totalRows: props.dataTable.totalRows,
+    startEntry: props.dataTable.startEntry,
+    endEntry: props.dataTable.endEntry
+  }));
+
+  useEffect(() => {
+    if (props.isLoading) {
+      return;
+    }
+
+    setStableEntries((prev) => {
+      const nextEntries = {
+        totalRows: props.dataTable.totalRows,
+        startEntry: props.dataTable.startEntry,
+        endEntry: props.dataTable.endEntry
+      };
+
+      if (
+        prev.totalRows === nextEntries.totalRows &&
+        prev.startEntry === nextEntries.startEntry &&
+        prev.endEntry === nextEntries.endEntry
+      ) {
+        return prev;
+      }
+
+      return nextEntries;
+    });
+  }, [
+    props.dataTable.endEntry,
+    props.dataTable.startEntry,
+    props.dataTable.totalRows,
+    props.isLoading
+  ]);
+
   const pageNumbers = getPageNumbers(
     props.dataTable.currentPage,
     props.dataTable.pageCount
+  );
+  const displayedEntries = useMemo(
+    () =>
+      props.isLoading && props.dataTable.totalRows === 0
+        ? stableEntries
+        : {
+            totalRows: props.dataTable.totalRows,
+            startEntry: props.dataTable.startEntry,
+            endEntry: props.dataTable.endEntry
+          },
+    [
+      props.dataTable.endEntry,
+      props.dataTable.startEntry,
+      props.dataTable.totalRows,
+      props.isLoading,
+      stableEntries
+    ]
+  );
+  const mouseImmediatePress = useMouseImmediatePress();
+  const previousPress = mouseImmediatePress.bindPress((_event) =>
+    props.dataTable.goToPreviousPage()
+  );
+  const nextPress = mouseImmediatePress.bindPress((_event) =>
+    props.dataTable.goToNextPage()
   );
 
   return (
     <div className="flex flex-row items-center justify-between gap-2 md:gap-3 border-t border-border-default pt-3 md:pt-4">
       <span className="text-sm text-text-tertiary shrink-0 tabular-nums min-w-[120px]">
-        {props.dataTable.totalRows > 0 &&
+        {displayedEntries.totalRows > 0 &&
           t('common.dataTable.showingEntries', {
-            start: props.dataTable.startEntry,
-            end: props.dataTable.endEntry,
-            total: props.dataTable.totalRows
+            start: displayedEntries.startEntry,
+            end: displayedEntries.endEntry,
+            total: displayedEntries.totalRows
           })}
       </span>
       <div className="flex items-center gap-1.5 md:gap-2">
@@ -112,7 +179,10 @@ export function DataTablePagination<TData>(
           iconProps={{ className: 'size-4 md:size-4', weight: 'bold' }}
           tooltip={t('common.tooltips.previousPage')}
           disabled={!props.dataTable.canGoPrevious}
-          onClick={props.dataTable.goToPreviousPage}
+          onPointerDown={previousPress.onPointerDown}
+          onPointerUp={previousPress.onPointerUp}
+          onPointerCancel={previousPress.onPointerCancel}
+          onClick={previousPress.onClick}
         />
         <div className="hidden sm:flex items-center gap-1.5 md:gap-2">
           {pageNumbers.map((page, index) => {
@@ -127,6 +197,9 @@ export function DataTablePagination<TData>(
               );
             }
             const isActive = page === props.dataTable.currentPage;
+            const pageNumberPress = mouseImmediatePress.bindPress((_event) =>
+              props.dataTable.goToPage(page)
+            );
 
             return (
               <Button
@@ -134,7 +207,10 @@ export function DataTablePagination<TData>(
                 variant={isActive ? 'paginationActive' : 'pagination'}
                 size="iconMdResponsive"
                 className={isActive ? 'pointer-events-none' : undefined}
-                onClick={() => props.dataTable.goToPage(page)}
+                onPointerDown={pageNumberPress.onPointerDown}
+                onPointerUp={pageNumberPress.onPointerUp}
+                onPointerCancel={pageNumberPress.onPointerCancel}
+                onClick={pageNumberPress.onClick}
               >
                 {page}
               </Button>
@@ -148,7 +224,10 @@ export function DataTablePagination<TData>(
           iconProps={{ className: 'size-4 md:size-4', weight: 'bold' }}
           tooltip={t('common.tooltips.nextPage')}
           disabled={!props.dataTable.canGoNext}
-          onClick={props.dataTable.goToNextPage}
+          onPointerDown={nextPress.onPointerDown}
+          onPointerUp={nextPress.onPointerUp}
+          onPointerCancel={nextPress.onPointerCancel}
+          onClick={nextPress.onClick}
         />
       </div>
       <Select

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { api } from '@/api';
 import {
   BookmarkSimpleIcon,
@@ -13,9 +13,8 @@ import { FilterGroupContent } from '@/components/common/data-table/advanced-filt
 import { SaveFilterDialog } from '@/components/common/data-table/advanced-filters/save-filter-dialog';
 import { SavedFiltersList } from '@/components/common/data-table/advanced-filters/saved-filters-list';
 import { Button } from '@/components/ui/button';
+import { DrawerFooter } from '@/components/ui/drawer';
 import { IconButton } from '@/components/ui/icon-button';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { Separator } from '@/components/ui/separator';
 import {
   Tooltip,
   TooltipContent,
@@ -25,6 +24,8 @@ import {
   type UseAdvancedFiltersReturn,
   useAdvancedFiltersSelector
 } from '@/hooks/common/use-advanced-filters';
+import { canAutoFocus } from '@/utils/common/can-auto-focus';
+import { cn } from '@/utils/common/cn';
 import { serializeFilterForBackend } from '@/utils/common/filter-serializer';
 
 type FilterView = 'empty' | 'builder' | 'list';
@@ -195,82 +196,100 @@ function FilterBuilderContent(
     setTimeout(() => props.advancedFilters.clearAll(), 200);
   };
 
+  useLayoutEffect(() => {
+    if (!canAutoFocus()) return;
+    let cancelled = false;
+    let innerFrame = 0;
+    const outerFrame = requestAnimationFrame(() => {
+      innerFrame = requestAnimationFrame(() => {
+        if (cancelled) return;
+        document
+          .querySelector<HTMLElement>('[data-advanced-filter-first-value]')
+          ?.focus();
+      });
+    });
+
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(outerFrame);
+      cancelAnimationFrame(innerFrame);
+    };
+  }, []);
+
   return (
     <form
-      className="flex flex-col"
+      className="flex min-h-0 max-h-full flex-1 flex-col overflow-hidden"
       onSubmit={(event) => {
         event.preventDefault();
         handleApplyAndClose();
       }}
     >
-      <ScrollArea className="max-h-[28rem]">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <div className="p-4">
           <FilterGroupContent
             advancedFilters={props.advancedFilters}
             group={root}
             depth={0}
+            autoFocusFirstValue
           />
         </div>
-      </ScrollArea>
-      <div className="px-4 pb-4 flex flex-col gap-3">
-        <Separator />
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5">
-            <ViewSwitchIconButton
-              variant="outline"
-              size="equal"
-              className="size-9 text-text-tertiary hover:text-error hover:border-error/30"
-              onClick={handleRemoveFilter}
-              icon={TrashIcon}
-              iconProps={{ className: 'size-4.5' }}
-              tooltip={t('common.advancedFilter.removeFilter')}
-            />
-            {canSave &&
-              (savedFilter ? (
-                <IconButton
-                  type="button"
-                  variant="outline"
-                  size="equal"
-                  className="size-9 text-text-secondary"
-                  onClick={() => setSaveDialogOpen(true)}
-                  icon={PencilSimpleIcon}
-                  iconProps={{ className: 'size-4.5' }}
-                  tooltip={t('common.advancedFilter.saveDialog.editTitle')}
-                />
-              ) : (
-                <IconButton
-                  type="button"
-                  variant="outline"
-                  size="equal"
-                  className="size-9 text-text-secondary"
-                  onClick={() => setSaveDialogOpen(true)}
-                  icon={FloppyDiskIcon}
-                  iconProps={{ className: 'size-4.5' }}
-                  tooltip={t('common.advancedFilter.save')}
-                />
-              ))}
-            {feature && (
-              <ViewSwitchIconButton
+      </div>
+      <DrawerFooter className="shrink-0 flex-row items-center justify-between sm:flex-row sm:justify-between">
+        <div className="flex items-center gap-1.5">
+          <ViewSwitchIconButton
+            variant="outline"
+            size="equal"
+            className="size-9 text-text-tertiary hover:text-error hover:border-error/30"
+            onClick={handleRemoveFilter}
+            icon={TrashIcon}
+            iconProps={{ className: 'size-4.5' }}
+            tooltip={t('common.advancedFilter.removeFilter')}
+          />
+          {canSave &&
+            (savedFilter ? (
+              <IconButton
+                type="button"
                 variant="outline"
                 size="equal"
                 className="size-9 text-text-secondary"
-                onClick={props.onViewSaved}
-                icon={BookmarkSimpleIcon}
+                onClick={() => setSaveDialogOpen(true)}
+                icon={PencilSimpleIcon}
                 iconProps={{ className: 'size-4.5' }}
-                tooltip={t('common.advancedFilter.savedFilters')}
+                tooltip={t('common.advancedFilter.saveDialog.editTitle')}
               />
-            )}
-          </div>
-          <Button
-            type="submit"
-            variant="primary"
-            size="sm"
-            className="h-9 px-4 whitespace-nowrap"
-          >
-            {t('common.advancedFilter.saveChanges')}
-          </Button>
+            ) : (
+              <IconButton
+                type="button"
+                variant="outline"
+                size="equal"
+                className="size-9 text-text-secondary"
+                onClick={() => setSaveDialogOpen(true)}
+                icon={FloppyDiskIcon}
+                iconProps={{ className: 'size-4.5' }}
+                tooltip={t('common.advancedFilter.save')}
+              />
+            ))}
+          {feature && (
+            <ViewSwitchIconButton
+              variant="outline"
+              size="equal"
+              className="size-9 text-text-secondary"
+              onClick={props.onViewSaved}
+              icon={BookmarkSimpleIcon}
+              iconProps={{ className: 'size-4.5' }}
+              tooltip={t('common.advancedFilter.savedFilters')}
+            />
+          )}
         </div>
-      </div>
+        <Button
+          type="submit"
+          variant="primary"
+          size="sm"
+          className="h-9 px-4 whitespace-nowrap"
+        >
+          {t('common.advancedFilter.saveChanges')}
+        </Button>
+      </DrawerFooter>
       <SaveFilterDialog
         open={saveDialogOpen}
         onOpenChange={setSaveDialogOpen}
@@ -310,7 +329,14 @@ export function AdvancedFilterBuilder(props: AdvancedFilterBuilderProps) {
   };
 
   return (
-    <div className="w-max">
+    <div
+      className={cn(
+        'flex w-max max-w-full flex-col',
+        activeView === 'empty' && 'shrink-0',
+        activeView === 'builder' && 'max-h-full min-h-[12rem] flex-1',
+        activeView === 'list' && 'max-h-full min-h-0 flex-1'
+      )}
+    >
       {activeView === 'empty' && (
         <FilterEmptyState
           onAddRule={handleViewBuilder}

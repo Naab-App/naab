@@ -37,6 +37,7 @@ export type DataTableInlineButtonVariant =
   | 'secondary'
   | 'outline'
   | 'ghost'
+  | 'success'
   | 'emptyDestructive';
 
 export type DataTableRowActionIcon = Icon | ReactNode;
@@ -48,6 +49,7 @@ export interface DataTableRowAction<TData> {
   icon?: DataTableRowActionIcon;
   destructive?: boolean;
   disabled?: boolean | ((row: TData) => boolean);
+  disabledReason?: string;
   hidden?: boolean | ((row: TData) => boolean);
   hideInInline?: boolean | ((row: TData) => boolean);
   hideInDropdown?: boolean | ((row: TData) => boolean);

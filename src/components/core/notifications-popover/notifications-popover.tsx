@@ -1,10 +1,14 @@
 import { useCallback } from 'react';
 import { api } from '@/api';
+import type { NotificationResponse } from '@/api/notifications/types';
 import { BellIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { NotificationItem } from '@/components/core/notifications-popover/notification-item';
 import { NotificationsHeader } from '@/components/core/notifications-popover/notifications-header';
 import { queryOptions } from '@/components/core/notifications-popover/query-options';
+import { useDynamicPopover } from '@/components/ui/dynamic-popover';
+import { useDirection } from '@/hooks/common/use-direction';
+import { useOpenAssignedVisitNotification } from '@/hooks/core/use-open-assigned-visit-notification';
 import {
   Empty,
   EmptyDescription,
@@ -12,10 +16,12 @@ import {
   EmptyMedia,
   EmptyTitle
 } from '@/components/ui/empty';
-import { ScrollArea } from '@/components/ui/scroll-area';
 
 export function NotificationsContent() {
   const { t } = useTranslation();
+  const direction = useDirection();
+  const { close } = useDynamicPopover();
+  const openAssignedVisit = useOpenAssignedVisitNotification();
 
   const { data: notificationsData } =
     api.notifications.hooks.useGetNotifications(queryOptions.listParams);
@@ -25,11 +31,20 @@ export function NotificationsContent() {
   const notifications = notificationsData?.data ?? [];
   const unreadCount = notificationsData?.unreadCount ?? 0;
 
-  const handleMarkAsRead = useCallback(
-    (id: string) => {
-      markAsReadMutation.mutate(id);
+  const handleNotificationClick = useCallback(
+    (notification: NotificationResponse) => {
+      if (!notification.isRead) {
+        markAsReadMutation.mutate(notification.id);
+      }
+
+      if (notification.type !== 'visit_assigned') {
+        return;
+      }
+
+      close();
+      void openAssignedVisit(notification);
     },
-    [markAsReadMutation]
+    [close, markAsReadMutation, openAssignedVisit]
   );
 
   const handleMarkAllAsRead = useCallback(() => {
@@ -42,14 +57,18 @@ export function NotificationsContent() {
         unreadCount={unreadCount}
         onMarkAllAsRead={handleMarkAllAsRead}
       />
-      <ScrollArea className="md:max-h-96 overflow-auto">
+      <div
+        className="md:max-h-96 overflow-y-auto overscroll-contain"
+        style={{ direction }}
+      >
         {notifications.length > 0 ? (
           <div className="p-2 flex flex-col gap-2 bg-background-base">
             {notifications.map((notification) => (
               <NotificationItem
                 key={notification.id}
                 notification={notification}
-                onMarkAsRead={handleMarkAsRead}
+                onClick={handleNotificationClick}
+                isActionable={notification.type === 'visit_assigned'}
               />
             ))}
           </div>
@@ -66,7 +85,7 @@ export function NotificationsContent() {
             </EmptyHeader>
           </Empty>
         )}
-      </ScrollArea>
+      </div>
     </div>
   );
 }

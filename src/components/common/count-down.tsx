@@ -1,5 +1,6 @@
 import { Fragment } from 'react';
 import NumberFlow, { type Format } from '@number-flow/react';
+import type { Digits } from 'number-flow/lite';
 import type { CountDownSegment } from '@/hooks/common/count-down';
 import { useCountDown } from '@/hooks/common/count-down';
 import { cn } from '@/utils/common/cn';
@@ -19,6 +20,20 @@ const TWO_DIGIT_FORMAT: Format = {
   useGrouping: false
 };
 
+const MINUTES_AND_SECONDS_DIGITS: Digits = {
+  0: { max: 9 },
+  1: { max: 5 }
+};
+
+const HOURS_DIGITS: Digits = {
+  0: { max: 9 },
+  1: { max: 9 }
+};
+
+function countDownDigitsForSegment(label: CountDownSegment['label']): Digits {
+  return label === 'Hours' ? HOURS_DIGITS : MINUTES_AND_SECONDS_DIGITS;
+}
+
 export function CountDown(props: CountDownProps) {
   const countDown = useCountDown({
     targetDate: props.targetDate,
@@ -34,7 +49,12 @@ export function CountDown(props: CountDownProps) {
     >
       {countDown.displaySegments.map((segment, index) => (
         <Fragment key={segment.label}>
-          <NumberFlow value={segment.value} format={TWO_DIGIT_FORMAT} />
+          <NumberFlow
+            value={segment.value}
+            format={TWO_DIGIT_FORMAT}
+            trend={-1}
+            digits={countDownDigitsForSegment(segment.label)}
+          />
           {index < countDown.displaySegments.length - 1 && <span>:</span>}
         </Fragment>
       ))}

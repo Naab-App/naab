@@ -28,6 +28,11 @@ export const PERMISSIONS = {
   OTHER_VISITS_UPDATE: 'other_visits:update',
   OTHER_VISITS_DELETE: 'other_visits:delete',
 
+  TREATMENT_PLANS_CREATE: 'treatment_plans:create',
+  TREATMENT_PLANS_READ: 'treatment_plans:read',
+  TREATMENT_PLANS_UPDATE: 'treatment_plans:update',
+  TREATMENT_PLANS_DELETE: 'treatment_plans:delete',
+
   INVOICES_CREATE: 'invoices:create',
   INVOICES_READ: 'invoices:read',
   INVOICES_UPDATE: 'invoices:update',

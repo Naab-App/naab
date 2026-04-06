@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react';
 import { scheduleAfterFirstPaint } from '@/lib/schedule-after-first-paint';
-import { useRouterState } from '@tanstack/react-router';
 import { DeferredLayoutManagers } from '@/components/core/deferred-layout-managers';
-import { Toaster } from '@/components/ui/sonner';
-import { getRouteType } from '@/constants/core/route-config';
+import { PaymentDialogManager } from '@/components/dialogts/core/payment-dialog-manager';
 
 export function Layout() {
   const [isLayoutManagersReady, setIsLayoutManagersReady] = useState(false);
@@ -16,17 +14,9 @@ export function Layout() {
     return cancelSchedule;
   }, []);
 
-  const isAuthRoute = useRouterState({
-    select: (state) => {
-      const routeType = getRouteType(state.location.pathname);
-
-      return routeType === 'guest' || routeType === 'setup';
-    }
-  });
-
   return (
     <>
-      <Toaster />
+      <PaymentDialogManager />
       {isLayoutManagersReady ? <DeferredLayoutManagers /> : null}
     </>
   );

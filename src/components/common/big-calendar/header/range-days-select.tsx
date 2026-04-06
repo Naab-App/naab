@@ -1,6 +1,5 @@
 import type { RangeDays } from '@/@types/common/big-calendar';
 import { useTranslation } from 'react-i18next';
-import { useCalendarContext } from '@/components/common/big-calendar/calendar-context';
 import {
   Select,
   SelectContent,
@@ -8,25 +7,31 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select';
+import type { UseBigCalendarReturn } from '@/hooks/common/big-calendar';
 
 const RANGE_OPTIONS: RangeDays[] = [1, 2, 3, 4, 5, 6, 7];
 
-export function RangeDaysSelect() {
-  const { t } = useTranslation();
-  const calendar = useCalendarContext();
+export interface RangeDaysSelectProps {
+  view: UseBigCalendarReturn['view'];
+  rangeDays: UseBigCalendarReturn['rangeDays'];
+  setRangeDays: UseBigCalendarReturn['setRangeDays'];
+}
 
-  if (calendar.view !== 'range') return null;
+export function RangeDaysSelect(props: RangeDaysSelectProps) {
+  const { t } = useTranslation();
+
+  if (props.view !== 'range') return null;
 
   return (
     <Select
-      value={String(calendar.rangeDays)}
+      value={String(props.rangeDays)}
       onValueChange={(value) =>
-        calendar.setRangeDays(Number(value) as RangeDays)
+        props.setRangeDays(Number(value) as RangeDays)
       }
     >
       <SelectTrigger className="w-24 text-sm">
         <SelectValue>
-          {calendar.rangeDays} {t('bigCalendar.daysLabel')}
+          {props.rangeDays} {t('bigCalendar.daysLabel')}
         </SelectValue>
       </SelectTrigger>
       <SelectContent>

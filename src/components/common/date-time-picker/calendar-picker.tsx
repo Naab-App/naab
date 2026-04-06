@@ -130,10 +130,10 @@ export function CalendarPicker(props: CalendarPickerProps) {
 
           return (
             <button
-              key={`prev-${day}`}
+              key={`next-${day}`}
               type="button"
               onClick={() =>
-                props.dateTimePicker.handleDateSelectWithOffset(day, -1)
+                props.dateTimePicker.handleDateSelectWithOffset(day, 1)
               }
               className={cn(
                 'size-8.5 flex flex-col items-center justify-center text-sm rounded-xl cursor-pointer',

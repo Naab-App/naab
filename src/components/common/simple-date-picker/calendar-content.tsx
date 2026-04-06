@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { CalendarGrid } from '@/components/common/simple-date-picker/calendar-grid';
 import { IconButton } from '@/components/ui/icon-button';
 import type { UseSimpleDatePickerHook } from '@/hooks/common/simple-date-picker';
+import { withLatinNumeralsIfArabic } from '@/utils/common/date-format';
 
 interface CalendarContentProps {
   simpleDatePicker: UseSimpleDatePickerHook;
@@ -16,7 +17,8 @@ export function CalendarContent(props: CalendarContentProps) {
   const month = simpleDatePicker.month;
   const monthName = month.toLocaleString(i18n.language, {
     month: 'long',
-    year: 'numeric'
+    year: 'numeric',
+    ...withLatinNumeralsIfArabic(i18n.language)
   });
 
   const goToPrevMonth = () => {

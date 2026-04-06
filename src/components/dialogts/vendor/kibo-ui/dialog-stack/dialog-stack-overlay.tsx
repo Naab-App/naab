@@ -52,7 +52,7 @@ export function DialogStackOverlay(props: DialogStackOverlayProps) {
           <motion.div
             key={`${context.dialogId}-overlay`}
             className={cn(
-              'fixed inset-0 z-50 bg-black/40',
+              'pointer-events-auto fixed inset-0 z-50 bg-black/40',
               !reduceMotion && 'backdrop-blur-[2px]',
               className
             )}

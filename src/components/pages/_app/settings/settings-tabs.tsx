@@ -17,7 +17,9 @@ export function SettingsTabs(props: SettingsTabsProps) {
     { label: t('settings.tabs.profile'), value: 'profile' },
     { label: t('settings.tabs.clinic'), value: 'clinic' },
     { label: t('settings.tabs.appearance'), value: 'appearance' },
-    { label: t('settings.tabs.billing'), value: 'billing' }
+    ...(props.settings.canAccessBilling
+      ? [{ label: t('settings.tabs.billing'), value: 'billing' as const }]
+      : [])
   ];
   const handleTabChange = (value: string) => {
     if (value === props.settings.activeTab) {
@@ -47,21 +49,33 @@ export function SettingsTabs(props: SettingsTabsProps) {
           </div>
         );
       case 'billing':
-        return <TabBilling />;
+        return props.settings.canAccessBilling ? (
+          <TabBilling />
+        ) : (
+          <TabProfile />
+        );
       default:
         return <TabProfile />;
     }
   };
 
   return (
-    <div className="flex flex-col h-full overflow-hidden px-4">
-      <Tabs
-        tabs={tabs}
-        activeTab={props.settings.activeTab}
-        onTabChange={handleTabChange}
-        showAllTab={false}
-      />
-      <div className="flex-1 min-h-0 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <div className="flex h-full flex-col overflow-hidden">
+      <div className="shrink-0 px-4">
+        <Tabs
+          tabs={tabs}
+          activeTab={props.settings.activeTab}
+          onTabChange={handleTabChange}
+          showAllTab={false}
+        />
+      </div>
+      <div
+        className={
+          props.settings.activeTab === 'appearance'
+            ? 'flex min-h-0 flex-1 flex-col overflow-hidden'
+            : 'min-h-0 flex-1 overflow-y-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
+        }
+      >
         {renderTabContent()}
       </div>
     </div>

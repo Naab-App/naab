@@ -9,13 +9,11 @@ import { usePermissions } from '@/hooks/common/use-permissions';
 import { useClinicSettings } from '@/hooks/pages/_app/settings/clinic-settings';
 import { useCurrencyConversionSettings } from '@/hooks/pages/_app/settings/currency-conversion-settings';
 
-const SHOW_PRICE_CONVERSION = false;
-
 export function TabClinic() {
   const { t } = useTranslation();
   const { isOwner } = usePermissions();
   const clinic = useClinicSettings({ isOwner });
-  const currencyConversion = useCurrencyConversionSettings();
+  const currencyConversion = useCurrencyConversionSettings({ isOwner });
 
   return (
     <div className="flex flex-col">
@@ -32,24 +30,7 @@ export function TabClinic() {
             : undefined
         }
       />
-      <ProfileRow
-        label={t('settings.clinic.clinicId')}
-        value={
-          <span className="font-mono text-xs bg-background-surface px-2 py-1 rounded">
-            {clinic.clinicData.id.slice(0, 8)}...
-            {clinic.clinicData.id.slice(-4)}
-          </span>
-        }
-        action={{
-          label: clinic.isIdCopied
-            ? t('settings.clinic.copied')
-            : t('settings.clinic.copy'),
-          onClick: clinic.handleCopyId
-        }}
-      />
-      {SHOW_PRICE_CONVERSION && (
-        <CurrencyConversionRow currencyConversion={currencyConversion} />
-      )}
+      <CurrencyConversionRow currencyConversion={currencyConversion} />
       {isOwner && (
         <ProfileRow
           label={t('settings.clinic.transferOwnership.label')}
@@ -69,9 +50,7 @@ export function TabClinic() {
       )}
       <EditClinicNameDialog clinic={clinic} />
       <TransferOwnershipDialog clinic={clinic} />
-      {SHOW_PRICE_CONVERSION && (
-        <CurrencyConversionDialog currencyConversion={currencyConversion} />
-      )}
+      <CurrencyConversionDialog currencyConversion={currencyConversion} />
     </div>
   );
 }

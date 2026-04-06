@@ -16,13 +16,13 @@ export function DoctorViewTimeGutter(props: DoctorViewTimeGutterProps) {
       style={{ width: `${props.columnWidth}px` }}
     >
       <div
-        className="relative transition-[height] duration-200 ease-out"
+        className="relative"
         style={{ height: `${props.totalRowsHeight}px` }}
       >
         {props.hours.map((hour, hourIndex) => (
           <div
             key={hour}
-            className="absolute inset-x-0 transition-[height,transform] duration-200 ease-out"
+            className="absolute inset-x-0"
             style={{
               height: `${props.pixelsPerHour}px`,
               transform: `translateY(${hourIndex * props.pixelsPerHour}px)`

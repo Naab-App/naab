@@ -5,13 +5,6 @@ import { useSessionRecording } from '@/hooks/core/session-recording';
 export function SessionRecordingManager() {
   const sessionRecording = useSessionRecording();
 
-  const formatDuration = (seconds: number): string => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-
-    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-  };
-
   return (
     <>
       <SessionRecordingOverlay
@@ -21,11 +14,11 @@ export function SessionRecordingManager() {
       />
       <SessionRecordingDialog
         open={sessionRecording.status === 'submitting'}
-        duration={formatDuration(sessionRecording.elapsed)}
+        isLoading={sessionRecording.isSubmitting}
         onOpenChange={(open) => {
-          if (!open) sessionRecording.reset();
+          if (!open && !sessionRecording.isSubmitting) sessionRecording.reset();
         }}
-        onSubmit={sessionRecording.downloadRecording}
+        onSubmit={sessionRecording.submitRecording}
       />
     </>
   );

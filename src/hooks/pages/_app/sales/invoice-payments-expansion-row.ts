@@ -40,7 +40,8 @@ function mapInvoicePaymentToRecord(payment: InvoicePayment): PaymentRecord {
     amount: parseNumeric(payment.amount),
     paymentDate: payment.receivedAt,
     paymentMethod: payment.paymentMethod,
-    receiptNumber
+    receiptNumber,
+    isReadOnly: payment.isReadOnly ?? payment.sourceType === 'patient_balance'
   };
 }
 
@@ -89,7 +90,7 @@ export function useInvoicePaymentsExpansionRow(
 
   const handleRefundClick = (paymentId: string) => {
     const payment = payments.find((p) => p.id === paymentId);
-    if (payment) {
+    if (payment && !payment.isReadOnly) {
       setPendingRefund({
         paymentId,
         amount: parseNumeric(payment.amount)
@@ -111,7 +112,7 @@ export function useInvoicePaymentsExpansionRow(
 
   const handleUpdateAmountClick = (paymentId: string) => {
     const payment = payments.find((p) => p.id === paymentId);
-    if (payment) {
+    if (payment && !payment.isReadOnly) {
       const currentAmount = parseNumeric(payment.amount);
       setPendingUpdateAmount({ paymentId, currentAmount });
       setNewAmount(String(currentAmount));
@@ -158,13 +159,14 @@ export function useInvoicePaymentsExpansionRow(
       if (!options.invoice) return;
 
       const payment = payments.find((p) => p.id === paymentId);
+      if (payment?.isReadOnly) {
+        return;
+      }
       try {
         await previewPaymentReceipt({
           invoice: options.invoice,
           queryClient,
-          paymentHint: payment
-            ? { paymentId: payment.id }
-            : { paymentId }
+          paymentHint: payment ? { paymentId: payment.id } : { paymentId }
         });
       } catch (error) {
         console.error('Failed to preview payment receipt:', error);

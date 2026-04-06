@@ -4,7 +4,8 @@ import type {
   ColumnDef,
   ColumnFiltersState,
   PaginationState,
-  SortingState
+  SortingState,
+  VisibilityState
 } from '@tanstack/react-table';
 import {
   getCoreRowModel,
@@ -53,6 +54,10 @@ interface UseDataTableOptions<TData, TValue> {
   serverSideSearch?: boolean;
 
   columnSortMapping?: ColumnSortMapping;
+  /** Column ids that show sort UI but are not sent in server sort params (parent sorts data). */
+  clientSortedColumnIds?: string[];
+  columnVisibility?: VisibilityState;
+  columnOrder?: string[];
 }
 
 export type DataTableHook<TData> = ReturnType<typeof useDataTable<TData>>;
@@ -76,7 +81,10 @@ export function useDataTable<TData, TValue = unknown>(
     serverPagination,
     serverSideTabs = false,
     serverSideSearch = false,
-    columnSortMapping
+    columnSortMapping,
+    clientSortedColumnIds,
+    columnVisibility,
+    columnOrder
   } = options;
 
   const isServerPaginated = Boolean(serverPagination);
@@ -87,9 +95,13 @@ export function useDataTable<TData, TValue = unknown>(
   const effectiveColumns = useMemo(
     () =>
       columnSortMapping
-        ? applyColumnSortMapping(columns, columnSortMapping)
+        ? applyColumnSortMapping(
+            columns,
+            columnSortMapping,
+            clientSortedColumnIds ?? []
+          )
         : columns,
-    [columns, columnSortMapping]
+    [columns, columnSortMapping, clientSortedColumnIds]
   );
 
   const [sorting, setSorting] = useState<SortingState>(initialSorting);
@@ -196,7 +208,9 @@ export function useDataTable<TData, TValue = unknown>(
     state: {
       sorting,
       columnFilters,
-      pagination
+      pagination,
+      columnVisibility,
+      columnOrder
     },
     onSortingChange: handleSortingChange,
     onColumnFiltersChange: setColumnFilters,
@@ -322,11 +336,20 @@ export function useDataTable<TData, TValue = unknown>(
     onVisibleRowsChange(visibleRows);
   }, [onVisibleRowsChange, table]);
 
-  const sortParams: SortingParams = useMemo(
-    () =>
-      columnSortMapping ? getSortingParams(sorting, columnSortMapping) : {},
-    [sorting, columnSortMapping]
-  );
+  const sortParams: SortingParams = useMemo(() => {
+    if (!columnSortMapping) {
+      return {};
+    }
+    const [active] = sorting;
+    if (
+      active &&
+      clientSortedColumnIds?.includes(active.id)
+    ) {
+      return {};
+    }
+
+    return getSortingParams(sorting, columnSortMapping);
+  }, [sorting, columnSortMapping, clientSortedColumnIds]);
 
   return {
     table,

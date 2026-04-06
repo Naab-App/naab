@@ -178,14 +178,17 @@ function buildTabCommandPaletteItems<TTab extends string>(
 }
 
 export function buildSettingsItems(
-  onSelectTab: (tab: SettingsTab) => void
+  onSelectTab: (tab: SettingsTab) => void,
+  canAccessBilling: boolean
 ): CommandPaletteItem[] {
   const tabs: Array<{ tab: SettingsTab; labelKey: string }> = [
     { tab: 'profile', labelKey: 'settings.tabs.profile' },
     { tab: 'appearance', labelKey: 'settings.tabs.appearance' },
     { tab: 'notifications', labelKey: 'settings.tabs.notifications' },
     { tab: 'security', labelKey: 'settings.tabs.security' },
-    { tab: 'billing', labelKey: 'settings.tabs.billing' }
+    ...(canAccessBilling
+      ? [{ tab: 'billing' as const, labelKey: 'settings.tabs.billing' }]
+      : [])
   ];
 
   return buildTabCommandPaletteItems({

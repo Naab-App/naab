@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
 
@@ -53,6 +55,7 @@ function getPriceOverrideValue(
 
 function PriceOverrideDialogContent(props: PriceOverrideDialogContentProps) {
   const { t } = useTranslation();
+  const { isMobile } = useBreakpoint();
   const shouldAutoFocus = canAutoFocus();
 
   const [price, setPrice] = useState(() => getPriceOverrideValue(props.state));
@@ -85,7 +88,7 @@ function PriceOverrideDialogContent(props: PriceOverrideDialogContentProps) {
       onOpenChange={(open) => {
         if (!open) props.diagram.closePriceOverrideDialog();
       }}
-      title={props.state.treatmentName}
+      title={t('teethDiagram.priceOverride.title')}
       icon={CurrencyDollarIcon}
       confirmLabel={t('common.saveChanges')}
       cancelLabel={t('common.cancel')}
@@ -94,13 +97,15 @@ function PriceOverrideDialogContent(props: PriceOverrideDialogContentProps) {
       onEnterSubmit={handleConfirm}
       isEnterDisabled={() => !isValid}
     >
-      <div className="flex flex-col gap-4 px-6">
-        <label
-          htmlFor="price-override-input"
-          className="text-sm font-medium text-text-primary mb-1.5 block"
-        >
+      <div className="grid gap-2 px-6 text-start">
+        {isMobile ? (
+          <p className="pb-1 text-base font-semibold text-text-primary">
+            {t('teethDiagram.priceOverride.title')}
+          </p>
+        ) : null}
+        <Label htmlFor="price-override-input">
           {t('teethDiagram.priceOverride.sessionPrice')}
-        </label>
+        </Label>
         <Input
           id="price-override-input"
           type="number"
@@ -118,7 +123,7 @@ function PriceOverrideDialogContent(props: PriceOverrideDialogContentProps) {
           aria-invalid={exceedsMax}
         />
         {exceedsMax && (
-          <p className="text-sm text-error mt-1.5">
+          <p className="text-sm text-error">
             {t('common.validation.numberExceededMax')}
           </p>
         )}
@@ -128,7 +133,7 @@ function PriceOverrideDialogContent(props: PriceOverrideDialogContentProps) {
             variant="link"
             size="sm"
             onClick={handleReset}
-            className="mt-1.5 h-auto p-0 text-[13px] text-primary"
+            className="h-auto justify-self-start p-0 text-[13px] text-primary"
           >
             {t('teethDiagram.priceOverride.reset')}
           </Button>

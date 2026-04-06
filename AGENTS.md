@@ -29,6 +29,14 @@ VITE_WHATSAPP_NUMBER=+1234567890
 VITE_GOOGLE_OAUTH_CLIENT_ID=placeholder-client-id
 ```
 
+**Optional (Sentry and release metadata):**
+
+- `VITE_SENTRY_DSN` — enables Sentry (errors, performance, replay, logs, metrics). If unset, Sentry stays disabled.
+- `VITE_SENTRY_ENVIRONMENT` — Sentry environment label (defaults to `development` when unset).
+- `VITE_BUILD_HASH` — release suffix in Sentry (`naab-fe@<hash>`); defaults to `dev` when unset.
+
+**Optional (Sentry source maps on `vite build`):** set `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, and `SENTRY_PROJECT` in the environment used for production builds so the Vite plugin can upload source maps (see [`vite.config.ts`](vite.config.ts)).
+
 No `.env.example` is committed. Without `VITE_API_BASE_URL` pointing to a running backend, the app shows "Server Unavailable" on the sign-in page — this is expected behavior, not a build/config error.
 
 ### Local Backend (`naab-be`)

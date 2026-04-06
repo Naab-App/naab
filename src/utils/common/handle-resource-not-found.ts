@@ -12,6 +12,6 @@ export async function handleResourceNotFound<T>(
     toast.error(
       i18n.t(`errors.resourceNotFound.${resourceKey}` as 'errors.default')
     );
-    throw redirect({ to: '/dashboard', replace: true });
+    throw redirect({ to: '/', replace: true });
   }
 }

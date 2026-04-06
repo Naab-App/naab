@@ -32,7 +32,12 @@ export function DroppableToothWrapper(props: DroppableToothWrapperProps) {
         '[&_svg]:transition-[filter,opacity] [&_svg]:duration-150',
         isDragDisabled &&
           '[&_svg]:opacity-70 [&_svg]:brightness-95 [&_svg]:saturate-75',
-        isDragHover && 'z-10 [&_svg]:brightness-95 [&_svg]:saturate-125'
+        isDragHover &&
+          cn(
+            'z-10 [&_svg]:brightness-95 [&_svg]:saturate-125',
+            !isDragDisabled &&
+              '[&_[data-tooth-number-label]]:!text-primary'
+          )
       )}
     >
       {props.children}

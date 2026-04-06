@@ -1,12 +1,17 @@
 import { type RefObject, useReducer, useRef } from 'react';
 import type { CalendarEvent } from '@/@types/common/big-calendar';
 import { useDndMonitor } from '@dnd-kit/core';
-import { addMinutes, differenceInMinutes, parseISO } from 'date-fns';
 import { useCalendarContext } from '@/components/common/big-calendar/calendar-context';
 import { EventDropIndicator } from '@/components/common/big-calendar/dnd/event-drop-indicator';
-import { getOverlappingEventStyle } from '@/utils/common/big-calendar';
-import type { CalendarDayWindow } from '@/utils/common/big-calendar-segments';
-import { buildEventRenderSegments } from '@/utils/common/big-calendar-segments';
+import { MIN_BADGE_HEIGHT_PX } from '@/components/common/big-calendar/dnd/draggable-event-badge';
+import {
+  calculateOverlapLayout,
+  getOverlappingEventStyle
+} from '@/utils/common/big-calendar';
+import type {
+  CalendarDayWindow,
+  CalendarEventRenderSegment
+} from '@/utils/common/big-calendar-segments';
 
 interface ActiveDropOverlayLayerProps {
   activeEvent: CalendarEvent | null;
@@ -16,7 +21,14 @@ interface ActiveDropOverlayLayerProps {
   columnOffsetMultiplier: number;
   dragOverDoctorIdRef: RefObject<string | null>;
   snappedDeltaMinutesRef: RefObject<number>;
+  dragDeltaYRef?: RefObject<number>;
   hasDragConflictRef: RefObject<boolean>;
+  segmentsByDoctorId: Map<string, CalendarEventRenderSegment[]>;
+  sessionOverlapOrderByEventId?: ReadonlyMap<CalendarEvent['id'], number>;
+  activeMoveLaneSelection?: {
+    targetDoctorId: string;
+    laneIndex: number | null;
+  } | null;
   firstHour: number;
   totalHeight: number;
   selectedDayWindow: CalendarDayWindow | null;
@@ -29,6 +41,7 @@ export function ActiveDropOverlayLayer(props: ActiveDropOverlayLayerProps) {
   const [, forceRender] = useReducer((x: number) => x + 1, 0);
   const lastRenderedRef = useRef({
     snappedDelta: 0,
+    dragDeltaY: 0,
     hasDragConflict: false,
     dragOverDoctorId: null as string | null
   });
@@ -37,10 +50,12 @@ export function ActiveDropOverlayLayer(props: ActiveDropOverlayLayerProps) {
     onDragMove() {
       const cur = lastRenderedRef.current;
       const nextSnap = props.snappedDeltaMinutesRef.current;
+      const nextDeltaY = props.dragDeltaYRef?.current ?? 0;
       const nextConflict = props.hasDragConflictRef.current;
       const nextDoctor = props.dragOverDoctorIdRef.current;
       if (
         cur.snappedDelta !== nextSnap ||
+        cur.dragDeltaY !== nextDeltaY ||
         cur.hasDragConflict !== nextConflict ||
         cur.dragOverDoctorId !== nextDoctor
       ) {
@@ -53,6 +68,7 @@ export function ActiveDropOverlayLayer(props: ActiveDropOverlayLayerProps) {
     onDragEnd() {
       lastRenderedRef.current = {
         snappedDelta: 0,
+        dragDeltaY: 0,
         hasDragConflict: false,
         dragOverDoctorId: null
       };
@@ -61,6 +77,7 @@ export function ActiveDropOverlayLayer(props: ActiveDropOverlayLayerProps) {
     onDragCancel() {
       lastRenderedRef.current = {
         snappedDelta: 0,
+        dragDeltaY: 0,
         hasDragConflict: false,
         dragOverDoctorId: null
       };
@@ -74,10 +91,12 @@ export function ActiveDropOverlayLayer(props: ActiveDropOverlayLayerProps) {
 
   const dragOverDoctorId = props.dragOverDoctorIdRef.current;
   const snappedDeltaMinutes = props.snappedDeltaMinutesRef.current;
+  const dragDeltaY = props.dragDeltaYRef?.current ?? 0;
   const hasDragConflict = props.hasDragConflictRef.current;
 
   lastRenderedRef.current = {
     snappedDelta: snappedDeltaMinutes,
+    dragDeltaY,
     hasDragConflict,
     dragOverDoctorId
   };
@@ -98,25 +117,22 @@ export function ActiveDropOverlayLayer(props: ActiveDropOverlayLayerProps) {
     return null;
   }
 
-  const eventStart = parseISO(props.activeEvent.startDate);
-  const eventEnd = parseISO(props.activeEvent.endDate);
-  const duration = differenceInMinutes(eventEnd, eventStart);
-  if (duration <= 0) {
-    return null;
-  }
-
-  const movedStart = addMinutes(eventStart, snappedDeltaMinutes);
-  const movedEnd = addMinutes(movedStart, duration);
-  const overlayEvent: CalendarEvent = {
-    ...props.activeEvent,
-    startDate: movedStart.toISOString(),
-    endDate: movedEnd.toISOString()
-  };
-  const overlaySegment = buildEventRenderSegments(
-    [overlayEvent],
-    [props.selectedDayWindow],
-    props.timeZone
-  )[0];
+  const doctorSegments = props.segmentsByDoctorId.get(dragOverDoctorId) ?? [];
+  const overlapLayout = calculateOverlapLayout(doctorSegments, {
+    orderOverrides: props.sessionOverlapOrderByEventId,
+    forcedLane:
+      props.activeMoveLaneSelection?.targetDoctorId === dragOverDoctorId &&
+      props.activeMoveLaneSelection.laneIndex !== null &&
+      props.activeEvent
+        ? {
+            eventId: props.activeEvent.id,
+            laneIndex: props.activeMoveLaneSelection.laneIndex
+          }
+        : null
+  });
+  const overlaySegment = doctorSegments.find(
+    (segment) => segment.id === props.activeEvent?.id
+  );
   if (!overlaySegment) {
     return null;
   }
@@ -124,9 +140,21 @@ export function ActiveDropOverlayLayer(props: ActiveDropOverlayLayerProps) {
   const style = getOverlappingEventStyle(
     overlaySegment,
     props.firstHour,
-    { column: 0, totalColumns: 1 },
+    overlapLayout.positions.get(overlaySegment.id) ?? {
+      column: 0,
+      totalColumns: 1
+    },
     props.timeZone,
     pixelsPerHour
+  );
+
+  const baseTopPx = Number.parseFloat(style.top);
+  const baseHeightPx = Number.parseFloat(style.height);
+  const snappedPixelY = (snappedDeltaMinutes / 60) * pixelsPerHour;
+  const previewTopPx = baseTopPx + (dragDeltaY - snappedPixelY);
+  const previewHeightPx = Math.max(
+    MIN_BADGE_HEIGHT_PX,
+    Number.isFinite(baseHeightPx) ? baseHeightPx : MIN_BADGE_HEIGHT_PX
   );
 
   return (
@@ -141,14 +169,14 @@ export function ActiveDropOverlayLayer(props: ActiveDropOverlayLayerProps) {
       <div
         className="absolute z-5 px-0.5"
         style={{
-          ...style,
-          minHeight:
-            calendar.draggedOverlayHeight > 0
-              ? `${calendar.draggedOverlayHeight}px`
-              : undefined
+          top: `${previewTopPx}px`,
+          height: `${previewHeightPx}px`,
+          left: style.left,
+          width: style.width
         }}
       >
         <EventDropIndicator
+          variant="flush"
           snappedOffsetY={0}
           dayOffset={0}
           hasConflict={hasDragConflict}

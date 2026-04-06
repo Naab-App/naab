@@ -4,20 +4,20 @@ import type {
   FilterRule
 } from '@/@types/common/advanced-filters';
 
-interface BackendFilterRule {
+export interface BackendFilterRule {
   kind: 'rule';
   field: string;
   operator: string;
   value?: unknown;
 }
 
-interface BackendFilterGroup {
+export interface BackendFilterGroup {
   kind: 'group';
   op: 'and' | 'or';
   children: (BackendFilterRule | BackendFilterGroup)[];
 }
 
-type BackendFilterNode = BackendFilterRule | BackendFilterGroup;
+export type BackendFilterNode = BackendFilterRule | BackendFilterGroup;
 
 const OPERATOR_MAP: Record<
   FilterOperator,
@@ -107,4 +107,60 @@ export function serializeFilterForBackend(
   if (!serialized) return undefined;
 
   return JSON.stringify(serialized);
+}
+
+function parseSerializedBackendFilter(
+  filter: string | undefined
+): BackendFilterNode | null {
+  if (!filter) {
+    return null;
+  }
+
+  try {
+    return JSON.parse(filter) as BackendFilterNode;
+  } catch {
+    return null;
+  }
+}
+
+export function serializeBackendRuleFilter(input: {
+  field: string;
+  operator: string;
+  value?: unknown;
+}): string {
+  return JSON.stringify({
+    kind: 'group',
+    op: 'and',
+    children: [
+      {
+        kind: 'rule',
+        field: input.field,
+        operator: input.operator,
+        ...(typeof input.value === 'undefined' ? {} : { value: input.value })
+      }
+    ]
+  } satisfies BackendFilterGroup);
+}
+
+export function combineSerializedBackendFilters(
+  filters: Array<string | undefined>,
+  connector: BackendFilterGroup['op'] = 'and'
+): string | undefined {
+  const nodes = filters
+    .map((filter) => parseSerializedBackendFilter(filter))
+    .filter((node): node is BackendFilterNode => node !== null);
+
+  if (nodes.length === 0) {
+    return undefined;
+  }
+
+  if (nodes.length === 1) {
+    return JSON.stringify(nodes[0]);
+  }
+
+  return JSON.stringify({
+    kind: 'group',
+    op: connector,
+    children: nodes
+  } satisfies BackendFilterGroup);
 }

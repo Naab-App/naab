@@ -1,1 +1,1 @@
-export const HIDDEN_ROUTES = ['/dashboard'] as const;
+export const HIDDEN_ROUTES = ['/', '/dashboard'] as const;

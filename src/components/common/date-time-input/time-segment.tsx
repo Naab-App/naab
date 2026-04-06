@@ -1,11 +1,13 @@
 import * as React from 'react';
+import type { FlexibleParseResult } from '@/schemas/common/date-time-picker';
 import { cn } from '@/utils/common/cn';
 
 interface TimeSegmentProps {
   value: string;
-  onInput: (input: string) => boolean;
+  onInput: (input: string) => FlexibleParseResult;
   onPrev?: () => void;
   onNext?: () => void;
+  onApply?: () => void;
   hasError?: boolean;
   className?: string;
   autoFocus?: boolean;
@@ -17,7 +19,8 @@ export const TimeSegment = React.forwardRef<
   { focus: () => void },
   TimeSegmentProps
 >((props, ref) => {
-  const { value, autoFocus, onInput, onPrev, onNext, className } = props;
+  const { value, autoFocus, onInput, onPrev, onNext, onApply, className } =
+    props;
   const isRtl = props.direction === 'rtl';
   const textAlignment = props.forceTextStart
     ? 'text-start'
@@ -68,7 +71,21 @@ export const TimeSegment = React.forwardRef<
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
       e.preventDefault();
-      processInput(false);
+      const trimmed = editValue.trim();
+      if (!trimmed) {
+        setIsEditing(false);
+
+        return;
+      }
+      const result = onInput(trimmed);
+      if (!result.ok) return;
+      if (result.changed) return;
+      if (trimmed === value) {
+        onApply?.();
+
+        return;
+      }
+      setIsEditing(false);
     } else if (e.key === 'Tab') {
       if (e.shiftKey) {
         e.preventDefault();
@@ -87,7 +104,7 @@ export const TimeSegment = React.forwardRef<
   const processInput = (shouldClose = true) => {
     const trimmed = editValue.trim();
     if (trimmed) {
-      onInput(trimmed);
+      void onInput(trimmed);
     }
     if (shouldClose) {
       setIsEditing(false);

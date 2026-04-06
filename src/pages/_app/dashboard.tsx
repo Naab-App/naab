@@ -14,7 +14,7 @@ export function DashboardPage() {
   const useVisits = useUserPreferencesStore((s) => s.appearance.useVisits);
 
   return (
-    <div className="flex flex-col gap-y-2.5 xl:grid xl:grid-cols-[1fr_clamp(250px,25%,400px)] gap-2.5 md:gap-4 xl:gap-y-6 xl:gap-x-4 p-2.5 md:p-6">
+    <div className="flex flex-col gap-y-2.5 xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(320px,400px)] gap-2.5 md:gap-4 xl:gap-y-6 xl:gap-x-4 p-2.5 md:p-6">
       <div className="order-1 xl:col-start-1 -mx-2.5 md:-mx-6 lg:mx-0 xl:!-mb-1">
         <PermissionGate permission={PERMISSIONS.INVOICES_READ}>
           <KpiCardsSection />

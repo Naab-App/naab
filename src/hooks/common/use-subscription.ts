@@ -1,16 +1,25 @@
 import { useMemo } from 'react';
+
 import { api } from '@/api';
-import type {
-  Subscription,
-  SubscriptionPlan,
-  SubscriptionStatus
-} from '@/api/subscriptions/types';
+import type { SubscriptionPlan, SubscriptionStatus } from '@/api/subscriptions/types';
+
+export type SubscriptionState = SubscriptionStatus | 'none';
+
+export interface SubscriptionSnapshot {
+  id: string;
+  plan: SubscriptionPlan;
+  periodEnd: string | null;
+  status: SubscriptionState;
+  trialEnd: string | null;
+  cancelAtPeriodEnd: boolean;
+  stripeSubscriptionId: string | null;
+}
 
 export interface UseSubscriptionResult {
-  subscription: Subscription | null;
+  subscription: SubscriptionSnapshot | null;
   isLoading: boolean;
   isError: boolean;
-  status: SubscriptionStatus | null;
+  status: SubscriptionState | null;
   plan: SubscriptionPlan | null;
   isActive: boolean;
   isTrialing: boolean;
@@ -21,10 +30,11 @@ export interface UseSubscriptionResult {
   periodEnd: Date | null;
   trialEnd: Date | null;
   hasAccess: boolean;
+  billingReferenceId: string | null;
   refetch: () => void;
 }
 
-function calculateDaysRemaining(endDate: string | undefined): number | null {
+function calculateDaysRemaining(endDate: string | null | undefined): number | null {
   if (!endDate) return null;
   const end = new Date(endDate);
   const now = new Date();
@@ -38,16 +48,29 @@ export function useSubscription(
   organizationId?: string
 ): UseSubscriptionResult {
   const { data, isLoading, isError, refetch } =
-    api.subscriptions.hooks.useListSubscriptions(organizationId);
+    api.subscriptions.hooks.useSubscriptionInfo(organizationId);
 
   return useMemo(() => {
-    const subscriptionList = data as Subscription[] | undefined;
-    const subscription = subscriptionList?.[0] ?? null;
-
-    const status = (subscription?.status as SubscriptionStatus) ?? null;
-    const plan = subscription?.plan
-      ? (subscription.plan.toLowerCase() as SubscriptionPlan)
+    const status = (data?.status as SubscriptionState | undefined) ?? null;
+    const plan = data?.plan
+      ? (data.plan.toLowerCase() as SubscriptionPlan)
       : null;
+    const billingReferenceId = data?.billingReferenceId ?? null;
+    const subscription =
+      data && status && status !== 'none' && plan
+        ? {
+            id:
+              billingReferenceId ??
+              data.stripeSubscriptionId ??
+              `subscription-${organizationId ?? 'unknown'}`,
+            plan,
+            periodEnd: data.periodEnd,
+            status,
+            trialEnd: data.trialEnd,
+            cancelAtPeriodEnd: data.cancelAtPeriodEnd,
+            stripeSubscriptionId: data.stripeSubscriptionId ?? null
+          }
+        : null;
 
     const isActive = status === 'active';
     const isTrialing = status === 'trialing';
@@ -55,7 +78,7 @@ export function useSubscription(
     const isCanceled = status === 'canceled';
     const cancelAtPeriodEnd = subscription?.cancelAtPeriodEnd ?? false;
 
-    const trialDaysRemaining = isTrialing
+    const trialDaysRemaining = isTrialing && !data?.isTrialExpired
       ? calculateDaysRemaining(subscription?.trialEnd)
       : null;
 
@@ -67,7 +90,7 @@ export function useSubscription(
       ? new Date(subscription.trialEnd)
       : null;
 
-    const hasAccess = isActive || (isTrialing && (trialDaysRemaining ?? 0) > 0);
+    const hasAccess = data?.hasAccess ?? false;
 
     return {
       subscription,
@@ -84,7 +107,10 @@ export function useSubscription(
       periodEnd,
       trialEnd,
       hasAccess,
-      refetch
+      billingReferenceId,
+      refetch: () => {
+        void refetch();
+      }
     };
-  }, [data, isLoading, isError, refetch]);
+  }, [data, isError, isLoading, organizationId, refetch]);
 }

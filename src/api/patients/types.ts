@@ -58,6 +58,8 @@ export type RestorePatientResponse = PatientBaseResponse;
 export type PatientSortBy =
   | 'createdAt'
   | 'fullName'
+  | 'familyName'
+  | 'gender'
   | 'phone'
   | 'totalInvoiced'
   | 'totalPaid'

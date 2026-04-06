@@ -8,7 +8,7 @@ import type {
   VisitStatus
 } from '@/api/visits/types';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from '@tanstack/react-router';
+import { useNavigate, useRouter } from '@tanstack/react-router';
 import { addMinutes, format, parseISO } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -16,22 +16,13 @@ import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/use-permissions';
 import { usePaymentDialog } from '@/hooks/pages/_app/sales/payment-dialog';
 import { getApiErrorMessage } from '@/utils/common/handle-api-error';
+import {
+  isVisitPatientAttendanceToggleable,
+  mapVisitCalendarColor,
+  isVisitLate
+} from '@/utils/common/visit-status';
 
 type ApiVisit = VisitListResponse['data'][number];
-
-const ACCEPTABLE_STATUSES = [
-  'draft',
-  'scheduled',
-  'confirmed',
-  'no_show'
-] as const;
-
-const REJECTABLE_STATUSES = [
-  'draft',
-  'scheduled',
-  'confirmed',
-  'in_progress'
-] as const;
 
 export interface TodayVisit {
   id: string;
@@ -77,13 +68,22 @@ function transformApiVisitToTodayVisit(visit: ApiVisit): TodayVisit {
 }
 
 function mapVisitToCalendarEvent(visit: TodayVisit): CalendarEvent {
+  const raw = visit.raw;
+  const hasPatientArrived = Boolean(raw.patientArrivedAt);
+  const late =
+    !hasPatientArrived && isVisitLate(raw.lateByMinutes);
+
   return {
     id: visit.id,
     title: visit.patientName,
     startDate: visit.startTime.toISOString(),
     endDate: visit.endTime.toISOString(),
     patientName: visit.patientName,
-    color: 'blue',
+    color: mapVisitCalendarColor(
+      raw.status,
+      raw.lateByMinutes ?? null,
+      raw.patientArrivedAt ?? null
+    ),
     description: visit.treatment,
     user: {
       id: visit.dentistId,
@@ -96,6 +96,9 @@ function mapVisitToCalendarEvent(visit: TodayVisit): CalendarEvent {
     invoiceId: visit.invoiceId,
     invoiceStatus: visit.invoiceStatus,
     isReadOnly: visit.isReadOnly,
+    isLate: late,
+    lateByMinutes: raw.lateByMinutes ?? null,
+    patientArrivedAt: raw.patientArrivedAt ?? null,
     status: visit.status
   };
 }
@@ -105,6 +108,7 @@ export type TodayVisitsSectionHook = ReturnType<typeof useTodayVisitsSection>;
 export function useTodayVisitsSection() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const router = useRouter();
   const queryClient = useQueryClient();
   const paymentDialog = usePaymentDialog();
   const { hasPermission, dentistId } = usePermissions();
@@ -132,13 +136,7 @@ export function useTodayVisitsSection() {
     placeholderData: (previousData) => previousData
   });
 
-  const checkInVisit = api.visits.hooks.useCheckInVisit({
-    onError: (error) => {
-      toast.error(getApiErrorMessage(error));
-    }
-  });
-
-  const markVisitNoShow = api.visits.hooks.useMarkVisitNoShow({
+  const updateVisit = api.visits.hooks.useUpdateVisit({
     onError: (error) => {
       toast.error(getApiErrorMessage(error));
     }
@@ -198,6 +196,21 @@ export function useTodayVisitsSection() {
     [navigate]
   );
 
+  const handleVisitHover = useCallback(
+    (visit: TodayVisit) => {
+      if (!visit.patientId) return;
+
+      void router
+        .preloadRoute({
+          to: '/patients/$patientId',
+          params: { patientId: visit.patientId },
+          search: { tab: 'teeth-diagram', visitId: visit.id }
+        })
+        .catch(() => undefined);
+    },
+    [router]
+  );
+
   const handleViewPatient = useCallback(
     (visit: TodayVisit) => {
       if (!visit.patientId) return;
@@ -209,38 +222,31 @@ export function useTodayVisitsSection() {
     [navigate]
   );
 
-  const handleAccept = useCallback(
-    (visit: TodayVisit) => {
+  const handlePatientArrivalChange = useCallback(
+    (visit: TodayVisit, patientArrived: boolean) => {
       if (!visit.patientId || !visit.id) return;
-      if (!ACCEPTABLE_STATUSES.includes(visit.status as (typeof ACCEPTABLE_STATUSES)[number])) return;
+      if (!isVisitPatientAttendanceToggleable(visit.status)) return;
 
-      checkInVisit.mutate(
-        { visitId: visit.id, patientId: visit.patientId },
+      updateVisit.mutate(
+        {
+          visitId: visit.id,
+          patientId: visit.patientId,
+          body: {
+            patientArrivedAt: patientArrived ? new Date().toISOString() : null
+          }
+        },
         {
           onSuccess: () => {
-            toast.success(t('reservations.checkInToast.success'));
+            toast.success(
+              patientArrived
+                ? t('reservations.patientArrivalToast.arrived')
+                : t('reservations.patientArrivalToast.notArrived')
+            );
           }
         }
       );
     },
-    [t, checkInVisit]
-  );
-
-  const handleReject = useCallback(
-    (visit: TodayVisit) => {
-      if (!visit.patientId || !visit.id) return;
-      if (!REJECTABLE_STATUSES.includes(visit.status as (typeof REJECTABLE_STATUSES)[number])) return;
-
-      markVisitNoShow.mutate(
-        { visitId: visit.id, patientId: visit.patientId },
-        {
-          onSuccess: () => {
-            toast.success(t('reservations.noShowToast.success'));
-          }
-        }
-      );
-    },
-    [t, markVisitNoShow]
+    [t, updateVisit]
   );
 
   const handlePayInvoice = useCallback(
@@ -310,9 +316,9 @@ export function useTodayVisitsSection() {
     canDeleteVisit,
     canPayInvoice: canReadInvoices && canCreatePayments,
     handleVisitClick,
+    handleVisitHover,
     handleViewPatient,
-    handleAccept,
-    handleReject,
+    handlePatientArrivalChange,
     handlePayInvoice,
     handleDeleteVisit,
     deleteVisitDialog: {

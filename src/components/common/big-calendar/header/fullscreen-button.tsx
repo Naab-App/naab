@@ -1,13 +1,16 @@
 import { ArrowsInSimpleIcon, ArrowsOutSimpleIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import { useCalendarContext } from '@/components/common/big-calendar/calendar-context';
 import { IconButton } from '@/components/ui/icon-button';
 import { cn } from '@/utils/common/cn';
 
-export function FullScreenButton() {
+export interface FullScreenButtonProps {
+  isFullScreen?: boolean;
+  onFullScreenToggle?: () => void;
+}
+
+export function FullScreenButton(props: FullScreenButtonProps) {
   const { t } = useTranslation();
-  const calendar = useCalendarContext();
-  const tooltipText = calendar.isFullScreen
+  const tooltipText = props.isFullScreen
     ? t('common.tooltips.exitFullscreen')
     : t('common.tooltips.enterFullscreen');
 
@@ -16,7 +19,7 @@ export function FullScreenButton() {
       variant="outline"
       size="equal"
       icon={
-        calendar.isFullScreen ? (
+        props.isFullScreen ? (
           <ArrowsInSimpleIcon className="size-5 text-secondary-foreground" />
         ) : (
           <ArrowsOutSimpleIcon className="size-5 text-text-secondary" />
@@ -25,10 +28,10 @@ export function FullScreenButton() {
       tooltip={tooltipText}
       className={cn(
         'size-10',
-        calendar.isFullScreen &&
+        props.isFullScreen &&
           'bg-primary/10 hover:bg-primary/15 border-primary/20'
       )}
-      onClick={calendar.onFullScreenToggle}
+      onClick={props.onFullScreenToggle}
     />
   );
 }

@@ -16,13 +16,17 @@ export function PrescriptionsTable(props: PrescriptionsTableProps) {
     <>
       <DataTablePage
         tableId="prescription-templates"
+        savedFiltersFeature="prescription-templates"
         columns={props.prescriptionTemplates.columns}
         data={props.prescriptionTemplates.data}
         isLoading={props.prescriptionTemplates.isLoading}
         isFetching={props.prescriptionTemplates.isFetching}
+        tabs={props.prescriptionTemplates.tabs}
         action={props.prescriptionTemplates.action}
         rowActions={props.prescriptionTemplates.rowActions}
         labels={props.prescriptionTemplates.labels}
+        tabFilter={props.prescriptionTemplates.tabFilter}
+        onTabFilterChange={props.prescriptionTemplates.handleTabFilterChange}
         onSearchChange={props.prescriptionTemplates.onSearchChange}
         onRowHover={props.prescriptionTemplates.handleRowHover}
         highlightedRowId={props.highlightedRowId}
@@ -32,6 +36,7 @@ export function PrescriptionsTable(props: PrescriptionsTableProps) {
         columnSortMapping={props.serverSort.columnSortMapping}
         onSortingChange={props.serverSort.onSortingChange}
         serverSideSearch
+        serverSideTabs
       />
       <AddPrescriptionTemplateDialog
         isOpen={props.prescriptionTemplates.addDialog.isOpen}

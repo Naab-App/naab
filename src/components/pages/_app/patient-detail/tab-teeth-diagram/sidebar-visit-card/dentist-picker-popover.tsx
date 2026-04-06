@@ -19,6 +19,8 @@ interface DentistPickerPopoverProps {
   onOpenChange: (open: boolean) => void;
   onSelect: (dentistId: string) => void;
   t: TFunction;
+  /** Merged onto the trigger (e.g. visit card chip shell). */
+  triggerClassName?: string;
 }
 
 export function DentistPickerPopover(props: DentistPickerPopoverProps) {
@@ -30,7 +32,10 @@ export function DentistPickerPopover(props: DentistPickerPopoverProps) {
           aria-label={
             props.currentDentist?.user.name ?? props.t('common.unknownDoctor')
           }
-          className="flex h-11 w-full min-w-0 items-center justify-start gap-2 overflow-hidden rounded-lg py-1 ps-1 pe-2 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 hover:bg-secondary cursor-pointer"
+          className={cn(
+            'flex w-full min-w-0 cursor-pointer items-center gap-1 overflow-hidden border-0 shadow-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/35 hover:bg-foreground/[0.04]',
+            props.triggerClassName ?? 'rounded-md bg-transparent py-0'
+          )}
           onClick={(event) => event.stopPropagation()}
         >
           {props.currentDentist ? (
@@ -38,34 +43,27 @@ export function DentistPickerPopover(props: DentistPickerPopoverProps) {
               name={props.currentDentist.user.name}
               imageUrl={props.currentDentist.user.image}
               size="sm"
-              className="size-9 shrink-0"
+              className="size-4 shrink-0 sm:size-4"
+              fallbackClassName="bg-visit-card-doctor-avatar text-[0.5rem] leading-none text-text-primary"
             />
           ) : (
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-background-surface">
+            <span className="flex size-4 shrink-0 items-center justify-center rounded-full bg-visit-card-doctor-avatar sm:size-4">
               <UserIcon
-                size={18}
+                size={12}
                 weight="duotone"
-                className="text-text-tertiary"
+                className="text-text-primary"
                 aria-hidden="true"
               />
             </span>
           )}
-          <div className="min-w-0 flex-1 overflow-hidden">
-            <TruncateText
-              as="p"
-              className="max-w-full text-sm font-medium text-text-primary"
-            >
-              {props.currentDentist?.user.name ??
-                props.visit.dentistName ??
-                props.t('common.unknownDoctor')}
-            </TruncateText>
-            <TruncateText
-              as="p"
-              className="max-w-full text-xs text-text-tertiary"
-            >
-              {props.t('common.dentist')}
-            </TruncateText>
-          </div>
+          <TruncateText
+            as="p"
+            className="min-w-0 flex-1 text-start text-sm leading-4 font-medium text-text-primary"
+          >
+            {props.currentDentist?.user.name ??
+              props.visit.dentistName ??
+              props.t('common.unknownDoctor')}
+          </TruncateText>
         </button>
       </PopoverTrigger>
       <PopoverContent
@@ -93,7 +91,7 @@ export function DentistPickerPopover(props: DentistPickerPopoverProps) {
                 imageUrl={dentist.user.image}
                 size="sm"
               />
-              <TruncateText className="min-w-0 max-w-full text-sm font-medium text-text-primary">
+              <TruncateText className="min-w-0 text-sm font-medium text-text-primary">
                 {dentist.user.name}
               </TruncateText>
               {dentist.id === props.visit.dentistId && (

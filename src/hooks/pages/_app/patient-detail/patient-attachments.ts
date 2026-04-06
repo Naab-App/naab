@@ -59,7 +59,7 @@ export function usePatientAttachments(options: UsePatientAttachmentsOptions) {
   );
 
   const attachmentsQuery =
-    api.patientAttachments.hooks.useGetPatientAttachments(
+    api.patientAttachments.hooks.useInfinitePatientAttachments(
       { patientId: patientId ?? '' },
       { enabled: !!patientId && isEnabled }
     );
@@ -68,7 +68,7 @@ export function usePatientAttachments(options: UsePatientAttachmentsOptions) {
     api.patientAttachments.hooks.useDeletePatientAttachment();
 
   const attachments = useMemo(() => {
-    return attachmentsQuery.data?.data ?? [];
+    return attachmentsQuery.data?.pages.flatMap((page) => page.data) ?? [];
   }, [attachmentsQuery.data]);
 
   const typeLabels: Record<AttachmentType, string> = {
@@ -141,7 +141,10 @@ export function usePatientAttachments(options: UsePatientAttachmentsOptions) {
   return {
     attachments: mappedAttachments,
     isUploading: false,
-    isLoading: attachmentsQuery.isLoading,
+    isLoading: attachmentsQuery.isPending,
+    fetchNextAttachmentsPage: attachmentsQuery.fetchNextPage,
+    hasNextAttachmentsPage: attachmentsQuery.hasNextPage ?? false,
+    isFetchingNextAttachmentsPage: attachmentsQuery.isFetchingNextPage,
     isDeleteDialogOpen: !!pendingDeleteId,
     pendingDeleteName,
     isDeleting: deleteAttachmentMutation.isPending,

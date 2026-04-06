@@ -2,11 +2,13 @@ import * as React from 'react';
 import {
   formatDateInput,
   formatTimeInput,
+  type FlexibleParseResult,
   parseDateInput,
   parseFlexibleDate,
   parseFlexibleTime,
   parseTimeInput
 } from '@/schemas/common/date-time-picker';
+import { withLatinNumeralsIfArabic } from '@/utils/common/date-format';
 
 type DateTimePickerMode = 'date' | 'time' | 'datetime';
 
@@ -303,37 +305,44 @@ export function useDateTimePicker(options: UseDateTimePickerOptions) {
   }, []);
 
   const handleFlexibleDateInput = React.useCallback(
-    (input: string): boolean => {
+    (input: string): FlexibleParseResult => {
       const parsed = parseFlexibleDate(input, currentMonth);
       if (parsed) {
+        const changed =
+          !selectedDate ||
+          selectedDate.getFullYear() !== parsed.getFullYear() ||
+          selectedDate.getMonth() !== parsed.getMonth() ||
+          selectedDate.getDate() !== parsed.getDate();
         setSelectedDate(parsed);
         setCurrentMonth(new Date(parsed.getFullYear(), parsed.getMonth()));
         setDateInputError(false);
 
-        return true;
+        return { ok: true, changed };
       }
       setDateInputError(true);
 
-      return false;
+      return { ok: false };
     },
-    [currentMonth]
+    [currentMonth, selectedDate]
   );
 
   const handleFlexibleTimeInput = React.useCallback(
-    (input: string): boolean => {
+    (input: string): FlexibleParseResult => {
       const parsed = parseFlexibleTime(input);
       if (parsed) {
+        const changed =
+          parsed.hours !== hours || parsed.minutes !== minutes;
         setHours(parsed.hours);
         setMinutes(parsed.minutes);
         setTimeInputError(false);
 
-        return true;
+        return { ok: true, changed };
       }
       setTimeInputError(true);
 
-      return false;
+      return { ok: false };
     },
-    []
+    [hours, minutes]
   );
 
   const handleDurationSelect = React.useCallback((durationMinutes: number) => {
@@ -352,37 +361,46 @@ export function useDateTimePicker(options: UseDateTimePickerOptions) {
     return selectedDuration % 60;
   }, [selectedDuration]);
 
-  const handleDurationInput = React.useCallback((input: string): boolean => {
-    const trimmed = input.trim();
-    const colonMatch = trimmed.match(/^(\d{1,2}):(\d{1,2})$/);
-    if (colonMatch) {
-      const h = parseInt(colonMatch[1], 10);
-      const m = parseInt(colonMatch[2], 10);
-      if (h >= 0 && h <= 23 && m >= 0 && m <= 59) {
-        setSelectedDuration(h * 60 + m);
+  const handleDurationInput = React.useCallback(
+    (input: string): FlexibleParseResult => {
+      const trimmed = input.trim();
+      const colonMatch = trimmed.match(/^(\d{1,2}):(\d{1,2})$/);
+      if (colonMatch) {
+        const h = parseInt(colonMatch[1], 10);
+        const m = parseInt(colonMatch[2], 10);
+        if (h >= 0 && h <= 23 && m >= 0 && m <= 59) {
+          const next = h * 60 + m;
+          const changed = selectedDuration !== next;
+          setSelectedDuration(next);
 
-        return true;
+          return { ok: true, changed };
+        }
       }
-    }
-    const hoursOnlyMatch = trimmed.match(/^(\d{1,2})$/);
-    if (hoursOnlyMatch) {
-      const h = parseInt(hoursOnlyMatch[1], 10);
-      if (h >= 0 && h <= 23) {
-        setSelectedDuration(h * 60);
+      const hoursOnlyMatch = trimmed.match(/^(\d{1,2})$/);
+      if (hoursOnlyMatch) {
+        const h = parseInt(hoursOnlyMatch[1], 10);
+        if (h >= 0 && h <= 23) {
+          const next = h * 60;
+          const changed = selectedDuration !== next;
+          setSelectedDuration(next);
 
-        return true;
+          return { ok: true, changed };
+        }
       }
-    }
 
-    return false;
-  }, []);
+      return { ok: false };
+    },
+    [selectedDuration]
+  );
 
   const hourAngle = ((hours % 12) / 12) * 360;
   const minuteAngle = (minutes / 60) * 360;
 
-  const monthName = currentMonth.toLocaleString(options.locale ?? 'en-US', {
+  const pickerLocale = options.locale ?? 'en-US';
+  const monthName = currentMonth.toLocaleString(pickerLocale, {
     month: 'long',
-    year: 'numeric'
+    year: 'numeric',
+    ...withLatinNumeralsIfArabic(pickerLocale)
   });
   const daysInMonth = getDaysInMonth(currentMonth);
   const firstDay = getFirstDayOfMonth(currentMonth);

@@ -4,6 +4,7 @@ import { queryClient } from '@/integrations/tanstack-query/root-provider';
 import { ApiError } from '@/lib/errors/api-error';
 import { getRouterInstance } from '@/lib/router';
 import { clearQueryCacheExceptAuth } from '@/utils/common/clear-query-cache-except-auth';
+import { invalidateClinicSwitchRoutes } from '@/utils/common/invalidate-clinic-switch-routes';
 
 const INVALID_ACTIVE_ORGANIZATION_CODES = new Set([
   'NO_ACTIVE_ORGANIZATION',
@@ -103,7 +104,10 @@ export async function recoverInvalidActiveOrganization(): Promise<void> {
       setCachedActiveOrganizationId(null);
     }
 
-    getRouterInstance()?.clearCache();
+    const router = getRouterInstance();
+    if (router) {
+      await invalidateClinicSwitchRoutes(router);
+    }
   })().finally(() => {
     invalidActiveOrganizationRecoveryPromise = null;
   });

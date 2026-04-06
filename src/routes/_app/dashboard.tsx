@@ -1,10 +1,7 @@
-import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
-import { loader } from '@/utils/pages/_app/dashboard';
+import { createFileRoute, redirect } from '@tanstack/react-router';
 
 export const Route = createFileRoute('/_app/dashboard')({
-  loader,
-  component: lazyRouteComponent(
-    () => import('@/pages/_app/dashboard'),
-    'DashboardPage'
-  )
+  beforeLoad: () => {
+    throw redirect({ to: '/', replace: true });
+  }
 });

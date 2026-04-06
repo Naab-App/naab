@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from 'motion/react';
+import { FloatingListSlabLayer } from '@/components/ui/floating-list-slab';
 import { ToothPopoverTreatmentRow } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/tooth-popover-treatment-row';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
@@ -37,36 +37,12 @@ export function ToothPopoverContent(props: ToothPopoverContentProps) {
           onMouseLeave={toothPopoverContent.clearHighlight}
           className="relative flex-1 min-h-0 overflow-auto overscroll-contain hide-scrollbar py-1.5 px-1.5"
         >
-          <AnimatePresence>
-            {toothPopoverContent.highlightRect &&
-              !toothPopoverContent.isLocked &&
-              isAbove('2xl') && (
-                <motion.div
-                  key="popover-highlight"
-                  className="pointer-events-none absolute z-0 rounded-lg bg-error/10"
-                  initial={false}
-                  animate={{
-                    x: toothPopoverContent.highlightRect.left,
-                    y: toothPopoverContent.highlightRect.top,
-                    width: toothPopoverContent.highlightRect.width,
-                    height: toothPopoverContent.highlightRect.height,
-                    opacity: 1
-                  }}
-                  exit={{ opacity: 0 }}
-                  transition={{
-                    type: 'spring',
-                    stiffness: 400,
-                    damping: 25,
-                    mass: 1,
-                    opacity: { duration: 0.15 }
-                  }}
-                  style={{
-                    top: 0,
-                    left: 0
-                  }}
-                />
-              )}
-          </AnimatePresence>
+          <FloatingListSlabLayer
+            motionKey="popover-highlight"
+            roundedClassName="rounded-lg"
+            show={!toothPopoverContent.isLocked && isAbove('2xl')}
+            slab={toothPopoverContent.slab}
+          />
           {toothPopoverContent.addedTreatments.map((treatment) => (
             <ToothPopoverTreatmentRow
               key={treatment.toothTreatmentId}

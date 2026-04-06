@@ -38,11 +38,8 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
               color: color.value,
               label: color.label,
               isSelected:
-                settings.formState.primaryColor.toLowerCase() ===
-                  color.value.toLowerCase() &&
-                (!colorPickerSection.isOpen ||
-                  colorPickerSection.activeAnchorKey === null ||
-                  colorPickerSection.activeAnchorKey === 'add-new'),
+                colorPickerSection.localColor.toLowerCase() ===
+                  color.value.toLowerCase(),
               onClick: (event) => {
                 colorPickerSection.handlePresetColorClick(color.value, event);
               }
@@ -54,12 +51,8 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
             key={customColor.anchorKey}
             customColor={customColor}
             isSelected={
-              settings.formState.primaryColor.toLowerCase() ===
-                customColor.color.toLowerCase() &&
-              (!colorPickerSection.isOpen ||
-                colorPickerSection.activeAnchorKey === null ||
-                colorPickerSection.activeAnchorKey === 'add-new' ||
-                colorPickerSection.activeAnchorKey === customColor.anchorKey)
+              colorPickerSection.localColor.toLowerCase() ===
+                customColor.color.toLowerCase()
             }
             colorPickerSection={colorPickerSection}
           />

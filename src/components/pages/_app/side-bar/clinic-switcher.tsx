@@ -1,8 +1,13 @@
 import { BuildingsIcon, CaretUpDownIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'motion/react';
+import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Tooltip, TooltipPopup, TooltipTrigger } from '@/components/ui/tooltip';
+import { useDirection } from '@/hooks/common/use-direction';
+import { useMouseImmediatePress } from '@/hooks/common/use-mouse-immediate-press';
 import type { ClinicSwitcherHook } from '@/hooks/pages/_app/side-bar';
 import type { SidebarHook } from '@/hooks/pages/_app/sidebar';
 import { cn } from '@/utils/common/cn';
@@ -13,10 +18,22 @@ interface ClinicSwitcherProps {
 }
 
 export function ClinicSwitcher(props: ClinicSwitcherProps) {
-  return (
+  const { t } = useTranslation();
+  const direction = useDirection();
+  const tooltipSide = direction === 'rtl' ? 'left' : 'right';
+  const { bindPress } = useMouseImmediatePress();
+  const switchClinicPress = useMemo(
+    () => bindPress(() => props.clinicSwitcher.handleSwitchClinic()),
+    [bindPress, props.clinicSwitcher.handleSwitchClinic]
+  );
+
+  const switcherButton = (
     <button
       type="button"
-      onClick={props.clinicSwitcher.handleSwitchClinic}
+      onPointerDown={switchClinicPress.onPointerDown}
+      onPointerUp={switchClinicPress.onPointerUp}
+      onPointerCancel={switchClinicPress.onPointerCancel}
+      onClick={switchClinicPress.onClick}
       onPointerEnter={props.clinicSwitcher.handlePrefetchSelectClinic}
       onFocusCapture={props.clinicSwitcher.handlePrefetchSelectClinic}
       className="flex justify-start items-center gap-x-3 border-t bg-background-base py-3 px-[13px] overflow-hidden transition-[background-color] duration-300 mt-auto hover:bg-background-surface cursor-pointer"
@@ -115,5 +132,18 @@ export function ClinicSwitcher(props: ClinicSwitcherProps) {
         )}
       </AnimatePresence>
     </button>
+  );
+
+  return (
+    <Tooltip disabled={props.sidebar.isOpen}>
+      <TooltipTrigger className="w-full" render={switcherButton} />
+      <TooltipPopup
+        side={tooltipSide}
+        sideOffset={8}
+        className="max-w-xs whitespace-normal"
+      >
+        {t('switchClinic.modal.switchButton')}
+      </TooltipPopup>
+    </Tooltip>
   );
 }

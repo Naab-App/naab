@@ -16,6 +16,7 @@ import type { DataTableHook } from '@/hooks/common/data-table';
 import type { UseAdvancedFiltersReturn } from '@/hooks/common/use-advanced-filters';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import type { UseColumnSettingsReturn } from '@/hooks/common/use-column-settings';
+import { useMouseImmediatePress } from '@/hooks/common/use-mouse-immediate-press';
 import { useDataTablePageStore } from '@/stores/data-table-page';
 import { cn } from '@/utils/common/cn';
 
@@ -31,6 +32,7 @@ interface DataTableActionBarProps<TData> {
   advancedFilters?: UseAdvancedFiltersReturn;
   hideEntries?: boolean;
   isLoading?: boolean;
+  isFetching?: boolean;
   mobileSearchMode?: 'drawer' | 'inline';
   alwaysVisibleSearch?: boolean;
 }
@@ -156,6 +158,7 @@ export function DataTableActionBar<TData>(
 
   useEffect(() => {
     if (!isMobile || (!isSearchOpen && !isSearchDrawerOpen)) return;
+    if (isMobileDrawerSearch && isSearchDrawerOpen) return;
 
     const animationFrameId = window.requestAnimationFrame(() => {
       inputRef.current?.focus();
@@ -164,7 +167,12 @@ export function DataTableActionBar<TData>(
     return () => {
       window.cancelAnimationFrame(animationFrameId);
     };
-  }, [isMobile, isSearchDrawerOpen, isSearchOpen]);
+  }, [
+    isMobile,
+    isMobileDrawerSearch,
+    isSearchDrawerOpen,
+    isSearchOpen,
+  ]);
 
   const shouldShowInlineSearchInput =
     props.alwaysVisibleSearch ||
@@ -173,6 +181,10 @@ export function DataTableActionBar<TData>(
   const handleSearchButtonClick = isMobileDrawerSearch
     ? handleOpenSearchDrawer
     : handleToggleSearch;
+  const mouseImmediatePress = useMouseImmediatePress();
+  const searchOpenPress = mouseImmediatePress.bindPress((_event) =>
+    handleSearchButtonClick()
+  );
 
   return (
     <>
@@ -184,12 +196,13 @@ export function DataTableActionBar<TData>(
               entriesKey={entriesKey}
               entriesIcon={props.entriesIcon}
               isLoading={props.isLoading}
+              isFetching={props.isFetching}
             />
           )}
           <div
             className={cn(
               'flex items-center gap-2 md:gap-3',
-              props.hideEntries && 'flex-1'
+              props.hideEntries && 'min-w-0 flex-1'
             )}
           >
             {shouldShowInlineSearchInput ? (
@@ -209,7 +222,7 @@ export function DataTableActionBar<TData>(
                 className={cn(
                   'min-w-0',
                   !props.alwaysVisibleSearch && !isMobile && !props.hideEntries
-                    ? 'basis-50 shrink max-w-2xl'
+                    ? 'w-64 shrink-0'
                     : 'flex-1'
                 )}
               />
@@ -221,7 +234,10 @@ export function DataTableActionBar<TData>(
                 icon={MagnifyingGlassIcon}
                 iconProps={{ weight: 'regular', className: 'size-4.5' }}
                 tooltip={t('common.dataTable.search')}
-                onClick={handleSearchButtonClick}
+                onPointerDown={searchOpenPress.onPointerDown}
+                onPointerUp={searchOpenPress.onPointerUp}
+                onPointerCancel={searchOpenPress.onPointerCancel}
+                onClick={searchOpenPress.onClick}
               />
             )}
             {props.customFilter}

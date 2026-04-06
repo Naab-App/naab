@@ -4,4 +4,4 @@
  */
 
 /** When false, patient availableBalance is hidden and not updated on treatment add/remove. */
-export const BALANCE_SYSTEM_ENABLED = false;
+export const BALANCE_SYSTEM_ENABLED = true;

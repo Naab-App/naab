@@ -75,7 +75,11 @@ function FloatingList(props: FloatingListProps) {
         e.currentTarget.scrollTop += e.deltaY;
       }}
       className="hide-scrollbar fixed z-50 min-w-56 max-h-64 overflow-y-auto overscroll-contain rounded-lg border border-border-default bg-background-base p-1.5 shadow-lg"
-      style={{ top: props.position.top, left: props.position.left }}
+      style={{
+        top: props.position.top,
+        left: props.position.left,
+        pointerEvents: 'auto'
+      }}
     >
       {props.header}
       {props.items.length > 0 ? (

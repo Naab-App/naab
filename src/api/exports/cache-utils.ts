@@ -32,6 +32,8 @@ export interface CancelExportOptimisticContext {
   previousLists: ExportListSnapshot[];
 }
 
+type ExportCachePatch = Partial<Omit<ExportJobResponse, 'id'>>;
+
 function extractListParams(
   queryKey: readonly unknown[]
 ): GetExportJobsQueryParams | undefined {
@@ -99,6 +101,142 @@ function restoreListSnapshots(
 ): void {
   for (const [queryKey, snapshot] of previousLists) {
     queryClient.setQueryData(queryKey, snapshot);
+  }
+}
+
+function isConstrainedList(params?: GetExportJobsQueryParams): boolean {
+  return Boolean(params?.search || params?.filter) || (params?.page ?? 1) > 1;
+}
+
+function syncExportInList(
+  list: ExportJobListResponse,
+  exportJob: ExportJobResponse,
+  params?: GetExportJobsQueryParams
+): ExportJobListResponse {
+  const existingIndex = list.data.findIndex((item) => item.id === exportJob.id);
+  const constrainedList = isConstrainedList(params);
+
+  if (existingIndex < 0) {
+    if (constrainedList || !shouldIncludeExportInList(exportJob, params)) {
+      return list;
+    }
+
+    return buildListSnapshot(
+      list,
+      dedupeById([exportJob, ...list.data]),
+      list.meta.total + 1
+    );
+  }
+
+  if (constrainedList) {
+    return {
+      ...list,
+      data: list.data.map((item) =>
+        item.id === exportJob.id ? exportJob : item
+      )
+    };
+  }
+
+  if (!shouldIncludeExportInList(exportJob, params)) {
+    return buildListSnapshot(
+      list,
+      list.data.filter((item) => item.id !== exportJob.id),
+      Math.max(0, list.meta.total - 1)
+    );
+  }
+
+  return {
+    ...list,
+    data: list.data.map((item) => (item.id === exportJob.id ? exportJob : item))
+  };
+}
+
+function patchExportInList(
+  list: ExportJobListResponse,
+  exportId: string,
+  patch: ExportCachePatch,
+  params?: GetExportJobsQueryParams
+): ExportJobListResponse {
+  const currentExport = list.data.find((item) => item.id === exportId);
+  if (!currentExport) {
+    return list;
+  }
+
+  const nextExport = { ...currentExport, ...patch };
+  const constrainedList = isConstrainedList(params);
+
+  if (constrainedList) {
+    return {
+      ...list,
+      data: list.data.map((item) => (item.id === exportId ? nextExport : item))
+    };
+  }
+
+  if (!shouldIncludeExportInList(nextExport, params)) {
+    return buildListSnapshot(
+      list,
+      list.data.filter((item) => item.id !== exportId),
+      Math.max(0, list.meta.total - 1)
+    );
+  }
+
+  return {
+    ...list,
+    data: list.data.map((item) => (item.id === exportId ? nextExport : item))
+  };
+}
+
+export function patchExportInCache(
+  queryClient: QueryClient,
+  exportId: string,
+  patch: ExportCachePatch
+): void {
+  const previousDetail = queryClient.getQueryData<ExportJobResponse>(
+    keys.detail(exportId)
+  );
+
+  if (previousDetail) {
+    queryClient.setQueryData<ExportJobResponse>(keys.detail(exportId), {
+      ...previousDetail,
+      ...patch
+    });
+  }
+
+  const listQueries = queryClient.getQueriesData<ExportJobListResponse>({
+    queryKey: keys.lists()
+  });
+
+  for (const [queryKey, list] of listQueries) {
+    if (!list) {
+      continue;
+    }
+
+    queryClient.setQueryData<ExportJobListResponse>(
+      queryKey,
+      patchExportInList(list, exportId, patch, extractListParams(queryKey))
+    );
+  }
+}
+
+export function syncExportInCache(
+  queryClient: QueryClient,
+  exportJob: ExportJobResponse
+): void {
+  queryClient.setQueryData(keys.detail(exportJob.id), exportJob);
+
+  const listQueries = queryClient.getQueriesData<ExportJobListResponse>({
+    queryKey: keys.lists()
+  });
+
+  for (const [queryKey, list] of listQueries) {
+    if (!list) {
+      continue;
+    }
+
+    queryClient.setQueryData<ExportJobListResponse>(
+      queryKey,
+      syncExportInList(list, exportJob, extractListParams(queryKey))
+    );
   }
 }
 
@@ -294,18 +432,5 @@ export function onSuccessCancelExport(
   queryClient: QueryClient,
   exportJob: ExportJobResponse
 ): void {
-  queryClient.setQueryData(keys.detail(exportJob.id), exportJob);
-  queryClient.setQueriesData<ExportJobListResponse>(
-    { queryKey: keys.lists() },
-    (old) => {
-      if (!old) return old;
-
-      return {
-        ...old,
-        data: old.data.map((item) =>
-          item.id === exportJob.id ? exportJob : item
-        )
-      };
-    }
-  );
+  syncExportInCache(queryClient, exportJob);
 }

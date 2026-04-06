@@ -133,6 +133,8 @@ export function CommandPaletteLayout(props: CommandPaletteLayoutProps) {
   const isOpen = useDialogsStore((state) => state.isOpen('commandPalette'));
   const closeFn = useDialogsStore((state) => state.close);
   const contentRef = useRef<HTMLDivElement | null>(null);
+  const allowBackdropCloseRef = useRef(true);
+  const prevIsOpenForBackdropRef = useRef(false);
   const wasOpenRef = useRef(false);
   const baselineHeightRef = useRef<number | null>(null);
   const hasBaselineForSessionRef = useRef(false);
@@ -287,17 +289,34 @@ export function CommandPaletteLayout(props: CommandPaletteLayoutProps) {
   }, []);
 
   useEffect(() => {
-    if (!isOpen) return;
-    const handlePointerDown = (event: PointerEvent) => {
-      if (!contentRef.current) return;
-      if (!contentRef.current.contains(event.target as Node)) {
-        close();
+    if (!isOpen) {
+      return;
+    }
+    let detached = false;
+    let handlePointerDown: ((event: PointerEvent) => void) | undefined;
+
+    queueMicrotask(() => {
+      if (detached) {
+        return;
       }
-    };
-    document.addEventListener('pointerdown', handlePointerDown);
+
+      handlePointerDown = (event: PointerEvent) => {
+        if (!contentRef.current) {
+          return;
+        }
+        if (!contentRef.current.contains(event.target as Node)) {
+          close();
+        }
+      };
+
+      document.addEventListener('pointerdown', handlePointerDown);
+    });
 
     return () => {
-      document.removeEventListener('pointerdown', handlePointerDown);
+      detached = true;
+      if (handlePointerDown) {
+        document.removeEventListener('pointerdown', handlePointerDown);
+      }
     };
   }, [isOpen, close]);
 
@@ -311,6 +330,16 @@ export function CommandPaletteLayout(props: CommandPaletteLayoutProps) {
 
     return () => clearTimeout(id);
   }, [isOpen]);
+
+  if (!isOpen) {
+    allowBackdropCloseRef.current = true;
+  } else if (isOpen && !prevIsOpenForBackdropRef.current) {
+    allowBackdropCloseRef.current = false;
+    queueMicrotask(() => {
+      allowBackdropCloseRef.current = true;
+    });
+  }
+  prevIsOpenForBackdropRef.current = isOpen;
 
   const overlay = paletteReducedMotion
     ? REDUCED_OVERLAY_ANIMATION
@@ -355,7 +384,12 @@ export function CommandPaletteLayout(props: CommandPaletteLayoutProps) {
         <div className="fixed inset-0 z-50 pointer-events-none">
           <motion.div
             className={overlayClassName}
-            onClick={close}
+            onClick={() => {
+              if (!allowBackdropCloseRef.current) {
+                return;
+              }
+              close();
+            }}
             initial={overlay.initial}
             animate={overlay.animate}
             exit={overlay.exit}

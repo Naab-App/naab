@@ -327,68 +327,231 @@ export interface OverlapPosition {
   totalColumns: number;
 }
 
-export function calculateOverlapPositions(
-  events: CalendarEventTimeLikeWithId[]
-): Map<CalendarEvent['id'], OverlapPosition> {
+export interface ForcedOverlapLane {
+  eventId: CalendarEvent['id'];
+  laneIndex: number;
+}
+
+export interface OverlapCluster {
+  eventIds: CalendarEvent['id'][];
+  totalColumns: number;
+}
+
+export interface CalculateOverlapLayoutOptions {
+  orderOverrides?: ReadonlyMap<CalendarEvent['id'], number>;
+  forcedLane?: ForcedOverlapLane | null;
+}
+
+export interface OverlapLayoutResult {
+  positions: Map<CalendarEvent['id'], OverlapPosition>;
+  clustersByEventId: Map<CalendarEvent['id'], OverlapCluster>;
+}
+
+interface OverlapLayoutEntry {
+  event: CalendarEventTimeLikeWithId;
+  index: number;
+  start: Date;
+  end: Date;
+}
+
+function doEntriesOverlap(a: OverlapLayoutEntry, b: OverlapLayoutEntry) {
+  return doTimesOverlap(a.start, a.end, b.start, b.end);
+}
+
+function compareEntriesByLayoutPriority(
+  a: OverlapLayoutEntry,
+  b: OverlapLayoutEntry,
+  orderOverrides?: ReadonlyMap<CalendarEvent['id'], number>
+) {
+  const aOverride = orderOverrides?.get(a.event.id);
+  const bOverride = orderOverrides?.get(b.event.id);
+
+  if (aOverride !== undefined && bOverride !== undefined) {
+    if (aOverride !== bOverride) {
+      return aOverride - bOverride;
+    }
+  } else if (aOverride !== undefined || bOverride !== undefined) {
+    return aOverride !== undefined ? -1 : 1;
+  }
+
+  return a.index - b.index;
+}
+
+export function calculateOverlapLayout(
+  events: CalendarEventTimeLikeWithId[],
+  options: CalculateOverlapLayoutOptions = {}
+): OverlapLayoutResult {
   if (events.length === 0) {
-    return new Map();
+    return {
+      positions: new Map(),
+      clustersByEventId: new Map()
+    };
   }
 
-  const sortedEvents = [...events].sort(compareEventStartAscending);
+  const entries = events.map((event, index) => {
+    const { start, end } = parseEventDateRange(event);
 
-  const eventColumns = new Map<CalendarEvent['id'], number>();
+    return {
+      event,
+      index,
+      start,
+      end
+    };
+  });
+  const entryById = new Map(
+    entries.map((entry) => [entry.event.id, entry] as const)
+  );
+  const forcedEntry =
+    options.forcedLane !== null && options.forcedLane !== undefined
+      ? entryById.get(options.forcedLane.eventId) ?? null
+      : null;
+  const orderedEntries = entries
+    .filter((entry) => entry.event.id !== forcedEntry?.event.id)
+    .sort((a, b) =>
+      compareEntriesByLayoutPriority(a, b, options.orderOverrides)
+    );
 
-  const columnEndTimes: Date[] = [];
+  const positions = new Map<CalendarEvent['id'], OverlapPosition>();
+  const laneEntries: OverlapLayoutEntry[][] = [];
 
-  for (const event of sortedEvents) {
-    const { start: eventStart, end: eventEnd } = parseEventDateRange(event);
+  const assignEntryToLane = (
+    entry: OverlapLayoutEntry,
+    preferredLaneIndex?: number
+  ) => {
+    if (preferredLaneIndex !== undefined) {
+      while (laneEntries.length <= preferredLaneIndex) {
+        laneEntries.push([]);
+      }
+      laneEntries[preferredLaneIndex].push(entry);
+      positions.set(entry.event.id, {
+        column: preferredLaneIndex,
+        totalColumns: 1
+      });
 
-    let assignedColumn = -1;
-    for (let col = 0; col < columnEndTimes.length; col++) {
-      if (columnEndTimes[col] <= eventStart) {
-        assignedColumn = col;
-        break;
+      return;
+    }
+
+    let laneIndex = 0;
+    while (true) {
+      const lane = laneEntries[laneIndex];
+      const conflicts =
+        lane?.some((assignedEntry) => doEntriesOverlap(assignedEntry, entry)) ??
+        false;
+      if (!conflicts) {
+        if (!lane) {
+          laneEntries[laneIndex] = [entry];
+        } else {
+          lane.push(entry);
+        }
+        positions.set(entry.event.id, {
+          column: laneIndex,
+          totalColumns: 1
+        });
+
+        return;
+      }
+
+      laneIndex += 1;
+    }
+  };
+
+  if (forcedEntry && options.forcedLane) {
+    assignEntryToLane(
+      forcedEntry,
+      Math.max(0, Math.floor(options.forcedLane.laneIndex))
+    );
+  }
+
+  orderedEntries.forEach((entry) => assignEntryToLane(entry));
+
+  const clustersByEventId = new Map<CalendarEvent['id'], OverlapCluster>();
+  const visited = new Set<CalendarEvent['id']>();
+
+  for (const entry of entries) {
+    if (visited.has(entry.event.id)) {
+      continue;
+    }
+
+    const stack = [entry];
+    const clusterEntries: OverlapLayoutEntry[] = [];
+    visited.add(entry.event.id);
+
+    while (stack.length > 0) {
+      const current = stack.pop();
+      if (!current) {
+        continue;
+      }
+      clusterEntries.push(current);
+
+      for (const candidate of entries) {
+        if (visited.has(candidate.event.id)) {
+          continue;
+        }
+        if (!doEntriesOverlap(current, candidate)) {
+          continue;
+        }
+        visited.add(candidate.event.id);
+        stack.push(candidate);
       }
     }
 
-    if (assignedColumn === -1) {
-      assignedColumn = columnEndTimes.length;
-      columnEndTimes.push(eventEnd);
-    } else {
-      columnEndTimes[assignedColumn] = eventEnd;
-    }
+    const totalColumns =
+      clusterEntries.reduce((max, clusterEntry) => {
+        return Math.max(max, positions.get(clusterEntry.event.id)?.column ?? 0);
+      }, 0) + 1;
+    const cluster: OverlapCluster = {
+      eventIds: clusterEntries.map((clusterEntry) => clusterEntry.event.id),
+      totalColumns
+    };
 
-    eventColumns.set(event.id, assignedColumn);
-  }
-
-  const result = new Map<CalendarEvent['id'], OverlapPosition>();
-
-  for (const event of sortedEvents) {
-    const { start: eventStart, end: eventEnd } = parseEventDateRange(event);
-
-    const overlappingEvents = sortedEvents.filter((other) => {
-      if (other.id === event.id) {
-        return true;
+    clusterEntries.forEach((clusterEntry) => {
+      const currentPosition = positions.get(clusterEntry.event.id);
+      if (currentPosition) {
+        currentPosition.totalColumns = totalColumns;
       }
-
-      const { start: otherStart, end: otherEnd } = parseEventDateRange(other);
-
-      return eventStart < otherEnd && eventEnd > otherStart;
-    });
-
-    let maxColumn = 0;
-    for (const overlapping of overlappingEvents) {
-      const col = eventColumns.get(overlapping.id) ?? 0;
-      maxColumn = Math.max(maxColumn, col);
-    }
-
-    result.set(event.id, {
-      column: eventColumns.get(event.id) ?? 0,
-      totalColumns: maxColumn + 1
+      clustersByEventId.set(clusterEntry.event.id, cluster);
     });
   }
 
-  return result;
+  return {
+    positions,
+    clustersByEventId
+  };
+}
+
+export function calculateOverlapPositions(
+  events: CalendarEventTimeLikeWithId[],
+  options: CalculateOverlapLayoutOptions = {}
+): Map<CalendarEvent['id'], OverlapPosition> {
+  return calculateOverlapLayout(events, options).positions;
+}
+
+export function sortOverlapClusterEventIds(
+  eventIds: CalendarEvent['id'][],
+  positions: ReadonlyMap<CalendarEvent['id'], OverlapPosition>,
+  sourceIndices: ReadonlyMap<CalendarEvent['id'], number>,
+  orderOverrides?: ReadonlyMap<CalendarEvent['id'], number>
+) {
+  return [...eventIds].sort((a, b) => {
+    const positionA = positions.get(a)?.column ?? 0;
+    const positionB = positions.get(b)?.column ?? 0;
+
+    if (positionA !== positionB) {
+      return positionA - positionB;
+    }
+
+    const overrideA = orderOverrides?.get(a);
+    const overrideB = orderOverrides?.get(b);
+    if (overrideA !== undefined && overrideB !== undefined) {
+      if (overrideA !== overrideB) {
+        return overrideA - overrideB;
+      }
+    } else if (overrideA !== undefined || overrideB !== undefined) {
+      return overrideA !== undefined ? -1 : 1;
+    }
+
+    return (sourceIndices.get(a) ?? 0) - (sourceIndices.get(b) ?? 0);
+  });
 }
 
 export function getOverlappingEventStyle(

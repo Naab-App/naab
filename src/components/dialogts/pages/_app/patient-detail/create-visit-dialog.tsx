@@ -29,7 +29,7 @@ function PatientListItem(props: {
       <div className="flex min-w-0 flex-1 flex-col items-start overflow-hidden">
         <TruncateText
           as="span"
-          className="min-w-0 max-w-full text-start text-sm font-medium text-text-primary"
+          className="min-w-0 text-start text-sm font-medium text-text-primary"
         >
           {props.item.fullName}
         </TruncateText>
@@ -90,6 +90,7 @@ export function CreateVisitDialog(props: CreateVisitDialogProps) {
       onOpenChange={(open) => {
         if (!open) createVisitDialog.closeDialog();
       }}
+      selectFirstItemOnEnter
       title={title}
       icon={CalendarPlusIcon}
       items={createVisitDialog.patientList.items}

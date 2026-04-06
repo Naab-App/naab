@@ -19,6 +19,7 @@ import type {
   CreateBillingPortalRequest,
   CreateBillingPortalResponse,
   ListSubscriptionsResponse,
+  SubscriptionInfoResponse,
   RestoreSubscriptionRequest,
   RestoreSubscriptionResponse,
   SubscriptionPlansResponse,
@@ -28,6 +29,21 @@ import type {
 } from './types';
 
 export const hooks = {
+  useSubscriptionInfo: (
+    organizationId?: string,
+    options?: Omit<
+      UseQueryOptions<SubscriptionInfoResponse, Error>,
+      'queryKey' | 'queryFn'
+    >
+  ) => {
+    return useQuery({
+      queryKey: keys.info(organizationId),
+      queryFn: functions.getSubscriptionInfo,
+      enabled: !!organizationId && options?.enabled !== false,
+      ...options
+    });
+  },
+
   useSubscriptionUsage: (
     options?: Omit<
       UseQueryOptions<SubscriptionUsageResponse, Error>,

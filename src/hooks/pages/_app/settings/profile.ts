@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '@/api';
+import { COPY_FEEDBACK_MS } from '@/constants/common/copy-control';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -80,7 +81,7 @@ export function useProfile() {
       }
       copyIdTimeoutRef.current = setTimeout(() => {
         setIsIdCopied(false);
-      }, 2000);
+      }, COPY_FEEDBACK_MS);
     }
   }, [profileData.id, t]);
 
@@ -94,7 +95,7 @@ export function useProfile() {
       }
       copyCodeTimeoutRef.current = setTimeout(() => {
         setIsCodeCopied(false);
-      }, 2000);
+      }, COPY_FEEDBACK_MS);
     }
   }, [profileData.invitationCode, t]);
   const handleOpenPasswordDialog = useCallback(() => {

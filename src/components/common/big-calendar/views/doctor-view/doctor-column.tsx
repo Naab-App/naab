@@ -15,7 +15,7 @@ import {
   CLICK_SLOTS_PER_HOUR,
   CLICK_SLOT_MINUTES,
   DEFAULT_PIXELS_PER_HOUR,
-  calculateOverlapPositions,
+  calculateOverlapLayout,
   getOverlappingEventStyle
 } from '@/utils/common/big-calendar';
 import type { CalendarEventRenderSegment } from '@/utils/common/big-calendar-segments';
@@ -49,6 +49,11 @@ interface DoctorColumnProps {
   resizingTopEventId: CalendarEvent['id'] | null;
   resizeTopDeltaMinutes: number;
   disableDragDrop?: boolean;
+  sessionOverlapOrderByEventId?: ReadonlyMap<CalendarEvent['id'], number>;
+  forcedLaneSelection?: {
+    eventId: CalendarEvent['id'];
+    laneIndex: number | null;
+  } | null;
 }
 
 function areHoursEqual(previous: number[], next: number[]) {
@@ -95,7 +100,12 @@ function areDoctorColumnPropsEqual(
     previous.resizeDeltaMinutes === next.resizeDeltaMinutes &&
     previous.resizingTopEventId === next.resizingTopEventId &&
     previous.resizeTopDeltaMinutes === next.resizeTopDeltaMinutes &&
-    Boolean(previous.disableDragDrop) === Boolean(next.disableDragDrop)
+    Boolean(previous.disableDragDrop) === Boolean(next.disableDragDrop) &&
+    previous.sessionOverlapOrderByEventId ===
+      next.sessionOverlapOrderByEventId &&
+    previous.forcedLaneSelection?.eventId === next.forcedLaneSelection?.eventId &&
+    previous.forcedLaneSelection?.laneIndex ===
+      next.forcedLaneSelection?.laneIndex
   );
 }
 
@@ -191,7 +201,7 @@ const TimeSlotGrid = memo(function TimeSlotGrid(props: TimeSlotGridProps) {
           <div
             key={hour}
             className={cn(
-              'absolute inset-x-0 transition-[height,transform] duration-200 ease-out',
+              'absolute inset-x-0',
               isOffHours && 'bg-muted/50'
             )}
             style={{
@@ -209,7 +219,7 @@ const TimeSlotGrid = memo(function TimeSlotGrid(props: TimeSlotGridProps) {
                 <div
                   key={minute}
                   className={cn(
-                    'absolute inset-x-0 transition-[top,height] duration-200 ease-out',
+                    'absolute inset-x-0',
                     isClickable ? 'cursor-pointer' : 'cursor-default'
                   )}
                   style={{
@@ -245,9 +255,25 @@ export const DoctorColumn = memo(function DoctorColumn(
 ) {
   const firstHour = props.hours[0] ?? 0;
 
-  const overlapPositions = useMemo(
-    () => calculateOverlapPositions(props.visibleSegments),
-    [props.visibleSegments]
+  const overlapLayout = useMemo(
+    () =>
+      calculateOverlapLayout(props.visibleSegments, {
+        orderOverrides: props.sessionOverlapOrderByEventId,
+        forcedLane:
+          props.forcedLaneSelection?.laneIndex !== null &&
+          props.forcedLaneSelection?.laneIndex !== undefined
+            ? {
+                eventId: props.forcedLaneSelection.eventId,
+                laneIndex: props.forcedLaneSelection.laneIndex
+              }
+            : null
+      }),
+    [
+      props.visibleSegments,
+      props.sessionOverlapOrderByEventId,
+      props.forcedLaneSelection?.eventId,
+      props.forcedLaneSelection?.laneIndex
+    ]
   );
 
   const canCreateInThisColumn = Boolean(
@@ -274,7 +300,7 @@ export const DoctorColumn = memo(function DoctorColumn(
         />
       )}
       <div
-        className="relative transition-[height] duration-200 ease-out"
+        className="relative"
         style={{ height: `${props.totalHeight}px` }}
       >
         <TimeSlotGrid
@@ -296,7 +322,7 @@ export const DoctorColumn = memo(function DoctorColumn(
           const isBeingResizedTop =
             props.resizingTopEventId === segment.id &&
             props.dragType === 'resize-top';
-          const position = overlapPositions.get(segment.id) ?? {
+          const position = overlapLayout.positions.get(segment.id) ?? {
             column: 0,
             totalColumns: 1
           };

@@ -23,23 +23,11 @@ export type UpdateStockItemRequest = NonNullable<
 export type UpdateStockItemResponse =
   paths['/api/v1/stock/{stockItemId}']['patch']['responses']['200']['content']['application/json'];
 
-export type StockSortBy =
-  | 'name'
-  | 'category'
-  | 'sku'
-  | 'vendor'
-  | 'assetValue'
-  | 'createdAt';
+export type GetStockItemsQueryParams = NonNullable<
+  paths['/api/v1/stock']['get']['parameters']['query']
+>;
 
-export type GetStockItemsQueryParams = Omit<
-  NonNullable<paths['/api/v1/stock']['get']['parameters']['query']>,
-  'sortBy' | 'sortOrder'
-> & {
-  search?: string;
-  filter?: string;
-  sortBy?: StockSortBy;
-  sortOrder?: 'asc' | 'desc';
-};
+export type StockSortBy = NonNullable<GetStockItemsQueryParams['sortBy']>;
 
 export type BranchStockListResponse =
   paths['/api/v1/stock/{stockItemId}/branches']['get']['responses']['200']['content']['application/json'];

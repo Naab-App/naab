@@ -1,4 +1,9 @@
-import type { MouseEvent, ReactNode } from 'react';
+import type {
+  KeyboardEvent,
+  MouseEvent,
+  PointerEvent,
+  ReactNode
+} from 'react';
 import { Fragment, useEffect, useMemo, useRef } from 'react';
 import type {
   DataTableRowActionsConfig,
@@ -15,6 +20,7 @@ import {
 } from '@dnd-kit/sortable';
 import { flexRender } from '@tanstack/react-table';
 import type { Cell, Header, Row } from '@tanstack/react-table';
+import { useTranslation } from 'react-i18next';
 import {
   getAlignClasses,
   getAriaSort,
@@ -50,6 +56,7 @@ import {
   TableRow
 } from '@/components/ui/table';
 import type { DataTableHook } from '@/hooks/common/data-table';
+import { useMouseImmediatePress } from '@/hooks/common/use-mouse-immediate-press';
 import { cn } from '@/utils/common/cn';
 
 interface DataTableCoreLabels {
@@ -72,7 +79,7 @@ interface DataTableCoreProps<TData> {
   isRowClickable?: (row: TData) => boolean;
   shouldIgnoreRowClick?: (
     row: TData,
-    event: MouseEvent<HTMLTableRowElement>
+    event: MouseEvent<HTMLTableRowElement> | PointerEvent<HTMLTableRowElement>
   ) => boolean;
   getRowClassName?: (row: TData) => string;
   isRowExpanded?: (row: TData) => boolean;
@@ -82,6 +89,7 @@ interface DataTableCoreProps<TData> {
   onColumnReorder?: (activeId: string, overId: string) => void;
   rowActions?: DataTableRowActionsConfig<TData>;
   hideEmptyState?: boolean;
+  suppressRowInteractions?: boolean;
   highlightedRowId?: string;
   highlightVersion?: number;
   getRowId?: (row: TData) => string;
@@ -125,7 +133,10 @@ function hasOpenRowActionsMenuPopup(): boolean {
 const INTERACTIVE_SELECTOR =
   'button, a[href], input, select, textarea, [role="button"], [role="menuitem"]';
 
-function isInteractiveTarget(event: MouseEvent<HTMLTableRowElement>): boolean {
+function isInteractiveTarget(event: {
+  target: EventTarget | null;
+  currentTarget: HTMLTableRowElement;
+}): boolean {
   const interactive = (event.target as HTMLElement).closest?.(
     INTERACTIVE_SELECTOR
   );
@@ -203,6 +214,8 @@ function buildRowRenderModel<TData>(
 }
 
 export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
+  const { t } = useTranslation();
+  const mouseImmediatePress = useMouseImmediatePress();
   const table = props.dataTable.table;
   const tableContainerRef = useRef<HTMLDivElement | null>(null);
   const labels = useMemo(
@@ -265,22 +278,39 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
     })
   );
 
-  const getRowClickHandler = (rowModel: RowRenderModel<TData>) => {
+  const tryRowActivation = (
+    rowModel: RowRenderModel<TData>,
+    event: MouseEvent<HTMLTableRowElement> | PointerEvent<HTMLTableRowElement>
+  ) => {
+    if (!rowModel.isClickable) {
+      return;
+    }
+    if (event.button !== 0) {
+      return;
+    }
+    if (hasOpenRowActionsMenuPopup()) {
+      return;
+    }
+    if (isInteractiveTarget(event)) {
+      return;
+    }
+    if (props.shouldIgnoreRowClick?.(rowModel.original, event)) {
+      return;
+    }
+    props.onRowClick?.(rowModel.original);
+  };
+
+  const getRowKeyDownHandler = (rowModel: RowRenderModel<TData>) => {
     if (!rowModel.isClickable) {
       return undefined;
     }
 
-    return (event: MouseEvent<HTMLTableRowElement>) => {
-      if (event.button !== 0) {
+    return (event: KeyboardEvent<HTMLTableRowElement>) => {
+      if (event.key !== 'Enter' && event.key !== ' ') {
         return;
       }
+      event.preventDefault();
       if (hasOpenRowActionsMenuPopup()) {
-        return;
-      }
-      if (isInteractiveTarget(event)) {
-        return;
-      }
-      if (props.shouldIgnoreRowClick?.(rowModel.original, event)) {
         return;
       }
       props.onRowClick?.(rowModel.original);
@@ -304,9 +334,12 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
   }, [props.highlightVersion, props.highlightedRowId]);
 
   const emptyColSpan = Math.max(visibleColumnsCount, 1);
+  const tableLayoutKey =
+    renderedLeafColumns.map((column) => column.id).join('|') || 'empty';
 
   const tableContent = (
     <Table
+      key={tableLayoutKey}
       ref={tableContainerRef}
       className="table-fixed"
       containerClassName={cn(
@@ -354,7 +387,8 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
                     className={baseClasses}
                     style={{
                       width: headerModel.width,
-                      minWidth: headerModel.minWidth
+                      minWidth: headerModel.minWidth,
+                      maxWidth: headerModel.width ?? headerModel.minWidth
                     }}
                   />
                 );
@@ -378,7 +412,8 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
                     )}
                     style={{
                       width: headerModel.width,
-                      minWidth: headerModel.minWidth
+                      minWidth: headerModel.minWidth,
+                      maxWidth: headerModel.width ?? headerModel.minWidth
                     }}
                     ariaSort={headerModel.ariaSort}
                   >
@@ -393,7 +428,8 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
                   className={baseClasses}
                   style={{
                     width: headerModel.width,
-                    minWidth: headerModel.minWidth
+                    minWidth: headerModel.minWidth,
+                    maxWidth: headerModel.width ?? headerModel.minWidth
                   }}
                   aria-sort={headerModel.ariaSort}
                 >
@@ -404,16 +440,45 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
           </TableRow>
         ))}
       </TableHeader>
-      <TableBody>
+      <TableBody
+        {...(props.suppressRowInteractions ? { inert: true as const } : {})}
+      >
         {rowModels.length > 0 ? (
           rowModels.map((rowModel) => {
             const resolvedRowId = props.getRowId?.(rowModel.original);
             const isHighlighted =
               resolvedRowId !== undefined &&
               resolvedRowId === props.highlightedRowId;
+            const rowActivationPress = rowModel.isClickable
+              ? mouseImmediatePress.bindPress(
+                  (event) =>
+                    tryRowActivation(
+                      rowModel,
+                      event as
+                        | MouseEvent<HTMLTableRowElement>
+                        | PointerEvent<HTMLTableRowElement>
+                    ),
+                  (event) =>
+                    !hasOpenRowActionsMenuPopup() &&
+                    !isInteractiveTarget({
+                      target: event.target,
+                      currentTarget: event.currentTarget as HTMLTableRowElement
+                    }) &&
+                    !(
+                      props.shouldIgnoreRowClick?.(
+                        rowModel.original,
+                        event as PointerEvent<HTMLTableRowElement>
+                      ) ?? false
+                    )
+                )
+              : null;
             const rowElement = (
               <TableRow
                 data-row-id={resolvedRowId}
+                tabIndex={rowModel.isClickable ? 0 : undefined}
+                aria-label={
+                  rowModel.isClickable ? t('common.dataTable.openRow') : undefined
+                }
                 className={cn(
                   'min-h-[52px] h-13 border-b border-border-default/40 outline-none',
                   rowModel.isClickable && 'cursor-pointer',
@@ -421,7 +486,11 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
                     'animate-highlight-pulse shadow-[inset_3px_0_0_0_var(--accent-primary)] [&>td]:bg-primary/10 [&:hover>td]:bg-primary/10',
                   props.getRowClassName?.(rowModel.original)
                 )}
-                onClick={getRowClickHandler(rowModel)}
+                onClick={rowActivationPress?.onClick}
+                onPointerDown={rowActivationPress?.onPointerDown}
+                onPointerUp={rowActivationPress?.onPointerUp}
+                onPointerCancel={rowActivationPress?.onPointerCancel}
+                onKeyDown={getRowKeyDownHandler(rowModel)}
                 onMouseEnter={() => props.onRowHover?.(rowModel.original)}
               >
                 {rowModel.cells.map((cell) => {
@@ -430,6 +499,7 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
                   const width =
                     columnSizing.widths[cell.column.id] ?? fallbackColumnWidth;
                   const minWidth = columnSizing.minWidths[cell.column.id];
+                  const maxWidth = width ?? minWidth;
                   const cellContent =
                     props.rowActions && cell.column.id === 'actions' ? (
                       <DataTableRowActionsCell
@@ -445,7 +515,7 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
                     <TableCell
                       key={cell.id}
                       className={cn(CELL_BASE_CLASSES, alignClasses.text)}
-                      style={{ width, minWidth }}
+                      style={{ width, minWidth, maxWidth }}
                     >
                       {cellContent}
                     </TableCell>
@@ -484,7 +554,7 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
           <tr className="hover:bg-transparent">
             <TableCell
               colSpan={emptyColSpan}
-              className="py-8 md:py-12 sticky start-0 w-screen md:w-auto"
+              className="py-8 md:py-12 text-center whitespace-normal max-w-none"
             >
               <Empty>
                 <EmptyHeader>

@@ -5,6 +5,7 @@ import {
   useQueryClient
 } from '@tanstack/react-query';
 import { GC_TIME, STALE_TIME } from '../common/constants';
+import { createCachedListPlaceholderData } from '../common/query-placeholders';
 import { patientsKeys } from '../patients/keys';
 import {
   type AllergyOptimisticContext,
@@ -39,12 +40,20 @@ export const hooks = {
     params?: GetAllergiesQueryParams,
     options?: AllergiesQueryOptions<AllergyListResponse>
   ) => {
+    const queryClient = useQueryClient();
+    const { placeholderData, ...queryOptions } = options ?? {};
+
     return useQuery({
       queryKey: allergiesKeys.list(params),
       queryFn: () => functions.getAllergies(params),
       staleTime: STALE_TIME.STATIC,
       gcTime: GC_TIME.LONG,
-      ...options
+      placeholderData: createCachedListPlaceholderData(
+        queryClient,
+        allergiesKeys.lists(),
+        placeholderData
+      ),
+      ...queryOptions
     });
   },
 

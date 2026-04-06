@@ -163,7 +163,7 @@ export function useAcceptInvitation() {
         queryKey: api.auth.keys.getSession
       });
 
-      router.navigate({ to: '/dashboard', replace: true });
+      router.navigate({ to: '/', replace: true });
     } catch (error) {
       const apiError = getApiError(error);
 
@@ -233,7 +233,7 @@ export function useAcceptInvitation() {
 
   const handleContinueWithCurrentAccount = useCallback(() => {
     router.navigate({
-      to: activeOrganizationId ? '/dashboard' : '/select-clinic',
+      to: activeOrganizationId ? '/' : '/select-clinic',
       replace: true
     });
   }, [activeOrganizationId, router]);

@@ -7,9 +7,10 @@ export type VisitStatus =
   | 'in_progress'
   | 'completed'
   | 'cancelled'
-  | 'no_show';
+  | 'no_show'
+  | 'late';
 
-export type VisitWriteStatus = VisitStatus;
+export type VisitWriteStatus = Exclude<VisitStatus, 'no_show' | 'late'>;
 
 export interface ToothTreatmentResponse {
   id: string;
@@ -33,8 +34,6 @@ export interface VisitStockItemResponse {
   stockItemName: string;
   stockItemImageUrl?: string | null;
   quantity: number;
-  unitPrice: number;
-  totalPrice: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -44,6 +43,7 @@ export interface VisitResponse {
   patientId: string;
   dentistId: string;
   branchId: string;
+  treatmentPlanId?: string | null;
   organizationId: string;
   title?: string | null;
   notes?: string | null;
@@ -53,6 +53,7 @@ export interface VisitResponse {
   endTime?: string | null;
   checkedInAt?: string | null;
   completedAt?: string | null;
+  patientArrivedAt?: string | null;
   lateByMinutes?: number | null;
   cancellationReason?: string | null;
   totalPrice: number;
@@ -61,6 +62,8 @@ export interface VisitResponse {
   stockItems: VisitStockItemResponse[];
   invoiceId?: string | null;
   invoiceStatus?: InvoiceStatus | null;
+  /** Payments allocated to this visit’s invoice; absent or null when there is no invoice. */
+  invoicePaidAmount?: number | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -123,6 +126,7 @@ export interface CreateVisitRequest {
   patientId: string;
   dentistId: string;
   branchId: string;
+  treatmentPlanId?: string | null;
   title?: string | null;
   notes?: string | null;
   treatmentPriceOverrides?: Record<string, number>;
@@ -140,6 +144,7 @@ export interface UpdateVisitRequest {
   dentistId?: string;
   branchId?: string;
   cancellationReason?: string | null;
+  patientArrivedAt?: string | null;
 }
 
 export interface AddToothTreatmentRequest {

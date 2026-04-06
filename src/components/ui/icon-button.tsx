@@ -1,12 +1,7 @@
 import * as React from 'react';
 import type { Icon, IconProps } from '@phosphor-icons/react';
 import { Button, type ButtonProps } from '@/components/ui/button';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger
-} from '@/components/ui/tooltip';
+import { cn } from '@/utils/common/cn';
 
 export type IconButtonProps = Omit<
   ButtonProps,
@@ -19,7 +14,7 @@ export type IconButtonProps = Omit<
   icon: Icon | React.ReactNode;
   iconProps?: Partial<IconProps>;
   tooltip: React.ReactNode;
-  tooltipContentProps?: React.ComponentProps<typeof TooltipContent>;
+  tooltipContentProps?: Record<string, unknown>;
 };
 
 function IconButton(props: IconButtonProps) {
@@ -27,8 +22,9 @@ function IconButton(props: IconButtonProps) {
     icon,
     iconProps,
     tooltip,
-    tooltipContentProps,
+    tooltipContentProps: _tooltipContentProps,
     'aria-label': ariaLabel,
+    className,
     ...buttonProps
   } = props;
 
@@ -39,22 +35,26 @@ function IconButton(props: IconButtonProps) {
     ...iconProps
   };
 
+  const titleAttr =
+    typeof tooltip === 'string'
+      ? tooltip
+      : typeof tooltip === 'number'
+        ? String(tooltip)
+        : undefined;
+
   return (
-    <TooltipProvider>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <Button
-              {...buttonProps}
-              aria-label={resolvedAriaLabel}
-              prefixIcon={icon}
-              prefixIconProps={resolvedIconProps}
-            />
-          }
-        />
-        <TooltipContent {...tooltipContentProps}>{tooltip}</TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
+    <Button
+      {...buttonProps}
+      aria-label={resolvedAriaLabel}
+      title={titleAttr}
+      className={cn(
+        props.variant === 'success' &&
+          'border-transparent hover:border-transparent active:border-transparent',
+        className
+      )}
+      prefixIcon={icon}
+      prefixIconProps={resolvedIconProps}
+    />
   );
 }
 

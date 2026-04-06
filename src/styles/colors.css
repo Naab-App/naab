@@ -53,16 +53,22 @@
   --chart-3: #88b0e3;
   --chart-4: #b5d3ee;
   --chart-5: #d5e1f5;
+
+  /* Visit card (Figma Naab-Web node 1:2768) */
+  --visit-card-highlight: #2a9d90;
+  --visit-card-chip-fill: rgba(229, 229, 229, 0.2);
+  --visit-card-doctor-avatar: #ff97b6;
 }
 
+/* Dark mode: Iron ghost (neutral surfaces; accent blue on primary only). */
 .dark {
-  --background-base: #0b0d11;
-  --background-surface: #0f1116;
-  --background-elevated: #141821;
-  --background-card: rgba(255, 255, 255, 0.05);
-  --background-muted: #0f131a;
-  --background-overlay: #191c24;
-  --background-table-header: #12151c;
+  --background-base: #0e0e0e;
+  --background-surface: #141414;
+  --background-elevated: #1c1c1c;
+  --background-card: rgba(255, 255, 255, 0.04);
+  --background-muted: #111111;
+  --background-overlay: #212121;
+  --background-table-header: #181818;
 
   --text-primary: #f5f7fa;
   --text-secondary: #c7cdd6;
@@ -81,9 +87,9 @@
   --error: #f38b82;
   --error-bg: #241315;
 
-  --border-default: #1c2029;
-  --border-subtle: #12151c;
-  --border-dark: #2a303c;
+  --border-subtle: #121212;
+  --border-default: #202020;
+  --border-dark: #2e2e2e;
 
   --autofill-bg: #11192a;
 
@@ -92,13 +98,13 @@
   --primary-hover: #b1c4ff;
   --primary-active: #8aa3f4;
 
-  --secondary: #161a22;
-  --secondary-hover: #1c202a;
-  --secondary-active: #222836;
-  --secondary-foreground: #e2e8f0;
+  --secondary: #181818;
+  --secondary-hover: #202020;
+  --secondary-active: #282828;
+  --secondary-foreground: #dedede;
 
-  --primary-light: #1a2545;
-  --primary-light-active: #243158;
+  --primary-light: #2e2e2e;
+  --primary-light-active: #3a3a3a;
 
   --purple: #a855f7;
   --purple-hover: #9333ea;
@@ -110,4 +116,8 @@
   --chart-3: #5981d1;
   --chart-4: #3867ba;
   --chart-5: #2e5a9e;
+
+  --visit-card-highlight: #4dc4b0;
+  --visit-card-chip-fill: rgba(255, 255, 255, 0.08);
+  --visit-card-doctor-avatar: #ff97b6;
 }

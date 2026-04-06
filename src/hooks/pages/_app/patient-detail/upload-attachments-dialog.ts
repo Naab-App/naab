@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
+import { type InfiniteData, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/api';
+import { PATIENT_ATTACHMENTS_PAGE_SIZE } from '@/api/patient-attachments/constants';
 import { patientAttachmentsKeys } from '@/api/patient-attachments/keys';
 import { createPatientAttachmentFn } from '@/api/patient-attachments/requests';
 import type { PatientAttachmentListResponse } from '@/api/patient-attachments/types';
@@ -7,7 +9,6 @@ import {
   getPresignedUploadUrlFn,
   uploadToPresignedUrlFn
 } from '@/api/uploads/requests';
-import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { getApiErrorMessage } from '@/utils/common/handle-api-error';
@@ -17,6 +18,13 @@ import {
 } from '@/utils/common/patient-attachment-upload';
 
 const FALLBACK_MAX_FILE_SIZE = 10 * 1024 * 1024;
+
+function patientAttachmentsInfiniteQueryKey(patientId: string) {
+  return patientAttachmentsKeys.infiniteList({
+    patientId,
+    limit: PATIENT_ATTACHMENTS_PAGE_SIZE
+  });
+}
 
 function getContentType(file: File): string {
   return file.type || 'application/octet-stream';
@@ -134,41 +142,64 @@ export function useUploadAttachmentsDialog(
       optimisticAttachment: CreateOptimisticAttachmentOptions
     ): Promise<PatientAttachmentId> => {
       await queryClient.cancelQueries({
-        queryKey: patientAttachmentsKeys.list({ patientId: options.patientId })
+        queryKey: patientAttachmentsInfiniteQueryKey(options.patientId)
       });
 
       const optimisticId = crypto.randomUUID() as PatientAttachmentId;
       const now = new Date().toISOString();
+      const row: PatientAttachmentListResponse['data'][number] = {
+        id: optimisticId,
+        patientId: options.patientId,
+        organizationId: '',
+        key: optimisticAttachment.s3Key,
+        filename: optimisticAttachment.file.name,
+        contentType: optimisticAttachment.contentType,
+        size: optimisticAttachment.file.size,
+        thumbnailKey: null,
+        notes: null,
+        url: optimisticAttachment.blobUrl,
+        thumbnailUrl: optimisticAttachment.blobUrl,
+        createdAt: now,
+        updatedAt: now
+      };
 
-      queryClient.setQueryData<PatientAttachmentListResponse>(
-        patientAttachmentsKeys.list({ patientId: options.patientId }),
-        (old) => {
-          if (!old) return old;
-
+      queryClient.setQueryData<
+        InfiniteData<PatientAttachmentListResponse>
+      >(patientAttachmentsInfiniteQueryKey(options.patientId), (old) => {
+        if (!old) {
           return {
-            ...old,
-            data: [
+            pages: [
               {
-                id: optimisticId,
-                patientId: options.patientId,
-                organizationId: '',
-                key: optimisticAttachment.s3Key,
-                filename: optimisticAttachment.file.name,
-                contentType: optimisticAttachment.contentType,
-                size: optimisticAttachment.file.size,
-                thumbnailKey: null,
-                notes: null,
-                url: optimisticAttachment.blobUrl,
-                thumbnailUrl: optimisticAttachment.blobUrl,
-                createdAt: now,
-                updatedAt: now
-              },
-              ...old.data
+                data: [row],
+                meta: {
+                  total: 1,
+                  page: 1,
+                  limit: PATIENT_ATTACHMENTS_PAGE_SIZE,
+                  totalPages: 1,
+                  hasNextPage: false,
+                  hasPrevPage: false
+                }
+              }
             ],
-            meta: { ...old.meta, total: old.meta.total + 1 }
+            pageParams: [1]
           };
         }
-      );
+
+        const [first, ...rest] = old.pages;
+        if (!first) return old;
+
+        return {
+          ...old,
+          pages: [
+            {
+              ...first,
+              data: [row, ...first.data],
+              meta: { ...first.meta, total: first.meta.total + 1 }
+            },
+            ...rest
+          ]
+        };
+      });
 
       return optimisticId;
     },
@@ -177,20 +208,34 @@ export function useUploadAttachmentsDialog(
 
   const removeOptimisticAttachment = useCallback(
     (optimisticId: PatientAttachmentId) => {
-      queryClient.setQueryData<PatientAttachmentListResponse>(
-        patientAttachmentsKeys.list({ patientId: options.patientId }),
-        (old) => {
-          if (!old) return old;
+      queryClient.setQueryData<
+        InfiniteData<PatientAttachmentListResponse>
+      >(patientAttachmentsInfiniteQueryKey(options.patientId), (old) => {
+        if (!old) return old;
 
-          return {
-            ...old,
-            data: old.data.filter(
-              (attachment) => attachment.id !== optimisticId
-            ),
-            meta: { ...old.meta, total: Math.max(0, old.meta.total - 1) }
-          };
-        }
-      );
+        let decremented = false;
+        const pages = old.pages.map((page) => {
+          const filtered = page.data.filter(
+            (attachment) => attachment.id !== optimisticId
+          );
+          if (filtered.length < page.data.length && !decremented) {
+            decremented = true;
+
+            return {
+              ...page,
+              data: filtered,
+              meta: {
+                ...page.meta,
+                total: Math.max(0, page.meta.total - 1)
+              }
+            };
+          }
+
+          return { ...page, data: filtered };
+        });
+
+        return { ...old, pages };
+      });
     },
     [options.patientId, queryClient]
   );
@@ -200,19 +245,21 @@ export function useUploadAttachmentsDialog(
       optimisticId: PatientAttachmentId,
       nextAttachment: PatientAttachmentListResponse['data'][number]
     ) => {
-      queryClient.setQueryData<PatientAttachmentListResponse>(
-        patientAttachmentsKeys.list({ patientId: options.patientId }),
-        (old) => {
-          if (!old) return old;
+      queryClient.setQueryData<
+        InfiniteData<PatientAttachmentListResponse>
+      >(patientAttachmentsInfiniteQueryKey(options.patientId), (old) => {
+        if (!old) return old;
 
-          return {
-            ...old,
-            data: old.data.map((attachment) =>
+        return {
+          ...old,
+          pages: old.pages.map((page) => ({
+            ...page,
+            data: page.data.map((attachment) =>
               attachment.id === optimisticId ? nextAttachment : attachment
             )
-          };
-        }
-      );
+          }))
+        };
+      });
     },
     [options.patientId, queryClient]
   );

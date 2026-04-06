@@ -1,19 +1,6 @@
 import type { CalendarEvent } from '@/@types/common/big-calendar';
 import { useCalendarContext } from '@/components/common/big-calendar/calendar-context';
-
-const ACCEPTABLE_STATUSES = [
-  'draft',
-  'scheduled',
-  'confirmed',
-  'no_show'
-] as const;
-
-const REJECTABLE_STATUSES = [
-  'draft',
-  'scheduled',
-  'confirmed',
-  'in_progress'
-] as const;
+import { isVisitPatientAttendanceToggleable } from '@/utils/common/visit-status';
 
 export function useEventContextMenu(
   event: CalendarEvent,
@@ -25,7 +12,7 @@ export function useEventContextMenu(
   const hasVisitId = Boolean(event.visitId);
   const status = event.status;
   const isReadOnly = event.isReadOnly ?? false;
-  const isLate = (event.lateByMinutes ?? 0) > 0;
+  const patientArrived = Boolean(event.patientArrivedAt);
   const isDragging =
     isDraggingOverride !== undefined
       ? isDraggingOverride
@@ -34,18 +21,10 @@ export function useEventContextMenu(
   const canShowDetails = Boolean(calendar.onShowDetails && hasVisitId);
   const canViewPatient = Boolean(calendar.onViewPatientPress && hasPatient);
 
-  const canAccept =
-    Boolean(calendar.onEventAccept) &&
+  const canTogglePatientArrival =
+    Boolean(calendar.onPatientArrivalChange) &&
     hasVisitId &&
-    Boolean(status) &&
-    ACCEPTABLE_STATUSES.includes(status as (typeof ACCEPTABLE_STATUSES)[number]) &&
-    !isReadOnly;
-
-  const canReject =
-    Boolean(calendar.onEventReject) &&
-    hasVisitId &&
-    Boolean(status) &&
-    REJECTABLE_STATUSES.includes(status as (typeof REJECTABLE_STATUSES)[number]) &&
+    isVisitPatientAttendanceToggleable(status) &&
     !isReadOnly;
 
   const hasPayableInvoice = Boolean(event.invoiceId);
@@ -60,8 +39,7 @@ export function useEventContextMenu(
   const hasAnyAction =
     canShowDetails ||
     canViewPatient ||
-    canAccept ||
-    canReject ||
+    canTogglePatientArrival ||
     canPayInvoice ||
     canDelete;
 
@@ -73,12 +51,8 @@ export function useEventContextMenu(
     calendar.onViewPatientPress?.(event);
   };
 
-  const handleAccept = () => {
-    calendar.onEventAccept?.(event);
-  };
-
-  const handleReject = () => {
-    calendar.onEventReject?.(event);
+  const handlePatientArrivalToggle = () => {
+    calendar.onPatientArrivalChange?.(event, !patientArrived);
   };
 
   const handlePayInvoice = () => {
@@ -92,17 +66,15 @@ export function useEventContextMenu(
   return {
     canShowDetails,
     canViewPatient,
-    canAccept,
-    canReject,
+    canTogglePatientArrival,
+    patientArrived,
     canPayInvoice,
     canDelete,
-    isLate,
     isDragging,
     hasAnyAction,
     handleShowDetails,
     handleViewPatient,
-    handleAccept,
-    handleReject,
+    handlePatientArrivalToggle,
     handlePayInvoice,
     handleDelete
   };

@@ -152,6 +152,7 @@
       "shownInTable": "معروض في الجدول",
       "hiddenFromTable": "مخفي من الجدول",
       "loadingMore": "جارٍ تحميل المزيد",
+      "openRow": "فتح الصف",
       "columns": {
         "createdAt": "تاريخ الإنشاء"
       }
@@ -168,6 +169,7 @@
       "duplicate": "تكرار",
       "turnIntoGroup": "تحويل إلى مجموعة",
       "value": "القيمة",
+      "operator": "المشغّل",
       "operators": {
         "contains": "يحتوي على",
         "notContains": "لا يحتوي على",
@@ -222,6 +224,18 @@
     "offline": {
       "title": "لا يوجد اتصال بالإنترنت",
       "description": "أنت غير متصل حالياً. سنعيدك إلى التطبيق تلقائياً بمجرد استعادة الاتصال."
+    },
+    "subscriptionAccessOverlay": {
+      "trialExpired": {
+        "title": "انتهت الفترة التجريبية المجانية",
+        "description": "للاستمرار في استخدام نـاب، اشترك الآن في إحدى الخطط. تواصل معنا وسنساعدك على إعادة تفعيل العيادة."
+      },
+      "subscriptionRequired": {
+        "title": "الاشتراك مطلوب",
+        "description": "لم يعد لدى هذه العيادة اشتراك نشط. اشترك الآن لاستعادة الوصول ومتابعة العمل."
+      },
+      "subscribeNow": "اشترك الآن",
+      "contact": "تواصل معنا"
     },
     "noDoctorsTooltip": "يجب إنشاء طبيب أولاً قبل إنشاء زيارة",
     "noBranchesTooltip": "ليست لديك أية فروع فعالة",
@@ -380,7 +394,12 @@
       "subtitle": "علاجاتك الأكثر استخداماً",
       "emptyTitle": "لا توجد علاجات بعد",
       "emptyDescription": "ستظهر العلاجات الأكثر شيوعاً هنا",
-      "used": "مستخدم",
+      "useCount_zero": "{{count}} استخدامات",
+      "useCount_one": "{{count}} استخدام",
+      "useCount_two": "{{count}} استخدامان",
+      "useCount_few": "{{count}} استخدامات",
+      "useCount_many": "{{count}} استخدام",
+      "useCount_other": "{{count}} استخدام",
       "showMore": "عرض المزيد",
       "showLess": "عرض أقل",
       "totalLabel": "المجموع",
@@ -535,7 +554,6 @@
         "other": "آخر"
       },
       "pagination": {
-        "summary": "عرض {{start}} - {{end}} من {{total}} مريض",
         "previous": "السابق",
         "next": "التالي",
         "previousAria": "الصفحة السابقة",
@@ -1730,6 +1748,7 @@
     "noDoctorsDescription": "أضف أطباء لعرض جداولهم",
     "upcomingVisits": "الزيارات القادمة",
     "visibleDentists": "الأطباء الظاهرون",
+    "visitsInView": "زيارات ظاهرة",
     "deleteSelected": "حذف المحدد",
     "goToDate": "انتقل إلى تاريخ",
     "weekViewNotAvailable": "العرض متعدد الأيام غير متاح على الشاشات الصغيرة.",
@@ -1751,7 +1770,7 @@
     "addVisit": "إضافة زيارة",
     "untitledVisit": "زيارة",
     "unknownPatient": "مريض غير معروف",
-    "late": "متأخر",
+    "late": "متأخر عن الموعد",
     "timeZone": {
       "selectorLabel": "اختر المنطقة الزمنية",
       "searchPlaceholder": "أدخل المنطقة الزمنية",
@@ -1776,8 +1795,8 @@
     },
     "eventActions": {
       "viewPatient": "عرض المريض",
-      "accept": "قبول",
-      "reject": "رفض",
+      "patientArrived": "تأكيد حضور المريض",
+      "patientNotArrived": "إلغاء تأكيد الحضور",
       "markLate": "تحديد كمتأخر",
       "markOnTime": "تحديد كغير متأخر",
       "markComplete": "تحديد كغير متأخر",
@@ -1799,6 +1818,7 @@
     },
     "addVisitAction": "إضافة زيارة",
     "callAction": "اتصال",
+    "phoneCopied": "تم نسخ رقم الهاتف إلى الحافظة",
     "smsAction": "إرسال رسالة نصية",
     "sendVisitReminder": "تذكير بالزيارة القادمة",
     "visitReminderTemplate": "مرحبًا $patient_name، نود تذكيرك بزيارتك القادمة في $clinic_name. نرجو الحضور في الوقت المحدد. شكرًا لك.",
@@ -2139,9 +2159,8 @@
   "prescriptionsPage": {
     "tabs": {
       "all": "جميع الأدوية",
-      "active": "نشطة",
-      "completed": "مكتملة",
-      "cancelled": "ملغية"
+      "single": "دواء واحد",
+      "multiple": "عدة أدوية"
     },
     "columns": {
       "name": "الاسم",
@@ -2208,6 +2227,7 @@
   },
   "sidebar": {
     "brandName": "ناب | Naab",
+    "expandSidebar": "توسيع الشريط الجانبي",
     "globalSearch": {
       "placeholder": "ابحث عن أي شيء..",
       "ariaLabel": "فتح لوحة الأوامر"
@@ -2360,7 +2380,6 @@
       "cancelButton": "إلغاء",
       "nextButton": "التالي",
       "backButton": "رجوع",
-      "passwordStepDescription": "أنشئ كلمة مرور قوية لحسابك.",
       "passwordLabel": "كلمة المرور الجديدة",
       "passwordPlaceholder": "أدخل كلمة المرور الجديدة",
       "confirmPasswordLabel": "تأكيد كلمة المرور",
@@ -2397,12 +2416,8 @@
     },
     "clinic": {
       "clinicName": "اسم العيادة",
-      "clinicId": "معرف العيادة",
       "slug": "المعرف القصير",
       "change": "تغيير",
-      "copy": "نسخ",
-      "copied": "تم النسخ",
-      "idCopied": "تم نسخ معرف العيادة",
       "noName": "لم يتم تحديد اسم",
       "changeLogo": "تغيير الشعار",
       "logo": {
@@ -2422,52 +2437,40 @@
         }
       },
       "currencyConversion": {
-        "label": "تحويل العملات",
-        "description": "معاينة الأسعار المحولة قبل تفعيل هذا الإعداد",
-        "action": "معاينة",
-        "selectCurrencyAriaLabel": "اختر عملة العرض",
+        "label": "عملة العيادة",
+        "description": "اختر العملة التي تستخدمها العيادة في جميع القيم المالية.",
+        "ownerOnlyDescription": "فقط مالك العيادة يمكنه تغيير عملة العيادة.",
+        "lockedDescription": "يوجد تحويل عملة جارٍ بالفعل. التغييرات مقفلة حتى يكتمل.",
         "currencies": {
-          "ILS": "الشيكل الإسرائيلي (ILS)",
-          "USD": "الدولار الأمريكي (USD)"
+          "ILS": "شيكل",
+          "USD": "دولار"
         },
         "dialog": {
-          "title": "معاينة تحويل العملات",
-          "description": "هذه معاينة للواجهة فقط. لن يتم تغيير أسعار الفواتير أو العلاجات حالياً.",
-          "targetCurrencyLabel": "التحويل إلى",
-          "baseAmountLabel": "السعر الأساسي بالشيكل",
-          "baseAmountHint": "القيمة الحالية: {{amount}}",
-          "suggestedPriceLabel": "السعر المقترح بعد التحويل",
-          "originalAmountValue": "1 شيكل",
-          "fetchLiveAction": "جلب مباشر",
-          "convertedPriceLabel": "السعر المحول المباشر",
-          "liveRateLabel": "سعر السوق",
-          "liveRatePending": "جارٍ انتظار أحدث سعر",
-          "lastUpdatedAt": "آخر تحديث {{time}}",
-          "retry": "إعادة محاولة جلب السعر",
-          "fallbackTitle": "يتم استخدام سعر تحويل احتياطي",
-          "fallbackDescription": "تعذر جلب السعر المباشر مؤقتاً. يتم استخدام سعر احتياطي آمن للمعاينة.",
-          "invalidAmount": "أدخل قيمة صحيحة",
-          "invalidAmountDescription": "استخدم رقماً موجباً لعرض السعر المقترح بعد التحويل.",
-          "recommendationHintWithBuffer": "يضيف الاقتراح هامش {{bufferPercent}}% ويتم التقريب للأعلى لسعر أوضح.",
-          "recommendationHintNoBuffer": "لا يتم إضافة هامش عندما تكون العملة المختارة هي الشيكل.",
-          "adjustmentLabel": "فرق الاقتراح",
-          "adjustmentHint": "الفرق بين التحويل المباشر والسعر المقترح.",
-          "doneAction": "تم"
+          "title": "تغيير عملة العيادة",
+          "confirmAction": "تحويل العملة",
+          "multiplierLabel": "معدل التحويل",
+          "multiplierPlaceholder": "أدخل معدل التحويل",
+          "invalidRate": "المعدل غير صالح. يُرجى إدخال عدد عشري موجب."
         },
         "states": {
-          "pending": {
-            "title": "جارٍ تحويل العملة...",
-            "description": "يتم تحويل جميع القيم المالية. قد يستغرق ذلك لحظة."
-          },
           "completed": {
             "title": "تم تحويل العملة بنجاح",
-            "description": "تم تحديث جميع الأسعار إلى العملة الجديدة."
+            "description": "تم تحديث جميع مبالغ العيادة إلى العملة الجديدة."
           },
           "failed": {
             "title": "فشل تحويل العملة",
-            "description": "حدث خطأ أثناء التحويل. يرجى المحاولة مرة أخرى."
-          },
-          "submitFailed": "فشل بدء تحويل العملة. يرجى المحاولة مرة أخرى."
+            "description": "حدث خطأ أثناء التحويل. تمت إعادة العيادة إلى عملتها الحالية."
+          }
+        },
+        "overlay": {
+          "pendingTitle": "جارٍ تحويل عملة العيادة",
+          "pendingDescription": "يتم الآن تحديث جميع القيم المالية في العيادة. يرجى الانتظار حتى يكتمل التحويل.",
+          "completedTitle": "جارٍ إنهاء تحديث العملة",
+          "completedDescription": "اكتمل التحويل، ويجري الآن تحديث بيانات العيادة.",
+          "fromLabel": "من",
+          "toLabel": "إلى",
+          "rateLabel": "المعدل",
+          "previewExample": "{{sourceAmount}} {{sourceCurrency}} -> {{targetAmount}} {{targetCurrency}}"
         }
       },
       "transferOwnership": {
@@ -2477,7 +2480,7 @@
         "title": "نقل الملكية",
         "selectOwnerDescription": "اختر عضواً من الفريق لنقل الملكية إليه. بعد النقل، سيتم تخفيض صلاحياتك إلى مشرف.",
         "selectPlaceholder": "اختر المالك الجديد",
-        "noEligibleOwners": "لا يوجد أعضاء مؤهلون لنقل الملكية إليهم. قم بدعوة أو إضافة أعضاء للفريق أولاً.",
+        "noEligibleOwners": "لا يوجد أعضاء مؤهلون في عيادتك",
         "passwordDescription": "أدخل كلمة المرور للتأكيد على نقل الملكية.",
         "passwordLabel": "كلمة المرور الحالية",
         "passwordPlaceholder": "أدخل كلمة المرور",
@@ -2603,7 +2606,7 @@
         "light": "فاتح",
         "lightDescription": "مشرق وواضح",
         "dark": "داكن",
-        "darkDescription": "مريح للعين",
+        "darkDescription": "Iron شبح — أسطح رمادية محايدة، مريح للعين",
         "system": "النظام",
         "systemDescription": "يتبع جهازك"
       },
@@ -2655,7 +2658,7 @@
         "description": "ضبط المقياس الرأسي لعرض التقويم"
       },
       "validation": {
-        "calendarZoomMin": "يجب أن يكون تكبير التقويم 0.5 على الأقل"
+        "calendarZoomMin": "يجب أن يكون تكبير التقويم {{min}} على الأقل"
       }
     },
     "billing": {
@@ -2986,11 +2989,9 @@
     "lateToast": {
       "success": "تم تحديد الزيارة كمتأخرة"
     },
-    "checkInToast": {
-      "success": "تم تسجيل حضور المريض"
-    },
-    "noShowToast": {
-      "success": "تم تحديد الزيارة كغياب"
+    "patientArrivalToast": {
+      "arrived": "تم تأكيد حضور المريض",
+      "notArrived": "تم إلغاء تأكيد الحضور"
     },
     "noPatients": {
       "title": "لا يوجد مرضى بعد",
@@ -3046,7 +3047,8 @@
       },
       "actions": {
         "cancel": "إلغاء",
-        "preview": "معاينة PDF",
+        "preview": "معاينة الفاتورة",
+        "previewDisabledNoItems": "لا توجد علاجات",
         "togglePayments": "إظهار/إخفاء المدفوعات",
         "delete": "حذف"
       },
@@ -3062,7 +3064,7 @@
         "refund": "استرداد",
         "refundSuccess": "تم استرداد الدفعة بنجاح",
         "refundTooltip": "استرداد هذه الدفعة",
-        "previewReceiptTooltip": "معاينة إيصال الدفع",
+        "previewReceiptTooltip": "معاينة الدفعة",
         "refundDialogTitle": "استرداد الدفعة",
         "refundDialogDescription": "هل أنت متأكد أنك تريد استرداد هذه الدفعة بمبلغ {{amount}}؟",
         "refundDialogCancel": "إلغاء",
@@ -3078,7 +3080,8 @@
         "methods": {
           "cash": "نقداً",
           "credit_card": "بطاقة ائتمان",
-          "bank_transfer": "تحويل بنكي"
+          "bank_transfer": "تحويل بنكي",
+          "balance": "الرصيد"
         }
       },
       "paymentStatus": {
@@ -3116,13 +3119,12 @@
       "newBadge": "جديد"
     },
     "deleteInvoiceDialog": {
-      "title": "إلغاء الفاتورة",
-      "description": "هل أنت متأكد أنك تريد إلغاء الفاتورة {{invoiceNumber}}؟ لا يمكن التراجع عن هذا الإجراء.",
-      "descriptionWithRefund": "هل أنت متأكد أنك تريد إلغاء الفاتورة {{invoiceNumber}}؟ سيتم استرداد المبلغ المدفوع {{amount}}.",
-      "refundWarning": "تحتوي هذه الفاتورة على مدفوعات بقيمة {{amount}} سيتم وضع علامة عليها كمسترد.",
+      "title": "حذف الفاتورة",
+      "description": "هل أنت متأكد أنك تريد حذف الفاتورة {{invoiceNumber}}؟ لا يمكن التراجع عن هذا الإجراء.",
+      "descriptionWithRefund": "هل أنت متأكد أنك تريد حذف الفاتورة {{invoiceNumber}}؟ سيتم تحويل المبلغ المدفوع {{amount}} إلى رصيد المريض.",
       "cancelButton": "الاحتفاظ بالفاتورة",
-      "confirmButton": "إلغاء الفاتورة",
-      "success": "تم إلغاء الفاتورة بنجاح."
+      "confirmButton": "حذف الفاتورة",
+      "success": "تم حذف الفاتورة بنجاح."
     },
     "paymentDialog": {
       "billId": "رقم الفاتورة",
@@ -3195,7 +3197,7 @@
         "hoursSpent": "مجموع مدة الجلسات",
         "paymentMethod": "طريقة الدفع",
         "backToCalendar": "العودة للتقويم",
-        "printReceipt": "تحميل الإيصال"
+        "printReceipt": "معاينة الإيصال"
       }
     },
     "paymentDetailsDialog": {
@@ -3203,32 +3205,20 @@
       "datePrefix": "تم الدفع بتاريخ",
       "paymentDetails": "تفاصيل الفاتورة",
       "amountPaid": "المبلغ المدفوع",
-      "printReceipt": "تحميل الإيصال"
+      "printReceipt": "معاينة الإيصال"
     },
     "paymentPdf": {
-      "documentType": "إيصال دفع",
-      "title": "ملخص الدفع",
       "patient": "المريض",
-      "patientPhone": "الهاتف",
       "paymentInformation": "معلومات الدفع",
       "invoiceNumber": "رقم الفاتورة",
       "receiptNumber": "رقم الإيصال",
       "paymentDate": "تاريخ الدفع",
-      "paymentMethod": "طريقة الدفع",
       "status": "الحالة",
       "summary": "ملخص الدفع",
-      "invoiceTotal": "إجمالي الفاتورة",
-      "balanceBeforePayment": "الرصيد قبل الدفع",
       "amountApplied": "المبلغ المسدد",
-      "amountReceived": "المبلغ المستلم",
-      "change": "الباقي",
-      "totalPaid": "إجمالي المدفوع",
-      "remainingBalance": "الرصيد المتبقي",
+      "remainingBalanceAfterPayment": "المبلغ المتبقي بعد الدفع",
       "notes": "ملاحظات",
-      "defaultClinicName": "عيادة الأسنان",
-      "paymentMethods": {
-        "unknown": "غير محددة"
-      }
+      "defaultClinicName": "عيادة الأسنان"
     },
     "invoicePdf": {
       "issueDate": "تاريخ الإصدار",
@@ -3248,6 +3238,7 @@
       "description": "الوصف",
       "qty": "الكمية",
       "price": "السعر",
+      "noTreatmentsOnPlan": "لا توجد علاجات في هذه الخطة.",
       "amount": "المبلغ",
       "subtotal": "المجموع الفرعي",
       "tax": "الضريبة",
@@ -3525,8 +3516,7 @@
     "groups": {
       "general": "عام",
       "actions": "الإجراءات",
-      "tables": "الجداول",
-      "devTools": "أدوات التطوير"
+      "tables": "الجداول"
     },
     "shortcuts": {
       "openSearch": "فتح البحث",
@@ -3542,6 +3532,11 @@
     "title": "الإشعارات",
     "new": "جديد",
     "markAllAsRead": "تحديد الكل كمقروء",
+    "contextMenu": {
+      "downloadExport": "تنزيل",
+      "markAsRead": "تحديد كمقروء",
+      "downloadFailed": "تعذر تنزيل التصدير."
+    },
     "showAll": "عرض الكل",
     "empty": "لا توجد إشعارات",
     "emptyDescription": "ستظهر الإشعارات هنا عندما يحدث شيء ما",
@@ -3552,16 +3547,13 @@
       },
       "paymentReceived": {
         "title": "تم استلام دفعة",
-        "description": "تم استلام دفعة بقيمة ₪{{amount}} للفاتورة {{invoiceNumber}}"
-      },
-      "firstPatient": {
-        "title": "تهانينا!",
-        "description": "لقد أضفت أول مريض إلى النظام"
+        "description": "تم استلام دفعة بقيمة ₪{{amount}} للفاتورة {{invoiceNumber}}",
+        "descriptionWithPayer": "تم استلام دفعة بقيمة ₪{{amount}} من {{payerName}} للفاتورة {{invoiceNumber}}"
       },
       "visitAssigned": {
         "title": "تم تعيين زيارة جديدة",
         "description": "قام {{assignedBy}} بتعيين زيارة لك مع {{patientName}}",
-        "action": "عرض الجدول"
+        "action": "عرض الزيارة"
       },
       "permissionChanged": {
         "title": "تم تحديث الصلاحيات",
@@ -3569,7 +3561,7 @@
       },
       "exportReady": {
         "title": "التصدير جاهز",
-        "description": "تم تجهيز ملف {{fileName}} ويمكن تنزيله الآن."
+        "description": "تم تجهيز ملف التصدير ويمكن تنزيله الآن."
       },
       "clinicInvited": {
         "title": "دعوة للانضمام إلى عيادة",
@@ -3581,7 +3573,8 @@
     "title": "فقدان الاتصال",
     "description": "نواجه صعوبة في الاتصال بالخادم. يرجى التحقق من اتصالك بالإنترنت أو المحاولة مرة أخرى.",
     "tryAgain": "حاول مرة أخرى",
-    "checking": "جارٍ التحقق من الاتصال..."
+    "checking": "جارٍ التحقق من الاتصال...",
+    "serverUnavailable": "السيرفر غير متاح"
   },
   "sse": {
     "connectionFailed": "فقد الاتصال بالخادم. التحديثات المباشرة غير متاحة.",
@@ -3648,7 +3641,7 @@
       "payloadTooLarge": "الملف كبير جداً. يرجى اختيار ملف أصغر.",
       "unprocessableEntity": "تعذر معالجة طلبك. يرجى التحقق من المدخلات.",
       "tooManyRequests": "لقد تجاوزت الحد المسموح به من الطلبات. يرجى المحاولة لاحقاً.",
-      "serverError": "حدث خطأ في الخادم. يرجى المحاولة لاحقاً."
+      "serverError": "حدث خطأ في الخادم."
     },
     "auth": {
       "signIn": {
@@ -3886,6 +3879,13 @@
         "tooLarge": "حجم الملف كبير جداً. يرجى اختيار ملف أصغر."
       }
     },
+    "bugReports": {
+      "create": {
+        "badRequest": "تعذر إرسال بلاغ الخطأ. يرجى مراجعة التفاصيل والمحاولة مرة أخرى.",
+        "uploadFailed": "تعذر رفع ملف إعادة التشغيل. يرجى المحاولة مرة أخرى.",
+        "storageUnavailable": "تخزين بلاغات الأخطاء غير متاح حالياً. يرجى المحاولة مرة أخرى بعد قليل."
+      }
+    },
     "roles": {
       "notFound": "الدور غير موجود.",
       "create": {
@@ -4107,6 +4107,10 @@
       "partial": "مدفوعة جزئيًا"
     },
     "newVisit": "زيارة جديدة",
+    "addNewVisitGhost": "إضافة زيارة جديدة",
+    "newTreatmentPlan": "خطة علاج جديدة",
+    "fallbackTreatmentPlanTitle": "خطة علاج",
+    "treatmentPlanVisitCreateFailed": "تم إنشاء خطة العلاج، ولكن تعذر إضافة الزيارة الجديدة.",
     "newInvoice": "فاتورة جديدة",
     "visitCreatedHidden": "تمت إضافة الزيارة",
     "visitCreatedHiddenDescription": "الزيارة الجديدة مخفية بسبب فلتر الزيارات القادمة",
@@ -4125,6 +4129,8 @@
     "addTreatment": "إضافة علاج",
     "searchAddTreatment": "أدخل اسم العلاج",
     "removeTreatment": "إزالة العلاج",
+    "creditToPatientAccountToast": "تم إرسال {{amount}} إلى حساب المريض.",
+    "removeTreatmentPaidGuard": "لا يمكن إزالة هذا العلاج، لأن المبلغ المدفوع سيصبح أعلى من إجمالي الفاتورة.",
     "totalPrice": "المجموع",
     "activeTreatments": "علاجات نشطة",
     "addedTreatments": "مُضافة",
@@ -4139,14 +4145,17 @@
     "treatmentCatalog": "قائمة العلاجات",
     "treatmentHistory": "سجل العلاجات",
     "searchTreatments": "البحث في العلاجات...",
+    "catalogDragHint": "قم بسحب العلاج إلى السن لإضافته",
+    "attachMedicalEquipment": "ارفاق معدات طبية",
     "noTreatmentsFound": "لا توجد علاجات",
     "noTreatmentsFoundDescription": "حاول تعديل البحث أو أضف علاجات إلى القائمة",
     "noTreatmentsInCatalogDescription": "لا توجد علاجات في القائمة بعد.",
     "noTreatmentsSearchDescription": "حاول تعديل البحث",
-    "addFirstTreatment": "إضافة علاج جديد",
     "noTreatmentsAdded": "لا توجد علاجات مضافة",
     "noTreatmentsInVisit": "لا توجد علاجات في هذه الزيارة",
     "noTreatmentsInInvoice": "لا توجد علاجات في هذه الفاتورة",
+    "equipmentChipLabel": "المعدات",
+    "treatmentsChipLabel": "العلاجات",
     "noUsedItems": "لا توجد مواد مستخدمة",
     "total": "المجموع",
     "filteringByTooth": "تصفية حسب السن",
@@ -4163,8 +4172,7 @@
       "late": "متأخر"
     },
     "priceOverride": {
-      "title": "تعيين سعر الجلسة",
-      "description": "تغيير سعر \"{{name}}\" لهذه الجلسة فقط.",
+      "title": "تعيين سعر مؤقت",
       "originalPrice": "السعر الأصلي",
       "sessionPrice": "سعر الجلسة",
       "sessionPricePlaceholder": "أدخل سعر العلاج",
@@ -4185,6 +4193,14 @@
       "title": "حذف الفاتورة",
       "description": "هل أنت متأكد أنك تريد حذف فاتورة المريض {{name}}؟ لا يمكن التراجع عن هذا الإجراء.",
       "confirmButton": "حذف الفاتورة"
+    },
+    "treatmentPlanCollapseToggle": "طي أو توسيع خطة العلاج",
+    "deleteTreatmentPlanDialog": {
+      "title": "حذف خطة العلاج",
+      "description": "سيؤدي هذا إلى حذف \"{{title}}\" وجميع الزيارات داخلها والفاتورة المرتبطة. لا يمكن التراجع عن ذلك.",
+      "descriptionPaidBalance": "سيتم إضافة {{amount}} إلى رصيد حساب هذا المريض.",
+      "confirmButton": "حذف خطة العلاج",
+      "success": "تم حذف خطة العلاج"
     },
     "visitLocked": "الزيارة مقفلة بسبب الدفع",
     "visitLockedDescription": "تم دفع جزء من هذه الزيارة ولا يمكن تعديلها",
@@ -4241,7 +4257,9 @@
   "families": {
     "title": "العائلات",
     "tabs": {
-      "all": "جميع العائلات"
+      "all": "جميع العائلات",
+      "single": "عضو واحد",
+      "multiple": "عدة أعضاء"
     },
     "columns": {
       "name": "الاسم",
@@ -4323,16 +4341,17 @@
     "stop": "إيقاف",
     "toast": {
       "started": "بدأ تسجيل الجلسة",
-      "downloaded": "تم تنزيل التسجيل بنجاح"
+      "downloaded": "تم تنزيل التسجيل بنجاح",
+      "submitted": "تم إرسال بلاغ الخطأ بنجاح"
     },
     "dialog": {
-      "title": "حفظ تسجيل الجلسة",
-      "description": "مدة التسجيل: {{duration}}. أدخل التفاصيل وقم بتنزيل ملف التسجيل.",
+      "title": "إرسال بلاغ خطأ",
+      "description": "أدخل التفاصيل وأرسل إعادة التشغيل إلى الخادم.",
       "titleField": "العنوان",
-      "titlePlaceholder": "مثال: خطأ: نموذج المريض يتعطل عند الحفظ",
+      "titlePlaceholder": "مثال: نموذج المريض يتعطل عند الحفظ",
       "descriptionField": "الوصف",
-      "descriptionPlaceholder": "صف خطوات إعادة إنتاج المشكلة...",
-      "submit": "تنزيل التسجيل"
+      "descriptionPlaceholder": "صف خطوات إعادة إنتاج الخطأ...",
+      "submit": "إرسال بلاغ الخطأ"
     }
   }
 }

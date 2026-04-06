@@ -120,7 +120,8 @@ function transformApiVisit(
     ? (branchNameMap.get(visit.branchId) ?? '')
     : '';
 
-  const isLate = isVisitLate(visit.lateByMinutes);
+  const isLate =
+    !visit.patientArrivedAt && isVisitLate(visit.lateByMinutes);
   const displayStatus = visit.status;
 
   return {

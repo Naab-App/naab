@@ -20,10 +20,14 @@ export function PhoneInputCountryItem(props: PhoneInputCountryItemProps) {
       onClick={() => props.onSelect(props.country)}
       style={props.style}
       className={cn(
-        'absolute start-0 top-0 flex w-full cursor-pointer items-center gap-3 px-3 py-2.5 transition-colors',
+        'absolute start-0 top-0 flex w-full cursor-pointer items-center gap-3 px-3 py-2.5 text-text-secondary transition-colors duration-200',
         props.isSelected && 'bg-primary/10',
-        props.isHighlighted && !props.isSelected && 'bg-secondary',
-        !props.isSelected && !props.isHighlighted && 'hover:bg-secondary'
+        props.isHighlighted &&
+          !props.isSelected &&
+          'bg-secondary text-secondary-foreground',
+        !props.isSelected &&
+          !props.isHighlighted &&
+          'hover:bg-secondary hover:text-secondary-foreground'
       )}
     >
       <div className="flex h-5 w-7 shrink-0 items-center justify-center border border-border-default bg-background-muted rounded-md overflow-hidden">
@@ -35,10 +39,10 @@ export function PhoneInputCountryItem(props: PhoneInputCountryItemProps) {
         />
       </div>
       <div className="flex flex-1 items-center gap-2 overflow-hidden">
-        <TruncateText className="text-start text-sm text-text-primary">
+        <TruncateText className="text-start text-sm text-inherit">
           {props.label}
         </TruncateText>
-        <span className="shrink-0 text-sm text-text-tertiary" dir="ltr">
+        <span className="shrink-0 text-sm text-inherit" dir="ltr">
           {props.country.dialCode}
         </span>
       </div>

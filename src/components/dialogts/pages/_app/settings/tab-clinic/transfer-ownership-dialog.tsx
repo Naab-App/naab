@@ -136,7 +136,7 @@ export function TransferOwnershipDialog(props: TransferOwnershipDialogProps) {
           )}
         />
       </div>
-      <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
+      <DialogFooter>
         <Button
           type="button"
           variant="outline"
@@ -213,7 +213,7 @@ export function TransferOwnershipDialog(props: TransferOwnershipDialogProps) {
           )}
         </div>
       </div>
-      <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
+      <DialogFooter>
         <Button
           type="button"
           variant="outline"
@@ -242,7 +242,7 @@ export function TransferOwnershipDialog(props: TransferOwnershipDialogProps) {
         return (
           <>
             {renderSelectOwnerStep()}
-            <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
+            <DialogFooter>
               <Button
                 type="button"
                 variant="outline"

@@ -83,6 +83,7 @@ export function PatientTabs(props: PatientTabsProps) {
         activeTab={props.patientDetail.activeTab}
         onTabChange={handleTabChange}
         onTabPrefetch={props.patientDetail.prefetchTab}
+        prefetchOnHover={false}
         showAllTab={false}
         noNegativeMargin={isTeethDiagram}
       />

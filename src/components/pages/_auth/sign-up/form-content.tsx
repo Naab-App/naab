@@ -1,4 +1,5 @@
 import type { SignUpFormSchema } from '@/schemas/pages/_auth/sign-up';
+import { GoogleLogin } from '@react-oauth/google';
 import { useTranslation } from 'react-i18next';
 import { GoogleIcon } from '@/assets/pages/_auth/sign-in';
 import { Form } from '@/components/common/form-wrapper';
@@ -15,13 +16,14 @@ import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import type { SignUpHook } from '@/hooks/pages/_auth/sign-up';
 import { cn } from '@/utils/common/cn';
+import { getGoogleLocale } from '@/utils/common/google-locale';
 
 export interface FormContentProps {
   signUp: SignUpHook;
 }
 
 export function FormContent(props: FormContentProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const isLoading = props.signUp.isLoading;
   const hasInvitationEmail = !!props.signUp.invitation?.email;
   // const isEmailSignUpDisabled = true;
@@ -172,10 +174,30 @@ export function FormContent(props: FormContentProps) {
           weight="medium"
           disabled={isLoading}
           loading={props.signUp.isGoogleLoading}
-          onClick={() => props.signUp.onGoogleLogin()}
+          tabIndex={-1}
+          aria-hidden={isLoading ? undefined : true}
         >
           {t('signUp.formContent.googleButton')}
         </Button>
+        {!isLoading && (
+          <div
+            className="absolute inset-0 z-10 opacity-[0.01] overflow-hidden flex justify-center items-center [&>div]:w-full [&>div]:h-full"
+          >
+            <GoogleLogin
+              onSuccess={props.signUp.onGoogleLogin}
+              onError={props.signUp.onGoogleLoginError}
+              auto_select={false}
+              use_fedcm_for_prompt
+              use_fedcm_for_button
+              theme="outline"
+              size="large"
+              text="continue_with"
+              shape="rectangular"
+              width="400"
+              locale={getGoogleLocale(i18n.language)}
+            />
+          </div>
+        )}
       </div>
       {/* <Button
         type="button"

@@ -30,6 +30,18 @@ export function ensureQueryDataWithRevalidation<
   });
 }
 
+export function ensureQueryDataCached<
+  TQueryFnData = unknown,
+  TError = unknown,
+  TData = TQueryFnData,
+  TQueryKey extends QueryKey = QueryKey
+>(options: EnsureQueryDataOptions<TQueryFnData, TError, TData, TQueryKey>) {
+  return queryClient.ensureQueryData({
+    ...options,
+    revalidateIfStale: options.revalidateIfStale ?? false
+  });
+}
+
 export interface SessionProperties {
   user?: NonNullable<SessionResponse['data']>['user'];
   isAuthenticated: boolean;
@@ -93,6 +105,7 @@ export function guardRoute(routePath: Route): void | Promise<void> {
     if (!session?.isAuthenticated) {
       return performSignInEntryCleanup();
     }
+
     return;
   }
 
@@ -100,13 +113,14 @@ export function guardRoute(routePath: Route): void | Promise<void> {
   if (routePath === '/oauth-callback') return;
 
   const routeType = getRouteType(routePath);
+  const cachedSession = getCachedSessionProperties();
 
   switch (routeType) {
     case 'guest': {
-      const session = getCachedSessionProperties();
+      const session = cachedSession;
       if (session?.isAuthenticated && session.isEmailVerified) {
         const target = session.activeOrganizationId
-          ? '/dashboard'
+          ? '/'
           : '/select-clinic';
         throw redirect({ to: target, replace: true });
       }
@@ -119,14 +133,14 @@ export function guardRoute(routePath: Route): void | Promise<void> {
         const asyncSession = await fetchSessionProperties();
         if (asyncSession.isAuthenticated && asyncSession.isEmailVerified) {
           const target = asyncSession.activeOrganizationId
-            ? '/dashboard'
+            ? '/'
             : '/select-clinic';
           throw redirect({ to: target, replace: true });
         }
       })();
     }
     case 'setup': {
-      const session = getCachedSessionProperties();
+      const session = cachedSession;
       if (session) {
         if (!session.isAuthenticated) {
           throw redirect({ to: '/sign-in', replace: true });
@@ -143,7 +157,7 @@ export function guardRoute(routePath: Route): void | Promise<void> {
       })();
     }
     case 'protected': {
-      const session = getCachedSessionProperties();
+      const session = cachedSession;
 
       if (session) {
         if (!session.isAuthenticated) {
@@ -210,7 +224,7 @@ function checkRoutePermissionSync(
   if (cachedPermissions) {
     if (!canAccessRoute(routePath, cachedPermissions)) {
       toast.error(i18n.t('errors.permissionDenied'));
-      throw redirect({ to: '/dashboard', replace: true });
+      throw redirect({ to: '/', replace: true });
     }
 
     return true;
@@ -249,7 +263,7 @@ async function checkRoutePermissionAsync(
 
   if (!permissionsData || !canAccessRoute(routePath, permissionsData)) {
     toast.error(i18n.t('errors.permissionDenied'));
-    throw redirect({ to: '/dashboard', replace: true });
+    throw redirect({ to: '/', replace: true });
   }
 }
 

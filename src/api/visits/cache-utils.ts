@@ -1,4 +1,4 @@
-import type { QueryClient } from '@tanstack/react-query';
+import type { InfiniteData, QueryClient } from '@tanstack/react-query';
 import {
   invalidateDentistPatients,
   optimisticallyAdjustDentistPatientCount,
@@ -11,26 +11,42 @@ import {
 import { dashboardKeys } from '../dashboard/keys';
 import type {
   DashboardStatsResponse,
+  DashboardStockOverviewResponse,
   SalesStatsResponse
 } from '../dashboard/types';
+import { dentistsKeys } from '../dentists/keys';
+import type {
+  DentistListResponse,
+  DentistResponse,
+  DentistSummaryListResponse
+} from '../dentists/types';
 import { invoicesKeys } from '../invoices/keys';
 import type { InvoiceListItem, InvoiceListResponse } from '../invoices/types';
 import { patientsKeys } from '../patients/keys';
-import type { PatientListResponse, PatientResponse } from '../patients/types';
+import type {
+  PatientListResponse,
+  PatientResponse,
+  PatientSummaryListResponse
+} from '../patients/types';
 import { treatmentsKeys } from '../treatments/keys';
 import type {
   TreatmentListResponse,
   TreatmentSummaryListResponse
 } from '../treatments/types';
+import { applyOptimisticBranchStockQuantityToOverview } from '../stock/cache-utils';
+import { stockKeys } from '../stock/keys';
+import type { StockItemListResponse, StockItemResponse } from '../stock/types';
 import { keys } from './keys';
 import type {
+  BatchSyncOperations,
   BatchSyncRequest,
   CreateVisitRequest,
   GetVisitsQueryParams,
   SyncVisitInvoicesResponse,
   UpdateVisitRequest,
   VisitListResponse,
-  VisitResponse
+  VisitResponse,
+  VisitStockItemResponse
 } from './types';
 import { BALANCE_SYSTEM_ENABLED } from '@/constants/core/feature-flags';
 import { parseNumeric } from '@/utils/common/currency';
@@ -38,11 +54,6 @@ import { parseNumeric } from '@/utils/common/currency';
 export interface UpdateVisitMutationVariables {
   visitId: string;
   body: UpdateVisitRequest;
-  patientId: string;
-}
-
-export interface VisitAttendanceMutationVariables {
-  visitId: string;
   patientId: string;
 }
 
@@ -71,7 +82,26 @@ export interface BatchSyncOptimisticContext extends VisitOptimisticContext {
     PatientListResponse | undefined
   ][];
   previousBatchSyncPatientDetail?: PatientResponse;
+  previousStockOverview?: DashboardStockOverviewResponse;
 }
+
+interface PatientNameItem {
+  id: string;
+  fullName: string;
+}
+
+interface DentistNameItem {
+  id: string;
+  user?: {
+    name?: string | null;
+  } | null;
+}
+
+const DEFAULT_VISIT_DURATION_MINUTES = 15;
+const FINISHED_VISIT_STATUSES = new Set<VisitResponse['status']>([
+  'completed',
+  'cancelled'
+]);
 
 function saveVisitLists(
   queryClient: QueryClient
@@ -121,6 +151,322 @@ function restoreDentistPatientCounts(
   }
 }
 
+function findPatientName(
+  items: PatientNameItem[] | undefined,
+  patientId: string
+): string | null {
+  const fullName = items?.find((item) => item.id === patientId)?.fullName?.trim();
+
+  return fullName || null;
+}
+
+function findDentistName(
+  items: DentistNameItem[] | undefined,
+  dentistId: string
+): string | null {
+  const fullName = items?.find((item) => item.id === dentistId)?.user?.name?.trim();
+
+  return fullName || null;
+}
+
+function resolveOptimisticPatientName(
+  queryClient: QueryClient,
+  patientId: string
+): string | null {
+  const patientDetail = queryClient.getQueryData<PatientResponse>(
+    patientsKeys.detail(patientId)
+  );
+  const detailName = patientDetail?.fullName?.trim();
+
+  if (detailName) {
+    return detailName;
+  }
+
+  const patientLists = queryClient.getQueriesData<PatientListResponse>({
+    queryKey: patientsKeys.lists()
+  });
+  for (const [, data] of patientLists) {
+    const patientName = findPatientName(data?.data, patientId);
+    if (patientName) {
+      return patientName;
+    }
+  }
+
+  const patientSummaries = queryClient.getQueriesData<PatientSummaryListResponse>({
+    queryKey: patientsKeys.summaries()
+  });
+  for (const [, data] of patientSummaries) {
+    const patientName = findPatientName(data?.data, patientId);
+    if (patientName) {
+      return patientName;
+    }
+  }
+
+  const patientInfiniteSummaries = queryClient.getQueriesData<
+    InfiniteData<PatientSummaryListResponse>
+  >({
+    queryKey: patientsKeys.infiniteSummaries()
+  });
+  for (const [, data] of patientInfiniteSummaries) {
+    for (const page of data?.pages ?? []) {
+      const patientName = findPatientName(page.data, patientId);
+      if (patientName) {
+        return patientName;
+      }
+    }
+  }
+
+  return null;
+}
+
+function resolveOptimisticDentistName(
+  queryClient: QueryClient,
+  dentistId: string
+): string | null {
+  const dentistDetail = queryClient.getQueryData<DentistResponse>(
+    dentistsKeys.detail(dentistId)
+  );
+  const detailName = dentistDetail?.user?.name?.trim();
+
+  if (detailName) {
+    return detailName;
+  }
+
+  const dentistLists = queryClient.getQueriesData<DentistListResponse>({
+    queryKey: dentistsKeys.lists()
+  });
+  for (const [, data] of dentistLists) {
+    const dentistName = findDentistName(data?.data, dentistId);
+    if (dentistName) {
+      return dentistName;
+    }
+  }
+
+  const dentistSummaries = queryClient.getQueriesData<DentistSummaryListResponse>({
+    queryKey: dentistsKeys.summaries()
+  });
+  for (const [, data] of dentistSummaries) {
+    const dentistName = findDentistName(data?.data, dentistId);
+    if (dentistName) {
+      return dentistName;
+    }
+  }
+
+  const dentistInfiniteSummaries = queryClient.getQueriesData<
+    InfiniteData<DentistSummaryListResponse>
+  >({
+    queryKey: dentistsKeys.infiniteSummaries()
+  });
+  for (const [, data] of dentistInfiniteSummaries) {
+    for (const page of data?.pages ?? []) {
+      const dentistName = findDentistName(page.data, dentistId);
+      if (dentistName) {
+        return dentistName;
+      }
+    }
+  }
+
+  return null;
+}
+
+function resolveOptimisticVisitEndTime(
+  scheduledAt: string | null | undefined,
+  endTime: string | null | undefined
+): string | null {
+  if (endTime) {
+    return endTime;
+  }
+
+  if (!scheduledAt) {
+    return null;
+  }
+
+  const scheduledDate = new Date(scheduledAt);
+  if (Number.isNaN(scheduledDate.getTime())) {
+    return null;
+  }
+
+  return new Date(
+    scheduledDate.getTime() + DEFAULT_VISIT_DURATION_MINUTES * 60000
+  ).toISOString();
+}
+
+function buildOptimisticVisit(
+  queryClient: QueryClient,
+  variables: CreateVisitRequest
+): VisitResponse {
+  const trimmedTitle =
+    typeof variables.title === 'string' ? variables.title.trim() : '';
+  const resolvedTitle =
+    trimmedTitle || resolveOptimisticPatientName(queryClient, variables.patientId);
+
+  return {
+    id: crypto.randomUUID(),
+    patientId: variables.patientId,
+    dentistId: variables.dentistId,
+    branchId: variables.branchId,
+    treatmentPlanId: variables.treatmentPlanId ?? null,
+    organizationId:
+      queryClient.getQueryData<PatientResponse>(
+        patientsKeys.detail(variables.patientId)
+      )?.organizationId ?? '',
+    title: resolvedTitle,
+    notes: variables.notes ?? null,
+    treatmentPriceOverrides: variables.treatmentPriceOverrides ?? {},
+    status: variables.scheduledAt ? 'scheduled' : 'draft',
+    scheduledAt: variables.scheduledAt ?? null,
+    endTime: resolveOptimisticVisitEndTime(
+      variables.scheduledAt,
+      variables.endTime
+    ),
+    patientArrivedAt: null,
+    completedAt: null,
+    lateByMinutes: null,
+    cancellationReason: null,
+    totalPrice: 0,
+    dentistName: resolveOptimisticDentistName(queryClient, variables.dentistId),
+    toothTreatments: [],
+    stockItems: [],
+    invoiceId: null,
+    invoiceStatus: null,
+    invoicePaidAmount: null,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  };
+}
+
+function matchesVisitFilters(
+  visit: VisitResponse,
+  params: GetVisitsQueryParams | undefined
+): boolean {
+  if (!params) {
+    return true;
+  }
+
+  if (params.page && params.page > 1) {
+    return false;
+  }
+
+  if (params.patientId && params.patientId !== visit.patientId) {
+    return false;
+  }
+
+  if (params.dentistId && params.dentistId !== visit.dentistId) {
+    return false;
+  }
+
+  if (params.status && params.status !== visit.status) {
+    return false;
+  }
+
+  if (
+    params.excludeFinished &&
+    FINISHED_VISIT_STATUSES.has(visit.status)
+  ) {
+    return false;
+  }
+
+  if (params.invoiceStatus && params.invoiceStatus !== visit.invoiceStatus) {
+    return false;
+  }
+
+  if (params.unpaidOnly && visit.invoiceStatus === 'cancelled') {
+    return false;
+  }
+
+  const scheduledAt = visit.scheduledAt;
+
+  if (params.date) {
+    if (!scheduledAt) {
+      return false;
+    }
+
+    if (scheduledAt.slice(0, 10) !== params.date) {
+      return false;
+    }
+  }
+
+  if (params.start && params.end) {
+    if (!scheduledAt) {
+      return false;
+    }
+
+    const scheduledAtMs = new Date(scheduledAt).getTime();
+    const startMs = new Date(params.start).getTime();
+    const endMs = new Date(params.end).getTime();
+
+    if (
+      Number.isNaN(scheduledAtMs) ||
+      Number.isNaN(startMs) ||
+      Number.isNaN(endMs)
+    ) {
+      return false;
+    }
+
+    if (scheduledAtMs < startMs || scheduledAtMs > endMs) {
+      return false;
+    }
+  }
+
+  if (params.upcomingOnly) {
+    if (!scheduledAt) {
+      return false;
+    }
+
+    const scheduledAtMs = new Date(scheduledAt).getTime();
+    if (Number.isNaN(scheduledAtMs) || scheduledAtMs <= Date.now()) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+function upsertVisitInList(
+  old: VisitListResponse,
+  visit: VisitResponse,
+  params: GetVisitsQueryParams | undefined,
+  options?: {
+    replaceId?: string;
+  }
+): VisitListResponse {
+  const candidateIds = new Set<string>(
+    [visit.id, options?.replaceId].filter((id): id is string => Boolean(id))
+  );
+  const existingIndexes = old.data.flatMap((item, index) =>
+    candidateIds.has(item.id) ? [index] : []
+  );
+  const hasExisting = existingIndexes.length > 0;
+  const matches = matchesVisitFilters(visit, params);
+
+  if (!matches) {
+    if (!hasExisting) {
+      return old;
+    }
+
+    return {
+      ...old,
+      data: old.data.filter((item) => !candidateIds.has(item.id))
+    };
+  }
+
+  if (!hasExisting) {
+    return {
+      ...old,
+      data: [visit, ...old.data]
+    };
+  }
+
+  const insertionIndex = existingIndexes[0] ?? 0;
+  const nextData = old.data.filter((item) => !candidateIds.has(item.id));
+  nextData.splice(Math.min(insertionIndex, nextData.length), 0, visit);
+
+  return {
+    ...old,
+    data: nextData
+  };
+}
+
 function updateAllVisitListFamilies(
   queryClient: QueryClient,
   updater: (old: VisitListResponse | undefined) => VisitListResponse | undefined
@@ -142,47 +488,7 @@ export async function onMutateCreateVisit(
 
   const previousVisitLists = saveVisitLists(queryClient);
   const previousDentistPatientCounts = new Map<string, number | undefined>();
-
-  const cachedPatientDetail = queryClient.getQueryData<PatientResponse>(
-    patientsKeys.detail(variables.patientId)
-  );
-  const cachedPatientName = cachedPatientDetail?.fullName ?? null;
-  const trimmedInputTitle =
-    typeof variables.title === 'string' ? variables.title.trim() : '';
-  const optimisticTitle =
-    trimmedInputTitle.length > 0 ? trimmedInputTitle : cachedPatientName;
-
-  const optimisticDentistName =
-    Array.from(previousVisitLists.values())
-      .flatMap((list) => list.data)
-      .find((visit) => visit.dentistId === variables.dentistId)?.dentistName ??
-    null;
-
-  const optimisticVisit: VisitResponse = {
-    id: crypto.randomUUID(),
-    patientId: variables.patientId,
-    dentistId: variables.dentistId,
-    branchId: variables.branchId,
-    organizationId: '',
-    title: optimisticTitle,
-    notes: variables.notes ?? null,
-    treatmentPriceOverrides: {},
-    status: 'draft',
-    scheduledAt: variables.scheduledAt ?? null,
-    endTime: variables.endTime ?? null,
-    checkedInAt: null,
-    completedAt: null,
-    lateByMinutes: null,
-    cancellationReason: null,
-    totalPrice: 0,
-    dentistName: optimisticDentistName,
-    toothTreatments: [],
-    stockItems: [],
-    invoiceId: null,
-    invoiceStatus: null,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString()
-  };
+  const optimisticVisit = buildOptimisticVisit(queryClient, variables);
 
   const listQueries = queryClient.getQueriesData<VisitListResponse>({
     queryKey: keys.lists()
@@ -191,13 +497,12 @@ export async function onMutateCreateVisit(
     const params = (queryKey as readonly unknown[])[2] as
       | GetVisitsQueryParams
       | undefined;
-    if (params?.patientId && params.patientId !== variables.patientId) {
-      continue;
-    }
     queryClient.setQueryData<VisitListResponse>(queryKey, (old) => {
-      if (!old) return old;
+      if (!old) {
+        return old;
+      }
 
-      return { ...old, data: [optimisticVisit, ...old.data] };
+      return upsertVisitInList(old, optimisticVisit, params);
     });
   }
 
@@ -219,7 +524,10 @@ export async function onMutateUpdateVisit(
   queryClient: QueryClient,
   variables: UpdateVisitMutationVariables
 ): Promise<VisitOptimisticContext> {
-  await queryClient.cancelQueries({ queryKey: keys.all, exact: false });
+  await Promise.all([
+    queryClient.cancelQueries({ queryKey: keys.lists(), exact: false }),
+    queryClient.cancelQueries({ queryKey: keys.detail(variables.visitId) })
+  ]);
 
   const previousVisitLists = saveVisitLists(queryClient);
   const previousDentistPatientCounts = new Map<string, number | undefined>();
@@ -232,10 +540,17 @@ export async function onMutateUpdateVisit(
     variables.visitId
   );
 
+  const optimisticPatch: UpdateVisitRequest = {
+    ...variables.body,
+    ...(variables.body.patientArrivedAt
+      ? { lateByMinutes: null }
+      : {})
+  };
+
   const optimisticVisit = existingVisit
     ? {
         ...existingVisit,
-        ...variables.body,
+        ...optimisticPatch,
         updatedAt: new Date().toISOString()
       }
     : undefined;
@@ -256,7 +571,7 @@ export async function onMutateUpdateVisit(
         item.id === variables.visitId
           ? {
               ...item,
-              ...variables.body,
+              ...optimisticPatch,
               updatedAt: new Date().toISOString()
             }
           : item
@@ -323,7 +638,7 @@ export async function onMutateUpdateVisit(
   if (previousVisitDetail) {
     queryClient.setQueryData<VisitResponse>(keys.detail(variables.visitId), {
       ...previousVisitDetail,
-      ...variables.body,
+      ...optimisticPatch,
       updatedAt: new Date().toISOString()
     });
   }
@@ -371,8 +686,10 @@ export async function onMutateDeleteVisit(
   queryClient: QueryClient,
   variables: { visitId: string; patientId: string }
 ): Promise<VisitOptimisticContext> {
-  await queryClient.cancelQueries({ queryKey: keys.all, exact: false });
-  await queryClient.cancelQueries({ queryKey: keys.detail(variables.visitId) });
+  await Promise.all([
+    queryClient.cancelQueries({ queryKey: keys.lists(), exact: false }),
+    queryClient.cancelQueries({ queryKey: keys.detail(variables.visitId) })
+  ]);
 
   const previousVisitLists = saveVisitLists(queryClient);
   const previousDentistPatientCounts = new Map<string, number | undefined>();
@@ -414,13 +731,15 @@ export async function onMutateDeleteVisit(
     | undefined;
 
   if (relatedInvoiceId) {
-    await queryClient.cancelQueries({
-      queryKey: invoicesKeys.lists(),
-      exact: false
-    });
-    await queryClient.cancelQueries({
-      queryKey: invoicesKeys.detail(relatedInvoiceId)
-    });
+    await Promise.all([
+      queryClient.cancelQueries({
+        queryKey: invoicesKeys.lists(),
+        exact: false
+      }),
+      queryClient.cancelQueries({
+        queryKey: invoicesKeys.detail(relatedInvoiceId)
+      })
+    ]);
 
     const invoiceListQueries = queryClient.getQueriesData<InvoiceListResponse>({
       queryKey: invoicesKeys.lists()
@@ -466,6 +785,173 @@ export async function onMutateBatchSyncVisits(
   };
 }
 
+function buildVisitMapForPatient(
+  previousVisitLists: Map<string, VisitListResponse>,
+  patientId: string
+): Map<string, VisitResponse> {
+  const map = new Map<string, VisitResponse>();
+  for (const listData of previousVisitLists.values()) {
+    for (const v of listData.data) {
+      if (v.patientId === patientId) {
+        map.set(v.id, v);
+      }
+    }
+  }
+
+  return map;
+}
+
+function resolveVisitBranchIdForBatchSync(
+  visitId: string,
+  operations: BatchSyncOperations,
+  visitMap: Map<string, VisitResponse>
+): string | null {
+  const match = /^__temp_(\d+)__$/.exec(visitId);
+  if (match) {
+    const idx = Number.parseInt(match[1] ?? '', 10);
+    const cv = operations.createVisits?.[idx];
+
+    return cv?.branchId ?? null;
+  }
+
+  return visitMap.get(visitId)?.branchId ?? null;
+}
+
+function findVisitStockItemInSnapshot(
+  visitMap: Map<string, VisitResponse>,
+  visitStockRowId: string
+): { visit: VisitResponse; stockItem: VisitStockItemResponse } | null {
+  for (const visit of visitMap.values()) {
+    const stockItem = visit.stockItems?.find((s) => s.id === visitStockRowId);
+    if (stockItem) {
+      return { visit, stockItem };
+    }
+  }
+
+  return null;
+}
+
+function getBranchQuantityFromStockCaches(
+  queryClient: QueryClient,
+  stockItemId: string,
+  branchId: string
+): number | undefined {
+  const detail = queryClient.getQueryData<StockItemResponse>(
+    stockKeys.detail(stockItemId)
+  );
+  const fromDetail = detail?.branchStocks?.find(
+    (b) => b.branchId === branchId
+  )?.quantity;
+  if (fromDetail !== undefined) {
+    return fromDetail;
+  }
+
+  const listQueries = queryClient.getQueriesData<StockItemListResponse>({
+    queryKey: stockKeys.lists()
+  });
+  for (const [queryKey, listData] of listQueries) {
+    const params = (queryKey as readonly unknown[])[2] as
+      | { branchId?: string }
+      | undefined;
+    if (params?.branchId !== branchId) continue;
+    const item = listData?.data.find((i) => i.id === stockItemId);
+    if (item?.quantity !== undefined) {
+      return item.quantity;
+    }
+  }
+
+  const infiniteQueries = queryClient.getQueriesData<
+    InfiniteData<StockItemListResponse>
+  >({
+    queryKey: stockKeys.infiniteLists()
+  });
+  for (const [queryKey, infData] of infiniteQueries) {
+    const params = (queryKey as readonly unknown[])[2] as
+      | { branchId?: string }
+      | undefined;
+    if (params?.branchId !== branchId) continue;
+    for (const page of infData?.pages ?? []) {
+      const item = page.data.find((i) => i.id === stockItemId);
+      if (item?.quantity !== undefined) {
+        return item.quantity;
+      }
+    }
+  }
+
+  return undefined;
+}
+
+function applyBatchSyncStockOverviewOptimistic(
+  queryClient: QueryClient,
+  variables: BatchSyncRequest,
+  previousVisitLists: Map<string, VisitListResponse>
+): void {
+  const ops = variables.operations;
+  const visitMap = buildVisitMapForPatient(
+    previousVisitLists,
+    variables.patientId
+  );
+
+  const deltasByStock = new Map<string, Map<string, number>>();
+
+  const addDelta = (stockItemId: string, branchId: string, delta: number) => {
+    let inner = deltasByStock.get(stockItemId);
+    if (!inner) {
+      inner = new Map();
+      deltasByStock.set(stockItemId, inner);
+    }
+    inner.set(branchId, (inner.get(branchId) ?? 0) + delta);
+  };
+
+  for (const row of ops.addStockItems ?? []) {
+    const branchId = resolveVisitBranchIdForBatchSync(
+      row.visitId,
+      ops,
+      visitMap
+    );
+    if (!branchId) continue;
+    addDelta(row.stockItemId, branchId, -row.quantity);
+  }
+
+  for (const id of ops.removeStockItemIds ?? []) {
+    const found = findVisitStockItemInSnapshot(visitMap, id);
+    if (!found) continue;
+    addDelta(
+      found.stockItem.stockItemId,
+      found.visit.branchId,
+      found.stockItem.quantity
+    );
+  }
+
+  for (const u of ops.updateStockItems ?? []) {
+    const found = findVisitStockItemInSnapshot(visitMap, u.id);
+    if (!found) continue;
+    addDelta(
+      found.stockItem.stockItemId,
+      found.visit.branchId,
+      found.stockItem.quantity - u.quantity
+    );
+  }
+
+  for (const [stockItemId, branchMap] of deltasByStock) {
+    for (const [branchId, delta] of branchMap) {
+      const oldBranchQty = getBranchQuantityFromStockCaches(
+        queryClient,
+        stockItemId,
+        branchId
+      );
+      if (oldBranchQty === undefined) continue;
+      const newBranchQty = oldBranchQty + delta;
+      applyOptimisticBranchStockQuantityToOverview(
+        queryClient,
+        stockItemId,
+        branchId,
+        newBranchQty
+      );
+    }
+  }
+}
+
 export async function onMutateBatchSyncVisitsWithKpi(
   queryClient: QueryClient,
   variables: BatchSyncRequest,
@@ -482,6 +968,25 @@ export async function onMutateBatchSyncVisitsWithKpi(
     | [readonly unknown[], PatientListResponse | undefined][]
     | undefined;
   let previousBatchSyncPatientDetail: PatientResponse | undefined;
+  let previousStockOverview: DashboardStockOverviewResponse | undefined;
+
+  const ops = variables.operations;
+  const hasStockOps =
+    (ops.addStockItems && ops.addStockItems.length > 0) ||
+    (ops.removeStockItemIds && ops.removeStockItemIds.length > 0) ||
+    (ops.updateStockItems && ops.updateStockItems.length > 0);
+
+  if (hasStockOps) {
+    await queryClient.cancelQueries({ queryKey: dashboardKeys.stockOverview() });
+    previousStockOverview = queryClient.getQueryData<DashboardStockOverviewResponse>(
+      dashboardKeys.stockOverview()
+    );
+    applyBatchSyncStockOverviewOptimistic(
+      queryClient,
+      variables,
+      previousVisitLists
+    );
+  }
 
   const isMyVisit =
     dentistContext &&
@@ -527,7 +1032,8 @@ export async function onMutateBatchSyncVisitsWithKpi(
     previousDashboardStats,
     previousSalesStats,
     previousPatientLists,
-    previousBatchSyncPatientDetail
+    previousBatchSyncPatientDetail,
+    previousStockOverview
   };
 }
 
@@ -822,6 +1328,13 @@ export function onErrorBatchSyncWithKpi(
       context.previousBatchSyncPatientDetail
     );
   }
+
+  if (context.previousStockOverview !== undefined) {
+    queryClient.setQueryData(
+      dashboardKeys.stockOverview(),
+      context.previousStockOverview
+    );
+  }
 }
 
 export function setVisitFromResponse(
@@ -844,7 +1357,7 @@ export function setVisitCreatedFromResponse(
   queryClient: QueryClient,
   tempVisitId: string,
   data: VisitResponse,
-  patientId: string
+  _patientId: string
 ): void {
   queryClient.setQueryData<VisitResponse>(keys.detail(data.id), data);
   const listQueries = queryClient.getQueriesData<VisitListResponse>({
@@ -854,16 +1367,14 @@ export function setVisitCreatedFromResponse(
     const params = (queryKey as readonly unknown[])[2] as
       | GetVisitsQueryParams
       | undefined;
-    if (params?.patientId && params.patientId !== patientId) {
-      continue;
-    }
     queryClient.setQueryData<VisitListResponse>(queryKey, (old) => {
-      if (!old) return old;
+      if (!old) {
+        return old;
+      }
 
-      return {
-        ...old,
-        data: old.data.map((visit) => (visit.id === tempVisitId ? data : visit))
-      };
+      return upsertVisitInList(old, data, params, {
+        replaceId: tempVisitId
+      });
     });
   }
 }
@@ -873,14 +1384,33 @@ export function onSettledVisit(
   patientId: string,
   visitId?: string,
   _error?: Error | null,
-  _forceInvalidate?: boolean
+  _forceInvalidate?: boolean,
+  _skipVisitListsInvalidateOnSuccess?: boolean
 ): void {
+  const invalidateVisitLists =
+    Boolean(_error) ||
+    Boolean(_forceInvalidate) ||
+    !_skipVisitListsInvalidateOnSuccess;
+
+  const isLightDeleteSettled =
+    _skipVisitListsInvalidateOnSuccess === true &&
+    !_error &&
+    !_forceInvalidate;
+
   const shouldRefetchPatientsImmediately = !_forceInvalidate;
   const patientRefetchType = shouldRefetchPatientsImmediately
     ? 'active'
     : 'none';
 
-  queryClient.invalidateQueries({ queryKey: keys.lists() });
+  const patientIndexRefetchType = isLightDeleteSettled
+    ? 'inactive'
+    : patientRefetchType;
+
+  const broadSideRefetchType = isLightDeleteSettled ? 'inactive' : 'active';
+
+  if (invalidateVisitLists) {
+    queryClient.invalidateQueries({ queryKey: keys.lists() });
+  }
 
   if (visitId) {
     queryClient.invalidateQueries({ queryKey: keys.detail(visitId) });
@@ -895,33 +1425,50 @@ export function onSettledVisit(
 
   queryClient.invalidateQueries({
     queryKey: patientsKeys.lists(),
-    refetchType: patientRefetchType
+    refetchType: patientIndexRefetchType
   });
   queryClient.invalidateQueries({
     queryKey: patientsKeys.summaries(),
-    refetchType: patientRefetchType
+    refetchType: patientIndexRefetchType
   });
   queryClient.invalidateQueries({
     queryKey: patientsKeys.infiniteSummaries(),
-    refetchType: patientRefetchType
+    refetchType: patientIndexRefetchType
   });
   queryClient.invalidateQueries({
     queryKey: patientsKeys.detail(patientId),
     refetchType: patientRefetchType
   });
 
-  queryClient.invalidateQueries({ queryKey: invoicesKeys.lists() });
-  queryClient.invalidateQueries({ queryKey: invoicesKeys.details() });
+  queryClient.invalidateQueries({
+    queryKey: invoicesKeys.lists(),
+    refetchType: broadSideRefetchType
+  });
+  queryClient.invalidateQueries({
+    queryKey: invoicesKeys.details(),
+    refetchType: broadSideRefetchType
+  });
 
-  queryClient.invalidateQueries({ queryKey: dashboardKeys.stats() });
-  queryClient.invalidateQueries({ queryKey: dashboardKeys.salesStats() });
   queryClient.invalidateQueries({
-    queryKey: dashboardKeys.popularTreatments()
+    queryKey: dashboardKeys.stats(),
+    refetchType: broadSideRefetchType
   });
   queryClient.invalidateQueries({
-    queryKey: [...dashboardKeys.all, 'visitor-stats']
+    queryKey: dashboardKeys.salesStats(),
+    refetchType: broadSideRefetchType
   });
-  invalidateDentistPatients(queryClient);
+  queryClient.invalidateQueries({
+    queryKey: dashboardKeys.popularTreatments(),
+    refetchType: broadSideRefetchType
+  });
+  queryClient.invalidateQueries({
+    queryKey: [...dashboardKeys.all, 'visitor-stats'],
+    refetchType: broadSideRefetchType
+  });
+  queryClient.invalidateQueries({
+    queryKey: [...dashboardKeys.all, 'dentist-patients'],
+    refetchType: broadSideRefetchType
+  });
 }
 
 export function onSettledSyncVisitInvoices(

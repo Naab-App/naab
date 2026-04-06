@@ -26,7 +26,8 @@ async function getPresignedUploadUrlFn(
 
 async function uploadToPresignedUrlFn(
   uploadUrl: string,
-  file: File
+  file: File,
+  endpoint?: string
 ): Promise<void> {
   const response = await fetch(uploadUrl, {
     method: 'PUT',
@@ -37,7 +38,16 @@ async function uploadToPresignedUrlFn(
   });
 
   if (!response.ok) {
-    throw new Error(`Failed to upload image: ${response.statusText}`);
+    const error = new Error(
+      `Failed to upload file: ${response.statusText}`
+    ) as Error & {
+      status?: number;
+      endpoint?: string;
+    };
+    error.status = response.status;
+    error.endpoint = endpoint;
+
+    throw error;
   }
 }
 

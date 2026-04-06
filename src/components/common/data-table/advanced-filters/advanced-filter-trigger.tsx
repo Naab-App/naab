@@ -96,9 +96,10 @@ export function AdvancedFilterTrigger(props: AdvancedFilterTriggerProps) {
         </Button>
       </PopoverTrigger>
       <PopoverContent
+        nestedEnterAnimation
         align="end"
         sideOffset={8}
-        className="sm:w-auto sm:max-w-4xl p-0 data-[state=open]:animate-none data-[state=closed]:animate-none"
+        className="flex h-auto max-h-[50dvh] flex-col overflow-hidden sm:w-auto sm:max-w-4xl p-0"
       >
         <AdvancedFilterBuilder
           advancedFilters={props.advancedFilters}

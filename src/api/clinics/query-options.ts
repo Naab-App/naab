@@ -61,6 +61,13 @@ export const queryOptions = {
       staleTime: STALE_TIME.LONG,
       gcTime: GC_TIME.LONG
     }),
+  activeCurrencyConversion: () =>
+    tanstackQueryOptions({
+      queryKey: keys.activeCurrencyConversion,
+      queryFn: functions.getActiveCurrencyConversion,
+      staleTime: 0,
+      gcTime: GC_TIME.SHORT
+    }),
   currencyConversionDetail: (conversionId: string) =>
     tanstackQueryOptions({
       queryKey: keys.currencyConversionDetail(conversionId),
@@ -79,3 +86,5 @@ export const clinicsWithOwnerQueryOptions = queryOptions.withOwner;
 export const userInvitationsQueryOptions = queryOptions.userInvitations;
 export const clinicStaffListQueryOptions = queryOptions.staffList;
 export const eligibleOwnersQueryOptions = queryOptions.eligibleOwners;
+export const activeCurrencyConversionQueryOptions =
+  queryOptions.activeCurrencyConversion;

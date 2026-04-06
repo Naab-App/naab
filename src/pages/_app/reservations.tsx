@@ -24,9 +24,7 @@ export function ReservationsPage() {
         }
         canCreateInDoctorColumn={reservations.canCreateInDoctorColumn}
         onEventPress={reservations.handleEventPress}
-        onEventConfirm={reservations.handleEventConfirm}
-        onEventAccept={reservations.handleEventAccept}
-        onEventReject={reservations.handleEventReject}
+        onPatientArrivalChange={reservations.handlePatientArrivalChange}
         onShowDetails={reservations.handleShowDetails}
         onViewPatientPress={reservations.handleViewPatientPress}
         onPayInvoicePress={reservations.handlePayInvoicePress}
@@ -36,7 +34,7 @@ export function ReservationsPage() {
         onEventsDelete={reservations.handleEventsDelete}
         showViewSwitcher={false}
         showFullScreenButton={true}
-        countValue={reservations.visibleDentistsCount}
+        countValue={reservations.visitsInSelectedTimelineCount}
         countLabel={reservations.countLabel}
         patientsCount={reservations.patientsCount}
       />

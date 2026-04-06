@@ -12,6 +12,7 @@ export interface InvoicePersonSummary {
 
 export type InvoiceListItem = InvoiceListResponse['data'][number] & {
   visitId?: string | null;
+  treatmentPlanId?: string | null;
   billingPatient?: InvoicePersonSummary;
 };
 
@@ -72,7 +73,8 @@ export type InvoiceSortBy =
   | 'balance'
   | 'status'
   | 'patientName'
-  | 'address';
+  | 'address'
+  | 'dentistName';
 
 export type GetInvoicesQueryParams = Omit<
   NonNullable<paths['/api/v1/invoices']['get']['parameters']['query']>,

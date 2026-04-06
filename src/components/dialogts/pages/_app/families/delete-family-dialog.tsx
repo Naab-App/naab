@@ -23,6 +23,7 @@ export function DeleteFamilyDialog(props: DeleteFamilyDialogProps) {
       onOpenChange={dialog.close}
       title={t('families.dialog.deleteTitle')}
       icon={TrashIcon}
+      onConfirm={dialog.confirm}
       hideFooter
     >
       <div className="flex flex-col gap-4 px-6">
@@ -51,7 +52,7 @@ export function DeleteFamilyDialog(props: DeleteFamilyDialogProps) {
           {t('families.dialog.deleteConfirm')}
         </p>
       </div>
-      <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
+      <DialogFooter>
         <DialogCancelButton layout="dialogAction">
           {t('common.cancel')}
         </DialogCancelButton>

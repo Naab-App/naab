@@ -142,12 +142,12 @@ export function UpgradeReminder(props: UpgradeReminderProps) {
   return (
     <>
       {sidebar.isMobile ? (
-        <div className="shrink-0 mb-2">{cardContent}</div>
+        <div className="shrink-0">{cardContent}</div>
       ) : (
         <AnimatePresence>
           {sidebar.isOpen && (
             <motion.div
-              className="shrink-0 mb-2"
+              className="shrink-0"
               variants={cardAnimationVariants}
               initial={shouldAnimateOnExpand ? 'hidden' : false}
               animate="visible"

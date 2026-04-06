@@ -12,7 +12,10 @@ import { UpgradeReminder } from '@/components/pages/_app/side-bar/upgrade-remind
 import { Drawer, DrawerContent } from '@/components/ui/drawer';
 import { useDirection } from '@/hooks/common/use-direction';
 import { useClinicSwitcher } from '@/hooks/pages/_app/side-bar/clinic-switcher';
-import { useNavigationLinks } from '@/hooks/pages/_app/side-bar/navigation-links';
+import {
+  useNavigationLinks,
+  useSidebarNavPathnameSync
+} from '@/hooks/pages/_app/side-bar/navigation-links';
 import { useUpgradeReminder } from '@/hooks/pages/_app/side-bar/upgrade-reminder';
 import { useSidebar } from '@/hooks/pages/_app/sidebar';
 import type { SidebarHook } from '@/hooks/pages/_app/sidebar';
@@ -28,6 +31,11 @@ export function Sidebar() {
   const sidebar = useSidebar();
   const direction = useDirection();
   const drawerDirection = direction === 'rtl' ? 'right' : 'left';
+
+  useSidebarNavPathnameSync({
+    sidebar,
+    ...LINK_CONFIGS
+  });
 
   const mobileSidebar = useMemo<SidebarHook>(
     () => ({
@@ -71,17 +79,19 @@ export function Sidebar() {
             showCloseButton={false}
             showDragHandle={false}
             disableSwipe={false}
-            className="w-[85vw] max-w-72 bg-background-surface p-0 flex flex-col safe-top safe-bottom"
+            className="w-[85vw] max-w-72 gap-0 bg-background-surface p-0 flex flex-col safe-top"
           >
             <div className="flex items-center p-3 border-b border-border-default">
               <SideBarHeader sidebar={mobileSidebar} />
             </div>
-            <div className="flex flex-1 flex-col p-3 gap-y-3 overflow-y-auto hide-scrollbar">
-              <NavigationLinks
-                navigationLinks={mobileNavigationLinks}
-                sidebar={mobileSidebar}
-                onNavigate={sidebar.closeMobile}
-              />
+            <div className="flex min-h-0 flex-1 flex-col gap-y-3 overflow-hidden pt-3 px-3 pb-[12px]">
+              <div className="min-h-0 flex-1 overflow-y-auto hide-scrollbar">
+                <NavigationLinks
+                  navigationLinks={mobileNavigationLinks}
+                  sidebar={mobileSidebar}
+                  onNavigate={sidebar.closeMobile}
+                />
+              </div>
               <UpgradeReminder upgradeReminder={mobileUpgradeReminder} />
             </div>
             <ClinicSwitcher
@@ -97,7 +107,7 @@ export function Sidebar() {
           sidebar.isOpen ? 'w-70' : 'w-17'
         )}
       >
-        <div className="flex flex-1 flex-col p-3 gap-y-3 overflow-hidden">
+        <div className="flex flex-1 flex-col gap-y-3 overflow-hidden pt-3 px-3 pb-[12px]">
           <SideBarHeader sidebar={sidebar} />
           <GlobalSearch sidebar={sidebar} />
           <div className="flex-1 min-h-0 overflow-y-auto hide-scrollbar">

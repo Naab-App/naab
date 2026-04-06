@@ -294,7 +294,7 @@ export function AddPrescriptionTemplateDialog(
             )}
           />
         </div>
-        <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
+        <DialogFooter>
           <DialogCancelButton layout="dialogAction">
             {t('patientDetail.prescriptions.dialog.cancel')}
           </DialogCancelButton>

@@ -175,7 +175,7 @@ function resolveStaffMemberName(
 }
 
 function normalizePathname(pathname: string) {
-  if (pathname === '/') return '/dashboard';
+  if (pathname === '/') return '/';
 
   return pathname.replace(/\/+$/, '');
 }
@@ -228,7 +228,7 @@ export function useBreadcrumbs(): BreadcrumbsHook {
     if (primaryPath === '/dashboard') {
       return [
         {
-          href: '/dashboard',
+          href: '/',
           label: translation.t('commandPalette.items.dashboard'),
           icon: HouseIcon,
           isCurrent: true

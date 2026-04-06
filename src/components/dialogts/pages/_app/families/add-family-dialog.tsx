@@ -50,7 +50,7 @@ function AddFamilyDialogContent(props: AddFamilyDialogProps) {
           )}
         />
       </div>
-      <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
+      <DialogFooter>
         <Button type="submit" variant="primary" layout="dialogAction">
           {dialog.isEditMode ? t('common.saveChanges') : t('common.create')}
         </Button>

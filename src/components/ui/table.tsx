@@ -19,7 +19,10 @@ const Table = React.forwardRef<HTMLDivElement, TableProps>((props, ref) => {
     >
       <table
         data-slot="table"
-        className={cn('relative w-full caption-bottom text-sm', className)}
+        className={cn(
+          'relative w-full min-w-full caption-bottom text-sm',
+          className
+        )}
         {...tableProps}
       />
     </div>

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { MutationCallbacks } from '../common/types';
+import { createCachedListPlaceholderData } from '../common/query-placeholders';
 import {
   type AddPaymentOptimisticContext,
   type CancelInvoiceOptimisticContext,
@@ -53,10 +54,18 @@ export const hooks = {
       Awaited<ReturnType<typeof functions.getInvoices>>
     >
   ) => {
+    const queryClient = useQueryClient();
+    const { placeholderData, ...queryOptions } = options ?? {};
+
     return useQuery({
       queryKey: invoicesKeys.list(params),
       queryFn: () => functions.getInvoices(params),
-      ...options
+      placeholderData: createCachedListPlaceholderData(
+        queryClient,
+        invoicesKeys.lists(),
+        placeholderData
+      ),
+      ...queryOptions
     });
   },
 
@@ -313,6 +322,7 @@ export const hooks = {
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
+        onSettledPayment(queryClient, variables.invoiceId);
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
@@ -355,6 +365,7 @@ export const hooks = {
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
+        onSettledPayment(queryClient, variables.invoiceId);
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {

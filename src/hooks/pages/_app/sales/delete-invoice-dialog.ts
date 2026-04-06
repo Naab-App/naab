@@ -3,7 +3,6 @@ import { api } from '@/api';
 import type { InvoiceListItem } from '@/api/invoices/types';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { parseNumeric } from '@/utils/common/currency';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 export type UseDeleteInvoiceDialogHook = ReturnType<
@@ -22,18 +21,8 @@ export function useDeleteInvoiceDialog() {
   const closeDialog = () => {
     setIsOpen(false);
   };
-  const canDelete = (inv: InvoiceListItem | null): boolean => {
-    if (!inv) return false;
-
-    return parseNumeric(inv.paidAmount) === 0;
-  };
   const confirmDelete = () => {
     if (!invoice) {
-      return;
-    }
-    if (!canDelete(invoice)) {
-      toast.error(t('sales.deleteInvoiceDialog.hasPaymentsError'));
-
       return;
     }
     const invoiceId = invoice.id;
@@ -41,13 +30,17 @@ export function useDeleteInvoiceDialog() {
       invoice.visitId ??
       (invoice.visit as { id?: string } | null | undefined)?.id ??
       null;
+    const treatmentPlanId =
+      invoice.treatmentPlanId ??
+      (invoice.treatmentPlan as { id?: string } | null | undefined)?.id ??
+      null;
     const patientId =
       invoice.patientId ??
       (invoice.patient as { id?: string } | null | undefined)?.id ??
       null;
     setIsOpen(false);
     deleteInvoiceMutation.mutate(
-      { invoiceId, visitId, patientId },
+      { invoiceId, visitId, treatmentPlanId, patientId },
       {
         onSuccess: () => toast.success(t('sales.deleteInvoiceDialog.success')),
         onError: (error: unknown) => handleApiError(error)
@@ -58,7 +51,7 @@ export function useDeleteInvoiceDialog() {
   return {
     isOpen,
     invoice,
-    canDelete: canDelete(invoice),
+    canDelete: Boolean(invoice),
     openDialog,
     closeDialog,
     confirmDelete

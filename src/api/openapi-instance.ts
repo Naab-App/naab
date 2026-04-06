@@ -2,9 +2,10 @@ import type { paths } from '@/@types/generated/api';
 import { appEnv } from '@/config/env';
 import {
   addSentryBreadcrumb,
-  captureException,
-  trackApiCall
-} from '@/integrations/sentry';
+  captureException
+} from '@/integrations/sentry/facade';
+import { logApiRequest } from '@/integrations/sentry/logger';
+import { trackApiCall } from '@/integrations/sentry/metrics';
 import { performFullLogout, registerSetLoggingOutGlobal } from '@/lib/logout';
 import createClient from 'openapi-fetch';
 import { useConnectionStore } from '@/stores/connection';
@@ -165,16 +166,6 @@ export function resetUnauthorizedRedirectState(): void {
   isRedirectingToSignIn = false;
 }
 
-export function isPermissionError(error: unknown): boolean {
-  if (error && typeof error === 'object') {
-    const httpError = error as HttpError;
-
-    return httpError.isPermissionError === true || httpError.status === 403;
-  }
-
-  return false;
-}
-
 function handleUnauthorized(): void {
   if (isRedirectingToSignIn || isOnAuthRoute()) return;
   isRedirectingToSignIn = true;
@@ -323,6 +314,9 @@ const customFetch = async (
 
   const durationMs = performance.now() - startTime;
   trackApiCall(method, endpoint, res.status, durationMs);
+  if (!res.ok) {
+    logApiRequest(method, endpoint, res.status, durationMs);
+  }
 
   const { issue, setIssue } = useConnectionStore.getState();
   if (issue === 'backend-down' || issue === 'rate-limited') {

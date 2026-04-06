@@ -1,14 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { StockItemListItem } from '@/api/stock/types';
 import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core';
-import { MouseSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core';
-import { useNavigate, useSearch } from '@tanstack/react-router';
+import { PointerSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core';
+import { useNavigate } from '@tanstack/react-router';
 import type { DraggableTreatment } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/draggable-treatment-card';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { useSidebarVisits } from '@/hooks/pages/_app/patient-detail/sidebar-visits';
 import { useTeethDiagram } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 import { useTeethDiagramPageStore } from '@/stores/teeth-diagram-page';
+
+const TREATMENT_DRAG_MOUSE_DISTANCE_PX = 2;
+const TREATMENT_DRAG_TOUCH_DELAY_MS = 100;
+const TREATMENT_DRAG_TOUCH_TOLERANCE_PX = 6;
 
 export interface VisitStockItem {
   id: string;
@@ -28,9 +32,6 @@ export type TabTeethDiagramHook = ReturnType<typeof useTabTeethDiagram>;
 export function useTabTeethDiagram(options: UseTabTeethDiagramOptions) {
   const diagram = useTeethDiagram(options.patientDetail);
   const navigate = useNavigate();
-  const { visitId: visitIdFromSearch } = useSearch({
-    from: '/_app/patients_/$patientId'
-  });
   const sidebarVisits = useSidebarVisits({
     diagram,
     patientDetail: options.patientDetail,
@@ -47,13 +48,16 @@ export function useTabTeethDiagram(options: UseTabTeethDiagramOptions) {
   const [activeTreatment, setActiveTreatment] =
     useState<DraggableTreatment | null>(null);
 
-  const mouseSensor = useSensor(MouseSensor, {
-    activationConstraint: { distance: 4 }
+  const pointerSensor = useSensor(PointerSensor, {
+    activationConstraint: { distance: TREATMENT_DRAG_MOUSE_DISTANCE_PX }
   });
   const touchSensor = useSensor(TouchSensor, {
-    activationConstraint: { delay: 200, tolerance: 10 }
+    activationConstraint: {
+      delay: TREATMENT_DRAG_TOUCH_DELAY_MS,
+      tolerance: TREATMENT_DRAG_TOUCH_TOLERANCE_PX
+    }
   });
-  const sensors = useSensors(mouseSensor, touchSensor);
+  const sensors = useSensors(pointerSensor, touchSensor);
 
   const resolveTargetVisitForDrop = useCallback(() => {
     if (diagram.selectedVisit) {
@@ -107,8 +111,12 @@ export function useTabTeethDiagram(options: UseTabTeethDiagramOptions) {
     const selectedVisitId = diagram.selectedVisitId ?? undefined;
     if (
       !options.patientDetail.patientId ||
-      visitIdFromSearch === selectedVisitId
+      diagram.visitIdFromUrl === selectedVisitId
     ) {
+      return;
+    }
+
+    if (selectedVisitId?.startsWith('temp-')) {
       return;
     }
 
@@ -123,9 +131,9 @@ export function useTabTeethDiagram(options: UseTabTeethDiagramOptions) {
     });
   }, [
     diagram.selectedVisitId,
+    diagram.visitIdFromUrl,
     navigate,
-    options.patientDetail.patientId,
-    visitIdFromSearch
+    options.patientDetail.patientId
   ]);
 
   const handleDragStart = useCallback((event: DragStartEvent) => {
@@ -174,8 +182,7 @@ export function useTabTeethDiagram(options: UseTabTeethDiagramOptions) {
         item.id,
         item.name,
         item.imageUrl,
-        quantity,
-        parseFloat(String(item.assetValue ?? 0))
+        quantity
       );
     },
     [diagram]

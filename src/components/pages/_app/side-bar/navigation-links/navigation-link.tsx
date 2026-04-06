@@ -4,8 +4,10 @@ import { Link, useRouter, useRouterState } from '@tanstack/react-router';
 import { ExpandChevron } from '@/components/pages/_app/side-bar/navigation-links/navigation-link/expand-chevron';
 import { NestedLinksList } from '@/components/pages/_app/side-bar/navigation-links/navigation-link/nested-links-list';
 import { buttonVariants } from '@/components/ui/button';
+import { Tooltip, TooltipPopup, TooltipTrigger } from '@/components/ui/tooltip';
 import { useDirection } from '@/hooks/common/use-direction';
 import type { SidebarHook } from '@/hooks/pages/_app/sidebar';
+import { useSidebarNavStore } from '@/stores/sidebar-nav';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { cn } from '@/utils/common/cn';
 
@@ -86,6 +88,15 @@ export function NavigationLink(props: NavigationLinkProps) {
     ? hasCollapsedOnce.current
     : true;
 
+  const expansionMode = useSidebarNavStore((s) => s.expansionMode);
+  const pathnameFromSidebar = useSidebarNavStore(
+    (s) => s.pathnameExpansionFromSidebar
+  );
+  const effectiveShouldAnimate =
+    expansionMode === 'pathname' && !pathnameFromSidebar
+      ? false
+      : shouldAnimate;
+
   const reduceMotion = useUserPreferencesStore(
     (s) => s.appearance.reduceMotion
   );
@@ -93,13 +104,22 @@ export function NavigationLink(props: NavigationLinkProps) {
   const hasChildren = nestedLinks && nestedLinks.length > 0;
   const expandTransition = reduceMotion
     ? { duration: 0 }
-    : { duration: !shouldAnimate ? 0 : 0.4, ease: [0.4, 0, 0.2, 1] as const };
+    : {
+        duration: !effectiveShouldAnimate ? 0 : 0.4,
+        ease: [0.4, 0, 0.2, 1] as const
+      };
   const chevronTransition = reduceMotion
     ? { duration: 0 }
-    : { duration: 0.3, ease: [0.4, 0, 0.2, 1] as const };
+    : {
+        duration: !effectiveShouldAnimate ? 0 : 0.3,
+        ease: [0.4, 0, 0.2, 1] as const
+      };
   const innerTransition = reduceMotion
     ? { duration: 0 }
-    : { duration: 0.3, ease: [0.4, 0, 0.2, 1] as const };
+    : {
+        duration: !effectiveShouldAnimate ? 0 : 0.3,
+        ease: [0.4, 0, 0.2, 1] as const
+      };
   const isActive = href ? isPathActive(currentPathname, href) : false;
   const isChildActive = hasChildren
     ? nestedLinks.some((child) => isPathActive(currentPathname, child.href))
@@ -130,9 +150,10 @@ export function NavigationLink(props: NavigationLinkProps) {
   );
 
   const prefetchCurrentLink = useCallback(() => {
-    if (href) prefetchRoute(href);
-    nestedLinks?.forEach((child) => prefetchRoute(child.href));
-  }, [prefetchRoute, href, nestedLinks]);
+    if (href) {
+      prefetchRoute(href);
+    }
+  }, [prefetchRoute, href]);
 
   const handleParentLinkMouseDown = useCallback(
     (event: React.MouseEvent) => {
@@ -145,10 +166,18 @@ export function NavigationLink(props: NavigationLinkProps) {
 
       suppressParentPointerClickRef.current = true;
       event.preventDefault();
+      useSidebarNavStore.getState().markPendingSidebarNavigation();
       onNavigate?.();
       void router.navigate({ to: href });
     },
-    [canHandlePointerNavigation, href, isSelfActive, onNavigate, router]
+    [
+      canHandlePointerNavigation,
+      currentPathname,
+      href,
+      isSelfActive,
+      onNavigate,
+      router
+    ]
   );
 
   const handleParentLinkClick = useCallback(
@@ -161,6 +190,7 @@ export function NavigationLink(props: NavigationLinkProps) {
       }
       if (event.detail !== 0) return;
       if (!hasChildren) {
+        useSidebarNavStore.getState().markPendingSidebarNavigation();
         onNavigate?.();
 
         return;
@@ -182,12 +212,14 @@ export function NavigationLink(props: NavigationLinkProps) {
   const handleChildMouseDown = useCallback(
     (event: React.MouseEvent<HTMLAnchorElement>, childHref: string) => {
       if (!canHandlePointerNavigation(event)) return;
+
       suppressChildPointerClickRef.current = true;
       event.preventDefault();
+      useSidebarNavStore.getState().markPendingSidebarNavigation();
       onNavigate?.();
       void router.navigate({ to: childHref });
     },
-    [canHandlePointerNavigation, onNavigate, router]
+    [canHandlePointerNavigation, currentPathname, onNavigate, router]
   );
 
   const handleChildClick = useCallback(
@@ -199,6 +231,7 @@ export function NavigationLink(props: NavigationLinkProps) {
         return;
       }
       if (event.detail !== 0) return;
+      useSidebarNavStore.getState().markPendingSidebarNavigation();
       onNavigate?.();
     },
     [onNavigate]
@@ -211,6 +244,8 @@ export function NavigationLink(props: NavigationLinkProps) {
     [prefetchRoute]
   );
 
+  const tooltipSide = isRtl ? 'left' : 'right';
+
   const parentElement = href ? (
     <Link
       to={href}
@@ -219,7 +254,7 @@ export function NavigationLink(props: NavigationLinkProps) {
           variant: isSelfActive ? 'secondary' : 'ghost',
           size: 'md'
         }),
-        'justify-start rounded-lg overflow-hidden'
+        'w-full justify-start rounded-lg overflow-hidden'
       )}
       onMouseDown={handleParentLinkMouseDown}
       onClick={handleParentLinkClick}
@@ -275,14 +310,23 @@ export function NavigationLink(props: NavigationLinkProps) {
 
   return (
     <div className="flex flex-col">
-      {parentElement}
+      <Tooltip disabled={isSidebarOpen}>
+        <TooltipTrigger className="w-full" render={parentElement} />
+        <TooltipPopup
+          side={tooltipSide}
+          sideOffset={8}
+          className="max-w-xs whitespace-normal"
+        >
+          {label}
+        </TooltipPopup>
+      </Tooltip>
       {hasChildren && (
         <NestedLinksList
           links={nestedLinks}
           currentPathname={currentPathname}
           isSidebarOpen={isSidebarOpen}
           isExpanded={props.isExpanded}
-          shouldAnimate={shouldAnimate}
+          shouldAnimate={effectiveShouldAnimate}
           reduceMotion={reduceMotion}
           expandTransition={expandTransition}
           innerTransition={innerTransition}

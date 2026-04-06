@@ -62,6 +62,9 @@ export type CurrencyConversionBatchResponse =
 export type GetCurrencyConversionResponse =
   paths['/api/v1/organizations/currency-conversions/{conversionId}']['get']['responses']['200']['content']['application/json'];
 
+export type GetActiveCurrencyConversionResponse =
+  CurrencyConversionBatchResponse | null;
+
 export type InviteClinicMemberRequest = NonNullable<
   paths['/api/auth/organization/invite-member']['post']['requestBody']
 >['content']['application/json'];
@@ -220,7 +223,7 @@ export interface ListClinicStaffResponse {
   meta?: StaffPaginationMeta;
 }
 
-export type StaffSortBy = 'createdAt' | 'email' | 'name' | 'role';
+export type StaffSortBy = 'commissionRate' | 'createdAt' | 'email' | 'name' | 'role';
 export type SortOrder = 'asc' | 'desc';
 
 export interface ListClinicStaffParams {

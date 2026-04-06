@@ -1,5 +1,6 @@
 import { memo, useMemo } from 'react';
 import { ClockCounterClockwiseIcon, XIcon } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -11,6 +12,7 @@ import {
 import { IconButton } from '@/components/ui/icon-button';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 import { formatCurrency } from '@/utils/common/currency';
+import { formatDate } from '@/utils/common/date-format';
 
 interface SidebarCatalogTreatmentHistorySectionProps {
   diagram: TeethDiagramHook;
@@ -23,6 +25,7 @@ export const SidebarCatalogTreatmentHistorySection = memo(
   ) {
     const diagram = props.diagram;
     const t = props.t;
+    const { i18n } = useTranslation();
     const history = diagram.filteredToothHistory;
     const selectedToothNumber = diagram.selectedToothNumber;
 
@@ -30,11 +33,7 @@ export const SidebarCatalogTreatmentHistorySection = memo(
       const groups: Record<string, typeof history> = {};
       for (const item of history) {
         const dateKey = item.visitDate
-          ? new Date(item.visitDate).toLocaleDateString(undefined, {
-              month: 'short',
-              day: 'numeric',
-              year: 'numeric'
-            })
+          ? formatDate(i18n.language, new Date(item.visitDate))
           : t('teethDiagram.noDate');
         if (!groups[dateKey]) {
           groups[dateKey] = [];
@@ -43,7 +42,7 @@ export const SidebarCatalogTreatmentHistorySection = memo(
       }
 
       return groups;
-    }, [history, t]);
+    }, [history, i18n.language, t]);
 
     return (
       <div className="space-y-3">

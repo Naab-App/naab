@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { CALENDAR_CANCEL_SLOT_DRAG_EVENT } from '@/constants/common/calendar-long-press-pan';
 import type { PendingVisitCreateSelection } from '@/stores/pending-visit-create';
 import { MINUTES_PER_SNAP } from '@/utils/common/big-calendar';
 import {
@@ -115,6 +116,23 @@ export function useDragToCreate(options: UseDragToCreateOptions) {
       setEscapeCancelAction?.(null);
     };
   }, [cancelDragToCreate, isPreviewActive, setEscapeCancelAction]);
+
+  useEffect(() => {
+    const onLongPressPan = () => {
+      if (isDraggingRef.current) {
+        cancelDragToCreate();
+      }
+    };
+
+    window.addEventListener(CALENDAR_CANCEL_SLOT_DRAG_EVENT, onLongPressPan);
+
+    return () => {
+      window.removeEventListener(
+        CALENDAR_CANCEL_SLOT_DRAG_EVENT,
+        onLongPressPan
+      );
+    };
+  }, [cancelDragToCreate]);
 
   const getMinuteFromY = useCallback((clientY: number): number => {
     const container = containerRef.current;

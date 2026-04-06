@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '@/api';
 import { executeClinicSwitch } from '@/api/clinics/switch-runtime';
+import { DASHBOARD_ALL_PATIENTS_SKIP_LOADING_KEY } from '@/constants/pages/_app/dashboard';
 import { ERROR_CODES } from '@/lib/errors/constants';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
@@ -8,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useDialogsStore } from '@/stores/dialogs/store';
 import { getApiError, handleApiError } from '@/utils/common/handle-api-error';
+import { getClinicListBlockerReason } from '@/utils/common/subscription-access';
 
 const RECIPIENT_MISMATCH_CODE =
   ERROR_CODES.YOU_ARE_NOT_THE_RECIPIENT_OF_THE_INVITATION;
@@ -111,36 +113,6 @@ export function useSelectClinic() {
     (getClinics.data?.find((c) => c.id === selectedClinicId)?.hasAccess ??
       false);
 
-  const handleContinue = async () => {
-    if (!selectedClinicId || !selectedClinicHasAccess) {
-      return;
-    }
-
-    if (
-      selectedClinicId === activeClinicId ||
-      selectedClinicId === sessionActiveOrgId
-    ) {
-      closeDialog('mobileSidebar');
-      router.navigate({ to: '/dashboard', replace: true });
-
-      return;
-    }
-    setIsNavigating(true);
-    try {
-      await switchClinic.mutateAsync({ organizationId: selectedClinicId });
-      await executeClinicSwitch({
-        queryClient,
-        router,
-        skipRouterInvalidate: true
-      });
-      closeDialog('mobileSidebar');
-      router.navigate({ to: '/dashboard', replace: true });
-    } catch (error) {
-      setIsNavigating(false);
-      handleApiError(error);
-    }
-  };
-
   const handleRemoveFromLeaving = useCallback((id: string) => {
     setLeavingIds((prev) => {
       const next = new Set(prev);
@@ -225,7 +197,8 @@ export function useSelectClinic() {
           name: clinic.name,
           ownerName: clinic.ownerName,
           logo: clinic.logo,
-          hasAccess: clinic.hasAccess
+          hasAccess: clinic.hasAccess,
+          isTrialExpired: clinic.isTrialExpired
         }
       ];
     }) ?? [];
@@ -234,6 +207,16 @@ export function useSelectClinic() {
 
   const pendingInvitations =
     userInvitations.data?.filter((inv) => inv.status === 'pending') ?? [];
+
+  const hasAccessibleClinics = clinicsList.some((clinic) => clinic.hasAccess);
+  const subscriptionBlockerReason =
+    pendingInvitations.length === 0 &&
+    !getClinics.isLoading &&
+    !userInvitations.isLoading &&
+    clinicsList.length > 0 &&
+    !hasAccessibleClinics
+      ? getClinicListBlockerReason(clinicsList)
+      : null;
 
   const unifiedList: UnifiedListItem[] = [
     ...pendingInvitations.map((inv) => ({
@@ -295,9 +278,84 @@ export function useSelectClinic() {
     return indexA - indexB;
   });
 
+  const firstAccessibleClinicId =
+    sortedUnifiedList.find((item) => item.type === 'clinic' && item.hasAccess)
+      ?.id ?? null;
+
+  const handleContinue = useCallback(async () => {
+    const effectiveClinicId =
+      selectedClinicId !== null
+        ? selectedClinicHasAccess
+          ? selectedClinicId
+          : null
+        : firstAccessibleClinicId;
+
+    if (!effectiveClinicId) {
+      return;
+    }
+
+    const effectiveHasAccess =
+      getClinics.data?.find((c) => c.id === effectiveClinicId)?.hasAccess ??
+      false;
+    if (!effectiveHasAccess) {
+      return;
+    }
+
+    if (
+      effectiveClinicId === activeClinicId ||
+      effectiveClinicId === sessionActiveOrgId
+    ) {
+      window.sessionStorage.setItem(
+        DASHBOARD_ALL_PATIENTS_SKIP_LOADING_KEY,
+        '1'
+      );
+      closeDialog('mobileSidebar');
+      router.navigate({ to: '/', replace: true });
+
+      return;
+    }
+    setIsNavigating(true);
+    try {
+      await switchClinic.mutateAsync({ organizationId: effectiveClinicId });
+      await executeClinicSwitch({
+        queryClient,
+        router
+      });
+      window.sessionStorage.setItem(
+        DASHBOARD_ALL_PATIENTS_SKIP_LOADING_KEY,
+        '1'
+      );
+      closeDialog('mobileSidebar');
+      router.navigate({ to: '/', replace: true });
+    } catch (error) {
+      setIsNavigating(false);
+      handleApiError(error);
+    }
+  }, [
+    activeClinicId,
+    closeDialog,
+    firstAccessibleClinicId,
+    getClinics.data,
+    queryClient,
+    router,
+    selectedClinicHasAccess,
+    selectedClinicId,
+    sessionActiveOrgId,
+    switchClinic
+  ]);
+
   const isSwitching = switchClinic.isPending || isNavigating;
   const canContinue =
-    selectedClinicId !== null && selectedClinicHasAccess && !isSwitching;
+    selectedClinicId !== null &&
+    selectedClinicHasAccess &&
+    !isSwitching &&
+    !subscriptionBlockerReason;
+  const canSubmitWithEnter =
+    !isSwitching &&
+    !getClinics.isLoading &&
+    !userInvitations.isLoading &&
+    !subscriptionBlockerReason &&
+    (canContinue || firstAccessibleClinicId !== null);
 
   return {
     selectedClinicId,
@@ -307,9 +365,12 @@ export function useSelectClinic() {
     handleCreateClinic,
     clinics: clinicsList,
     activeClinics,
+    hasAccessibleClinics,
+    subscriptionBlockerReason,
     isLoading: getClinics.isLoading,
     isSwitching,
     canContinue,
+    canSubmitWithEnter,
     pendingInvitations,
     isLoadingInvitations: userInvitations.isLoading,
     handleAcceptInvitation,

@@ -22,6 +22,7 @@ export function BillingHistory(props: BillingHistoryProps) {
       data={props.billing.data}
       labels={props.billing.labels}
       containerClassName="px-0"
+      savedFiltersFeature="settings-billing-subscriptions"
     />
   );
 }

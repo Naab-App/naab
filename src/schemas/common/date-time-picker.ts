@@ -27,6 +27,10 @@ export type DateTimePickerFormValues = z.infer<
   ReturnType<typeof createDateTimePickerSchema>
 >;
 
+export type FlexibleParseResult =
+  | { ok: true; changed: boolean }
+  | { ok: false };
+
 export function parseDateInput(input: string): Date | null {
   const match = input.match(/^(\d{2})\s*\/\s*(\d{2})\s*\/\s*(\d{4})$/);
   if (!match) return null;

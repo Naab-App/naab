@@ -35,7 +35,7 @@ export function useDialogSubmitHotkey() {
   useHotkey(
     'Enter',
     (event: KeyboardEvent) => {
-      if (hasConnectionIssue || event.isComposing) {
+      if (hasConnectionIssue || event.isComposing || event.repeat) {
         return;
       }
 
@@ -50,30 +50,13 @@ export function useDialogSubmitHotkey() {
         return;
       }
 
-      dialogsStore.setEnterPressed(true);
-      event.preventDefault();
-      event.stopPropagation();
-    },
-    {
-      ignoreInputs: false,
-      preventDefault: false,
-      stopPropagation: false
-    }
-  );
-
-  useHotkey(
-    'Enter',
-    () => {
-      const dialogsStore = useDialogsStore.getState();
-      const wasPressed = dialogsStore.isEnterPressed;
-      dialogsStore.setEnterPressed(false);
-
-      if (wasPressed) {
-        dialogsStore.triggerTopSubmit();
+      const didSubmit = dialogsStore.triggerTopSubmit();
+      if (didSubmit) {
+        event.preventDefault();
+        event.stopPropagation();
       }
     },
     {
-      eventType: 'keyup',
       ignoreInputs: false,
       preventDefault: false,
       stopPropagation: false

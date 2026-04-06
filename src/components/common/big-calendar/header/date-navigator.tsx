@@ -1,7 +1,6 @@
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
 import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
-import { useCalendarContext } from '@/components/common/big-calendar/calendar-context';
 import { CalendarContent } from '@/components/common/simple-date-picker/calendar-content';
 import { IconButton } from '@/components/ui/icon-button';
 import {
@@ -9,27 +8,36 @@ import {
   PopoverContent,
   PopoverTrigger
 } from '@/components/ui/popover';
+import type { UseBigCalendarReturn } from '@/hooks/common/big-calendar';
 import { useSimpleDatePicker } from '@/hooks/common/simple-date-picker';
 import { rangeText } from '@/utils/common/big-calendar';
 
-export function DateNavigator() {
-  const calendar = useCalendarContext();
+export interface DateNavigatorProps {
+  view: UseBigCalendarReturn['view'];
+  selectedDate: UseBigCalendarReturn['selectedDate'];
+  weekStartsOn: UseBigCalendarReturn['weekStartsOn'];
+  rangeDays: UseBigCalendarReturn['rangeDays'];
+  setSelectedDate: UseBigCalendarReturn['setSelectedDate'];
+  goToPrevious: UseBigCalendarReturn['goToPrevious'];
+  goToNext: UseBigCalendarReturn['goToNext'];
+}
+
+export function DateNavigator(props: DateNavigatorProps) {
   const { t, i18n } = useTranslation();
 
   const locale = i18n.language === 'ar' ? ar : enUS;
   const currentRangeText = rangeText(
-    calendar.view,
-    calendar.selectedDate,
-    calendar.weekStartsOn,
+    props.view,
+    props.selectedDate,
+    props.weekStartsOn,
     locale,
-    calendar.rangeDays
+    props.rangeDays
   );
-  const showDatePicker =
-    calendar.view === 'range' || calendar.view === 'doctor';
+  const showDatePicker = props.view === 'range' || props.view === 'doctor';
   const simpleDatePicker = useSimpleDatePicker({
-    value: calendar.selectedDate,
+    value: props.selectedDate,
     onChange: (date) => {
-      calendar.setSelectedDate(date ?? undefined);
+      props.setSelectedDate(date ?? undefined);
     }
   });
 
@@ -46,7 +54,7 @@ export function DateNavigator() {
           }}
           tooltip={t('common.tooltips.previous')}
           className="size-9 md:size-10 xl:border-transparent xl:bg-transparent xl:hover:bg-secondary xl:active:bg-secondary-active"
-          onClick={calendar.goToPrevious}
+          onClick={props.goToPrevious}
         />
         {showDatePicker ? (
           <Popover
@@ -69,7 +77,7 @@ export function DateNavigator() {
             >
               <CalendarContent
                 simpleDatePicker={simpleDatePicker}
-                selectedDate={calendar.selectedDate}
+                selectedDate={props.selectedDate}
               />
             </PopoverContent>
           </Popover>
@@ -88,7 +96,7 @@ export function DateNavigator() {
           }}
           tooltip={t('common.tooltips.next')}
           className="size-9 md:size-10 xl:border-transparent xl:bg-transparent xl:hover:bg-secondary xl:active:bg-secondary-active"
-          onClick={calendar.goToNext}
+          onClick={props.goToNext}
         />
       </div>
     </div>

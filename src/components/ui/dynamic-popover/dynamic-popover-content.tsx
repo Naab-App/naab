@@ -360,12 +360,27 @@ function DynamicPopoverDesktopContent(
     if (!state.activePanel) return;
 
     const handlePointerDown = (e: PointerEvent) => {
-      const target = e.target as HTMLElement;
+      for (const node of e.composedPath()) {
+        if (!(node instanceof Node)) {
+          continue;
+        }
 
-      if (containerRef.current?.contains(target)) return;
+        if (containerRef.current?.contains(node)) {
+          return;
+        }
 
-      for (const entry of triggersRef.current.values()) {
-        if (entry.ref.current?.contains(target)) return;
+        for (const entry of triggersRef.current.values()) {
+          if (entry.ref.current?.contains(node)) {
+            return;
+          }
+        }
+
+        if (
+          node instanceof Element &&
+          node.closest('[data-slot^="context-menu-"]') !== null
+        ) {
+          return;
+        }
       }
 
       close();
@@ -439,7 +454,9 @@ function DynamicPopoverDesktopContent(
           }}
           style={{
             ...(!shouldAnimateSize ? { width: 'auto', height: 'auto' } : {}),
-            ...(!isLayoutReady ? { pointerEvents: 'none' as const } : {})
+            ...(!isLayoutReady
+              ? { pointerEvents: 'none' as const }
+              : { pointerEvents: 'auto' })
           }}
         >
           <div className="relative">
@@ -483,17 +500,39 @@ function DynamicPopoverMobileContent(
 ) {
   const { state, close } = useDynamicPopover();
 
+  const [stashedPanelId, setStashedPanelId] = React.useState<string | null>(
+    null
+  );
+  const [drawerOpen, setDrawerOpen] = React.useState(false);
+
+  React.useLayoutEffect(() => {
+    if (state.activePanel !== null) {
+      setStashedPanelId(state.activePanel);
+      setDrawerOpen(true);
+    } else {
+      setDrawerOpen(false);
+    }
+  }, [state.activePanel]);
+
+  const handleAnimationEnd = React.useCallback((openAtEnd: boolean) => {
+    if (!openAtEnd) {
+      setStashedPanelId(null);
+    }
+  }, []);
+
   const panels = extractPanels(internalProps.props.children);
-  const activePanelElement = panels.find(
-    (p) => p.props.panelId === state.activePanel
+  const panelIdToRender = state.activePanel ?? stashedPanelId;
+  const panelElementToRender = panels.find(
+    (p) => p.props.panelId === panelIdToRender
   );
 
   return (
     <Drawer
-      open={state.activePanel !== null}
+      open={drawerOpen}
       onOpenChange={(open) => {
         if (!open) close();
       }}
+      onAnimationEnd={handleAnimationEnd}
     >
       <DrawerContent
         side="bottom"
@@ -501,7 +540,7 @@ function DynamicPopoverMobileContent(
         showCloseButton={false}
         className="w-full max-w-none p-0"
       >
-        {activePanelElement?.props.children}
+        {panelElementToRender?.props.children}
       </DrawerContent>
     </Drawer>
   );

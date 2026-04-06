@@ -1,18 +1,14 @@
 import type React from 'react';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { api } from '@/api';
-import type { Format } from '@number-flow/react';
 import { keepPreviousData } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { getCashFlowYAxisScale } from '@/components/pages/_app/dashboard/total-visitors-section/chart-axis';
 import type { ChartConfig } from '@/components/ui/chart';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useDirection } from '@/hooks/common/use-direction';
 import type { TotalVisitorsSectionState } from '@/hooks/pages/_app/dashboard/total-visitors-section';
-import {
-  getCurrencyCode,
-  getCurrencySymbol,
-  parseNumeric
-} from '@/utils/common/currency';
+import { formatCompactCurrency, parseNumeric } from '@/utils/common/currency';
 
 export type SectionContentHook = ReturnType<typeof useSectionContent>;
 
@@ -26,9 +22,39 @@ type DateFormatterOptions = Pick<
 >;
 
 const ARABIC_LANGUAGE = 'ar';
-const EMPTY_CHART_DOMAIN: [number, number] = [0, 400];
-const EMPTY_CHART_TICKS = [100, 200, 300, 400];
-const TOUCH_SCROLL_THRESHOLD = 10;
+const TOUCH_SCROLL_THRESHOLD = 12;
+const X_AXIS_MAX_TICKS_MOBILE = 5;
+const X_AXIS_MAX_TICKS_DESKTOP = 6;
+
+function pickEvenlySpacedIndices(length: number, maxTicks: number): number[] {
+  if (length === 0) return [];
+  if (length === 1) return [0];
+  if (length <= maxTicks) return Array.from({ length }, (_, i) => i);
+
+  const indices = new Set<number>();
+  indices.add(0);
+  indices.add(length - 1);
+  for (let i = 1; i <= maxTicks - 2; i++) {
+    indices.add(Math.round((i * (length - 1)) / (maxTicks - 1)));
+  }
+
+  return [...indices].sort((a, b) => a - b);
+}
+
+function pickEvenlySpacedXAxisTickValues(
+  items: Array<{ originalDate?: string }>,
+  maxTicks: number
+): string[] {
+  const indices = pickEvenlySpacedIndices(items.length, maxTicks);
+
+  return indices
+    .map((i) => items[i]?.originalDate)
+    .filter((value): value is string => Boolean(value));
+}
+
+function sortChronologicalTickValues(values: string[]): string[] {
+  return [...values].sort((a, b) => a.localeCompare(b));
+}
 
 function createDateFormatter(
   language: string,
@@ -36,7 +62,7 @@ function createDateFormatter(
 ): Intl.DateTimeFormat {
   return new Intl.DateTimeFormat(language, {
     ...options,
-    numberingSystem: language === ARABIC_LANGUAGE ? 'arab' : undefined
+    numberingSystem: language === ARABIC_LANGUAGE ? 'latn' : undefined
   });
 }
 
@@ -60,31 +86,34 @@ export function useSectionContent(options: UseSectionContentOptions) {
   const isRTL = direction === 'rtl';
   const period = options.section.period;
   const mousePosition = useRef({ x: 0, y: 0 });
-  const touchStartY = useRef(0);
+  const touchGestureStart = useRef({ x: 0, y: 0 });
   const [isTouchScrolling, setIsTouchScrolling] = useState(false);
 
-  const handleFigureTouchStart = useCallback((e: React.TouchEvent) => {
-    const touch = e.touches[0];
-    if (touch) {
-      touchStartY.current = touch.clientY;
-      mousePosition.current = { x: touch.clientX, y: touch.clientY };
+  const handleFigurePointerDown = useCallback((e: React.PointerEvent) => {
+    mousePosition.current = { x: e.clientX, y: e.clientY };
+    if (e.pointerType === 'touch') {
+      touchGestureStart.current = { x: e.clientX, y: e.clientY };
       setIsTouchScrolling(false);
     }
   }, []);
 
-  const handleFigureTouchMove = useCallback((e: React.TouchEvent) => {
-    const touch = e.touches[0];
-    if (touch) {
-      mousePosition.current = { x: touch.clientX, y: touch.clientY };
-      if (
-        Math.abs(touch.clientY - touchStartY.current) > TOUCH_SCROLL_THRESHOLD
-      ) {
-        setIsTouchScrolling(true);
-      }
+  const handleFigurePointerMove = useCallback((e: React.PointerEvent) => {
+    mousePosition.current = { x: e.clientX, y: e.clientY };
+    if (e.pointerType !== 'touch') {
+      return;
+    }
+
+    const dx = e.clientX - touchGestureStart.current.x;
+    const dy = e.clientY - touchGestureStart.current.y;
+    if (
+      Math.abs(dy) > Math.abs(dx) &&
+      Math.abs(dy) > TOUCH_SCROLL_THRESHOLD
+    ) {
+      setIsTouchScrolling(true);
     }
   }, []);
 
-  const handleFigureTouchEnd = useCallback(() => {
+  const handleFigurePointerEnd = useCallback(() => {
     setIsTouchScrolling(false);
   }, []);
 
@@ -107,41 +136,6 @@ export function useSectionContent(options: UseSectionContentOptions) {
     }),
     [t]
   );
-
-  const currencySymbol = getCurrencySymbol();
-  const currencyCode = getCurrencyCode();
-
-  const currencyFormat: Format = useMemo(
-    () => ({
-      style: 'currency',
-      currency: currencyCode,
-      maximumFractionDigits: 0
-    }),
-    [currencyCode]
-  );
-
-  const formatCompactCurrency = useMemo(() => {
-    const compactFormatter = new Intl.NumberFormat('en', {
-      notation: 'compact',
-      maximumFractionDigits: 1
-    });
-
-    return (value: number) => {
-      if (value === 0) {
-        return `${currencySymbol}0`;
-      }
-      const parts = compactFormatter.formatToParts(value);
-      const numberPart = parts
-        .filter((part) => part.type !== 'compact')
-        .map((part) => part.value)
-        .join('');
-      const compactPart =
-        parts.find((part) => part.type === 'compact')?.value.toLowerCase() ??
-        '';
-
-      return `${currencySymbol}${numberPart}${compactPart}`;
-    };
-  }, [currencySymbol]);
 
   const dailyDateFormatter = useMemo(
     () =>
@@ -190,29 +184,29 @@ export function useSectionContent(options: UseSectionContentOptions) {
     isRTL
   ]);
 
-  const isAllZeros = useMemo(() => {
-    if (chartData.length === 0) return true;
-
-    return chartData.every((item) => parseNumeric(item.profit) === 0);
-  }, [chartData]);
-
-  const yAxisDomain = useMemo((): [number, number] => {
-    if (chartData.length === 0 || isAllZeros) {
-      return EMPTY_CHART_DOMAIN;
-    }
-
+  const yAxisScale = useMemo(() => {
     const maxValue = chartData.reduce((highest, item) => {
       return Math.max(highest, parseNumeric(item.profit));
     }, 0);
 
-    return [0, maxValue > 0 ? maxValue : EMPTY_CHART_DOMAIN[1]];
-  }, [chartData, isAllZeros]);
+    return getCashFlowYAxisScale(maxValue);
+  }, [chartData]);
 
-  const yAxisTicks = useMemo(() => {
-    if (isAllZeros) return EMPTY_CHART_TICKS;
+  const yAxisDomain = yAxisScale.domain;
+  const yAxisTicks = yAxisScale.ticks;
 
-    return undefined;
-  }, [isAllZeros]);
+  const xAxisTicks = useMemo(() => {
+    if (chartData.length === 0) return [];
+    const cap = isMobile ? X_AXIS_MAX_TICKS_MOBILE : X_AXIS_MAX_TICKS_DESKTOP;
+    const picked =
+      chartData.length <= cap
+        ? chartData
+            .map((d) => d.originalDate)
+            .filter((v): v is string => Boolean(v))
+        : pickEvenlySpacedXAxisTickValues(chartData, cap);
+
+    return sortChronologicalTickValues(picked);
+  }, [chartData, isMobile]);
 
   return {
     isLoading,
@@ -222,18 +216,17 @@ export function useSectionContent(options: UseSectionContentOptions) {
     period,
     mousePosition,
     isTouchScrolling,
-    handleFigureTouchStart,
-    handleFigureTouchMove,
-    handleFigureTouchEnd,
+    handleFigurePointerDown,
+    handleFigurePointerMove,
+    handleFigurePointerEnd,
     cashFlowData,
     chartConfig,
-    currencyFormat,
     formatCompactCurrency,
     tooltipDailyDateFormatter,
     tooltipMonthlyDateFormatter,
     chartData,
-    isAllZeros,
     yAxisDomain,
-    yAxisTicks
+    yAxisTicks,
+    xAxisTicks
   };
 }

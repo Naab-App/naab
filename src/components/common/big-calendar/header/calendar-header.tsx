@@ -1,25 +1,59 @@
-import { useEffect, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
+import type { BigCalendarProps, CalendarEvent } from '@/@types/common/big-calendar';
 import { DatabaseIcon, TrashIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import { useCalendarContext } from '@/components/common/big-calendar/calendar-context';
-import { DateNavigator } from '@/components/common/big-calendar/header/date-navigator';
-import { FullScreenButton } from '@/components/common/big-calendar/header/fullscreen-button';
-import { RangeDaysSelect } from '@/components/common/big-calendar/header/range-days-select';
-import { ViewSwitcher } from '@/components/common/big-calendar/header/view-switcher';
+import {
+  DateNavigator,
+  type DateNavigatorProps
+} from '@/components/common/big-calendar/header/date-navigator';
+import {
+  FullScreenButton,
+  type FullScreenButtonProps
+} from '@/components/common/big-calendar/header/fullscreen-button';
+import {
+  RangeDaysSelect,
+  type RangeDaysSelectProps
+} from '@/components/common/big-calendar/header/range-days-select';
+import {
+  ViewSwitcher,
+  type ViewSwitcherProps
+} from '@/components/common/big-calendar/header/view-switcher';
 import { TruncateText } from '@/components/common/truncate-text';
 import { IconButton } from '@/components/ui/icon-button';
 import { cn } from '@/utils/common/cn';
 
-export function CalendarHeader() {
+export interface CalendarHeaderProps {
+  events: CalendarEvent[];
+  selectedEventIds: Set<CalendarEvent['id']>;
+  deleteSelectedEvents: () => void;
+  onEventsDelete?: BigCalendarProps['onEventsDelete'];
+  showCountSection?: boolean;
+  countValue?: number;
+  countLabel?: string;
+  headerClassName?: string;
+  isFullScreen?: boolean;
+  showDateNavigator: boolean;
+  showViewSwitcher: boolean;
+  showFullScreenButton: boolean;
+  renderHeaderActions?: () => ReactNode;
+  dateNavigatorProps: DateNavigatorProps;
+  rangeDaysSelectProps: RangeDaysSelectProps;
+  viewSwitcherProps: ViewSwitcherProps;
+  fullScreenButtonProps: FullScreenButtonProps;
+}
+
+export const CalendarHeader = memo(function CalendarHeader(
+  props: CalendarHeaderProps
+) {
   const { t } = useTranslation();
-  const calendar = useCalendarContext();
-  const hasSelection = calendar.selectedEventIds.size > 0;
-  const canDelete = Boolean(calendar.onEventsDelete);
-  const showCountSection = calendar.showCountSection ?? true;
+  const hasSelection = props.selectedEventIds.size > 0;
+  const canDelete = Boolean(props.onEventsDelete);
+  const showCountSection = props.showCountSection ?? true;
   const [now, setNow] = useState(() => Date.now());
   const upcomingAndOngoingCount = useMemo(
     () =>
-      calendar.events.reduce((count, event) => {
+      props.events.reduce((count, event) => {
         const endDateTime = Date.parse(event.endDate);
         if (!Number.isFinite(endDateTime)) {
           return count;
@@ -27,10 +61,10 @@ export function CalendarHeader() {
 
         return endDateTime > now ? count + 1 : count;
       }, 0),
-    [calendar.events, now]
+    [props.events, now]
   );
-  const countValue = calendar.countValue ?? upcomingAndOngoingCount;
-  const countLabel = calendar.countLabel ?? t('bigCalendar.upcomingVisits');
+  const countValue = props.countValue ?? upcomingAndOngoingCount;
+  const countLabel = props.countLabel ?? t('bigCalendar.upcomingVisits');
 
   useEffect(() => {
     const intervalId = window.setInterval(() => {
@@ -46,8 +80,8 @@ export function CalendarHeader() {
     <div
       className={cn(
         'relative z-50 flex flex-row items-center justify-between gap-2 md:gap-4 border-b bg-background py-3 px-4 md:py-4 flex-wrap',
-        calendar.classNames?.header,
-        calendar.isFullScreen && 'px-6'
+        props.headerClassName,
+        props.isFullScreen && 'px-6'
       )}
     >
       {showCountSection && (
@@ -72,7 +106,7 @@ export function CalendarHeader() {
         </div>
       )}
       <div className="flex items-center gap-2 md:gap-3 flex-1 justify-start md:justify-center">
-        {calendar.showDateNavigator && <DateNavigator />}
+        {props.showDateNavigator && <DateNavigator {...props.dateNavigatorProps} />}
       </div>
       <div className="flex items-center gap-1.5 md:gap-2 shrink-0">
         {hasSelection && (
@@ -84,17 +118,21 @@ export function CalendarHeader() {
             iconProps={{ weight: 'regular', className: 'size-4 md:size-5' }}
             tooltip={t('bigCalendar.deleteSelected')}
             disabled={!canDelete}
-            onClick={calendar.deleteSelectedEvents}
+            onClick={props.deleteSelectedEvents}
             className="text-(--error) hover:bg-error-bg size-9 md:size-10"
           />
         )}
         <div className="hidden sm:block">
-          <RangeDaysSelect />
+          <RangeDaysSelect {...props.rangeDaysSelectProps} />
         </div>
-        {calendar.showViewSwitcher && <ViewSwitcher />}
-        {calendar.showFullScreenButton && <FullScreenButton />}
-        {calendar.renderers?.renderHeaderActions?.()}
+        {props.showViewSwitcher && <ViewSwitcher {...props.viewSwitcherProps} />}
+        {props.showFullScreenButton && (
+          <FullScreenButton {...props.fullScreenButtonProps} />
+        )}
+        {props.renderHeaderActions?.()}
       </div>
     </div>
   );
-}
+});
+
+CalendarHeader.displayName = 'CalendarHeader';

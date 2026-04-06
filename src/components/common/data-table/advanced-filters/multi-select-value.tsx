@@ -1,5 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -7,6 +6,7 @@ import {
   PopoverContent,
   PopoverTrigger
 } from '@/components/ui/popover';
+import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
 
 const VALUE_CONTROL_WIDTH_CLASS = 'flex-1 min-w-36';
@@ -15,53 +15,89 @@ interface MultiSelectValueProps {
   options: { label: string; value: string }[];
   value: string[];
   onChange: (value: string[]) => void;
+  isFirstValueFocusTarget?: boolean;
 }
 
 export function MultiSelectValue(props: MultiSelectValueProps) {
-  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const options = props.options;
   const value = props.value;
   const onChange = props.onChange;
 
+  const baseSelection = useMemo(() => {
+    if (options.length === 0) {
+      return [];
+    }
+    if (value.length > 0) {
+      return value;
+    }
+
+    return [options[0].value];
+  }, [options, value]);
+
+  useLayoutEffect(() => {
+    if (options.length === 0) {
+      return;
+    }
+    if (value.length === 0) {
+      onChange([options[0].value]);
+    }
+  }, [value.length, options, onChange]);
+
   const selectedLabels = useMemo(
     () =>
-      value
+      baseSelection
         .map(
           (selectedValue) =>
             options.find((option) => option.value === selectedValue)?.label
         )
         .filter(Boolean),
-    [options, value]
+    [options, baseSelection]
   );
 
   const handleToggle = useCallback(
     (optionValue: string) => {
-      const newValue = value.includes(optionValue)
-        ? value.filter((selectedValue) => selectedValue !== optionValue)
-        : [...value, optionValue];
-      onChange(newValue);
+      if (options.length === 0) {
+        return;
+      }
+      const selection =
+        value.length > 0 ? value : [options[0].value];
+      const newValue = selection.includes(optionValue)
+        ? selection.filter((selectedValue) => selectedValue !== optionValue)
+        : [...selection, optionValue];
+      if (newValue.length === 0) {
+        onChange([options[0].value]);
+      } else {
+        onChange(newValue);
+      }
     },
-    [onChange, value]
+    [onChange, options, value]
   );
 
-  const displayText =
-    selectedLabels.length > 0
-      ? selectedLabels.join(', ')
-      : t('common.advancedFilter.value');
+  const displayText = selectedLabels.join(', ');
+
+  if (options.length === 0) {
+    return null;
+  }
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <button
           ref={triggerRef}
+          type="button"
           className={cn(
             'flex items-center h-9 px-3 text-sm rounded-lg border border-border-default whitespace-nowrap',
             'bg-background-base hover:border-border-dark transition-colors cursor-pointer truncate',
-            VALUE_CONTROL_WIDTH_CLASS,
-            selectedLabels.length === 0 && 'text-text-tertiary'
+            VALUE_CONTROL_WIDTH_CLASS
           )}
+          autoFocus={
+            Boolean(props.isFirstValueFocusTarget) && canAutoFocus()
+          }
+          {...(props.isFirstValueFocusTarget
+            ? ({ 'data-advanced-filter-first-value': '' } as const)
+            : {})}
         >
           <TruncateText>{displayText}</TruncateText>
         </button>
@@ -75,7 +111,7 @@ export function MultiSelectValue(props: MultiSelectValueProps) {
               onClick={() => handleToggle(option.value)}
             >
               <Checkbox
-                checked={value.includes(option.value)}
+                checked={baseSelection.includes(option.value)}
                 className="pointer-events-none"
               />
               <TruncateText className="text-text-primary">

@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '@/api';
 import { authClient } from '@/lib/auth-client';
+import {
+  OTP_RESEND_COOLDOWN_MS,
+  persistOtpResendNotBefore
+} from '@/lib/otp-resend-cooldown';
 import { clearResetPasswordContext } from '@/lib/reset-password-context';
 import {
   type ForgotPasswordFormSchema,
@@ -43,6 +47,11 @@ export function useForgotPassword() {
 
         return;
       }
+      persistOtpResendNotBefore(
+        'reset-password',
+        values.email,
+        Date.now() + OTP_RESEND_COOLDOWN_MS
+      );
       queryClient.removeQueries({ queryKey: api.auth.keys.getSession });
       router.navigate({
         to: '/verify-otp',

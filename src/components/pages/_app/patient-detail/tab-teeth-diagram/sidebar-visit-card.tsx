@@ -1,29 +1,20 @@
-import { memo } from 'react';
-import type { StockItemListItem } from '@/api/stock/types';
-import type { VisitResponse } from '@/api/visits/types';
+import { memo, type MouseEvent } from 'react';
 import {
-  CalendarIcon,
-  CubeIcon,
+  FirstAidKitIcon,
+  PlusCircleIcon,
   ReceiptIcon,
   ToothIcon,
   TrashIcon
 } from '@phosphor-icons/react';
 import type { TFunction } from 'i18next';
-import { DateTimePicker } from '@/components/common/date-time-picker/date-time-picker';
-import { ProductImage } from '@/components/common/product-image/product-image';
-import { TruncateText } from '@/components/common/truncate-text';
-import { StockItemsDialog } from '@/components/dialogts/pages/_app/patient-detail/tab-teeth-diagram/stock-items-dialog';
+import { motion, useReducedMotion } from 'motion/react';
+import { useTranslation } from 'react-i18next';
+
+import type { VisitResponse } from '@/api/visits/types';
 import { BranchPickerPopover } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-visit-card/branch-picker-popover';
 import { DentistPickerPopover } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-visit-card/dentist-picker-popover';
-import { VisitTreatmentsPopoverContent } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-visit-card/visit-treatments-popover-content';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger
-} from '@/components/ui/popover';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import {
   resolveDurationMinutes,
   useSidebarVisitCard
@@ -31,12 +22,300 @@ import {
 import type { VisitStockItem } from '@/hooks/pages/_app/patient-detail/tab-teeth-diagram';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 import { cn } from '@/utils/common/cn';
-import { formatCurrency } from '@/utils/common/currency';
+import {
+  formatCurrency,
+  formatCurrencyAmountOnly,
+  parseNumeric
+} from '@/utils/common/currency';
 import {
   formatDayMonth,
   formatDurationHumanReadable,
   formatTime
 } from '@/utils/common/date-format';
+
+export const sidebarVisitCardRootClass =
+  'group relative w-full border border-solid border-border-default bg-background-base text-start shadow-none transition-[border-color,box-shadow,background-color] duration-200';
+
+const visitCardChipClass =
+  'flex min-h-0 items-center rounded-xl border-0 bg-visit-card-chip-fill px-2 py-2.5 shadow-none';
+
+const visitCardChipStaticClass = cn(
+  visitCardChipClass,
+  'pointer-events-none min-w-0 w-full gap-1 text-start text-sm leading-4 text-text-primary'
+);
+
+const visitCardDateTextClass =
+  "min-w-0 flex-1 whitespace-normal text-start font-['Tajawal',sans-serif] text-base font-normal leading-6 text-[#0A0A0A] [leading-trim:both] [text-edge:cap]";
+
+const VISIT_CARD_MORPH_DURATION_SECONDS = 0.38;
+
+const VISIT_BODY_LAYOUT_TRANSITION = {
+  duration: VISIT_CARD_MORPH_DURATION_SECONDS,
+  ease: [0.16, 1, 0.3, 1] as const
+};
+
+const VISIT_BODY_STYLE_TRANSITION = {
+  duration: VISIT_CARD_MORPH_DURATION_SECONDS,
+  ease: [0.16, 1, 0.3, 1] as const
+};
+
+const VISIT_BODY_STATIC_STYLE = {
+  borderStyle: 'solid',
+  borderColor: 'var(--border-default)'
+} as const;
+
+const STANDALONE_VISIT_BODY_ANIMATE = {
+  borderWidth: 0,
+  borderRadius: 24,
+  paddingInline: 16,
+  paddingTop: 16,
+  paddingBottom: 0
+} as const;
+
+const NESTED_VISIT_BODY_ANIMATE = {
+  borderWidth: 1,
+  borderRadius: 14,
+  paddingInline: 10,
+  paddingTop: 10,
+  paddingBottom: 10
+} as const;
+
+const SELECTED_STANDALONE_BORDER_COLOR =
+  'color-mix(in srgb, var(--primary) 75%, var(--border-default))';
+
+interface VisitCardScheduleTextProps {
+  visit: VisitResponse;
+  locale: string;
+  notScheduledLabel: string;
+}
+
+function VisitCardScheduleText(props: VisitCardScheduleTextProps) {
+  const label =
+    props.visit.scheduledAt != null
+      ? (() => {
+          const datePart = `${formatDayMonth(props.locale, props.visit.scheduledAt)}, ${formatTime(props.locale, props.visit.scheduledAt)}`;
+          if (!props.visit.endTime) return datePart;
+          const durationText = formatDurationHumanReadable(
+            resolveDurationMinutes(
+              props.visit.scheduledAt,
+              props.visit.endTime
+            ),
+            props.locale as 'ar' | 'en'
+          );
+          if (!durationText) return datePart;
+
+          return `${datePart} (${durationText})`;
+        })()
+      : props.notScheduledLabel;
+
+  return (
+    <span className={visitCardDateTextClass} dir="auto">
+      {label}
+    </span>
+  );
+}
+
+interface SidebarCardFooterProps {
+  totalPrice: number | string;
+  invoiceId?: string | null;
+  invoicePaidAmount?: number | string | null;
+  canPay: boolean;
+  payLabel: string;
+  onPayInvoice?: (event: MouseEvent<HTMLButtonElement>) => void;
+}
+
+export function SidebarCardFooter(props: SidebarCardFooterProps) {
+  const total = parseNumeric(props.totalPrice);
+  const paid =
+    props.invoiceId != null ? parseNumeric(props.invoicePaidAmount) : 0;
+
+  return (
+    <div className="flex items-center justify-between gap-3 border-t border-border-default px-4 pt-2.5 pb-3">
+      <div
+        className="flex min-w-0 flex-wrap items-baseline gap-x-0.5 gap-y-0.5 text-base font-medium leading-6 tabular-nums"
+        dir="ltr"
+      >
+        <span translate="no" className="text-success">
+          {formatCurrency(total)}
+        </span>
+        <span className="font-normal text-text-secondary" aria-hidden="true">
+          /
+        </span>
+        <span translate="no" className="text-text-primary">
+          {formatCurrencyAmountOnly(paid)}
+        </span>
+      </div>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className="h-7 gap-1 rounded-lg border-border-default bg-background-base px-2.5 text-xs font-normal text-text-primary shadow-none"
+        onClick={props.onPayInvoice}
+        disabled={!props.canPay}
+      >
+        <ReceiptIcon
+          className="size-3.5 shrink-0"
+          weight="duotone"
+          aria-hidden="true"
+        />
+        {props.payLabel}
+      </Button>
+    </div>
+  );
+}
+
+interface SidebarGhostActionProps {
+  label: string;
+  onClick?: (event: MouseEvent<HTMLButtonElement>) => void;
+  disabled?: boolean;
+}
+
+export function SidebarGhostAction(props: SidebarGhostActionProps) {
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      layout="full"
+      prefixIcon={PlusCircleIcon}
+      prefixIconProps={{
+        className: 'size-4 shrink-0',
+        weight: 'regular'
+      }}
+      className="h-8 justify-center gap-x-1 px-2 text-center text-sm font-normal text-secondary-foreground shadow-none"
+      disabled={props.disabled}
+      onClick={(event) => {
+        event.stopPropagation();
+        props.onClick?.(event);
+      }}
+    >
+      <span className="min-w-0" dir="auto">
+        {props.label}
+      </span>
+    </Button>
+  );
+}
+
+interface SidebarVisitCardHeaderProps {
+  deleteTooltip: string;
+  locale: string;
+  notScheduledLabel: string;
+  onDelete: () => void;
+  showSchedule: boolean;
+  visit: VisitResponse;
+}
+
+function SidebarVisitCardHeader(props: SidebarVisitCardHeaderProps) {
+  const deleteButton = (
+    <IconButton
+      icon={TrashIcon}
+      tooltip={props.deleteTooltip}
+      variant="emptyDestructive"
+      size="equal"
+      className="size-7 shrink-0"
+      iconProps={{ className: 'size-4' }}
+      onClick={(event) => {
+        event.stopPropagation();
+        props.onDelete();
+      }}
+    />
+  );
+
+  if (!props.showSchedule) {
+    return <div className="flex justify-end">{deleteButton}</div>;
+  }
+
+  return (
+    <div className="flex min-h-6 items-center justify-between gap-2">
+      <VisitCardScheduleText
+        visit={props.visit}
+        locale={props.locale}
+        notScheduledLabel={props.notScheduledLabel}
+      />
+      {deleteButton}
+    </div>
+  );
+}
+
+interface SidebarVisitCardSummaryProps {
+  dentists: TeethDiagramHook['dentistOptions'];
+  branches: TeethDiagramHook['branchOptions'];
+  showVisitSummary: boolean;
+  sidebarVisitCard: ReturnType<typeof useSidebarVisitCard>;
+  t: TFunction;
+  visit: VisitResponse;
+}
+
+function SidebarVisitCardSummary(props: SidebarVisitCardSummaryProps) {
+  return (
+    <div className="grid grid-cols-2 gap-1">
+      <BranchPickerPopover
+        visit={props.visit}
+        branches={props.branches}
+        currentBranch={props.sidebarVisitCard.currentBranch}
+        isOpen={props.sidebarVisitCard.isBranchPopoverOpen}
+        onOpenChange={props.sidebarVisitCard.setIsBranchPopoverOpen}
+        onSelect={props.sidebarVisitCard.handleBranchSelect}
+        t={props.t}
+        triggerClassName={visitCardChipClass}
+      />
+      <DentistPickerPopover
+        visit={props.visit}
+        dentists={props.dentists}
+        currentDentist={props.sidebarVisitCard.currentDentist}
+        isOpen={props.sidebarVisitCard.isDentistPopoverOpen}
+        onOpenChange={props.sidebarVisitCard.setIsDentistPopoverOpen}
+        onSelect={props.sidebarVisitCard.handleDentistSelect}
+        t={props.t}
+        triggerClassName={visitCardChipClass}
+      />
+      {props.showVisitSummary ? (
+        <div className="contents">
+          <div className={visitCardChipStaticClass}>
+            <ToothIcon
+              size={16}
+              weight="duotone"
+              aria-hidden="true"
+              className="size-4 shrink-0 text-text-primary"
+            />
+            <span className="min-w-0 flex-1 text-start">
+              <span className="text-text-primary">
+                {props.t('teethDiagram.treatmentsChipLabel')}
+              </span>{' '}
+              <span
+                className="font-medium text-text-primary tabular-nums"
+                dir="ltr"
+                translate="no"
+              >
+                ({props.sidebarVisitCard.treatmentCount})
+              </span>
+            </span>
+          </div>
+          <div className={visitCardChipStaticClass}>
+            <FirstAidKitIcon
+              size={16}
+              weight="duotone"
+              aria-hidden="true"
+              className="size-4 shrink-0 text-text-primary"
+            />
+            <span className="min-w-0 flex-1 text-start">
+              <span className="text-text-primary">
+                {props.t('teethDiagram.equipmentChipLabel')}
+              </span>{' '}
+              <span
+                className="font-medium text-text-primary tabular-nums"
+                dir="ltr"
+                translate="no"
+              >
+                ({props.sidebarVisitCard.stockItemCount})
+              </span>
+            </span>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
 
 interface SidebarVisitCardProps {
   visit: VisitResponse;
@@ -46,23 +325,24 @@ interface SidebarVisitCardProps {
   onDelete: () => void;
   onPayInvoice?: () => Promise<void>;
   onPrefetchInvoice?: () => void;
+  hasPaymentPermission?: boolean;
   onUpdateVisit: TeethDiagramHook['updateVisit'];
-  onRemoveToothTreatment: (visitId: string, toothTreatmentId: string) => void;
-  onSelectStockItem: (item: StockItemListItem, quantity: number) => void;
-  onRemoveStockItem: (itemId: string) => void;
-  onUpdateStockItemQuantity: (stockItemId: string, quantity: number) => void;
   stockItems: VisitStockItem[];
   dentists: TeethDiagramHook['dentistOptions'];
   branches: TeethDiagramHook['branchOptions'];
   t: TFunction;
   locale: string;
   useVisits?: boolean;
+  variant?: 'standalone' | 'nested';
+  onAddVisit?: () => void;
+  isAddVisitDisabled?: boolean;
 }
 
 export const SidebarVisitCard = memo(function SidebarVisitCard(
   props: SidebarVisitCardProps
 ) {
-  const { visit, isSelected, isLocked } = props;
+  const { visit, isSelected } = props;
+  const { i18n } = useTranslation();
   const sidebarVisitCard = useSidebarVisitCard({
     visit: props.visit,
     dentists: props.dentists,
@@ -72,9 +352,53 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
     onPayInvoice: props.onPayInvoice,
     useVisits: props.useVisits
   });
+  const variant = props.variant ?? 'standalone';
+  const showVisits = props.useVisits ?? true;
+  const showSchedule = variant === 'nested' ? true : showVisits;
+  const showVisitSummary = variant === 'nested' ? true : showVisits;
+  const showAddVisitButton =
+    variant === 'standalone' && showVisits && Boolean(props.onAddVisit);
+  const showFooter = variant === 'standalone';
+  const cardDir = i18n.dir() as 'rtl' | 'ltr';
+  const visitBodyLayoutId = `visit-card-body-${visit.id}`;
+  const standaloneCardStateClass = isSelected ? 'ring-1 ring-primary/10' : '';
+  const nestedCardStateClass = isSelected
+    ? 'ring-1 ring-primary/10'
+    : '';
+  const visitBodyAnimate =
+    variant === 'nested'
+      ? NESTED_VISIT_BODY_ANIMATE
+      : STANDALONE_VISIT_BODY_ANIMATE;
+  const systemReducedMotion = useReducedMotion();
+  const visitMorphTransition = systemReducedMotion
+    ? { duration: 0 }
+    : {
+        ...VISIT_BODY_STYLE_TRANSITION,
+        layout: {
+          duration: VISIT_CARD_MORPH_DURATION_SECONDS,
+          ease: [0.16, 1, 0.3, 1] as const
+        }
+      };
+  const outerShellTransition = visitMorphTransition;
+  const outerShellAnimate =
+    variant === 'standalone'
+      ? {
+          borderWidth: 1,
+          borderRadius: 24,
+          borderColor: isSelected
+            ? SELECTED_STANDALONE_BORDER_COLOR
+            : 'var(--border-default)'
+        }
+      : {
+          borderWidth: 0,
+          borderRadius: 16,
+          borderColor: 'transparent'
+        };
 
   return (
-    <div
+    <motion.div
+      layout
+      dir={cardDir}
       role="button"
       tabIndex={0}
       onClick={props.onSelect}
@@ -85,225 +409,79 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
           props.onSelect();
         }
       }}
+      initial={false}
+      animate={outerShellAnimate}
+      transition={outerShellTransition}
       className={cn(
-        'group relative w-full rounded-xl border text-start cursor-pointer transition-[border-color] duration-150',
-        isSelected
-          ? 'border-primary bg-background-default ring-1 ring-primary/20'
-          : 'border-border-default bg-background-default hover:border-border-default/80'
+        'group relative w-full border-solid bg-background-base text-start shadow-none',
+        variant === 'standalone' && 'cursor-pointer overflow-hidden',
+        variant === 'standalone' && standaloneCardStateClass,
+        variant === 'nested' &&
+          'cursor-pointer overflow-hidden text-start',
+        variant === 'nested' && nestedCardStateClass
       )}
     >
-      <div className="p-3.5">
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex min-w-0 flex-1 items-start gap-1.5">
-            <div className="min-w-0 flex-1 basis-0">
-              <DentistPickerPopover
-                visit={visit}
-                dentists={props.dentists}
-                currentDentist={sidebarVisitCard.currentDentist}
-                isOpen={sidebarVisitCard.isDentistPopoverOpen}
-                onOpenChange={sidebarVisitCard.setIsDentistPopoverOpen}
-                onSelect={sidebarVisitCard.handleDentistSelect}
-                t={props.t}
-              />
-            </div>
-            <div className="min-w-0 flex-1 basis-0">
-              <BranchPickerPopover
-                visit={visit}
-                branches={props.branches}
-                currentBranch={sidebarVisitCard.currentBranch}
-                isOpen={sidebarVisitCard.isBranchPopoverOpen}
-                onOpenChange={sidebarVisitCard.setIsBranchPopoverOpen}
-                onSelect={sidebarVisitCard.handleBranchSelect}
-                t={props.t}
-              />
-            </div>
+      <div
+        className={cn(
+          'flex flex-col',
+          variant === 'standalone' && 'gap-2'
+        )}
+      >
+        <motion.div
+          layout
+          layoutId={visitBodyLayoutId}
+          initial={false}
+          animate={visitBodyAnimate}
+          transition={visitMorphTransition}
+          className="flex flex-col gap-2 bg-background-base shadow-none"
+          style={VISIT_BODY_STATIC_STYLE}
+        >
+          <motion.div layout transition={VISIT_BODY_LAYOUT_TRANSITION}>
+            <SidebarVisitCardHeader
+              deleteTooltip={props.t('common.delete')}
+              locale={props.locale}
+              notScheduledLabel={props.t('teethDiagram.notScheduled')}
+              onDelete={props.onDelete}
+              showSchedule={showSchedule}
+              visit={visit}
+            />
+          </motion.div>
+          <motion.div layout transition={VISIT_BODY_LAYOUT_TRANSITION}>
+            <SidebarVisitCardSummary
+              dentists={props.dentists}
+              branches={props.branches}
+              showVisitSummary={showVisitSummary}
+              sidebarVisitCard={sidebarVisitCard}
+              t={props.t}
+              visit={visit}
+            />
+          </motion.div>
+        </motion.div>
+        {showAddVisitButton ? (
+          <div className="px-4 pb-2">
+            <SidebarGhostAction
+              label={props.t('teethDiagram.addNewVisitGhost')}
+              disabled={props.isAddVisitDisabled}
+              onClick={() => {
+                props.onAddVisit?.();
+              }}
+            />
           </div>
-          <IconButton
-            icon={TrashIcon}
-            tooltip={props.t('common.delete')}
-            variant="ghost"
-            size="equal"
-            className="size-7 shrink-0 text-text-tertiary hover:text-error"
-            iconProps={{ className: 'size-4' }}
-            onClick={(event) => {
-              event.stopPropagation();
-              props.onDelete();
-            }}
-          />
-        </div>
-        {(props.useVisits ?? true) && (
-          <>
-            <div className="flex items-center gap-4 mt-3 text-text-secondary">
-              <button
-                ref={sidebarVisitCard.datePickerTriggerRef}
-                type="button"
-                className="inline-flex items-center gap-1.5 text-xs transition-colors rounded px-1.5 py-1 -mx-1.5 -my-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 hover:text-text-primary hover:bg-secondary cursor-pointer"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  sidebarVisitCard.setIsDatePickerOpen(true);
-                }}
-              >
-                <CalendarIcon size={14} weight="duotone" aria-hidden="true" />
-                <span>
-                  {visit.scheduledAt
-                    ? (() => {
-                        const datePart = `${formatDayMonth(props.locale, visit.scheduledAt)}، ${formatTime(props.locale, visit.scheduledAt)}`;
-                        if (!visit.endTime) return datePart;
-                        const durationText = formatDurationHumanReadable(
-                          resolveDurationMinutes(
-                            visit.scheduledAt,
-                            visit.endTime
-                          ),
-                          props.locale as 'ar' | 'en'
-                        );
-                        if (!durationText) return datePart;
-
-                        return `${datePart} (${durationText})`;
-                      })()
-                    : props.t('teethDiagram.notScheduled')}
-                </span>
-              </button>
-              <Popover
-                open={sidebarVisitCard.isTreatmentsPopoverOpen}
-                onOpenChange={sidebarVisitCard.setIsTreatmentsPopoverOpen}
-              >
-                <PopoverTrigger asChild>
-                  <button
-                    type="button"
-                    className="inline-flex items-center gap-1.5 text-xs transition-colors rounded px-1.5 py-1 -mx-1.5 -my-1 hover:text-text-primary hover:bg-secondary cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
-                    onClick={(event) => event.stopPropagation()}
-                  >
-                    <ToothIcon size={14} weight="duotone" aria-hidden="true" />
-                    <span>{sidebarVisitCard.treatmentCount}</span>
-                  </button>
-                </PopoverTrigger>
-                <PopoverContent
-                  align="start"
-                  className="p-1.5 w-64"
-                  onClick={(event) => event.stopPropagation()}
-                >
-                  <VisitTreatmentsPopoverContent
-                    visit={visit}
-                    isLocked={isLocked}
-                    onRemoveToothTreatment={props.onRemoveToothTreatment}
-                    t={props.t}
-                  />
-                </PopoverContent>
-              </Popover>
-              {isLocked ? (
-                <Popover
-                  open={sidebarVisitCard.isViewOnlyItemsPopoverOpen}
-                  onOpenChange={sidebarVisitCard.setIsViewOnlyItemsPopoverOpen}
-                >
-                  <PopoverTrigger asChild>
-                    <button
-                      type="button"
-                      className="inline-flex items-center gap-1.5 text-xs transition-colors rounded px-1.5 py-1 -mx-1.5 -my-1 hover:text-text-primary hover:bg-secondary cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
-                      onClick={(event) => event.stopPropagation()}
-                    >
-                      <CubeIcon size={14} weight="duotone" aria-hidden="true" />
-                      <span>{sidebarVisitCard.stockItemCount}</span>
-                    </button>
-                  </PopoverTrigger>
-                  <PopoverContent
-                    align="start"
-                    sideOffset={8}
-                    className="w-64 p-2"
-                    onClick={(event) => event.stopPropagation()}
-                  >
-                    {sidebarVisitCard.hasStockItems ? (
-                      <ScrollArea className="max-h-60">
-                        <div className="flex flex-col gap-0.5">
-                          {props.stockItems.map((item) => (
-                            <div
-                              key={item.stockItemId}
-                              className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg"
-                            >
-                              <ProductImage
-                                name={item.name}
-                                imageUrl={item.imageUrl}
-                                size="sm"
-                              />
-                              <TruncateText className="text-sm text-text-primary">
-                                {item.name}
-                                {item.quantity > 1 && (
-                                  <span className="text-text-tertiary ms-1">
-                                    ×{item.quantity}
-                                  </span>
-                                )}
-                              </TruncateText>
-                            </div>
-                          ))}
-                        </div>
-                      </ScrollArea>
-                    ) : (
-                      <p className="text-sm text-text-tertiary text-center py-3">
-                        {props.t('teethDiagram.noUsedItems')}
-                      </p>
-                    )}
-                  </PopoverContent>
-                </Popover>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    className="inline-flex items-center gap-1.5 text-xs transition-colors rounded px-1.5 py-1 -mx-1.5 -my-1 hover:text-text-primary hover:bg-secondary cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      sidebarVisitCard.setIsStockDialogOpen(true);
-                    }}
-                  >
-                    <CubeIcon size={14} weight="duotone" aria-hidden="true" />
-                    <span>{sidebarVisitCard.stockItemCount}</span>
-                  </button>
-                  <StockItemsDialog
-                    open={sidebarVisitCard.isStockDialogOpen}
-                    onOpenChange={sidebarVisitCard.setIsStockDialogOpen}
-                    branchId={visit.branchId}
-                    stockItems={props.stockItems}
-                    onSelectStockItem={props.onSelectStockItem}
-                    onUpdateStockItemQuantity={props.onUpdateStockItemQuantity}
-                    onRemoveStockItem={props.onRemoveStockItem}
-                    t={props.t}
-                  />
-                </>
-              )}
-            </div>
-            <DateTimePicker
-              open={sidebarVisitCard.isDatePickerOpen}
-              onOpenChange={sidebarVisitCard.setIsDatePickerOpen}
-              value={sidebarVisitCard.dateValue}
-              onChange={sidebarVisitCard.handleDateChange}
-              duration={sidebarVisitCard.duration}
-              onDurationChange={sidebarVisitCard.handleDurationChange}
-              triggerRef={sidebarVisitCard.datePickerTriggerRef}
-              forceTextStart
-            />
-          </>
-        )}
+        ) : null}
       </div>
-      <div className="flex items-center justify-between gap-3 min-h-[49px] px-3.5 py-2.5 border-t border-border-default/50">
-        <span className="text-base font-semibold text-text-primary tabular-nums">
-          {formatCurrency(visit.totalPrice)}
-        </span>
-        {sidebarVisitCard.showPayInvoiceButton && (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="h-7 gap-1.5 px-2.5 text-xs"
-            onClick={sidebarVisitCard.handlePayInvoice}
-            disabled={!sidebarVisitCard.canPayInvoice}
-          >
-            <ReceiptIcon
-              className="size-3.5"
-              weight="duotone"
-              aria-hidden="true"
-            />
-            {props.t('teethDiagram.payInvoice')}
-          </Button>
-        )}
-      </div>
-    </div>
+      {showFooter ? (
+        <SidebarCardFooter
+          totalPrice={visit.totalPrice}
+          invoiceId={visit.invoiceId}
+          invoicePaidAmount={visit.invoicePaidAmount}
+          canPay={
+            sidebarVisitCard.canPayInvoice &&
+            (props.hasPaymentPermission ?? true)
+          }
+          payLabel={props.t('teethDiagram.payInvoice')}
+          onPayInvoice={sidebarVisitCard.handlePayInvoice}
+        />
+      ) : null}
+    </motion.div>
   );
 });

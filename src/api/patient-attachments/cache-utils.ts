@@ -1,4 +1,4 @@
-import type { QueryClient } from '@tanstack/react-query';
+import type { InfiniteData, QueryClient } from '@tanstack/react-query';
 import type { OptimisticContext } from '../common/cache-utils-factory';
 import { createCacheUtils } from '../common/cache-utils-factory';
 import { patientAttachmentsKeys } from './keys';
@@ -10,6 +10,48 @@ import type {
 } from './types';
 
 type PatientAttachmentListItem = PatientAttachmentListResponse['data'][number];
+
+function isPatientAttachmentsInfiniteCache(
+  data: unknown
+): data is InfiniteData<PatientAttachmentListResponse> {
+  if (typeof data !== 'object' || data === null) {
+    return false;
+  }
+  const candidate = data as InfiniteData<PatientAttachmentListResponse>;
+
+  return (
+    Array.isArray(candidate.pages) &&
+    Array.isArray(candidate.pageParams) &&
+    candidate.pages.every(
+      (p) =>
+        p !== null &&
+        typeof p === 'object' &&
+        Array.isArray((p as PatientAttachmentListResponse).data)
+    )
+  );
+}
+
+function mapPatientAttachmentListCaches(
+  queryClient: QueryClient,
+  mapPage: (
+    page: PatientAttachmentListResponse
+  ) => PatientAttachmentListResponse
+): void {
+  queryClient.setQueriesData<unknown>(
+    { queryKey: patientAttachmentsKeys.lists() },
+    (old: unknown) => {
+      if (old === undefined) return old;
+      if (isPatientAttachmentsInfiniteCache(old)) {
+        return {
+          ...old,
+          pages: old.pages.map(mapPage)
+        };
+      }
+
+      return mapPage(old as PatientAttachmentListResponse);
+    }
+  );
+}
 
 export type PatientAttachmentOptimisticContext = OptimisticContext<
   PatientAttachmentResponse,
@@ -45,7 +87,82 @@ const cacheUtils = createCacheUtils<
   })
 });
 
-export const onMutateCreatePatientAttachment = cacheUtils.onMutateCreate;
+async function onMutateCreatePatientAttachmentImpl(
+  queryClient: QueryClient,
+  newItem: CreatePatientAttachmentRequest
+): Promise<PatientAttachmentOptimisticContext> {
+  await queryClient.cancelQueries({
+    queryKey: patientAttachmentsKeys.lists(),
+    exact: false
+  });
+
+  const allListQueries = queryClient.getQueriesData({
+    queryKey: patientAttachmentsKeys.lists()
+  });
+  const previousLists = new Map(
+    allListQueries
+      .filter(([, data]) => data !== undefined)
+      .map(([key, data]) => [JSON.stringify(key), data])
+  ) as PatientAttachmentOptimisticContext['previousLists'];
+
+  const item: PatientAttachmentListItem = {
+    id: crypto.randomUUID(),
+    patientId: newItem.patientId,
+    organizationId: '',
+    key: newItem.key,
+    filename: newItem.filename,
+    contentType: newItem.contentType,
+    size: newItem.size,
+    thumbnailKey: newItem.thumbnailKey ?? null,
+    notes: newItem.notes ?? null,
+    url: '',
+    thumbnailUrl: null,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  };
+
+  const tempId = item.id;
+
+  queryClient.setQueriesData<unknown>(
+    { queryKey: patientAttachmentsKeys.lists() },
+    (old: unknown) => {
+      if (old === undefined) return old;
+      if (isPatientAttachmentsInfiniteCache(old)) {
+        const [first, ...rest] = old.pages;
+        if (!first) return old;
+
+        return {
+          ...old,
+          pages: [
+            {
+              ...first,
+              data: [item, ...first.data],
+              meta: { ...first.meta, total: first.meta.total + 1 }
+            },
+            ...rest
+          ]
+        };
+      }
+
+      const list = old as PatientAttachmentListResponse;
+
+      return {
+        ...list,
+        data: [item, ...list.data],
+        meta: { ...list.meta, total: list.meta.total + 1 }
+      };
+    }
+  );
+
+  return {
+    previousDetail: undefined,
+    previousLists,
+    tempId
+  };
+}
+
+export const onMutateCreatePatientAttachment = onMutateCreatePatientAttachmentImpl;
+
 export const onMutateUpdatePatientAttachment = cacheUtils.onMutateUpdate;
 
 export function setCreatedPatientAttachmentFromResponse(
@@ -57,19 +174,12 @@ export function setCreatedPatientAttachmentFromResponse(
     patientAttachmentsKeys.detail(data.id),
     data
   );
-  queryClient.setQueriesData<PatientAttachmentListResponse>(
-    { queryKey: patientAttachmentsKeys.lists() },
-    (old) => {
-      if (!old) return old;
-
-      return {
-        ...old,
-        data: old.data.map((attachment) =>
-          attachment.id === tempId ? data : attachment
-        )
-      };
-    }
-  );
+  mapPatientAttachmentListCaches(queryClient, (page) => ({
+    ...page,
+    data: page.data.map((attachment) =>
+      attachment.id === tempId ? data : attachment
+    )
+  }));
 }
 
 export function setPatientAttachmentFromResponse(
@@ -81,19 +191,12 @@ export function setPatientAttachmentFromResponse(
     patientAttachmentsKeys.detail(attachmentId),
     data
   );
-  queryClient.setQueriesData<PatientAttachmentListResponse>(
-    { queryKey: patientAttachmentsKeys.lists() },
-    (old) => {
-      if (!old) return old;
-
-      return {
-        ...old,
-        data: old.data.map((attachment) =>
-          attachment.id === attachmentId ? data : attachment
-        )
-      };
-    }
-  );
+  mapPatientAttachmentListCaches(queryClient, (page) => ({
+    ...page,
+    data: page.data.map((attachment) =>
+      attachment.id === attachmentId ? data : attachment
+    )
+  }));
 }
 
 export function onErrorPatientAttachment(
@@ -140,28 +243,50 @@ export async function onMutateDeletePatientAttachment(
     patientAttachmentsKeys.detail(attachmentId)
   );
 
-  const allListQueries =
-    queryClient.getQueriesData<PatientAttachmentListResponse>({
-      queryKey: patientAttachmentsKeys.lists()
-    });
+  const allListQueries = queryClient.getQueriesData({
+    queryKey: patientAttachmentsKeys.lists()
+  });
   const previousLists = new Map(
     allListQueries
       .filter(([, data]) => data !== undefined)
-      .map(([key, data]) => [
-        JSON.stringify(key),
-        data as PatientAttachmentListResponse
-      ])
-  );
+      .map(([key, data]) => [JSON.stringify(key), data])
+  ) as PatientAttachmentOptimisticContext['previousLists'];
 
-  queryClient.setQueriesData<PatientAttachmentListResponse>(
+  queryClient.setQueriesData<unknown>(
     { queryKey: patientAttachmentsKeys.lists() },
-    (old) => {
-      if (!old) return old;
+    (old: unknown) => {
+      if (old === undefined) return old;
+      if (isPatientAttachmentsInfiniteCache(old)) {
+        let decremented = false;
+        const pages = old.pages.map((page) => {
+          const filtered = page.data.filter(
+            (attachment) => attachment.id !== attachmentId
+          );
+          if (filtered.length < page.data.length && !decremented) {
+            decremented = true;
+
+            return {
+              ...page,
+              data: filtered,
+              meta: {
+                ...page.meta,
+                total: Math.max(0, page.meta.total - 1)
+              }
+            };
+          }
+
+          return { ...page, data: filtered };
+        });
+
+        return { ...old, pages };
+      }
+
+      const list = old as PatientAttachmentListResponse;
 
       return {
-        ...old,
-        data: old.data.filter((attachment) => attachment.id !== attachmentId),
-        meta: { ...old.meta, total: Math.max(0, old.meta.total - 1) }
+        ...list,
+        data: list.data.filter((attachment) => attachment.id !== attachmentId),
+        meta: { ...list.meta, total: Math.max(0, list.meta.total - 1) }
       };
     }
   );

@@ -33,7 +33,8 @@ export function getSortingParams<T extends string>(
 
 export function applyColumnSortMapping<TData, TValue>(
   columns: ColumnDef<TData, TValue>[],
-  mapping: ColumnSortMapping
+  mapping: ColumnSortMapping,
+  clientSortedColumnIds: string[] = []
 ): ColumnDef<TData, TValue>[] {
   return columns.map((col) => {
     const id =
@@ -43,7 +44,9 @@ export function applyColumnSortMapping<TData, TValue>(
 
     if (!id || id === 'actions') return col;
 
-    if (!(id in mapping)) {
+    const isClientOnlySort = clientSortedColumnIds.includes(id);
+
+    if (!isClientOnlySort && !(id in mapping)) {
       return { ...col, enableSorting: false };
     }
 

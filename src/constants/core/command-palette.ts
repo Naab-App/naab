@@ -117,7 +117,7 @@ export const COMMAND_PALETTE_GROUPS: CommandPaletteGroup[] = [
         labelKey: 'commandPalette.items.dashboard',
         icon: HouseIcon,
         keywordsKey: 'commandPalette.keywords.dashboard',
-        to: '/dashboard'
+        to: '/'
       },
       {
         id: 'navigation.patients',

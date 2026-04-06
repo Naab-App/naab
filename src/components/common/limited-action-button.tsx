@@ -3,6 +3,7 @@ import { DisabledTooltipButton } from '@/components/common/disabled-tooltip-butt
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
+import { useMouseImmediatePress } from '@/hooks/common/use-mouse-immediate-press';
 import { usePermissions } from '@/hooks/common/use-permissions';
 
 interface LimitedActionButtonProps {
@@ -13,6 +14,7 @@ export function LimitedActionButton(props: LimitedActionButtonProps) {
   const Icon = props.action.icon;
   const { isMobile } = useBreakpoint();
   const { hasPermission } = usePermissions();
+  const mouseImmediatePress = useMouseImmediatePress();
 
   if (props.action.permission && !hasPermission(props.action.permission)) {
     return null;
@@ -32,6 +34,10 @@ export function LimitedActionButton(props: LimitedActionButtonProps) {
   }
 
   if (isMobile) {
+    const mobileActionPress = mouseImmediatePress.bindPress((_event) =>
+      props.action.onClick()
+    );
+
     return (
       <IconButton
         variant="primary"
@@ -39,17 +45,27 @@ export function LimitedActionButton(props: LimitedActionButtonProps) {
         icon={Icon ?? null}
         iconProps={{ weight: 'regular', className: 'size-4.5' }}
         tooltip={props.action.label}
-        onClick={props.action.onClick}
+        onPointerDown={mobileActionPress.onPointerDown}
+        onPointerUp={mobileActionPress.onPointerUp}
+        onPointerCancel={mobileActionPress.onPointerCancel}
+        onClick={mobileActionPress.onClick}
         loading={props.action.loading}
       />
     );
   }
 
+  const desktopActionPress = mouseImmediatePress.bindPress((_event) =>
+    props.action.onClick()
+  );
+
   return (
     <Button
       variant="primary"
       size="lgp"
-      onClick={props.action.onClick}
+      onPointerDown={desktopActionPress.onPointerDown}
+      onPointerUp={desktopActionPress.onPointerUp}
+      onPointerCancel={desktopActionPress.onPointerCancel}
+      onClick={desktopActionPress.onClick}
       prefixIcon={props.action.icon}
       prefixIconProps={{ weight: 'regular', className: 'size-5' }}
       loading={props.action.loading}

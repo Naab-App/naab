@@ -1,9 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useHotkey } from '@tanstack/react-hotkeys';
-import { record } from 'rrweb';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
+import { bugReports } from '@/api/bug-reports';
+import { uploads } from '@/api/uploads';
 import { useSessionRecordingStore } from '@/stores/session-recording';
+import { getApiErrorMessage } from '@/utils/common/handle-api-error';
+
+const BUG_REPORT_REPLAY_CONTENT_TYPE = 'application/json' as const;
 
 export function useSessionRecording() {
+  const { t } = useTranslation();
   const status = useSessionRecordingStore((s) => s.status);
   const events = useSessionRecordingStore((s) => s.events);
   const startedAt = useSessionRecordingStore((s) => s.startedAt);
@@ -11,7 +18,11 @@ export function useSessionRecording() {
   const stopRecording = useSessionRecordingStore((s) => s.stopRecording);
   const reset = useSessionRecordingStore((s) => s.reset);
   const [elapsed, setElapsed] = useState(0);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const createBugReportReplayUploadUrl =
+    bugReports.hooks.useCreateBugReportReplayUploadUrl();
+  const createBugReport = bugReports.hooks.useCreateBugReport();
 
   useEffect(() => {
     if (status === 'recording' && startedAt) {
@@ -28,23 +39,31 @@ export function useSessionRecording() {
     if (status === 'idle') setElapsed(0);
   }, [status, startedAt]);
 
-  const toggleRecording = useCallback(() => {
+  const toggleRecording = useCallback(async () => {
     const currentStatus = useSessionRecordingStore.getState().status;
 
     if (currentStatus === 'idle') {
-      const stopFn = record({
-        emit: (event) => {
-          useSessionRecordingStore.getState().addEvent(event);
-        }
-      });
+      try {
+        const { record } = await import('rrweb');
+        const stopFn = record({
+          emit: (event) => {
+            useSessionRecordingStore.getState().addEvent(event);
+          }
+        });
 
-      if (stopFn) {
-        startRecording(stopFn);
+        if (stopFn) {
+          startRecording(stopFn);
+          toast.success(t('sessionRecording.toast.started'));
+        } else {
+          toast.error(t('errors.default'));
+        }
+      } catch {
+        toast.error(t('errors.default'));
       }
     } else if (currentStatus === 'recording') {
       stopRecording();
     }
-  }, [startRecording, stopRecording]);
+  }, [startRecording, stopRecording, t]);
 
   useHotkey(
     { key: 'B', ctrl: true },
@@ -58,43 +77,76 @@ export function useSessionRecording() {
     }
   );
 
-  const downloadRecording = useCallback(
-    (title: string, description: string) => {
-      const state = useSessionRecordingStore.getState();
-      const duration = elapsed * 1000;
+  const submitRecording = useCallback(
+    async (title: string, description: string) => {
+      if (isSubmitting) {
+        return;
+      }
 
-      const payload = {
+      const state = useSessionRecordingStore.getState();
+      const durationMs = Math.max(0, Date.now() - (startedAt ?? Date.now()));
+      const recordedAt = new Date(startedAt ?? Date.now()).toISOString();
+      const replayPayload = {
         title,
         description,
-        recordedAt: new Date().toISOString(),
-        duration,
+        recordedAt,
+        duration: durationMs,
         userAgent: navigator.userAgent,
         url: window.location.href,
         events: state.events
       };
 
-      const blob = new Blob([JSON.stringify(payload)], {
-        type: 'application/json'
-      });
-      const url = URL.createObjectURL(blob);
-      const slug = title
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/(^-|-$)/g, '');
-      const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-      const filename = `session-recording-${slug}-${timestamp}.json`;
+      const replayFile = new File(
+        [JSON.stringify(replayPayload)],
+        'session-recording.json',
+        { type: BUG_REPORT_REPLAY_CONTENT_TYPE }
+      );
 
-      const anchor = document.createElement('a');
-      anchor.href = url;
-      anchor.download = filename;
-      document.body.appendChild(anchor);
-      anchor.click();
-      document.body.removeChild(anchor);
-      URL.revokeObjectURL(url);
+      try {
+        setIsSubmitting(true);
 
-      reset();
+        const replayUpload =
+          await createBugReportReplayUploadUrl.mutateAsync({
+            contentType: BUG_REPORT_REPLAY_CONTENT_TYPE
+          });
+
+        await uploads.functions.uploadToPresignedUrl(
+          replayUpload.uploadUrl,
+          replayFile,
+          '/api/v1/bug-reports/replay-upload-url'
+        );
+
+        await createBugReport.mutateAsync({
+          title,
+          description: description || null,
+          currentUrl: window.location.href,
+          userAgent: navigator.userAgent,
+          recordedAt,
+          durationMs,
+          eventCount: state.events.length,
+          replayKey: replayUpload.key,
+          replayContentType: BUG_REPORT_REPLAY_CONTENT_TYPE,
+          replaySizeBytes: replayFile.size
+        });
+
+        toast.success(t('sessionRecording.toast.submitted'));
+        reset();
+      } catch (error) {
+        toast.error(getApiErrorMessage(error));
+        throw error;
+      } finally {
+        setIsSubmitting(false);
+      }
     },
-    [elapsed, reset]
+    [
+      createBugReport,
+      createBugReportReplayUploadUrl,
+      elapsed,
+      isSubmitting,
+      reset,
+      startedAt,
+      t
+    ]
   );
 
   return {
@@ -102,9 +154,10 @@ export function useSessionRecording() {
     events,
     elapsed,
     startedAt,
+    isSubmitting,
     toggleRecording,
     stopRecording,
-    downloadRecording,
+    submitRecording,
     reset
   };
 }

@@ -1,6 +1,8 @@
+import { GoogleOAuthProvider } from '@react-oauth/google';
 import { useRef } from 'react';
 import { Outlet } from '@tanstack/react-router';
 import { QuickActions } from '@/components/common/quick-actions/quick-actions';
+import { appEnv } from '@/config/env';
 import { useAuthLayout } from '@/hooks/pages/_auth/auth-layout';
 
 export function AuthLayout() {
@@ -17,11 +19,12 @@ export function AuthLayout() {
   };
 
   return (
-    <main
-      ref={containerRef}
-      onMouseMove={handleMouseMove}
-      className="relative flex justify-center items-center min-h-dvh bg-background-base overflow-hidden group"
-    >
+    <GoogleOAuthProvider clientId={appEnv.VITE_GOOGLE_OAUTH_CLIENT_ID}>
+      <main
+        ref={containerRef}
+        onMouseMove={handleMouseMove}
+        className="relative flex justify-center items-center min-h-dvh bg-background-base overflow-hidden group"
+      >
       <QuickActions
         showSignOut={authLayout.shouldShowSignOut}
         onSignOut={authLayout.handleSignOut}
@@ -98,6 +101,7 @@ export function AuthLayout() {
       <div className="relative z-10 w-full flex justify-center">
         <Outlet />
       </div>
-    </main>
+      </main>
+    </GoogleOAuthProvider>
   );
 }

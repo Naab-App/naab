@@ -20,36 +20,30 @@ import { toast } from 'sonner';
 import type { BadgeProps } from '@/components/ui/badge';
 import { Badge } from '@/components/ui/badge';
 import { useSubscription } from '@/hooks/common/use-subscription';
+import { useCurrencyStore } from '@/stores/currency';
 import { formatDate } from '@/utils/common/date-format';
 import { getApiErrorMessage } from '@/utils/common/handle-api-error';
 import { getStripeLocale } from '@/utils/common/stripe-locale';
+import { getSubscriptionPlanDisplayAmounts } from '@/utils/common/subscription-display-pricing';
 
 const PLAN_UI_META: Record<
   string,
   {
     nameKey: string;
     descriptionKey: string;
-    price: number;
-    priceAnnual: number;
   }
 > = {
   starter: {
     nameKey: 'settings.billing.plans.starter.name',
-    descriptionKey: 'settings.billing.plans.starter.description',
-    price: 99,
-    priceAnnual: 79
+    descriptionKey: 'settings.billing.plans.starter.description'
   },
   professional: {
     nameKey: 'settings.billing.plans.professional.name',
-    descriptionKey: 'settings.billing.plans.professional.description',
-    price: 199,
-    priceAnnual: 159
+    descriptionKey: 'settings.billing.plans.professional.description'
   },
   enterprise: {
     nameKey: 'settings.billing.plans.enterprise.name',
-    descriptionKey: 'settings.billing.plans.enterprise.description',
-    price: 399,
-    priceAnnual: 319
+    descriptionKey: 'settings.billing.plans.enterprise.description'
   }
 };
 
@@ -59,7 +53,7 @@ interface SubscriptionInfo {
   id: string;
   plan: BillingPlanId;
   periodEnd: string;
-  status: string;
+  status: 'active' | 'trialing' | 'past_due' | 'canceled' | 'inactive';
 }
 
 export function useBilling() {
@@ -73,12 +67,14 @@ export function useBilling() {
   const [isOpeningPortal, setIsOpeningPortal] = useState(false);
 
   const { data: activeClinic } = api.clinics.hooks.useGetActiveClinic();
+  const displayCurrency = useCurrencyStore((state) => state.stableCurrency);
   const organizationId = activeClinic?.id;
   const subscriptionData = useSubscription(organizationId);
   const upgradeMutation = api.subscriptions.hooks.useUpgradeSubscription();
   const billingPortalMutation =
     api.subscriptions.hooks.useCreateBillingPortal();
   const currentPlanId = subscriptionData.plan;
+  const billingReferenceId = subscriptionData.billingReferenceId;
   const isTrialing = subscriptionData.isTrialing;
   const isActive = subscriptionData.isActive;
   const stripeSubscriptionId =
@@ -105,21 +101,29 @@ export function useBilling() {
 
   const plans: BillingPlan[] = useMemo(() => {
     if (!plansData?.plans) {
-      return Object.entries(PLAN_UI_META).map(([id, meta]) => ({
-        id: id as BillingPlanId,
-        nameKey: meta.nameKey,
-        descriptionKey: meta.descriptionKey,
-        price: meta.price,
-        priceAnnual: meta.priceAnnual,
-        branchesLimit: 0,
-        dentistsLimit: 0,
-        patientsLimit: 0,
-        isCurrent: id === currentPlanId
-      }));
+      return Object.entries(PLAN_UI_META).map(([id, meta]) => {
+        const amounts = getSubscriptionPlanDisplayAmounts(id, displayCurrency);
+
+        return {
+          id: id as BillingPlanId,
+          nameKey: meta.nameKey,
+          descriptionKey: meta.descriptionKey,
+          price: amounts.annualPerMonth,
+          priceAnnual: amounts.annualPerMonth,
+          branchesLimit: 0,
+          dentistsLimit: 0,
+          patientsLimit: 0,
+          isCurrent: id === currentPlanId
+        };
+      });
     }
 
     return plansData.plans.map((plan) => {
       const meta = PLAN_UI_META[plan.id.toLowerCase()];
+      const amounts = getSubscriptionPlanDisplayAmounts(
+        plan.id.toLowerCase(),
+        displayCurrency
+      );
 
       return {
         id: plan.id.toLowerCase() as BillingPlanId,
@@ -129,21 +133,21 @@ export function useBilling() {
         descriptionKey:
           meta?.descriptionKey ??
           `settings.billing.plans.${plan.id.toLowerCase()}.description`,
-        price: meta?.price ?? 0,
-        priceAnnual: meta?.priceAnnual ?? 0,
+        price: amounts.annualPerMonth,
+        priceAnnual: amounts.annualPerMonth,
         branchesLimit: plan.limits.maxBranches,
         dentistsLimit: plan.limits.maxDentists,
         patientsLimit: plan.limits.maxPatients,
         isCurrent: plan.id.toLowerCase() === currentPlanId
       };
     });
-  }, [plansData, currentPlanId]);
+  }, [plansData, currentPlanId, displayCurrency]);
 
   const currentPlan = plans.find((p) => p.isCurrent) ?? null;
 
   const handleUpgrade = useCallback(
     async (planId: BillingPlanId) => {
-      if (!organizationId) {
+      if (!organizationId || !billingReferenceId) {
         toast.error(t('settings.billing.errors.noOrganization'));
 
         return;
@@ -163,9 +167,9 @@ export function useBilling() {
       try {
         const result = await upgradeMutation.mutateAsync({
           plan: planId,
-          referenceId: organizationId,
-          successUrl: `${window.location.origin}/dashboard?subscription=success`,
-          cancelUrl: `${window.location.origin}/dashboard?subscription=cancelled`,
+          referenceId: billingReferenceId,
+          successUrl: `${window.location.origin}/?subscription=success`,
+          cancelUrl: `${window.location.origin}/?subscription=cancelled`,
           disableRedirect: false,
           ...(hasExistingSubscription && stripeSubscriptionId
             ? { subscriptionId: stripeSubscriptionId }
@@ -183,6 +187,7 @@ export function useBilling() {
       }
     },
     [
+      billingReferenceId,
       organizationId,
       currentPlanId,
       upgradingPlanId,
@@ -195,7 +200,7 @@ export function useBilling() {
   );
 
   const handleOpenBillingPortal = useCallback(async () => {
-    if (!organizationId) {
+    if (!organizationId || !billingReferenceId) {
       toast.error(t('settings.billing.errors.noOrganization'));
 
       return;
@@ -209,7 +214,7 @@ export function useBilling() {
     try {
       const result = await billingPortalMutation.mutateAsync({
         locale: getStripeLocale(i18n.language),
-        referenceId: organizationId,
+        referenceId: billingReferenceId,
         returnUrl: `${window.location.origin}/settings?tab=billing&billing=portal`,
         disableRedirect: false
       });
@@ -225,6 +230,7 @@ export function useBilling() {
       setIsOpeningPortal(false);
     }
   }, [
+    billingReferenceId,
     organizationId,
     billingPortalMutation,
     i18n.language,
@@ -233,10 +239,11 @@ export function useBilling() {
   ]);
 
   const normalizedPlanId: BillingPlanId = subscriptionData.plan ?? 'starter';
-  const normalizedStatusKey =
-    subscriptionData.status &&
-    subscriptionData.status in
-      { active: true, trialing: true, past_due: true, canceled: true }
+  const normalizedStatusKey: SubscriptionInfo['status'] =
+    subscriptionData.status === 'active' ||
+    subscriptionData.status === 'trialing' ||
+    subscriptionData.status === 'past_due' ||
+    subscriptionData.status === 'canceled'
       ? subscriptionData.status
       : 'inactive';
 
@@ -281,7 +288,6 @@ export function useBilling() {
     {
       accessorKey: 'plan',
       header: t('settings.billing.history.columns.plan'),
-      enableSorting: false,
       cell: (info) => {
         const planId = info.getValue<BillingPlanId>();
 
@@ -300,7 +306,6 @@ export function useBilling() {
     {
       accessorKey: 'status',
       header: t('settings.billing.history.columns.status'),
-      enableSorting: false,
       cell: (info) => {
         const status = info.getValue<string>();
         const meta = statusMeta[status] ?? statusMeta.inactive;
@@ -315,7 +320,6 @@ export function useBilling() {
     {
       accessorKey: 'periodEnd',
       header: t('settings.billing.history.columns.renewalDate'),
-      enableSorting: false,
       cell: (info) => {
         const periodEnd = info.getValue<string>();
         if (!periodEnd) return <span className="text-text-secondary">-</span>;
@@ -350,6 +354,7 @@ export function useBilling() {
 
   return {
     plans,
+    displayCurrency,
     currentPlan,
     columns,
     data,

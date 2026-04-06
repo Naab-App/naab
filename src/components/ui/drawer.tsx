@@ -3,6 +3,7 @@ import { type VariantProps, cva } from 'class-variance-authority';
 import { Drawer as DrawerPrimitive } from 'vaul';
 import { useDialogsStore } from '@/stores/dialogs/store';
 import { cn } from '@/utils/common/cn';
+import { handleOpenOverlayAutoFocus } from '@/utils/common/open-overlay-autofocus';
 
 const InDrawerContext = React.createContext(false);
 
@@ -185,6 +186,7 @@ const DrawerContent = React.forwardRef<
     disableSwipe: disableSwipeProp,
     fitContent = false,
     onCloseAutoFocus,
+    onOpenAutoFocus: userOnOpenAutoFocus,
     ...primitiveContentProps
   } = contentProps;
 
@@ -266,6 +268,13 @@ const DrawerContent = React.forwardRef<
     [onCloseAutoFocus]
   );
 
+  const handleOpenAutoFocus = React.useCallback(
+    (event: Event) => {
+      handleOpenOverlayAutoFocus(event, userOnOpenAutoFocus);
+    },
+    [userOnOpenAutoFocus]
+  );
+
   return (
     <DrawerPortal>
       <DrawerOverlay />
@@ -279,6 +288,7 @@ const DrawerContent = React.forwardRef<
         )}
         {...primitiveContentProps}
         onCloseAutoFocus={handleCloseAutoFocus}
+        onOpenAutoFocus={handleOpenAutoFocus}
       >
         {isBottomDrawer && (
           <style>{`[data-vaul-drawer][data-vaul-drawer-direction='bottom']::after{background-color:inherit;height:200vh}`}</style>
@@ -315,7 +325,7 @@ function DrawerFooter(props: React.HTMLAttributes<HTMLDivElement>) {
     <div
       data-slot="drawer-footer"
       className={cn(
-        'bg-background sticky bottom-0 z-20 shrink-0 flex flex-col-reverse sm:flex-row sm:justify-end sm:gap-x-2',
+        'bg-background sticky bottom-0 z-20 shrink-0 flex flex-col-reverse gap-2 border-t border-border-default px-6 py-5 justify-center sm:flex-row sm:justify-center',
         className
       )}
       {...footerProps}

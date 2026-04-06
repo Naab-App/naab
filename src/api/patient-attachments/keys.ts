@@ -1,4 +1,10 @@
+import { PATIENT_ATTACHMENTS_PAGE_SIZE } from './constants';
 import type { GetPatientAttachmentsQueryParams } from './types';
+
+export interface PatientAttachmentsInfiniteListParams {
+  patientId: string;
+  limit?: number;
+}
 
 export const keys = {
   all: ['patient-attachments'] as const,
@@ -6,6 +12,15 @@ export const keys = {
   lists: () => [...keys.all, 'list'] as const,
   list: (params: GetPatientAttachmentsQueryParams) =>
     [...keys.lists(), params] as const,
+  infiniteList: (params: PatientAttachmentsInfiniteListParams) =>
+    [
+      ...keys.lists(),
+      'infinite',
+      {
+        patientId: params.patientId,
+        limit: params.limit ?? PATIENT_ATTACHMENTS_PAGE_SIZE
+      }
+    ] as const,
 
   details: () => [...keys.all, 'detail'] as const,
   detail: (attachmentId: string) => [...keys.details(), attachmentId] as const,

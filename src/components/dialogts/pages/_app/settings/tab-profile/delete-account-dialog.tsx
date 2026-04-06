@@ -26,6 +26,8 @@ export function DeleteAccountDialog(props: DeleteAccountDialogProps) {
       icon={TrashIcon}
       isLoading={deleteAccountDialog.isDeleting}
       showCloseButton={!deleteAccountDialog.isDeleting}
+      onConfirm={deleteAccountDialog.handleDelete}
+      confirmDisabled={!deleteAccountDialog.canDelete}
       hideFooter
     >
       <div className="flex flex-col gap-3 px-6">
@@ -48,7 +50,7 @@ export function DeleteAccountDialog(props: DeleteAccountDialogProps) {
           }
         />
       </div>
-      <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
+      <DialogFooter>
         <DialogCancelButton
           layout="dialogAction"
           disabled={deleteAccountDialog.isDeleting}

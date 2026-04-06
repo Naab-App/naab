@@ -16,6 +16,7 @@ import type {
   DeleteClinicRequest,
   DeleteClinicResponse,
   EligibleOwnersResponse,
+  GetActiveCurrencyConversionResponse,
   GetActiveClinicMemberResponse,
   GetActiveClinicMemberRoleResponse,
   GetActiveClinicResponse,
@@ -430,6 +431,18 @@ export async function getCurrencyConversionFn(
   return response.data as CurrencyConversionBatchResponse;
 }
 
+export async function getActiveCurrencyConversionFn(): Promise<GetActiveCurrencyConversionResponse> {
+  const response = await (
+    apiClient as {
+      GET: (
+        path: string
+      ) => Promise<{ data?: GetActiveCurrencyConversionResponse }>;
+    }
+  ).GET('/api/v1/organizations/currency-conversions/active');
+
+  return response.data ?? null;
+}
+
 export const functions = {
   getClinics: getClinicsFn,
   getClinicsWithOwner: getClinicsWithOwnerFn,
@@ -460,5 +473,6 @@ export const functions = {
   requestTransferOtp: requestTransferOtpFn,
   confirmTransfer: confirmTransferFn,
   createCurrencyConversion: createCurrencyConversionFn,
-  getCurrencyConversion: getCurrencyConversionFn
+  getCurrencyConversion: getCurrencyConversionFn,
+  getActiveCurrencyConversion: getActiveCurrencyConversionFn
 };

@@ -11,6 +11,7 @@ interface UseProductPickerOptions {
   selectedIds: Set<string>;
   onSelect: (item: StockItemListItem) => void;
   onRemove: (id: string) => void;
+  excludeOutOfStock?: boolean;
 }
 
 const SCROLL_THRESHOLD = 0.8;
@@ -37,15 +38,23 @@ export function useProductPicker(options: UseProductPickerOptions) {
   const stockItemsQuery = api.stock.hooks.useInfiniteStockItems(
     {
       search: debouncedSearch || undefined,
-      branchId: options.branchId || undefined
+      branchId: options.branchId || undefined,
+      ...(options.excludeOutOfStock
+        ? { excludeOutOfStock: 'true' as const }
+        : {})
     },
     { enabled: isOpen && !!options.branchId, limit: PAGE_SIZE }
   );
   const { fetchNextPage, hasNextPage, isFetchingNextPage } = stockItemsQuery;
 
   const filteredItems = React.useMemo(() => {
-    return stockItemsQuery.data?.pages.flatMap((page) => page.data) ?? [];
-  }, [stockItemsQuery.data?.pages]);
+    const rows = stockItemsQuery.data?.pages.flatMap((page) => page.data) ?? [];
+    if (!options.excludeOutOfStock) {
+      return rows;
+    }
+
+    return rows.filter((item) => Math.floor(Number(item.quantity ?? 0)) > 0);
+  }, [options.excludeOutOfStock, stockItemsQuery.data?.pages]);
 
   const virtualizer = useVirtualizer({
     count: filteredItems.length,

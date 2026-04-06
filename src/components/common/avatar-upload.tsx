@@ -6,7 +6,10 @@ import { DeleteConfirmationDialog } from '@/components/dialogts/common/delete-co
 import { IconButton } from '@/components/ui/icon-button';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { useAvatarUpload } from '@/hooks/common/avatar-upload';
-import { useCachedImageSrc } from '@/hooks/common/use-cached-image-src';
+import {
+  markImageSrcLoaded,
+  useCachedImageSrc
+} from '@/hooks/common/use-cached-image-src';
 import { usePermissions } from '@/hooks/common/use-permissions';
 import { cn } from '@/utils/common/cn';
 
@@ -86,11 +89,14 @@ export const AvatarUpload = memo(function AvatarUpload(
             <img
               src={currentImageSrc}
               alt={props.name}
-              loading="lazy"
+              loading="eager"
               className={cn(
                 'aspect-square size-full min-w-0 min-h-0 rounded-full object-cover',
                 props.imageClassName
               )}
+              onLoad={() => {
+                markImageSrcLoaded(currentImageSrc);
+              }}
             />
           ) : (
             <div

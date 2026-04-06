@@ -6,13 +6,11 @@ import type {
   InvoiceListItem,
   InvoicePersonSummary
 } from '@/api/invoices/types';
+import type { QueryClient } from '@tanstack/react-query';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { usePermissions } from '@/hooks/common/use-permissions';
-import type {
-  PaymentDialogPayload,
-  VisitDetails
-} from '@/stores/dialogs/store';
+import type { VisitDetails } from '@/stores/dialogs/store';
 import { useDialogsStore } from '@/stores/dialogs/store';
 import { parseNumeric } from '@/utils/common/currency';
 import { getApiErrorMessage } from '@/utils/common/handle-api-error';
@@ -93,6 +91,65 @@ function extractDentistContext(
   };
 }
 
+let salesPaymentPrefetchRequestVersion = 0;
+
+function isPrintablePayment(payment: {
+  sourceType?: string;
+  isReadOnly?: boolean;
+}) {
+  return !payment.isReadOnly && payment.sourceType !== 'patient_balance';
+}
+
+export function prefetchInvoiceForPaymentDialogs(
+  queryClient: QueryClient,
+  invoiceId: string
+): void {
+  if (!invoiceId) {
+    return;
+  }
+
+  void queryClient.prefetchQuery({
+    queryKey: api.invoices.keys.detail(invoiceId),
+    queryFn: () => api.invoices.functions.getInvoice(invoiceId),
+    staleTime: 0
+  });
+}
+
+export function prefetchInvoiceThenOpenPaymentDialogForSales(
+  queryClient: QueryClient,
+  invoiceData: InvoiceListItem
+): void {
+  const openWithInvoice = (invoiceForDialog: InvoiceListItem) => {
+    const shouldOpenOnSuccessStep = invoiceForDialog.status === 'paid';
+    useDialogsStore.getState().open('payment', {
+      invoice: invoiceForDialog,
+      defaultStep: shouldOpenOnSuccessStep ? 2 : 0,
+      source: 'sales',
+      visitDetails: null
+    });
+  };
+
+  void (async () => {
+    const requestVersion = ++salesPaymentPrefetchRequestVersion;
+    try {
+      const freshInvoice = await queryClient.fetchQuery({
+        queryKey: api.invoices.keys.detail(invoiceData.id),
+        queryFn: () => api.invoices.functions.getInvoice(invoiceData.id),
+        staleTime: 0
+      });
+      if (salesPaymentPrefetchRequestVersion !== requestVersion) {
+        return;
+      }
+      openWithInvoice(freshInvoice as InvoiceListItem);
+    } catch {
+      if (salesPaymentPrefetchRequestVersion !== requestVersion) {
+        return;
+      }
+      openWithInvoice(invoiceData);
+    }
+  })();
+}
+
 export function usePaymentDialog() {
   const queryClient = useQueryClient();
   const permissions = usePermissions();
@@ -113,7 +170,6 @@ export function usePaymentDialog() {
   const [cashAmount, setCashAmount] = useState<string>('');
   const cashAmountRef = useRef<string>('');
   const lastInvoiceIdRef = useRef<string | null>(null);
-  const openRequestVersionRef = useRef(0);
   const pendingPaymentPromiseRef = useRef<Promise<boolean> | null>(null);
   const pendingPaymentInvoiceIdRef = useRef<string | null>(null);
   const [isPaymentComplete, setIsPaymentComplete] = useState(false);
@@ -137,46 +193,9 @@ export function usePaymentDialog() {
 
   const openDialog = useCallback(
     (invoiceData: InvoiceListItem) => {
-      const openDialogWithInvoice = (invoiceForDialog: InvoiceListItem) => {
-        const shouldOpenOnSuccessStep = invoiceForDialog.status === 'paid';
-        const payload: PaymentDialogPayload = {
-          invoice: invoiceForDialog,
-          defaultStep: shouldOpenOnSuccessStep ? 2 : 0,
-          source: 'sales',
-          visitDetails: null
-        };
-        openFn('payment', payload);
-        setSelectedPatientId(invoiceForDialog.patientId);
-        setNotes('');
-        setShowDetails(false);
-        setPaymentMethod(null);
-        cashAmountRef.current = '';
-        setCashAmount('');
-        setIsPaymentComplete(shouldOpenOnSuccessStep);
-        setPaymentResult(null);
-      };
-
-      void (async () => {
-        const requestVersion = ++openRequestVersionRef.current;
-        try {
-          const freshInvoice = await queryClient.fetchQuery({
-            queryKey: api.invoices.keys.detail(invoiceData.id),
-            queryFn: () => api.invoices.functions.getInvoice(invoiceData.id),
-            staleTime: 0
-          });
-          if (openRequestVersionRef.current !== requestVersion) {
-            return;
-          }
-          openDialogWithInvoice(freshInvoice as InvoiceListItem);
-        } catch {
-          if (openRequestVersionRef.current !== requestVersion) {
-            return;
-          }
-          openDialogWithInvoice(invoiceData);
-        }
-      })();
+      prefetchInvoiceThenOpenPaymentDialogForSales(queryClient, invoiceData);
     },
-    [openFn, queryClient]
+    [queryClient]
   );
 
   const closeDialog = () => {
@@ -446,7 +465,8 @@ export function usePaymentDialog() {
       return null;
     }
 
-    const payments = invoiceDetailQuery.data?.payments ?? [];
+    const payments =
+      invoiceDetailQuery.data?.payments?.filter(isPrintablePayment) ?? [];
     const latestPayment = payments.reduce<null | { receivedAt: string }>(
       (latest, current) => {
         if (!latest) return current;

@@ -3,17 +3,23 @@ import type {
   BigCalendarProps,
   CalendarEvent
 } from '@/@types/common/big-calendar';
-import type { UseBigCalendarReturn } from '@/hooks/common/big-calendar';
+import type {
+  ActiveMoveLaneSnapshot,
+  UseBigCalendarReturn
+} from '@/hooks/common/big-calendar';
 
 export interface CalendarContextValue extends UseBigCalendarReturn {
   pixelsPerHour: number;
   activeEventId: CalendarEvent['id'] | null;
   draggedOverlayHeight: number;
+  draggedOverlayWidth: number | null;
+  sessionOverlapOrderByEventId: ReadonlyMap<CalendarEvent['id'], number>;
   disableDragDrop: boolean;
   onEventPress?: (event: CalendarEvent) => void;
-  onEventConfirm?: (event: CalendarEvent) => void;
-  onEventAccept?: (event: CalendarEvent) => void;
-  onEventReject?: (event: CalendarEvent) => void;
+  onPatientArrivalChange?: (
+    event: CalendarEvent,
+    patientArrived: boolean
+  ) => void;
   onViewPatientPress?: (event: CalendarEvent) => void;
   onPayInvoicePress?: (event: CalendarEvent) => void;
   onShowDetails?: (event: CalendarEvent) => void;
@@ -66,9 +72,15 @@ export interface CalendarContextValue extends UseBigCalendarReturn {
   clearSelectedEvents: () => void;
   deleteSelectedEvents: () => void;
   setTargetDoctorId: (doctorId: string | null) => void;
+  setActiveMoveLaneSnapshot: (snapshot: ActiveMoveLaneSnapshot | null) => void;
   hasEscapeCancelAction: boolean;
   setEscapeCancelAction: (cancelAction: (() => void) | null) => void;
   cancelEscapeCancelAction: () => boolean;
+  getEffectivePatientArrivedAtIso: (event: CalendarEvent) => string | null;
+  setOptimisticPatientArrival: (
+    eventId: CalendarEvent['id'],
+    arrivedAtIso: string | null
+  ) => void;
 }
 
 export const CalendarContext = createContext<CalendarContextValue | null>(null);

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import type { Icon } from '@phosphor-icons/react';
 import { TruncateText } from '@/components/common/truncate-text';
 import {
@@ -21,6 +21,7 @@ interface DialogWrapperProps {
   title: string;
   description?: string;
   icon: Icon;
+  iconWeight?: ComponentProps<Icon>['weight'];
   isLoading?: boolean;
   showCloseButton?: boolean;
   disableAnimations?: boolean;
@@ -60,10 +61,13 @@ function DialogWrapperContent(
       {!isMobile && (
         <DialogHeader className="flex flex-row items-center gap-2 px-6 pt-0 pb-3 bg-background-base border-b border-border-subtle md:pt-4 md:bg-background-surface min-w-0">
           <div className="rounded-xl bg-background-base p-2 border shrink-0">
-            <IconComponent size={24} weight="duotone" />
+            <IconComponent
+              size={24}
+              weight={props.iconWeight ?? 'duotone'}
+            />
           </div>
           <DialogTitle className="flex-1 min-w-0 overflow-hidden">
-            <TruncateText className="w-fit min-w-0 max-w-full">
+            <TruncateText className="w-fit min-w-0">
               {props.title}
             </TruncateText>
           </DialogTitle>
@@ -72,7 +76,7 @@ function DialogWrapperContent(
       <DialogBody className={cn('flex flex-col gap-6', props.bodyClassName)}>
         {props.description && (
           <div className="grid gap-2 px-6 overflow-hidden">
-            <DialogDescription className="text-base font-medium text-text-secondary break-all">
+            <DialogDescription className="text-base font-medium text-text-secondary break-words">
               {props.description}
             </DialogDescription>
           </div>
@@ -88,7 +92,7 @@ function DialogWrapperContent(
           </p>
         </div>
       ) : !props.hideFooter && props.cancelLabel && props.confirmLabel ? (
-        <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
+        <DialogFooter>
           <DialogCancelButton layout="dialogAction" disabled={props.isLoading}>
             {props.cancelLabel}
           </DialogCancelButton>

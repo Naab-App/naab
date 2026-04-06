@@ -1,9 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import type {
-  BigCalendarProps,
-  CalendarEvent
-} from '@/@types/common/big-calendar';
+import type { BigCalendarProps, CalendarEvent } from '@/@types/common/big-calendar';
 import {
   DndContext,
   DragOverlay,
@@ -17,9 +14,12 @@ import { useNavigate } from '@tanstack/react-router';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { CalendarContext } from '@/components/common/big-calendar/calendar-context';
-import { MIN_BADGE_HEIGHT_PX } from '@/components/common/big-calendar/dnd/draggable-event-badge';
 import { DragMoveMonitor } from '@/components/common/big-calendar/drag-move-monitor';
-import { CalendarHeader } from '@/components/common/big-calendar/header/calendar-header';
+import {
+  CalendarHeader,
+  type CalendarHeaderProps
+} from '@/components/common/big-calendar/header/calendar-header';
+import { MIN_BADGE_HEIGHT_PX } from '@/components/common/big-calendar/dnd/draggable-event-badge';
 import { MonthEventBadge } from '@/components/common/big-calendar/shared/month-event-badge';
 import { CalendarDoctorView } from '@/components/common/big-calendar/views/doctor-view/calendar-doctor-view';
 import { CalendarMonthView } from '@/components/common/big-calendar/views/month-view/calendar-month-view';
@@ -209,6 +209,71 @@ function BigCalendarComponent(props: BigCalendarProps) {
     onEventsDelete: props.onEventsDelete
   });
 
+  const calendarHeaderProps = useMemo<CalendarHeaderProps>(
+    () => ({
+      events: eventsWithOverrides,
+      selectedEventIds: eventSelection.selectedEventIds,
+      deleteSelectedEvents: eventSelection.deleteSelectedEvents,
+      onEventsDelete: props.onEventsDelete,
+      showCountSection: props.showCountSection,
+      countValue: props.countValue,
+      countLabel: props.countLabel,
+      headerClassName: props.classNames?.header,
+      isFullScreen: props.isFullScreen,
+      showDateNavigator: props.showDateNavigator ?? true,
+      showViewSwitcher: props.showViewSwitcher ?? true,
+      showFullScreenButton: props.showFullScreenButton ?? false,
+      renderHeaderActions: props.renderers?.renderHeaderActions,
+      dateNavigatorProps: {
+        view: calendarState.view,
+        selectedDate: calendarState.selectedDate,
+        weekStartsOn: calendarState.weekStartsOn,
+        rangeDays: calendarState.rangeDays,
+        setSelectedDate: calendarState.setSelectedDate,
+        goToPrevious: calendarState.goToPrevious,
+        goToNext: calendarState.goToNext
+      },
+      rangeDaysSelectProps: {
+        view: calendarState.view,
+        rangeDays: calendarState.rangeDays,
+        setRangeDays: calendarState.setRangeDays
+      },
+      viewSwitcherProps: {
+        view: calendarState.view,
+        setView: calendarState.setView
+      },
+      fullScreenButtonProps: {
+        isFullScreen: props.isFullScreen,
+        onFullScreenToggle: props.onFullScreenToggle
+      }
+    }),
+    [
+      eventsWithOverrides,
+      eventSelection.selectedEventIds,
+      eventSelection.deleteSelectedEvents,
+      props.onEventsDelete,
+      props.showCountSection,
+      props.countValue,
+      props.countLabel,
+      props.classNames?.header,
+      props.isFullScreen,
+      props.showDateNavigator,
+      props.showViewSwitcher,
+      props.showFullScreenButton,
+      props.renderers,
+      props.onFullScreenToggle,
+      calendarState.view,
+      calendarState.selectedDate,
+      calendarState.weekStartsOn,
+      calendarState.rangeDays,
+      calendarState.setSelectedDate,
+      calendarState.goToPrevious,
+      calendarState.goToNext,
+      calendarState.setRangeDays,
+      calendarState.setView
+    ]
+  );
+
   const handleInternalEventPress = useCallback(
     (event: CalendarEvent) => {
       if (onEventPress) {
@@ -282,6 +347,58 @@ function BigCalendarComponent(props: BigCalendarProps) {
     [eventSelection.clearSelectedEvents]
   );
 
+  const [optimisticPatientArrivalByEventId, setOptimisticPatientArrivalByEventId] =
+    useState<Map<string, string | null>>(() => new Map());
+
+  const setOptimisticPatientArrival = useCallback(
+    (eventId: CalendarEvent['id'], arrivedAtIso: string | null) => {
+      setOptimisticPatientArrivalByEventId((prev) => {
+        const next = new Map(prev);
+        next.set(String(eventId), arrivedAtIso);
+        return next;
+      });
+    },
+    []
+  );
+
+  const getEffectivePatientArrivedAtIso = useCallback(
+    (event: CalendarEvent) => {
+      const key = String(event.id);
+      const serverIso = event.patientArrivedAt ?? null;
+      if (!optimisticPatientArrivalByEventId.has(key)) {
+        return serverIso;
+      }
+      const optimisticIso = optimisticPatientArrivalByEventId.get(key) ?? null;
+      if (optimisticIso !== null && serverIso !== null) {
+        return serverIso;
+      }
+      if (optimisticIso === null && serverIso !== null) {
+        return null;
+      }
+      if (optimisticIso !== null && serverIso === null) {
+        return optimisticIso;
+      }
+      return null;
+    },
+    [optimisticPatientArrivalByEventId]
+  );
+
+  useEffect(() => {
+    setOptimisticPatientArrivalByEventId((prev) => {
+      if (prev.size === 0) return prev;
+      const next = new Map(prev);
+      let changed = false;
+      for (const id of [...next.keys()]) {
+        const ev = eventsWithOverrides.find((e) => String(e.id) === id);
+        if (!ev) {
+          next.delete(id);
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, [eventsWithOverrides]);
+
   const contextValue = useMemo(
     () => ({
       pixelsPerHour: dragHandlers.pixelsPerHour,
@@ -307,12 +424,19 @@ function BigCalendarComponent(props: BigCalendarProps) {
       goToPrevious: calendarState.goToPrevious,
       goToNext: calendarState.goToNext,
       activeEventId: dragHandlers.activeEventId,
-      draggedOverlayHeight: dragHandlers.draggedOverlaySize.height,
+      draggedOverlayHeight:
+        dragHandlers.activeEvent !== null
+          ? Math.max(
+              dragHandlers.draggedOverlayPreviewHeight ??
+                dragHandlers.draggedOverlaySize.height,
+              MIN_BADGE_HEIGHT_PX
+            )
+          : dragHandlers.draggedOverlaySize.height,
+      draggedOverlayWidth: dragHandlers.draggedOverlayPreviewWidth,
+      sessionOverlapOrderByEventId: dragHandlers.sessionOverlapOrderByEventId,
       disableDragDrop: props.disableDragDrop ?? false,
       onEventPress: handleInternalEventPress,
-      onEventConfirm: props.onEventConfirm,
-      onEventAccept: props.onEventAccept,
-      onEventReject: props.onEventReject,
+      onPatientArrivalChange: props.onPatientArrivalChange,
       onViewPatientPress: props.onViewPatientPress,
       onPayInvoicePress: props.onPayInvoicePress,
       onShowDetails: props.onShowDetails,
@@ -343,9 +467,12 @@ function BigCalendarComponent(props: BigCalendarProps) {
       clearSelectedEvents: eventSelection.clearSelectedEvents,
       deleteSelectedEvents: eventSelection.deleteSelectedEvents,
       setTargetDoctorId: dragHandlers.setTargetDoctorId,
+      setActiveMoveLaneSnapshot: dragHandlers.setActiveMoveLaneSnapshot,
       hasEscapeCancelAction,
       setEscapeCancelAction,
-      cancelEscapeCancelAction
+      cancelEscapeCancelAction,
+      getEffectivePatientArrivedAtIso,
+      setOptimisticPatientArrival
     }),
     [
       dragHandlers.pixelsPerHour,
@@ -371,12 +498,14 @@ function BigCalendarComponent(props: BigCalendarProps) {
       calendarState.goToPrevious,
       calendarState.goToNext,
       dragHandlers.activeEventId,
+      dragHandlers.activeEvent,
       dragHandlers.draggedOverlaySize.height,
+      dragHandlers.draggedOverlayPreviewHeight,
+      dragHandlers.draggedOverlayPreviewWidth,
+      dragHandlers.sessionOverlapOrderByEventId,
       props.disableDragDrop,
       handleInternalEventPress,
-      props.onEventConfirm,
-      props.onEventAccept,
-      props.onEventReject,
+      props.onPatientArrivalChange,
       props.onViewPatientPress,
       props.onPayInvoicePress,
       props.onShowDetails,
@@ -407,9 +536,12 @@ function BigCalendarComponent(props: BigCalendarProps) {
       eventSelection.clearSelectedEvents,
       eventSelection.deleteSelectedEvents,
       dragHandlers.setTargetDoctorId,
+      dragHandlers.setActiveMoveLaneSnapshot,
       hasEscapeCancelAction,
       setEscapeCancelAction,
-      cancelEscapeCancelAction
+      cancelEscapeCancelAction,
+      getEffectivePatientArrivedAtIso,
+      setOptimisticPatientArrival
     ]
   );
 
@@ -450,7 +582,7 @@ function BigCalendarComponent(props: BigCalendarProps) {
           onWheel={handleCalendarZoomWheel}
         >
           <div ref={headerRef} className="min-w-0 shrink-0 overflow-x-hidden">
-            <CalendarHeader />
+            <CalendarHeader {...calendarHeaderProps} />
           </div>
           <div
             className={cn(
@@ -485,17 +617,17 @@ function BigCalendarComponent(props: BigCalendarProps) {
           <DragOverlay dropAnimation={null} zIndex={DRAG_OVERLAY_Z_INDEX}>
             {dragHandlers.activeEvent &&
             dragHandlers.draggedOverlaySize.height > 0 ? (
-              <motion.div
-                initial={{ scale: 1, rotate: 0 }}
-                animate={{ scale: 1, rotate: 0 }}
-                transition={{ duration: 0.2, ease: 'easeOut' }}
+              <div
                 style={{
                   width:
-                    dragHandlers.draggedOverlaySize.width > 0
-                      ? dragHandlers.draggedOverlaySize.width
+                    (dragHandlers.draggedOverlayPreviewWidth ??
+                      dragHandlers.draggedOverlaySize.width) > 0
+                      ? (dragHandlers.draggedOverlayPreviewWidth ??
+                        dragHandlers.draggedOverlaySize.width)
                       : undefined,
                   height: Math.max(
-                    dragHandlers.draggedOverlaySize.height,
+                    dragHandlers.draggedOverlayPreviewHeight ??
+                      dragHandlers.draggedOverlaySize.height,
                     MIN_BADGE_HEIGHT_PX
                   ),
                   minHeight: MIN_BADGE_HEIGHT_PX,
@@ -504,9 +636,8 @@ function BigCalendarComponent(props: BigCalendarProps) {
               >
                 <MonthEventBadge
                   event={dragHandlers.activeEvent}
-                  previewDeltaMinutes={dragHandlers.previewDeltaMinutes}
                 />
-              </motion.div>
+              </div>
             ) : null}
           </DragOverlay>
           <DragMoveMonitor
@@ -544,7 +675,7 @@ function BigCalendarComponent(props: BigCalendarProps) {
                   height: dragHandlers.headerShieldRectRef.current.height
                 }}
               >
-                <CalendarHeader />
+                <CalendarHeader {...calendarHeaderProps} />
               </div>,
               document.body
             )}

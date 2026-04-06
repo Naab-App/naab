@@ -1,4 +1,4 @@
-import type { MouseEvent } from 'react';
+import type { MouseEvent, PointerEvent } from 'react';
 import type { InvoiceListItem } from '@/api/invoices/types';
 import { DataTablePage } from '@/components/common/data-table/data-table-page';
 import { DeleteInvoiceDialog } from '@/components/dialogts/pages/_app/sales/sales-table-section/delete-invoice-dialog';
@@ -32,7 +32,7 @@ export function TabInvoices(props: TabInvoicesProps) {
 
   const shouldIgnoreRowClick = (
     _invoice: InvoiceListItem,
-    event: MouseEvent<HTMLTableRowElement>
+    event: MouseEvent<HTMLTableRowElement> | PointerEvent<HTMLTableRowElement>
   ) => (event.target as HTMLElement).closest('button') !== null;
 
   const getRowClassName = (invoice: InvoiceListItem) =>

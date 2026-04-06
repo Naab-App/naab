@@ -19,6 +19,7 @@ import { useStaffFilterFields } from '@/hooks/pages/_app/staff/filter-fields';
 const STAFF_SORT_MAPPING: ColumnSortMapping<StaffSortBy> = {
   name: 'name',
   role: 'role',
+  commissionRate: 'commissionRate',
   createdAt: 'createdAt'
 };
 
@@ -118,7 +119,8 @@ export function StaffPage() {
     invitationsData: staffQuery.data?.invitations ?? [],
     dentistsData: dentistsData ?? null,
     isLoading: staffQuery.isLoading,
-    isFetching: staffQuery.isFetching
+    isFetching: staffQuery.isFetching,
+    tableSorting: serverSort.sorting
   });
 
   return (

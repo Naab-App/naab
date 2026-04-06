@@ -1,5 +1,9 @@
-import { CheckIcon, PencilSimpleIcon, XIcon } from '@phosphor-icons/react';
+import { CheckIcon, PencilSimpleIcon } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
+import {
+  SwatchFrame,
+  swatchButtonMotionClassName
+} from '@/components/pages/_app/settings/tab-appearance/color-picker-section/swatch-frame';
 import type {
   ColorPickerSectionHook,
   VisibleCustomColor
@@ -18,8 +22,9 @@ export function CustomSwatch(props: CustomSwatchProps) {
   const customSwatchForeground = getContrastForeground(props.customColor.color);
 
   return (
-    <div
-      className="relative group"
+    <SwatchFrame
+      className="group"
+      selectionColor={props.customColor.color}
       ref={(element) => {
         props.colorPickerSection.registerAnchorElement(
           props.customColor.anchorKey,
@@ -39,19 +44,17 @@ export function CustomSwatch(props: CustomSwatchProps) {
           );
         }}
         className={cn(
-          'size-8 p-0 transition-all duration-200 hover:scale-110',
+          swatchButtonMotionClassName,
           !isStarred &&
             cn(
               'border-2 border-dashed',
               customSwatchForeground === '#ffffff'
                 ? 'border-white/50'
                 : 'border-black/20'
-            ),
-          props.isSelected && 'ring-2 ring-offset-2 ring-offset-background-base'
+            )
         )}
         style={{
-          backgroundColor: props.customColor.color,
-          ['--tw-ring-color' as string]: props.customColor.color
+          backgroundColor: props.customColor.color
         }}
       >
         {props.isSelected ? (
@@ -70,23 +73,6 @@ export function CustomSwatch(props: CustomSwatchProps) {
           )
         )}
       </Button>
-      {!props.isSelected && (
-        <Button
-          type="button"
-          variant="outline"
-          size="equal"
-          roundness="full"
-          onClick={(event) => {
-            props.colorPickerSection.handleRemoveCustomColor(
-              props.customColor,
-              event
-            );
-          }}
-          className="absolute -top-1 -end-1 size-4 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
-        >
-          <XIcon className="size-2.5 text-text-secondary" weight="bold" />
-        </Button>
-      )}
-    </div>
+    </SwatchFrame>
   );
 }

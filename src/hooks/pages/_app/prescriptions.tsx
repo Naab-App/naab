@@ -1,10 +1,12 @@
 import { useCallback, useMemo, useState } from 'react';
 import type {
   DataTableAction,
-  DataTableRowActionsConfig
+  DataTableRowActionsConfig,
+  DataTableTabsConfig
 } from '@/@types/common/data-table';
 import { api } from '@/api';
 import type { PrescriptionTemplateResponse } from '@/api/prescription-templates/types';
+import type { PrescriptionTabFilter } from '@/schemas/routes/_app/prescriptions';
 import {
   PencilSimpleIcon,
   PillIcon,
@@ -23,6 +25,7 @@ import { handleApiError } from '@/utils/common/handle-api-error';
 export interface TemplateRow {
   id: string;
   name: string;
+  medicationCount: number;
   dosage: string | null;
   route: string | null;
   frequency: string | null;
@@ -36,6 +39,8 @@ interface UsePrescriptionTemplatesOptions {
   templatesData: PrescriptionTemplateResponse[];
   isLoading?: boolean;
   isFetching?: boolean;
+  tabFilter?: PrescriptionTabFilter;
+  onTabFilterChange?: (value: PrescriptionTabFilter) => void;
   onSearchChange?: (value: string) => void;
 }
 
@@ -83,6 +88,7 @@ export function usePrescriptionTemplates(
         return {
           id: tmpl.id,
           name: tmpl.name,
+          medicationCount: tmpl.medicationCount,
           dosage: primaryMedication?.dosage ?? null,
           route: primaryMedication?.route ?? null,
           frequency: primaryMedication?.frequency ?? null,
@@ -258,7 +264,19 @@ export function usePrescriptionTemplates(
       };
     }, [canEdit, canDelete, handleEdit, handleDelete, t]);
 
+  const tabs: DataTableTabsConfig<TemplateRow> = useMemo(
+    () => ({
+      field: 'medicationCount',
+      tabs: [
+        { label: t('prescriptionsPage.tabs.single'), value: 'single' },
+        { label: t('prescriptionsPage.tabs.multiple'), value: 'multiple' }
+      ]
+    }),
+    [t]
+  );
+
   const labels = {
+    allTabLabel: t('prescriptionsPage.tabs.all'),
     entriesKey: 'prescriptionsPage.labels.entries',
     documentsKey: 'prescriptionsPage.labels.documents',
     entriesIcon: PillIcon,
@@ -303,11 +321,14 @@ export function usePrescriptionTemplates(
   return {
     columns: columnsWithActions,
     data,
+    tabs,
     action,
     rowActions,
     labels,
     isLoading: options.isLoading ?? false,
     isFetching: options.isFetching ?? false,
+    tabFilter: options.tabFilter ?? 'all',
+    handleTabFilterChange: options.onTabFilterChange,
     onSearchChange: options.onSearchChange,
     handleRowHover,
     addDialog,

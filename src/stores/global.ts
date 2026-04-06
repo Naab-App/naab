@@ -12,6 +12,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { useAppearanceSync } from '@/hooks/core/use-appearance-sync';
 import { useLanguageSync } from '@/hooks/core/use-language-sync';
 import { useThemeSync } from '@/hooks/core/use-theme-sync';
+import { usePwaShellBehavior } from '@/hooks/core/use-pwa-shell-behavior';
 import { useTouchFocusReset } from '@/hooks/core/use-touch-focus-reset';
 import { readStoredThemeMode } from '@/utils/common/theme-storage';
 
@@ -139,6 +140,7 @@ export function GlobalInitializer() {
   useLanguageSync();
   useAppearanceSync();
   useTouchFocusReset();
+  usePwaShellBehavior();
 
   return null;
 }

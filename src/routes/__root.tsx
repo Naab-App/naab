@@ -1,14 +1,24 @@
 import type { FileRouteTypes } from '@/routeTree.gen';
-import { Outlet, createRootRoute } from '@tanstack/react-router';
+import { Outlet, createRootRoute, useRouterState } from '@tanstack/react-router';
 import { Layout } from '@/components/core/layout';
 import { NotFound } from '@/components/core/not-found';
+import { SubscriptionGateOverlay } from '@/components/core/subscription-access-overlay';
 import { guardRoute } from '@/utils/core/route-guards';
 
+function isAppRouteMatch(routeId: string): boolean {
+  return routeId === '/_app' || routeId.startsWith('/_app/');
+}
+
 function RootShell() {
+  const isAppRoute = useRouterState({
+    select: (state) => state.matches.some((m) => isAppRouteMatch(m.routeId))
+  });
+
   return (
     <>
       <Outlet />
-      <Layout />
+      {isAppRoute ? <Layout /> : null}
+      {isAppRoute ? <SubscriptionGateOverlay /> : null}
     </>
   );
 }

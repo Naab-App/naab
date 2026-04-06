@@ -67,22 +67,23 @@ export function TimeZoneSelector(props: TimeZoneSelectorProps) {
                   key={option.value}
                   type="button"
                   className={cn(
-                    'grid w-full items-center gap-2 rounded-sm px-3 py-2 text-start text-sm transition-colors duration-150 hover:bg-secondary active:bg-secondary-active',
+                    'grid w-full items-center gap-2 rounded-sm px-3 py-2 text-start text-sm text-text-secondary transition-colors duration-150 hover:bg-secondary hover:text-secondary-foreground active:bg-secondary-active',
                     timeZoneSelector.isArabic
                       ? 'grid-cols-[7.25rem_minmax(0,1fr)]'
                       : 'grid-cols-[7.25rem_minmax(0,1fr)_minmax(0,1fr)]',
-                    option.value === props.value && 'bg-secondary font-medium'
+                    option.value === props.value &&
+                      'bg-secondary font-medium text-secondary-foreground'
                   )}
                   onClick={() => timeZoneSelector.handleSelect(option.value)}
                 >
-                  <span className="shrink-0 text-sm tabular-nums text-text-tertiary">
+                  <span className="shrink-0 text-sm tabular-nums text-inherit">
                     {option.offsetLabel}
                   </span>
-                  <TruncateText className="text-text-primary">
+                  <TruncateText className="text-inherit">
                     {option.longName}
                   </TruncateText>
                   {!timeZoneSelector.isArabic && (
-                    <TruncateText className="text-text-secondary">
+                    <TruncateText className="text-inherit">
                       {option.city}
                     </TruncateText>
                   )}

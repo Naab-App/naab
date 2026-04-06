@@ -1,6 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
 import { api } from '@/api';
-import { createEmptyPaginatedResponse } from '@/api/common/api-helpers';
 import type {
   GetPatientsQueryParams,
   PatientSortBy
@@ -12,12 +11,14 @@ import { PERMISSIONS } from '@/constants/core/permissions';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useServerSort } from '@/hooks/common/sorting';
 import { usePermissions } from '@/hooks/common/use-permissions';
+import { useResolvedPaginatedQueryData } from '@/hooks/common/use-resolved-paginated-query-data';
 import { useServerAdvancedFilters } from '@/hooks/common/use-server-advanced-filters';
 import { usePatients } from '@/hooks/pages/_app/patients';
 import { usePatientFilterFields } from '@/hooks/pages/_app/patients/filter-fields';
 
 const COLUMN_SORT_MAPPING: ColumnSortMapping<PatientSortBy> = {
   name: 'fullName',
+  family: 'familyName',
   phone: 'phone',
   status: 'status',
   totalAmount: 'totalInvoiced',
@@ -93,8 +94,14 @@ export function PatientsPage() {
     placeholderData: keepPreviousData
   });
 
+  const resolvedPatientsData = useResolvedPaginatedQueryData(
+    patientsQuery.data,
+    patientsQuery.isFetching,
+    canReadPatients
+  );
+
   const patients = usePatients({
-    patientsData: patientsQuery.data ?? createEmptyPaginatedResponse(),
+    patientsData: resolvedPatientsData,
     isLoading: patientsQuery.isLoading,
     isFetching: patientsQuery.isFetching
   });

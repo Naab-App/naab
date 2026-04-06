@@ -17,7 +17,7 @@ export function TreasuryTableSection() {
     );
   }
 
-  const tableContainerClassName = cn('pt-0', !isMobile && 'pb-4');
+  const tableContainerClassName = cn('pt-0 md:px-6', !isMobile && 'pb-4');
 
   return (
     <div className="flex flex-col flex-1 min-h-0 w-full">
@@ -26,6 +26,7 @@ export function TreasuryTableSection() {
           tabs={treasuryTables.tabs.tabs}
           activeTab={treasuryTables.tabFilter}
           onTabChange={treasuryTables.handleTabFilterChange}
+          inlineBleedClassName="-mx-4 md:-mx-6"
         />
       </div>
       {treasuryTables.tabFilter === 'top-doctors' && (

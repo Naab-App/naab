@@ -1,21 +1,20 @@
 import * as React from 'react';
-import { useCallback, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { useCallback, useId, useMemo, useRef, useState } from 'react';
 import { ContextMenu as ContextMenuPrimitive } from 'radix-ui';
+import {
+  FloatingListSlabLayer,
+  getFloatingSlabLayout,
+  isSlabOverItem,
+  type FloatingSlabState,
+  type FloatingSlabVariant
+} from '@/components/ui/floating-list-slab';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { cn } from '@/utils/common/cn';
-
-interface HighlightRect {
-  top: number;
-  left: number;
-  width: number;
-  height: number;
-  isDestructive?: boolean;
-}
+import { hapticFromPointerEvent } from '@/utils/common/haptics';
 
 interface ContextMenuHighlightContextValue {
-  highlightRect: HighlightRect | null;
-  setHighlightRect: (rect: HighlightRect | null) => void;
+  slab: FloatingSlabState | null;
+  setSlab: (state: FloatingSlabState | null) => void;
   containerRef: React.RefObject<HTMLDivElement | null>;
 }
 
@@ -26,7 +25,10 @@ function useContextMenuHighlight() {
   return React.useContext(ContextMenuHighlightContext);
 }
 
-function useContextMenuItemHighlight(destructive?: boolean) {
+function useContextMenuItemHighlight(
+  itemKey: string,
+  variant: FloatingSlabVariant = 'default'
+) {
   const highlightContext = useContextMenuHighlight();
   const itemRef = useRef<HTMLDivElement>(null);
 
@@ -36,17 +38,12 @@ function useContextMenuItemHighlight(destructive?: boolean) {
     const container = highlightContext.containerRef.current;
     if (!container) return;
 
-    const itemRect = itemRef.current.getBoundingClientRect();
-    const containerRect = container.getBoundingClientRect();
-
-    highlightContext.setHighlightRect({
-      top: itemRect.top - containerRect.top + container.scrollTop,
-      left: itemRect.left - containerRect.left + container.scrollLeft,
-      width: itemRect.width,
-      height: itemRect.height,
-      isDestructive: destructive
+    highlightContext.setSlab({
+      layout: getFloatingSlabLayout(itemRef.current, container),
+      itemKey: String(itemKey),
+      variant
     });
-  }, [highlightContext, destructive]);
+  }, [highlightContext, itemKey, variant]);
 
   return { itemRef, onMouseEnter };
 }
@@ -82,14 +79,12 @@ function ContextMenuContent(
     ...contentProps
   } = props;
   const { isAbove } = useBreakpoint();
-  const [highlightRect, setHighlightRect] = useState<HighlightRect | null>(
-    null
-  );
+  const [slab, setSlab] = useState<FloatingSlabState | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
   const contextValue = useMemo(
-    () => ({ highlightRect, setHighlightRect, containerRef }),
-    [highlightRect]
+    () => ({ slab, setSlab, containerRef }),
+    [slab]
   );
 
   return (
@@ -111,41 +106,14 @@ function ContextMenuContent(
           <div
             ref={containerRef}
             className="relative"
-            onMouseLeave={() => setHighlightRect(null)}
+            onMouseLeave={() => setSlab(null)}
           >
-            <AnimatePresence>
-              {highlightRect && isAbove('2xl') && (
-                <motion.div
-                  key="context-menu-highlight"
-                  className={cn(
-                    'pointer-events-none absolute z-0 rounded-lg transition-colors duration-200',
-                    highlightRect.isDestructive
-                      ? 'bg-destructive/10'
-                      : 'bg-secondary'
-                  )}
-                  initial={false}
-                  animate={{
-                    x: highlightRect.left,
-                    y: highlightRect.top,
-                    width: highlightRect.width,
-                    height: highlightRect.height,
-                    opacity: 1
-                  }}
-                  exit={{ opacity: 0 }}
-                  transition={{
-                    type: 'spring',
-                    stiffness: 400,
-                    damping: 25,
-                    mass: 1,
-                    opacity: { duration: 0.15 }
-                  }}
-                  style={{
-                    top: 0,
-                    left: 0
-                  }}
-                />
-              )}
-            </AnimatePresence>
+            <FloatingListSlabLayer
+              motionKey="context-menu-highlight"
+              roundedClassName="rounded-lg"
+              show={isAbove('2xl')}
+              slab={slab}
+            />
             {children}
           </div>
         </ContextMenuPrimitive.Content>
@@ -165,10 +133,18 @@ function ContextMenuItem(
     children,
     destructive,
     icon,
+    disabled,
     onMouseEnter: onMouseEnterProp,
+    onPointerDown: onPointerDownProp,
     ...itemProps
   } = props;
-  const { itemRef, onMouseEnter } = useContextMenuItemHighlight(destructive);
+  const itemKey = useId();
+  const ctx = useContextMenuHighlight();
+  const { itemRef, onMouseEnter } = useContextMenuItemHighlight(
+    itemKey,
+    destructive ? 'destructive' : 'default'
+  );
+  const isUnderSlab = isSlabOverItem(ctx?.slab, itemKey);
 
   const handleMouseEnter = (e: React.MouseEvent<HTMLDivElement>) => {
     onMouseEnter();
@@ -180,23 +156,30 @@ function ContextMenuItem(
       ref={itemRef}
       data-slot="context-menu-item"
       className={cn(
-        'group relative z-10 flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm outline-hidden select-none transition-colors duration-200',
+        'group relative z-10 flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm outline-hidden select-none transition-colors duration-200 [&_div]:text-inherit [&_p]:text-inherit [&_span]:text-inherit',
         'data-disabled:pointer-events-none data-disabled:opacity-50',
         destructive
-          ? 'text-destructive focus:text-destructive'
-          : 'text-foreground focus:text-accent-foreground',
+          ? 'text-destructive data-[highlighted]:text-destructive focus:text-destructive'
+          : 'text-text-primary data-[highlighted]:text-secondary-foreground focus:text-secondary-foreground',
+        isUnderSlab && destructive && 'text-destructive',
+        isUnderSlab && !destructive && 'text-secondary-foreground',
         className
       )}
+      disabled={disabled}
       onMouseEnter={handleMouseEnter}
+      onPointerDown={(e) => {
+        onPointerDownProp?.(e);
+        if (e.defaultPrevented || disabled) {
+          return;
+        }
+        hapticFromPointerEvent(e);
+      }}
       {...itemProps}
     >
       {icon && (
         <span
           className={cn(
-            'flex size-4.5 shrink-0 items-center justify-center transition-colors duration-200 [&_svg]:size-4.5',
-            destructive
-              ? 'text-destructive'
-              : 'text-muted-foreground group-data-highlighted:text-accent-foreground'
+            'flex size-4.5 shrink-0 items-center justify-center text-current transition-colors duration-200 [&_svg]:size-4.5 [&_svg]:text-current'
           )}
         >
           {icon}

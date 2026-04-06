@@ -51,7 +51,7 @@ export function StockFormSidebar(props: StockFormSidebarProps) {
                 >
                   <TruncateText
                     as="span"
-                    className="max-w-full text-sm font-medium text-text-secondary"
+                    className="text-sm font-medium text-text-secondary"
                   >
                     {branch.name}
                   </TruncateText>

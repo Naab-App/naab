@@ -1,12 +1,12 @@
 import { type ReactNode, memo } from 'react';
 import type { CalendarEvent } from '@/@types/common/big-calendar';
 import {
-  CheckCircleIcon,
-  ProhibitIcon,
+  ChecksIcon,
   ReceiptIcon,
   ToothIcon,
   TrashIcon,
-  UserIcon
+  UserIcon,
+  XIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -61,20 +61,20 @@ export const EventContextMenu = memo(function EventContextMenu(
             {t('bigCalendar.navigateToVisit.confirm')}
           </ContextMenuItem>
         )}
-        {eventContextMenu.canAccept && (
+        {eventContextMenu.canTogglePatientArrival && (
           <ContextMenuItem
-            icon={<CheckCircleIcon weight="duotone" />}
-            onSelect={eventContextMenu.handleAccept}
+            icon={
+              eventContextMenu.patientArrived ? (
+                <XIcon weight="duotone" />
+              ) : (
+                <ChecksIcon weight="duotone" />
+              )
+            }
+            onSelect={eventContextMenu.handlePatientArrivalToggle}
           >
-            {t('bigCalendar.eventActions.accept')}
-          </ContextMenuItem>
-        )}
-        {eventContextMenu.canReject && (
-          <ContextMenuItem
-            icon={<ProhibitIcon weight="duotone" />}
-            onSelect={eventContextMenu.handleReject}
-          >
-            {t('bigCalendar.eventActions.reject')}
+            {eventContextMenu.patientArrived
+              ? t('bigCalendar.eventActions.patientNotArrived')
+              : t('bigCalendar.eventActions.patientArrived')}
           </ContextMenuItem>
         )}
         {eventContextMenu.canPayInvoice && (

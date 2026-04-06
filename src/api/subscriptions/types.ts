@@ -94,6 +94,9 @@ export interface SubscriptionUsageResponse {
   teamMembers: UsageDetail;
 }
 
+export type SubscriptionInfoResponse =
+  paths['/api/v1/subscription']['get']['responses']['200']['content']['application/json'];
+
 export type SubscriptionPlansResponse =
   paths['/api/v1/subscription/plans']['get']['responses']['200']['content']['application/json'];
 

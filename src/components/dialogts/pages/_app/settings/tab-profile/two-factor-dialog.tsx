@@ -69,7 +69,7 @@ export function TwoFactorDialog(props: TwoFactorDialogProps) {
               )}
             />
           </div>
-          <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
+          <DialogFooter>
             <Button
               type="button"
               variant="outline"
@@ -153,7 +153,7 @@ export function TwoFactorDialog(props: TwoFactorDialogProps) {
             )}
           </div>
         </div>
-        <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
+        <DialogFooter>
           <Button
             type="button"
             variant="outline"

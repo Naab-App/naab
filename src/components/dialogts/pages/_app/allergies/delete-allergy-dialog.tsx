@@ -23,6 +23,7 @@ export function DeleteAllergyDialog(props: DeleteAllergyDialogProps) {
       title={t('allergies.deleteAllergyDialog.title')}
       icon={TrashIcon}
       isLoading={dialog.isDeleting}
+      onConfirm={dialog.confirm}
       hideFooter
     >
       <div className="flex flex-col gap-4 px-6">
@@ -32,7 +33,7 @@ export function DeleteAllergyDialog(props: DeleteAllergyDialogProps) {
           })}
         </p>
       </div>
-      <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
+      <DialogFooter>
         <DialogCancelButton layout="dialogAction" disabled={dialog.isDeleting}>
           {t('allergies.deleteAllergyDialog.cancelButton')}
         </DialogCancelButton>

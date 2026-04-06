@@ -1,4 +1,5 @@
-import * as Sentry from '@sentry/react';
+import { getSentrySdk } from '@/integrations/sentry/facade';
+import { isSentryEnabled } from '@/integrations/sentry/sentry-env';
 
 type MetricAttributes = Record<string, string | number | boolean>;
 
@@ -7,6 +8,15 @@ export function incrementCounter(
   value?: number,
   attributes?: MetricAttributes
 ): void {
+  if (!isSentryEnabled()) {
+    return;
+  }
+
+  const Sentry = getSentrySdk();
+  if (!Sentry) {
+    return;
+  }
+
   Sentry.metrics.count(name, value ?? 1, { attributes });
 }
 
@@ -15,6 +25,15 @@ export function setGauge(
   value: number,
   attributes?: MetricAttributes
 ): void {
+  if (!isSentryEnabled()) {
+    return;
+  }
+
+  const Sentry = getSentrySdk();
+  if (!Sentry) {
+    return;
+  }
+
   Sentry.metrics.gauge(name, value, { attributes });
 }
 
@@ -24,6 +43,15 @@ export function recordDistribution(
   unit?: string,
   attributes?: MetricAttributes
 ): void {
+  if (!isSentryEnabled()) {
+    return;
+  }
+
+  const Sentry = getSentrySdk();
+  if (!Sentry) {
+    return;
+  }
+
   Sentry.metrics.distribution(name, value, { unit, attributes });
 }
 
@@ -33,6 +61,15 @@ export function trackApiCall(
   statusCode: number,
   durationMs: number
 ): void {
+  if (!isSentryEnabled()) {
+    return;
+  }
+
+  const Sentry = getSentrySdk();
+  if (!Sentry) {
+    return;
+  }
+
   const normalizedEndpoint = endpoint
     .replace(/\/[0-9a-f-]{36}/g, '/:id')
     .replace(/\/\d+/g, '/:id');
@@ -66,6 +103,15 @@ export function trackApiCall(
 }
 
 export function trackPageView(route: string): void {
+  if (!isSentryEnabled()) {
+    return;
+  }
+
+  const Sentry = getSentrySdk();
+  if (!Sentry) {
+    return;
+  }
+
   Sentry.metrics.count('page.view', 1, {
     attributes: { route }
   });
@@ -76,6 +122,15 @@ export function trackUserInteraction(
   target: string,
   attributes?: MetricAttributes
 ): void {
+  if (!isSentryEnabled()) {
+    return;
+  }
+
+  const Sentry = getSentrySdk();
+  if (!Sentry) {
+    return;
+  }
+
   Sentry.metrics.count('user.interaction', 1, {
     attributes: {
       action,
@@ -90,6 +145,15 @@ export function trackFormSubmission(
   success: boolean,
   durationMs?: number
 ): void {
+  if (!isSentryEnabled()) {
+    return;
+  }
+
+  const Sentry = getSentrySdk();
+  if (!Sentry) {
+    return;
+  }
+
   const outcome = success ? 'success' : 'failure';
 
   Sentry.metrics.count('form.submission', 1, {
@@ -115,6 +179,15 @@ export function trackQueryPerformance(
   durationMs: number,
   status: 'success' | 'error'
 ): void {
+  if (!isSentryEnabled()) {
+    return;
+  }
+
+  const Sentry = getSentrySdk();
+  if (!Sentry) {
+    return;
+  }
+
   Sentry.metrics.distribution('query.duration', durationMs, {
     unit: 'millisecond',
     attributes: {
@@ -128,6 +201,15 @@ export function trackComponentRender(
   componentName: string,
   durationMs: number
 ): void {
+  if (!isSentryEnabled()) {
+    return;
+  }
+
+  const Sentry = getSentrySdk();
+  if (!Sentry) {
+    return;
+  }
+
   Sentry.metrics.distribution('component.render', durationMs, {
     unit: 'millisecond',
     attributes: {
@@ -141,6 +223,15 @@ export async function withTiming<T>(
   fn: () => Promise<T>,
   attributes?: MetricAttributes
 ): Promise<T> {
+  if (!isSentryEnabled()) {
+    return fn();
+  }
+
+  const Sentry = getSentrySdk();
+  if (!Sentry) {
+    return fn();
+  }
+
   const start = performance.now();
   try {
     return await fn();

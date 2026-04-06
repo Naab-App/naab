@@ -4,21 +4,18 @@ import {
   GearIcon,
   SignOutIcon
 } from '@phosphor-icons/react';
-import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import { UserAvatar } from '@/components/ui/avatar';
 import { useInDrawer } from '@/components/ui/drawer';
 import { useDynamicPopover } from '@/components/ui/dynamic-popover';
+import {
+  FloatingListSlabLayer,
+  getFloatingSlabLayout,
+  type FloatingSlabState
+} from '@/components/ui/floating-list-slab';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { cn } from '@/utils/common/cn';
-
-interface HighlightRect {
-  top: number;
-  left: number;
-  width: number;
-  height: number;
-}
 
 interface AppHeaderProfileMenuContentProps {
   userName: string;
@@ -37,9 +34,7 @@ export function AppHeaderProfileMenuContent(
   const { t } = useTranslation();
   const { isMobile, close } = useDynamicPopover();
   const { isAbove } = useBreakpoint();
-  const [highlightRect, setHighlightRect] = useState<HighlightRect | null>(
-    null
-  );
+  const [slab, setSlab] = useState<FloatingSlabState | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
   const handleSettings = useCallback(() => {
@@ -58,23 +53,22 @@ export function AppHeaderProfileMenuContent(
   }, [close, props]);
 
   const handleMouseEnter = useCallback(
-    (e: React.MouseEvent<HTMLButtonElement>) => {
+    (
+      action: 'settings' | 'switchClinic' | 'signOut',
+      e: React.MouseEvent<HTMLButtonElement>
+    ) => {
       if (!containerRef.current) return;
-      const itemRect = e.currentTarget.getBoundingClientRect();
-      const containerRect = containerRef.current.getBoundingClientRect();
-      setHighlightRect({
-        top: itemRect.top - containerRect.top + containerRef.current.scrollTop,
-        left:
-          itemRect.left - containerRect.left + containerRef.current.scrollLeft,
-        width: itemRect.width,
-        height: itemRect.height
+      setSlab({
+        layout: getFloatingSlabLayout(e.currentTarget, containerRef.current),
+        itemKey: action,
+        variant: action === 'signOut' ? 'error' : 'default'
       });
     },
     []
   );
 
   const handleMouseLeave = useCallback(() => {
-    setHighlightRect(null);
+    setSlab(null);
   }, []);
 
   const inDrawer = useInDrawer();
@@ -103,13 +97,13 @@ export function AppHeaderProfileMenuContent(
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
           <TruncateText
             as="p"
-            className="w-fit min-w-0 max-w-full text-start text-base font-medium text-text-primary"
+            className="w-fit min-w-0 text-start text-base font-medium text-text-primary"
           >
             {props.userName}
           </TruncateText>
           <TruncateText
             as="p"
-            className="w-fit min-w-0 max-w-full text-start text-sm text-text-tertiary"
+            className="w-fit min-w-0 text-start text-sm text-text-tertiary"
           >
             {props.userEmail}
           </TruncateText>
@@ -120,48 +114,27 @@ export function AppHeaderProfileMenuContent(
         className="relative p-1.5 flex flex-col"
         onMouseLeave={handleMouseLeave}
       >
-        <AnimatePresence>
-          {highlightRect && !inDrawer && isAbove('2xl') && (
-            <motion.div
-              key="profile-menu-highlight"
-              className="pointer-events-none absolute z-0 rounded-lg bg-secondary"
-              initial={false}
-              animate={{
-                x: highlightRect.left,
-                y: highlightRect.top,
-                width: highlightRect.width,
-                height: highlightRect.height,
-                opacity: 1
-              }}
-              exit={{ opacity: 0 }}
-              transition={{
-                type: 'spring',
-                stiffness: 400,
-                damping: 25,
-                mass: 1,
-                opacity: { duration: 0.15 }
-              }}
-              style={{
-                top: 0,
-                left: 0
-              }}
-            />
-          )}
-        </AnimatePresence>
+        <FloatingListSlabLayer
+          motionKey="profile-menu-highlight"
+          roundedClassName="rounded-lg"
+          show={!inDrawer && isAbove('2xl')}
+          slab={slab}
+        />
         <button
           type="button"
           className={cn(
-            'relative z-10 flex w-full items-center rounded-lg text-text-primary cursor-pointer',
+            'relative z-10 flex w-full items-center rounded-lg text-text-primary cursor-pointer transition-colors duration-200',
+            slab?.itemKey === 'settings' && !inDrawer && 'text-secondary-foreground',
             inDrawer
-              ? 'gap-3 px-4 py-2.5 text-sm hover:bg-secondary transition-colors duration-200'
+              ? 'gap-3 px-4 py-2.5 text-sm hover:bg-secondary hover:text-secondary-foreground'
               : 'gap-2.5 px-3 py-2 text-sm'
           )}
           onClick={handleSettings}
           onPointerEnter={props.onPrefetchSettings}
-          onMouseEnter={handleMouseEnter}
+          onMouseEnter={(event) => handleMouseEnter('settings', event)}
         >
           <GearIcon
-            className={inDrawer ? 'size-5.5' : 'size-5'}
+            className={cn(inDrawer ? 'size-5.5' : 'size-5', 'text-current')}
             weight="duotone"
           />
           {t('header.settings')}
@@ -169,16 +142,19 @@ export function AppHeaderProfileMenuContent(
         <button
           type="button"
           className={cn(
-            'relative z-10 flex w-full items-center rounded-lg text-text-primary cursor-pointer',
+            'relative z-10 flex w-full items-center rounded-lg text-text-primary cursor-pointer transition-colors duration-200',
+            slab?.itemKey === 'switchClinic' &&
+              !inDrawer &&
+              'text-secondary-foreground',
             inDrawer
-              ? 'gap-3 px-4 py-2.5 text-sm hover:bg-secondary transition-colors duration-200'
+              ? 'gap-3 px-4 py-2.5 text-sm hover:bg-secondary hover:text-secondary-foreground'
               : 'gap-2.5 px-3 py-2 text-sm'
           )}
           onClick={handleSwitchClinic}
-          onMouseEnter={handleMouseEnter}
+          onMouseEnter={(event) => handleMouseEnter('switchClinic', event)}
         >
           <BuildingOfficeIcon
-            className={inDrawer ? 'size-5.5' : 'size-5'}
+            className={cn(inDrawer ? 'size-5.5' : 'size-5', 'text-current')}
             weight="duotone"
           />
           {t('switchClinic.modal.title')}
@@ -186,16 +162,18 @@ export function AppHeaderProfileMenuContent(
         <button
           type="button"
           className={cn(
-            'relative z-10 flex w-full items-center rounded-lg text-error cursor-pointer',
+            'relative z-10 flex w-full items-center rounded-lg text-error cursor-pointer transition-colors duration-200',
             inDrawer
-              ? 'gap-3 px-4 py-2.5 text-sm hover:bg-secondary transition-colors duration-200'
+              ? 'gap-3 px-4 py-2.5 text-sm hover:bg-error/10'
               : 'gap-2.5 px-3 py-2 text-sm'
           )}
           onClick={handleSignOut}
           onPointerEnter={props.onPrefetchSignOut}
-          onMouseEnter={handleMouseEnter}
+          onMouseEnter={(event) => handleMouseEnter('signOut', event)}
         >
-          <SignOutIcon className={inDrawer ? 'size-5.5' : 'size-5'} />
+          <SignOutIcon
+            className={cn(inDrawer ? 'size-5.5' : 'size-5', 'text-current')}
+          />
           {t('header.signOut')}
         </button>
       </div>

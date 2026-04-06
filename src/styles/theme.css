@@ -71,6 +71,10 @@
   --color-sidebar-border: var(--border-default);
   --color-sidebar-ring: var(--primary);
 
+  --color-visit-card-highlight: var(--visit-card-highlight);
+  --color-visit-card-chip-fill: var(--visit-card-chip-fill);
+  --color-visit-card-doctor-avatar: var(--visit-card-doctor-avatar);
+
   --radius: 6px;
   --radius-xs: 2px;
   --radius-sm: 3px;

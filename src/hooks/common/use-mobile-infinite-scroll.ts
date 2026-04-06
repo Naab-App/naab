@@ -20,8 +20,6 @@ interface UseMobileInfiniteScrollReturn<TData> {
   hasMore: boolean;
 }
 
-export const MOBILE_CLIENT_PAGE_SIZE = 99999;
-
 export function useMobileInfiniteScroll<TData>(
   options: UseMobileInfiniteScrollOptions<TData>
 ): UseMobileInfiniteScrollReturn<TData> {
@@ -41,11 +39,29 @@ export function useMobileInfiniteScroll<TData>(
   const loadTriggeredRef = useRef(false);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
 
+  const [clientVisibleCount, setClientVisibleCount] = useState(pageSize);
+  const clientBaselineRef = useRef<string>('');
+
   const isFetchingRef = useRef(isFetching);
   isFetchingRef.current = isFetching;
 
   const serverPaginationRef = useRef(serverPagination);
   serverPaginationRef.current = serverPagination;
+
+  const pageSizeRef = useRef(pageSize);
+  pageSizeRef.current = pageSize;
+
+  useEffect(() => {
+    if (!isMobile || isServerMode) {
+      return;
+    }
+
+    const baseline = `${data.length}:${pageSize}`;
+    if (clientBaselineRef.current !== baseline) {
+      clientBaselineRef.current = baseline;
+      setClientVisibleCount(pageSize);
+    }
+  }, [data.length, isMobile, isServerMode, pageSize]);
 
   useEffect(() => {
     if (!isServerMode || !serverPagination || isFetching) {
@@ -77,11 +93,11 @@ export function useMobileInfiniteScroll<TData>(
   }, [isMobile]);
 
   const serverTotal = serverPagination?.total ?? 0;
-  const hasMore = isServerMode && serverTotal > accumulatedData.length;
+  const hasMoreServer = isServerMode && serverTotal > accumulatedData.length;
   const isLoadingMore =
     isServerMode && isFetching && (serverPagination?.page ?? 1) > 1;
 
-  const triggerLoadMore = useCallback(() => {
+  const triggerLoadMoreServer = useCallback(() => {
     if (loadTriggeredRef.current || isFetchingRef.current) {
       return;
     }
@@ -93,12 +109,36 @@ export function useMobileInfiniteScroll<TData>(
     sp.onPageChange(sp.page + 1);
   }, []);
 
+  const triggerLoadMoreClient = useCallback(() => {
+    if (loadTriggeredRef.current || isFetchingRef.current) {
+      return;
+    }
+    loadTriggeredRef.current = true;
+    const step = Math.max(1, pageSizeRef.current);
+    setClientVisibleCount((current) => {
+      const next = current + step;
+
+      return next;
+    });
+    queueMicrotask(() => {
+      loadTriggeredRef.current = false;
+    });
+  }, []);
+
   const accumulatedLength = accumulatedData.length;
+
+  const slicedClientData =
+    isMobile && !isServerMode
+      ? data.slice(0, Math.min(clientVisibleCount, data.length))
+      : data;
+
+  const hasMoreClient =
+    isMobile && !isServerMode && data.length > slicedClientData.length;
 
   useEffect(() => {
     const sentinel = sentinelRef.current;
     const scrollContainer = scrollContainerRef.current;
-    if (!isMobile || !sentinel || !scrollContainer || !hasMore) {
+    if (!isMobile || !sentinel || !scrollContainer) {
       return;
     }
 
@@ -109,7 +149,11 @@ export function useMobileInfiniteScroll<TData>(
           return;
         }
         if (entry.isIntersecting && !isFetchingRef.current) {
-          triggerLoadMore();
+          if (hasMoreServer) {
+            triggerLoadMoreServer();
+          } else if (hasMoreClient) {
+            triggerLoadMoreClient();
+          }
         }
       },
       { root: scrollContainer, rootMargin: '200px' }
@@ -120,10 +164,14 @@ export function useMobileInfiniteScroll<TData>(
     return () => observer.disconnect();
   }, [
     isMobile,
-    hasMore,
-    triggerLoadMore,
+    hasMoreServer,
+    hasMoreClient,
+    triggerLoadMoreServer,
+    triggerLoadMoreClient,
     scrollContainerRef,
-    accumulatedLength
+    accumulatedLength,
+    clientVisibleCount,
+    data.length
   ]);
 
   if (!isMobile) {
@@ -152,16 +200,18 @@ export function useMobileInfiniteScroll<TData>(
       effectiveServerPagination: mobileServerPagination,
       sentinelRef,
       isLoadingMore,
-      hasMore
+      hasMore: hasMoreServer
     };
   }
 
+  const visible = slicedClientData.length;
+
   return {
-    displayData: data,
-    effectivePageSize: MOBILE_CLIENT_PAGE_SIZE,
+    displayData: slicedClientData,
+    effectivePageSize: Math.max(visible, pageSize),
     effectiveServerPagination: undefined,
     sentinelRef,
     isLoadingMore: false,
-    hasMore: false
+    hasMore: hasMoreClient
   };
 }

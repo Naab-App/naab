@@ -1,9 +1,15 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { api } from '@/api';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useSubscription } from '@/hooks/common/use-subscription';
+import type { ClinicCurrency } from '@/stores/currency';
+import { useCurrencyStore } from '@/stores/currency';
 import { getApiErrorMessage } from '@/utils/common/handle-api-error';
+import {
+  getSubscriptionPlanDisplayAmounts,
+  resolveClinicCurrencyForSubscriptionDisplay
+} from '@/utils/common/subscription-display-pricing';
 
 export interface PricingPlanFeature {
   textKey: string;
@@ -16,6 +22,7 @@ export interface PricingPlan {
   descriptionKey: string;
   price: number;
   priceMonthly?: number;
+  currency: ClinicCurrency;
   billingKey: string;
   buttonKey: string;
   buttonVariant: 'default' | 'primary' | 'secondary' | 'outline';
@@ -41,8 +48,6 @@ export interface PricingDialogHook {
 interface PlanUiMeta {
   nameKey: string;
   descriptionKey: string;
-  price: number;
-  priceMonthly: number;
   billingKey: string;
   buttonVariant: 'default' | 'primary' | 'secondary' | 'outline';
   isPopular?: boolean;
@@ -54,8 +59,6 @@ const PLAN_UI_META: Record<string, PlanUiMeta> = {
   starter: {
     nameKey: 'pricingDialog.plans.starter.name',
     descriptionKey: 'pricingDialog.plans.starter.description',
-    price: 99,
-    priceMonthly: 119,
     billingKey: 'pricingDialog.plans.starter.billing',
     buttonVariant: 'outline',
     features: [
@@ -71,8 +74,6 @@ const PLAN_UI_META: Record<string, PlanUiMeta> = {
   professional: {
     nameKey: 'pricingDialog.plans.professional.name',
     descriptionKey: 'pricingDialog.plans.professional.description',
-    price: 199,
-    priceMonthly: 239,
     billingKey: 'pricingDialog.plans.professional.billing',
     buttonVariant: 'primary',
     isPopular: true,
@@ -93,8 +94,6 @@ const PLAN_UI_META: Record<string, PlanUiMeta> = {
   enterprise: {
     nameKey: 'pricingDialog.plans.enterprise.name',
     descriptionKey: 'pricingDialog.plans.enterprise.description',
-    price: 399,
-    priceMonthly: 479,
     billingKey: 'pricingDialog.plans.enterprise.billing',
     buttonVariant: 'outline',
     featuresHeaderKey: 'pricingDialog.plans.enterprise.featuresHeader',
@@ -119,10 +118,12 @@ export function usePricingDialog(initialOpen = false): PricingDialogHook {
   const [isUpgrading, setIsUpgrading] = useState(false);
 
   const { data: activeClinic } = api.clinics.hooks.useGetActiveClinic();
+  const displayCurrency = useCurrencyStore((state) => state.stableCurrency);
   const organizationId = activeClinic?.id;
   const subscriptionData = useSubscription(organizationId);
   const upgradeMutation = api.subscriptions.hooks.useUpgradeSubscription();
   const currentPlanId = subscriptionData.plan;
+  const billingReferenceId = subscriptionData.billingReferenceId;
   const isTrialing = subscriptionData.isTrialing;
   const isActive = subscriptionData.isActive;
   const trialDaysRemaining = subscriptionData.trialDaysRemaining;
@@ -132,7 +133,7 @@ export function usePricingDialog(initialOpen = false): PricingDialogHook {
 
   const handlePlanAction = useCallback(
     (planId: string) => {
-      if (!organizationId) {
+      if (!organizationId || !billingReferenceId) {
         toast.error(t('errors.noOrganizationSelected'));
 
         return;
@@ -150,9 +151,9 @@ export function usePricingDialog(initialOpen = false): PricingDialogHook {
       upgradeMutation.mutate(
         {
           plan: planId,
-          referenceId: organizationId,
-          successUrl: `${window.location.origin}/dashboard?subscription=success`,
-          cancelUrl: `${window.location.origin}/dashboard?subscription=cancelled`,
+          referenceId: billingReferenceId,
+          successUrl: `${window.location.origin}/?subscription=success`,
+          cancelUrl: `${window.location.origin}/?subscription=cancelled`,
           disableRedirect: false,
           ...(hasExistingSubscription && stripeSubscriptionId
             ? { subscriptionId: stripeSubscriptionId }
@@ -177,6 +178,7 @@ export function usePricingDialog(initialOpen = false): PricingDialogHook {
       );
     },
     [
+      billingReferenceId,
       organizationId,
       currentPlanId,
       upgradeMutation,
@@ -187,26 +189,34 @@ export function usePricingDialog(initialOpen = false): PricingDialogHook {
     ]
   );
 
-  const plans: PricingPlan[] = Object.entries(PLAN_UI_META).map(
-    ([id, meta]) => ({
-      id,
-      nameKey: meta.nameKey,
-      descriptionKey: meta.descriptionKey,
-      price: meta.price,
-      priceMonthly: meta.priceMonthly,
-      billingKey: meta.billingKey,
-      buttonKey:
-        id === currentPlanId
-          ? 'pricingDialog.currentPlan'
-          : isTrialing
-            ? 'pricingDialog.upgradePlan'
-            : 'pricingDialog.startTrial',
-      buttonVariant: meta.buttonVariant,
-      isPopular: meta.isPopular,
-      featuresHeaderKey: meta.featuresHeaderKey,
-      features: meta.features
-    })
-  );
+  const plans: PricingPlan[] = useMemo(() => {
+    const resolvedCurrency =
+      resolveClinicCurrencyForSubscriptionDisplay(displayCurrency);
+
+    return Object.entries(PLAN_UI_META).map(([id, meta]) => {
+      const amounts = getSubscriptionPlanDisplayAmounts(id, displayCurrency);
+
+      return {
+        id,
+        nameKey: meta.nameKey,
+        descriptionKey: meta.descriptionKey,
+        price: amounts.annualPerMonth,
+        priceMonthly: amounts.monthlyPerMonth,
+        currency: resolvedCurrency,
+        billingKey: meta.billingKey,
+        buttonKey:
+          id === currentPlanId
+            ? 'pricingDialog.currentPlan'
+            : isTrialing
+              ? 'pricingDialog.upgradePlan'
+              : 'pricingDialog.startTrial',
+        buttonVariant: meta.buttonVariant,
+        isPopular: meta.isPopular,
+        featuresHeaderKey: meta.featuresHeaderKey,
+        features: meta.features
+      };
+    });
+  }, [currentPlanId, isTrialing, displayCurrency]);
 
   return {
     open,

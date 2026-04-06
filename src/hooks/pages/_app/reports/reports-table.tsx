@@ -1,6 +1,7 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   DataTableAction,
+  DataTableInlineButtonVariant,
   DataTableRowActionsConfig,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
@@ -19,16 +20,22 @@ import {
   ProhibitIcon,
   WarningCircleIcon
 } from '@phosphor-icons/react';
+import { keepPreviousData } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
+import {
+  COPY_CONTROL_TRANSITION_CLASSNAME,
+  COPY_FEEDBACK_MS
+} from '@/constants/common/copy-control';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/use-permissions';
 import { useServerAdvancedFilters } from '@/hooks/common/use-server-advanced-filters';
 import { useReportFilterFields } from '@/hooks/pages/_app/reports/filter-fields';
+import { useSSEStore } from '@/stores/sse';
 import { formatDate } from '@/utils/common/date-format';
 
 const DEFAULT_TAB_FILTER = 'all';
@@ -81,9 +88,17 @@ export function useReportsTable(options: UseReportsTableOptions) {
   const [downloadingExportId, setDownloadingExportId] = useState<string | null>(
     null
   );
+  const [downloadSuccessExportId, setDownloadSuccessExportId] = useState<
+    string | null
+  >(null);
+  const downloadSuccessTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null
+  );
   const [search, setSearch] = useState('');
   const { hasAnyPermission, hasPermission } = usePermissions();
   const reportFilterFields = useReportFilterFields();
+  const sseConnectionStatus = useSSEStore((state) => state.connectionStatus);
+  const isRealtimeConnected = sseConnectionStatus === 'connected';
 
   const handleFiltersChange = useCallback(
     (encoded: string | undefined) => {
@@ -96,6 +111,14 @@ export function useReportsTable(options: UseReportsTableOptions) {
     },
     [navigate]
   );
+
+  useEffect(() => {
+    return () => {
+      if (downloadSuccessTimeoutRef.current) {
+        clearTimeout(downloadSuccessTimeoutRef.current);
+      }
+    };
+  }, []);
 
   const serverFilters = useServerAdvancedFilters({
     fields: reportFilterFields,
@@ -123,7 +146,12 @@ export function useReportsTable(options: UseReportsTableOptions) {
   }, [tabFilter, search, serverFilters.serializedFilter]);
 
   const exportsQuery = api.exports.hooks.useGetExports(exportsQueryParams, {
+    placeholderData: keepPreviousData,
     refetchInterval: (query) => {
+      if (isRealtimeConnected) {
+        return false;
+      }
+
       const data = query.state.data as ExportJobListResponse | undefined;
       const hasActiveExports = data?.data?.some(
         (job) => job.status === 'pending' || job.status === 'processing'
@@ -171,6 +199,13 @@ export function useReportsTable(options: UseReportsTableOptions) {
       try {
         const file = await api.exports.functions.downloadExport(exportJob.id);
         triggerBrowserDownload(file.blob, file.fileName);
+        setDownloadSuccessExportId(exportJob.id);
+        if (downloadSuccessTimeoutRef.current) {
+          clearTimeout(downloadSuccessTimeoutRef.current);
+        }
+        downloadSuccessTimeoutRef.current = setTimeout(() => {
+          setDownloadSuccessExportId(null);
+        }, COPY_FEEDBACK_MS);
       } catch {
         toast.error(t('reports.toast.downloadFailed'));
       } finally {
@@ -192,28 +227,24 @@ export function useReportsTable(options: UseReportsTableOptions) {
       accessorKey: 'createdAt',
       header: t('reports.columns.createdAt'),
       meta: { align: 'center' },
-      enableSorting: false,
       cell: (info) => formatDate(i18n.language, info.getValue<string>())
     },
     {
       accessorKey: 'entityType',
       header: t('reports.columns.entityType'),
       meta: { align: 'center' },
-      enableSorting: false,
       cell: (info) => t(`reports.entityType.${info.getValue<string>()}`)
     },
     {
       accessorKey: 'format',
       header: t('reports.columns.format'),
       meta: { align: 'center' },
-      enableSorting: false,
       cell: (info) => t(`reports.format.${info.getValue<string>()}`)
     },
     {
       accessorKey: 'branchName',
       header: t('reports.columns.branch'),
       meta: { align: 'center' },
-      enableSorting: false,
       cell: (info) => (
         <TruncateText className="text-text-primary">
           {info.getValue<string | null>() ?? t('reports.values.allBranches')}
@@ -224,14 +255,12 @@ export function useReportsTable(options: UseReportsTableOptions) {
       accessorKey: 'duration',
       header: t('reports.columns.duration'),
       meta: { align: 'center' },
-      enableSorting: false,
       cell: (info) => t(`reports.duration.${info.getValue<string>()}`)
     },
     {
       accessorKey: 'createdByName',
       header: t('reports.columns.createdBy'),
       meta: { align: 'center' },
-      enableSorting: false,
       cell: (info) => (
         <TruncateText className="text-text-primary">
           {info.getValue<string | null>() ?? '-'}
@@ -242,7 +271,6 @@ export function useReportsTable(options: UseReportsTableOptions) {
       accessorKey: 'status',
       header: t('reports.columns.status'),
       meta: { align: 'center' },
-      enableSorting: false,
       cell: (info) => {
         const status = info.getValue<ExportJobResponse['status']>();
         const icon =
@@ -275,7 +303,6 @@ export function useReportsTable(options: UseReportsTableOptions) {
       accessorKey: 'fileSizeBytes',
       header: t('reports.columns.fileSize'),
       meta: { align: 'center' },
-      enableSorting: false,
       cell: (info) => formatFileSize(info.getValue<number | null>(), t)
     }
   ];
@@ -338,6 +365,11 @@ export function useReportsTable(options: UseReportsTableOptions) {
                   exportJob.status === 'completed' &&
                   canReadEntityType(exportJob.entityType);
                 const isDownloading = downloadingExportId === exportJob.id;
+                const downloadInlineVariant:
+                  | DataTableInlineButtonVariant
+                  | undefined = downloadSuccessExportId === exportJob.id
+                  ? 'success'
+                  : undefined;
 
                 return [
                   ...(canDownload
@@ -347,6 +379,11 @@ export function useReportsTable(options: UseReportsTableOptions) {
                           label: t('reports.actions.download'),
                           icon: DownloadSimpleIcon,
                           disabled: isDownloading,
+                          inlineButtonVariant: downloadInlineVariant,
+                          inlineButtonClassName:
+                            downloadInlineVariant === 'success'
+                              ? COPY_CONTROL_TRANSITION_CLASSNAME
+                              : undefined,
                           onClick: () => {
                             void handleDownloadExport(exportJob);
                           }
@@ -374,6 +411,7 @@ export function useReportsTable(options: UseReportsTableOptions) {
         canReadEntityType,
         cancelMutation.isPending,
         currentUserId,
+        downloadSuccessExportId,
         downloadingExportId,
         handleCancelExport,
         handleDownloadExport,
@@ -395,6 +433,8 @@ export function useReportsTable(options: UseReportsTableOptions) {
     () => exportsQuery.data?.data ?? [],
     [exportsQuery.data?.data]
   );
+  const isReportsTableFetching =
+    exportsQuery.isFetching || cancelMutation.isPending;
 
   return {
     columns,
@@ -406,7 +446,7 @@ export function useReportsTable(options: UseReportsTableOptions) {
     advancedFilters: serverFilters.advancedFilters,
     onSearchChange: setSearch,
     isLoading: exportsQuery.isLoading,
-    isFetching: exportsQuery.isFetching || cancelMutation.isPending,
+    isFetching: isReportsTableFetching,
     tabFilter,
     handleTabFilterChange
   };

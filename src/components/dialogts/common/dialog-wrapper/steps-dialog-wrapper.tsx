@@ -72,7 +72,7 @@ export function StepsDialogStepWrapper(props: StepsDialogStepWrapperProps) {
             </StepsDialogPrevious>
           )}
           <StepsDialogTitle className="min-w-0 flex-1 overflow-hidden">
-            <TruncateText className="min-w-0 max-w-full">
+            <TruncateText className="min-w-0">
               {props.title}
             </TruncateText>
           </StepsDialogTitle>
@@ -90,7 +90,7 @@ export function StepsDialogStepWrapper(props: StepsDialogStepWrapperProps) {
       {props.footer ? (
         props.footer
       ) : !hideFooter ? (
-        <StepsDialogFooter className="px-6 py-5 border-t border-border-subtle flex-row justify-end">
+        <StepsDialogFooter className="px-6 py-5 border-t border-border-default flex-row justify-end">
           {showBackButton &&
             (backAsStepPrevious ? (
               <StepsDialogPrevious

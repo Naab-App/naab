@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { authClient } from '@/lib/auth-client';
+import {
+  OTP_RESEND_COOLDOWN_MS,
+  clearOtpResendCooldown,
+  getOtpResendFlowFromVerifyOtpType,
+  persistOtpResendNotBefore,
+  resolveInitialResendAvailableAt
+} from '@/lib/otp-resend-cooldown';
 import { writeResetPasswordContext } from '@/lib/reset-password-context';
 import { syncFreshAuthSession } from '@/lib/sync-auth-session';
 import {
@@ -20,8 +27,6 @@ import {
   handleFormApiError
 } from '@/utils/common/handle-api-error';
 
-const RESEND_COOLDOWN_MS = 60_000;
-
 export type VerifyOtpHook = ReturnType<typeof useVerifyOtp>;
 
 export function useVerifyOtp() {
@@ -39,7 +44,9 @@ export function useVerifyOtp() {
   );
   const [isVerifying, setIsVerifying] = useState(false);
   const [isResending, setIsResending] = useState(false);
-  const [resendAvailableAt, setResendAvailableAt] = useState<Date | null>(null);
+  const [resendAvailableAt, setResendAvailableAt] = useState<Date | null>(() =>
+    resolveInitialResendAvailableAt(type, email)
+  );
   const form = useForm<VerifyOtpFormSchema>({
     defaultValues: FORM_DEFAULT_VALUES,
     resolver: zodResolver(formSchema),
@@ -74,23 +81,36 @@ export function useVerifyOtp() {
   const code = useWatch({ control: form.control, name: 'code' }) ?? '';
   const isOtpComplete = code.length === otpLength;
   useEffect(() => {
+    setResendAvailableAt(resolveInitialResendAvailableAt(type, email));
+  }, [type, email]);
+  useEffect(() => {
     if (!resendAvailableAt) {
       return;
     }
     const msRemaining = resendAvailableAt.getTime() - Date.now();
+    const flow = getOtpResendFlowFromVerifyOtpType(type);
+    if (!flow) {
+      return;
+    }
+    const emailForStorage = flow === 'two-factor' ? null : (email ?? null);
+    if (flow !== 'two-factor' && !emailForStorage) {
+      return;
+    }
     if (msRemaining <= 0) {
       setResendAvailableAt(null);
+      clearOtpResendCooldown(flow, emailForStorage);
 
       return;
     }
     const timeoutId = window.setTimeout(() => {
       setResendAvailableAt(null);
+      clearOtpResendCooldown(flow, emailForStorage);
     }, msRemaining + 1000);
 
     return () => {
       window.clearTimeout(timeoutId);
     };
-  }, [resendAvailableAt]);
+  }, [resendAvailableAt, type, email]);
   const hasEmail = Boolean(email);
   const canResend = hasEmail || isTwoFactorFlow;
   const isResendCooldownActive = Boolean(resendAvailableAt);
@@ -107,8 +127,9 @@ export function useVerifyOtp() {
         if (response.error) {
           return;
         }
-        const nextAvailableAt = Date.now() + RESEND_COOLDOWN_MS;
+        const nextAvailableAt = Date.now() + OTP_RESEND_COOLDOWN_MS;
         setResendAvailableAt(new Date(nextAvailableAt));
+        persistOtpResendNotBefore('two-factor', null, nextAvailableAt);
       } catch {
         void 0;
       }
@@ -134,6 +155,7 @@ export function useVerifyOtp() {
 
             return;
           }
+          clearOtpResendCooldown('two-factor', null);
           await syncFreshAuthSession(queryClient);
           if (invitationId) {
             router.navigate({
@@ -168,6 +190,7 @@ export function useVerifyOtp() {
 
             return;
           }
+          clearOtpResendCooldown('reset-password', email);
           writeResetPasswordContext({ email, otp });
           router.navigate({
             to: '/set-new-password',
@@ -193,6 +216,7 @@ export function useVerifyOtp() {
 
             return;
           }
+          clearOtpResendCooldown('email-verification', email);
           await syncFreshAuthSession(queryClient);
           if (invitationId) {
             router.navigate({
@@ -257,8 +281,17 @@ export function useVerifyOtp() {
           return;
         }
       }
-      const nextAvailableAt = Date.now() + RESEND_COOLDOWN_MS;
+      const flow = getOtpResendFlowFromVerifyOtpType(type);
+      if (!flow) {
+        return;
+      }
+      const emailForStorage = flow === 'two-factor' ? null : (email ?? null);
+      if (flow !== 'two-factor' && !emailForStorage) {
+        return;
+      }
+      const nextAvailableAt = Date.now() + OTP_RESEND_COOLDOWN_MS;
       setResendAvailableAt(new Date(nextAvailableAt));
+      persistOtpResendNotBefore(flow, emailForStorage, nextAvailableAt);
     } catch (error) {
       handleApiError(error);
     } finally {

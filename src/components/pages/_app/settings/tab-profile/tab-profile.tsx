@@ -5,6 +5,7 @@ import { PasswordDialog } from '@/components/dialogts/pages/_app/settings/tab-pr
 import { TwoFactorDialog } from '@/components/dialogts/pages/_app/settings/tab-profile/two-factor-dialog';
 import { ProfileAvatar } from '@/components/pages/_app/settings/tab-profile/profile-avatar';
 import { ProfileRow } from '@/components/pages/_app/settings/tab-profile/profile-row';
+import { COPY_CONTROL_TRANSITION_CLASSNAME } from '@/constants/common/copy-control';
 import { useProfile } from '@/hooks/pages/_app/settings/profile';
 import { useAppUpdateStore } from '@/stores/app-update';
 
@@ -57,10 +58,10 @@ export function TabProfile() {
           </span>
         }
         action={{
-          label: profile.isIdCopied
-            ? t('settings.profile.copied')
-            : t('settings.profile.copy'),
-          onClick: profile.handleCopyId
+          label: t('settings.profile.copy'),
+          onClick: profile.handleCopyId,
+          variant: profile.isIdCopied ? 'success' : 'outline',
+          className: COPY_CONTROL_TRANSITION_CLASSNAME
         }}
       />
       <ProfileRow
@@ -73,10 +74,10 @@ export function TabProfile() {
         action={
           profile.profileData.invitationCode
             ? {
-                label: profile.isCodeCopied
-                  ? t('settings.profile.copied')
-                  : t('settings.profile.copy'),
-                onClick: profile.handleCopyCode
+                label: t('settings.profile.copy'),
+                onClick: profile.handleCopyCode,
+                variant: profile.isCodeCopied ? 'success' : 'outline',
+                className: COPY_CONTROL_TRANSITION_CLASSNAME
               }
             : undefined
         }

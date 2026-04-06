@@ -10,6 +10,11 @@ import { useDirection } from '@/hooks/common/use-direction';
 import { useDialogsStore } from '@/stores/dialogs/store';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
+import {
+  getFirstOpenOverlayTextField,
+  handleOpenOverlayAutoFocus
+} from '@/utils/common/open-overlay-autofocus';
+import { scheduleSelectEndAfterControlledUpdate } from '@/utils/common/select-end-of-input-value';
 import { cn } from '@/utils/common/cn';
 
 const LOADING_ANIMATION = {
@@ -39,8 +44,6 @@ interface DialogContextValue {
 }
 
 const DialogContext = React.createContext<DialogContextValue | null>(null);
-
-const INPUT_AUTOFOCUS_SELECTOR = 'input:not([type="hidden"]), textarea';
 
 type DialogContentPrimitiveProps = React.ComponentProps<
   typeof DialogPrimitive.Content
@@ -73,25 +76,6 @@ function hasOpenPortaledPopover() {
     ) !== null
   );
 }
-
-const getFirstFocusableInput = (container: HTMLElement) => {
-  const candidates = Array.from(
-    container.querySelectorAll<HTMLElement>(INPUT_AUTOFOCUS_SELECTOR)
-  );
-
-  for (const candidate of candidates) {
-    if (
-      candidate.matches('[disabled], [hidden], [aria-hidden="true"]') ||
-      candidate.tabIndex < 0
-    ) {
-      continue;
-    }
-
-    return candidate;
-  }
-
-  return null;
-};
 
 function useDialogReducedMotion() {
   const systemReducedMotion = useReducedMotion();
@@ -284,6 +268,87 @@ function DialogContent(
   const dialogReducedMotion = useDialogReducedMotion();
   const frozenChildren = useFrozenChildren(children, open);
 
+  const contentDomRef = React.useRef<HTMLDivElement | null>(null);
+
+  const resolveDialogContentRoot = React.useCallback((): HTMLElement | null => {
+    if (contentDomRef.current) {
+      return contentDomRef.current;
+    }
+
+    if (dialogId) {
+      const byId = document.querySelector<HTMLElement>(
+        `[data-slot="dialog-content"][data-dms-dialog-open="true"][data-dialog-id="${CSS.escape(dialogId)}"]`
+      );
+      if (byId) {
+        return byId;
+      }
+    }
+
+    return document.querySelector<HTMLElement>(
+      '[data-slot="dialog-content"][data-dms-dialog-open="true"]'
+    );
+  }, [dialogId]);
+
+  const focusFirstDialogTextField = React.useCallback(() => {
+    const root = resolveDialogContentRoot();
+    if (!root) {
+      return;
+    }
+
+    const first = getFirstOpenOverlayTextField(root);
+    if (!first) {
+      return;
+    }
+
+    first.focus({ preventScroll: true });
+    scheduleSelectEndAfterControlledUpdate(first);
+  }, [resolveDialogContentRoot]);
+
+  React.useLayoutEffect(() => {
+    if (!open || isMobile || !canAutoFocus()) {
+      return;
+    }
+
+    focusFirstDialogTextField();
+  }, [open, isMobile, focusFirstDialogTextField]);
+
+  React.useEffect(() => {
+    if (!open || isMobile || !canAutoFocus()) {
+      return;
+    }
+
+    let cancelled = false;
+    let innerRaf = 0;
+    const outer = requestAnimationFrame(() => {
+      innerRaf = requestAnimationFrame(() => {
+        if (cancelled) {
+          return;
+        }
+
+        const root = resolveDialogContentRoot();
+        if (!root) {
+          return;
+        }
+
+        const first = getFirstOpenOverlayTextField(root);
+        if (!first) {
+          return;
+        }
+
+        if (document.activeElement !== first) {
+          first.focus({ preventScroll: true });
+          scheduleSelectEndAfterControlledUpdate(first);
+        }
+      });
+    });
+
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(outer);
+      cancelAnimationFrame(innerRaf);
+    };
+  }, [open, isMobile, resolveDialogContentRoot]);
+
   const loadingAnimation =
     dialogReducedMotion || disableAnimations
       ? REDUCED_LOADING_ANIMATION
@@ -297,30 +362,19 @@ function DialogContent(
 
   const handleOpenAutoFocus = React.useCallback(
     (event: Event) => {
-      onOpenAutoFocus?.(event);
+      if (isMobile) {
+        onOpenAutoFocus?.(event);
+        if (event.defaultPrevented) {
+          return;
+        }
 
-      if (event.defaultPrevented) {
+        event.preventDefault();
+
         return;
       }
-
-      const content = event.currentTarget as HTMLElement | null;
-      if (!content) {
-        return;
-      }
-
-      event.preventDefault();
-
-      if (!canAutoFocus()) {
-        return;
-      }
-
-      const firstInput = getFirstFocusableInput(content);
-
-      if (firstInput) {
-        firstInput.focus({ preventScroll: true });
-      }
+      handleOpenOverlayAutoFocus(event, onOpenAutoFocus);
     },
-    [onOpenAutoFocus]
+    [isMobile, onOpenAutoFocus]
   );
 
   const handleInteractOutside = React.useCallback(
@@ -421,7 +475,9 @@ function DialogContent(
     <DialogPortal>
       <DialogOverlay />
       <DialogPrimitive.Content
+        ref={contentDomRef}
         data-slot="dialog-content"
+        data-dialog-id={dialogId || undefined}
         data-dms-dialog-open={open ? 'true' : undefined}
         dir={direction}
         onOpenAutoFocus={handleOpenAutoFocus}
@@ -502,7 +558,7 @@ function DialogFooter(props: React.ComponentProps<'div'>) {
     <div
       data-slot="dialog-footer"
       className={cn(
-        'bg-background z-20 shrink-0 sticky bottom-0 flex flex-col-reverse gap-2 border-t border-border-default sm:flex-row sm:justify-center',
+        'bg-background z-20 shrink-0 sticky bottom-0 flex flex-col-reverse gap-2 border-t border-border-default px-6 py-5 justify-center sm:flex-row sm:justify-center',
         className
       )}
       {...footerProps}

@@ -111,7 +111,7 @@ export function InviteMemberDialog(props: InviteMemberDialogProps) {
           />
           <RoleDescriptionNote role={selectedRole} />
         </div>
-        <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
+        <DialogFooter>
           <DialogCancelButton
             layout="dialogAction"
             disabled={props.inviteMemberDialog.isSubmitting}

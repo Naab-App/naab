@@ -1,7 +1,8 @@
-import type { CSSProperties } from 'react';
-import { memo, useEffect, useRef } from 'react';
+import type { CSSProperties, MouseEvent, TouchEvent } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import type { CalendarEvent } from '@/@types/common/big-calendar';
 import { useDraggable } from '@dnd-kit/core';
+import { useTranslation } from 'react-i18next';
 import { useCalendarContext } from '@/components/common/big-calendar/calendar-context';
 import {
   addPixelDeltaToLength,
@@ -9,8 +10,25 @@ import {
 } from '@/components/common/big-calendar/dnd/draggable-event-badge/pixel-utils';
 import { useTouchScrollPassthrough } from '@/components/common/big-calendar/dnd/draggable-event-badge/use-touch-scroll-passthrough';
 import { EventContextMenu } from '@/components/common/big-calendar/shared/event-context-menu';
+import {
+  EventHoverActions,
+  hasCalendarEventQuickActions
+} from '@/components/common/big-calendar/shared/event-hover-actions';
 import { MonthEventBadge } from '@/components/common/big-calendar/shared/month-event-badge';
+import {
+  Drawer,
+  DrawerContent,
+  DrawerDescription,
+  DrawerHeader,
+  DrawerTitle
+} from '@/components/ui/drawer';
+import { useBreakpoint } from '@/hooks/common/use-breakpoint';
+import { useTouchScreen } from '@/hooks/common/use-touch-screen';
 import { cn } from '@/utils/common/cn';
+
+const DOUBLE_TAP_INTERVAL_MS = 320;
+const DOUBLE_TAP_MAX_DISTANCE_PX = 32;
+const MOVE_CANCEL_DOUBLE_TAP_PX = 14;
 
 export const MIN_BADGE_HEIGHT_PX = 22;
 const MAX_RESIZE_HANDLE_HEIGHT_PX = 12;
@@ -59,6 +77,7 @@ function areDraggableEventBadgePropsEqual(
 const StableMonthEventBadge = memo(function StableMonthEventBadge(props: {
   event: CalendarEvent;
   showPersonBadge: boolean;
+  enableHoverState: boolean;
   showDragHoverIndicator: boolean;
   showFocusRing: boolean;
   previewResizeDeltaMinutes: number | undefined;
@@ -68,6 +87,7 @@ const StableMonthEventBadge = memo(function StableMonthEventBadge(props: {
     <MonthEventBadge
       event={props.event}
       showPersonBadge={props.showPersonBadge}
+      enableHoverState={props.enableHoverState}
       showDragHoverIndicator={props.showDragHoverIndicator}
       showFocusRing={props.showFocusRing}
       previewResizeDeltaMinutes={props.previewResizeDeltaMinutes}
@@ -132,8 +152,133 @@ export const DraggableEventBadge = memo(function DraggableEventBadge(
     canDrag,
     isMoveDragging
   );
+  const touchScreen = useTouchScreen();
+  const calendar = useCalendarContext();
+  const { isMobile } = useBreakpoint();
+  const { t } = useTranslation();
+  const [mobileActionsOpen, setMobileActionsOpen] = useState(false);
+  const lastTapRef = useRef<{ t: number; x: number; y: number } | null>(null);
+  const touchGestureRef = useRef<{
+    startX: number;
+    startY: number;
+    moved: boolean;
+  } | null>(null);
 
-  const { pixelsPerHour, view } = useCalendarContext();
+  const quickActionsEnabled =
+    isMobile && hasCalendarEventQuickActions(props.event, calendar);
+
+  const closeMobileActions = useCallback(() => {
+    setMobileActionsOpen(false);
+  }, []);
+
+  useEffect(() => {
+    if (!isMobile) {
+      setMobileActionsOpen(false);
+    }
+  }, [isMobile]);
+
+  const handleMobileDoubleClick = useCallback(
+    (e: MouseEvent) => {
+      if (!quickActionsEnabled) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setMobileActionsOpen(true);
+    },
+    [quickActionsEnabled]
+  );
+
+  const handleTouchStartMobile = useCallback(
+    (e: TouchEvent) => {
+      touchHandlers.handleTouchStart(e);
+      if (!quickActionsEnabled) return;
+      const touch = e.touches[0];
+      if (!touch) return;
+      touchGestureRef.current = {
+        startX: touch.clientX,
+        startY: touch.clientY,
+        moved: false
+      };
+    },
+    [quickActionsEnabled, touchHandlers]
+  );
+
+  const handleTouchMoveMobile = useCallback(
+    (e: TouchEvent) => {
+      touchHandlers.handleTouchMove(e);
+      if (!quickActionsEnabled || !touchGestureRef.current) return;
+      const touch = e.touches[0];
+      if (!touch) return;
+      const d = Math.hypot(
+        touch.clientX - touchGestureRef.current.startX,
+        touch.clientY - touchGestureRef.current.startY
+      );
+      if (d > MOVE_CANCEL_DOUBLE_TAP_PX) {
+        touchGestureRef.current.moved = true;
+      }
+    },
+    [quickActionsEnabled, touchHandlers]
+  );
+
+  const handleTouchEndMobile = useCallback(
+    (e: TouchEvent) => {
+      touchHandlers.handleTouchEnd();
+      if (!quickActionsEnabled) {
+        touchGestureRef.current = null;
+
+        return;
+      }
+      const moved = touchGestureRef.current?.moved;
+      touchGestureRef.current = null;
+      if (moved) {
+        lastTapRef.current = null;
+
+        return;
+      }
+      const touch = e.changedTouches[0];
+      if (!touch) return;
+      const now = Date.now();
+      const last = lastTapRef.current;
+      if (!last) {
+        lastTapRef.current = {
+          t: now,
+          x: touch.clientX,
+          y: touch.clientY
+        };
+
+        return;
+      }
+      const dt = now - last.t;
+      const dist = Math.hypot(touch.clientX - last.x, touch.clientY - last.y);
+      if (dt < DOUBLE_TAP_INTERVAL_MS && dist < DOUBLE_TAP_MAX_DISTANCE_PX) {
+        e.preventDefault();
+        e.stopPropagation();
+        lastTapRef.current = null;
+        setMobileActionsOpen(true);
+
+        return;
+      }
+      lastTapRef.current = {
+        t: now,
+        x: touch.clientX,
+        y: touch.clientY
+      };
+    },
+    [quickActionsEnabled, touchHandlers]
+  );
+
+  const handleTouchCancelMobile = useCallback(
+    (e: TouchEvent) => {
+      void e;
+      touchHandlers.handleTouchEnd();
+      touchGestureRef.current = null;
+      if (quickActionsEnabled) {
+        lastTapRef.current = null;
+      }
+    },
+    [quickActionsEnabled, touchHandlers]
+  );
+
+  const { pixelsPerHour, view } = calendar;
   const isMoving = (props.activeEventId ?? null) === props.event.id;
   const isBeingResized = props.isResizing || isResizeDragging;
   const isBeingResizedTop = props.isResizingTop || isResizeTopDragging;
@@ -199,10 +344,13 @@ export const DraggableEventBadge = memo(function DraggableEventBadge(
     }
   }
 
-  const combinedRef = (node: HTMLDivElement | null) => {
-    (nodeRef as React.MutableRefObject<HTMLDivElement | null>).current = node;
-    setMoveNodeRef(node);
-  };
+  const combinedRef = useCallback(
+    (node: HTMLDivElement | null) => {
+      (nodeRef as React.MutableRefObject<HTMLDivElement | null>).current = node;
+      setMoveNodeRef(node);
+    },
+    [dragInstanceId, props.event.id, setMoveNodeRef]
+  );
 
   const previewResizeDeltaMinutes = isBeingResized
     ? props.resizeDeltaMinutes
@@ -216,6 +364,7 @@ export const DraggableEventBadge = memo(function DraggableEventBadge(
   return (
     <div
       ref={combinedRef}
+      data-calendar-pan-skip
       className={cn(
         'group group/badge relative h-full min-h-0',
         canDrag && 'touch-none'
@@ -225,15 +374,15 @@ export const DraggableEventBadge = memo(function DraggableEventBadge(
         visibility: isMoving ? 'hidden' : 'visible',
         opacity: isMoving ? 0 : 1
       }}
-      onTouchStart={touchHandlers.handleTouchStart}
-      onTouchMove={touchHandlers.handleTouchMove}
-      onTouchEnd={touchHandlers.handleTouchEnd}
-      onTouchCancel={touchHandlers.handleTouchEnd}
+      onTouchStart={handleTouchStartMobile}
+      onTouchMove={handleTouchMoveMobile}
+      onTouchEnd={handleTouchEndMobile}
+      onTouchCancel={handleTouchCancelMobile}
     >
       {canDrag && showResizeTopHandle && (
         <div
           ref={setResizeTopNodeRef}
-          className="pointer-events-none group-hover:pointer-events-auto absolute inset-x-0 top-0 z-10 cursor-row-resize touch-none outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0"
+          className="pointer-events-none group-hover:pointer-events-auto absolute start-0 top-0 end-28 z-10 cursor-row-resize touch-none outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0"
           style={{ height: resizeHandleHeight }}
           {...resizeTopListeners}
           {...resizeTopAttributes}
@@ -251,10 +400,12 @@ export const DraggableEventBadge = memo(function DraggableEventBadge(
         )}
         {...moveListeners}
         {...moveAttributes}
+        onDoubleClick={handleMobileDoubleClick}
       >
         <StableMonthEventBadge
           event={props.event}
           showPersonBadge={view !== 'doctor'}
+          enableHoverState={!touchScreen.hasTouchCapability}
           showDragHoverIndicator={false}
           showFocusRing={false}
           previewResizeDeltaMinutes={previewResizeDeltaMinutes}
@@ -274,6 +425,25 @@ export const DraggableEventBadge = memo(function DraggableEventBadge(
             {...resizeAttributes}
           />
         </EventContextMenu>
+      )}
+      {quickActionsEnabled && (
+        <Drawer open={mobileActionsOpen} onOpenChange={setMobileActionsOpen}>
+          <DrawerContent fitContent side="bottom" className="gap-0 px-4 pb-6 pt-0">
+            <DrawerHeader className="pb-2 text-start">
+              <DrawerTitle className="text-base">
+                {t('bigCalendar.eventActionsSheetTitle')}
+              </DrawerTitle>
+              <DrawerDescription className="sr-only">
+                {t('bigCalendar.eventActionsSheetDescription')}
+              </DrawerDescription>
+            </DrawerHeader>
+            <EventHoverActions
+              event={props.event}
+              variant="sheet"
+              onAction={closeMobileActions}
+            />
+          </DrawerContent>
+        </Drawer>
       )}
     </div>
   );

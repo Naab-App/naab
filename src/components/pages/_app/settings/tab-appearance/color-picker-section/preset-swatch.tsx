@@ -1,7 +1,10 @@
 import { CheckIcon } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
+import {
+  SwatchFrame,
+  swatchButtonMotionClassName
+} from '@/components/pages/_app/settings/tab-appearance/color-picker-section/swatch-frame';
 import { getContrastForeground } from '@/utils/common/apply-preferences';
-import { cn } from '@/utils/common/cn';
 
 interface PresetSwatchProps {
   presetSwatch: {
@@ -17,29 +20,26 @@ export function PresetSwatch(props: PresetSwatchProps) {
   const swatchForeground = getContrastForeground(presetSwatch.color);
 
   return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="equal"
-      roundness="full"
-      onClick={presetSwatch.onClick}
-      className={cn(
-        'size-8 p-0 transition-all duration-200 hover:scale-110',
-        presetSwatch.isSelected &&
-          'ring-2 ring-offset-2 ring-offset-background-base'
-      )}
-      style={{
-        backgroundColor: presetSwatch.color,
-        ['--tw-ring-color' as string]: presetSwatch.color
-      }}
-    >
-      {presetSwatch.isSelected && (
-        <CheckIcon
-          className="size-4"
-          weight="bold"
-          style={{ color: swatchForeground }}
-        />
-      )}
-    </Button>
+    <SwatchFrame selectionColor={presetSwatch.color}>
+      <Button
+        type="button"
+        variant="ghost"
+        size="equal"
+        roundness="full"
+        onClick={presetSwatch.onClick}
+        className={swatchButtonMotionClassName}
+        style={{
+          backgroundColor: presetSwatch.color
+        }}
+      >
+        {presetSwatch.isSelected && (
+          <CheckIcon
+            className="size-4"
+            weight="bold"
+            style={{ color: swatchForeground }}
+          />
+        )}
+      </Button>
+    </SwatchFrame>
   );
 }

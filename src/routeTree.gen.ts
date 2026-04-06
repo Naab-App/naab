@@ -11,7 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthRouteImport } from './routes/_auth'
 import { Route as AppRouteImport } from './routes/_app'
-import { Route as IndexRouteImport } from './routes/index'
+import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AuthVerifyOtpRouteImport } from './routes/_auth/verify-otp'
 import { Route as AuthVerifyEmailRouteImport } from './routes/_auth/verify-email'
 import { Route as AuthSignUpRouteImport } from './routes/_auth/sign-up'
@@ -53,10 +53,10 @@ const AppRoute = AppRouteImport.update({
   id: '/_app',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
+const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
 const AuthVerifyOtpRoute = AuthVerifyOtpRouteImport.update({
   id: '/verify-otp',
@@ -221,7 +221,7 @@ const AppStockStockIdEditRoute = AppStockStockIdEditRouteImport.update({
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
+  '/': typeof AppIndexRoute
   '/allergies': typeof AppAllergiesRoute
   '/branches': typeof AppBranchesRoute
   '/clinic': typeof AppClinicRoute
@@ -256,7 +256,7 @@ export interface FileRoutesByFullPath {
   '/stock/$stockId/edit': typeof AppStockStockIdEditRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
+  '/': typeof AppIndexRoute
   '/allergies': typeof AppAllergiesRoute
   '/branches': typeof AppBranchesRoute
   '/clinic': typeof AppClinicRoute
@@ -292,7 +292,6 @@ export interface FileRoutesByTo {
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
   '/_app': typeof AppRouteWithChildren
   '/_auth': typeof AuthRouteWithChildren
   '/_app/allergies': typeof AppAllergiesRoute
@@ -322,6 +321,7 @@ export interface FileRoutesById {
   '/_auth/sign-up': typeof AuthSignUpRoute
   '/_auth/verify-email': typeof AuthVerifyEmailRoute
   '/_auth/verify-otp': typeof AuthVerifyOtpRoute
+  '/_app/': typeof AppIndexRoute
   '/_app/patients_/$patientId': typeof AppPatientsPatientIdRoute
   '/_app/staff_/$memberId': typeof AppStaffMemberIdRoute
   '/_app/stock_/new': typeof AppStockNewRoute
@@ -401,7 +401,6 @@ export interface FileRouteTypes {
     | '/stock/$stockId/edit'
   id:
     | '__root__'
-    | '/'
     | '/_app'
     | '/_auth'
     | '/_app/allergies'
@@ -431,6 +430,7 @@ export interface FileRouteTypes {
     | '/_auth/sign-up'
     | '/_auth/verify-email'
     | '/_auth/verify-otp'
+    | '/_app/'
     | '/_app/patients_/$patientId'
     | '/_app/staff_/$memberId'
     | '/_app/stock_/new'
@@ -439,7 +439,6 @@ export interface FileRouteTypes {
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
   AppRoute: typeof AppRouteWithChildren
   AuthRoute: typeof AuthRouteWithChildren
 }
@@ -460,12 +459,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
+    '/_app/': {
+      id: '/_app/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppIndexRouteImport
+      parentRoute: typeof AppRoute
     }
     '/_auth/verify-otp': {
       id: '/_auth/verify-otp'
@@ -713,6 +712,7 @@ interface AppRouteChildren {
   AppStockRoute: typeof AppStockRoute
   AppTreasuryRoute: typeof AppTreasuryRoute
   AppTreatmentsRoute: typeof AppTreatmentsRoute
+  AppIndexRoute: typeof AppIndexRoute
   AppPatientsPatientIdRoute: typeof AppPatientsPatientIdRoute
   AppStaffMemberIdRoute: typeof AppStaffMemberIdRoute
   AppStockNewRoute: typeof AppStockNewRoute
@@ -738,6 +738,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppStockRoute: AppStockRoute,
   AppTreasuryRoute: AppTreasuryRoute,
   AppTreatmentsRoute: AppTreatmentsRoute,
+  AppIndexRoute: AppIndexRoute,
   AppPatientsPatientIdRoute: AppPatientsPatientIdRoute,
   AppStaffMemberIdRoute: AppStaffMemberIdRoute,
   AppStockNewRoute: AppStockNewRoute,
@@ -775,7 +776,6 @@ const AuthRouteChildren: AuthRouteChildren = {
 const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
   AppRoute: AppRouteWithChildren,
   AuthRoute: AuthRouteWithChildren,
 }

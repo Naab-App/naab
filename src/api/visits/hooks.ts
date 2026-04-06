@@ -6,7 +6,6 @@ import {
   type BatchSyncDentistContext,
   type BatchSyncOptimisticContext,
   type UpdateVisitMutationVariables,
-  type VisitAttendanceMutationVariables,
   type VisitOptimisticContext,
   invalidateVisitDomain,
   onErrorBatchSyncWithKpi,
@@ -87,6 +86,7 @@ export const hooks = {
       queryKey: keys.punctualityByPatient(patientId),
       queryFn: () => functions.getPatientPunctuality(patientId),
       enabled: !!patientId,
+      retry: false,
       ...options
     });
   },
@@ -175,102 +175,6 @@ export const hooks = {
     });
   },
 
-  useCheckInVisit: (
-    options?: MutationCallbacks<
-      VisitResponse,
-      VisitAttendanceMutationVariables,
-      VisitOptimisticContext
-    >
-  ) => {
-    const queryClient = useQueryClient();
-
-    return useMutation({
-      mutationKey: keys.checkIn,
-      mutationFn: ({ visitId }: VisitAttendanceMutationVariables) =>
-        functions.checkInVisit(visitId),
-      onMutate: async (variables) => {
-        const context = await onMutateUpdateVisit(queryClient, {
-          visitId: variables.visitId,
-          patientId: variables.patientId,
-          body: { status: 'in_progress' }
-        });
-        await options?.onMutate?.(variables);
-
-        return context;
-      },
-      onError: (error, variables, context) => {
-        onErrorVisit(
-          queryClient,
-          variables.patientId,
-          variables.visitId,
-          context
-        );
-        options?.onError?.(error, variables, context);
-      },
-      onSettled: (data, error, variables, context) => {
-        onSettledVisit(
-          queryClient,
-          variables.patientId,
-          variables.visitId,
-          error
-        );
-        options?.onSettled?.(data, error, variables, context);
-      },
-      onSuccess: (data, variables, context) => {
-        setVisitFromResponse(queryClient, variables.visitId, data);
-        options?.onSuccess?.(data, variables, context);
-      }
-    });
-  },
-
-  useMarkVisitNoShow: (
-    options?: MutationCallbacks<
-      VisitResponse,
-      VisitAttendanceMutationVariables,
-      VisitOptimisticContext
-    >
-  ) => {
-    const queryClient = useQueryClient();
-
-    return useMutation({
-      mutationKey: keys.markNoShow,
-      mutationFn: ({ visitId }: VisitAttendanceMutationVariables) =>
-        functions.markVisitNoShow(visitId),
-      onMutate: async (variables) => {
-        const context = await onMutateUpdateVisit(queryClient, {
-          visitId: variables.visitId,
-          patientId: variables.patientId,
-          body: { status: 'no_show' }
-        });
-        await options?.onMutate?.(variables);
-
-        return context;
-      },
-      onError: (error, variables, context) => {
-        onErrorVisit(
-          queryClient,
-          variables.patientId,
-          variables.visitId,
-          context
-        );
-        options?.onError?.(error, variables, context);
-      },
-      onSettled: (data, error, variables, context) => {
-        onSettledVisit(
-          queryClient,
-          variables.patientId,
-          variables.visitId,
-          error
-        );
-        options?.onSettled?.(data, error, variables, context);
-      },
-      onSuccess: (data, variables, context) => {
-        setVisitFromResponse(queryClient, variables.visitId, data);
-        options?.onSuccess?.(data, variables, context);
-      }
-    });
-  },
-
   useDeleteVisit: (
     options?: MutationCallbacks<
       unknown,
@@ -304,7 +208,9 @@ export const hooks = {
           queryClient,
           variables.patientId,
           variables.visitId,
-          error
+          error,
+          undefined,
+          true
         );
         options?.onSettled?.(data, error, variables, context);
       },

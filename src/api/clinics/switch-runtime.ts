@@ -2,11 +2,11 @@ import { api } from '@/api';
 import type { QueryClient } from '@tanstack/react-query';
 import type { AnyRouter } from '@tanstack/react-router';
 import { clearQueryCacheExceptAuth } from '@/utils/common/clear-query-cache-except-auth';
+import { invalidateClinicSwitchRoutes } from '@/utils/common/invalidate-clinic-switch-routes';
 
 interface SwitchClinicRuntimeDeps {
   queryClient: QueryClient;
   router: AnyRouter;
-  skipRouterInvalidate?: boolean;
 }
 
 export async function executeClinicSwitch(
@@ -15,7 +15,7 @@ export async function executeClinicSwitch(
   activeOrganizationId: string;
   userId: string;
 }> {
-  const { queryClient, router, skipRouterInvalidate } = deps;
+  const { queryClient, router } = deps;
 
   queryClient.removeQueries({ queryKey: api.auth.keys.getSession });
   queryClient.removeQueries({ queryKey: api.clinics.keys.active });
@@ -57,10 +57,7 @@ export async function executeClinicSwitch(
     })
   );
 
-  if (!skipRouterInvalidate) {
-    router.clearCache();
-    await router.invalidate({ sync: true, forcePending: true });
-  }
+  await invalidateClinicSwitchRoutes(router);
 
   return {
     activeOrganizationId,

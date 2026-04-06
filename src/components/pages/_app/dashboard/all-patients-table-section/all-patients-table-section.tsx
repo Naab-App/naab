@@ -30,8 +30,7 @@ export function AllPatientsTableSection() {
   const { t } = useTranslation();
   const { isMobile } = useBreakpoint();
   const allPatientsTable = useAllPatientsTable();
-  const isTransitioning =
-    allPatientsTable.isLoading || allPatientsTable.isPlaceholderData;
+  const isTransitioning = allPatientsTable.showLoadingState;
   const handlePatientRowClick = (row: PatientRow) => {
     allPatientsTable.handleRowClick(row.id);
   };
@@ -39,12 +38,12 @@ export function AllPatientsTableSection() {
   return (
     <Card
       gap="dashboardDense"
-      className="h-full !gap-0"
+      className="h-full !gap-0 @container"
       aria-busy={isTransitioning}
     >
       <CardHeader className="flex flex-col gap-y-0 mb-4">
         <CardTitle>{t('dashboard.allCustomers.title')}</CardTitle>
-        <CardDescription>
+        <CardDescription className="hidden md:block">
           {t('dashboard.allCustomers.subtitle')}
         </CardDescription>
       </CardHeader>

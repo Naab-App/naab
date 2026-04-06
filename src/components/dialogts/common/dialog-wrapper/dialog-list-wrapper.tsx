@@ -1,6 +1,7 @@
 import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import type { Icon } from '@phosphor-icons/react';
 import { MagnifyingGlassIcon, SpinnerIcon } from '@phosphor-icons/react';
+import { useHotkey } from '@tanstack/react-hotkeys';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { TruncateText } from '@/components/common/truncate-text';
 import {
@@ -47,9 +48,12 @@ export interface DialogListWrapperProps<T extends { id: string }> {
   confirmLabel?: string;
   onConfirm?: () => void;
   confirmDisabled?: boolean;
+  selectFirstItemOnEnter?: boolean;
 }
 
 interface DialogListContentProps<T extends { id: string }> {
+  open: boolean;
+  selectFirstItemOnEnter: boolean;
   title: string;
   titleExtra?: ReactNode;
   icon: Icon;
@@ -106,6 +110,42 @@ function DialogListContent<T extends { id: string }>(
   });
 
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = props;
+  const isFetching = props.isFetching ?? false;
+
+  useHotkey(
+    'Enter',
+    (event: KeyboardEvent) => {
+      if (event.isComposing || event.defaultPrevented) {
+        return;
+      }
+
+      const firstItem = props.items[0];
+      if (
+        !firstItem ||
+        props.optimisticId !== null ||
+        props.isLoading ||
+        isFetching
+      ) {
+        return;
+      }
+
+      event.preventDefault();
+      event.stopPropagation();
+      props.onSelect(firstItem);
+    },
+    {
+      enabled:
+        props.open &&
+        props.selectFirstItemOnEnter &&
+        !props.isLoading &&
+        props.items.length > 0 &&
+        props.optimisticId === null &&
+        !isFetching,
+      ignoreInputs: false,
+      preventDefault: false,
+      stopPropagation: false
+    }
+  );
 
   const handleScroll = useCallback(() => {
     if (!scrollElement || !hasNextPage || isFetchingNextPage) return;
@@ -133,14 +173,14 @@ function DialogListContent<T extends { id: string }>(
             <IconComponent size={24} weight="duotone" />
           </div>
           <DialogTitle className="flex-1 min-w-0 overflow-hidden">
-            <TruncateText className="w-fit min-w-0 max-w-full">
+            <TruncateText className="w-fit min-w-0">
               {props.title}
             </TruncateText>
           </DialogTitle>
           {props.titleExtra}
         </DialogHeader>
       )}
-      <div className="shrink-0 px-4 pt-3 pb-2 flex items-center gap-2">
+      <div className="shrink-0 px-4 flex items-center gap-2">
         <Input
           {...(isMobile
             ? { size: '3xl' as const, variant: 'ghost' as const }
@@ -230,7 +270,7 @@ function DialogListContent<T extends { id: string }>(
         )}
       </div>
       {hasFooter && (
-        <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
+        <DialogFooter>
           <DialogCancelButton layout="dialogAction">
             {props.cancelLabel}
           </DialogCancelButton>
@@ -273,6 +313,8 @@ export function DialogListWrapper<T extends { id: string }>(
   return (
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
       <DialogListContent
+        open={props.open}
+        selectFirstItemOnEnter={props.selectFirstItemOnEnter ?? false}
         title={props.title}
         titleExtra={props.titleExtra}
         icon={props.icon}

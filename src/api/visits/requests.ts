@@ -97,35 +97,6 @@ async function updateVisitFn(visitId: string, body: UpdateVisitRequest) {
   );
 }
 
-async function checkInVisitFn(visitId: string) {
-  const response = await apiClient.POST(
-    '/api/v1/visits/{visitId}/check-in' as never,
-    {
-      params: { path: { visitId } }
-    } as never
-  );
-
-  return ensureData(
-    response.data as VisitResponse | undefined,
-    `/api/v1/visits/${visitId}/check-in`
-  );
-}
-
-async function markVisitNoShowFn(visitId: string) {
-  const response = await apiClient.PUT(
-    '/api/v1/visits/{visitId}' as never,
-    {
-      params: { path: { visitId } },
-      body: { status: 'no_show' }
-    } as never
-  );
-
-  return ensureData(
-    response.data as VisitResponse | undefined,
-    `/api/v1/visits/${visitId}`
-  );
-}
-
 async function deleteVisitFn(visitId: string) {
   const response = await apiClient.DELETE(
     '/api/v1/visits/{visitId}' as never,
@@ -249,8 +220,6 @@ export const functions = {
   getVisit: getVisitFn,
   createVisit: createVisitFn,
   updateVisit: updateVisitFn,
-  checkInVisit: checkInVisitFn,
-  markVisitNoShow: markVisitNoShowFn,
   deleteVisit: deleteVisitFn,
   addToothTreatment: addToothTreatmentFn,
   updateToothTreatment: updateToothTreatmentFn,
@@ -266,8 +235,6 @@ export {
   getVisitFn,
   createVisitFn,
   updateVisitFn,
-  checkInVisitFn,
-  markVisitNoShowFn,
   deleteVisitFn,
   addToothTreatmentFn,
   updateToothTreatmentFn,

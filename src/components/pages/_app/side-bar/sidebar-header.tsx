@@ -2,9 +2,11 @@ import {
   CaretDoubleLeftIcon,
   CaretDoubleRightIcon
 } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
 import { NaabLogo } from '@/assets/common/naab-logo';
 import { NaabTypographyLogo } from '@/assets/common/naab-typography-logo';
 import { Button } from '@/components/ui/button';
+import { Tooltip, TooltipPopup, TooltipTrigger } from '@/components/ui/tooltip';
 import { useDirection } from '@/hooks/common/use-direction';
 import type { SidebarHook } from '@/hooks/pages/_app/sidebar';
 import { cn } from '@/utils/common/cn';
@@ -14,14 +16,16 @@ interface SideBarHeaderProps {
 }
 
 export function SideBarHeader(props: SideBarHeaderProps) {
+  const { t } = useTranslation();
   const isExpanded = props.sidebar.isOpen || props.sidebar.isTablet;
   const direction = useDirection();
   const isRtl = direction === 'rtl';
+  const tooltipSide = isRtl ? 'left' : 'right';
 
   const ExpandIcon = isRtl ? CaretDoubleLeftIcon : CaretDoubleRightIcon;
   const CollapseIcon = isRtl ? CaretDoubleRightIcon : CaretDoubleLeftIcon;
 
-  return (
+  const headerTrigger = (
     <div
       className="group/header flex justify-between items-center p-1 overflow-hidden cursor-pointer w-full"
       onClick={props.sidebar.toggleOpen}
@@ -64,5 +68,18 @@ export function SideBarHeader(props: SideBarHeaderProps) {
         }}
       />
     </div>
+  );
+
+  return (
+    <Tooltip disabled={props.sidebar.isOpen}>
+      <TooltipTrigger className="w-full" render={headerTrigger} />
+      <TooltipPopup
+        side={tooltipSide}
+        sideOffset={8}
+        className="max-w-xs whitespace-normal"
+      >
+        {t('sidebar.expandSidebar')}
+      </TooltipPopup>
+    </Tooltip>
   );
 }

@@ -119,8 +119,15 @@ function createFilteredSingleGroup(options: {
 export function useCommandPalette() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { hasPermission, isPermissionsReady, permissionsData } =
-    usePermissions();
+  const {
+    hasPermission,
+    isPermissionsReady,
+    permissionsData,
+    isOwner
+  } = usePermissions();
+  const canAccessBilling =
+    isPermissionsReady &&
+    (isOwner || hasPermission(PERMISSIONS.SUBSCRIPTION_MANAGE));
 
   const closeDialog = useDialogsStore((state) => state.close);
   const isOpen = useDialogsStore((state) => state.isOpen('commandPalette'));
@@ -287,7 +294,10 @@ export function useCommandPalette() {
   const effectiveRootSearch = shouldBypassAutoOpenRootDebounce
     ? rootSearchValue
     : debouncedRootSearch;
-  const shouldGlobalSearch = effectiveRootSearch.length >= MIN_SEARCH_LENGTH;
+  const shouldGlobalSearch =
+    effectiveRootSearch.length >= MIN_SEARCH_LENGTH &&
+    (currentLevel.type !== 'root' ||
+      rootSearchValue.length >= MIN_SEARCH_LENGTH);
   const isRootSearchInSync = rootSearchValue === effectiveRootSearch;
   const canShowGlobalSearch =
     rootSearchValue.length >= MIN_SEARCH_LENGTH &&
@@ -467,8 +477,8 @@ export function useCommandPalette() {
           to: '/settings',
           search: { tab }
         });
-      }),
-    [close, router]
+      }, canAccessBilling),
+    [canAccessBilling, close, router]
   );
 
   const settingsGroupItems = useMemo<CommandPaletteItem[]>(
@@ -740,7 +750,9 @@ export function useCommandPalette() {
         globalEntitySearch.isFetching));
 
   const isSearchTransitioning =
-    (currentLevel.type === 'root' && rootSearchValue !== effectiveRootSearch) ||
+    (currentLevel.type === 'root' &&
+      rootSearchValue !== effectiveRootSearch &&
+      rootSearchValue.length > 0) ||
     (currentLevel.type === 'patients' &&
       patientsSearchValue !== debouncedPatientsSearch);
 

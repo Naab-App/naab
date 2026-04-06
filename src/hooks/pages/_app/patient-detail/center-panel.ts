@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { buildTreatmentCatalogMap } from '@/components/common/teeth-schema/treatment-colors';
 import type {
@@ -12,17 +12,91 @@ interface UseCenterPanelOptions {
   diagram: TeethDiagramHook;
 }
 
+function areStringArraysEqual(left?: string[], right?: string[]): boolean {
+  if (left === right) {
+    return true;
+  }
+
+  if (!left || !right || left.length !== right.length) {
+    return false;
+  }
+
+  return left.every((value, index) => right[index] === value);
+}
+
+function areTeethDataEqual(left: TeethData, right: TeethData): boolean {
+  const leftKeys = Object.keys(left);
+  const rightKeys = Object.keys(right);
+
+  if (leftKeys.length !== rightKeys.length) {
+    return false;
+  }
+
+  return leftKeys.every((key) => {
+    const leftTooth = left[Number(key)];
+    const rightTooth = right[Number(key)];
+
+    if (!leftTooth || !rightTooth) {
+      return false;
+    }
+
+    return (
+      leftTooth.toothNumber === rightTooth.toothNumber &&
+      leftTooth.status === rightTooth.status &&
+      (leftTooth.comment ?? null) === (rightTooth.comment ?? null) &&
+      areStringArraysEqual(leftTooth.treatmentIds, rightTooth.treatmentIds)
+    );
+  });
+}
+
+function areTreatmentCatalogMapsEqual(
+  left: ToothTreatmentCatalogMap,
+  right: ToothTreatmentCatalogMap
+): boolean {
+  const leftKeys = Object.keys(left);
+  const rightKeys = Object.keys(right);
+
+  if (leftKeys.length !== rightKeys.length) {
+    return false;
+  }
+
+  return leftKeys.every((key) => {
+    const leftItem = left[key];
+    const rightItem = right[key];
+
+    if (!leftItem || !rightItem) {
+      return false;
+    }
+
+    return (
+      leftItem.id === rightItem.id &&
+      leftItem.name === rightItem.name &&
+      (leftItem.code ?? null) === (rightItem.code ?? null) &&
+      leftItem.color === rightItem.color &&
+      leftItem.isActive === rightItem.isActive
+    );
+  });
+}
+
 export function useCenterPanel(options: UseCenterPanelOptions) {
   const { t } = useTranslation();
   const { isMobile } = useBreakpoint();
   const translate = useCallback((key: string) => t(key), [t]);
   const [openPopoverTooth, setOpenPopoverTooth] = useState<number | null>(null);
+  const previousTeethDataRef = useRef<TeethData | null>(null);
+  const previousTreatmentCatalogMapRef = useRef<ToothTreatmentCatalogMap | null>(
+    null
+  );
+  const selectedToothNumber = options.diagram.selectedToothNumber;
+  const selectTooth = options.diagram.selectTooth;
+  const toothTreatmentMap = options.diagram.toothTreatmentMap;
+  const treatmentsCatalog = options.diagram.treatmentsCatalog;
+  const visits = options.diagram.visits;
 
   const teethData: TeethData = useMemo(() => {
     const data: TeethData = {};
-    const map = options.diagram.toothTreatmentMap;
 
-    for (const [toothNum, info] of Object.entries(map)) {
+    for (const [toothNum, info] of Object.entries(toothTreatmentMap)) {
       const num = Number(toothNum);
       data[num] = {
         toothNumber: num,
@@ -31,11 +105,17 @@ export function useCenterPanel(options: UseCenterPanelOptions) {
       };
     }
 
+    const previousTeethData = previousTeethDataRef.current;
+
+    if (previousTeethData && areTeethDataEqual(previousTeethData, data)) {
+      return previousTeethData;
+    }
+
     return data;
-  }, [options.diagram.toothTreatmentMap]);
+  }, [toothTreatmentMap]);
 
   const treatmentCatalogMap: ToothTreatmentCatalogMap = useMemo(() => {
-    const fromCatalog = options.diagram.treatmentsCatalog.map(
+    const fromCatalog = treatmentsCatalog.map(
       (item: {
         id: string;
         name: string;
@@ -60,7 +140,7 @@ export function useCenterPanel(options: UseCenterPanelOptions) {
     }> = [];
     const seenIds = new Set<string>(fromCatalog.map((t) => t.id));
 
-    for (const visit of options.diagram.visits) {
+    for (const visit of visits) {
       for (const tt of visit.toothTreatments) {
         if (!seenIds.has(tt.treatmentId)) {
           seenIds.add(tt.treatmentId);
@@ -75,16 +155,32 @@ export function useCenterPanel(options: UseCenterPanelOptions) {
       }
     }
 
-    return buildTreatmentCatalogMap([...fromCatalog, ...fromVisits]);
-  }, [options.diagram.treatmentsCatalog, options.diagram.visits]);
+    const nextTreatmentCatalogMap = buildTreatmentCatalogMap([
+      ...fromCatalog,
+      ...fromVisits
+    ]);
+    const previousTreatmentCatalogMap = previousTreatmentCatalogMapRef.current;
+
+    if (
+      previousTreatmentCatalogMap &&
+      areTreatmentCatalogMapsEqual(
+        previousTreatmentCatalogMap,
+        nextTreatmentCatalogMap
+      )
+    ) {
+      return previousTreatmentCatalogMap;
+    }
+
+    return nextTreatmentCatalogMap;
+  }, [treatmentsCatalog, visits]);
 
   const toothHasTreatments = useCallback(
     (toothNumber: number) => {
-      const info = options.diagram.toothTreatmentMap[toothNumber];
+      const info = teethData[toothNumber];
 
-      return !!(info && info.treatmentIds.length > 0);
+      return !!(info && info.treatmentIds?.length);
     },
-    [options.diagram.toothTreatmentMap]
+    [teethData]
   );
 
   useEffect(() => {
@@ -105,26 +201,43 @@ export function useCenterPanel(options: UseCenterPanelOptions) {
         }
       } else {
         setOpenPopoverTooth((prev) => (prev === toothNumber ? null : prev));
-        if (options.diagram.selectedToothNumber === toothNumber) {
-          options.diagram.selectTooth(toothNumber);
+        if (selectedToothNumber === toothNumber) {
+          selectTooth(toothNumber);
         }
       }
     },
-    [isMobile, toothHasTreatments, options.diagram]
+    [isMobile, toothHasTreatments, selectedToothNumber, selectTooth]
   );
 
   const closePopover = useCallback(() => setOpenPopoverTooth(null), []);
 
-  return {
-    translate,
-    isMobile,
-    openPopoverTooth,
-    teethData,
-    treatmentCatalogMap,
-    toothHasTreatments,
-    handlePopoverOpenChange,
-    closePopover
-  };
+  useEffect(() => {
+    previousTeethDataRef.current = teethData;
+    previousTreatmentCatalogMapRef.current = treatmentCatalogMap;
+  }, [teethData, treatmentCatalogMap]);
+
+  return useMemo(
+    () => ({
+      translate,
+      isMobile,
+      openPopoverTooth,
+      teethData,
+      treatmentCatalogMap,
+      toothHasTreatments,
+      handlePopoverOpenChange,
+      closePopover
+    }),
+    [
+      translate,
+      isMobile,
+      openPopoverTooth,
+      teethData,
+      treatmentCatalogMap,
+      toothHasTreatments,
+      handlePopoverOpenChange,
+      closePopover
+    ]
+  );
 }
 
 export type CenterPanelHook = ReturnType<typeof useCenterPanel>;

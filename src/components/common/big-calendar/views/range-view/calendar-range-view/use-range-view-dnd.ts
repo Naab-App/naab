@@ -20,11 +20,18 @@ interface UseRangeViewDndOptions {
   selectedTimeZone: string;
   workingHours: WorkingHours;
   gridRef: React.RefObject<HTMLDivElement | null>;
+  direction: 'ltr' | 'rtl';
 }
 
 export function useRangeViewDnd(options: UseRangeViewDndOptions) {
-  const { pixelsPerHour, rangeDays, selectedTimeZone, workingHours, gridRef } =
-    options;
+  const {
+    pixelsPerHour,
+    rangeDays,
+    selectedTimeZone,
+    workingHours,
+    gridRef,
+    direction
+  } = options;
 
   const [activeEvent, setActiveEvent] = useState<CalendarEvent | null>(null);
   const [dragType, setDragType] = useState<
@@ -200,11 +207,12 @@ export function useRangeViewDnd(options: UseRangeViewDndOptions) {
   const calculateDayOffset = useCallback(
     (deltaX: number): number => {
       if (columnWidthRef.current === 0) return 0;
-      const offset = Math.round(deltaX / columnWidthRef.current);
+      const effectiveDeltaX = direction === 'rtl' ? -deltaX : deltaX;
+      const offset = Math.round(effectiveDeltaX / columnWidthRef.current);
 
       return Math.max(-(rangeDays - 1), Math.min(rangeDays - 1, offset));
     },
-    [rangeDays]
+    [direction, rangeDays]
   );
 
   useDndMonitor({

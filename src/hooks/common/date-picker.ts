@@ -3,6 +3,7 @@ import {
   formatDateInput,
   parseFlexibleDate
 } from '@/schemas/common/date-time-picker';
+import { withLatinNumeralsIfArabic } from '@/utils/common/date-format';
 
 interface UseDatePickerOptions {
   value?: Date | null;
@@ -151,9 +152,11 @@ export function useDatePicker(options: UseDatePickerOptions) {
     options.onChange?.(null);
   }, [options]);
 
-  const monthName = currentMonth.toLocaleString(options.locale ?? 'en-US', {
+  const pickerLocale = options.locale ?? 'en-US';
+  const monthName = currentMonth.toLocaleString(pickerLocale, {
     month: 'long',
-    year: 'numeric'
+    year: 'numeric',
+    ...withLatinNumeralsIfArabic(pickerLocale)
   });
   const daysInMonth = getDaysInMonth(currentMonth);
   const firstDay = getFirstDayOfMonth(currentMonth);

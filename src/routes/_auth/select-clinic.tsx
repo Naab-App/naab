@@ -10,7 +10,11 @@ import { prefetchQueries } from '@/utils/core/route-guards';
 export const Route = createFileRoute('/_auth/select-clinic')({
   beforeLoad: async () => {
     const [clinicsWithOwner] = await Promise.all([
-      queryClient.ensureQueryData(api.clinics.queryOptions.withOwner()),
+      queryClient.fetchQuery({
+        ...api.clinics.queryOptions.withOwner(),
+        queryFn: api.clinics.functions.getClinicsWithOwner,
+        staleTime: 0
+      }),
       prefetchQueries(null, [
         [null, api.clinics.queryOptions.userInvitations()]
       ])

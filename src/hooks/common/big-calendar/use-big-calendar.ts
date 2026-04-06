@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type {
   BadgeVariant,
   CalendarDoctor,
@@ -94,12 +94,38 @@ export function useBigCalendar(
   const [internalSelectedUserId, setInternalSelectedUserId] = useState<
     string | 'all'
   >(defaultSelectedUserId);
+  const [systemTimeZone, setSystemTimeZone] = useState(getSystemTimeZone);
 
   const view = controlledView ?? internalView;
   const rangeDays = controlledRangeDays ?? internalRangeDays;
   const selectedDate = controlledSelectedDate ?? internalSelectedDate;
   const selectedUserId = controlledSelectedUserId ?? internalSelectedUserId;
-  const timeZone = storedPreferences.timeZone || getSystemTimeZone();
+  const timeZone =
+    storedPreferences.timeZoneMode === 'manual'
+      ? storedPreferences.timeZone
+      : systemTimeZone;
+
+  useEffect(() => {
+    const syncSystemTimeZone = () => {
+      const nextTimeZone = getSystemTimeZone();
+      setSystemTimeZone((currentTimeZone) =>
+        currentTimeZone === nextTimeZone ? currentTimeZone : nextTimeZone
+      );
+    };
+
+    syncSystemTimeZone();
+
+    window.addEventListener('focus', syncSystemTimeZone);
+    document.addEventListener('visibilitychange', syncSystemTimeZone);
+
+    const intervalId = window.setInterval(syncSystemTimeZone, 60_000);
+
+    return () => {
+      window.removeEventListener('focus', syncSystemTimeZone);
+      document.removeEventListener('visibilitychange', syncSystemTimeZone);
+      window.clearInterval(intervalId);
+    };
+  }, []);
 
   const setView = useCallback(
     (newView: CalendarView) => {
@@ -147,7 +173,14 @@ export function useBigCalendar(
   const setTimeZone = useCallback(
     (nextTimeZone: string) => {
       if (!nextTimeZone) return;
-      setStoredTimeZone(nextTimeZone);
+      const currentSystemTimeZone = getSystemTimeZone();
+      const nextMode =
+        nextTimeZone === currentSystemTimeZone ? 'system' : 'manual';
+
+      setStoredTimeZone(nextTimeZone, nextMode);
+      if (nextMode === 'system') {
+        setSystemTimeZone(currentSystemTimeZone);
+      }
     },
     [setStoredTimeZone]
   );

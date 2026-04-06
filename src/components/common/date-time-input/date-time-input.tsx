@@ -1,7 +1,8 @@
 import * as React from 'react';
 import {
   formatReadableDate,
-  formatReadableTime
+  formatReadableTime,
+  type FlexibleParseResult
 } from '@/schemas/common/date-time-picker';
 import { DateSegment } from '@/components/common/date-time-input/date-segment';
 import { TimeSegment } from '@/components/common/date-time-input/time-segment';
@@ -11,8 +12,9 @@ interface DateTimeInputProps {
   date: Date | null;
   hours: number;
   minutes: number;
-  onDateInput: (input: string) => boolean;
-  onTimeInput: (input: string) => boolean;
+  onDateInput: (input: string) => FlexibleParseResult;
+  onTimeInput: (input: string) => FlexibleParseResult;
+  onApply?: () => void;
   onTimeNext?: () => void;
   dateError?: boolean;
   timeError?: boolean;
@@ -32,6 +34,7 @@ export const DateTimeInput = React.forwardRef<
   const showTime = props.showTime ?? true;
   const onDateInput = props.onDateInput;
   const onTimeInput = props.onTimeInput;
+  const onApply = props.onApply;
   const onTimeNext = props.onTimeNext;
   const autoFocus = props.autoFocus;
   const dateError = props.dateError;
@@ -83,6 +86,7 @@ export const DateTimeInput = React.forwardRef<
             value={dateDisplay}
             onInput={onDateInput}
             onNext={handleDateNext}
+            onApply={onApply}
             autoFocus={autoFocus}
             hasError={dateError}
             direction={direction}
@@ -98,6 +102,7 @@ export const DateTimeInput = React.forwardRef<
             onInput={onTimeInput}
             onPrev={handleTimePrev}
             onNext={onTimeNext}
+            onApply={onApply}
             hasError={timeError}
             autoFocus={!showDate && autoFocus}
             direction={direction}

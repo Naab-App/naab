@@ -17,6 +17,7 @@ const EMPTY_SEGMENTS: CalendarEventRenderSegment[] = [];
 interface DoctorViewColumnsGridProps {
   doctors: CalendarDoctor[];
   hours: number[];
+  visibleHoursEndExclusive?: number;
   totalRowsHeight: number;
   totalColumnsWidth: number;
   columnWidth: number;
@@ -39,8 +40,14 @@ interface DoctorViewColumnsGridProps {
   resizingTopEventId: CalendarEvent['id'] | null;
   resizeTopDeltaMinutes: number;
   snappedDeltaMinutesRef: RefObject<number>;
+  dragDeltaYRef?: RefObject<number>;
   hasDragConflictRef: RefObject<boolean>;
   dragOverDoctorIdRef: RefObject<string | null>;
+  sessionOverlapOrderByEventId?: ReadonlyMap<CalendarEvent['id'], number>;
+  activeMoveLaneSelection?: {
+    targetDoctorId: string;
+    laneIndex: number | null;
+  } | null;
   canCreateInDoctorColumn: (doctorId: string) => boolean;
   onTimeSlotClick: (doctorId: string, hour: number, minute: number) => void;
   onTimeSlotRangeSelect?: (
@@ -52,11 +59,12 @@ interface DoctorViewColumnsGridProps {
 
 export function DoctorViewColumnsGrid(props: DoctorViewColumnsGridProps) {
   const earliestEventHour = props.hours[0] ?? 0;
-  const latestEventHour = props.hours[props.hours.length - 1] ?? 23;
+  const visibleHoursEndExclusive =
+    props.visibleHoursEndExclusive ?? props.hours.at(-1)! + 1;
 
   return (
     <div
-      className="relative shrink-0 transition-[height] duration-200 ease-out"
+      className="relative shrink-0"
       style={{
         width: `${props.totalColumnsWidth}px`,
         height: `${props.totalRowsHeight}px`
@@ -64,7 +72,7 @@ export function DoctorViewColumnsGrid(props: DoctorViewColumnsGridProps) {
     >
       <CalendarTimeline
         firstVisibleHour={earliestEventHour}
-        lastVisibleHour={latestEventHour}
+        lastVisibleHour={visibleHoursEndExclusive}
         days={props.timelineDays}
         timeZone={props.selectedTimeZone}
         markerStickyOffsetPx={props.timeColumnWidth}
@@ -132,6 +140,16 @@ export function DoctorViewColumnsGrid(props: DoctorViewColumnsGridProps) {
               resizingTopEventId={props.resizingTopEventId}
               resizeTopDeltaMinutes={columnResizeTopDeltaMinutes}
               disableDragDrop={props.disableDragDrop}
+              sessionOverlapOrderByEventId={props.sessionOverlapOrderByEventId}
+              forcedLaneSelection={
+                props.activeMoveLaneSelection?.targetDoctorId === doctorId &&
+                props.activeEvent
+                  ? {
+                      eventId: props.activeEvent.id,
+                      laneIndex: props.activeMoveLaneSelection.laneIndex
+                    }
+                  : null
+              }
             />
           </div>
         );
@@ -144,7 +162,11 @@ export function DoctorViewColumnsGrid(props: DoctorViewColumnsGridProps) {
         columnOffsetMultiplier={props.columnOffsetMultiplier}
         dragOverDoctorIdRef={props.dragOverDoctorIdRef}
         snappedDeltaMinutesRef={props.snappedDeltaMinutesRef}
+        dragDeltaYRef={props.dragDeltaYRef}
         hasDragConflictRef={props.hasDragConflictRef}
+        segmentsByDoctorId={props.segmentsByDoctorId}
+        sessionOverlapOrderByEventId={props.sessionOverlapOrderByEventId}
+        activeMoveLaneSelection={props.activeMoveLaneSelection}
         firstHour={earliestEventHour}
         totalHeight={props.totalRowsHeight}
         selectedDayWindow={props.selectedDayWindow}

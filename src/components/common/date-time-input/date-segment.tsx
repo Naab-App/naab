@@ -1,10 +1,12 @@
 import * as React from 'react';
+import type { FlexibleParseResult } from '@/schemas/common/date-time-picker';
 import { cn } from '@/utils/common/cn';
 
 interface DateSegmentProps {
   value: string;
-  onInput: (input: string) => boolean;
+  onInput: (input: string) => FlexibleParseResult;
   onNext?: () => void;
+  onApply?: () => void;
   autoFocus?: boolean;
   hasError?: boolean;
   className?: string;
@@ -16,13 +18,14 @@ export const DateSegment = React.forwardRef<
   { focus: () => void },
   DateSegmentProps
 >((props, ref) => {
-  const { value, autoFocus, onInput, onNext, className } = props;
+  const { value, autoFocus, onInput, onNext, onApply, className } = props;
   const isRtl = props.direction === 'rtl';
   const textAlignment = props.forceTextStart
     ? 'text-start'
     : isRtl
       ? 'text-end'
       : 'text-start';
+  const segmentDir = props.forceTextStart ? undefined : 'ltr';
   const [isEditing, setIsEditing] = React.useState(false);
   const [editValue, setEditValue] = React.useState('');
   const inputRef = React.useRef<HTMLInputElement>(null);
@@ -66,7 +69,21 @@ export const DateSegment = React.forwardRef<
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
       e.preventDefault();
-      processInput(false);
+      const trimmed = editValue.trim();
+      if (!trimmed) {
+        setIsEditing(false);
+
+        return;
+      }
+      const result = onInput(trimmed);
+      if (!result.ok) return;
+      if (result.changed) return;
+      if (trimmed === value) {
+        onApply?.();
+
+        return;
+      }
+      setIsEditing(false);
     } else if (e.key === 'Tab') {
       e.preventDefault();
       processInput(true);
@@ -79,7 +96,7 @@ export const DateSegment = React.forwardRef<
   const processInput = (shouldClose = true) => {
     const trimmed = editValue.trim();
     if (trimmed) {
-      onInput(trimmed);
+      void onInput(trimmed);
     }
     if (shouldClose) {
       setIsEditing(false);
@@ -99,7 +116,7 @@ export const DateSegment = React.forwardRef<
       <input
         ref={inputRef}
         type="text"
-        dir={props.forceTextStart ? undefined : 'ltr'}
+        dir={segmentDir}
         value={editValue}
         onChange={(e) => setEditValue(e.target.value)}
         onKeyDown={handleKeyDown}
@@ -118,6 +135,7 @@ export const DateSegment = React.forwardRef<
     <button
       type="button"
       onClick={handleClick}
+      dir={segmentDir}
       className={cn(
         'text-sm text-foreground cursor-text',
         textAlignment,

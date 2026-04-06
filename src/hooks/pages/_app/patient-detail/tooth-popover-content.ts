@@ -7,6 +7,10 @@ import {
   useRef,
   useState
 } from 'react';
+import {
+  getFloatingSlabLayout,
+  type FloatingSlabState
+} from '@/components/ui/floating-list-slab';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 
 export interface AddedTreatmentItem {
@@ -26,16 +30,9 @@ function parseTimestamp(value?: string | null): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-interface HighlightRect {
-  top: number;
-  left: number;
-  width: number;
-  height: number;
-}
-
 interface ToothPopoverHighlightContextValue {
-  highlightRect: HighlightRect | null;
-  setHighlightRect: (rect: HighlightRect | null) => void;
+  slab: FloatingSlabState | null;
+  setSlab: (state: FloatingSlabState | null) => void;
   containerRef: React.RefObject<HTMLDivElement | null>;
 }
 
@@ -46,7 +43,7 @@ export function useToothPopoverHighlight() {
   return useContext(ToothPopoverHighlightContext);
 }
 
-export function useToothPopoverItemHighlight() {
+export function useToothPopoverItemHighlight(itemKey: string) {
   const toothPopoverHighlight = useToothPopoverHighlight();
   const itemRef = useRef<HTMLButtonElement>(null);
 
@@ -56,16 +53,12 @@ export function useToothPopoverItemHighlight() {
     const container = toothPopoverHighlight.containerRef.current;
     if (!container) return;
 
-    const itemRect = itemRef.current.getBoundingClientRect();
-    const containerRect = container.getBoundingClientRect();
-
-    toothPopoverHighlight.setHighlightRect({
-      top: itemRect.top - containerRect.top + container.scrollTop,
-      left: itemRect.left - containerRect.left + container.scrollLeft,
-      width: itemRect.width,
-      height: itemRect.height
+    toothPopoverHighlight.setSlab({
+      layout: getFloatingSlabLayout(itemRef.current, container),
+      itemKey: String(itemKey),
+      variant: 'error'
     });
-  }, [toothPopoverHighlight]);
+  }, [toothPopoverHighlight, itemKey]);
 
   return { itemRef, onMouseEnter };
 }
@@ -136,14 +129,12 @@ export function useToothPopoverContent(options: UseToothPopoverContentOptions) {
   );
   const isLocked = diagram.isSelectedVisitLocked;
 
-  const [highlightRect, setHighlightRect] = useState<HighlightRect | null>(
-    null
-  );
+  const [slab, setSlab] = useState<FloatingSlabState | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
   const highlightContextValue = useMemo(
-    () => ({ highlightRect, setHighlightRect, containerRef }),
-    [highlightRect]
+    () => ({ slab, setSlab, containerRef }),
+    [slab]
   );
 
   useEffect(() => {
@@ -158,10 +149,10 @@ export function useToothPopoverContent(options: UseToothPopoverContentOptions) {
     handleRemoveTreatment,
     hasAddedTreatments,
     isLocked,
-    highlightRect,
+    slab,
     highlightContextValue,
     containerRef,
-    clearHighlight: () => setHighlightRect(null)
+    clearHighlight: () => setSlab(null)
   };
 }
 

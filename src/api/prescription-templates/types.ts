@@ -33,7 +33,14 @@ export interface PrescriptionTemplateListFilters {
   filter?: string;
   page?: number;
   limit?: number;
-  sortBy?: 'createdAt' | 'name';
+  sortBy?:
+    | 'createdAt'
+    | 'duration'
+    | 'dosage'
+    | 'frequency'
+    | 'name'
+    | 'route'
+    | 'updatedAt';
   sortOrder?: 'asc' | 'desc';
 }
 

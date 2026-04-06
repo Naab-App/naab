@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FilterFieldDefinition } from '@/@types/common/advanced-filters';
 import { api } from '@/api';
 import type {
@@ -11,6 +11,7 @@ import type { ColumnDef, SortingState } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
+import { DASHBOARD_ALL_PATIENTS_SKIP_LOADING_KEY } from '@/constants/pages/_app/dashboard';
 import { type DataTableHook, useDataTable } from '@/hooks/common/data-table';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useServerSort } from '@/hooks/common/sorting';
@@ -23,6 +24,7 @@ import { useServerAdvancedFilters } from '@/hooks/common/use-server-advanced-fil
 const DASHBOARD_PATIENTS_SORT_MAPPING: ColumnSortMapping<PatientSortBy> = {
   name: 'fullName',
   phone: 'phone',
+  gender: 'gender',
   status: 'status'
 };
 
@@ -72,8 +74,24 @@ export interface AllPatientsTableHook {
   resetKey: number;
   isLoading: boolean;
   isPlaceholderData: boolean;
+  showLoadingState: boolean;
   handleRowClick: (patientId: string) => void;
   advancedFilters: UseAdvancedFiltersReturn;
+}
+
+function shouldSkipAllPatientsLoadingState(): boolean {
+  if (typeof window === 'undefined') {
+    return false;
+  }
+
+  return (
+    window.sessionStorage.getItem(DASHBOARD_ALL_PATIENTS_SKIP_LOADING_KEY) ===
+    '1'
+  );
+}
+
+function getPatientsQueryStateKey(params: GetPatientsQueryParams): string {
+  return JSON.stringify(params);
 }
 
 export function useAllPatientsTable(): AllPatientsTableHook {
@@ -81,6 +99,13 @@ export function useAllPatientsTable(): AllPatientsTableHook {
   const router = useRouter();
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<FilterStatus>('all');
+  const [skipLoadingState, setSkipLoadingState] = useState(
+    shouldSkipAllPatientsLoadingState
+  );
+  const [settledPatients, setSettledPatients] = useState<PatientRow[]>([]);
+  const [settledQueryStateKey, setSettledQueryStateKey] = useState<
+    string | null
+  >(null);
   const serverSort = useServerSort(DASHBOARD_PATIENTS_SORT_MAPPING);
   const [resetKey, setResetKey] = useState(0);
 
@@ -144,12 +169,16 @@ export function useAllPatientsTable(): AllPatientsTableHook {
     serverFilters.serializedFilter,
     serverSort.sortParams
   ]);
+  const queryStateKey = useMemo(
+    () => getPatientsQueryStateKey(patientsQueryParams),
+    [patientsQueryParams]
+  );
 
   const patientsQuery = api.patients.hooks.useGetPatients(patientsQueryParams, {
     placeholderData: (previousData) => previousData
   });
 
-  const allPatients = useMemo<PatientRow[]>(() => {
+  const queryPatients = useMemo<PatientRow[]>(() => {
     if (!patientsQuery.data?.data) return [];
 
     return patientsQuery.data.data.map((patient) => {
@@ -165,6 +194,53 @@ export function useAllPatientsTable(): AllPatientsTableHook {
       };
     });
   }, [patientsQuery.data]);
+
+  useEffect(() => {
+    if (patientsQuery.isFetching) {
+      return;
+    }
+
+    setSettledPatients(queryPatients);
+    setSettledQueryStateKey(queryStateKey);
+  }, [patientsQuery.isFetching, queryPatients, queryStateKey]);
+
+  const isQueryStateTransitioning =
+    settledQueryStateKey !== null &&
+    settledQueryStateKey !== queryStateKey &&
+    patientsQuery.isFetching;
+
+  useEffect(() => {
+    if (!skipLoadingState) {
+      return;
+    }
+
+    if (
+      patientsQuery.isLoading ||
+      patientsQuery.isPlaceholderData ||
+      isQueryStateTransitioning
+    ) {
+      return;
+    }
+
+    window.sessionStorage.removeItem(DASHBOARD_ALL_PATIENTS_SKIP_LOADING_KEY);
+    setSkipLoadingState(false);
+  }, [
+    patientsQuery.isLoading,
+    patientsQuery.isPlaceholderData,
+    isQueryStateTransitioning,
+    skipLoadingState
+  ]);
+
+  const showLoadingState =
+    !skipLoadingState &&
+    (patientsQuery.isLoading ||
+      patientsQuery.isPlaceholderData ||
+      isQueryStateTransitioning);
+
+  const allPatients = useMemo(
+    () => (isQueryStateTransitioning ? settledPatients : queryPatients),
+    [isQueryStateTransitioning, queryPatients, settledPatients]
+  );
 
   const statusMeta = useMemo(() => {
     return (Object.keys(PATIENT_STATUS_META) as PatientStatus[]).reduce(
@@ -311,6 +387,7 @@ export function useAllPatientsTable(): AllPatientsTableHook {
     resetKey,
     isLoading: patientsQuery.isLoading,
     isPlaceholderData: patientsQuery.isPlaceholderData,
+    showLoadingState,
     handleRowClick,
     advancedFilters: serverFilters.advancedFilters
   };

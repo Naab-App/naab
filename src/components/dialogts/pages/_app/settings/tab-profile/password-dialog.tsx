@@ -88,7 +88,7 @@ export function PasswordDialog(props: PasswordDialogProps) {
               )}
             </div>
           </div>
-          <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
+          <DialogFooter>
             <Button
               type="button"
               variant="outline"
@@ -121,14 +121,14 @@ export function PasswordDialog(props: PasswordDialogProps) {
         className="flex flex-col gap-y-6"
       >
         <div className="grid gap-5 px-6">
-          <p className="text-sm text-text-secondary">
-            {t('settings.password.passwordStepDescription')}
-          </p>
           <FormField
             control={passwordDialog.passwordForm.control}
             name="password"
             render={({ field }) => (
               <FormItem>
+                <FormLabel required>
+                  {t('settings.password.passwordLabel')}
+                </FormLabel>
                 <FormControl>
                   <PasswordInput
                     {...field}
@@ -167,7 +167,7 @@ export function PasswordDialog(props: PasswordDialogProps) {
             )}
           />
         </div>
-        <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
+        <DialogFooter>
           <Button
             type="button"
             variant="outline"

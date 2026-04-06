@@ -1,12 +1,17 @@
+import type { CSSProperties } from 'react';
 import { useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type {
+  ClientRect,
   DragCancelEvent,
   DragEndEvent,
   DragMoveEvent,
-  DragStartEvent
+  DragStartEvent,
+  Modifier
 } from '@dnd-kit/core';
 import {
   DndContext,
+  DragOverlay,
   KeyboardSensor,
   PointerSensor,
   TouchSensor,
@@ -14,8 +19,8 @@ import {
   useSensor,
   useSensors
 } from '@dnd-kit/core';
+import type { Transform } from '@dnd-kit/utilities';
 import {
-  restrictToFirstScrollableAncestor,
   restrictToVerticalAxis
 } from '@dnd-kit/modifiers';
 import {
@@ -27,12 +32,35 @@ import { MagnifyingGlassIcon, XIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { ColumnGroupHeader } from './column-group-header';
 import { ColumnSettingsItem } from './column-settings-item';
+import { ColumnSettingsItemOverlay } from './column-settings-item-overlay';
 import { ColumnSettingsLoadingState } from './column-settings-loading-state';
 import { useInDrawer } from '@/components/ui/drawer';
 import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import type { UseColumnSettingsReturn } from '@/hooks/common/use-column-settings';
+
+function clampTransformToBoundingRect(
+  transform: Transform,
+  rect: ClientRect,
+  boundary: ClientRect
+): Transform {
+  const next = { ...transform };
+
+  if (rect.top + transform.y <= boundary.top) {
+    next.y = boundary.top - rect.top;
+  } else if (rect.bottom + transform.y >= boundary.top + boundary.height) {
+    next.y = boundary.top + boundary.height - rect.bottom;
+  }
+
+  if (rect.left + transform.x <= boundary.left) {
+    next.x = boundary.left - rect.left;
+  } else if (rect.right + transform.x >= boundary.left + boundary.width) {
+    next.x = boundary.left + boundary.width - rect.right;
+  }
+
+  return next;
+}
 
 interface ColumnSettingsContentProps {
   columnSettings: UseColumnSettingsReturn;
@@ -41,8 +69,35 @@ interface ColumnSettingsContentProps {
 export function ColumnSettingsContent(props: ColumnSettingsContentProps) {
   const { t } = useTranslation();
   const inDrawer = useInDrawer();
+  const [activeColumnId, setActiveColumnId] = useState<string | null>(null);
+  const [activeOverlayStyle, setActiveOverlayStyle] = useState<
+    CSSProperties | undefined
+  >(undefined);
   const [searchValue, setSearchValue] = useState('');
   const scrollViewportRef = useRef<HTMLElement | null>(null);
+  const visibleReorderZoneRef = useRef<HTMLDivElement>(null);
+
+  const columnSettingsDragModifiers = useMemo<Modifier[]>(() => {
+    const restrictToVisibleReorderZone: Modifier = ({
+      transform,
+      activeNodeRect,
+      draggingNodeRect
+    }) => {
+      const reorderZone = visibleReorderZoneRef.current;
+      const rect = activeNodeRect ?? draggingNodeRect;
+      if (!rect || !reorderZone) {
+        return transform;
+      }
+
+      return clampTransformToBoundingRect(
+        transform,
+        rect,
+        reorderZone.getBoundingClientRect()
+      );
+    };
+
+    return [restrictToVerticalAxis, restrictToVisibleReorderZone];
+  }, []);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -89,8 +144,37 @@ export function ColumnSettingsContent(props: ColumnSettingsContentProps) {
 
   const isReorderDisabled =
     props.columnSettings.isLoading || normalizedSearch.length > 0;
+  const activeColumn = useMemo(() => {
+    if (!activeColumnId) {
+      return null;
+    }
 
-  const handleDragStart = (_event: DragStartEvent) => {
+    return (
+      props.columnSettings.columns.find((column) => column.id === activeColumnId) ??
+      null
+    );
+  }, [activeColumnId, props.columnSettings.columns]);
+
+  const handleDragStart = (event: DragStartEvent) => {
+    const activeId = String(event.active.id);
+    setActiveColumnId(activeId);
+
+    const activeElement = document.querySelector<HTMLElement>(
+      `[data-column-settings-item-id="${activeId}"]`
+    );
+
+    if (activeElement) {
+      const computedStyle = window.getComputedStyle(activeElement);
+      const width = activeElement.getBoundingClientRect().width;
+
+      setActiveOverlayStyle({
+        width,
+        minWidth: computedStyle.minWidth
+      });
+    } else {
+      setActiveOverlayStyle(undefined);
+    }
+
     const scrollAreaElement = document.querySelector<HTMLElement>(
       '[data-column-settings-scroll-area]'
     );
@@ -143,6 +227,8 @@ export function ColumnSettingsContent(props: ColumnSettingsContentProps) {
 
   const handleDragEnd = (event: DragEndEvent) => {
     scrollViewportRef.current = null;
+    setActiveColumnId(null);
+    setActiveOverlayStyle(undefined);
 
     if (isReorderDisabled) {
       return;
@@ -156,13 +242,15 @@ export function ColumnSettingsContent(props: ColumnSettingsContentProps) {
 
   const handleDragCancel = (_event: DragCancelEvent) => {
     scrollViewportRef.current = null;
+    setActiveColumnId(null);
+    setActiveOverlayStyle(undefined);
   };
 
   const visibleColumnIds = visibleColumns.map((column) => column.id);
   const hiddenColumnIds = hiddenColumns.map((column) => column.id);
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full min-h-0 flex-col">
       {inDrawer ? (
         <Input
           value={searchValue}
@@ -220,11 +308,11 @@ export function ColumnSettingsContent(props: ColumnSettingsContentProps) {
       <DndContext
         sensors={sensors}
         collisionDetection={closestCenter}
+        modifiers={columnSettingsDragModifiers}
         onDragStart={handleDragStart}
         onDragMove={handleDragMove}
         onDragEnd={handleDragEnd}
         onDragCancel={handleDragCancel}
-        modifiers={[restrictToVerticalAxis, restrictToFirstScrollableAncestor]}
         autoScroll={false}
       >
         <ScrollArea
@@ -254,30 +342,32 @@ export function ColumnSettingsContent(props: ColumnSettingsContentProps) {
                         props.columnSettings.minVisibleColumns
                       }
                     />
-                    <SortableContext
-                      items={visibleColumnIds}
-                      strategy={verticalListSortingStrategy}
-                    >
-                      {visibleColumns.map((column) => (
-                        <ColumnSettingsItem
-                          key={column.id}
-                          inDrawer={inDrawer}
-                          columnSettingsItem={{
-                            column,
-                            toggleDisabled:
-                              column.visible &&
-                              props.columnSettings.visibleCount <=
-                                props.columnSettings.minVisibleColumns,
-                            sortableDisabled: isReorderDisabled,
-                            onToggleVisibility: () =>
-                              props.columnSettings.setColumnVisibility(
-                                column.id,
-                                !column.visible
-                              )
-                          }}
-                        />
-                      ))}
-                    </SortableContext>
+                    <div ref={visibleReorderZoneRef}>
+                      <SortableContext
+                        items={visibleColumnIds}
+                        strategy={verticalListSortingStrategy}
+                      >
+                        {visibleColumns.map((column) => (
+                          <ColumnSettingsItem
+                            key={column.id}
+                            inDrawer={inDrawer}
+                            columnSettingsItem={{
+                              column,
+                              toggleDisabled:
+                                column.visible &&
+                                props.columnSettings.visibleCount <=
+                                  props.columnSettings.minVisibleColumns,
+                              sortableDisabled: isReorderDisabled,
+                              onToggleVisibility: () =>
+                                props.columnSettings.setColumnVisibility(
+                                  column.id,
+                                  !column.visible
+                                )
+                            }}
+                          />
+                        ))}
+                      </SortableContext>
+                    </div>
                   </div>
                 )}
                 {hiddenColumns.length > 0 && (
@@ -316,6 +406,26 @@ export function ColumnSettingsContent(props: ColumnSettingsContentProps) {
             )}
           </div>
         </ScrollArea>
+        {typeof document !== 'undefined'
+          ? createPortal(
+              <DragOverlay
+                dropAnimation={null}
+                modifiers={columnSettingsDragModifiers}
+                className="outline-none ring-0"
+                style={{ pointerEvents: 'auto' }}
+              >
+                {activeColumn ? (
+                  <ColumnSettingsItemOverlay
+                    header={activeColumn.header}
+                    visible={activeColumn.visible}
+                    inDrawer={inDrawer}
+                    style={activeOverlayStyle}
+                  />
+                ) : null}
+              </DragOverlay>,
+              document.body
+            )
+          : null}
       </DndContext>
     </div>
   );

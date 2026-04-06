@@ -31,13 +31,14 @@ export function TodayVisitsSection() {
       <Card gap="dashboard" className="max-h-97 flex-1 w-full">
         <CardHeader className="flex flex-col gap-y-0">
           <CardTitle>{t('dashboard.todayVisits.title')}</CardTitle>
-          <CardDescription>
+          <CardDescription className="hidden md:block">
             {t('dashboard.todayVisits.subtitle')}
           </CardDescription>
         </CardHeader>
         <ScrollableListContainer
           className="flex flex-col gap-y-2 p-0"
           containerProps={{ 'data-slot': 'card-content' }}
+          topHint={false}
         >
           <AnimatePresence mode="wait" initial={false}>
             {todayVisits.isLoading ? (

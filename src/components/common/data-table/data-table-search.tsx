@@ -6,6 +6,7 @@ import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
 import type { DataTableHook } from '@/hooks/common/data-table';
+import { useMouseImmediatePress } from '@/hooks/common/use-mouse-immediate-press';
 
 interface DataTableSearchProps<TData> {
   dataTable: DataTableHook<TData>;
@@ -48,6 +49,9 @@ export function DataTableSearch<TData>(props: DataTableSearchProps<TData>) {
     }
   };
 
+  const mouseImmediatePress = useMouseImmediatePress();
+  const clearPress = mouseImmediatePress.bindPress((_event) => handleClear());
+
   return (
     <div ref={wrapperRef} className="w-44 md:w-70">
       <Input
@@ -72,7 +76,10 @@ export function DataTableSearch<TData>(props: DataTableSearchProps<TData>) {
                 weight: 'bold'
               }}
               tooltip={t('common.tooltips.clear')}
-              onClick={handleClear}
+              onPointerDown={clearPress.onPointerDown}
+              onPointerUp={clearPress.onPointerUp}
+              onPointerCancel={clearPress.onPointerCancel}
+              onClick={clearPress.onClick}
             />
           ) : undefined
         }

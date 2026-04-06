@@ -2,6 +2,10 @@ import { PlusIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import {
+  swatchButtonMotionClassName,
+  swatchSelectionRingTransitionClassName
+} from '@/components/pages/_app/settings/tab-appearance/color-picker-section/swatch-frame';
+import {
   Tooltip,
   TooltipContent,
   TooltipTrigger
@@ -37,10 +41,14 @@ export function AddColorButton(props: AddColorButtonProps) {
           roundness="full"
           onClick={colorPickerSection.handleAddNewClick}
           className={cn(
-            'size-8 p-0 border-2 border-dashed transition-all duration-200',
+            swatchButtonMotionClassName,
+            'border-2 border-dashed',
             colorPickerSection.isCustomColorLimitReached
               ? 'border-border-default text-text-tertiary opacity-60 cursor-not-allowed'
-              : 'border-border-default hover:border-text-secondary hover:scale-110'
+              : cn(
+                  'border-border-default hover:border-text-secondary',
+                  swatchSelectionRingTransitionClassName
+                )
           )}
         >
           <PlusIcon className="size-4 text-text-tertiary" weight="bold" />

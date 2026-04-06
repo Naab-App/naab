@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ChartPolarIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
@@ -13,6 +13,7 @@ import {
   EmptyMedia,
   EmptyTitle
 } from '@/components/ui/empty';
+import { useMouseImmediatePress } from '@/hooks/common/use-mouse-immediate-press';
 import { usePopularTreatmentsSection } from '@/hooks/pages/_app/dashboard/popular-treatments-section';
 import { cn } from '@/utils/common/cn';
 
@@ -22,6 +23,11 @@ export function PopularTreatmentsSection() {
   const { t } = useTranslation();
   const popularTreatmentsSection = usePopularTreatmentsSection();
   const [isExpanded, setIsExpanded] = useState(false);
+  const { bindPress } = useMouseImmediatePress();
+  const expandTogglePress = useMemo(
+    () => bindPress(() => setIsExpanded((prev) => !prev)),
+    [bindPress]
+  );
 
   const hasExpandableItems =
     popularTreatmentsSection.treatments.length > VISIBLE_ITEM_COUNT_COLLAPSED;
@@ -33,7 +39,7 @@ export function PopularTreatmentsSection() {
   return (
     <Card
       className={cn('w-full', isClickable && 'cursor-pointer')}
-      onClick={isClickable ? () => setIsExpanded((prev) => !prev) : undefined}
+      {...(isClickable ? expandTogglePress : {})}
     >
       <CardHeader className="flex flex-row items-center justify-between p-0 md:p-0">
         <CardTitle className="flex flex-col gap-y-0">

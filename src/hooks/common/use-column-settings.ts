@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { i18n } from '@/integrations/i18n/config';
 import { useDebouncer } from '@tanstack/react-pacer';
-import type { ColumnDef } from '@tanstack/react-table';
+import type { ColumnDef, VisibilityState } from '@tanstack/react-table';
 import { toast } from 'sonner';
 
 const DEBOUNCE_DELAY = 600;
@@ -35,6 +35,8 @@ interface UseColumnSettingsOptions<TData> {
 
 export interface UseColumnSettingsReturn {
   columns: ColumnInfo[];
+  columnOrder: string[];
+  columnVisibility: VisibilityState;
   visibleCount: number;
   totalCount: number;
   minVisibleColumns: number;
@@ -446,6 +448,17 @@ export function useColumnSettings<TData>(
     () => localColumns.filter((col) => col.visible).length,
     [localColumns]
   );
+  const columnOrder = useMemo(
+    () => localColumns.map((column) => column.id),
+    [localColumns]
+  );
+  const columnVisibility = useMemo<VisibilityState>(
+    () =>
+      Object.fromEntries(
+        localColumns.map((column) => [column.id, column.visible])
+      ),
+    [localColumns]
+  );
   const totalCount = localColumns.length;
   const isDefaultLayout = useMemo(
     () => areColumnLayoutsEqual(localColumns, defaultColumns),
@@ -454,6 +467,8 @@ export function useColumnSettings<TData>(
 
   return {
     columns: localColumns,
+    columnOrder,
+    columnVisibility,
     visibleCount,
     totalCount,
     minVisibleColumns: minVisible,

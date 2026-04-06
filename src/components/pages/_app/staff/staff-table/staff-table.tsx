@@ -37,6 +37,7 @@ export function StaffTable(props: StaffTableProps) {
         onSearchChange={props.onSearchChange}
         onRowClick={props.staff.onRowClick}
         columnSortMapping={props.serverSort.columnSortMapping}
+        clientSortedColumnIds={['status']}
         onSortingChange={props.serverSort.onSortingChange}
         serverSideTabs
       />

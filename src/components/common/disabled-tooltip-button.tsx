@@ -37,6 +37,8 @@ export function DisabledTooltipButton(props: DisabledTooltipButtonProps) {
               disabled: true
             }),
             'cursor-not-allowed pointer-events-auto',
+            props.variant === 'success' &&
+              'border-transparent hover:border-transparent active:border-transparent',
             props.className
           )}
         >

@@ -15,6 +15,13 @@ import {
 
 const VIEWPORT_SELECTOR = '[data-slot="scroll-area-viewport"]';
 
+interface ScrollAreaViewportState {
+  scrollTop: number;
+  viewportHeight: number;
+  scrollLeft: number;
+  viewportWidth: number;
+}
+
 function getScrollViewport(
   scrollAreaRef: RefObject<HTMLDivElement | null>
 ): HTMLElement | null {
@@ -45,6 +52,7 @@ interface UseColumnOverflowOptions {
   earliestEventHour: number;
   headerOffset?: number;
   pixelsPerHour?: number;
+  scrollState?: Pick<ScrollAreaViewportState, 'scrollTop' | 'viewportHeight'>;
 }
 
 interface ColumnOverflowState {
@@ -69,7 +77,8 @@ export function useColumnOverflow(
     eventsByColumnId,
     earliestEventHour,
     headerOffset = 0,
-    pixelsPerHour = DEFAULT_PIXELS_PER_HOUR
+    pixelsPerHour = DEFAULT_PIXELS_PER_HOUR,
+    scrollState: externalScrollState
   } = options;
 
   const [scrollState, setScrollState] = useState({
@@ -101,6 +110,10 @@ export function useColumnOverflow(
   }, [getViewport]);
 
   useEffect(() => {
+    if (externalScrollState) {
+      return;
+    }
+
     const viewport = getViewport();
     if (!viewport) return;
 
@@ -163,7 +176,7 @@ export function useColumnOverflow(
       if (scrollTimeoutId !== null) clearTimeout(scrollTimeoutId);
       if (resizeTimeoutId !== null) clearTimeout(resizeTimeoutId);
     };
-  }, [getViewport, updateScrollState]);
+  }, [externalScrollState, getViewport, updateScrollState]);
 
   const pixelBoundsByColumn = useMemo(() => {
     const result = new Map<
@@ -183,7 +196,8 @@ export function useColumnOverflow(
   }, [eventsByColumnId, earliestEventHour, pixelsPerHour]);
 
   return useMemo(() => {
-    const { scrollTop, viewportHeight } = scrollState;
+    const activeScrollState = externalScrollState ?? scrollState;
+    const { scrollTop, viewportHeight } = activeScrollState;
     if (viewportHeight === 0 || pixelBoundsByColumn.size === 0) {
       return EMPTY_STATE;
     }
@@ -222,7 +236,7 @@ export function useColumnOverflow(
       hasAnyAbove: above.size > 0,
       hasAnyBelow: below.size > 0
     };
-  }, [pixelBoundsByColumn, scrollState, headerOffset]);
+  }, [pixelBoundsByColumn, scrollState, externalScrollState, headerOffset]);
 }
 
 function hasEventsInPhysicalRange(
@@ -251,6 +265,7 @@ interface UseHorizontalColumnOverflowOptions {
   columnWidth: number;
   stickyColumnWidth: number;
   isRtl: boolean;
+  scrollState?: Pick<ScrollAreaViewportState, 'scrollLeft' | 'viewportWidth'>;
 }
 
 interface HorizontalOverflowState {
@@ -272,7 +287,8 @@ export function useHorizontalColumnOverflow(
     eventsByColumnId,
     columnWidth,
     stickyColumnWidth,
-    isRtl
+    isRtl,
+    scrollState: externalScrollState
   } = options;
 
   const [scrollState, setScrollState] = useState({
@@ -312,6 +328,10 @@ export function useHorizontalColumnOverflow(
   }, [getViewport]);
 
   useEffect(() => {
+    if (externalScrollState) {
+      return;
+    }
+
     const viewport = getViewport();
     if (!viewport) return;
 
@@ -373,10 +393,18 @@ export function useHorizontalColumnOverflow(
       if (scrollTimeoutId !== null) clearTimeout(scrollTimeoutId);
       if (resizeTimeoutId !== null) clearTimeout(resizeTimeoutId);
     };
-  }, [getViewport, updateHorizontalScroll]);
+  }, [externalScrollState, getViewport, updateHorizontalScroll]);
 
   return useMemo(() => {
-    const { normalizedScrollLeft, viewportWidth, maxScrollLeft } = scrollState;
+    const viewport = getViewport();
+    const normalizedScrollLeft =
+      externalScrollState?.scrollLeft ?? scrollState.normalizedScrollLeft;
+    const viewportWidth =
+      externalScrollState?.viewportWidth ?? scrollState.viewportWidth;
+    const maxScrollLeft =
+      viewport !== null
+        ? Math.max(0, viewport.scrollWidth - viewport.clientWidth)
+        : scrollState.maxScrollLeft;
     if (
       viewportWidth === 0 ||
       maxScrollLeft <= 0 ||
@@ -436,7 +464,9 @@ export function useHorizontalColumnOverflow(
       hasAnyRight: hasEventsRight
     };
   }, [
+    getViewport,
     scrollState,
+    externalScrollState,
     doctors,
     eventsByColumnId,
     columnWidth,

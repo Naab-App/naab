@@ -30,7 +30,7 @@ import {
   UserIcon,
   WarningCircleIcon
 } from '@phosphor-icons/react';
-import { useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
@@ -41,15 +41,17 @@ import { Badge } from '@/components/ui/badge';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useServerSort } from '@/hooks/common/sorting';
+import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { usePermissions } from '@/hooks/common/use-permissions';
 import { useServerAdvancedFilters } from '@/hooks/common/use-server-advanced-filters';
 import { useInvoiceFilterFields } from '@/hooks/pages/_app/sales/filter-fields';
-import { formatCurrency, parseNumeric } from '@/utils/common/currency';
+import { formatCurrency } from '@/utils/common/currency';
 import { formatDate } from '@/utils/common/date-format';
 
 const INVOICES_SORT_MAPPING: ColumnSortMapping<InvoiceSortBy> = {
   invoiceNumber: 'invoiceNumber',
   patient: 'patientName',
+  dentist: 'dentistName',
   address: 'address',
   createdAt: 'createdAt',
   totalAmount: 'totalAmount',
@@ -83,6 +85,7 @@ export interface PaymentRecord {
   paymentDate: string;
   paymentMethod: PaymentMethodType;
   receiptNumber: string;
+  isReadOnly?: boolean;
 }
 
 function getPatientFullName(patient: InvoiceListItem['patient']): string {
@@ -151,6 +154,10 @@ function isNewInvoice(createdAt: string): boolean {
   return diffInHours < 24;
 }
 
+function invoiceHasOrderItemsForPreview(invoice: InvoiceListItem): boolean {
+  return (invoice.treatments?.length ?? 0) > 0;
+}
+
 const DEFAULT_TAB_FILTER: InvoiceTabFilter = 'all';
 
 export type SalesTableHook = ReturnType<typeof useSalesTable>;
@@ -177,7 +184,8 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
   const [search, setSearch] = useState('');
   const { hasPermission, hasAnyPermission } = usePermissions();
-  const canCancelInvoice = hasPermission(PERMISSIONS.INVOICES_CANCEL);
+  const { isMobile } = useBreakpoint();
+  const canDeleteInvoice = hasPermission(PERMISSIONS.INVOICES_DELETE);
   const canReadPatient = hasPermission(PERMISSIONS.PATIENTS_READ);
   const canReadVisit = hasAnyPermission([
     PERMISSIONS.MY_VISITS_READ,
@@ -226,7 +234,8 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
 
   const shouldFetch = options?.patientId ? Boolean(options.patientId) : true;
   const invoicesQuery = api.invoices.hooks.useGetInvoices(queryParams, {
-    enabled: shouldFetch
+    enabled: shouldFetch,
+    placeholderData: keepPreviousData
   });
 
   const toggleRowExpansion = useCallback((rowId: string) => {
@@ -336,11 +345,11 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
     },
     {
       id: 'dentist',
+      accessorFn: (row) => getInvoiceDentistName(row),
       header: t('common.dentist'),
-      enableSorting: false,
       cell: (info) => (
         <TruncateText className="text-text-secondary block max-w-40">
-          {getInvoiceDentistName(info.row.original)}
+          {info.getValue<string>()}
         </TruncateText>
       )
     },
@@ -461,15 +470,13 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
     () => ({
       mode: 'inline',
       inlineStyle: 'icon',
-      enableRowContextMenu: true,
+      enableRowContextMenu: !isMobile,
       actionsColumnWidth: 132,
       getActions: (invoice) => {
         const canDelete =
           Boolean(onDeleteInvoice) &&
           invoice.status !== 'cancelled' &&
-          invoice.status !== 'paid' &&
-          parseNumeric(invoice.paidAmount) === 0 &&
-          canCancelInvoice;
+          canDeleteInvoice;
         const canOpenPatientDetails =
           canReadPatient && Boolean(invoice.patientId);
         const canOpenVisit =
@@ -480,6 +487,7 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
         const expanded = expandedRows.has(invoice.id);
         const hasSubTableItems = (invoice.payments?.length ?? 0) > 0;
         const showExpandedIcon = expanded && hasSubTableItems;
+        const canPreviewInvoice = invoiceHasOrderItemsForPreview(invoice);
 
         return [
           ...(canOpenVisit
@@ -497,9 +505,17 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
             key: 'preview',
             label: t('sales.table.actions.preview'),
             icon: EyeIcon,
-            inlineButtonClassName:
-              'text-text-secondary hover:text-secondary-foreground hover:bg-secondary/50',
+            inlineButtonClassName: canPreviewInvoice
+              ? 'text-text-secondary hover:text-secondary-foreground hover:bg-secondary/50'
+              : 'text-text-tertiary/50',
+            disabled: !canPreviewInvoice,
+            disabledReason: canPreviewInvoice
+              ? undefined
+              : t('sales.table.actions.previewDisabledNoItems'),
             onClick: () => {
+              if (!canPreviewInvoice) {
+                return;
+              }
               void handlePreview(invoice);
             }
           },
@@ -550,7 +566,7 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
       }
     }),
     [
-      canCancelInvoice,
+      canDeleteInvoice,
       canExpand,
       canReadPatient,
       canReadVisit,
@@ -558,6 +574,7 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
       handlePreview,
       handleNavigateToPatient,
       handleNavigateToVisit,
+      isMobile,
       onDeleteInvoice,
       t,
       toggleRowExpansion

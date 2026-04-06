@@ -5,6 +5,7 @@ import { cn } from '@/utils/common/cn';
 interface DurationInputProps {
   dateTimePicker: UseDateTimePickerReturn;
   onPrev?: () => void;
+  onApply?: () => void;
   hasError?: boolean;
   className?: string;
   direction?: 'ltr' | 'rtl';
@@ -61,7 +62,21 @@ export const DurationInput = React.forwardRef<
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
       e.preventDefault();
-      processInput(false);
+      const trimmed = editValue.trim();
+      if (!trimmed) {
+        setIsEditing(false);
+
+        return;
+      }
+      const result = props.dateTimePicker.handleDurationInput(trimmed);
+      if (!result.ok) return;
+      if (result.changed) return;
+      if (trimmed === displayValue) {
+        props.onApply?.();
+
+        return;
+      }
+      setIsEditing(false);
     } else if (e.key === 'Tab') {
       if (e.shiftKey) {
         e.preventDefault();
@@ -78,7 +93,7 @@ export const DurationInput = React.forwardRef<
   const processInput = (shouldClose = true) => {
     const trimmed = editValue.trim();
     if (trimmed) {
-      props.dateTimePicker.handleDurationInput(trimmed);
+      void props.dateTimePicker.handleDurationInput(trimmed);
     }
     if (shouldClose) {
       setIsEditing(false);

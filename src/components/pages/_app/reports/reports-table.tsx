@@ -1,8 +1,5 @@
 import { DataTablePage } from '@/components/common/data-table/data-table-page';
-import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import type { ReportsTableHook } from '@/hooks/pages/_app/reports/reports-table';
-
-const EMPTY_SORT_MAPPING: ColumnSortMapping = {};
 
 interface ReportsTableProps {
   reportsTable: ReportsTableHook;
@@ -34,7 +31,6 @@ export function ReportsTable(props: ReportsTableProps) {
       onHighlightHandled={props.onHighlightHandled}
       searchResetToken={props.highlightedRowId}
       getRowId={(row) => row.id}
-      columnSortMapping={EMPTY_SORT_MAPPING}
       serverSideTabs
     />
   );

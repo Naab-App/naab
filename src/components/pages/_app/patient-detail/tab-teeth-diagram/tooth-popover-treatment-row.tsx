@@ -1,8 +1,13 @@
 import { useState } from 'react';
 import { XCircleIcon } from '@phosphor-icons/react';
 import { motion } from 'motion/react';
-import { useToothPopoverItemHighlight } from '@/hooks/pages/_app/patient-detail/tooth-popover-content';
+import { isSlabOverItem } from '@/components/ui/floating-list-slab';
+import {
+  useToothPopoverHighlight,
+  useToothPopoverItemHighlight
+} from '@/hooks/pages/_app/patient-detail/tooth-popover-content';
 import type { AddedTreatmentItem } from '@/hooks/pages/_app/patient-detail/tooth-popover-content';
+import { cn } from '@/utils/common/cn';
 import { formatCurrency } from '@/utils/common/currency';
 
 interface ToothPopoverTreatmentRowProps {
@@ -13,7 +18,15 @@ interface ToothPopoverTreatmentRowProps {
 
 export function ToothPopoverTreatmentRow(props: ToothPopoverTreatmentRowProps) {
   const [isHovered, setIsHovered] = useState(false);
-  const toothPopoverItemHighlight = useToothPopoverItemHighlight();
+  const toothPopoverHighlight = useToothPopoverHighlight();
+  const toothPopoverItemHighlight = useToothPopoverItemHighlight(
+    props.treatment.toothTreatmentId
+  );
+  const isUnderSlab = isSlabOverItem(
+    toothPopoverHighlight?.slab,
+    props.treatment.toothTreatmentId
+  );
+  const showErrorStyle = isHovered || isUnderSlab;
 
   if (props.isLocked) {
     return (
@@ -44,29 +57,37 @@ export function ToothPopoverTreatmentRow(props: ToothPopoverTreatmentRowProps) {
       onClick={() => props.onRemove(props.treatment)}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={() => setIsHovered(false)}
-      className="relative z-10 flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-start"
+      className={cn(
+        'relative z-10 flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-start transition-colors duration-200',
+        showErrorStyle ? 'text-error' : 'text-text-primary'
+      )}
     >
       <span className="relative flex size-5 shrink-0 items-center justify-center">
         <motion.span
           initial={false}
-          animate={{ opacity: isHovered ? 0 : 1 }}
+          animate={{ opacity: showErrorStyle ? 0 : 1 }}
           transition={{ duration: 0.15 }}
           className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 size-4 rounded-full ring-1 ring-black/5"
           style={{ backgroundColor: props.treatment.color }}
         />
         <motion.span
           initial={false}
-          animate={{ opacity: isHovered ? 1 : 0 }}
+          animate={{ opacity: showErrorStyle ? 1 : 0 }}
           transition={{ duration: 0.15 }}
           className="absolute inset-0 flex items-center justify-center"
         >
           <XCircleIcon className="size-5 text-error" weight="fill" />
         </motion.span>
       </span>
-      <span className="flex-1 truncate text-sm font-medium text-text-primary">
+      <span className="flex-1 truncate text-sm font-medium text-inherit">
         {props.treatment.name}
       </span>
-      <span className="shrink-0 text-xs tabular-nums text-text-tertiary">
+      <span
+        className={cn(
+          'shrink-0 text-xs tabular-nums transition-colors duration-200',
+          showErrorStyle ? 'text-error/80' : 'text-text-tertiary'
+        )}
+      >
         {formatCurrency(props.treatment.price)}
       </span>
     </button>

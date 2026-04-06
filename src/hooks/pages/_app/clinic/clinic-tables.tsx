@@ -101,7 +101,7 @@ function getExpenseCategoryLabelKey(expense: Expense): string {
 }
 
 function formatNegativeCurrency(value: number): string {
-  return `-${formatCurrency(value)}`;
+  return formatCurrency(Math.abs(value));
 }
 
 export function useClinicTables() {
@@ -403,7 +403,9 @@ export function useClinicTables() {
     onTransactionSearchChange: setTransactionSearch,
     expenseAdvancedFilters: expenseServerFilters.advancedFilters,
     onExpenseSearchChange: setExpenseSearch,
-    isLoading: summaryQuery.isLoading || expensesQuery.isLoading,
-    isFetching: summaryQuery.isFetching || expensesQuery.isFetching
+    summaryIsLoading: summaryQuery.isLoading,
+    summaryIsFetching: summaryQuery.isFetching,
+    expensesIsLoading: expensesQuery.isLoading,
+    expensesIsFetching: expensesQuery.isFetching
   };
 }

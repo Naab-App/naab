@@ -27,6 +27,7 @@ function formatBranchLocation(
   const parts = [city, state, postalCode, country].filter(Boolean);
   if (parts.length > 0) return parts.join(', ');
   if (code && code.toUpperCase() !== 'MAIN') return code;
+
   return noAddressLabel;
 }
 
@@ -38,6 +39,8 @@ interface BranchPickerPopoverProps {
   onOpenChange: (open: boolean) => void;
   onSelect: (branchId: string) => void;
   t: TFunction;
+  /** Merged onto the trigger (e.g. visit card chip shell). */
+  triggerClassName?: string;
 }
 
 export function BranchPickerPopover(props: BranchPickerPopoverProps) {
@@ -46,35 +49,25 @@ export function BranchPickerPopover(props: BranchPickerPopoverProps) {
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="flex h-11 w-full min-w-0 items-center justify-start gap-2 overflow-hidden rounded-lg py-1 ps-1 pe-2 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 hover:bg-secondary cursor-pointer"
+          className={cn(
+            'flex w-full min-w-0 cursor-pointer items-center gap-1 overflow-hidden border-0 shadow-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/35 hover:bg-foreground/[0.04]',
+            props.triggerClassName ?? 'rounded-md bg-transparent py-0'
+          )}
           onClick={(event) => event.stopPropagation()}
         >
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-background-elevated">
-            <BuildingsIcon
-              size={18}
-              weight="duotone"
-              className="text-text-tertiary"
-              aria-hidden="true"
-            />
-          </span>
-          <div className="min-w-0 flex-1 overflow-hidden">
-            <TruncateText
-              as="p"
-              className="max-w-full text-sm font-medium text-text-primary"
-            >
-              {props.currentBranch?.name ??
-                props.t('stock.filters.selectBranch')}
-            </TruncateText>
-            <TruncateText
-              as="p"
-              className="max-w-full text-xs text-text-tertiary"
-            >
-              {formatBranchLocation(
-                props.currentBranch,
-                props.t('switchClinic.modal.noAddress')
-              )}
-            </TruncateText>
-          </div>
+          <BuildingsIcon
+            size={16}
+            weight="duotone"
+            className="size-4 shrink-0 text-text-primary"
+            aria-hidden="true"
+          />
+          <TruncateText
+            as="p"
+            className="min-w-0 flex-1 text-start text-sm leading-4 font-medium text-text-primary"
+          >
+            {props.currentBranch?.name ??
+              props.t('stock.filters.selectBranch')}
+          </TruncateText>
         </button>
       </PopoverTrigger>
       <PopoverContent
@@ -108,13 +101,13 @@ export function BranchPickerPopover(props: BranchPickerPopoverProps) {
               <div className="min-w-0 flex-1 overflow-hidden">
                 <TruncateText
                   as="p"
-                  className="max-w-full text-sm font-medium text-text-primary"
+                  className="text-sm font-medium text-text-primary"
                 >
                   {branch.name}
                 </TruncateText>
                 <TruncateText
                   as="p"
-                  className="max-w-full text-xs text-text-tertiary"
+                  className="text-xs text-text-tertiary"
                 >
                   {formatBranchLocation(
                     branch,

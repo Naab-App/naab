@@ -20,8 +20,11 @@ export interface StepConfig {
   preventBack?: boolean;
 }
 
+export type StepsDialogPresentation = 'dialog' | 'drawer';
+
 export interface StepsDialogContextValue {
   dialogId: string;
+  presentation: StepsDialogPresentation;
   open: boolean;
   visualOpen: boolean;
   activeStep: number;
@@ -51,27 +54,6 @@ export function useStepsDialog() {
 
   return context;
 }
-
-export const INPUT_AUTOFOCUS_SELECTOR = 'input:not([type="hidden"]), textarea';
-
-export const getFirstFocusableInput = (container: HTMLElement) => {
-  const candidates = container.querySelectorAll<HTMLElement>(
-    INPUT_AUTOFOCUS_SELECTOR
-  );
-
-  for (const candidate of candidates) {
-    if (
-      candidate.matches('[disabled], [hidden], [aria-hidden="true"]') ||
-      candidate.tabIndex < 0
-    ) {
-      continue;
-    }
-
-    return candidate;
-  }
-
-  return null;
-};
 
 export const OVERLAY_ANIMATION = {
   initial: { opacity: 0 },

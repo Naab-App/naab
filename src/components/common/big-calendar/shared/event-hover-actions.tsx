@@ -1,33 +1,65 @@
 import { memo } from 'react';
 import type { CalendarEvent } from '@/@types/common/big-calendar';
 import {
-  CheckCircleIcon,
-  ProhibitIcon,
+  ChecksIcon,
   ReceiptIcon,
   ToothIcon,
-  UserIcon
+  UserIcon,
+  XIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import { useCalendarContext } from '@/components/common/big-calendar/calendar-context';
+import {
+  type CalendarContextValue,
+  useCalendarContext
+} from '@/components/common/big-calendar/calendar-context';
 import { EventHoverActionButton } from '@/components/common/big-calendar/shared/event-hover-action-button';
 import { cn } from '@/utils/common/cn';
+import { isVisitPatientAttendanceToggleable } from '@/utils/common/visit-status';
 
-const ACCEPTABLE_STATUSES = [
-  'draft',
-  'scheduled',
-  'confirmed',
-  'no_show'
-] as const;
+export function hasCalendarEventQuickActions(
+  event: CalendarEvent,
+  calendar: CalendarContextValue
+): boolean {
+  const isDragging = calendar.activeEventId !== null;
+  const hasHandlers =
+    calendar.onViewPatientPress ||
+    calendar.onShowDetails ||
+    calendar.onPatientArrivalChange ||
+    calendar.onPayInvoicePress;
 
-const REJECTABLE_STATUSES = [
-  'draft',
-  'scheduled',
-  'confirmed',
-  'in_progress'
-] as const;
+  if (isDragging || !hasHandlers) {
+    return false;
+  }
+
+  const hasPatient = Boolean(event.patientId);
+  const hasVisitId = Boolean(event.visitId);
+  const status = event.status;
+  const isReadOnly = event.isReadOnly;
+
+  const canTogglePatientArrival =
+    Boolean(calendar.onPatientArrivalChange) &&
+    hasVisitId &&
+    isVisitPatientAttendanceToggleable(status) &&
+    !isReadOnly;
+
+  const hasPayableInvoice = Boolean(event.invoiceId);
+  const canPayInvoice =
+    hasPayableInvoice &&
+    event.invoiceStatus !== 'paid' &&
+    event.invoiceStatus !== 'cancelled';
+
+  return (
+    Boolean(calendar.onShowDetails && hasVisitId) ||
+    canTogglePatientArrival ||
+    Boolean(calendar.onPayInvoicePress && canPayInvoice) ||
+    Boolean(calendar.onViewPatientPress && hasPatient)
+  );
+}
 
 interface EventHoverActionsProps {
   event: CalendarEvent;
+  variant?: 'overlay' | 'sheet';
+  onAction?: () => void;
 }
 
 export const EventHoverActions = memo(function EventHoverActions(
@@ -35,13 +67,13 @@ export const EventHoverActions = memo(function EventHoverActions(
 ) {
   const { t } = useTranslation();
   const calendar = useCalendarContext();
+  const variant = props.variant ?? 'overlay';
 
   const isDragging = calendar.activeEventId !== null;
   const hasActions =
     calendar.onViewPatientPress ||
     calendar.onShowDetails ||
-    calendar.onEventAccept ||
-    calendar.onEventReject ||
+    calendar.onPatientArrivalChange ||
     calendar.onPayInvoicePress;
 
   if (isDragging || !hasActions) {
@@ -52,17 +84,14 @@ export const EventHoverActions = memo(function EventHoverActions(
   const hasVisitId = Boolean(props.event.visitId);
   const status = props.event.status;
   const isReadOnly = props.event.isReadOnly;
+  const patientArrived = Boolean(
+    calendar.getEffectivePatientArrivedAtIso(props.event)
+  );
 
-  const canAccept =
+  const canTogglePatientArrival =
+    Boolean(calendar.onPatientArrivalChange) &&
     hasVisitId &&
-    status &&
-    ACCEPTABLE_STATUSES.includes(status as (typeof ACCEPTABLE_STATUSES)[number]) &&
-    !isReadOnly;
-
-  const canReject =
-    hasVisitId &&
-    status &&
-    REJECTABLE_STATUSES.includes(status as (typeof REJECTABLE_STATUSES)[number]) &&
+    isVisitPatientAttendanceToggleable(status) &&
     !isReadOnly;
 
   const hasPayableInvoice = Boolean(props.event.invoiceId);
@@ -72,54 +101,67 @@ export const EventHoverActions = memo(function EventHoverActions(
     props.event.invoiceStatus !== 'cancelled';
 
   const handleViewPatient = () => {
+    props.onAction?.();
     calendar.onViewPatientPress?.(props.event);
   };
 
   const handleShowDetails = () => {
+    props.onAction?.();
     calendar.onShowDetails?.(props.event);
   };
 
-  const handleAccept = () => {
-    calendar.onEventAccept?.(props.event);
-  };
-
-  const handleReject = () => {
-    calendar.onEventReject?.(props.event);
+  const handlePatientArrivalToggle = () => {
+    const currentArrived = Boolean(
+      calendar.getEffectivePatientArrivedAtIso(props.event)
+    );
+    const next = !currentArrived;
+    calendar.setOptimisticPatientArrival(
+      props.event.id,
+      next ? new Date().toISOString() : null
+    );
+    props.onAction?.();
+    calendar.onPatientArrivalChange?.(props.event, next);
   };
 
   const handlePayInvoice = () => {
+    props.onAction?.();
     calendar.onPayInvoicePress?.(props.event);
   };
 
-  return (
-    <div
-      className={cn(
-        'absolute -top-1 end-0 z-30 flex items-center gap-0.5 rounded-lg',
-        'border bg-background/95 px-0.5 py-0.5 shadow-md backdrop-blur-sm',
-        'opacity-0 transition-opacity duration-150',
-        'group-hover/badge:opacity-100 hover:opacity-100 focus-within:opacity-100',
-        'pointer-events-none group-hover/badge:pointer-events-auto hover:pointer-events-auto focus-within:pointer-events-auto'
-      )}
-    >
+  const buttonSize = variant === 'sheet' ? 'comfortable' : 'compact';
+
+  const content = (
+    <>
       {calendar.onShowDetails && hasVisitId && (
         <EventHoverActionButton
           label={t('bigCalendar.navigateToVisit.confirm')}
           icon={<ToothIcon className="size-3.5" weight="bold" />}
           onClick={handleShowDetails}
+          size={buttonSize}
+          immediatePress
         />
       )}
-      {calendar.onEventAccept && canAccept && (
+      {canTogglePatientArrival && (
         <EventHoverActionButton
-          label={t('bigCalendar.eventActions.accept')}
-          icon={<CheckCircleIcon className="size-3.5" weight="bold" />}
-          onClick={handleAccept}
-        />
-      )}
-      {calendar.onEventReject && canReject && (
-        <EventHoverActionButton
-          label={t('bigCalendar.eventActions.reject')}
-          icon={<ProhibitIcon className="size-3.5" weight="bold" />}
-          onClick={handleReject}
+          label={
+            patientArrived
+              ? t('bigCalendar.eventActions.patientNotArrived')
+              : t('bigCalendar.eventActions.patientArrived')
+          }
+          icon={
+            patientArrived ? (
+              <XIcon className="size-3.5" weight="bold" />
+            ) : (
+              <ChecksIcon className="size-3.5" weight="bold" />
+            )
+          }
+          className={
+            patientArrived
+              ? 'hover:text-destructive hover:bg-destructive/10 active:bg-destructive/15'
+              : 'hover:text-success hover:bg-success/12 active:bg-success/15'
+          }
+          onClick={handlePatientArrivalToggle}
+          size={buttonSize}
         />
       )}
       {calendar.onPayInvoicePress && canPayInvoice && (
@@ -127,6 +169,7 @@ export const EventHoverActions = memo(function EventHoverActions(
           label={t('bigCalendar.eventActions.payInvoice')}
           icon={<ReceiptIcon className="size-3.5" weight="bold" />}
           onClick={handlePayInvoice}
+          size={buttonSize}
         />
       )}
       {calendar.onViewPatientPress && hasPatient && (
@@ -134,8 +177,34 @@ export const EventHoverActions = memo(function EventHoverActions(
           label={t('bigCalendar.eventActions.viewPatient')}
           icon={<UserIcon className="size-3.5" weight="bold" />}
           onClick={handleViewPatient}
+          size={buttonSize}
+          immediatePress
         />
       )}
+    </>
+  );
+
+  if (variant === 'sheet') {
+    return (
+      <div className="flex w-full flex-wrap items-center justify-center gap-2">
+        {content}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={cn(
+        'absolute -top-1 end-0 z-30 flex items-center gap-0.5 rounded-lg',
+        'border bg-background/95 px-0.5 py-0.5 shadow-md backdrop-blur-sm',
+        'opacity-0 transition-opacity duration-150',
+        'group-hover/badge:opacity-100 hover:opacity-100 has-[:focus-visible]:opacity-100',
+        'pointer-events-none group-hover/badge:pointer-events-auto hover:pointer-events-auto has-[:focus-visible]:pointer-events-auto'
+      )}
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={(e) => e.stopPropagation()}
+    >
+      {content}
     </div>
   );
 });

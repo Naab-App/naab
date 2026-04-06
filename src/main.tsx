@@ -1,5 +1,5 @@
-import { StrictMode } from 'react';
-import { isPermissionError } from '@/api';
+import { StrictMode, Suspense, lazy } from 'react';
+import { isPermissionError } from '@/api/api-errors';
 import '@/config/env';
 import {
   ensureLocaleLoaded,
@@ -8,9 +8,9 @@ import {
   i18n
 } from '@/integrations/i18n/config';
 import { syncDocumentMeta } from '@/integrations/i18n/document-meta';
-import { initSentry } from '@/integrations/sentry';
 import { setRouterInstance } from '@/lib/router';
 import { scheduleAfterFirstPaint } from '@/lib/schedule-after-first-paint';
+import { startStartupHealthProbe } from '@/lib/startup-health-probe';
 import { routeTree } from '@/routeTree.gen';
 import { RouterProvider, createRouter } from '@tanstack/react-router';
 import ReactDOM from 'react-dom/client';
@@ -27,6 +27,12 @@ import {
   recoverInvalidActiveOrganization
 } from '@/utils/common/active-organization-recovery';
 import { clearLegacyApiCaches } from '@/utils/common/clear-legacy-api-caches';
+
+const SentryNavigationTracker = lazy(() =>
+  import('@/components/core/sentry-navigation-tracker').then((m) => ({
+    default: m.SentryNavigationTracker
+  }))
+);
 
 const assetReloadParamKey = '__asset_reload';
 const assetReloadStorageKeyPrefix = 'naab:asset-reload-retry:';
@@ -180,8 +186,8 @@ const router = createRouter({
   defaultPreload: 'intent',
   scrollRestoration: true,
   defaultStructuralSharing: true,
-  defaultPreloadStaleTime: 1000 * 30,
-  defaultStaleTime: 0,
+  defaultPreloadStaleTime: 1000 * 60 * 5,
+  defaultStaleTime: 1000 * 60 * 5,
   defaultPendingMs: Number.POSITIVE_INFINITY,
   defaultPendingMinMs: 0,
   defaultPendingComponent: RoutePending,
@@ -199,7 +205,7 @@ const router = createRouter({
 
     if (isPermissionError(error)) {
       toast.error(i18n.t('errors.permissionDenied'));
-      void router.navigate({ to: '/dashboard', replace: true });
+      void router.navigate({ to: '/', replace: true });
 
       return;
     }
@@ -271,6 +277,14 @@ function scheduleNonCriticalStartupTasks() {
   });
 }
 
+function scheduleSentryInit() {
+  scheduleAfterFirstPaint(() => {
+    void import('@/integrations/sentry/config').then((m) => {
+      m.initSentry({ router });
+    });
+  });
+}
+
 function mountApp() {
   const rootElement = document.getElementById('app');
   if (!rootElement) {
@@ -282,6 +296,9 @@ function mountApp() {
     <StrictMode>
       <RootProviders>
         <NavigationProgress router={router} />
+        <Suspense fallback={null}>
+          <SentryNavigationTracker router={router} />
+        </Suspense>
         <RouterProvider router={router} />
       </RootProviders>
     </StrictMode>
@@ -289,13 +306,14 @@ function mountApp() {
 }
 
 async function initApp() {
-  initSentry();
   registerAssetPreloadRecovery();
   initializeReactScanInDev();
   preloadInitialAuthPage();
   await preloadInitialLocale().catch(() => undefined);
   applyInitialDocumentLocale();
   mountApp();
+  scheduleSentryInit();
+  startStartupHealthProbe();
   cleanupAssetReloadSearchParam();
   scheduleNonCriticalStartupTasks();
 }

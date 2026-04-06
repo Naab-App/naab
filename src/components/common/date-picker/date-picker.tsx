@@ -13,6 +13,7 @@ import { IconButton } from '@/components/ui/icon-button';
 import { useDatePicker } from '@/hooks/common/date-picker';
 import { useDialogSubmit } from '@/hooks/common/use-dialog-submit';
 import { cn } from '@/utils/common/cn';
+import { withLatinNumeralsIfArabic } from '@/utils/common/date-format';
 
 interface DatePickerProps {
   value?: Date | null;
@@ -144,10 +145,13 @@ export function DatePicker(props: DatePickerProps) {
   const formatDisplayDate = (date: Date | null) => {
     if (!date) return '';
 
-    return date.toLocaleDateString(i18n.language === 'ar' ? 'ar-SA' : 'en-US', {
+    const tag = i18n.language === 'ar' ? 'ar-SA' : 'en-US';
+
+    return date.toLocaleDateString(tag, {
       year: 'numeric',
       month: 'short',
-      day: 'numeric'
+      day: 'numeric',
+      ...withLatinNumeralsIfArabic(tag)
     });
   };
 

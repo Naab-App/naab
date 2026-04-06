@@ -59,13 +59,13 @@ export const DoctorHeaderRow = memo(function DoctorHeaderRow(
               <div className="min-w-0 flex-1 overflow-hidden">
                 <TruncateText
                   as="p"
-                  className="min-w-0 max-w-full text-sm font-medium text-text-primary"
+                  className="min-w-0 text-sm font-medium text-text-primary"
                 >
                   {doctor.name}
                 </TruncateText>
                 <TruncateText
                   as="p"
-                  className="min-w-0 max-w-full text-xs text-text-secondary"
+                  className="min-w-0 text-xs text-text-secondary"
                 >
                   {doctor.specialty}
                 </TruncateText>

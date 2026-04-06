@@ -1,5 +1,6 @@
 import { CaretDownIcon, MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { type VariantProps, cva } from 'class-variance-authority';
+import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import { CachedImage } from '@/components/common/cached-image';
 import { PhoneInputCountryItem } from '@/components/common/phone-input-country-item';
@@ -16,7 +17,7 @@ import {
 } from '@/components/ui/popover';
 import { usePhoneInput } from '@/hooks/common/phone-input';
 import { useDirection } from '@/hooks/common/use-direction';
-import { usePrefetchCountryFlags } from '@/hooks/common/use-prefetch-country-flags';
+import { normalizeIsraelPalestinePhone } from '@/lib/common/normalize-israel-palestine-phone';
 import { cn } from '@/utils/common/cn';
 
 const phoneInputVariants = cva(
@@ -52,6 +53,9 @@ type PhoneInputVariantProps = VariantProps<typeof phoneInputVariants>;
 interface PhoneInputProps extends PhoneInputVariantProps {
   value?: string;
   onChange?: (value: string) => void;
+  onBlur?: React.FocusEventHandler<HTMLInputElement>;
+  /** When true, strip erroneous national trunk zeros for +972/+970 after the user leaves the field. */
+  normalizeIlPsOnBlur?: boolean;
   defaultCountryCode?: string;
   placeholder?: string;
   disabled?: boolean;
@@ -63,12 +67,33 @@ interface PhoneInputProps extends PhoneInputVariantProps {
 export function PhoneInput(props: PhoneInputProps) {
   const { t } = useTranslation();
   const direction = useDirection();
-  usePrefetchCountryFlags();
   const phoneInput = usePhoneInput({
     defaultCountryCode: props.defaultCountryCode,
     value: props.value,
     onChange: props.onChange
   });
+
+  const handleTelBlur = (event: React.FocusEvent<HTMLInputElement>) => {
+    props.onBlur?.(event);
+
+    if (!props.normalizeIlPsOnBlur || !props.onChange) {
+      return;
+    }
+
+    const full =
+      `${phoneInput.selectedCountry.dialCode}${phoneInput.phoneNumber}`.replace(
+        /\s/g,
+        ''
+      );
+    if (!full.startsWith('+')) {
+      return;
+    }
+
+    const normalized = normalizeIsraelPalestinePhone(full).replace(/\s/g, '');
+    if (normalized !== full) {
+      props.onChange(normalized);
+    }
+  };
 
   const selectedLabel = phoneInput.getCountryLabel(phoneInput.selectedCountry);
   const inputVariant = props['aria-invalid'] ? 'error' : props.variant;
@@ -180,6 +205,7 @@ export function PhoneInput(props: PhoneInputProps) {
         inputMode="numeric"
         value={phoneInput.phoneNumber}
         onChange={(e) => phoneInput.handlePhoneNumberChange(e.target.value)}
+        onBlur={handleTelBlur}
         placeholder={props.placeholder ?? t('phoneInput.phonePlaceholder')}
         disabled={props.disabled}
         className="h-full flex-1 bg-transparent ps-3 text-sm text-text-primary outline-none placeholder:text-text-tertiary"

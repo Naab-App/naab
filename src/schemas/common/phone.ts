@@ -1,6 +1,7 @@
 import { isValidPhoneNumber } from 'libphonenumber-js/mobile';
 import { z } from 'zod';
 import { COUNTRIES, type Country } from '@/constants/common/countries';
+import { normalizeIsraelPalestinePhone } from '@/lib/common/normalize-israel-palestine-phone';
 
 export interface PhoneValidationConfig {
   countryCode: string;
@@ -83,13 +84,13 @@ export function validatePhone(
     return { valid: true };
   }
 
-  const cleanPhone = phone.replace(/\s/g, '');
+  const candidate = normalizeIsraelPalestinePhone(phone).replace(/\s/g, '');
 
-  if (!/^\+/.test(cleanPhone)) {
+  if (!/^\+/.test(candidate)) {
     return { valid: false, errorKey: 'validation.phoneMustStartWithPlus' };
   }
 
-  if (!isValidPhoneNumber(cleanPhone)) {
+  if (!isValidPhoneNumber(candidate)) {
     return { valid: false, errorKey: 'validation.phoneInvalid' };
   }
 
@@ -112,7 +113,10 @@ export function createPhoneSchema(options: {
       })
       .refine((value) => validatePhone(value, { required: true }).valid, {
         message: options.invalidMessage
-      });
+      })
+      .transform((value) =>
+        normalizeIsraelPalestinePhone(value).replace(/\s/g, '')
+      );
   }
 
   return z
@@ -127,5 +131,9 @@ export function createPhoneSchema(options: {
       },
       { message: options.invalidMessage }
     )
-    .transform((value) => (value === '' ? undefined : value));
+    .transform((value) => {
+      if (!value || value === '') return undefined;
+
+      return normalizeIsraelPalestinePhone(value).replace(/\s/g, '');
+    });
 }

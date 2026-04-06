@@ -11,6 +11,7 @@ import {
   CLICK_SLOTS_PER_HOUR,
   CLICK_SLOT_MINUTES,
   DEFAULT_PIXELS_PER_HOUR,
+  calculateOverlapLayout,
   isWorkingHour
 } from '@/utils/common/big-calendar';
 import type { CalendarEventRenderSegment } from '@/utils/common/big-calendar-segments';
@@ -49,79 +50,6 @@ function getRangeEventStyle(
 
 export { getRangeEventStyle };
 
-function calculateSegmentOverlapPositions(
-  segments: CalendarEventRenderSegment[]
-): Map<CalendarEvent['id'], { column: number; totalColumns: number }> {
-  if (segments.length === 0) {
-    return new Map();
-  }
-
-  const sortedSegments = [...segments].sort((a, b) => {
-    if (a.startDate !== b.startDate) {
-      return Date.parse(a.startDate) - Date.parse(b.startDate);
-    }
-
-    return Date.parse(a.endDate) - Date.parse(b.endDate);
-  });
-
-  const segmentColumns = new Map<CalendarEvent['id'], number>();
-  const columnEndTimes: Date[] = [];
-
-  for (const segment of sortedSegments) {
-    const segmentStart = new Date(segment.startDate);
-    const segmentEnd = new Date(segment.endDate);
-    let assignedColumn = -1;
-
-    for (let col = 0; col < columnEndTimes.length; col += 1) {
-      if (columnEndTimes[col] <= segmentStart) {
-        assignedColumn = col;
-        break;
-      }
-    }
-
-    if (assignedColumn === -1) {
-      assignedColumn = columnEndTimes.length;
-      columnEndTimes.push(segmentEnd);
-    } else {
-      columnEndTimes[assignedColumn] = segmentEnd;
-    }
-
-    segmentColumns.set(segment.id, assignedColumn);
-  }
-
-  const result = new Map<
-    CalendarEvent['id'],
-    { column: number; totalColumns: number }
-  >();
-
-  for (const segment of sortedSegments) {
-    const segmentStart = new Date(segment.startDate);
-    const segmentEnd = new Date(segment.endDate);
-
-    let maxColumn = 0;
-    for (const other of sortedSegments) {
-      if (other.id === segment.id) {
-        const col = segmentColumns.get(other.id) ?? 0;
-        maxColumn = Math.max(maxColumn, col);
-        continue;
-      }
-
-      const otherStart = new Date(other.startDate);
-      const otherEnd = new Date(other.endDate);
-      const overlaps = segmentStart < otherEnd && segmentEnd > otherStart;
-      if (!overlaps) continue;
-      maxColumn = Math.max(maxColumn, segmentColumns.get(other.id) ?? 0);
-    }
-
-    result.set(segment.id, {
-      column: segmentColumns.get(segment.id) ?? 0,
-      totalColumns: maxColumn + 1
-    });
-  }
-
-  return result;
-}
-
 interface RangeDayColumnProps {
   day: Date;
   dayKey: string;
@@ -142,6 +70,11 @@ interface RangeDayColumnProps {
   resizeTopDeltaMinutes: number;
   disableDragDrop: boolean;
   pixelsPerHour: number;
+  sessionOverlapOrderByEventId?: ReadonlyMap<CalendarEvent['id'], number>;
+  forcedLaneSelection?: {
+    eventId: CalendarEvent['id'];
+    laneIndex: number | null;
+  } | null;
   onTimeSlotClick: (day: Date, hour: number, minute: number) => void;
   onTimeSlotRangeSelect?: (
     day: Date,
@@ -184,6 +117,11 @@ function areRangeDayColumnPropsEqual(
     previous.resizeTopDeltaMinutes === next.resizeTopDeltaMinutes &&
     Boolean(previous.disableDragDrop) === Boolean(next.disableDragDrop) &&
     previous.pixelsPerHour === next.pixelsPerHour &&
+    previous.sessionOverlapOrderByEventId ===
+      next.sessionOverlapOrderByEventId &&
+    previous.forcedLaneSelection?.eventId === next.forcedLaneSelection?.eventId &&
+    previous.forcedLaneSelection?.laneIndex ===
+      next.forcedLaneSelection?.laneIndex &&
     previous.onTimeSlotClick === next.onTimeSlotClick &&
     previous.onTimeSlotRangeSelect === next.onTimeSlotRangeSelect
   );
@@ -279,7 +217,7 @@ const RangeTimeSlotGrid = memo(function RangeTimeSlotGrid(
           <div
             key={hour}
             className={cn(
-              'absolute inset-x-0 transition-[height,transform] duration-200 ease-out',
+              'absolute inset-x-0',
               isOffHours && 'bg-muted/50 calendar-off-hours'
             )}
             style={{
@@ -295,7 +233,7 @@ const RangeTimeSlotGrid = memo(function RangeTimeSlotGrid(
                 return (
                   <div
                     key={minute}
-                    className="absolute inset-x-0 cursor-pointer transition-[top,height] duration-200 ease-out"
+                    className="absolute inset-x-0 cursor-pointer"
                     style={{
                       top: `${(minute / 60) * pixelsPerHour}px`,
                       height: `${pixelsPerHour / CLICK_SLOTS_PER_HOUR}px`
@@ -323,9 +261,25 @@ const RangeTimeSlotGrid = memo(function RangeTimeSlotGrid(
 export const RangeDayColumn = memo(function RangeDayColumn(
   props: RangeDayColumnProps
 ) {
-  const overlapPositions = useMemo(
-    () => calculateSegmentOverlapPositions(props.visibleSegments),
-    [props.visibleSegments]
+  const overlapLayout = useMemo(
+    () =>
+      calculateOverlapLayout(props.visibleSegments, {
+        orderOverrides: props.sessionOverlapOrderByEventId,
+        forcedLane:
+          props.forcedLaneSelection?.laneIndex !== null &&
+          props.forcedLaneSelection?.laneIndex !== undefined
+            ? {
+                eventId: props.forcedLaneSelection.eventId,
+                laneIndex: props.forcedLaneSelection.laneIndex
+              }
+            : null
+      }),
+    [
+      props.visibleSegments,
+      props.sessionOverlapOrderByEventId,
+      props.forcedLaneSelection?.eventId,
+      props.forcedLaneSelection?.laneIndex
+    ]
   );
 
   const canCreate = props.patientsCount > 0;
@@ -346,7 +300,7 @@ export const RangeDayColumn = memo(function RangeDayColumn(
         onTimeSlotRangeSelect={props.onTimeSlotRangeSelect}
       />
       {props.visibleSegments.map((segment) => {
-        const position = overlapPositions.get(segment.id) ?? {
+        const position = overlapLayout.positions.get(segment.id) ?? {
           column: 0,
           totalColumns: 1
         };

@@ -4,20 +4,7 @@ import type {
   TodayVisit,
   TodayVisitsSectionHook
 } from '@/hooks/pages/_app/dashboard/today-visits-section';
-
-const ACCEPTABLE_STATUSES: TodayVisit['status'][] = [
-  'draft',
-  'scheduled',
-  'confirmed',
-  'no_show'
-];
-
-const REJECTABLE_STATUSES: TodayVisit['status'][] = [
-  'draft',
-  'scheduled',
-  'confirmed',
-  'in_progress'
-];
+import { isVisitPatientAttendanceToggleable } from '@/utils/common/visit-status';
 
 export interface VisitTimingState {
   isPast: boolean;
@@ -34,8 +21,8 @@ export interface VisitDisplayLabels {
 export interface VisitActionState {
   canShowDetails: boolean;
   canViewPatient: boolean;
-  canAccept: boolean;
-  canReject: boolean;
+  canTogglePatientArrival: boolean;
+  patientArrived: boolean;
   canPayInvoice: boolean;
   canDelete: boolean;
   hasAnyAction: boolean;
@@ -92,17 +79,13 @@ export function getVisitActionState(
   params: GetVisitActionStateParams
 ): VisitActionState {
   const { visit, todayVisits } = params;
+  const patientArrived = Boolean(visit.raw.patientArrivedAt);
   const canShowDetails = Boolean(visit.id);
   const canViewPatient = todayVisits.canViewPatient && Boolean(visit.patientId);
-  const canAccept =
+  const canTogglePatientArrival =
     todayVisits.canUpdateVisit &&
     Boolean(visit.id) &&
-    ACCEPTABLE_STATUSES.includes(visit.status) &&
-    !visit.isReadOnly;
-  const canReject =
-    todayVisits.canUpdateVisit &&
-    Boolean(visit.id) &&
-    REJECTABLE_STATUSES.includes(visit.status) &&
+    isVisitPatientAttendanceToggleable(visit.status) &&
     !visit.isReadOnly;
   const canPayInvoice =
     todayVisits.canPayInvoice &&
@@ -114,15 +97,14 @@ export function getVisitActionState(
   return {
     canShowDetails,
     canViewPatient,
-    canAccept,
-    canReject,
+    canTogglePatientArrival,
+    patientArrived,
     canPayInvoice,
     canDelete,
     hasAnyAction:
       canShowDetails ||
       canViewPatient ||
-      canAccept ||
-      canReject ||
+      canTogglePatientArrival ||
       canPayInvoice ||
       canDelete
   };

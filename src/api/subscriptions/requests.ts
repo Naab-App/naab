@@ -5,6 +5,7 @@ import type {
   CreateBillingPortalRequest,
   CreateBillingPortalResponse,
   ListSubscriptionsResponse,
+  SubscriptionInfoResponse,
   RestoreSubscriptionRequest,
   RestoreSubscriptionResponse,
   SubscriptionPlansResponse,
@@ -60,6 +61,15 @@ async function createBillingPortalFn(body: CreateBillingPortalRequest) {
   return response.data as CreateBillingPortalResponse;
 }
 
+async function getSubscriptionInfoFn(): Promise<SubscriptionInfoResponse> {
+  const response = await apiClient.GET('/api/v1/subscription');
+  if (response.data === undefined) {
+    throw new Error('No data returned from subscription info');
+  }
+
+  return response.data as SubscriptionInfoResponse;
+}
+
 async function getSubscriptionUsageFn(): Promise<SubscriptionUsageResponse> {
   const response = await apiClient.GET('/api/v1/subscription/usage');
   if (response.data === undefined) {
@@ -92,6 +102,7 @@ export const functions = {
   cancelSubscription: cancelSubscriptionFn,
   restoreSubscription: restoreSubscriptionFn,
   createBillingPortal: createBillingPortalFn,
+  getSubscriptionInfo: getSubscriptionInfoFn,
   getSubscriptionUsage: getSubscriptionUsageFn,
   getSubscriptionPlans: getSubscriptionPlansFn,
   handleSubscriptionSuccess: handleSubscriptionSuccessFn,
@@ -104,6 +115,7 @@ export {
   cancelSubscriptionFn,
   restoreSubscriptionFn,
   createBillingPortalFn,
+  getSubscriptionInfoFn,
   getSubscriptionUsageFn,
   getSubscriptionPlansFn,
   handleSubscriptionSuccessFn,

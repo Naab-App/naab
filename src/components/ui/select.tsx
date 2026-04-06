@@ -3,17 +3,25 @@ import {
   createContext,
   useCallback,
   useContext,
+  useLayoutEffect,
   useRef,
   useState
 } from 'react';
 import { CaretDownIcon, CaretUpIcon, CheckIcon } from '@phosphor-icons/react';
-import { AnimatePresence, motion } from 'motion/react';
 import { Select as SelectPrimitive } from 'radix-ui';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Drawer, DrawerContent } from '@/components/ui/drawer';
+import {
+  FloatingListSlabLayer,
+  getFloatingSlabLayout,
+  isSlabOverItem,
+  type FloatingSlabState
+} from '@/components/ui/floating-list-slab';
+import { useSuppressFloatingOverlayMotion } from '@/components/ui/popover';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useDirection } from '@/hooks/common/use-direction';
 import { cn } from '@/utils/common/cn';
+import { hapticFromPointerEvent } from '@/utils/common/haptics';
 
 interface MobileSelectContextValue {
   open: boolean;
@@ -43,16 +51,9 @@ function useDesktopSelectOpen() {
   return useContext(DesktopSelectOpenContext);
 }
 
-interface HighlightRect {
-  top: number;
-  left: number;
-  width: number;
-  height: number;
-}
-
 interface SelectHighlightContextValue {
-  highlightRect: HighlightRect | null;
-  setHighlightRect: (rect: HighlightRect | null) => void;
+  slabHighlight: FloatingSlabState | null;
+  setSlabHighlight: (state: FloatingSlabState | null) => void;
   containerRef: React.RefObject<HTMLDivElement | null>;
 }
 
@@ -63,7 +64,7 @@ function useSelectHighlight() {
   return useContext(SelectHighlightContext);
 }
 
-function useSelectItemHighlight() {
+function useSelectItemHighlight(itemValue: string) {
   const highlightContext = useSelectHighlight();
   const itemRef = useRef<HTMLDivElement>(null);
 
@@ -73,16 +74,11 @@ function useSelectItemHighlight() {
     const container = highlightContext.containerRef.current;
     if (!container) return;
 
-    const itemRect = itemRef.current.getBoundingClientRect();
-    const containerRect = container.getBoundingClientRect();
-
-    highlightContext.setHighlightRect({
-      top: itemRect.top - containerRect.top + container.scrollTop,
-      left: itemRect.left - containerRect.left + container.scrollLeft,
-      width: itemRect.width,
-      height: itemRect.height
+    highlightContext.setSlabHighlight({
+      layout: getFloatingSlabLayout(itemRef.current, container),
+      itemKey: String(itemValue)
     });
-  }, [highlightContext]);
+  }, [highlightContext, itemValue]);
 
   return { itemRef, onMouseEnter };
 }
@@ -306,6 +302,7 @@ function SelectTrigger(
     size = 'default',
     children,
     onClick: onClickProp,
+    onPointerDown: onPointerDownProp,
     ...triggerProps
   } = props;
   const mobileContext = useMobileSelect();
@@ -322,6 +319,12 @@ function SelectTrigger(
         data-size={size}
         dir={direction}
         className={cn(SELECT_TRIGGER_CLASS_NAME, className)}
+        onPointerDown={(event) => {
+          onPointerDownProp?.(event);
+          if (!event.defaultPrevented) {
+            hapticFromPointerEvent(event);
+          }
+        }}
         onClick={(event) => {
           onClickProp?.(event);
           if (!event.defaultPrevented) {
@@ -345,6 +348,12 @@ function SelectTrigger(
       data-size={size}
       dir={direction}
       className={cn(SELECT_TRIGGER_CLASS_NAME, className)}
+      onPointerDown={(e) => {
+        onPointerDownProp?.(e);
+        if (!e.defaultPrevented) {
+          hapticFromPointerEvent(e);
+        }
+      }}
       onClick={
         desktopSelectOpen
           ? (e) => {
@@ -379,17 +388,59 @@ function SelectContent(
     ...contentProps
   } = props;
   const mobileContext = useMobileSelect();
+  const desktopSelectOpen = useDesktopSelectOpen();
   const direction = useDirection();
   const { isAbove } = useBreakpoint();
-  const [highlightRect, setHighlightRect] = useState<HighlightRect | null>(
+  const suppressFloatingOverlayMotion = useSuppressFloatingOverlayMotion();
+  const [slabHighlight, setSlabHighlight] = useState<FloatingSlabState | null>(
     null
   );
   const containerRef = useRef<HTMLDivElement>(null);
 
   const contextValue = React.useMemo(
-    () => ({ highlightRect, setHighlightRect, containerRef }),
-    [highlightRect]
+    () => ({ slabHighlight, setSlabHighlight, containerRef }),
+    [slabHighlight]
   );
+
+  useLayoutEffect(() => {
+    if (mobileContext) return;
+
+    if (!desktopSelectOpen?.open) {
+      setSlabHighlight(null);
+
+      return;
+    }
+
+    const syncHighlightToSelectedItem = () => {
+      const container = containerRef.current;
+      if (!container) return;
+
+      const checked = container.querySelector(
+        '[data-slot="select-item"][data-state="checked"]'
+      );
+      if (!(checked instanceof HTMLElement)) {
+        setSlabHighlight(null);
+
+        return;
+      }
+
+      const itemValue = checked.getAttribute('data-select-item-value');
+      if (itemValue == null) {
+        setSlabHighlight(null);
+
+        return;
+      }
+
+      setSlabHighlight({
+        layout: getFloatingSlabLayout(checked, container),
+        itemKey: String(itemValue)
+      });
+    };
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(syncHighlightToSelectedItem);
+    });
+  }, [mobileContext, desktopSelectOpen?.open]);
 
   React.useEffect(() => {
     if (mobileContext) {
@@ -429,7 +480,9 @@ function SelectContent(
           dir={direction}
           onCloseAutoFocus={handleCloseAutoFocus}
           className={cn(
-            'bg-background-base text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 relative z-50 max-h-(--radix-select-content-available-height) min-w-32 origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-lg border border-border-default shadow-md',
+            'bg-background-base text-popover-foreground relative z-50 max-h-(--radix-select-content-available-height) min-w-32 origin-(--radix-select-content-transform-origin) overflow-hidden rounded-lg border border-border-default shadow-md',
+            !suppressFloatingOverlayMotion &&
+              'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2',
             position === 'popper' &&
               'data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1',
             className
@@ -443,40 +496,18 @@ function SelectContent(
           <SelectPrimitive.Viewport
             ref={containerRef}
             className={cn(
-              'relative p-1',
+              'relative min-h-0 p-1',
               position === 'popper' &&
                 'h-(--radix-select-trigger-height) w-full min-w-(--radix-select-trigger-width) scroll-my-1'
             )}
-            onMouseLeave={() => setHighlightRect(null)}
+            onMouseLeave={() => setSlabHighlight(null)}
           >
-            <AnimatePresence>
-              {highlightRect && isAbove('2xl') && (
-                <motion.div
-                  key="select-highlight"
-                  className="pointer-events-none absolute z-0 rounded-sm bg-secondary"
-                  initial={false}
-                  animate={{
-                    x: highlightRect.left,
-                    y: highlightRect.top,
-                    width: highlightRect.width,
-                    height: highlightRect.height,
-                    opacity: 1
-                  }}
-                  exit={{ opacity: 0 }}
-                  transition={{
-                    type: 'spring',
-                    stiffness: 400,
-                    damping: 25,
-                    mass: 1,
-                    opacity: { duration: 0.15 }
-                  }}
-                  style={{
-                    top: 0,
-                    left: 0
-                  }}
-                />
-              )}
-            </AnimatePresence>
+            <FloatingListSlabLayer
+              motionKey="select-highlight"
+              roundedClassName="rounded-sm"
+              show={isAbove('2xl')}
+              slab={slabHighlight}
+            />
             {children}
           </SelectPrimitive.Viewport>
           <SelectScrollDownButton />
@@ -512,7 +543,12 @@ function SelectLabel(
   );
 }
 
-function SelectItem(props: React.ComponentProps<typeof SelectPrimitive.Item>) {
+type SelectItemProps = React.ComponentProps<typeof SelectPrimitive.Item> & {
+  /** Plain string used for mobile drawer label registration when `children` is not a string. */
+  itemLabel?: string;
+};
+
+function SelectItem(props: SelectItemProps) {
   const {
     className,
     children,
@@ -520,17 +556,22 @@ function SelectItem(props: React.ComponentProps<typeof SelectPrimitive.Item>) {
     disabled = false,
     onClick: onClickProp,
     onMouseEnter: onMouseEnterProp,
+    onPointerDown: onPointerDownProp,
+    itemLabel,
     ...itemProps
   } = props;
   const mobileContext = useMobileSelect();
-  const { itemRef, onMouseEnter } = useSelectItemHighlight();
+  const highlightContext = useSelectHighlight();
+  const { itemRef, onMouseEnter } = useSelectItemHighlight(value);
+  const isUnderSlab = isSlabOverItem(highlightContext?.slabHighlight, String(value));
 
   const handleMouseEnter = (e: React.MouseEvent<HTMLDivElement>) => {
     onMouseEnter();
     onMouseEnterProp?.(e);
   };
 
-  const labelText = typeof children === 'string' ? children : undefined;
+  const labelText =
+    itemLabel ?? (typeof children === 'string' ? children : undefined);
 
   React.useLayoutEffect(() => {
     if (mobileContext && labelText) {
@@ -547,13 +588,20 @@ function SelectItem(props: React.ComponentProps<typeof SelectPrimitive.Item>) {
         data-slot="select-item"
         disabled={disabled}
         className={cn(
-          'relative w-full cursor-pointer flex items-center gap-3 rounded-lg px-3 py-3 text-base outline-hidden select-none transition-colors',
+          'relative flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-3 text-base outline-hidden select-none transition-colors [&_div]:text-inherit [&_p]:text-inherit [&_span]:text-inherit [&_svg]:text-current',
           isSelected
             ? 'bg-secondary text-secondary-foreground'
-            : 'hover:bg-background-subtle',
+            : 'text-text-secondary hover:bg-background-subtle hover:text-text-primary',
           disabled && 'pointer-events-none opacity-50',
           className
         )}
+        onPointerDown={(event) => {
+          onPointerDownProp?.(event as never);
+          if (event.defaultPrevented || disabled) {
+            return;
+          }
+          hapticFromPointerEvent(event);
+        }}
         onClick={(event) => {
           onClickProp?.(event as never);
           if (event.defaultPrevented || disabled) {
@@ -572,14 +620,24 @@ function SelectItem(props: React.ComponentProps<typeof SelectPrimitive.Item>) {
     <SelectPrimitive.Item
       ref={itemRef}
       data-slot="select-item"
+      data-select-item-value={value}
       disabled={disabled}
       value={value}
       className={cn(
-        "relative z-10 cursor-pointer focus:text-accent-foreground [&_svg:not([class*='text-'])]:text-muted-foreground flex w-full items-center gap-2 rounded-sm py-1.5 ps-2 pe-8 text-sm outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "relative z-10 flex w-full cursor-pointer items-center gap-2 rounded-sm py-1.5 ps-2 pe-8 text-sm text-text-secondary outline-hidden select-none transition-colors duration-200 data-[state=checked]:font-medium data-[state=checked]:text-text-primary data-[highlighted]:text-secondary-foreground data-[state=checked]:data-[highlighted]:text-secondary-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_div]:text-inherit [&_p]:text-inherit [&_span]:text-inherit [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg]:text-current [&_svg:not([class*='size-'])]:size-4",
+        isUnderSlab &&
+          "text-secondary-foreground data-[state=checked]:text-secondary-foreground",
         className
       )}
       onClick={onClickProp}
       onMouseEnter={handleMouseEnter}
+      onPointerDown={(e) => {
+        onPointerDownProp?.(e);
+        if (e.defaultPrevented || disabled) {
+          return;
+        }
+        hapticFromPointerEvent(e);
+      }}
       {...itemProps}
     >
       <span className="absolute end-2 flex size-3.5 items-center justify-center">

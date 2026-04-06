@@ -74,30 +74,6 @@ function getActionsColumnWidth<TData>(
   return isIconActionsColumn(column) ? ICON_ACTIONS_WIDTH : ACTIONS_WIDTH;
 }
 
-function getDataColumnWeight<TData>(
-  column: Column<TData, unknown>,
-  indexInData: number,
-  hasExplicitSizes: boolean
-): number {
-  const align = getColumnAlign(column.columnDef.meta);
-  const explicitSize = (column.columnDef as { size?: number }).size;
-
-  if (hasExplicitSizes) {
-    if (isPositiveFiniteNumber(explicitSize)) {
-      return explicitSize;
-    }
-    if (align === 'start') {
-      return indexInData === 0 ? 220 : 180;
-    }
-
-    return 130;
-  }
-
-  const base = align === 'start' ? 2 : 1.25;
-
-  return indexInData === 0 ? base + 0.5 : base;
-}
-
 function getDataColumnMinWidth<TData>(column: Column<TData, unknown>): number {
   const metaMinWidth = column.columnDef.meta?.minWidth;
   if (isPositiveFiniteNumber(metaMinWidth)) {
@@ -114,6 +90,15 @@ function getDataColumnMinWidth<TData>(column: Column<TData, unknown>): number {
   return align === 'start' ? 120 : 100;
 }
 
+function getExplicitDataColumnWidth<TData>(column: Column<TData, unknown>) {
+  const explicitSize = (column.columnDef as { size?: number }).size;
+  if (isPositiveFiniteNumber(explicitSize)) {
+    return explicitSize;
+  }
+
+  return null;
+}
+
 function buildColumnSizing<TData>(
   columns: Column<TData, unknown>[],
   sharedActionsWidth?: number
@@ -123,40 +108,48 @@ function buildColumnSizing<TData>(
   }
 
   const actionColumns = columns.filter((column) => isActionsColumn(column));
-  const totalFixedWidth = actionColumns.reduce(
-    (sum, column) => sum + getActionsColumnWidth(column, sharedActionsWidth),
-    0
-  );
   const dataColumns = columns.filter((column) => !isActionsColumn(column));
-  const hasExplicitSizes = dataColumns.some((column) =>
-    isPositiveFiniteNumber((column.columnDef as { size?: number }).size)
+  const explicitWidthColumns = dataColumns.filter(
+    (column) => getExplicitDataColumnWidth(column) !== null
   );
-
-  const dataWeights = dataColumns.map((column, index) =>
-    getDataColumnWeight(column, index, hasExplicitSizes)
-  );
-  const totalWeight = dataWeights.reduce((sum, weight) => sum + weight, 0) || 1;
-  const dataPercents = dataWeights.map(
-    (weight) => (weight / totalWeight) * 100
+  const flexibleColumns = dataColumns.filter(
+    (column) => getExplicitDataColumnWidth(column) === null
   );
 
   const widths: Record<string, string> = {};
   const minWidths: Record<string, string> = {};
+  let totalFixedWidth = 0;
 
   for (const column of actionColumns) {
     const fixedWidth = getActionsColumnWidth(column, sharedActionsWidth);
     widths[column.id] = `${fixedWidth}px`;
     minWidths[column.id] = `${fixedWidth}px`;
+    totalFixedWidth += fixedWidth;
   }
 
-  for (let index = 0; index < dataColumns.length; index += 1) {
-    const column = dataColumns[index];
-    const percent = dataPercents[index] ?? 0;
+  for (const column of explicitWidthColumns) {
+    const explicitWidth = getExplicitDataColumnWidth(column);
+    if (explicitWidth === null) {
+      continue;
+    }
 
-    widths[column.id] =
-      totalFixedWidth > 0
-        ? `calc((100% - ${totalFixedWidth}px) * ${(percent / 100).toFixed(4)})`
-        : `${percent.toFixed(3)}%`;
+    widths[column.id] = `${explicitWidth}px`;
+    totalFixedWidth += explicitWidth;
+    minWidths[column.id] = `${getDataColumnMinWidth(column)}px`;
+  }
+
+  const flexibleWidth =
+    flexibleColumns.length === 0
+      ? undefined
+      : totalFixedWidth > 0
+        ? `calc((100% - ${totalFixedWidth}px) * ${(1 / flexibleColumns.length).toFixed(4)})`
+        : `${(100 / flexibleColumns.length).toFixed(3)}%`;
+
+  for (const column of flexibleColumns) {
+    if (flexibleWidth) {
+      widths[column.id] = flexibleWidth;
+    }
+
     minWidths[column.id] = `${getDataColumnMinWidth(column)}px`;
   }
 
@@ -239,7 +232,7 @@ export function useDataTableCoreLogic<TData>(
     setActiveColumnId(null);
   }, [setDocumentCursor]);
 
-  const renderedLeafColumns = table.getAllLeafColumns();
+  const renderedLeafColumns = table.getVisibleLeafColumns();
 
   const sortableColumnIds = useMemo(
     () =>
@@ -264,10 +257,7 @@ export function useDataTableCoreLogic<TData>(
   }, [renderedLeafColumns, rowActions?.actionsColumnWidth]);
 
   const visibleColumnsCount = renderedLeafColumns.length;
-  const fallbackColumnWidth =
-    visibleColumnsCount > 0
-      ? `${(100 / visibleColumnsCount).toFixed(3)}%`
-      : undefined;
+  const fallbackColumnWidth = undefined;
 
   return {
     isMobile,

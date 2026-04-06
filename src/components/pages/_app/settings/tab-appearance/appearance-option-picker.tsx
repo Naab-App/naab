@@ -26,6 +26,9 @@ interface AppearanceOptionPickerProps {
 export function AppearanceOptionPicker(props: AppearanceOptionPickerProps) {
   const { isBelow } = useBreakpoint();
   const showAsDropdown = isBelow('lg');
+  const selectedOption = props.options.find(
+    (option) => option.value === props.value
+  );
 
   if (showAsDropdown) {
     return (
@@ -35,12 +38,30 @@ export function AppearanceOptionPicker(props: AppearanceOptionPickerProps) {
         disabled={props.disabled}
       >
         <SelectTrigger className="min-w-28 lg:min-w-36 h-8 lg:h-10 text-xs lg:text-sm">
-          <SelectValue />
+          {selectedOption?.icon ? (
+            <span className="flex min-w-0 flex-1 items-center gap-2 [&_svg]:size-4 [&_svg]:shrink-0">
+              {selectedOption.icon}
+              <SelectValue />
+            </span>
+          ) : (
+            <SelectValue />
+          )}
         </SelectTrigger>
         <SelectContent>
           {props.options.map((option) => (
-            <SelectItem key={option.value} value={option.value}>
-              {option.label}
+            <SelectItem
+              key={option.value}
+              value={option.value}
+              itemLabel={option.label}
+            >
+              {option.icon ? (
+                <span className="flex items-center gap-2">
+                  {option.icon}
+                  <span>{option.label}</span>
+                </span>
+              ) : (
+                option.label
+              )}
             </SelectItem>
           ))}
         </SelectContent>

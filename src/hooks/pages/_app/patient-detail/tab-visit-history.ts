@@ -10,13 +10,7 @@ import { api } from '@/api';
 import type { InvoiceListItem } from '@/api/invoices/types';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import {
-  addMinutes,
-  endOfMonth,
-  isAfter,
-  isBefore,
-  startOfMonth
-} from 'date-fns';
+import { addMinutes } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { PERMISSIONS } from '@/constants/core/permissions';
@@ -27,17 +21,10 @@ import { usePaymentDialog } from '@/hooks/pages/_app/sales/payment-dialog';
 import { usePendingVisitCreateStore } from '@/stores/pending-visit-create';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import {
-  getRangeEndDate,
-  getRangeStartDate
-} from '@/utils/common/big-calendar';
-import {
   getApiErrorMessage,
   handleApiError
 } from '@/utils/common/handle-api-error';
-import {
-  isVisitLate,
-  mapVisitStatusToColor
-} from '@/utils/common/visit-status';
+import { isVisitLate, mapVisitCalendarColor } from '@/utils/common/visit-status';
 
 const DOCTOR_COLORS = [
   '#4f46e5',
@@ -56,10 +43,6 @@ const DEFAULT_VISIT_DURATION_MINUTES = 15;
 
 function generateDoctorColor(index: number): string {
   return DOCTOR_COLORS[index % DOCTOR_COLORS.length];
-}
-
-function isEventInRange(eventDate: Date, rangeStart: Date, rangeEnd: Date) {
-  return !isBefore(eventDate, rangeStart) && !isAfter(eventDate, rangeEnd);
 }
 
 export function useTabVisitHistory(
@@ -164,18 +147,6 @@ export function useTabVisitHistory(
     }
   });
 
-  const checkInVisitMutation = api.visits.hooks.useCheckInVisit({
-    onError: (error) => {
-      handleApiError(error);
-    }
-  });
-
-  const markVisitNoShowMutation = api.visits.hooks.useMarkVisitNoShow({
-    onError: (error) => {
-      handleApiError(error);
-    }
-  });
-
   const deleteVisitMutation = api.visits.hooks.useDeleteVisit({
     onError: (error) => {
       handleApiError(error);
@@ -187,22 +158,6 @@ export function useTabVisitHistory(
     storedPreferences.rangeDays
   );
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
-
-  const rangeStart = useMemo(() => {
-    if (view === 'month') {
-      return startOfMonth(selectedDate);
-    }
-
-    return getRangeStartDate(selectedDate, rangeDays);
-  }, [view, selectedDate, rangeDays]);
-
-  const rangeEnd = useMemo(() => {
-    if (view === 'month') {
-      return endOfMonth(selectedDate);
-    }
-
-    return getRangeEndDate(rangeStart, rangeDays);
-  }, [view, selectedDate, rangeDays, rangeStart]);
 
   const { doctors, users, events } = useMemo(() => {
     const resolvedFallbackPatientName =
@@ -271,13 +226,6 @@ export function useTabVisitHistory(
 
     const visitEvents: CalendarEvent[] = visits
       .filter((visit) => !!visit.scheduledAt)
-      .filter((visit) =>
-        isEventInRange(
-          new Date(visit.scheduledAt as string),
-          rangeStart,
-          rangeEnd
-        )
-      )
       .map((visit) => {
         const user = usersMap.get(visit.dentistId) ?? fallbackUser;
         const startDate = visit.scheduledAt as string;
@@ -288,7 +236,9 @@ export function useTabVisitHistory(
             DEFAULT_VISIT_DURATION_MINUTES
           ).toISOString();
 
-        const late = isVisitLate(visit.lateByMinutes);
+        const hasPatientArrived = Boolean(visit.patientArrivedAt);
+        const late =
+          !hasPatientArrived && isVisitLate(visit.lateByMinutes);
 
         return {
           id: visit.id,
@@ -297,7 +247,11 @@ export function useTabVisitHistory(
           description: visit.notes ?? '',
           startDate,
           endDate,
-          color: mapVisitStatusToColor(visit.status),
+          color: mapVisitCalendarColor(
+            visit.status,
+            visit.lateByMinutes ?? null,
+            visit.patientArrivedAt ?? null
+          ),
           user,
           patientId: visit.patientId,
           dentistId: visit.dentistId,
@@ -308,7 +262,8 @@ export function useTabVisitHistory(
           isReadOnly: false,
           readOnlyReasons: [],
           isLate: late,
-          lateByMinutes: visit.lateByMinutes ?? null
+          lateByMinutes: visit.lateByMinutes ?? null,
+          patientArrivedAt: visit.patientArrivedAt ?? null
         };
       });
 
@@ -322,8 +277,6 @@ export function useTabVisitHistory(
     patientDentistsQuery.data,
     visitsQuery.data,
     dentistOptions,
-    rangeStart,
-    rangeEnd,
     t
   ]);
 
@@ -504,38 +457,31 @@ export function useTabVisitHistory(
     [navigate, patientId]
   );
 
-  const handleEventAccept = useCallback(
-    (event: CalendarEvent) => {
+  const handlePatientArrivalChange = useCallback(
+    (event: CalendarEvent, patientArrived: boolean) => {
       if (event.isReadOnly) return;
       if (!event.visitId || !event.patientId) return;
 
-      checkInVisitMutation.mutate(
-        { visitId: event.visitId, patientId: event.patientId },
+      updateVisitMutation.mutate(
+        {
+          visitId: String(event.visitId),
+          patientId: event.patientId,
+          body: {
+            patientArrivedAt: patientArrived ? new Date().toISOString() : null
+          }
+        },
         {
           onSuccess: () => {
-            toast.success(t('reservations.checkInToast.success'));
+            toast.success(
+              patientArrived
+                ? t('reservations.patientArrivalToast.arrived')
+                : t('reservations.patientArrivalToast.notArrived')
+            );
           }
         }
       );
     },
-    [t, checkInVisitMutation]
-  );
-
-  const handleEventReject = useCallback(
-    (event: CalendarEvent) => {
-      if (event.isReadOnly) return;
-      if (!event.visitId || !event.patientId) return;
-
-      markVisitNoShowMutation.mutate(
-        { visitId: event.visitId, patientId: event.patientId },
-        {
-          onSuccess: () => {
-            toast.success(t('reservations.noShowToast.success'));
-          }
-        }
-      );
-    },
-    [t, markVisitNoShowMutation]
+    [t, updateVisitMutation]
   );
 
   const executeDeleteVisits = useCallback(
@@ -610,8 +556,9 @@ export function useTabVisitHistory(
     handleEventDrop: canEditVisit ? handleEventDrop : undefined,
     handleEventResize: canEditVisit ? handleEventResize : undefined,
     handleEventDoctorChange: canEditVisit ? handleEventDoctorChange : undefined,
-    handleEventAccept: canEditVisit ? handleEventAccept : undefined,
-    handleEventReject: canEditVisit ? handleEventReject : undefined,
+    handlePatientArrivalChange: canEditVisit
+      ? handlePatientArrivalChange
+      : undefined,
     handleEventsDelete: canDeleteVisit ? handleEventsDelete : undefined,
     deleteVisitDialog: {
       isOpen: deleteDialog.isOpen,

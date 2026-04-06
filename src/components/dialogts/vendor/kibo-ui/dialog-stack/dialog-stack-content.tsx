@@ -6,6 +6,7 @@ import { DialogStackContext } from '@/components/dialogts/vendor/kibo-ui/dialog-
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useDirection } from '@/hooks/common/use-direction';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
+import { scheduleSelectEndAfterControlledUpdate } from '@/utils/common/select-end-of-input-value';
 import { cn } from '@/utils/common/cn';
 
 export type DialogStackContentProps = HTMLAttributes<HTMLDivElement> & {
@@ -67,6 +68,10 @@ export function DialogStackContent(props: DialogStackContentProps) {
       return;
     }
 
+    if (isMobile) {
+      return;
+    }
+
     if (!canAutoFocus()) {
       return;
     }
@@ -90,12 +95,13 @@ export function DialogStackContent(props: DialogStackContentProps) {
         }
 
         candidate.focus({ preventScroll: true });
+        scheduleSelectEndAfterControlledUpdate(candidate);
         break;
       }
     });
 
     return () => cancelAnimationFrame(raf);
-  }, [isActive, context.isOpen]);
+  }, [context.isOpen, isActive, isMobile]);
 
   const handleClick = () => {
     if (context.clickable && context.activeIndex > index) {

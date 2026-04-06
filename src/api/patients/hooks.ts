@@ -5,6 +5,7 @@ import {
   useQueryClient
 } from '@tanstack/react-query';
 import { GC_TIME, STALE_TIME } from '../common/constants';
+import { createCachedListPlaceholderData } from '../common/query-placeholders';
 import type { MutationCallbacks } from '../common/types';
 import {
   PATIENTS_QUERY_GC_TIME,
@@ -45,12 +46,20 @@ export const hooks = {
     params?: GetPatientsQueryParams,
     options?: PatientsQueryOptions<PatientListResponse>
   ) => {
+    const queryClient = useQueryClient();
+    const { placeholderData, ...queryOptions } = options ?? {};
+
     return useQuery({
       queryKey: keys.list(params),
       queryFn: () => functions.getPatients(params),
       staleTime: PATIENTS_QUERY_STALE_TIME,
       gcTime: PATIENTS_QUERY_GC_TIME,
-      ...options
+      placeholderData: createCachedListPlaceholderData(
+        queryClient,
+        keys.lists(),
+        placeholderData
+      ),
+      ...queryOptions
     });
   },
 

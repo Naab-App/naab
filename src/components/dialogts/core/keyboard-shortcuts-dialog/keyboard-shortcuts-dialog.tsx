@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { KeyboardIcon } from '@phosphor-icons/react';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import { useNavigate, useRouterState } from '@tanstack/react-router';
@@ -13,7 +13,6 @@ import { useIsTablePage } from '@/hooks/core/use-is-table-page';
 import { useIsTeethDiagramPage } from '@/hooks/core/use-is-teeth-diagram-page';
 import { useConnectionStore } from '@/stores/connection';
 import { useDialogsStore } from '@/stores/dialogs/store';
-import { useUserPreferencesStore } from '@/stores/user-preferences';
 
 interface ShortcutGroup {
   titleKey: string;
@@ -35,10 +34,10 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
         labelKey: 'keyboardShortcuts.shortcuts.openKeyboardShortcuts',
         keys: ['ctrl', '.']
       },
-      {
-        labelKey: 'keyboardShortcuts.shortcuts.toggleTheme',
-        keys: ['ctrl', 'M']
-      }
+      // {
+      //   labelKey: 'keyboardShortcuts.shortcuts.toggleTheme',
+      //   keys: ['ctrl', 'M']
+      // }
     ]
   },
   {
@@ -51,6 +50,10 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
       {
         labelKey: 'keyboardShortcuts.shortcuts.switchClinic',
         keys: ['ctrl', 'O']
+      },
+      {
+        labelKey: 'keyboardShortcuts.shortcuts.recordSession',
+        keys: ['ctrl', 'B']
       }
     ]
   }
@@ -62,16 +65,6 @@ const TABLE_SHORTCUT_GROUP: ShortcutGroup = {
     {
       labelKey: 'keyboardShortcuts.shortcuts.focusTableSearch',
       keys: ['ctrl', 'F']
-    }
-  ]
-};
-
-const DEV_TOOLS_SHORTCUT_GROUP: ShortcutGroup = {
-  titleKey: 'keyboardShortcuts.groups.devTools',
-  shortcuts: [
-    {
-      labelKey: 'keyboardShortcuts.shortcuts.recordSession',
-      keys: ['ctrl', 'B']
     }
   ]
 };
@@ -90,7 +83,6 @@ export function KeyboardShortcutsDialog() {
   const hasConnectionIssue = useConnectionStore((state) =>
     Boolean(state.issue)
   );
-  const setTheme = useUserPreferencesStore((store) => store.setTheme);
   const isTablePage = useIsTablePage();
   const isBigCalendarPage = useIsBigCalendarPage();
   const isTeethDiagramPage = useIsTeethDiagramPage();
@@ -99,15 +91,28 @@ export function KeyboardShortcutsDialog() {
       state.location.pathname === '/settings' &&
       new URLSearchParams(state.location.searchStr).get('tab') === 'appearance'
   });
+  const isAuthRoute = useRouterState({
+    select: (state) =>
+      state.matches.some(
+        (match) =>
+          match.routeId === '/_auth' || match.routeId.startsWith('/_auth/')
+      )
+  });
   const areGlobalShortcutsEnabled =
-    !hasConnectionIssue && !isCommandPaletteOpen;
-  const isDevEnvironment = !import.meta.env.PROD;
+    !isAuthRoute && !hasConnectionIssue && !isCommandPaletteOpen;
   const visibleGroups = useMemo(() => {
     const groups = [...SHORTCUT_GROUPS];
     if (isTablePage) groups.push(TABLE_SHORTCUT_GROUP);
-    if (isDevEnvironment) groups.push(DEV_TOOLS_SHORTCUT_GROUP);
     return groups;
-  }, [isTablePage, isDevEnvironment]);
+  }, [isTablePage]);
+
+  useEffect(() => {
+    if (!isAuthRoute) {
+      return;
+    }
+
+    useDialogsStore.getState().close('keyboardShortcuts');
+  }, [isAuthRoute]);
 
   useHotkey(
     { key: '.', ctrl: true },
@@ -134,27 +139,27 @@ export function KeyboardShortcutsDialog() {
     }
   );
 
-  useHotkey(
-    { key: 'M', ctrl: true },
-    () => {
-      const currentTheme = useUserPreferencesStore.getState().appearance.theme;
-      if (currentTheme === 'light') {
-        setTheme('dark');
-      } else if (currentTheme === 'dark') {
-        setTheme('light');
-      } else {
-        const systemPrefersDark = window.matchMedia(
-          '(prefers-color-scheme: dark)'
-        ).matches;
-        setTheme(systemPrefersDark ? 'light' : 'dark');
-      }
-    },
-    {
-      enabled: areGlobalShortcutsEnabled,
-      preventDefault: true,
-      ignoreInputs: true
-    }
-  );
+  // useHotkey(
+  //   { key: 'M', ctrl: true },
+  //   () => {
+  //     const currentTheme = useUserPreferencesStore.getState().appearance.theme;
+  //     if (currentTheme === 'light') {
+  //       setTheme('dark');
+  //     } else if (currentTheme === 'dark') {
+  //       setTheme('light');
+  //     } else {
+  //       const systemPrefersDark = window.matchMedia(
+  //         '(prefers-color-scheme: dark)'
+  //       ).matches;
+  //       setTheme(systemPrefersDark ? 'light' : 'dark');
+  //     }
+  //   },
+  //   {
+  //     enabled: areGlobalShortcutsEnabled,
+  //     preventDefault: true,
+  //     ignoreInputs: true
+  //   }
+  // );
 
   useHotkey(
     { key: 'P', ctrl: true },
@@ -168,6 +173,10 @@ export function KeyboardShortcutsDialog() {
       ignoreInputs: false
     }
   );
+
+  if (isAuthRoute) {
+    return null;
+  }
 
   return (
     <>

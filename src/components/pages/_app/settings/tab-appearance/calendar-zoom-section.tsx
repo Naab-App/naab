@@ -1,3 +1,4 @@
+import NumberFlow, { type Format, useCanAnimate } from '@number-flow/react';
 import { useTranslation } from 'react-i18next';
 import { AppearanceSection } from '@/components/pages/_app/settings/tab-appearance/appearance-section';
 import { Slider } from '@/components/ui/slider';
@@ -13,16 +14,15 @@ interface CalendarZoomSectionProps {
   onChange: (zoom: number) => void;
 }
 
-function formatZoomLabel(zoom: number): string {
-  if (Number.isInteger(zoom)) {
-    return `${zoom}x`;
-  }
-
-  return `${zoom}x`;
-}
+const CALENDAR_ZOOM_NUMBER_FORMAT: Format = {
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 2,
+  useGrouping: false
+};
 
 export function CalendarZoomSection(props: CalendarZoomSectionProps) {
   const { t } = useTranslation();
+  const canAnimate = useCanAnimate();
 
   const handleValueChange = (values: number[]) => {
     const raw = values[0];
@@ -37,9 +37,15 @@ export function CalendarZoomSection(props: CalendarZoomSectionProps) {
       description={t('settings.appearance.calendarZoom.description')}
     >
       <div className="flex items-center gap-3 min-w-[180px]">
-        <span className="text-xs font-medium text-text-primary tabular-nums w-8 text-start shrink-0">
-          {formatZoomLabel(props.value)}
-        </span>
+        <NumberFlow
+          value={props.value}
+          format={CALENDAR_ZOOM_NUMBER_FORMAT}
+          suffix="x"
+          animated={canAnimate}
+          transformTiming={{ duration: 140, easing: 'ease-out' }}
+          opacityTiming={{ duration: 90, easing: 'ease-out' }}
+          className="min-w-[2.75rem] shrink-0 text-start text-sm font-medium text-text-primary tabular-nums"
+        />
         <Slider
           value={[props.value]}
           min={CALENDAR_ZOOM_MIN}

@@ -268,7 +268,13 @@ export function useFamilies(options: UseFamiliesOptions) {
       ? [...baseColumns, actionsColumn]
       : baseColumns;
 
-  const tabs: DataTableTabsConfig<FamilyRow> | undefined = undefined;
+  const tabs: DataTableTabsConfig<FamilyRow> = {
+    field: 'memberCount',
+    tabs: [
+      { label: t('families.tabs.single'), value: 'single' },
+      { label: t('families.tabs.multiple'), value: 'multiple' }
+    ]
+  };
 
   const action: DataTableAction | null = canCreateFamilies
     ? {

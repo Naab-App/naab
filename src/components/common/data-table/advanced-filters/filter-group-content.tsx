@@ -11,10 +11,11 @@ interface FilterGroupContentProps {
   group: FilterGroup;
   parentGroupId?: string;
   depth: number;
+  autoFocusFirstValue?: boolean;
 }
 
 export function FilterGroupContent(props: FilterGroupContentProps) {
-  const { advancedFilters, group, depth } = props;
+  const { advancedFilters, group, depth, autoFocusFirstValue } = props;
   const canAddGroup = depth < MAX_NESTING_DEPTH;
   const isNested = depth > 0;
 
@@ -27,6 +28,8 @@ export function FilterGroupContent(props: FilterGroupContentProps) {
       )}
     >
       {group.items.map((item, index) => {
+        const focusFirstValue = !!autoFocusFirstValue && index === 0;
+
         if (item.type === 'rule') {
           return (
             <FilterRuleRow
@@ -38,6 +41,7 @@ export function FilterGroupContent(props: FilterGroupContentProps) {
               isConnectorEditable={index === 1}
               parentConnector={group.connector}
               depth={depth}
+              isFirstValueFocusTarget={focusFirstValue}
             />
           );
         }
@@ -52,6 +56,7 @@ export function FilterGroupContent(props: FilterGroupContentProps) {
             isFirst={index === 0}
             isConnectorEditable={index === 1}
             depth={depth}
+            autoFocusFirstValue={focusFirstValue}
           />
         );
       })}

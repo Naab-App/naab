@@ -1,12 +1,14 @@
 import type { BillingPlan, BillingPlanId } from '@/@types/pages/_app/settings';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
+import type { ClinicCurrency } from '@/stores/currency';
 import { cn } from '@/utils/common/cn';
-import { getCurrencySymbol } from '@/utils/common/currency';
+import { formatSubscriptionPlanPrice } from '@/utils/common/subscription-display-pricing';
 import { openWhatsApp } from '@/utils/common/whatsapp';
 
 interface PlanCardCompactProps {
   plan: BillingPlan;
+  displayCurrency: ClinicCurrency;
   onUpgrade: (planId: BillingPlanId) => void;
   isUpgrading?: boolean;
   isCompactMobile?: boolean;
@@ -23,6 +25,10 @@ export function PlanCardCompact(props: PlanCardCompactProps) {
   const buttonLabel = props.plan.isCurrent
     ? t('settings.billing.currentPlan')
     : t('settings.billing.contactUs');
+  const priceLabel = formatSubscriptionPlanPrice(
+    props.plan.price,
+    props.displayCurrency
+  );
 
   return (
     <div
@@ -45,8 +51,7 @@ export function PlanCardCompact(props: PlanCardCompactProps) {
       </div>
       <div className="flex items-baseline gap-1 mb-4">
         <span className="text-3xl font-semibold text-text-primary">
-          {getCurrencySymbol()}
-          {props.plan.price}
+          {priceLabel}
         </span>
         <span className="text-sm text-text-secondary">
           {t('settings.billing.perMonth')}

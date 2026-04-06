@@ -77,11 +77,8 @@ export function TabVisitHistory(props: TabVisitHistoryProps) {
         onEventPress={
           canEditVisit ? tabVisitHistory.handleShowDetails : undefined
         }
-        onEventAccept={
-          canEditVisit ? tabVisitHistory.handleEventAccept : undefined
-        }
-        onEventReject={
-          canEditVisit ? tabVisitHistory.handleEventReject : undefined
+        onPatientArrivalChange={
+          canEditVisit ? tabVisitHistory.handlePatientArrivalChange : undefined
         }
         onEventsDelete={tabVisitHistory.handleEventsDelete}
         onShowDetails={tabVisitHistory.handleShowDetails}

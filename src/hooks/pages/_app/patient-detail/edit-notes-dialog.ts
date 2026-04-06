@@ -9,6 +9,7 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
+import { selectEndOfInputValue } from '@/utils/common/select-end-of-input-value';
 
 export type EditNotesDialogHook = ReturnType<typeof useEditNotesDialog>;
 
@@ -35,28 +36,44 @@ export function useEditNotesDialog(options: EditNotesDialogOptions) {
   });
 
   useEffect(() => {
-    if (options.isOpen) {
-      form.reset({ notes: options.currentNotes });
-    }
-  }, [options.isOpen, options.currentNotes, form]);
-
-  useEffect(() => {
     if (!options.isOpen) {
       return;
     }
+
+    form.reset({ notes: options.currentNotes });
 
     if (!canAutoFocus()) {
       return;
     }
 
-    const textarea = notesInputRef.current;
-    if (!textarea) {
-      return;
-    }
-    const valueLength = textarea.value.length;
-    textarea.focus();
-    textarea.setSelectionRange(valueLength, valueLength);
-  }, [options.isOpen]);
+    let cancelled = false;
+
+    const applyCaretToEnd = () => {
+      if (cancelled) {
+        return;
+      }
+
+      const textarea = notesInputRef.current;
+      if (!textarea) {
+        return;
+      }
+
+      textarea.focus({ preventScroll: true });
+      selectEndOfInputValue(textarea);
+    };
+
+    const outerTimeoutId = window.setTimeout(() => {
+      requestAnimationFrame(() => {
+        applyCaretToEnd();
+        window.setTimeout(applyCaretToEnd, 0);
+      });
+    }, 0);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(outerTimeoutId);
+    };
+  }, [options.isOpen, options.currentNotes, form]);
 
   const updatePatientMutation = api.patients.hooks.useUpdatePatient({
     onError: () => {

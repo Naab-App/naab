@@ -6,7 +6,7 @@ import { DurationInput } from '@/components/common/date-time-picker/duration-inp
 import { DurationTiles } from '@/components/common/date-time-picker/duration-tiles';
 import { PickerConflictError } from '@/components/common/date-time-picker/picker-conflict-error';
 import { Button } from '@/components/ui/button';
-import { Drawer, DrawerContent } from '@/components/ui/drawer';
+import { Drawer, DrawerContent, DrawerFooter } from '@/components/ui/drawer';
 import type { UseDateTimePickerReturn } from '@/hooks/common/date-time-picker';
 import { cn } from '@/utils/common/cn';
 
@@ -99,6 +99,7 @@ export function PickerMobileContent(props: PickerMobileContentProps) {
                 minutes={props.dateTimePicker.minutes}
                 onDateInput={props.dateTimePicker.handleFlexibleDateInput}
                 onTimeInput={props.dateTimePicker.handleFlexibleTimeInput}
+                onApply={props.handleApply}
                 onTimeNext={props.handleTimeNext}
                 dateError={props.dateTimePicker.dateInputError}
                 timeError={props.dateTimePicker.timeInputError}
@@ -124,6 +125,7 @@ export function PickerMobileContent(props: PickerMobileContentProps) {
                 minutes={props.dateTimePicker.minutes}
                 onDateInput={props.dateTimePicker.handleFlexibleDateInput}
                 onTimeInput={props.dateTimePicker.handleFlexibleTimeInput}
+                onApply={props.handleApply}
                 onTimeNext={props.handleTimeNext}
                 dateError={props.dateTimePicker.dateInputError}
                 timeError={props.dateTimePicker.timeInputError}
@@ -143,6 +145,7 @@ export function PickerMobileContent(props: PickerMobileContentProps) {
                   ref={props.durationInputRef}
                   dateTimePicker={props.dateTimePicker}
                   onPrev={props.handleDurationPrev}
+                  onApply={props.handleApply}
                   direction={props.direction}
                 />
               </div>
@@ -156,7 +159,7 @@ export function PickerMobileContent(props: PickerMobileContentProps) {
         {props.conflictError && (
           <PickerConflictError error={props.conflictError} />
         )}
-        <div className="flex items-center gap-2 px-4 py-3 border-t border-border-default">
+        <DrawerFooter>
           <Button
             type="button"
             variant="outline"
@@ -176,7 +179,7 @@ export function PickerMobileContent(props: PickerMobileContentProps) {
           >
             {t('common.dateTimePicker.apply')}
           </Button>
-        </div>
+        </DrawerFooter>
       </DrawerContent>
     </Drawer>
   );

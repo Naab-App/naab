@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient
+} from '@tanstack/react-query';
 import {
   type PatientAttachmentOptimisticContext,
   onErrorPatientAttachment,
@@ -9,6 +14,8 @@ import {
   setCreatedPatientAttachmentFromResponse,
   setPatientAttachmentFromResponse
 } from './cache-utils';
+import { GC_TIME, STALE_TIME } from '../common/constants';
+import { PATIENT_ATTACHMENTS_PAGE_SIZE } from './constants';
 import { keys } from './keys';
 import { functions } from './requests';
 import type {
@@ -54,6 +61,29 @@ export const hooks = {
       queryFn: () => functions.getPatientAttachments(params),
       enabled: !!params.patientId,
       ...options
+    });
+  },
+
+  useInfinitePatientAttachments: (
+    params: { patientId: string },
+    options?: { enabled?: boolean }
+  ) => {
+    const limit = PATIENT_ATTACHMENTS_PAGE_SIZE;
+
+    return useInfiniteQuery({
+      queryKey: keys.infiniteList({ patientId: params.patientId, limit }),
+      queryFn: ({ pageParam }) =>
+        functions.getPatientAttachments({
+          patientId: params.patientId,
+          page: pageParam,
+          limit
+        }),
+      initialPageParam: 1,
+      getNextPageParam: (lastPage) =>
+        lastPage.meta.hasNextPage ? lastPage.meta.page + 1 : undefined,
+      enabled: !!params.patientId && (options?.enabled ?? true),
+      staleTime: STALE_TIME.DEFAULT,
+      gcTime: GC_TIME.DEFAULT
     });
   },
 

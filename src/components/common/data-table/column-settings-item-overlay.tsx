@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import {
   DotsSixVerticalIcon,
   EyeIcon,
@@ -9,29 +10,58 @@ import { cn } from '@/utils/common/cn';
 interface ColumnSettingsItemOverlayProps {
   header: string;
   visible: boolean;
+  inDrawer?: boolean;
+  style?: CSSProperties;
 }
 
 export function ColumnSettingsItemOverlay(
   props: ColumnSettingsItemOverlayProps
 ) {
   return (
-    <div className="flex items-center gap-2 rounded-md bg-background-surface px-2 py-1.5 shadow-md ring-1 ring-border-default">
+    <div
+      style={props.style}
+      className={cn(
+        'box-border flex items-center rounded-md border border-border-default bg-background-surface shadow-sm outline-none ring-0',
+        props.inDrawer ? 'gap-3 px-3 py-2.5' : 'gap-2 px-2 py-1.5'
+      )}
+    >
       <div className="cursor-grabbing rounded p-0.5 text-text-secondary">
-        <DotsSixVerticalIcon className="size-4" weight="bold" />
+        <DotsSixVerticalIcon
+          className={props.inDrawer ? 'size-5' : 'size-4'}
+          weight="bold"
+        />
       </div>
       <TruncateText
         className={cn(
-          'flex-1 text-sm font-medium',
+          'flex-1 font-medium',
+          props.inDrawer ? 'text-base' : 'text-sm',
           props.visible ? 'text-text-primary' : 'text-text-tertiary'
         )}
       >
         {props.header}
       </TruncateText>
-      <div className="size-7 shrink-0 flex items-center justify-center rounded-sm">
+      <div
+        className={cn(
+          'ms-auto shrink-0 flex items-center justify-center rounded-sm',
+          props.inDrawer ? 'size-9' : 'size-7'
+        )}
+      >
         {props.visible ? (
-          <EyeIcon className="size-4.5 text-text-secondary" weight="bold" />
+          <EyeIcon
+            className={cn(
+              'text-text-secondary',
+              props.inDrawer ? 'size-4.5' : 'size-3.5'
+            )}
+            weight="bold"
+          />
         ) : (
-          <EyeSlashIcon className="size-4.5 text-text-tertiary" weight="bold" />
+          <EyeSlashIcon
+            className={cn(
+              'text-text-tertiary',
+              props.inDrawer ? 'size-4.5' : 'size-3.5'
+            )}
+            weight="bold"
+          />
         )}
       </div>
     </div>

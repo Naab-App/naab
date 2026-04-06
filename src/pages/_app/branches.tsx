@@ -4,7 +4,6 @@ import type {
   BranchSortBy,
   GetBranchesQueryParams
 } from '@/api/branches/types';
-import { createEmptyPaginatedResponse } from '@/api/common/api-helpers';
 import { keepPreviousData, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { BranchesTable } from '@/components/pages/_app/branches/branches-table';
@@ -12,6 +11,7 @@ import { PERMISSIONS } from '@/constants/core/permissions';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useServerSort } from '@/hooks/common/sorting';
 import { usePermissions } from '@/hooks/common/use-permissions';
+import { useResolvedPaginatedQueryData } from '@/hooks/common/use-resolved-paginated-query-data';
 import { useServerAdvancedFilters } from '@/hooks/common/use-server-advanced-filters';
 import { useBranches } from '@/hooks/pages/_app/branches';
 import { useBranchFilterFields } from '@/hooks/pages/_app/branches/filter-fields';
@@ -94,6 +94,12 @@ export function BranchesPage() {
     placeholderData: keepPreviousData
   });
 
+  const resolvedBranchesData = useResolvedPaginatedQueryData(
+    branchesQuery.data,
+    branchesQuery.isFetching,
+    canReadBranches
+  );
+
   const prefetchTabData = useCallback(
     async (value: string) => {
       if (!canReadBranches) return;
@@ -107,7 +113,7 @@ export function BranchesPage() {
   );
 
   const branches = useBranches({
-    branchesData: branchesQuery.data ?? createEmptyPaginatedResponse(),
+    branchesData: resolvedBranchesData,
     isLoading: branchesQuery.isLoading,
     isFetching: branchesQuery.isFetching
   });
@@ -115,9 +121,10 @@ export function BranchesPage() {
   const editIdConsumedRef = useRef<string | null>(null);
   useEffect(() => {
     if (!editId || editIdConsumedRef.current === editId) return;
-    if (!branchesQuery.data?.data) return;
+    const branchRows = resolvedBranchesData.data;
+    if (!branchRows?.length) return;
     editIdConsumedRef.current = editId;
-    const branch = branchesQuery.data.data.find((b) => b.id === editId);
+    const branch = branchRows.find((b) => b.id === editId);
     if (branch) {
       branches.addBranchDialog.openDialog(branch);
     }
@@ -128,7 +135,7 @@ export function BranchesPage() {
     });
   }, [
     editId,
-    branchesQuery.data,
+    resolvedBranchesData.data,
     branches.addBranchDialog,
     navigate,
     tab,

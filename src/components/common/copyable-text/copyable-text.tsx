@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { CheckIcon, CopyIcon } from '@phosphor-icons/react';
+import { CopyIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipPopup, TooltipTrigger } from '@/components/ui/tooltip';
+import {
+  COPY_CONTROL_TRANSITION_CLASSNAME,
+  COPY_FEEDBACK_MS
+} from '@/constants/common/copy-control';
 import { cn } from '@/utils/common/cn';
-
-const COPIED_FEEDBACK_DURATION = 1500;
 
 interface CopyableTextProps {
   value: string;
@@ -37,7 +40,7 @@ export function CopyableText(props: CopyableTextProps) {
       }
       timeoutRef.current = setTimeout(() => {
         setIsCopied(false);
-      }, COPIED_FEEDBACK_DURATION);
+      }, COPY_FEEDBACK_MS);
     },
     [props.value, t]
   );
@@ -50,27 +53,27 @@ export function CopyableText(props: CopyableTextProps) {
       <Tooltip>
         <TooltipTrigger
           render={
-            <button
+            <Button
               type="button"
-              onClick={handleCopy}
+              variant={isCopied ? 'success' : 'ghost'}
+              size="iconSm"
+              prefixIcon={CopyIcon}
+              prefixIconProps={{ className: 'size-4' }}
               className={cn(
-                'shrink-0 p-1.5 rounded-md transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40',
-                isCopied
-                  ? 'bg-success/10 text-success'
-                  : 'text-text-tertiary hover:bg-background-elevated hover:text-text-primary'
+                COPY_CONTROL_TRANSITION_CLASSNAME,
+                'shrink-0',
+                isCopied &&
+                  'border-transparent hover:border-transparent',
+                !isCopied &&
+                  'text-text-tertiary hover:bg-background-elevated hover:text-text-primary'
               )}
-              aria-label={isCopied ? t('common.copied') : t('common.copy')}
+              aria-label={t('common.copy')}
+              onClick={handleCopy}
             />
           }
-        >
-          {isCopied ? (
-            <CheckIcon className="size-4" weight="bold" />
-          ) : (
-            <CopyIcon className="size-4" />
-          )}
-        </TooltipTrigger>
+        />
         <TooltipPopup className="whitespace-nowrap">
-          {isCopied ? t('common.copied') : t('common.copy')}
+          {t('common.copy')}
         </TooltipPopup>
       </Tooltip>
     </span>

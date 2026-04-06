@@ -112,7 +112,7 @@ export function AppHeader() {
           variant="ghost"
           size="equal"
           className="md:hidden"
-          onClick={(e) => e.button === 0 && openMobileSidebar()}
+          onMouseDown={(e) => e.button === 0 && openMobileSidebar()}
           onKeyDown={(e) =>
             (e.key === 'Enter' || e.key === ' ') &&
             (e.preventDefault(), openMobileSidebar())

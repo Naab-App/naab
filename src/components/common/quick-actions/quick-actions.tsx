@@ -1,5 +1,5 @@
 import { ENFORCE_ENGLISH_ONLY } from '@/config/feature-flags';
-import { MoonIcon, SignOutIcon, TranslateIcon } from '@phosphor-icons/react';
+import { SignOutIcon, TranslateIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { IconButton } from '@/components/ui/icon-button';
 import { useAuth } from '@/hooks/_auth';
@@ -12,7 +12,7 @@ interface QuickActionsProps {
 
 export function QuickActions(props: QuickActionsProps) {
   const { t } = useTranslation();
-  const { toggleLanguage, toggleTheme } = useAuth();
+  const { toggleLanguage /* , toggleTheme */ } = useAuth();
 
   return (
     <div className="flex gap-x-2 absolute top-3 start-3 z-10">
@@ -39,14 +39,14 @@ export function QuickActions(props: QuickActionsProps) {
           tooltip={t('common.tooltips.changeLanguage')}
         />
       )}
-      <IconButton
+      {/* <IconButton
         variant="ghost"
         size="equal"
         onClick={toggleTheme}
         icon={MoonIcon}
         iconProps={{ weight: 'regular' }}
         tooltip={t('common.tooltips.changeTheme')}
-      />
+      /> */}
     </div>
   );
 }

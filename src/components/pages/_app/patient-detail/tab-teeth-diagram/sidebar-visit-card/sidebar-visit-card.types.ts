@@ -24,6 +24,7 @@ export interface SidebarVisitCardProps {
   t: TFunction;
   locale: string;
   useVisits?: boolean;
+  variant?: 'standalone' | 'nested';
 }
 
 export interface SidebarVisitCardSectionProps {

@@ -29,6 +29,7 @@ export function DataTableRowContextMenuItems<TData>(
             icon={renderActionIcon(action.icon)}
             destructive={action.destructive}
             disabled={action.disabled}
+            title={action.disabled ? action.disabledReason : undefined}
             onSelect={() => {
               action.onClick(props.row);
             }}

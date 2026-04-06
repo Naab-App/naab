@@ -119,6 +119,8 @@
           return DEFAULT_PRIMARY;
         }
 
+        const PWA_THEME_COLOR = '#0a0a0a';
+
         function contrastForeground(hex) {
           const v = hex.replace('#', '');
           if (v.length !== 6) return '#ffffff';
@@ -185,6 +187,11 @@
           localStorage.setItem(THEME_STORAGE_KEY, storedTheme);
           localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
         } catch {}
+
+        const themeColorMeta = document.createElement('meta');
+        themeColorMeta.name = 'theme-color';
+        themeColorMeta.content = PWA_THEME_COLOR;
+        document.head.appendChild(themeColorMeta);
       })();
     </script>
 
@@ -193,7 +200,6 @@
     <link rel="apple-touch-icon" href="/favicon.png" />
 
     <!-- Theme & PWA -->
-    <meta name="theme-color" content="#000000" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta
@@ -204,7 +210,57 @@
     <link rel="manifest" href="/manifest.json" />
     <script>
       (() => {
-        const assetReloadKey = 'naab:asset-reload-retry';
+        const assetReloadKeyPrefix = 'naab:asset-reload-retry:';
+        const assetReloadParamKey = '__asset_reload';
+        const legacyAssetReloadParamKey = 'v';
+
+        const normalizePathname = (pathname) => {
+          if (pathname !== '/' && pathname.endsWith('/')) {
+            return pathname.slice(0, -1);
+          }
+
+          return pathname;
+        };
+
+        const getRecoveryPathname = (pathname) => {
+          return normalizePathname(pathname);
+        };
+
+        const buildRecoveryUrl = (currentUrl) => {
+          const nextUrl = new URL(currentUrl);
+          const recoveryValue =
+            nextUrl.searchParams.get(assetReloadParamKey) ??
+            nextUrl.searchParams.get(legacyAssetReloadParamKey) ??
+            Date.now().toString();
+
+          nextUrl.pathname = getRecoveryPathname(nextUrl.pathname);
+          nextUrl.searchParams.delete(assetReloadParamKey);
+          nextUrl.searchParams.delete(legacyAssetReloadParamKey);
+          nextUrl.searchParams.set(assetReloadParamKey, recoveryValue);
+
+          return nextUrl;
+        };
+
+        const normalizeRecoveryUrl = () => {
+          const currentUrl = new URL(window.location.href);
+
+          if (
+            !currentUrl.searchParams.has(assetReloadParamKey) &&
+            !currentUrl.searchParams.has(legacyAssetReloadParamKey)
+          ) {
+            return false;
+          }
+
+          const nextUrl = buildRecoveryUrl(currentUrl.toString());
+
+          if (nextUrl.toString() === currentUrl.toString()) {
+            return false;
+          }
+
+          window.location.replace(nextUrl.toString());
+
+          return true;
+        };
 
         const isHashedAsset = (url) => {
           try {
@@ -219,16 +275,49 @@
           }
         };
 
-        const reloadOnce = () => {
-          if (sessionStorage.getItem(assetReloadKey) === '1') {
+        const unregisterServiceWorkers = async () => {
+          if (
+            typeof navigator === 'undefined' ||
+            !('serviceWorker' in navigator)
+          ) {
             return;
           }
 
-          sessionStorage.setItem(assetReloadKey, '1');
-          const nextUrl = new URL(window.location.href);
-          nextUrl.searchParams.set('v', Date.now().toString());
-          window.location.replace(nextUrl.toString());
+          const registrations = await navigator.serviceWorker.getRegistrations();
+          await Promise.allSettled(
+            registrations.map((registration) => registration.unregister())
+          );
         };
+
+        const clearServiceWorkerCaches = async () => {
+          if (typeof caches === 'undefined') {
+            return;
+          }
+
+          const cacheKeys = await caches.keys();
+          await Promise.allSettled(
+            cacheKeys.map((cacheKey) => caches.delete(cacheKey))
+          );
+        };
+
+        const reloadOnce = async () => {
+          const attemptKey = `${assetReloadKeyPrefix}${getRecoveryPathname(window.location.pathname)}`;
+
+          if (sessionStorage.getItem(attemptKey) === '1') {
+            return;
+          }
+
+          sessionStorage.setItem(attemptKey, '1');
+          await Promise.allSettled([
+            unregisterServiceWorkers(),
+            clearServiceWorkerCaches()
+          ]);
+          window.location.replace(buildRecoveryUrl(window.location.href).toString());
+        };
+
+        if (normalizeRecoveryUrl()) {
+          return;
+        }
 
         window.addEventListener(
           'error',
@@ -249,7 +338,7 @@
               return;
             }
 
-            reloadOnce();
+            void reloadOnce();
           },
           true
         );

@@ -15,6 +15,7 @@ interface NestedGroupItemProps {
   isFirst: boolean;
   isConnectorEditable: boolean;
   depth: number;
+  autoFocusFirstValue?: boolean;
 }
 
 export function NestedGroupItem(props: NestedGroupItemProps) {
@@ -37,6 +38,7 @@ export function NestedGroupItem(props: NestedGroupItemProps) {
           group={props.group}
           parentGroupId={props.parentGroupId}
           depth={props.depth + 1}
+          autoFocusFirstValue={props.autoFocusFirstValue}
         />
       </div>
       <GroupActionsMenu

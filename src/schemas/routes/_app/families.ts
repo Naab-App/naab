@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 export const familiesSearchSchema = z.object({
-  tab: z.enum(['all']).optional(),
+  tab: z.enum(['all', 'single', 'multiple']).optional(),
   filters: z.string().optional()
 });
 

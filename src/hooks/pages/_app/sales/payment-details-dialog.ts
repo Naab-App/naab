@@ -5,6 +5,13 @@ import { useQueryClient } from '@tanstack/react-query';
 import { parseNumeric } from '@/utils/common/currency';
 import { previewPaymentReceipt } from '@/utils/pages/sales';
 
+function isPrintablePayment(payment: {
+  sourceType?: string;
+  isReadOnly?: boolean;
+}) {
+  return !payment.isReadOnly && payment.sourceType !== 'patient_balance';
+}
+
 export type UsePaymentDetailsDialogHook = ReturnType<
   typeof usePaymentDetailsDialog
 >;
@@ -37,7 +44,8 @@ export function usePaymentDetailsDialog() {
     ? parseNumeric(invoiceSnapshot.paidAmount)
     : 0;
 
-  const payments = invoiceDetailQuery.data?.payments ?? [];
+  const payments =
+    invoiceDetailQuery.data?.payments?.filter(isPrintablePayment) ?? [];
   const latestPayment = payments.reduce<null | { receivedAt: string }>(
     (latest, current) => {
       if (!latest) return current;

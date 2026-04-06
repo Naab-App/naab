@@ -32,10 +32,13 @@ export function PaymentHistoryRow(props: PaymentHistoryRowProps) {
     return label === key ? method : label;
   };
 
-  const hasActions =
-    Boolean(props.onRefund) ||
-    Boolean(props.onUpdateAmount) ||
-    Boolean(props.onPreviewReceipt);
+  const hasActions = props.payments.some(
+    (payment) =>
+      !payment.isReadOnly &&
+      (Boolean(props.onRefund) ||
+        Boolean(props.onUpdateAmount) ||
+        Boolean(props.onPreviewReceipt))
+  );
   const baseColumnsCount = 4 + (hasActions ? 1 : 0);
   const fillerColSpan = Math.max(1, props.colSpan - baseColumnsCount);
 
@@ -65,13 +68,19 @@ export function PaymentHistoryRow(props: PaymentHistoryRowProps) {
         <TableRow className="border-b border-border-default/40 bg-background-surface/10">
           <TableCell
             colSpan={props.colSpan}
-            className="text-[15px] py-3 text-text-secondary"
+            className="text-center text-[15px] py-3 text-text-secondary"
           >
             {t('sales.table.paymentHistory.noPayments')}
           </TableCell>
         </TableRow>
       )}
       {props.payments.map((payment) => {
+        const canPreviewReceipt =
+          Boolean(props.onPreviewReceipt) && !payment.isReadOnly;
+        const canUpdateAmount =
+          Boolean(props.onUpdateAmount) && !payment.isReadOnly;
+        const canRefund = Boolean(props.onRefund) && !payment.isReadOnly;
+
         return (
           <TableRow
             key={payment.id}
@@ -93,56 +102,50 @@ export function PaymentHistoryRow(props: PaymentHistoryRowProps) {
             </TableCell>
             {hasActions && (
               <TableCell className="text-[15px] py-3">
-                <div className="flex items-center gap-1">
-                  {props.onPreviewReceipt && (
+                <div className="flex items-center gap-1.5">
+                  {canPreviewReceipt && (
                     <IconButton
                       variant="ghost"
                       size="equal"
-                      className="size-6 p-0 text-text-secondary hover:text-secondary-foreground hover:bg-secondary/50"
+                      className="size-7 p-0 text-text-secondary hover:text-secondary-foreground hover:bg-secondary/50"
                       onClick={(e) => {
                         e.stopPropagation();
                         props.onPreviewReceipt?.(payment.id);
                       }}
-                      icon={
-                        <EyeIcon className="size-3.5" weight="bold" />
-                      }
+                      icon={EyeIcon}
+                      iconProps={{ className: 'size-4' }}
                       tooltip={t(
                         'sales.table.paymentHistory.previewReceiptTooltip'
                       )}
                     />
                   )}
-                  {props.onUpdateAmount && (
+                  {canUpdateAmount && (
                     <IconButton
                       variant="ghost"
                       size="equal"
-                      className="size-6 p-0 text-text-secondary hover:text-secondary-foreground hover:bg-secondary/50"
+                      className="size-7 p-0 text-text-secondary hover:text-secondary-foreground hover:bg-secondary/50"
                       onClick={(e) => {
                         e.stopPropagation();
                         props.onUpdateAmount?.(payment.id);
                       }}
-                      icon={
-                        <PencilSimpleIcon className="size-3.5" weight="bold" />
-                      }
+                      icon={PencilSimpleIcon}
+                      iconProps={{ className: 'size-4' }}
                       tooltip={t(
                         'sales.table.paymentHistory.updateAmountTooltip'
                       )}
                     />
                   )}
-                  {props.onRefund && (
+                  {canRefund && (
                     <IconButton
                       variant="ghost"
                       size="equal"
-                      className="size-6 p-0 text-text-secondary hover:text-destructive hover:bg-destructive/10 active:bg-destructive/15"
+                      className="size-7 p-0 text-text-secondary hover:text-destructive hover:bg-destructive/10 active:bg-destructive/15"
                       onClick={(e) => {
                         e.stopPropagation();
                         props.onRefund?.(payment.id);
                       }}
-                      icon={
-                        <ArrowCounterClockwiseIcon
-                          className="size-3.5"
-                          weight="bold"
-                        />
-                      }
+                      icon={ArrowCounterClockwiseIcon}
+                      iconProps={{ className: 'size-4' }}
                       tooltip={t('sales.table.paymentHistory.refundTooltip')}
                     />
                   )}

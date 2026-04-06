@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { GC_TIME, STALE_TIME } from '../common/constants';
+import { createCachedListPlaceholderData } from '../common/query-placeholders';
 import type { MutationCallbacks } from '../common/types';
 import {
   type FamilyOptimisticContext,
@@ -29,12 +30,20 @@ export const hooks = {
     params?: GetFamiliesQueryParams,
     options?: FamiliesQueryOptions<FamilyListResponse>
   ) => {
+    const queryClient = useQueryClient();
+    const { placeholderData, ...queryOptions } = options ?? {};
+
     return useQuery({
       queryKey: familiesKeys.list(params),
       queryFn: () => functions.getFamilies(params),
       staleTime: STALE_TIME.DEFAULT,
       gcTime: GC_TIME.DEFAULT,
-      ...options
+      placeholderData: createCachedListPlaceholderData(
+        queryClient,
+        familiesKeys.lists(),
+        placeholderData
+      ),
+      ...queryOptions
     });
   },
 

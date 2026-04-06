@@ -3,6 +3,8 @@ import { Link } from '@tanstack/react-router';
 import { AnimatePresence, motion } from 'motion/react';
 import { isPathActive } from '@/components/pages/_app/side-bar/navigation-links/navigation-link';
 import { buttonVariants } from '@/components/ui/button';
+import { Tooltip, TooltipPopup, TooltipTrigger } from '@/components/ui/tooltip';
+import { useDirection } from '@/hooks/common/use-direction';
 import { cn } from '@/utils/common/cn';
 
 interface NestedLink {
@@ -35,6 +37,9 @@ interface NestedLinksListProps {
 }
 
 export function NestedLinksList(props: NestedLinksListProps) {
+  const direction = useDirection();
+  const tooltipSide = direction === 'rtl' ? 'left' : 'right';
+
   return (
     <AnimatePresence initial={false}>
       {props.isExpanded && (
@@ -67,6 +72,40 @@ export function NestedLinksList(props: NestedLinksListProps) {
                   child.href
                 );
 
+                const nestedLink = (
+                  <Link
+                    to={child.href}
+                    aria-label={props.isSidebarOpen ? undefined : child.label}
+                    className={cn(
+                      buttonVariants({
+                        variant: isChildLinkActive ? 'secondary' : 'ghost',
+                        size: 'md'
+                      }),
+                      'justify-start rounded-lg overflow-hidden h-[34px] px-2.5'
+                    )}
+                    onMouseDown={(event) =>
+                      props.onChildMouseDown(event, child.href)
+                    }
+                    onClick={props.onChildClick}
+                    onPointerEnter={() =>
+                      props.onChildPointerEnter(child.href)
+                    }
+                  >
+                    <ChildIcon weight="duotone" className="size-4 shrink-0" />
+                    <p
+                      aria-hidden={!props.isSidebarOpen}
+                      className={cn(
+                        'text-sm font-medium text-start whitespace-nowrap overflow-hidden transition-[opacity,width,margin] duration-300',
+                        props.isSidebarOpen
+                          ? 'opacity-100 w-full ms-2'
+                          : 'opacity-0 w-0 ms-0'
+                      )}
+                    >
+                      {child.label}
+                    </p>
+                  </Link>
+                );
+
                 return (
                   <motion.div
                     key={child.href}
@@ -87,37 +126,16 @@ export function NestedLinksList(props: NestedLinksListProps) {
                           }
                     }
                   >
-                    <Link
-                      to={child.href}
-                      aria-label={props.isSidebarOpen ? undefined : child.label}
-                      className={cn(
-                        buttonVariants({
-                          variant: isChildLinkActive ? 'secondary' : 'ghost',
-                          size: 'md'
-                        }),
-                        'justify-start rounded-lg overflow-hidden h-[34px] px-2.5'
-                      )}
-                      onMouseDown={(event) =>
-                        props.onChildMouseDown(event, child.href)
-                      }
-                      onClick={props.onChildClick}
-                      onPointerEnter={() =>
-                        props.onChildPointerEnter(child.href)
-                      }
-                    >
-                      <ChildIcon weight="duotone" className="size-4 shrink-0" />
-                      <p
-                        aria-hidden={!props.isSidebarOpen}
-                        className={cn(
-                          'text-sm font-medium text-start whitespace-nowrap overflow-hidden transition-[opacity,width,margin] duration-300',
-                          props.isSidebarOpen
-                            ? 'opacity-100 w-full ms-2'
-                            : 'opacity-0 w-0 ms-0'
-                        )}
+                    <Tooltip disabled={props.isSidebarOpen}>
+                      <TooltipTrigger className="w-full" render={nestedLink} />
+                      <TooltipPopup
+                        side={tooltipSide}
+                        sideOffset={8}
+                        className="max-w-xs whitespace-normal"
                       >
                         {child.label}
-                      </p>
-                    </Link>
+                      </TooltipPopup>
+                    </Tooltip>
                   </motion.div>
                 );
               })}

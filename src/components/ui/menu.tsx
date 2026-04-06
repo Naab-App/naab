@@ -5,26 +5,27 @@ import {
   createContext,
   useCallback,
   useContext,
+  useId,
   useRef,
   useState
 } from 'react';
 import { Menu as MenuPrimitive } from '@base-ui/react/menu';
 import { CaretRightIcon, CheckIcon } from '@phosphor-icons/react';
-import { AnimatePresence, motion } from 'motion/react';
+import {
+  FloatingListSlabLayer,
+  getFloatingSlabLayout,
+  isSlabOverItem,
+  type FloatingSlabState,
+  type FloatingSlabVariant
+} from '@/components/ui/floating-list-slab';
+import { useSuppressFloatingOverlayMotion } from '@/components/ui/popover';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { cn } from '@/utils/common/cn';
-
-interface HighlightRect {
-  top: number;
-  left: number;
-  width: number;
-  height: number;
-  isDestructive?: boolean;
-}
+import { hapticFromPointerEvent } from '@/utils/common/haptics';
 
 interface MenuHighlightContextValue {
-  highlightRect: HighlightRect | null;
-  setHighlightRect: (rect: HighlightRect | null) => void;
+  slab: FloatingSlabState | null;
+  setSlab: (state: FloatingSlabState | null) => void;
   containerRef: React.RefObject<HTMLDivElement | null>;
 }
 
@@ -36,7 +37,10 @@ function useMenuHighlight() {
   return useContext(MenuHighlightContext);
 }
 
-function useMenuItemHighlight(destructive?: boolean) {
+function useMenuItemHighlight(
+  itemKey: string,
+  variant: FloatingSlabVariant = 'default'
+) {
   const highlightContext = useMenuHighlight();
   const itemRef = useRef<HTMLDivElement>(null);
 
@@ -46,17 +50,12 @@ function useMenuItemHighlight(destructive?: boolean) {
     const container = highlightContext.containerRef.current;
     if (!container) return;
 
-    const itemRect = itemRef.current.getBoundingClientRect();
-    const containerRect = container.getBoundingClientRect();
-
-    highlightContext.setHighlightRect({
-      top: itemRect.top - containerRect.top + container.scrollTop,
-      left: itemRect.left - containerRect.left + container.scrollLeft,
-      width: itemRect.width,
-      height: itemRect.height,
-      isDestructive: destructive
+    highlightContext.setSlab({
+      layout: getFloatingSlabLayout(itemRef.current, container),
+      itemKey: String(itemKey),
+      variant
     });
-  }, [highlightContext, destructive]);
+  }, [highlightContext, itemKey, variant]);
 
   return { itemRef, onMouseEnter };
 }
@@ -133,7 +132,8 @@ function Menu(props: MenuPrimitive.Root.Props) {
 const MenuPortal = MenuPrimitive.Portal;
 
 function MenuTrigger(props: MenuPrimitive.Trigger.Props) {
-  const { onClick: onClickProp, ...rest } = props;
+  const { onClick: onClickProp, onPointerDown: onPointerDownProp, ...rest } =
+    props;
   const menuOpenContext = useContext(MenuOpenContext);
   const cleanupRef = useRef<(() => void) | null>(null);
 
@@ -171,6 +171,13 @@ function MenuTrigger(props: MenuPrimitive.Trigger.Props) {
     <MenuPrimitive.Trigger
       data-slot="menu-trigger"
       {...rest}
+      onPointerDown={(e) => {
+        onPointerDownProp?.(e);
+        if (e.defaultPrevented || rest.disabled) {
+          return;
+        }
+        hapticFromPointerEvent(e);
+      }}
       onClick={handleClick}
     />
   );
@@ -197,14 +204,13 @@ function MenuPopup(
   } = props;
 
   const { isAbove } = useBreakpoint();
-  const [highlightRect, setHighlightRect] = useState<HighlightRect | null>(
-    null
-  );
+  const suppressFloatingOverlayMotion = useSuppressFloatingOverlayMotion();
+  const [slab, setSlab] = useState<FloatingSlabState | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
   const contextValue = React.useMemo(
-    () => ({ highlightRect, setHighlightRect, containerRef }),
-    [highlightRect]
+    () => ({ slab, setSlab, containerRef }),
+    [slab]
   );
 
   return (
@@ -221,7 +227,9 @@ function MenuPopup(
         >
           <MenuPrimitive.Popup
             className={cn(
-              'relative flex not-[class*="w-"]:min-w-40 origin-(--transform-origin) rounded-xl border border-border-default bg-background-overlay text-text-primary shadow-lg outline-none focus:outline-none data-[open]:animate-in data-[closed]:animate-out data-[closed]:fade-out-0 data-[open]:fade-in-0 data-[closed]:slide-out-to-top-2 data-[open]:slide-in-from-top-2',
+              'relative flex not-[class*="w-"]:min-w-40 origin-(--transform-origin) rounded-xl border border-border-default bg-background-overlay text-text-primary shadow-lg outline-none focus:outline-none',
+              !suppressFloatingOverlayMotion &&
+                'data-[open]:animate-in data-[closed]:animate-out data-[closed]:fade-out-0 data-[open]:fade-in-0 data-[closed]:slide-out-to-top-2 data-[open]:slide-in-from-top-2',
               className
             )}
             data-slot="menu-popup"
@@ -230,41 +238,14 @@ function MenuPopup(
             <div
               ref={containerRef}
               className="relative max-h-(--available-height) w-full overflow-y-auto p-1.5"
-              onMouseLeave={() => setHighlightRect(null)}
+              onMouseLeave={() => setSlab(null)}
             >
-              <AnimatePresence>
-                {highlightRect && isAbove('2xl') && (
-                  <motion.div
-                    key="menu-highlight"
-                    className={cn(
-                      'pointer-events-none absolute z-0 rounded-lg transition-colors duration-200',
-                      highlightRect.isDestructive
-                        ? 'bg-destructive/10'
-                        : 'bg-secondary'
-                    )}
-                    initial={false}
-                    animate={{
-                      x: highlightRect.left,
-                      y: highlightRect.top,
-                      width: highlightRect.width,
-                      height: highlightRect.height,
-                      opacity: 1
-                    }}
-                    exit={{ opacity: 0 }}
-                    transition={{
-                      type: 'spring',
-                      stiffness: 400,
-                      damping: 25,
-                      mass: 1,
-                      opacity: { duration: 0.15 }
-                    }}
-                    style={{
-                      top: 0,
-                      left: 0
-                    }}
-                  />
-                )}
-              </AnimatePresence>
+              <FloatingListSlabLayer
+                motionKey="menu-highlight"
+                roundedClassName="rounded-lg"
+                show={isAbove('2xl')}
+                slab={slab}
+              />
               {children}
             </div>
           </MenuPrimitive.Popup>
@@ -288,13 +269,19 @@ function MenuItem(
     className,
     inset,
     variant = 'default',
+    disabled,
     onMouseEnter: onMouseEnterProp,
+    onPointerDown: onPointerDownProp,
     ...itemProps
   } = props;
 
+  const itemKey = useId();
+  const menuHighlight = useMenuHighlight();
   const { itemRef, onMouseEnter } = useMenuItemHighlight(
-    variant === 'destructive'
+    itemKey,
+    variant === 'destructive' ? 'destructive' : 'default'
   );
+  const isUnderSlab = isSlabOverItem(menuHighlight?.slab, itemKey);
 
   const handleMouseEnter: MenuPrimitive.Item.Props['onMouseEnter'] = (e) => {
     onMouseEnter();
@@ -305,13 +292,27 @@ function MenuItem(
     <MenuPrimitive.Item
       ref={itemRef}
       className={cn(
-        'relative z-10 flex min-h-10 cursor-pointer select-none items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-text-primary outline-none transition-colors duration-200 data-disabled:pointer-events-none data-highlighted:text-secondary-foreground data-inset:ps-10 data-[variant=destructive]:text-destructive data-[variant=destructive]:data-highlighted:text-destructive data-disabled:opacity-50 [&_svg:not([class*="size-"])]:size-5 [&_svg]:pointer-events-none [&_svg]:shrink-0',
+        'relative z-10 flex min-h-10 cursor-pointer select-none items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-text-primary outline-none transition-colors duration-200 data-disabled:pointer-events-none data-highlighted:text-secondary-foreground data-inset:ps-10 data-[variant=destructive]:text-destructive data-[variant=destructive]:data-highlighted:text-destructive data-disabled:opacity-50 [&_div]:text-inherit [&_p]:text-inherit [&_span]:text-inherit [&_svg:not([class*="size-"])]:size-5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg]:text-current',
+        isUnderSlab &&
+          variant === 'destructive' &&
+          'text-destructive data-[variant=destructive]:text-destructive',
+        isUnderSlab &&
+          variant !== 'destructive' &&
+          'text-secondary-foreground',
         className
       )}
       data-inset={inset}
       data-slot="menu-item"
       data-variant={variant}
+      disabled={disabled}
       onMouseEnter={handleMouseEnter}
+      onPointerDown={(e) => {
+        onPointerDownProp?.(e);
+        if (e.defaultPrevented || disabled) {
+          return;
+        }
+        hapticFromPointerEvent(e);
+      }}
       {...itemProps}
     />
   );
@@ -322,11 +323,16 @@ function MenuCheckboxItem(props: MenuPrimitive.CheckboxItem.Props) {
     className,
     children,
     checked,
+    disabled,
     onMouseEnter: onMouseEnterProp,
+    onPointerDown: onPointerDownProp,
     ...checkboxItemProps
   } = props;
 
-  const { itemRef, onMouseEnter } = useMenuItemHighlight();
+  const itemKey = useId();
+  const menuHighlight = useMenuHighlight();
+  const { itemRef, onMouseEnter } = useMenuItemHighlight(itemKey, 'default');
+  const isUnderSlab = isSlabOverItem(menuHighlight?.slab, itemKey);
 
   const handleMouseEnter: MenuPrimitive.CheckboxItem.Props['onMouseEnter'] = (
     e
@@ -340,11 +346,20 @@ function MenuCheckboxItem(props: MenuPrimitive.CheckboxItem.Props) {
       ref={itemRef}
       checked={checked}
       className={cn(
-        'relative z-10 grid min-h-10 in-data-[side=none]:min-w-[calc(var(--anchor-width)+1.25rem)] cursor-pointer grid-cols-[1.25rem_1fr] items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-text-primary outline-none transition-colors duration-200 data-disabled:pointer-events-none data-highlighted:text-secondary-foreground data-disabled:opacity-50 [&_svg:not([class*="size-"])]:size-5 [&_svg]:pointer-events-none [&_svg]:shrink-0',
+        'relative z-10 grid min-h-10 in-data-[side=none]:min-w-[calc(var(--anchor-width)+1.25rem)] cursor-pointer grid-cols-[1.25rem_1fr] items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-text-primary outline-none transition-colors duration-200 data-disabled:pointer-events-none data-highlighted:text-secondary-foreground data-disabled:opacity-50 [&_div]:text-inherit [&_p]:text-inherit [&_span]:text-inherit [&_svg:not([class*="size-"])]:size-5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg]:text-current',
+        isUnderSlab && 'text-secondary-foreground',
         className
       )}
       data-slot="menu-checkbox-item"
+      disabled={disabled}
       onMouseEnter={handleMouseEnter}
+      onPointerDown={(e) => {
+        onPointerDownProp?.(e);
+        if (e.defaultPrevented || disabled) {
+          return;
+        }
+        hapticFromPointerEvent(e);
+      }}
       {...checkboxItemProps}
     >
       <MenuPrimitive.CheckboxItemIndicator className="col-start-1 flex full-center">
@@ -363,11 +378,16 @@ function MenuRadioItem(props: MenuPrimitive.RadioItem.Props) {
   const {
     className,
     children,
+    disabled,
     onMouseEnter: onMouseEnterProp,
+    onPointerDown: onPointerDownProp,
     ...radioItemProps
   } = props;
 
-  const { itemRef, onMouseEnter } = useMenuItemHighlight();
+  const itemKey = useId();
+  const menuHighlight = useMenuHighlight();
+  const { itemRef, onMouseEnter } = useMenuItemHighlight(itemKey, 'default');
+  const isUnderSlab = isSlabOverItem(menuHighlight?.slab, itemKey);
 
   const handleMouseEnter: MenuPrimitive.RadioItem.Props['onMouseEnter'] = (
     e
@@ -380,11 +400,20 @@ function MenuRadioItem(props: MenuPrimitive.RadioItem.Props) {
     <MenuPrimitive.RadioItem
       ref={itemRef}
       className={cn(
-        'relative z-10 grid min-h-10 in-data-[side=none]:min-w-[calc(var(--anchor-width)+1.25rem)] cursor-pointer grid-cols-[1.25rem_1fr] items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-text-primary outline-none transition-colors duration-200 data-disabled:pointer-events-none data-highlighted:text-secondary-foreground data-disabled:opacity-50 [&_svg:not([class*="size-"])]:size-5 [&_svg]:pointer-events-none [&_svg]:shrink-0',
+        'relative z-10 grid min-h-10 in-data-[side=none]:min-w-[calc(var(--anchor-width)+1.25rem)] cursor-pointer grid-cols-[1.25rem_1fr] items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-text-primary outline-none transition-colors duration-200 data-disabled:pointer-events-none data-highlighted:text-secondary-foreground data-disabled:opacity-50 [&_div]:text-inherit [&_p]:text-inherit [&_span]:text-inherit [&_svg:not([class*="size-"])]:size-5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg]:text-current',
+        isUnderSlab && 'text-secondary-foreground',
         className
       )}
       data-slot="menu-radio-item"
+      disabled={disabled}
       onMouseEnter={handleMouseEnter}
+      onPointerDown={(e) => {
+        onPointerDownProp?.(e);
+        if (e.defaultPrevented || disabled) {
+          return;
+        }
+        hapticFromPointerEvent(e);
+      }}
       {...radioItemProps}
     >
       <MenuPrimitive.RadioItemIndicator className="col-start-1 flex full-center">
@@ -455,11 +484,16 @@ function MenuSubTrigger(
     className,
     inset,
     children,
+    disabled,
     onMouseEnter: onMouseEnterProp,
+    onPointerDown: onPointerDownProp,
     ...submenuTriggerProps
   } = props;
 
-  const { itemRef, onMouseEnter } = useMenuItemHighlight();
+  const itemKey = useId();
+  const menuHighlight = useMenuHighlight();
+  const { itemRef, onMouseEnter } = useMenuItemHighlight(itemKey, 'default');
+  const isUnderSlab = isSlabOverItem(menuHighlight?.slab, itemKey);
 
   const handleMouseEnter: MenuPrimitive.SubmenuTrigger.Props['onMouseEnter'] = (
     e
@@ -472,12 +506,21 @@ function MenuSubTrigger(
     <MenuPrimitive.SubmenuTrigger
       ref={itemRef}
       className={cn(
-        'relative z-10 flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-text-primary outline-none transition-colors duration-200 data-disabled:pointer-events-none data-popup-open:bg-secondary data-inset:ps-10 data-highlighted:text-secondary-foreground data-popup-open:text-secondary-foreground data-disabled:opacity-50 [&_svg:not([class*="size-"])]:size-5 [&_svg]:pointer-events-none',
+        'relative z-10 flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-text-primary outline-none transition-colors duration-200 data-disabled:pointer-events-none data-popup-open:bg-secondary data-inset:ps-10 data-highlighted:text-secondary-foreground data-popup-open:text-secondary-foreground data-disabled:opacity-50 [&_div]:text-inherit [&_p]:text-inherit [&_span]:text-inherit [&_svg:not([class*="size-"])]:size-5 [&_svg]:pointer-events-none [&_svg]:text-current',
+        isUnderSlab && 'text-secondary-foreground data-popup-open:text-secondary-foreground',
         className
       )}
       data-inset={inset}
       data-slot="menu-sub-trigger"
+      disabled={disabled}
       onMouseEnter={handleMouseEnter}
+      onPointerDown={(e) => {
+        onPointerDownProp?.(e);
+        if (e.defaultPrevented || disabled) {
+          return;
+        }
+        hapticFromPointerEvent(e);
+      }}
       {...submenuTriggerProps}
     >
       {children}

@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/utils/common/cn';
+import { withLatinNumeralsIfArabic } from '@/utils/common/date-format';
 
 const WEEK_DAY_KEYS = [
   'sun',
@@ -57,7 +58,8 @@ export function CalendarMonth(props: CalendarMonthProps) {
   );
   const monthName = props.month.toLocaleString(i18n.language, {
     month: 'long',
-    year: 'numeric'
+    year: 'numeric',
+    ...withLatinNumeralsIfArabic(i18n.language)
   });
 
   const getDateForDay = (day: number, monthOffset: number = 0) => {

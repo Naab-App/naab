@@ -1,8 +1,20 @@
-import { useEffect } from 'react';
-import { captureException } from '@/integrations/sentry';
-import { ArrowClockwiseIcon, ToothIcon } from '@phosphor-icons/react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type MouseEvent
+} from 'react';
+import { captureException } from '@/integrations/sentry/facade';
+import {
+  ArrowClockwiseIcon,
+  CheckIcon,
+  CopyIcon,
+  ToothIcon
+} from '@phosphor-icons/react';
 import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import {
   Empty,
@@ -11,7 +23,10 @@ import {
   EmptyMedia,
   EmptyTitle
 } from '@/components/ui/empty';
+import { getTextDirection } from '@/lib/text-direction';
 import { useConnectionStore } from '@/stores/connection';
+
+const COPIED_FEEDBACK_DURATION_MS = 1500;
 
 interface HttpError extends Error {
   status?: number;
@@ -27,6 +42,70 @@ function isRateLimitError(error?: Error): boolean {
     return true;
 
   return false;
+}
+
+function RouteErrorMessage(props: { message: string }) {
+  const { t } = useTranslation();
+  const [isCopied, setIsCopied] = useState(false);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+    };
+  }, []);
+
+  const handleCopy = useCallback(
+    async (event: MouseEvent<HTMLButtonElement>) => {
+      event.preventDefault();
+      event.stopPropagation();
+      try {
+        await navigator.clipboard.writeText(props.message);
+        toast.success(t('toast.success.copied'));
+        setIsCopied(true);
+        if (timeoutRef.current) {
+          clearTimeout(timeoutRef.current);
+        }
+        timeoutRef.current = setTimeout(() => {
+          setIsCopied(false);
+        }, COPIED_FEEDBACK_DURATION_MS);
+      } catch {
+        void 0;
+      }
+    },
+    [props.message, t]
+  );
+
+  return (
+    <div
+      dir={getTextDirection(props.message)}
+      className="relative mt-3 w-full min-w-0 self-stretch rounded-md bg-background-surface p-3 pe-11"
+    >
+      <div className="pointer-events-none absolute inset-0 z-[1] flex items-start justify-end p-1.5">
+        <div className="pointer-events-auto">
+          <Button
+            type="button"
+            variant="ghost"
+            size="iconXs"
+            className="text-text-tertiary hover:bg-background-elevated hover:text-text-primary"
+            onClick={handleCopy}
+            aria-label={isCopied ? t('common.copied') : t('common.copy')}
+          >
+            {isCopied ? (
+              <CheckIcon className="size-4" weight="bold" />
+            ) : (
+              <CopyIcon className="size-4" />
+            )}
+          </Button>
+        </div>
+      </div>
+      <p className="m-0 text-start font-mono text-xs text-text-tertiary whitespace-pre-wrap wrap-break-word">
+        {props.message}
+      </p>
+    </div>
+  );
 }
 
 export function RouteErrorFallback(props: RouteErrorFallbackProps) {
@@ -85,9 +164,7 @@ export function RouteErrorFallback(props: RouteErrorFallbackProps) {
           <EmptyTitle>{t('errors.route.title')}</EmptyTitle>
           <EmptyDescription>{t('errors.route.description')}</EmptyDescription>
           {props.error && (
-            <p className="text-xs text-text-tertiary font-mono mt-3 p-2 bg-background-surface rounded-md">
-              {props.error.message}
-            </p>
+            <RouteErrorMessage message={props.error.message} />
           )}
         </EmptyHeader>
         <Button variant="outline" onClick={handleRetry}>

@@ -13,6 +13,7 @@ import {
 } from '@/components/common/loading-spinner';
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from '@/components/ui/menu';
 import { cn } from '@/utils/common/cn';
+import { hapticFromPointerEvent } from '@/utils/common/haptics';
 
 const buttonVariants = cva(
   'relative flex gap-x-2 full-center group rounded-lg outline-none focus-visible:ring-0.4 cursor-pointer transition-all border border-transparent duration-100 overflow-hidden',
@@ -36,6 +37,8 @@ const buttonVariants = cva(
           'text-primary bg-secondary hover:bg-secondary-hover border-primary/30 text-sm font-medium min-w-10 h-10',
         destructive:
           'text-white bg-destructive border-destructive hover:bg-destructive/90 focus-visible:ring-destructive/50',
+        success:
+          'text-success bg-success/8 border-success/22 hover:border-success/32 hover:bg-success/12 active:bg-success/12 focus-visible:ring-success/20',
         lightDestructive:
           'text-destructive bg-destructive/10 hover:bg-destructive/15 active:bg-destructive/15 focus-visible:ring-destructive/30',
         emptyDestructive:
@@ -49,10 +52,10 @@ const buttonVariants = cva(
         iconLg: 'size-10 p-0 text-sm',
         iconMdResponsive: 'size-9 md:size-10 p-0 text-sm',
         xs: 'h-7 px-2 text-xs font-medium',
-        sm: 'h-8 px-2.5 text-sm gap-x-1.5',
+        sm: 'h-8 px-2 text-sm gap-x-1.5',
         smMd: 'h-9 px-3 text-sm gap-x-1.5',
         smWide: 'h-8 px-4 text-sm gap-x-1.5',
-        md: 'h-10 px-2.5',
+        md: 'h-10 px-2',
         lg: 'py-2 px-4 text-sm h-9',
         lgp: 'py-2 px-4 text-sm h-10',
         xl: 'py-2 px-4 text-sm h-11',
@@ -101,11 +104,17 @@ const SPRING_TRANSITION = {
   mass: 0.8
 } as const;
 
-const ICON_SWAP_VARIANTS = {
-  initial: { scale: 0.4, opacity: 0, filter: 'blur(4px)' },
-  animate: { scale: 1, opacity: 1, filter: 'blur(0px)' },
-  exit: { scale: 0.4, opacity: 0, filter: 'blur(4px)' }
-};
+/** Opacity-only swap so prefix icons (e.g. Google) don’t scale when showing the spinner */
+const PREFIX_ICON_SWAP_VARIANTS = {
+  initial: { opacity: 0 },
+  animate: { opacity: 1 },
+  exit: { opacity: 0 }
+} as const;
+
+const PREFIX_ICON_SWAP_TRANSITION = {
+  duration: 0.2,
+  ease: 'easeInOut'
+} as const;
 
 const SPINNER_SLIDE_VARIANTS = {
   initial: { width: 0, opacity: 0, scale: 0.5 },
@@ -170,6 +179,7 @@ function Button(props: ButtonProps) {
     loadingProps,
     children,
     onClick,
+    onPointerDown,
     ...buttonProps
   } = props;
 
@@ -212,6 +222,13 @@ function Button(props: ButtonProps) {
       )}
       disabled={disabled || loading}
       {...buttonProps}
+      onPointerDown={(e) => {
+        onPointerDown?.(e);
+        if (e.defaultPrevented || disabled || loading) {
+          return;
+        }
+        hapticFromPointerEvent(e);
+      }}
       onClick={onClick}
     >
       {hasPrefixIcon && (
@@ -221,11 +238,11 @@ function Button(props: ButtonProps) {
               <motion.span
                 key="spinner"
                 className="absolute inset-0 flex items-center justify-center"
-                variants={ICON_SWAP_VARIANTS}
+                variants={PREFIX_ICON_SWAP_VARIANTS}
                 initial="initial"
                 animate="animate"
                 exit="exit"
-                transition={SPRING_TRANSITION}
+                transition={PREFIX_ICON_SWAP_TRANSITION}
               >
                 <LoadingSpinner
                   className={cn('size-5', loadingClassName)}
@@ -239,11 +256,11 @@ function Button(props: ButtonProps) {
               <motion.span
                 key="icon"
                 className="absolute inset-0 flex items-center justify-center"
-                variants={ICON_SWAP_VARIANTS}
+                variants={PREFIX_ICON_SWAP_VARIANTS}
                 initial="initial"
                 animate="animate"
                 exit="exit"
-                transition={SPRING_TRANSITION}
+                transition={PREFIX_ICON_SWAP_TRANSITION}
               >
                 {renderIcon(prefixIcon, prefixIconProps)}
               </motion.span>
@@ -305,6 +322,8 @@ const SPLIT_WRAPPER_VARIANTS: Record<string, string> = {
   outline: 'bg-background-base border-border-default',
   ghost: '',
   destructive: 'text-white bg-destructive border-destructive',
+  success:
+    'text-success bg-success/8 border-success/22 hover:border-success/32 hover:bg-success/12 active:bg-success/12',
   lightDestructive: 'text-destructive bg-destructive/10',
   emptyDestructive: 'text-destructive'
 };
@@ -323,11 +342,11 @@ const SPLIT_SIZE_MAP: Record<
     mainPx: 'px-2',
     chevronPx: 'px-1.5'
   },
-  sm: { wrapper: 'h-8 text-sm', mainPx: 'px-2.5', chevronPx: 'px-1.5' },
-  md: { wrapper: 'h-10', mainPx: 'px-2.5', chevronPx: 'px-2' },
+  sm: { wrapper: 'h-8 text-sm', mainPx: 'px-2', chevronPx: 'px-1.5' },
+  md: { wrapper: 'h-10', mainPx: 'px-2', chevronPx: 'px-2' },
   lg: { wrapper: 'h-9 text-sm', mainPx: 'px-3', chevronPx: 'px-2' },
   lgp: { wrapper: 'h-10 text-sm', mainPx: 'px-3', chevronPx: 'px-2' },
-  xl: { wrapper: 'h-11 text-sm', mainPx: 'px-4', chevronPx: 'px-2.5' },
+  xl: { wrapper: 'h-11 text-sm', mainPx: 'px-4', chevronPx: 'px-2' },
   '2xl': {
     wrapper: 'h-12 text-base font-medium',
     mainPx: 'px-4',
@@ -355,6 +374,7 @@ function SplitButton(props: SplitButtonProps) {
     loadingProps,
     children,
     onClick,
+    onPointerDown,
     ...mainButtonProps
   } = props;
 
@@ -426,6 +446,13 @@ function SplitButton(props: SplitButtonProps) {
               : 'focus-visible:ring-black/10'
           )}
           disabled={isDisabled}
+          onPointerDown={(e) => {
+            onPointerDown?.(e);
+            if (e.defaultPrevented || isDisabled) {
+              return;
+            }
+            hapticFromPointerEvent(e);
+          }}
           onClick={onClick}
         >
           {hasPrefixIcon && (
@@ -435,11 +462,11 @@ function SplitButton(props: SplitButtonProps) {
                   <motion.span
                     key="spinner"
                     className="absolute inset-0 flex items-center justify-center"
-                    variants={ICON_SWAP_VARIANTS}
+                    variants={PREFIX_ICON_SWAP_VARIANTS}
                     initial="initial"
                     animate="animate"
                     exit="exit"
-                    transition={SPRING_TRANSITION}
+                    transition={PREFIX_ICON_SWAP_TRANSITION}
                   >
                     <LoadingSpinner
                       className={cn('size-5', loadingClassName)}
@@ -453,11 +480,11 @@ function SplitButton(props: SplitButtonProps) {
                   <motion.span
                     key="icon"
                     className="absolute inset-0 flex items-center justify-center"
-                    variants={ICON_SWAP_VARIANTS}
+                    variants={PREFIX_ICON_SWAP_VARIANTS}
                     initial="initial"
                     animate="animate"
                     exit="exit"
-                    transition={SPRING_TRANSITION}
+                    transition={PREFIX_ICON_SWAP_TRANSITION}
                   >
                     {renderIcon(prefixIcon, prefixIconProps)}
                   </motion.span>

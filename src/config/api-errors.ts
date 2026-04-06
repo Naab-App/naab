@@ -243,6 +243,15 @@ export const API_ERROR_CONFIG: ApiErrorConfig = {
       403: 'apiErrors.uploads.file.noPermission',
       413: 'apiErrors.uploads.file.tooLarge'
     },
+    '/api/v1/bug-reports/replay-upload-url': {
+      400: 'apiErrors.bugReports.create.badRequest',
+      403: 'apiErrors.bugReports.create.uploadFailed',
+      503: 'apiErrors.bugReports.create.storageUnavailable'
+    },
+    '/api/v1/bug-reports': {
+      400: 'apiErrors.bugReports.create.badRequest',
+      503: 'apiErrors.bugReports.create.storageUnavailable'
+    },
     '/api/v1/roles': {
       400: 'apiErrors.roles.create.badRequest',
       403: 'apiErrors.roles.create.noPermission',

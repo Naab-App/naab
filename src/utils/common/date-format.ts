@@ -49,7 +49,11 @@ function formatWithDateTimeFormat(
     return fallback(input);
   }
 
-  return new Intl.DateTimeFormat(toLocaleTag(locale), options).format(date);
+  const merged: Intl.DateTimeFormatOptions = isArabicLocale(locale)
+    ? { ...options, numberingSystem: 'latn' }
+    : options;
+
+  return new Intl.DateTimeFormat(toLocaleTag(locale), merged).format(date);
 }
 
 /**
@@ -67,15 +71,25 @@ export function toLocaleTag(language: string): string {
   return LOCALE_TAG_BY_LANGUAGE[language] ?? language;
 }
 
+export function isArabicLocale(locale: string): boolean {
+  return toLocaleTag(locale).toLowerCase().startsWith('ar');
+}
+
+export function withLatinNumeralsIfArabic(
+  locale: string
+): Pick<Intl.DateTimeFormatOptions, 'numberingSystem'> | Record<string, never> {
+  return isArabicLocale(locale) ? { numberingSystem: 'latn' } : {};
+}
+
 /**
- * Short date — e.g. "Jan 15, 2024" / "١٥ يناير ٢٠٢٤"
+ * Short date — e.g. "Jan 15, 2024" / "15 يناير 2024"
  */
 export function formatDate(locale: string, input: DateInput): string {
   return formatWithDateTimeFormat(locale, input, SHORT_DATE_OPTIONS);
 }
 
 /**
- * Long date — e.g. "January 15, 2024" / "١٥ يناير ٢٠٢٤"
+ * Long date — e.g. "January 15, 2024" / "15 يناير 2024"
  */
 export function formatDateLong(locale: string, input: DateInput): string {
   return formatWithDateTimeFormat(locale, input, {
@@ -86,7 +100,7 @@ export function formatDateLong(locale: string, input: DateInput): string {
 }
 
 /**
- * Numeric date — e.g. "01/15/2024" / "١٥/٠١/٢٠٢٤"
+ * Numeric date — e.g. "01/15/2024" / "15/01/2024"
  */
 export function formatDateNumeric(locale: string, input: DateInput): string {
   return formatWithDateTimeFormat(locale, input, {
@@ -107,6 +121,33 @@ export function formatDateTime(locale: string, input: DateInput): string {
 }
 
 /**
+ * Date (medium) + space + time (short), without the locale list separator between
+ * date and time (e.g. omits Arabic "،" after the date).
+ */
+export function formatDateTimeSpaceSeparated(
+  locale: string,
+  input: DateInput
+): string {
+  const date = getValidDate(input);
+  if (!date) {
+    return fallback(input);
+  }
+
+  const tag = toLocaleTag(locale);
+  const digitOpts = withLatinNumeralsIfArabic(locale);
+  const datePart = new Intl.DateTimeFormat(tag, {
+    dateStyle: 'medium',
+    ...digitOpts
+  }).format(date);
+  const timePart = new Intl.DateTimeFormat(tag, {
+    timeStyle: 'short',
+    ...digitOpts
+  }).format(date);
+
+  return `${datePart} ${timePart}`;
+}
+
+/**
  * Compact date + time — e.g. "Jan 15, 3:30 PM" (no year)
  */
 export function formatDateTimeCompact(
@@ -123,7 +164,7 @@ export function formatDateTimeCompact(
 }
 
 /**
- * Time only — e.g. "3:30 PM" / "٣:٣٠ م"
+ * Time only — e.g. "3:30 PM" / "3:30 م"
  */
 export function formatTime(locale: string, input: DateInput): string {
   return formatWithDateTimeFormat(locale, input, {
@@ -134,7 +175,7 @@ export function formatTime(locale: string, input: DateInput): string {
 }
 
 /**
- * Month + year — e.g. "January 2024" / "يناير ٢٠٢٤"
+ * Month + year — e.g. "January 2024" / "يناير 2024"
  */
 export function formatMonthYear(locale: string, input: DateInput): string {
   return formatWithDateTimeFormat(locale, input, {
@@ -153,7 +194,7 @@ export function formatMonthShort(locale: string, input: DateInput): string {
 }
 
 /**
- * Day + short month — e.g. "Jan 15" / "١٥ يناير"
+ * Day + short month — e.g. "Jan 15" / "15 يناير"
  */
 export function formatDayMonth(locale: string, input: DateInput): string {
   return formatWithDateTimeFormat(locale, input, {
@@ -207,7 +248,8 @@ export function formatRelativeDate(locale: string, input: DateInput): string {
   const diffMs = date.getTime() - now.getTime();
   const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
   const rtf = new Intl.RelativeTimeFormat(toLocaleTag(locale), {
-    numeric: 'auto'
+    numeric: 'auto',
+    ...withLatinNumeralsIfArabic(locale)
   });
 
   if (Math.abs(diffDays) < 1) {
@@ -257,7 +299,8 @@ export function formatDateRange(
   }
 
   const formatter = new Intl.DateTimeFormat(toLocaleTag(locale), {
-    ...SHORT_DATE_OPTIONS
+    ...SHORT_DATE_OPTIONS,
+    ...withLatinNumeralsIfArabic(locale)
   });
 
   return formatter.formatRange(startDate, endDate);
@@ -267,7 +310,9 @@ export function formatDateRange(
  * Format a number with locale-appropriate grouping — e.g. "1,234"
  */
 export function formatNumber(locale: string, value: number): string {
-  return new Intl.NumberFormat(toLocaleTag(locale)).format(value);
+  return new Intl.NumberFormat(toLocaleTag(locale), {
+    ...withLatinNumeralsIfArabic(locale)
+  }).format(value);
 }
 
 function formatArabicDurationPart(

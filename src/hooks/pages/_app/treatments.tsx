@@ -32,10 +32,11 @@ import { usePermissions } from '@/hooks/common/use-permissions';
 import { useEntityActions } from '@/hooks/core/entity-actions';
 import { formatCurrency, parseNumeric } from '@/utils/common/currency';
 import { handleFormApiError } from '@/utils/common/handle-api-error';
+import { getAddTreatmentCreateFormDefaults } from '@/utils/pages/_app/treatments/add-treatment-create-defaults';
 
 export type TreatmentStatus = 'active' | 'inactive';
 
-interface TreatmentRow {
+export interface TreatmentRow {
   id: string;
   name: string;
   price: number;
@@ -69,41 +70,6 @@ interface TreatmentDialogState {
 }
 
 export type TreatmentsHook = ReturnType<typeof useTreatments>;
-
-function getRandomColor(): string {
-  const hue = Math.floor(Math.random() * 360);
-  const saturation = 60 + Math.floor(Math.random() * 25);
-  const lightness = 45 + Math.floor(Math.random() * 15);
-
-  return hslToHex(hue, saturation, lightness);
-}
-
-function hslToHex(h: number, s: number, l: number): string {
-  const sNorm = s / 100;
-  const lNorm = l / 100;
-  const a = sNorm * Math.min(lNorm, 1 - lNorm);
-
-  const f = (n: number) => {
-    const k = (n + h / 30) % 12;
-    const color = lNorm - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
-
-    return Math.round(255 * color)
-      .toString(16)
-      .padStart(2, '0');
-  };
-
-  return `#${f(0)}${f(8)}${f(4)}`.toUpperCase();
-}
-
-function getInitialFormValues(): AddTreatmentDialogFormInputSchema {
-  return {
-    name: '',
-    price: '',
-    color: getRandomColor(),
-    isActive: true,
-    sortOrder: 0
-  };
-}
 
 function getFormValuesFromTreatment(
   treatment: TreatmentRow
@@ -149,7 +115,7 @@ export function useTreatments(options: UseTreatmentsOptions) {
     unknown,
     AddTreatmentDialogFormSchema
   >({
-    defaultValues: getInitialFormValues(),
+    defaultValues: getAddTreatmentCreateFormDefaults(),
     resolver: zodResolver(formSchema),
     mode: 'onSubmit',
     reValidateMode: 'onChange'
@@ -160,7 +126,7 @@ export function useTreatments(options: UseTreatmentsOptions) {
 
   const openCreateDialog = useCallback(() => {
     setSelectedTreatment(null);
-    form.reset(getInitialFormValues());
+    form.reset(getAddTreatmentCreateFormDefaults());
     setIsDialogOpen(true);
   }, [form]);
 

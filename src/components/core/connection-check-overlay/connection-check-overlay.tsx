@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { getRouterInstance } from '@/lib/router';
-import { AnimatePresence, motion } from 'motion/react';
-import { QuickActions } from '@/components/common/quick-actions/quick-actions';
+import { AnimatePresence } from 'motion/react';
+import { BlockingOverlayShell } from '@/components/core/connection-check-overlay/blocking-overlay-shell';
 import { ConnectionCheckContent } from '@/components/core/connection-check-overlay/connection-check-content';
 import { useOnlineStatus } from '@/hooks/core/use-online-status';
 import { useRateLimitHealthPoll } from '@/hooks/core/use-rate-limit-health-poll';
@@ -27,16 +27,9 @@ export function ConnectionCheckOverlay() {
   return (
     <AnimatePresence>
       {connectionIssue && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-100 flex items-center justify-center bg-background-base"
-        >
-          <QuickActions />
+        <BlockingOverlayShell>
           <ConnectionCheckContent issue={connectionIssue} />
-        </motion.div>
+        </BlockingOverlayShell>
       )}
     </AnimatePresence>
   );

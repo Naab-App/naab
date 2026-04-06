@@ -1,12 +1,14 @@
 import { useCallback, useMemo, useState } from 'react';
 import type {
   DataTableAction,
-  DataTableRowActionsConfig
+  DataTableRowActionsConfig,
+  DataTableTabsConfig
 } from '@/@types/common/data-table';
 import { api } from '@/api';
 import type {
   PrescriptionListFilters,
-  PrescriptionResponse
+  PrescriptionResponse,
+  PrescriptionStatus
 } from '@/api/prescriptions/types';
 import {
   EyeIcon,
@@ -64,6 +66,7 @@ export function usePrescriptionsTable(options: UsePrescriptionsTableOptions) {
     null
   );
   const [search, setSearch] = useState('');
+  const [tabFilter, setTabFilter] = useState<'all' | PrescriptionStatus>('all');
   const prescriptionFilterFields = usePrescriptionFilterFields();
   const serverFilters = useServerAdvancedFilters({
     fields: prescriptionFilterFields,
@@ -81,6 +84,9 @@ export function usePrescriptionsTable(options: UsePrescriptionsTableOptions) {
     if (search) {
       params.search = search;
     }
+    if (tabFilter !== 'all') {
+      params.status = tabFilter;
+    }
     if (serverFilters.serializedFilter) {
       params.filter = serverFilters.serializedFilter;
     }
@@ -93,6 +99,7 @@ export function usePrescriptionsTable(options: UsePrescriptionsTableOptions) {
   }, [
     patientId,
     search,
+    tabFilter,
     serverFilters.serializedFilter,
     serverSort.sortParams
   ]);
@@ -283,8 +290,30 @@ export function usePrescriptionsTable(options: UsePrescriptionsTableOptions) {
     };
   }, [canCreate, t, openCreateDialog]);
 
+  const tabs: DataTableTabsConfig<PrescriptionResponse> = useMemo(
+    () => ({
+      field: 'status',
+      tabs: [
+        {
+          label: t('patientDetail.prescriptions.status.active'),
+          value: 'active'
+        },
+        {
+          label: t('patientDetail.prescriptions.status.completed'),
+          value: 'completed'
+        },
+        {
+          label: t('patientDetail.prescriptions.status.cancelled'),
+          value: 'cancelled'
+        }
+      ]
+    }),
+    [t]
+  );
+
   const labels = useMemo(
     () => ({
+      allTabLabel: t('common.filters.all'),
       entriesKey: 'patientDetail.prescriptions.labels.entries',
       entriesIcon: NotepadIcon,
       emptyTitle: t('patientDetail.prescriptions.noPrescriptions'),
@@ -300,11 +329,14 @@ export function usePrescriptionsTable(options: UsePrescriptionsTableOptions) {
   return {
     data,
     columns,
+    tabs,
     rowActions,
     action,
     labels,
     advancedFilters: serverFilters.advancedFilters,
     onSearchChange: setSearch,
+    tabFilter,
+    handleTabFilterChange: setTabFilter,
     serverSort,
     isLoading: prescriptionsQuery.isLoading,
     isFetching: prescriptionsQuery.isFetching,

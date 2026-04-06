@@ -27,7 +27,7 @@ interface DragDropEntry {
   isDirectory: boolean;
 }
 
-interface DragDropItemWithEntry extends DataTransferItem {
+interface DragDropItemWithEntry {
   webkitGetAsEntry?: () => DragDropEntry | null;
 }
 

@@ -15,6 +15,7 @@ export function SalesTableSection(props: SalesTableSectionProps) {
     paymentDetailsDialog,
     salesTable,
     handleRowClick,
+    handleRowHover,
     isInvoiceRowClickable,
     shouldIgnoreInvoiceRowClick,
     getInvoiceRowClassName,
@@ -48,6 +49,7 @@ export function SalesTableSection(props: SalesTableSectionProps) {
         advancedFilters={salesTable.advancedFilters}
         onSearchChange={salesTable.onSearchChange}
         onRowClick={handleRowClick}
+        onRowHover={handleRowHover}
         isRowClickable={isInvoiceRowClickable}
         shouldIgnoreRowClick={shouldIgnoreInvoiceRowClick}
         getRowClassName={getInvoiceRowClassName}

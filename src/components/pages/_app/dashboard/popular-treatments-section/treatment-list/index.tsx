@@ -1,5 +1,4 @@
 import { motion } from 'motion/react';
-import { useTranslation } from 'react-i18next';
 import {
   ANIMATION,
   VISIBLE_ITEM_COUNT_COLLAPSED,
@@ -15,9 +14,6 @@ interface TreatmentListProps {
 }
 
 export function TreatmentList(props: TreatmentListProps) {
-  const { t } = useTranslation();
-  const usedLabel = t('dashboard.popularTreatments.used');
-
   if (props.treatments.length === 0) return null;
 
   const hasExpandableItems =
@@ -38,11 +34,7 @@ export function TreatmentList(props: TreatmentListProps) {
       >
         <div className="flex flex-col gap-y-1.5">
           {props.treatments.map((treatment) => (
-            <TreatmentListItem
-              key={treatment.title}
-              treatment={treatment}
-              usedLabel={usedLabel}
-            />
+            <TreatmentListItem key={treatment.title} treatment={treatment} />
           ))}
         </div>
       </motion.div>

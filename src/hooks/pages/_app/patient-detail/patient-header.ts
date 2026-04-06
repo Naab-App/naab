@@ -1,24 +1,30 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent
+} from 'react';
 import { api } from '@/api';
 import type { PatientPunctualityResponse } from '@/api/visits/types';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { COPY_FEEDBACK_MS } from '@/constants/common/copy-control';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import type { BadgeStackItem } from '@/hooks/common/badge-stack';
 import { useBadgeStack } from '@/hooks/common/badge-stack';
 import { usePermissions } from '@/hooks/common/use-permissions';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { usePatientAvatarUpload } from '@/hooks/pages/_app/patient-detail/avatar-upload';
-import { useUploadAttachmentsDialog } from '@/hooks/pages/_app/patient-detail/upload-attachments-dialog';
-import { useUploadAttachmentsDialogUi } from '@/hooks/pages/_app/patient-detail/upload-attachments-dialog-ui';
 import { usePatientDialog } from '@/hooks/pages/_app/patients/patient-dialog';
 import { subscriptionsKeys } from '@/api/subscriptions/keys';
 import type { SubscriptionUsageResponse } from '@/api/subscriptions/types';
 import { useSendSmsDialog } from '@/stores/dialogs/selectors';
 import { usePendingAddVisitStore } from '@/stores/pending-add-visit';
 import { handleApiError } from '@/utils/common/handle-api-error';
-import { prefetchCachedRemoteAsset } from '@/utils/common/remote-assets';
+import { prefetchImageSrc } from '@/hooks/common/use-cached-image-src';
 
 type ContactAction = 'call' | 'email' | null;
 
@@ -32,10 +38,15 @@ export function usePatientHeader(options: UsePatientHeaderOptions) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [isDeletePatientOpen, setIsDeletePatientOpen] = useState(false);
-  const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
   const [isQrDialogOpen, setIsQrDialogOpen] = useState(false);
   const [isAddToFamilyOpen, setIsAddToFamilyOpen] = useState(false);
+  const [addToFamilyOpenNonce, setAddToFamilyOpenNonce] = useState(0);
+  const [isPhoneCopied, setIsPhoneCopied] = useState(false);
   const prefetchedQrTokenRef = useRef<string | null>(null);
+  const phoneCallPointerTypeRef = useRef<string | null>(null);
+  const phoneCopiedTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null
+  );
 
   const patient = options.patientDetail.patient;
   const patientId = options.patientDetail.patientId;
@@ -119,16 +130,6 @@ export function usePatientHeader(options: UsePatientHeaderOptions) {
     }
   });
 
-  const uploadAttachmentsDialog = useUploadAttachmentsDialog({
-    patientId: options.patientDetail.patientId,
-    isOpen: isUploadDialogOpen,
-    setOpen: setIsUploadDialogOpen,
-    canUpload: canUploadAttachments
-  });
-  const uploadAttachmentsDialogUi = useUploadAttachmentsDialogUi({
-    uploadAttachmentsDialog
-  });
-
   const sendSmsDialog = useSendSmsDialog();
   const patientPhone = patient?.phone?.trim() ?? '';
   const patientEmail = patient?.email?.trim() ?? '';
@@ -140,13 +141,51 @@ export function usePatientHeader(options: UsePatientHeaderOptions) {
       ? 'email'
       : null;
 
-  const handleContactAction = () => {
-    if (contactAction === 'call') {
+  useEffect(() => {
+    return () => {
+      if (phoneCopiedTimeoutRef.current) {
+        clearTimeout(phoneCopiedTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  const handlePhoneCallPointerDown = (event: ReactPointerEvent) => {
+    if (event.button !== 0) {
+      return;
+    }
+    phoneCallPointerTypeRef.current = event.pointerType;
+  };
+
+  const handlePhoneCallPointerCancel = () => {
+    phoneCallPointerTypeRef.current = null;
+  };
+
+  const handlePhoneCallClick = () => {
+    if (contactAction !== 'call' || !patientPhone) {
+      return;
+    }
+
+    const pointerType = phoneCallPointerTypeRef.current;
+    phoneCallPointerTypeRef.current = null;
+
+    if (pointerType === 'touch') {
       window.location.href = `tel:${patientPhone}`;
 
       return;
     }
 
+    void navigator.clipboard.writeText(patientPhone);
+    toast.success(t('patientDetail.phoneCopied'));
+    setIsPhoneCopied(true);
+    if (phoneCopiedTimeoutRef.current) {
+      clearTimeout(phoneCopiedTimeoutRef.current);
+    }
+    phoneCopiedTimeoutRef.current = setTimeout(() => {
+      setIsPhoneCopied(false);
+    }, COPY_FEEDBACK_MS);
+  };
+
+  const handleContactAction = () => {
     if (contactAction === 'email') {
       window.location.href = `mailto:${patientEmail}`;
     }
@@ -219,9 +258,15 @@ export function usePatientHeader(options: UsePatientHeaderOptions) {
 
   const openDeletePatientDialog = () => setIsDeletePatientOpen(true);
   const closeDeletePatientDialog = () => setIsDeletePatientOpen(false);
-  const openUploadDialog = () => setIsUploadDialogOpen(true);
+  const openUploadDialog = useCallback(() => {
+    if (!canUploadAttachments) return;
+    options.patientDetail.setIsUploadDialogOpen(true);
+  }, [canUploadAttachments, options.patientDetail]);
   const openQrDialog = () => setIsQrDialogOpen(true);
-  const openAddToFamilyDialog = () => setIsAddToFamilyOpen(true);
+  const openAddToFamilyDialog = () => {
+    setAddToFamilyOpenNonce((n) => n + 1);
+    setIsAddToFamilyOpen(true);
+  };
   const closeAddToFamilyDialog = () => setIsAddToFamilyOpen(false);
   const canAddToFamily = canManageFamily && !patient?.familyId;
 
@@ -249,7 +294,7 @@ export function usePatientHeader(options: UsePatientHeaderOptions) {
     }
     const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(linkToken)}`;
 
-    void prefetchCachedRemoteAsset(qrCodeUrl, { queryClient });
+    void prefetchImageSrc(qrCodeUrl);
     prefetchedQrTokenRef.current = linkToken;
   }, [options.patientDetail.patientId, patient?.linkToken, queryClient]);
 
@@ -275,7 +320,6 @@ export function usePatientHeader(options: UsePatientHeaderOptions) {
     avatarUpload,
     regenerateLinkMutation,
     editPatientDialog,
-    uploadAttachmentsDialogUi,
     canCreateVisit,
     canEditPatient,
     canDeletePatient,
@@ -286,6 +330,10 @@ export function usePatientHeader(options: UsePatientHeaderOptions) {
     patientPhone,
     patientEmail,
     hasPhone,
+    isPhoneCopied,
+    handlePhoneCallPointerDown,
+    handlePhoneCallPointerCancel,
+    handlePhoneCallClick,
     isDeletePatientOpen,
     isQrDialogOpen,
     openDeletePatientDialog,
@@ -301,6 +349,7 @@ export function usePatientHeader(options: UsePatientHeaderOptions) {
     handleCopyLinkCode,
     handleRegenerateLink,
     isAddToFamilyOpen,
+    addToFamilyOpenNonce,
     canAddToFamily,
     openAddToFamilyDialog,
     closeAddToFamilyDialog

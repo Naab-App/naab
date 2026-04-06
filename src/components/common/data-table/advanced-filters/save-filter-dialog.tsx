@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { FloppyDiskIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 interface SaveFilterDialogProps {
   open: boolean;
@@ -15,6 +16,7 @@ interface SaveFilterDialogProps {
 export function SaveFilterDialog(props: SaveFilterDialogProps) {
   const { t } = useTranslation();
   const [name, setName] = useState(props.initialName ?? '');
+  const nameInputId = useId();
 
   const handleOpenChange = (open: boolean) => {
     if (open) {
@@ -48,17 +50,20 @@ export function SaveFilterDialog(props: SaveFilterDialogProps) {
       onEnterSubmit={handleConfirm}
       isEnterDisabled={() => name.trim().length === 0}
     >
-      <div className="flex flex-col gap-4 px-6">
-        <label className="text-sm font-medium text-text-primary">
-          {t('common.advancedFilter.saveDialog.nameLabel')}
-        </label>
-        <Input
-          autoFocus
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder={t('common.advancedFilter.saveDialog.namePlaceholder')}
-          disabled={props.isLoading}
-        />
+      <div className="grid gap-5 px-6">
+        <div className="grid gap-2">
+          <Label htmlFor={nameInputId}>
+            {t('common.advancedFilter.saveDialog.nameLabel')}
+          </Label>
+          <Input
+            id={nameInputId}
+            autoFocus
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder={t('common.advancedFilter.saveDialog.namePlaceholder')}
+            disabled={props.isLoading}
+          />
+        </div>
       </div>
     </DialogWrapper>
   );

@@ -4,12 +4,19 @@ interface EventDropIndicatorProps {
   snappedOffsetY: number;
   dayOffset: number;
   hasConflict?: boolean;
+  variant?: 'default' | 'flush';
 }
 
 export function EventDropIndicator(props: EventDropIndicatorProps) {
+  const variant = props.variant ?? 'default';
+  const isFlush = variant === 'flush';
+
   return (
     <div
-      className="absolute inset-x-0 h-full px-1"
+      className={cn(
+        'absolute h-full',
+        isFlush ? 'inset-0' : 'inset-x-0 px-1'
+      )}
       style={{
         top: props.snappedOffsetY,
         transform: `translateX(${props.dayOffset * 100}%)`,
@@ -18,10 +25,9 @@ export function EventDropIndicator(props: EventDropIndicatorProps) {
     >
       <div
         className={cn(
-          'mx-1 h-full rounded-md border-2 border-dashed',
-          props.hasConflict
-            ? 'border-(--error) bg-error-bg'
-            : 'border-primary bg-primary/20'
+          'h-full rounded-md border-2 border-dashed bg-transparent',
+          !isFlush && 'mx-1',
+          props.hasConflict ? 'border-(--error)' : 'border-primary'
         )}
       />
     </div>

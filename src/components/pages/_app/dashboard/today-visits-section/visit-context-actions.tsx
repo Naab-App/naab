@@ -1,10 +1,9 @@
 import * as React from 'react';
 import {
-  CheckCircleIcon,
-  ProhibitIcon,
   ReceiptIcon,
   ToothIcon,
   TrashIcon,
+  UserCheckIcon,
   UserIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
@@ -50,21 +49,19 @@ function getVisitContextActions(
     });
   }
 
-  if (actions.canAccept) {
+  if (actions.canTogglePatientArrival) {
     items.push({
-      key: 'accept',
-      icon: <CheckCircleIcon weight="duotone" />,
-      label: t('bigCalendar.eventActions.accept'),
-      onSelect: () => todayVisits.handleAccept(visit)
-    });
-  }
-
-  if (actions.canReject) {
-    items.push({
-      key: 'reject',
-      icon: <ProhibitIcon weight="duotone" />,
-      label: t('bigCalendar.eventActions.reject'),
-      onSelect: () => todayVisits.handleReject(visit)
+      key: 'patient-arrival',
+      icon: actions.patientArrived ? (
+        <UserCheckIcon weight="duotone" />
+      ) : (
+        <UserIcon weight="duotone" />
+      ),
+      label: actions.patientArrived
+        ? t('bigCalendar.eventActions.patientNotArrived')
+        : t('bigCalendar.eventActions.patientArrived'),
+      onSelect: () =>
+        todayVisits.handlePatientArrivalChange(visit, !actions.patientArrived)
     });
   }
 

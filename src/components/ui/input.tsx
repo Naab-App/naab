@@ -47,7 +47,7 @@ const inputVariants = cva(
 );
 
 const inputInnerVariants = cva(
-  'selection:bg-black selection:text-white dark:selection:bg-white dark:selection:text-black w-full bg-transparent text-ellipsis outline-none text-text-primary placeholder:text-text-tertiary',
+  'w-full bg-transparent text-ellipsis outline-none text-text-primary placeholder:text-text-tertiary',
   {
     variants: {
       size: {

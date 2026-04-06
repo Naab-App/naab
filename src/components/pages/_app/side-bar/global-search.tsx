@@ -2,6 +2,8 @@ import { MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { Input } from '@/components/ui/input';
 import { Kbd, KbdGroup } from '@/components/ui/kbd';
+import { Tooltip, TooltipPopup, TooltipTrigger } from '@/components/ui/tooltip';
+import { useDirection } from '@/hooks/common/use-direction';
 import type { SidebarHook } from '@/hooks/pages/_app/sidebar';
 import { useDialogsStore } from '@/stores/dialogs/store';
 import { cn } from '@/utils/common/cn';
@@ -12,22 +14,26 @@ interface GlobalSearchProps {
 
 export function GlobalSearch(props: GlobalSearchProps) {
   const { t } = useTranslation();
+  const direction = useDirection();
   const openFn = useDialogsStore((state) => state.open);
-  const openCommandPalette = () => openFn('commandPalette');
+  const { sidebar } = props;
+  const tooltipSide = direction === 'rtl' ? 'left' : 'right';
 
-  return (
+  const searchTrigger = (
     <div
       role="button"
       tabIndex={0}
       className="cursor-pointer"
-      onClick={(e) => {
-        if (e.button !== 0) return;
-        e.preventDefault();
-        openCommandPalette();
+      onClick={(event) => {
+        if (event.button !== 0) {
+          return;
+        }
+        event.preventDefault();
+        openFn('commandPalette');
       }}
-      onKeyDown={(e) =>
-        (e.key === 'Enter' || e.key === ' ') &&
-        (e.preventDefault(), openCommandPalette())
+      onKeyDown={(event) =>
+        (event.key === 'Enter' || event.key === ' ') &&
+        (event.preventDefault(), openFn('commandPalette'))
       }
     >
       <Input
@@ -45,7 +51,7 @@ export function GlobalSearch(props: GlobalSearchProps) {
           <KbdGroup
             className={cn(
               'p-0.5 flex flex-1 items-center justify-start transition-opacity duration-300',
-              props.sidebar.isOpen ? 'opacity-100' : 'opacity-0'
+              sidebar.isOpen ? 'opacity-100' : 'opacity-0'
             )}
           >
             <Kbd keyId="mod" />
@@ -55,5 +61,18 @@ export function GlobalSearch(props: GlobalSearchProps) {
         id="global-search-label"
       />
     </div>
+  );
+
+  return (
+    <Tooltip disabled={sidebar.isOpen}>
+      <TooltipTrigger className="w-full" render={searchTrigger} />
+      <TooltipPopup
+        side={tooltipSide}
+        sideOffset={8}
+        className="max-w-xs whitespace-normal"
+      >
+        {t('sidebar.globalSearch.ariaLabel')}
+      </TooltipPopup>
+    </Tooltip>
   );
 }

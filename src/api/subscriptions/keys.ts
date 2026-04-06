@@ -1,5 +1,6 @@
 export const keys = {
   all: ['subscriptions'] as const,
+  info: (organizationId?: string) => [...keys.all, 'info', organizationId] as const,
   lists: () => [...keys.all, 'list'] as const,
   list: (referenceId?: string) => [...keys.lists(), referenceId] as const,
   usage: () => [...keys.all, 'usage'] as const,
