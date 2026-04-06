@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'bun:test';
-
 import {
   isValidCurrencyConversionRate,
   mapBatchToActiveClinicCurrencyConversion
@@ -16,9 +15,9 @@ describe('currency conversion settings helpers', () => {
     expect(isValidCurrencyConversionRate('0')).toBe(false);
     expect(isValidCurrencyConversionRate('-1')).toBe(false);
     expect(isValidCurrencyConversionRate('1.1234567890123')).toBe(false);
-    expect(isValidCurrencyConversionRate('1234567890123456789012345678901')).toBe(
-      false
-    );
+    expect(
+      isValidCurrencyConversionRate('1234567890123456789012345678901')
+    ).toBe(false);
     expect(isValidCurrencyConversionRate('abc')).toBe(false);
   });
 

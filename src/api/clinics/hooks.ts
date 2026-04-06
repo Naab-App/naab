@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { auth } from '../auth/index';
 import { GC_TIME, STALE_TIME } from '../common/constants';
 import { createCachedListPlaceholderData } from '../common/query-placeholders';
 import type { MutationCallbacks } from '../common/types';
-import { auth } from '../auth/index';
 import {
   type ClinicOptimisticContext,
   type InvitationOptimisticContext,
@@ -52,10 +52,10 @@ import type {
   CurrencyConversionBatchResponse,
   DeleteClinicResponse,
   EligibleOwnersResponse,
-  GetActiveCurrencyConversionResponse,
   GetActiveClinicMemberResponse,
   GetActiveClinicMemberRoleResponse,
   GetActiveClinicResponse,
+  GetActiveCurrencyConversionResponse,
   GetClinicInvitationResponse,
   HasClinicPermissionRequest,
   HasClinicPermissionResponse,
@@ -757,7 +757,9 @@ export const hooks = {
       mutationFn: functions.createCurrencyConversion,
       onSuccess: (data, variables, context) => {
         onSettledClinic(queryClient);
-        queryClient.invalidateQueries({ queryKey: keys.activeCurrencyConversion });
+        queryClient.invalidateQueries({
+          queryKey: keys.activeCurrencyConversion
+        });
         options?.onSuccess?.(data, variables, context);
       },
       onError: options?.onError,

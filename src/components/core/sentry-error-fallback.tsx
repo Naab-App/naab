@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
+import {
+  type MouseEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState
+} from 'react';
+import { getTextDirection } from '@/lib/text-direction';
 import {
   ArrowClockwiseIcon,
   CheckIcon,
@@ -9,7 +16,6 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Empty, EmptyMedia } from '@/components/ui/empty';
-import { getTextDirection } from '@/lib/text-direction';
 
 interface SentryErrorFallbackProps {
   error: unknown;

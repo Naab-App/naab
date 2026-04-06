@@ -150,7 +150,7 @@ export function ContentSection(props: ContentSectionProps) {
         <div
           role="presentation"
           className="flex h-full items-center justify-center py-6"
-          cmdk-empty=""
+          {...{ 'cmdk-empty': '' }}
         >
           <Empty>
             <EmptyHeader>

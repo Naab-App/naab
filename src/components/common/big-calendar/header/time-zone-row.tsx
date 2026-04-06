@@ -23,7 +23,8 @@ export function TimeZoneRow(props: TimeZoneRowProps) {
       style={props.style}
       className={cn(
         rowClassName,
-        props.isSelected && 'bg-secondary font-medium text-secondary-foreground',
+        props.isSelected &&
+          'bg-secondary font-medium text-secondary-foreground',
         props.isHighlighted &&
           !props.isSelected &&
           'bg-secondary text-secondary-foreground',

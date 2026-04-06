@@ -1,4 +1,3 @@
-import type { CredentialResponse } from '@react-oauth/google';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { resetUnauthorizedRedirectState, setLoggingOutGlobal } from '@/api';
 import { authClient } from '@/lib/auth-client';
@@ -8,6 +7,7 @@ import {
   createSignInFormSchema
 } from '@/schemas/pages/_auth/sign-in';
 import { zodResolver } from '@hookform/resolvers/zod';
+import type { CredentialResponse } from '@react-oauth/google';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter, useSearch } from '@tanstack/react-router';
 import { useForm } from 'react-hook-form';

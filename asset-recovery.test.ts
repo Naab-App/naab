@@ -26,7 +26,9 @@ function getAssetRecoveryScript(): string {
   const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
   const script = scripts
     .map((match) => match[1])
-    .find((value) => value.includes("const assetReloadParamKey = '__asset_reload'"));
+    .find((value) =>
+      value.includes("const assetReloadParamKey = '__asset_reload'")
+    );
 
   if (!script) {
     throw new Error('Asset recovery script was not found in index.html');

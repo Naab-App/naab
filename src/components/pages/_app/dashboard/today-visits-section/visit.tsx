@@ -1,6 +1,6 @@
+import { useMemo } from 'react';
 import { CaretRightIcon, UserIcon } from '@phosphor-icons/react';
 import { ar, enUS } from 'date-fns/locale';
-import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import { VisitContextActions } from '@/components/pages/_app/dashboard/today-visits-section/visit-context-actions';
@@ -81,10 +81,7 @@ export function Visit(props: VisitProps) {
           />
           <div className="flex flex-col ms-1 min-w-0">
             <div className="flex items-center gap-1.5 min-w-0">
-              <TruncateText
-                as="p"
-                className="text-text-primary text-base"
-              >
+              <TruncateText as="p" className="text-text-primary text-base">
                 {labels.patientLabel}
               </TruncateText>
               {isLate && (
@@ -95,9 +92,7 @@ export function Visit(props: VisitProps) {
             </div>
             <p className="flex gap-x-1 items-center text-text-tertiary text-sm min-w-0">
               <UserIcon className="size-4 shrink-0" />
-              <TruncateText>
-                {labels.dentistLabel}
-              </TruncateText>
+              <TruncateText>{labels.dentistLabel}</TruncateText>
             </p>
           </div>
           <div className="ms-auto shrink-0">
@@ -136,10 +131,7 @@ export function Visit(props: VisitProps) {
             />
             <div className="flex flex-col ms-1 min-w-0">
               <div className="flex items-center gap-1.5 min-w-0">
-                <TruncateText
-                  as="p"
-                  className="text-text-primary text-base"
-                >
+                <TruncateText as="p" className="text-text-primary text-base">
                   {labels.patientLabel}
                 </TruncateText>
                 {isLate && (
@@ -150,9 +142,7 @@ export function Visit(props: VisitProps) {
               </div>
               <p className="flex gap-x-1 items-center text-text-tertiary text-sm min-w-0">
                 <UserIcon className="size-4 shrink-0" />
-                <TruncateText>
-                  {labels.dentistLabel}
-                </TruncateText>
+                <TruncateText>{labels.dentistLabel}</TruncateText>
               </p>
             </div>
             <div className="ms-auto shrink-0">

@@ -1,6 +1,8 @@
 import { cpus } from 'node:os';
 import { resolve } from 'node:path';
+import { execPath } from 'node:process';
 
+const ESLINT_BIN = resolve('node_modules/eslint/bin/eslint.js');
 const PRETTIER_BIN = resolve('node_modules/prettier/bin/prettier.cjs');
 
 const COLORS = {
@@ -120,7 +122,8 @@ const prettierChunks = splitChunks(allFiles, workerCount);
 const eslintTasks: Task[] = eslintChunks.map((chunk, i) => ({
   label: `eslint [${i + 1}/${eslintChunks.length}]`,
   cmd: [
-    'eslint',
+    execPath,
+    ESLINT_BIN,
     '--cache',
     '--cache-strategy',
     'content',

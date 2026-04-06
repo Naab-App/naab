@@ -7,8 +7,6 @@ import { NotificationItem } from '@/components/core/notifications-popover/notifi
 import { NotificationsHeader } from '@/components/core/notifications-popover/notifications-header';
 import { queryOptions } from '@/components/core/notifications-popover/query-options';
 import { useDynamicPopover } from '@/components/ui/dynamic-popover';
-import { useDirection } from '@/hooks/common/use-direction';
-import { useOpenAssignedVisitNotification } from '@/hooks/core/use-open-assigned-visit-notification';
 import {
   Empty,
   EmptyDescription,
@@ -16,12 +14,14 @@ import {
   EmptyMedia,
   EmptyTitle
 } from '@/components/ui/empty';
+import { useDirection } from '@/hooks/common/use-direction';
+import { useOpenAssignedVisitNotification } from '@/hooks/core/use-open-assigned-visit-notification';
 
 export function NotificationsContent() {
   const { t } = useTranslation();
   const direction = useDirection();
   const { close } = useDynamicPopover();
-  const openAssignedVisit = useOpenAssignedVisitNotification();
+  const openAssignedVisitNotification = useOpenAssignedVisitNotification();
 
   const { data: notificationsData } =
     api.notifications.hooks.useGetNotifications(queryOptions.listParams);
@@ -42,9 +42,9 @@ export function NotificationsContent() {
       }
 
       close();
-      void openAssignedVisit(notification);
+      void openAssignedVisitNotification(notification);
     },
-    [close, markAsReadMutation, openAssignedVisit]
+    [close, markAsReadMutation, openAssignedVisitNotification]
   );
 
   const handleMarkAllAsRead = useCallback(() => {

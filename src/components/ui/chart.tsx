@@ -73,9 +73,7 @@ function ChartContainer(props: {
     if (!el || !isFirstRef.current) return;
     const { width, height } = el.getBoundingClientRect();
     const nextHeight =
-      props.fixedHeight !== undefined
-        ? props.fixedHeight
-        : Math.round(height);
+      props.fixedHeight !== undefined ? props.fixedHeight : Math.round(height);
     if (width > 0 && nextHeight > 0) {
       isFirstRef.current = false;
       commitSize({ width: Math.round(width), height: nextHeight });

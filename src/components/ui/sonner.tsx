@@ -10,7 +10,12 @@ import {
 } from '@phosphor-icons/react';
 import { motion } from 'motion/react';
 import { useTheme } from 'next-themes';
-import { toast, Toaster as SonnerRoot, type ToasterProps, useSonner } from 'sonner';
+import {
+  Toaster as SonnerRoot,
+  type ToasterProps,
+  toast,
+  useSonner
+} from 'sonner';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useDirection } from '@/hooks/common/use-direction';
 
@@ -154,7 +159,9 @@ export function Toaster(props: ToasterProps) {
 
   const visibleToasts = React.useMemo(() => {
     if (props.id) {
-      return toasts.filter((currentToast) => currentToast.toasterId === props.id);
+      return toasts.filter(
+        (currentToast) => currentToast.toasterId === props.id
+      );
     }
 
     return toasts.filter((currentToast) => !currentToast.toasterId);
@@ -170,9 +177,12 @@ export function Toaster(props: ToasterProps) {
         return;
       }
 
-      const toastElement = event.target.closest<HTMLElement>(TOAST_ELEMENT_SELECTOR);
-      const toasterElement =
-        event.target.closest<HTMLElement>(TOASTER_ELEMENT_SELECTOR);
+      const toastElement = event.target.closest<HTMLElement>(
+        TOAST_ELEMENT_SELECTOR
+      );
+      const toasterElement = event.target.closest<HTMLElement>(
+        TOASTER_ELEMENT_SELECTOR
+      );
 
       if (!toastElement || !toasterElement) {
         return;

@@ -84,9 +84,8 @@ export function useCenterPanel(options: UseCenterPanelOptions) {
   const translate = useCallback((key: string) => t(key), [t]);
   const [openPopoverTooth, setOpenPopoverTooth] = useState<number | null>(null);
   const previousTeethDataRef = useRef<TeethData | null>(null);
-  const previousTreatmentCatalogMapRef = useRef<ToothTreatmentCatalogMap | null>(
-    null
-  );
+  const previousTreatmentCatalogMapRef =
+    useRef<ToothTreatmentCatalogMap | null>(null);
   const selectedToothNumber = options.diagram.selectedToothNumber;
   const selectTooth = options.diagram.selectTooth;
   const toothTreatmentMap = options.diagram.toothTreatmentMap;

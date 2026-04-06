@@ -428,7 +428,11 @@ export const DraggableEventBadge = memo(function DraggableEventBadge(
       )}
       {quickActionsEnabled && (
         <Drawer open={mobileActionsOpen} onOpenChange={setMobileActionsOpen}>
-          <DrawerContent fitContent side="bottom" className="gap-0 px-4 pb-6 pt-0">
+          <DrawerContent
+            fitContent
+            side="bottom"
+            className="gap-0 px-4 pb-6 pt-0"
+          >
             <DrawerHeader className="pb-2 text-start">
               <DrawerTitle className="text-base">
                 {t('bigCalendar.eventActionsSheetTitle')}

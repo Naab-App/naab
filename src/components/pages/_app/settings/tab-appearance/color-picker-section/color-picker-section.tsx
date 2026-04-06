@@ -39,7 +39,7 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
               label: color.label,
               isSelected:
                 colorPickerSection.localColor.toLowerCase() ===
-                  color.value.toLowerCase(),
+                color.value.toLowerCase(),
               onClick: (event) => {
                 colorPickerSection.handlePresetColorClick(color.value, event);
               }
@@ -52,7 +52,7 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
             customColor={customColor}
             isSelected={
               colorPickerSection.localColor.toLowerCase() ===
-                customColor.color.toLowerCase()
+              customColor.color.toLowerCase()
             }
             colorPickerSection={colorPickerSection}
           />

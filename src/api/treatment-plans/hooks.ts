@@ -2,21 +2,21 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
 import type { MutationCallbacks } from '../common/types';
 import {
+  type TreatmentPlanCascadeOptimisticSnapshot,
   applyOptimisticTreatmentPlanCascadeRemoval,
-  restoreTreatmentPlanCascadeSnapshots,
-  type TreatmentPlanCascadeOptimisticSnapshot
+  restoreTreatmentPlanCascadeSnapshots
 } from '../invoices/cache-utils';
 import { invoicesKeys } from '../invoices/keys';
-import type { VisitListResponse } from '../visits/types';
 import { visitsKeys } from '../visits/keys';
+import type { VisitListResponse } from '../visits/types';
 import { keys } from './keys';
 import { functions } from './requests';
 import type {
   CreateTreatmentPlanRequest,
   CreateTreatmentPlanResponse,
   GetTreatmentPlansQueryParams,
-  TreatmentPlansListResponse,
   TreatmentPlanResponse,
+  TreatmentPlansListResponse,
   TreatmentPlansQueryOptions,
   UpdateTreatmentPlanRequest,
   UpdateTreatmentPlanResponse
@@ -36,7 +36,10 @@ function matchesTreatmentPlanFilters(
 
   if (filters.search) {
     const searchTerm = filters.search.trim().toLowerCase();
-    if (searchTerm.length > 0 && !plan.title.toLowerCase().includes(searchTerm)) {
+    if (
+      searchTerm.length > 0 &&
+      !plan.title.toLowerCase().includes(searchTerm)
+    ) {
       return false;
     }
   }
@@ -85,9 +88,15 @@ function syncTreatmentPlanLists(
     const alreadyExists = existingData.data.some((item) => item.id === plan.id);
     const data = existingData.data.filter((item) => item.id !== plan.id);
 
-    const nextData = shouldInclude ? sortTreatmentPlans([...data, plan], filters) : data;
+    const nextData = shouldInclude
+      ? sortTreatmentPlans([...data, plan], filters)
+      : data;
     const totalDelta =
-      shouldInclude && !alreadyExists ? 1 : !shouldInclude && alreadyExists ? -1 : 0;
+      shouldInclude && !alreadyExists
+        ? 1
+        : !shouldInclude && alreadyExists
+          ? -1
+          : 0;
 
     queryClient.setQueryData<TreatmentPlansListResponse>(queryKey, {
       ...existingData,
@@ -238,11 +247,9 @@ export const hooks = {
           queryKey: visitsKeys.lists(),
           exact: false
         });
-        const visitListQueries = queryClient.getQueriesData<VisitListResponse>(
-          {
-            queryKey: visitsKeys.lists()
-          }
-        );
+        const visitListQueries = queryClient.getQueriesData<VisitListResponse>({
+          queryKey: visitsKeys.lists()
+        });
         const previousVisitLists = visitListQueries.map(
           ([key, data]) =>
             [key, data] as [readonly unknown[], VisitListResponse | undefined]
@@ -250,7 +257,10 @@ export const hooks = {
         const cascade = await applyOptimisticTreatmentPlanCascadeRemoval(
           queryClient,
           treatmentPlanId,
-          visitListQueries as [readonly unknown[], VisitListResponse | undefined][]
+          visitListQueries as [
+            readonly unknown[],
+            VisitListResponse | undefined
+          ][]
         );
         await options?.onMutate?.(treatmentPlanId);
 

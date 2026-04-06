@@ -106,6 +106,6 @@ export function mapBatchToActiveClinicCurrencyConversion(
     sourceCurrency: batch.fromCurrency,
     targetCurrency: batch.toCurrency,
     rate: batch.rate,
-    status: batch.status,
+    status: batch.status
   };
 }

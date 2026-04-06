@@ -61,15 +61,10 @@ function DialogWrapperContent(
       {!isMobile && (
         <DialogHeader className="flex flex-row items-center gap-2 px-6 pt-0 pb-3 bg-background-base border-b border-border-subtle md:pt-4 md:bg-background-surface min-w-0">
           <div className="rounded-xl bg-background-base p-2 border shrink-0">
-            <IconComponent
-              size={24}
-              weight={props.iconWeight ?? 'duotone'}
-            />
+            <IconComponent size={24} weight={props.iconWeight ?? 'duotone'} />
           </div>
           <DialogTitle className="flex-1 min-w-0 overflow-hidden">
-            <TruncateText className="w-fit min-w-0">
-              {props.title}
-            </TruncateText>
+            <TruncateText className="w-fit min-w-0">{props.title}</TruncateText>
           </DialogTitle>
         </DialogHeader>
       )}

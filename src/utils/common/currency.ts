@@ -1,5 +1,5 @@
-import { calculateConvertedAmount } from '@/constants/pages/_app/settings/currency-conversion';
 import { resolveLocale } from '@/integrations/i18n/config';
+import { calculateConvertedAmount } from '@/constants/pages/_app/settings/currency-conversion';
 import {
   getActiveCurrencyConversion,
   getCurrencyCode,
@@ -106,7 +106,8 @@ export function formatCurrencyText(
 ): string {
   const convertedAmount = applyOptimisticCurrencyConversion(amount);
   const locale = options?.locale ?? getCurrencyLocale();
-  const code = (options?.code ?? getCurrencyCode()) as keyof typeof CURRENCY_TEXT_LABELS;
+  const code = (options?.code ??
+    getCurrencyCode()) as keyof typeof CURRENCY_TEXT_LABELS;
   const language = resolveLocale(options?.language ?? 'en') as 'ar' | 'en';
   const isRtl = options?.isRtl ?? false;
   const rtlCurrencyFirst = options?.rtlCurrencyFirst ?? isRtl;

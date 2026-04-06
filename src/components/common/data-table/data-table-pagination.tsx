@@ -1,10 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState
-} from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
@@ -17,8 +11,8 @@ import {
   SelectValue
 } from '@/components/ui/select';
 import type { DataTableHook } from '@/hooks/common/data-table';
-import { useMouseImmediatePress } from '@/hooks/common/use-mouse-immediate-press';
 import { useDirection } from '@/hooks/common/use-direction';
+import { useMouseImmediatePress } from '@/hooks/common/use-mouse-immediate-press';
 import { useDataTablePageStore } from '@/stores/data-table-page';
 
 interface DataTablePaginationLabels {

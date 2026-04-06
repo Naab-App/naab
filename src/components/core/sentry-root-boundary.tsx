@@ -1,5 +1,5 @@
-import * as Sentry from '@sentry/react';
 import type { ReactNode } from 'react';
+import * as Sentry from '@sentry/react';
 import { SentryErrorFallback } from '@/components/core/sentry-error-fallback';
 
 interface SentryRootBoundaryProps {

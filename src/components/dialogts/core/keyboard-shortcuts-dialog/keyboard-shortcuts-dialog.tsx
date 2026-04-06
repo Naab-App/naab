@@ -33,7 +33,7 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
       {
         labelKey: 'keyboardShortcuts.shortcuts.openKeyboardShortcuts',
         keys: ['ctrl', '.']
-      },
+      }
       // {
       //   labelKey: 'keyboardShortcuts.shortcuts.toggleTheme',
       //   keys: ['ctrl', 'M']
@@ -103,6 +103,7 @@ export function KeyboardShortcutsDialog() {
   const visibleGroups = useMemo(() => {
     const groups = [...SHORTCUT_GROUPS];
     if (isTablePage) groups.push(TABLE_SHORTCUT_GROUP);
+
     return groups;
   }, [isTablePage]);
 

@@ -1,19 +1,19 @@
 import { create } from 'zustand';
 import type {
   ActiveClinicCurrencyConversion,
-  SupportedClinicCurrency,
+  SupportedClinicCurrency
 } from '@/constants/pages/_app/settings/currency-conversion';
 
 export type ClinicCurrency = SupportedClinicCurrency;
 
 const CURRENCY_SYMBOLS: Record<ClinicCurrency, string> = {
   ILS: '\u20AA',
-  USD: '$',
+  USD: '$'
 };
 
 const CURRENCY_LOCALE: Record<ClinicCurrency, string> = {
   ILS: 'en-IL',
-  USD: 'en-US',
+  USD: 'en-US'
 };
 
 interface CurrencyState {
@@ -36,27 +36,27 @@ export const useCurrencyStore = create<CurrencyState>()((set) => ({
   setCurrency: (currency) =>
     set((state) => ({
       stableCurrency: currency,
-      currency: state.activeConversion?.targetCurrency ?? currency,
+      currency: state.activeConversion?.targetCurrency ?? currency
     })),
   setStableCurrency: (currency) =>
     set((state) => ({
       stableCurrency: currency,
-      currency: state.activeConversion?.targetCurrency ?? currency,
+      currency: state.activeConversion?.targetCurrency ?? currency
     })),
   setActiveConversion: (conversion) =>
     set({
       activeConversion: conversion,
       stableCurrency: conversion.sourceCurrency,
-      currency: conversion.targetCurrency,
+      currency: conversion.targetCurrency
     }),
   updateActiveConversionStatus: (status) =>
     set((state) => ({
       activeConversion: state.activeConversion
         ? {
             ...state.activeConversion,
-            status,
+            status
           }
-        : null,
+        : null
     })),
   clearActiveConversion: (nextStableCurrency) =>
     set((state) => {
@@ -65,14 +65,12 @@ export const useCurrencyStore = create<CurrencyState>()((set) => ({
       return {
         activeConversion: null,
         stableCurrency,
-        currency: stableCurrency,
+        currency: stableCurrency
       };
-    }),
+    })
 }));
 
-export function getActiveCurrencyConversion():
-  | ActiveClinicCurrencyConversion
-  | null {
+export function getActiveCurrencyConversion(): ActiveClinicCurrencyConversion | null {
   return useCurrencyStore.getState().activeConversion;
 }
 

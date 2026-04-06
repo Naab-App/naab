@@ -3,10 +3,10 @@ import { useCallback, useId, useMemo, useRef, useState } from 'react';
 import { ContextMenu as ContextMenuPrimitive } from 'radix-ui';
 import {
   FloatingListSlabLayer,
-  getFloatingSlabLayout,
-  isSlabOverItem,
   type FloatingSlabState,
-  type FloatingSlabVariant
+  type FloatingSlabVariant,
+  getFloatingSlabLayout,
+  isSlabOverItem
 } from '@/components/ui/floating-list-slab';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { cn } from '@/utils/common/cn';
@@ -82,10 +82,7 @@ function ContextMenuContent(
   const [slab, setSlab] = useState<FloatingSlabState | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const contextValue = useMemo(
-    () => ({ slab, setSlab, containerRef }),
-    [slab]
-  );
+  const contextValue = useMemo(() => ({ slab, setSlab, containerRef }), [slab]);
 
   return (
     <ContextMenuHighlightContext.Provider value={contextValue}>

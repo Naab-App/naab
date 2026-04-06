@@ -62,8 +62,7 @@ export function CopyableText(props: CopyableTextProps) {
               className={cn(
                 COPY_CONTROL_TRANSITION_CLASSNAME,
                 'shrink-0',
-                isCopied &&
-                  'border-transparent hover:border-transparent',
+                isCopied && 'border-transparent hover:border-transparent',
                 !isCopied &&
                   'text-text-tertiary hover:bg-background-elevated hover:text-text-primary'
               )}

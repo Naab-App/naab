@@ -1,7 +1,7 @@
+import { normalizeIsraelPalestinePhone } from '@/lib/common/normalize-israel-palestine-phone';
 import { isValidPhoneNumber } from 'libphonenumber-js/mobile';
 import { z } from 'zod';
 import { COUNTRIES, type Country } from '@/constants/common/countries';
-import { normalizeIsraelPalestinePhone } from '@/lib/common/normalize-israel-palestine-phone';
 
 export interface PhoneValidationConfig {
   countryCode: string;

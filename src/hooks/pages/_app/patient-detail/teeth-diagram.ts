@@ -1,6 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 import { api } from '@/api';
 import type { BatchSyncDentistContext } from '@/api/visits/cache-utils';
 import type {
@@ -15,6 +13,8 @@ import type {
 import { keepPreviousData } from '@tanstack/react-query';
 import { useSearch } from '@tanstack/react-router';
 import { addMinutes } from 'date-fns';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
 import { useDebounce } from '@/hooks/common/use-debounce';
 import { usePermissions } from '@/hooks/common/use-permissions';
@@ -823,8 +823,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
 
   useEffect(() => {
     const urlSearchChanged =
-      previousNormalizedVisitIdFromUrlRef.current !==
-      normalizedVisitIdFromUrl;
+      previousNormalizedVisitIdFromUrlRef.current !== normalizedVisitIdFromUrl;
     previousNormalizedVisitIdFromUrlRef.current = normalizedVisitIdFromUrl;
 
     if (selectedVisitId?.startsWith('temp-')) {
@@ -1026,7 +1025,8 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
       snapshot.createVisits.forEach((pv, index) => {
         const realId = createdVisitIds[index];
         if (realId) {
-          const renderId = visitRenderIdsRef.current.get(pv.tempId) ?? pv.tempId;
+          const renderId =
+            visitRenderIdsRef.current.get(pv.tempId) ?? pv.tempId;
           tempIdMapRef.current.set(pv.tempId, realId);
           visitRenderIdsRef.current.delete(pv.tempId);
           visitRenderIdsRef.current.set(realId, renderId);
@@ -1135,7 +1135,10 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
         const now = new Date();
         const scheduledAt = useVisits ? now.toISOString() : null;
         const endTime = useVisits
-          ? addMinutes(now, DEFAULT_CREATED_VISIT_DURATION_MINUTES).toISOString()
+          ? addMinutes(
+              now,
+              DEFAULT_CREATED_VISIT_DURATION_MINUTES
+            ).toISOString()
           : null;
         setPendingChanges((prev) => ({
           ...prev,
@@ -1249,10 +1252,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
         };
       });
 
-      if (
-        queuedRemoval &&
-        targetVisit.invoiceStatus === 'paid'
-      ) {
+      if (queuedRemoval && targetVisit.invoiceStatus === 'paid') {
         const amount = parseNumeric(targetTreatment.effectivePrice);
         toast.success(
           t('teethDiagram.creditToPatientAccountToast', {

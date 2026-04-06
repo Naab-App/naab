@@ -24,7 +24,10 @@ import {
   getApiErrorMessage,
   handleApiError
 } from '@/utils/common/handle-api-error';
-import { isVisitLate, mapVisitCalendarColor } from '@/utils/common/visit-status';
+import {
+  isVisitLate,
+  mapVisitCalendarColor
+} from '@/utils/common/visit-status';
 
 const DOCTOR_COLORS = [
   '#4f46e5',
@@ -237,8 +240,7 @@ export function useTabVisitHistory(
           ).toISOString();
 
         const hasPatientArrived = Boolean(visit.patientArrivedAt);
-        const late =
-          !hasPatientArrived && isVisitLate(visit.lateByMinutes);
+        const late = !hasPatientArrived && isVisitLate(visit.lateByMinutes);
 
         return {
           id: visit.id,

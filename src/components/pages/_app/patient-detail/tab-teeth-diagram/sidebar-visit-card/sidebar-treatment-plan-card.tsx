@@ -3,7 +3,6 @@ import { CaretRightIcon, TrashIcon } from '@phosphor-icons/react';
 import type { TFunction } from 'i18next';
 import { motion, useReducedMotion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
-
 import {
   SidebarCardFooter,
   SidebarGhostAction,
@@ -63,9 +62,7 @@ interface SidebarTreatmentPlanCardProps {
   t: TFunction;
 }
 
-export function SidebarTreatmentPlanCard(
-  props: SidebarTreatmentPlanCardProps
-) {
+export function SidebarTreatmentPlanCard(props: SidebarTreatmentPlanCardProps) {
   const { i18n } = useTranslation();
   const cardDir = i18n.dir() as 'rtl' | 'ltr';
   const systemReducedMotion = useReducedMotion();
@@ -92,10 +89,12 @@ export function SidebarTreatmentPlanCard(
     : {
         transition: `grid-template-rows ${PANEL_TRANSITION_MS}ms ${PANEL_TRANSITION_EASING}`
       };
-  const shouldAnimateHeader = Boolean(props.shouldAnimateEntrance && !shouldReduceMotion);
+  const shouldAnimateHeader = Boolean(
+    props.shouldAnimateEntrance && !shouldReduceMotion
+  );
   const shouldAllowOverflow = Boolean(
     (props.allowOverflow && !props.isCollapsed) ||
-      (props.shouldAnimateEntrance && !props.isCollapsed)
+    (props.shouldAnimateEntrance && !props.isCollapsed)
   );
   const shellMinHeightStyle =
     props.entranceShellMinHeightPx != null
@@ -168,7 +167,9 @@ export function SidebarTreatmentPlanCard(
       </motion.div>
       <div
         className={cn(
-          shouldAllowOverflow ? 'grid overflow-visible' : 'grid overflow-hidden',
+          shouldAllowOverflow
+            ? 'grid overflow-visible'
+            : 'grid overflow-hidden',
           props.isCollapsed ? 'grid-rows-[0fr]' : 'grid-rows-[1fr]'
         )}
         style={panelGridStyle}

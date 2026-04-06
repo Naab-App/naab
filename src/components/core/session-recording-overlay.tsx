@@ -12,6 +12,7 @@ interface SessionRecordingOverlayProps {
 function formatElapsed(seconds: number): string {
   const mins = Math.floor(seconds / 60);
   const secs = seconds % 60;
+
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
@@ -29,7 +30,8 @@ export function SessionRecordingOverlay(props: SessionRecordingOverlayProps) {
             transition={{ duration: 0.3 }}
             className="fixed inset-0 z-[9998] pointer-events-none rounded-sm"
             style={{
-              boxShadow: 'inset 0 0 0 3px rgba(239, 68, 68, 0.5), inset 0 0 20px 0 rgba(239, 68, 68, 0.1)'
+              boxShadow:
+                'inset 0 0 0 3px rgba(239, 68, 68, 0.5), inset 0 0 20px 0 rgba(239, 68, 68, 0.1)'
             }}
           />
           <motion.div

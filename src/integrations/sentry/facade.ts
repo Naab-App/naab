@@ -1,5 +1,5 @@
-import type { Breadcrumb, SeverityLevel } from '@sentry/react';
 import { isSentryEnabled } from '@/integrations/sentry/sentry-env';
+import type { Breadcrumb, SeverityLevel } from '@sentry/react';
 
 type SentryModule = typeof import('@sentry/react');
 

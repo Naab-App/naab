@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { SignOutIcon } from '@phosphor-icons/react';
 import { api } from '@/api';
+import { performFullLogout } from '@/lib/logout';
+import { SignOutIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { BlockingOverlayCard } from '@/components/core/connection-check-overlay/blocking-overlay-card';
 import { ConnectionCheckIcon } from '@/components/core/connection-check-overlay/connection-check-icon';
 import { Button } from '@/components/ui/button';
-import { performFullLogout } from '@/lib/logout';
 import type { ConnectionIssue } from '@/stores/connection';
 
 interface ConnectionCheckContentProps {

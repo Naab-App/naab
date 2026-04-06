@@ -8,8 +8,8 @@ import {
   useState
 } from 'react';
 import {
-  getFloatingSlabLayout,
-  type FloatingSlabState
+  type FloatingSlabState,
+  getFloatingSlabLayout
 } from '@/components/ui/floating-list-slab';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 

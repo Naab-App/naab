@@ -283,7 +283,8 @@
             return;
           }
 
-          const registrations = await navigator.serviceWorker.getRegistrations();
+          const registrations =
+            await navigator.serviceWorker.getRegistrations();
           await Promise.allSettled(
             registrations.map((registration) => registration.unregister())
           );
@@ -312,7 +313,9 @@
             unregisterServiceWorkers(),
             clearServiceWorkerCaches()
           ]);
-          window.location.replace(buildRecoveryUrl(window.location.href).toString());
+          window.location.replace(
+            buildRecoveryUrl(window.location.href).toString()
+          );
         };
 
         if (normalizeRecoveryUrl()) {

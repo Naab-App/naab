@@ -105,9 +105,8 @@ export function useCalendarDragHandlers(props: UseCalendarDragHandlersOptions) {
   const [draggedOverlayPreviewWidth, setDraggedOverlayPreviewWidth] = useState<
     number | null
   >(null);
-  const [draggedOverlayPreviewHeight, setDraggedOverlayPreviewHeight] = useState<
-    number | null
-  >(null);
+  const [draggedOverlayPreviewHeight, setDraggedOverlayPreviewHeight] =
+    useState<number | null>(null);
 
   const headerShieldRectRef = useRef<DOMRect | null>(null);
   const clearActiveEventIdRafRef = useRef<number | null>(null);
@@ -315,11 +314,10 @@ export function useCalendarDragHandlers(props: UseCalendarDragHandlersOptions) {
           currentTargetDoctorId !== originalDoctorId;
         const hasSnapshotTimeChange = Boolean(
           moveLaneSnapshot?.targetStartDate &&
-            moveLaneSnapshot?.targetEndDate &&
-            (moveLaneSnapshot.targetStartDate.getTime() !==
-              originalStart.getTime() ||
-              moveLaneSnapshot.targetEndDate.getTime() !==
-                originalEnd.getTime())
+          moveLaneSnapshot?.targetEndDate &&
+          (moveLaneSnapshot.targetStartDate.getTime() !==
+            originalStart.getTime() ||
+            moveLaneSnapshot.targetEndDate.getTime() !== originalEnd.getTime())
         );
         const hasTimeChange =
           hasSnapshotTimeChange || snappedMinutes !== 0 || dayOffset !== 0;
@@ -390,7 +388,10 @@ export function useCalendarDragHandlers(props: UseCalendarDragHandlersOptions) {
           }
 
           const next = new Map(previous);
-          if (!moveLaneSnapshot || moveLaneSnapshot.orderedEventIds.length <= 1) {
+          if (
+            !moveLaneSnapshot ||
+            moveLaneSnapshot.orderedEventIds.length <= 1
+          ) {
             next.delete(calendarEvent.id);
 
             return next.size === previous.size ? previous : next;

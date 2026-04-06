@@ -119,12 +119,8 @@ function createFilteredSingleGroup(options: {
 export function useCommandPalette() {
   const { t } = useTranslation();
   const router = useRouter();
-  const {
-    hasPermission,
-    isPermissionsReady,
-    permissionsData,
-    isOwner
-  } = usePermissions();
+  const { hasPermission, isPermissionsReady, permissionsData, isOwner } =
+    usePermissions();
   const canAccessBilling =
     isPermissionsReady &&
     (isOwner || hasPermission(PERMISSIONS.SUBSCRIPTION_MANAGE));
@@ -542,10 +538,6 @@ export function useCommandPalette() {
   }, [currentLevel, close, router]);
 
   const augmentedRootGroups = useMemo<CommandPaletteGroup[]>(() => {
-    if (!isPermissionsReady && false) {
-      return [];
-    }
-
     return COMMAND_PALETTE_GROUPS.map((group) => {
       const filteredItems = group.items
         .filter((item) => {
@@ -766,7 +758,6 @@ export function useCommandPalette() {
   } | null>(null);
 
   const isWaitingForSearchData =
-    (currentLevel.type === 'root' && false) ||
     (currentLevel.type === 'patients' &&
       patientsSearchQuery !== undefined &&
       !patientsSummaryQuery.data &&

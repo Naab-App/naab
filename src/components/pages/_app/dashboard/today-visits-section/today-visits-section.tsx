@@ -62,10 +62,7 @@ export function TodayVisitsSection() {
                 <Empty>
                   <EmptyHeader>
                     <EmptyMedia variant="icon">
-                      <CalendarBlankIcon
-                        weight="duotone"
-                        className="size-5"
-                      />
+                      <CalendarBlankIcon weight="duotone" className="size-5" />
                     </EmptyMedia>
                     <EmptyTitle>
                       {t('dashboard.todayVisits.empty.title')}

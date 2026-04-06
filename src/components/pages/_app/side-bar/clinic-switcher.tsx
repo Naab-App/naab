@@ -1,6 +1,6 @@
+import { useMemo } from 'react';
 import { BuildingsIcon, CaretUpDownIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'motion/react';
-import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';

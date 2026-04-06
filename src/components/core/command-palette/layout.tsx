@@ -207,7 +207,10 @@ export function CommandPaletteLayout(props: CommandPaletteLayoutProps) {
     }
 
     if (hasBaselineForSessionRef.current) {
-      if (baselineHeightRef.current && lockedHeight !== baselineHeightRef.current) {
+      if (
+        baselineHeightRef.current &&
+        lockedHeight !== baselineHeightRef.current
+      ) {
         setLockedHeight(baselineHeightRef.current);
       }
 

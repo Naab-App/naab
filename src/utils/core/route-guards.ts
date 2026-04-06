@@ -119,9 +119,7 @@ export function guardRoute(routePath: Route): void | Promise<void> {
     case 'guest': {
       const session = cachedSession;
       if (session?.isAuthenticated && session.isEmailVerified) {
-        const target = session.activeOrganizationId
-          ? '/'
-          : '/select-clinic';
+        const target = session.activeOrganizationId ? '/' : '/select-clinic';
         throw redirect({ to: target, replace: true });
       }
 

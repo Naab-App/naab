@@ -1,4 +1,3 @@
-import type { CredentialResponse } from '@react-oauth/google';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '@/api';
 import { authClient } from '@/lib/auth-client';
@@ -7,6 +6,7 @@ import {
   createSignUpFormSchema
 } from '@/schemas/pages/_auth/sign-up';
 import { zodResolver } from '@hookform/resolvers/zod';
+import type { CredentialResponse } from '@react-oauth/google';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter, useSearch } from '@tanstack/react-router';
 import { useForm } from 'react-hook-form';

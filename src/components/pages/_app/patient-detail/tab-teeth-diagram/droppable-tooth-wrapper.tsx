@@ -35,8 +35,7 @@ export function DroppableToothWrapper(props: DroppableToothWrapperProps) {
         isDragHover &&
           cn(
             'z-10 [&_svg]:brightness-95 [&_svg]:saturate-125',
-            !isDragDisabled &&
-              '[&_[data-tooth-number-label]]:!text-primary'
+            !isDragDisabled && '[&_[data-tooth-number-label]]:!text-primary'
           )
       )}
     >

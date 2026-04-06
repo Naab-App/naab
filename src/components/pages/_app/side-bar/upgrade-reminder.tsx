@@ -129,9 +129,7 @@ export function UpgradeReminder(props: UpgradeReminderProps) {
           variant="link"
           size="link"
           className="transition-colors group-hover/upgrade:text-secondary-foreground"
-          suffixIcon={
-            <CaretRightIcon className="size-4 rtl:rotate-180" />
-          }
+          suffixIcon={<CaretRightIcon className="size-4 rtl:rotate-180" />}
         >
           {t('sidebar.upgradeReminder.choosePlan')}
         </Button>

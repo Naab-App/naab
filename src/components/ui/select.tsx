@@ -13,9 +13,9 @@ import { TruncateText } from '@/components/common/truncate-text';
 import { Drawer, DrawerContent } from '@/components/ui/drawer';
 import {
   FloatingListSlabLayer,
+  type FloatingSlabState,
   getFloatingSlabLayout,
-  isSlabOverItem,
-  type FloatingSlabState
+  isSlabOverItem
 } from '@/components/ui/floating-list-slab';
 import { useSuppressFloatingOverlayMotion } from '@/components/ui/popover';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
@@ -563,7 +563,10 @@ function SelectItem(props: SelectItemProps) {
   const mobileContext = useMobileSelect();
   const highlightContext = useSelectHighlight();
   const { itemRef, onMouseEnter } = useSelectItemHighlight(value);
-  const isUnderSlab = isSlabOverItem(highlightContext?.slabHighlight, String(value));
+  const isUnderSlab = isSlabOverItem(
+    highlightContext?.slabHighlight,
+    String(value)
+  );
 
   const handleMouseEnter = (e: React.MouseEvent<HTMLDivElement>) => {
     onMouseEnter();
@@ -626,7 +629,7 @@ function SelectItem(props: SelectItemProps) {
       className={cn(
         "relative z-10 flex w-full cursor-pointer items-center gap-2 rounded-sm py-1.5 ps-2 pe-8 text-sm text-text-secondary outline-hidden select-none transition-colors duration-200 data-[state=checked]:font-medium data-[state=checked]:text-text-primary data-[highlighted]:text-secondary-foreground data-[state=checked]:data-[highlighted]:text-secondary-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_div]:text-inherit [&_p]:text-inherit [&_span]:text-inherit [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg]:text-current [&_svg:not([class*='size-'])]:size-4",
         isUnderSlab &&
-          "text-secondary-foreground data-[state=checked]:text-secondary-foreground",
+          'text-secondary-foreground data-[state=checked]:text-secondary-foreground',
         className
       )}
       onClick={onClickProp}

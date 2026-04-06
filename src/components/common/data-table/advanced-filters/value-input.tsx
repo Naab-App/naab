@@ -57,9 +57,7 @@ function EnumSingleSelectValue(props: EnumSingleSelectValueProps) {
           'h-9 gap-2 text-sm px-3 whitespace-nowrap',
           VALUE_CONTROL_WIDTH_CLASS
         )}
-        autoFocus={
-          Boolean(props.isFirstValueFocusTarget) && canAutoFocus()
-        }
+        autoFocus={Boolean(props.isFirstValueFocusTarget) && canAutoFocus()}
         {...firstValueMark}
       >
         <SelectValue placeholder={t('common.advancedFilter.value')}>

@@ -1,9 +1,5 @@
 import { useEffect, useState } from 'react';
-import {
-  CheckCircleIcon,
-  TrashSimpleIcon,
-  XIcon
-} from '@phosphor-icons/react';
+import { CheckCircleIcon, TrashSimpleIcon, XIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';

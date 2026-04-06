@@ -158,40 +158,39 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
         transition: { duration: 0.15, ease: 'easeInOut' as const }
       };
 
-  const footerSection =
-    effectiveConfig?.footer ? (
-      <div className="sticky bottom-0 z-10 bg-background">
-        {effectiveConfig.footer}
-      </div>
-    ) : (
-      effectiveConfig &&
-      !hideFooter && (
-        <div className="flex flex-row gap-2 px-6 py-5 border-t border-border-default shrink-0 sticky bottom-0 z-10 bg-background">
-          {showBackButton && !shouldShowIcon && (
-            <Button
-              type="button"
-              variant="outline"
-              size="xl"
-              className="flex-1 text-base font-medium"
-              disabled={isLoading}
-              onClick={handleBack}
-            >
-              {backLabel}
-            </Button>
-          )}
+  const footerSection = effectiveConfig?.footer ? (
+    <div className="sticky bottom-0 z-10 bg-background">
+      {effectiveConfig.footer}
+    </div>
+  ) : (
+    effectiveConfig &&
+    !hideFooter && (
+      <div className="flex flex-row gap-2 px-6 py-5 border-t border-border-default shrink-0 sticky bottom-0 z-10 bg-background">
+        {showBackButton && !shouldShowIcon && (
           <Button
             type="button"
-            variant="primary"
+            variant="outline"
             size="xl"
             className="flex-1 text-base font-medium"
-            disabled={nextDisabled || isLoading}
-            onClick={handleNext}
+            disabled={isLoading}
+            onClick={handleBack}
           >
-            {nextLabel}
+            {backLabel}
           </Button>
-        </div>
-      )
-    );
+        )}
+        <Button
+          type="button"
+          variant="primary"
+          size="xl"
+          className="flex-1 text-base font-medium"
+          disabled={nextDisabled || isLoading}
+          onClick={handleNext}
+        >
+          {nextLabel}
+        </Button>
+      </div>
+    )
+  );
 
   const loadingOverlay = (
     <AnimatePresence>
@@ -257,7 +256,10 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
           </DrawerTitle>
         )}
         {!effectiveConfig && showCloseButton && (
-          <DrawerClose data-slot="steps-dialog-close" className={closeButtonClassName}>
+          <DrawerClose
+            data-slot="steps-dialog-close"
+            className={closeButtonClassName}
+          >
             <XIcon className="size-5" />
             <span className="sr-only">Close</span>
           </DrawerClose>
@@ -299,8 +301,7 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
             disabled={shouldShowIcon}
             className={cn(
               'relative rounded-xl bg-background-base p-2 border flex items-center justify-center overflow-hidden transition-colors size-10',
-              !shouldShowIcon &&
-                'cursor-pointer hover:bg-secondary-hover/50',
+              !shouldShowIcon && 'cursor-pointer hover:bg-secondary-hover/50',
               shouldShowIcon && 'cursor-default'
             )}
             onClick={handleBack}

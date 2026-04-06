@@ -17,9 +17,9 @@ import { usePermissions } from '@/hooks/common/use-permissions';
 import { usePaymentDialog } from '@/hooks/pages/_app/sales/payment-dialog';
 import { getApiErrorMessage } from '@/utils/common/handle-api-error';
 import {
+  isVisitLate,
   isVisitPatientAttendanceToggleable,
-  mapVisitCalendarColor,
-  isVisitLate
+  mapVisitCalendarColor
 } from '@/utils/common/visit-status';
 
 type ApiVisit = VisitListResponse['data'][number];
@@ -70,8 +70,7 @@ function transformApiVisitToTodayVisit(visit: ApiVisit): TodayVisit {
 function mapVisitToCalendarEvent(visit: TodayVisit): CalendarEvent {
   const raw = visit.raw;
   const hasPatientArrived = Boolean(raw.patientArrivedAt);
-  const late =
-    !hasPatientArrived && isVisitLate(raw.lateByMinutes);
+  const late = !hasPatientArrived && isVisitLate(raw.lateByMinutes);
 
   return {
     id: visit.id,

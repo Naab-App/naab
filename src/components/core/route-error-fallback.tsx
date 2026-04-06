@@ -1,11 +1,12 @@
 import {
+  type MouseEvent,
   useCallback,
   useEffect,
   useRef,
-  useState,
-  type MouseEvent
+  useState
 } from 'react';
 import { captureException } from '@/integrations/sentry/facade';
+import { getTextDirection } from '@/lib/text-direction';
 import {
   ArrowClockwiseIcon,
   CheckIcon,
@@ -23,7 +24,6 @@ import {
   EmptyMedia,
   EmptyTitle
 } from '@/components/ui/empty';
-import { getTextDirection } from '@/lib/text-direction';
 import { useConnectionStore } from '@/stores/connection';
 
 const COPIED_FEEDBACK_DURATION_MS = 1500;
@@ -163,9 +163,7 @@ export function RouteErrorFallback(props: RouteErrorFallbackProps) {
         <EmptyHeader>
           <EmptyTitle>{t('errors.route.title')}</EmptyTitle>
           <EmptyDescription>{t('errors.route.description')}</EmptyDescription>
-          {props.error && (
-            <RouteErrorMessage message={props.error.message} />
-          )}
+          {props.error && <RouteErrorMessage message={props.error.message} />}
         </EmptyHeader>
         <Button variant="outline" onClick={handleRetry}>
           <ArrowClockwiseIcon className="size-4" weight="regular" />

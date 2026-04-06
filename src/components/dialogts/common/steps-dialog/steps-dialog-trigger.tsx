@@ -12,9 +12,7 @@ export function StepsDialogTrigger(
   const presentation = context?.presentation ?? 'dialog';
 
   if (presentation === 'drawer') {
-    return (
-      <DrawerTrigger data-slot="steps-dialog-trigger" {...props} />
-    );
+    return <DrawerTrigger data-slot="steps-dialog-trigger" {...props} />;
   }
 
   return (

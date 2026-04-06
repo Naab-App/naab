@@ -165,10 +165,7 @@ export function useDoctorViewDnd(props: UseDoctorViewDndOptions) {
         doctorId: props.doctors[doctorIndex].id,
         pointerRatioWithinColumn: Math.max(
           0,
-          Math.min(
-            0.999999,
-            (relativeX - columnStart) / props.columnWidth
-          )
+          Math.min(0.999999, (relativeX - columnStart) / props.columnWidth)
         )
       };
     },

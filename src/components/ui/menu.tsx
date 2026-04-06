@@ -13,10 +13,10 @@ import { Menu as MenuPrimitive } from '@base-ui/react/menu';
 import { CaretRightIcon, CheckIcon } from '@phosphor-icons/react';
 import {
   FloatingListSlabLayer,
-  getFloatingSlabLayout,
-  isSlabOverItem,
   type FloatingSlabState,
-  type FloatingSlabVariant
+  type FloatingSlabVariant,
+  getFloatingSlabLayout,
+  isSlabOverItem
 } from '@/components/ui/floating-list-slab';
 import { useSuppressFloatingOverlayMotion } from '@/components/ui/popover';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
@@ -132,8 +132,11 @@ function Menu(props: MenuPrimitive.Root.Props) {
 const MenuPortal = MenuPrimitive.Portal;
 
 function MenuTrigger(props: MenuPrimitive.Trigger.Props) {
-  const { onClick: onClickProp, onPointerDown: onPointerDownProp, ...rest } =
-    props;
+  const {
+    onClick: onClickProp,
+    onPointerDown: onPointerDownProp,
+    ...rest
+  } = props;
   const menuOpenContext = useContext(MenuOpenContext);
   const cleanupRef = useRef<(() => void) | null>(null);
 
@@ -296,9 +299,7 @@ function MenuItem(
         isUnderSlab &&
           variant === 'destructive' &&
           'text-destructive data-[variant=destructive]:text-destructive',
-        isUnderSlab &&
-          variant !== 'destructive' &&
-          'text-secondary-foreground',
+        isUnderSlab && variant !== 'destructive' && 'text-secondary-foreground',
         className
       )}
       data-inset={inset}
@@ -507,7 +508,8 @@ function MenuSubTrigger(
       ref={itemRef}
       className={cn(
         'relative z-10 flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-text-primary outline-none transition-colors duration-200 data-disabled:pointer-events-none data-popup-open:bg-secondary data-inset:ps-10 data-highlighted:text-secondary-foreground data-popup-open:text-secondary-foreground data-disabled:opacity-50 [&_div]:text-inherit [&_p]:text-inherit [&_span]:text-inherit [&_svg:not([class*="size-"])]:size-5 [&_svg]:pointer-events-none [&_svg]:text-current',
-        isUnderSlab && 'text-secondary-foreground data-popup-open:text-secondary-foreground',
+        isUnderSlab &&
+          'text-secondary-foreground data-popup-open:text-secondary-foreground',
         className
       )}
       data-inset={inset}

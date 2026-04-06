@@ -180,9 +180,7 @@ export function FormContent(props: FormContentProps) {
           {t('signUp.formContent.googleButton')}
         </Button>
         {!isLoading && (
-          <div
-            className="absolute inset-0 z-10 opacity-[0.01] overflow-hidden flex justify-center items-center [&>div]:w-full [&>div]:h-full"
-          >
+          <div className="absolute inset-0 z-10 opacity-[0.01] overflow-hidden flex justify-center items-center [&>div]:w-full [&>div]:h-full">
             <GoogleLogin
               onSuccess={props.signUp.onGoogleLogin}
               onError={props.signUp.onGoogleLoginError}

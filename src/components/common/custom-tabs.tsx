@@ -105,8 +105,7 @@ export function Tabs(props: TabsProps) {
         ref={scrollContainerRef}
         className={cn(
           'border-b border-border-default overflow-x-auto hide-scrollbar mb-px max-md:mb-2',
-          !props.noNegativeMargin &&
-            (props.inlineBleedClassName ?? '-mx-4')
+          !props.noNegativeMargin && (props.inlineBleedClassName ?? '-mx-4')
         )}
       >
         <div

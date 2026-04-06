@@ -61,10 +61,7 @@ interface UserPreferencesState {
   dirtyFields: DirtyAppearanceFields;
   setCalendarView: (view: CalendarView) => void;
   setCalendarRangeDays: (rangeDays: RangeDays) => void;
-  setCalendarTimeZone: (
-    timeZone: string,
-    mode?: CalendarTimeZoneMode
-  ) => void;
+  setCalendarTimeZone: (timeZone: string, mode?: CalendarTimeZoneMode) => void;
   setPrimaryColor: (color: string) => void;
   setForegroundOverride: (override: ForegroundOverride) => void;
   setFontSize: (size: FontSize) => void;

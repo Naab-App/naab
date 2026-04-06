@@ -1,6 +1,11 @@
 import type { CSSProperties } from 'react';
 import type { CalendarEvent } from '@/@types/common/big-calendar';
-import { CheckCircleIcon, ClockIcon, LockIcon, ToothIcon } from '@phosphor-icons/react';
+import {
+  CheckCircleIcon,
+  ClockIcon,
+  LockIcon,
+  ToothIcon
+} from '@phosphor-icons/react';
 import { useCalendarContext } from '@/components/common/big-calendar/calendar-context';
 import { EventContextMenu } from '@/components/common/big-calendar/shared/event-context-menu';
 import { EventHoverActions } from '@/components/common/big-calendar/shared/event-hover-actions';

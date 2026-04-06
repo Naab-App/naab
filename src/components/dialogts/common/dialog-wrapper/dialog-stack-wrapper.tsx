@@ -86,9 +86,7 @@ export function DialogStackWrapper(props: DialogStackWrapperProps) {
           </DialogStackPrevious>
         )}
         <DialogStackTitle className="min-w-0 flex-1 overflow-hidden">
-          <TruncateText className="min-w-0">
-            {props.title}
-          </TruncateText>
+          <TruncateText className="min-w-0">{props.title}</TruncateText>
         </DialogStackTitle>
         {props.headerAction}
       </DialogStackHeader>

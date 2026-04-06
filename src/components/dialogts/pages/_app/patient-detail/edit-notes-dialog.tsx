@@ -17,6 +17,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { useEditNotesDialog } from '@/hooks/pages/_app/patient-detail/edit-notes-dialog';
 import type { PatientHeaderHook } from '@/hooks/pages/_app/patient-detail/patient-header';
+
 interface EditNotesDialogProps {
   patientHeader: PatientHeaderHook;
 }

@@ -1,11 +1,15 @@
-import { Outlet, createFileRoute, useRouterState } from '@tanstack/react-router';
-import { cn } from '@/utils/common/cn';
+import {
+  Outlet,
+  createFileRoute,
+  useRouterState
+} from '@tanstack/react-router';
 import { AppHeader } from '@/components/core/app-header';
 import { CurrencyConversionOverlay } from '@/components/core/currency-conversion-overlay/currency-conversion-overlay';
-import { useCurrencyConversionMonitor } from '@/hooks/core/use-currency-conversion-monitor';
 import { Sidebar } from '@/components/pages/_app/side-bar/sidebar';
 import { useDocumentTitle } from '@/hooks/core/document-title';
+import { useCurrencyConversionMonitor } from '@/hooks/core/use-currency-conversion-monitor';
 import { useAuthStore } from '@/stores/auth';
+import { cn } from '@/utils/common/cn';
 import { loader } from '@/utils/pages/_app';
 
 export const Route = createFileRoute('/_app')({

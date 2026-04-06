@@ -24,7 +24,9 @@ const ATTENDANCE_TOGGLE_STATUSES = new Set<VisitStatus>([
 export function isVisitPatientAttendanceToggleable(
   status: string | null | undefined
 ): boolean {
-  return Boolean(status && ATTENDANCE_TOGGLE_STATUSES.has(status as VisitStatus));
+  return Boolean(
+    status && ATTENDANCE_TOGGLE_STATUSES.has(status as VisitStatus)
+  );
 }
 
 export function isVisitLate(lateByMinutes?: number | null): boolean {
@@ -48,7 +50,12 @@ export function computeVisitLateByMinutes(
     return diffMs > 0 ? Math.floor(diffMs / 60000) : null;
   }
 
-  if (!patientArrivedAt && scheduledAt && endAt && now.getTime() > endAt.getTime()) {
+  if (
+    !patientArrivedAt &&
+    scheduledAt &&
+    endAt &&
+    now.getTime() > endAt.getTime()
+  ) {
     return Math.floor((now.getTime() - endAt.getTime()) / 60000);
   }
 

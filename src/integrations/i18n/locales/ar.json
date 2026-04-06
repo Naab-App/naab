@@ -1748,7 +1748,8 @@
     "noDoctorsDescription": "أضف أطباء لعرض جداولهم",
     "upcomingVisits": "الزيارات القادمة",
     "visibleDentists": "الأطباء الظاهرون",
-    "visitsInView": "زيارات ظاهرة",
+    "visitsInView_one": "زيارة ظاهرة",
+    "visitsInView_other": "زيارات ظاهرة",
     "deleteSelected": "حذف المحدد",
     "goToDate": "انتقل إلى تاريخ",
     "weekViewNotAvailable": "العرض متعدد الأيام غير متاح على الشاشات الصغيرة.",
@@ -1793,6 +1794,8 @@
       "confirmButton": "حذف الزيارة",
       "confirmButtonMultiple": "حذف {{count}} زيارات"
     },
+    "eventActionsSheetTitle": "إجراءات الزيارة",
+    "eventActionsSheetDescription": "إجراءات سريعة لهذه الزيارة في التقويم.",
     "eventActions": {
       "viewPatient": "عرض المريض",
       "patientArrived": "تأكيد حضور المريض",

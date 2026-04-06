@@ -1,8 +1,8 @@
 import * as React from 'react';
 import {
+  type FlexibleParseResult,
   formatDateInput,
   formatTimeInput,
-  type FlexibleParseResult,
   parseDateInput,
   parseFlexibleDate,
   parseFlexibleTime,
@@ -330,8 +330,7 @@ export function useDateTimePicker(options: UseDateTimePickerOptions) {
     (input: string): FlexibleParseResult => {
       const parsed = parseFlexibleTime(input);
       if (parsed) {
-        const changed =
-          parsed.hours !== hours || parsed.minutes !== minutes;
+        const changed = parsed.hours !== hours || parsed.minutes !== minutes;
         setHours(parsed.hours);
         setMinutes(parsed.minutes);
         setTimeInputError(false);

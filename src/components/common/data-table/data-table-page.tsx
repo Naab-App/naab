@@ -1,8 +1,4 @@
-import type {
-  MouseEvent,
-  PointerEvent,
-  ReactNode
-} from 'react';
+import type { MouseEvent, PointerEvent, ReactNode } from 'react';
 import {
   memo,
   useEffect,

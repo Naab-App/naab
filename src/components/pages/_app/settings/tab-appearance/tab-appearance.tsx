@@ -1,5 +1,6 @@
 import { ENFORCE_ENGLISH_ONLY } from '@/config/feature-flags';
 import { useTranslation } from 'react-i18next';
+import { Form } from '@/components/common/form-wrapper';
 import { AlwaysShowNumpadSection } from '@/components/pages/_app/settings/tab-appearance/always-show-numpad-section';
 import { CalendarZoomSection } from '@/components/pages/_app/settings/tab-appearance/calendar-zoom-section';
 import { ColorPickerSection } from '@/components/pages/_app/settings/tab-appearance/color-picker-section/color-picker-section';
@@ -12,7 +13,6 @@ import { SidebarSection } from '@/components/pages/_app/settings/tab-appearance/
 // import { ThemeModeSection } from '@/components/pages/_app/settings/tab-appearance/theme-mode-section';
 import { UnsavedChangesSection } from '@/components/pages/_app/settings/tab-appearance/unsaved-changes-section';
 import { UseVisitsSection } from '@/components/pages/_app/settings/tab-appearance/use-visits-section';
-import { Form } from '@/components/common/form-wrapper';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';

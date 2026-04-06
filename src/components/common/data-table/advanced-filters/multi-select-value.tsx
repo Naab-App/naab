@@ -61,8 +61,7 @@ export function MultiSelectValue(props: MultiSelectValueProps) {
       if (options.length === 0) {
         return;
       }
-      const selection =
-        value.length > 0 ? value : [options[0].value];
+      const selection = value.length > 0 ? value : [options[0].value];
       const newValue = selection.includes(optionValue)
         ? selection.filter((selectedValue) => selectedValue !== optionValue)
         : [...selection, optionValue];
@@ -92,9 +91,7 @@ export function MultiSelectValue(props: MultiSelectValueProps) {
             'bg-background-base hover:border-border-dark transition-colors cursor-pointer truncate',
             VALUE_CONTROL_WIDTH_CLASS
           )}
-          autoFocus={
-            Boolean(props.isFirstValueFocusTarget) && canAutoFocus()
-          }
+          autoFocus={Boolean(props.isFirstValueFocusTarget) && canAutoFocus()}
           {...(props.isFirstValueFocusTarget
             ? ({ 'data-advanced-filter-first-value': '' } as const)
             : {})}

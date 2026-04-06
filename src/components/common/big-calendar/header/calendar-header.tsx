@@ -1,6 +1,9 @@
 import { memo, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import type { BigCalendarProps, CalendarEvent } from '@/@types/common/big-calendar';
+import type {
+  BigCalendarProps,
+  CalendarEvent
+} from '@/@types/common/big-calendar';
 import { DatabaseIcon, TrashIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -106,7 +109,9 @@ export const CalendarHeader = memo(function CalendarHeader(
         </div>
       )}
       <div className="flex items-center gap-2 md:gap-3 flex-1 justify-start md:justify-center">
-        {props.showDateNavigator && <DateNavigator {...props.dateNavigatorProps} />}
+        {props.showDateNavigator && (
+          <DateNavigator {...props.dateNavigatorProps} />
+        )}
       </div>
       <div className="flex items-center gap-1.5 md:gap-2 shrink-0">
         {hasSelection && (
@@ -125,7 +130,9 @@ export const CalendarHeader = memo(function CalendarHeader(
         <div className="hidden sm:block">
           <RangeDaysSelect {...props.rangeDaysSelectProps} />
         </div>
-        {props.showViewSwitcher && <ViewSwitcher {...props.viewSwitcherProps} />}
+        {props.showViewSwitcher && (
+          <ViewSwitcher {...props.viewSwitcherProps} />
+        )}
         {props.showFullScreenButton && (
           <FullScreenButton {...props.fullScreenButtonProps} />
         )}

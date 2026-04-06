@@ -119,13 +119,13 @@ bun run dev
 
 #### Backend `.env` key values
 
-| Variable | Value | Notes |
-|---|---|---|
-| `PORT` | `5050` | Must match frontend's `VITE_API_BASE_URL` |
-| `CORS_ORIGIN` | `http://localhost:3000` | Frontend dev server URL |
-| `DATABASE_URL` | `postgresql://dms_user:dms_password@127.0.0.1:15432/dms_db` | Matches docker-compose.yml |
-| `BETTER_AUTH_SECRET` | Any 32+ char string | Not production — any value works |
-| `BETTER_AUTH_URL` | `http://localhost:5050` | Backend's own URL |
+| Variable             | Value                                                       | Notes                                     |
+| -------------------- | ----------------------------------------------------------- | ----------------------------------------- |
+| `PORT`               | `5050`                                                      | Must match frontend's `VITE_API_BASE_URL` |
+| `CORS_ORIGIN`        | `http://localhost:3000`                                     | Frontend dev server URL                   |
+| `DATABASE_URL`       | `postgresql://dms_user:dms_password@127.0.0.1:15432/dms_db` | Matches docker-compose.yml                |
+| `BETTER_AUTH_SECRET` | Any 32+ char string                                         | Not production — any value works          |
+| `BETTER_AUTH_URL`    | `http://localhost:5050`                                     | Backend's own URL                         |
 
 AWS SES, Stripe, Google OAuth, S3 are all optional and gracefully degrade.
 

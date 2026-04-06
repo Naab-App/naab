@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { MutationCallbacks } from '../common/types';
 import { createCachedListPlaceholderData } from '../common/query-placeholders';
+import type { MutationCallbacks } from '../common/types';
 import {
   type AddPaymentOptimisticContext,
   type CancelInvoiceOptimisticContext,

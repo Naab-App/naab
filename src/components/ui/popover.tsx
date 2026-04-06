@@ -10,8 +10,8 @@ import {
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useDirection } from '@/hooks/common/use-direction';
 import { cn } from '@/utils/common/cn';
-import { handleOpenOverlayAutoFocus } from '@/utils/common/open-overlay-autofocus';
 import { hapticFromPointerEvent } from '@/utils/common/haptics';
+import { handleOpenOverlayAutoFocus } from '@/utils/common/open-overlay-autofocus';
 
 const SuppressFloatingOverlayMotionContext = React.createContext(false);
 
@@ -141,8 +141,11 @@ function Popover(props: React.ComponentProps<typeof PopoverPrimitive.Root>) {
 function PopoverTrigger(
   props: React.ComponentProps<typeof PopoverPrimitive.Trigger>
 ) {
-  const { onClick: onClickProp, onPointerDown: onPointerDownProp, ...triggerProps } =
-    props;
+  const {
+    onClick: onClickProp,
+    onPointerDown: onPointerDownProp,
+    ...triggerProps
+  } = props;
   const mode = usePopoverMode();
   const popoverOpenContext = React.useContext(PopoverOpenContext);
   const cleanupRef = React.useRef<(() => void) | null>(null);

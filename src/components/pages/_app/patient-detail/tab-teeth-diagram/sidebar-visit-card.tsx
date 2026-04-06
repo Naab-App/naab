@@ -1,4 +1,5 @@
-import { memo, type MouseEvent } from 'react';
+import { type MouseEvent, memo } from 'react';
+import type { VisitResponse } from '@/api/visits/types';
 import {
   FirstAidKitIcon,
   PlusCircleIcon,
@@ -9,8 +10,6 @@ import {
 import type { TFunction } from 'i18next';
 import { motion, useReducedMotion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
-
-import type { VisitResponse } from '@/api/visits/types';
 import { BranchPickerPopover } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-visit-card/branch-picker-popover';
 import { DentistPickerPopover } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-visit-card/dentist-picker-popover';
 import { Button } from '@/components/ui/button';
@@ -362,9 +361,7 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
   const cardDir = i18n.dir() as 'rtl' | 'ltr';
   const visitBodyLayoutId = `visit-card-body-${visit.id}`;
   const standaloneCardStateClass = isSelected ? 'ring-1 ring-primary/10' : '';
-  const nestedCardStateClass = isSelected
-    ? 'ring-1 ring-primary/10'
-    : '';
+  const nestedCardStateClass = isSelected ? 'ring-1 ring-primary/10' : '';
   const visitBodyAnimate =
     variant === 'nested'
       ? NESTED_VISIT_BODY_ANIMATE
@@ -416,17 +413,11 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
         'group relative w-full border-solid bg-background-base text-start shadow-none',
         variant === 'standalone' && 'cursor-pointer overflow-hidden',
         variant === 'standalone' && standaloneCardStateClass,
-        variant === 'nested' &&
-          'cursor-pointer overflow-hidden text-start',
+        variant === 'nested' && 'cursor-pointer overflow-hidden text-start',
         variant === 'nested' && nestedCardStateClass
       )}
     >
-      <div
-        className={cn(
-          'flex flex-col',
-          variant === 'standalone' && 'gap-2'
-        )}
-      >
+      <div className={cn('flex flex-col', variant === 'standalone' && 'gap-2')}>
         <motion.div
           layout
           layoutId={visitBodyLayoutId}

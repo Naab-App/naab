@@ -403,7 +403,7 @@ export function calculateOverlapLayout(
   );
   const forcedEntry =
     options.forcedLane !== null && options.forcedLane !== undefined
-      ? entryById.get(options.forcedLane.eventId) ?? null
+      ? (entryById.get(options.forcedLane.eventId) ?? null)
       : null;
   const orderedEntries = entries
     .filter((entry) => entry.event.id !== forcedEntry?.event.id)

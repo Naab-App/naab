@@ -7,23 +7,27 @@ export interface SubscriptionPlanDisplayAmounts {
   monthlyPerMonth: number;
 }
 
-const USD_AMOUNTS: Record<SubscriptionPlanId, SubscriptionPlanDisplayAmounts> = {
-  starter: { annualPerMonth: 99, monthlyPerMonth: 119 },
-  professional: { annualPerMonth: 199, monthlyPerMonth: 239 },
-  enterprise: { annualPerMonth: 399, monthlyPerMonth: 449 }
-};
-
-const ILS_AMOUNTS: Record<SubscriptionPlanId, SubscriptionPlanDisplayAmounts> = {
-  starter: { annualPerMonth: 299, monthlyPerMonth: 349 },
-  professional: { annualPerMonth: 599, monthlyPerMonth: 649 },
-  enterprise: { annualPerMonth: 1249, monthlyPerMonth: 1499 }
-};
-
-const BY_CURRENCY: Record<ClinicCurrency, Record<SubscriptionPlanId, SubscriptionPlanDisplayAmounts>> =
+const USD_AMOUNTS: Record<SubscriptionPlanId, SubscriptionPlanDisplayAmounts> =
   {
-    USD: USD_AMOUNTS,
-    ILS: ILS_AMOUNTS
+    starter: { annualPerMonth: 99, monthlyPerMonth: 119 },
+    professional: { annualPerMonth: 199, monthlyPerMonth: 239 },
+    enterprise: { annualPerMonth: 399, monthlyPerMonth: 449 }
   };
+
+const ILS_AMOUNTS: Record<SubscriptionPlanId, SubscriptionPlanDisplayAmounts> =
+  {
+    starter: { annualPerMonth: 299, monthlyPerMonth: 349 },
+    professional: { annualPerMonth: 599, monthlyPerMonth: 649 },
+    enterprise: { annualPerMonth: 1249, monthlyPerMonth: 1499 }
+  };
+
+const BY_CURRENCY: Record<
+  ClinicCurrency,
+  Record<SubscriptionPlanId, SubscriptionPlanDisplayAmounts>
+> = {
+  USD: USD_AMOUNTS,
+  ILS: ILS_AMOUNTS
+};
 
 export function resolveClinicCurrencyForSubscriptionDisplay(
   currency: ClinicCurrency | undefined

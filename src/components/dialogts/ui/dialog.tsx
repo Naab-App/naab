@@ -10,12 +10,12 @@ import { useDirection } from '@/hooks/common/use-direction';
 import { useDialogsStore } from '@/stores/dialogs/store';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
+import { cn } from '@/utils/common/cn';
 import {
   getFirstOpenOverlayTextField,
   handleOpenOverlayAutoFocus
 } from '@/utils/common/open-overlay-autofocus';
 import { scheduleSelectEndAfterControlledUpdate } from '@/utils/common/select-end-of-input-value';
-import { cn } from '@/utils/common/cn';
 
 const LOADING_ANIMATION = {
   initial: { opacity: 0 },

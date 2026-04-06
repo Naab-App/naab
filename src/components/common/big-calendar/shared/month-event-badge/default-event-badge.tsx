@@ -112,10 +112,7 @@ export function DefaultEventBadge(props: DefaultEventBadgeProps) {
   const topEndIcon = props.isReadOnly ? (
     <LockIcon weight="fill" color="white" className={classes.icon} />
   ) : patientArrived ? (
-    <CheckCircleIcon
-      weight="fill"
-      className={cn(classes.icon, 'text-white')}
-    />
+    <CheckCircleIcon weight="fill" className={cn(classes.icon, 'text-white')} />
   ) : props.isLate ? (
     <ClockIcon weight="fill" color="white" className={classes.icon} />
   ) : (

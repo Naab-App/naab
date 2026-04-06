@@ -34,20 +34,12 @@ export function ScrollableListContainer(props: ScrollableListContainerProps) {
     if (touchScreen.isPrimaryTouch) return null;
 
     return bindPress(() => stepScroll.scrollUp());
-  }, [
-    touchScreen.isPrimaryTouch,
-    bindPress,
-    stepScroll.scrollUp
-  ]);
+  }, [touchScreen.isPrimaryTouch, bindPress, stepScroll.scrollUp]);
   const scrollDownPress = useMemo(() => {
     if (touchScreen.isPrimaryTouch) return null;
 
     return bindPress(() => stepScroll.scrollDown());
-  }, [
-    touchScreen.isPrimaryTouch,
-    bindPress,
-    stepScroll.scrollDown
-  ]);
+  }, [touchScreen.isPrimaryTouch, bindPress, stepScroll.scrollDown]);
   const topHintEnabled = props.topHint !== false;
   const showTopHint =
     topHintEnabled && scrollHints.showTop && !stepScroll.hideTopHint;
@@ -59,10 +51,7 @@ export function ScrollableListContainer(props: ScrollableListContainerProps) {
       <div
         ref={scrollContainerRef}
         {...props.containerProps}
-        className={cn(
-          'h-full overflow-y-auto hide-scrollbar',
-          props.className
-        )}
+        className={cn('h-full overflow-y-auto hide-scrollbar', props.className)}
       >
         {props.children}
       </div>
@@ -93,9 +82,7 @@ export function ScrollableListContainer(props: ScrollableListContainerProps) {
         {...(scrollDownPress ?? {})}
         className={cn(
           'absolute inset-x-0 bottom-0 z-10 flex h-8 items-end justify-center pb-0.5 transition-opacity duration-300',
-          touchScreen.isPrimaryTouch
-            ? 'pointer-events-none'
-            : 'cursor-pointer',
+          touchScreen.isPrimaryTouch ? 'pointer-events-none' : 'cursor-pointer',
           showBottomHint
             ? !touchScreen.isPrimaryTouch && 'pointer-events-auto'
             : 'pointer-events-none opacity-0'

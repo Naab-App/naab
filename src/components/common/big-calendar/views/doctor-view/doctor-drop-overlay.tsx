@@ -2,8 +2,8 @@ import { type RefObject, useReducer, useRef } from 'react';
 import type { CalendarEvent } from '@/@types/common/big-calendar';
 import { useDndMonitor } from '@dnd-kit/core';
 import { useCalendarContext } from '@/components/common/big-calendar/calendar-context';
-import { EventDropIndicator } from '@/components/common/big-calendar/dnd/event-drop-indicator';
 import { MIN_BADGE_HEIGHT_PX } from '@/components/common/big-calendar/dnd/draggable-event-badge';
+import { EventDropIndicator } from '@/components/common/big-calendar/dnd/event-drop-indicator';
 import {
   calculateOverlapLayout,
   getOverlappingEventStyle

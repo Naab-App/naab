@@ -1,6 +1,7 @@
+import * as React from 'react';
+import { normalizeIsraelPalestinePhone } from '@/lib/common/normalize-israel-palestine-phone';
 import { CaretDownIcon, MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { type VariantProps, cva } from 'class-variance-authority';
-import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import { CachedImage } from '@/components/common/cached-image';
 import { PhoneInputCountryItem } from '@/components/common/phone-input-country-item';
@@ -17,7 +18,6 @@ import {
 } from '@/components/ui/popover';
 import { usePhoneInput } from '@/hooks/common/phone-input';
 import { useDirection } from '@/hooks/common/use-direction';
-import { normalizeIsraelPalestinePhone } from '@/lib/common/normalize-israel-palestine-phone';
 import { cn } from '@/utils/common/cn';
 
 const phoneInputVariants = cva(

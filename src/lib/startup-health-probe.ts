@@ -21,7 +21,10 @@ async function runStartupHealthProbe(): Promise<void> {
   }
 
   const controller = new AbortController();
-  const timeoutId = window.setTimeout(() => controller.abort(), PROBE_TIMEOUT_MS);
+  const timeoutId = window.setTimeout(
+    () => controller.abort(),
+    PROBE_TIMEOUT_MS
+  );
 
   try {
     const response = await fetch(healthCheckUrl(), {

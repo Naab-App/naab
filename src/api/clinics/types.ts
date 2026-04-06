@@ -223,7 +223,12 @@ export interface ListClinicStaffResponse {
   meta?: StaffPaginationMeta;
 }
 
-export type StaffSortBy = 'commissionRate' | 'createdAt' | 'email' | 'name' | 'role';
+export type StaffSortBy =
+  | 'commissionRate'
+  | 'createdAt'
+  | 'email'
+  | 'name'
+  | 'role';
 export type SortOrder = 'asc' | 'desc';
 
 export interface ListClinicStaffParams {

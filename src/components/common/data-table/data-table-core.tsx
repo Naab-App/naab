@@ -1,9 +1,4 @@
-import type {
-  KeyboardEvent,
-  MouseEvent,
-  PointerEvent,
-  ReactNode
-} from 'react';
+import type { KeyboardEvent, MouseEvent, PointerEvent, ReactNode } from 'react';
 import { Fragment, useEffect, useMemo, useRef } from 'react';
 import type {
   DataTableRowActionsConfig,
@@ -477,7 +472,9 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
                 data-row-id={resolvedRowId}
                 tabIndex={rowModel.isClickable ? 0 : undefined}
                 aria-label={
-                  rowModel.isClickable ? t('common.dataTable.openRow') : undefined
+                  rowModel.isClickable
+                    ? t('common.dataTable.openRow')
+                    : undefined
                 }
                 className={cn(
                   'min-h-[52px] h-13 border-b border-border-default/40 outline-none',

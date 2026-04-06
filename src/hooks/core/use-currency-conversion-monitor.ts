@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { api } from '@/api';
 import type { CurrencyConversionBatchResponse } from '@/api/clinics/types';
-import { isSupportedClinicCurrency } from '@/constants/pages/_app/settings/currency-conversion';
 import {
-  CURRENCY_CONVERSION_STATUS_POLL_INTERVAL_MS,
   CURRENCY_CONVERSION_STATUS_MAX_WAIT_MS,
+  CURRENCY_CONVERSION_STATUS_POLL_INTERVAL_MS,
   refreshClinicCurrencyQueries
 } from '@/lib/currency-conversion';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { isSupportedClinicCurrency } from '@/constants/pages/_app/settings/currency-conversion';
 import { useCurrencyStore } from '@/stores/currency';
 
 export function useCurrencyConversionMonitor() {
@@ -40,7 +40,7 @@ export function useCurrencyConversionMonitor() {
       try {
         const activeClinic = await queryClient.fetchQuery({
           ...api.clinics.queryOptions.active(),
-          staleTime: 0,
+          staleTime: 0
         });
 
         clearActiveConversion(activeClinic?.currency ?? fallbackCurrency);
@@ -61,29 +61,35 @@ export function useCurrencyConversionMonitor() {
 
         const refreshedClinic = await queryClient.fetchQuery({
           ...api.clinics.queryOptions.active(),
-          staleTime: 0,
+          staleTime: 0
         });
         const targetCurrency = isSupportedClinicCurrency(batch.toCurrency)
           ? batch.toCurrency
           : undefined;
 
         clearActiveConversion(refreshedClinic?.currency ?? targetCurrency);
-        toast.success(t('settings.clinic.currencyConversion.states.completed.title'), {
-          description: t(
-            'settings.clinic.currencyConversion.states.completed.description'
-          ),
-        });
+        toast.success(
+          t('settings.clinic.currencyConversion.states.completed.title'),
+          {
+            description: t(
+              'settings.clinic.currencyConversion.states.completed.description'
+            )
+          }
+        );
       } catch {
         clearActiveConversion(
           isSupportedClinicCurrency(batch.toCurrency)
             ? batch.toCurrency
             : undefined
         );
-        toast.success(t('settings.clinic.currencyConversion.states.completed.title'), {
-          description: t(
-            'settings.clinic.currencyConversion.states.completed.description'
-          ),
-        });
+        toast.success(
+          t('settings.clinic.currencyConversion.states.completed.title'),
+          {
+            description: t(
+              'settings.clinic.currencyConversion.states.completed.description'
+            )
+          }
+        );
       } finally {
         delete trackedStartTimesRef.current[batch.id];
       }
@@ -100,7 +106,7 @@ export function useCurrencyConversionMonitor() {
       toast.error(t('settings.clinic.currencyConversion.states.failed.title'), {
         description: t(
           'settings.clinic.currencyConversion.states.failed.description'
-        ),
+        )
       });
     },
     [queryClient, restoreStableCurrency, t]
@@ -116,7 +122,7 @@ export function useCurrencyConversionMonitor() {
         activeConversion.status !== 'completed' &&
         activeConversion.status !== 'failed'
           ? CURRENCY_CONVERSION_STATUS_POLL_INTERVAL_MS
-          : false,
+          : false
     }
   );
 
@@ -147,7 +153,7 @@ export function useCurrencyConversionMonitor() {
     detailQuery.data,
     handleCompletedConversion,
     handleFailedConversion,
-    updateActiveConversionStatus,
+    updateActiveConversionStatus
   ]);
 
   useEffect(() => {

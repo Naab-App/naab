@@ -105,10 +105,7 @@ export function useSectionContent(options: UseSectionContentOptions) {
 
     const dx = e.clientX - touchGestureStart.current.x;
     const dy = e.clientY - touchGestureStart.current.y;
-    if (
-      Math.abs(dy) > Math.abs(dx) &&
-      Math.abs(dy) > TOUCH_SCROLL_THRESHOLD
-    ) {
+    if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > TOUCH_SCROLL_THRESHOLD) {
       setIsTouchScrolling(true);
     }
   }, []);

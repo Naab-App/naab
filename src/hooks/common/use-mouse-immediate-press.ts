@@ -84,7 +84,10 @@ export function useMouseImmediatePress() {
       };
 
       const onPointerCancel = (event: PointerEvent<Element>) => {
-        if (event.pointerType === 'mouse' && event.currentTarget.hasPointerCapture?.(event.pointerId)) {
+        if (
+          event.pointerType === 'mouse' &&
+          event.currentTarget.hasPointerCapture?.(event.pointerId)
+        ) {
           event.currentTarget.releasePointerCapture(event.pointerId);
         }
 

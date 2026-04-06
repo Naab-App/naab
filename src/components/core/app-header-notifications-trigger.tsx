@@ -28,10 +28,7 @@ export function AppHeaderNotificationsTrigger() {
   const appReduceMotion = useUserPreferencesStore(
     (state) => state.appearance.reduceMotion
   );
-  const disableBellMotion = !!(
-    systemReducedMotion ||
-    appReduceMotion
-  );
+  const disableBellMotion = !!(systemReducedMotion || appReduceMotion);
   const [bellWiggleKey, setBellWiggleKey] = useState(0);
   const hasNewNotification = useNotificationsStore(
     (state) => state.hasNewNotification
@@ -111,8 +108,7 @@ export function AppHeaderNotificationsTrigger() {
                   : { rotate: [0, -10, 10, -6, 6, 0] }
               }
               transition={{
-                duration:
-                  disableBellMotion || bellWiggleKey === 0 ? 0 : 0.6,
+                duration: disableBellMotion || bellWiggleKey === 0 ? 0 : 0.6,
                 ease: 'easeInOut'
               }}
               onAnimationComplete={

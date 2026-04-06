@@ -11,6 +11,12 @@ import { AddTreatmentDialog } from '@/components/dialogts/pages/_app/treatments/
 import { DraggableTreatmentCard } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/draggable-treatment-card';
 import { SidebarLoadingOverlay } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-loading-overlay';
 import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuTrigger
+} from '@/components/ui/context-menu';
+import {
   Empty,
   EmptyDescription,
   EmptyHeader,
@@ -18,16 +24,13 @@ import {
   EmptyTitle
 } from '@/components/ui/empty';
 import { Input } from '@/components/ui/input';
-import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuTrigger
-} from '@/components/ui/context-menu';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/use-permissions';
 import { useStandaloneAddTreatmentDialog } from '@/hooks/pages/_app/patient-detail/standalone-add-treatment-dialog';
-import type { PriceOverrideState, TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
+import type {
+  PriceOverrideState,
+  TeethDiagramHook
+} from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 import { cn } from '@/utils/common/cn';
 import { parseNumeric } from '@/utils/common/currency';
 
@@ -91,10 +94,7 @@ function SidebarTreatmentsDndComponent(props: SidebarTreatmentsDndProps) {
                 aria-hidden="true"
               />
             }
-            className={cn(
-              'min-w-0 flex-1',
-              isFigmaPanel && 'rounded-lg'
-            )}
+            className={cn('min-w-0 flex-1', isFigmaPanel && 'rounded-lg')}
           />
           {isFigmaPanel ? (
             <button
@@ -117,7 +117,10 @@ function SidebarTreatmentsDndComponent(props: SidebarTreatmentsDndProps) {
         </div>
         {isFigmaPanel ? (
           <div className="flex w-full items-center gap-1 pb-0">
-            <InfoIcon className="size-4 shrink-0 text-[#6a7282]" aria-hidden="true" />
+            <InfoIcon
+              className="size-4 shrink-0 text-[#6a7282]"
+              aria-hidden="true"
+            />
             <p
               className="min-w-0 flex-1 text-xs leading-5 text-[#6a7282] dark:text-text-tertiary"
               dir="auto"
@@ -163,26 +166,27 @@ function SidebarTreatmentsDndComponent(props: SidebarTreatmentsDndProps) {
                 overriddenPrice={diagram.getOverriddenPrice(treatment.id)}
                 disabled={isOptimisticTreatment}
                 onClickCard={() => {
-                  if (!diagram.canOpenPriceOverride || isOptimisticTreatment) return;
+                  if (!diagram.canOpenPriceOverride || isOptimisticTreatment)
+                    return;
 
                   diagram.openPriceOverrideDialog({
                     treatmentId: treatment.id,
                     treatmentName: treatment.name,
                     originalPrice: parseNumeric(treatment.price),
-                    overriddenPrice: diagram.getOverriddenPrice(treatment.id) ?? null
+                    overriddenPrice:
+                      diagram.getOverriddenPrice(treatment.id) ?? null
                   });
                 }}
               />
             );
 
-            if (
-              !canUpdateTreatments ||
-              isOptimisticTreatment
-            ) {
+            if (!canUpdateTreatments || isOptimisticTreatment) {
               return (
                 <div
                   key={treatment.id}
-                  className={isFigmaPanel ? 'w-full min-w-0 max-w-full' : undefined}
+                  className={
+                    isFigmaPanel ? 'w-full min-w-0 max-w-full' : undefined
+                  }
                 >
                   {card}
                 </div>
@@ -235,9 +239,7 @@ function SidebarTreatmentsDndComponent(props: SidebarTreatmentsDndProps) {
                       aria-hidden="true"
                     />
                   </EmptyMedia>
-                  <EmptyTitle>
-                    {t('teethDiagram.noTreatmentsFound')}
-                  </EmptyTitle>
+                  <EmptyTitle>{t('teethDiagram.noTreatmentsFound')}</EmptyTitle>
                   <EmptyDescription>
                     {isCatalogEmpty
                       ? t('teethDiagram.noTreatmentsInCatalogDescription')
@@ -275,8 +277,10 @@ function areSidebarTreatmentsDndPropsEqual(
   return (
     previousProps.layout === nextProps.layout &&
     previousProps.diagram.catalogSearch === nextProps.diagram.catalogSearch &&
-    previousProps.diagram.filteredCatalog === nextProps.diagram.filteredCatalog &&
-    previousProps.diagram.treatmentsCatalog === nextProps.diagram.treatmentsCatalog &&
+    previousProps.diagram.filteredCatalog ===
+      nextProps.diagram.filteredCatalog &&
+    previousProps.diagram.treatmentsCatalog ===
+      nextProps.diagram.treatmentsCatalog &&
     previousProps.diagram.isCatalogFiltering ===
       nextProps.diagram.isCatalogFiltering &&
     previousProps.diagram.priceOverridesKey ===

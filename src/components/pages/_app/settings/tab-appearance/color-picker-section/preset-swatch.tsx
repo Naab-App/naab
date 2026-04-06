@@ -1,9 +1,9 @@
 import { CheckIcon } from '@phosphor-icons/react';
-import { Button } from '@/components/ui/button';
 import {
   SwatchFrame,
   swatchButtonMotionClassName
 } from '@/components/pages/_app/settings/tab-appearance/color-picker-section/swatch-frame';
+import { Button } from '@/components/ui/button';
 import { getContrastForeground } from '@/utils/common/apply-preferences';
 
 interface PresetSwatchProps {

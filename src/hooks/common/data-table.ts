@@ -341,10 +341,7 @@ export function useDataTable<TData, TValue = unknown>(
       return {};
     }
     const [active] = sorting;
-    if (
-      active &&
-      clientSortedColumnIds?.includes(active.id)
-    ) {
+    if (active && clientSortedColumnIds?.includes(active.id)) {
       return {};
     }
 

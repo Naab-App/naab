@@ -37,9 +37,7 @@ export function ImagePreviewDialog(props: ImagePreviewDialogProps) {
           </div>
           <div className="flex flex-col gap-0.5 min-w-0 flex-1">
             <DialogTitle className="min-w-0 overflow-hidden">
-              <TruncateText className="min-w-0">
-                {attachment.name}
-              </TruncateText>
+              <TruncateText className="min-w-0">{attachment.name}</TruncateText>
             </DialogTitle>
             <p className="text-xs text-text-tertiary text-start">
               {props.patientAttachments.formatFileSize(attachment.size)}

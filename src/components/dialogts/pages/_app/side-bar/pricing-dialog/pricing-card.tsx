@@ -33,10 +33,7 @@ export function PricingCard(props: PricingCardProps) {
     props.plan.currency
   );
   const monthlyPriceLabel = props.plan.priceMonthly
-    ? formatSubscriptionPlanPrice(
-        props.plan.priceMonthly,
-        props.plan.currency
-      )
+    ? formatSubscriptionPlanPrice(props.plan.priceMonthly, props.plan.currency)
     : null;
 
   if (compact) {

@@ -54,7 +54,9 @@ export function usePwaShellBehavior(): void {
       unsubscribers.forEach((unsub) => {
         unsub();
       });
-      document.removeEventListener('contextmenu', onContextMenu, { capture: true });
+      document.removeEventListener('contextmenu', onContextMenu, {
+        capture: true
+      });
       document.documentElement.removeAttribute(PWA_HTML_ATTR);
     };
   }, []);

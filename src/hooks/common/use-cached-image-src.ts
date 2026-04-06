@@ -111,10 +111,7 @@ export function isImageSrcCached(src: string | null | undefined): boolean {
     return false;
   }
 
-  if (
-    normalizedSrc.startsWith('data:') ||
-    normalizedSrc.startsWith('blob:')
-  ) {
+  if (normalizedSrc.startsWith('data:') || normalizedSrc.startsWith('blob:')) {
     return true;
   }
 

@@ -1,5 +1,4 @@
 import { useTranslation } from 'react-i18next';
-
 import { TruncateText } from '@/components/common/truncate-text';
 import type { TreatmentItem } from '@/hooks/pages/_app/dashboard/popular-treatments-section';
 import { getContrastForeground } from '@/utils/common/apply-preferences';

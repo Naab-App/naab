@@ -1,5 +1,5 @@
-import { SessionRecordingDialog } from '@/components/dialogts/core/session-recording-dialog';
 import { SessionRecordingOverlay } from '@/components/core/session-recording-overlay';
+import { SessionRecordingDialog } from '@/components/dialogts/core/session-recording-dialog';
 import { useSessionRecording } from '@/hooks/core/session-recording';
 
 export function SessionRecordingManager() {

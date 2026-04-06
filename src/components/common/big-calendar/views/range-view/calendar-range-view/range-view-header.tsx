@@ -28,20 +28,20 @@ export function RangeViewHeader(props: RangeViewHeaderProps) {
             const dayKey = props.rangeDateKeys[dayIndex];
 
             return (
-            <div
+              <div
                 key={day.toISOString()}
                 className="relative py-2 text-center text-xs font-medium text-muted-foreground"
-            >
-                {format(day, 'EE', { locale: props.locale })}{' '}
-              <span
-                className={cn(
-                  'ms-1 font-semibold text-foreground',
-                    dayKey === props.todayKey &&
-                    'rounded bg-(--primary) px-1.5 text-text-inverted'
-                )}
               >
+                {format(day, 'EE', { locale: props.locale })}{' '}
+                <span
+                  className={cn(
+                    'ms-1 font-semibold text-foreground',
+                    dayKey === props.todayKey &&
+                      'rounded bg-(--primary) px-1.5 text-text-inverted'
+                  )}
+                >
                   {format(day, 'd', { locale: props.locale })}
-              </span>
+                </span>
               </div>
             );
           })}

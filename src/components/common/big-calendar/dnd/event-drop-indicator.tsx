@@ -13,10 +13,7 @@ export function EventDropIndicator(props: EventDropIndicatorProps) {
 
   return (
     <div
-      className={cn(
-        'absolute h-full',
-        isFlush ? 'inset-0' : 'inset-x-0 px-1'
-      )}
+      className={cn('absolute h-full', isFlush ? 'inset-0' : 'inset-x-0 px-1')}
       style={{
         top: props.snappedOffsetY,
         transform: `translateX(${props.dayOffset * 100}%)`,

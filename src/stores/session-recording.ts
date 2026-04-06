@@ -37,8 +37,7 @@ export const useSessionRecordingStore = create<SessionRecordingState>()(
       set({ status: 'submitting', stopFn: null });
     },
 
-    addEvent: (event) =>
-      set((state) => ({ events: [...state.events, event] })),
+    addEvent: (event) => set((state) => ({ events: [...state.events, event] })),
 
     openSubmitDialog: () => set({ status: 'submitting' }),
 

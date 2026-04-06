@@ -1,8 +1,8 @@
 import * as React from 'react';
 import {
+  type FlexibleParseResult,
   formatReadableDate,
-  formatReadableTime,
-  type FlexibleParseResult
+  formatReadableTime
 } from '@/schemas/common/date-time-picker';
 import { DateSegment } from '@/components/common/date-time-input/date-segment';
 import { TimeSegment } from '@/components/common/date-time-input/time-segment';

@@ -19,15 +19,13 @@ import {
   useSensor,
   useSensors
 } from '@dnd-kit/core';
-import type { Transform } from '@dnd-kit/utilities';
-import {
-  restrictToVerticalAxis
-} from '@dnd-kit/modifiers';
+import { restrictToVerticalAxis } from '@dnd-kit/modifiers';
 import {
   SortableContext,
   sortableKeyboardCoordinates,
   verticalListSortingStrategy
 } from '@dnd-kit/sortable';
+import type { Transform } from '@dnd-kit/utilities';
 import { MagnifyingGlassIcon, XIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { ColumnGroupHeader } from './column-group-header';
@@ -150,8 +148,9 @@ export function ColumnSettingsContent(props: ColumnSettingsContentProps) {
     }
 
     return (
-      props.columnSettings.columns.find((column) => column.id === activeColumnId) ??
-      null
+      props.columnSettings.columns.find(
+        (column) => column.id === activeColumnId
+      ) ?? null
     );
   }, [activeColumnId, props.columnSettings.columns]);
 

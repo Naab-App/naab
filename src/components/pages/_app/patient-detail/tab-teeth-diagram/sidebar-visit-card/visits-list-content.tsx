@@ -1,13 +1,15 @@
 import {
+  type ReactNode,
   forwardRef,
   memo,
   useCallback,
   useLayoutEffect,
   useMemo,
   useRef,
-  useState,
-  type ReactNode
+  useState
 } from 'react';
+import type { StockItemListItem } from '@/api/stock/types';
+import type { VisitResponse } from '@/api/visits/types';
 import {
   CalendarBlankIcon,
   CalendarIcon,
@@ -16,14 +18,11 @@ import {
   UserIcon
 } from '@phosphor-icons/react';
 import {
+  type HTMLMotionProps,
   LayoutGroup,
   motion,
-  useReducedMotion,
-  type HTMLMotionProps
+  useReducedMotion
 } from 'motion/react';
-
-import type { StockItemListItem } from '@/api/stock/types';
-import type { VisitResponse } from '@/api/visits/types';
 import { SidebarVisitCard } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-visit-card';
 import { SidebarTreatmentPlanCard } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-visit-card/sidebar-treatment-plan-card';
 import {
@@ -41,8 +40,8 @@ import {
   EmptyTitle
 } from '@/components/ui/empty';
 import type { SidebarVisitsHook } from '@/hooks/pages/_app/patient-detail/sidebar-visits';
-import { useUserPreferencesStore } from '@/stores/user-preferences';
 import type { VisitStockItem } from '@/hooks/pages/_app/patient-detail/tab-teeth-diagram';
+import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { cn } from '@/utils/common/cn';
 
 const VISIT_ENTRANCE_EASE = [0.2, 0.85, 0.35, 1] as const;
@@ -199,8 +198,7 @@ const VisitCardShell = forwardRef<
   };
 
   const isNested = variant === 'nested';
-  const nestedEntranceMotion =
-    isNested && shouldAnimate && !shouldReduceMotion;
+  const nestedEntranceMotion = isNested && shouldAnimate && !shouldReduceMotion;
 
   return (
     <motion.div
@@ -352,7 +350,9 @@ function VisitsListContentComponent(props: VisitsListContentProps) {
   const onRemoveStockItemRef = useRef(props.onRemoveStockItem);
   const onUpdateStockItemQuantityRef = useRef(props.onUpdateStockItemQuantity);
   const createTreatmentPlanFromVisitRef = useRef(createTreatmentPlanFromVisit);
-  const stableVisitStockItemsRef = useRef<Map<string, VisitStockItem[]>>(new Map());
+  const stableVisitStockItemsRef = useRef<Map<string, VisitStockItem[]>>(
+    new Map()
+  );
   const stableVisitCardActionsRef = useRef<Map<string, StableVisitCardActions>>(
     new Map()
   );
@@ -431,7 +431,11 @@ function VisitsListContentComponent(props: VisitsListContentProps) {
           onRemoveStockItemRef.current?.(visitId, itemId);
         },
         onUpdateStockItemQuantity: (stockItemId, quantity) => {
-          onUpdateStockItemQuantityRef.current?.(visitId, stockItemId, quantity);
+          onUpdateStockItemQuantityRef.current?.(
+            visitId,
+            stockItemId,
+            quantity
+          );
         },
         onAddVisit: () => {
           void createTreatmentPlanFromVisitRef.current(visitId);
@@ -456,8 +460,7 @@ function VisitsListContentComponent(props: VisitsListContentProps) {
       const containerRect = container.getBoundingClientRect();
       const elementRect = element.getBoundingClientRect();
       const currentScrollTop = container.scrollTop;
-      const visitTop =
-        elementRect.top - containerRect.top + currentScrollTop;
+      const visitTop = elementRect.top - containerRect.top + currentScrollTop;
       const visitBottom =
         elementRect.bottom - containerRect.top + currentScrollTop;
       const minVisibleTop = currentScrollTop + VISIT_SCROLL_TOP_OFFSET_PX;
@@ -471,9 +474,7 @@ function VisitsListContentComponent(props: VisitsListContentProps) {
         nextScrollTop = visitTop - VISIT_SCROLL_TOP_OFFSET_PX;
       } else if (visitBottom > maxVisibleBottom) {
         nextScrollTop =
-          visitBottom -
-          container.clientHeight +
-          VISIT_SCROLL_BOTTOM_OFFSET_PX;
+          visitBottom - container.clientHeight + VISIT_SCROLL_BOTTOM_OFFSET_PX;
       }
 
       const maxScrollTop = Math.max(
@@ -557,7 +558,6 @@ function VisitsListContentComponent(props: VisitsListContentProps) {
     const shouldEntranceAnimate = visitEntranceIds.has(visit.id);
     const stableVisitCardActions = getVisitCardActions(visit.id);
     const stableStockItems = getStableStockItems(visit.id);
-
 
     return (
       <div key={visitRenderId} className="w-full">
@@ -780,8 +780,10 @@ function areVisitsListContentPropsEqual(
       nextProps.sidebarVisits.handleGoToCalendar &&
     previousProps.sidebarVisits.handleGoToPatientInformation ===
       nextProps.sidebarVisits.handleGoToPatientInformation &&
-    previousProps.sidebarVisits.useVisits === nextProps.sidebarVisits.useVisits &&
-    previousProps.sidebarVisits.visitRefs === nextProps.sidebarVisits.visitRefs &&
+    previousProps.sidebarVisits.useVisits ===
+      nextProps.sidebarVisits.useVisits &&
+    previousProps.sidebarVisits.visitRefs ===
+      nextProps.sidebarVisits.visitRefs &&
     previousProps.sidebarVisits.handleRequestDelete ===
       nextProps.sidebarVisits.handleRequestDelete &&
     previousProps.sidebarVisits.handleRequestDeleteTreatmentPlan ===

@@ -1,10 +1,13 @@
-import { ArrowsLeftRightIcon, CurrencyDollarIcon } from '@phosphor-icons/react';
 import { useEffect, useId, useRef, useState } from 'react';
+import { ArrowsLeftRightIcon, CurrencyDollarIcon } from '@phosphor-icons/react';
 import { AnimatePresence } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { BlockingOverlayCard } from '@/components/core/connection-check-overlay/blocking-overlay-card';
 import { BlockingOverlayShell } from '@/components/core/connection-check-overlay/blocking-overlay-shell';
-import { CLINIC_CURRENCY_CONVERSION_PREVIEW_BASE_AMOUNT, calculateConvertedAmount } from '@/constants/pages/_app/settings/currency-conversion';
+import {
+  CLINIC_CURRENCY_CONVERSION_PREVIEW_BASE_AMOUNT,
+  calculateConvertedAmount
+} from '@/constants/pages/_app/settings/currency-conversion';
 import { useConnectionStore } from '@/stores/connection';
 import { useCurrencyStore } from '@/stores/currency';
 
@@ -30,7 +33,7 @@ function CurrencyConversionOverlayContent(
     activeConversion.rate
   ).toLocaleString('en-US', {
     minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
+    maximumFractionDigits: 2
   });
   const titleKey =
     activeConversion.status === 'completed'
@@ -100,7 +103,7 @@ function CurrencyConversionOverlayContent(
               sourceAmount: CLINIC_CURRENCY_CONVERSION_PREVIEW_BASE_AMOUNT,
               sourceCurrency: sourceCurrencyLabel,
               targetAmount: previewAmount,
-              targetCurrency: targetCurrencyLabel,
+              targetCurrency: targetCurrencyLabel
             })}
           </div>
         </div>
@@ -118,13 +121,12 @@ export function CurrencyConversionOverlay() {
   const titleId = useId();
   const descriptionId = useId();
   const isVisible =
-    connectionIssue === null &&
-    activeConversion !== null &&
-    showAfterDelay;
+    connectionIssue === null && activeConversion !== null && showAfterDelay;
 
   useEffect(() => {
     if (conversionId === null) {
       setShowAfterDelay(false);
+
       return;
     }
 

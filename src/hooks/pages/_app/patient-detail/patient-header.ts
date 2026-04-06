@@ -1,12 +1,14 @@
 import {
+  type PointerEvent as ReactPointerEvent,
   useCallback,
   useEffect,
   useMemo,
   useRef,
-  useState,
-  type PointerEvent as ReactPointerEvent
+  useState
 } from 'react';
 import { api } from '@/api';
+import { subscriptionsKeys } from '@/api/subscriptions/keys';
+import type { SubscriptionUsageResponse } from '@/api/subscriptions/types';
 import type { PatientPunctualityResponse } from '@/api/visits/types';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -15,16 +17,14 @@ import { COPY_FEEDBACK_MS } from '@/constants/common/copy-control';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import type { BadgeStackItem } from '@/hooks/common/badge-stack';
 import { useBadgeStack } from '@/hooks/common/badge-stack';
+import { prefetchImageSrc } from '@/hooks/common/use-cached-image-src';
 import { usePermissions } from '@/hooks/common/use-permissions';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { usePatientAvatarUpload } from '@/hooks/pages/_app/patient-detail/avatar-upload';
 import { usePatientDialog } from '@/hooks/pages/_app/patients/patient-dialog';
-import { subscriptionsKeys } from '@/api/subscriptions/keys';
-import type { SubscriptionUsageResponse } from '@/api/subscriptions/types';
 import { useSendSmsDialog } from '@/stores/dialogs/selectors';
 import { usePendingAddVisitStore } from '@/stores/pending-add-visit';
 import { handleApiError } from '@/utils/common/handle-api-error';
-import { prefetchImageSrc } from '@/hooks/common/use-cached-image-src';
 
 type ContactAction = 'call' | 'email' | null;
 
@@ -100,12 +100,7 @@ export function usePatientHeader(options: UsePatientHeaderOptions) {
     }
 
     return items;
-  }, [
-    patient?.allergies.length,
-    patient?.hasDangerAllergy,
-    isOftenLate,
-    t
-  ]);
+  }, [patient?.allergies.length, patient?.hasDangerAllergy, isOftenLate, t]);
 
   const badgeStack = useBadgeStack({ items: badgeItems });
 
@@ -254,7 +249,13 @@ export function usePatientHeader(options: UsePatientHeaderOptions) {
 
     setPendingAddVisit(options.patientDetail.patientId);
     options.patientDetail.setActiveTab('teeth-diagram');
-  }, [canCreateVisit, options.patientDetail, queryClient, setPendingAddVisit, t]);
+  }, [
+    canCreateVisit,
+    options.patientDetail,
+    queryClient,
+    setPendingAddVisit,
+    t
+  ]);
 
   const openDeletePatientDialog = () => setIsDeletePatientOpen(true);
   const closeDeletePatientDialog = () => setIsDeletePatientOpen(false);

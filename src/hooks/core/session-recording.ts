@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { bugReports } from '@/api/bug-reports';
+import { uploads } from '@/api/uploads';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { bugReports } from '@/api/bug-reports';
-import { uploads } from '@/api/uploads';
 import { useSessionRecordingStore } from '@/stores/session-recording';
 import { getApiErrorMessage } from '@/utils/common/handle-api-error';
 
@@ -105,10 +105,9 @@ export function useSessionRecording() {
       try {
         setIsSubmitting(true);
 
-        const replayUpload =
-          await createBugReportReplayUploadUrl.mutateAsync({
-            contentType: BUG_REPORT_REPLAY_CONTENT_TYPE
-          });
+        const replayUpload = await createBugReportReplayUploadUrl.mutateAsync({
+          contentType: BUG_REPORT_REPLAY_CONTENT_TYPE
+        });
 
         await uploads.functions.uploadToPresignedUrl(
           replayUpload.uploadUrl,

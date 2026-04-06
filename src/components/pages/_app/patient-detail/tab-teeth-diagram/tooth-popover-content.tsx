@@ -1,5 +1,5 @@
-import { FloatingListSlabLayer } from '@/components/ui/floating-list-slab';
 import { ToothPopoverTreatmentRow } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/tooth-popover-treatment-row';
+import { FloatingListSlabLayer } from '@/components/ui/floating-list-slab';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 import {

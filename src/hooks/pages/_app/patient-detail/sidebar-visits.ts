@@ -178,7 +178,9 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
     PERMISSIONS.MY_VISITS_DELETE,
     PERMISSIONS.OTHER_VISITS_DELETE
   ]);
-  const canDeleteTreatmentPlan = hasPermission(PERMISSIONS.TREATMENT_PLANS_DELETE);
+  const canDeleteTreatmentPlan = hasPermission(
+    PERMISSIONS.TREATMENT_PLANS_DELETE
+  );
   const canPayInvoice = hasPermission(PERMISSIONS.PAYMENTS_CREATE);
   const visitRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const visitEntranceTimeoutIdsRef = useRef<Map<string, number>>(new Map());
@@ -188,7 +190,9 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
   const treatmentPlanEntranceTimeoutIdsRef = useRef<Map<string, number>>(
     new Map()
   );
-  const treatmentPlanRenderIdByPlanIdRef = useRef<Map<string, string>>(new Map());
+  const treatmentPlanRenderIdByPlanIdRef = useRef<Map<string, string>>(
+    new Map()
+  );
   const previousSelectedVisitIdRef = useRef<string | null>(null);
   const previousSelectedTreatmentPlanIdRef = useRef<string | null>(null);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
@@ -213,8 +217,10 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
   );
   const [enteringTreatmentPlanRenderIds, setEnteringTreatmentPlanRenderIds] =
     useState<Set<string>>(() => new Set());
-  const [treatmentPlanEntranceShellHeights, setTreatmentPlanEntranceShellHeights] =
-    useState<Map<string, number>>(() => new Map());
+  const [
+    treatmentPlanEntranceShellHeights,
+    setTreatmentPlanEntranceShellHeights
+  ] = useState<Map<string, number>>(() => new Map());
   const clearTreatmentPlanEntrance = useCallback((renderId: string) => {
     const timeoutId = treatmentPlanEntranceTimeoutIdsRef.current.get(renderId);
 
@@ -422,7 +428,9 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
         return;
       }
 
-      void queryClient.prefetchQuery(api.invoices.queryOptions.detail(invoiceId));
+      void queryClient.prefetchQuery(
+        api.invoices.queryOptions.detail(invoiceId)
+      );
     },
     [queryClient]
   );
@@ -783,7 +791,10 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
       (treatmentPlansQuery.data?.data ?? []).map((plan) => [plan.id, plan])
     );
     const optimisticTreatmentPlanIdByVisitId = new Map(
-      optimisticTreatmentPlans.map((entry) => [entry.baseVisitId, entry.plan.id])
+      optimisticTreatmentPlans.map((entry) => [
+        entry.baseVisitId,
+        entry.plan.id
+      ])
     );
 
     for (const entry of optimisticTreatmentPlans) {
@@ -795,7 +806,8 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
 
     for (const visit of sortedVisits) {
       const treatmentPlanId =
-        visit.treatmentPlanId ?? optimisticTreatmentPlanIdByVisitId.get(visit.id);
+        visit.treatmentPlanId ??
+        optimisticTreatmentPlanIdByVisitId.get(visit.id);
 
       if (!treatmentPlanId) {
         standaloneItems.push({ type: 'visit', visit });
@@ -819,21 +831,16 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
           createFallbackTreatmentPlan(
             planId,
             sortedPlanVisits[0],
-            t(
-              'teethDiagram.fallbackTreatmentPlanTitle',
-              'Treatment plan'
-            )
+            t('teethDiagram.fallbackTreatmentPlanTitle', 'Treatment plan')
           );
 
         return {
           type: 'treatment-plan' as const,
           plan: resolvedPlan,
           renderId,
-          shouldAnimateEntrance:
-            enteringTreatmentPlanRenderIds.has(renderId),
-          entranceShellMinHeightPx: treatmentPlanEntranceShellHeights.get(
-            renderId
-          ),
+          shouldAnimateEntrance: enteringTreatmentPlanRenderIds.has(renderId),
+          entranceShellMinHeightPx:
+            treatmentPlanEntranceShellHeights.get(renderId),
           visits: sortedPlanVisits,
           totalPrice:
             resolvedPlan.invoice?.totalAmount != null
@@ -878,18 +885,21 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
     return map;
   }, [sidebarListItems]);
 
-  const toggleTreatmentPlanCollapsed = useCallback((treatmentPlanId: string) => {
-    setCollapsedTreatmentPlanIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(treatmentPlanId)) {
-        next.delete(treatmentPlanId);
-      } else {
-        next.add(treatmentPlanId);
-      }
+  const toggleTreatmentPlanCollapsed = useCallback(
+    (treatmentPlanId: string) => {
+      setCollapsedTreatmentPlanIds((prev) => {
+        const next = new Set(prev);
+        if (next.has(treatmentPlanId)) {
+          next.delete(treatmentPlanId);
+        } else {
+          next.add(treatmentPlanId);
+        }
 
-      return next;
-    });
-  }, []);
+        return next;
+      });
+    },
+    []
+  );
 
   useEffect(() => {
     if (optimisticTreatmentPlans.length === 0) {
@@ -946,8 +956,11 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
         return next;
       });
     }
-
-  }, [diagram.selectedVisitId, collapsedTreatmentPlanIds, visitTreatmentPlanMap]);
+  }, [
+    diagram.selectedVisitId,
+    collapsedTreatmentPlanIds,
+    visitTreatmentPlanMap
+  ]);
 
   return {
     t,

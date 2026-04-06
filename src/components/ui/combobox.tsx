@@ -3,9 +3,9 @@ import { Combobox as ComboboxPrimitive } from '@base-ui/react';
 import { CaretDownIcon, CheckIcon, XIcon } from '@phosphor-icons/react';
 import {
   FloatingListSlabLayer,
+  type FloatingSlabState,
   getFloatingSlabLayout,
-  isSlabOverItem,
-  type FloatingSlabState
+  isSlabOverItem
 } from '@/components/ui/floating-list-slab';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { cn } from '@/utils/common/cn';
@@ -303,7 +303,7 @@ function ComboboxItem(props: ComboboxPrimitive.Item.Props) {
       className={cn(
         "relative z-10 flex w-full cursor-pointer items-center gap-2 rounded-sm py-1.5 ps-2 pe-8 text-sm text-text-secondary outline-hidden select-none transition-colors duration-200 data-[selected]:font-medium data-[selected]:text-text-primary data-[highlighted]:text-secondary-foreground data-[selected]:data-[highlighted]:text-secondary-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_div]:text-inherit [&_p]:text-inherit [&_span]:text-inherit [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg]:text-current [&_svg:not([class*='size-'])]:size-4",
         isUnderSlab &&
-          "text-secondary-foreground data-[selected]:text-secondary-foreground",
+          'text-secondary-foreground data-[selected]:text-secondary-foreground',
         className
       )}
       disabled={disabled}

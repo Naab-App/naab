@@ -21,7 +21,8 @@ export function useOrganizationCacheBoundary() {
     const previousOrgId = previousOrgIdRef.current;
     previousOrgIdRef.current = activeOrganizationId;
     const isAuthRoute = router.state.matches.some(
-      (match) => match.routeId === '/_auth' || match.routeId.startsWith('/_auth/')
+      (match) =>
+        match.routeId === '/_auth' || match.routeId.startsWith('/_auth/')
     );
 
     if (previousOrgId === undefined) return;

@@ -49,6 +49,7 @@ const FAMILY_PICKER_AVATAR_COLORS = [
 
 function pickRandomFamilyPickerAvatarColor(): string {
   const index = Math.floor(Math.random() * FAMILY_PICKER_AVATAR_COLORS.length);
+
   return FAMILY_PICKER_AVATAR_COLORS[index] ?? FAMILY_PICKER_AVATAR_COLORS[0];
 }
 

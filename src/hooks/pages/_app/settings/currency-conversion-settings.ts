@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import {
-  isSupportedClinicCurrency,
   type SupportedClinicCurrency,
+  isSupportedClinicCurrency
 } from '@/constants/pages/_app/settings/currency-conversion';
 import { useCurrencyConversionDialog } from '@/hooks/pages/_app/settings/currency-conversion-dialog';
 import { useCurrencyStore } from '@/stores/currency';
@@ -51,7 +51,7 @@ export function useCurrencyConversionSettings(
     isOpen: isDialogOpen,
     onClose: handleCloseDialog,
     sourceCurrency: stableCurrency,
-    targetCurrency: pendingCurrency ?? currentCurrency,
+    targetCurrency: pendingCurrency ?? currentCurrency
   });
 
   return {
@@ -64,6 +64,6 @@ export function useCurrencyConversionSettings(
     isOwner: options.isOwner,
     dialog,
     handleCurrencyChange,
-    handleCloseDialog,
+    handleCloseDialog
   };
 }

@@ -225,10 +225,7 @@ function QuantityStepper(props: QuantityStepperProps) {
           handleChangeRef.current(v - step);
         };
         tick();
-        decRepeatIntervalRef.current = setInterval(
-          tick,
-          longPressIntervalMs
-        );
+        decRepeatIntervalRef.current = setInterval(tick, longPressIntervalMs);
       }, longPressDelayMs);
     },
     [
@@ -279,10 +276,7 @@ function QuantityStepper(props: QuantityStepperProps) {
           handleChangeRef.current(v + step);
         };
         tick();
-        incRepeatIntervalRef.current = setInterval(
-          tick,
-          longPressIntervalMs
-        );
+        incRepeatIntervalRef.current = setInterval(tick, longPressIntervalMs);
       }, longPressDelayMs);
     },
     [

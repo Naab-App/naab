@@ -70,8 +70,7 @@ export function useVerticalStepScroll(
           : currentScrollTop - stepDistance;
       const targetOffset = Math.min(maxScrollTop, Math.max(0, unclampedTarget));
       const nextPendingHide = {
-        hideTopHint:
-          direction === 'up' && targetOffset <= SCROLL_EDGE_EPSILON,
+        hideTopHint: direction === 'up' && targetOffset <= SCROLL_EDGE_EPSILON,
         hideBottomHint:
           direction === 'down' &&
           targetOffset >= maxScrollTop - SCROLL_EDGE_EPSILON
@@ -82,9 +81,7 @@ export function useVerticalStepScroll(
           ? prev
           : nextPendingHide
       );
-      if (
-        Math.abs(targetOffset - currentScrollTop) <= SCROLL_EDGE_EPSILON
-      ) {
+      if (Math.abs(targetOffset - currentScrollTop) <= SCROLL_EDGE_EPSILON) {
         return;
       }
 
@@ -114,8 +111,7 @@ export function useVerticalStepScroll(
       const scrollTop = container.scrollTop;
       setPendingBoundaryHide((prev) => {
         const nextState = {
-          hideTopHint:
-            prev.hideTopHint && scrollTop > SCROLL_EDGE_EPSILON,
+          hideTopHint: prev.hideTopHint && scrollTop > SCROLL_EDGE_EPSILON,
           hideBottomHint:
             prev.hideBottomHint &&
             scrollTop < maxScrollTop - SCROLL_EDGE_EPSILON

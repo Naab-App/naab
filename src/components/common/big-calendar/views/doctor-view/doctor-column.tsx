@@ -103,7 +103,8 @@ function areDoctorColumnPropsEqual(
     Boolean(previous.disableDragDrop) === Boolean(next.disableDragDrop) &&
     previous.sessionOverlapOrderByEventId ===
       next.sessionOverlapOrderByEventId &&
-    previous.forcedLaneSelection?.eventId === next.forcedLaneSelection?.eventId &&
+    previous.forcedLaneSelection?.eventId ===
+      next.forcedLaneSelection?.eventId &&
     previous.forcedLaneSelection?.laneIndex ===
       next.forcedLaneSelection?.laneIndex
   );
@@ -200,10 +201,7 @@ const TimeSlotGrid = memo(function TimeSlotGrid(props: TimeSlotGridProps) {
         return (
           <div
             key={hour}
-            className={cn(
-              'absolute inset-x-0',
-              isOffHours && 'bg-muted/50'
-            )}
+            className={cn('absolute inset-x-0', isOffHours && 'bg-muted/50')}
             style={{
               height: `${props.pixelsPerHour}px`,
               transform: `translateY(${hourIndex * props.pixelsPerHour}px)`
@@ -299,10 +297,7 @@ export const DoctorColumn = memo(function DoctorColumn(
           }}
         />
       )}
-      <div
-        className="relative"
-        style={{ height: `${props.totalHeight}px` }}
-      >
+      <div className="relative" style={{ height: `${props.totalHeight}px` }}>
         <TimeSlotGrid
           hours={props.hours}
           firstHour={props.firstHour}

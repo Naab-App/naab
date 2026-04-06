@@ -15,7 +15,9 @@ import type {
 export const hooks = {
   useGetBugReports: (
     params?: GetBugReportsQueryParams,
-    options?: BugReportsQueryOptions<Awaited<ReturnType<typeof functions.getBugReports>>>
+    options?: BugReportsQueryOptions<
+      Awaited<ReturnType<typeof functions.getBugReports>>
+    >
   ) => {
     return useQuery({
       queryKey: keys.list(params),
@@ -26,7 +28,9 @@ export const hooks = {
 
   useGetBugReport: (
     bugReportId: string,
-    options?: BugReportsQueryOptions<Awaited<ReturnType<typeof functions.getBugReport>>>
+    options?: BugReportsQueryOptions<
+      Awaited<ReturnType<typeof functions.getBugReport>>
+    >
   ) => {
     return useQuery({
       queryKey: keys.detail(bugReportId),
@@ -83,11 +87,20 @@ export const hooks = {
   },
 
   useCreateBugReport: (
-    options?: MutationCallbacks<CreateBugReportResponse, CreateBugReportRequest, void>
+    options?: MutationCallbacks<
+      CreateBugReportResponse,
+      CreateBugReportRequest,
+      void
+    >
   ) => {
     const queryClient = useQueryClient();
 
-    return useMutation<CreateBugReportResponse, Error, CreateBugReportRequest, void>({
+    return useMutation<
+      CreateBugReportResponse,
+      Error,
+      CreateBugReportRequest,
+      void
+    >({
       mutationKey: keys.create,
       mutationFn: functions.createBugReport,
       onMutate: async (variables) => {

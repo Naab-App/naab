@@ -134,7 +134,10 @@ export interface AddPaymentOptimisticContext {
   previousLists: [readonly unknown[], InvoiceListResponse | undefined][];
   previousDetail: InvoiceResponse | undefined;
   previousVisits: [readonly unknown[], VisitListResponse | undefined][];
-  previousTreatmentPlans: [readonly unknown[], TreatmentPlansListResponse | undefined][];
+  previousTreatmentPlans: [
+    readonly unknown[],
+    TreatmentPlansListResponse | undefined
+  ][];
   previousSalesStats: SalesStatsResponse | undefined;
   previousDashboardStats: DashboardStatsResponse | undefined;
   previousTreasury: TreasuryOptimisticContext | undefined;
@@ -326,16 +329,17 @@ export async function onMutateAddPayment(
       }
     });
 
-    const treatmentPlanQueries = queryClient.getQueriesData<
-      TreatmentPlansListResponse
-    >({
-      queryKey: treatmentPlansKeys.lists(),
-      predicate: (query) => {
-        const filters = query.queryKey[2] as { patientId?: string } | undefined;
+    const treatmentPlanQueries =
+      queryClient.getQueriesData<TreatmentPlansListResponse>({
+        queryKey: treatmentPlansKeys.lists(),
+        predicate: (query) => {
+          const filters = query.queryKey[2] as
+            | { patientId?: string }
+            | undefined;
 
-        return filters?.patientId === patientId;
-      }
-    });
+          return filters?.patientId === patientId;
+        }
+      });
     previousTreatmentPlans = treatmentPlanQueries.map(
       ([key, data]) =>
         [key, data] as [
@@ -589,14 +593,16 @@ export async function applyOptimisticTreatmentPlanCascadeRemoval(
     exact: false
   });
 
-  const treatmentPlanListQueries = queryClient.getQueriesData<
-    TreatmentPlansListResponse
-  >({
-    queryKey: treatmentPlansKeys.lists()
-  });
+  const treatmentPlanListQueries =
+    queryClient.getQueriesData<TreatmentPlansListResponse>({
+      queryKey: treatmentPlansKeys.lists()
+    });
   const previousTreatmentPlanLists = treatmentPlanListQueries.map(
     ([key, data]) =>
-      [key, data] as [readonly unknown[], TreatmentPlansListResponse | undefined]
+      [key, data] as [
+        readonly unknown[],
+        TreatmentPlansListResponse | undefined
+      ]
   );
 
   const visitDetailIdsToRemove = new Set<string>();

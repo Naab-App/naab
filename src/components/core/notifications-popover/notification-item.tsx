@@ -44,12 +44,16 @@ function resolveDescriptionKey(notification: NotificationResponse): string {
   if (notification.type !== 'payment_received') {
     return notification.descriptionKey;
   }
-  const meta = (notification.metadata ?? null) as Record<string, unknown> | null;
+  const meta = (notification.metadata ?? null) as Record<
+    string,
+    unknown
+  > | null;
   const payerName =
     meta && typeof meta.payerName === 'string' ? meta.payerName.trim() : '';
   if (payerName.length > 0) {
     return 'notifications.types.paymentReceived.descriptionWithPayer';
   }
+
   return notification.descriptionKey;
 }
 

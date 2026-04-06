@@ -161,7 +161,8 @@ async function onMutateCreatePatientAttachmentImpl(
   };
 }
 
-export const onMutateCreatePatientAttachment = onMutateCreatePatientAttachmentImpl;
+export const onMutateCreatePatientAttachment =
+  onMutateCreatePatientAttachmentImpl;
 
 export const onMutateUpdatePatientAttachment = cacheUtils.onMutateUpdate;
 

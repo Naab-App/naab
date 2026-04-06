@@ -17,8 +17,10 @@ export interface DraggableTreatment {
   price?: number;
 }
 
-interface DraggableTreatmentCardProps
-  extends Omit<React.ComponentPropsWithoutRef<'div'>, 'children'> {
+interface DraggableTreatmentCardProps extends Omit<
+  React.ComponentPropsWithoutRef<'div'>,
+  'children'
+> {
   treatment: DraggableTreatment;
   overriddenPrice?: number;
   onClickCard?: () => void;

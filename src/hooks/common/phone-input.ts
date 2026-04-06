@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { findCountryByDialCode } from '@/schemas/common/phone';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useTranslation } from 'react-i18next';
 import {
@@ -6,7 +7,6 @@ import {
   type Country,
   getDefaultCountry
 } from '@/constants/common/countries';
-import { findCountryByDialCode } from '@/schemas/common/phone';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
 
 interface UsePhoneInputOptions {

@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '@/api';
 import { executeClinicSwitch } from '@/api/clinics/switch-runtime';
-import { DASHBOARD_ALL_PATIENTS_SKIP_LOADING_KEY } from '@/constants/pages/_app/dashboard';
 import { ERROR_CODES } from '@/lib/errors/constants';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { DASHBOARD_ALL_PATIENTS_SKIP_LOADING_KEY } from '@/constants/pages/_app/dashboard';
 import { useDialogsStore } from '@/stores/dialogs/store';
 import { getApiError, handleApiError } from '@/utils/common/handle-api-error';
 import { getClinicListBlockerReason } from '@/utils/common/subscription-access';

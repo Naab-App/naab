@@ -79,8 +79,7 @@ function transformVisitToCalendarEvent(
 ): CalendarEvent {
   const patientName = visit.title ?? 'Unknown Patient';
   const hasPatientArrived = Boolean(visit.patientArrivedAt);
-  const late =
-    !hasPatientArrived && isVisitLate(visit.lateByMinutes);
+  const late = !hasPatientArrived && isVisitLate(visit.lateByMinutes);
   const startDate = visit.scheduledAt ?? new Date().toISOString();
   const endDate =
     visit.endTime ??

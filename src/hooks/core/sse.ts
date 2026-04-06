@@ -18,9 +18,9 @@ import { useNavigate } from '@tanstack/react-router';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { useOpenAssignedVisitNotification } from '@/hooks/core/use-open-assigned-visit-notification';
 import { useNotificationsStore } from '@/stores/notifications';
 import { useSSEStore } from '@/stores/sse';
-import { useOpenAssignedVisitNotification } from '@/hooks/core/use-open-assigned-visit-notification';
 import { canAccessPathname } from '@/utils/core/permission-evaluator';
 import { getVisitAssignedNotificationMetadata } from '@/utils/core/visit-assigned-notification';
 
@@ -53,7 +53,9 @@ function syncExportFromServer(client: QueryClient, exportId: string): void {
     });
 }
 
-function parseNumericMetadataValue(value: string | number | undefined): number | null {
+function parseNumericMetadataValue(
+  value: string | number | undefined
+): number | null {
   if (typeof value === 'number' && Number.isFinite(value)) {
     return value;
   }
@@ -425,7 +427,10 @@ function handleNotificationEvent(
   deps.setHasNewNotification(true);
 
   if (notification.type === 'export_ready') {
-    const metadata = notification.metadata as Record<string, string | number> | null;
+    const metadata = notification.metadata as Record<
+      string,
+      string | number
+    > | null;
     const exportId =
       typeof metadata?.exportId === 'string' ? metadata.exportId : null;
     const rowCount = parseNumericMetadataValue(metadata?.rowCount);
@@ -571,7 +576,7 @@ export function useSSE() {
   const setHasNewNotification = useNotificationsStore(
     (state) => state.setHasNewNotification
   );
-  const openAssignedVisit = useOpenAssignedVisitNotification();
+  const openAssignedVisitNotification = useOpenAssignedVisitNotification();
 
   const dataInvalidateBatcher = useBatcher(
     (items: SSEEventMap['data_invalidate'][]) => {
@@ -594,7 +599,7 @@ export function useSSE() {
     flushDataInvalidationBatch: (item: SSEEventMap['data_invalidate']) => {
       dataInvalidateBatcher.addItem(item);
     },
-    openAssignedVisit
+    openAssignedVisit: openAssignedVisitNotification
   });
 
   depsRef.current = {
@@ -605,7 +610,7 @@ export function useSSE() {
     flushDataInvalidationBatch: (item: SSEEventMap['data_invalidate']) => {
       dataInvalidateBatcher.addItem(item);
     },
-    openAssignedVisit
+    openAssignedVisit: openAssignedVisitNotification
   };
 
   const previousStatusRef = useRef<SSEConnectionStatus>('disconnected');
@@ -659,5 +664,5 @@ export function useSSE() {
     return () => {
       client.disconnect();
     };
-  }, [openAssignedVisit, setConnectionStatus]);
+  }, [openAssignedVisitNotification, setConnectionStatus]);
 }

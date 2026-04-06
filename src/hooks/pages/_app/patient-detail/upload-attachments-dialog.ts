@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react';
-import { type InfiniteData, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/api';
 import { PATIENT_ATTACHMENTS_PAGE_SIZE } from '@/api/patient-attachments/constants';
 import { patientAttachmentsKeys } from '@/api/patient-attachments/keys';
@@ -9,6 +8,7 @@ import {
   getPresignedUploadUrlFn,
   uploadToPresignedUrlFn
 } from '@/api/uploads/requests';
+import { type InfiniteData, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { getApiErrorMessage } from '@/utils/common/handle-api-error';
@@ -163,43 +163,44 @@ export function useUploadAttachmentsDialog(
         updatedAt: now
       };
 
-      queryClient.setQueryData<
-        InfiniteData<PatientAttachmentListResponse>
-      >(patientAttachmentsInfiniteQueryKey(options.patientId), (old) => {
-        if (!old) {
+      queryClient.setQueryData<InfiniteData<PatientAttachmentListResponse>>(
+        patientAttachmentsInfiniteQueryKey(options.patientId),
+        (old) => {
+          if (!old) {
+            return {
+              pages: [
+                {
+                  data: [row],
+                  meta: {
+                    total: 1,
+                    page: 1,
+                    limit: PATIENT_ATTACHMENTS_PAGE_SIZE,
+                    totalPages: 1,
+                    hasNextPage: false,
+                    hasPrevPage: false
+                  }
+                }
+              ],
+              pageParams: [1]
+            };
+          }
+
+          const [first, ...rest] = old.pages;
+          if (!first) return old;
+
           return {
+            ...old,
             pages: [
               {
-                data: [row],
-                meta: {
-                  total: 1,
-                  page: 1,
-                  limit: PATIENT_ATTACHMENTS_PAGE_SIZE,
-                  totalPages: 1,
-                  hasNextPage: false,
-                  hasPrevPage: false
-                }
-              }
-            ],
-            pageParams: [1]
+                ...first,
+                data: [row, ...first.data],
+                meta: { ...first.meta, total: first.meta.total + 1 }
+              },
+              ...rest
+            ]
           };
         }
-
-        const [first, ...rest] = old.pages;
-        if (!first) return old;
-
-        return {
-          ...old,
-          pages: [
-            {
-              ...first,
-              data: [row, ...first.data],
-              meta: { ...first.meta, total: first.meta.total + 1 }
-            },
-            ...rest
-          ]
-        };
-      });
+      );
 
       return optimisticId;
     },
@@ -208,34 +209,35 @@ export function useUploadAttachmentsDialog(
 
   const removeOptimisticAttachment = useCallback(
     (optimisticId: PatientAttachmentId) => {
-      queryClient.setQueryData<
-        InfiniteData<PatientAttachmentListResponse>
-      >(patientAttachmentsInfiniteQueryKey(options.patientId), (old) => {
-        if (!old) return old;
+      queryClient.setQueryData<InfiniteData<PatientAttachmentListResponse>>(
+        patientAttachmentsInfiniteQueryKey(options.patientId),
+        (old) => {
+          if (!old) return old;
 
-        let decremented = false;
-        const pages = old.pages.map((page) => {
-          const filtered = page.data.filter(
-            (attachment) => attachment.id !== optimisticId
-          );
-          if (filtered.length < page.data.length && !decremented) {
-            decremented = true;
+          let decremented = false;
+          const pages = old.pages.map((page) => {
+            const filtered = page.data.filter(
+              (attachment) => attachment.id !== optimisticId
+            );
+            if (filtered.length < page.data.length && !decremented) {
+              decremented = true;
 
-            return {
-              ...page,
-              data: filtered,
-              meta: {
-                ...page.meta,
-                total: Math.max(0, page.meta.total - 1)
-              }
-            };
-          }
+              return {
+                ...page,
+                data: filtered,
+                meta: {
+                  ...page.meta,
+                  total: Math.max(0, page.meta.total - 1)
+                }
+              };
+            }
 
-          return { ...page, data: filtered };
-        });
+            return { ...page, data: filtered };
+          });
 
-        return { ...old, pages };
-      });
+          return { ...old, pages };
+        }
+      );
     },
     [options.patientId, queryClient]
   );
@@ -245,21 +247,22 @@ export function useUploadAttachmentsDialog(
       optimisticId: PatientAttachmentId,
       nextAttachment: PatientAttachmentListResponse['data'][number]
     ) => {
-      queryClient.setQueryData<
-        InfiniteData<PatientAttachmentListResponse>
-      >(patientAttachmentsInfiniteQueryKey(options.patientId), (old) => {
-        if (!old) return old;
+      queryClient.setQueryData<InfiniteData<PatientAttachmentListResponse>>(
+        patientAttachmentsInfiniteQueryKey(options.patientId),
+        (old) => {
+          if (!old) return old;
 
-        return {
-          ...old,
-          pages: old.pages.map((page) => ({
-            ...page,
-            data: page.data.map((attachment) =>
-              attachment.id === optimisticId ? nextAttachment : attachment
-            )
-          }))
-        };
-      });
+          return {
+            ...old,
+            pages: old.pages.map((page) => ({
+              ...page,
+              data: page.data.map((attachment) =>
+                attachment.id === optimisticId ? nextAttachment : attachment
+              )
+            }))
+          };
+        }
+      );
     },
     [options.patientId, queryClient]
   );
@@ -387,10 +390,7 @@ export function useUploadAttachmentsDialog(
       for (const file of fileArray) {
         const validationError = validateFile(file);
         if (validationError) {
-          if (
-            hasDirectories &&
-            validationError.code === 'INVALID_FILE_TYPE'
-          ) {
+          if (hasDirectories && validationError.code === 'INVALID_FILE_TYPE') {
             continue;
           }
           errorMessages.add(validationError.message);

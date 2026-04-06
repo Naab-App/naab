@@ -44,6 +44,7 @@ function isNavigationGroupActiveForPath(
   const childActive = link.children.some((child) =>
     isPathActive(pathname, child.href)
   );
+
   return parentActive || childActive;
 }
 

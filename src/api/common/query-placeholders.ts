@@ -1,11 +1,9 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- Placeholder callbacks follow TanStack Query's per-hook Query generics */
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
 
 type PlaceholderDataResolver<TData> =
   | TData
-  | ((
-      previousData: TData | undefined,
-      previousQuery: any
-    ) => TData | undefined)
+  | ((previousData: TData | undefined, previousQuery: any) => TData | undefined)
   | undefined;
 
 function resolvePlaceholderData<TData>(

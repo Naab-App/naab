@@ -1,7 +1,9 @@
 import { useMemo } from 'react';
-
 import { api } from '@/api';
-import type { SubscriptionPlan, SubscriptionStatus } from '@/api/subscriptions/types';
+import type {
+  SubscriptionPlan,
+  SubscriptionStatus
+} from '@/api/subscriptions/types';
 
 export type SubscriptionState = SubscriptionStatus | 'none';
 
@@ -34,7 +36,9 @@ export interface UseSubscriptionResult {
   refetch: () => void;
 }
 
-function calculateDaysRemaining(endDate: string | null | undefined): number | null {
+function calculateDaysRemaining(
+  endDate: string | null | undefined
+): number | null {
   if (!endDate) return null;
   const end = new Date(endDate);
   const now = new Date();
@@ -78,9 +82,10 @@ export function useSubscription(
     const isCanceled = status === 'canceled';
     const cancelAtPeriodEnd = subscription?.cancelAtPeriodEnd ?? false;
 
-    const trialDaysRemaining = isTrialing && !data?.isTrialExpired
-      ? calculateDaysRemaining(subscription?.trialEnd)
-      : null;
+    const trialDaysRemaining =
+      isTrialing && !data?.isTrialExpired
+        ? calculateDaysRemaining(subscription?.trialEnd)
+        : null;
 
     const periodEnd = subscription?.periodEnd
       ? new Date(subscription.periodEnd)

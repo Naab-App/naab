@@ -1157,7 +1157,8 @@ function updateStockOverviewForQuantityChange(
       const detail = queryClient.getQueryData<StockItemResponse>(
         stockKeys.detail(stockItemId)
       );
-      const branchName = old.branches.find((b) => b.id === branchId)?.name ?? '';
+      const branchName =
+        old.branches.find((b) => b.id === branchId)?.name ?? '';
       const stockItemName = detail?.name ?? '';
       const assetValue = String(detail?.assetValue ?? '0');
 

@@ -28,14 +28,14 @@ import type {
   PatientResponse,
   PatientSummaryListResponse
 } from '../patients/types';
+import { applyOptimisticBranchStockQuantityToOverview } from '../stock/cache-utils';
+import { stockKeys } from '../stock/keys';
+import type { StockItemListResponse, StockItemResponse } from '../stock/types';
 import { treatmentsKeys } from '../treatments/keys';
 import type {
   TreatmentListResponse,
   TreatmentSummaryListResponse
 } from '../treatments/types';
-import { applyOptimisticBranchStockQuantityToOverview } from '../stock/cache-utils';
-import { stockKeys } from '../stock/keys';
-import type { StockItemListResponse, StockItemResponse } from '../stock/types';
 import { keys } from './keys';
 import type {
   BatchSyncOperations,
@@ -155,7 +155,9 @@ function findPatientName(
   items: PatientNameItem[] | undefined,
   patientId: string
 ): string | null {
-  const fullName = items?.find((item) => item.id === patientId)?.fullName?.trim();
+  const fullName = items
+    ?.find((item) => item.id === patientId)
+    ?.fullName?.trim();
 
   return fullName || null;
 }
@@ -164,7 +166,9 @@ function findDentistName(
   items: DentistNameItem[] | undefined,
   dentistId: string
 ): string | null {
-  const fullName = items?.find((item) => item.id === dentistId)?.user?.name?.trim();
+  const fullName = items
+    ?.find((item) => item.id === dentistId)
+    ?.user?.name?.trim();
 
   return fullName || null;
 }
@@ -192,9 +196,10 @@ function resolveOptimisticPatientName(
     }
   }
 
-  const patientSummaries = queryClient.getQueriesData<PatientSummaryListResponse>({
-    queryKey: patientsKeys.summaries()
-  });
+  const patientSummaries =
+    queryClient.getQueriesData<PatientSummaryListResponse>({
+      queryKey: patientsKeys.summaries()
+    });
   for (const [, data] of patientSummaries) {
     const patientName = findPatientName(data?.data, patientId);
     if (patientName) {
@@ -242,9 +247,10 @@ function resolveOptimisticDentistName(
     }
   }
 
-  const dentistSummaries = queryClient.getQueriesData<DentistSummaryListResponse>({
-    queryKey: dentistsKeys.summaries()
-  });
+  const dentistSummaries =
+    queryClient.getQueriesData<DentistSummaryListResponse>({
+      queryKey: dentistsKeys.summaries()
+    });
   for (const [, data] of dentistSummaries) {
     const dentistName = findDentistName(data?.data, dentistId);
     if (dentistName) {
@@ -298,7 +304,8 @@ function buildOptimisticVisit(
   const trimmedTitle =
     typeof variables.title === 'string' ? variables.title.trim() : '';
   const resolvedTitle =
-    trimmedTitle || resolveOptimisticPatientName(queryClient, variables.patientId);
+    trimmedTitle ||
+    resolveOptimisticPatientName(queryClient, variables.patientId);
 
   return {
     id: crypto.randomUUID(),
@@ -359,10 +366,7 @@ function matchesVisitFilters(
     return false;
   }
 
-  if (
-    params.excludeFinished &&
-    FINISHED_VISIT_STATUSES.has(visit.status)
-  ) {
+  if (params.excludeFinished && FINISHED_VISIT_STATUSES.has(visit.status)) {
     return false;
   }
 
@@ -542,9 +546,7 @@ export async function onMutateUpdateVisit(
 
   const optimisticPatch: UpdateVisitRequest = {
     ...variables.body,
-    ...(variables.body.patientArrivedAt
-      ? { lateByMinutes: null }
-      : {})
+    ...(variables.body.patientArrivedAt ? { lateByMinutes: null } : {})
   };
 
   const optimisticVisit = existingVisit
@@ -977,10 +979,13 @@ export async function onMutateBatchSyncVisitsWithKpi(
     (ops.updateStockItems && ops.updateStockItems.length > 0);
 
   if (hasStockOps) {
-    await queryClient.cancelQueries({ queryKey: dashboardKeys.stockOverview() });
-    previousStockOverview = queryClient.getQueryData<DashboardStockOverviewResponse>(
-      dashboardKeys.stockOverview()
-    );
+    await queryClient.cancelQueries({
+      queryKey: dashboardKeys.stockOverview()
+    });
+    previousStockOverview =
+      queryClient.getQueryData<DashboardStockOverviewResponse>(
+        dashboardKeys.stockOverview()
+      );
     applyBatchSyncStockOverviewOptimistic(
       queryClient,
       variables,
@@ -1393,9 +1398,7 @@ export function onSettledVisit(
     !_skipVisitListsInvalidateOnSuccess;
 
   const isLightDeleteSettled =
-    _skipVisitListsInvalidateOnSuccess === true &&
-    !_error &&
-    !_forceInvalidate;
+    _skipVisitListsInvalidateOnSuccess === true && !_error && !_forceInvalidate;
 
   const shouldRefetchPatientsImmediately = !_forceInvalidate;
   const patientRefetchType = shouldRefetchPatientsImmediately

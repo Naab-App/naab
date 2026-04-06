@@ -58,9 +58,12 @@ async function createBugReportReplayUploadUrlFn(
     throw new DOMException('Request aborted during logout', 'AbortError');
   }
 
-  const response = await apiClient.POST('/api/v1/bug-reports/replay-upload-url', {
-    body
-  });
+  const response = await apiClient.POST(
+    '/api/v1/bug-reports/replay-upload-url',
+    {
+      body
+    }
+  );
 
   return ensureData(
     response.data as CreateBugReportReplayUploadUrlResponse | undefined,

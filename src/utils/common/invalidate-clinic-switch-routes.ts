@@ -1,6 +1,8 @@
 import type { AnyRouter } from '@tanstack/react-router';
 
-function shouldInvalidateClinicSwitchRoute(match: { routeId: string }): boolean {
+function shouldInvalidateClinicSwitchRoute(match: {
+  routeId: string;
+}): boolean {
   return match.routeId === '/_app' || match.routeId.startsWith('/_app/');
 }
 

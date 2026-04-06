@@ -4,6 +4,7 @@ import {
   useQuery,
   useQueryClient
 } from '@tanstack/react-query';
+import { GC_TIME, STALE_TIME } from '../common/constants';
 import {
   type PatientAttachmentOptimisticContext,
   onErrorPatientAttachment,
@@ -14,7 +15,6 @@ import {
   setCreatedPatientAttachmentFromResponse,
   setPatientAttachmentFromResponse
 } from './cache-utils';
-import { GC_TIME, STALE_TIME } from '../common/constants';
 import { PATIENT_ATTACHMENTS_PAGE_SIZE } from './constants';
 import { keys } from './keys';
 import { functions } from './requests';

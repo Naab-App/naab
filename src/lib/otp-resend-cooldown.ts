@@ -8,8 +8,7 @@ export type OtpResendFlow =
 
 function isLocalStorageAvailable(): boolean {
   return (
-    typeof window !== 'undefined' &&
-    typeof window.localStorage !== 'undefined'
+    typeof window !== 'undefined' && typeof window.localStorage !== 'undefined'
   );
 }
 
@@ -17,7 +16,10 @@ export function normalizeEmailForOtpCooldown(email: string): string {
   return email.trim().toLowerCase();
 }
 
-function resolveStorageKey(flow: OtpResendFlow, email: string | null): string | null {
+function resolveStorageKey(
+  flow: OtpResendFlow,
+  email: string | null
+): string | null {
   if (flow === 'two-factor') {
     return 'naab:otp-resend-not-before:two-factor';
   }
@@ -72,7 +74,10 @@ export function persistOtpResendNotBefore(
   window.localStorage.setItem(key, String(notBeforeMs));
 }
 
-export function clearOtpResendCooldown(flow: OtpResendFlow, email: string | null): void {
+export function clearOtpResendCooldown(
+  flow: OtpResendFlow,
+  email: string | null
+): void {
   if (!isLocalStorageAvailable()) {
     return;
   }

@@ -1,9 +1,4 @@
-import {
-  type ReactNode,
-  type RefObject,
-  useMemo,
-  useRef
-} from 'react';
+import { type ReactNode, type RefObject, useMemo, useRef } from 'react';
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { useHorizontalCardStepScroll } from '@/hooks/common/use-horizontal-card-step-scroll';
@@ -39,11 +34,7 @@ export function ScrollableCardStrip(props: ScrollableCardStripProps) {
     if (touchScreen.isPrimaryTouch) return null;
 
     return bindPress(() => cardStepScroll.scrollToNextCard());
-  }, [
-    touchScreen.isPrimaryTouch,
-    bindPress,
-    cardStepScroll.scrollToNextCard
-  ]);
+  }, [touchScreen.isPrimaryTouch, bindPress, cardStepScroll.scrollToNextCard]);
   const showLeftHint = scrollHints.showLeft && !cardStepScroll.hideLeftHint;
   const showRightHint = scrollHints.showRight && !cardStepScroll.hideRightHint;
 
@@ -64,9 +55,7 @@ export function ScrollableCardStrip(props: ScrollableCardStripProps) {
         {...(previousCardPress ?? {})}
         className={cn(
           'absolute inset-y-0 left-0 z-10 flex w-12 items-center justify-start ps-2 transition-opacity duration-300',
-          touchScreen.isPrimaryTouch
-            ? 'pointer-events-none'
-            : 'cursor-pointer',
+          touchScreen.isPrimaryTouch ? 'pointer-events-none' : 'cursor-pointer',
           showLeftHint
             ? !touchScreen.isPrimaryTouch && 'pointer-events-auto'
             : 'pointer-events-none opacity-0'
@@ -83,9 +72,7 @@ export function ScrollableCardStrip(props: ScrollableCardStripProps) {
         {...(nextCardPress ?? {})}
         className={cn(
           'absolute inset-y-0 right-0 z-10 flex w-12 items-center justify-end pe-2 transition-opacity duration-300',
-          touchScreen.isPrimaryTouch
-            ? 'pointer-events-none'
-            : 'cursor-pointer',
+          touchScreen.isPrimaryTouch ? 'pointer-events-none' : 'cursor-pointer',
           showRightHint
             ? !touchScreen.isPrimaryTouch && 'pointer-events-auto'
             : 'pointer-events-none opacity-0'

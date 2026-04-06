@@ -87,9 +87,7 @@ export function NestedLinksList(props: NestedLinksListProps) {
                       props.onChildMouseDown(event, child.href)
                     }
                     onClick={props.onChildClick}
-                    onPointerEnter={() =>
-                      props.onChildPointerEnter(child.href)
-                    }
+                    onPointerEnter={() => props.onChildPointerEnter(child.href)}
                   >
                     <ChildIcon weight="duotone" className="size-4 shrink-0" />
                     <p

@@ -7,8 +7,8 @@ import {
   Text,
   View
 } from '@react-pdf/renderer';
-import { formatDateTimeSpaceSeparated } from '@/utils/common/date-format';
 import { InvoiceCurrencyText } from '@/components/pages/_app/sales/invoice-pdf/invoice-pdf';
+import { formatDateTimeSpaceSeparated } from '@/utils/common/date-format';
 
 const MAX_CLINIC_NAME_LENGTH = 30;
 const CLINIC_LOGO_SIZE = 56;
@@ -333,7 +333,9 @@ export function PaymentPDF(props: PaymentPDFProps) {
                 {props.data.labels.invoiceNumber}
                 {': '}
               </Text>
-              <Text style={[styles.textStrongInline, styles.invoiceNumberValue]}>
+              <Text
+                style={[styles.textStrongInline, styles.invoiceNumberValue]}
+              >
                 {props.data.invoiceNumber || FALLBACK_VALUE}
               </Text>
             </View>

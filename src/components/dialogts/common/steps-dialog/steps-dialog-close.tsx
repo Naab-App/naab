@@ -11,9 +11,7 @@ export function StepsDialogClose(
   const stepsDialog = useStepsDialog();
 
   if (stepsDialog.presentation === 'drawer') {
-    return (
-      <DrawerClose data-slot="steps-dialog-close" {...props} />
-    );
+    return <DrawerClose data-slot="steps-dialog-close" {...props} />;
   }
 
   return <DialogPrimitive.Close data-slot="steps-dialog-close" {...props} />;

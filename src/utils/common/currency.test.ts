@@ -1,7 +1,5 @@
 import { beforeEach, describe, expect, test } from 'bun:test';
-
 import { getCurrencySymbol, useCurrencyStore } from '../../stores/currency';
-
 import { formatCurrency, parseNumeric } from './currency';
 
 describe('currency helpers', () => {

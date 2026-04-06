@@ -1,6 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
 import { api } from '@/api';
-import type { TreatmentRow, TreatmentsHook } from '@/hooks/pages/_app/treatments';
 import {
   type AddTreatmentDialogFormInputSchema,
   type AddTreatmentDialogFormSchema,
@@ -10,6 +9,10 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import type {
+  TreatmentRow,
+  TreatmentsHook
+} from '@/hooks/pages/_app/treatments';
 import { handleFormApiError } from '@/utils/common/handle-api-error';
 import { getAddTreatmentCreateFormDefaults } from '@/utils/pages/_app/treatments/add-treatment-create-defaults';
 

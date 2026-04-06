@@ -25,9 +25,7 @@ export function RangeDaysSelect(props: RangeDaysSelectProps) {
   return (
     <Select
       value={String(props.rangeDays)}
-      onValueChange={(value) =>
-        props.setRangeDays(Number(value) as RangeDays)
-      }
+      onValueChange={(value) => props.setRangeDays(Number(value) as RangeDays)}
     >
       <SelectTrigger className="w-24 text-sm">
         <SelectValue>

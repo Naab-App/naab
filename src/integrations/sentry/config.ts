@@ -1,7 +1,7 @@
-import * as Sentry from '@sentry/react';
-import type { AnyRouter } from '@tanstack/react-router';
 import { bindSentrySdk } from '@/integrations/sentry/facade';
 import { isSentryEnabled } from '@/integrations/sentry/sentry-env';
+import * as Sentry from '@sentry/react';
+import type { AnyRouter } from '@tanstack/react-router';
 
 const SENTRY_DSN = import.meta.env.VITE_SENTRY_DSN;
 const SENTRY_ENVIRONMENT =

@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { StockItemListItem } from '@/api/stock/types';
 import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core';
-import { PointerSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core';
+import {
+  PointerSensor,
+  TouchSensor,
+  useSensor,
+  useSensors
+} from '@dnd-kit/core';
 import { useNavigate } from '@tanstack/react-router';
 import type { DraggableTreatment } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/draggable-treatment-card';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';

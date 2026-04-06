@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '@/api';
-import { ERROR_CODES } from '@/lib/errors/constants';
-import { ApiError } from '@/lib/errors/api-error';
-import {
-  isValidCurrencyConversionRate,
-  mapBatchToActiveClinicCurrencyConversion,
-  type SupportedClinicCurrency,
-} from '@/constants/pages/_app/settings/currency-conversion';
 import { recoverActiveCurrencyConversion } from '@/lib/currency-conversion';
+import { ApiError } from '@/lib/errors/api-error';
+import { ERROR_CODES } from '@/lib/errors/constants';
 import { useQueryClient } from '@tanstack/react-query';
-import { handleApiError } from '@/utils/common/handle-api-error';
+import {
+  type SupportedClinicCurrency,
+  isValidCurrencyConversionRate,
+  mapBatchToActiveClinicCurrencyConversion
+} from '@/constants/pages/_app/settings/currency-conversion';
 import { useCurrencyStore } from '@/stores/currency';
+import { handleApiError } from '@/utils/common/handle-api-error';
 
 interface UseCurrencyConversionDialogProps {
   isOpen: boolean;
@@ -86,7 +86,7 @@ export function useCurrencyConversionDialog(
       const batch = await createConversionMutation.mutateAsync({
         targetCurrency: props.targetCurrency,
         rate: trimmedRate,
-        idempotencyKey: crypto.randomUUID(),
+        idempotencyKey: crypto.randomUUID()
       });
       const activeConversion = mapBatchToActiveClinicCurrencyConversion(batch);
 
@@ -119,7 +119,7 @@ export function useCurrencyConversionDialog(
     props,
     queryClient,
     setActiveConversion,
-    trimmedRate,
+    trimmedRate
   ]);
 
   return {
@@ -130,6 +130,6 @@ export function useCurrencyConversionDialog(
     isSubmitting: createConversionMutation.isPending,
     handleRateChange,
     handleOpenChange,
-    handleConfirm,
+    handleConfirm
   };
 }

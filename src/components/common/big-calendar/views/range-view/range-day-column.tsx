@@ -119,7 +119,8 @@ function areRangeDayColumnPropsEqual(
     previous.pixelsPerHour === next.pixelsPerHour &&
     previous.sessionOverlapOrderByEventId ===
       next.sessionOverlapOrderByEventId &&
-    previous.forcedLaneSelection?.eventId === next.forcedLaneSelection?.eventId &&
+    previous.forcedLaneSelection?.eventId ===
+      next.forcedLaneSelection?.eventId &&
     previous.forcedLaneSelection?.laneIndex ===
       next.forcedLaneSelection?.laneIndex &&
     previous.onTimeSlotClick === next.onTimeSlotClick &&

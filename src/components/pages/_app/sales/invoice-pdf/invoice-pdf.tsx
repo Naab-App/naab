@@ -1,5 +1,5 @@
 import type { InvoiceListItem } from '@/api/invoices/types';
-import type { Style } from '@react-pdf/types';
+import { getDirection, resolveLocale } from '@/integrations/i18n/config';
 import {
   Document,
   Font,
@@ -9,13 +9,13 @@ import {
   Text,
   View
 } from '@react-pdf/renderer';
+import type { Style } from '@react-pdf/types';
 import {
   applyOptimisticCurrencyConversion,
   getCurrencyCode,
   getCurrencyLocale
 } from '@/utils/common/currency';
 import { formatDateLong } from '@/utils/common/date-format';
-import { getDirection, resolveLocale } from '@/integrations/i18n/config';
 
 const FALLBACK_VALUE = '-';
 
@@ -54,6 +54,7 @@ function stripLayoutClutterFromTextStyle(
   delete next.minWidth;
   delete next.flexShrink;
   delete next.flexGrow;
+
   return next as Style;
 }
 
@@ -63,6 +64,7 @@ function stripTextAlignOnly(style: Style | undefined): Style | undefined {
   }
   const next = { ...style } as Record<string, unknown>;
   delete next.textAlign;
+
   return next as Style;
 }
 
@@ -95,7 +97,9 @@ export function InvoiceCurrencyText(props: {
     props.style === undefined
       ? props.textDirection
       : [...baseStyle, props.textDirection];
-  const layoutOnlyStyle = mapBaseStyles(baseStyle, (s) => stripTextAlignOnly(s));
+  const layoutOnlyStyle = mapBaseStyles(baseStyle, (s) =>
+    stripTextAlignOnly(s)
+  );
   const textTypography = mapBaseStyles(baseStyle, (s) =>
     stripLayoutClutterFromTextStyle(s)
   );
@@ -110,11 +114,7 @@ export function InvoiceCurrencyText(props: {
   };
 
   if (!props.isRtl) {
-    return (
-      <Text style={rootStyle}>
-        {`${formatted} ${label}`}
-      </Text>
-    );
+    return <Text style={rootStyle}>{`${formatted} ${label}`}</Text>;
   }
 
   const innerRowStyle: Style = {
@@ -137,19 +137,14 @@ export function InvoiceCurrencyText(props: {
   if (props.rtlClusterJustify === 'end') {
     return (
       <View
-        style={[
-          { width: '100%', alignSelf: 'stretch' },
-          ...layoutOnlyStyle
-        ]}
+        style={[{ width: '100%', alignSelf: 'stretch' }, ...layoutOnlyStyle]}
       >
         {inner}
       </View>
     );
   }
 
-  return (
-    <View style={[...layoutOnlyStyle]}>{inner}</View>
-  );
+  return <View style={[...layoutOnlyStyle]}>{inner}</View>;
 }
 
 const MAX_CLINIC_NAME_LENGTH = 25;
@@ -539,7 +534,9 @@ export function InvoicePDF(props: InvoicePDFProps) {
         <View style={styles.divider} />
         <View style={styles.infoSection}>
           <View style={styles.infoColumn}>
-            <Text style={[styles.infoLabel, td]}>{props.data.labels.billTo}</Text>
+            <Text style={[styles.infoLabel, td]}>
+              {props.data.labels.billTo}
+            </Text>
             <Text style={[styles.infoTextBold, td]}>
               {props.data.billToName || FALLBACK_VALUE}
             </Text>
@@ -549,7 +546,9 @@ export function InvoicePDF(props: InvoicePDFProps) {
               </Text>
             ) : null}
             {props.data.billToPhone ? (
-              <Text style={[styles.infoText, td]}>{props.data.billToPhone}</Text>
+              <Text style={[styles.infoText, td]}>
+                {props.data.billToPhone}
+              </Text>
             ) : null}
           </View>
           <View style={[styles.infoColumn, styles.infoColumnBorder]}>
@@ -561,19 +560,33 @@ export function InvoicePDF(props: InvoicePDFProps) {
             </Text>
           </View>
           <View style={[styles.infoColumn, styles.infoColumnBorder]}>
-            <Text style={[styles.infoLabel, td]}>{props.data.labels.status}</Text>
+            <Text style={[styles.infoLabel, td]}>
+              {props.data.labels.status}
+            </Text>
             <Text style={[styles.infoText, td]}>{props.data.statusLabel}</Text>
           </View>
         </View>
         <View style={styles.table}>
           <View style={styles.tableHeader}>
             <View style={styles.tableHeaderCol1}>
-              <Text style={[styles.tableHeaderText, styles.tableHeaderLabelCol1, td]}>
+              <Text
+                style={[
+                  styles.tableHeaderText,
+                  styles.tableHeaderLabelCol1,
+                  td
+                ]}
+              >
                 {props.data.labels.treatment}
               </Text>
             </View>
             <View style={styles.tableHeaderCol2}>
-              <Text style={[styles.tableHeaderText, styles.tableHeaderLabelCol2, td]}>
+              <Text
+                style={[
+                  styles.tableHeaderText,
+                  styles.tableHeaderLabelCol2,
+                  td
+                ]}
+              >
                 {props.data.labels.price}
               </Text>
             </View>
@@ -626,7 +639,9 @@ export function InvoicePDF(props: InvoicePDFProps) {
             </View>
             {props.data.tax > 0 ? (
               <View style={styles.summaryRow}>
-                <Text style={[styles.summaryLabel, td]}>{props.data.labels.tax}</Text>
+                <Text style={[styles.summaryLabel, td]}>
+                  {props.data.labels.tax}
+                </Text>
                 <InvoiceCurrencyText
                   amount={props.data.tax}
                   language={props.data.language}
@@ -638,7 +653,9 @@ export function InvoicePDF(props: InvoicePDFProps) {
               </View>
             ) : null}
             <View style={styles.summaryRow}>
-              <Text style={[styles.summaryLabel, td]}>{props.data.labels.paid}</Text>
+              <Text style={[styles.summaryLabel, td]}>
+                {props.data.labels.paid}
+              </Text>
               <InvoiceCurrencyText
                 amount={paidAmount}
                 language={props.data.language}
@@ -649,7 +666,9 @@ export function InvoicePDF(props: InvoicePDFProps) {
               />
             </View>
             <View style={styles.totalRow}>
-              <Text style={[styles.totalLabel, td]}>{props.data.labels.total}</Text>
+              <Text style={[styles.totalLabel, td]}>
+                {props.data.labels.total}
+              </Text>
               <InvoiceCurrencyText
                 amount={props.data.total}
                 language={props.data.language}

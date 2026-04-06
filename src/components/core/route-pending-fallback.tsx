@@ -1,12 +1,12 @@
 import { useEffect, useRef } from 'react';
 import '@/styles/nprogress.css';
 import { useRouterState } from '@tanstack/react-router';
-import { cn } from '@/utils/common/cn';
 import NProgress from 'nprogress';
 import { AppHeader } from '@/components/core/app-header';
 import { Layout } from '@/components/core/layout';
 import { Sidebar } from '@/components/pages/_app/side-bar/sidebar';
 import { getRouteType } from '@/constants/core/route-config';
+import { cn } from '@/utils/common/cn';
 
 const PROGRESS_DELAY_MS = 300;
 
@@ -32,12 +32,12 @@ function useNProgress() {
 
 export function DefaultPendingContent() {
   useNProgress();
-  const shellScrollClass = useAppShellScrollClass();
+  const appShellScrollClass = useAppShellScrollClass();
 
   return (
     <div
       className={cn(
-        shellScrollClass,
+        appShellScrollClass,
         'flex min-h-0 flex-1 items-center justify-center'
       )}
     >
@@ -50,7 +50,7 @@ export function RoutePendingFallback() {
   const pathname = useRouterState({
     select: (state) => state.location.pathname
   });
-  const shellScrollClass = useAppShellScrollClass();
+  const appShellScrollClass = useAppShellScrollClass();
   const contentRef = useRef<HTMLDivElement>(null);
 
   useNProgress();
@@ -68,7 +68,7 @@ export function RoutePendingFallback() {
             <div
               ref={contentRef}
               className={cn(
-                shellScrollClass,
+                appShellScrollClass,
                 'flex min-h-0 min-w-0 flex-1 items-center justify-center'
               )}
             >

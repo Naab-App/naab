@@ -6,9 +6,9 @@ import type { TFunction } from 'i18next';
 import { motion } from 'motion/react';
 import {
   FloatingListSlabLayer,
+  type FloatingSlabState,
   getFloatingSlabLayout,
-  isSlabOverItem,
-  type FloatingSlabState
+  isSlabOverItem
 } from '@/components/ui/floating-list-slab';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { cn } from '@/utils/common/cn';
@@ -36,7 +36,10 @@ function VisitTreatmentRow(props: VisitTreatmentRowProps) {
     }
 
     props.onHighlight({
-      layout: getFloatingSlabLayout(itemRef.current, props.containerRef.current),
+      layout: getFloatingSlabLayout(
+        itemRef.current,
+        props.containerRef.current
+      ),
       itemKey: props.treatment.id,
       variant: 'error'
     });

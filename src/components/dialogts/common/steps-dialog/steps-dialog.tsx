@@ -5,8 +5,8 @@ import { Dialog as DialogPrimitive } from 'radix-ui';
 import {
   CONTENT_ANIMATION,
   type StepConfig,
-  type StepsDialogPresentation,
-  StepsDialogContext
+  StepsDialogContext,
+  type StepsDialogPresentation
 } from '@/components/dialogts/common/steps-dialog/context';
 import { Drawer } from '@/components/ui/drawer';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
@@ -127,9 +127,7 @@ export function StepsDialog(props: StepsDialogProps) {
       return;
     }
 
-    setActiveStep((prev) =>
-      Math.min(Math.max(prev, 0), totalSteps - 1)
-    );
+    setActiveStep((prev) => Math.min(Math.max(prev, 0), totalSteps - 1));
   }, [totalSteps]);
 
   const registerStepConfig = React.useCallback(

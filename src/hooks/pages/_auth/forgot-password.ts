@@ -18,6 +18,10 @@ import { useTranslation } from 'react-i18next';
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/forgot-password';
 import { handleFormApiError } from '@/utils/common/handle-api-error';
 
+function nextOtpResendNotBefore(): number {
+  return Date.now() + OTP_RESEND_COOLDOWN_MS;
+}
+
 export type ForgotPasswordHook = ReturnType<typeof useForgotPassword>;
 
 export function useForgotPassword() {
@@ -50,7 +54,7 @@ export function useForgotPassword() {
       persistOtpResendNotBefore(
         'reset-password',
         values.email,
-        Date.now() + OTP_RESEND_COOLDOWN_MS
+        nextOtpResendNotBefore()
       );
       queryClient.removeQueries({ queryKey: api.auth.keys.getSession });
       router.navigate({

@@ -11,8 +11,8 @@ import { useInDrawer } from '@/components/ui/drawer';
 import { useDynamicPopover } from '@/components/ui/dynamic-popover';
 import {
   FloatingListSlabLayer,
-  getFloatingSlabLayout,
-  type FloatingSlabState
+  type FloatingSlabState,
+  getFloatingSlabLayout
 } from '@/components/ui/floating-list-slab';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { cn } from '@/utils/common/cn';
@@ -124,7 +124,9 @@ export function AppHeaderProfileMenuContent(
           type="button"
           className={cn(
             'relative z-10 flex w-full items-center rounded-lg text-text-primary cursor-pointer transition-colors duration-200',
-            slab?.itemKey === 'settings' && !inDrawer && 'text-secondary-foreground',
+            slab?.itemKey === 'settings' &&
+              !inDrawer &&
+              'text-secondary-foreground',
             inDrawer
               ? 'gap-3 px-4 py-2.5 text-sm hover:bg-secondary hover:text-secondary-foreground'
               : 'gap-2.5 px-3 py-2 text-sm'

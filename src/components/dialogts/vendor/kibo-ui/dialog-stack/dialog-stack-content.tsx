@@ -6,8 +6,8 @@ import { DialogStackContext } from '@/components/dialogts/vendor/kibo-ui/dialog-
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useDirection } from '@/hooks/common/use-direction';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
-import { scheduleSelectEndAfterControlledUpdate } from '@/utils/common/select-end-of-input-value';
 import { cn } from '@/utils/common/cn';
+import { scheduleSelectEndAfterControlledUpdate } from '@/utils/common/select-end-of-input-value';
 
 export type DialogStackContentProps = HTMLAttributes<HTMLDivElement> & {
   index?: number;

@@ -167,12 +167,7 @@ export function DataTableActionBar<TData>(
     return () => {
       window.cancelAnimationFrame(animationFrameId);
     };
-  }, [
-    isMobile,
-    isMobileDrawerSearch,
-    isSearchDrawerOpen,
-    isSearchOpen,
-  ]);
+  }, [isMobile, isMobileDrawerSearch, isSearchDrawerOpen, isSearchOpen]);
 
   const shouldShowInlineSearchInput =
     props.alwaysVisibleSearch ||

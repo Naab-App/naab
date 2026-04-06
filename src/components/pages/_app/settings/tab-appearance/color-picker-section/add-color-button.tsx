@@ -1,10 +1,10 @@
 import { PlusIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
 import {
   swatchButtonMotionClassName,
   swatchSelectionRingTransitionClassName
 } from '@/components/pages/_app/settings/tab-appearance/color-picker-section/swatch-frame';
+import { Button } from '@/components/ui/button';
 import {
   Tooltip,
   TooltipContent,

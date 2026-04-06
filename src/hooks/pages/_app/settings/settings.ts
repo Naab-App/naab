@@ -113,7 +113,7 @@ function isTextLikeElement(element: HTMLElement | null) {
 
   return Boolean(
     element.isContentEditable ||
-      element.closest?.('[contenteditable="true"], [role="textbox"]')
+    element.closest?.('[contenteditable="true"], [role="textbox"]')
   );
 }
 
@@ -401,49 +401,52 @@ export function useSettings() {
     [form, store]
   );
 
-  const saveAppearance = useCallback(async (values: AppearanceFormSchema) => {
-    setIsSaving(true);
+  const saveAppearance = useCallback(
+    async (values: AppearanceFormSchema) => {
+      setIsSaving(true);
 
-    try {
-      const nextAppearance: Parameters<typeof store.setAppearance>[0] = {
-        ...values
-      };
-      if (values.sidebar === 'open') {
-        nextAppearance.sidebarLastOpen = true;
-      } else if (values.sidebar === 'closed') {
-        nextAppearance.sidebarLastOpen = false;
+      try {
+        const nextAppearance: Parameters<typeof store.setAppearance>[0] = {
+          ...values
+        };
+        if (values.sidebar === 'open') {
+          nextAppearance.sidebarLastOpen = true;
+        } else if (values.sidebar === 'closed') {
+          nextAppearance.sidebarLastOpen = false;
+        }
+
+        store.setAppearance(nextAppearance);
+
+        const resolvedLanguage = resolveLanguagePreference(values.language);
+        if (resolvedLanguage !== i18n.language) {
+          await ensureLocaleLoaded(resolvedLanguage);
+          await i18n.changeLanguage(resolvedLanguage);
+          document.documentElement.dir = getDirection(resolvedLanguage);
+          document.documentElement.lang = resolvedLanguage;
+        }
+
+        applyThemeMode(values.theme);
+        applyPrimaryColor(values.primaryColor, values.foregroundOverride);
+        applyFontSize(values.fontSize);
+        applyReduceMotion(values.reduceMotion);
+
+        const currentSidebarLastOpen =
+          useUserPreferencesStore.getState().appearance.sidebarLastOpen;
+        savedSidebarLastOpenRef.current = currentSidebarLastOpen;
+        appearanceEntrySidebarOpenRef.current = resolveSidebarOpenState(
+          values.sidebar,
+          currentSidebarLastOpen
+        );
+        form.reset(values);
+        toast.success(t('settings.saveSuccess'));
+      } catch {
+        toast.error(t('toast.error.saveFailed'));
+      } finally {
+        setIsSaving(false);
       }
-
-      store.setAppearance(nextAppearance);
-
-      const resolvedLanguage = resolveLanguagePreference(values.language);
-      if (resolvedLanguage !== i18n.language) {
-        await ensureLocaleLoaded(resolvedLanguage);
-        await i18n.changeLanguage(resolvedLanguage);
-        document.documentElement.dir = getDirection(resolvedLanguage);
-        document.documentElement.lang = resolvedLanguage;
-      }
-
-      applyThemeMode(values.theme);
-      applyPrimaryColor(values.primaryColor, values.foregroundOverride);
-      applyFontSize(values.fontSize);
-      applyReduceMotion(values.reduceMotion);
-
-      const currentSidebarLastOpen =
-        useUserPreferencesStore.getState().appearance.sidebarLastOpen;
-      savedSidebarLastOpenRef.current = currentSidebarLastOpen;
-      appearanceEntrySidebarOpenRef.current = resolveSidebarOpenState(
-        values.sidebar,
-        currentSidebarLastOpen
-      );
-      form.reset(values);
-      toast.success(t('settings.saveSuccess'));
-    } catch {
-      toast.error(t('toast.error.saveFailed'));
-    } finally {
-      setIsSaving(false);
-    }
-  }, [form, store, i18n, t]);
+    },
+    [form, store, i18n, t]
+  );
 
   const submitAppearanceForm = useMemo(
     () =>

@@ -13,6 +13,7 @@
 ## File Structure
 
 **Modify:**
+
 - `src/components/pages/_auth/auth-layout.tsx` — wrap auth routes with `GoogleOAuthProvider` using the existing env key while preserving the current auth page visuals.
 - `src/components/pages/_auth/sign-in/form-content.tsx` — restore the Google FedCM overlay bridge for the visible sign-in Google button.
 - `src/components/pages/_auth/sign-up/form-content.tsx` — restore the Google FedCM overlay bridge for the visible sign-up Google button.
@@ -20,10 +21,12 @@
 - `src/hooks/pages/_auth/sign-up.ts` — change Google login from redirect-based OAuth to credential-based `idToken` submission while keeping current invitation and session cache cleanup behavior.
 
 **Reuse as-is:**
+
 - `src/lib/auth-client.ts` — keep `oneTapClient({ clientId: appEnv.VITE_GOOGLE_OAUTH_CLIENT_ID })`.
 - `src/utils/common/google-locale.ts` — keep locale mapping for Google button rendering.
 
 **Verification commands:**
+
 - `bun run tsc`
 - `bun run lint`
 - `bun run build`
@@ -33,6 +36,7 @@
 ### Task 1: Restore Google Client Context In Auth Layout
 
 **Files:**
+
 - Modify: `src/components/pages/_auth/auth-layout.tsx`
 - Verify: `bun run tsc`
 
@@ -42,9 +46,9 @@ Replace the top of the file so the auth layout can provide Google client context
 
 ```tsx
 import { useRef } from 'react';
+import { appEnv } from '@/config/env';
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import { Outlet } from '@tanstack/react-router';
-import { appEnv } from '@/config/env';
 import { QuickActions } from '@/components/common/quick-actions/quick-actions';
 import { useAuthLayout } from '@/hooks/pages/_auth/auth-layout';
 ```
@@ -88,6 +92,7 @@ git commit -m "feat: restore google provider on auth layout"
 ### Task 2: Restore FedCM Google Button Bridge On Sign-In
 
 **Files:**
+
 - Modify: `src/components/pages/_auth/sign-in/form-content.tsx`
 - Verify: `bun run tsc`
 
@@ -188,6 +193,7 @@ git commit -m "feat: restore fedcm google button on sign-in"
 ### Task 3: Restore FedCM Google Button Bridge On Sign-Up
 
 **Files:**
+
 - Modify: `src/components/pages/_auth/sign-up/form-content.tsx`
 - Verify: `bun run tsc`
 
@@ -287,6 +293,7 @@ git commit -m "feat: restore fedcm google button on sign-up"
 ### Task 4: Change Sign-In Google Auth Back To Credential Submission
 
 **Files:**
+
 - Modify: `src/hooks/pages/_auth/sign-in.ts`
 - Verify: `bun run tsc`
 
@@ -367,6 +374,7 @@ git commit -m "feat: restore fedcm google sign-in handler"
 ### Task 5: Change Sign-Up Google Auth Back To Credential Submission
 
 **Files:**
+
 - Modify: `src/hooks/pages/_auth/sign-up.ts`
 - Verify: `bun run tsc`
 
@@ -447,6 +455,7 @@ git commit -m "feat: restore fedcm google sign-up handler"
 ### Task 6: Full Verification And Manual Auth Checks
 
 **Files:**
+
 - Verify: `src/components/pages/_auth/auth-layout.tsx`
 - Verify: `src/components/pages/_auth/sign-in/form-content.tsx`
 - Verify: `src/components/pages/_auth/sign-up/form-content.tsx`

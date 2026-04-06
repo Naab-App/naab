@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { memo, useCallback, useMemo, useRef, useState } from 'react';
-import { BriefcaseIcon, CalendarIcon, TrashIcon } from '@phosphor-icons/react';
 import type { StockItemListItem } from '@/api/stock/types';
 import type { VisitResponse } from '@/api/visits/types';
+import { BriefcaseIcon, CalendarIcon, TrashIcon } from '@phosphor-icons/react';
 import { DateTimePicker } from '@/components/common/date-time-picker/date-time-picker';
 import { StockItemsDialog } from '@/components/dialogts/pages/_app/patient-detail/tab-teeth-diagram/stock-items-dialog';
 import {
@@ -15,14 +15,14 @@ import {
   useSidebarVisitCard
 } from '@/hooks/pages/_app/patient-detail/sidebar-visit-card';
 import type { SidebarVisitsHook } from '@/hooks/pages/_app/patient-detail/sidebar-visits';
-import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 import type { VisitStockItem } from '@/hooks/pages/_app/patient-detail/tab-teeth-diagram';
+import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
+import { cn } from '@/utils/common/cn';
 import {
   formatDayMonth,
   formatDurationHumanReadable,
   formatTime
 } from '@/utils/common/date-format';
-import { cn } from '@/utils/common/cn';
 
 const WORKSPACE_VISIT_ACTION_LABEL_ROW = cn(
   'justify-start pe-3 ps-[10px] text-[13px] font-medium',
@@ -40,11 +40,7 @@ interface TeethDiagramWorkspaceProps {
   diagram: TeethDiagramHook;
   sidebarVisits: Pick<
     SidebarVisitsHook,
-    | 't'
-    | 'locale'
-    | 'handleRequestDelete'
-    | 'canDeleteVisit'
-    | 'useVisits'
+    't' | 'locale' | 'handleRequestDelete' | 'canDeleteVisit' | 'useVisits'
   >;
   stockItemsMap: Record<string, VisitStockItem[]>;
   onSelectStockItem: (
@@ -341,7 +337,9 @@ export function TeethDiagramWorkspace(props: TeethDiagramWorkspaceProps) {
   }, [props.stockItemsMap, selectedVisit]);
   const selectedVisitRef = useRef(selectedVisit);
   const priceOverridesRef = useRef(props.diagram.priceOverrides);
-  const openPriceOverrideDialogRef = useRef(props.diagram.openPriceOverrideDialog);
+  const openPriceOverrideDialogRef = useRef(
+    props.diagram.openPriceOverrideDialog
+  );
 
   selectedVisitRef.current = selectedVisit;
   priceOverridesRef.current = props.diagram.priceOverrides;

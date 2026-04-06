@@ -69,13 +69,7 @@ export function useNotificationItem(notification: NotificationResponse) {
     } finally {
       setIsDownloading(false);
     }
-  }, [
-    exportId,
-    markAsReadMutation,
-    notification.id,
-    notification.isRead,
-    t
-  ]);
+  }, [exportId, markAsReadMutation, notification.id, notification.isRead, t]);
 
   return {
     showContextMenu,

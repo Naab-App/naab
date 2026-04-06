@@ -287,15 +287,7 @@ export function usePasswordDialog(options: UsePasswordDialogOptions) {
         setIsSubmittingPassword(false);
       }
     },
-    [
-      email,
-      hasPassword,
-      closeDialog,
-      otpForm,
-      passwordForm,
-      queryClient,
-      t
-    ]
+    [email, hasPassword, closeDialog, otpForm, passwordForm, queryClient, t]
   );
 
   const onOtpSubmit = otpForm.handleSubmit(async (values) => {

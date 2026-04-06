@@ -1,10 +1,10 @@
 import { api } from '@/api';
 import type {
   CurrencyConversionBatchResponse,
-  GetActiveCurrencyConversionResponse,
+  GetActiveCurrencyConversionResponse
 } from '@/api/clinics/types';
-import { mapBatchToActiveClinicCurrencyConversion } from '@/constants/pages/_app/settings/currency-conversion';
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
+import { mapBatchToActiveClinicCurrencyConversion } from '@/constants/pages/_app/settings/currency-conversion';
 import type { ClinicCurrency } from '@/stores/currency';
 import { useCurrencyStore } from '@/stores/currency';
 
@@ -25,7 +25,7 @@ const CLINIC_QUERY_KEYS_TO_REFRESH: QueryKey[] = [
   api.treatments.keys.all,
   api.treatmentPlans.keys.all,
   api.treasury.keys.all,
-  api.visits.keys.all,
+  api.visits.keys.all
 ];
 
 export function applyCurrencyServerState(params: {
@@ -55,7 +55,7 @@ export async function fetchActiveCurrencyConversion(
 ): Promise<GetActiveCurrencyConversionResponse> {
   return queryClient.fetchQuery({
     ...api.clinics.queryOptions.activeCurrencyConversion(),
-    staleTime: 0,
+    staleTime: 0
   });
 }
 
@@ -67,7 +67,7 @@ export async function recoverActiveCurrencyConversion(
 
   applyCurrencyServerState({
     clinicCurrency,
-    activeConversion,
+    activeConversion
   });
 
   return mapBatchToActiveClinicCurrencyConversion(activeConversion);
@@ -86,7 +86,7 @@ export async function refreshClinicCurrencyQueries(
     CLINIC_QUERY_KEYS_TO_REFRESH.map((queryKey) =>
       queryClient.refetchQueries({
         queryKey,
-        type: 'active',
+        type: 'active'
       })
     )
   );

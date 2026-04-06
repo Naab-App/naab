@@ -1,5 +1,9 @@
 import type { FileRouteTypes } from '@/routeTree.gen';
-import { Outlet, createRootRoute, useRouterState } from '@tanstack/react-router';
+import {
+  Outlet,
+  createRootRoute,
+  useRouterState
+} from '@tanstack/react-router';
 import { Layout } from '@/components/core/layout';
 import { NotFound } from '@/components/core/not-found';
 import { SubscriptionGateOverlay } from '@/components/core/subscription-access-overlay';

@@ -264,12 +264,8 @@ function ToothNumberLabel(props: ToothNumberLabelProps) {
       data-tooth-number-label
       className={cn(
         'pointer-events-none absolute whitespace-nowrap text-xs font-medium leading-none transition-colors duration-200',
-        props.isSelected
-          ? 'text-primary'
-          : 'text-text-tooth',
-        props.hasHoverEffect &&
-          !props.isSelected &&
-          'group-hover:text-primary'
+        props.isSelected ? 'text-primary' : 'text-text-tooth',
+        props.hasHoverEffect && !props.isSelected && 'group-hover:text-primary'
       )}
       style={getLabelStyle(props.offset, props.size)}
     >
@@ -344,9 +340,7 @@ function TeethSchemaComponent(props: TeethSchemaProps) {
           if (renderToothWrapper) {
             return renderToothWrapper(
               toothNumber,
-              <div
-                className={cn('relative', hasHoverEffect && 'group')}
-              >
+              <div className={cn('relative', hasHoverEffect && 'group')}>
                 <ToothSchema
                   key={toothNumber}
                   config={{ tooth: config.tooth, size: config.size }}

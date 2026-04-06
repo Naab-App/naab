@@ -91,9 +91,9 @@ export function useReportsTable(options: UseReportsTableOptions) {
   const [downloadSuccessExportId, setDownloadSuccessExportId] = useState<
     string | null
   >(null);
-  const downloadSuccessTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
-    null
-  );
+  const downloadSuccessTimeoutRef = useRef<ReturnType<
+    typeof setTimeout
+  > | null>(null);
   const [search, setSearch] = useState('');
   const { hasAnyPermission, hasPermission } = usePermissions();
   const reportFilterFields = useReportFilterFields();
@@ -367,9 +367,10 @@ export function useReportsTable(options: UseReportsTableOptions) {
                 const isDownloading = downloadingExportId === exportJob.id;
                 const downloadInlineVariant:
                   | DataTableInlineButtonVariant
-                  | undefined = downloadSuccessExportId === exportJob.id
-                  ? 'success'
-                  : undefined;
+                  | undefined =
+                  downloadSuccessExportId === exportJob.id
+                    ? 'success'
+                    : undefined;
 
                 return [
                   ...(canDownload

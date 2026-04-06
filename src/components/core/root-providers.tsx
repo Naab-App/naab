@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { lazy, Suspense } from 'react';
+import { Suspense, lazy } from 'react';
 import { Provider as I18nProvider } from '@/integrations/i18n/root-provider';
 import { Provider as TanstackQueryProvider } from '@/integrations/tanstack-query/root-provider';
 import { HotkeysProvider } from '@tanstack/react-hotkeys';

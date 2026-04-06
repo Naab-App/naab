@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '@/api';
-import { COPY_FEEDBACK_MS } from '@/constants/common/copy-control';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { COPY_FEEDBACK_MS } from '@/constants/common/copy-control';
 import { useUserAvatarUpload } from '@/hooks/pages/_app/settings/avatar-upload';
 import { useDeleteAccountDialog } from '@/hooks/pages/_app/settings/delete-account-dialog';
 import { useEditNameDialog } from '@/hooks/pages/_app/settings/edit-name-dialog';

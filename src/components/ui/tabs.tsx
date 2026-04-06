@@ -310,7 +310,9 @@ function TabsList(
         !listElement ||
         !pressedTab ||
         !listElement.contains(pressedTab) ||
-        pressedTab.matches('[data-active], [data-disabled], [aria-disabled="true"]')
+        pressedTab.matches(
+          '[data-active], [data-disabled], [aria-disabled="true"]'
+        )
       ) {
         return;
       }
@@ -348,9 +350,14 @@ function TabsList(
         width: previewPosition.width
       });
     },
-    [clearScheduledPreviewCleanup, measureIndicatorPosition, pressPreviewEnabled]
+    [
+      clearScheduledPreviewCleanup,
+      measureIndicatorPosition,
+      pressPreviewEnabled
+    ]
   );
-  const displayIndicatorPosition = previewIndicatorPosition ?? indicatorPosition;
+  const displayIndicatorPosition =
+    previewIndicatorPosition ?? indicatorPosition;
 
   return (
     <TabsPrimitive.List

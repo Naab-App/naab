@@ -1,6 +1,9 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import type { BigCalendarProps, CalendarEvent } from '@/@types/common/big-calendar';
+import type {
+  BigCalendarProps,
+  CalendarEvent
+} from '@/@types/common/big-calendar';
 import {
   DndContext,
   DragOverlay,
@@ -14,12 +17,12 @@ import { useNavigate } from '@tanstack/react-router';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { CalendarContext } from '@/components/common/big-calendar/calendar-context';
+import { MIN_BADGE_HEIGHT_PX } from '@/components/common/big-calendar/dnd/draggable-event-badge';
 import { DragMoveMonitor } from '@/components/common/big-calendar/drag-move-monitor';
 import {
   CalendarHeader,
   type CalendarHeaderProps
 } from '@/components/common/big-calendar/header/calendar-header';
-import { MIN_BADGE_HEIGHT_PX } from '@/components/common/big-calendar/dnd/draggable-event-badge';
 import { MonthEventBadge } from '@/components/common/big-calendar/shared/month-event-badge';
 import { CalendarDoctorView } from '@/components/common/big-calendar/views/doctor-view/calendar-doctor-view';
 import { CalendarMonthView } from '@/components/common/big-calendar/views/month-view/calendar-month-view';
@@ -347,14 +350,17 @@ function BigCalendarComponent(props: BigCalendarProps) {
     [eventSelection.clearSelectedEvents]
   );
 
-  const [optimisticPatientArrivalByEventId, setOptimisticPatientArrivalByEventId] =
-    useState<Map<string, string | null>>(() => new Map());
+  const [
+    optimisticPatientArrivalByEventId,
+    setOptimisticPatientArrivalByEventId
+  ] = useState<Map<string, string | null>>(() => new Map());
 
   const setOptimisticPatientArrival = useCallback(
     (eventId: CalendarEvent['id'], arrivedAtIso: string | null) => {
       setOptimisticPatientArrivalByEventId((prev) => {
         const next = new Map(prev);
         next.set(String(eventId), arrivedAtIso);
+
         return next;
       });
     },
@@ -378,6 +384,7 @@ function BigCalendarComponent(props: BigCalendarProps) {
       if (optimisticIso !== null && serverIso === null) {
         return optimisticIso;
       }
+
       return null;
     },
     [optimisticPatientArrivalByEventId]
@@ -395,6 +402,7 @@ function BigCalendarComponent(props: BigCalendarProps) {
           changed = true;
         }
       }
+
       return changed ? next : prev;
     });
   }, [eventsWithOverrides]);
@@ -634,9 +642,7 @@ function BigCalendarComponent(props: BigCalendarProps) {
                   filter: 'drop-shadow(0 8px 16px rgba(0, 0, 0, 0.12))'
                 }}
               >
-                <MonthEventBadge
-                  event={dragHandlers.activeEvent}
-                />
+                <MonthEventBadge event={dragHandlers.activeEvent} />
               </div>
             ) : null}
           </DragOverlay>
