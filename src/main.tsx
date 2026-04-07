@@ -100,13 +100,41 @@ function cleanupAssetReloadSearchParam() {
   }
 
   const nextUrl = new URL(window.location.href);
-  if (!nextUrl.searchParams.has(assetReloadParamKey)) {
+  let changed = false;
+
+  if (nextUrl.searchParams.has(assetReloadParamKey)) {
+    nextUrl.searchParams.delete(assetReloadParamKey);
+    changed = true;
+  }
+
+  const legacyV = nextUrl.searchParams.get('v');
+  if (legacyV && /^\d{10,}$/.test(legacyV)) {
+    nextUrl.searchParams.delete('v');
+    changed = true;
+  }
+
+  if (!changed) {
     return;
   }
 
-  nextUrl.searchParams.delete(assetReloadParamKey);
   const cleanedUrl = `${nextUrl.pathname}${nextUrl.search}${nextUrl.hash}`;
   window.history.replaceState(window.history.state, '', cleanedUrl);
+}
+
+function clearInlineAssetReloadSessionFlags() {
+  if (typeof window === 'undefined') {
+    return;
+  }
+
+  try {
+    const base = `${assetReloadStorageKeyPrefix}${normalizePathname(
+      window.location.pathname
+    )}`;
+    sessionStorage.removeItem(base);
+    sessionStorage.removeItem(`${base}:hard`);
+  } catch {
+    void 0;
+  }
 }
 
 function registerAssetPreloadRecovery() {
@@ -317,6 +345,7 @@ async function initApp() {
   mountApp();
   scheduleSentryInit();
   startStartupHealthProbe();
+  clearInlineAssetReloadSessionFlags();
   cleanupAssetReloadSearchParam();
   scheduleNonCriticalStartupTasks();
 }

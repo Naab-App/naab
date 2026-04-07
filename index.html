@@ -329,9 +329,22 @@
         };
 
         const reloadOnce = async () => {
-          const attemptKey = `${assetReloadKeyPrefix}${getRecoveryPathname(window.location.pathname)}`;
+          const pathname = getRecoveryPathname(window.location.pathname);
+          const attemptKey = `${assetReloadKeyPrefix}${pathname}`;
+          const hardAttemptKey = `${attemptKey}:hard`;
 
           if (sessionStorage.getItem(attemptKey) === '1') {
+            if (sessionStorage.getItem(hardAttemptKey) === '1') {
+              return;
+            }
+
+            sessionStorage.setItem(hardAttemptKey, '1');
+            await Promise.allSettled([
+              unregisterServiceWorkers(),
+              clearServiceWorkerCaches()
+            ]);
+            window.location.reload();
+
             return;
           }
 

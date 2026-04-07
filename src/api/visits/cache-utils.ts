@@ -1100,6 +1100,9 @@ export async function onMutateBatchSyncVisitsWithKpi(
       variables,
       previousVisitLists
     );
+    const preAppliedPatientPriceDelta =
+      variables.preAppliedPatientPriceDelta ?? 0;
+    const patientInvoicePriceDelta = priceDelta - preAppliedPatientPriceDelta;
     const deletedVisitRevenueImpact = calculateDeletedVisitRevenueImpact(
       queryClient,
       previousVisitLists,
@@ -1123,11 +1126,13 @@ export async function onMutateBatchSyncVisitsWithKpi(
           commissionedDelta
         );
       }
+    }
 
+    if (patientInvoicePriceDelta !== 0) {
       const patientListsResult = await optimisticallyAdjustPatientTotalUnpaid(
         queryClient,
         variables.patientId,
-        priceDelta
+        patientInvoicePriceDelta
       );
       previousPatientLists = patientListsResult.previousPatientLists;
       previousBatchSyncPatientDetail = patientListsResult.previousPatientDetail;
@@ -1336,7 +1341,7 @@ function adjustPatientFinancials(
   };
 }
 
-async function optimisticallyAdjustPatientTotalUnpaid(
+export async function optimisticallyAdjustPatientTotalUnpaid(
   queryClient: QueryClient,
   patientId: string,
   delta: number
@@ -1615,6 +1620,7 @@ export function onSettledVisit(
     queryKey: dashboardKeys.stats(),
     refetchType: broadSideRefetchType
   });
+  queryClient.invalidateQueries({ queryKey: invoicesKeys.all });
   queryClient.invalidateQueries({
     queryKey: dashboardKeys.popularTreatments(),
     refetchType: broadSideRefetchType
@@ -1762,6 +1768,7 @@ export function invalidateVisitDomain(
   visitId?: string
 ): void {
   queryClient.invalidateQueries({ queryKey: keys.lists() });
+  queryClient.invalidateQueries({ queryKey: invoicesKeys.all });
   if (visitId) {
     invalidateVisitDetail(queryClient, visitId);
   }

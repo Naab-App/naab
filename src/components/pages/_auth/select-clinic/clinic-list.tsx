@@ -19,10 +19,6 @@ export function ClinicList(props: ClinicListProps) {
   const { t } = useTranslation();
   const { selectClinic } = props;
 
-  if (selectClinic.isLoadingInvitations) {
-    return null;
-  }
-
   const isEmpty = selectClinic.unifiedList.length === 0;
 
   if (isEmpty) {

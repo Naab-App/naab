@@ -117,12 +117,14 @@ const HEADER_BASE_CLASSES =
 const CELL_BASE_CLASSES =
   'text-[15px] py-3 max-w-none min-w-0 overflow-hidden text-ellipsis *:min-w-0 *:max-w-full **:min-w-0 **:max-w-full [&_span]:truncate [&_p]:truncate [&_a]:truncate [&_button]:truncate';
 
+const OPEN_ROW_MENU_POPUP_SELECTOR = '[data-slot="menu-popup"][data-open]';
+
 function hasOpenRowActionsMenuPopup(): boolean {
   if (typeof document === 'undefined') {
     return false;
   }
 
-  return document.querySelector('[data-slot="menu-popup"][data-open]') !== null;
+  return document.querySelector(OPEN_ROW_MENU_POPUP_SELECTOR) !== null;
 }
 
 const INTERACTIVE_SELECTOR =
@@ -213,6 +215,8 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
   const mouseImmediatePress = useMouseImmediatePress();
   const table = props.dataTable.table;
   const tableContainerRef = useRef<HTMLDivElement | null>(null);
+  const suppressRowActivationAfterMenuDismissRef = useRef(false);
+  const suppressClearRafRef = useRef<number | null>(null);
   const labels = useMemo(
     () =>
       resolveEmptyState({
@@ -283,6 +287,9 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
     if (event.button !== 0) {
       return;
     }
+    if (suppressRowActivationAfterMenuDismissRef.current) {
+      return;
+    }
     if (hasOpenRowActionsMenuPopup()) {
       return;
     }
@@ -305,12 +312,114 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
         return;
       }
       event.preventDefault();
+      if (suppressRowActivationAfterMenuDismissRef.current) {
+        return;
+      }
       if (hasOpenRowActionsMenuPopup()) {
         return;
       }
       props.onRowClick?.(rowModel.original);
     };
   };
+
+  useEffect(() => {
+    const scheduleClearSuppress = () => {
+      if (suppressClearRafRef.current !== null) {
+        cancelAnimationFrame(suppressClearRafRef.current);
+      }
+      suppressClearRafRef.current = requestAnimationFrame(() => {
+        suppressClearRafRef.current = null;
+        suppressRowActivationAfterMenuDismissRef.current = false;
+      });
+    };
+
+    const shouldSuppressForOpenMenuOutsideTarget = (target: EventTarget | null) => {
+      const popup = document.querySelector(OPEN_ROW_MENU_POPUP_SELECTOR);
+      if (!popup || !(popup instanceof Element)) {
+        return false;
+      }
+      if (!(target instanceof Node)) {
+        return false;
+      }
+
+      return !popup.contains(target);
+    };
+
+    const onPointerDownCapture = (event: Event) => {
+      if (!(event instanceof PointerEvent)) {
+        return;
+      }
+      if (event.button !== 0) {
+        return;
+      }
+      if (!shouldSuppressForOpenMenuOutsideTarget(event.target)) {
+        return;
+      }
+      suppressRowActivationAfterMenuDismissRef.current = true;
+    };
+
+    const onPointerEndCapture = (event: Event) => {
+      if (!(event instanceof PointerEvent)) {
+        return;
+      }
+      if (!suppressRowActivationAfterMenuDismissRef.current) {
+        return;
+      }
+      if (event.button !== 0) {
+        return;
+      }
+      scheduleClearSuppress();
+    };
+
+    const onPointerCancelCapture = () => {
+      if (!suppressRowActivationAfterMenuDismissRef.current) {
+        return;
+      }
+      scheduleClearSuppress();
+    };
+
+    const onTouchStartCapture = (event: Event) => {
+      if (!(event instanceof TouchEvent)) {
+        return;
+      }
+      if (!shouldSuppressForOpenMenuOutsideTarget(event.target)) {
+        return;
+      }
+      suppressRowActivationAfterMenuDismissRef.current = true;
+    };
+
+    const onTouchEndCapture = () => {
+      if (!suppressRowActivationAfterMenuDismissRef.current) {
+        return;
+      }
+      scheduleClearSuppress();
+    };
+
+    window.addEventListener('pointerdown', onPointerDownCapture, true);
+    window.addEventListener('pointerup', onPointerEndCapture, true);
+    window.addEventListener('pointercancel', onPointerCancelCapture, true);
+    window.addEventListener(
+      'touchstart',
+      onTouchStartCapture,
+      { capture: true, passive: true }
+    );
+    window.addEventListener('touchend', onTouchEndCapture, {
+      capture: true,
+      passive: true
+    });
+
+    return () => {
+      window.removeEventListener('pointerdown', onPointerDownCapture, true);
+      window.removeEventListener('pointerup', onPointerEndCapture, true);
+      window.removeEventListener('pointercancel', onPointerCancelCapture, true);
+      window.removeEventListener('touchstart', onTouchStartCapture, true);
+      window.removeEventListener('touchend', onTouchEndCapture, true);
+      if (suppressClearRafRef.current !== null) {
+        cancelAnimationFrame(suppressClearRafRef.current);
+        suppressClearRafRef.current = null;
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!props.highlightedRowId) {
@@ -454,6 +563,7 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
                         | PointerEvent<HTMLTableRowElement>
                     ),
                   (event) =>
+                    !suppressRowActivationAfterMenuDismissRef.current &&
                     !hasOpenRowActionsMenuPopup() &&
                     !isInteractiveTarget({
                       target: event.target,

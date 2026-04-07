@@ -1,8 +1,11 @@
 import { api } from '@/api';
+import { queryClient } from '@/integrations/tanstack-query/root-provider';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { handleResourceNotFound } from '@/utils/common/handle-resource-not-found';
+import { hasPermission } from '@/utils/core/permission-evaluator';
 import {
   ensureQueryDataWithRevalidation,
+  getCachedAppData,
   prefetchCachedAppQueries
 } from '@/utils/core/route-guards';
 
@@ -27,6 +30,29 @@ async function ensurePatientDentists(patientId: string) {
   await prefetchPatientDetailQueries([
     [null, api.patients.queryOptions.dentists(patientId)]
   ]);
+}
+
+async function ensurePatientInformationData(patientId: string) {
+  const { permissionsData } = getCachedAppData();
+  const prefetches: Promise<unknown>[] = [
+    prefetchPatientDetailQueries([
+      [null, api.visits.queryOptions.patientPunctuality(patientId)],
+      [null, api.uploads.queryOptions.config()]
+    ])
+  ];
+
+  if (
+    permissionsData &&
+    hasPermission(permissionsData, PERMISSIONS.UPLOADS_READ)
+  ) {
+    prefetches.push(
+      queryClient.prefetchInfiniteQuery(
+        api.patientAttachments.queryOptions.infiniteList({ patientId })
+      )
+    );
+  }
+
+  await Promise.all(prefetches);
 }
 
 async function ensureTeethDiagramData(patientId: string) {
@@ -84,7 +110,10 @@ export async function loader(ctx: {
   deps: PatientDetailLoaderDeps;
 }) {
   const patientId = ctx.params.patientId;
-  const prefetches: Promise<unknown>[] = [ensurePatientDentists(patientId)];
+  const prefetches: Promise<unknown>[] = [
+    ensurePatientInformationData(patientId),
+    ensurePatientDentists(patientId)
+  ];
 
   if (ctx.deps.isVisitHistoryTab) {
     prefetches.push(ensureVisitHistoryCalendarData(patientId));

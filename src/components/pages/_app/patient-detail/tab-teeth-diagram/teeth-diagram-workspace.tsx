@@ -306,6 +306,7 @@ function areVisitActionsPropsEqual(
   nextProps: TeethDiagramWorkspaceVisitActionsProps
 ): boolean {
   return (
+    previousProps.selectedVisitId === nextProps.selectedVisitId &&
     previousProps.useVisits === nextProps.useVisits &&
     previousProps.canDeleteVisit === nextProps.canDeleteVisit &&
     previousProps.branchId === nextProps.branchId &&

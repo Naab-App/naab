@@ -206,7 +206,8 @@ export function usePatientDetail(options: UsePatientDetailOptions) {
         params: { patientId },
         search: (prev) => ({
           ...prev,
-          tab: tabToPrefetch
+          tab:
+            tabToPrefetch === DEFAULT_PATIENT_TAB ? undefined : tabToPrefetch
         })
       });
     },

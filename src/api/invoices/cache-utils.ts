@@ -687,6 +687,36 @@ function invalidateRelatedInvoiceQueries(queryClient: QueryClient): void {
   queryClient.invalidateQueries({ queryKey: patientsKeys.lists(), exact: false });
 }
 
+export function onSettledAddPayment(
+  queryClient: QueryClient,
+  error: unknown,
+  context: AddPaymentOptimisticContext | undefined
+): void {
+  if (error) {
+    invalidateRelatedInvoiceQueries(queryClient);
+
+    return;
+  }
+
+  invalidateSalesRelatedStats(queryClient);
+
+  if (!context?.previousTreasury) {
+    queryClient.invalidateQueries({ queryKey: treasuryKeys.all });
+  }
+
+  const patientCachesOptimisticallyUpdated =
+    (context?.previousPatientLists?.length ?? 0) > 0;
+
+  if (!patientCachesOptimisticallyUpdated) {
+    queryClient.invalidateQueries({ queryKey: visitsKeys.lists() });
+    queryClient.invalidateQueries({ queryKey: treatmentPlansKeys.all });
+    queryClient.invalidateQueries({
+      queryKey: patientsKeys.lists(),
+      exact: false
+    });
+  }
+}
+
 export function onSettledInvoice(
   queryClient: QueryClient,
   _invoiceId?: string

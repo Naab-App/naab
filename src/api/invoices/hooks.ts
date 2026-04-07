@@ -21,6 +21,7 @@ import {
   onMutateUpdatePayment,
   onSettledDeleteInvoiceWithVisit,
   onSettledInvoice,
+  onSettledAddPayment,
   onSuccessAddPayment,
   setInvoiceFromResponse,
   upsertInvoiceInCaches
@@ -278,7 +279,7 @@ export const hooks = {
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
-        onSettledInvoice(queryClient);
+        onSettledAddPayment(queryClient, error, context);
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {

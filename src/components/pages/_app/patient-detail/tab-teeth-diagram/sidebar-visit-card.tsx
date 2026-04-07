@@ -123,8 +123,7 @@ interface SidebarCardFooterProps {
 
 export function SidebarCardFooter(props: SidebarCardFooterProps) {
   const total = parseNumeric(props.totalPrice);
-  const paid =
-    props.invoiceId != null ? parseNumeric(props.invoicePaidAmount) : 0;
+  const paid = parseNumeric(props.invoicePaidAmount);
 
   return (
     <div className="flex items-center justify-between gap-3 border-t border-border-default px-4 pt-2.5 pb-3">

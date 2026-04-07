@@ -202,10 +202,12 @@ async function syncVisitInvoicesFn(body: SyncVisitInvoicesRequest) {
 }
 
 async function batchSyncFn(body: BatchSyncRequest) {
+  const { preAppliedPatientPriceDelta: _preApplied, ...payload } = body;
+
   const response = await apiClient.POST(
     '/api/v1/visits/batch-sync' as never,
     {
-      body: body as never
+      body: payload as never
     } as never
   );
 

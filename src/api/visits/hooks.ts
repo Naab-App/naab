@@ -379,6 +379,7 @@ export const hooks = {
       mutationKey: keys.batchSync,
       mutationFn: ({
         dentistContext: _dentistContext,
+        preAppliedPatientPriceDelta: _preAppliedPatientPriceDelta,
         ...request
       }: BatchSyncRequest & {
         dentistContext?: BatchSyncDentistContext | null;

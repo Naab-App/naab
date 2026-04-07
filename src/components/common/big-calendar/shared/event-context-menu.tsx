@@ -65,9 +65,9 @@ export const EventContextMenu = memo(function EventContextMenu(
           <ContextMenuItem
             icon={
               eventContextMenu.patientArrived ? (
-                <XIcon weight="duotone" />
+                <XIcon weight="regular" />
               ) : (
-                <ChecksIcon weight="duotone" />
+                <ChecksIcon weight="regular" />
               )
             }
             onSelect={eventContextMenu.handlePatientArrivalToggle}

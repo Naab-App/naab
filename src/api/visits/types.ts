@@ -203,6 +203,7 @@ export interface BatchSyncRequest {
   patientId: string;
   operations: BatchSyncOperations;
   syncInvoices?: boolean;
+  preAppliedPatientPriceDelta?: number;
 }
 
 export interface BatchSyncResponse {

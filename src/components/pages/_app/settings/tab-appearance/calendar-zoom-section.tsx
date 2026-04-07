@@ -52,6 +52,7 @@ export function CalendarZoomSection(props: CalendarZoomSectionProps) {
           max={CALENDAR_ZOOM_MAX}
           step={CALENDAR_ZOOM_STEP}
           onValueChange={handleValueChange}
+          disablePositionTransition
           className="flex-1 cursor-pointer"
         />
       </div>

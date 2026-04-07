@@ -4,7 +4,10 @@ import {
   mergeOptimisticPatientInvoicesFromVisits,
   refetchPatientInvoicesWithVisitDetails
 } from '@/api/invoices/cache-utils';
-import type { BatchSyncDentistContext } from '@/api/visits/cache-utils';
+import {
+  optimisticallyAdjustPatientTotalUnpaid,
+  type BatchSyncDentistContext
+} from '@/api/visits/cache-utils';
 import type {
   AddToothTreatmentRequest,
   BatchSyncOperations,
@@ -20,6 +23,7 @@ import { addMinutes } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
+import { BALANCE_SYSTEM_ENABLED } from '@/constants/core/feature-flags';
 import { useDebounce } from '@/hooks/common/use-debounce';
 import { usePermissions } from '@/hooks/common/use-permissions';
 import { useSession } from '@/hooks/common/use-session';
@@ -220,6 +224,53 @@ function getVisitSortTimestamp(
   const parsed = new Date(source).getTime();
 
   return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function applyOptimisticBalanceCreditsToVisits(
+  visits: VisitResponse[],
+  availableBalance: number
+): VisitResponse[] {
+  if (!BALANCE_SYSTEM_ENABLED) {
+    return visits;
+  }
+
+  let pool = Math.max(0, parseNumeric(availableBalance));
+
+  const sortedIds = [...visits]
+    .sort((a, b) => getVisitSortTimestamp(a) - getVisitSortTimestamp(b))
+    .map((v) => v.id);
+  const visitById = new Map(visits.map((v) => [v.id, v]));
+  const paidByVisitId = new Map<string, number>();
+
+  for (const id of sortedIds) {
+    const visit = visitById.get(id);
+    if (!visit || visit.invoiceId) {
+      continue;
+    }
+
+    const total = parseNumeric(visit.totalPrice);
+    if (total <= 0) {
+      continue;
+    }
+
+    const alloc = Math.min(total, pool);
+    pool -= alloc;
+    if (alloc > 0) {
+      paidByVisitId.set(id, alloc);
+    }
+  }
+
+  return visits.map((visit) => {
+    const allocated = paidByVisitId.get(visit.id);
+    if (allocated === undefined || visit.invoiceId) {
+      return visit;
+    }
+
+    return {
+      ...visit,
+      invoicePaidAmount: allocated
+    };
+  });
 }
 
 function normalizeVisitPriceOverrides(
@@ -520,6 +571,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
   const visitRenderIdsRef = useRef<Map<string, string>>(new Map());
   const savingSnapshotRef = useRef<PendingChanges | null>(null);
   const invoicesRefetchAfterFirstTreatmentRef = useRef(false);
+  const removalPreAppliedPatientPriceDeltaRef = useRef(0);
   const syncCompletedRef = useRef(false);
   const previousVisitsRef = useRef<VisitResponse[] | null>(null);
   const previousPriceOverridesRef = useRef<Map<string, number> | null>(null);
@@ -859,8 +911,19 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
       return nextVisit;
     });
 
-    return [...mergedVisits, ...newVisits] as VisitResponse[];
-  }, [serverVisits, pendingChanges, treatmentsCatalogMap, dentistOptions]);
+    const combined = [...mergedVisits, ...newVisits] as VisitResponse[];
+
+    return applyOptimisticBalanceCreditsToVisits(
+      combined,
+      patientDetail.patient.availableBalance
+    );
+  }, [
+    serverVisits,
+    pendingChanges,
+    treatmentsCatalogMap,
+    dentistOptions,
+    patientDetail.patient.availableBalance
+  ]);
 
   useEffect(() => {
     const urlSearchChanged =
@@ -1054,6 +1117,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
 
   const batchSyncMutation = api.visits.hooks.useBatchSyncVisits({
     onSuccess: (data, variables) => {
+      removalPreAppliedPatientPriceDeltaRef.current = 0;
       const snapshot = savingSnapshotRef.current;
       const createdVisitIds = data.createdVisitIds ?? [];
 
@@ -1332,16 +1396,26 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
         };
       });
 
-      if (queuedRemoval && targetVisit.invoiceStatus === 'paid') {
-        const amount = parseNumeric(targetTreatment.effectivePrice);
-        toast.success(
-          t('teethDiagram.creditToPatientAccountToast', {
-            amount: formatCurrency(amount)
-          })
+      if (queuedRemoval) {
+        const priceDelta = -parseNumeric(targetTreatment.effectivePrice);
+        removalPreAppliedPatientPriceDeltaRef.current += priceDelta;
+        void optimisticallyAdjustPatientTotalUnpaid(
+          queryClient,
+          patientId,
+          priceDelta
         );
+
+        if (targetVisit.invoiceStatus === 'paid') {
+          const amount = parseNumeric(targetTreatment.effectivePrice);
+          toast.success(
+            t('teethDiagram.creditToPatientAccountToast', {
+              amount: formatCurrency(amount)
+            })
+          );
+        }
       }
     },
-    [visits, t]
+    [visits, t, queryClient, patientId]
   );
 
   const handleUpdateToothTreatmentPrice = useCallback(
@@ -1772,7 +1846,8 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
       patientId,
       operations,
       syncInvoices: true,
-      dentistContext
+      dentistContext,
+      preAppliedPatientPriceDelta: removalPreAppliedPatientPriceDeltaRef.current
     });
   }, [
     pendingChanges,
@@ -1809,6 +1884,16 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
   ]);
 
   const handleDiscardChanges = useCallback(() => {
+    const cumulative = removalPreAppliedPatientPriceDeltaRef.current;
+    removalPreAppliedPatientPriceDeltaRef.current = 0;
+    if (cumulative !== 0) {
+      void optimisticallyAdjustPatientTotalUnpaid(
+        queryClient,
+        patientId,
+        -cumulative
+      );
+    }
+
     setPendingChanges(EMPTY_PENDING);
     setSessionPriceOverridesByVisitId({});
     savingSnapshotRef.current = null;
@@ -1818,7 +1903,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     if (firstServerVisit && selectedVisitId?.startsWith('temp-')) {
       setSelectedVisitId(firstServerVisit.id);
     }
-  }, [serverVisits, selectedVisitId]);
+  }, [serverVisits, selectedVisitId, queryClient, patientId]);
 
   const isSelectedVisitLocked = useMemo(
     () => isVisitEditLocked(selectedVisit),
