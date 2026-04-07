@@ -14,6 +14,7 @@ interface VirtualNumberInputProps {
   onChange?: (value: string) => void;
   maxDecimals?: number;
   maxValue?: number;
+  replaceFirstDigitSessionId?: number;
 }
 
 export function VirtualNumberInput(props: VirtualNumberInputProps) {
@@ -25,7 +26,8 @@ export function VirtualNumberInput(props: VirtualNumberInputProps) {
     initialValue: props.value ?? '',
     onChange: props.onChange,
     maxDecimals: props.maxDecimals ?? 2,
-    maxValue: props.maxValue
+    maxValue: props.maxValue,
+    replaceFirstDigitSessionId: props.replaceFirstDigitSessionId
   });
 
   const { displayParts } = virtualInput;

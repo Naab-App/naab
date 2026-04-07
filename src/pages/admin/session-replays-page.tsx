@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import type { eventWithTime } from '@rrweb/types';
 import { Link, getRouteApi } from '@tanstack/react-router';
-import { Replayer } from 'rrweb';
+import { EventType, Replayer } from 'rrweb';
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -65,6 +66,54 @@ function extractReplayEvents(payload: unknown): eventWithTime[] | null {
   }
 
   return null;
+}
+
+const DEFAULT_REPLAY_VIEWPORT = { width: 1280, height: 720 };
+
+function prepareReplayerEvents(events: eventWithTime[]): eventWithTime[] {
+  const sorted = [...events].sort((a, b) => a.timestamp - b.timestamp);
+  const hasMeta = sorted.some((e) => e.type === EventType.Meta);
+  const firstTs = sorted[0]?.timestamp ?? 0;
+
+  const patched = sorted.map((e) => {
+    if (e.type !== EventType.Meta) {
+      return e;
+    }
+    const d = e.data as { href?: string; width?: number; height?: number };
+    const width =
+      typeof d.width === 'number' && d.width > 0
+        ? d.width
+        : DEFAULT_REPLAY_VIEWPORT.width;
+    const height =
+      typeof d.height === 'number' && d.height > 0
+        ? d.height
+        : DEFAULT_REPLAY_VIEWPORT.height;
+
+    return {
+      ...e,
+      data: {
+        href: typeof d.href === 'string' ? d.href : '',
+        width,
+        height
+      }
+    } as eventWithTime;
+  });
+
+  if (hasMeta) {
+    return patched;
+  }
+
+  const syntheticMeta = {
+    type: EventType.Meta,
+    data: {
+      href: '',
+      width: DEFAULT_REPLAY_VIEWPORT.width,
+      height: DEFAULT_REPLAY_VIEWPORT.height
+    },
+    timestamp: firstTs > 0 ? firstTs - 1 : 0
+  } as eventWithTime;
+
+  return [syntheticMeta, ...patched];
 }
 
 export function SessionReplaysPage() {
@@ -145,24 +194,32 @@ export function SessionReplaysPage() {
     [replayPayloadQuery.data]
   );
 
+  const preparedReplayEvents = useMemo(
+    () => (events?.length ? prepareReplayerEvents(events) : null),
+    [events]
+  );
+
   const replayHostRef = useRef<HTMLDivElement>(null);
   const replayerRef = useRef<Replayer | null>(null);
 
-  useEffect(() => {
-    if (!events?.length || !replayHostRef.current) {
+  useLayoutEffect(() => {
+    if (!preparedReplayEvents?.length || !replayHostRef.current) {
       return;
     }
     replayerRef.current?.destroy();
-    replayerRef.current = new Replayer(events, {
-      root: replayHostRef.current
+    replayerRef.current = new Replayer(preparedReplayEvents, {
+      root: replayHostRef.current,
+      useVirtualDom: false
     });
     replayerRef.current.play();
+    const iframe = replayerRef.current.iframe;
+    iframe.style.maxWidth = '100%';
 
     return () => {
       replayerRef.current?.destroy();
       replayerRef.current = null;
     };
-  }, [events]);
+  }, [preparedReplayEvents]);
 
   const handleSelectRow = useCallback(
     (id: string) => {

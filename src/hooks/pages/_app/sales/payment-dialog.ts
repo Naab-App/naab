@@ -179,6 +179,8 @@ export function usePaymentDialog() {
   const [showDetails, setShowDetails] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(null);
   const [cashAmount, setCashAmount] = useState<string>('');
+  const [cashAmountReplaceSessionId, setCashAmountReplaceSessionId] =
+    useState(0);
   const cashAmountRef = useRef<string>('');
   const lastInvoiceIdRef = useRef<string | null>(null);
   const pendingPaymentPromiseRef = useRef<Promise<boolean> | null>(null);
@@ -251,32 +253,10 @@ export function usePaymentDialog() {
     setPaymentMethod(null);
     cashAmountRef.current = '';
     setCashAmount('');
+    setCashAmountReplaceSessionId(0);
     setIsPaymentComplete(shouldOpenOnSuccessStep);
     setPaymentResult(null);
   }, [invoice, isOpen]);
-
-  const selectCashPayment = () => {
-    const amount = '0';
-    cashAmountRef.current = amount;
-    setCashAmount(amount);
-    setPaymentMethod('cash');
-  };
-
-  const selectCreditCardPayment = () => {
-    setPaymentMethod('credit_card');
-  };
-
-  const clearPaymentMethod = () => {
-    setPaymentMethod(null);
-    cashAmountRef.current = '';
-    setCashAmount('');
-  };
-
-  const setQuickAmount = (amount: number) => {
-    const amountStr = amount.toFixed(2);
-    cashAmountRef.current = amountStr;
-    setCashAmount(amountStr);
-  };
 
   const buildPaymentPayload = (): null | {
     invoiceId: string;
@@ -469,6 +449,30 @@ export function usePaymentDialog() {
     paidAmount + (paymentResult?.amountPaid ?? 0)
   );
 
+  const selectCashPayment = useCallback(() => {
+    const amount = amountDue.toFixed(2);
+    cashAmountRef.current = amount;
+    setCashAmount(amount);
+    setPaymentMethod('cash');
+    setCashAmountReplaceSessionId((s) => s + 1);
+  }, [amountDue]);
+
+  const selectCreditCardPayment = () => {
+    setPaymentMethod('credit_card');
+  };
+
+  const clearPaymentMethod = () => {
+    setPaymentMethod(null);
+    cashAmountRef.current = '';
+    setCashAmount('');
+  };
+
+  const setQuickAmount = (amount: number) => {
+    const amountStr = amount.toFixed(2);
+    cashAmountRef.current = amountStr;
+    setCashAmount(amountStr);
+  };
+
   const derivedPaymentResult = useMemo((): PaymentResult | null => {
     if (paymentResult) {
       return paymentResult;
@@ -625,6 +629,7 @@ export function usePaymentDialog() {
     amountDue,
     paymentMethod,
     cashAmount,
+    cashAmountReplaceSessionId,
     setCashAmount: setCashAmountWithRef,
     isPaymentComplete,
     isPaymentPending: addPaymentMutation.isPending,

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { CashPaymentFormSchema } from '@/schemas/pages/_app/sales/cash-payment-step';
 import {
   CASH_PAYMENT_MAX_AMOUNT,
@@ -29,6 +29,11 @@ export function useCashPaymentStep(options: UseCashPaymentStepOptions) {
     mode: 'onSubmit',
     reValidateMode: 'onSubmit'
   });
+
+  useEffect(() => {
+    const numericValue = parseFloat(options.paymentDialog.cashAmount) || 0;
+    form.setValue('amount', numericValue, { shouldValidate: false });
+  }, [options.paymentDialog.cashAmount, form]);
 
   const handleAmountChange = useCallback(
     (value: string) => {

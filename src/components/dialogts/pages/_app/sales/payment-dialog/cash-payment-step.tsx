@@ -82,6 +82,9 @@ export function CashPaymentStep(props: CashPaymentStepProps) {
           onChange={cashPaymentStep.handleAmountChange}
           maxDecimals={2}
           maxValue={cashPaymentStep.maxAmount}
+          replaceFirstDigitSessionId={
+            props.paymentDialog.cashAmountReplaceSessionId
+          }
         />
         <div className="flex flex-col gap-2 mt-6 pt-4 border-t border-border-subtle">
           <div className="flex justify-between items-center">

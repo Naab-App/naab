@@ -13,6 +13,7 @@ export interface UseVirtualNumberInputOptions {
   onChange?: (value: string) => void;
   maxDecimals?: number;
   maxValue?: number;
+  replaceFirstDigitSessionId?: number;
 }
 
 export type UseVirtualNumberInputHook = ReturnType<
@@ -37,10 +38,19 @@ export function useVirtualNumberInput(
   const initialValue = options.initialValue ?? '';
   const maxDecimals = options.maxDecimals ?? 2;
   const maxValue = options.maxValue;
+  const replaceFirstDigitSessionId = options.replaceFirstDigitSessionId;
 
   const [internalValue, setInternalValue] = useState(initialValue);
   const onChangeRef = useRef(options.onChange);
+  const replaceFirstDigitPendingRef = useRef(false);
   const isControlled = options.initialValue !== undefined;
+
+  useEffect(() => {
+    if (replaceFirstDigitSessionId === undefined) {
+      return;
+    }
+    replaceFirstDigitPendingRef.current = true;
+  }, [replaceFirstDigitSessionId]);
 
   useLayoutEffect(() => {
     onChangeRef.current = options.onChange;
@@ -74,6 +84,7 @@ export function useVirtualNumberInput(
   }, []);
 
   const removeLastCharacter = useCallback(() => {
+    replaceFirstDigitPendingRef.current = false;
     const currentValue = valueRef.current;
     const newValue = currentValue.slice(0, -1);
     setInternalValue(newValue);
@@ -81,12 +92,17 @@ export function useVirtualNumberInput(
   }, []);
 
   const clearValue = useCallback(() => {
+    replaceFirstDigitPendingRef.current = false;
     setInternalValue('');
     onChangeRef.current?.('');
   }, []);
 
   const appendDecimalPoint = useCallback(() => {
-    const currentValue = valueRef.current;
+    let currentValue = valueRef.current;
+    if (replaceFirstDigitPendingRef.current) {
+      replaceFirstDigitPendingRef.current = false;
+      currentValue = '';
+    }
     if (currentValue.includes('.')) return;
     const newValue = currentValue === '' ? '0.' : `${currentValue}.`;
     setInternalValue(newValue);
@@ -95,7 +111,11 @@ export function useVirtualNumberInput(
 
   const appendDigit = useCallback(
     (key: string) => {
-      const currentValue = valueRef.current;
+      let currentValue = valueRef.current;
+      if (replaceFirstDigitPendingRef.current) {
+        replaceFirstDigitPendingRef.current = false;
+        currentValue = '';
+      }
       const decimalIndex = currentValue.indexOf('.');
       if (decimalIndex !== -1) {
         const decimals = currentValue.length - decimalIndex - 1;
@@ -311,6 +331,7 @@ export function useVirtualNumberInput(
   );
 
   const clear = useCallback(() => {
+    replaceFirstDigitPendingRef.current = false;
     setInternalValue('');
     onChangeRef.current?.('');
   }, []);
