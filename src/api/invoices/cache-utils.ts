@@ -4,15 +4,18 @@ import type { OptimisticContext } from '../common/cache-utils-factory';
 import { createCacheUtils } from '../common/cache-utils-factory';
 import {
   invalidateSalesRelatedStats,
+  optimisticallyAdjustCashFlowIncome,
   optimisticallyAdjustDashboardStats,
   optimisticallyAdjustOutstandingAmount,
   optimisticallyAdjustSalesStats,
   optimisticallyReduceSalesStats,
   optimisticallyReduceRevenueAndOutstanding,
+  restoreCashFlowIncome,
   restoreDashboardStats,
   restoreSalesStats
 } from '../dashboard/cache-utils';
 import type {
+  CashFlowResponse,
   DashboardStatsResponse,
   SalesStatsResponse
 } from '../dashboard/types';
@@ -215,6 +218,8 @@ export interface AddPaymentOptimisticContext {
   previousPatientLists: [readonly unknown[], PatientListResponse | undefined][];
   previousSalesStats: SalesStatsResponse | undefined;
   previousDashboardStats: DashboardStatsResponse | undefined;
+  previousCashFlowWeekly: CashFlowResponse | undefined;
+  previousCashFlowMonthly: CashFlowResponse | undefined;
   previousTreasury: TreasuryOptimisticContext | undefined;
   optimisticPaymentId: string;
 }
@@ -474,6 +479,8 @@ export async function onMutateAddPayment(
 
   let previousSalesStats: SalesStatsResponse | undefined;
   let previousDashboardStats: DashboardStatsResponse | undefined;
+  let previousCashFlowWeekly: CashFlowResponse | undefined;
+  let previousCashFlowMonthly: CashFlowResponse | undefined;
 
   if (isMyPayment) {
     const dentistShare =
@@ -491,6 +498,13 @@ export async function onMutateAddPayment(
       dentistShare,
       paymentAmount
     );
+    const cashFlowPrevious = await optimisticallyAdjustCashFlowIncome(
+      queryClient,
+      paymentBody.receivedAt,
+      dentistShare
+    );
+    previousCashFlowWeekly = cashFlowPrevious.previousWeekly;
+    previousCashFlowMonthly = cashFlowPrevious.previousMonthly;
   }
 
   let previousTreasury: TreasuryOptimisticContext | undefined;
@@ -556,6 +570,8 @@ export async function onMutateAddPayment(
     previousPatientLists,
     previousSalesStats,
     previousDashboardStats,
+    previousCashFlowWeekly,
+    previousCashFlowMonthly,
     previousTreasury,
     optimisticPaymentId
   };
@@ -593,6 +609,11 @@ export function onErrorAddPayment(
 
   restoreSalesStats(queryClient, context.previousSalesStats);
   restoreDashboardStats(queryClient, context.previousDashboardStats);
+  restoreCashFlowIncome(
+    queryClient,
+    context.previousCashFlowWeekly,
+    context.previousCashFlowMonthly
+  );
   restoreTreasuryQueries(queryClient, context.previousTreasury);
 }
 
@@ -612,6 +633,11 @@ export function onSuccessAddPayment(
   if (viewerShare !== null) {
     restoreSalesStats(queryClient, context?.previousSalesStats);
     restoreDashboardStats(queryClient, context?.previousDashboardStats);
+    restoreCashFlowIncome(
+      queryClient,
+      context?.previousCashFlowWeekly,
+      context?.previousCashFlowMonthly
+    );
     if (viewerShare > 0) {
       void optimisticallyAdjustSalesStats(
         queryClient,
@@ -622,6 +648,11 @@ export function onSuccessAddPayment(
         queryClient,
         viewerShare,
         paymentAmount
+      );
+      void optimisticallyAdjustCashFlowIncome(
+        queryClient,
+        payment.receivedAt,
+        viewerShare
       );
     }
   }
@@ -698,7 +729,7 @@ export function onSettledAddPayment(
     return;
   }
 
-  invalidateSalesRelatedStats(queryClient);
+  invalidateSalesRelatedStats(queryClient, { invalidateCashFlow: false });
 
   if (!context?.previousTreasury) {
     queryClient.invalidateQueries({ queryKey: treasuryKeys.all });

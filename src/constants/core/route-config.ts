@@ -4,7 +4,7 @@ import { PERMISSIONS } from '@/constants/core/permissions';
 
 export type Route = FileRouteTypes['fullPaths'];
 
-export type RouteType = 'guest' | 'setup' | 'protected';
+export type RouteType = 'guest' | 'setup' | 'protected' | 'superAdmin';
 
 export interface RouteConfig {
   type: RouteType;
@@ -13,6 +13,7 @@ export interface RouteConfig {
 }
 
 export const ROUTE_CONFIG: Record<Route, RouteConfig> = {
+  '/admin': { type: 'protected' },
   '/': { type: 'protected' },
   '/allergies': { type: 'protected', permission: PERMISSIONS.ALLERGIES_READ },
   '/branches': { type: 'protected', permission: PERMISSIONS.BRANCHES_READ },

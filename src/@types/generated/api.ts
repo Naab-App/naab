@@ -7580,7 +7580,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List your bug reports */
+        /** List bug reports for the active organization */
         get: {
             parameters: {
                 query?: {
@@ -7609,6 +7609,9 @@ export interface paths {
                                 title: string;
                                 description?: string | null;
                                 currentUrl: string;
+                                reportedByName: string;
+                                /** Format: email */
+                                reportedByEmail: string;
                                 recordedAt: string;
                                 durationMs: number;
                                 eventCount: number;

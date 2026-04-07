@@ -36,11 +36,22 @@ function createBugReportListItem(
       ? bugReport.updatedAt
       : createdAt;
 
+  const reportedByName =
+    'reportedByName' in bugReport && typeof bugReport.reportedByName === 'string'
+      ? bugReport.reportedByName
+      : '';
+  const reportedByEmail =
+    'reportedByEmail' in bugReport && typeof bugReport.reportedByEmail === 'string'
+      ? bugReport.reportedByEmail
+      : '';
+
   return {
     id,
     title: bugReport.title,
     description: bugReport.description ?? null,
     currentUrl: bugReport.currentUrl,
+    reportedByName,
+    reportedByEmail,
     recordedAt: timestamp,
     durationMs: bugReport.durationMs,
     eventCount: bugReport.eventCount,
@@ -67,7 +78,13 @@ function queryMatchesBugReport(
     return true;
   }
 
-  return [bugReport.title, bugReport.description ?? '', bugReport.currentUrl]
+  return [
+    bugReport.title,
+    bugReport.description ?? '',
+    bugReport.currentUrl,
+    bugReport.reportedByName,
+    bugReport.reportedByEmail
+  ]
     .join(' ')
     .toLowerCase()
     .includes(search);

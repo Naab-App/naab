@@ -1465,6 +1465,12 @@
       "description": "We couldn't load this page. Please try again.",
       "retry": "Try Again"
     },
+    "notFoundPage": {
+      "title": "Page not found",
+      "description": "The page you're looking for doesn't exist or may have been moved.",
+      "goHome": "Go to home",
+      "hint": "Check the address or use the menu to find what you need."
+    },
     "oauth": {
       "access_denied": "You cancelled the sign-in process. Please try again.",
       "invalid_request": "Invalid sign-in request. Please try again.",
@@ -4131,6 +4137,43 @@
         "nameRequired": "Please enter the family name",
         "nameMax": "Family name must be at most 100 characters"
       }
+    }
+  },
+  "admin": {
+    "replays": {
+      "title": "Session replays",
+      "subtitle": "Review session recordings submitted as bug reports for your current organization.",
+      "accessDenied": "You do not have access to this page.",
+      "backToApp": "Back to app",
+      "searchPlaceholder": "Search by title, URL, reporter…",
+      "columns": {
+        "title": "Title",
+        "organization": "Organization",
+        "reporter": "Reporter",
+        "recordedAt": "Recorded",
+        "duration": "Duration",
+        "events": "Events",
+        "size": "Size"
+      },
+      "pagination": {
+        "pageOf": "Page {{page}} of {{totalPages}}",
+        "total": "{{total}} reports",
+        "previous": "Previous",
+        "next": "Next"
+      },
+      "detail": {
+        "title": "Report",
+        "description": "Description",
+        "url": "Page URL",
+        "userAgent": "User agent",
+        "replay": "Replay",
+        "loadingReplay": "Loading replay…",
+        "replayError": "Could not load replay data.",
+        "noReplaySelected": "Select a report from the list to view the replay.",
+        "organization": "Organization",
+        "reporterEmail": "Reporter email"
+      },
+      "documentTitle": "Session replays"
     }
   },
   "sessionRecording": {

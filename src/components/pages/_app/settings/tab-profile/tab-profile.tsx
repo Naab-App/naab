@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { DeleteAccountDialog } from '@/components/dialogts/pages/_app/settings/tab-profile/delete-account-dialog';
 import { EditNameDialog } from '@/components/dialogts/pages/_app/settings/tab-profile/edit-name-dialog';
 import { PasswordDialog } from '@/components/dialogts/pages/_app/settings/tab-profile/password-dialog';
-import { TwoFactorDialog } from '@/components/dialogts/pages/_app/settings/tab-profile/two-factor-dialog';
+// import { TwoFactorDialog } from '@/components/dialogts/pages/_app/settings/tab-profile/two-factor-dialog';
 import { ProfileAvatar } from '@/components/pages/_app/settings/tab-profile/profile-avatar';
 import { ProfileRow } from '@/components/pages/_app/settings/tab-profile/profile-row';
 import { COPY_CONTROL_TRANSITION_CLASSNAME } from '@/constants/common/copy-control';
@@ -104,7 +104,7 @@ export function TabProfile() {
           variant: profile.hasPassword ? 'outline' : 'primary'
         }}
       />
-      <ProfileRow
+      {/* <ProfileRow
         label={t('settings.twoFactor.label')}
         value={
           profile.profileData.twoFactorEnabled
@@ -118,7 +118,7 @@ export function TabProfile() {
           onClick: profile.handleOpenTwoFactorDialog,
           variant: profile.profileData.twoFactorEnabled ? 'outline' : 'primary'
         }}
-      />
+      /> */}
       <ProfileRow
         label={t('settings.deleteAccount.label')}
         value={
@@ -135,7 +135,7 @@ export function TabProfile() {
       <EditNameDialog profile={profile} />
       <DeleteAccountDialog profile={profile} />
       <PasswordDialog profile={profile} />
-      <TwoFactorDialog profile={profile} />
+      {/* <TwoFactorDialog profile={profile} /> */}
     </div>
   );
 }

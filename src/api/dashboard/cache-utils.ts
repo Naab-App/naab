@@ -1,6 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { dashboardKeys } from './keys';
 import type {
+  CashFlowResponse,
   DashboardInitResponse,
   DashboardStatsResponse,
   SalesStatsResponse
@@ -53,13 +54,124 @@ export function invalidateSalesStats(queryClient: QueryClient): void {
   queryClient.invalidateQueries({ queryKey: dashboardKeys.salesStats() });
 }
 
-export function invalidateSalesRelatedStats(queryClient: QueryClient): void {
+export type InvalidateSalesRelatedStatsOptions = {
+  invalidateCashFlow?: boolean;
+};
+
+function toLocalDateOnlyString(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+
+  return `${year}-${month}-${day}`;
+}
+
+function updateCashFlowWithIncome(
+  cashFlow: CashFlowResponse | undefined,
+  paymentDateStr: string,
+  incomeDelta: number
+): CashFlowResponse | undefined {
+  if (!cashFlow || incomeDelta === 0 || cashFlow.data.length === 0) {
+    return cashFlow;
+  }
+
+  const periodIndex = cashFlow.data.findIndex(
+    (item) =>
+      item.periodStart <= paymentDateStr && paymentDateStr <= item.periodEnd
+  );
+
+  const patchIndex =
+    periodIndex >= 0 ? periodIndex : cashFlow.data.length - 1;
+  const existing = cashFlow.data[patchIndex];
+  if (!existing) {
+    return cashFlow;
+  }
+
+  const updatedData = [...cashFlow.data];
+  const currentAmount = parseNumeric(existing.amount);
+  updatedData[patchIndex] = {
+    ...existing,
+    amount: (currentAmount + incomeDelta).toFixed(2)
+  };
+
+  const currentTotal = parseNumeric(String(cashFlow.total));
+
+  return {
+    ...cashFlow,
+    data: updatedData,
+    total: (currentTotal + incomeDelta).toFixed(2)
+  };
+}
+
+export async function optimisticallyAdjustCashFlowIncome(
+  queryClient: QueryClient,
+  receivedAtIso: string | undefined,
+  incomeDelta: number
+): Promise<{
+  previousWeekly: CashFlowResponse | undefined;
+  previousMonthly: CashFlowResponse | undefined;
+}> {
+  await queryClient.cancelQueries({
+    queryKey: [...dashboardKeys.all, 'cash-flow']
+  });
+
+  const previousWeekly = queryClient.getQueryData<CashFlowResponse>(
+    dashboardKeys.cashFlow('weekly')
+  );
+  const previousMonthly = queryClient.getQueryData<CashFlowResponse>(
+    dashboardKeys.cashFlow('monthly')
+  );
+
+  const paymentDate = receivedAtIso
+    ? new Date(receivedAtIso)
+    : new Date();
+  const paymentDateStr = Number.isNaN(paymentDate.getTime())
+    ? toLocalDateOnlyString(new Date())
+    : toLocalDateOnlyString(paymentDate);
+
+  queryClient.setQueryData<CashFlowResponse>(
+    dashboardKeys.cashFlow('weekly'),
+    (old) => updateCashFlowWithIncome(old, paymentDateStr, incomeDelta)
+  );
+  queryClient.setQueryData<CashFlowResponse>(
+    dashboardKeys.cashFlow('monthly'),
+    (old) => updateCashFlowWithIncome(old, paymentDateStr, incomeDelta)
+  );
+
+  return { previousWeekly, previousMonthly };
+}
+
+export function restoreCashFlowIncome(
+  queryClient: QueryClient,
+  previousWeekly: CashFlowResponse | undefined,
+  previousMonthly: CashFlowResponse | undefined
+): void {
+  if (previousWeekly !== undefined) {
+    queryClient.setQueryData(
+      dashboardKeys.cashFlow('weekly'),
+      previousWeekly
+    );
+  }
+  if (previousMonthly !== undefined) {
+    queryClient.setQueryData(
+      dashboardKeys.cashFlow('monthly'),
+      previousMonthly
+    );
+  }
+}
+
+export function invalidateSalesRelatedStats(
+  queryClient: QueryClient,
+  options?: InvalidateSalesRelatedStatsOptions
+): void {
   queryClient.invalidateQueries({ queryKey: dashboardKeys.init() });
   queryClient.invalidateQueries({ queryKey: dashboardKeys.stats() });
   queryClient.invalidateQueries({ queryKey: dashboardKeys.salesStats() });
-  queryClient.invalidateQueries({
-    queryKey: [...dashboardKeys.all, 'cash-flow']
-  });
+  if (options?.invalidateCashFlow !== false) {
+    queryClient.invalidateQueries({
+      queryKey: [...dashboardKeys.all, 'cash-flow']
+    });
+  }
 }
 
 export function invalidateVisitRelatedStats(queryClient: QueryClient): void {

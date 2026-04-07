@@ -18,6 +18,7 @@ import { permissions } from './permissions/index';
 import { prescriptionTemplates } from './prescription-templates/index';
 import { prescriptions } from './prescriptions/index';
 import { savedFilters } from './saved-filters/index';
+import { superAdmin } from './super-admin/index';
 import { stock } from './stock/index';
 import { subscriptions } from './subscriptions/index';
 import { treasury } from './treasury/index';
@@ -50,6 +51,7 @@ export const api = {
   prescriptions,
   savedFilters,
   stock,
+  superAdmin,
   subscriptions,
   treatments,
   treatmentPlans,

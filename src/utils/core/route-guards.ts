@@ -97,6 +97,36 @@ function getVerifyEmailSearch(
   return { email };
 }
 
+function readIsSuperAdmin(
+  user: SessionProperties['user']
+): boolean {
+  if (!user || typeof user !== 'object') {
+    return false;
+  }
+
+  return (
+    'isSuperAdmin' in user &&
+    (user as { isSuperAdmin?: boolean }).isSuperAdmin === true
+  );
+}
+
+function assertSuperAdminAccess(session: SessionProperties): void {
+  if (!session.isAuthenticated) {
+    throw redirect({ to: '/sign-in', replace: true });
+  }
+  if (!session.isEmailVerified) {
+    throw redirect({
+      to: '/verify-email',
+      search: getVerifyEmailSearch(session),
+      replace: true
+    });
+  }
+  if (!readIsSuperAdmin(session.user)) {
+    toast.error(i18n.t('admin.replays.accessDenied'));
+    throw redirect({ to: '/', replace: true });
+  }
+}
+
 export function guardRoute(routePath: Route): void | Promise<void> {
   if (routePath === '/sign-in') {
     const session = getCachedSessionProperties();
@@ -152,6 +182,20 @@ export function guardRoute(routePath: Route): void | Promise<void> {
         if (!asyncSession.isAuthenticated) {
           throw redirect({ to: '/sign-in', replace: true });
         }
+      })();
+    }
+    case 'superAdmin': {
+      const session = cachedSession;
+
+      if (session) {
+        assertSuperAdminAccess(session);
+
+        return;
+      }
+
+      return (async () => {
+        const asyncSession = await fetchSessionProperties();
+        assertSuperAdminAccess(asyncSession);
       })();
     }
     case 'protected': {

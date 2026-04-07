@@ -56,6 +56,9 @@ export function canAccessRoute(
   permissionsData: MyPermissionsResponse | null
 ): boolean {
   const routeConfig = getRouteConfig(routePath);
+  if (routeConfig.type === 'superAdmin') {
+    return true;
+  }
   if (routeConfig.type !== 'protected') {
     return true;
   }
@@ -81,6 +84,9 @@ export function canAccessPathname(
   permissionsData: MyPermissionsResponse | null
 ): boolean {
   const routeConfig = getRouteConfigForPathname(pathname);
+  if (routeConfig.type === 'superAdmin') {
+    return true;
+  }
   if (routeConfig.type !== 'protected') {
     return true;
   }
