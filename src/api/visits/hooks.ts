@@ -1,7 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { MutationCallbacks } from '../common/types';
-import { dashboardKeys } from '../dashboard/keys';
-import { stockKeys } from '../stock/keys';
 import {
   type BatchSyncDentistContext,
   type BatchSyncOptimisticContext,
@@ -166,8 +164,7 @@ export const hooks = {
           variables.visitId,
           error,
           undefined,
-          false,
-          true
+          false
         );
         options?.onSettled?.(data, error, variables, context);
       },
@@ -406,20 +403,6 @@ export const hooks = {
       },
       onSettled: (data, error, variables, context) => {
         onSettledSyncVisitInvoices(queryClient, variables.patientId);
-
-        const ops = variables.operations;
-        const hasStockChanges =
-          (ops.addStockItems && ops.addStockItems.length > 0) ||
-          (ops.removeStockItemIds && ops.removeStockItemIds.length > 0) ||
-          (ops.updateStockItems && ops.updateStockItems.length > 0);
-
-        if (hasStockChanges) {
-          queryClient.invalidateQueries({ queryKey: stockKeys.lists() });
-          queryClient.invalidateQueries({ queryKey: stockKeys.details() });
-          queryClient.invalidateQueries({
-            queryKey: dashboardKeys.stockOverview()
-          });
-        }
 
         options?.onSettled?.(data, error, variables, context);
       },

@@ -1,4 +1,25 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  type QueryClient,
+  useMutation,
+  useQuery,
+  useQueryClient
+} from '@tanstack/react-query';
+import {
+  calculateCommissionShare,
+  resolveDentistCommissionRate,
+  resolveViewerDentistContext
+} from '../common/financial-context';
+import {
+  invalidateSalesRelatedStats,
+  optimisticallyReduceRevenueAndOutstanding,
+  optimisticallyReduceSalesStats,
+  restoreDashboardStats,
+  restoreSalesStats
+} from '../dashboard/cache-utils';
+import type {
+  DashboardStatsResponse,
+  SalesStatsResponse
+} from '../dashboard/types';
 import type { MutationCallbacks } from '../common/types';
 import {
   type TreatmentPlanCascadeOptimisticSnapshot,
@@ -6,6 +27,13 @@ import {
   restoreTreatmentPlanCascadeSnapshots
 } from '../invoices/cache-utils';
 import { invoicesKeys } from '../invoices/keys';
+import { treasuryKeys } from '../treasury/keys';
+import {
+  type TreasuryOptimisticContext,
+  optimisticallyReduceTreasuryTotals,
+  restoreTreasuryQueries,
+  saveTreasuryQueries
+} from '../treasury/cache-utils';
 import { visitsKeys } from '../visits/keys';
 import type { VisitListResponse } from '../visits/types';
 import {
@@ -22,14 +50,52 @@ import { functions } from './requests';
 import type {
   CreateTreatmentPlanResponse,
   GetTreatmentPlansQueryParams,
+  TreatmentPlanResponse,
+  TreatmentPlansListResponse,
   TreatmentPlansQueryOptions,
   UpdateTreatmentPlanRequest,
   UpdateTreatmentPlanResponse
 } from './types';
+import { parseNumeric } from '@/utils/common/currency';
 
 export type DeleteTreatmentPlanOptimisticContext = {
   previousVisitLists: [readonly unknown[], VisitListResponse | undefined][];
+  previousDashboardStats?: DashboardStatsResponse;
+  previousSalesStats?: SalesStatsResponse;
+  previousTreasury?: TreasuryOptimisticContext;
 } & TreatmentPlanCascadeOptimisticSnapshot;
+
+interface TreatmentPlanInvoiceSnapshot {
+  paidAmount?: string | number | null;
+  balance?: string | number | null;
+  payments?: unknown[] | null;
+}
+
+function findTreatmentPlanSnapshot(
+  queryClient: QueryClient,
+  treatmentPlanId: string
+): TreatmentPlanResponse | TreatmentPlansListResponse['data'][number] | undefined {
+  const detail = queryClient.getQueryData<TreatmentPlanResponse>(
+    keys.detail(treatmentPlanId)
+  );
+
+  if (detail) {
+    return detail;
+  }
+
+  const listQueries = queryClient.getQueriesData<TreatmentPlansListResponse>({
+    queryKey: keys.lists()
+  });
+
+  for (const [, data] of listQueries) {
+    const plan = data?.data.find((item) => item.id === treatmentPlanId);
+    if (plan) {
+      return plan;
+    }
+  }
+
+  return undefined;
+}
 
 export const hooks = {
   useGetTreatmentPlans: (
@@ -97,7 +163,6 @@ export const hooks = {
       onSuccess: (data, variables, context) => {
         setCreatedTreatmentPlanFromResponse(queryClient, data, context);
         queryClient.invalidateQueries({ queryKey: visitsKeys.all });
-        queryClient.invalidateQueries({ queryKey: invoicesKeys.all });
         options?.onSuccess?.(data, variables, context);
       }
     });
@@ -170,9 +235,13 @@ export const hooks = {
       },
       onMutate: async (treatmentPlanId) => {
         await queryClient.cancelQueries({
+          queryKey: keys.detail(treatmentPlanId)
+        });
+        await queryClient.cancelQueries({
           queryKey: visitsKeys.lists(),
           exact: false
         });
+        const deletedPlan = findTreatmentPlanSnapshot(queryClient, treatmentPlanId);
         const visitListQueries = queryClient.getQueriesData<VisitListResponse>({
           queryKey: visitsKeys.lists()
         });
@@ -180,6 +249,89 @@ export const hooks = {
           ([key, data]) =>
             [key, data] as [readonly unknown[], VisitListResponse | undefined]
         );
+        const deletedPlanVisits = visitListQueries
+          .flatMap(([, data]) => data?.data ?? [])
+          .filter((visit) => visit.treatmentPlanId === treatmentPlanId);
+        const deletedPlanInvoice = (deletedPlan as { invoice?: unknown } | undefined)
+          ?.invoice as TreatmentPlanInvoiceSnapshot | null | undefined;
+        const totalPlanPrice = deletedPlanVisits.reduce(
+          (sum, visit) => sum + parseNumeric(visit.totalPrice),
+          0
+        );
+        const paidAmount =
+          deletedPlanInvoice?.paidAmount != null
+            ? parseNumeric(deletedPlanInvoice.paidAmount)
+            : 0;
+        const balance =
+          deletedPlanInvoice?.balance != null
+            ? parseNumeric(deletedPlanInvoice.balance)
+            : Math.max(0, totalPlanPrice - paidAmount);
+        const paymentsCount = Array.isArray(deletedPlanInvoice?.payments)
+          ? deletedPlanInvoice.payments.length
+          : paidAmount > 0
+            ? 1
+            : 0;
+        const viewerDentist = resolveViewerDentistContext(queryClient);
+        const uniqueDentistIds = Array.from(
+          new Set(
+            deletedPlanVisits
+              .map((visit) => visit.dentistId)
+              .filter((value): value is string => Boolean(value))
+          )
+        );
+        const ownerDentistId =
+          uniqueDentistIds.length === 1 ? uniqueDentistIds[0] : null;
+        const revenueReduction =
+          viewerDentist?.myDentistId &&
+          ownerDentistId === viewerDentist.myDentistId
+            ? calculateCommissionShare(paidAmount, viewerDentist.commissionRate)
+            : 0;
+        const commissionRate = ownerDentistId
+          ? resolveDentistCommissionRate(
+              queryClient,
+              ownerDentistId,
+              ownerDentistId === viewerDentist?.myDentistId
+                ? viewerDentist.commissionRate
+                : undefined
+            )
+          : null;
+        let previousDashboardStats: DashboardStatsResponse | undefined;
+        let previousSalesStats: SalesStatsResponse | undefined;
+        let previousTreasury: TreasuryOptimisticContext | undefined;
+
+        if (paidAmount > 0 || balance > 0) {
+          previousDashboardStats =
+            await optimisticallyReduceRevenueAndOutstanding(
+              queryClient,
+              revenueReduction,
+              balance,
+              paymentsCount,
+              balance > 0 ? 1 : 0
+            );
+        }
+
+        if (
+          viewerDentist?.myDentistId &&
+          ownerDentistId === viewerDentist.myDentistId &&
+          (revenueReduction > 0 || balance > 0)
+        ) {
+          previousSalesStats = await optimisticallyReduceSalesStats(
+            queryClient,
+            revenueReduction,
+            balance,
+            paymentsCount
+          );
+        }
+
+        if (paidAmount > 0 && commissionRate !== null) {
+          previousTreasury = saveTreasuryQueries(queryClient);
+          optimisticallyReduceTreasuryTotals(
+            queryClient,
+            paidAmount,
+            commissionRate
+          );
+        }
+
         const cascade = await applyOptimisticTreatmentPlanCascadeRemoval(
           queryClient,
           treatmentPlanId,
@@ -190,7 +342,13 @@ export const hooks = {
         );
         await options?.onMutate?.(treatmentPlanId);
 
-        return { previousVisitLists, ...cascade };
+        return {
+          previousVisitLists,
+          previousDashboardStats,
+          previousSalesStats,
+          previousTreasury,
+          ...cascade
+        };
       },
       onError: (error, treatmentPlanId, context) => {
         if (context) {
@@ -198,6 +356,9 @@ export const hooks = {
             queryClient.setQueryData(key, data);
           }
           restoreTreatmentPlanCascadeSnapshots(queryClient, context);
+          restoreDashboardStats(queryClient, context.previousDashboardStats);
+          restoreSalesStats(queryClient, context.previousSalesStats);
+          restoreTreasuryQueries(queryClient, context.previousTreasury);
         }
         options?.onError?.(error, treatmentPlanId, context);
       },
@@ -206,6 +367,8 @@ export const hooks = {
         queryClient.removeQueries({ queryKey: keys.detail(treatmentPlanId) });
         queryClient.invalidateQueries({ queryKey: visitsKeys.lists() });
         queryClient.invalidateQueries({ queryKey: invoicesKeys.lists() });
+        invalidateSalesRelatedStats(queryClient);
+        queryClient.invalidateQueries({ queryKey: treasuryKeys.all });
         options?.onSettled?.(data, error, treatmentPlanId, context);
       },
       onSuccess: (data, treatmentPlanId, context) => {

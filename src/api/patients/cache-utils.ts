@@ -4,7 +4,6 @@ import { createCacheUtils } from '../common/cache-utils-factory';
 import { dashboardKeys } from '../dashboard/keys';
 import { familiesKeys } from '../families/keys';
 import type { FamilyListResponse, FamilyResponse } from '../families/types';
-import { invoicesKeys } from '../invoices/keys';
 import { visitsKeys } from '../visits/keys';
 import { patientsKeys } from './keys';
 import type {
@@ -214,8 +213,8 @@ const cacheUtils = createCacheUtils<
       queryKey: [...dashboardKeys.all, 'visitor-stats']
     });
     queryClient.invalidateQueries({ queryKey: visitsKeys.lists() });
-    queryClient.invalidateQueries({ queryKey: invoicesKeys.lists() });
-  }
+  },
+  skipCacheInvalidation: true
 });
 
 export const onMutateCreatePatient = cacheUtils.onMutateCreate;

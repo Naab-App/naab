@@ -62,6 +62,7 @@ export interface CacheUtilsConfig<
   getItemId?: (item: TListItem) => string;
   summary?: SummaryConfig<TSummaryItem, TCreate, TUpdate, TDetail>;
   additionalInvalidations?: (queryClient: QueryClient) => void;
+  skipCacheInvalidation?: boolean;
 }
 
 export function createCacheUtils<
@@ -81,7 +82,8 @@ export function createCacheUtils<
     createOptimisticItem,
     getItemId = (item: TListItem) => (item as { id: string }).id,
     summary,
-    additionalInvalidations
+    additionalInvalidations,
+    skipCacheInvalidation
   } = config;
   const getSummaryId =
     summary?.getSummaryId ??
@@ -521,37 +523,41 @@ export function createCacheUtils<
       return;
     }
 
-    queryClient.invalidateQueries({ queryKey: keys.lists() });
-    if (summary) {
-      queryClient.invalidateQueries({
-        queryKey: summary.keys.summaries()
-      });
-      if (summary.keys.infiniteSummaries) {
+    if (!skipCacheInvalidation) {
+      queryClient.invalidateQueries({ queryKey: keys.lists() });
+      if (summary) {
         queryClient.invalidateQueries({
-          queryKey: summary.keys.infiniteSummaries()
+          queryKey: summary.keys.summaries()
         });
+        if (summary.keys.infiniteSummaries) {
+          queryClient.invalidateQueries({
+            queryKey: summary.keys.infiniteSummaries()
+          });
+        }
       }
-    }
-    if (id) {
-      queryClient.invalidateQueries({ queryKey: keys.detail(id) });
+      if (id) {
+        queryClient.invalidateQueries({ queryKey: keys.detail(id) });
+      }
     }
     additionalInvalidations?.(queryClient);
   }
 
   function onSettled(queryClient: QueryClient, id?: string): void {
-    queryClient.invalidateQueries({ queryKey: keys.lists() });
-    if (summary) {
-      queryClient.invalidateQueries({
-        queryKey: summary.keys.summaries()
-      });
-      if (summary.keys.infiniteSummaries) {
+    if (!skipCacheInvalidation) {
+      queryClient.invalidateQueries({ queryKey: keys.lists() });
+      if (summary) {
         queryClient.invalidateQueries({
-          queryKey: summary.keys.infiniteSummaries()
+          queryKey: summary.keys.summaries()
         });
+        if (summary.keys.infiniteSummaries) {
+          queryClient.invalidateQueries({
+            queryKey: summary.keys.infiniteSummaries()
+          });
+        }
       }
-    }
-    if (id) {
-      queryClient.invalidateQueries({ queryKey: keys.detail(id) });
+      if (id) {
+        queryClient.invalidateQueries({ queryKey: keys.detail(id) });
+      }
     }
     additionalInvalidations?.(queryClient);
   }

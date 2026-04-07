@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { api } from '@/api';
+import {
+  mergeOptimisticPatientInvoiceFromCreatedTreatmentPlan,
+  refetchPatientInvoicesWithVisitDetails
+} from '@/api/invoices/cache-utils';
 import type { InvoiceListItem } from '@/api/invoices/types';
 import type { TreatmentPlanListItem } from '@/api/treatment-plans/types';
 import type { VisitListFilters, VisitResponse } from '@/api/visits/types';
@@ -268,8 +272,9 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
       onSuccess: () => {
         toast.success(t('teethDiagram.deleteTreatmentPlanDialog.success'));
         if (patientDetail.patientId) {
-          void queryClient.invalidateQueries({
-            queryKey: api.patients.keys.detail(patientDetail.patientId)
+          void queryClient.fetchQuery({
+            ...api.patients.queryOptions.detail(patientDetail.patientId),
+            staleTime: 0
           });
           void queryClient.invalidateQueries({
             queryKey: api.visits.keys.toothHistoryByPatient(
@@ -278,7 +283,6 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
           });
         }
         void queryClient.invalidateQueries({ queryKey: api.visits.keys.all });
-        void queryClient.invalidateQueries({ queryKey: api.invoices.keys.all });
       },
       onError: (error) => {
         toast.error(getApiErrorMessage(error));
@@ -646,6 +650,17 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
               : entry
           )
         );
+        if (patientDetail.patientId) {
+          mergeOptimisticPatientInvoiceFromCreatedTreatmentPlan(
+            queryClient,
+            patientDetail.patientId,
+            createdPlan
+          );
+          void refetchPatientInvoicesWithVisitDetails(
+            queryClient,
+            patientDetail.patientId
+          );
+        }
         treatmentPlanRenderIdByPlanIdRef.current.set(
           createdPlan.id,
           treatmentPlanRenderId
@@ -697,6 +712,8 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
       createTreatmentPlanMutation,
       diagram.visits,
       handleCreateVisitInTreatmentPlan,
+      patientDetail.patientId,
+      queryClient,
       t
     ]
   );

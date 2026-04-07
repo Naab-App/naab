@@ -244,6 +244,7 @@ export const hooks = {
         return context;
       },
       onSuccess: (data, patientId, context) => {
+        setPatientFromResponse(queryClient, patientId, data);
         options?.onSuccess?.(data, patientId, context);
       },
       onError: (error, patientId, context) => {

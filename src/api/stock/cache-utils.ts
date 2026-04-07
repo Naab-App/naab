@@ -139,10 +139,6 @@ function createOptimisticStockItem(
   };
 }
 
-function invalidateStockInfiniteLists(queryClient: QueryClient): void {
-  queryClient.invalidateQueries({ queryKey: stockKeys.infiniteLists() });
-}
-
 const cacheUtils = createCacheUtils<
   StockItemResponse,
   StockItemListResponse,
@@ -155,9 +151,306 @@ const cacheUtils = createCacheUtils<
     lists: stockKeys.lists,
     detail: stockKeys.detail
   },
-  createOptimisticItem: createOptimisticStockItem,
-  additionalInvalidations: invalidateStockInfiniteLists
+  createOptimisticItem: createOptimisticStockItem
 });
+
+function restoreStockListQueriesFromMap(
+  queryClient: QueryClient,
+  previousLists: Map<string, StockItemListResponse> | undefined
+): void {
+  if (!previousLists) return;
+  for (const [serializedKey, data] of previousLists) {
+    queryClient.setQueryData(JSON.parse(serializedKey) as readonly unknown[], data);
+  }
+}
+
+function patchListItemFromDetail(
+  item: StockItemListItem,
+  detail: StockItemResponse,
+  listParams: { branchId?: string } | undefined
+): StockItemListItem {
+  if (item.id !== detail.id) return item;
+  const threshold = detail.lowStockThreshold ?? DEFAULT_LOW_STOCK_THRESHOLD;
+  const branchRow = listParams?.branchId
+    ? detail.branchStocks?.find((b) => b.branchId === listParams.branchId)
+    : undefined;
+  const totalQuantity = detail.totalQuantity ?? item.totalQuantity;
+  const quantity =
+    branchRow !== undefined
+      ? branchRow.quantity
+      : item.quantity !== undefined && totalQuantity !== undefined
+        ? item.quantity
+        : totalQuantity;
+  const status =
+    branchRow !== undefined
+      ? branchRow.status
+      : computeStockStatus(totalQuantity ?? 0, threshold);
+
+  return {
+    ...item,
+    name: detail.name,
+    category: detail.category,
+    imageUrl: detail.imageUrl,
+    sku: detail.sku,
+    vendor: detail.vendor,
+    description: detail.description,
+    tags: detail.tags,
+    assetValue: detail.assetValue,
+    lowStockThreshold: detail.lowStockThreshold,
+    totalQuantity,
+    quantity,
+    status,
+    updatedAt: detail.updatedAt
+  };
+}
+
+export function patchStockListsAndInfiniteFromDetail(
+  queryClient: QueryClient,
+  detail: StockItemResponse
+): void {
+  const stockItemId = detail.id;
+  const listQueries = queryClient.getQueriesData<StockItemListResponse>({
+    queryKey: stockKeys.lists()
+  });
+  for (const [queryKey, listData] of listQueries) {
+    if (!listData) continue;
+    const params = queryKey[2] as { branchId?: string } | undefined;
+    queryClient.setQueryData<StockItemListResponse>(queryKey, (old) => {
+      if (!old) return old;
+
+      return {
+        ...old,
+        data: old.data.map((item) =>
+          item.id === stockItemId
+            ? patchListItemFromDetail(item, detail, params)
+            : item
+        )
+      };
+    });
+  }
+
+  const infiniteQueries = queryClient.getQueriesData<
+    InfiniteData<StockItemListResponse>
+  >({
+    queryKey: stockKeys.infiniteLists()
+  });
+  for (const [queryKey, infData] of infiniteQueries) {
+    if (!infData?.pages?.length) continue;
+    const params = queryKey[2] as { branchId?: string } | undefined;
+    queryClient.setQueryData<InfiniteData<StockItemListResponse>>(
+      queryKey,
+      (old) => {
+        if (!old?.pages?.length) return old;
+
+        return {
+          ...old,
+          pages: old.pages.map((page) => ({
+            ...page,
+            data: page.data.map((item) =>
+              item.id === stockItemId
+                ? patchListItemFromDetail(item, detail, params)
+                : item
+            )
+          }))
+        };
+      }
+    );
+  }
+}
+
+export function removeStockItemFromListCaches(
+  queryClient: QueryClient,
+  stockItemId: string
+): void {
+  queryClient.setQueriesData<StockItemListResponse>(
+    { queryKey: stockKeys.lists() },
+    (old) => {
+      if (!old) return old;
+
+      return {
+        ...old,
+        data: old.data.filter((item) => item.id !== stockItemId),
+        meta: { ...old.meta, total: Math.max(0, old.meta.total - 1) }
+      };
+    }
+  );
+  queryClient.setQueriesData<InfiniteData<StockItemListResponse>>(
+    { queryKey: stockKeys.infiniteLists() },
+    (old) => {
+      if (!old?.pages?.length) return old;
+
+      return {
+        ...old,
+        pages: old.pages.map((page) => ({
+          ...page,
+          data: page.data.filter((item) => item.id !== stockItemId),
+          meta: { ...page.meta, total: Math.max(0, page.meta.total - 1) }
+        }))
+      };
+    }
+  );
+}
+
+export function applyBranchStockQuantityToStockCaches(
+  queryClient: QueryClient,
+  stockItemId: string,
+  branchId: string,
+  newBranchQuantity: number
+): void {
+  const previousDetail = queryClient.getQueryData<StockItemResponse>(
+    stockKeys.detail(stockItemId)
+  );
+  const threshold =
+    previousDetail?.lowStockThreshold ?? DEFAULT_LOW_STOCK_THRESHOLD;
+
+  const oldBranchQuantity =
+    previousDetail?.branchStocks?.find((b) => b.branchId === branchId)
+      ?.quantity ?? 0;
+  const quantityDelta = newBranchQuantity - oldBranchQuantity;
+
+  queryClient.setQueryData<BranchStockListResponse>(
+    stockKeys.branchStockList(stockItemId),
+    (old) => {
+      if (!old) return old;
+
+      return {
+        ...old,
+        data: old.data.map((bs) => {
+          if (bs.branchId !== branchId) return bs;
+
+          return {
+            ...bs,
+            quantity: newBranchQuantity,
+            status: computeStockStatus(newBranchQuantity, threshold)
+          };
+        })
+      };
+    }
+  );
+
+  queryClient.setQueryData<StockItemResponse>(
+    stockKeys.detail(stockItemId),
+    (old) => {
+      if (!old) return old;
+
+      const branchStocks = old.branchStocks?.map((bs) => {
+        if (bs.branchId !== branchId) return bs;
+
+        return {
+          ...bs,
+          quantity: newBranchQuantity,
+          status: computeStockStatus(newBranchQuantity, threshold)
+        };
+      });
+      const newTotalQuantity =
+        old.totalQuantity !== undefined
+          ? old.totalQuantity + quantityDelta
+          : undefined;
+
+      return {
+        ...old,
+        ...(newTotalQuantity !== undefined && {
+          totalQuantity: newTotalQuantity
+        }),
+        ...(branchStocks !== undefined && { branchStocks })
+      };
+    }
+  );
+
+  const listQueries = queryClient.getQueriesData<StockItemListResponse>({
+    queryKey: stockKeys.lists()
+  });
+  for (const [queryKey] of listQueries) {
+    const params = queryKey[2] as { branchId?: string } | undefined;
+    queryClient.setQueryData<StockItemListResponse>(queryKey, (old) => {
+      if (!old) return old;
+
+      return {
+        ...old,
+        data: old.data.map((item) => {
+          if (item.id !== stockItemId) return item;
+
+          if (params?.branchId === branchId) {
+            return {
+              ...item,
+              quantity: newBranchQuantity,
+              status: computeStockStatus(newBranchQuantity, threshold),
+              ...(item.totalQuantity !== undefined && {
+                totalQuantity: item.totalQuantity + quantityDelta
+              })
+            };
+          }
+
+          if (item.totalQuantity !== undefined) {
+            const updatedTotal = item.totalQuantity + quantityDelta;
+
+            return {
+              ...item,
+              totalQuantity: updatedTotal,
+              ...(item.quantity !== undefined && {
+                quantity: item.quantity + quantityDelta
+              }),
+              status: computeStockStatus(updatedTotal, threshold)
+            };
+          }
+
+          return item;
+        })
+      };
+    });
+  }
+
+  const infiniteQueries = queryClient.getQueriesData<
+    InfiniteData<StockItemListResponse>
+  >({
+    queryKey: stockKeys.infiniteLists()
+  });
+  for (const [queryKey] of infiniteQueries) {
+    const params = queryKey[2] as { branchId?: string } | undefined;
+    queryClient.setQueryData<InfiniteData<StockItemListResponse>>(
+      queryKey,
+      (old) => {
+        if (!old?.pages?.length) return old;
+
+        return {
+          ...old,
+          pages: old.pages.map((page) => ({
+            ...page,
+            data: page.data.map((item) => {
+              if (item.id !== stockItemId) return item;
+
+              if (params?.branchId === branchId) {
+                return {
+                  ...item,
+                  quantity: newBranchQuantity,
+                  status: computeStockStatus(newBranchQuantity, threshold),
+                  ...(item.totalQuantity !== undefined && {
+                    totalQuantity: item.totalQuantity + quantityDelta
+                  })
+                };
+              }
+
+              if (item.totalQuantity !== undefined) {
+                const updatedTotal = item.totalQuantity + quantityDelta;
+
+                return {
+                  ...item,
+                  totalQuantity: updatedTotal,
+                  ...(item.quantity !== undefined && {
+                    quantity: item.quantity + quantityDelta
+                  }),
+                  status: computeStockStatus(updatedTotal, threshold)
+                };
+              }
+
+              return item;
+            })
+          }))
+        };
+      }
+    );
+  }
+}
 
 export async function onMutateCreateStock(
   queryClient: QueryClient,
@@ -304,11 +597,6 @@ export function onErrorCreateStock(
   queryClient: QueryClient,
   context: StockCreateOptimisticContext | undefined
 ): void {
-  if (context?.previousInfiniteLists) {
-    for (const [queryKey, data] of context.previousInfiniteLists) {
-      queryClient.setQueryData(queryKey, data);
-    }
-  }
   if (context?.previousStockOverview !== undefined) {
     queryClient.setQueryData(
       dashboardKeys.stockOverview(),
@@ -327,19 +615,34 @@ export function onSuccessUpdateStock(
     stockKeys.detail(stockItemId),
     data
   );
-  queryClient.setQueriesData<StockItemListResponse>(
-    { queryKey: stockKeys.lists() },
-    (old) => {
-      if (!old) return old;
+  patchStockListsAndInfiniteFromDetail(queryClient, data);
+}
 
-      return {
-        ...old,
-        data: old.data.map((item) =>
-          item.id === stockItemId ? (data as StockItemListItem) : item
-        )
-      };
-    }
-  );
+export type StockDeleteOptimisticContext = StockOptimisticContext & {
+  previousInfiniteLists: [
+    readonly unknown[],
+    InfiniteData<StockItemListResponse> | undefined
+  ][];
+};
+
+export const onMutateUpdateStock = cacheUtils.onMutateUpdate;
+
+export async function onMutateDeleteStock(
+  queryClient: QueryClient,
+  stockItemId: string
+): Promise<StockDeleteOptimisticContext> {
+  await queryClient.cancelQueries({
+    queryKey: stockKeys.infiniteLists(),
+    exact: false
+  });
+  const previousInfiniteLists = queryClient.getQueriesData<
+    InfiniteData<StockItemListResponse>
+  >({
+    queryKey: stockKeys.infiniteLists()
+  });
+
+  const context = await cacheUtils.onMutateDelete(queryClient, stockItemId);
+
   queryClient.setQueriesData<InfiniteData<StockItemListResponse>>(
     { queryKey: stockKeys.infiniteLists() },
     (old) => {
@@ -349,19 +652,96 @@ export function onSuccessUpdateStock(
         ...old,
         pages: old.pages.map((page) => ({
           ...page,
-          data: page.data.map((item) =>
-            item.id === stockItemId ? (data as StockItemListItem) : item
-          )
+          data: page.data.filter((item) => item.id !== stockItemId),
+          meta: { ...page.meta, total: Math.max(0, page.meta.total - 1) }
         }))
       };
     }
   );
+
+  return {
+    ...context,
+    previousInfiniteLists
+  };
 }
 
-export const onMutateUpdateStock = cacheUtils.onMutateUpdate;
-export const onMutateDeleteStock = cacheUtils.onMutateDelete;
-export const onErrorStock = cacheUtils.onError;
-export const onSettledStock = cacheUtils.onSettled;
+export function onErrorStock(
+  queryClient: QueryClient,
+  stockItemId: string | undefined,
+  context:
+    | (StockOptimisticContext & {
+        previousInfiniteLists?: [
+          readonly unknown[],
+          InfiniteData<StockItemListResponse> | undefined
+        ][];
+      })
+    | undefined
+): void {
+  if (context?.previousInfiniteLists) {
+    for (const [queryKey, data] of context.previousInfiniteLists) {
+      queryClient.setQueryData(queryKey, data);
+    }
+  }
+  if (context) {
+    restoreStockListQueriesFromMap(queryClient, context.previousLists);
+    if (stockItemId && context.previousDetail) {
+      queryClient.setQueryData(
+        stockKeys.detail(stockItemId),
+        context.previousDetail
+      );
+    }
+
+    return;
+  }
+}
+
+export function onSettledStock(): void {}
+
+export function onSuccessBranchStockRow(
+  queryClient: QueryClient,
+  stockItemId: string,
+  serverRow: BranchStockResponse
+): void {
+  queryClient.setQueryData<BranchStockListResponse>(
+    stockKeys.branchStockList(stockItemId),
+    (old) => {
+      if (!old) return old;
+
+      return {
+        ...old,
+        data: old.data.map((row) =>
+          row.branchId === serverRow.branchId ? serverRow : row
+        )
+      };
+    }
+  );
+
+  queryClient.setQueryData<StockItemResponse>(
+    stockKeys.detail(stockItemId),
+    (old) => {
+      if (!old) return old;
+
+      const branchStocks = (old.branchStocks ?? []).map((bs) =>
+        bs.branchId === serverRow.branchId ? serverRow : bs
+      );
+      const totalQuantity = branchStocks.reduce((sum, b) => sum + b.quantity, 0);
+
+      return {
+        ...old,
+        totalQuantity,
+        branchStocks,
+        updatedAt: serverRow.updatedAt
+      };
+    }
+  );
+
+  const detail = queryClient.getQueryData<StockItemResponse>(
+    stockKeys.detail(stockItemId)
+  );
+  if (detail) {
+    patchStockListsAndInfiniteFromDetail(queryClient, detail);
+  }
+}
 
 export interface BulkRestockOptimisticContext {
   previousLists: [readonly unknown[], StockItemListResponse | undefined][];
@@ -822,6 +1202,10 @@ export interface BranchStockMutationContext {
   previousBranchStocks: BranchStockListResponse | undefined;
   previousDetail: StockItemResponse | undefined;
   previousLists: [readonly unknown[], StockItemListResponse | undefined][];
+  previousInfiniteLists: [
+    readonly unknown[],
+    InfiniteData<StockItemListResponse> | undefined
+  ][];
   previousStockOverview: DashboardStockOverviewResponse | undefined;
 }
 
@@ -846,6 +1230,10 @@ export async function onMutateAddBranchStock(
     queryKey: stockKeys.lists(),
     exact: false
   });
+  await queryClient.cancelQueries({
+    queryKey: stockKeys.infiniteLists(),
+    exact: false
+  });
   await queryClient.cancelQueries({ queryKey: dashboardKeys.stockOverview() });
 
   const previousBranchStocks =
@@ -857,6 +1245,11 @@ export async function onMutateAddBranchStock(
   );
   const previousLists = queryClient.getQueriesData<StockItemListResponse>({
     queryKey: stockKeys.lists()
+  });
+  const previousInfiniteLists = queryClient.getQueriesData<
+    InfiniteData<StockItemListResponse>
+  >({
+    queryKey: stockKeys.infiniteLists()
   });
   const previousStockOverview =
     queryClient.getQueryData<DashboardStockOverviewResponse>(
@@ -925,6 +1318,34 @@ export async function onMutateAddBranchStock(
     });
   }
 
+  queryClient.setQueriesData<InfiniteData<StockItemListResponse>>(
+    { queryKey: stockKeys.infiniteLists() },
+    (old) => {
+      if (!old?.pages?.length) return old;
+
+      return {
+        ...old,
+        pages: old.pages.map((page) => ({
+          ...page,
+          data: page.data.map((item) => {
+            if (item.id !== stockItemId) return item;
+
+            const newTotalQuantity =
+              item.totalQuantity !== undefined
+                ? item.totalQuantity + quantity
+                : quantity;
+
+            return {
+              ...item,
+              totalQuantity: newTotalQuantity,
+              status: computeStockStatus(newTotalQuantity, threshold)
+            };
+          })
+        }))
+      };
+    }
+  );
+
   updateStockOverviewForQuantityChange(
     queryClient,
     stockItemId,
@@ -938,6 +1359,7 @@ export async function onMutateAddBranchStock(
     previousBranchStocks,
     previousDetail,
     previousLists,
+    previousInfiniteLists,
     previousStockOverview
   };
 }
@@ -964,27 +1386,16 @@ export function onErrorBranchStockMutation(
     queryClient.setQueryData(queryKey, previousData);
   }
 
+  for (const [queryKey, previousData] of context.previousInfiniteLists) {
+    queryClient.setQueryData(queryKey, previousData);
+  }
+
   if (context.previousStockOverview !== undefined) {
     queryClient.setQueryData(
       dashboardKeys.stockOverview(),
       context.previousStockOverview
     );
   }
-}
-
-export function onSettledBranchStockMutation(
-  queryClient: QueryClient,
-  stockItemId: string
-): void {
-  queryClient.invalidateQueries({
-    queryKey: stockKeys.branchStockList(stockItemId)
-  });
-  queryClient.invalidateQueries({
-    queryKey: stockKeys.detail(stockItemId)
-  });
-  queryClient.invalidateQueries({ queryKey: stockKeys.lists() });
-  queryClient.invalidateQueries({ queryKey: stockKeys.infiniteLists() });
-  queryClient.invalidateQueries({ queryKey: dashboardKeys.stockOverview() });
 }
 
 export async function onMutateUpdateBranchStock(
@@ -1005,6 +1416,10 @@ export async function onMutateUpdateBranchStock(
     queryKey: stockKeys.lists(),
     exact: false
   });
+  await queryClient.cancelQueries({
+    queryKey: stockKeys.infiniteLists(),
+    exact: false
+  });
   await queryClient.cancelQueries({ queryKey: dashboardKeys.stockOverview() });
 
   const previousBranchStocks =
@@ -1016,6 +1431,11 @@ export async function onMutateUpdateBranchStock(
   );
   const previousLists = queryClient.getQueriesData<StockItemListResponse>({
     queryKey: stockKeys.lists()
+  });
+  const previousInfiniteLists = queryClient.getQueriesData<
+    InfiniteData<StockItemListResponse>
+  >({
+    queryKey: stockKeys.infiniteLists()
   });
   const previousStockOverview =
     queryClient.getQueryData<DashboardStockOverviewResponse>(
@@ -1121,6 +1541,58 @@ export async function onMutateUpdateBranchStock(
     });
   }
 
+  const infiniteQueries = queryClient.getQueriesData<
+    InfiniteData<StockItemListResponse>
+  >({
+    queryKey: stockKeys.infiniteLists()
+  });
+  for (const [queryKey] of infiniteQueries) {
+    const params = queryKey[2] as { branchId?: string } | undefined;
+
+    queryClient.setQueryData<InfiniteData<StockItemListResponse>>(
+      queryKey,
+      (old) => {
+        if (!old?.pages?.length) return old;
+
+        return {
+          ...old,
+          pages: old.pages.map((page) => ({
+            ...page,
+            data: page.data.map((item) => {
+              if (item.id !== stockItemId) return item;
+
+              if (params?.branchId === branchId) {
+                return {
+                  ...item,
+                  quantity: newQuantity,
+                  status: computeStockStatus(newQuantity, threshold),
+                  ...(item.totalQuantity !== undefined && {
+                    totalQuantity: item.totalQuantity + quantityDelta
+                  })
+                };
+              }
+
+              if (item.totalQuantity !== undefined) {
+                const updatedTotal = item.totalQuantity + quantityDelta;
+
+                return {
+                  ...item,
+                  totalQuantity: updatedTotal,
+                  ...(item.quantity !== undefined && {
+                    quantity: item.quantity + quantityDelta
+                  }),
+                  status: computeStockStatus(updatedTotal, threshold)
+                };
+              }
+
+              return item;
+            })
+          }))
+        };
+      }
+    );
+  }
+
   updateStockOverviewForQuantityChange(
     queryClient,
     stockItemId,
@@ -1134,6 +1606,7 @@ export async function onMutateUpdateBranchStock(
     previousBranchStocks,
     previousDetail,
     previousLists,
+    previousInfiniteLists,
     previousStockOverview
   };
 }

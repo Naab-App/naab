@@ -173,6 +173,36 @@ export function restoreSalesStats(
   }
 }
 
+export async function optimisticallyReduceSalesStats(
+  queryClient: QueryClient,
+  salesReduction: number,
+  unpaidReduction: number,
+  paymentsCountReduction: number = 0
+): Promise<SalesStatsResponse | undefined> {
+  await queryClient.cancelQueries({ queryKey: dashboardKeys.salesStats() });
+
+  const previous = queryClient.getQueryData<SalesStatsResponse>(
+    dashboardKeys.salesStats()
+  );
+
+  if (previous) {
+    const currentSales = parseNumeric(previous.totalSales);
+    const currentUnpaid = parseNumeric(previous.totalUnpaid);
+
+    queryClient.setQueryData<SalesStatsResponse>(dashboardKeys.salesStats(), {
+      ...previous,
+      totalSales: Math.max(0, currentSales - salesReduction).toFixed(2),
+      totalPayments: Math.max(
+        0,
+        previous.totalPayments - paymentsCountReduction
+      ),
+      totalUnpaid: Math.max(0, currentUnpaid - unpaidReduction).toFixed(2)
+    });
+  }
+
+  return previous;
+}
+
 export async function optimisticallyAdjustSalesStatsUnpaid(
   queryClient: QueryClient,
   delta: number

@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { api } from '@/api';
 import type { PatientOptimisticContext } from '@/api/patients/cache-utils';
+import type { PatientListResponse } from '@/api/patients/types';
 import {
   onErrorPatient,
   onMutateUpdatePatient
@@ -97,13 +98,21 @@ export function usePatientAvatarUpload(options: UsePatientAvatarUploadOptions) {
         api.patients.keys.detail(options.patientId),
         (old) => (old ? { ...old, photoUrl: data.photoUrl } : old)
       );
-      queryClient.invalidateQueries({ queryKey: api.patients.keys.all });
-      queryClient.invalidateQueries({
-        queryKey: api.patients.keys.detail(options.patientId)
-      });
-      queryClient.invalidateQueries({
-        queryKey: api.patients.keys.summaries()
-      });
+      queryClient.setQueriesData<PatientListResponse>(
+        { queryKey: api.patients.keys.lists() },
+        (old) => {
+          if (!old) return old;
+
+          return {
+            ...old,
+            data: old.data.map((p) =>
+              p.id === options.patientId
+                ? { ...p, photoUrl: data.photoUrl }
+                : p
+            )
+          };
+        }
+      );
     }
   });
 
@@ -138,13 +147,19 @@ export function usePatientAvatarUpload(options: UsePatientAvatarUploadOptions) {
         api.patients.keys.detail(options.patientId),
         (old) => (old ? { ...old, photoUrl: null } : old)
       );
-      queryClient.invalidateQueries({ queryKey: api.patients.keys.all });
-      queryClient.invalidateQueries({
-        queryKey: api.patients.keys.detail(options.patientId)
-      });
-      queryClient.invalidateQueries({
-        queryKey: api.patients.keys.summaries()
-      });
+      queryClient.setQueriesData<PatientListResponse>(
+        { queryKey: api.patients.keys.lists() },
+        (old) => {
+          if (!old) return old;
+
+          return {
+            ...old,
+            data: old.data.map((p) =>
+              p.id === options.patientId ? { ...p, photoUrl: null } : p
+            )
+          };
+        }
+      );
     }
   });
 

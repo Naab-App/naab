@@ -1,6 +1,14 @@
 import { useEffect, useRef } from 'react';
 import { api } from '@/api';
 import {
+  patchStockListsAndInfiniteFromDetail,
+  removeStockItemFromListCaches
+} from '@/api/stock/cache-utils';
+import {
+  removeInvoiceFromCaches,
+  syncInvoiceFromServer
+} from '@/api/invoices/cache-utils';
+import {
   patchExportInCache,
   syncExportInCache
 } from '@/api/exports/cache-utils';
@@ -99,16 +107,19 @@ function applyDataInvalidate(
         if (action === 'deleted') {
           client.removeQueries({ queryKey: api.patients.keys.detail(id) });
         } else {
-          client.invalidateQueries({
+          void client.refetchQueries({
             queryKey: api.patients.keys.detail(id),
-            ...ACTIVE_REFETCH
+            type: 'active'
           });
         }
-        invalidateLists(client, api.patients.keys.lists());
+        void client.refetchQueries({
+          queryKey: api.patients.keys.lists(),
+          type: 'active'
+        });
       } else {
-        client.invalidateQueries({
+        void client.refetchQueries({
           queryKey: api.patients.keys.all,
-          ...ACTIVE_REFETCH
+          type: 'active'
         });
       }
 
@@ -162,18 +173,14 @@ function applyDataInvalidate(
     case 'invoices': {
       if (id) {
         if (action === 'deleted') {
-          client.removeQueries({ queryKey: api.invoices.keys.detail(id) });
+          removeInvoiceFromCaches(client, id);
         } else {
-          client.invalidateQueries({
-            queryKey: api.invoices.keys.detail(id),
-            ...ACTIVE_REFETCH
-          });
+          void syncInvoiceFromServer(client, id);
         }
-        invalidateLists(client, api.invoices.keys.lists());
       } else {
-        client.invalidateQueries({
-          queryKey: api.invoices.keys.all,
-          ...ACTIVE_REFETCH
+        void client.refetchQueries({
+          queryKey: api.invoices.keys.lists(),
+          type: 'active'
         });
       }
 
@@ -184,21 +191,28 @@ function applyDataInvalidate(
       if (id) {
         if (action === 'deleted') {
           client.removeQueries({ queryKey: api.stock.keys.detail(id) });
+          client.removeQueries({
+            queryKey: api.stock.keys.branchStockList(id)
+          });
+          removeStockItemFromListCaches(client, id);
         } else {
-          client.invalidateQueries({
-            queryKey: api.stock.keys.detail(id),
-            ...ACTIVE_REFETCH
+          void client
+            .fetchQuery({
+              ...api.stock.queryOptions.detail(id),
+              staleTime: 0
+            })
+            .then((fresh) => {
+              patchStockListsAndInfiniteFromDetail(client, fresh);
+            });
+          void client.fetchQuery({
+            ...api.stock.queryOptions.branchStocks(id),
+            staleTime: 0
           });
         }
-        invalidateLists(client, api.stock.keys.lists());
-        client.invalidateQueries({
-          queryKey: api.stock.keys.infiniteLists(),
-          ...ACTIVE_REFETCH
-        });
       } else {
-        client.invalidateQueries({
+        void client.refetchQueries({
           queryKey: api.stock.keys.all,
-          ...ACTIVE_REFETCH
+          type: 'active'
         });
       }
 
@@ -554,9 +568,9 @@ function handleReconnectCatchUp(deps: SSEHandlerDeps): void {
     queryKey: api.visits.keys.all,
     ...ACTIVE_REFETCH
   });
-  deps.queryClient.invalidateQueries({
+  void deps.queryClient.refetchQueries({
     queryKey: api.patients.keys.all,
-    ...ACTIVE_REFETCH
+    type: 'active'
   });
   deps.queryClient.invalidateQueries({
     queryKey: api.treatmentPlans.keys.all,

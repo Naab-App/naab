@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { api } from '@/api';
 import type { FamilyResponse } from '@/api/families/types';
-import { patientsKeys } from '@/api/patients/keys';
 import {
   CheckIcon,
   MagnifyingGlassIcon,
@@ -328,10 +327,6 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
             : 'families.toast.memberAdded'
         )
       );
-
-      await queryClient.invalidateQueries({
-        queryKey: patientsKeys.detail(props.patientId)
-      });
 
       props.onClose();
       setSearch('');

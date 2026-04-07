@@ -1,16 +1,44 @@
 import { useCallback, useState } from 'react';
 import { api } from '@/api';
+import type { DentistContext } from '@/api/invoices/cache-utils';
 import type { InvoiceListItem } from '@/api/invoices/types';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { usePermissions } from '@/hooks/common/use-permissions';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 export type UseDeleteInvoiceDialogHook = ReturnType<
   typeof useDeleteInvoiceDialog
 >;
 
+function extractDentistContext(
+  invoice: InvoiceListItem | null,
+  myDentistId: string | null
+): DentistContext | undefined {
+  if (!invoice || !myDentistId) {
+    return undefined;
+  }
+
+  const visitData = (invoice as Record<string, unknown>).visit as
+    | { dentistId?: string | null; commissionRate?: number | null }
+    | null
+    | undefined;
+  const invoiceDentistId = visitData?.dentistId ?? null;
+
+  if (!invoiceDentistId) {
+    return undefined;
+  }
+
+  return {
+    myDentistId,
+    invoiceDentistId,
+    commissionRate: visitData?.commissionRate ?? 0
+  };
+}
+
 export function useDeleteInvoiceDialog() {
   const { t } = useTranslation();
+  const permissions = usePermissions();
   const [isOpen, setIsOpen] = useState(false);
   const [invoice, setInvoice] = useState<InvoiceListItem | null>(null);
   const deleteInvoiceMutation = api.invoices.hooks.useDeleteInvoice();
@@ -38,9 +66,10 @@ export function useDeleteInvoiceDialog() {
       invoice.patientId ??
       (invoice.patient as { id?: string } | null | undefined)?.id ??
       null;
+    const dentistContext = extractDentistContext(invoice, permissions.dentistId);
     setIsOpen(false);
     deleteInvoiceMutation.mutate(
-      { invoiceId, visitId, treatmentPlanId, patientId },
+      { invoiceId, visitId, treatmentPlanId, patientId, dentistContext },
       {
         onSuccess: () => toast.success(t('sales.deleteInvoiceDialog.success')),
         onError: (error: unknown) => handleApiError(error)

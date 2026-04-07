@@ -1,7 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 import type { OptimisticContext } from '../common/cache-utils-factory';
 import { createCacheUtils } from '../common/cache-utils-factory';
-import { dashboardKeys } from '../dashboard/keys';
+import { queryOptions as dashboardQueryOptions } from '../dashboard/query-options';
 import { branchesKeys } from './keys';
 import type {
   BranchListResponse,
@@ -59,5 +59,8 @@ export function onSettledBranch(queryClient: QueryClient, id?: string): void {
   if (id) {
     queryClient.invalidateQueries({ queryKey: branchesKeys.detail(id) });
   }
-  queryClient.invalidateQueries({ queryKey: dashboardKeys.stockOverview() });
+  void queryClient.fetchQuery({
+    ...dashboardQueryOptions.stockOverview(),
+    staleTime: 0
+  });
 }

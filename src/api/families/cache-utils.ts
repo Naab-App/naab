@@ -758,13 +758,4 @@ export function onSettledFamily(
       queryKey: familiesKeys.detail(familyId)
     });
   }
-
-  void queryClient.invalidateQueries({
-    queryKey: patientsKeys.lists(),
-    exact: false
-  });
-  void queryClient.invalidateQueries({
-    queryKey: patientsKeys.details(),
-    exact: false
-  });
 }

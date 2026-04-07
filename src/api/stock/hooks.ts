@@ -11,6 +11,7 @@ import {
   type BranchStockMutationContext,
   type BulkRestockOptimisticContext,
   type StockCreateOptimisticContext,
+  type StockDeleteOptimisticContext,
   type StockOptimisticContext,
   onErrorBranchStockMutation,
   onErrorBulkRestock,
@@ -22,9 +23,9 @@ import {
   onMutateDeleteStock,
   onMutateUpdateBranchStock,
   onMutateUpdateStock,
-  onSettledBranchStockMutation,
   onSettledBulkRestock,
   onSettledStock,
+  onSuccessBranchStockRow,
   onSuccessCreateStock,
   onSuccessUpdateStock
 } from './cache-utils';
@@ -169,7 +170,7 @@ export const hooks = {
   },
 
   useDeleteStockItem: (
-    options?: MutationCallbacks<void, string, StockOptimisticContext>
+    options?: MutationCallbacks<void, string, StockDeleteOptimisticContext>
   ) => {
     const queryClient = useQueryClient();
 
@@ -189,7 +190,7 @@ export const hooks = {
         options?.onError?.(error, stockItemId, context);
       },
       onSettled: (data, error, stockItemId, context) => {
-        onSettledStock(queryClient, stockItemId);
+        onSettledStock();
         queryClient.removeQueries({ queryKey: keys.detail(stockItemId) });
         options?.onSettled?.(data, error, stockItemId, context);
       },
@@ -243,6 +244,7 @@ export const hooks = {
         return context;
       },
       onSuccess: (data, variables, context) => {
+        onSuccessBranchStockRow(queryClient, variables.stockItemId, data);
         options?.onSuccess?.(data, variables, context);
       },
       onError: (error, variables, context) => {
@@ -250,7 +252,6 @@ export const hooks = {
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
-        onSettledBranchStockMutation(queryClient, variables.stockItemId);
         options?.onSettled?.(data, error, variables, context);
       }
     });
@@ -286,6 +287,7 @@ export const hooks = {
         return context;
       },
       onSuccess: (data, variables, context) => {
+        onSuccessBranchStockRow(queryClient, variables.stockItemId, data);
         options?.onSuccess?.(data, variables, context);
       },
       onError: (error, variables, context) => {
@@ -293,7 +295,6 @@ export const hooks = {
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
-        onSettledBranchStockMutation(queryClient, variables.stockItemId);
         options?.onSettled?.(data, error, variables, context);
       }
     });

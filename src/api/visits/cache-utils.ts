@@ -1,8 +1,15 @@
 import type { InfiniteData, QueryClient } from '@tanstack/react-query';
 import {
+  calculateCommissionShare,
+  resolveDentistCommissionRate,
+  resolveViewerDentistContext
+} from '../common/financial-context';
+import {
   invalidateDentistPatients,
   optimisticallyAdjustDentistPatientCount,
   optimisticallyAdjustOutstandingAmount,
+  optimisticallyReduceRevenueAndOutstanding,
+  optimisticallyReduceSalesStats,
   optimisticallyAdjustSalesStatsUnpaid,
   restoreDashboardStats,
   restoreDentistPatientCount,
@@ -14,6 +21,12 @@ import type {
   DashboardStockOverviewResponse,
   SalesStatsResponse
 } from '../dashboard/types';
+import {
+  type TreasuryOptimisticContext,
+  optimisticallyReduceTreasuryTotals,
+  restoreTreasuryQueries,
+  saveTreasuryQueries
+} from '../treasury/cache-utils';
 import { dentistsKeys } from '../dentists/keys';
 import type {
   DentistListResponse,
@@ -28,7 +41,10 @@ import type {
   PatientResponse,
   PatientSummaryListResponse
 } from '../patients/types';
-import { applyOptimisticBranchStockQuantityToOverview } from '../stock/cache-utils';
+import {
+  applyBranchStockQuantityToStockCaches,
+  applyOptimisticBranchStockQuantityToOverview
+} from '../stock/cache-utils';
 import { stockKeys } from '../stock/keys';
 import type { StockItemListResponse, StockItemResponse } from '../stock/types';
 import { treatmentsKeys } from '../treatments/keys';
@@ -83,6 +99,7 @@ export interface BatchSyncOptimisticContext extends VisitOptimisticContext {
   ][];
   previousBatchSyncPatientDetail?: PatientResponse;
   previousStockOverview?: DashboardStockOverviewResponse;
+  previousTreasury?: TreasuryOptimisticContext;
 }
 
 interface PatientNameItem {
@@ -950,8 +967,86 @@ function applyBatchSyncStockOverviewOptimistic(
         branchId,
         newBranchQty
       );
+      applyBranchStockQuantityToStockCaches(
+        queryClient,
+        stockItemId,
+        branchId,
+        newBranchQty
+      );
     }
   }
+}
+
+interface DeletedVisitRevenueImpact {
+  revenueReduction: number;
+  paidAmountByDentist: Map<string, { paidAmount: number; commissionRate: number }>;
+}
+
+function calculateDeletedVisitRevenueImpact(
+  queryClient: QueryClient,
+  previousVisitLists: Map<string, VisitListResponse>,
+  patientId: string,
+  deleteVisitIds: string[] | undefined,
+  dentistContext: BatchSyncDentistContext | null
+): DeletedVisitRevenueImpact {
+  const impact: DeletedVisitRevenueImpact = {
+    revenueReduction: 0,
+    paidAmountByDentist: new Map()
+  };
+
+  if (!deleteVisitIds || deleteVisitIds.length === 0) {
+    return impact;
+  }
+
+  const visitMap = buildVisitMapForPatient(previousVisitLists, patientId);
+  const viewerDentist = resolveViewerDentistContext(
+    queryClient,
+    dentistContext
+      ? {
+          myDentistId: dentistContext.myDentistId,
+          commissionRate: dentistContext.commissionRate
+        }
+      : null
+  );
+
+  for (const visitId of deleteVisitIds) {
+    const visit = visitMap.get(visitId);
+    if (!visit) {
+      continue;
+    }
+
+    const paidAmount = parseNumeric(visit.invoicePaidAmount ?? 0);
+    if (paidAmount <= 0) {
+      continue;
+    }
+
+    if (viewerDentist?.myDentistId === visit.dentistId) {
+      impact.revenueReduction += calculateCommissionShare(
+        paidAmount,
+        viewerDentist.commissionRate
+      );
+    }
+
+    const commissionRate = resolveDentistCommissionRate(
+      queryClient,
+      visit.dentistId,
+      viewerDentist?.myDentistId === visit.dentistId
+        ? viewerDentist.commissionRate
+        : undefined
+    );
+
+    if (commissionRate === null) {
+      continue;
+    }
+
+    const current = impact.paidAmountByDentist.get(visit.dentistId);
+    impact.paidAmountByDentist.set(visit.dentistId, {
+      paidAmount: (current?.paidAmount ?? 0) + paidAmount,
+      commissionRate
+    });
+  }
+
+  return impact;
 }
 
 export async function onMutateBatchSyncVisitsWithKpi(
@@ -971,6 +1066,7 @@ export async function onMutateBatchSyncVisitsWithKpi(
     | undefined;
   let previousBatchSyncPatientDetail: PatientResponse | undefined;
   let previousStockOverview: DashboardStockOverviewResponse | undefined;
+  let previousTreasury: TreasuryOptimisticContext | undefined;
 
   const ops = variables.operations;
   const hasStockOps =
@@ -1004,6 +1100,13 @@ export async function onMutateBatchSyncVisitsWithKpi(
       variables,
       previousVisitLists
     );
+    const deletedVisitRevenueImpact = calculateDeletedVisitRevenueImpact(
+      queryClient,
+      previousVisitLists,
+      variables.patientId,
+      ops.deleteVisitIds,
+      dentistContext
+    );
     if (priceDelta !== 0) {
       if (isMyVisit) {
         const commissionedDelta =
@@ -1029,6 +1132,78 @@ export async function onMutateBatchSyncVisitsWithKpi(
       previousPatientLists = patientListsResult.previousPatientLists;
       previousBatchSyncPatientDetail = patientListsResult.previousPatientDetail;
     }
+
+    if (deletedVisitRevenueImpact.revenueReduction > 0) {
+      if (!previousDashboardStats) {
+        previousDashboardStats = await optimisticallyReduceRevenueAndOutstanding(
+          queryClient,
+          0,
+          0,
+          0,
+          0
+        );
+      }
+
+      if (!previousSalesStats) {
+        previousSalesStats = await optimisticallyReduceSalesStats(
+          queryClient,
+          0,
+          0,
+          0
+        );
+      }
+
+      queryClient.setQueryData<DashboardStatsResponse>(
+        dashboardKeys.stats(),
+        (old) => {
+          if (!old) {
+            return old;
+          }
+
+          return {
+            ...old,
+            revenue: {
+              ...old.revenue,
+              total: Math.max(
+                0,
+                parseNumeric(old.revenue.total) -
+                  deletedVisitRevenueImpact.revenueReduction
+              ).toFixed(2)
+            }
+          };
+        }
+      );
+
+      queryClient.setQueryData<SalesStatsResponse>(
+        dashboardKeys.salesStats(),
+        (old) => {
+          if (!old) {
+            return old;
+          }
+
+          return {
+            ...old,
+            totalSales: Math.max(
+              0,
+              parseNumeric(old.totalSales) -
+                deletedVisitRevenueImpact.revenueReduction
+            ).toFixed(2)
+          };
+        }
+      );
+    }
+
+    if (deletedVisitRevenueImpact.paidAmountByDentist.size > 0) {
+      previousTreasury = saveTreasuryQueries(queryClient);
+
+      for (const [, reduction] of deletedVisitRevenueImpact.paidAmountByDentist) {
+        optimisticallyReduceTreasuryTotals(
+          queryClient,
+          reduction.paidAmount,
+          reduction.commissionRate
+        );
+      }
+    }
   }
 
   return {
@@ -1038,7 +1213,8 @@ export async function onMutateBatchSyncVisitsWithKpi(
     previousSalesStats,
     previousPatientLists,
     previousBatchSyncPatientDetail,
-    previousStockOverview
+    previousStockOverview,
+    previousTreasury
   };
 }
 
@@ -1076,6 +1252,22 @@ function calculateBatchSyncPriceDelta(
       );
       const newPrice = updateTreatment.priceOverride ?? oldPrice;
       delta += newPrice - oldPrice;
+    }
+  }
+
+  if (variables.operations.deleteVisitIds) {
+    const visitMap = buildVisitMapForPatient(
+      previousVisitLists,
+      variables.patientId
+    );
+
+    for (const visitId of variables.operations.deleteVisitIds) {
+      const visit = visitMap.get(visitId);
+      if (!visit) {
+        continue;
+      }
+
+      delta -= parseNumeric(visit.totalPrice);
     }
   }
 
@@ -1340,6 +1532,8 @@ export function onErrorBatchSyncWithKpi(
       context.previousStockOverview
     );
   }
+
+  restoreTreasuryQueries(queryClient, context.previousTreasury);
 }
 
 export function setVisitFromResponse(
@@ -1390,8 +1584,7 @@ export function onSettledVisit(
   visitId?: string,
   _error?: Error | null,
   _forceInvalidate?: boolean,
-  _skipVisitListsInvalidateOnSuccess?: boolean,
-  _skipPatientIndexInvalidationOnSuccess?: boolean
+  _skipVisitListsInvalidateOnSuccess?: boolean
 ): void {
   const invalidateVisitLists =
     Boolean(_error) ||
@@ -1401,21 +1594,7 @@ export function onSettledVisit(
   const isLightDeleteSettled =
     _skipVisitListsInvalidateOnSuccess === true && !_error && !_forceInvalidate;
 
-  const shouldRefetchPatientsImmediately = !_forceInvalidate;
-  const patientRefetchType = shouldRefetchPatientsImmediately
-    ? 'active'
-    : 'none';
-
-  const patientIndexRefetchType = isLightDeleteSettled
-    ? 'inactive'
-    : patientRefetchType;
-
   const broadSideRefetchType = isLightDeleteSettled ? 'inactive' : 'active';
-
-  const skipPatientIndexInvalidation =
-    !_error &&
-    !_forceInvalidate &&
-    Boolean(_skipPatientIndexInvalidationOnSuccess);
 
   if (invalidateVisitLists) {
     queryClient.invalidateQueries({ queryKey: keys.lists() });
@@ -1432,40 +1611,8 @@ export function onSettledVisit(
     queryKey: keys.punctualityByPatient(patientId)
   });
 
-  if (!skipPatientIndexInvalidation) {
-    queryClient.invalidateQueries({
-      queryKey: patientsKeys.lists(),
-      refetchType: patientIndexRefetchType
-    });
-    queryClient.invalidateQueries({
-      queryKey: patientsKeys.summaries(),
-      refetchType: patientIndexRefetchType
-    });
-    queryClient.invalidateQueries({
-      queryKey: patientsKeys.infiniteSummaries(),
-      refetchType: patientIndexRefetchType
-    });
-    queryClient.invalidateQueries({
-      queryKey: patientsKeys.detail(patientId),
-      refetchType: patientRefetchType
-    });
-  }
-
-  queryClient.invalidateQueries({
-    queryKey: invoicesKeys.lists(),
-    refetchType: broadSideRefetchType
-  });
-  queryClient.invalidateQueries({
-    queryKey: invoicesKeys.details(),
-    refetchType: broadSideRefetchType
-  });
-
   queryClient.invalidateQueries({
     queryKey: dashboardKeys.stats(),
-    refetchType: broadSideRefetchType
-  });
-  queryClient.invalidateQueries({
-    queryKey: dashboardKeys.salesStats(),
     refetchType: broadSideRefetchType
   });
   queryClient.invalidateQueries({
@@ -1487,7 +1634,6 @@ export function onSettledSyncVisitInvoices(
   patientId: string
 ): void {
   onSettledVisit(queryClient, patientId, undefined, undefined, true);
-  queryClient.invalidateQueries({ queryKey: invoicesKeys.lists() });
 }
 
 export function seedInvoiceCachesFromSyncedVisits(
@@ -1621,14 +1767,6 @@ export function invalidateVisitDomain(
   }
   if (patientId) {
     invalidateToothHistory(queryClient, patientId);
-    queryClient.invalidateQueries({ queryKey: patientsKeys.lists() });
-    queryClient.invalidateQueries({ queryKey: patientsKeys.summaries() });
-    queryClient.invalidateQueries({
-      queryKey: patientsKeys.infiniteSummaries()
-    });
-    queryClient.invalidateQueries({
-      queryKey: patientsKeys.detail(patientId)
-    });
   }
   invalidateVisitRelatedDashboard(queryClient);
 }

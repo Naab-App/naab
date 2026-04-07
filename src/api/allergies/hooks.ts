@@ -6,7 +6,6 @@ import {
 } from '@tanstack/react-query';
 import { GC_TIME, STALE_TIME } from '../common/constants';
 import { createCachedListPlaceholderData } from '../common/query-placeholders';
-import { patientsKeys } from '../patients/keys';
 import {
   type AllergyOptimisticContext,
   type PatientAllergyOptimisticContext,
@@ -168,14 +167,6 @@ export const hooks = {
         queryClient.invalidateQueries({ queryKey: allergiesKeys.lists() });
         queryClient.invalidateQueries({
           queryKey: allergiesKeys.patientAllergies(),
-          exact: false
-        });
-        queryClient.invalidateQueries({
-          queryKey: patientsKeys.lists(),
-          exact: false
-        });
-        queryClient.invalidateQueries({
-          queryKey: patientsKeys.details(),
           exact: false
         });
         options?.onSettled?.(data, error, allergyId, context, mutationContext);

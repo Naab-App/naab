@@ -17307,6 +17307,9 @@ export interface paths {
                                     id: string;
                                     title?: string | null;
                                     dentistName?: string | null;
+                                    /** Format: uuid */
+                                    dentistId?: string | null;
+                                    commissionRate?: number | null;
                                 } | null;
                                 treatmentPlan?: {
                                     /** Format: uuid */
@@ -17527,6 +17530,9 @@ export interface paths {
                                 id: string;
                                 title?: string | null;
                                 dentistName?: string | null;
+                                /** Format: uuid */
+                                dentistId?: string | null;
+                                commissionRate?: number | null;
                             } | null;
                             treatmentPlan?: {
                                 /** Format: uuid */
@@ -17732,6 +17738,9 @@ export interface paths {
                                 id: string;
                                 title?: string | null;
                                 dentistName?: string | null;
+                                /** Format: uuid */
+                                dentistId?: string | null;
+                                commissionRate?: number | null;
                             } | null;
                             treatmentPlan?: {
                                 /** Format: uuid */
@@ -18179,6 +18188,9 @@ export interface paths {
                                 id: string;
                                 title?: string | null;
                                 dentistName?: string | null;
+                                /** Format: uuid */
+                                dentistId?: string | null;
+                                commissionRate?: number | null;
                             } | null;
                             treatmentPlan?: {
                                 /** Format: uuid */
@@ -18450,6 +18462,9 @@ export interface paths {
                                 id: string;
                                 title?: string | null;
                                 dentistName?: string | null;
+                                /** Format: uuid */
+                                dentistId?: string | null;
+                                commissionRate?: number | null;
                             } | null;
                             treatmentPlan?: {
                                 /** Format: uuid */
@@ -18691,6 +18706,9 @@ export interface paths {
                                 id: string;
                                 title?: string | null;
                                 dentistName?: string | null;
+                                /** Format: uuid */
+                                dentistId?: string | null;
+                                commissionRate?: number | null;
                             } | null;
                             treatmentPlan?: {
                                 /** Format: uuid */
@@ -18922,6 +18940,11 @@ export interface paths {
                             reference?: string | null;
                             receivedAt: string;
                             notes?: string | null;
+                            /**
+                             * @description Monetary value as a decimal string
+                             * @example 150.50
+                             */
+                            viewerDentistShare?: string;
                             createdAt: string;
                             updatedAt: string;
                         };

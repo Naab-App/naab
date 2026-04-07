@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '@/api';
+import {
+  mergeOptimisticPatientInvoicesFromVisits,
+  refetchPatientInvoicesWithVisitDetails
+} from '@/api/invoices/cache-utils';
 import type { BatchSyncDentistContext } from '@/api/visits/cache-utils';
 import type {
   AddToothTreatmentRequest,
@@ -10,7 +14,7 @@ import type {
   VisitResponse,
   VisitStockItemResponse
 } from '@/api/visits/types';
-import { keepPreviousData } from '@tanstack/react-query';
+import { keepPreviousData, useQueryClient } from '@tanstack/react-query';
 import { useSearch } from '@tanstack/react-router';
 import { addMinutes } from 'date-fns';
 import { useTranslation } from 'react-i18next';
@@ -446,10 +450,46 @@ function subtractSyncedChanges(
   };
 }
 
+function computeInvoicesRefetchAfterFirstTreatment(
+  pendingChanges: PendingChanges,
+  addTreatmentsForSync: PendingTreatmentAdd[],
+  serverVisits: VisitResponse[]
+): boolean {
+  if (addTreatmentsForSync.length === 0) {
+    return false;
+  }
+
+  const serverById = new Map(serverVisits.map((v) => [v.id, v]));
+  const removedIds = new Set(pendingChanges.removeTreatmentIds);
+
+  for (const add of addTreatmentsForSync) {
+    const vid = add.visitId;
+    if (vid.startsWith('temp-')) {
+      return true;
+    }
+
+    const visit = serverById.get(vid);
+    if (!visit) {
+      continue;
+    }
+
+    const priorCount = visit.toothTreatments.filter(
+      (tt) => !removedIds.has(tt.id)
+    ).length;
+
+    if (priorCount === 0) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 export type TeethDiagramHook = ReturnType<typeof useTeethDiagram>;
 
 export function useTeethDiagram(patientDetail: PatientDetailHook) {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const patientId = patientDetail.patientId;
   const visitIdFromUrl = useSearch({
     from: '/_app/patients_/$patientId',
@@ -479,6 +519,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
   const tempIdMapRef = useRef<Map<string, string>>(new Map());
   const visitRenderIdsRef = useRef<Map<string, string>>(new Map());
   const savingSnapshotRef = useRef<PendingChanges | null>(null);
+  const invoicesRefetchAfterFirstTreatmentRef = useRef(false);
   const syncCompletedRef = useRef(false);
   const previousVisitsRef = useRef<VisitResponse[] | null>(null);
   const previousPriceOverridesRef = useRef<Map<string, number> | null>(null);
@@ -1012,16 +1053,54 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
   }, [selectedVisit, visits]);
 
   const batchSyncMutation = api.visits.hooks.useBatchSyncVisits({
-    onSuccess: (data) => {
+    onSuccess: (data, variables) => {
       const snapshot = savingSnapshotRef.current;
       const createdVisitIds = data.createdVisitIds ?? [];
 
       if (!snapshot) {
+        invoicesRefetchAfterFirstTreatmentRef.current = false;
         setPendingChanges(EMPTY_PENDING);
         tempIdMapRef.current.clear();
 
         return;
       }
+
+      if (
+        variables.syncInvoices &&
+        variables.patientId &&
+        invoicesRefetchAfterFirstTreatmentRef.current
+      ) {
+        const visitIdsFromAdds = new Set<string>();
+        for (const add of snapshot.addTreatments) {
+          const vid = add.visitId;
+          if (vid.startsWith('temp-')) {
+            const idx = snapshot.createVisits.findIndex(
+              (cv) => cv.tempId === vid
+            );
+            const realId = createdVisitIds[idx];
+            if (realId) {
+              visitIdsFromAdds.add(realId);
+            }
+          } else {
+            visitIdsFromAdds.add(vid);
+          }
+        }
+        const visitsWithInvoiceForAdds = data.data.filter(
+          (v) => v.invoiceId && visitIdsFromAdds.has(v.id)
+        );
+        if (visitsWithInvoiceForAdds.length > 0) {
+          mergeOptimisticPatientInvoicesFromVisits(
+            queryClient,
+            variables.patientId,
+            visitsWithInvoiceForAdds
+          );
+        }
+        void refetchPatientInvoicesWithVisitDetails(
+          queryClient,
+          variables.patientId
+        );
+      }
+      invoicesRefetchAfterFirstTreatmentRef.current = false;
       snapshot.createVisits.forEach((pv, index) => {
         const realId = createdVisitIds[index];
         if (realId) {
@@ -1073,6 +1152,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     onError: () => {
       savingSnapshotRef.current = null;
       syncCompletedRef.current = false;
+      invoicesRefetchAfterFirstTreatmentRef.current = false;
     }
   });
 
@@ -1626,9 +1706,6 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
   const batchSyncMutateAsync = batchSyncMutation.mutateAsync;
 
   const handleBatchSave = useCallback(() => {
-    savingSnapshotRef.current = pendingChanges;
-    syncCompletedRef.current = false;
-
     const seenSyncTreatmentKeys = new Set<string>();
     const addTreatmentsForSync = pendingChanges.addTreatments.filter((t) => {
       const key = `${t.visitId}:${getToothTreatmentAssignmentKey(
@@ -1644,6 +1721,16 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
 
       return true;
     });
+
+    invoicesRefetchAfterFirstTreatmentRef.current =
+      computeInvoicesRefetchAfterFirstTreatment(
+        pendingChanges,
+        addTreatmentsForSync,
+        serverVisits
+      );
+
+    savingSnapshotRef.current = pendingChanges;
+    syncCompletedRef.current = false;
 
     const operations: BatchSyncOperations = {
       createVisits: pendingChanges.createVisits.map((cv) => cv.data),
@@ -1695,7 +1782,8 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     selectedVisit?.dentistId,
     defaultDentistId,
     permissions.dentistId,
-    permissions.commissionRate
+    permissions.commissionRate,
+    serverVisits
   ]);
 
   useEffect(() => {

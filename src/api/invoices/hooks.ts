@@ -21,8 +21,9 @@ import {
   onMutateUpdatePayment,
   onSettledDeleteInvoiceWithVisit,
   onSettledInvoice,
-  onSettledPayment,
-  onSuccessAddPayment
+  onSuccessAddPayment,
+  setInvoiceFromResponse,
+  upsertInvoiceInCaches
 } from './cache-utils';
 import { keys as invoicesKeys } from './keys';
 import { functions } from './requests';
@@ -34,6 +35,7 @@ import type {
   CreateInvoiceResponse,
   GetInvoicesQueryParams,
   InvoiceProcedure,
+  InvoiceResponse,
   InvoicesQueryOptions,
   IssueInvoiceResponse,
   UpdateInvoicePaymentRequest,
@@ -123,6 +125,7 @@ export const hooks = {
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
+        upsertInvoiceInCaches(queryClient, data as InvoiceResponse);
         options?.onSuccess?.(data, variables, context);
       }
     });
@@ -159,6 +162,11 @@ export const hooks = {
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
+        setInvoiceFromResponse(
+          queryClient,
+          variables.invoiceId,
+          data as InvoiceResponse
+        );
         options?.onSuccess?.(data, variables, context);
       }
     });
@@ -185,6 +193,7 @@ export const hooks = {
         options?.onSettled?.(data, error, invoiceId, context);
       },
       onSuccess: (data, invoiceId, context) => {
+        setInvoiceFromResponse(queryClient, invoiceId, data as InvoiceResponse);
         options?.onSuccess?.(data, invoiceId, context);
       }
     });
@@ -269,7 +278,7 @@ export const hooks = {
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
-        onSettledPayment(queryClient, variables.invoiceId);
+        onSettledInvoice(queryClient);
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
@@ -322,7 +331,7 @@ export const hooks = {
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
-        onSettledPayment(queryClient, variables.invoiceId);
+        onSettledInvoice(queryClient);
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
@@ -365,7 +374,7 @@ export const hooks = {
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
-        onSettledPayment(queryClient, variables.invoiceId);
+        onSettledInvoice(queryClient);
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {

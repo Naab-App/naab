@@ -1,14 +1,21 @@
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { DragOverlay } from '@dnd-kit/core';
 import { useCalendarContext } from '@/components/common/big-calendar/calendar-context';
 import { MIN_BADGE_HEIGHT_PX } from '@/components/common/big-calendar/dnd/draggable-event-badge';
 import { MonthEventBadge } from '@/components/common/big-calendar/shared/month-event-badge';
 
-export const DRAG_OVERLAY_Z_INDEX = 19;
+export const DRAG_OVERLAY_Z_INDEX = 60;
 
 export function CalendarDragOverlay() {
   const { dragOverlay } = useCalendarContext();
+  const [mounted, setMounted] = useState(false);
 
-  return (
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const content = (
     <DragOverlay dropAnimation={null} zIndex={DRAG_OVERLAY_Z_INDEX}>
       {dragOverlay ? (
         <div
@@ -31,4 +38,10 @@ export function CalendarDragOverlay() {
       ) : null}
     </DragOverlay>
   );
+
+  if (!mounted) {
+    return content;
+  }
+
+  return createPortal(content, document.body);
 }

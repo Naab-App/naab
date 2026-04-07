@@ -1,4 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
+import { syncInvoiceFromServer } from '../invoices/cache-utils';
 import { visitsKeys } from '../visits/keys';
 import type { VisitListResponse, VisitResponse } from '../visits/types';
 import { keys } from './keys';
@@ -388,6 +389,10 @@ export function setCreatedTreatmentPlanFromResponse(
 
   if (context?.baseVisitId) {
     updateVisitTreatmentPlanReference(queryClient, context.baseVisitId, plan.id);
+  }
+
+  if (plan.invoice?.id) {
+    void syncInvoiceFromServer(queryClient, plan.invoice.id);
   }
 }
 

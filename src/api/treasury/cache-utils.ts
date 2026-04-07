@@ -125,6 +125,58 @@ export function optimisticallyAdjustTreasuryTotals(
   );
 }
 
+export function optimisticallyReduceTreasuryTotals(
+  queryClient: QueryClient,
+  paymentAmount: number,
+  commissionRate: number
+): void {
+  const dentistShare =
+    Math.round(((paymentAmount * commissionRate) / 100) * 100) / 100;
+  const clinicShare = Math.round((paymentAmount - dentistShare) * 100) / 100;
+
+  queryClient.setQueriesData<TreasuryBalanceResponse>(
+    { queryKey: [...treasuryKeys.all, 'balance'] },
+    (old) => {
+      if (!old) return old;
+
+      return {
+        ...old,
+        totalRevenue: String(Math.max(0, parseNumeric(old.totalRevenue) - paymentAmount)),
+        clinicRevenue: String(
+          Math.max(0, parseNumeric(old.clinicRevenue) - clinicShare)
+        ),
+        dentistPayouts: String(
+          Math.max(0, parseNumeric(old.dentistPayouts) - dentistShare)
+        ),
+        netClinicRevenue: String(
+          parseNumeric(old.netClinicRevenue) - clinicShare
+        )
+      };
+    }
+  );
+
+  queryClient.setQueriesData<TreasurySummaryResponse>(
+    { queryKey: [...treasuryKeys.all, 'summary'] },
+    (old) => {
+      if (!old) return old;
+
+      return {
+        ...old,
+        totalRevenue: String(Math.max(0, parseNumeric(old.totalRevenue) - paymentAmount)),
+        clinicRevenue: String(
+          Math.max(0, parseNumeric(old.clinicRevenue) - clinicShare)
+        ),
+        dentistPayouts: String(
+          Math.max(0, parseNumeric(old.dentistPayouts) - dentistShare)
+        ),
+        netClinicRevenue: String(
+          parseNumeric(old.netClinicRevenue) - clinicShare
+        )
+      };
+    }
+  );
+}
+
 export function optimisticallyUpdateTreasury(
   queryClient: QueryClient,
   paymentData: OptimisticPaymentData

@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '@/api';
+import { resolveDentistCommissionRate } from '@/api/common/financial-context';
 import type { DentistContext } from '@/api/invoices/cache-utils';
 import type {
   AddInvoicePaymentRequest,
   InvoiceListItem,
-  InvoicePersonSummary
+  InvoicePersonSummary,
+  InvoiceResponse
 } from '@/api/invoices/types';
 import type { QueryClient } from '@tanstack/react-query';
 import { useQueryClient } from '@tanstack/react-query';
@@ -69,25 +71,34 @@ type InvoiceParty =
   | NonNullable<InvoiceListItem['patient']>;
 
 function extractDentistContext(
-  invoice: InvoiceListItem | null,
-  myDentistId: string | null
+  invoice: InvoiceListItem | InvoiceResponse | null,
+  myDentistId: string | null,
+  queryClient: QueryClient
 ): DentistContext | undefined {
   if (!invoice || !myDentistId) return undefined;
 
-  const visitData = (invoice as Record<string, unknown>).visit as
-    | { dentistId?: string | null; commissionRate?: number | null }
-    | null
-    | undefined;
+  const visit = invoice.visit;
 
-  const invoiceDentistId = visitData?.dentistId ?? null;
-  const commissionRate = visitData?.commissionRate ?? 0;
+  const invoiceDentistId = visit?.dentistId ?? null;
+  let commissionRate: number | null =
+    visit?.commissionRate !== undefined && visit?.commissionRate !== null
+      ? visit.commissionRate
+      : null;
+
+  if (invoiceDentistId && commissionRate === null) {
+    commissionRate = resolveDentistCommissionRate(
+      queryClient,
+      invoiceDentistId,
+      null
+    );
+  }
 
   if (!invoiceDentistId) return undefined;
 
   return {
     myDentistId,
     invoiceDentistId,
-    commissionRate
+    commissionRate: commissionRate ?? 0
   };
 }
 
@@ -188,6 +199,7 @@ export function usePaymentDialog() {
       refetchOnMount: 'always'
     }
   );
+  const invoiceSnapshot = invoiceDetailQuery.data ?? invoice;
   const isInvoiceLoading =
     shouldFetchInvoiceDetail && invoiceDetailQuery.isPending;
 
@@ -331,8 +343,9 @@ export function usePaymentDialog() {
     pendingPaymentInvoiceIdRef.current = payload.invoiceId;
 
     const dentistContext = extractDentistContext(
-      invoice,
-      permissions.dentistId
+      invoiceSnapshot,
+      permissions.dentistId,
+      queryClient
     );
 
     const paymentPromise = addPaymentMutation
@@ -369,8 +382,9 @@ export function usePaymentDialog() {
     if (!payload) return false;
 
     const dentistContext = extractDentistContext(
-      invoice,
-      permissions.dentistId
+      invoiceSnapshot,
+      permissions.dentistId,
+      queryClient
     );
 
     try {
@@ -432,7 +446,6 @@ export function usePaymentDialog() {
     setShowDetails(!showDetails);
   };
 
-  const invoiceSnapshot = invoiceDetailQuery.data ?? invoice;
   const subtotal = invoiceSnapshot
     ? parseNumeric(invoiceSnapshot.totalAmount)
     : 0;

@@ -20,7 +20,6 @@ const CLINIC_QUERY_KEYS_TO_REFRESH: QueryKey[] = [
   api.expenses.keys.all,
   api.families.keys.all,
   api.invoices.keys.all,
-  api.patients.keys.all,
   api.stock.keys.all,
   api.treatments.keys.all,
   api.treatmentPlans.keys.all,
