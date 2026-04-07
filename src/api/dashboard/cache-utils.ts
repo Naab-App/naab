@@ -54,9 +54,9 @@ export function invalidateSalesStats(queryClient: QueryClient): void {
   queryClient.invalidateQueries({ queryKey: dashboardKeys.salesStats() });
 }
 
-export type InvalidateSalesRelatedStatsOptions = {
+export interface InvalidateSalesRelatedStatsOptions {
   invalidateCashFlow?: boolean;
-};
+}
 
 function toLocalDateOnlyString(date: Date): string {
   const year = date.getFullYear();
@@ -103,6 +103,35 @@ function updateCashFlowWithIncome(
   };
 }
 
+export interface CashFlowIncomeDeltaEntry {
+  receivedAtIso?: string;
+  incomeDelta: number;
+}
+
+function applyCashFlowIncomeEntries(
+  cashFlow: CashFlowResponse | undefined,
+  entries: CashFlowIncomeDeltaEntry[]
+): CashFlowResponse | undefined {
+  return entries.reduce((current, entry) => {
+    if (entry.incomeDelta === 0) {
+      return current;
+    }
+
+    const paymentDate = entry.receivedAtIso
+      ? new Date(entry.receivedAtIso)
+      : new Date();
+    const paymentDateStr = Number.isNaN(paymentDate.getTime())
+      ? toLocalDateOnlyString(new Date())
+      : toLocalDateOnlyString(paymentDate);
+
+    return updateCashFlowWithIncome(
+      current,
+      paymentDateStr,
+      entry.incomeDelta
+    );
+  }, cashFlow);
+}
+
 export async function optimisticallyAdjustCashFlowIncome(
   queryClient: QueryClient,
   receivedAtIso: string | undefined,
@@ -136,6 +165,36 @@ export async function optimisticallyAdjustCashFlowIncome(
   queryClient.setQueryData<CashFlowResponse>(
     dashboardKeys.cashFlow('monthly'),
     (old) => updateCashFlowWithIncome(old, paymentDateStr, incomeDelta)
+  );
+
+  return { previousWeekly, previousMonthly };
+}
+
+export async function optimisticallyAdjustCashFlowIncomeEntries(
+  queryClient: QueryClient,
+  entries: CashFlowIncomeDeltaEntry[]
+): Promise<{
+  previousWeekly: CashFlowResponse | undefined;
+  previousMonthly: CashFlowResponse | undefined;
+}> {
+  await queryClient.cancelQueries({
+    queryKey: [...dashboardKeys.all, 'cash-flow']
+  });
+
+  const previousWeekly = queryClient.getQueryData<CashFlowResponse>(
+    dashboardKeys.cashFlow('weekly')
+  );
+  const previousMonthly = queryClient.getQueryData<CashFlowResponse>(
+    dashboardKeys.cashFlow('monthly')
+  );
+
+  queryClient.setQueryData<CashFlowResponse>(
+    dashboardKeys.cashFlow('weekly'),
+    (old) => applyCashFlowIncomeEntries(old, entries)
+  );
+  queryClient.setQueryData<CashFlowResponse>(
+    dashboardKeys.cashFlow('monthly'),
+    (old) => applyCashFlowIncomeEntries(old, entries)
   );
 
   return { previousWeekly, previousMonthly };

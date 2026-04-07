@@ -1,0 +1,311 @@
+diff --git a/node_modules/@tanstack/hotkeys/.bun-tag-a15b8088616af419 b/.bun-tag-a15b8088616af419
+new file mode 100644
+index 0000000000000000000000000000000000000000..e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+diff --git a/dist/hotkey-manager.cjs b/dist/hotkey-manager.cjs
+index 475fe010ffd012f2ed3fa000ef40291a27204f91..af8713865d8e6af578a49e4d061823fc30a18ee8 100644
+--- a/dist/hotkey-manager.cjs
++++ b/dist/hotkey-manager.cjs
+@@ -292,6 +292,7 @@ var HotkeyManager = class HotkeyManager {
+ 		const releasedKey = require_constants.normalizeKeyName(event.key);
+ 		const parsedKeyNormalized = parsed.key.length === 1 ? parsed.key.toUpperCase() : parsed.key;
+ 		if ((releasedKey.length === 1 ? releasedKey.toUpperCase() : releasedKey) === parsedKeyNormalized) return true;
++		if (require_match.physicalMainKeyMatches(event, parsed.key)) return true;
+ 		if (parsed.ctrl && releasedKey === "Control") return true;
+ 		if (parsed.shift && releasedKey === "Shift") return true;
+ 		if (parsed.alt && releasedKey === "Alt") return true;
+diff --git a/dist/hotkey-manager.js b/dist/hotkey-manager.js
+index f0208b5b63d4a397395ea0e26e7bc2a7c8b91993..b6897041ff0ea731db7ced5616ce3cc2478f5347 100644
+--- a/dist/hotkey-manager.js
++++ b/dist/hotkey-manager.js
+@@ -1,7 +1,7 @@
+ import { detectPlatform, normalizeKeyName } from "./constants.js";
+ import { parseHotkey, rawHotkeyToParsedHotkey } from "./parse.js";
+ import { formatHotkey } from "./format.js";
+-import { matchesKeyboardEvent } from "./match.js";
++import { matchesKeyboardEvent, physicalMainKeyMatches } from "./match.js";
+ import { defaultHotkeyOptions, getDefaultIgnoreInputs, handleConflict, isEventForTarget, isInputElement } from "./manager.utils.js";
+ import { Store } from "@tanstack/store";
+ 
+@@ -292,6 +292,7 @@ var HotkeyManager = class HotkeyManager {
+ 		const releasedKey = normalizeKeyName(event.key);
+ 		const parsedKeyNormalized = parsed.key.length === 1 ? parsed.key.toUpperCase() : parsed.key;
+ 		if ((releasedKey.length === 1 ? releasedKey.toUpperCase() : releasedKey) === parsedKeyNormalized) return true;
++		if (physicalMainKeyMatches(event, parsed.key)) return true;
+ 		if (parsed.ctrl && releasedKey === "Control") return true;
+ 		if (parsed.shift && releasedKey === "Shift") return true;
+ 		if (parsed.alt && releasedKey === "Alt") return true;
+diff --git a/dist/index.cjs b/dist/index.cjs
+index f0f10a29af9180f9ff945fa333725fe8d3f291f4..ee853d0960c03d69d79892d8ed0eb1ae20f531d1 100644
+--- a/dist/index.cjs
++++ b/dist/index.cjs
+@@ -46,6 +46,7 @@ exports.isModifier = require_parse.isModifier;
+ exports.isModifierKey = require_parse.isModifierKey;
+ exports.keyboardEventToHotkey = require_parse.keyboardEventToHotkey;
+ exports.matchesKeyboardEvent = require_match.matchesKeyboardEvent;
++exports.physicalMainKeyMatches = require_match.physicalMainKeyMatches;
+ exports.normalizeHotkey = require_parse.normalizeHotkey;
+ exports.normalizeKeyName = require_constants.normalizeKeyName;
+ exports.parseHotkey = require_parse.parseHotkey;
+diff --git a/dist/index.js b/dist/index.js
+index dd834c3961f3b10bc06a64f99287a3fda27d0ae7..36f8a5f4c797577eed29c8626d7466112a9e8cc6 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -1,11 +1,11 @@
+ import { ALL_KEYS, EDITING_KEYS, FUNCTION_KEYS, KEY_DISPLAY_SYMBOLS, LETTER_KEYS, MAC_MODIFIER_SYMBOLS, MODIFIER_ALIASES, MODIFIER_KEYS, MODIFIER_ORDER, NAVIGATION_KEYS, NUMBER_KEYS, PUNCTUATION_KEYS, STANDARD_MODIFIER_LABELS, detectPlatform, normalizeKeyName, resolveModifier } from "./constants.js";
+ import { convertToModFormat, hasNonModifierKey, isModifier, isModifierKey, keyboardEventToHotkey, normalizeHotkey, parseHotkey, parseKeyboardEvent, rawHotkeyToParsedHotkey } from "./parse.js";
+ import { formatForDisplay, formatHotkey, formatHotkeySequence, formatKeyForDebuggingDisplay, formatWithLabels } from "./format.js";
+-import { createHotkeyHandler, createMultiHotkeyHandler, matchesKeyboardEvent } from "./match.js";
++import { createHotkeyHandler, createMultiHotkeyHandler, matchesKeyboardEvent, physicalMainKeyMatches } from "./match.js";
+ import { HotkeyManager, getHotkeyManager } from "./hotkey-manager.js";
+ import { KeyStateTracker, getKeyStateTracker } from "./key-state-tracker.js";
+ import { HotkeyRecorder } from "./recorder.js";
+ import { SequenceManager, createSequenceMatcher, getSequenceManager } from "./sequence-manager.js";
+ import { assertValidHotkey, checkHotkey, validateHotkey } from "./validate.js";
+ 
+-export { ALL_KEYS, EDITING_KEYS, FUNCTION_KEYS, HotkeyManager, HotkeyRecorder, KEY_DISPLAY_SYMBOLS, KeyStateTracker, LETTER_KEYS, MAC_MODIFIER_SYMBOLS, MODIFIER_ALIASES, MODIFIER_KEYS, MODIFIER_ORDER, NAVIGATION_KEYS, NUMBER_KEYS, PUNCTUATION_KEYS, STANDARD_MODIFIER_LABELS, SequenceManager, assertValidHotkey, checkHotkey, convertToModFormat, createHotkeyHandler, createMultiHotkeyHandler, createSequenceMatcher, detectPlatform, formatForDisplay, formatHotkey, formatHotkeySequence, formatKeyForDebuggingDisplay, formatWithLabels, getHotkeyManager, getKeyStateTracker, getSequenceManager, hasNonModifierKey, isModifier, isModifierKey, keyboardEventToHotkey, matchesKeyboardEvent, normalizeHotkey, normalizeKeyName, parseHotkey, parseKeyboardEvent, rawHotkeyToParsedHotkey, resolveModifier, validateHotkey };
+\ No newline at end of file
++export { ALL_KEYS, EDITING_KEYS, FUNCTION_KEYS, HotkeyManager, HotkeyRecorder, KEY_DISPLAY_SYMBOLS, KeyStateTracker, LETTER_KEYS, MAC_MODIFIER_SYMBOLS, MODIFIER_ALIASES, MODIFIER_KEYS, MODIFIER_ORDER, NAVIGATION_KEYS, NUMBER_KEYS, PUNCTUATION_KEYS, STANDARD_MODIFIER_LABELS, SequenceManager, assertValidHotkey, checkHotkey, convertToModFormat, createHotkeyHandler, createMultiHotkeyHandler, createSequenceMatcher, detectPlatform, formatForDisplay, formatHotkey, formatHotkeySequence, formatKeyForDebuggingDisplay, formatWithLabels, getHotkeyManager, getKeyStateTracker, getSequenceManager, hasNonModifierKey, isModifier, isModifierKey, keyboardEventToHotkey, matchesKeyboardEvent, normalizeHotkey, normalizeKeyName, parseHotkey, parseKeyboardEvent, physicalMainKeyMatches, rawHotkeyToParsedHotkey, resolveModifier, validateHotkey };
+\ No newline at end of file
+diff --git a/dist/match.cjs b/dist/match.cjs
+index 6f2725bb79ff36f1550180f751ef859ebc7666fe..926a08ef1aed43ba10ad10118bc14f255f0f6bd4 100644
+--- a/dist/match.cjs
++++ b/dist/match.cjs
+@@ -2,6 +2,23 @@ const require_constants = require('./constants.cjs');
+ const require_parse = require('./parse.cjs');
+ 
+ //#region src/match.ts
++const PUNCTUATION_KEY_CODES = {
++	"/": "Slash",
++	",": "Comma",
++	".": "Period"
++};
++function physicalMainKeyMatches(event, hotkeyKey) {
++	if (hotkeyKey.length === 1 && /^[A-Za-z]$/.test(hotkeyKey) && event.code?.startsWith("Key")) {
++		const codeLetter = event.code.slice(3);
++		if (codeLetter.length === 1 && /^[A-Za-z]$/.test(codeLetter) && codeLetter.toUpperCase() === hotkeyKey.toUpperCase()) return true;
++	}
++	if (hotkeyKey.length === 1 && /^[0-9]$/.test(hotkeyKey)) {
++		if (event.code === `Digit${hotkeyKey}` || event.code === `Numpad${hotkeyKey}`) return true;
++	}
++	const punctuationCode = PUNCTUATION_KEY_CODES[hotkeyKey];
++	if (punctuationCode !== void 0 && event.code === punctuationCode) return true;
++	return false;
++}
+ /**
+ * Checks if a KeyboardEvent matches a hotkey.
+ *
+@@ -40,18 +57,9 @@ function matchesKeyboardEvent(event, hotkey, platform = require_constants.detect
+ 	if (eventKey !== "Dead" && eventKey.length === 1 && hotkeyKey.length === 1) {
+ 		if (eventKey.toUpperCase() === hotkeyKey.toUpperCase()) return true;
+ 	}
+-	if (eventKey === "Dead" || eventKey.length === 1 && hotkeyKey.length === 1) {
+-		if (event.code?.startsWith("Key")) {
+-			const codeLetter = event.code.slice(3);
+-			if (codeLetter.length === 1 && /^[A-Za-z]$/.test(codeLetter)) return codeLetter.toUpperCase() === hotkeyKey.toUpperCase();
+-		}
+-		if (event.code?.startsWith("Digit")) {
+-			const codeDigit = event.code.slice(5);
+-			if (codeDigit.length === 1 && /^[0-9]$/.test(codeDigit)) return codeDigit === hotkeyKey;
+-		}
+-		return false;
+-	}
+-	return eventKey === hotkeyKey;
++	if (eventKey === hotkeyKey) return true;
++	if (physicalMainKeyMatches(event, hotkeyKey)) return true;
++	return false;
+ }
+ /**
+ * Creates a keyboard event handler that calls the callback when the hotkey matches.
+@@ -147,4 +155,5 @@ function formatParsedHotkey(parsed) {
+ exports.createHotkeyHandler = createHotkeyHandler;
+ exports.createMultiHotkeyHandler = createMultiHotkeyHandler;
+ exports.matchesKeyboardEvent = matchesKeyboardEvent;
++exports.physicalMainKeyMatches = physicalMainKeyMatches;
+ //# sourceMappingURL=match.cjs.map
+\ No newline at end of file
+diff --git a/dist/match.js b/dist/match.js
+index ac7fd6818595a4015afa84f37e2e513ee9f11659..7c7a891ce787bc630a5aaa5faa51a42cb138446d 100644
+--- a/dist/match.js
++++ b/dist/match.js
+@@ -2,6 +2,23 @@ import { detectPlatform, normalizeKeyName } from "./constants.js";
+ import { parseHotkey } from "./parse.js";
+ 
+ //#region src/match.ts
++const PUNCTUATION_KEY_CODES = {
++	"/": "Slash",
++	",": "Comma",
++	".": "Period"
++};
++function physicalMainKeyMatches(event, hotkeyKey) {
++	if (hotkeyKey.length === 1 && /^[A-Za-z]$/.test(hotkeyKey) && event.code?.startsWith("Key")) {
++		const codeLetter = event.code.slice(3);
++		if (codeLetter.length === 1 && /^[A-Za-z]$/.test(codeLetter) && codeLetter.toUpperCase() === hotkeyKey.toUpperCase()) return true;
++	}
++	if (hotkeyKey.length === 1 && /^[0-9]$/.test(hotkeyKey)) {
++		if (event.code === `Digit${hotkeyKey}` || event.code === `Numpad${hotkeyKey}`) return true;
++	}
++	const punctuationCode = PUNCTUATION_KEY_CODES[hotkeyKey];
++	if (punctuationCode !== void 0 && event.code === punctuationCode) return true;
++	return false;
++}
+ /**
+ * Checks if a KeyboardEvent matches a hotkey.
+ *
+@@ -40,18 +57,9 @@ function matchesKeyboardEvent(event, hotkey, platform = detectPlatform()) {
+ 	if (eventKey !== "Dead" && eventKey.length === 1 && hotkeyKey.length === 1) {
+ 		if (eventKey.toUpperCase() === hotkeyKey.toUpperCase()) return true;
+ 	}
+-	if (eventKey === "Dead" || eventKey.length === 1 && hotkeyKey.length === 1) {
+-		if (event.code?.startsWith("Key")) {
+-			const codeLetter = event.code.slice(3);
+-			if (codeLetter.length === 1 && /^[A-Za-z]$/.test(codeLetter)) return codeLetter.toUpperCase() === hotkeyKey.toUpperCase();
+-		}
+-		if (event.code?.startsWith("Digit")) {
+-			const codeDigit = event.code.slice(5);
+-			if (codeDigit.length === 1 && /^[0-9]$/.test(codeDigit)) return codeDigit === hotkeyKey;
+-		}
+-		return false;
+-	}
+-	return eventKey === hotkeyKey;
++	if (eventKey === hotkeyKey) return true;
++	if (physicalMainKeyMatches(event, hotkeyKey)) return true;
++	return false;
+ }
+ /**
+ * Creates a keyboard event handler that calls the callback when the hotkey matches.
+@@ -144,5 +152,5 @@ function formatParsedHotkey(parsed) {
+ }
+ 
+ //#endregion
+-export { createHotkeyHandler, createMultiHotkeyHandler, matchesKeyboardEvent };
++export { createHotkeyHandler, createMultiHotkeyHandler, matchesKeyboardEvent, physicalMainKeyMatches };
+ //# sourceMappingURL=match.js.map
+\ No newline at end of file
+diff --git a/src/hotkey-manager.ts b/src/hotkey-manager.ts
+index bf9e685b62c61e927844a6b39dca0ff043dfb17d..7d4feb032d5790bc0d0dbc7b423b8fea7aa14a65 100644
+--- a/src/hotkey-manager.ts
++++ b/src/hotkey-manager.ts
+@@ -2,7 +2,7 @@ import { Store } from '@tanstack/store'
+ import { detectPlatform, normalizeKeyName } from './constants'
+ import { formatHotkey } from './format'
+ import { parseHotkey, rawHotkeyToParsedHotkey } from './parse'
+-import { matchesKeyboardEvent } from './match'
++import { matchesKeyboardEvent, physicalMainKeyMatches } from './match'
+ import {
+   defaultHotkeyOptions,
+   getDefaultIgnoreInputs,
+@@ -605,6 +605,10 @@ export class HotkeyManager {
+       return true
+     }
+ 
++    if (physicalMainKeyMatches(event, parsed.key)) {
++      return true
++    }
++
+     // Reset if any required modifier is released
+     // Use normalized key names and check against canonical modifier names
+     if (parsed.ctrl && releasedKey === 'Control') {
+diff --git a/src/match.ts b/src/match.ts
+index aa7f6cf815b15a04e8f5aafe16f2ab49fd0cd964..051ada3debea1e183f5c47f87676fc5b48d9eed8 100644
+--- a/src/match.ts
++++ b/src/match.ts
+@@ -7,6 +7,48 @@ import type {
+   ParsedHotkey,
+ } from './hotkey'
+ 
++const PUNCTUATION_KEY_CODES: Record<string, string> = {
++  '/': 'Slash',
++  ',': 'Comma',
++  '.': 'Period',
++}
++
++export function physicalMainKeyMatches(
++  event: KeyboardEvent,
++  hotkeyKey: string,
++): boolean {
++  if (
++    hotkeyKey.length === 1 &&
++    /^[A-Za-z]$/.test(hotkeyKey) &&
++    event.code?.startsWith('Key')
++  ) {
++    const codeLetter = event.code.slice(3)
++    if (
++      codeLetter.length === 1 &&
++      /^[A-Za-z]$/.test(codeLetter) &&
++      codeLetter.toUpperCase() === hotkeyKey.toUpperCase()
++    ) {
++      return true
++    }
++  }
++
++  if (hotkeyKey.length === 1 && /^[0-9]$/.test(hotkeyKey)) {
++    if (
++      event.code === `Digit${hotkeyKey}` ||
++      event.code === `Numpad${hotkeyKey}`
++    ) {
++      return true
++    }
++  }
++
++  const punctuationCode = PUNCTUATION_KEY_CODES[hotkeyKey]
++  if (punctuationCode !== undefined && event.code === punctuationCode) {
++    return true
++  }
++
++  return false
++}
++
+ /**
+  * Checks if a KeyboardEvent matches a hotkey.
+  *
+@@ -56,43 +98,24 @@ export function matchesKeyboardEvent(
+     return false
+   }
+ 
+-  // Check key (case-insensitive for letters)
+   const eventKey = normalizeKeyName(event.key)
+   const hotkeyKey = parsed.key
+ 
+-  // For single-character keys (not dead keys), try direct event.key match first
+   if (eventKey !== 'Dead' && eventKey.length === 1 && hotkeyKey.length === 1) {
+     if (eventKey.toUpperCase() === hotkeyKey.toUpperCase()) {
+       return true
+     }
+   }
+ 
+-  // Fallback to event.code for dead keys or single-char mismatches.
+-  // Dead keys: Option+letter on macOS, international layouts produce event.key === 'Dead'
+-  // Single-char mismatches: Cmd+Option+T gives '†' instead of 'T', Shift+4 gives '$'
+-  if (
+-    eventKey === 'Dead' ||
+-    (eventKey.length === 1 && hotkeyKey.length === 1)
+-  ) {
+-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- event.code can be undefined in older browsers/mobile
+-    if (event.code?.startsWith('Key')) {
+-      const codeLetter = event.code.slice(3)
+-      if (codeLetter.length === 1 && /^[A-Za-z]$/.test(codeLetter)) {
+-        return codeLetter.toUpperCase() === hotkeyKey.toUpperCase()
+-      }
+-    }
+-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- event.code can be undefined in older browsers/mobile
+-    if (event.code?.startsWith('Digit')) {
+-      const codeDigit = event.code.slice(5)
+-      if (codeDigit.length === 1 && /^[0-9]$/.test(codeDigit)) {
+-        return codeDigit === hotkeyKey
+-      }
+-    }
+-    return false
++  if (eventKey === hotkeyKey) {
++    return true
++  }
++
++  if (physicalMainKeyMatches(event, hotkeyKey)) {
++    return true
+   }
+ 
+-  // For special keys, compare exactly (after normalization)
+-  return eventKey === hotkeyKey
++  return false
+ }
+ 
+ /**

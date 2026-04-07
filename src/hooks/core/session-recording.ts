@@ -1,20 +1,39 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { record } from 'rrweb';
 import { bugReports } from '@/api/bug-reports';
 import { uploads } from '@/api/uploads';
-import { useHotkey } from '@tanstack/react-hotkeys';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { SESSION_RECORDING_RRWEB_BLOCK_CLASS } from '@/constants/core/session-recording-rrweb-block';
 import { useSessionRecordingStore } from '@/stores/session-recording';
 import { getApiErrorMessage } from '@/utils/common/handle-api-error';
 
 const BUG_REPORT_REPLAY_CONTENT_TYPE = 'application/json' as const;
+
+function isEventTargetInEditableField(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) {
+    return false;
+  }
+  if (target instanceof HTMLInputElement) {
+    const type = target.type.toLowerCase();
+    if (type === 'button' || type === 'submit' || type === 'reset') {
+      return false;
+    }
+    return true;
+  }
+  if (target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement) {
+    return true;
+  }
+  return target.isContentEditable;
+}
 
 export function useSessionRecording() {
   const { t } = useTranslation();
   const status = useSessionRecordingStore((s) => s.status);
   const events = useSessionRecordingStore((s) => s.events);
   const startedAt = useSessionRecordingStore((s) => s.startedAt);
-  const startRecording = useSessionRecordingStore((s) => s.startRecording);
+  const beginRecording = useSessionRecordingStore((s) => s.beginRecording);
+  const attachStopFn = useSessionRecordingStore((s) => s.attachStopFn);
   const stopRecording = useSessionRecordingStore((s) => s.stopRecording);
   const reset = useSessionRecordingStore((s) => s.reset);
   const [elapsed, setElapsed] = useState(0);
@@ -39,43 +58,67 @@ export function useSessionRecording() {
     if (status === 'idle') setElapsed(0);
   }, [status, startedAt]);
 
-  const toggleRecording = useCallback(async () => {
+  const toggleRecording = useCallback(() => {
     const currentStatus = useSessionRecordingStore.getState().status;
 
     if (currentStatus === 'idle') {
       try {
-        const { record } = await import('rrweb');
+        beginRecording();
         const stopFn = record({
+          blockClass: SESSION_RECORDING_RRWEB_BLOCK_CLASS,
           emit: (event) => {
             useSessionRecordingStore.getState().addEvent(event);
           }
         });
 
         if (stopFn) {
-          startRecording(stopFn);
-          toast.success(t('sessionRecording.toast.started'));
+          attachStopFn(stopFn);
+          toast.success(t('sessionRecording.toast.started'), {
+            className: SESSION_RECORDING_RRWEB_BLOCK_CLASS
+          });
         } else {
+          reset();
           toast.error(t('errors.default'));
         }
       } catch {
+        reset();
         toast.error(t('errors.default'));
       }
     } else if (currentStatus === 'recording') {
       stopRecording();
     }
-  }, [startRecording, stopRecording, t]);
+  }, [attachStopFn, beginRecording, reset, stopRecording, t]);
 
-  useHotkey(
-    { key: 'B', ctrl: true },
-    () => {
-      toggleRecording();
-    },
-    {
-      preventDefault: true,
-      ignoreInputs: true,
-      enabled: status !== 'submitting'
+  useEffect(() => {
+    if (typeof window === 'undefined') {
+      return;
     }
-  );
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (status === 'submitting') {
+        return;
+      }
+      if (!event.ctrlKey || event.code !== 'KeyB') {
+        return;
+      }
+      if (event.repeat) {
+        return;
+      }
+      if (event.isComposing) {
+        return;
+      }
+      if (isEventTargetInEditableField(event.target)) {
+        return;
+      }
+
+      event.preventDefault();
+      event.stopPropagation();
+      toggleRecording();
+    };
+
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [status, toggleRecording]);
 
   const submitRecording = useCallback(
     async (title: string, description: string) => {
@@ -115,7 +158,7 @@ export function useSessionRecording() {
           '/api/v1/bug-reports/replay-upload-url'
         );
 
-        await createBugReport.mutateAsync({
+        const created = await createBugReport.mutateAsync({
           title,
           description: description || null,
           currentUrl: window.location.href,
@@ -128,7 +171,17 @@ export function useSessionRecording() {
           replaySizeBytes: replayFile.size
         });
 
-        toast.success(t('sessionRecording.toast.submitted'));
+        const replayPageUrl = `${window.location.origin}/session-replay/${created.id}`;
+
+        toast.success(t('sessionRecording.toast.submitted'), {
+          duration: 8000,
+          action: {
+            label: t('sessionRecording.toast.openReplay'),
+            onClick: () => {
+              window.open(replayPageUrl, '_blank', 'noopener,noreferrer');
+            }
+          }
+        });
         reset();
       } catch (error) {
         toast.error(getApiErrorMessage(error));
@@ -137,15 +190,7 @@ export function useSessionRecording() {
         setIsSubmitting(false);
       }
     },
-    [
-      createBugReport,
-      createBugReportReplayUploadUrl,
-      elapsed,
-      isSubmitting,
-      reset,
-      startedAt,
-      t
-    ]
+    [createBugReport, createBugReportReplayUploadUrl, isSubmitting, reset, startedAt, t]
   );
 
   return {

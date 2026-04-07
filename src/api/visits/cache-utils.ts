@@ -7,17 +7,20 @@ import {
 import {
   invalidateSalesRelatedStats,
   invalidateDentistPatients,
+  optimisticallyAdjustCashFlowIncomeEntries,
   optimisticallyAdjustDentistPatientCount,
   optimisticallyAdjustOutstandingAmount,
   optimisticallyReduceRevenueAndOutstanding,
   optimisticallyReduceSalesStats,
   optimisticallyAdjustSalesStatsUnpaid,
+  restoreCashFlowIncome,
   restoreDashboardStats,
   restoreDentistPatientCount,
   restoreSalesStats
 } from '../dashboard/cache-utils';
 import { dashboardKeys } from '../dashboard/keys';
 import type {
+  CashFlowResponse,
   DashboardStatsResponse,
   DashboardStockOverviewResponse,
   SalesStatsResponse
@@ -36,7 +39,12 @@ import type {
   DentistSummaryListResponse
 } from '../dentists/types';
 import { invoicesKeys } from '../invoices/keys';
-import type { InvoiceListItem, InvoiceListResponse } from '../invoices/types';
+import type {
+  InvoiceListItem,
+  InvoiceListResponse,
+  InvoicePayment,
+  InvoiceResponse
+} from '../invoices/types';
 import { patientsKeys } from '../patients/keys';
 import type {
   PatientListResponse,
@@ -95,6 +103,8 @@ export interface BatchSyncDentistContext {
 export interface BatchSyncOptimisticContext extends VisitOptimisticContext {
   previousDashboardStats?: DashboardStatsResponse;
   previousSalesStats?: SalesStatsResponse;
+  previousCashFlowWeekly?: CashFlowResponse;
+  previousCashFlowMonthly?: CashFlowResponse;
   previousPatientLists?: [
     readonly unknown[],
     PatientListResponse | undefined
@@ -1152,6 +1162,188 @@ function calculateRemovedTreatmentRevenueImpact(
   return impact;
 }
 
+interface DentistReassignmentImpact {
+  revenueDelta: number;
+  outstandingDelta: number;
+  paymentsCountDelta: number;
+  outstandingCountDelta: number;
+  cashFlowEntries: Array<{
+    receivedAtIso?: string;
+    incomeDelta: number;
+  }>;
+}
+
+function getCachedInvoicePayments(
+  queryClient: QueryClient,
+  invoiceId: string
+): InvoicePayment[] {
+  const detail = queryClient.getQueryData<InvoiceResponse>(
+    invoicesKeys.detail(invoiceId)
+  );
+  if (Array.isArray(detail?.payments) && detail.payments.length > 0) {
+    return detail.payments;
+  }
+
+  const invoiceLists = queryClient.getQueriesData<InvoiceListResponse>({
+    queryKey: invoicesKeys.lists()
+  });
+  for (const [, listData] of invoiceLists) {
+    const invoice = listData?.data.find((item) => item.id === invoiceId);
+    if (Array.isArray(invoice?.payments) && invoice.payments.length > 0) {
+      return invoice.payments as InvoicePayment[];
+    }
+  }
+
+  return [];
+}
+
+async function applyBatchSyncDentistPatientCountAdjustments(
+  queryClient: QueryClient,
+  previousVisitLists: Map<string, VisitListResponse>,
+  patientId: string,
+  operations: BatchSyncOperations,
+  previousDentistPatientCounts: Map<string, number | undefined>
+): Promise<void> {
+  const dentistAdjustments = new Map<string, number>();
+  const addAdjustment = (dentistId: string | null | undefined, delta: number) => {
+    if (!dentistId || delta === 0) {
+      return;
+    }
+
+    dentistAdjustments.set(dentistId, (dentistAdjustments.get(dentistId) ?? 0) + delta);
+  };
+  const visitMap = buildVisitMapForPatient(previousVisitLists, patientId);
+
+  for (const createVisit of operations.createVisits ?? []) {
+    addAdjustment(createVisit.dentistId, 1);
+  }
+
+  for (const updateVisit of operations.updateVisits ?? []) {
+    const previousVisit = visitMap.get(updateVisit.visitId);
+    const nextDentistId = updateVisit.body.dentistId;
+    if (!previousVisit || !nextDentistId || previousVisit.dentistId === nextDentistId) {
+      continue;
+    }
+
+    addAdjustment(previousVisit.dentistId, -1);
+    addAdjustment(nextDentistId, 1);
+  }
+
+  for (const visitId of operations.deleteVisitIds ?? []) {
+    addAdjustment(visitMap.get(visitId)?.dentistId, -1);
+  }
+
+  if (dentistAdjustments.size === 0) {
+    return;
+  }
+
+  await Promise.all(
+    [...dentistAdjustments.keys()].map((dentistId) =>
+      queryClient.cancelQueries({
+        queryKey: dashboardKeys.dentistPatients(dentistId)
+      })
+    )
+  );
+
+  for (const [dentistId, delta] of dentistAdjustments) {
+    const previousCount = optimisticallyAdjustDentistPatientCount(
+      queryClient,
+      dentistId,
+      delta
+    );
+    previousDentistPatientCounts.set(dentistId, previousCount);
+  }
+}
+
+function calculateDentistReassignmentImpact(
+  queryClient: QueryClient,
+  previousVisitLists: Map<string, VisitListResponse>,
+  patientId: string,
+  updateVisits: BatchSyncOperations['updateVisits'],
+  dentistContext: BatchSyncDentistContext | null
+): DentistReassignmentImpact {
+  const impact: DentistReassignmentImpact = {
+    revenueDelta: 0,
+    outstandingDelta: 0,
+    paymentsCountDelta: 0,
+    outstandingCountDelta: 0,
+    cashFlowEntries: []
+  };
+
+  if (!dentistContext?.myDentistId || !updateVisits?.length) {
+    return impact;
+  }
+
+  const visitMap = buildVisitMapForPatient(previousVisitLists, patientId);
+  const viewerDentistId = dentistContext.myDentistId;
+  const viewerCommissionRate = dentistContext.commissionRate;
+
+  for (const updateVisit of updateVisits) {
+    const nextDentistId = updateVisit.body.dentistId;
+    if (!nextDentistId) {
+      continue;
+    }
+
+    const previousVisit = visitMap.get(updateVisit.visitId);
+    if (!previousVisit || previousVisit.dentistId === nextDentistId) {
+      continue;
+    }
+
+    const viewerLosesVisit = previousVisit.dentistId === viewerDentistId;
+    const viewerGainsVisit = nextDentistId === viewerDentistId;
+    if (!viewerLosesVisit && !viewerGainsVisit) {
+      continue;
+    }
+
+    const direction = viewerGainsVisit ? 1 : -1;
+    const paidAmount = parseNumeric(previousVisit.invoicePaidAmount ?? 0);
+    const outstandingAmount = Math.max(
+      0,
+      parseNumeric(previousVisit.totalPrice) - paidAmount
+    );
+
+    if (paidAmount > 0) {
+      impact.revenueDelta +=
+        direction * calculateCommissionShare(paidAmount, viewerCommissionRate);
+
+      const payments = previousVisit.invoiceId
+        ? getCachedInvoicePayments(queryClient, previousVisit.invoiceId)
+        : [];
+      if (payments.length > 0) {
+        impact.paymentsCountDelta += direction * payments.length;
+        for (const payment of payments) {
+          const paymentAmount = parseNumeric(payment.amount);
+          if (paymentAmount <= 0) {
+            continue;
+          }
+
+          impact.cashFlowEntries.push({
+            receivedAtIso: payment.receivedAt,
+            incomeDelta:
+              direction *
+              calculateCommissionShare(paymentAmount, viewerCommissionRate)
+          });
+        }
+      } else {
+        impact.paymentsCountDelta += direction;
+        impact.cashFlowEntries.push({
+          incomeDelta:
+            direction * calculateCommissionShare(paidAmount, viewerCommissionRate)
+        });
+      }
+    }
+
+    if (outstandingAmount > 0) {
+      impact.outstandingDelta +=
+        direction *
+        calculateCommissionShare(outstandingAmount, viewerCommissionRate);
+      impact.outstandingCountDelta += direction;
+    }
+  }
+
+  return impact;
+}
+
 export async function onMutateBatchSyncVisitsWithKpi(
   queryClient: QueryClient,
   variables: BatchSyncRequest,
@@ -1164,6 +1356,8 @@ export async function onMutateBatchSyncVisitsWithKpi(
 
   let previousDashboardStats: DashboardStatsResponse | undefined;
   let previousSalesStats: SalesStatsResponse | undefined;
+  let previousCashFlowWeekly: CashFlowResponse | undefined;
+  let previousCashFlowMonthly: CashFlowResponse | undefined;
   let previousPatientLists:
     | [readonly unknown[], PatientListResponse | undefined][]
     | undefined;
@@ -1172,6 +1366,13 @@ export async function onMutateBatchSyncVisitsWithKpi(
   let previousTreasury: TreasuryOptimisticContext | undefined;
 
   const ops = variables.operations;
+  await applyBatchSyncDentistPatientCountAdjustments(
+    queryClient,
+    previousVisitLists,
+    variables.patientId,
+    ops,
+    previousDentistPatientCounts
+  );
   const hasStockOps =
     (ops.addStockItems && ops.addStockItems.length > 0) ||
     (ops.removeStockItemIds && ops.removeStockItemIds.length > 0) ||
@@ -1224,6 +1425,13 @@ export async function onMutateBatchSyncVisitsWithKpi(
     const totalRevenueReduction =
       deletedVisitRevenueImpact.revenueReduction +
       removedTreatmentRevenueImpact.revenueReduction;
+    const dentistReassignmentImpact = calculateDentistReassignmentImpact(
+      queryClient,
+      previousVisitLists,
+      variables.patientId,
+      ops.updateVisits,
+      dentistContext
+    );
     if (priceDelta !== 0) {
       if (isMyVisit) {
         const commissionedDelta =
@@ -1240,6 +1448,107 @@ export async function onMutateBatchSyncVisitsWithKpi(
           commissionedDelta
         );
       }
+    }
+
+    if (
+      dentistReassignmentImpact.revenueDelta !== 0 ||
+      dentistReassignmentImpact.outstandingDelta !== 0 ||
+      dentistReassignmentImpact.outstandingCountDelta !== 0 ||
+      dentistReassignmentImpact.paymentsCountDelta !== 0
+    ) {
+      if (!previousDashboardStats) {
+        previousDashboardStats = await optimisticallyReduceRevenueAndOutstanding(
+          queryClient,
+          0,
+          0,
+          0,
+          0
+        );
+      }
+
+      if (!previousSalesStats) {
+        previousSalesStats = await optimisticallyReduceSalesStats(
+          queryClient,
+          0,
+          0,
+          0
+        );
+      }
+
+      queryClient.setQueryData<DashboardStatsResponse>(
+        dashboardKeys.stats(),
+        (old) => {
+          if (!old) {
+            return old;
+          }
+
+          return {
+            ...old,
+            revenue: {
+              ...old.revenue,
+              total: Math.max(
+                0,
+                parseNumeric(old.revenue.total) +
+                  dentistReassignmentImpact.revenueDelta
+              ).toFixed(2),
+              paymentsCount: Math.max(
+                0,
+                old.revenue.paymentsCount +
+                  dentistReassignmentImpact.paymentsCountDelta
+              )
+            },
+            outstandingInvoices: {
+              ...old.outstandingInvoices,
+              total: Math.max(
+                0,
+                parseNumeric(old.outstandingInvoices.total) +
+                  dentistReassignmentImpact.outstandingDelta
+              ).toFixed(2),
+              count: Math.max(
+                0,
+                old.outstandingInvoices.count +
+                  dentistReassignmentImpact.outstandingCountDelta
+              )
+            }
+          };
+        }
+      );
+
+      queryClient.setQueryData<SalesStatsResponse>(
+        dashboardKeys.salesStats(),
+        (old) => {
+          if (!old) {
+            return old;
+          }
+
+          return {
+            ...old,
+            totalSales: Math.max(
+              0,
+              parseNumeric(old.totalSales) +
+                dentistReassignmentImpact.revenueDelta
+            ).toFixed(2),
+            totalPayments: Math.max(
+              0,
+              old.totalPayments + dentistReassignmentImpact.paymentsCountDelta
+            ),
+            totalUnpaid: Math.max(
+              0,
+              parseNumeric(old.totalUnpaid) +
+                dentistReassignmentImpact.outstandingDelta
+            ).toFixed(2)
+          };
+        }
+      );
+    }
+
+    if (dentistReassignmentImpact.cashFlowEntries.length > 0) {
+      const cashFlowContext = await optimisticallyAdjustCashFlowIncomeEntries(
+        queryClient,
+        dentistReassignmentImpact.cashFlowEntries
+      );
+      previousCashFlowWeekly = cashFlowContext.previousWeekly;
+      previousCashFlowMonthly = cashFlowContext.previousMonthly;
     }
 
     if (patientInvoicePriceDelta !== 0) {
@@ -1339,6 +1648,8 @@ export async function onMutateBatchSyncVisitsWithKpi(
     previousDentistPatientCounts,
     previousDashboardStats,
     previousSalesStats,
+    previousCashFlowWeekly,
+    previousCashFlowMonthly,
     previousPatientLists,
     previousBatchSyncPatientDetail,
     previousStockOverview,
@@ -1640,6 +1951,11 @@ export function onErrorBatchSyncWithKpi(
 
   restoreDashboardStats(queryClient, context.previousDashboardStats);
   restoreSalesStats(queryClient, context.previousSalesStats);
+  restoreCashFlowIncome(
+    queryClient,
+    context.previousCashFlowWeekly,
+    context.previousCashFlowMonthly
+  );
 
   if (context.previousPatientLists) {
     for (const [key, data] of context.previousPatientLists) {

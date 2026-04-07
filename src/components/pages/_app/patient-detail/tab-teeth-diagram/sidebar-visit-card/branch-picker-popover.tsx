@@ -50,9 +50,10 @@ export function BranchPickerPopover(props: BranchPickerPopoverProps) {
         <button
           type="button"
           className={cn(
-            'flex w-full min-w-0 cursor-pointer items-center gap-1 overflow-hidden border-0 shadow-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/35 hover:bg-foreground/[0.04]',
+            'flex w-full min-w-0 cursor-pointer items-center gap-1 overflow-hidden border-0 shadow-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/35 hover:bg-foreground/4',
             props.triggerClassName ?? 'rounded-md bg-transparent py-0'
           )}
+          onPointerDown={(event) => event.stopPropagation()}
           onClick={(event) => event.stopPropagation()}
         >
           <BuildingsIcon
@@ -84,6 +85,7 @@ export function BranchPickerPopover(props: BranchPickerPopoverProps) {
                 'hover:bg-background-surface',
                 branch.id === props.visit.branchId && 'bg-primary/5'
               )}
+              onPointerDown={(event) => event.stopPropagation()}
               onClick={(event) => {
                 event.stopPropagation();
                 props.onSelect(branch.id);

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type KeyboardEvent, useState } from 'react';
 import { VideoCameraIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
@@ -44,6 +44,15 @@ export function SessionRecordingDialog(props: SessionRecordingDialogProps) {
     props.onOpenChange(open);
   };
 
+  const handleDescriptionKeyDown = (
+    event: KeyboardEvent<HTMLTextAreaElement>
+  ) => {
+    if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+      event.preventDefault();
+      void handleConfirm();
+    }
+  };
+
   return (
     <DialogWrapper
       open={props.open}
@@ -81,6 +90,7 @@ export function SessionRecordingDialog(props: SessionRecordingDialogProps) {
             className="min-h-[100px] resize-none"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
+            onKeyDown={handleDescriptionKeyDown}
           />
         </div>
       </div>

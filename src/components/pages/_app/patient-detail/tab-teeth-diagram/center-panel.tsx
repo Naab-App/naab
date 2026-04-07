@@ -75,7 +75,7 @@ function CenterPanelComponent(props: CenterPanelProps) {
                 className={cn(
                   isMobile
                     ? 'overflow-hidden p-0'
-                    : 'z-50 w-72 max-h-[min(80vh,32rem)] overflow-hidden rounded-xl border bg-background-base p-0 shadow-md outline-hidden'
+                    : 'z-50 flex w-72 max-h-[min(80vh,32rem,var(--radix-popover-content-available-height))] flex-col overflow-hidden rounded-xl border bg-background-base p-0 shadow-md outline-hidden'
                 )}
               >
                 {isMobile ? (

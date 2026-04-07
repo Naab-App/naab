@@ -1,5 +1,6 @@
 import type { paths } from '@/@types/generated/api';
 import { appEnv } from '@/config/env';
+import { getRouteType } from '@/constants/core/route-config';
 import {
   addSentryBreadcrumb,
   captureException
@@ -128,24 +129,14 @@ function isNetworkError(error: unknown): boolean {
   return false;
 }
 
-const AUTH_ROUTES = [
-  '/sign-in',
-  '/sign-up',
-  '/verify-email',
-  '/verify-otp',
-  '/forgot-password',
-  '/set-new-password',
-  '/accept-invitation',
-  '/create-clinic',
-  '/select-clinic'
-];
+function shouldSuppressUnauthorizedRedirect(): boolean {
+  if (typeof window === 'undefined') {
+    return false;
+  }
 
-function isOnAuthRoute(): boolean {
-  if (typeof window === 'undefined') return false;
+  const type = getRouteType(window.location.pathname);
 
-  return AUTH_ROUTES.some((route) =>
-    window.location.pathname.startsWith(route)
-  );
+  return type !== 'protected' && type !== 'superAdmin';
 }
 
 let isRedirectingToSignIn = false;
@@ -167,7 +158,7 @@ export function resetUnauthorizedRedirectState(): void {
 }
 
 function handleUnauthorized(): void {
-  if (isRedirectingToSignIn || isOnAuthRoute()) return;
+  if (isRedirectingToSignIn || shouldSuppressUnauthorizedRedirect()) return;
   isRedirectingToSignIn = true;
   performFullLogout();
 }
@@ -329,7 +320,7 @@ const customFetch = async (
       throw new DOMException('Request rate limited', 'AbortError');
     }
 
-    if (res.status === 401 && !isRetry && !isOnAuthRoute()) {
+    if (res.status === 401 && !isRetry && !shouldSuppressUnauthorizedRedirect()) {
       const sessionValid = await verifySession();
       if (sessionValid) {
         return customFetch(input, init, true);

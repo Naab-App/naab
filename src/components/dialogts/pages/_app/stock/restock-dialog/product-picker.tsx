@@ -47,9 +47,9 @@ export function ProductPicker(props: ProductPickerProps) {
       <PopoverContent
         align="start"
         sideOffset={8}
-        className="w-80 overflow-hidden p-0"
+        className="flex max-h-(--radix-popover-content-available-height) w-80 flex-col overflow-hidden p-0"
       >
-        <div className="flex items-center gap-2 border-b border-border-default px-3 py-2">
+        <div className="flex shrink-0 items-center gap-2 border-b border-border-default px-3 py-2">
           <MagnifyingGlassIcon
             className="size-4 shrink-0 text-text-tertiary"
             weight="regular"
@@ -69,7 +69,7 @@ export function ProductPicker(props: ProductPickerProps) {
         <div
           ref={productPicker.setScrollElement}
           onWheel={(e) => e.stopPropagation()}
-          className="max-h-64 overflow-auto overscroll-contain"
+          className="max-h-64 min-h-0 flex-1 overflow-auto overscroll-contain"
         >
           {productPicker.isLoading ? (
             <div className="flex items-center justify-center gap-2 py-6 text-sm text-text-secondary">

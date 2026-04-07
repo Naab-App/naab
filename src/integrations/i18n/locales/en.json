@@ -4173,6 +4173,15 @@
         "organization": "Organization",
         "reporterEmail": "Reporter email"
       },
+      "player": {
+        "play": "Play",
+        "pause": "Pause",
+        "restart": "Back to start",
+        "seekLabel": "Seek replay",
+        "speedLabel": "Playback speed",
+        "speedOption": "{{value}}×",
+        "clickToTogglePlayback": "Click to play or pause the replay"
+      },
       "documentTitle": "Session replays"
     }
   },
@@ -4182,7 +4191,8 @@
     "toast": {
       "started": "Session recording started",
       "downloaded": "Recording downloaded successfully",
-      "submitted": "Bug report submitted successfully"
+      "submitted": "Bug report submitted successfully",
+      "openReplay": "Open replay"
     },
     "dialog": {
       "title": "Submit Bug Report",

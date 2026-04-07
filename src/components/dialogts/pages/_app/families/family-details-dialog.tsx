@@ -7,7 +7,7 @@ import {
   useState
 } from 'react';
 import { api } from '@/api';
-import type { FamilyMember } from '@/api/families/types';
+import type { FamilyMember, FamilyResponse } from '@/api/families/types';
 import type {
   PatientResponse,
   PatientSummaryListResponse
@@ -117,6 +117,8 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
     onError: (error) => handleApiError(error)
   });
 
+  const queryClient = useQueryClient();
+
   const family = familyQuery.data;
   const members = family?.members ?? [];
   const memberIds = useMemo(
@@ -210,15 +212,27 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
     return map;
   }, [patientDetailsData, patientItems]);
 
-  const handleRemoveMember = (memberId: string) => {
-    if (!family || !props.familyId) return;
+  const handleRemoveMember = async (memberId: string) => {
+    if (!props.familyId || manageMembersMutation.isPending) return;
 
-    const updatedMemberIds = members
+    let freshFamily: FamilyResponse;
+    try {
+      freshFamily = await queryClient.fetchQuery(
+        api.families.queryOptions.detail(props.familyId)
+      );
+    } catch (error) {
+      handleApiError(error);
+
+      return;
+    }
+
+    const freshMembers = freshFamily.members ?? [];
+    const updatedMemberIds = freshMembers
       .filter((m) => m.id !== memberId)
       .map((m) => m.id);
 
     const newHeadPatientId =
-      family.headPatientId === memberId ? null : family.headPatientId;
+      freshFamily.headPatientId === memberId ? null : freshFamily.headPatientId;
 
     manageMembersMutation.mutate({
       familyId: props.familyId,
@@ -229,26 +243,52 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
     });
   };
 
-  const handleSetAsHead = (memberId: string) => {
-    if (!family || !props.familyId) return;
+  const handleSetAsHead = async (memberId: string) => {
+    if (!props.familyId || manageMembersMutation.isPending) return;
+
+    let freshFamily: FamilyResponse;
+    try {
+      freshFamily = await queryClient.fetchQuery(
+        api.families.queryOptions.detail(props.familyId)
+      );
+    } catch (error) {
+      handleApiError(error);
+
+      return;
+    }
+
+    const freshMembers = freshFamily.members ?? [];
 
     manageMembersMutation.mutate({
       familyId: props.familyId,
       body: {
-        memberPatientIds: members.map((m) => m.id),
+        memberPatientIds: freshMembers.map((m) => m.id),
         headPatientId: memberId
       }
     });
   };
 
-  const queryClient = useQueryClient();
-
   const handleToggleMember = useCallback(
     async (patient: FamilyCandidatePatient) => {
-      if (!family || !props.familyId || manageMembersMutation.isPending) return;
+      if (!props.familyId || manageMembersMutation.isPending) return;
 
       const currentFamilyId = props.familyId;
-      const isMemberInCurrentFamily = memberIds.has(patient.id);
+
+      let freshFamily: FamilyResponse;
+      try {
+        freshFamily = await queryClient.fetchQuery(
+          api.families.queryOptions.detail(currentFamilyId)
+        );
+      } catch (error) {
+        handleApiError(error);
+
+        return;
+      }
+
+      const freshMembers = freshFamily.members ?? [];
+      const freshMemberIds = new Set(freshMembers.map((m) => m.id));
+      const isMemberInCurrentFamily = freshMemberIds.has(patient.id);
+
       let patientFamilyId = patientFamilyMap[patient.id];
 
       if (patientFamilyId === undefined) {
@@ -298,16 +338,17 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
       }
 
       const updatedMemberIds = isMemberInCurrentFamily
-        ? members
+        ? freshMembers
             .filter((member) => member.id !== patient.id)
             .map((member) => member.id)
-        : [patient.id, ...members.map((member) => member.id)];
+        : [patient.id, ...freshMembers.map((member) => member.id)];
       const nextHeadPatientId =
         !isMemberInCurrentFamily && updatedMemberIds.length === 1
           ? patient.id
-          : isMemberInCurrentFamily && family.headPatientId === patient.id
+          : isMemberInCurrentFamily &&
+              freshFamily.headPatientId === patient.id
             ? null
-            : family.headPatientId;
+            : freshFamily.headPatientId;
 
       manageMembersMutation.mutate({
         familyId: currentFamilyId,
@@ -317,15 +358,7 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
         }
       });
     },
-    [
-      family,
-      manageMembersMutation,
-      memberIds,
-      members,
-      patientFamilyMap,
-      props.familyId,
-      queryClient
-    ]
+    [manageMembersMutation, patientFamilyMap, props.familyId, queryClient]
   );
 
   const handleAddPopoverOpenChange = useCallback((open: boolean) => {

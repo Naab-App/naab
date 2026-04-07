@@ -146,6 +146,8 @@ export function guardRoute(routePath: Route): void | Promise<void> {
   const cachedSession = getCachedSessionProperties();
 
   switch (routeType) {
+    case 'public':
+      return;
     case 'guest': {
       const session = cachedSession;
       if (session?.isAuthenticated && session.isEmailVerified) {

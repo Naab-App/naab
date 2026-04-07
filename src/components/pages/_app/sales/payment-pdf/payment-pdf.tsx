@@ -8,7 +8,7 @@ import {
   View
 } from '@react-pdf/renderer';
 import { InvoiceCurrencyText } from '@/components/pages/_app/sales/invoice-pdf/invoice-pdf';
-import { formatDateTimeSpaceSeparated } from '@/utils/common/date-format';
+import { formatDateTimeSpaceSeparatedDayFirst } from '@/utils/common/date-format';
 
 const MAX_CLINIC_NAME_LENGTH = 30;
 const CLINIC_LOGO_SIZE = 56;
@@ -132,10 +132,13 @@ function createStyles(direction: 'ltr' | 'rtl') {
     infoSection: {
       flexDirection: rowDirection,
       justifyContent: 'space-between',
+      alignItems: 'stretch',
       marginBottom: 24
     },
     infoColumn: {
-      width: '32%',
+      flex: 1,
+      minWidth: 0,
+      justifyContent: 'flex-start',
       paddingLeft: isRtl ? 0 : 16,
       paddingRight: isRtl ? 16 : 0
     },
@@ -180,8 +183,13 @@ function createStyles(direction: 'ltr' | 'rtl') {
       direction: 'ltr',
       flexShrink: 0
     },
+    summarySection: {
+      width: '100%',
+      alignItems: 'center',
+      marginBottom: 24
+    },
     summaryTable: {
-      marginBottom: 24,
+      width: 360,
       borderTopWidth: 1,
       borderTopColor: '#000000',
       flexGrow: 0
@@ -202,7 +210,7 @@ function createStyles(direction: 'ltr' | 'rtl') {
       fontWeight: 700,
       lineHeight: 1.15,
       color: '#000000',
-      textAlign: textStart,
+      textAlign: 'center',
       width: '100%'
     },
     summaryRow: {
@@ -309,7 +317,7 @@ export function PaymentPDF(props: PaymentPDFProps) {
               {props.data.labels.paymentDate}
             </Text>
             <Text style={styles.headerValue}>
-              {formatDateTimeSpaceSeparated(
+              {formatDateTimeSpaceSeparatedDayFirst(
                 props.data.language,
                 props.data.paymentDate
               )}
@@ -347,35 +355,37 @@ export function PaymentPDF(props: PaymentPDFProps) {
             </Text>
           </View>
         </View>
-        <View style={styles.summaryTable}>
-          <View style={styles.summaryHeader}>
-            <Text style={styles.summaryTitle}>{props.data.labels.summary}</Text>
-          </View>
-          <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>
-              {props.data.labels.amountApplied}
-            </Text>
-            <InvoiceCurrencyText
-              amount={props.data.amountApplied}
-              language={props.data.language}
-              isRtl={isRtl}
-              rtlClusterJustify="start"
-              style={styles.summaryValue}
-              textDirection={styles.textDirection}
-            />
-          </View>
-          <View style={[styles.summaryRow, styles.summaryRowLast]}>
-            <Text style={styles.summaryLabel}>
-              {props.data.labels.remainingBalanceAfterPayment}
-            </Text>
-            <InvoiceCurrencyText
-              amount={props.data.remainingBalance}
-              language={props.data.language}
-              isRtl={isRtl}
-              rtlClusterJustify="start"
-              style={styles.summaryValue}
-              textDirection={styles.textDirection}
-            />
+        <View style={styles.summarySection}>
+          <View style={styles.summaryTable}>
+            <View style={styles.summaryHeader}>
+              <Text style={styles.summaryTitle}>{props.data.labels.summary}</Text>
+            </View>
+            <View style={styles.summaryRow}>
+              <Text style={styles.summaryLabel}>
+                {props.data.labels.amountApplied}
+              </Text>
+              <InvoiceCurrencyText
+                amount={props.data.amountApplied}
+                language={props.data.language}
+                isRtl={isRtl}
+                rtlClusterJustify="start"
+                style={styles.summaryValue}
+                textDirection={styles.textDirection}
+              />
+            </View>
+            <View style={[styles.summaryRow, styles.summaryRowLast]}>
+              <Text style={styles.summaryLabel}>
+                {props.data.labels.remainingBalanceAfterPayment}
+              </Text>
+              <InvoiceCurrencyText
+                amount={props.data.remainingBalance}
+                language={props.data.language}
+                isRtl={isRtl}
+                rtlClusterJustify="start"
+                style={styles.summaryValue}
+                textDirection={styles.textDirection}
+              />
+            </View>
           </View>
         </View>
         {props.data.notes ? (

@@ -1,6 +1,5 @@
 import { api } from '@/api';
 import type { ListClinicStaffResponse } from '@/api/clinics/types';
-import type { PatientResponse } from '@/api/patients/types';
 import type { StockItemResponse } from '@/api/stock/types';
 import {
   BuildingsIcon,
@@ -134,18 +133,6 @@ interface ResolvedName {
   isLoading: boolean;
 }
 
-function resolvePatientName(
-  queryClient: QueryClient,
-  patientId: string
-): ResolvedName {
-  const patientData = queryClient.getQueryData<PatientResponse>(
-    api.patients.keys.detail(patientId)
-  );
-  if (!patientData) return { name: null, isLoading: true };
-
-  return { name: patientData.fullName || null, isLoading: false };
-}
-
 function resolveStockItemName(
   queryClient: QueryClient,
   stockId: string
@@ -222,6 +209,14 @@ export function useBreadcrumbs(): BreadcrumbsHook {
     segments.length === 3 &&
     segments[2] === 'edit';
 
+  const breadcrumbPatientId =
+    isPatientDetail && segments[1] ? segments[1] : '';
+
+  const patientBreadcrumbQuery = api.patients.hooks.useGetPatient(
+    breadcrumbPatientId,
+    { enabled: Boolean(breadcrumbPatientId) }
+  );
+
   const metadata = ROUTE_METADATA[primaryPath];
 
   const buildItems = (): BreadcrumbItem[] => {
@@ -248,16 +243,20 @@ export function useBreadcrumbs(): BreadcrumbsHook {
     if (isPatientDetail) {
       const patientId = segments[1];
       if (!patientId) return [{ ...primaryItem, isCurrent: true }];
-      const patient = resolvePatientName(queryClient, patientId);
+      const name = patientBreadcrumbQuery.data?.fullName ?? null;
+      const isLoading =
+        Boolean(breadcrumbPatientId) &&
+        patientBreadcrumbQuery.isPending &&
+        !patientBreadcrumbQuery.data;
 
       return [
         primaryItem,
         {
           href: normalizedPathname,
-          label: patient.name || translation.t('breadcrumbs.patient'),
+          label: name || translation.t('breadcrumbs.patient'),
           icon: UserIcon,
           isCurrent: true,
-          isLoading: patient.isLoading
+          isLoading
         }
       ];
     }

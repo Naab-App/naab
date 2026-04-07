@@ -15,7 +15,7 @@ import {
   getCurrencyCode,
   getCurrencyLocale
 } from '@/utils/common/currency';
-import { formatDateLong } from '@/utils/common/date-format';
+import { formatDateLongDayFirst } from '@/utils/common/date-format';
 
 const FALLBACK_VALUE = '-';
 
@@ -487,7 +487,7 @@ function createStyles(isRtl: boolean) {
 }
 
 function formatInvoiceDate(language: string, date: Date): string {
-  return formatDateLong(resolveLocale(language), date);
+  return formatDateLongDayFirst(resolveLocale(language), date);
 }
 
 interface InvoicePDFProps {

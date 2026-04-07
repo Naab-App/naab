@@ -87,12 +87,12 @@ export function PatientAllergySelector(props: PatientAllergySelectorProps) {
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        className="w-(--radix-popover-trigger-width) sm:w-(--radix-popover-trigger-width) max-w-none overflow-hidden p-0"
+        className="flex max-h-(--radix-popover-content-available-height) w-(--radix-popover-trigger-width) sm:w-(--radix-popover-trigger-width) max-w-none flex-col overflow-hidden p-0"
         onOpenAutoFocus={(event) => event.preventDefault()}
         onCloseAutoFocus={(event) => event.preventDefault()}
         onFocusOutside={(event) => event.preventDefault()}
       >
-        <div className="flex items-center gap-2 border-b border-border-default px-3 py-2.5 sm:hidden">
+        <div className="flex shrink-0 items-center gap-2 border-b border-border-default px-3 py-2.5 sm:hidden">
           <MagnifyingGlassIcon
             className="size-4 shrink-0 text-text-tertiary"
             weight="regular"
@@ -108,7 +108,10 @@ export function PatientAllergySelector(props: PatientAllergySelectorProps) {
             autoFocus={canAutoFocus()}
           />
         </div>
-        <div className="max-h-56 overflow-y-auto overflow-x-hidden overscroll-contain p-1">
+        <div
+          onWheel={(event) => event.stopPropagation()}
+          className="max-h-56 min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain p-1"
+        >
           {patientAllergySelector.filteredAllergies.length === 0 ? (
             <p className="py-4 text-center text-sm text-text-secondary">
               {t('patientAllergies.comboboxEmpty')}
@@ -136,7 +139,7 @@ export function PatientAllergySelector(props: PatientAllergySelectorProps) {
                         : 'bg-primary'
                     )}
                   />
-                  <TruncateText as="span" className="min-w-0 text-start w-fit!">
+                  <TruncateText as="span" className="min-w-0 flex-1 text-start">
                     {allergy.name}
                   </TruncateText>
                   {isSelected && (

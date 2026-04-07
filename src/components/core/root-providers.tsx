@@ -43,32 +43,30 @@ export function RootProviders(props: RootProvidersProps) {
   const reducedMotionValue = reduceMotion ? 'always' : 'user';
 
   return (
-    <Suspense fallback={<>{props.children}</>}>
-      <LazySentryRootBoundary>
-        <MotionConfig reducedMotion={reducedMotionValue}>
-          <HotkeysProvider defaultOptions={HOTKEY_DEFAULT_OPTIONS}>
-            <TooltipProvider delay={0}>
-              <ThemeProvider
-                attribute="class"
-                defaultTheme="light"
-                forcedTheme="light"
-                disableTransitionOnChange
-                storageKey={THEME_STORAGE_KEY}
-              >
-                <I18nProvider>
-                  <TanstackQueryProvider>
-                    <GlobalInitializer />
-                    <Toaster />
-                    <SignOutConfirmationDialog />
-                    <ConnectionCheckOverlay />
-                    {props.children}
-                  </TanstackQueryProvider>
-                </I18nProvider>
-              </ThemeProvider>
-            </TooltipProvider>
-          </HotkeysProvider>
-        </MotionConfig>
-      </LazySentryRootBoundary>
-    </Suspense>
+    <MotionConfig reducedMotion={reducedMotionValue}>
+      <HotkeysProvider defaultOptions={HOTKEY_DEFAULT_OPTIONS}>
+        <TooltipProvider delay={0}>
+          <ThemeProvider
+            attribute="class"
+            defaultTheme="light"
+            forcedTheme="light"
+            disableTransitionOnChange
+            storageKey={THEME_STORAGE_KEY}
+          >
+            <I18nProvider>
+              <TanstackQueryProvider>
+                <GlobalInitializer />
+                <Toaster />
+                <SignOutConfirmationDialog />
+                <ConnectionCheckOverlay />
+                <Suspense fallback={null}>
+                  <LazySentryRootBoundary>{props.children}</LazySentryRootBoundary>
+                </Suspense>
+              </TanstackQueryProvider>
+            </I18nProvider>
+          </ThemeProvider>
+        </TooltipProvider>
+      </HotkeysProvider>
+    </MotionConfig>
   );
 }

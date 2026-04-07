@@ -39,9 +39,9 @@ export function TimeZoneSelector(props: TimeZoneSelectorProps) {
       <PopoverContent
         align="start"
         sideOffset={8}
-        className="sm:w-[min(84rem,calc(100vw-1.5rem))] p-0"
+        className="flex max-h-(--radix-popover-content-available-height) flex-col overflow-hidden sm:w-[min(84rem,calc(100vw-1.5rem))] p-0"
       >
-        <div className="border-b p-3">
+        <div className="shrink-0 border-b p-3">
           <input
             ref={timeZoneSelector.searchInputRef}
             type="text"
@@ -55,7 +55,7 @@ export function TimeZoneSelector(props: TimeZoneSelectorProps) {
         <div
           ref={timeZoneSelector.setScrollElement}
           onWheel={(e) => e.stopPropagation()}
-          className="max-h-[min(28rem,70vh)] overflow-y-auto"
+          className="max-h-[min(28rem,70vh)] min-h-0 flex-1 overflow-y-auto overscroll-contain"
         >
           {timeZoneSelector.recentOptions.length > 0 && (
             <div className="border-b border-border-default p-1">

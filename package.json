@@ -36,6 +36,7 @@
     "@sentry/react": "^10.42.0",
     "@sentry/vite-plugin": "^5.1.1",
     "@tailwindcss/vite": "^4.0.6",
+    "@tanstack/hotkeys": "0.3.1",
     "@tanstack/query-sync-storage-persister": "^5.90.22",
     "@tanstack/react-devtools": "^0.7.0",
     "@tanstack/react-hotkeys": "^0.3.1",
@@ -118,5 +119,8 @@
     "vite-plugin-pwa": "^1.2.0",
     "wawoff2": "^2.0.1",
     "web-vitals": "^5.1.0"
+  },
+  "patchedDependencies": {
+    "@tanstack/hotkeys@0.3.1": "patches/@tanstack%2Fhotkeys@0.3.1.patch"
   }
 }

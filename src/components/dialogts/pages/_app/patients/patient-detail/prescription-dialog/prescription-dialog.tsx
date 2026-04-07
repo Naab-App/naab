@@ -302,11 +302,14 @@ export function PrescriptionDialog(props: PrescriptionDialogProps) {
                       </button>
                     </PopoverTrigger>
                     <PopoverContent
-                      className="w-72 p-1.5"
+                      className="flex max-h-(--radix-popover-content-available-height) w-72 flex-col overflow-hidden p-1.5"
                       align="start"
                       onClick={(event) => event.stopPropagation()}
                     >
-                      <div className="max-h-60 overflow-y-auto flex flex-col gap-0.5">
+                      <div
+                        onWheel={(event) => event.stopPropagation()}
+                        className="max-h-60 min-h-0 flex-1 overflow-y-auto flex flex-col gap-0.5"
+                      >
                         {medicationOptionNames.length === 0 ? (
                           <p className="px-2 py-3 text-sm text-text-secondary text-center">
                             {t('prescriptionsPage.drugCombobox.noResults')}

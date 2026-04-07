@@ -56,6 +56,36 @@ function formatWithDateTimeFormat(
   return new Intl.DateTimeFormat(toLocaleTag(locale), merged).format(date);
 }
 
+function formatDatePartsDayFirst(
+  locale: string,
+  input: DateInput,
+  options: Intl.DateTimeFormatOptions
+): string {
+  const date = getValidDate(input);
+  if (!date) {
+    return fallback(input);
+  }
+
+  const tag = toLocaleTag(locale);
+  const merged: Intl.DateTimeFormatOptions = {
+    ...options,
+    ...withLatinNumeralsIfArabic(locale)
+  };
+  const formatter = new Intl.DateTimeFormat(tag, merged);
+  const parts = formatter.formatToParts(date);
+  const ordered = [
+    parts.find((part) => part.type === 'day')?.value,
+    parts.find((part) => part.type === 'month')?.value,
+    parts.find((part) => part.type === 'year')?.value
+  ].filter((part): part is string => Boolean(part));
+
+  if (ordered.length === 3) {
+    return ordered.join(' ');
+  }
+
+  return formatter.format(date);
+}
+
 /**
  * Maps an i18n language code to a BCP 47 locale tag suitable for Intl APIs.
  *
@@ -93,6 +123,17 @@ export function formatDate(locale: string, input: DateInput): string {
  */
 export function formatDateLong(locale: string, input: DateInput): string {
   return formatWithDateTimeFormat(locale, input, {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric'
+  });
+}
+
+export function formatDateLongDayFirst(
+  locale: string,
+  input: DateInput
+): string {
+  return formatDatePartsDayFirst(locale, input, {
     year: 'numeric',
     month: 'long',
     day: 'numeric'
@@ -139,6 +180,30 @@ export function formatDateTimeSpaceSeparated(
     dateStyle: 'medium',
     ...digitOpts
   }).format(date);
+  const timePart = new Intl.DateTimeFormat(tag, {
+    timeStyle: 'short',
+    ...digitOpts
+  }).format(date);
+
+  return `${datePart} ${timePart}`;
+}
+
+export function formatDateTimeSpaceSeparatedDayFirst(
+  locale: string,
+  input: DateInput
+): string {
+  const date = getValidDate(input);
+  if (!date) {
+    return fallback(input);
+  }
+
+  const tag = toLocaleTag(locale);
+  const digitOpts = withLatinNumeralsIfArabic(locale);
+  const datePart = formatDatePartsDayFirst(locale, date, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric'
+  });
   const timePart = new Intl.DateTimeFormat(tag, {
     timeStyle: 'short',
     ...digitOpts

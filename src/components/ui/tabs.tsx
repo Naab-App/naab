@@ -13,6 +13,10 @@ import {
 
 type TabsVariant = 'default' | 'underline';
 
+type TabsSize = 'default' | 'dense';
+
+const TabsSizeContext = React.createContext<TabsSize>('default');
+
 interface IndicatorPosition {
   left: number;
   top: number;
@@ -48,11 +52,13 @@ function TabsList(
   props: TabsPrimitive.List.Props & {
     variant?: TabsVariant;
     animated?: boolean;
+    size?: TabsSize;
   }
 ) {
   const {
     variant = 'default',
     animated = true,
+    size = 'default',
     className,
     children,
     ...listProps
@@ -360,29 +366,39 @@ function TabsList(
     previewIndicatorPosition ?? indicatorPosition;
 
   return (
-    <TabsPrimitive.List
-      ref={listRef}
-      onPointerDownCapture={handlePointerDownCapture}
-      className={cn(
-        'relative z-0 flex w-fit items-stretch justify-center gap-x-0.5 text-text-secondary',
-        'data-[orientation=vertical]:flex-col',
-        variant === 'default'
-          ? 'overflow-hidden rounded-lg bg-background-elevated p-0.5'
-          : 'data-[orientation=vertical]:px-1 data-[orientation=horizontal]:py-1 *:data-[slot=tabs-trigger]:hover:bg-background-elevated',
-        className
-      )}
-      data-slot="tabs-list"
-      {...listProps}
-    >
-      {children}
-      {displayIndicatorPosition && (
+    <TabsSizeContext.Provider value={size}>
+      <TabsPrimitive.List
+        ref={listRef}
+        onPointerDownCapture={handlePointerDownCapture}
+        className={cn(
+          'relative z-0 flex w-fit items-stretch justify-center text-text-secondary',
+          size === 'dense' ? 'gap-x-px' : 'gap-x-0.5',
+          'data-[orientation=vertical]:flex-col',
+          variant === 'default'
+            ? cn(
+                'overflow-hidden bg-background-elevated',
+                size === 'dense'
+                  ? 'rounded-md p-px'
+                  : 'rounded-lg p-0.5'
+              )
+            : 'data-[orientation=vertical]:px-1 data-[orientation=horizontal]:py-1 *:data-[slot=tabs-trigger]:hover:bg-background-elevated',
+          className
+        )}
+        data-slot="tabs-list"
+        {...listProps}
+      >
+        {children}
+        {displayIndicatorPosition && (
         <motion.div
           className={cn(
             'absolute left-0',
             variant === 'underline' ? 'bottom-0' : 'top-0',
             variant === 'underline'
               ? 'z-10 h-0.5 bg-primary'
-              : '-z-1 rounded-md bg-background-base shadow-xs'
+              : cn(
+                  '-z-1 bg-background-base shadow-xs',
+                  size === 'dense' ? 'rounded-sm' : 'rounded-md'
+                )
           )}
           initial={false}
           animate={{
@@ -405,19 +421,23 @@ function TabsList(
           data-slot="tab-indicator"
         />
       )}
-    </TabsPrimitive.List>
+      </TabsPrimitive.List>
+    </TabsSizeContext.Provider>
   );
 }
 
 function TabsTab(props: TabsPrimitive.Tab.Props) {
   const { className, ...tabProps } = props;
+  const size = React.useContext(TabsSizeContext);
 
   return (
     <TabsPrimitive.Tab
       className={cn(
-        "[&_svg]:-mx-0.5 flex shrink-0 grow cursor-pointer items-center justify-center whitespace-nowrap rounded-md border border-transparent font-medium text-sm leading-none outline-none transition-[color,background-color,box-shadow] focus-visible:ring-2 focus-visible:ring-primary data-disabled:pointer-events-none data-disabled:opacity-64 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+        'flex shrink-0 grow cursor-pointer items-center justify-center whitespace-nowrap rounded-md border border-transparent outline-none transition-[color,background-color,box-shadow] focus-visible:ring-2 focus-visible:ring-primary data-disabled:pointer-events-none data-disabled:opacity-64',
+        size === 'dense'
+          ? 'min-h-6 gap-0.5 px-1.5 py-0.5 text-[11px] font-semibold tabular-nums leading-none sm:min-h-6 sm:gap-0.5 sm:px-2 sm:text-xs'
+          : "[&_svg]:-mx-0.5 font-medium text-sm leading-none [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0 box-border min-h-8 h-full gap-1 px-3 py-0 sm:min-h-9 sm:gap-1.5 sm:px-3.5",
         'hover:text-text-secondary data-active:text-text-primary',
-        'box-border min-h-8 h-full gap-1 px-3 py-0 sm:min-h-9 sm:gap-1.5 sm:px-3.5',
         'data-[orientation=vertical]:w-full data-[orientation=vertical]:justify-start',
         className
       )}

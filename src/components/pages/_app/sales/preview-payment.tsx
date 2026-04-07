@@ -12,14 +12,6 @@ import { parseNumeric } from '@/utils/common/currency';
 import { printPdfBlob } from '@/utils/common/pdf-preview';
 import { fetchCachedImageDataUri } from '@/utils/common/remote-assets';
 
-function getPatientFullName(patient: InvoiceListItem['patient']): string {
-  if (!patient) {
-    return '-';
-  }
-
-  return patient.fullName;
-}
-
 interface PaymentPreviewHint {
   paymentId?: string;
   paidAt?: Date;
@@ -146,6 +138,33 @@ function getStatusLabel(
   return label === key ? status : label;
 }
 
+function getTrimmedName(value: unknown): string | null {
+  if (typeof value !== 'string') {
+    return null;
+  }
+
+  const trimmed = value.trim();
+
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+function resolveReceiptPatientName(params: {
+  effectiveInvoice: InvoiceListItem;
+  fallbackInvoice: InvoiceListItem;
+  patientDetail: unknown;
+}): string {
+  const patientDetailRecord = params.patientDetail as Record<string, unknown> | null;
+
+  return (
+    getTrimmedName(patientDetailRecord?.fullName) ??
+    getTrimmedName(params.effectiveInvoice.patient?.fullName) ??
+    getTrimmedName(params.fallbackInvoice.patient?.fullName) ??
+    getTrimmedName(params.effectiveInvoice.billingPatient?.fullName) ??
+    getTrimmedName(params.fallbackInvoice.billingPatient?.fullName) ??
+    '-'
+  );
+}
+
 export async function previewPaymentReceipt(
   options: PreviewPaymentReceiptOptions
 ) {
@@ -192,44 +211,26 @@ export async function previewPaymentReceipt(
           .getPatient(options.invoice.patientId)
           .catch(() => null)
     : null;
-
-  const patientDetailRecord = patientDetail as Record<string, unknown> | null;
-  const familyId =
-    typeof patientDetailRecord?.familyId === 'string'
-      ? patientDetailRecord.familyId
-      : null;
-
-  let familyHeadName: string | null = null;
-  if (familyId) {
-    try {
-      const familyDetail = options.queryClient
-        ? await options.queryClient.fetchQuery(
-            api.families.queryOptions.detail(familyId)
-          )
-        : await api.families.functions.getFamily(familyId);
-
-      if (familyDetail.headPatientName) {
-        familyHeadName = familyDetail.headPatientName;
-      }
-    } catch {
-      void 0;
-    }
-  }
-
-  const patientName =
-    familyHeadName ?? getPatientFullName(options.invoice.patient);
+  const patientName = resolveReceiptPatientName({
+    effectiveInvoice,
+    fallbackInvoice: options.invoice,
+    patientDetail
+  });
   const payments = invoiceDetails?.payments ?? options.invoice.payments ?? [];
   const selectedPayment = selectPayment(payments, options.paymentHint);
   const invoiceTotal = parseNumeric(effectiveInvoice.totalAmount);
   const totalPaid = parseNumeric(effectiveInvoice.paidAmount);
-  const remainingBalance = Math.max(
-    parseNumeric(effectiveInvoice.balance ?? invoiceTotal - totalPaid),
+  const selectedPaymentAmount = selectedPayment
+    ? parseNumeric(selectedPayment.amount)
+    : null;
+  const amountApplied = Math.max(
+    selectedPaymentAmount ?? (options.paymentHint?.amountPaid ?? totalPaid),
     0
   );
-  const amountApplied = Math.max(
-    selectedPayment
-      ? parseNumeric(selectedPayment.amount)
-      : (options.paymentHint?.amountPaid ?? totalPaid),
+  const totalPaidAfterPayment =
+    options.paymentHint && !selectedPayment ? totalPaid + amountApplied : totalPaid;
+  const remainingBalance = Math.max(
+    invoiceTotal - Math.min(totalPaidAfterPayment, invoiceTotal),
     0
   );
   const paymentDate = selectedPayment?.receivedAt

@@ -30,7 +30,7 @@ export function ToothPopoverContent(props: ToothPopoverContentProps) {
     <ToothPopoverHighlightContext.Provider
       value={toothPopoverContent.highlightContextValue}
     >
-      <div className="flex max-h-[min(400px,calc(100vh-300px))] w-full flex-col overflow-hidden">
+      <div className="flex min-h-0 w-full max-h-[min(400px,calc(100vh-300px))] flex-1 flex-col overflow-hidden">
         <div
           ref={toothPopoverContent.containerRef}
           onWheel={(e) => e.stopPropagation()}

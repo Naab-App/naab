@@ -4,7 +4,7 @@ import { PERMISSIONS } from '@/constants/core/permissions';
 
 export type Route = FileRouteTypes['fullPaths'];
 
-export type RouteType = 'guest' | 'setup' | 'protected' | 'superAdmin';
+export type RouteType = 'guest' | 'public' | 'setup' | 'protected' | 'superAdmin';
 
 export interface RouteConfig {
   type: RouteType;
@@ -13,7 +13,6 @@ export interface RouteConfig {
 }
 
 export const ROUTE_CONFIG: Record<Route, RouteConfig> = {
-  '/admin': { type: 'protected' },
   '/': { type: 'protected' },
   '/allergies': { type: 'protected', permission: PERMISSIONS.ALLERGIES_READ },
   '/branches': { type: 'protected', permission: PERMISSIONS.BRANCHES_READ },
@@ -58,6 +57,7 @@ export const ROUTE_CONFIG: Record<Route, RouteConfig> = {
   '/sign-up': { type: 'guest' },
   '/verify-email': { type: 'guest' },
   '/verify-otp': { type: 'guest' },
+  '/session-replay/$sessionReplayId': { type: 'public' },
   '/patients/$patientId': {
     type: 'protected',
     permission: PERMISSIONS.PATIENTS_READ
@@ -89,21 +89,17 @@ export function getRouteConfig(path: string): RouteConfig {
     return ROUTE_CONFIG[path as Route];
   }
 
-  return { type: 'protected' };
-}
-
-export function getRouteConfigForPathname(pathname: string): RouteConfig {
-  if (pathname in ROUTE_CONFIG) {
-    return ROUTE_CONFIG[pathname as Route];
-  }
-
   for (const pattern of Object.keys(ROUTE_CONFIG)) {
-    if (pattern.includes('$') && matchPatternToPathname(pattern, pathname)) {
+    if (pattern.includes('$') && matchPatternToPathname(pattern, path)) {
       return ROUTE_CONFIG[pattern as Route];
     }
   }
 
   return { type: 'protected' };
+}
+
+export function getRouteConfigForPathname(pathname: string): RouteConfig {
+  return getRouteConfig(pathname);
 }
 
 export function getRouteType(path: string): RouteType {

@@ -9,10 +9,10 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AuthRouteImport } from './routes/_auth'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as SessionReplaySessionReplayIdRouteImport } from './routes/session-replay.$sessionReplayId'
 import { Route as AuthVerifyOtpRouteImport } from './routes/_auth/verify-otp'
 import { Route as AuthVerifyEmailRouteImport } from './routes/_auth/verify-email'
 import { Route as AuthSignUpRouteImport } from './routes/_auth/sign-up'
@@ -46,11 +46,6 @@ import { Route as AppStaffMemberIdRouteImport } from './routes/_app/staff_.$memb
 import { Route as AppPatientsPatientIdRouteImport } from './routes/_app/patients_.$patientId'
 import { Route as AppStockStockIdEditRouteImport } from './routes/_app/stock_.$stockId.edit'
 
-const AdminRoute = AdminRouteImport.update({
-  id: '/admin',
-  path: '/admin',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const AuthRoute = AuthRouteImport.update({
   id: '/_auth',
   getParentRoute: () => rootRouteImport,
@@ -64,6 +59,12 @@ const AppIndexRoute = AppIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppRoute,
 } as any)
+const SessionReplaySessionReplayIdRoute =
+  SessionReplaySessionReplayIdRouteImport.update({
+    id: '/session-replay/$sessionReplayId',
+    path: '/session-replay/$sessionReplayId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AuthVerifyOtpRoute = AuthVerifyOtpRouteImport.update({
   id: '/verify-otp',
   path: '/verify-otp',
@@ -228,7 +229,6 @@ const AppStockStockIdEditRoute = AppStockStockIdEditRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
-  '/admin': typeof AdminRoute
   '/allergies': typeof AppAllergiesRoute
   '/branches': typeof AppBranchesRoute
   '/clinic': typeof AppClinicRoute
@@ -256,6 +256,7 @@ export interface FileRoutesByFullPath {
   '/sign-up': typeof AuthSignUpRoute
   '/verify-email': typeof AuthVerifyEmailRoute
   '/verify-otp': typeof AuthVerifyOtpRoute
+  '/session-replay/$sessionReplayId': typeof SessionReplaySessionReplayIdRoute
   '/patients/$patientId': typeof AppPatientsPatientIdRoute
   '/staff/$memberId': typeof AppStaffMemberIdRoute
   '/stock/new': typeof AppStockNewRoute
@@ -264,7 +265,6 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof AppIndexRoute
-  '/admin': typeof AdminRoute
   '/allergies': typeof AppAllergiesRoute
   '/branches': typeof AppBranchesRoute
   '/clinic': typeof AppClinicRoute
@@ -292,6 +292,7 @@ export interface FileRoutesByTo {
   '/sign-up': typeof AuthSignUpRoute
   '/verify-email': typeof AuthVerifyEmailRoute
   '/verify-otp': typeof AuthVerifyOtpRoute
+  '/session-replay/$sessionReplayId': typeof SessionReplaySessionReplayIdRoute
   '/patients/$patientId': typeof AppPatientsPatientIdRoute
   '/staff/$memberId': typeof AppStaffMemberIdRoute
   '/stock/new': typeof AppStockNewRoute
@@ -302,7 +303,6 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
   '/_auth': typeof AuthRouteWithChildren
-  '/admin': typeof AdminRoute
   '/_app/allergies': typeof AppAllergiesRoute
   '/_app/branches': typeof AppBranchesRoute
   '/_app/clinic': typeof AppClinicRoute
@@ -330,6 +330,7 @@ export interface FileRoutesById {
   '/_auth/sign-up': typeof AuthSignUpRoute
   '/_auth/verify-email': typeof AuthVerifyEmailRoute
   '/_auth/verify-otp': typeof AuthVerifyOtpRoute
+  '/session-replay/$sessionReplayId': typeof SessionReplaySessionReplayIdRoute
   '/_app/': typeof AppIndexRoute
   '/_app/patients_/$patientId': typeof AppPatientsPatientIdRoute
   '/_app/staff_/$memberId': typeof AppStaffMemberIdRoute
@@ -341,7 +342,6 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/admin'
     | '/allergies'
     | '/branches'
     | '/clinic'
@@ -369,6 +369,7 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/verify-email'
     | '/verify-otp'
+    | '/session-replay/$sessionReplayId'
     | '/patients/$patientId'
     | '/staff/$memberId'
     | '/stock/new'
@@ -377,7 +378,6 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/admin'
     | '/allergies'
     | '/branches'
     | '/clinic'
@@ -405,6 +405,7 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/verify-email'
     | '/verify-otp'
+    | '/session-replay/$sessionReplayId'
     | '/patients/$patientId'
     | '/staff/$memberId'
     | '/stock/new'
@@ -414,7 +415,6 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_app'
     | '/_auth'
-    | '/admin'
     | '/_app/allergies'
     | '/_app/branches'
     | '/_app/clinic'
@@ -442,6 +442,7 @@ export interface FileRouteTypes {
     | '/_auth/sign-up'
     | '/_auth/verify-email'
     | '/_auth/verify-otp'
+    | '/session-replay/$sessionReplayId'
     | '/_app/'
     | '/_app/patients_/$patientId'
     | '/_app/staff_/$memberId'
@@ -453,18 +454,11 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   AuthRoute: typeof AuthRouteWithChildren
-  AdminRoute: typeof AdminRoute
+  SessionReplaySessionReplayIdRoute: typeof SessionReplaySessionReplayIdRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/admin': {
-      id: '/admin'
-      path: '/admin'
-      fullPath: '/admin'
-      preLoaderRoute: typeof AdminRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/_auth': {
       id: '/_auth'
       path: ''
@@ -485,6 +479,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/'
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/session-replay/$sessionReplayId': {
+      id: '/session-replay/$sessionReplayId'
+      path: '/session-replay/$sessionReplayId'
+      fullPath: '/session-replay/$sessionReplayId'
+      preLoaderRoute: typeof SessionReplaySessionReplayIdRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_auth/verify-otp': {
       id: '/_auth/verify-otp'
@@ -798,7 +799,7 @@ const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   AuthRoute: AuthRouteWithChildren,
-  AdminRoute: AdminRoute,
+  SessionReplaySessionReplayIdRoute: SessionReplaySessionReplayIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
