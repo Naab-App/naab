@@ -109,5 +109,4 @@ export function onSettledPrescription(
 }
 
 export const onMutateUpdatePrescription = cacheUtils.onMutateUpdate;
-export const onMutateDeletePrescription = cacheUtils.onMutateDelete;
 export const onErrorPrescription = cacheUtils.onError;

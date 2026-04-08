@@ -128,11 +128,13 @@ export function SidebarVisits(props: SidebarVisitsProps) {
     >
       {pendingDeleteTreatmentPlan &&
       pendingDeleteTreatmentPlan.invoicePaidAmount > 0 ? (
-        <p className="mt-2 text-sm text-text-secondary">
-          {t('teethDiagram.deleteTreatmentPlanDialog.descriptionPaidBalance', {
-            amount: formatCurrency(pendingDeleteTreatmentPlan.invoicePaidAmount)
-          })}
-        </p>
+        <div className="px-6 min-w-0 overflow-hidden">
+          <p className="text-sm text-text-secondary break-words">
+            {t('teethDiagram.deleteTreatmentPlanDialog.descriptionPaidBalance', {
+              amount: formatCurrency(pendingDeleteTreatmentPlan.invoicePaidAmount)
+            })}
+          </p>
+        </div>
       ) : null}
     </DeleteConfirmationDialog>
   );

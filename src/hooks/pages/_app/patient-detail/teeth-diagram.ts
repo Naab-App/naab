@@ -226,6 +226,32 @@ function getVisitSortTimestamp(
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
+function pickFallbackVisitWhenCurrentMissing(
+  missingVisitId: string,
+  visibleVisits: VisitResponse[],
+  unfilteredVisits: VisitResponse[]
+): string | null {
+  const missingMeta = unfilteredVisits.find((v) => v.id === missingVisitId);
+  const planId = missingMeta?.treatmentPlanId ?? null;
+
+  if (planId) {
+    const samePlanVisible = visibleVisits
+      .filter((v) => v.treatmentPlanId === planId)
+      .sort((a, b) => getVisitSortTimestamp(a) - getVisitSortTimestamp(b));
+    const firstSamePlan = samePlanVisible[0];
+
+    if (firstSamePlan) {
+      return firstSamePlan.id;
+    }
+  }
+
+  const sortedVisible = [...visibleVisits].sort((a, b) =>
+    getVisitSortTimestamp(a) - getVisitSortTimestamp(b)
+  );
+
+  return sortedVisible[0]?.id ?? null;
+}
+
 function applyOptimisticBalanceCreditsToVisits(
   visits: VisitResponse[],
   availableBalance: number
@@ -945,7 +971,12 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
             !visitsQuery.isLoading);
 
         if (selectionInvalid) {
-          setSelectedVisitId(null);
+          const nextId = pickFallbackVisitWhenCurrentMissing(
+            id,
+            visits,
+            allPatientVisits
+          );
+          setSelectedVisitId(nextId);
           setSelectedToothNumber(null);
         }
       }
@@ -996,6 +1027,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     normalizedVisitIdFromUrl,
     selectedVisitId,
     visits,
+    allPatientVisits,
     pendingChanges.deleteVisitIds,
     visitsQuery.isLoading
   ]);

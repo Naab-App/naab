@@ -130,11 +130,11 @@ function SidebarTreatmentsDndComponent(props: SidebarTreatmentsDndProps) {
           </div>
         ) : null}
       </div>
-      <div className="relative flex-1 min-h-0 mt-2">
+      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden mt-2">
         <SidebarLoadingOverlay visible={diagram.isCatalogFiltering} />
         <div
           className={cn(
-            'h-full overflow-y-auto hide-scrollbar',
+            'min-h-0 flex-1 overflow-y-auto hide-scrollbar',
             isFigmaPanel
               ? cn(
                   'flex flex-col gap-2 px-4 pb-4',

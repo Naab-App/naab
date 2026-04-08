@@ -484,9 +484,9 @@ export function TeethDiagramWorkspace(props: TeethDiagramWorkspaceProps) {
             {props.children}
           </div>
         </div>
-        <div className="flex min-h-0 min-w-0 shrink-0 basis-[272px] flex-col">
+        <div className="flex min-h-0 min-w-0 shrink-0 basis-[272px] flex-col overflow-hidden">
           <div className="w-full shrink-0">{visitActions}</div>
-          <div className="mt-4 flex min-h-0 flex-1 flex-col">
+          <div className="mt-4 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
             <SidebarTreatmentsDnd
               diagram={sidebarTreatmentsDiagram}
               layout="figma-panel"

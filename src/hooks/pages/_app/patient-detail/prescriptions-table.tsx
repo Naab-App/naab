@@ -299,10 +299,6 @@ export function usePrescriptionsTable(options: UsePrescriptionsTableOptions) {
           value: 'active'
         },
         {
-          label: t('patientDetail.prescriptions.status.completed'),
-          value: 'completed'
-        },
-        {
           label: t('patientDetail.prescriptions.status.cancelled'),
           value: 'cancelled'
         }

@@ -3,7 +3,6 @@ import type { MutationCallbacks } from '../common/types';
 import {
   onErrorPrescription,
   onMutateCreatePrescription,
-  onMutateDeletePrescription,
   onMutateUpdatePrescription,
   onSettledPrescription
 } from './cache-utils';
@@ -151,8 +150,6 @@ export const hooks = {
       mutationKey: keys.delete,
       mutationFn: (prescriptionId: string) =>
         functions.deletePrescription(prescriptionId),
-      onMutate: (prescriptionId) =>
-        onMutateDeletePrescription(queryClient, prescriptionId),
       onSuccess: (data, prescriptionId, context) => {
         callbacks?.onSuccess?.(data, prescriptionId, context);
       },
@@ -163,6 +160,9 @@ export const hooks = {
           context as PrescriptionOptimisticContext | undefined
         );
         callbacks?.onError?.(error, prescriptionId, context);
+      },
+      onSettled: () => {
+        queryClient.invalidateQueries({ queryKey: keys.lists() });
       }
     });
   }

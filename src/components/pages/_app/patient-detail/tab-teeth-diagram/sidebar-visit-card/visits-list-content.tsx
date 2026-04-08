@@ -453,7 +453,7 @@ function VisitsListContentComponent(props: VisitsListContentProps) {
     (visitId: string) => {
       const container = listContainerRef.current;
       const element = visitRefs.current.get(visitId);
-      if (!container || !element) {
+      if (!container || !element || !element.isConnected) {
         return false;
       }
 
@@ -546,7 +546,6 @@ function VisitsListContentComponent(props: VisitsListContentProps) {
     alignVisitInScrollContainer,
     collapsedTreatmentPlanIds,
     diagram.selectedVisitId,
-    sidebarListItems,
     visitRefs
   ]);
 
@@ -645,9 +644,8 @@ function VisitsListContentComponent(props: VisitsListContentProps) {
   return (
     <div className="h-full space-y-1.5">
       <LayoutGroup id="patient-detail-sidebar-visits">
-        <motion.div
+        <div
           ref={listContainerRef}
-          layoutScroll
           className="h-full space-y-1.5 overflow-y-auto px-2 pt-2 pb-2 hide-scrollbar"
         >
           {isEmpty ? (
@@ -719,14 +717,16 @@ function VisitsListContentComponent(props: VisitsListContentProps) {
                     await handlePayTreatmentPlanInvoice(
                       item.invoiceId,
                       item.invoiceStatus,
-                      item.plan.id
+                      item.plan.id,
+                      item.visits
                     );
                   }}
                   onPrefetchInvoice={() => {
                     prefetchTreatmentPlanInvoice(
                       item.invoiceId,
                       item.invoiceStatus,
-                      item.plan.id
+                      item.plan.id,
+                      item.visits
                     );
                   }}
                   shouldAnimateEntrance={item.shouldAnimateEntrance}
@@ -739,7 +739,7 @@ function VisitsListContentComponent(props: VisitsListContentProps) {
               </motion.div>
             );
           })}
-        </motion.div>
+        </div>
       </LayoutGroup>
     </div>
   );

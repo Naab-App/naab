@@ -71,10 +71,7 @@ export function SidebarTreatmentPlanCard(props: SidebarTreatmentPlanCardProps) {
     (s) => s.appearance.reduceMotion
   );
   const shouldReduceMotion = appReduceMotion || systemReducedMotion;
-  const canResolveInvoiceForPay =
-    Boolean(props.invoiceId) ||
-    (Boolean(props.treatmentPlanId) &&
-      !props.treatmentPlanId.startsWith('temp-treatment-plan-'));
+  const canResolveInvoiceForPay = Boolean(props.invoiceId);
   const canPayTreatmentPlanFooter =
     props.canPayInvoice &&
     canResolveInvoiceForPay &&

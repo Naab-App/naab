@@ -22,10 +22,6 @@ export function usePrescriptionFilterFields(): FilterFieldDefinition[] {
             value: 'active'
           },
           {
-            label: t('patientDetail.prescriptions.status.completed'),
-            value: 'completed'
-          },
-          {
             label: t('patientDetail.prescriptions.status.cancelled'),
             value: 'cancelled'
           }

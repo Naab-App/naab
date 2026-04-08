@@ -131,6 +131,69 @@ function createFallbackTreatmentPlan(
   };
 }
 
+function pickPrimaryInvoiceFromPlanVisits(
+  diagramVisitsInPlan: VisitResponse[]
+): { invoiceId: string | null; invoiceStatus: string | null } {
+  const sorted = [...diagramVisitsInPlan].sort(
+    (a, b) => getVisitSortTimestamp(a) - getVisitSortTimestamp(b)
+  );
+
+  for (const visit of sorted) {
+    if (!visit.invoiceId) continue;
+    const status = visit.invoiceStatus;
+    if (status !== 'paid' && status !== 'cancelled') {
+      return { invoiceId: visit.invoiceId, invoiceStatus: status ?? null };
+    }
+  }
+
+  for (const visit of sorted) {
+    if (visit.invoiceId) {
+      return {
+        invoiceId: visit.invoiceId,
+        invoiceStatus: visit.invoiceStatus ?? null
+      };
+    }
+  }
+
+  return { invoiceId: null, invoiceStatus: null };
+}
+
+function sumVisitInvoicePaidAmounts(visits: VisitResponse[]): number {
+  return visits.reduce((sum, v) => {
+    if (!v.invoiceId) return sum;
+
+    return sum + (v.invoicePaidAmount ?? 0);
+  }, 0);
+}
+
+function resolveTreatmentPlanSidebarInvoice(
+  plan: TreatmentPlanListItem,
+  diagramVisitsInPlan: VisitResponse[]
+): {
+  invoiceId: string | null;
+  invoiceStatus: string | null;
+  invoicePaidAmount: number;
+} {
+  if (plan.invoice?.id) {
+    return {
+      invoiceId: plan.invoice.id,
+      invoiceStatus: plan.invoice.status ?? null,
+      invoicePaidAmount:
+        plan.invoice.paidAmount != null
+          ? parseNumeric(plan.invoice.paidAmount)
+          : 0
+    };
+  }
+
+  const primary = pickPrimaryInvoiceFromPlanVisits(diagramVisitsInPlan);
+
+  return {
+    invoiceId: primary.invoiceId,
+    invoiceStatus: primary.invoiceStatus,
+    invoicePaidAmount: sumVisitInvoicePaidAmounts(diagramVisitsInPlan)
+  };
+}
+
 function getTreatmentPlanSidebarTotalPrice(
   plan: TreatmentPlanListItem,
   diagramVisits: VisitResponse[]
@@ -390,7 +453,8 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
     (
       invoiceId?: string | null,
       invoiceStatus?: string | null,
-      treatmentPlanId?: string | null
+      treatmentPlanId?: string | null,
+      planVisits?: VisitResponse[]
     ) => {
       if (
         invoiceId &&
@@ -402,10 +466,22 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
         return;
       }
 
+      if (invoiceStatus === 'paid' || invoiceStatus === 'cancelled') {
+        return;
+      }
+
+      const primary =
+        planVisits && planVisits.length > 0
+          ? pickPrimaryInvoiceFromPlanVisits(planVisits)
+          : null;
+
       if (
-        invoiceStatus === 'paid' ||
-        invoiceStatus === 'cancelled'
+        primary?.invoiceId &&
+        primary.invoiceStatus !== 'paid' &&
+        primary.invoiceStatus !== 'cancelled'
       ) {
+        prefetchInvoiceById(primary.invoiceId, primary.invoiceStatus);
+
         return;
       }
 
@@ -453,10 +529,17 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
     async (
       invoiceId: string | null,
       invoiceStatus: string | null,
-      treatmentPlanId: string
+      treatmentPlanId: string,
+      planVisits?: VisitResponse[]
     ) => {
       let resolvedInvoiceId = invoiceId;
       let resolvedStatus = invoiceStatus;
+
+      if (!resolvedInvoiceId && planVisits?.length) {
+        const primary = pickPrimaryInvoiceFromPlanVisits(planVisits);
+        resolvedInvoiceId = primary.invoiceId;
+        resolvedStatus = primary.invoiceStatus;
+      }
 
       if (
         !resolvedInvoiceId &&
@@ -858,6 +941,11 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
             t('teethDiagram.fallbackTreatmentPlanTitle', 'Treatment plan')
           );
 
+        const planInvoice = resolveTreatmentPlanSidebarInvoice(
+          resolvedPlan,
+          sortedPlanVisits
+        );
+
         return {
           type: 'treatment-plan' as const,
           plan: resolvedPlan,
@@ -869,12 +957,9 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
             resolvedPlan,
             sortedPlanVisits
           ),
-          invoiceId: resolvedPlan.invoice?.id ?? null,
-          invoiceStatus: resolvedPlan.invoice?.status ?? null,
-          invoicePaidAmount:
-            resolvedPlan.invoice?.paidAmount != null
-              ? parseNumeric(resolvedPlan.invoice.paidAmount)
-              : 0
+          invoiceId: planInvoice.invoiceId,
+          invoiceStatus: planInvoice.invoiceStatus,
+          invoicePaidAmount: planInvoice.invoicePaidAmount
         };
       }
     );
