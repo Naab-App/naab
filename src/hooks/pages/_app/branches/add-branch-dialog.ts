@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { api } from '@/api';
+import { expandIsraelPalestinePhoneForNationalInput } from '@/lib/common/normalize-israel-palestine-phone';
 import type { BranchOptimisticContext } from '@/api/branches/cache-utils';
 import type { BranchListResponse } from '@/api/branches/types';
 import type { GetActiveClinicResponse } from '@/api/clinics/types';
@@ -119,7 +120,9 @@ export function useAddBranchDialog() {
         setEditingBranch(branch);
         form.reset({
           name: branch.name,
-          phone: branch.phone ?? '',
+          phone: branch.phone
+            ? expandIsraelPalestinePhoneForNationalInput(branch.phone)
+            : '',
           address: branch.address ?? '',
           isActive: branch.isActive
         });

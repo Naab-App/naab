@@ -5,7 +5,8 @@ interface SwatchFrameProps extends React.ComponentProps<'div'> {
   selectionColor: string;
 }
 
-export const swatchButtonMotionClassName = 'relative z-10 size-8 p-0';
+export const swatchButtonMotionClassName =
+  'relative z-10 size-8 border-0 p-0 ring-0 focus-visible:ring-2 focus-visible:ring-border-dark/45';
 
 export const swatchSelectionRingTransitionClassName =
   'transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]';

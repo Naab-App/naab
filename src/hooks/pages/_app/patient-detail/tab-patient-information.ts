@@ -258,7 +258,8 @@ export function useTabPatientInformationPage(
   const storageLimit = useSubscriptionLimit('storage');
   const attachmentsSection = useAttachmentsSection({
     patientAttachments,
-    storageLimit
+    storageLimit,
+    patientId: options.patientDetail.patient?.id
   });
   const isStorageFull = !storageLimit.allowed;
 

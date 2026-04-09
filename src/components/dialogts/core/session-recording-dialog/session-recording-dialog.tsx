@@ -9,9 +9,8 @@ import { canAutoFocus } from '@/utils/common/can-auto-focus';
 
 interface SessionRecordingDialogProps {
   open: boolean;
-  isLoading?: boolean;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (title: string, description: string) => Promise<void> | void;
+  onSubmit: (title: string, description: string) => void;
 }
 
 export function SessionRecordingDialog(props: SessionRecordingDialogProps) {
@@ -20,23 +19,17 @@ export function SessionRecordingDialog(props: SessionRecordingDialogProps) {
   const [description, setDescription] = useState('');
   const shouldAutoFocus = canAutoFocus();
 
-  const handleConfirm = async () => {
-    if (!title.trim() || props.isLoading) return;
+  const handleConfirm = () => {
+    if (!title.trim()) return;
 
-    try {
-      await props.onSubmit(title.trim(), description.trim());
-      setTitle('');
-      setDescription('');
-    } catch {
-      void 0;
-    }
+    const trimmedTitle = title.trim();
+    const trimmedDescription = description.trim();
+    props.onSubmit(trimmedTitle, trimmedDescription);
+    setTitle('');
+    setDescription('');
   };
 
   const handleOpenChange = (open: boolean) => {
-    if (!open && props.isLoading) {
-      return;
-    }
-
     if (!open) {
       setTitle('');
       setDescription('');
@@ -59,13 +52,12 @@ export function SessionRecordingDialog(props: SessionRecordingDialogProps) {
       onOpenChange={handleOpenChange}
       title={t('sessionRecording.dialog.title')}
       icon={VideoCameraIcon}
-      isLoading={props.isLoading}
       cancelLabel={t('common.cancel')}
       confirmLabel={t('sessionRecording.dialog.submit')}
       onConfirm={handleConfirm}
-      confirmDisabled={!title.trim() || props.isLoading}
+      confirmDisabled={!title.trim()}
       onEnterSubmit={handleConfirm}
-      isEnterDisabled={() => !title.trim() || !!props.isLoading}
+      isEnterDisabled={() => !title.trim()}
     >
       <div className="grid gap-5 px-6">
         <div className="grid gap-2">

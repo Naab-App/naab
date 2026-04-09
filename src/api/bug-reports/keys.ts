@@ -14,6 +14,10 @@ export const keys = {
   replayUrl: (bugReportId: string) =>
     [...keys.replayUrls(), bugReportId] as const,
 
+  replayBookmarks: () => [...keys.all, 'replay-bookmarks'] as const,
+  replayBookmarksFor: (bugReportId: string) =>
+    [...keys.replayBookmarks(), bugReportId] as const,
+
   create: ['bug-reports', 'create'] as const,
   replayUploadUrl: ['bug-reports', 'replay-upload-url'] as const
 };

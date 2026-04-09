@@ -7,6 +7,8 @@ import type {
   BugReportResponse,
   BugReportsListResponse,
   BugReportsQueryOptions,
+  CreateBugReportReplayBookmarkRequest,
+  CreateBugReportReplayBookmarkResponse,
   CreateBugReportReplayUploadUrlRequest,
   CreateBugReportReplayUploadUrlResponse,
   CreateBugReportRequest,
@@ -192,6 +194,20 @@ export const hooks = {
     });
   },
 
+  useGetBugReportReplayBookmarks: (
+    bugReportId: string,
+    options?: BugReportsQueryOptions<
+      Awaited<ReturnType<typeof functions.getBugReportReplayBookmarks>>
+    >
+  ) => {
+    return useQuery({
+      queryKey: keys.replayBookmarksFor(bugReportId),
+      queryFn: () => functions.getBugReportReplayBookmarks(bugReportId),
+      enabled: !!bugReportId,
+      ...options
+    });
+  },
+
   useCreateBugReportReplayUploadUrl: (
     options?: MutationCallbacks<
       CreateBugReportReplayUploadUrlResponse,
@@ -216,6 +232,44 @@ export const hooks = {
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
+        options?.onSettled?.(data, error, variables, context);
+      },
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
+      }
+    });
+  },
+
+  useCreateBugReportReplayBookmark: (
+    bugReportId: string,
+    options?: MutationCallbacks<
+      CreateBugReportReplayBookmarkResponse,
+      CreateBugReportReplayBookmarkRequest,
+      void
+    >
+  ) => {
+    const queryClient = useQueryClient();
+
+    return useMutation<
+      CreateBugReportReplayBookmarkResponse,
+      Error,
+      CreateBugReportReplayBookmarkRequest,
+      void
+    >({
+      mutationFn: (body) =>
+        functions.createBugReportReplayBookmark(bugReportId, body),
+      onMutate: async (variables) => {
+        await options?.onMutate?.(variables);
+
+        return undefined;
+      },
+      onError: (error, variables, context) => {
+        options?.onError?.(error, variables, context);
+      },
+      onSettled: (data, error, variables, context) => {
+        void queryClient.invalidateQueries({
+          queryKey: keys.replayBookmarksFor(bugReportId)
+        });
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
@@ -269,7 +323,6 @@ export const hooks = {
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
-        queryClient.invalidateQueries({ queryKey: keys.lists() });
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {

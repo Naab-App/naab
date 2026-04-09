@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '@/api';
+import { toast } from 'sonner';
 import { PATIENT_ATTACHMENTS_PAGE_SIZE } from '@/api/patient-attachments/constants';
 import { patientAttachmentsKeys } from '@/api/patient-attachments/keys';
 import { createPatientAttachmentFn } from '@/api/patient-attachments/requests';
@@ -10,7 +11,6 @@ import {
 } from '@/api/uploads/requests';
 import { type InfiniteData, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 import { getApiErrorMessage } from '@/utils/common/handle-api-error';
 import {
   PATIENT_ATTACHMENT_ACCEPTED_FILE_TYPES,
@@ -55,6 +55,7 @@ export interface PendingUpload {
   error?: string;
   contentType: string;
   blobUrl: string;
+  attachmentId?: string;
 }
 
 type PatientAttachmentId = PatientAttachmentListResponse['data'][number]['id'];
@@ -86,6 +87,11 @@ export function useUploadAttachmentsDialog(
 ) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  const deleteAttachmentMutation =
+    api.patientAttachments.hooks.useDeletePatientAttachment({
+      onError: () =>
+        toast.error(t('patientDetail.attachments.deleteFailed'))
+    });
   const canUploadPermission = options.canUpload ?? true;
 
   const [pendingUploads, setPendingUploads] = useState<PendingUpload[]>([]);
@@ -96,6 +102,7 @@ export function useUploadAttachmentsDialog(
     setActiveUploadCount(0);
     setPendingUploads((prev) => {
       prev.forEach((f) => {
+        if (f.status === 'attached') return;
         if (f.blobUrl) URL.revokeObjectURL(f.blobUrl);
       });
 
@@ -318,6 +325,7 @@ export function useUploadAttachmentsDialog(
           s3Key: presigned.key
         });
 
+        let createdAttachmentId: string | undefined;
         try {
           const createdAttachment = await createPatientAttachmentFn({
             patientId: options.patientId,
@@ -326,8 +334,18 @@ export function useUploadAttachmentsDialog(
             contentType,
             size: file.size
           });
+          createdAttachmentId = createdAttachment.id;
 
-          replaceOptimisticAttachment(optimisticId, createdAttachment);
+          const nextRow =
+            contentType.startsWith('image/')
+              ? {
+                  ...createdAttachment,
+                  url: blobUrl,
+                  thumbnailUrl: blobUrl
+                }
+              : createdAttachment;
+
+          replaceOptimisticAttachment(optimisticId, nextRow);
         } catch (error) {
           removeOptimisticAttachment(optimisticId);
           throw error;
@@ -339,7 +357,8 @@ export function useUploadAttachmentsDialog(
               ? {
                   ...f,
                   progress: 100,
-                  status: 'attached'
+                  status: 'attached',
+                  attachmentId: createdAttachmentId
                 }
               : f
           )
@@ -421,24 +440,32 @@ export function useUploadAttachmentsDialog(
         }
       } finally {
         setActiveUploadCount((prev) => Math.max(0, prev - validFiles.length));
-        await queryClient.invalidateQueries({
-          queryKey: patientAttachmentsKeys.all
+      }
+    },
+    [canUploadPermission, t, uploadFileToS3, validateFile]
+  );
+
+  const removePendingFile = useCallback(
+    (id: string) => {
+      let fileToRemove: PendingUpload | undefined;
+      setPendingUploads((prev) => {
+        fileToRemove = prev.find((f) => f.id === id);
+        if (!fileToRemove) return prev;
+        if (fileToRemove.blobUrl) {
+          URL.revokeObjectURL(fileToRemove.blobUrl);
+        }
+
+        return prev.filter((f) => f.id !== id);
+      });
+      if (fileToRemove?.attachmentId) {
+        deleteAttachmentMutation.mutate({
+          attachmentId: fileToRemove.attachmentId,
+          patientId: options.patientId
         });
       }
     },
-    [canUploadPermission, queryClient, t, uploadFileToS3, validateFile]
+    [deleteAttachmentMutation, options.patientId]
   );
-
-  const removePendingFile = useCallback((id: string) => {
-    setPendingUploads((prev) => {
-      const file = prev.find((f) => f.id === id);
-      if (file?.blobUrl) {
-        URL.revokeObjectURL(file.blobUrl);
-      }
-
-      return prev.filter((f) => f.id !== id);
-    });
-  }, []);
 
   const handleCancel = useCallback(() => {
     if (isUploading) return;

@@ -49,6 +49,7 @@ export interface BillingPlan {
   dentistsLimit: number;
   patientsLimit: number;
   isCurrent: boolean;
+  contactActionDisabled?: boolean;
 }
 
 export type InvoiceStatus = 'paid' | 'pending' | 'failed';

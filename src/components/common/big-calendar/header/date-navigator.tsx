@@ -1,8 +1,10 @@
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
 import { ar, enUS } from 'date-fns/locale';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CalendarContent } from '@/components/common/simple-date-picker/calendar-content';
 import { IconButton } from '@/components/ui/icon-button';
+import { useMouseImmediatePress } from '@/hooks/common/use-mouse-immediate-press';
 import {
   Popover,
   PopoverContent,
@@ -40,6 +42,15 @@ export function DateNavigator(props: DateNavigatorProps) {
       props.setSelectedDate(date ?? undefined);
     }
   });
+  const { bindPress } = useMouseImmediatePress();
+  const previousPress = useMemo(
+    () => bindPress(() => props.goToPrevious()),
+    [bindPress, props.goToPrevious]
+  );
+  const nextPress = useMemo(
+    () => bindPress(() => props.goToNext()),
+    [bindPress, props.goToNext]
+  );
 
   return (
     <div className="flex flex-col gap-y-6.5">
@@ -54,7 +65,10 @@ export function DateNavigator(props: DateNavigatorProps) {
           }}
           tooltip={t('common.tooltips.previous')}
           className="size-9 md:size-10 xl:border-transparent xl:bg-transparent xl:hover:bg-secondary xl:active:bg-secondary-active"
-          onClick={props.goToPrevious}
+          onPointerDown={previousPress.onPointerDown}
+          onPointerUp={previousPress.onPointerUp}
+          onPointerCancel={previousPress.onPointerCancel}
+          onClick={previousPress.onClick}
         />
         {showDatePicker ? (
           <Popover
@@ -96,7 +110,10 @@ export function DateNavigator(props: DateNavigatorProps) {
           }}
           tooltip={t('common.tooltips.next')}
           className="size-9 md:size-10 xl:border-transparent xl:bg-transparent xl:hover:bg-secondary xl:active:bg-secondary-active"
-          onClick={props.goToNext}
+          onPointerDown={nextPress.onPointerDown}
+          onPointerUp={nextPress.onPointerUp}
+          onPointerCancel={nextPress.onPointerCancel}
+          onClick={nextPress.onClick}
         />
       </div>
     </div>

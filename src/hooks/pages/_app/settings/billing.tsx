@@ -26,6 +26,16 @@ import { getApiErrorMessage } from '@/utils/common/handle-api-error';
 import { getStripeLocale } from '@/utils/common/stripe-locale';
 import { getSubscriptionPlanDisplayAmounts } from '@/utils/common/subscription-display-pricing';
 
+const BILLING_PLAN_TIER_ORDER = [
+  'starter',
+  'professional',
+  'enterprise'
+] as const satisfies readonly BillingPlanId[];
+
+function billingPlanTierIndex(planId: BillingPlanId): number {
+  return BILLING_PLAN_TIER_ORDER.indexOf(planId);
+}
+
 const PLAN_UI_META: Record<
   string,
   {
@@ -100,11 +110,32 @@ export function useBilling() {
   const { data: plansData } = api.subscriptions.hooks.useSubscriptionPlans();
 
   const plans: BillingPlan[] = useMemo(() => {
+    const highestTierIndex = BILLING_PLAN_TIER_ORDER.length - 1;
+    const currentTierIndex =
+      currentPlanId != null
+        ? billingPlanTierIndex(currentPlanId as BillingPlanId)
+        : -1;
+    const isOnHighestPaidTier =
+      currentTierIndex >= 0 && currentTierIndex === highestTierIndex;
+
+    const withContactRules = (
+      row: Omit<BillingPlan, 'contactActionDisabled'>
+    ): BillingPlan => {
+      const tierIndex = billingPlanTierIndex(row.id);
+      const contactActionDisabled =
+        !isTrialing &&
+        isOnHighestPaidTier &&
+        tierIndex >= 0 &&
+        tierIndex < highestTierIndex;
+
+      return { ...row, contactActionDisabled };
+    };
+
     if (!plansData?.plans) {
       return Object.entries(PLAN_UI_META).map(([id, meta]) => {
         const amounts = getSubscriptionPlanDisplayAmounts(id, displayCurrency);
 
-        return {
+        return withContactRules({
           id: id as BillingPlanId,
           nameKey: meta.nameKey,
           descriptionKey: meta.descriptionKey,
@@ -114,7 +145,7 @@ export function useBilling() {
           dentistsLimit: 0,
           patientsLimit: 0,
           isCurrent: id === currentPlanId
-        };
+        });
       });
     }
 
@@ -125,7 +156,7 @@ export function useBilling() {
         displayCurrency
       );
 
-      return {
+      return withContactRules({
         id: plan.id.toLowerCase() as BillingPlanId,
         nameKey:
           meta?.nameKey ??
@@ -139,9 +170,9 @@ export function useBilling() {
         dentistsLimit: plan.limits.maxDentists,
         patientsLimit: plan.limits.maxPatients,
         isCurrent: plan.id.toLowerCase() === currentPlanId
-      };
+      });
     });
-  }, [plansData, currentPlanId, displayCurrency]);
+  }, [plansData, currentPlanId, displayCurrency, isTrialing]);
 
   const currentPlan = plans.find((p) => p.isCurrent) ?? null;
 

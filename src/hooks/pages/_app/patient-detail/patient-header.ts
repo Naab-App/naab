@@ -21,7 +21,6 @@ import { prefetchImageSrc } from '@/hooks/common/use-cached-image-src';
 import { usePermissions } from '@/hooks/common/use-permissions';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { usePatientAvatarUpload } from '@/hooks/pages/_app/patient-detail/avatar-upload';
-import { usePatientDialog } from '@/hooks/pages/_app/patients/patient-dialog';
 import { useSendSmsDialog } from '@/stores/dialogs/selectors';
 import { usePendingAddVisitStore } from '@/stores/pending-add-visit';
 import { handleApiError } from '@/utils/common/handle-api-error';
@@ -109,21 +108,7 @@ export function usePatientHeader(options: UsePatientHeaderOptions) {
     currentPhotoUrl: patient?.avatar ?? null
   });
 
-  const currentAllergyIds = useMemo(
-    () => patient?.allergies.map((allergy) => allergy.allergyId) ?? [],
-    [patient?.allergies]
-  );
-
-  const editPatientDialog = usePatientDialog({
-    patient: {
-      patientId: options.patientDetail.patientId,
-      patientName: patient?.name ?? '',
-      patientPhone: patient?.phone ?? null,
-      patientGender: patient?.gender ?? null,
-      patientDentitionType: patient?.dentitionType ?? 'adult',
-      currentAllergyIds
-    }
-  });
+  const editPatientDialog = options.patientDetail.editPatientDialog;
 
   const sendSmsDialog = useSendSmsDialog();
   const patientPhone = patient?.phone?.trim() ?? '';

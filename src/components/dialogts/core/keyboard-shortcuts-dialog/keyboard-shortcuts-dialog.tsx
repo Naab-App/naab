@@ -32,7 +32,7 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
       },
       {
         labelKey: 'keyboardShortcuts.shortcuts.openKeyboardShortcuts',
-        keys: ['ctrl', '.']
+        keys: ['ctrl', '/']
       }
       // {
       //   labelKey: 'keyboardShortcuts.shortcuts.toggleTheme',
@@ -69,6 +69,16 @@ const TABLE_SHORTCUT_GROUP: ShortcutGroup = {
   ]
 };
 
+const PATIENT_DETAIL_SHORTCUT_GROUP: ShortcutGroup = {
+  titleKey: 'keyboardShortcuts.groups.patientDetail',
+  shortcuts: [
+    {
+      labelKey: 'keyboardShortcuts.shortcuts.editCurrentPatient',
+      keys: ['ctrl', 'shift', 'P']
+    }
+  ]
+};
+
 export function KeyboardShortcutsDialog() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -98,14 +108,19 @@ export function KeyboardShortcutsDialog() {
           match.routeId === '/_auth' || match.routeId.startsWith('/_auth/')
       )
   });
+  const isPatientDetailPage = useRouterState({
+    select: (state) =>
+      state.matches.some((match) => match.routeId === '/_app/patients_/$patientId')
+  });
   const areGlobalShortcutsEnabled =
     !isAuthRoute && !hasConnectionIssue && !isCommandPaletteOpen;
   const visibleGroups = useMemo(() => {
     const groups = [...SHORTCUT_GROUPS];
     if (isTablePage) groups.push(TABLE_SHORTCUT_GROUP);
+    if (isPatientDetailPage) groups.push(PATIENT_DETAIL_SHORTCUT_GROUP);
 
     return groups;
-  }, [isTablePage]);
+  }, [isPatientDetailPage, isTablePage]);
 
   useEffect(() => {
     if (!isAuthRoute) {
@@ -116,7 +131,7 @@ export function KeyboardShortcutsDialog() {
   }, [isAuthRoute]);
 
   useHotkey(
-    { key: '.', ctrl: true },
+    { key: '/', ctrl: true },
     () => {
       useDialogsStore.getState().toggle('keyboardShortcuts');
     },
@@ -190,12 +205,13 @@ export function KeyboardShortcutsDialog() {
             size="equal"
             icon={KeyboardIcon}
             iconProps={{ className: 'size-5', weight: 'duotone' }}
+            aria-keyshortcuts="Ctrl+/"
             tooltip={
               <span className="flex items-center gap-1.5">
                 {t('keyboardShortcuts.button.tooltip')}
                 <KbdGroup>
                   <Kbd keyId="mod" />
-                  <Kbd keyId="." />
+                  <Kbd keyId="/" />
                 </KbdGroup>
               </span>
             }
@@ -217,7 +233,7 @@ export function KeyboardShortcutsDialog() {
             {t('keyboardShortcuts.hint')}
             <KbdGroup>
               <Kbd keyId="mod" variant="outline" size="sm" />
-              <Kbd keyId="." variant="outline" size="sm" />
+              <Kbd keyId="/" variant="outline" size="sm" />
             </KbdGroup>
           </span>
         }

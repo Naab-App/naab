@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '@/api';
 import type { PatientResponse } from '@/api/patients/types';
+import { useHotkey } from '@tanstack/react-hotkeys';
 import {
   useNavigate,
   useParams,
@@ -9,6 +10,11 @@ import {
 } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { PERMISSIONS } from '@/constants/core/permissions';
+import { usePermissions } from '@/hooks/common/use-permissions';
+import { usePatientDialog } from '@/hooks/pages/_app/patients/patient-dialog';
+import { useConnectionStore } from '@/stores/connection';
+import { useDialogsStore } from '@/stores/dialogs/store';
 
 export type PatientDetailTab =
   | 'patient-information'
@@ -164,6 +170,50 @@ export function usePatientDetail(options: UsePatientDetailOptions) {
     [patientData]
   );
 
+  const currentAllergyIds = useMemo(
+    () => patient.allergies.map((allergy) => allergy.allergyId),
+    [patient.allergies]
+  );
+
+  const { hasPermission } = usePermissions();
+  const canEditPatient = hasPermission(PERMISSIONS.PATIENTS_UPDATE);
+
+  const editPatientDialog = usePatientDialog({
+    patient: {
+      patientId,
+      patientName: patient.name,
+      patientPhone: patient.phone ?? null,
+      patientGender: patient.gender ?? null,
+      patientDentitionType: patient.dentitionType ?? 'adult',
+      currentAllergyIds
+    }
+  });
+
+  const hasConnectionIssue = useConnectionStore((state) => Boolean(state.issue));
+  const isCommandPaletteOpen = useDialogsStore((state) =>
+    state.isOpen('commandPalette')
+  );
+  const isKeyboardShortcutsOpen = useDialogsStore((state) =>
+    state.isOpen('keyboardShortcuts')
+  );
+
+  useHotkey(
+    { key: 'P', ctrl: true, shift: true },
+    () => {
+      useDialogsStore.getState().close('keyboardShortcuts');
+      editPatientDialog.openDialog();
+    },
+    {
+      enabled:
+        canEditPatient &&
+        !hasConnectionIssue &&
+        !isCommandPaletteOpen &&
+        !isKeyboardShortcutsOpen,
+      preventDefault: true,
+      ignoreInputs: true
+    }
+  );
+
   const openEditNotesDialog = useCallback(() => setIsEditNotesOpen(true), []);
   const closeEditNotesDialog = useCallback(() => setIsEditNotesOpen(false), []);
   const toggleFullScreen = useCallback(
@@ -228,6 +278,7 @@ export function usePatientDetail(options: UsePatientDetailOptions) {
     isUploadDialogOpen,
     setIsUploadDialogOpen,
     deletePatient: handleDeletePatient,
-    isDeletingPatient: deletePatientMutation.isPending
+    isDeletingPatient: deletePatientMutation.isPending,
+    editPatientDialog
   };
 }

@@ -29,7 +29,7 @@ export function ImagePreviewDialog(props: ImagePreviewDialogProps) {
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className="p-0 gap-0 overflow-hidden md:w-auto md:min-w-80 md:min-h-64 md:max-w-[85vw] md:max-h-[85vh]"
+        className="flex h-[70dvh] max-h-[70dvh] w-full min-w-0 flex-col gap-0 overflow-hidden p-0 md:size-[min(70dvh,calc(100vw-2rem))]"
       >
         <DialogHeader className="flex flex-row items-center gap-3 px-5 pb-3 pt-4 bg-background-base border-b border-border-subtle md:bg-background-surface min-w-0">
           <div className="rounded-xl bg-background-base p-2 border shrink-0">
@@ -51,11 +51,11 @@ export function ImagePreviewDialog(props: ImagePreviewDialogProps) {
             </DialogClose>
           </div>
         </DialogHeader>
-        <div className="flex flex-1 items-center justify-center min-h-0 overflow-hidden bg-background-base p-4 md:p-6">
+        <div className="min-h-0 w-full flex-1 overflow-hidden bg-background-base p-4 md:p-6">
           <CachedImage
             src={attachment.url}
             alt={attachment.name}
-            className="max-w-full max-h-[70vh] object-contain rounded-lg"
+            className="block size-full min-h-0 object-contain rounded-lg"
           />
         </div>
       </DialogContent>

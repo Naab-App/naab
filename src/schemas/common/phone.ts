@@ -114,9 +114,7 @@ export function createPhoneSchema(options: {
       .refine((value) => validatePhone(value, { required: true }).valid, {
         message: options.invalidMessage
       })
-      .transform((value) =>
-        normalizeIsraelPalestinePhone(value).replace(/\s/g, '')
-      );
+      .transform((value) => value.replace(/\s/g, ''));
   }
 
   return z
@@ -134,6 +132,6 @@ export function createPhoneSchema(options: {
     .transform((value) => {
       if (!value || value === '') return undefined;
 
-      return normalizeIsraelPalestinePhone(value).replace(/\s/g, '');
+      return value.replace(/\s/g, '');
     });
 }

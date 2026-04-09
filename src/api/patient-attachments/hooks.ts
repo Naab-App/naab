@@ -11,7 +11,6 @@ import {
   onMutateCreatePatientAttachment,
   onMutateDeletePatientAttachment,
   onMutateUpdatePatientAttachment,
-  onSettledPatientAttachment,
   setCreatedPatientAttachmentFromResponse,
   setPatientAttachmentFromResponse
 } from './cache-utils';
@@ -19,6 +18,8 @@ import { PATIENT_ATTACHMENTS_PAGE_SIZE } from './constants';
 import { keys } from './keys';
 import { functions } from './requests';
 import type {
+  BulkDeletePatientAttachmentsRequest,
+  BulkDeletePatientAttachmentsResponse,
   CreatePatientAttachmentRequest,
   CreatePatientAttachmentResponse,
   GetPatientAttachmentsQueryParams,
@@ -250,15 +251,45 @@ export const hooks = {
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
-        onSettledPatientAttachment(
-          queryClient,
-          variables.attachmentId,
-          variables.patientId
-        );
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
         options?.onSuccess?.(data, variables, context);
+      }
+    });
+  },
+
+  useBulkDeletePatientAttachments: (
+    options?: MutationCallbacks<
+      BulkDeletePatientAttachmentsResponse,
+      BulkDeletePatientAttachmentsRequest,
+      undefined
+    >
+  ) => {
+    const queryClient = useQueryClient();
+
+    return useMutation<
+      BulkDeletePatientAttachmentsResponse,
+      Error,
+      BulkDeletePatientAttachmentsRequest,
+      undefined
+    >({
+      mutationKey: keys.bulkDelete,
+      mutationFn: functions.bulkDeletePatientAttachments,
+      onSettled: (data, error, variables) => {
+        void queryClient.invalidateQueries({ queryKey: keys.all });
+        if (variables) {
+          void queryClient.invalidateQueries({
+            queryKey: keys.byPatient(variables.patientId)
+          });
+        }
+        options?.onSettled?.(data, error, variables, undefined);
+      },
+      onSuccess: (data, variables) => {
+        options?.onSuccess?.(data, variables, undefined);
+      },
+      onError: (error, variables) => {
+        options?.onError?.(error, variables, undefined);
       }
     });
   }

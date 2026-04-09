@@ -1,9 +1,20 @@
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState
+} from 'react';
 import { UploadSimpleIcon, WarningCircleIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import { PendingUploadRow } from '@/components/dialogts/pages/_app/patient-detail/tab-patient-information/upload-attachements-dialog/pending-upload-row';
 import { UploadIllustration } from '@/components/dialogts/pages/_app/patient-detail/tab-patient-information/upload-attachements-dialog/upload-illustration';
+import { useBreakpoint } from '@/hooks/common/use-breakpoint';
+import { useTouchScreen } from '@/hooks/common/use-touch-screen';
 import type { UploadAttachmentsDialogUiHook } from '@/hooks/pages/_app/patient-detail/upload-attachments-dialog-ui';
+import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { cn } from '@/utils/common/cn';
 
 const FILE_SIZES = [
@@ -32,12 +43,17 @@ function formatBytes(
   return `${Number.parseFloat((bytes / k ** i).toFixed(dm))} ${t(`common.fileSize.${unit}`)}`;
 }
 
+const PENDING_LIST_MAX_HEIGHT_PX = 280;
+
 interface UploadAttachmentsDialogProps {
   uploadAttachmentsDialogUi: UploadAttachmentsDialogUiHook;
 }
 
 export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
   const { t } = useTranslation();
+  const { isMobile } = useBreakpoint();
+  const { isPrimaryTouch } = useTouchScreen();
+  const showDragDropHint = !isMobile && !isPrimaryTouch;
   const ui = props.uploadAttachmentsDialogUi;
   const {
     isOpen,
@@ -59,6 +75,74 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
     triggerFileInput
   } = ui;
 
+  const appReduceMotion = useUserPreferencesStore(
+    (store) => store.appearance.reduceMotion
+  );
+
+  const listMeasureRef = useRef<HTMLDivElement>(null);
+  const [listHeightPx, setListHeightPx] = useState<number | undefined>(
+    undefined
+  );
+
+  const pendingListLayoutKey = useMemo(
+    () =>
+      pendingUploads.map((upload) => `${upload.id}:${upload.status}`).join('\0'),
+    [pendingUploads]
+  );
+
+  const syncListHeightFromContent = useCallback(() => {
+    const el = listMeasureRef.current;
+    if (!el) {
+      return;
+    }
+
+    const nextHeight = Math.min(
+      Math.ceil(el.scrollHeight),
+      PENDING_LIST_MAX_HEIGHT_PX
+    );
+
+    setListHeightPx(nextHeight);
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen || !hasFiles || appReduceMotion) {
+      setListHeightPx(undefined);
+    }
+  }, [isOpen, hasFiles, appReduceMotion]);
+
+  useLayoutEffect(() => {
+    if (!isOpen || !hasFiles || appReduceMotion) {
+      return;
+    }
+
+    syncListHeightFromContent();
+  }, [
+    isOpen,
+    hasFiles,
+    appReduceMotion,
+    pendingListLayoutKey,
+    syncListHeightFromContent
+  ]);
+
+  useLayoutEffect(() => {
+    if (!isOpen || !hasFiles || appReduceMotion) {
+      return;
+    }
+
+    const el = listMeasureRef.current;
+    if (!el) {
+      return;
+    }
+
+    const observer = new ResizeObserver(() => {
+      syncListHeightFromContent();
+    });
+
+    observer.observe(el);
+
+    return () => observer.disconnect();
+  }, [isOpen, hasFiles, appReduceMotion, syncListHeightFromContent]);
+
   return (
     <DialogWrapper
       open={isOpen}
@@ -67,10 +151,11 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
       icon={UploadSimpleIcon}
       iconWeight="regular"
       maxWidth="md:max-w-[520px]"
-      bodyClassName="hide-scrollbar"
+      contentClassName="overflow-x-hidden overflow-y-auto max-h-[85dvh]"
+      bodyClassName="hide-scrollbar flex-none min-h-0 overflow-visible"
       hideFooter
     >
-      <div className="flex flex-col pb-6">
+      <div className="flex w-full min-h-0 flex-col pb-4">
         <div
           role={canUpload ? 'button' : undefined}
           tabIndex={canUpload ? 0 : undefined}
@@ -137,10 +222,18 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
                 <UploadIllustration />
                 <div className="flex flex-col gap-1 text-center">
                   <p className="text-sm text-text-secondary">
-                    <span className="text-primary font-medium">
-                      {t('fileUpload.clickToUpload')}
-                    </span>{' '}
-                    {t('fileUpload.orDragDrop')}
+                    {showDragDropHint ? (
+                      <>
+                        <span className="text-primary font-medium">
+                          {t('fileUpload.clickToUpload')}
+                        </span>{' '}
+                        {t('fileUpload.orDragDrop')}
+                      </>
+                    ) : (
+                      <span className="text-primary font-medium">
+                        {t('fileUpload.clickToSelectFilesForUpload')}
+                      </span>
+                    )}
                   </p>
                   <p className="text-xs text-text-tertiary">
                     ({t('fileUpload.maxFileSize')}:{' '}
@@ -165,19 +258,47 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
           className="sr-only"
           aria-label={t('fileUpload.selectFiles')}
         />
-        {hasFiles && (
-          <div className="mt-4 px-6">
-            <div className="flex flex-col gap-2 max-h-[280px] overflow-y-auto hide-scrollbar border-t border-border-subtle pt-4">
-              {pendingUploads.map((upload) => (
-                <PendingUploadRow
-                  key={upload.id}
-                  upload={upload}
-                  onRemove={() => removePendingFile(upload.id)}
-                />
-              ))}
-            </div>
+        <div
+          className={cn(
+            'grid h-fit w-full overflow-hidden',
+            hasFiles ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]',
+            !appReduceMotion &&
+              'motion-reduce:transition-none transition-[grid-template-rows] duration-[380ms] [transition-timing-function:cubic-bezier(0.16,1,0.3,1)]'
+          )}
+        >
+          <div className="min-h-0 min-w-0 w-full self-start overflow-hidden">
+            {hasFiles ? (
+              <div className="mt-4 px-6">
+                <div
+                  className={cn(
+                    'overflow-hidden',
+                    !appReduceMotion &&
+                      'motion-reduce:transition-none transition-[height] duration-[380ms] [transition-timing-function:cubic-bezier(0.16,1,0.3,1)]'
+                  )}
+                  style={
+                    appReduceMotion || listHeightPx === undefined
+                      ? undefined
+                      : { height: listHeightPx }
+                  }
+                >
+                  <div
+                    ref={listMeasureRef}
+                    className="flex flex-col gap-2 overflow-y-auto hide-scrollbar border-t border-border-subtle pt-4"
+                    style={{ maxHeight: PENDING_LIST_MAX_HEIGHT_PX }}
+                  >
+                    {pendingUploads.map((upload) => (
+                      <PendingUploadRow
+                        key={upload.id}
+                        upload={upload}
+                        onRemove={() => removePendingFile(upload.id)}
+                      />
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ) : null}
           </div>
-        )}
+        </div>
       </div>
     </DialogWrapper>
   );

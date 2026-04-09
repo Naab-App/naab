@@ -1,5 +1,6 @@
 import { getRouteApi } from '@tanstack/react-router';
 import { AnimatePresence, motion } from 'motion/react';
+import { PatientDialog } from '@/components/dialogts/pages/_app/patients/patients-table/patient-dialog';
 import { PatientHeader } from '@/components/pages/_app/patient-detail/patient-header/patient-header';
 import { PatientTabs } from '@/components/pages/_app/patient-detail/patient-tabs';
 import { usePatientDetail } from '@/hooks/pages/_app/patient-detail';
@@ -14,6 +15,7 @@ export function PatientDetailPage() {
 
   return (
     <div className="flex flex-col h-full w-full">
+      <PatientDialog patientDialog={patientDetail.editPatientDialog} />
       <AnimatePresence initial={false}>
         {isPatientInformationTab && (
           <motion.div

@@ -20,6 +20,8 @@ import { useMouseImmediatePress } from '@/hooks/common/use-mouse-immediate-press
 import { useDataTablePageStore } from '@/stores/data-table-page';
 import { cn } from '@/utils/common/cn';
 
+type ToolbarPanel = 'none' | 'filters' | 'columns';
+
 interface DataTableActionBarProps<TData> {
   dataTable: DataTableHook<TData>;
   action?: DataTableAction;
@@ -42,6 +44,7 @@ export function DataTableActionBar<TData>(
 ) {
   const { t } = useTranslation();
   const { isMobile, isDesktop } = useBreakpoint();
+  const [toolbarPanel, setToolbarPanel] = useState<ToolbarPanel>('none');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isSearchDrawerOpen, setIsSearchDrawerOpen] = useState(false);
   const [inputValue, setInputValue] = useState(props.dataTable.searchQuery);
@@ -240,11 +243,21 @@ export function DataTableActionBar<TData>(
               <div>
                 <AdvancedFilterTrigger
                   advancedFilters={props.advancedFilters}
+                  open={toolbarPanel === 'filters'}
+                  onOpenChange={(open) =>
+                    setToolbarPanel(open ? 'filters' : 'none')
+                  }
                 />
               </div>
             )}
             {props.columnSettings && (
-              <ColumnSettingsPopover columnSettings={props.columnSettings} />
+              <ColumnSettingsPopover
+                columnSettings={props.columnSettings}
+                open={toolbarPanel === 'columns'}
+                onOpenChange={(open) =>
+                  setToolbarPanel(open ? 'columns' : 'none')
+                }
+              />
             )}
             {props.action && <LimitedActionButton action={props.action} />}
           </div>

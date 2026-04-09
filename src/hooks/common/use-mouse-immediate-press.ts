@@ -1,5 +1,10 @@
 import type { MouseEvent, PointerEvent } from 'react';
 import { useCallback, useRef } from 'react';
+import { useTouchScreen } from '@/hooks/common/use-touch-screen';
+
+function noopPointerHandler<E extends Element>(
+  _event: PointerEvent<E>
+): void {}
 
 export type MouseImmediatePressEvent<T extends Element = Element> =
   | PointerEvent<T>
@@ -27,6 +32,7 @@ export type MouseImmediatePressEvent<T extends Element = Element> =
  * `onPress` when appropriate.
  */
 export function useMouseImmediatePress() {
+  const touchScreen = useTouchScreen();
   const skipNextClickRef = useRef(false);
   const pointerUpCleanupTimeoutRef = useRef<number | null>(null);
 
@@ -44,6 +50,17 @@ export function useMouseImmediatePress() {
       onPress: (event: MouseImmediatePressEvent<Element>) => void,
       canHandleMouseImmediatePress?: (event: PointerEvent<Element>) => boolean
     ) => {
+      if (touchScreen.isPrimaryTouch) {
+        return {
+          onPointerDown: noopPointerHandler,
+          onPointerUp: noopPointerHandler,
+          onPointerCancel: noopPointerHandler,
+          onClick: (event: MouseEvent<Element>) => {
+            onPress(event);
+          }
+        };
+      }
+
       const onPointerDown = (event: PointerEvent<Element>) => {
         if (event.pointerType !== 'mouse' || event.button !== 0) {
           return;
@@ -113,7 +130,7 @@ export function useMouseImmediatePress() {
         onClick
       };
     },
-    [clearPointerUpCleanup]
+    [clearPointerUpCleanup, touchScreen.isPrimaryTouch]
   );
 
   return { bindPress };

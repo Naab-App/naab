@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '@/api';
+import { expandIsraelPalestinePhoneForNationalInput } from '@/lib/common/normalize-israel-palestine-phone';
 import type { AllergyResponse } from '@/api/allergies/types';
 import {
   type PatientFormSchema,
@@ -79,7 +80,9 @@ export function usePatientDialog(options?: PatientDialogOptions) {
     if (patientId) {
       return {
         name: patientName,
-        phone: patientPhone,
+        phone: patientPhone
+          ? expandIsraelPalestinePhoneForNationalInput(patientPhone)
+          : '',
         gender: patientGender === 'other' ? null : patientGender,
         dentitionType: patientDentitionType
       };

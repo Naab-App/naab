@@ -32,6 +32,7 @@ interface AvatarUploadProps {
   onError?: (error: unknown) => void;
   onDelete?: () => Promise<void> | void;
   isDeleting?: boolean;
+  triggerViaLabel?: boolean;
 }
 
 export const AvatarUpload = memo(function AvatarUpload(
@@ -61,6 +62,7 @@ export const AvatarUpload = memo(function AvatarUpload(
   const currentImageSrc = useCachedImageSrc(avatarUpload.currentImage, {
     keepPreviousWhileLoading: true
   });
+  const triggerViaLabel = props.triggerViaLabel === true;
 
   return (
     <div className={cn('group relative inline-flex', props.className)}>
@@ -70,14 +72,18 @@ export const AvatarUpload = memo(function AvatarUpload(
           props.avatarClassName,
           avatarUpload.isDisabled
             ? 'cursor-not-allowed opacity-70'
-            : 'cursor-pointer'
+            : !triggerViaLabel && 'cursor-pointer'
         )}
-        role="button"
-        tabIndex={avatarUpload.isDisabled ? -1 : 0}
-        aria-label={actionLabel}
-        aria-disabled={avatarUpload.isDisabled}
-        onClick={avatarUpload.handlePickFile}
-        onKeyDown={avatarUpload.handleKeyDown}
+        {...(triggerViaLabel
+          ? {}
+          : {
+              role: 'button' as const,
+              tabIndex: avatarUpload.isDisabled ? -1 : 0,
+              'aria-label': actionLabel,
+              'aria-disabled': avatarUpload.isDisabled,
+              onClick: avatarUpload.handlePickFile,
+              onKeyDown: avatarUpload.handleKeyDown
+            })}
       >
         <div
           className={cn(

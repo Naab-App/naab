@@ -128,7 +128,8 @@ const TOAST_STYLE = {
   '--normal-text': 'var(--text-primary)',
   '--normal-border': 'var(--border-default)',
   '--border-radius': 'var(--radius-xl)',
-  fontFamily: 'inherit'
+  fontFamily: 'inherit',
+  zIndex: 45
 } as React.CSSProperties;
 
 function getToastPosition(

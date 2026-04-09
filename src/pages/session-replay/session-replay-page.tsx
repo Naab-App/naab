@@ -5,6 +5,7 @@ import { getRouteApi } from '@tanstack/react-router';
 import { EventType, Replayer } from 'rrweb';
 import 'rrweb/dist/rrweb.min.css';
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -13,10 +14,15 @@ import {
   type ReactNode
 } from 'react';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import { api } from '@/api';
 import { NotFound } from '@/components/core/not-found';
+import { SessionReplayAddBookmarkDialog } from '@/components/pages/session-replay/session-replay-add-bookmark-dialog';
 import { SessionReplayPlayerBar } from '@/components/pages/session-replay/session-replay-player-bar';
 import { SESSION_RECORDING_RRWEB_BLOCK_CLASS } from '@/constants/core/session-recording-rrweb-block';
+import { useSession } from '@/hooks/common/use-session';
+import { getApiErrorMessage } from '@/utils/common/handle-api-error';
+import { isReplayBookmarkTooCloseToExisting } from '@/utils/pages/session-replay/replay-bookmark-separation';
 
 const routeApi = getRouteApi('/session-replay/$sessionReplayId');
 
@@ -133,6 +139,19 @@ export function SessionReplayPage() {
     }
   );
 
+  const session = useSession();
+  const bugReportQuery = api.bugReports.hooks.useGetBugReport(sessionReplayId, {
+    enabled: isValidSessionReplayId
+  });
+
+  const replayBookmarksQuery = api.bugReports.hooks.useGetBugReportReplayBookmarks(
+    sessionReplayId,
+    { enabled: isValidSessionReplayId }
+  );
+  const createReplayBookmark = api.bugReports.hooks.useCreateBugReportReplayBookmark(
+    sessionReplayId
+  );
+
   const replayUrl = replayUrlQuery.data?.url;
 
   const replayPayloadQuery = useQuery({
@@ -188,10 +207,12 @@ export function SessionReplayPage() {
 
   const replayHostRef = useRef<HTMLDivElement>(null);
   const replayRootRef = useRef<HTMLDivElement>(null);
+  const seekTrackRef = useRef<HTMLDivElement>(null);
   const replayerRef = useRef<Replayer | null>(null);
   const togglePlaybackRef = useRef<(() => void) | null>(null);
   const [replayerInstance, setReplayerInstance] = useState<Replayer | null>(null);
   const [playerBarVisible, setPlayerBarVisible] = useState(true);
+  const [bookmarkDialogOpen, setBookmarkDialogOpen] = useState(false);
 
   useEffect(() => {
     setPlayerBarVisible(true);
@@ -202,6 +223,126 @@ export function SessionReplayPage() {
       preparedReplayEvents?.length &&
       replayerInstance &&
       totalDurationMs > 0
+  );
+
+  const canAddReplayBookmarks = Boolean(session.data);
+
+  const handleBookmarkDialogOpenChange = useCallback(
+    (open: boolean) => {
+      if (open && replayerInstance) {
+        replayerInstance.pause();
+      }
+      setBookmarkDialogOpen(open);
+    },
+    [replayerInstance]
+  );
+
+  const validateBookmarkPlacement = useCallback(
+    (offsetMs: number): 'ok' | 'no_track' | 'too_close' => {
+      const trackWidthPx = seekTrackRef.current?.offsetWidth ?? 0;
+      if (trackWidthPx <= 0) {
+        return 'no_track';
+      }
+      const bookmarks = replayBookmarksQuery.data?.bookmarks ?? [];
+      if (
+        isReplayBookmarkTooCloseToExisting({
+          newOffsetMs: offsetMs,
+          bookmarks,
+          trackWidthPx,
+          totalDurationMs
+        })
+      ) {
+        return 'too_close';
+      }
+      return 'ok';
+    },
+    [replayBookmarksQuery.data?.bookmarks, totalDurationMs]
+  );
+
+  const tryOpenBookmarkDialog = useCallback(() => {
+    if (!replayerInstance) {
+      return;
+    }
+
+    const run = (): 'done' | 'retry' => {
+      const offsetMs = Math.round(replayerInstance.getCurrentTime());
+      const result = validateBookmarkPlacement(offsetMs);
+      if (result === 'ok') {
+        handleBookmarkDialogOpenChange(true);
+        return 'done';
+      }
+      if (result === 'too_close') {
+        toast.error(t('admin.replays.bookmarks.tooCloseToExisting'));
+        return 'done';
+      }
+      return 'retry';
+    };
+
+    if (run() === 'done') {
+      return;
+    }
+
+    requestAnimationFrame(() => {
+      if (run() === 'done') {
+        return;
+      }
+      requestAnimationFrame(() => {
+        if (run() === 'done') {
+          return;
+        }
+        toast.error(t('admin.replays.bookmarks.seekBarNotReady'));
+      });
+    });
+  }, [
+    handleBookmarkDialogOpenChange,
+    replayerInstance,
+    t,
+    validateBookmarkPlacement
+  ]);
+
+  const handleSubmitReplayBookmark = useCallback(
+    (input: { title: string; description: string }) => {
+      if (!replayerInstance) {
+        return;
+      }
+
+      const offsetMs = Math.round(replayerInstance.getCurrentTime());
+      const placement = validateBookmarkPlacement(offsetMs);
+      if (placement === 'no_track') {
+        toast.error(t('admin.replays.bookmarks.seekBarNotReady'));
+        return;
+      }
+      if (placement === 'too_close') {
+        toast.error(t('admin.replays.bookmarks.tooCloseToExisting'));
+        return;
+      }
+
+      createReplayBookmark.mutate(
+        {
+          offsetMs,
+          title: input.title,
+          description: input.description.length > 0 ? input.description : null
+        },
+        {
+          onSuccess: () => {
+            setBookmarkDialogOpen(false);
+            toast.success(t('admin.replays.bookmarks.saveSuccess'));
+          },
+          onError: (error) => {
+            const message = getApiErrorMessage(error);
+            toast.error(
+              message.length > 0 ? message : t('admin.replays.bookmarks.saveError')
+            );
+          }
+        }
+      );
+    },
+    [
+      createReplayBookmark,
+      replayerInstance,
+      t,
+      validateBookmarkPlacement
+    ]
   );
 
   useHotkey(
@@ -217,6 +358,52 @@ export function SessionReplayPage() {
       enabled: replayChromeActive,
       ignoreInputs: true,
       preventDefault: false,
+      conflictBehavior: 'allow'
+    }
+  );
+
+  const closeBookmarkDialogHotkey = useCallback(
+    (event: KeyboardEvent) => {
+      if (event.repeat) {
+        return;
+      }
+      event.preventDefault();
+      handleBookmarkDialogOpenChange(false);
+    },
+    [handleBookmarkDialogOpenChange]
+  );
+
+  const openBookmarkDialogHotkey = useCallback(
+    (event: KeyboardEvent) => {
+      if (event.repeat) {
+        return;
+      }
+      event.preventDefault();
+      tryOpenBookmarkDialog();
+    },
+    [tryOpenBookmarkDialog]
+  );
+
+  useHotkey(
+    { key: 'B', ctrl: true },
+    closeBookmarkDialogHotkey,
+    {
+      enabled:
+        replayChromeActive && canAddReplayBookmarks && bookmarkDialogOpen,
+      ignoreInputs: false,
+      preventDefault: true,
+      conflictBehavior: 'allow'
+    }
+  );
+
+  useHotkey(
+    { key: 'B', ctrl: true },
+    openBookmarkDialogHotkey,
+    {
+      enabled:
+        replayChromeActive && canAddReplayBookmarks && !bookmarkDialogOpen,
+      ignoreInputs: true,
+      preventDefault: true,
       conflictBehavior: 'allow'
     }
   );
@@ -253,7 +440,7 @@ export function SessionReplayPage() {
       const height = replayViewport.height;
       const availableWidth = Math.max(host.clientWidth, 1);
       const availableHeight = Math.max(host.clientHeight, 1);
-      const scale = Math.min(availableWidth / width, availableHeight / height, 1);
+      const scale = Math.min(availableWidth / width, availableHeight / height);
       const scaledWidth = width * scale;
       const scaledHeight = height * scale;
 
@@ -311,17 +498,20 @@ export function SessionReplayPage() {
     }
 
     return (
-      <div className="relative flex min-h-0 w-full flex-1 flex-col">
+      <div className="relative flex min-h-0 min-w-0 w-full flex-1 flex-col" dir="ltr">
         <div
           ref={replayHostRef}
-          className="h-full w-full cursor-pointer overflow-hidden"
+          className="h-full w-full min-w-0 cursor-pointer overflow-hidden"
           role="button"
           tabIndex={-1}
           aria-label={t('admin.replays.player.clickToTogglePlayback')}
           onClick={() => togglePlaybackRef.current?.()}
         >
-          <div className="flex h-full w-full items-center justify-center">
-            <div ref={replayRootRef} className="shrink-0" />
+          <div className="flex h-full w-full min-w-0 items-center justify-center">
+            <div
+              ref={replayRootRef}
+              className="min-w-0 shrink-0 overflow-hidden"
+            />
           </div>
         </div>
         {replayerInstance && totalDurationMs > 0 ? (
@@ -330,6 +520,9 @@ export function SessionReplayPage() {
             totalDurationMs={totalDurationMs}
             togglePlaybackRef={togglePlaybackRef}
             visible={playerBarVisible}
+            replayBookmarks={replayBookmarksQuery.data?.bookmarks ?? []}
+            bugReport={bugReportQuery.data}
+            seekTrackRef={seekTrackRef}
           />
         ) : null}
       </div>
@@ -338,6 +531,12 @@ export function SessionReplayPage() {
 
   return (
     <div className="flex h-dvh min-h-0 w-full flex-col bg-black">
+      <SessionReplayAddBookmarkDialog
+        open={bookmarkDialogOpen}
+        onOpenChange={handleBookmarkDialogOpenChange}
+        onSubmit={handleSubmitReplayBookmark}
+        isSubmitting={createReplayBookmark.isPending}
+      />
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">{content}</div>
     </div>
   );

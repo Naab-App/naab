@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/use-permissions';
 import type { LimitCheckResult } from '@/hooks/common/use-subscription-limit';
@@ -13,6 +13,7 @@ export type AttachmentsSectionHook = ReturnType<typeof useAttachmentsSection>;
 interface UseAttachmentsSectionOptions {
   patientAttachments: PatientAttachmentsHook;
   storageLimit: LimitCheckResult;
+  patientId: string | undefined;
 }
 
 export function useAttachmentsSection(options: UseAttachmentsSectionOptions) {
@@ -21,12 +22,63 @@ export function useAttachmentsSection(options: UseAttachmentsSectionOptions) {
   const canUpload = canView && hasPermission(PERMISSIONS.UPLOADS_CREATE);
   const canDelete = canView && hasPermission(PERMISSIONS.UPLOADS_DELETE);
 
+  const [selectedImageAttachmentIds, setSelectedImageAttachmentIds] = useState<
+    Set<string>
+  >(() => new Set());
   const [selectedImage, setSelectedImage] = useState<PatientAttachment | null>(
     null
   );
   const [imageDialogOpen, setImageDialogOpen] = useState(false);
+  const [bulkDeleteDialogOpen, setBulkDeleteDialogOpen] = useState(false);
 
-  const handleAttachmentClick = (attachment: PatientAttachment) => {
+  useEffect(() => {
+    setSelectedImageAttachmentIds(new Set());
+    setBulkDeleteDialogOpen(false);
+  }, [options.patientId]);
+
+  useEffect(() => {
+    const existingIds = new Set(
+      options.patientAttachments.attachments.map((a) => a.id)
+    );
+    setSelectedImageAttachmentIds((prev) => {
+      let changed = false;
+      const next = new Set<string>();
+      for (const id of prev) {
+        if (existingIds.has(id)) {
+          next.add(id);
+        } else {
+          changed = true;
+        }
+      }
+
+      return changed ? next : prev;
+    });
+  }, [options.patientAttachments.attachments]);
+
+  const selectedImageAttachmentCount = selectedImageAttachmentIds.size;
+
+  const handleAttachmentClick = (
+    attachment: PatientAttachment,
+    event: { shiftKey: boolean }
+  ) => {
+    if (
+      event.shiftKey &&
+      (attachment.type === 'image' || attachment.type === 'xray')
+    ) {
+      setSelectedImageAttachmentIds((prev) => {
+        const next = new Set(prev);
+        if (next.has(attachment.id)) {
+          next.delete(attachment.id);
+        } else {
+          next.add(attachment.id);
+        }
+
+        return next;
+      });
+
+      return;
+    }
+
     if (attachment.type === 'image' || attachment.type === 'xray') {
       setSelectedImage(attachment);
       setImageDialogOpen(true);
@@ -46,6 +98,39 @@ export function useAttachmentsSection(options: UseAttachmentsSectionOptions) {
     }
   };
 
+  const requestBulkDelete = () => {
+    if (selectedImageAttachmentCount === 0) return;
+    setBulkDeleteDialogOpen(true);
+  };
+
+  const cancelBulkDelete = () => {
+    setBulkDeleteDialogOpen(false);
+  };
+
+  const confirmBulkDelete = () => {
+    const existingIds = new Set(
+      options.patientAttachments.attachments.map((a) => a.id)
+    );
+    const ids = [...selectedImageAttachmentIds].filter((id) =>
+      existingIds.has(id)
+    );
+    if (ids.length === 0) {
+      setBulkDeleteDialogOpen(false);
+      setSelectedImageAttachmentIds(new Set());
+
+      return;
+    }
+    options.patientAttachments.bulkDeleteAttachments(ids, {
+      onSuccess: () => {
+        setBulkDeleteDialogOpen(false);
+        setSelectedImageAttachmentIds(new Set());
+      }
+    });
+  };
+
+  const isAttachmentSelected = (attachmentId: string) =>
+    selectedImageAttachmentIds.has(attachmentId);
+
   const isStorageFull = !options.storageLimit.allowed;
   const storageMessage = options.storageLimit.message ?? undefined;
   const hasAttachments = options.patientAttachments.attachments.length > 0;
@@ -60,6 +145,13 @@ export function useAttachmentsSection(options: UseAttachmentsSectionOptions) {
     handleDialogClose,
     isStorageFull,
     storageMessage,
-    hasAttachments
+    hasAttachments,
+    selectedImageAttachmentCount,
+    hasSelectedImageAttachments: selectedImageAttachmentCount > 0,
+    isAttachmentSelected,
+    bulkDeleteDialogOpen,
+    requestBulkDelete,
+    cancelBulkDelete,
+    confirmBulkDelete
   };
 }

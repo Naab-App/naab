@@ -31,14 +31,25 @@ function ColumnSettingsPopoverHeader() {
 
 interface ColumnSettingsPopoverProps {
   columnSettings: UseColumnSettingsReturn;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
 export function ColumnSettingsPopover(props: ColumnSettingsPopoverProps) {
   const { t } = useTranslation();
-  const [isOpen, setIsOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const isControlled = props.open !== undefined;
+  const isOpen = isControlled ? props.open : internalOpen;
+
+  const handleOpenChange = (open: boolean) => {
+    if (!isControlled) {
+      setInternalOpen(open);
+    }
+    props.onOpenChange?.(open);
+  };
 
   return (
-    <Popover open={isOpen} onOpenChange={setIsOpen}>
+    <Popover open={isOpen} onOpenChange={handleOpenChange}>
       <PopoverTrigger asChild>
         <Button
           variant="outline"

@@ -1,5 +1,7 @@
 import { apiClient } from '../openapi-instance';
 import type {
+  BulkDeletePatientAttachmentsRequest,
+  BulkDeletePatientAttachmentsResponse,
   CreatePatientAttachmentRequest,
   CreatePatientAttachmentResponse,
   GetPatientAttachmentsQueryParams,
@@ -81,12 +83,27 @@ async function deletePatientAttachmentFn(attachmentId: string): Promise<void> {
   });
 }
 
+async function bulkDeletePatientAttachmentsFn(
+  body: BulkDeletePatientAttachmentsRequest
+): Promise<BulkDeletePatientAttachmentsResponse> {
+  const response = await apiClient.POST('/api/v1/patient-attachments/bulk-delete', {
+    body
+  });
+
+  if (response.data === undefined) {
+    throw new Error('No data returned from bulk delete patient attachments');
+  }
+
+  return response.data;
+}
+
 export const functions = {
   getPatientAttachments: getPatientAttachmentsFn,
   getPatientAttachment: getPatientAttachmentFn,
   createPatientAttachment: createPatientAttachmentFn,
   updatePatientAttachment: updatePatientAttachmentFn,
-  deletePatientAttachment: deletePatientAttachmentFn
+  deletePatientAttachment: deletePatientAttachmentFn,
+  bulkDeletePatientAttachments: bulkDeletePatientAttachmentsFn
 };
 
 export {
@@ -94,5 +111,6 @@ export {
   getPatientAttachmentFn,
   createPatientAttachmentFn,
   updatePatientAttachmentFn,
-  deletePatientAttachmentFn
+  deletePatientAttachmentFn,
+  bulkDeletePatientAttachmentsFn
 };

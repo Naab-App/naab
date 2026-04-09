@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { AttachmentEmptyState } from './attachment-empty-state';
 import { AttachmentsList } from './attachments-list';
 import { ImagePreviewDialog } from './image-preview-dialog';
+import { BulkDeleteAttachmentsDialog } from '@/components/dialogts/pages/_app/patient-detail/tab-patient-information/bulk-delete-attachments-dialog';
 import { DeleteAttachmentDialog } from '@/components/dialogts/pages/_app/patient-detail/tab-patient-information/delete-attachment-dialog';
 import type { AttachmentsSectionHook } from '@/hooks/pages/_app/patient-detail/attachments-section';
 import type { PatientAttachmentsHook } from '@/hooks/pages/_app/patient-detail/patient-attachments';
@@ -24,7 +25,8 @@ export function AttachmentsSection(props: AttachmentsSectionProps) {
     handleDialogClose,
     isStorageFull,
     storageMessage,
-    hasAttachments
+    hasAttachments,
+    isAttachmentSelected
   } = props.attachmentsSection;
 
   if (!canView) {
@@ -40,6 +42,7 @@ export function AttachmentsSection(props: AttachmentsSectionProps) {
           language={i18n.language}
           onAttachmentClick={handleAttachmentClick}
           canDelete={canDelete}
+          isAttachmentSelected={isAttachmentSelected}
           onLoadMore={props.patientAttachments.fetchNextAttachmentsPage}
           hasMore={props.patientAttachments.hasNextAttachmentsPage}
           isLoadingMore={props.patientAttachments.isFetchingNextAttachmentsPage}
@@ -59,6 +62,10 @@ export function AttachmentsSection(props: AttachmentsSectionProps) {
         patientAttachments={props.patientAttachments}
       />
       <DeleteAttachmentDialog patientAttachments={props.patientAttachments} />
+      <BulkDeleteAttachmentsDialog
+        attachmentsSection={props.attachmentsSection}
+        patientAttachments={props.patientAttachments}
+      />
     </div>
   );
 }

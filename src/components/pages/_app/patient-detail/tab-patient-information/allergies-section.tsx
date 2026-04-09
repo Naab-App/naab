@@ -1,5 +1,4 @@
 import { WarningDiamondIcon } from '@phosphor-icons/react';
-import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import { InformationSection } from '@/components/pages/_app/patient-detail/tab-patient-information/information-section';
 import { Badge } from '@/components/ui/badge';
@@ -11,7 +10,6 @@ interface AllergiesSectionProps {
 }
 
 export function AllergiesSection(props: AllergiesSectionProps) {
-  const { t } = useTranslation();
   const dangerItems = props.items.filter(
     (item) => item.dangerLevel === 'danger'
   );
@@ -50,26 +48,21 @@ export function AllergiesSection(props: AllergiesSectionProps) {
           </div>
         )}
         {normalItems.length > 0 && (
-          <div className="flex min-w-0 flex-col gap-1.5 overflow-hidden">
-            <span className="shrink-0 text-xs font-medium text-text-secondary">
-              {t('allergies.dangerLevel.normal')}
-            </span>
-            <div className="flex min-w-0 flex-wrap gap-1.5 overflow-hidden">
-              {normalItems.map((item) => (
-                <Badge
-                  key={item.id}
-                  variant="secondary"
-                  className="max-w-full min-w-0 shrink"
+          <div className="flex min-w-0 flex-wrap gap-1.5 overflow-hidden">
+            {normalItems.map((item) => (
+              <Badge
+                key={item.id}
+                variant="secondary"
+                className="max-w-full min-w-0 shrink"
+              >
+                <TruncateText
+                  as="span"
+                  className="max-w-[200px] sm:max-w-[280px] min-w-0"
                 >
-                  <TruncateText
-                    as="span"
-                    className="max-w-[200px] sm:max-w-[280px] min-w-0"
-                  >
-                    {item.name}
-                  </TruncateText>
-                </Badge>
-              ))}
-            </div>
+                  {item.name}
+                </TruncateText>
+              </Badge>
+            ))}
           </div>
         )}
       </div>

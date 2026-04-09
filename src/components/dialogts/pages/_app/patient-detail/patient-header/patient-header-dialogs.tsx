@@ -3,7 +3,6 @@ import { AddToFamilyDialog } from '@/components/dialogts/pages/_app/families/add
 import { DeletePatientDialog } from '@/components/dialogts/pages/_app/patient-detail/delete-patient-dialog';
 import { EditNotesDialog } from '@/components/dialogts/pages/_app/patient-detail/edit-notes-dialog';
 import { PatientHeaderQrDialog } from '@/components/dialogts/pages/_app/patient-detail/patient-header/patient-header-qr-dialog';
-import { PatientDialog } from '@/components/dialogts/pages/_app/patients/patients-table/patient-dialog';
 import type { PatientHeaderHook } from '@/hooks/pages/_app/patient-detail/patient-header';
 
 interface PatientHeaderDialogsProps {
@@ -21,7 +20,6 @@ export function PatientHeaderDialogs(props: PatientHeaderDialogsProps) {
     <div className="absolute">
       <DeletePatientDialog patientHeader={props.patientHeader} />
       <EditNotesDialog patientHeader={props.patientHeader} />
-      <PatientDialog patientDialog={props.patientHeader.editPatientDialog} />
       <SendSmsDialog />
       {patient.linkToken && (
         <PatientHeaderQrDialog patientHeader={props.patientHeader} />

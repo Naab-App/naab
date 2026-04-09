@@ -15,9 +15,9 @@ export type ProfileHook = ReturnType<typeof useProfile>;
 export function useProfile() {
   const { t } = useTranslation();
   const [isIdCopied, setIsIdCopied] = useState(false);
-  const [isCodeCopied, setIsCodeCopied] = useState(false);
+  const [isEmailCopied, setIsEmailCopied] = useState(false);
   const copyIdTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const copyCodeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const copyEmailTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const sessionQuery = useQuery(api.auth.queryOptions.session());
   const memberRoleQuery = api.clinics.hooks.useGetActiveClinicMemberRole();
   const user = sessionQuery.data?.data?.user;
@@ -33,7 +33,6 @@ export function useProfile() {
     emailVerified: user?.emailVerified ?? false,
     twoFactorEnabled:
       (user as { twoFactorEnabled?: boolean })?.twoFactorEnabled ?? false,
-    invitationCode: (user as { invitationCode?: string })?.invitationCode ?? '',
     role: memberRole ?? 'member',
     createdAt: user?.createdAt ?? null
   };
@@ -65,8 +64,8 @@ export function useProfile() {
       if (copyIdTimeoutRef.current) {
         clearTimeout(copyIdTimeoutRef.current);
       }
-      if (copyCodeTimeoutRef.current) {
-        clearTimeout(copyCodeTimeoutRef.current);
+      if (copyEmailTimeoutRef.current) {
+        clearTimeout(copyEmailTimeoutRef.current);
       }
     };
   }, []);
@@ -85,19 +84,20 @@ export function useProfile() {
     }
   }, [profileData.id, t]);
 
-  const handleCopyCode = useCallback(() => {
-    if (profileData.invitationCode) {
-      navigator.clipboard.writeText(profileData.invitationCode);
-      toast.success(t('settings.profile.codeCopied'));
-      setIsCodeCopied(true);
-      if (copyCodeTimeoutRef.current) {
-        clearTimeout(copyCodeTimeoutRef.current);
+  const handleCopyEmail = useCallback(() => {
+    if (profileData.email) {
+      navigator.clipboard.writeText(profileData.email);
+      toast.success(t('settings.profile.emailCopied'));
+      setIsEmailCopied(true);
+      if (copyEmailTimeoutRef.current) {
+        clearTimeout(copyEmailTimeoutRef.current);
       }
-      copyCodeTimeoutRef.current = setTimeout(() => {
-        setIsCodeCopied(false);
+      copyEmailTimeoutRef.current = setTimeout(() => {
+        setIsEmailCopied(false);
       }, COPY_FEEDBACK_MS);
     }
-  }, [profileData.invitationCode, t]);
+  }, [profileData.email, t]);
+
   const handleOpenPasswordDialog = useCallback(() => {
     if (!profileData.email) {
       return;
@@ -123,9 +123,9 @@ export function useProfile() {
     hasPassword,
     isPasswordStatusLoading,
     isIdCopied,
-    isCodeCopied,
+    isEmailCopied,
     handleCopyId,
-    handleCopyCode,
+    handleCopyEmail,
     handleEditName: editNameDialog.openDialog,
     handleDeleteAccount: deleteAccountDialog.openDialog,
     handleOpenPasswordDialog,

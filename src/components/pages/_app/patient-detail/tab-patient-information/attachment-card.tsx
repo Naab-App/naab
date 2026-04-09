@@ -10,6 +10,7 @@ import type {
   PatientAttachment,
   PatientAttachmentsHook
 } from '@/hooks/pages/_app/patient-detail/patient-attachments';
+import { useDialogsStore } from '@/stores/dialogs/store';
 import { cn } from '@/utils/common/cn';
 import { formatDate } from '@/utils/common/date-format';
 import { isPdfFile } from '@/utils/common/pdf-preview';
@@ -22,8 +23,12 @@ interface AttachmentCardProps {
   attachment: PatientAttachment;
   patientAttachments: PatientAttachmentsHook;
   language: string;
-  onAttachmentClick: (attachment: PatientAttachment) => void;
+  onAttachmentClick: (
+    attachment: PatientAttachment,
+    event: { shiftKey: boolean }
+  ) => void;
   canDelete: boolean;
+  isSelected: boolean;
 }
 
 export function AttachmentCard(props: AttachmentCardProps) {
@@ -37,9 +42,9 @@ export function AttachmentCard(props: AttachmentCardProps) {
   const isPdf = isPdfFile(props.attachment.name, props.attachment.contentType);
   const isPreviewable = isImage || isPdf;
   const thumbnailUrl = props.attachment.thumbnailUrl ?? props.attachment.url;
-  const handleClick = () => {
+  const handleActivate = () => {
     if (isPreviewable) {
-      props.onAttachmentClick(props.attachment);
+      props.onAttachmentClick(props.attachment, { shiftKey: false });
     }
   };
 
@@ -47,16 +52,35 @@ export function AttachmentCard(props: AttachmentCardProps) {
     <div
       className={cn(
         'group relative flex items-center gap-3 p-3 rounded-xl border border-border-default bg-background-card hover:bg-background-surface/60 transition-all duration-200',
-        isPreviewable && 'cursor-pointer hover:shadow-sm'
+        isPreviewable && 'cursor-pointer hover:shadow-sm',
+        props.isSelected &&
+          'ring-2 ring-primary border-primary/40 bg-background-surface/80'
       )}
-      onClick={handleClick}
+      onClick={(event) => {
+        if (event.shiftKey && isImage) {
+          props.onAttachmentClick(props.attachment, { shiftKey: true });
+          return;
+        }
+        handleActivate();
+      }}
       role={isPreviewable ? 'button' : undefined}
       tabIndex={isPreviewable ? 0 : undefined}
       onKeyDown={(event) => {
-        if (isPreviewable && (event.key === 'Enter' || event.key === ' ')) {
-          event.preventDefault();
-          handleClick();
+        if (!isPreviewable || (event.key !== 'Enter' && event.key !== ' ')) {
+          return;
         }
+        if (useDialogsStore.getState().getTopSubmitHandler() !== undefined) {
+          return;
+        }
+        if (event.target !== event.currentTarget) {
+          return;
+        }
+        event.preventDefault();
+        if (event.shiftKey && isImage) {
+          props.onAttachmentClick(props.attachment, { shiftKey: true });
+          return;
+        }
+        handleActivate();
       }}
     >
       {isImage ? (
@@ -78,8 +102,11 @@ export function AttachmentCard(props: AttachmentCardProps) {
           {appearance.icon}
         </div>
       )}
-      <div className="flex flex-col gap-1 flex-1 min-w-0">
-        <TruncateText as="p" className="text-sm font-medium text-text-primary">
+      <div className="flex min-w-0 flex-1 flex-col gap-1 overflow-hidden">
+        <TruncateText
+          as="p"
+          className="w-full min-w-0 max-w-full text-sm font-medium text-text-primary"
+        >
           {props.attachment.name}
         </TruncateText>
         <div className="flex items-center gap-2 flex-wrap">
@@ -97,16 +124,16 @@ export function AttachmentCard(props: AttachmentCardProps) {
           </span>
         </div>
       </div>
-      <div className="flex items-center gap-1 opacity-100 2xl:opacity-0 2xl:pointer-events-none 2xl:group-hover:opacity-100 2xl:group-hover:pointer-events-auto transition-opacity">
+      <div className="flex shrink-0 items-center gap-1 opacity-100 2xl:opacity-0 2xl:pointer-events-none 2xl:group-hover:opacity-100 2xl:group-hover:pointer-events-auto transition-opacity">
         {props.canDelete && (
           <IconButton
-            variant="ghost"
+            variant="emptyDestructive"
             size="sm"
             icon={TrashIcon}
             iconProps={{ className: 'size-4' }}
             tooltip={t('common.delete')}
             tooltipContentProps={{ side: 'top' }}
-            className="size-8 p-0 text-error hover:text-error hover:bg-error/10"
+            className="size-8 p-0"
             onClick={(event) => {
               event.stopPropagation();
               props.patientAttachments.requestDelete(props.attachment);

@@ -1,12 +1,18 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useState
+} from 'react';
 import { HouseIcon } from '@phosphor-icons/react';
 import { useRouter } from '@tanstack/react-router';
 import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 
-const TOOTH_PATH =
-  'M24 4c-4.5 0-7.2 2.1-10 5.5C11.2 6.1 8.5 4 4 4 1.5 4 0 6.5 0 10c0 6 3 14 6.5 22 1.5 3.5 3.5 6 5.5 8 1.2 1.2 2 2 2 2s.8-.8 2-2c2-2 4-4.5 5.5-8C25 24 28 16 28 10c0-3.5-1.5-6-4-6z';
+const MOLAR_PATH =
+  'M168,24H88A56,56,0,0,0,32,79.75c0,42.72,8,75.4,14.7,95.28,8.72,25.8,20.62,45.49,32.64,54A15.67,15.67,0,0,0,88.47,232a16.09,16.09,0,0,0,16-14.9c.85-11.52,5-49.11,23.53-49.11s22.68,37.59,23.53,49.11a16.09,16.09,0,0,0,9.18,13.36,15.69,15.69,0,0,0,15.95-1.41c12-8.53,23.92-28.22,32.64-54C216,155.15,224,122.47,224,79.75A56,56,0,0,0,168,24Zm3,95.42A8,8,0,1,1,165,95.42L128,80.61,91,95.42A8,8,0,1,1,85,80.57L106.46,72,85,63.42A8,8,0,1,1,91,48.57l37,14.81,37-14.81A8,8,0,1,1,165,63.42L149.54,72Z';
 
 interface FloatingTooth {
   id: number;
@@ -37,8 +43,13 @@ function generateTeeth(count: number): FloatingTooth[] {
 
 function ToothSvg({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 28 36" fill="currentColor" className={className}>
-      <path d={TOOTH_PATH} />
+    <svg
+      viewBox="0 0 256 256"
+      fill="currentColor"
+      className={className}
+      aria-hidden
+    >
+      <path d={MOLAR_PATH} />
     </svg>
   );
 }
@@ -77,51 +88,51 @@ function FloatingTeethBackground() {
 }
 
 function HeroTooth() {
+  const gradientId = `hero-tooth-grad-${useId().replace(/:/g, '')}`;
+
   return (
     <motion.div
-      className="relative"
-      initial={{ y: 20, opacity: 0 }}
+      className="relative size-full"
+      initial={{ y: 12, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
       transition={{ delay: 0.2, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
     >
       <motion.div
-        animate={{ y: [0, -8, 0] }}
+        className="relative size-full"
+        animate={{ y: [0, -3, 0] }}
         transition={{
-          duration: 3,
+          duration: 4.5,
           repeat: Infinity,
           ease: 'easeInOut'
         }}
-        className="relative"
       >
-        <div className="absolute -inset-6 rounded-full bg-primary/8 blur-2xl" />
-        <div className="absolute -inset-3 rounded-full bg-primary/5 blur-xl" />
+        <div className="absolute inset-[-18%] rounded-full bg-primary/8 blur-2xl" />
+        <div className="absolute inset-[-10%] rounded-full bg-primary/5 blur-xl" />
         <svg
-          viewBox="0 0 28 36"
-          className="relative size-20 drop-shadow-sm md:size-24"
+          viewBox="0 0 256 256"
+          className="relative size-full drop-shadow-sm"
+          aria-hidden
         >
           <defs>
-            <linearGradient id="tooth-grad" x1="0" y1="0" x2="0" y2="1">
+            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
               <stop
                 offset="0%"
                 stopColor="var(--color-primary)"
-                stopOpacity="0.9"
+                stopOpacity="0.92"
+              />
+              <stop
+                offset="55%"
+                stopColor="var(--color-primary)"
+                stopOpacity="0.72"
               />
               <stop
                 offset="100%"
                 stopColor="var(--color-primary)"
-                stopOpacity="0.6"
+                stopOpacity="0.58"
               />
             </linearGradient>
           </defs>
-          <path d={TOOTH_PATH} fill="url(#tooth-grad)" />
-          <path
-            d="M10 12c0 0 2 2 4 2s4-2 4-2"
-            fill="none"
-            stroke="var(--color-primary-foreground)"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            opacity="0.6"
-          />
+          <path d={MOLAR_PATH} fill={`url(#${gradientId})`} />
         </svg>
       </motion.div>
     </motion.div>
@@ -182,16 +193,22 @@ export function NotFound() {
       <FloatingTeethBackground />
       <div className="relative z-10 flex flex-col items-center gap-6 px-6 text-center md:gap-8">
         <motion.div
-          className="flex items-center gap-3 md:gap-4"
+          className="flex items-center justify-center gap-[0.06em] leading-none md:gap-[0.08em]"
+          style={{ fontSize: 'clamp(4rem, 15vw, 9rem)' }}
           initial={{ scale: 0.8, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
         >
-          <span className="text-[clamp(4rem,15vw,9rem)] font-black leading-none tracking-tighter text-text-primary/90">
+          <span className="inline-flex font-black tracking-tighter text-text-primary/90">
             <GlitchDigit delay={0}>4</GlitchDigit>
           </span>
-          <HeroTooth />
-          <span className="text-[clamp(4rem,15vw,9rem)] font-black leading-none tracking-tighter text-text-primary/90">
+          <div
+            className="relative inline-flex aspect-square h-[0.62em] w-[0.62em] shrink-0 items-center justify-center md:h-[0.66em] md:w-[0.66em]"
+            aria-hidden
+          >
+            <HeroTooth />
+          </div>
+          <span className="inline-flex font-black tracking-tighter text-text-primary/90">
             <GlitchDigit delay={1.5}>4</GlitchDigit>
           </span>
         </motion.div>
@@ -222,14 +239,6 @@ export function NotFound() {
             {t('errors.notFoundPage.goHome')}
           </Button>
         </motion.div>
-        <motion.p
-          className="mt-2 text-xs text-text-tertiary"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.7, duration: 0.5 }}
-        >
-          {t('errors.notFoundPage.hint')}
-        </motion.p>
       </div>
     </div>
   );

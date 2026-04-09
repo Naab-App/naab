@@ -65,26 +65,18 @@ export function TabProfile() {
         }}
       />
       <ProfileRow
-        label={t('settings.profile.invitationCode')}
-        value={
-          <span className="font-mono text-xs bg-background-surface px-2 py-1 rounded tracking-wider">
-            {profile.profileData.invitationCode || '-'}
-          </span>
-        }
+        label={t('settings.profile.email')}
+        value={profile.profileData.email || '-'}
         action={
-          profile.profileData.invitationCode
+          profile.profileData.email
             ? {
                 label: t('settings.profile.copy'),
-                onClick: profile.handleCopyCode,
-                variant: profile.isCodeCopied ? 'success' : 'outline',
+                onClick: profile.handleCopyEmail,
+                variant: profile.isEmailCopied ? 'success' : 'outline',
                 className: COPY_CONTROL_TRANSITION_CLASSNAME
               }
             : undefined
         }
-      />
-      <ProfileRow
-        label={t('settings.profile.email')}
-        value={profile.profileData.email}
       />
       <ProfileRow
         label={t('settings.profile.role')}

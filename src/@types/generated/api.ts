@@ -8208,40 +8208,6 @@ export interface paths {
                         };
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            success: false;
-                            error: {
-                                message: string;
-                                code: string;
-                                status: number;
-                                details?: {
-                                    field?: string;
-                                    fields?: {
-                                        field: string;
-                                        message?: string;
-                                        value?: unknown;
-                                    }[];
-                                    issues?: {
-                                        field: string;
-                                        message?: string;
-                                    }[];
-                                } & {
-                                    [key: string]: unknown;
-                                };
-                                stack?: string;
-                            };
-                            timestamp: string;
-                            path: string;
-                        };
-                    };
-                };
                 /** @description Forbidden */
                 403: {
                     headers: {
@@ -8348,6 +8314,296 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bug-reports/{bugReportId}/replay-bookmarks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List replay bookmarks for a bug report */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    bugReportId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Replay bookmarks retrieved successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            bookmarks: {
+                                /** Format: uuid */
+                                id: string;
+                                offsetMs: number;
+                                title: string;
+                                description?: string | null;
+                                createdAt: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Bad request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Bug report not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Add a replay bookmark */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    bugReportId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        offsetMs: number;
+                        title: string;
+                        description?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Replay bookmark created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            bookmark: {
+                                /** Format: uuid */
+                                id: string;
+                                offsetMs: number;
+                                title: string;
+                                description?: string | null;
+                                createdAt: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Bad request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Bug report not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -12862,6 +13118,8 @@ export interface paths {
                                 scheduledAt?: string | unknown;
                                 endTime?: string | unknown;
                                 completedAt?: string | unknown;
+                                patientArrivedAt?: string | unknown;
+                                lateByMinutes?: number | null;
                                 /**
                                  * @description Monetary value as a decimal string
                                  * @example 150.50
@@ -12907,8 +13165,6 @@ export interface paths {
                                     stockItemName: string;
                                     stockItemImageUrl?: string | null;
                                     quantity: number;
-                                    unitPrice: number;
-                                    totalPrice: number;
                                     createdAt: string;
                                     updatedAt: string;
                                 }[];
@@ -13067,6 +13323,8 @@ export interface paths {
                             scheduledAt?: string | unknown;
                             endTime?: string | unknown;
                             completedAt?: string | unknown;
+                            patientArrivedAt?: string | unknown;
+                            lateByMinutes?: number | null;
                             /**
                              * @description Monetary value as a decimal string
                              * @example 150.50
@@ -13112,8 +13370,6 @@ export interface paths {
                                 stockItemName: string;
                                 stockItemImageUrl?: string | null;
                                 quantity: number;
-                                unitPrice: number;
-                                totalPrice: number;
                                 createdAt: string;
                                 updatedAt: string;
                             }[];
@@ -13297,6 +13553,8 @@ export interface paths {
                                 scheduledAt?: string | unknown;
                                 endTime?: string | unknown;
                                 completedAt?: string | unknown;
+                                patientArrivedAt?: string | unknown;
+                                lateByMinutes?: number | null;
                                 /**
                                  * @description Monetary value as a decimal string
                                  * @example 150.50
@@ -13342,8 +13600,6 @@ export interface paths {
                                     stockItemName: string;
                                     stockItemImageUrl?: string | null;
                                     quantity: number;
-                                    unitPrice: number;
-                                    totalPrice: number;
                                     createdAt: string;
                                     updatedAt: string;
                                 }[];
@@ -13520,6 +13776,8 @@ export interface paths {
                             scheduledAt?: string | unknown;
                             endTime?: string | unknown;
                             completedAt?: string | unknown;
+                            patientArrivedAt?: string | unknown;
+                            lateByMinutes?: number | null;
                             /**
                              * @description Monetary value as a decimal string
                              * @example 150.50
@@ -13565,8 +13823,6 @@ export interface paths {
                                 stockItemName: string;
                                 stockItemImageUrl?: string | null;
                                 quantity: number;
-                                unitPrice: number;
-                                totalPrice: number;
                                 createdAt: string;
                                 updatedAt: string;
                             }[];
@@ -13841,7 +14097,7 @@ export interface paths {
                             [key: string]: number | null;
                         };
                         /** @enum {string} */
-                        status?: "draft" | "scheduled" | "confirmed" | "in_progress" | "completed" | "cancelled" | "no_show" | "late";
+                        status?: "draft" | "scheduled" | "confirmed" | "in_progress" | "completed" | "cancelled";
                         /** Format: date */
                         scheduledAt?: string | null;
                         /** Format: date */
@@ -13850,6 +14106,7 @@ export interface paths {
                         dentistId?: string;
                         /** Format: uuid */
                         branchId?: string;
+                        patientArrivedAt?: unknown | (string | null) | unknown;
                     };
                 };
             };
@@ -13883,6 +14140,8 @@ export interface paths {
                             scheduledAt?: string | unknown;
                             endTime?: string | unknown;
                             completedAt?: string | unknown;
+                            patientArrivedAt?: string | unknown;
+                            lateByMinutes?: number | null;
                             /**
                              * @description Monetary value as a decimal string
                              * @example 150.50
@@ -13928,8 +14187,6 @@ export interface paths {
                                 stockItemName: string;
                                 stockItemImageUrl?: string | null;
                                 quantity: number;
-                                unitPrice: number;
-                                totalPrice: number;
                                 createdAt: string;
                                 updatedAt: string;
                             }[];
@@ -14763,6 +15020,119 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/visits/patient/{patientId}/punctuality": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get visit punctuality summary for a patient */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    patientId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Punctuality summary retrieved successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            totalVisits: number;
+                            lateVisits: number;
+                            checkedInVisits?: number;
+                            onTimeVisits?: number;
+                            noShowVisits?: number;
+                            averageLateMinutes?: number | null;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/visits/{visitId}/stock-items": {
         parameters: {
             query?: never;
@@ -14808,8 +15178,6 @@ export interface paths {
                             stockItemName: string;
                             stockItemImageUrl?: string | null;
                             quantity: number;
-                            unitPrice: number;
-                            totalPrice: number;
                             createdAt: string;
                             updatedAt: string;
                         };
@@ -15135,8 +15503,6 @@ export interface paths {
                             stockItemName: string;
                             stockItemImageUrl?: string | null;
                             quantity: number;
-                            unitPrice: number;
-                            totalPrice: number;
                             createdAt: string;
                             updatedAt: string;
                         };
@@ -15336,7 +15702,7 @@ export interface paths {
                                         [key: string]: number | null;
                                     };
                                     /** @enum {string} */
-                                    status?: "draft" | "scheduled" | "confirmed" | "in_progress" | "completed" | "cancelled" | "no_show" | "late";
+                                    status?: "draft" | "scheduled" | "confirmed" | "in_progress" | "completed" | "cancelled";
                                     /** Format: date */
                                     scheduledAt?: string | null;
                                     /** Format: date */
@@ -15345,6 +15711,7 @@ export interface paths {
                                     dentistId?: string;
                                     /** Format: uuid */
                                     branchId?: string;
+                                    patientArrivedAt?: unknown | (string | null) | unknown;
                                 };
                             }[];
                             /** @default [] */
@@ -15419,6 +15786,8 @@ export interface paths {
                                 scheduledAt?: string | unknown;
                                 endTime?: string | unknown;
                                 completedAt?: string | unknown;
+                                patientArrivedAt?: string | unknown;
+                                lateByMinutes?: number | null;
                                 /**
                                  * @description Monetary value as a decimal string
                                  * @example 150.50
@@ -15464,8 +15833,6 @@ export interface paths {
                                     stockItemName: string;
                                     stockItemImageUrl?: string | null;
                                     quantity: number;
-                                    unitPrice: number;
-                                    totalPrice: number;
                                     createdAt: string;
                                     updatedAt: string;
                                 }[];
@@ -17345,6 +17712,11 @@ export interface paths {
                                     reference?: string | null;
                                     receivedAt: string;
                                     notes?: string | null;
+                                    /**
+                                     * @description Monetary value as a decimal string
+                                     * @example 150.50
+                                     */
+                                    viewerDentistShare?: string;
                                     createdAt: string;
                                     updatedAt: string;
                                 }[];
@@ -17568,6 +17940,11 @@ export interface paths {
                                 reference?: string | null;
                                 receivedAt: string;
                                 notes?: string | null;
+                                /**
+                                 * @description Monetary value as a decimal string
+                                 * @example 150.50
+                                 */
+                                viewerDentistShare?: string;
                                 createdAt: string;
                                 updatedAt: string;
                             }[];
@@ -17776,6 +18153,11 @@ export interface paths {
                                 reference?: string | null;
                                 receivedAt: string;
                                 notes?: string | null;
+                                /**
+                                 * @description Monetary value as a decimal string
+                                 * @example 150.50
+                                 */
+                                viewerDentistShare?: string;
                                 createdAt: string;
                                 updatedAt: string;
                             }[];
@@ -18226,6 +18608,11 @@ export interface paths {
                                 reference?: string | null;
                                 receivedAt: string;
                                 notes?: string | null;
+                                /**
+                                 * @description Monetary value as a decimal string
+                                 * @example 150.50
+                                 */
+                                viewerDentistShare?: string;
                                 createdAt: string;
                                 updatedAt: string;
                             }[];
@@ -18500,6 +18887,11 @@ export interface paths {
                                 reference?: string | null;
                                 receivedAt: string;
                                 notes?: string | null;
+                                /**
+                                 * @description Monetary value as a decimal string
+                                 * @example 150.50
+                                 */
+                                viewerDentistShare?: string;
                                 createdAt: string;
                                 updatedAt: string;
                             }[];
@@ -18744,6 +19136,11 @@ export interface paths {
                                 reference?: string | null;
                                 receivedAt: string;
                                 notes?: string | null;
+                                /**
+                                 * @description Monetary value as a decimal string
+                                 * @example 150.50
+                                 */
+                                viewerDentistShare?: string;
                                 createdAt: string;
                                 updatedAt: string;
                             }[];
@@ -19254,6 +19651,11 @@ export interface paths {
                             reference?: string | null;
                             receivedAt: string;
                             notes?: string | null;
+                            /**
+                             * @description Monetary value as a decimal string
+                             * @example 150.50
+                             */
+                            viewerDentistShare?: string;
                             createdAt: string;
                             updatedAt: string;
                         };
@@ -25059,6 +25461,157 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/patient-attachments/bulk-delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bulk delete patient attachments
+         * @description Deletes multiple attachment records and their files from storage in one request
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        patientId: string;
+                        attachmentIds: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Attachments deleted successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            deletedCount: number;
+                        };
+                    };
+                };
+                /** @description Bad request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Access denied */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/patient-attachments/{attachmentId}": {
         parameters: {
             query?: never;
@@ -26562,7 +27115,6 @@ export interface paths {
                     vendor?: string;
                     status?: "in_stock" | "low_stock" | "out_of_stock";
                     branchId?: string;
-                    /** @description When true with branchId, omits items with zero quantity at that branch */
                     excludeOutOfStock?: "true" | "false";
                 };
                 header?: never;

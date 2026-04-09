@@ -295,12 +295,14 @@ function SelectValue(
 function SelectTrigger(
   props: React.ComponentProps<typeof SelectPrimitive.Trigger> & {
     size?: 'sm' | 'default';
+    showChevron?: boolean;
   }
 ) {
   const {
     className,
     size = 'default',
     children,
+    showChevron = true,
     onClick: onClickProp,
     onPointerDown: onPointerDownProp,
     ...triggerProps
@@ -334,10 +336,12 @@ function SelectTrigger(
         {...triggerPropsWithoutRef}
       >
         {renderSelectTriggerContent(children)}
-        <CaretDownIcon
-          className={SELECT_TRIGGER_ICON_CLASS_NAME}
-          weight="regular"
-        />
+        {showChevron ? (
+          <CaretDownIcon
+            className={SELECT_TRIGGER_ICON_CLASS_NAME}
+            weight="regular"
+          />
+        ) : null}
       </button>
     );
   }
@@ -365,12 +369,14 @@ function SelectTrigger(
       {...triggerProps}
     >
       {renderSelectTriggerContent(children)}
-      <SelectPrimitive.Icon asChild>
-        <CaretDownIcon
-          className={SELECT_TRIGGER_ICON_CLASS_NAME}
-          weight="regular"
-        />
-      </SelectPrimitive.Icon>
+      {showChevron ? (
+        <SelectPrimitive.Icon asChild>
+          <CaretDownIcon
+            className={SELECT_TRIGGER_ICON_CLASS_NAME}
+            weight="regular"
+          />
+        </SelectPrimitive.Icon>
+      ) : null}
     </SelectPrimitive.Trigger>
   );
 }

@@ -24,7 +24,7 @@ export function DeleteAttachmentDialog(props: DeleteAttachmentDialogProps) {
     props.patientAttachments.pendingDeleteName
   );
   const handleOpenChange = (open: boolean) => {
-    if (!open && !props.patientAttachments.isDeleting) {
+    if (!open) {
       props.patientAttachments.cancelDelete();
     }
   };
@@ -37,8 +37,6 @@ export function DeleteAttachmentDialog(props: DeleteAttachmentDialogProps) {
       description={t('patientDetail.attachments.deleteDialog.description', {
         name: displayName
       })}
-      isLoading={props.patientAttachments.isDeleting}
-      showCloseButton={!props.patientAttachments.isDeleting}
       cancelLabel={t('patientDetail.attachments.deleteDialog.cancelButton')}
       confirmLabel={t('patientDetail.attachments.deleteDialog.confirmButton')}
       onConfirm={props.patientAttachments.confirmDelete}

@@ -126,7 +126,7 @@ function TeethDiagramWorkspaceDateToolbar(
             className={cn(
               buttonVariants({ variant: 'outline', size: 'sm' }),
               WORKSPACE_OUTLINE_CONTROL_CLASS,
-              'w-full max-w-full shrink-0 cursor-default'
+              'w-fit max-w-fit shrink-0 cursor-default'
             )}
           >
             <span className="relative flex size-5 shrink-0 items-center justify-center">
@@ -213,7 +213,7 @@ function UnselectedVisitDateToolbar(props: UnselectedVisitDateToolbarProps) {
           className={cn(
             buttonVariants({ variant: 'outline', size: 'sm' }),
             WORKSPACE_OUTLINE_CONTROL_CLASS,
-            'w-full max-w-full shrink-0 cursor-default opacity-60'
+            'w-fit max-w-fit shrink-0 cursor-default opacity-60'
           )}
           aria-disabled
         >
@@ -261,7 +261,10 @@ function TeethDiagramWorkspaceVisitActions(
         size="sm"
         prefixIcon={BriefcaseIcon}
         prefixIconProps={{ className: 'size-4', weight: 'duotone' }}
-        className={cn(WORKSPACE_OUTLINE_CONTROL_CLASS, 'flex-1')}
+        className={cn(
+          WORKSPACE_OUTLINE_CONTROL_CLASS,
+          'h-[38px] min-h-[38px] flex-1'
+        )}
         disabled={noVisitSelected || !props.branchId}
         onClick={props.onOpenStockDialog}
       >

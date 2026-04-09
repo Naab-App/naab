@@ -62,7 +62,7 @@ export function PendingUploadRow(props: PendingUploadRowProps) {
   return (
     <div
       className={cn(
-        'flex items-center gap-3 rounded-xl border p-3 transition-colors',
+        'flex items-center gap-3 rounded-xl border p-3 transition-colors h-17',
         isError
           ? 'border-destructive/30 bg-destructive/5'
           : 'border-border-default bg-background-surface/40'
@@ -85,22 +85,24 @@ export function PendingUploadRow(props: PendingUploadRowProps) {
           appearance.icon
         )}
       </div>
-      <div className="flex-1 min-w-0">
+      <div className="min-w-0 flex-1 overflow-hidden">
         <TruncateText
           as="p"
-          className="text-sm font-medium text-text-primary text-start w-full max-w-full min-w-0"
+          className="w-full min-w-0 max-w-full text-start text-sm font-medium text-text-primary"
         >
           {props.upload.file.name}
         </TruncateText>
-        <div className="flex items-center gap-1.5 text-xs text-text-secondary mt-0.5 min-h-4">
-          <span>{formatBytes(props.upload.file.size, t)}</span>
-          <span className="text-text-tertiary">·</span>
-          <span className="min-w-0">
+        <div className="mt-0.5 flex h-5 items-center gap-1.5 text-xs text-text-secondary">
+          <span className="shrink-0 tabular-nums">
+            {formatBytes(props.upload.file.size, t)}
+          </span>
+          <span className="shrink-0 text-text-tertiary">·</span>
+          <span className="min-h-5 min-w-0 flex-1">
             <AnimatePresence mode="wait" initial={false}>
               <motion.span
                 key={props.upload.status}
                 className={cn(
-                  'inline-flex items-center gap-1',
+                  'inline-flex h-5 w-full min-w-0 items-center gap-1 whitespace-nowrap',
                   isUploading && 'text-primary font-medium',
                   isAttached && 'text-success font-medium',
                   isError && 'text-destructive'
@@ -111,11 +113,16 @@ export function PendingUploadRow(props: PendingUploadRowProps) {
                 transition={statusTransition}
               >
                 {isAttached ? (
-                  <CheckCircleIcon className="size-3.5" weight="fill" />
+                  <CheckCircleIcon
+                    className="size-3.5 shrink-0"
+                    weight="fill"
+                  />
                 ) : null}
-                {isUploading ? t('fileUpload.uploading') : null}
-                {isAttached ? t('fileUpload.completed') : null}
-                {isError ? props.upload.error : null}
+                <span className="min-w-0 truncate">
+                  {isUploading ? t('fileUpload.uploading') : null}
+                  {isAttached ? t('fileUpload.completed') : null}
+                  {isError ? props.upload.error : null}
+                </span>
               </motion.span>
             </AnimatePresence>
           </span>

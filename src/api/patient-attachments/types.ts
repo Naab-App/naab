@@ -26,6 +26,13 @@ export type UpdatePatientAttachmentResponse =
 export type GetPatientAttachmentsQueryParams =
   paths['/api/v1/patient-attachments']['get']['parameters']['query'];
 
+export type BulkDeletePatientAttachmentsRequest = NonNullable<
+  paths['/api/v1/patient-attachments/bulk-delete']['post']['requestBody']
+>['content']['application/json'];
+
+export type BulkDeletePatientAttachmentsResponse =
+  paths['/api/v1/patient-attachments/bulk-delete']['post']['responses']['200']['content']['application/json'];
+
 export type PatientAttachmentsQueryOptions<TData> = Omit<
   UseQueryOptions<TData, unknown>,
   'queryFn' | 'queryKey'

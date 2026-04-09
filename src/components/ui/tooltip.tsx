@@ -15,16 +15,22 @@ function TooltipProvider(props: TooltipPrimitive.Provider.Props) {
   return <TooltipPrimitive.Provider delay={0} {...props} />;
 }
 
-function Tooltip(props: TooltipPrimitive.Root.Props) {
+type TooltipRootProps = TooltipPrimitive.Root.Props & {
+  allowTriggerPress?: boolean;
+};
+
+function Tooltip(props: TooltipRootProps) {
+  const { allowTriggerPress, onOpenChange, ...rest } = props;
+
   return (
     <TooltipPrimitive.Root
       disableHoverablePopup
-      {...props}
+      {...rest}
       onOpenChange={(open, eventDetails) => {
-        if (eventDetails.reason === 'trigger-press') {
+        if (!allowTriggerPress && eventDetails.reason === 'trigger-press') {
           eventDetails.cancel();
         }
-        props.onOpenChange?.(open, eventDetails);
+        onOpenChange?.(open, eventDetails);
       }}
     />
   );
@@ -94,6 +100,7 @@ function TooltipPopup(
     sideOffset?: TooltipPrimitive.Positioner.Props['sideOffset'];
     collisionPadding?: TooltipPrimitive.Positioner.Props['collisionPadding'];
     contentKey?: string | number | boolean;
+    positionerClassName?: string;
   } & VariantProps<typeof tooltipPopupVariants>
 ) {
   const {
@@ -105,6 +112,7 @@ function TooltipPopup(
     variant,
     children,
     contentKey,
+    positionerClassName,
     ...popupProps
   } = props;
 
@@ -121,7 +129,10 @@ function TooltipPopup(
     <TooltipPrimitive.Portal>
       <TooltipPrimitive.Positioner
         align={align}
-        className="z-50 h-(--positioner-height) w-(--positioner-width) max-w-(--available-width) transition-[top,left,right,bottom,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] data-instant:transition-none"
+        className={cn(
+          'z-50 h-(--positioner-height) w-(--positioner-width) max-w-(--available-width) transition-[top,left,right,bottom,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] data-instant:transition-none',
+          positionerClassName
+        )}
         collisionPadding={collisionPadding}
         data-slot="tooltip-positioner"
         side={side}

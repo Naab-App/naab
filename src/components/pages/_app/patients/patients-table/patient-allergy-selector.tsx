@@ -114,7 +114,9 @@ export function PatientAllergySelector(props: PatientAllergySelectorProps) {
         >
           {patientAllergySelector.filteredAllergies.length === 0 ? (
             <p className="py-4 text-center text-sm text-text-secondary">
-              {t('patientAllergies.comboboxEmpty')}
+              {props.allergies.all.length === 0
+                ? t('patientAllergies.comboboxEmpty')
+                : t('patientAllergies.comboboxNoSearchMatch')}
             </p>
           ) : (
             patientAllergySelector.filteredAllergies.map((allergy) => {

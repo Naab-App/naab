@@ -2,6 +2,7 @@ import {
   PaperclipIcon,
   PhoneIcon,
   PlusIcon,
+  TrashIcon,
   UserCircleIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
@@ -84,17 +85,35 @@ export function TabPatientInformation(props: TabPatientInformationProps) {
               title={sections.attachments.title}
               action={
                 page.patientAttachments.attachments.length > 0 ? (
-                  <LimitedButton
-                    variant="outline"
-                    size="sm"
-                    onClick={page.openUploadDialog}
-                    className="gap-1.5"
-                    disabled={isUploadActionDisabled}
-                    disabledReason={uploadDisabledReason}
-                  >
-                    <PlusIcon className="size-4" weight="bold" />
-                    {t('patientDetail.attachments.uploadButton')}
-                  </LimitedButton>
+                  <div className="flex flex-wrap items-center justify-end gap-2 shrink-0">
+                    {page.attachmentsSection.hasSelectedImageAttachments &&
+                      page.attachmentsSection.canDelete && (
+                        <LimitedButton
+                          variant="outline"
+                          size="sm"
+                          onClick={page.attachmentsSection.requestBulkDelete}
+                          className="gap-1.5 text-error border-error/35 hover:bg-error/10 hover:text-error"
+                          disabled={page.patientAttachments.isBulkDeleting}
+                        >
+                          <TrashIcon className="size-4" weight="bold" />
+                          {t('patientDetail.attachments.deleteSelectedButton', {
+                            count:
+                              page.attachmentsSection.selectedImageAttachmentCount
+                          })}
+                        </LimitedButton>
+                      )}
+                    <LimitedButton
+                      variant="outline"
+                      size="sm"
+                      onClick={page.openUploadDialog}
+                      className="gap-1.5"
+                      disabled={isUploadActionDisabled}
+                      disabledReason={uploadDisabledReason}
+                    >
+                      <PlusIcon className="size-4" weight="bold" />
+                      {t('patientDetail.attachments.uploadButton')}
+                    </LimitedButton>
+                  </div>
                 ) : undefined
               }
             />

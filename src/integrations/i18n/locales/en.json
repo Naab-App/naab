@@ -1463,13 +1463,14 @@
     "route": {
       "title": "Something went wrong",
       "description": "We couldn't load this page. Please try again.",
-      "retry": "Try Again"
+      "retry": "Try Again",
+      "shareWhatsApp": "Share error on WhatsApp",
+      "whatsappErrorReport": "I've got this error:\n\n{{error}}\n\n────────\nOperating system: {{os}}\nBrowser: {{browser}}\nDate and time: {{dateTime}}\nTime zone: {{timeZone}}\nPage: {{pageUrl}}\nScreen: {{screen}}\nViewport: {{viewport}}\nInterface language: {{uiLanguage}}\nBrowser languages: {{browserLanguages}}"
     },
     "notFoundPage": {
       "title": "Page not found",
       "description": "The page you're looking for doesn't exist or may have been moved.",
-      "goHome": "Go to home",
-      "hint": "Check the address or use the menu to find what you need."
+      "goHome": "Go to home"
     },
     "oauth": {
       "access_denied": "You cancelled the sign-in process. Please try again.",
@@ -1935,6 +1936,15 @@
         "cancelButton": "Cancel",
         "confirmButton": "Delete"
       },
+      "deleteSelectedButton": "Delete selected ({{count}})",
+      "bulkDeleteDialog": {
+        "title": "Delete attachments",
+        "description": "Are you sure you want to delete {{count}} attachments? This action cannot be undone.",
+        "cancelButton": "Cancel",
+        "confirmButton": "Delete"
+      },
+      "bulkDeleteSuccess": "Deleted {{count}} attachments",
+      "bulkDeleteFailed": "Failed to delete attachments",
       "deleteSuccess": "Attachment deleted successfully",
       "deleteFailed": "Failed to delete attachment",
       "previewFailed": "Failed to preview attachment"
@@ -2427,7 +2437,6 @@
       "appUpdate": "App update",
       "fullName": "Full name",
       "userId": "User ID",
-      "invitationCode": "Invitation Code",
       "email": "Email",
       "phone": "Phone",
       "role": "Role",
@@ -2436,7 +2445,7 @@
       "copied": "Copied",
       "viewDetails": "View details",
       "idCopied": "User ID copied to clipboard",
-      "codeCopied": "Invitation code copied to clipboard",
+      "emailCopied": "Email copied to clipboard",
       "changePhoto": "Change photo",
       "noName": "No name set",
       "roles": {
@@ -2594,6 +2603,7 @@
       "upgradePlan": "Upgrade plan",
       "upgradePlanShort": "Upgrade",
       "contactUs": "Contact Us",
+      "lowerPlanUnavailable": "Not available",
       "contactUsShort": "Contact",
       "current": "Current",
       "unlimited": "Unlimited",
@@ -3370,7 +3380,8 @@
     "groups": {
       "general": "General",
       "actions": "Actions",
-      "tables": "Tables"
+      "tables": "Tables",
+      "patientDetail": "Patient page"
     },
     "shortcuts": {
       "openSearch": "Open search",
@@ -3379,7 +3390,8 @@
       "addPatient": "Add new patient",
       "switchClinic": "Switch clinic",
       "focusTableSearch": "Focus table search",
-      "recordSession": "Record session"
+      "recordSession": "Record session",
+      "editCurrentPatient": "Edit current patient"
     }
   },
   "notifications": {
@@ -3451,6 +3463,7 @@
     "dialogTitle": "Upload and attach files",
     "dialogDescription": "Attachments will be a part of this project.",
     "clickToUpload": "Click to Upload",
+    "clickToSelectFilesForUpload": "Tap to choose files to upload",
     "orDragDrop": "or drag and drop",
     "maxFileSize": "Max. File size",
     "selectFiles": "Select files",
@@ -3904,7 +3917,8 @@
     "noAllergies": "No allergies",
     "hasAllergies": "Has Allergies",
     "comboboxPlaceholder": "Search allergies...",
-    "comboboxEmpty": "No allergies found",
+    "comboboxEmpty": "No allergies",
+    "comboboxNoSearchMatch": "No allergies match your search",
     "dangerGroup": "Danger",
     "normalGroup": "Normal",
     "assigned": "Patient allergies updated",
@@ -4180,7 +4194,28 @@
         "seekLabel": "Seek replay",
         "speedLabel": "Playback speed",
         "speedOption": "{{value}}×",
-        "clickToTogglePlayback": "Click to play or pause the replay"
+        "clickToTogglePlayback": "Click to play or pause the replay",
+        "bugInfo": "Bug report details",
+        "bugDescriptionLabel": "Description",
+        "noBugDescription": "No description provided.",
+        "recordedAtLabel": "Recorded",
+        "durationLabel": "Duration",
+        "reporterLabel": "Reporter",
+        "userAgentLabel": "Device / browser",
+        "userAgentEmpty": "Not available"
+      },
+      "bookmarks": {
+        "addTitle": "Add bookmark",
+        "titleField": "Title",
+        "titlePlaceholder": "e.g. Validation error on save",
+        "descriptionField": "Description",
+        "descriptionPlaceholder": "Optional details…",
+        "save": "Save bookmark",
+        "cancel": "Cancel",
+        "saveSuccess": "Bookmark saved",
+        "saveError": "Could not save bookmark",
+        "tooCloseToExisting": "Move the playhead further from an existing bookmark on the timeline.",
+        "seekBarNotReady": "Could not read the timeline. Try again in a moment."
       },
       "documentTitle": "Session replays"
     }
@@ -4189,8 +4224,8 @@
     "recording": "REC",
     "stop": "Stop",
     "toast": {
-      "started": "Session recording started",
       "downloaded": "Recording downloaded successfully",
+      "submitting": "Submitting bug report…",
       "submitted": "Bug report submitted successfully",
       "openReplay": "Open replay"
     },

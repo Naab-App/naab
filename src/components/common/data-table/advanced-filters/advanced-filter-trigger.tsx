@@ -20,13 +20,17 @@ import { cn } from '@/utils/common/cn';
 
 interface AdvancedFilterTriggerProps {
   advancedFilters: UseAdvancedFiltersReturn;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
 export function AdvancedFilterTrigger(props: AdvancedFilterTriggerProps) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { isBelow } = useBreakpoint();
-  const [isOpen, setIsOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const isControlled = props.open !== undefined;
+  const isOpen = isControlled ? props.open : internalOpen;
   const isHiddenOnCurrentBreakpoint = isBelow('lg');
   const isActive = useAdvancedFiltersSelector(
     props.advancedFilters,
@@ -41,12 +45,6 @@ export function AdvancedFilterTrigger(props: AdvancedFilterTriggerProps) {
     (snapshot) => snapshot.feature
   );
 
-  useEffect(() => {
-    if (isHiddenOnCurrentBreakpoint && isOpen) {
-      setIsOpen(false);
-    }
-  }, [isHiddenOnCurrentBreakpoint, isOpen]);
-
   const prefetchSavedFilters = useCallback(() => {
     if (!feature) {
       return;
@@ -55,13 +53,31 @@ export function AdvancedFilterTrigger(props: AdvancedFilterTriggerProps) {
     void queryClient.prefetchQuery(api.savedFilters.queryOptions.list(feature));
   }, [feature, queryClient]);
 
-  const handleOpenChange = (open: boolean) => {
-    setIsOpen(open);
-    if (open) {
-      prefetchSavedFilters();
-      props.advancedFilters.initialize();
+  const handleOpenChange = useCallback(
+    (open: boolean) => {
+      if (!isControlled) {
+        setInternalOpen(open);
+      }
+      props.onOpenChange?.(open);
+      if (open) {
+        prefetchSavedFilters();
+        props.advancedFilters.initialize();
+      }
+    },
+    [
+      isControlled,
+      prefetchSavedFilters,
+      props.advancedFilters,
+      props.onOpenChange
+    ]
+  );
+
+  useEffect(() => {
+    if (!isHiddenOnCurrentBreakpoint || !isOpen) {
+      return;
     }
-  };
+    handleOpenChange(false);
+  }, [handleOpenChange, isHiddenOnCurrentBreakpoint, isOpen]);
 
   if (isHiddenOnCurrentBreakpoint) {
     return null;
@@ -103,7 +119,7 @@ export function AdvancedFilterTrigger(props: AdvancedFilterTriggerProps) {
       >
         <AdvancedFilterBuilder
           advancedFilters={props.advancedFilters}
-          onClose={() => setIsOpen(false)}
+          onClose={() => handleOpenChange(false)}
         />
       </PopoverContent>
     </Popover>

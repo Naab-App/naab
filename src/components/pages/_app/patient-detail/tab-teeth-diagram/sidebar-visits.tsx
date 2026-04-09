@@ -208,7 +208,7 @@ export function SidebarVisits(props: SidebarVisitsProps) {
         <DrawerContent
           side={direction === 'rtl' ? 'right' : 'left'}
           showCloseButton={false}
-          className="p-0 w-full max-w-full sm:w-90 sm:max-w-90 border-0"
+          className="p-0 w-fit max-w-fit sm:w-90 sm:max-w-90 border-0"
         >
           <div className="flex h-full min-h-0 flex-col bg-background-base safe-top safe-bottom">
             <DrawerHeader className="flex w-full flex-row items-center justify-between gap-0 px-4 py-3 border-b border-border-default">

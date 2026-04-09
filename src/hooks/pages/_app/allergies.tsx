@@ -26,7 +26,7 @@ import { usePermissions } from '@/hooks/common/use-permissions';
 import { useEntityActions } from '@/hooks/core/entity-actions';
 import {
   getApiErrorMessage,
-  handleApiError
+  handleFormApiError
 } from '@/utils/common/handle-api-error';
 
 export interface AllergyRow {
@@ -174,28 +174,27 @@ export function useAllergies(options: UseAllergiesOptions) {
     setIsDialogOpen(false);
   }, []);
 
-  const onSubmit = form.handleSubmit((values) => {
+  const onSubmit = form.handleSubmit(async (values) => {
     const payload = {
       name: values.name.trim(),
       dangerLevel: values.dangerLevel,
       description: values.description || null
     };
 
-    closeDialog();
-
-    if (selectedAllergy) {
-      updateAllergyMutation.mutate(
-        { allergyId: selectedAllergy.id, body: payload },
-        {
-          onSuccess: () => toast.success(t('allergies.toast.updated')),
-          onError: (error) => handleApiError(error)
-        }
-      );
-    } else {
-      createAllergyMutation.mutate(payload, {
-        onSuccess: () => toast.success(t('allergies.toast.created')),
-        onError: (error) => handleApiError(error)
-      });
+    try {
+      if (selectedAllergy) {
+        await updateAllergyMutation.mutateAsync({
+          allergyId: selectedAllergy.id,
+          body: payload
+        });
+        toast.success(t('allergies.toast.updated'));
+      } else {
+        await createAllergyMutation.mutateAsync(payload);
+        toast.success(t('allergies.toast.created'));
+      }
+      closeDialog();
+    } catch (error) {
+      handleFormApiError(error, form, { name: 'name' as never });
     }
   });
 

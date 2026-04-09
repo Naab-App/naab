@@ -116,7 +116,6 @@ export function PatientDialog(props: PatientDialogProps) {
                 <FormLabel>{t('patients.patientDialog.phoneLabel')}</FormLabel>
                 <FormControl>
                   <PhoneInput
-                    normalizeIlPsOnBlur
                     placeholder={t('patients.patientDialog.phonePlaceholder')}
                     {...field}
                   />

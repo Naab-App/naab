@@ -27,6 +27,14 @@ export const queryOptions = {
       queryFn: () => functions.getBugReportReplayUrl(bugReportId),
       staleTime: STALE_TIME.SHORT,
       gcTime: GC_TIME.SHORT
+    }),
+
+  replayBookmarks: (bugReportId: string) =>
+    tanstackQueryOptions({
+      queryKey: keys.replayBookmarksFor(bugReportId),
+      queryFn: () => functions.getBugReportReplayBookmarks(bugReportId),
+      staleTime: STALE_TIME.SHORT,
+      gcTime: GC_TIME.SHORT
     })
 };
 

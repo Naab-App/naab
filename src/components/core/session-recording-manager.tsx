@@ -14,9 +14,8 @@ export function SessionRecordingManager() {
       />
       <SessionRecordingDialog
         open={sessionRecording.status === 'submitting'}
-        isLoading={sessionRecording.isSubmitting}
         onOpenChange={(open) => {
-          if (!open && !sessionRecording.isSubmitting) sessionRecording.reset();
+          if (!open) sessionRecording.reset();
         }}
         onSubmit={sessionRecording.submitRecording}
       />

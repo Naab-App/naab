@@ -37,7 +37,7 @@ export function useSessionRecording() {
   const stopRecording = useSessionRecordingStore((s) => s.stopRecording);
   const reset = useSessionRecordingStore((s) => s.reset);
   const [elapsed, setElapsed] = useState(0);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const submitInFlightRef = useRef(false);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const createBugReportReplayUploadUrl =
     bugReports.hooks.useCreateBugReportReplayUploadUrl();
@@ -73,9 +73,6 @@ export function useSessionRecording() {
 
         if (stopFn) {
           attachStopFn(stopFn);
-          toast.success(t('sessionRecording.toast.started'), {
-            className: SESSION_RECORDING_RRWEB_BLOCK_CLASS
-          });
         } else {
           reset();
           toast.error(t('errors.default'));
@@ -121,10 +118,11 @@ export function useSessionRecording() {
   }, [status, toggleRecording]);
 
   const submitRecording = useCallback(
-    async (title: string, description: string) => {
-      if (isSubmitting) {
+    (title: string, description: string) => {
+      if (submitInFlightRef.current) {
         return;
       }
+      submitInFlightRef.current = true;
 
       const state = useSessionRecordingStore.getState();
       const durationMs = Math.max(0, Date.now() - (startedAt ?? Date.now()));
@@ -145,52 +143,72 @@ export function useSessionRecording() {
         { type: BUG_REPORT_REPLAY_CONTENT_TYPE }
       );
 
-      try {
-        setIsSubmitting(true);
+      reset();
 
-        const replayUpload = await createBugReportReplayUploadUrl.mutateAsync({
-          contentType: BUG_REPORT_REPLAY_CONTENT_TYPE
+      void (async () => {
+        const toastId = toast.loading(t('sessionRecording.toast.submitting'), {
+          duration: Number.POSITIVE_INFINITY
         });
 
-        await uploads.functions.uploadToPresignedUrl(
-          replayUpload.uploadUrl,
-          replayFile,
-          '/api/v1/bug-reports/replay-upload-url'
-        );
+        try {
+          const replayUpload = await createBugReportReplayUploadUrl.mutateAsync({
+            contentType: BUG_REPORT_REPLAY_CONTENT_TYPE
+          });
 
-        const created = await createBugReport.mutateAsync({
-          title,
-          description: description || null,
-          currentUrl: window.location.href,
-          userAgent: navigator.userAgent,
-          recordedAt,
-          durationMs,
-          eventCount: state.events.length,
-          replayKey: replayUpload.key,
-          replayContentType: BUG_REPORT_REPLAY_CONTENT_TYPE,
-          replaySizeBytes: replayFile.size
-        });
+          await uploads.functions.uploadToPresignedUrl(
+            replayUpload.uploadUrl,
+            replayFile,
+            '/api/v1/bug-reports/replay-upload-url'
+          );
 
-        const replayPageUrl = `${window.location.origin}/session-replay/${created.id}`;
-
-        toast.success(t('sessionRecording.toast.submitted'), {
-          duration: 8000,
-          action: {
-            label: t('sessionRecording.toast.openReplay'),
-            onClick: () => {
-              window.open(replayPageUrl, '_blank', 'noopener,noreferrer');
+          createBugReport.mutate(
+            {
+              title,
+              description: description || null,
+              currentUrl: window.location.href,
+              userAgent: navigator.userAgent,
+              recordedAt,
+              durationMs,
+              eventCount: state.events.length,
+              replayKey: replayUpload.key,
+              replayContentType: BUG_REPORT_REPLAY_CONTENT_TYPE,
+              replaySizeBytes: replayFile.size
+            },
+            {
+              onSuccess: (data) => {
+                const replayPageUrl = `${window.location.origin}/session-replay/${data.id}`;
+                toast.success(t('sessionRecording.toast.submitted'), {
+                  id: toastId,
+                  duration: 8000,
+                  action: {
+                    label: t('sessionRecording.toast.openReplay'),
+                    onClick: () => {
+                      window.open(replayPageUrl, '_blank', 'noopener,noreferrer');
+                    }
+                  }
+                });
+              },
+              onError: (error) => {
+                toast.error(getApiErrorMessage(error), {
+                  id: toastId,
+                  duration: 4000
+                });
+              },
+              onSettled: () => {
+                submitInFlightRef.current = false;
+              }
             }
-          }
-        });
-        reset();
-      } catch (error) {
-        toast.error(getApiErrorMessage(error));
-        throw error;
-      } finally {
-        setIsSubmitting(false);
-      }
+          );
+        } catch (error) {
+          submitInFlightRef.current = false;
+          toast.error(getApiErrorMessage(error), {
+            id: toastId,
+            duration: 4000
+          });
+        }
+      })();
     },
-    [createBugReport, createBugReportReplayUploadUrl, isSubmitting, reset, startedAt, t]
+    [createBugReport, createBugReportReplayUploadUrl, reset, startedAt, t]
   );
 
   return {
@@ -198,7 +216,6 @@ export function useSessionRecording() {
     events,
     elapsed,
     startedAt,
-    isSubmitting,
     toggleRecording,
     stopRecording,
     submitRecording,

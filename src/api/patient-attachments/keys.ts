@@ -30,7 +30,8 @@ export const keys = {
 
   create: ['patient-attachments', 'create'] as const,
   update: ['patient-attachments', 'update'] as const,
-  delete: ['patient-attachments', 'delete'] as const
+  delete: ['patient-attachments', 'delete'] as const,
+  bulkDelete: ['patient-attachments', 'bulk-delete'] as const
 };
 
 export const patientAttachmentsKeys = keys;

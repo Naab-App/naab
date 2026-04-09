@@ -67,6 +67,9 @@ export function usePatientAttachments(options: UsePatientAttachmentsOptions) {
   const deleteAttachmentMutation =
     api.patientAttachments.hooks.useDeletePatientAttachment();
 
+  const bulkDeleteAttachmentsMutation =
+    api.patientAttachments.hooks.useBulkDeletePatientAttachments();
+
   const attachments = useMemo(() => {
     return attachmentsQuery.data?.pages.flatMap((page) => page.data) ?? [];
   }, [attachmentsQuery.data]);
@@ -129,6 +132,28 @@ export function usePatientAttachments(options: UsePatientAttachmentsOptions) {
     );
   };
 
+  const bulkDeleteAttachments = (
+    attachmentIds: string[],
+    callbacks?: { onSuccess?: () => void }
+  ) => {
+    if (!patientId || attachmentIds.length === 0) return;
+    bulkDeleteAttachmentsMutation.mutate(
+      { patientId, attachmentIds },
+      {
+        onSuccess: (data) => {
+          toast.success(
+            t('patientDetail.attachments.bulkDeleteSuccess', {
+              count: data.deletedCount
+            })
+          );
+          callbacks?.onSuccess?.();
+        },
+        onError: () =>
+          toast.error(t('patientDetail.attachments.bulkDeleteFailed'))
+      }
+    );
+  };
+
   const mappedAttachments = useMemo((): PatientAttachment[] => {
     return attachments.map((att: ApiPatientAttachment) => ({
       ...att,
@@ -147,7 +172,8 @@ export function usePatientAttachments(options: UsePatientAttachmentsOptions) {
     isFetchingNextAttachmentsPage: attachmentsQuery.isFetchingNextPage,
     isDeleteDialogOpen: !!pendingDeleteId,
     pendingDeleteName,
-    isDeleting: deleteAttachmentMutation.isPending,
+    bulkDeleteAttachments,
+    isBulkDeleting: bulkDeleteAttachmentsMutation.isPending,
     typeLabels,
     formatFileSize,
     getFileExtension,

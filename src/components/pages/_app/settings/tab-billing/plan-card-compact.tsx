@@ -16,15 +16,21 @@ interface PlanCardCompactProps {
 
 export function PlanCardCompact(props: PlanCardCompactProps) {
   const { t } = useTranslation();
+  const isActionDisabled =
+    props.plan.isCurrent || Boolean(props.plan.contactActionDisabled);
+
   const handleClick = () => {
-    if (!props.plan.isCurrent) {
-      openWhatsApp();
+    if (isActionDisabled) {
+      return;
     }
+    openWhatsApp();
   };
 
   const buttonLabel = props.plan.isCurrent
     ? t('settings.billing.currentPlan')
-    : t('settings.billing.contactUs');
+    : props.plan.contactActionDisabled
+      ? t('settings.billing.lowerPlanUnavailable')
+      : t('settings.billing.contactUs');
   const priceLabel = formatSubscriptionPlanPrice(
     props.plan.price,
     props.displayCurrency
@@ -58,11 +64,11 @@ export function PlanCardCompact(props: PlanCardCompactProps) {
         </span>
       </div>
       <Button
-        variant={props.plan.isCurrent ? 'outline' : 'primary'}
+        variant={isActionDisabled ? 'outline' : 'primary'}
         size="lg"
         className="w-full mt-auto"
         onClick={handleClick}
-        disabled={props.plan.isCurrent}
+        disabled={isActionDisabled}
       >
         {buttonLabel}
       </Button>

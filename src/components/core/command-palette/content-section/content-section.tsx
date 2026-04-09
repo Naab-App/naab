@@ -106,7 +106,12 @@ export function ContentSection(props: ContentSectionProps) {
       onScroll={handleScroll}
       className={cn(
         'min-h-0 flex-1 px-3',
-        shouldShowEmptyState ? 'overflow-hidden py-0' : 'overflow-y-auto py-2'
+        shouldShowEmptyState
+          ? [
+              'flex min-h-0 flex-col overflow-hidden py-0',
+              '[&>div]:flex [&>div]:min-h-0 [&>div]:flex-1 [&>div]:flex-col [&>div]:items-center [&>div]:justify-center'
+            ]
+          : 'overflow-y-auto py-2'
       )}
     >
       {props.commandPalette.hasResults &&
@@ -149,10 +154,10 @@ export function ContentSection(props: ContentSectionProps) {
       {shouldShowEmptyState && (
         <div
           role="presentation"
-          className="flex h-full items-center justify-center py-6"
+          className="flex w-full flex-col items-center py-6"
           {...{ 'cmdk-empty': '' }}
         >
-          <Empty>
+          <Empty className="!flex-none">
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <MagnifyingGlassIcon className="size-5" />

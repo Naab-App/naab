@@ -10,8 +10,12 @@ interface AttachmentsListProps {
   attachments: PatientAttachment[];
   patientAttachments: PatientAttachmentsHook;
   language: string;
-  onAttachmentClick: (attachment: PatientAttachment) => void;
+  onAttachmentClick: (
+    attachment: PatientAttachment,
+    event: { shiftKey: boolean }
+  ) => void;
   canDelete: boolean;
+  isAttachmentSelected: (attachmentId: string) => boolean;
   onLoadMore: () => unknown;
   hasMore: boolean;
   isLoadingMore: boolean;
@@ -59,6 +63,7 @@ export function AttachmentsList(props: AttachmentsListProps) {
           language={props.language}
           onAttachmentClick={props.onAttachmentClick}
           canDelete={props.canDelete}
+          isSelected={props.isAttachmentSelected(attachment.id)}
         />
       ))}
       {props.hasMore ? (

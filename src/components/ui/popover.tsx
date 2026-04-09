@@ -161,6 +161,7 @@ function PopoverTrigger(
       if (popoverOpenContext && !popoverOpenContext.isOpen) {
         popoverOpenContext.openedByMouseDown.current = true;
         popoverOpenContext.openPopover();
+        event.preventDefault();
 
         cleanupRef.current?.();
         const resetOnPointerUp = () => {

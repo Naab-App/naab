@@ -1,9 +1,12 @@
 import { ensureData } from '../common/api-helpers';
 import { apiClient, isLoggingOut } from '../openapi-instance';
 import type {
+  BugReportReplayBookmarksResponse,
   BugReportReplayUrlResponse,
   BugReportResponse,
   BugReportsListResponse,
+  CreateBugReportReplayBookmarkRequest,
+  CreateBugReportReplayBookmarkResponse,
   CreateBugReportReplayUploadUrlRequest,
   CreateBugReportReplayUploadUrlResponse,
   CreateBugReportRequest,
@@ -51,6 +54,22 @@ async function getBugReportReplayUrlFn(
   );
 }
 
+async function getBugReportReplayBookmarksFn(
+  bugReportId: string
+): Promise<BugReportReplayBookmarksResponse> {
+  const response = await apiClient.GET(
+    '/api/v1/bug-reports/{bugReportId}/replay-bookmarks',
+    {
+      params: { path: { bugReportId } }
+    }
+  );
+
+  return ensureData(
+    response.data as BugReportReplayBookmarksResponse | undefined,
+    `/api/v1/bug-reports/${bugReportId}/replay-bookmarks`
+  );
+}
+
 async function createBugReportReplayUploadUrlFn(
   body: CreateBugReportReplayUploadUrlRequest
 ): Promise<CreateBugReportReplayUploadUrlResponse> {
@@ -88,18 +107,44 @@ async function createBugReportFn(
   );
 }
 
+async function createBugReportReplayBookmarkFn(
+  bugReportId: string,
+  body: CreateBugReportReplayBookmarkRequest
+): Promise<CreateBugReportReplayBookmarkResponse> {
+  if (isLoggingOut()) {
+    throw new DOMException('Request aborted during logout', 'AbortError');
+  }
+
+  const response = await apiClient.POST(
+    '/api/v1/bug-reports/{bugReportId}/replay-bookmarks',
+    {
+      params: { path: { bugReportId } },
+      body
+    }
+  );
+
+  return ensureData(
+    response.data as CreateBugReportReplayBookmarkResponse | undefined,
+    `/api/v1/bug-reports/${bugReportId}/replay-bookmarks`
+  );
+}
+
 export const functions = {
   getBugReports: getBugReportsFn,
   getBugReport: getBugReportFn,
   getBugReportReplayUrl: getBugReportReplayUrlFn,
+  getBugReportReplayBookmarks: getBugReportReplayBookmarksFn,
   createBugReportReplayUploadUrl: createBugReportReplayUploadUrlFn,
-  createBugReport: createBugReportFn
+  createBugReport: createBugReportFn,
+  createBugReportReplayBookmark: createBugReportReplayBookmarkFn
 };
 
 export {
   createBugReportFn,
+  createBugReportReplayBookmarkFn,
   createBugReportReplayUploadUrlFn,
   getBugReportFn,
+  getBugReportReplayBookmarksFn,
   getBugReportReplayUrlFn,
   getBugReportsFn
 };
