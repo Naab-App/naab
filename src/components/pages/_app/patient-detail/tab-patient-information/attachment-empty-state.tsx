@@ -20,10 +20,9 @@ export function AttachmentEmptyState(props: AttachmentEmptyStateProps) {
     ? t('errors.permissionDenied')
     : (props.storageMessage ?? null);
   const emptyStateContent = (
-    <>
+    <div className="flex flex-col items-center gap-3">
       <div className="relative">
-        <div className="absolute -inset-4 bg-primary/5 rounded-full blur-xl" />
-        <UploadIllustration className="relative size-24" />
+        <UploadIllustration className="relative w-28" />
       </div>
       <h3 className="text-lg font-semibold text-text-primary mb-1">
         {t('patientDetail.attachments.emptyTitle')}
@@ -31,7 +30,7 @@ export function AttachmentEmptyState(props: AttachmentEmptyStateProps) {
       <p className="text-sm text-text-secondary text-center max-w-sm">
         {t('patientDetail.attachments.dragDropHint')}
       </p>
-    </>
+    </div>
   );
 
   if (isDisabled) {
@@ -62,7 +61,7 @@ export function AttachmentEmptyState(props: AttachmentEmptyStateProps) {
           props.onUploadClick();
         }
       }}
-      className="flex flex-1 flex-col items-center justify-center py-12 px-4 cursor-pointer rounded-lg transition-colors hover:bg-muted/50"
+      className="flex flex-1 flex-col items-center justify-center py-12 px-4 cursor-pointer rounded-lg"
     >
       {emptyStateContent}
     </div>

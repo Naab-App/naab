@@ -111,8 +111,8 @@ export function AppHeader() {
   const currentBreadcrumb = breadcrumbs.items[breadcrumbs.items.length - 1];
 
   return (
-    <div className="relative z-30 flex items-center justify-between ps-3 md:ps-6 border-b border-border-default bg-background-base">
-      <div className="flex items-center gap-x-2">
+    <div className="relative z-30 flex min-w-0 items-center justify-between ps-3 md:ps-6 border-b border-border-default bg-background-base">
+      <div className="flex min-w-0 flex-1 items-center gap-x-2 overflow-hidden">
         <IconButton
           variant="ghost"
           size="equal"
@@ -128,61 +128,75 @@ export function AppHeader() {
         />
         <nav
           aria-label="Breadcrumb"
-          className="hidden md:flex items-center gap-x-2"
+          className="hidden min-w-0 flex-1 items-center gap-x-2 overflow-hidden md:flex"
         >
-          {breadcrumbs.items.map((item, index) => (
-            <div key={item.href} className="flex items-center gap-x-1">
-              <Button
-                variant="link"
-                size="link"
+          {breadcrumbs.items.map((item, index) => {
+            const isLastSegment = index === breadcrumbs.items.length - 1;
+
+            return (
+              <div
+                key={item.href}
                 className={cn(
-                  'text-sm gap-x-1 rounded-md transition-colors duration-150',
-                  item.isCurrent
-                    ? 'text-secondary-foreground cursor-default'
-                    : 'text-text-secondary hover:text-secondary-foreground focus-visible:text-secondary-foreground'
+                  'flex items-center gap-x-1',
+                  isLastSegment ? 'min-w-0 flex-1' : 'shrink-0'
                 )}
-                prefixIcon={item.icon}
-                onClick={(e) =>
-                  e.button === 0 &&
-                  !item.isCurrent &&
-                  breadcrumbs.navigate(item.href)
-                }
-                onKeyDown={(e) =>
-                  (e.key === 'Enter' || e.key === ' ') &&
-                  !item.isCurrent &&
-                  (e.preventDefault(), breadcrumbs.navigate(item.href))
-                }
-                onPointerEnter={
-                  item.isCurrent
-                    ? undefined
-                    : () => breadcrumbs.prefetch(item.href)
-                }
-                onFocusCapture={
-                  item.isCurrent
-                    ? undefined
-                    : () => breadcrumbs.prefetch(item.href)
-                }
-                aria-current={item.isCurrent ? 'page' : undefined}
               >
-                <TruncateText className="max-w-48">{item.label}</TruncateText>
-              </Button>
-              {index < breadcrumbs.items.length - 1 &&
-                (breadcrumbs.direction === 'rtl' ? (
-                  <CaretLeftIcon className="size-4 text-text-tertiary" />
-                ) : (
-                  <CaretRightIcon className="size-4 text-text-tertiary" />
-                ))}
-            </div>
-          ))}
+                <Button
+                  variant="link"
+                  size="link"
+                  className={cn(
+                    'text-sm gap-x-1 rounded-md transition-colors duration-150',
+                    item.isCurrent
+                      ? 'max-w-full min-w-0 w-full cursor-default justify-start text-secondary-foreground'
+                      : 'shrink-0 text-text-secondary hover:text-secondary-foreground focus-visible:text-secondary-foreground'
+                  )}
+                  prefixIcon={item.icon}
+                  onClick={(e) =>
+                    e.button === 0 &&
+                    !item.isCurrent &&
+                    breadcrumbs.navigate(item.href)
+                  }
+                  onKeyDown={(e) =>
+                    (e.key === 'Enter' || e.key === ' ') &&
+                    !item.isCurrent &&
+                    (e.preventDefault(), breadcrumbs.navigate(item.href))
+                  }
+                  onPointerEnter={
+                    item.isCurrent
+                      ? undefined
+                      : () => breadcrumbs.prefetch(item.href)
+                  }
+                  onFocusCapture={
+                    item.isCurrent
+                      ? undefined
+                      : () => breadcrumbs.prefetch(item.href)
+                  }
+                  aria-current={item.isCurrent ? 'page' : undefined}
+                >
+                  <TruncateText
+                    className={item.isCurrent ? 'min-w-0 flex-1' : undefined}
+                  >
+                    {item.label}
+                  </TruncateText>
+                </Button>
+                {index < breadcrumbs.items.length - 1 &&
+                  (breadcrumbs.direction === 'rtl' ? (
+                    <CaretLeftIcon className="size-4 shrink-0 text-text-tertiary" />
+                  ) : (
+                    <CaretRightIcon className="size-4 shrink-0 text-text-tertiary" />
+                  ))}
+              </div>
+            );
+          })}
         </nav>
         {currentBreadcrumb && (
-          <TruncateText className="md:hidden text-sm font-medium text-text-primary max-w-[150px]">
+          <TruncateText className="min-w-0 flex-1 text-sm font-medium text-text-primary md:hidden">
             {currentBreadcrumb.label}
           </TruncateText>
         )}
       </div>
       <DynamicPopover onPanelChange={handlePanelChange}>
-        <div className="flex items-center">
+        <div className="flex shrink-0 items-center">
           <IconButton
             variant="ghost"
             size="equal"

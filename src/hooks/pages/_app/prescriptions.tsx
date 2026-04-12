@@ -46,8 +46,10 @@ interface UsePrescriptionTemplatesOptions {
 
 interface TemplateDialogState {
   isOpen: boolean;
+  template: TemplateRow | null;
+  openCreate: () => void;
+  openEdit: (template: TemplateRow) => void;
   close: () => void;
-  open: () => void;
 }
 
 interface DeleteDialogState {
@@ -56,13 +58,6 @@ interface DeleteDialogState {
   open: (template: TemplateRow) => void;
   close: () => void;
   confirm: () => void;
-}
-
-interface EditDialogState {
-  isOpen: boolean;
-  template: TemplateRow | null;
-  open: (template: TemplateRow) => void;
-  close: () => void;
 }
 
 export type PrescriptionTemplatesHook = ReturnType<
@@ -101,7 +96,9 @@ export function usePrescriptionTemplates(
     [options.templatesData]
   );
 
-  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [isTemplateDialogOpen, setIsTemplateDialogOpen] = useState(false);
+  const [templateDialogTarget, setTemplateDialogTarget] =
+    useState<TemplateRow | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<TemplateRow | null>(null);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
 
@@ -111,12 +108,21 @@ export function usePrescriptionTemplates(
     }
   });
 
-  const openAddDialog = useCallback(() => {
-    setIsAddDialogOpen(true);
+  const openTemplateDialogCreate = useCallback(() => {
+    setTemplateDialogTarget(null);
+    setIsTemplateDialogOpen(true);
   }, []);
 
-  const closeAddDialog = useCallback(() => {
-    setIsAddDialogOpen(false);
+  const openTemplateDialogEdit = useCallback((template: TemplateRow) => {
+    setTemplateDialogTarget(template);
+    setIsTemplateDialogOpen(true);
+  }, []);
+
+  const closeTemplateDialog = useCallback(() => {
+    setIsTemplateDialogOpen(false);
+    setTimeout(() => {
+      setTemplateDialogTarget(null);
+    }, 300);
   }, []);
 
   const closeDeleteDialog = useCallback(() => {
@@ -139,20 +145,9 @@ export function usePrescriptionTemplates(
     setIsDeleteOpen(true);
   }, []);
 
-  const [editTarget, setEditTarget] = useState<TemplateRow | null>(null);
-  const [isEditOpen, setIsEditOpen] = useState(false);
-
   const handleEdit = useCallback((template: TemplateRow) => {
-    setEditTarget(template);
-    setIsEditOpen(true);
-  }, []);
-
-  const closeEditDialog = useCallback(() => {
-    setIsEditOpen(false);
-    setTimeout(() => {
-      setEditTarget(null);
-    }, 300);
-  }, []);
+    openTemplateDialogEdit(template);
+  }, [openTemplateDialogEdit]);
 
   const columns: ColumnDef<TemplateRow>[] = useMemo(
     () => [
@@ -226,7 +221,7 @@ export function usePrescriptionTemplates(
     ? {
         label: t('prescriptionsPage.action.addPrescription'),
         icon: PlusIcon,
-        onClick: openAddDialog
+        onClick: openTemplateDialogCreate
       }
     : undefined;
 
@@ -288,10 +283,12 @@ export function usePrescriptionTemplates(
     searchPlaceholder: t('prescriptionsPage.labels.searchPlaceholder')
   };
 
-  const addDialog: TemplateDialogState = {
-    isOpen: isAddDialogOpen,
-    close: closeAddDialog,
-    open: openAddDialog
+  const templateDialog: TemplateDialogState = {
+    isOpen: isTemplateDialogOpen,
+    template: templateDialogTarget,
+    openCreate: openTemplateDialogCreate,
+    openEdit: openTemplateDialogEdit,
+    close: closeTemplateDialog
   };
 
   const deleteDialog: DeleteDialogState = {
@@ -300,13 +297,6 @@ export function usePrescriptionTemplates(
     open: handleDelete,
     close: closeDeleteDialog,
     confirm: confirmDelete
-  };
-
-  const editDialog: EditDialogState = {
-    isOpen: isEditOpen,
-    template: editTarget,
-    open: handleEdit,
-    close: closeEditDialog
   };
 
   const entityActions = useEntityActions('medicines');
@@ -331,8 +321,7 @@ export function usePrescriptionTemplates(
     handleTabFilterChange: options.onTabFilterChange,
     onSearchChange: options.onSearchChange,
     handleRowHover,
-    addDialog,
-    editDialog,
+    templateDialog,
     deleteDialog
   };
 }

@@ -1,4 +1,5 @@
 import { ImageIcon, XIcon } from '@phosphor-icons/react';
+import { getAttachmentPreviewSrc } from './attachment-preview-src';
 import { CachedImage } from '@/components/common/cached-image';
 import { TruncateText } from '@/components/common/truncate-text';
 import {
@@ -24,6 +25,7 @@ interface ImagePreviewDialogProps {
 export function ImagePreviewDialog(props: ImagePreviewDialogProps) {
   const attachment = props.attachment;
   if (!attachment) return null;
+  const previewImageSrc = getAttachmentPreviewSrc(attachment);
 
   return (
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
@@ -53,7 +55,7 @@ export function ImagePreviewDialog(props: ImagePreviewDialogProps) {
         </DialogHeader>
         <div className="min-h-0 w-full flex-1 overflow-hidden bg-background-base p-4 md:p-6">
           <CachedImage
-            src={attachment.url}
+            src={previewImageSrc}
             alt={attachment.name}
             className="block size-full min-h-0 object-contain rounded-lg"
           />

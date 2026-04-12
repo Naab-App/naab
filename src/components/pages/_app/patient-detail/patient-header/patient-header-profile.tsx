@@ -46,8 +46,8 @@ export function PatientHeaderProfile(props: PatientHeaderProfileProps) {
   }
 
   return (
-    <div className="flex items-center gap-3 md:gap-4">
-      <div className="relative shrink-0">
+    <div className="flex min-w-0 flex-1 items-center gap-3 md:gap-4">
+      <div className="relative shrink-0 pb-2">
         <label
           htmlFor={avatarFileInputId}
           tabIndex={isAvatarPickDisabled ? -1 : 0}
@@ -148,23 +148,26 @@ export function PatientHeaderProfile(props: PatientHeaderProfileProps) {
             />
           )}
       </div>
-      <div className="flex flex-col gap-1 items-start min-w-0">
+      <div className="flex min-w-0 flex-1 flex-col gap-1 items-stretch overflow-hidden">
         <TruncateText
           as="h1"
-          className={cn(
-            'text-lg md:text-xl font-semibold text-text-primary max-w-[200px] sm:max-w-[280px] md:max-w-[400px]',
-            props.patientHeader.canEditPatient && 'cursor-pointer'
-          )}
-          onDoubleClick={
+          className="min-w-0 max-w-full cursor-text text-lg font-semibold text-text-primary md:text-xl"
+          onMouseDown={
             props.patientHeader.canEditPatient
-              ? () => props.patientHeader.editPatientDialog.openDialog()
+              ? (e) => {
+                  if (e.button !== 0) return;
+                  if (e.detail > 1) e.preventDefault();
+                  if (e.detail === 2) {
+                    props.patientHeader.editPatientDialog.openDialog();
+                  }
+                }
               : undefined
           }
         >
           {patient.name}
         </TruncateText>
         <motion.div
-          className="flex items-center gap-2 text-xs md:text-sm text-text-secondary bg-background-surface border border-border-default rounded-lg px-2 md:px-3 py-1 md:py-1.5 cursor-pointer"
+          className="inline-flex max-w-full min-w-0 cursor-pointer items-start gap-2 self-start text-xs md:text-sm text-text-secondary bg-background-surface border border-border-default rounded-lg px-2 md:px-3 py-1 md:py-1.5"
           initial="idle"
           animate={
             !isMobile && props.patientHeader.patientDetail.isEditNotesOpen
@@ -179,13 +182,13 @@ export function PatientHeaderProfile(props: PatientHeaderProfileProps) {
               : {
                   idle: { scale: 1 },
                   hover: { scale: 1.02 },
-                  tap: { scale: 0.98 }
+                  tap: { scale: 1.02 }
                 }
           }
           transition={{ type: 'spring', stiffness: 400, damping: 25 }}
           onClick={props.patientHeader.patientDetail.openEditNotesDialog}
         >
-          <motion.div className="relative size-4 overflow-hidden shrink-0">
+          <motion.div className="relative mt-0.5 size-4 shrink-0 overflow-hidden">
             {isMobile ? (
               patient.notes ? (
                 <PencilSimpleIcon className="size-4 text-primary" />
@@ -219,9 +222,12 @@ export function PatientHeaderProfile(props: PatientHeaderProfileProps) {
               </>
             )}
           </motion.div>
-          <TruncateText className="max-w-[150px] sm:max-w-[280px]">
+          <div
+            className="max-h-24 min-w-0 overflow-y-auto overflow-x-hidden whitespace-pre-wrap break-words text-start [overflow-wrap:anywhere]"
+            title={patient.notes?.trim() ? patient.notes : undefined}
+          >
             {patient.notes || t('patientDetail.noNotes')}
-          </TruncateText>
+          </div>
         </motion.div>
       </div>
     </div>

@@ -17,7 +17,7 @@ export function CommandPalette() {
   return (
     <CommandPaletteLayout isDefaultRootView={isDefaultRootView}>
       <Command
-        filter={() => 1}
+        shouldFilter={false}
         loop
         className="flex min-h-0 w-full flex-1 flex-col"
         value={isMobile ? MOBILE_NO_SELECTION_VALUE : commandPalette.selectedId}

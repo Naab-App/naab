@@ -301,7 +301,7 @@ function ComboboxItem(props: ComboboxPrimitive.Item.Props) {
       data-slot="combobox-item"
       value={value}
       className={cn(
-        "relative z-10 flex w-full cursor-pointer items-center gap-2 rounded-sm py-1.5 ps-2 pe-8 text-sm text-text-secondary outline-hidden select-none transition-colors duration-200 data-[selected]:font-medium data-[selected]:text-text-primary data-[highlighted]:text-secondary-foreground data-[selected]:data-[highlighted]:text-secondary-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_div]:text-inherit [&_p]:text-inherit [&_span]:text-inherit [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg]:text-current [&_svg:not([class*='size-'])]:size-4",
+        "relative z-10 flex w-full cursor-pointer items-center gap-2 rounded-sm py-1.5 ps-2 pe-8 text-sm text-text-secondary outline-hidden select-none transition-colors duration-200 data-[selected]:font-medium data-[selected]:text-text-primary data-[highlighted]:text-secondary-foreground data-[selected]:data-[highlighted]:text-secondary-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_div]:text-inherit [&_p]:text-inherit [&_span]:text-inherit [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg]:text-inherit [&_svg:not([class*='size-'])]:size-4",
         isUnderSlab &&
           'text-secondary-foreground data-[selected]:text-secondary-foreground',
         className
@@ -325,7 +325,7 @@ function ComboboxItem(props: ComboboxPrimitive.Item.Props) {
         }
       >
         <CheckIcon
-          className="pointer-events-none size-4 text-current"
+          className="pointer-events-none size-4 text-inherit"
           weight="bold"
         />
       </ComboboxPrimitive.ItemIndicator>

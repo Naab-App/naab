@@ -1,3 +1,5 @@
+import { cn } from '@/utils/common/cn';
+
 interface NaabTypographyLogoProps {
   className?: string;
   containerClassName?: string;
@@ -15,7 +17,7 @@ export function NaabTypographyLogo(props: NaabTypographyLogoProps) {
         viewBox="0 0 989 376"
         fill="currentColor"
         xmlns="http://www.w3.org/2000/svg"
-        className={`text-foreground ${props.className ?? ''}`}
+        className={cn('text-foreground', props.className)}
       >
         <path
           d="M217.484 29.5203H276.932L230.407 300L84.5565 142.066L59.448 287.823H0L46.1553 17.3432L192.375 175.277L217.484 29.5203Z"

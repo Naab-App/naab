@@ -31,15 +31,14 @@ export const DateSegment = React.forwardRef<
   const inputRef = React.useRef<HTMLInputElement>(null);
   const autoFocusInitialized = React.useRef(false);
 
-  const handleClick = () => {
+  function beginEditing() {
     setIsEditing(true);
     setEditValue(value);
-  };
+  }
 
   React.useImperativeHandle(ref, () => ({
     focus: () => {
-      setIsEditing(true);
-      setEditValue(value);
+      beginEditing();
     }
   }));
 
@@ -111,39 +110,37 @@ export const DateSegment = React.forwardRef<
     }
   };
 
-  if (isEditing) {
-    return (
-      <input
-        ref={inputRef}
-        type="text"
-        dir={segmentDir}
-        value={editValue}
-        onChange={(e) => setEditValue(e.target.value)}
-        onKeyDown={handleKeyDown}
-        onBlur={handleBlur}
-        placeholder={value}
-        className={cn(
-          'bg-transparent border-none outline-none text-sm text-foreground w-full',
-          textAlignment,
-          className
-        )}
-      />
-    );
-  }
-
   return (
-    <button
-      type="button"
-      onClick={handleClick}
+    <input
+      ref={inputRef}
+      type="text"
+      inputMode="text"
+      autoComplete="off"
+      spellCheck={false}
       dir={segmentDir}
+      readOnly={!isEditing}
+      value={isEditing ? editValue : value}
+      onChange={(e) => {
+        if (isEditing) {
+          setEditValue(e.target.value);
+        }
+      }}
+      onFocus={() => {
+        if (!isEditing) {
+          beginEditing();
+        }
+      }}
+      onKeyDown={handleKeyDown}
+      onBlur={handleBlur}
+      placeholder={value || undefined}
+      aria-invalid={props.hasError}
       className={cn(
-        'text-sm text-foreground cursor-text',
+        'min-w-0 w-full bg-transparent border-none outline-none text-sm text-foreground',
+        'placeholder:text-muted-foreground',
         textAlignment,
         className
       )}
-    >
-      {value}
-    </button>
+    />
   );
 });
 

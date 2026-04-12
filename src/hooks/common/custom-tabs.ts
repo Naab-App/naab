@@ -12,6 +12,7 @@ interface TabIndicatorPosition {
 interface UseTabIndicatorOptions {
   activeTab: string;
   containerRef: React.RefObject<HTMLDivElement | null>;
+  scrollContainerRef?: React.RefObject<HTMLElement | null>;
   pressPreviewEnabled?: boolean;
 }
 
@@ -274,6 +275,24 @@ export function useTabIndicator(options: UseTabIndicatorOptions) {
       resizeObserver.disconnect();
     };
   }, [options.containerRef, updateIndicator]);
+
+  React.useEffect(() => {
+    const scrollRoot = options.scrollContainerRef?.current;
+    if (!scrollRoot) {
+      return;
+    }
+
+    const onScroll = () => {
+      setShouldAnimate(false);
+      updateIndicator();
+    };
+
+    scrollRoot.addEventListener('scroll', onScroll, { passive: true });
+
+    return () => {
+      scrollRoot.removeEventListener('scroll', onScroll);
+    };
+  }, [options.scrollContainerRef, updateIndicator]);
 
   return {
     indicatorStyle: previewIndicatorStyle ?? activeIndicatorStyle,

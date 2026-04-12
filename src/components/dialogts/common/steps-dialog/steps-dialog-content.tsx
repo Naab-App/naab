@@ -19,6 +19,7 @@ import {
   DrawerContent,
   DrawerTitle
 } from '@/components/ui/drawer';
+import { FloatingLayerProvider } from '@/components/ui/floating-layer';
 import { useDialogSubmit } from '@/hooks/common/use-dialog-submit';
 import { useDirection } from '@/hooks/common/use-direction';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
@@ -74,6 +75,8 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
   const [displayConfig, setDisplayConfig] = React.useState<StepConfig | null>(
     activeConfig ?? null
   );
+  const [floatingLayerContainer, setFloatingLayerContainer] =
+    React.useState<HTMLDivElement | null>(null);
 
   React.useLayoutEffect(() => {
     if (activeConfig) {
@@ -381,7 +384,9 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
         data-slot="steps-dialog-body"
         className="flex-1 min-h-0 overflow-y-auto"
       >
-        {children}
+        <FloatingLayerProvider container={floatingLayerContainer}>
+          {children}
+        </FloatingLayerProvider>
       </div>
       {footerSection}
       {loadingOverlay}
@@ -397,6 +402,11 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
           dir={direction}
         >
           <StepsDialogOverlay />
+          <div
+            ref={setFloatingLayerContainer}
+            data-slot="steps-dialog-floating-layer"
+            className="fixed inset-0 z-60 pointer-events-none"
+          />
           <DialogPrimitive.Content
             forceMount
             asChild

@@ -134,7 +134,9 @@ export function usePhoneInput(options: UsePhoneInputOptions = {}) {
       setPhoneNumber(cleanedValue);
 
       if (onChange) {
-        onChange(`${selectedCountry.dialCode}${cleanedValue}`);
+        onChange(
+          cleanedValue ? `${selectedCountry.dialCode}${cleanedValue}` : ''
+        );
       }
     },
     [onChange, selectedCountry.dialCode]
@@ -174,6 +176,8 @@ export function usePhoneInput(options: UsePhoneInputOptions = {}) {
 
   React.useEffect(() => {
     if (!value) {
+      setPhoneNumber('');
+
       return;
     }
 

@@ -1,8 +1,12 @@
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   invalidateCachedRemoteAsset,
   isRemoteAssetCached,
-  normalizeRemoteAssetUrl
+  normalizeRemoteAssetUrl,
+  prefetchCachedRemoteAsset,
+  remoteAssetQueryOptions,
+  shouldUseRemoteAssetQuery
 } from '@/utils/common/remote-assets';
 
 interface UseCachedImageSrcOptions {
@@ -11,6 +15,51 @@ interface UseCachedImageSrcOptions {
 
 const loadedImageSrcs = new Set<string>();
 const inFlightImagePrefetches = new Map<string, Promise<void>>();
+const sharedRemoteObjectUrls = new Map<
+  Blob,
+  { objectUrl: string; refCount: number }
+>();
+
+function getSharedRemoteObjectUrl(blob: Blob): string | null {
+  return sharedRemoteObjectUrls.get(blob)?.objectUrl ?? null;
+}
+
+function retainSharedRemoteObjectUrl(blob: Blob): string {
+  const existing = sharedRemoteObjectUrls.get(blob);
+  if (existing) {
+    existing.refCount += 1;
+
+    return existing.objectUrl;
+  }
+
+  const objectUrl = URL.createObjectURL(blob);
+  sharedRemoteObjectUrls.set(blob, {
+    objectUrl,
+    refCount: 1
+  });
+
+  return objectUrl;
+}
+
+function releaseSharedRemoteObjectUrl(blob: Blob | null): void {
+  if (!blob) {
+    return;
+  }
+
+  const existing = sharedRemoteObjectUrls.get(blob);
+  if (!existing) {
+    return;
+  }
+
+  if (existing.refCount > 1) {
+    existing.refCount -= 1;
+
+    return;
+  }
+
+  URL.revokeObjectURL(existing.objectUrl);
+  sharedRemoteObjectUrls.delete(blob);
+}
 
 function normalizeImageSrc(src: string | null | undefined): string | null {
   if (!src) {
@@ -63,6 +112,10 @@ export function prefetchImageSrc(
     isImageSrcCached(normalizedSrc)
   ) {
     return Promise.resolve();
+  }
+
+  if (shouldUseRemoteAssetQuery(normalizedSrc)) {
+    return prefetchCachedRemoteAsset(normalizedSrc);
   }
 
   const existingPrefetch = inFlightImagePrefetches.get(normalizedSrc);
@@ -126,11 +179,63 @@ export function useCachedImageSrc(
 ): string | null {
   const keepPreviousWhileLoading = options?.keepPreviousWhileLoading ?? true;
   const normalizedSrc = normalizeImageSrc(src);
+  const shouldLoadRemoteAsset =
+    Boolean(normalizedSrc) && shouldUseRemoteAssetQuery(normalizedSrc);
+
+  const remoteAssetQuery = useQuery({
+    ...remoteAssetQueryOptions(normalizedSrc ?? ''),
+    enabled: shouldLoadRemoteAsset
+  });
+
+  const remoteBlobRef = useRef<Blob | null>(null);
+  const [remoteObjectUrl, setRemoteObjectUrl] = useState<string | null>(null);
+
   const [resolvedSrc, setResolvedSrc] = useState<string | null>(() => {
     return normalizedSrc;
   });
 
   useLayoutEffect(() => {
+    if (!shouldLoadRemoteAsset) {
+      if (remoteBlobRef.current) {
+        releaseSharedRemoteObjectUrl(remoteBlobRef.current);
+        remoteBlobRef.current = null;
+      }
+
+      setRemoteObjectUrl(null);
+
+      return;
+    }
+
+    if (!remoteAssetQuery.data) {
+      return;
+    }
+
+    if (remoteBlobRef.current === remoteAssetQuery.data) {
+      setRemoteObjectUrl(getSharedRemoteObjectUrl(remoteAssetQuery.data));
+
+      return;
+    }
+
+    releaseSharedRemoteObjectUrl(remoteBlobRef.current);
+    remoteBlobRef.current = remoteAssetQuery.data;
+
+    const next = retainSharedRemoteObjectUrl(remoteAssetQuery.data);
+    setRemoteObjectUrl(next);
+  }, [remoteAssetQuery.data, shouldLoadRemoteAsset]);
+
+  useEffect(() => {
+    return () => {
+      if (remoteBlobRef.current) {
+        releaseSharedRemoteObjectUrl(remoteBlobRef.current);
+        remoteBlobRef.current = null;
+      }
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    if (shouldLoadRemoteAsset) {
+      return;
+    }
     if (
       !shouldKeepPreviousImage(
         normalizedSrc,
@@ -140,9 +245,12 @@ export function useCachedImageSrc(
     ) {
       setResolvedSrc(normalizedSrc);
     }
-  }, [keepPreviousWhileLoading, normalizedSrc, resolvedSrc]);
+  }, [keepPreviousWhileLoading, normalizedSrc, resolvedSrc, shouldLoadRemoteAsset]);
 
   useEffect(() => {
+    if (shouldLoadRemoteAsset) {
+      return;
+    }
     if (
       !shouldKeepPreviousImage(
         normalizedSrc,
@@ -172,7 +280,24 @@ export function useCachedImageSrc(
     return () => {
       isCancelled = true;
     };
-  }, [keepPreviousWhileLoading, normalizedSrc, resolvedSrc]);
+  }, [
+    keepPreviousWhileLoading,
+    normalizedSrc,
+    resolvedSrc,
+    shouldLoadRemoteAsset
+  ]);
+
+  if (shouldLoadRemoteAsset) {
+    if (remoteObjectUrl) {
+      return remoteObjectUrl;
+    }
+
+    if (remoteAssetQuery.isError) {
+      return normalizedSrc;
+    }
+
+    return null;
+  }
 
   return resolvedSrc;
 }

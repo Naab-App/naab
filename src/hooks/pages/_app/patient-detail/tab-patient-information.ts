@@ -1,20 +1,11 @@
-import { useCallback, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PERMISSIONS } from '@/constants/core/permissions';
-import { usePermissions } from '@/hooks/common/use-permissions';
-import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
+import type { PatientAttachmentDropLayerHook } from '@/hooks/pages/_app/patient-detail/patient-attachment-drop-layer';
+import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/lib/common/normalize-israel-palestine-phone';
 import { useAttachmentsSection } from '@/hooks/pages/_app/patient-detail/attachments-section';
-import { useGlobalDropOverlay } from '@/hooks/pages/_app/patient-detail/global-drop-overlay';
 import { usePatientAttachments } from '@/hooks/pages/_app/patient-detail/patient-attachments';
-import { useUploadAttachmentsDialog } from '@/hooks/pages/_app/patient-detail/upload-attachments-dialog';
-import { useUploadAttachmentsDialogUi } from '@/hooks/pages/_app/patient-detail/upload-attachments-dialog-ui';
 import { formatCurrency } from '@/utils/common/currency';
 import { formatDateTime } from '@/utils/common/date-format';
-import {
-  getPatientAttachmentDropPayload,
-  isPatientAttachmentFile
-} from '@/utils/common/patient-attachment-upload';
 
 type BadgeVariant =
   | 'default'
@@ -28,9 +19,11 @@ export interface TabPatientInformationItem {
   label: string;
   value: string;
   href?: string;
+  phoneDialRaw?: string;
   isMonospace?: boolean;
   isPlaceholder?: boolean;
   badgeVariant?: BadgeVariant;
+  wide?: boolean;
 }
 
 export type TabPatientInformationHook = ReturnType<
@@ -47,6 +40,9 @@ export function useTabPatientInformation(
   const { t, i18n } = useTranslation();
   const patient = options.patientDetail.patient;
   const notAvailable = t('patientDetail.patientInformation.notAvailable');
+  const patientPhone = patient?.phone?.trim()
+    ? formatIsraelPalestinePhoneForLocalListDisplay(patient.phone)
+    : patient?.phone ?? null;
 
   const getTextValue = (value: string | null | undefined) => {
     const trimmed = value?.trim();
@@ -88,7 +84,8 @@ export function useTabPatientInformation(
         {
           label: t('patientDetail.patientInformation.fields.fullName'),
           value: getTextValue(patient.name).value,
-          isPlaceholder: getTextValue(patient.name).isPlaceholder
+          isPlaceholder: getTextValue(patient.name).isPlaceholder,
+          wide: true
         },
         {
           label: t('patientDetail.patientInformation.fields.gender'),
@@ -121,9 +118,9 @@ export function useTabPatientInformation(
     ? [
         {
           label: t('patientDetail.patientInformation.fields.phone'),
-          value: getTextValue(patient.phone).value,
-          isPlaceholder: getTextValue(patient.phone).isPlaceholder,
-          href: patient.phone ? `tel:${patient.phone}` : undefined
+          value: getTextValue(patientPhone).value,
+          isPlaceholder: getTextValue(patientPhone).isPlaceholder,
+          phoneDialRaw: patient.phone?.trim() || undefined
         },
         {
           label: t('patientDetail.patientInformation.fields.email'),
@@ -226,18 +223,20 @@ export type TabPatientInformationPageHook = ReturnType<
 
 interface TabPatientInformationPageOptions {
   patientDetail: PatientDetailHook;
+  attachmentDropLayer: PatientAttachmentDropLayerHook;
 }
 
 export function useTabPatientInformationPage(
   options: TabPatientInformationPageOptions
 ) {
-  const isUploadDialogOpen = options.patientDetail.isUploadDialogOpen;
-  const setIsUploadDialogOpen = options.patientDetail.setIsUploadDialogOpen;
-  const { hasPermission, isPermissionsReady } = usePermissions();
-  const canViewAttachments =
-    isPermissionsReady && hasPermission(PERMISSIONS.UPLOADS_READ);
-  const canUploadAttachments =
-    canViewAttachments && hasPermission(PERMISSIONS.UPLOADS_CREATE);
+  const { attachmentDropLayer } = options;
+  const {
+    canViewAttachments,
+    canUploadAttachments,
+    isStorageFull,
+    storageLimit,
+    openUploadDialog
+  } = attachmentDropLayer;
 
   const tabPatientInformation = useTabPatientInformation({
     patientDetail: options.patientDetail
@@ -246,126 +245,21 @@ export function useTabPatientInformationPage(
     patientDetail: options.patientDetail,
     enabled: canViewAttachments
   });
-  const uploadAttachmentsDialog = useUploadAttachmentsDialog({
-    patientId: options.patientDetail.patient?.id ?? '',
-    isOpen: isUploadDialogOpen,
-    setOpen: setIsUploadDialogOpen,
-    canUpload: canUploadAttachments
-  });
-  const uploadAttachmentsDialogUi = useUploadAttachmentsDialogUi({
-    uploadAttachmentsDialog
-  });
-  const storageLimit = useSubscriptionLimit('storage');
   const attachmentsSection = useAttachmentsSection({
     patientAttachments,
     storageLimit,
     patientId: options.patientDetail.patient?.id
   });
-  const isStorageFull = !storageLimit.allowed;
-
-  const pendingDropFilesRef = useRef<File[]>([]);
-  const pendingDropHasDirectoriesRef = useRef(false);
-  const dropOpenTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const scheduleUploadDialogOpen = useCallback(() => {
-    if (dropOpenTimeoutRef.current) {
-      clearTimeout(dropOpenTimeoutRef.current);
-    }
-    dropOpenTimeoutRef.current = setTimeout(() => {
-      setIsUploadDialogOpen(true);
-      dropOpenTimeoutRef.current = null;
-    }, 0);
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (dropOpenTimeoutRef.current) {
-        clearTimeout(dropOpenTimeoutRef.current);
-      }
-    };
-  }, []);
-
-  const handleGlobalDrop = useCallback(
-    (dataTransfer: DataTransfer | null | undefined) => {
-      if (!canUploadAttachments || isStorageFull) return;
-      const dropPayload = getPatientAttachmentDropPayload(dataTransfer);
-      const hasValidFiles = dropPayload.files.some((file) =>
-        isPatientAttachmentFile(file)
-      );
-
-      if (!hasValidFiles) {
-        uploadAttachmentsDialog.handleFilesSelect(dropPayload.files, {
-          hasDirectories: dropPayload.hasDirectories
-        });
-
-        return;
-      }
-
-      pendingDropFilesRef.current = dropPayload.files;
-      pendingDropHasDirectoriesRef.current = dropPayload.hasDirectories;
-      scheduleUploadDialogOpen();
-    },
-    [
-      canUploadAttachments,
-      isStorageFull,
-      scheduleUploadDialogOpen,
-      uploadAttachmentsDialog.handleFilesSelect
-    ]
-  );
-
-  useEffect(() => {
-    if (!isUploadDialogOpen || pendingDropFilesRef.current.length === 0) return;
-    const files = pendingDropFilesRef.current;
-    const hasDirectories = pendingDropHasDirectoriesRef.current;
-    pendingDropFilesRef.current = [];
-    pendingDropHasDirectoriesRef.current = false;
-    uploadAttachmentsDialog.handleFilesSelect(files, {
-      hasDirectories
-    });
-  }, [isUploadDialogOpen, uploadAttachmentsDialog.handleFilesSelect]);
-
-  useEffect(() => {
-    if (isUploadDialogOpen || typeof document === 'undefined') return;
-
-    const cleanupId = setTimeout(() => {
-      const hasOpenOverlay = Boolean(
-        document.querySelector(
-          '[data-slot="dialog-overlay"][data-state="open"], [data-slot="drawer-overlay"][data-state="open"], [data-slot="steps-dialog-overlay"][data-state="open"]'
-        )
-      );
-
-      if (!hasOpenOverlay && document.body.style.pointerEvents === 'none') {
-        document.body.style.pointerEvents = '';
-      }
-    }, 0);
-
-    return () => {
-      clearTimeout(cleanupId);
-    };
-  }, [isUploadDialogOpen]);
-
-  const globalDropOverlay = useGlobalDropOverlay({
-    onDrop: handleGlobalDrop,
-    isEnabled: canUploadAttachments && !isUploadDialogOpen,
-    isStorageFull
-  });
-
-  const openUploadDialog = useCallback(() => {
-    if (!canUploadAttachments) return;
-    setIsUploadDialogOpen(true);
-  }, [canUploadAttachments]);
 
   return {
     ...tabPatientInformation,
-    isUploadDialogOpen,
+    isUploadDialogOpen: options.patientDetail.isUploadDialogOpen,
     canViewAttachments,
     canUploadAttachments,
     isStorageFull,
     storageLimit,
     patientAttachments,
-    uploadAttachmentsDialogUi,
     attachmentsSection,
-    globalDropOverlay,
     openUploadDialog
   };
 }

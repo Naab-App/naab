@@ -780,8 +780,10 @@ export function useCommandPalette() {
       patientsSearchValue !== debouncedPatientsSearch);
 
   const hasActiveSearchQuery =
-    (currentLevel.type === 'root' && rootSearchValue.length > 0) ||
-    (currentLevel.type === 'patients' && patientsSearchValue.length > 0);
+    (currentLevel.type === 'root' &&
+      normalizeQuery(currentLevel.query).length > 0) ||
+    (currentLevel.type === 'patients' &&
+      normalizeQuery(currentLevel.query).length > 0);
 
   const retainedGroupsRef = useRef<{
     key: string;
@@ -835,6 +837,13 @@ export function useCommandPalette() {
   }, [levelRetentionKey, rawGroups, shouldUpdateRetainedGroups]);
 
   const groups = useMemo<CommandPaletteGroup[]>(() => {
+    if (
+      currentLevel.type === 'root' &&
+      normalizeQuery(currentLevel.query).length === 0
+    ) {
+      return rawGroups;
+    }
+
     const hasRawResults = rawGroups.some((group) => group.items.length > 0);
     if (hasRawResults || !shouldKeepPreviousResults) {
       return rawGroups;
@@ -846,7 +855,7 @@ export function useCommandPalette() {
     }
 
     return rawGroups;
-  }, [levelRetentionKey, rawGroups, shouldKeepPreviousResults]);
+  }, [currentLevel, levelRetentionKey, rawGroups, shouldKeepPreviousResults]);
 
   const flatItems = useMemo(
     () => groups.flatMap((group) => group.items),

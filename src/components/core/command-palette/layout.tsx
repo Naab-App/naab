@@ -9,7 +9,9 @@ import {
 import { useHotkey } from '@tanstack/react-hotkeys';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Drawer, DrawerContent } from '@/components/ui/drawer';
+import { FloatingLayerProvider } from '@/components/ui/floating-layer';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
+import { useDialogToastLayerRegistration } from '@/hooks/common/use-dialog-toast-layer-registration';
 import { useDialogsStore } from '@/stores/dialogs/store';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
@@ -140,6 +142,8 @@ export function CommandPaletteLayout(props: CommandPaletteLayoutProps) {
   const hasBaselineForSessionRef = useRef(false);
   const paletteReducedMotion = usePaletteReducedMotion();
   const [lockedHeight, setLockedHeight] = useState<number | null>(null);
+  const [floatingLayerContainer, setFloatingLayerContainer] =
+    useState<HTMLDivElement | null>(null);
 
   const close = useCallback(() => closeFn('commandPalette'), [closeFn]);
 
@@ -230,18 +234,7 @@ export function CommandPaletteLayout(props: CommandPaletteLayoutProps) {
     }
   }, [isOpen, props.isDefaultRootView, lockedHeight]);
 
-  useEffect(() => {
-    const { registerDialog, unregisterDialog } = useDialogsStore.getState();
-    if (isOpen) {
-      registerDialog(COMMAND_PALETTE_DIALOG_ID, close);
-    } else {
-      unregisterDialog(COMMAND_PALETTE_DIALOG_ID);
-    }
-
-    return () => {
-      unregisterDialog(COMMAND_PALETTE_DIALOG_ID);
-    };
-  }, [isOpen, close]);
+  useDialogToastLayerRegistration(isOpen, COMMAND_PALETTE_DIALOG_ID, close);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -307,6 +300,13 @@ export function CommandPaletteLayout(props: CommandPaletteLayoutProps) {
         if (!contentRef.current) {
           return;
         }
+        if (
+          floatingLayerContainer?.contains(event.target as Node) ||
+          (event.target instanceof Element &&
+            event.target.closest('[data-dms-floating-overlay]'))
+        ) {
+          return;
+        }
         if (!contentRef.current.contains(event.target as Node)) {
           close();
         }
@@ -321,7 +321,7 @@ export function CommandPaletteLayout(props: CommandPaletteLayoutProps) {
         document.removeEventListener('pointerdown', handlePointerDown);
       }
     };
-  }, [isOpen, close]);
+  }, [isOpen, close, floatingLayerContainer]);
 
   useEffect(() => {
     if (!isOpen || !canAutoFocus()) return;
@@ -385,6 +385,11 @@ export function CommandPaletteLayout(props: CommandPaletteLayoutProps) {
     <AnimatePresence>
       {isOpen && (
         <div className="fixed inset-0 z-50 pointer-events-none">
+          <div
+            ref={setFloatingLayerContainer}
+            data-slot="command-palette-floating-layer"
+            className="fixed inset-0 z-60 pointer-events-none"
+          />
           <motion.div
             className={overlayClassName}
             onClick={() => {
@@ -417,7 +422,9 @@ export function CommandPaletteLayout(props: CommandPaletteLayoutProps) {
               ref={contentRef}
             >
               <div className="flex min-h-0 w-full flex-1 flex-col">
-                {props.children}
+                <FloatingLayerProvider container={floatingLayerContainer}>
+                  {props.children}
+                </FloatingLayerProvider>
               </div>
             </motion.div>
           </div>

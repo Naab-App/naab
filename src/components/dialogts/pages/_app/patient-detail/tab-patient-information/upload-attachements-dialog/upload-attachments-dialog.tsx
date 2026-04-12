@@ -6,7 +6,7 @@ import {
   useRef,
   useState
 } from 'react';
-import { UploadSimpleIcon, WarningCircleIcon } from '@phosphor-icons/react';
+import { FilesIcon, WarningCircleIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import { PendingUploadRow } from '@/components/dialogts/pages/_app/patient-detail/tab-patient-information/upload-attachements-dialog/pending-upload-row';
@@ -68,6 +68,7 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
     canUpload,
     isDragActive,
     fileInputRef,
+    fileTriggerRef,
     handleDragOver,
     handleDragLeave,
     handleDrop,
@@ -148,15 +149,16 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
       open={isOpen}
       onOpenChange={handleOpenChange}
       title={t('patientDetail.uploadAttachmentsDialog.title')}
-      icon={UploadSimpleIcon}
+      icon={FilesIcon}
       iconWeight="regular"
       maxWidth="md:max-w-[520px]"
       contentClassName="overflow-x-hidden overflow-y-auto max-h-[85dvh]"
-      bodyClassName="hide-scrollbar flex-none min-h-0 overflow-visible"
+      bodyClassName="hide-scrollbar flex-none min-h-0 overflow-visible pb-6"
       hideFooter
     >
-      <div className="flex w-full min-h-0 flex-col pb-4">
+      <div className="flex w-full min-h-0 flex-col">
         <div
+          ref={fileTriggerRef}
           role={canUpload ? 'button' : undefined}
           tabIndex={canUpload ? 0 : undefined}
           className={cn(
@@ -193,7 +195,7 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
               backgroundSize: '28px 28px'
             }}
           />
-          <div className="relative flex flex-col items-center justify-center py-8 px-4">
+          <div className="relative flex min-h-56 flex-col items-center justify-center px-4 py-12">
             {isStorageFull ? (
               <>
                 <div className="mb-4 flex items-center justify-center size-16 rounded-full bg-destructive/10">
@@ -218,7 +220,7 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
                 </p>
               </div>
             ) : (
-              <>
+              <div className="flex flex-col items-center gap-1">
                 <UploadIllustration />
                 <div className="flex flex-col gap-1 text-center">
                   <p className="text-sm text-text-secondary">
@@ -240,7 +242,7 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
                     {formatBytes(maxFileSize, t)})
                   </p>
                 </div>
-              </>
+              </div>
             )}
           </div>
         </div>
@@ -283,7 +285,7 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
                 >
                   <div
                     ref={listMeasureRef}
-                    className="flex flex-col gap-2 overflow-y-auto hide-scrollbar border-t border-border-subtle pt-4"
+                    className="flex flex-col gap-2 overflow-y-auto hide-scrollbar pt-4"
                     style={{ maxHeight: PENDING_LIST_MAX_HEIGHT_PX }}
                   >
                     {pendingUploads.map((upload) => (

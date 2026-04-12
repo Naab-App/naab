@@ -143,6 +143,11 @@ html[data-reduce-motion='true'] .animate-spin {
   .animate-scroll-hint-down {
     animation: scroll-hint-down 1.6s ease-in-out infinite;
   }
+
+  .animate-upload-arrow-float {
+    animation: upload-arrow-float 2.2s ease-in-out infinite;
+    transform-origin: center;
+  }
 }
 
 @keyframes highlight-pulse {
@@ -226,6 +231,16 @@ html[data-reduce-motion='true'] .animate-spin {
   50% {
     transform: translateY(4px);
     opacity: 1;
+  }
+}
+
+@keyframes upload-arrow-float {
+  0%,
+  100% {
+    transform: translateY(5px);
+  }
+  50% {
+    transform: translateY(2px);
   }
 }
 

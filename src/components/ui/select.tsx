@@ -566,6 +566,7 @@ function SelectItem(props: SelectItemProps) {
     itemLabel,
     ...itemProps
   } = props;
+  const { isAbove } = useBreakpoint();
   const mobileContext = useMobileSelect();
   const highlightContext = useSelectHighlight();
   const { itemRef, onMouseEnter } = useSelectItemHighlight(value);
@@ -597,10 +598,10 @@ function SelectItem(props: SelectItemProps) {
         data-slot="select-item"
         disabled={disabled}
         className={cn(
-          'relative flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-3 text-base outline-hidden select-none transition-colors [&_div]:text-inherit [&_p]:text-inherit [&_span]:text-inherit [&_svg]:text-current',
+          'relative flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-3 text-base outline-hidden select-none transition-colors [&_div]:text-inherit [&_p]:text-inherit [&_span]:text-inherit [&_svg]:text-inherit',
           isSelected
             ? 'bg-secondary text-secondary-foreground'
-            : 'text-text-secondary hover:bg-background-subtle hover:text-text-primary',
+            : 'text-text-secondary hover:bg-background-muted hover:text-text-primary',
           disabled && 'pointer-events-none opacity-50',
           className
         )}
@@ -633,7 +634,8 @@ function SelectItem(props: SelectItemProps) {
       disabled={disabled}
       value={value}
       className={cn(
-        "relative z-10 flex w-full cursor-pointer items-center gap-2 rounded-sm py-1.5 ps-2 pe-8 text-sm text-text-secondary outline-hidden select-none transition-colors duration-200 data-[state=checked]:font-medium data-[state=checked]:text-text-primary data-[highlighted]:text-secondary-foreground data-[state=checked]:data-[highlighted]:text-secondary-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_div]:text-inherit [&_p]:text-inherit [&_span]:text-inherit [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg]:text-current [&_svg:not([class*='size-'])]:size-4",
+        "relative z-10 flex w-full cursor-pointer items-center gap-2 rounded-sm py-1.5 ps-2 pe-8 text-sm text-text-secondary outline-hidden select-none transition-colors duration-200 data-[state=checked]:font-medium data-[state=checked]:text-text-primary data-[highlighted]:text-secondary-foreground data-[state=checked]:data-[highlighted]:text-secondary-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_div]:text-inherit [&_p]:text-inherit [&_span]:text-inherit [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg]:text-inherit [&_svg:not([class*='size-'])]:size-4",
+        !isAbove('2xl') && 'data-[highlighted]:bg-secondary',
         isUnderSlab &&
           'text-secondary-foreground data-[state=checked]:text-secondary-foreground',
         className

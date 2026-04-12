@@ -69,16 +69,6 @@ const TABLE_SHORTCUT_GROUP: ShortcutGroup = {
   ]
 };
 
-const PATIENT_DETAIL_SHORTCUT_GROUP: ShortcutGroup = {
-  titleKey: 'keyboardShortcuts.groups.patientDetail',
-  shortcuts: [
-    {
-      labelKey: 'keyboardShortcuts.shortcuts.editCurrentPatient',
-      keys: ['ctrl', 'shift', 'P']
-    }
-  ]
-};
-
 export function KeyboardShortcutsDialog() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -110,17 +100,20 @@ export function KeyboardShortcutsDialog() {
   });
   const isPatientDetailPage = useRouterState({
     select: (state) =>
-      state.matches.some((match) => match.routeId === '/_app/patients_/$patientId')
+      state.matches.some(
+        (match) => match.routeId === '/_app/patients_/$patientId'
+      )
   });
   const areGlobalShortcutsEnabled =
     !isAuthRoute && !hasConnectionIssue && !isCommandPaletteOpen;
+  const isKeyboardShortcutsDialogHotkeyEnabled =
+    areGlobalShortcutsEnabled && !isPatientDetailPage;
   const visibleGroups = useMemo(() => {
     const groups = [...SHORTCUT_GROUPS];
     if (isTablePage) groups.push(TABLE_SHORTCUT_GROUP);
-    if (isPatientDetailPage) groups.push(PATIENT_DETAIL_SHORTCUT_GROUP);
 
     return groups;
-  }, [isPatientDetailPage, isTablePage]);
+  }, [isTablePage]);
 
   useEffect(() => {
     if (!isAuthRoute) {
@@ -130,13 +123,21 @@ export function KeyboardShortcutsDialog() {
     useDialogsStore.getState().close('keyboardShortcuts');
   }, [isAuthRoute]);
 
+  useEffect(() => {
+    if (!isPatientDetailPage) {
+      return;
+    }
+
+    useDialogsStore.getState().close('keyboardShortcuts');
+  }, [isPatientDetailPage]);
+
   useHotkey(
     { key: '/', ctrl: true },
     () => {
       useDialogsStore.getState().toggle('keyboardShortcuts');
     },
     {
-      enabled: areGlobalShortcutsEnabled,
+      enabled: isKeyboardShortcutsDialogHotkeyEnabled,
       preventDefault: true,
       ignoreInputs: true
     }
@@ -190,7 +191,7 @@ export function KeyboardShortcutsDialog() {
     }
   );
 
-  if (isAuthRoute) {
+  if (isAuthRoute || isPatientDetailPage) {
     return null;
   }
 
@@ -205,9 +206,10 @@ export function KeyboardShortcutsDialog() {
             size="equal"
             icon={KeyboardIcon}
             iconProps={{ className: 'size-5', weight: 'duotone' }}
+            aria-label={t('keyboardShortcuts.button.tooltip')}
             aria-keyshortcuts="Ctrl+/"
             tooltip={
-              <span className="flex items-center gap-1.5">
+              <span className="flex items-center gap-1.5 py-1 ps-2 pe-1">
                 {t('keyboardShortcuts.button.tooltip')}
                 <KbdGroup>
                   <Kbd keyId="mod" />
@@ -215,7 +217,11 @@ export function KeyboardShortcutsDialog() {
                 </KbdGroup>
               </span>
             }
-            tooltipContentProps={{ side: 'top', sideOffset: 8 }}
+            tooltipContentProps={{
+              side: 'top',
+              sideOffset: 8,
+              viewportClassName: '!p-0'
+            }}
             className="hidden md:inline-flex xl:fixed end-4 bottom-4 z-40 size-10 rounded-full shadow-lg hover:shadow-xl transition-shadow"
             onClick={open}
           />

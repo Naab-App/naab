@@ -1,4 +1,4 @@
-import type { AddTreatmentDialogFormInputSchema } from '@/schemas/pages/_app/treatments/add-treatment-dialog';
+import type { TreatmentFormInputSchema } from '@/schemas/pages/_app/treatments/treatment-dialog';
 
 function getRandomTreatmentColorHex(): string {
   const hue = Math.floor(Math.random() * 360);
@@ -25,7 +25,7 @@ function hslToHex(h: number, s: number, l: number): string {
   return `#${f(0)}${f(8)}${f(4)}`.toUpperCase();
 }
 
-export function getAddTreatmentCreateFormDefaults(): AddTreatmentDialogFormInputSchema {
+export function getTreatmentCreateFormDefaults(): TreatmentFormInputSchema {
   return {
     name: '',
     price: '',

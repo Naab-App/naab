@@ -20,6 +20,7 @@ import {
   type DialogStackChildProps,
   DialogStackContext
 } from '@/components/dialogts/vendor/kibo-ui/dialog-stack/dialog-stack-context';
+import { FloatingLayerProvider } from '@/components/ui/floating-layer';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useDirection } from '@/hooks/common/use-direction';
 import { useSwipeToDismiss } from '@/hooks/common/use-swipe-to-dismiss';
@@ -42,6 +43,8 @@ export function DialogStackBody(props: DialogStackBodyProps) {
   const motionValue = useMotionValue(0);
   const [totalDialogs, setTotalDialogs] = useState(Children.count(children));
   const [heights, setHeights] = useState<number[]>([]);
+  const [floatingLayerContainer, setFloatingLayerContainer] =
+    useState<HTMLDivElement | null>(null);
 
   const setHeight = useCallback((index: number, height: number) => {
     setHeights((prev) => {
@@ -134,6 +137,11 @@ export function DialogStackBody(props: DialogStackBodyProps) {
               transition={animation.transition}
               {...bodyProps}
             >
+              <div
+                ref={setFloatingLayerContainer}
+                data-slot="dialog-stack-floating-layer"
+                className="pointer-events-none fixed inset-0 z-60"
+              />
               <motion.div
                 className="pointer-events-auto relative flex w-full flex-col items-center justify-center"
                 layout={false}
@@ -144,18 +152,20 @@ export function DialogStackBody(props: DialogStackBodyProps) {
                 }}
                 {...(isMobile ? dragProps : {})}
               >
-                {Children.map(children, (child, index) => {
-                  const childElement = child as ReactElement<{
-                    index: number;
-                    onClick: MouseEventHandler<HTMLButtonElement>;
-                    className?: string;
-                  }>;
+                <FloatingLayerProvider container={floatingLayerContainer}>
+                  {Children.map(children, (child, index) => {
+                    const childElement = child as ReactElement<{
+                      index: number;
+                      onClick: MouseEventHandler<HTMLButtonElement>;
+                      className?: string;
+                    }>;
 
-                  return cloneElement(childElement, {
-                    ...childElement.props,
-                    index
-                  });
-                })}
+                    return cloneElement(childElement, {
+                      ...childElement.props,
+                      index
+                    });
+                  })}
+                </FloatingLayerProvider>
               </motion.div>
             </motion.div>
           )}

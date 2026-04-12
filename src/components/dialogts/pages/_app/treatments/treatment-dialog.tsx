@@ -24,13 +24,13 @@ import {
 } from '@/components/ui/popover';
 import type { TreatmentsHook } from '@/hooks/pages/_app/treatments';
 
-interface AddTreatmentDialogProps {
-  addTreatmentDialog: TreatmentsHook['addTreatmentDialog'];
+interface TreatmentDialogProps {
+  treatmentDialog: TreatmentsHook['treatmentDialog'];
 }
 
-export function AddTreatmentDialog(props: AddTreatmentDialogProps) {
+export function TreatmentDialog(props: TreatmentDialogProps) {
   const { t } = useTranslation();
-  const dialog = props.addTreatmentDialog;
+  const dialog = props.treatmentDialog;
   const title = dialog.isEditMode
     ? t('treatments.addTreatmentDialog.editTitle')
     : t('treatments.addTreatmentDialog.title');

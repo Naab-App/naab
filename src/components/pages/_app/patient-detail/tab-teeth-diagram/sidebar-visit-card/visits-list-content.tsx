@@ -41,6 +41,7 @@ import {
 } from '@/components/ui/empty';
 import type { SidebarVisitsHook } from '@/hooks/pages/_app/patient-detail/sidebar-visits';
 import type { VisitStockItem } from '@/hooks/pages/_app/patient-detail/tab-teeth-diagram';
+import { VisitCardPickersCoordinatorProvider } from '@/hooks/pages/_app/patient-detail/visit-card-pickers-coordinator';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { cn } from '@/utils/common/cn';
 
@@ -642,8 +643,9 @@ function VisitsListContentComponent(props: VisitsListContentProps) {
     !isTreatmentPlansLoading;
 
   return (
-    <div className="h-full space-y-1.5">
-      <LayoutGroup id="patient-detail-sidebar-visits">
+    <VisitCardPickersCoordinatorProvider>
+      <div className="h-full space-y-1.5">
+        <LayoutGroup id="patient-detail-sidebar-visits">
         <div
           ref={listContainerRef}
           className="h-full space-y-1.5 overflow-y-auto px-2 pt-2 pb-2 hide-scrollbar"
@@ -741,7 +743,8 @@ function VisitsListContentComponent(props: VisitsListContentProps) {
           })}
         </div>
       </LayoutGroup>
-    </div>
+      </div>
+    </VisitCardPickersCoordinatorProvider>
   );
 }
 

@@ -16,6 +16,10 @@ import {
   getApiErrorMessage,
   handleApiError
 } from '@/utils/common/handle-api-error';
+import {
+  formatDateOnlyToISO,
+  parseDateOnlyStringToLocalDate
+} from '@/utils/common/date-format';
 
 export type UsePatientDialogHook = ReturnType<typeof usePatientDialog>;
 
@@ -25,6 +29,7 @@ interface PatientData {
   patientPhone: string | null;
   patientGender: 'male' | 'female' | 'other' | null;
   patientDentitionType?: 'adult' | 'child';
+  patientDateOfBirth?: string | null;
   currentAllergyIds?: string[];
 }
 
@@ -42,6 +47,7 @@ export function usePatientDialog(options?: PatientDialogOptions) {
   const patientPhone = patient?.patientPhone ?? '';
   const patientGender = patient?.patientGender ?? null;
   const patientDentitionType = patient?.patientDentitionType ?? 'adult';
+  const patientDateOfBirth = patient?.patientDateOfBirth ?? null;
   const currentAllergyIds = useMemo(
     () => patient?.currentAllergyIds ?? [],
     [patient?.currentAllergyIds]
@@ -84,7 +90,8 @@ export function usePatientDialog(options?: PatientDialogOptions) {
           ? expandIsraelPalestinePhoneForNationalInput(patientPhone)
           : '',
         gender: patientGender === 'other' ? null : patientGender,
-        dentitionType: patientDentitionType
+        dentitionType: patientDentitionType,
+        dateOfBirth: parseDateOnlyStringToLocalDate(patientDateOfBirth)
       };
     }
 
@@ -92,9 +99,11 @@ export function usePatientDialog(options?: PatientDialogOptions) {
       name: '',
       phone: '',
       gender: null as 'male' | 'female' | null,
-      dentitionType: 'adult' as const
+      dentitionType: 'adult' as const,
+      dateOfBirth: null
     };
   }, [
+    patientDateOfBirth,
     patientDentitionType,
     patientGender,
     patientId,
@@ -172,7 +181,10 @@ export function usePatientDialog(options?: PatientDialogOptions) {
               fullName,
               phone: values.phone?.trim() || null,
               gender: values.gender ?? null,
-              dentitionType: values.dentitionType
+              dentitionType: values.dentitionType,
+              dateOfBirth: values.dateOfBirth
+                ? formatDateOnlyToISO(values.dateOfBirth)
+                : null
             }
           },
           {
@@ -203,6 +215,9 @@ export function usePatientDialog(options?: PatientDialogOptions) {
             ...(values.gender ? { gender: values.gender } : {}),
             ...(values.dentitionType
               ? { dentitionType: values.dentitionType }
+              : {}),
+            ...(values.dateOfBirth
+              ? { dateOfBirth: formatDateOnlyToISO(values.dateOfBirth) }
               : {})
           },
           {
@@ -233,6 +248,9 @@ export function usePatientDialog(options?: PatientDialogOptions) {
 
   const onSubmit = handleFormSubmit(submitHandler);
 
+  const isSubmitting =
+    createPatientMutation.isPending || updatePatientMutation.isPending;
+
   return {
     isOpen,
     openDialog,
@@ -240,6 +258,7 @@ export function usePatientDialog(options?: PatientDialogOptions) {
     form,
     onSubmit,
     isEditMode,
+    isSubmitting,
     patientLimit,
     isLimitReached,
     allergies: {

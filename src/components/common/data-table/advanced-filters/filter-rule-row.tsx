@@ -158,6 +158,7 @@ export function FilterRuleRow(props: FilterRuleRowProps) {
         />
         {!currentOperator?.noValue && (
           <ValueInput
+            exclusiveOverlayKey={`advanced-filter-rule:${rule.id}`}
             field={field}
             operator={rule.operator}
             value={rule.value}

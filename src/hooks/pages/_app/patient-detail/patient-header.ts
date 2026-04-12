@@ -20,6 +20,7 @@ import { useBadgeStack } from '@/hooks/common/badge-stack';
 import { prefetchImageSrc } from '@/hooks/common/use-cached-image-src';
 import { usePermissions } from '@/hooks/common/use-permissions';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
+import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/lib/common/normalize-israel-palestine-phone';
 import { usePatientAvatarUpload } from '@/hooks/pages/_app/patient-detail/avatar-upload';
 import { useSendSmsDialog } from '@/stores/dialogs/selectors';
 import { usePendingAddVisitStore } from '@/stores/pending-add-visit';
@@ -111,9 +112,12 @@ export function usePatientHeader(options: UsePatientHeaderOptions) {
   const editPatientDialog = options.patientDetail.editPatientDialog;
 
   const sendSmsDialog = useSendSmsDialog();
-  const patientPhone = patient?.phone?.trim() ?? '';
+  const patientPhoneRaw = patient?.phone?.trim() ?? '';
+  const patientPhone = patientPhoneRaw
+    ? formatIsraelPalestinePhoneForLocalListDisplay(patientPhoneRaw)
+    : '';
   const patientEmail = patient?.email?.trim() ?? '';
-  const hasPhone = Boolean(patientPhone);
+  const hasPhone = Boolean(patientPhoneRaw);
   const hasEmail = Boolean(patientEmail);
   const contactAction: ContactAction = hasPhone
     ? 'call'
@@ -141,7 +145,7 @@ export function usePatientHeader(options: UsePatientHeaderOptions) {
   };
 
   const handlePhoneCallClick = () => {
-    if (contactAction !== 'call' || !patientPhone) {
+    if (contactAction !== 'call' || !patientPhoneRaw) {
       return;
     }
 
@@ -149,7 +153,7 @@ export function usePatientHeader(options: UsePatientHeaderOptions) {
     phoneCallPointerTypeRef.current = null;
 
     if (pointerType === 'touch') {
-      window.location.href = `tel:${patientPhone}`;
+      window.location.href = `tel:${patientPhoneRaw}`;
 
       return;
     }

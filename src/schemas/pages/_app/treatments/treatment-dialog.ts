@@ -3,7 +3,7 @@ import z from 'zod';
 
 const HEX_COLOR_REGEX = /^#[0-9A-Fa-f]{6}$/;
 
-export function createAddTreatmentFormSchema(t: TFunction) {
+export function createTreatmentFormSchema(t: TFunction) {
   const priceRequiredMessage = t(
     'treatments.addTreatmentDialog.validation.priceRequired'
   );
@@ -66,10 +66,10 @@ export function createAddTreatmentFormSchema(t: TFunction) {
   });
 }
 
-export type AddTreatmentDialogFormSchema = z.infer<
-  ReturnType<typeof createAddTreatmentFormSchema>
+export type TreatmentFormSchema = z.infer<
+  ReturnType<typeof createTreatmentFormSchema>
 >;
 
-export type AddTreatmentDialogFormInputSchema = z.input<
-  ReturnType<typeof createAddTreatmentFormSchema>
+export type TreatmentFormInputSchema = z.input<
+  ReturnType<typeof createTreatmentFormSchema>
 >;

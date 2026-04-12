@@ -5,7 +5,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import { useControllableState } from 'radix-ui/internal';
 import { DialogStackContext } from '@/components/dialogts/vendor/kibo-ui/dialog-stack/dialog-stack-context';
-import { useDialogsStore } from '@/stores/dialogs/store';
+import { useDialogToastLayerRegistration } from '@/hooks/common/use-dialog-toast-layer-registration';
 
 export type DialogStackProps = HTMLAttributes<HTMLDivElement> & {
   open?: boolean;
@@ -54,20 +54,11 @@ export function DialogStack(props: DialogStackProps) {
     setIsOpen(false);
   }, [setIsOpen]);
 
-  useEffect(() => {
-    const dialogId = dialogIdRef.current;
-    const { registerDialog, unregisterDialog } = useDialogsStore.getState();
-
-    if (resolvedIsOpen) {
-      registerDialog(dialogId, closeDialog);
-    } else {
-      unregisterDialog(dialogId);
-    }
-
-    return () => {
-      unregisterDialog(dialogId);
-    };
-  }, [resolvedIsOpen, closeDialog]);
+  useDialogToastLayerRegistration(
+    resolvedIsOpen,
+    dialogIdRef.current,
+    closeDialog
+  );
 
   useEffect(() => {
     if (!resolvedIsOpen) {

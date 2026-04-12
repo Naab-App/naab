@@ -589,7 +589,7 @@ function BigCalendarComponent(props: BigCalendarProps) {
         <div
           ref={rootRef}
           className={cn(
-            'relative isolate flex h-full min-h-0 w-full min-w-0 max-w-full flex-col overflow-hidden',
+            'relative isolate flex h-full min-h-0 w-full min-w-0 flex-col overflow-hidden',
             props.isFullScreen && 'fixed inset-0 z-50 bg-background',
             props.className,
             props.classNames?.root
@@ -606,7 +606,7 @@ function BigCalendarComponent(props: BigCalendarProps) {
           </div>
           <div
             className={cn(
-              'relative isolate flex-1 min-h-0 w-full min-w-0 max-w-full overflow-hidden contain-[layout]',
+              'relative isolate flex-1 min-h-0 w-full min-w-0 overflow-hidden contain-[layout]',
               props.classNames?.viewContainer
             )}
           >

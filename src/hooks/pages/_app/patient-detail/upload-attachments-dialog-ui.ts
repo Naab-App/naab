@@ -31,7 +31,9 @@ export function useUploadAttachmentsDialogUi(
   const [isDragging, setIsDragging] = useState(false);
   const [isGlobalDragging, setIsGlobalDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const fileTriggerRef = useRef<HTMLDivElement>(null);
   const dragTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const filePickerFocusCleanupRef = useRef<(() => void) | null>(null);
   const storageLimit = useSubscriptionLimit('storage');
   const isStorageFull = !storageLimit.allowed;
 
@@ -59,6 +61,17 @@ export function useUploadAttachmentsDialogUi(
     }
     setIsGlobalDragging(false);
   }, []);
+
+  const clearPendingFilePickerFocusReset = useCallback(() => {
+    filePickerFocusCleanupRef.current?.();
+    filePickerFocusCleanupRef.current = null;
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      clearPendingFilePickerFocusReset();
+    };
+  }, [clearPendingFilePickerFocusReset]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -154,8 +167,25 @@ export function useUploadAttachmentsDialogUi(
 
   const triggerFileInput = useCallback(() => {
     if (!canUpload) return;
-    fileInputRef.current?.click();
-  }, [canUpload]);
+    const input = fileInputRef.current;
+    if (!input) return;
+
+    clearPendingFilePickerFocusReset();
+
+    const handleWindowFocus = () => {
+      clearPendingFilePickerFocusReset();
+      window.setTimeout(() => {
+        fileTriggerRef.current?.blur();
+      }, 0);
+    };
+
+    window.addEventListener('focus', handleWindowFocus);
+    filePickerFocusCleanupRef.current = () => {
+      window.removeEventListener('focus', handleWindowFocus);
+    };
+
+    input.click();
+  }, [canUpload, clearPendingFilePickerFocusReset]);
 
   return {
     isOpen,
@@ -173,6 +203,7 @@ export function useUploadAttachmentsDialogUi(
     isDragActive,
     showGlow,
     fileInputRef,
+    fileTriggerRef,
     handleDragOver,
     handleDragLeave,
     handleDrop,

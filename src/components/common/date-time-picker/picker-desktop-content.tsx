@@ -71,16 +71,18 @@ export function PickerDesktopContent(props: PickerDesktopContentProps) {
   return ReactDOM.createPortal(
     <>
       <div
+        data-dms-floating-overlay=""
         data-state={props.open && props.shouldAnimate ? 'open' : 'closed'}
         className="fixed inset-0 bg-black/20 backdrop-blur-[1px] transition-opacity duration-150 pointer-events-auto data-[state=open]:opacity-100 data-[state=closed]:opacity-0"
-        style={{ zIndex: 9998 }}
+        style={{ zIndex: 60 }}
         onClick={props.handleBackdropClick}
       />
       <div
         ref={props.pickerRef}
+        data-dms-floating-overlay=""
         data-state={props.open && props.shouldAnimate ? 'open' : 'closed'}
         dir={props.direction}
-        style={{ ...positionStyle, zIndex: 9999 }}
+        style={{ ...positionStyle, zIndex: 61 }}
         className={cn(
           'fixed bg-background-base rounded-xl shadow-xl border-2 border-border-dark overflow-hidden w-fit pointer-events-auto',
           'transition-all duration-150 data-[state=open]:opacity-100 data-[state=open]:translate-y-0 data-[state=closed]:opacity-0 data-[state=closed]:translate-y-2',

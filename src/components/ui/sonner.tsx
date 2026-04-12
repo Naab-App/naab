@@ -12,12 +12,16 @@ import { motion } from 'motion/react';
 import { useTheme } from 'next-themes';
 import {
   Toaster as SonnerRoot,
+  type ExternalToast,
   type ToasterProps,
-  toast,
+  type ToastT,
+  type ToastToDismiss,
+  toast as sonnerToast,
   useSonner
-} from 'sonner';
+} from 'sonner-original';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useDirection } from '@/hooks/common/use-direction';
+import { useDialogsStore } from '@/stores/dialogs/store';
 
 const WRAPPER_BASE =
   'flex items-center justify-center size-8 rounded-lg shrink-0';
@@ -29,6 +33,12 @@ const ICON_MOTION = { duration: 0.18, ease: [0.4, 0, 0.2, 1] as const };
 const TOAST_ELEMENT_SELECTOR = '[data-sonner-toast]';
 
 const TOASTER_ELEMENT_SELECTOR = '[data-sonner-toaster]';
+
+const DIALOG_TOASTER_ID_PREFIX = 'dialog-layer-';
+
+const DEFAULT_TOASTER_Z_INDEX = 45;
+
+const DIALOG_TOASTER_Z_INDEX = 70;
 
 const INTERACTIVE_TOAST_ELEMENT_SELECTOR = [
   'button',
@@ -129,8 +139,150 @@ const TOAST_STYLE = {
   '--normal-border': 'var(--border-default)',
   '--border-radius': 'var(--radius-xl)',
   fontFamily: 'inherit',
-  zIndex: 45
+  zIndex: DEFAULT_TOASTER_Z_INDEX
 } as React.CSSProperties;
+
+function withDialogToasterId<T extends { toasterId?: string } | undefined>(
+  data: T
+) {
+  const activeToastLayerId = useDialogsStore.getState().activeToastLayerId;
+
+  if (
+    data?.toasterId ||
+    !activeToastLayerId
+  ) {
+    return data;
+  }
+
+  return {
+    ...data,
+    toasterId: activeToastLayerId
+  } as T;
+}
+
+const routedToast = ((message: Parameters<typeof sonnerToast>[0], data?: ExternalToast) =>
+  sonnerToast(message, withDialogToasterId(data))) as typeof sonnerToast;
+
+routedToast.success = (message, data) =>
+  sonnerToast.success(message, withDialogToasterId(data));
+routedToast.info = (message, data) =>
+  sonnerToast.info(message, withDialogToasterId(data));
+routedToast.warning = (message, data) =>
+  sonnerToast.warning(message, withDialogToasterId(data));
+routedToast.error = (message, data) =>
+  sonnerToast.error(message, withDialogToasterId(data));
+routedToast.custom = (jsx, data) =>
+  sonnerToast.custom(jsx, withDialogToasterId(data));
+routedToast.message = (message, data) =>
+  sonnerToast.message(message, withDialogToasterId(data));
+routedToast.loading = (message, data) =>
+  sonnerToast.loading(message, withDialogToasterId(data));
+routedToast.promise = (promise, data) =>
+  sonnerToast.promise(promise, withDialogToasterId(data));
+routedToast.dismiss = sonnerToast.dismiss;
+routedToast.getHistory = sonnerToast.getHistory;
+routedToast.getToasts = sonnerToast.getToasts;
+
+export const toast = routedToast;
+
+function isActiveToast(
+  currentToast: ToastT | ToastToDismiss
+): currentToast is ToastT {
+  return !('dismiss' in currentToast);
+}
+
+function resolveToastContent(
+  content: ToastT['title'] | ToastT['description']
+): React.ReactNode {
+  return typeof content === 'function' ? content() : content;
+}
+
+function moveToastToDefaultLayer(currentToast: ToastT) {
+  const message = resolveToastContent(currentToast.title);
+  const data: ExternalToast = {
+    id: currentToast.id,
+    description: resolveToastContent(currentToast.description),
+    icon: currentToast.icon,
+    richColors: currentToast.richColors,
+    invert: currentToast.invert,
+    closeButton: currentToast.closeButton,
+    dismissible: currentToast.dismissible,
+    duration: currentToast.duration,
+    action: currentToast.action,
+    cancel: currentToast.cancel,
+    onDismiss: currentToast.onDismiss,
+    onAutoClose: currentToast.onAutoClose,
+    cancelButtonStyle: currentToast.cancelButtonStyle,
+    actionButtonStyle: currentToast.actionButtonStyle,
+    style: currentToast.style,
+    unstyled: currentToast.unstyled,
+    className: currentToast.className,
+    classNames: currentToast.classNames,
+    descriptionClassName: currentToast.descriptionClassName,
+    position: currentToast.position,
+    testId: currentToast.testId
+  };
+
+  switch (currentToast.type) {
+    case 'success':
+      sonnerToast.success(message, data);
+
+      return;
+    case 'info':
+      sonnerToast.info(message, data);
+
+      return;
+    case 'warning':
+      sonnerToast.warning(message, data);
+
+      return;
+    case 'error':
+      sonnerToast.error(message, data);
+
+      return;
+    case 'loading':
+      sonnerToast.loading(message, data);
+
+      return;
+    default:
+      sonnerToast(message, data);
+  }
+}
+
+function moveToastsFromLayerToDefault(toasterId: string) {
+  for (const currentToast of sonnerToast.getToasts()) {
+    if (!isActiveToast(currentToast) || currentToast.toasterId !== toasterId) {
+      continue;
+    }
+
+    moveToastToDefaultLayer(currentToast);
+  }
+}
+
+export function DialogLayerToaster() {
+  const activeToastLayerId = useDialogsStore((state) => state.activeToastLayerId);
+  const previousToastLayerIdRef = React.useRef<string | null>(null);
+
+  React.useEffect(() => {
+    const previousToastLayerId = previousToastLayerIdRef.current;
+
+    if (
+      previousToastLayerId &&
+      previousToastLayerId.startsWith(DIALOG_TOASTER_ID_PREFIX) &&
+      previousToastLayerId !== activeToastLayerId
+    ) {
+      moveToastsFromLayerToDefault(previousToastLayerId);
+    }
+
+    previousToastLayerIdRef.current = activeToastLayerId;
+  }, [activeToastLayerId]);
+
+  if (!activeToastLayerId) {
+    return null;
+  }
+
+  return <Toaster id={activeToastLayerId} />;
+}
 
 function getToastPosition(
   toasterElement: HTMLElement
@@ -232,7 +384,15 @@ export function Toaster(props: ToasterProps) {
       position={position}
       icons={TOAST_ICONS}
       toastOptions={{ classNames: TOAST_CLASS_NAMES }}
-      style={TOAST_STYLE}
+      style={{
+        ...TOAST_STYLE,
+        zIndex:
+          typeof props.id === 'string' &&
+          props.id.startsWith(DIALOG_TOASTER_ID_PREFIX)
+            ? DIALOG_TOASTER_Z_INDEX
+            : DEFAULT_TOASTER_Z_INDEX,
+        ...props.style
+      }}
       {...props}
     />
   );

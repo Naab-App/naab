@@ -146,7 +146,7 @@ export function TreatmentsPage() {
     editIdConsumedRef.current = editId;
     const treatment = treatmentRows.find((t) => t.id === editId);
     if (treatment) {
-      treatments.addTreatmentDialog.openEditDialog({
+      treatments.treatmentDialog.openEditDialog({
         id: treatment.id,
         name: treatment.name,
         price: Number(treatment.price),
@@ -163,7 +163,7 @@ export function TreatmentsPage() {
   }, [
     editId,
     resolvedTreatmentsData.data,
-    treatments.addTreatmentDialog,
+    treatments.treatmentDialog,
     navigate,
     tab,
     filters

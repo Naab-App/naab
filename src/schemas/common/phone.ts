@@ -70,6 +70,17 @@ export interface PhoneValidationResult {
   errorKey?: string;
 }
 
+export function normalizePhoneForSubmission(
+  phone: string | null | undefined
+): string | undefined {
+  const trimmed = phone?.trim();
+  if (!trimmed) {
+    return undefined;
+  }
+
+  return normalizeIsraelPalestinePhone(trimmed).replace(/\s/g, '');
+}
+
 export function validatePhone(
   phone: string,
   options?: { required?: boolean }
@@ -85,6 +96,13 @@ export function validatePhone(
   }
 
   const candidate = normalizeIsraelPalestinePhone(phone).replace(/\s/g, '');
+
+  if (
+    !isRequired &&
+    COUNTRIES.some((country) => country.dialCode === candidate)
+  ) {
+    return { valid: true };
+  }
 
   if (!/^\+/.test(candidate)) {
     return { valid: false, errorKey: 'validation.phoneMustStartWithPlus' };
@@ -114,7 +132,7 @@ export function createPhoneSchema(options: {
       .refine((value) => validatePhone(value, { required: true }).valid, {
         message: options.invalidMessage
       })
-      .transform((value) => value.replace(/\s/g, ''));
+      .transform((value) => normalizePhoneForSubmission(value) ?? '');
   }
 
   return z
@@ -132,6 +150,6 @@ export function createPhoneSchema(options: {
     .transform((value) => {
       if (!value || value === '') return undefined;
 
-      return value.replace(/\s/g, '');
+      return normalizePhoneForSubmission(value);
     });
 }

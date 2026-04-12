@@ -308,6 +308,7 @@ function PopoverContent(props: PopoverContentProps) {
   return (
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Content
+        data-dms-floating-overlay=""
         data-slot="popover-content"
         dir={direction}
         align={align}
@@ -319,12 +320,12 @@ function PopoverContent(props: PopoverContentProps) {
         className={
           nestedEnterAnimation
             ? cn(
-                'z-50 w-max max-w-[calc(100vw-2rem)] origin-(--radix-popover-content-transform-origin) border-0 bg-transparent p-0 shadow-none rounded-none outline-hidden',
+                'z-[60] w-max max-w-[calc(100vw-2rem)] origin-(--radix-popover-content-transform-origin) border-0 bg-transparent p-0 shadow-none rounded-none outline-hidden',
                 surfaceMotionClassName
               )
             : cn(
                 defaultPopoverPanelClassName,
-                'z-50 origin-(--radix-popover-content-transform-origin) outline-hidden',
+                'z-[60] origin-(--radix-popover-content-transform-origin) outline-hidden',
                 surfaceMotionClassName,
                 className
               )

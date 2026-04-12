@@ -28,6 +28,7 @@ import { uploads } from './uploads/index';
 import { userPreferences } from './user-preferences/index';
 import { users } from './users/index';
 import { visits } from './visits/index';
+import { waitlist } from './waitlist/index';
 
 export const api = {
   accountDeletion,
@@ -59,7 +60,8 @@ export const api = {
   treasury,
   uploads,
   userPreferences,
-  users
+  users,
+  waitlist
 };
 
 export {

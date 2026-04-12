@@ -6,20 +6,20 @@ interface UploadIllustrationProps {
 
 export function UploadIllustration(props: UploadIllustrationProps) {
   return (
-    <div className={cn('relative h-20 w-20', props.className)}>
+    <div className={cn('relative w-28 shrink-0', props.className)}>
       <svg
         aria-label="Upload illustration"
-        className="h-full w-full"
+        className="block h-auto w-fit max-w-fit"
         fill="none"
-        viewBox="0 0 100 100"
+        viewBox="8 12 84 62"
         xmlns="http://www.w3.org/2000/svg"
       >
         <title>Upload File Illustration</title>
         <circle
           className="stroke-border-default"
           cx="50"
-          cy="50"
-          r="45"
+          cy="43"
+          r="31"
           strokeDasharray="4 4"
           strokeWidth="2"
         />
@@ -34,7 +34,7 @@ export function UploadIllustration(props: UploadIllustrationProps) {
           fill="none"
           strokeWidth="2"
         />
-        <g className="translate-y-2 transform">
+        <g className="animate-upload-arrow-float">
           <line
             className="stroke-primary"
             strokeLinecap="round"

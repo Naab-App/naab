@@ -176,7 +176,7 @@ function ContextMenuItem(
       {icon && (
         <span
           className={cn(
-            'flex size-4.5 shrink-0 items-center justify-center text-current transition-colors duration-200 [&_svg]:size-4.5 [&_svg]:text-current'
+            'flex size-4.5 shrink-0 items-center justify-center text-inherit transition-colors duration-200 [&_svg]:size-4.5 [&_svg]:text-inherit'
           )}
         >
           {icon}

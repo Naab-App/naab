@@ -67,27 +67,27 @@ export function usePatients(options: UsePatientsOptions) {
   const { tab } = useSearch({ from: '/_app/patients' });
   const tabFilter = tab ?? DEFAULT_TAB_FILTER;
 
-  const addPatientDialog = usePatientDialog();
   const deletePatientDialog = useDeletePatientDialog();
   const patientLimit = useSubscriptionLimit('patients');
   const { hasPermission } = usePermissions();
   const canCreatePatient = hasPermission(PERMISSIONS.PATIENTS_CREATE);
   const canReadPatient = hasPermission(PERMISSIONS.PATIENTS_READ);
   const canUpdatePatient = hasPermission(PERMISSIONS.PATIENTS_UPDATE);
-  const [selectedPatient, setSelectedPatient] = useState<Patient | null>(null);
-  const editPatientDialog = usePatientDialog({
-    patient: selectedPatient
+  const [dialogPatient, setDialogPatient] = useState<Patient | null>(null);
+  const patientDialog = usePatientDialog({
+    patient: dialogPatient
       ? {
-          patientId: selectedPatient.id,
-          patientName: selectedPatient.name,
-          patientPhone: selectedPatient.phone ?? null,
-          patientGender: selectedPatient.gender ?? null,
-          patientDentitionType: selectedPatient.dentitionType,
-          currentAllergyIds: selectedPatient.allergyIds
+          patientId: dialogPatient.id,
+          patientName: dialogPatient.name,
+          patientPhone: dialogPatient.phone ?? null,
+          patientGender: dialogPatient.gender ?? null,
+          patientDentitionType: dialogPatient.dentitionType,
+          patientDateOfBirth: dialogPatient.dateOfBirth,
+          currentAllergyIds: dialogPatient.allergyIds
         }
       : null,
     onSuccess: () => {
-      setSelectedPatient(null);
+      setDialogPatient(null);
     }
   });
   const toggleStatusDialog = useTogglePatientStatusDialog();
@@ -128,13 +128,13 @@ export function usePatients(options: UsePatientsOptions) {
     [patientsDataItems]
   );
 
-  const openEditDialog = editPatientDialog.openDialog;
+  const openPatientDialog = patientDialog.openDialog;
   const handleEdit = useCallback(
     (patient: Patient) => {
-      setSelectedPatient(patient);
-      openEditDialog();
+      setDialogPatient(patient);
+      openPatientDialog();
     },
-    [openEditDialog]
+    [openPatientDialog]
   );
 
   const columns: ColumnDef<Patient>[] = useMemo(() => {
@@ -283,7 +283,10 @@ export function usePatients(options: UsePatientsOptions) {
     [t]
   );
 
-  const openAddDialog = addPatientDialog.openDialog;
+  const openAddDialog = useCallback(() => {
+    setDialogPatient(null);
+    openPatientDialog();
+  }, [openPatientDialog]);
   const patientLimitAllowed = patientLimit.allowed;
   const patientLimitMessage = patientLimit.message;
   const action = useMemo<DataTableAction | null>(
@@ -390,9 +393,8 @@ export function usePatients(options: UsePatientsOptions) {
     action,
     rowActions,
     labels,
-    addPatientDialog,
+    patientDialog,
     deletePatientDialog,
-    editPatientDialog,
     toggleStatusDialog,
     isLoading: options.isLoading ?? false,
     isFetching:

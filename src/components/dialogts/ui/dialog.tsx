@@ -1,13 +1,15 @@
 import * as React from 'react';
 import { XIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { Presence } from '@radix-ui/react-presence';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { Drawer, DrawerContent } from '@/components/ui/drawer';
+import { FloatingLayerProvider } from '@/components/ui/floating-layer';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useDialogSubmit } from '@/hooks/common/use-dialog-submit';
+import { useDialogToastLayerRegistration } from '@/hooks/common/use-dialog-toast-layer-registration';
 import { useDirection } from '@/hooks/common/use-direction';
-import { useDialogsStore } from '@/stores/dialogs/store';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
@@ -61,6 +63,7 @@ function isPortaledPopoverTarget(target: EventTarget | null) {
   if (!(target instanceof Element)) return false;
 
   return (
+    target.closest('[data-dms-floating-overlay]') !== null ||
     target.closest('[data-variable-dropdown]') !== null ||
     target.closest('[data-slot="select-content"]') !== null ||
     target.closest('[data-radix-select-content]') !== null ||
@@ -69,11 +72,12 @@ function isPortaledPopoverTarget(target: EventTarget | null) {
   );
 }
 
-function hasOpenPortaledPopover() {
+function hasOpenPortaledPopover(container?: ParentNode | null) {
+  const root = container ?? document;
+
   return (
-    document.querySelector(
-      '[data-slot="popover-content"][data-state="open"]'
-    ) !== null
+    root.querySelector('[data-dms-floating-overlay], [data-slot="menu-positioner"]') !==
+    null
   );
 }
 
@@ -138,19 +142,7 @@ function Dialog(
     handleOpenChange(false);
   }, [handleOpenChange]);
 
-  React.useEffect(() => {
-    const dialogId = dialogIdRef.current;
-    const { registerDialog, unregisterDialog } = useDialogsStore.getState();
-    if (open) {
-      registerDialog(dialogId, closeDialog);
-    } else {
-      unregisterDialog(dialogId);
-    }
-
-    return () => {
-      unregisterDialog(dialogId);
-    };
-  }, [open, closeDialog]);
+  useDialogToastLayerRegistration(open, dialogIdRef.current, closeDialog);
 
   return (
     <DialogContext.Provider
@@ -169,6 +161,7 @@ function Dialog(
         open={open}
         onOpenChange={handleOpenChange}
         {...rootProps}
+        modal={false}
       />
     </DialogContext.Provider>
   );
@@ -200,30 +193,32 @@ function DialogClose(
   return <DialogPrimitive.Close data-slot="dialog-close" {...closeProps} />;
 }
 
-function DialogOverlay(
-  props: React.ComponentProps<typeof DialogPrimitive.Overlay>
-) {
+function DialogOverlay(props: React.ComponentProps<'div'>) {
   const { className, ...overlayProps } = props;
   const dialog = React.useContext(DialogContext);
+  const open = dialog?.open ?? false;
   const disableAnimations = dialog?.disableAnimations ?? false;
   const dialogReducedMotion = useDialogReducedMotion();
 
   return (
-    <DialogPrimitive.Overlay
-      data-slot="dialog-overlay"
-      className={cn(
-        'fixed inset-0 z-50 bg-black/40',
-        !dialogReducedMotion && 'backdrop-blur-[2px]',
-        !dialogReducedMotion &&
-          !disableAnimations &&
-          'data-[state=open]:animate-[dialog-overlay-enter_180ms_cubic-bezier(0.16,1,0.3,1)_both]',
-        !dialogReducedMotion &&
-          !disableAnimations &&
-          'data-[state=closed]:animate-[dialog-overlay-exit_130ms_cubic-bezier(0.4,0,1,1)_both]',
-        className
-      )}
-      {...overlayProps}
-    />
+    <Presence present={open}>
+      <div
+        data-slot="dialog-overlay"
+        data-state={open ? 'open' : 'closed'}
+        className={cn(
+          'fixed inset-0 z-50 bg-black/40',
+          !dialogReducedMotion && 'backdrop-blur-[2px]',
+          !dialogReducedMotion &&
+            !disableAnimations &&
+            'data-[state=open]:animate-[dialog-overlay-enter_180ms_cubic-bezier(0.16,1,0.3,1)_both]',
+          !dialogReducedMotion &&
+            !disableAnimations &&
+            'data-[state=closed]:animate-[dialog-overlay-exit_130ms_cubic-bezier(0.4,0,1,1)_both]',
+          className
+        )}
+        {...overlayProps}
+      />
+    </Presence>
   );
 }
 
@@ -268,7 +263,23 @@ function DialogContent(
   const dialogReducedMotion = useDialogReducedMotion();
   const frozenChildren = useFrozenChildren(children, open);
 
+  React.useEffect(() => {
+    if (!open || isMobile) {
+      return;
+    }
+
+    const html = document.documentElement;
+    const prevOverflow = html.style.overflow;
+    html.style.overflow = 'hidden';
+
+    return () => {
+      html.style.overflow = prevOverflow;
+    };
+  }, [open, isMobile]);
+
   const contentDomRef = React.useRef<HTMLDivElement | null>(null);
+  const [floatingLayerContainer, setFloatingLayerContainer] =
+    React.useState<HTMLDivElement | null>(null);
 
   const resolveDialogContentRoot = React.useCallback((): HTMLElement | null => {
     if (contentDomRef.current) {
@@ -385,11 +396,14 @@ function DialogContent(
         return;
       }
 
-      if (isPortaledPopoverTarget(event.target) || hasOpenPortaledPopover()) {
+      if (
+        isPortaledPopoverTarget(event.target) ||
+        hasOpenPortaledPopover(floatingLayerContainer)
+      ) {
         event.preventDefault();
       }
     },
-    [onInteractOutside]
+    [floatingLayerContainer, onInteractOutside]
   );
 
   const handlePointerDownOutside = React.useCallback(
@@ -400,11 +414,14 @@ function DialogContent(
         return;
       }
 
-      if (isPortaledPopoverTarget(event.target) || hasOpenPortaledPopover()) {
+      if (
+        isPortaledPopoverTarget(event.target) ||
+        hasOpenPortaledPopover(floatingLayerContainer)
+      ) {
         event.preventDefault();
       }
     },
-    [onPointerDownOutside]
+    [floatingLayerContainer, onPointerDownOutside]
   );
 
   const handleCloseAutoFocus = React.useCallback(
@@ -486,7 +503,7 @@ function DialogContent(
         onPointerDownOutside={handlePointerDownOutside}
         aria-describedby={ariaDescribedBy}
         className={cn(
-          'bg-background fixed z-50 flex min-h-0 w-full flex-col gap-6 overflow-x-hidden overflow-y-auto border shadow-lg outline-none',
+          'bg-background fixed z-50 flex min-h-0 w-full flex-col gap-6 overflow-x-hidden overflow-hidden border shadow-lg outline-none',
           'top-[50%] left-[50%] max-h-[85dvh] translate-x-[-50%] translate-y-[-50%] rounded-3xl',
           !dialogReducedMotion &&
             !disableAnimations &&
@@ -500,7 +517,14 @@ function DialogContent(
         style={style}
         {...contentProps}
       >
-        {frozenChildren}
+        <div
+          ref={setFloatingLayerContainer}
+          data-slot="dialog-floating-layer"
+          className="pointer-events-none fixed inset-0 z-60"
+        />
+        <FloatingLayerProvider container={floatingLayerContainer}>
+          {frozenChildren}
+        </FloatingLayerProvider>
         {showCloseButton && (
           <DialogPrimitive.Close
             type="button"

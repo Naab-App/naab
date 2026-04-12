@@ -1,12 +1,17 @@
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { IconButton } from '@/components/ui/icon-button';
+import type { UseAgePickerReturn } from '@/hooks/common/use-age-picker';
 import type { UseDateTimePickerReturn } from '@/hooks/common/date-time-picker';
 import { cn } from '@/utils/common/cn';
 
+type CalendarPickerModel = UseDateTimePickerReturn | UseAgePickerReturn;
+
 interface CalendarPickerProps {
-  dateTimePicker: UseDateTimePickerReturn;
+  dateTimePicker: CalendarPickerModel;
   direction?: 'ltr' | 'rtl';
+  lockYear?: number;
+  monthHeaderLabel?: string;
 }
 
 const WEEK_DAY_KEYS = ['su', 'mo', 'tu', 'we', 'th', 'fr', 'sa'] as const;
@@ -14,12 +19,19 @@ const WEEK_DAY_KEYS = ['su', 'mo', 'tu', 'we', 'th', 'fr', 'sa'] as const;
 export function CalendarPicker(props: CalendarPickerProps) {
   const { t } = useTranslation();
   const isRtl = props.direction === 'rtl';
+  const lockYear = props.lockYear;
+  const monthLabel =
+    props.monthHeaderLabel ?? props.dateTimePicker.monthName;
+  const disablePrevMonthOverflow =
+    lockYear !== undefined && props.dateTimePicker.currentMonth.getMonth() === 0;
+  const disableNextMonthOverflow =
+    lockYear !== undefined && props.dateTimePicker.currentMonth.getMonth() === 11;
 
   return (
     <div className="p-4 pt-3">
       <div className="flex items-center justify-between mb-3">
         <span className="text-base font-semibold text-foreground ms-2">
-          {props.dateTimePicker.monthName}
+          {monthLabel}
         </span>
         <div className="flex items-center gap-x-1">
           <IconButton
@@ -62,21 +74,27 @@ export function CalendarPicker(props: CalendarPickerProps) {
         {props.dateTimePicker.prevMonthTrailingDays.map((day) => {
           const selected = props.dateTimePicker.isSelectedDay(day, -1);
           const today = props.dateTimePicker.isToday(day, -1);
+          const disabled = disablePrevMonthOverflow;
 
           return (
             <button
               key={`prev-${day}`}
               type="button"
+              disabled={disabled}
               onClick={() =>
                 props.dateTimePicker.handleDateSelectWithOffset(day, -1)
               }
               className={cn(
-                'size-8.5 flex flex-col items-center justify-center text-sm rounded-xl cursor-pointer',
-                selected
-                  ? 'bg-primary text-primary-foreground font-medium shadow-sm'
-                  : today
-                    ? 'text-primary/50 font-medium hover:bg-secondary-hover ring-1 ring-primary/30 hover:ring-primary/50'
-                    : 'text-muted-foreground/50 hover:bg-secondary-hover hover:ring-1 hover:ring-primary hover:text-muted-foreground'
+                'size-8.5 flex flex-col items-center justify-center text-sm rounded-xl',
+                disabled
+                  ? 'cursor-not-allowed text-muted-foreground/25 pointer-events-none'
+                  : 'cursor-pointer',
+                !disabled &&
+                  (selected
+                    ? 'bg-primary text-primary-foreground font-medium shadow-sm'
+                    : today
+                      ? 'text-primary/50 font-medium hover:bg-secondary-hover ring-1 ring-primary/30 hover:ring-primary/50'
+                      : 'text-muted-foreground/50 hover:bg-secondary-hover hover:ring-1 hover:ring-primary hover:text-muted-foreground')
               )}
             >
               <span>{day}</span>
@@ -127,21 +145,27 @@ export function CalendarPicker(props: CalendarPickerProps) {
         {props.dateTimePicker.nextMonthLeadingDays.map((day) => {
           const selected = props.dateTimePicker.isSelectedDay(day, 1);
           const today = props.dateTimePicker.isToday(day, 1);
+          const disabled = disableNextMonthOverflow;
 
           return (
             <button
               key={`next-${day}`}
               type="button"
+              disabled={disabled}
               onClick={() =>
                 props.dateTimePicker.handleDateSelectWithOffset(day, 1)
               }
               className={cn(
-                'size-8.5 flex flex-col items-center justify-center text-sm rounded-xl cursor-pointer',
-                selected
-                  ? 'bg-primary text-primary-foreground font-medium shadow-sm'
-                  : today
-                    ? 'text-primary/50 font-medium hover:bg-secondary-hover ring-1 ring-primary/30 hover:ring-primary/50'
-                    : 'text-muted-foreground/50 hover:bg-secondary-hover hover:ring-1 hover:ring-primary hover:text-muted-foreground'
+                'size-8.5 flex flex-col items-center justify-center text-sm rounded-xl',
+                disabled
+                  ? 'cursor-not-allowed text-muted-foreground/25 pointer-events-none'
+                  : 'cursor-pointer',
+                !disabled &&
+                  (selected
+                    ? 'bg-primary text-primary-foreground font-medium shadow-sm'
+                    : today
+                      ? 'text-primary/50 font-medium hover:bg-secondary-hover ring-1 ring-primary/30 hover:ring-primary/50'
+                      : 'text-muted-foreground/50 hover:bg-secondary-hover hover:ring-1 hover:ring-primary hover:text-muted-foreground')
               )}
             >
               <span>{day}</span>

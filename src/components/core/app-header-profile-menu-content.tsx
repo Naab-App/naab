@@ -129,14 +129,17 @@ export function AppHeaderProfileMenuContent(
               'text-secondary-foreground',
             inDrawer
               ? 'gap-3 px-4 py-2.5 text-sm hover:bg-secondary hover:text-secondary-foreground'
-              : 'gap-2.5 px-3 py-2 text-sm'
+              : cn(
+                  'gap-2.5 px-3 py-2 text-sm',
+                  !isAbove('2xl') && 'hover:bg-secondary hover:text-secondary-foreground'
+                )
           )}
           onClick={handleSettings}
           onPointerEnter={props.onPrefetchSettings}
           onMouseEnter={(event) => handleMouseEnter('settings', event)}
         >
           <GearIcon
-            className={cn(inDrawer ? 'size-5.5' : 'size-5', 'text-current')}
+            className={cn(inDrawer ? 'size-5.5' : 'size-5')}
             weight="duotone"
           />
           {t('header.settings')}
@@ -150,13 +153,16 @@ export function AppHeaderProfileMenuContent(
               'text-secondary-foreground',
             inDrawer
               ? 'gap-3 px-4 py-2.5 text-sm hover:bg-secondary hover:text-secondary-foreground'
-              : 'gap-2.5 px-3 py-2 text-sm'
+              : cn(
+                  'gap-2.5 px-3 py-2 text-sm',
+                  !isAbove('2xl') && 'hover:bg-secondary hover:text-secondary-foreground'
+                )
           )}
           onClick={handleSwitchClinic}
           onMouseEnter={(event) => handleMouseEnter('switchClinic', event)}
         >
           <BuildingOfficeIcon
-            className={cn(inDrawer ? 'size-5.5' : 'size-5', 'text-current')}
+            className={cn(inDrawer ? 'size-5.5' : 'size-5')}
             weight="duotone"
           />
           {t('switchClinic.modal.title')}
@@ -167,14 +173,17 @@ export function AppHeaderProfileMenuContent(
             'relative z-10 flex w-full items-center rounded-lg text-error cursor-pointer transition-colors duration-200',
             inDrawer
               ? 'gap-3 px-4 py-2.5 text-sm hover:bg-error/10'
-              : 'gap-2.5 px-3 py-2 text-sm'
+              : cn(
+                  'gap-2.5 px-3 py-2 text-sm',
+                  !isAbove('2xl') && 'hover:bg-error/10'
+                )
           )}
           onClick={handleSignOut}
           onPointerEnter={props.onPrefetchSignOut}
           onMouseEnter={(event) => handleMouseEnter('signOut', event)}
         >
           <SignOutIcon
-            className={cn(inDrawer ? 'size-5.5' : 'size-5', 'text-current')}
+            className={cn(inDrawer ? 'size-5.5' : 'size-5')}
           />
           {t('header.signOut')}
         </button>

@@ -46,7 +46,7 @@ type AddTemplateFormValues = z.infer<
   ReturnType<typeof createAddTemplateSchema>
 >;
 
-interface EditData {
+export interface PrescriptionTemplateDialogTemplate {
   id: string;
   name: string;
   dosage: string | null;
@@ -56,17 +56,15 @@ interface EditData {
   specialInstructions: string | null;
 }
 
-interface AddPrescriptionTemplateDialogProps {
+interface PrescriptionTemplateDialogProps {
   isOpen: boolean;
   onClose: () => void;
-  editData?: EditData | null;
+  template: PrescriptionTemplateDialogTemplate | null;
 }
 
-export function AddPrescriptionTemplateDialog(
-  props: AddPrescriptionTemplateDialogProps
-) {
+export function PrescriptionTemplateDialog(props: PrescriptionTemplateDialogProps) {
   const { t } = useTranslation();
-  const isEditMode = !!props.editData;
+  const isEditMode = !!props.template;
 
   const form = useForm<AddTemplateFormValues>({
     resolver: zodResolver(createAddTemplateSchema(t)) as never,
@@ -83,14 +81,14 @@ export function AddPrescriptionTemplateDialog(
   useEffect(() => {
     if (!props.isOpen) return;
 
-    if (props.editData) {
+    if (props.template) {
       form.reset({
-        drugName: props.editData.name,
-        dosage: props.editData.dosage ?? '',
-        route: props.editData.route ?? '',
-        frequency: props.editData.frequency ?? '',
-        duration: props.editData.duration ?? '',
-        specialInstructions: props.editData.specialInstructions ?? ''
+        drugName: props.template.name,
+        dosage: props.template.dosage ?? '',
+        route: props.template.route ?? '',
+        frequency: props.template.frequency ?? '',
+        duration: props.template.duration ?? '',
+        specialInstructions: props.template.specialInstructions ?? ''
       });
     } else {
       form.reset({
@@ -102,7 +100,7 @@ export function AddPrescriptionTemplateDialog(
         specialInstructions: ''
       });
     }
-  }, [props.isOpen, props.editData, form]);
+  }, [props.isOpen, props.template, form]);
 
   const createMutation = api.prescriptionTemplates.hooks.useCreateTemplate({
     onSuccess: () => {
@@ -137,9 +135,9 @@ export function AddPrescriptionTemplateDialog(
       }
     ];
 
-    if (isEditMode && props.editData) {
+    if (isEditMode && props.template) {
       updateMutation.mutate({
-        templateId: props.editData.id,
+        templateId: props.template.id,
         body: {
           name: values.drugName.trim(),
           medications

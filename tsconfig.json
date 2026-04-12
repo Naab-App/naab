@@ -51,7 +51,9 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "sonner": ["./src/components/ui/sonner.tsx"],
+      "sonner-original": ["./node_modules/sonner/dist/index.d.ts"]
     }
   }
 }

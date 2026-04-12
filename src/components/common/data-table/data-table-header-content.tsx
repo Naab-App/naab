@@ -2,7 +2,6 @@ import { CaretDownIcon, CaretUpIcon } from '@phosphor-icons/react';
 import { flexRender } from '@tanstack/react-table';
 import type { Header } from '@tanstack/react-table';
 import { TruncateText } from '@/components/common/truncate-text';
-import { useMouseImmediatePress } from '@/hooks/common/use-mouse-immediate-press';
 import { cn } from '@/utils/common/cn';
 
 interface DataTableHeaderAlignClasses {
@@ -26,10 +25,6 @@ export function DataTableHeaderContent<TData>(
     header.getContext()
   );
   const toggleSorting = header.column.getToggleSortingHandler();
-  const mouseImmediatePress = useMouseImmediatePress();
-  const sortPress = mouseImmediatePress.bindPress((event) => {
-    toggleSorting?.(event);
-  });
 
   if (canSort) {
     return (
@@ -39,10 +34,9 @@ export function DataTableHeaderContent<TData>(
           'flex items-center gap-1.5 px-2 min-w-0 w-full h-full text-sm text-inherit cursor-pointer outline-none',
           alignClasses.justify
         )}
-        onPointerDown={sortPress.onPointerDown}
-        onPointerUp={sortPress.onPointerUp}
-        onPointerCancel={sortPress.onPointerCancel}
-        onClick={sortPress.onClick}
+        onClick={(event) => {
+          toggleSorting?.(event);
+        }}
       >
         <TruncateText className="text-inherit">{headerContent}</TruncateText>
         <span

@@ -177,9 +177,24 @@ export default defineConfig(({ mode }) => {
       strictPort: true
     },
     resolve: {
-      alias: {
-        '@': fileURLToPath(new URL('./src', import.meta.url))
-      }
+      alias: [
+        {
+          find: /^sonner$/,
+          replacement: fileURLToPath(
+            new URL('./src/components/ui/sonner.tsx', import.meta.url)
+          )
+        },
+        {
+          find: /^sonner-original$/,
+          replacement: fileURLToPath(
+            new URL('./node_modules/sonner/dist/index.mjs', import.meta.url)
+          )
+        },
+        {
+          find: '@',
+          replacement: fileURLToPath(new URL('./src', import.meta.url))
+        }
+      ]
     },
     optimizeDeps: {
       include: ['zustand/react/shallow', '@phosphor-icons/react']

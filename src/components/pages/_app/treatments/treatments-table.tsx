@@ -1,6 +1,6 @@
 import type { TreatmentTabFilter } from '@/schemas/routes/_app/treatments';
 import { DataTablePage } from '@/components/common/data-table/data-table-page';
-import { AddTreatmentDialog } from '@/components/dialogts/pages/_app/treatments/add-treatment-dialog';
+import { TreatmentDialog } from '@/components/dialogts/pages/_app/treatments/treatment-dialog';
 import type { ServerSortHook } from '@/hooks/common/sorting';
 import type { UseAdvancedFiltersReturn } from '@/hooks/common/use-advanced-filters';
 import type { TreatmentsHook } from '@/hooks/pages/_app/treatments';
@@ -44,9 +44,7 @@ export function TreatmentsTable(props: TreatmentsTableProps) {
         minVisibleRows={2}
         rowHeight={45}
       />
-      <AddTreatmentDialog
-        addTreatmentDialog={props.treatments.addTreatmentDialog}
-      />
+      <TreatmentDialog treatmentDialog={props.treatments.treatmentDialog} />
     </>
   );
 }

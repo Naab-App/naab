@@ -1,4 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  classifyPatientAttachmentDrag,
+  classifyPatientAttachmentDragAsync,
+  type PatientAttachmentDragClass
+} from '@/utils/common/patient-attachment-upload';
 
 export interface MousePosition {
   x: number;
@@ -15,6 +20,8 @@ export type GlobalDropOverlayHook = ReturnType<typeof useGlobalDropOverlay>;
 
 export function useGlobalDropOverlay(options: UseGlobalDropOverlayOptions) {
   const [isDragging, setIsDragging] = useState(false);
+  const [dragClass, setDragClass] =
+    useState<PatientAttachmentDragClass>('indeterminate');
   const dragCounter = useRef(0);
   const { onDrop } = options;
   const isEnabled = options.isEnabled ?? true;
@@ -23,11 +30,38 @@ export function useGlobalDropOverlay(options: UseGlobalDropOverlayOptions) {
   const mouseRef = useRef<MousePosition>({ x: 0.5, y: 0.5 });
   const [mousePos, setMousePos] = useState<MousePosition>({ x: 0.5, y: 0.5 });
   const rafRef = useRef<number>(0);
+  const classifySeqRef = useRef(0);
 
   const resetDragState = useCallback(() => {
+    classifySeqRef.current += 1;
     dragCounter.current = 0;
     setIsDragging(false);
+    setDragClass('indeterminate');
   }, []);
+
+  const resolveDragClassification = useCallback(
+    (dataTransfer: DataTransfer | null) => {
+      if (!dataTransfer || isStorageFull) {
+        return;
+      }
+      const sync = classifyPatientAttachmentDrag(dataTransfer);
+      setDragClass(sync);
+      if (sync !== 'indeterminate') {
+        return;
+      }
+      const seq = ++classifySeqRef.current;
+      void classifyPatientAttachmentDragAsync(dataTransfer).then((refined) => {
+        if (seq !== classifySeqRef.current) {
+          return;
+        }
+        if (refined === 'indeterminate') {
+          return;
+        }
+        setDragClass(refined);
+      });
+    },
+    [isStorageFull]
+  );
 
   const handleDragEnter = useCallback(
     (e: DragEvent) => {
@@ -35,13 +69,21 @@ export function useGlobalDropOverlay(options: UseGlobalDropOverlayOptions) {
       e.stopPropagation();
       if (!isEnabled) return;
       if (e.dataTransfer?.types?.includes('Files')) {
+        if (!isStorageFull) {
+          e.dataTransfer.dropEffect = 'copy';
+        } else {
+          e.dataTransfer.dropEffect = 'none';
+        }
         dragCounter.current += 1;
         if (dragCounter.current === 1) {
           setIsDragging(true);
+          if (!isStorageFull) {
+            resolveDragClassification(e.dataTransfer);
+          }
         }
       }
     },
-    [isEnabled]
+    [isEnabled, isStorageFull, resolveDragClassification]
   );
 
   const handleDragLeave = useCallback(
@@ -57,19 +99,32 @@ export function useGlobalDropOverlay(options: UseGlobalDropOverlayOptions) {
     [isEnabled, resetDragState]
   );
 
-  const handleDragOver = useCallback((e: DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const nx = e.clientX / window.innerWidth;
-    const ny = e.clientY / window.innerHeight;
-    mouseRef.current = { x: nx, y: ny };
-    if (!rafRef.current) {
-      rafRef.current = requestAnimationFrame(() => {
-        setMousePos({ ...mouseRef.current });
-        rafRef.current = 0;
-      });
-    }
-  }, []);
+  const handleDragOver = useCallback(
+    (e: DragEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.dataTransfer?.types?.includes('Files')) {
+        if (!isStorageFull) {
+          e.dataTransfer.dropEffect = 'copy';
+        } else {
+          e.dataTransfer.dropEffect = 'none';
+        }
+      }
+      const nx = e.clientX / window.innerWidth;
+      const ny = e.clientY / window.innerHeight;
+      mouseRef.current = { x: nx, y: ny };
+      if (!rafRef.current) {
+        rafRef.current = requestAnimationFrame(() => {
+          setMousePos({ ...mouseRef.current });
+          rafRef.current = 0;
+        });
+      }
+      if (!isStorageFull && dragCounter.current > 0) {
+        resolveDragClassification(e.dataTransfer);
+      }
+    },
+    [isStorageFull, resolveDragClassification]
+  );
 
   const handleDragEnd = useCallback(
     (e: Event) => {
@@ -128,6 +183,7 @@ export function useGlobalDropOverlay(options: UseGlobalDropOverlayOptions) {
   return {
     isDragging,
     isStorageFull,
+    isInvalidFileDrag: dragClass === 'only_disallowed',
     mousePos
   };
 }

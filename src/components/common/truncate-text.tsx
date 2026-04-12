@@ -22,7 +22,8 @@ type TruncateTextElement =
   | 'h5'
   | 'h6'
   | 'label'
-  | 'a';
+  | 'a'
+  | 'button';
 
 type TruncateTextProps<T extends TruncateTextElement = 'span'> = Omit<
   ComponentPropsWithoutRef<T>,
@@ -94,7 +95,7 @@ export function TruncateText<T extends TruncateTextElement = 'span'>(
       dir={dir}
       title={mergedTitle}
       className={cn(
-        'block min-w-0 max-w-fit w-fit truncate',
+        'block min-w-0 w-fit max-w-fit truncate',
         dir === 'ltr' && 'truncate-ltr',
         props.className
       )}

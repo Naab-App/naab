@@ -55,7 +55,7 @@ export function PatientHeaderActions(props: PatientHeaderActionsProps) {
     props.patientHeader.canManageFamily;
 
   return (
-    <div className="flex items-center gap-2 self-center">
+    <div className="relative z-10 flex shrink-0 items-center gap-2 self-center">
       {visiblePriorityActionKeys.has('addVisit') && (
         <Button
           variant="outline"

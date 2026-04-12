@@ -3,6 +3,30 @@
     "appTitle": "Naab | Clinic and Medical Center Management System",
     "appDescription": "Naab - Complete system for managing dental clinics and medical centers. Manage appointments, patients, invoices, and treatment plans with ease and professionalism."
   },
+  "waitlist": {
+    "comingSoon": "Coming soon!",
+    "title": "Get early access!",
+    "description": "Be one of the first to create a profile and claim a premium username.",
+    "descriptionShort": "Sign up now for early access—we'll notify you when Naab launches.",
+    "firstNameLabel": "First name",
+    "firstNamePlaceholder": "First name",
+    "lastNameLabel": "Last name",
+    "lastNamePlaceholder": "Last name",
+    "emailLabel": "Email",
+    "emailPlaceholder": "Enter your email",
+    "submit": "Join waitlist",
+    "mockupImageAlt": "Preview of the Naab dashboard",
+    "validation": {
+      "firstNameMaxLength": "First name must be at most 100 characters.",
+      "lastNameMaxLength": "Last name must be at most 100 characters.",
+      "emailRequired": "Email is required.",
+      "emailInvalid": "Enter a valid email address.",
+      "emailMaxLength": "Email must be at most 320 characters."
+    },
+    "toast": {
+      "success": "You're on the list. We'll email you with updates."
+    }
+  },
   "common": {
     "fileSize": {
       "B": "B",
@@ -102,6 +126,13 @@
         "invalidDateFormat": "Invalid date format (MM / DD / YYYY)",
         "invalidTimeFormat": "Invalid time format (HH : MM AM/PM)"
       }
+    },
+    "agePicker": {
+      "yearPlaceholder": "Year",
+      "monthDayPlaceholder": "Month / day",
+      "yearRange": "Year",
+      "previousYearPage": "Previous years",
+      "nextYearPage": "Next years"
     },
     "validation": {
       "numberExceededMax": "You have exceeded the maximum amount"
@@ -1923,6 +1954,8 @@
       "releaseToUpload": "Release to upload your images or PDFs",
       "storageFullTitle": "Storage limit reached",
       "storageFullDescription": "You cannot upload files. Upgrade your plan for more storage.",
+      "invalidDropTitle": "File type not allowed",
+      "invalidDropDescription": "Only image files and PDF files are allowed.",
       "types": {
         "image": "Image",
         "document": "Document",
@@ -1957,7 +1990,6 @@
       "folderNotSupported": "Folders are not supported. Only image files and PDF files are allowed.",
       "fileTooLarge": "File is too large. Maximum size: {{size}} MB",
       "uploadFailed": "Failed to upload file. Please try again.",
-      "uploadSuccess": "Files attached successfully",
       "attachFailed": "Failed to attach some files. Please try again.",
       "storageDisabled": "File storage is currently unavailable",
       "attachFiles": "Attach {{count}} file(s)",
@@ -3922,7 +3954,8 @@
     "dangerGroup": "Danger",
     "normalGroup": "Normal",
     "assigned": "Patient allergies updated",
-    "assignError": "Failed to update patient allergies"
+    "assignError": "Failed to update patient allergies",
+    "removeTagAria": "Remove {{name}}"
   },
   "teethDiagram": {
     "notScheduled": "Not scheduled",
@@ -3982,6 +4015,7 @@
     "treatmentHistory": "Treatment History",
     "searchTreatments": "Search in treatments...",
     "catalogDragHint": "Drag the treatment to the tooth to add it",
+    "placeOnTooth": "Drop the treatment on a tooth",
     "attachMedicalEquipment": "Attach medical equipment",
     "noTreatmentsFound": "No treatments found",
     "noTreatmentsFoundDescription": "Try adjusting your search or add treatments to your catalog",

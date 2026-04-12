@@ -7,10 +7,10 @@ import type {
 import { api } from '@/api';
 import type { TreatmentListResponse } from '@/api/treatments/types';
 import {
-  type AddTreatmentDialogFormInputSchema,
-  type AddTreatmentDialogFormSchema,
-  createAddTreatmentFormSchema
-} from '@/schemas/pages/_app/treatments/add-treatment-dialog';
+  type TreatmentFormInputSchema,
+  type TreatmentFormSchema,
+  createTreatmentFormSchema
+} from '@/schemas/pages/_app/treatments/treatment-dialog';
 import type { TreatmentTabFilter } from '@/schemas/routes/_app/treatments';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
@@ -32,7 +32,7 @@ import { usePermissions } from '@/hooks/common/use-permissions';
 import { useEntityActions } from '@/hooks/core/entity-actions';
 import { formatCurrency, parseNumeric } from '@/utils/common/currency';
 import { handleFormApiError } from '@/utils/common/handle-api-error';
-import { getAddTreatmentCreateFormDefaults } from '@/utils/pages/_app/treatments/add-treatment-create-defaults';
+import { getTreatmentCreateFormDefaults } from '@/utils/pages/_app/treatments/treatment-create-defaults';
 
 export type TreatmentStatus = 'active' | 'inactive';
 
@@ -59,9 +59,9 @@ interface TreatmentDialogState {
   isSubmitting: boolean;
   selectedTreatment: TreatmentRow | null;
   form: UseFormReturn<
-    AddTreatmentDialogFormInputSchema,
+    TreatmentFormInputSchema,
     unknown,
-    AddTreatmentDialogFormSchema
+    TreatmentFormSchema
   >;
   openCreateDialog: () => void;
   openEditDialog: (treatment: TreatmentRow) => void;
@@ -73,7 +73,7 @@ export type TreatmentsHook = ReturnType<typeof useTreatments>;
 
 function getFormValuesFromTreatment(
   treatment: TreatmentRow
-): AddTreatmentDialogFormSchema {
+): TreatmentFormSchema {
   return {
     name: treatment.name,
     price: treatment.price,
@@ -108,14 +108,14 @@ export function useTreatments(options: UseTreatmentsOptions) {
   const [selectedTreatment, setSelectedTreatment] =
     useState<TreatmentRow | null>(null);
 
-  const formSchema = useMemo(() => createAddTreatmentFormSchema(t), [t]);
+  const formSchema = useMemo(() => createTreatmentFormSchema(t), [t]);
 
   const form = useForm<
-    AddTreatmentDialogFormInputSchema,
+    TreatmentFormInputSchema,
     unknown,
-    AddTreatmentDialogFormSchema
+    TreatmentFormSchema
   >({
-    defaultValues: getAddTreatmentCreateFormDefaults(),
+    defaultValues: getTreatmentCreateFormDefaults(),
     resolver: zodResolver(formSchema),
     mode: 'onSubmit',
     reValidateMode: 'onChange'
@@ -126,7 +126,7 @@ export function useTreatments(options: UseTreatmentsOptions) {
 
   const openCreateDialog = useCallback(() => {
     setSelectedTreatment(null);
-    form.reset(getAddTreatmentCreateFormDefaults());
+    form.reset(getTreatmentCreateFormDefaults());
     setIsDialogOpen(true);
   }, [form]);
 
@@ -347,6 +347,6 @@ export function useTreatments(options: UseTreatmentsOptions) {
     handleRowClick:
       canReadTreatments && canUpdateTreatments ? handleRowClick : undefined,
     handleRowHover,
-    addTreatmentDialog: dialogState
+    treatmentDialog: dialogState
   };
 }

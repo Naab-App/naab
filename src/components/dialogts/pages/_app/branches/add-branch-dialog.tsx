@@ -83,6 +83,7 @@ export function AddBranchDialog(props: AddBranchDialogProps) {
                 </FormLabel>
                 <FormControl>
                   <PhoneInput
+                    normalizeIlPsOnBlur
                     placeholder={t('branches.addBranchDialog.phonePlaceholder')}
                     {...field}
                   />

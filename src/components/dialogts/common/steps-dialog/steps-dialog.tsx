@@ -10,7 +10,7 @@ import {
 } from '@/components/dialogts/common/steps-dialog/context';
 import { Drawer } from '@/components/ui/drawer';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
-import { useDialogsStore } from '@/stores/dialogs/store';
+import { useDialogToastLayerRegistration } from '@/hooks/common/use-dialog-toast-layer-registration';
 
 interface StepsDialogProps extends React.ComponentProps<
   typeof DialogPrimitive.Root
@@ -80,19 +80,11 @@ export function StepsDialog(props: StepsDialogProps) {
     handleOpenChange(false);
   }, [handleOpenChange]);
 
-  React.useEffect(() => {
-    const dialogId = dialogIdRef.current;
-    const { registerDialog, unregisterDialog } = useDialogsStore.getState();
-    if (effectiveOpen) {
-      registerDialog(dialogId, closeDialog);
-    } else {
-      unregisterDialog(dialogId);
-    }
-
-    return () => {
-      unregisterDialog(dialogId);
-    };
-  }, [effectiveOpen, closeDialog]);
+  useDialogToastLayerRegistration(
+    effectiveOpen,
+    dialogIdRef.current,
+    closeDialog
+  );
 
   React.useEffect(() => {
     if (effectiveOpen) {

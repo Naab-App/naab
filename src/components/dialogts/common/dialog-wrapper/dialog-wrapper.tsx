@@ -54,7 +54,7 @@ function DialogWrapperContent(
 
   return (
     <DialogContent
-      className={cn(`${maxWidth} p-0 overflow-hidden`, props.contentClassName)}
+      className={cn(`${maxWidth} p-0`, props.contentClassName)}
       isLoading={props.isLoading}
       showCloseButton={showCloseButton}
     >

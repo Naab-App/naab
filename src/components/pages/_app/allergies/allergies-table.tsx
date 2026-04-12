@@ -1,5 +1,5 @@
 import { DataTablePage } from '@/components/common/data-table/data-table-page';
-import { AddAllergyDialog } from '@/components/dialogts/pages/_app/allergies/add-allergy-dialog';
+import { AllergyDialog } from '@/components/dialogts/pages/_app/allergies/allergy-dialog';
 import { DeleteAllergyDialog } from '@/components/dialogts/pages/_app/allergies/delete-allergy-dialog';
 import type { ServerSortHook } from '@/hooks/common/sorting';
 import type { UseAdvancedFiltersReturn } from '@/hooks/common/use-advanced-filters';
@@ -45,7 +45,7 @@ export function AllergiesTable(props: AllergiesTableProps) {
         onSortingChange={props.serverSort.onSortingChange}
         serverSideTabs
       />
-      <AddAllergyDialog allergyDialog={props.allergies.allergyDialog} />
+      <AllergyDialog allergyDialog={props.allergies.allergyDialog} />
       <DeleteAllergyDialog deleteDialog={props.allergies.deleteDialog} />
     </>
   );

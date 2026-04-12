@@ -6,6 +6,7 @@ import { TabPatientInformation } from '@/components/pages/_app/patient-detail/ta
 import { TabPrescriptions } from '@/components/pages/_app/patient-detail/tab-prescriptions/tab-prescriptions';
 import { TabTeethDiagram } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/tab-teeth-diagram';
 import { TabVisitHistory } from '@/components/pages/_app/patient-detail/tab-visit-history';
+import type { PatientAttachmentDropLayerHook } from '@/hooks/pages/_app/patient-detail/patient-attachment-drop-layer';
 import type {
   PatientDetailHook,
   PatientDetailTab
@@ -14,6 +15,7 @@ import { useUserPreferencesStore } from '@/stores/user-preferences';
 
 interface PatientTabsProps {
   patientDetail: PatientDetailHook;
+  attachmentDropLayer: PatientAttachmentDropLayerHook;
 }
 
 export function PatientTabs(props: PatientTabsProps) {
@@ -52,12 +54,22 @@ export function PatientTabs(props: PatientTabsProps) {
   const renderTabContent = () => {
     switch (props.patientDetail.activeTab) {
       case 'patient-information':
-        return <TabPatientInformation patientDetail={props.patientDetail} />;
+        return (
+          <TabPatientInformation
+            patientDetail={props.patientDetail}
+            attachmentDropLayer={props.attachmentDropLayer}
+          />
+        );
       case 'teeth-diagram':
         return <TabTeethDiagram patientDetail={props.patientDetail} />;
       case 'visit-history':
         if (!useVisits) {
-          return <TabPatientInformation patientDetail={props.patientDetail} />;
+          return (
+            <TabPatientInformation
+              patientDetail={props.patientDetail}
+              attachmentDropLayer={props.attachmentDropLayer}
+            />
+          );
         }
 
         return <TabVisitHistory patientDetail={props.patientDetail} />;
@@ -66,7 +78,12 @@ export function PatientTabs(props: PatientTabsProps) {
       case 'prescriptions':
         return <TabPrescriptions patientDetail={props.patientDetail} />;
       default:
-        return <TabPatientInformation patientDetail={props.patientDetail} />;
+        return (
+          <TabPatientInformation
+            patientDetail={props.patientDetail}
+            attachmentDropLayer={props.attachmentDropLayer}
+          />
+        );
     }
   };
 

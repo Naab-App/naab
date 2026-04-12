@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import type { FileRouteTypes } from '@/routeTree.gen';
 import type { Icon } from '@phosphor-icons/react';
 import { useRouterState } from '@tanstack/react-router';
@@ -161,9 +161,6 @@ export function useNavigationLinks(options: UseNavigationLinksOptions) {
     return findActiveGroupKey(currentPathname, allConfigLinks);
   }, [options.sidebar.isOpen, currentPathname, allConfigLinks]);
 
-  const isInitialRender = useRef(true);
-  const prevSidebarOpen = useRef(options.sidebar.isOpen);
-
   const expandedKeys = useSidebarNavStore((state) => state.expandedKeys);
   const setExpandedKeysWithContext = useSidebarNavStore(
     (state) => state.setExpandedKeysWithContext
@@ -175,34 +172,6 @@ export function useNavigationLinks(options: UseNavigationLinksOptions) {
     initialActiveGroupKey
       ? [initialActiveGroupKey]
       : expandedKeys;
-
-  useEffect(() => {
-    if (isInitialRender.current) {
-      isInitialRender.current = false;
-
-      return;
-    }
-    const wasOpen = prevSidebarOpen.current;
-    prevSidebarOpen.current = options.sidebar.isOpen;
-    if (wasOpen && !options.sidebar.isOpen) {
-      setExpandedKeysWithContext([], {
-        mode: 'pathname',
-        pathnameFromSidebar: false
-      });
-    }
-    if (!wasOpen && options.sidebar.isOpen) {
-      const activeKey = findActiveGroupKey(currentPathname, allConfigLinks);
-      setExpandedKeysWithContext(activeKey ? [activeKey] : [], {
-        mode: 'pathname',
-        pathnameFromSidebar: false
-      });
-    }
-  }, [
-    options.sidebar.isOpen,
-    currentPathname,
-    allConfigLinks,
-    setExpandedKeysWithContext
-  ]);
 
   const handleToggleExpand = useCallback(
     (linkKey: string) => {

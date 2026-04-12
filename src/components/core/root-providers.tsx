@@ -7,7 +7,7 @@ import { MotionConfig } from 'motion/react';
 import { ThemeProvider } from 'next-themes';
 import { ConnectionCheckOverlay } from '@/components/core/connection-check-overlay';
 import { SignOutConfirmationDialog } from '@/components/dialogts/common/sign-out-confirmation-dialog/sign-out-confirmation-dialog';
-import { Toaster } from '@/components/ui/sonner';
+import { DialogLayerToaster, Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { GlobalInitializer } from '@/stores/global';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
@@ -57,6 +57,7 @@ export function RootProviders(props: RootProvidersProps) {
               <TanstackQueryProvider>
                 <GlobalInitializer />
                 <Toaster />
+                <DialogLayerToaster />
                 <SignOutConfirmationDialog />
                 <ConnectionCheckOverlay />
                 <Suspense fallback={null}>

@@ -19,7 +19,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import type { AllergiesHook } from '@/hooks/pages/_app/allergies';
 
-interface AddAllergyDialogProps {
+interface AllergyDialogProps {
   allergyDialog: AllergiesHook['allergyDialog'];
 }
 
@@ -37,7 +37,7 @@ const dangerLevelOptions = [
   }
 ];
 
-export function AddAllergyDialog(props: AddAllergyDialogProps) {
+export function AllergyDialog(props: AllergyDialogProps) {
   const { t } = useTranslation();
   const dialog = props.allergyDialog;
 

@@ -188,6 +188,56 @@ export function parseFlexibleDate(
   return null;
 }
 
+export function parseFlexibleMonthDayInYear(
+  input: string,
+  year: number,
+  referenceMonthDate: Date
+): Date | null {
+  const trimmed = input.trim();
+  if (!trimmed) return null;
+
+  for (const format of DATE_FORMATS) {
+    try {
+      const parsed = parse(trimmed, format, referenceMonthDate);
+      if (isValid(parsed)) {
+        const useYear = format.includes('yyyy') ? parsed.getFullYear() : year;
+        const result = new Date(
+          useYear,
+          parsed.getMonth(),
+          parsed.getDate()
+        );
+        if (
+          result.getMonth() !== parsed.getMonth() ||
+          result.getDate() !== parsed.getDate()
+        ) {
+          return null;
+        }
+
+        return result;
+      }
+    } catch {
+      continue;
+    }
+  }
+
+  if (/^\d{1,2}$/.test(trimmed)) {
+    const day = parseInt(trimmed, 10);
+    if (day >= 1 && day <= 31) {
+      const ref = new Date(year, referenceMonthDate.getMonth(), 1);
+      const daysInMonth = new Date(
+        year,
+        ref.getMonth() + 1,
+        0
+      ).getDate();
+      ref.setDate(Math.min(day, daysInMonth));
+
+      return ref;
+    }
+  }
+
+  return null;
+}
+
 const TIME_PATTERNS = [
   /^(\d{1,2}):(\d{2})\s*(am|pm|a|p)?$/i,
   /^(\d{1,2})\.(\d{2})\s*(am|pm|a|p)?$/i,

@@ -85,8 +85,13 @@ export function useDateTimePicker(options: UseDateTimePickerOptions) {
       } else {
         const now = new Date();
         if (includesDate) {
-          setSelectedDate(now);
-          setCurrentMonth(now);
+          if (mode === 'date') {
+            setSelectedDate(null);
+            setCurrentMonth(now);
+          } else {
+            setSelectedDate(now);
+            setCurrentMonth(now);
+          }
         }
         setHours(now.getHours());
         setMinutes(now.getMinutes());
@@ -95,7 +100,7 @@ export function useDateTimePicker(options: UseDateTimePickerOptions) {
       setDateInputError(false);
       setTimeInputError(false);
     }
-  }, [options.open]);
+  }, [options.open, mode, includesDate]);
 
   React.useEffect(() => {
     setSelectedDuration(options.duration ?? options.defaultDuration);

@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { type VariantProps, cva } from 'class-variance-authority';
 import { Drawer as DrawerPrimitive } from 'vaul';
+import { FloatingLayerProvider } from '@/components/ui/floating-layer';
 import { useDialogsStore } from '@/stores/dialogs/store';
 import { cn } from '@/utils/common/cn';
 import { handleOpenOverlayAutoFocus } from '@/utils/common/open-overlay-autofocus';
@@ -195,6 +196,8 @@ const DrawerContent = React.forwardRef<
   const disableSwipe = disableSwipeProp ?? !isBottomDrawer;
   const contentRef =
     React.useRef<React.ElementRef<typeof DrawerPrimitive.Content>>(null);
+  const [floatingLayerContainer, setFloatingLayerContainer] =
+    React.useState<HTMLDivElement | null>(null);
 
   const hasExplicitBackgroundClass = React.useMemo(() => {
     if (!className) {
@@ -278,6 +281,11 @@ const DrawerContent = React.forwardRef<
   return (
     <DrawerPortal>
       <DrawerOverlay />
+      <div
+        ref={setFloatingLayerContainer}
+        data-slot="drawer-floating-layer"
+        className="pointer-events-none fixed inset-0 z-60"
+      />
       <DrawerPrimitive.Content
         ref={setContentRef}
         data-slot="drawer-content"
@@ -294,8 +302,10 @@ const DrawerContent = React.forwardRef<
           <style>{`[data-vaul-drawer][data-vaul-drawer-direction='bottom']::after{background-color:inherit;height:200vh}`}</style>
         )}
         <InDrawerContext.Provider value={true}>
-          {showDragHandle && isBottomDrawer && <DrawerHandle />}
-          {children}
+          <FloatingLayerProvider container={floatingLayerContainer}>
+            {showDragHandle && isBottomDrawer && <DrawerHandle />}
+            {children}
+          </FloatingLayerProvider>
         </InDrawerContext.Provider>
       </DrawerPrimitive.Content>
     </DrawerPortal>

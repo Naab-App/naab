@@ -1,9 +1,15 @@
-import { type ComponentType, useEffect, useRef } from 'react';
+import {
+  type ComponentPropsWithoutRef,
+  type ComponentType,
+  useEffect,
+  useId,
+  useRef
+} from 'react';
 import { type VariantProps, cva } from 'class-variance-authority';
 import { cn } from '@/utils/common/cn';
 
 const cardSelectItemVariants = cva(
-  'flex-1 cursor-pointer flex items-center justify-center gap-1 h-10 px-4 rounded-lg border transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
+  'relative flex-1 cursor-pointer flex items-center justify-center gap-1 h-10 px-4 rounded-lg border transition-[color,background-color,border-color] duration-150 outline-none',
   {
     variants: {
       variant: {
@@ -29,22 +35,25 @@ const cardSelectItemVariants = cva(
         variant: 'default',
         selected: true,
         class:
-          'border-primary bg-primary/10 text-primary focus-visible:ring-primary'
+          'border-primary bg-primary/10 text-primary has-[[type=radio]:focus-visible]:bg-primary-light-active'
       },
       {
         variant: 'default',
         selected: false,
-        class: 'focus-visible:ring-primary'
+        class:
+          'has-[[type=radio]:focus-visible]:bg-muted has-[[type=radio]:focus-visible]:text-foreground'
       },
       {
         variant: 'danger',
         selected: true,
-        class: 'border-error bg-error-bg text-error focus-visible:ring-error'
+        class:
+          'border-error bg-error-bg text-error has-[[type=radio]:focus-visible]:bg-[color-mix(in_oklab,var(--error-bg),black_8%)]'
       },
       {
         variant: 'danger',
         selected: false,
-        class: 'focus-visible:ring-error'
+        class:
+          'has-[[type=radio]:focus-visible]:bg-muted has-[[type=radio]:focus-visible]:text-foreground'
       },
       {
         hasError: true,
@@ -97,7 +106,7 @@ export interface CardSelectOption<T extends string> {
   variant?: VariantProps<typeof cardSelectItemVariants>['variant'];
 }
 
-export interface CardSelectProps<T extends string> {
+interface CardSelectOwnProps<T extends string> {
   options: CardSelectOption<T>[];
   value?: T | null;
   defaultValue?: T;
@@ -107,10 +116,26 @@ export interface CardSelectProps<T extends string> {
   error?: boolean;
 }
 
-export function CardSelect<T extends string>(props: CardSelectProps<T>) {
-  const appliedDefaultValueRef = useRef<T | null>(null);
+export type CardSelectProps<T extends string> = CardSelectOwnProps<T> &
+  Omit<ComponentPropsWithoutRef<'fieldset'>, 'onChange' | 'children'>;
 
-  const { value, defaultValue, onChange } = props;
+export function CardSelect<T extends string>(props: CardSelectProps<T>) {
+  const {
+    options,
+    value,
+    defaultValue,
+    onChange,
+    disabled,
+    className,
+    error,
+    id: formControlId,
+    ...fieldsetRest
+  } = props;
+
+  const appliedDefaultValueRef = useRef<T | null>(null);
+  const groupReactId = useId();
+  const groupName = `card-select-${groupReactId.replace(/:/g, '')}`;
+
   const currentValue = value ?? defaultValue ?? null;
 
   useEffect(() => {
@@ -134,47 +159,69 @@ export function CardSelect<T extends string>(props: CardSelectProps<T>) {
     onChange(defaultValue);
   }, [defaultValue, onChange, value]);
 
-  const handleSelect = (value: T) => {
-    if (props.disabled) return;
-    props.onChange?.(value);
+  const handleSelect = (next: T) => {
+    if (disabled) return;
+    onChange?.(next);
   };
 
-  return (
-    <div className={cn('flex gap-3', props.className)}>
-      {props.options.map((option) => {
-        const isSelected = currentValue === option.value;
-        const Icon = option.icon;
-        const optionVariant = option.variant ?? 'default';
+  const valueForFormLabel =
+    value ?? defaultValue ?? options[0]?.value ?? null;
 
-        return (
-          <button
-            key={option.value}
-            type="button"
-            disabled={props.disabled}
-            onClick={() => handleSelect(option.value)}
-            className={cn(
-              cardSelectItemVariants({
-                variant: optionVariant,
-                selected: isSelected,
-                disabled: props.disabled,
-                hasError: props.error && currentValue == null
-              })
-            )}
-          >
-            {Icon && (
-              <Icon
-                className={cn(
-                  cardSelectIconVariants({
-                    variant: optionVariant,
-                    selected: isSelected
-                  })
-                )}
+  return (
+    <fieldset
+      {...fieldsetRest}
+      disabled={disabled}
+      className={cn('border-0 p-0 m-0 min-w-0', className)}
+    >
+      <div className="flex gap-3">
+        {options.map((option) => {
+          const isSelected = currentValue === option.value;
+          const Icon = option.icon;
+          const optionVariant = option.variant ?? 'default';
+          const inputId =
+            formControlId != null && valueForFormLabel === option.value
+              ? formControlId
+              : `${groupName}-${option.value}`;
+
+          return (
+            <label
+              key={option.value}
+              className={cn(
+                cardSelectItemVariants({
+                  variant: optionVariant,
+                  selected: isSelected,
+                  disabled,
+                  hasError: !!(error && currentValue == null)
+                }),
+                disabled && 'cursor-not-allowed'
+              )}
+              htmlFor={inputId}
+            >
+              <input
+                id={inputId}
+                type="radio"
+                name={groupName}
+                value={option.value}
+                checked={isSelected}
+                disabled={disabled}
+                className="sr-only outline-none"
+                onChange={() => handleSelect(option.value)}
               />
-            )}
-            <span className="text-sm font-medium">{option.label}</span>
-          </button>
-        );
-      })}
-    </div>
+              {Icon && (
+                <Icon
+                  className={cn(
+                    cardSelectIconVariants({
+                      variant: optionVariant,
+                      selected: isSelected
+                    })
+                  )}
+                />
+              )}
+              <span className="text-sm font-medium">{option.label}</span>
+            </label>
+          );
+        })}
+      </div>
+    </fieldset>
   );
 }

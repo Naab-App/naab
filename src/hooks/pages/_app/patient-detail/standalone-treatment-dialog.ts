@@ -1,10 +1,10 @@
 import { useCallback, useMemo, useState } from 'react';
 import { api } from '@/api';
 import {
-  type AddTreatmentDialogFormInputSchema,
-  type AddTreatmentDialogFormSchema,
-  createAddTreatmentFormSchema
-} from '@/schemas/pages/_app/treatments/add-treatment-dialog';
+  type TreatmentFormInputSchema,
+  type TreatmentFormSchema,
+  createTreatmentFormSchema
+} from '@/schemas/pages/_app/treatments/treatment-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -14,11 +14,11 @@ import type {
   TreatmentsHook
 } from '@/hooks/pages/_app/treatments';
 import { handleFormApiError } from '@/utils/common/handle-api-error';
-import { getAddTreatmentCreateFormDefaults } from '@/utils/pages/_app/treatments/add-treatment-create-defaults';
+import { getTreatmentCreateFormDefaults } from '@/utils/pages/_app/treatments/treatment-create-defaults';
 
 function getFormValuesFromTreatment(
   treatment: TreatmentRow
-): AddTreatmentDialogFormSchema {
+): TreatmentFormSchema {
   return {
     name: treatment.name,
     price: treatment.price,
@@ -28,20 +28,20 @@ function getFormValuesFromTreatment(
   };
 }
 
-export function useStandaloneAddTreatmentDialog(): TreatmentsHook['addTreatmentDialog'] {
+export function useStandaloneTreatmentDialog(): TreatmentsHook['treatmentDialog'] {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [selectedTreatment, setSelectedTreatment] =
     useState<TreatmentRow | null>(null);
 
-  const formSchema = useMemo(() => createAddTreatmentFormSchema(t), [t]);
+  const formSchema = useMemo(() => createTreatmentFormSchema(t), [t]);
 
   const form = useForm<
-    AddTreatmentDialogFormInputSchema,
+    TreatmentFormInputSchema,
     unknown,
-    AddTreatmentDialogFormSchema
+    TreatmentFormSchema
   >({
-    defaultValues: getAddTreatmentCreateFormDefaults(),
+    defaultValues: getTreatmentCreateFormDefaults(),
     resolver: zodResolver(formSchema),
     mode: 'onSubmit',
     reValidateMode: 'onChange'
@@ -52,7 +52,7 @@ export function useStandaloneAddTreatmentDialog(): TreatmentsHook['addTreatmentD
 
   const openCreateDialog = useCallback(() => {
     setSelectedTreatment(null);
-    form.reset(getAddTreatmentCreateFormDefaults());
+    form.reset(getTreatmentCreateFormDefaults());
     setIsOpen(true);
   }, [form]);
 

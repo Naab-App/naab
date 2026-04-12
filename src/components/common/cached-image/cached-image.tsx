@@ -27,7 +27,7 @@ export function CachedImage(props: CachedImageProps) {
       {...imageProps}
       src={resolvedSrc}
       onLoad={(event) => {
-        markImageSrcLoaded(resolvedSrc);
+        markImageSrcLoaded(src ?? resolvedSrc);
         onLoad?.(event);
       }}
     />

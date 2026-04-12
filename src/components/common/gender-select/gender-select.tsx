@@ -1,20 +1,15 @@
 import { useMemo } from 'react';
 import { GenderFemaleIcon, GenderMaleIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import type { CardSelectOption } from '@/components/common/card-select/card-select';
+import type {
+  CardSelectOption,
+  CardSelectProps
+} from '@/components/common/card-select/card-select';
 import { CardSelect } from '@/components/common/card-select/card-select';
 
 type Gender = 'male' | 'female';
 
-interface GenderSelectProps {
-  value?: Gender | null;
-  onChange?: (value: Gender) => void;
-  disabled?: boolean;
-  className?: string;
-  error?: boolean;
-}
-
-export function GenderSelect(props: GenderSelectProps) {
+export function GenderSelect(props: Omit<CardSelectProps<Gender>, 'options'>) {
   const { t } = useTranslation();
 
   const genderOptions: CardSelectOption<Gender>[] = useMemo(
@@ -35,13 +30,9 @@ export function GenderSelect(props: GenderSelectProps) {
 
   return (
     <CardSelect
+      {...props}
       options={genderOptions}
-      value={props.value}
       defaultValue="male"
-      onChange={props.onChange}
-      disabled={props.disabled}
-      className={props.className}
-      error={props.error}
     />
   );
 }

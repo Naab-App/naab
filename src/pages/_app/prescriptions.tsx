@@ -101,7 +101,7 @@ export function PrescriptionsPage() {
       const primaryMedication = [...template.medications].sort(
         (a, b) => a.sortOrder - b.sortOrder
       )[0];
-      prescriptionTemplates.editDialog.open({
+      prescriptionTemplates.templateDialog.openEdit({
         id: template.id,
         name: template.name,
         medicationCount: template.medicationCount,
@@ -119,7 +119,12 @@ export function PrescriptionsPage() {
       search: { editId: undefined },
       replace: true
     });
-  }, [editId, templatesQuery.data, prescriptionTemplates.editDialog, navigate]);
+  }, [
+    editId,
+    templatesQuery.data,
+    prescriptionTemplates.templateDialog,
+    navigate
+  ]);
 
   const handleHighlightHandled = useCallback(() => {
     navigate({

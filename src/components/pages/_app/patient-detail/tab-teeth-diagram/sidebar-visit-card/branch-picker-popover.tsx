@@ -43,6 +43,9 @@ interface BranchPickerPopoverProps {
   triggerClassName?: string;
 }
 
+const BRANCH_PICKER_TRUNCATE_CLASS =
+  'min-w-0 w-fit max-w-fit' as const;
+
 export function BranchPickerPopover(props: BranchPickerPopoverProps) {
   return (
     <Popover open={props.isOpen} onOpenChange={props.onOpenChange}>
@@ -64,7 +67,10 @@ export function BranchPickerPopover(props: BranchPickerPopoverProps) {
           />
           <TruncateText
             as="p"
-            className="min-w-0 flex-1 text-start text-sm leading-4 font-medium text-text-primary"
+            className={cn(
+              'min-w-0 flex-1 text-start text-sm leading-4 font-medium text-text-primary',
+              BRANCH_PICKER_TRUNCATE_CLASS
+            )}
           >
             {props.currentBranch?.name ?? props.t('stock.filters.selectBranch')}
           </TruncateText>
@@ -99,14 +105,24 @@ export function BranchPickerPopover(props: BranchPickerPopoverProps) {
                   aria-hidden="true"
                 />
               </span>
-              <div className="min-w-0 flex-1 overflow-hidden">
+              <div className="min-w-0 flex-1">
                 <TruncateText
                   as="p"
-                  className="text-sm font-medium text-text-primary"
+                  className={cn(
+                    'text-sm font-medium text-text-primary',
+                    BRANCH_PICKER_TRUNCATE_CLASS
+                  )}
                 >
                   {branch.name}
                 </TruncateText>
-                <TruncateText as="p" className="text-xs text-text-tertiary">
+                <TruncateText
+                  as="p"
+                  className={cn(
+                    'text-xs text-text-tertiary',
+                    BRANCH_PICKER_TRUNCATE_CLASS,
+                    'truncate-rtl'
+                  )}
+                >
                   {formatBranchLocation(
                     branch,
                     props.t('switchClinic.modal.noAddress')

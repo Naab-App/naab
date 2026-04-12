@@ -1,6 +1,10 @@
 import { useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { CloudArrowUpIcon, WarningCircleIcon } from '@phosphor-icons/react';
+import {
+  CloudArrowUpIcon,
+  ProhibitIcon,
+  WarningCircleIcon
+} from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import type { GlobalDropOverlayHook } from '@/hooks/pages/_app/patient-detail/global-drop-overlay';
@@ -31,11 +35,10 @@ interface OrbConfig {
   scaleDuration: number;
 }
 
-const P = 'var(--primary)';
-const PL = 'color-mix(in srgb, var(--primary) 55%, white)';
-const PD = 'color-mix(in srgb, var(--primary) 75%, black)';
+function createAuroraOrbs(palette: { P: string; PL: string; PD: string }): OrbConfig[] {
+  const { P, PL, PD } = palette;
 
-const AURORA_ORBS: OrbConfig[] = [
+  return [
   // --- LARGE ATMOSPHERIC WASH (background layer) ---
   {
     anchor: { cx: 0.3, cy: 0.25 },
@@ -181,7 +184,20 @@ const AURORA_ORBS: OrbConfig[] = [
     scalePulse: [1, 1.06, 0.95, 1.04, 1],
     scaleDuration: 15
   }
-];
+  ];
+}
+
+const PRIMARY_ORBS = createAuroraOrbs({
+  P: 'var(--primary)',
+  PL: 'color-mix(in srgb, var(--primary) 55%, white)',
+  PD: 'color-mix(in srgb, var(--primary) 75%, black)'
+});
+
+const DANGER_ORBS = createAuroraOrbs({
+  P: 'var(--error)',
+  PL: 'color-mix(in srgb, var(--error) 55%, white)',
+  PD: 'color-mix(in srgb, var(--error) 75%, black)'
+});
 
 const MOUSE_PULL = 30;
 const GRADIENT_SHIFT = 8;
@@ -197,7 +213,8 @@ function buildOrbGradient(orb: OrbConfig, mx: number, my: number): string {
 
 export function GlobalDropOverlay(props: GlobalDropOverlayProps) {
   const { t } = useTranslation();
-  const { isDragging, isStorageFull, mousePos } = props.globalDropOverlay;
+  const { isDragging, isStorageFull, isInvalidFileDrag, mousePos } =
+    props.globalDropOverlay;
 
   const trailRef = useRef({ x: 0.5, y: 0.5 });
 
@@ -212,9 +229,12 @@ export function GlobalDropOverlay(props: GlobalDropOverlayProps) {
   const tx = trailRef.current.x;
   const ty = trailRef.current.y;
 
+  const sceneOrbs = isInvalidFileDrag ? DANGER_ORBS : PRIMARY_ORBS;
+  const accentVar = isInvalidFileDrag ? 'var(--error)' : 'var(--primary)';
+
   const orbData = useMemo(
     () =>
-      AURORA_ORBS.map((orb) => {
+      sceneOrbs.map((orb) => {
         const dx = mx - orb.anchor.cx;
         const dy = my - orb.anchor.cy;
         const pull = MOUSE_PULL * orb.depth;
@@ -227,19 +247,19 @@ export function GlobalDropOverlay(props: GlobalDropOverlayProps) {
           background: buildOrbGradient(orb, mx, my)
         };
       }),
-    [mx, my]
+    [mx, my, isInvalidFileDrag]
   );
 
-  const spotlightBg = `radial-gradient(ellipse 50% 40% at ${mx * 100}% ${my * 100}%, color-mix(in srgb, var(--primary) 10%, transparent), transparent)`;
+  const spotlightBg = `radial-gradient(ellipse 50% 40% at ${mx * 100}% ${my * 100}%, color-mix(in srgb, ${accentVar} 10%, transparent), transparent)`;
 
-  const trailBg = `radial-gradient(ellipse 60% 50% at ${tx * 100}% ${ty * 100}%, color-mix(in srgb, var(--primary) 6%, transparent), transparent)`;
+  const trailBg = `radial-gradient(ellipse 60% 50% at ${tx * 100}% ${ty * 100}%, color-mix(in srgb, ${accentVar} 6%, transparent), transparent)`;
 
   const ambientBg = useMemo(() => {
     const cx = 40 + (mx - 0.5) * 20;
     const cy = 40 + (my - 0.5) * 20;
 
-    return `radial-gradient(ellipse 90% 70% at ${cx}% ${cy}%, color-mix(in srgb, var(--primary) 5%, transparent), transparent)`;
-  }, [mx, my]);
+    return `radial-gradient(ellipse 90% 70% at ${cx}% ${cy}%, color-mix(in srgb, ${accentVar} 5%, transparent), transparent)`;
+  }, [mx, my, accentVar]);
 
   const contentDx = (mx - 0.5) * -4;
   const contentDy = (my - 0.5) * -4;
@@ -265,7 +285,7 @@ export function GlobalDropOverlay(props: GlobalDropOverlayProps) {
             <StorageFullContent />
           ) : (
             <>
-              {AURORA_ORBS.map((orb, i) => {
+              {sceneOrbs.map((orb, i) => {
                 const data = orbData[i]!;
 
                 return (
@@ -388,17 +408,16 @@ export function GlobalDropOverlay(props: GlobalDropOverlayProps) {
                   className="size-12 text-destructive"
                 />
               </div>
-            ) : (
+            ) : isInvalidFileDrag ? (
               <div className="relative">
                 <motion.div
-                  className="absolute -inset-4 rounded-full"
+                  className="absolute -inset-4 rounded-full opacity-[0.45]"
                   style={{
                     background:
-                      'radial-gradient(circle, color-mix(in srgb, var(--primary) 20%, transparent), transparent 70%)'
+                      'radial-gradient(circle, color-mix(in srgb, var(--error) 22%, transparent), transparent 70%)'
                   }}
                   animate={{
-                    scale: [1, 1.5, 1],
-                    opacity: [0.7, 0.25, 0.7]
+                    scale: [1, 1.45, 1]
                   }}
                   transition={{
                     duration: 3,
@@ -406,7 +425,40 @@ export function GlobalDropOverlay(props: GlobalDropOverlayProps) {
                     ease: 'easeInOut'
                   }}
                 />
-                <div className="relative flex items-center justify-center size-22 rounded-full bg-primary/10 border border-primary/20 backdrop-blur-xs">
+                <div className="relative flex items-center justify-center size-22 rounded-full bg-destructive/10 border border-destructive/20">
+                  <motion.div
+                    animate={{ y: [0, -3, 0] }}
+                    transition={{
+                      duration: 2,
+                      repeat: Infinity,
+                      ease: 'easeInOut'
+                    }}
+                  >
+                    <ProhibitIcon
+                      weight="duotone"
+                      className="size-12 text-destructive"
+                    />
+                  </motion.div>
+                </div>
+              </div>
+            ) : (
+              <div className="relative">
+                <motion.div
+                  className="absolute -inset-4 rounded-full opacity-[0.45]"
+                  style={{
+                    background:
+                      'radial-gradient(circle, color-mix(in srgb, var(--primary) 20%, transparent), transparent 70%)'
+                  }}
+                  animate={{
+                    scale: [1, 1.45, 1]
+                  }}
+                  transition={{
+                    duration: 3,
+                    repeat: Infinity,
+                    ease: 'easeInOut'
+                  }}
+                />
+                <div className="relative flex items-center justify-center size-22 rounded-full bg-primary/10 border border-primary/20">
                   <motion.div
                     animate={{ y: [0, -3, 0] }}
                     transition={{
@@ -449,6 +501,15 @@ export function GlobalDropOverlay(props: GlobalDropOverlayProps) {
                 </h3>
                 <p className="mt-1.5 text-sm text-text-secondary">
                   {t('patientDetail.attachments.storageFullDescription')}
+                </p>
+              </>
+            ) : isInvalidFileDrag ? (
+              <>
+                <h3 className="text-lg font-semibold text-destructive">
+                  {t('patientDetail.attachments.invalidDropTitle')}
+                </h3>
+                <p className="mt-1.5 text-sm text-text-secondary">
+                  {t('patientDetail.attachments.invalidDropDescription')}
                 </p>
               </>
             ) : (

@@ -1,5 +1,6 @@
 import { PencilSimpleIcon, UsersIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import { AgePicker } from '@/components/common';
 import { DentitionTypeSelect } from '@/components/common/dentition-type-select/dentition-type-select';
 import { Form } from '@/components/common/form-wrapper';
 import { GenderSelect } from '@/components/common/gender-select/gender-select';
@@ -48,8 +49,10 @@ export function PatientDialog(props: PatientDialogProps) {
       onOpenChange={dialog.closeDialog}
       title={title}
       icon={icon}
+      isLoading={dialog.isSubmitting}
       hideFooter
       onEnterSubmit={dialog.onSubmit}
+      isEnterDisabled={() => dialog.isSubmitting}
     >
       <Form
         form={dialog.form}
@@ -69,6 +72,7 @@ export function PatientDialog(props: PatientDialogProps) {
                   <Input
                     autoFocus={shouldAutoFocus}
                     placeholder={t('patients.patientDialog.namePlaceholder')}
+                    disabled={dialog.isSubmitting}
                     {...field}
                   />
                 </FormControl>
@@ -83,7 +87,11 @@ export function PatientDialog(props: PatientDialogProps) {
               <FormItem>
                 <FormLabel>{t('patients.patientDialog.genderLabel')}</FormLabel>
                 <FormControl>
-                  <GenderSelect value={field.value} onChange={field.onChange} />
+                  <GenderSelect
+                    value={field.value}
+                    onChange={field.onChange}
+                    disabled={dialog.isSubmitting}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -93,7 +101,7 @@ export function PatientDialog(props: PatientDialogProps) {
             control={dialog.form.control}
             name="dentitionType"
             render={({ field }) => (
-              <FormItem className="hidden">
+              <FormItem className={dialog.isEditMode ? 'hidden' : undefined}>
                 <FormLabel>
                   {t('patients.patientDialog.dentitionTypeLabel')}
                 </FormLabel>
@@ -101,6 +109,7 @@ export function PatientDialog(props: PatientDialogProps) {
                   <DentitionTypeSelect
                     value={field.value}
                     onChange={field.onChange}
+                    disabled={dialog.isSubmitting}
                     translationPrefix="patients.patientDialog"
                   />
                 </FormControl>
@@ -116,8 +125,31 @@ export function PatientDialog(props: PatientDialogProps) {
                 <FormLabel>{t('patients.patientDialog.phoneLabel')}</FormLabel>
                 <FormControl>
                   <PhoneInput
+                    normalizeIlPsOnBlur
                     placeholder={t('patients.patientDialog.phonePlaceholder')}
+                    disabled={dialog.isSubmitting}
                     {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={dialog.form.control}
+            name="dateOfBirth"
+            render={({ field, fieldState }) => (
+              <FormItem>
+                <FormLabel>{t('patients.patientDialog.dateOfBirthLabel')}</FormLabel>
+                <FormControl>
+                  <AgePicker
+                    value={field.value ?? null}
+                    onChange={field.onChange}
+                    placeholder={t(
+                      'patients.patientDialog.dateOfBirthPlaceholder'
+                    )}
+                    error={fieldState.invalid}
+                    disabled={dialog.isSubmitting}
                   />
                 </FormControl>
                 <FormMessage />
@@ -128,18 +160,27 @@ export function PatientDialog(props: PatientDialogProps) {
             <Label className="mb-2 block">
               {t('patientAllergies.sectionTitle')}
             </Label>
-            <PatientAllergySelector allergies={dialog.allergies} />
+            <PatientAllergySelector
+              allergies={dialog.allergies}
+              disabled={dialog.isSubmitting}
+            />
           </div>
         </div>
         <DialogFooter>
-          <DialogCancelButton layout="dialogAction">
+          <DialogCancelButton
+            layout="dialogAction"
+            disabled={dialog.isSubmitting}
+          >
             {t('common.cancel')}
           </DialogCancelButton>
           <LimitedButton
             type="submit"
             variant="primary"
             layout="dialogAction"
-            disabled={!dialog.isEditMode && dialog.isLimitReached}
+            disabled={
+              dialog.isSubmitting ||
+              (!dialog.isEditMode && dialog.isLimitReached)
+            }
             disabledReason={
               !dialog.isEditMode && dialog.isLimitReached
                 ? dialog.patientLimit.message

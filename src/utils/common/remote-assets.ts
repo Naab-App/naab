@@ -119,7 +119,11 @@ export function remoteAssetQueryOptions(url: string) {
     queryKey: remoteAssetKeys.detail(normalizedUrl),
     queryFn: () => fetchRemoteAssetBlobFn(normalizedUrl),
     staleTime: Number.POSITIVE_INFINITY,
-    gcTime: GC_TIME.LONG
+    gcTime: GC_TIME.LONG,
+    retry: false,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false
   });
 }
 

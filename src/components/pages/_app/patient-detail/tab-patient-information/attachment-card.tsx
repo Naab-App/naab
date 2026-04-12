@@ -1,6 +1,7 @@
 import { TrashIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { getAttachmentAppearance } from './attachment-file-appearance';
+import { getAttachmentPreviewSrc } from './attachment-preview-src';
 import { CachedImage } from '@/components/common/cached-image';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
@@ -41,7 +42,7 @@ export function AttachmentCard(props: AttachmentCardProps) {
   const isImage = isImageType(props.attachment.type);
   const isPdf = isPdfFile(props.attachment.name, props.attachment.contentType);
   const isPreviewable = isImage || isPdf;
-  const thumbnailUrl = props.attachment.thumbnailUrl ?? props.attachment.url;
+  const previewImageSrc = getAttachmentPreviewSrc(props.attachment);
   const handleActivate = () => {
     if (isPreviewable) {
       props.onAttachmentClick(props.attachment, { shiftKey: false });
@@ -51,16 +52,18 @@ export function AttachmentCard(props: AttachmentCardProps) {
   return (
     <div
       className={cn(
-        'group relative flex items-center gap-3 p-3 rounded-xl border border-border-default bg-background-card hover:bg-background-surface/60 transition-all duration-200',
-        isPreviewable && 'cursor-pointer hover:shadow-sm',
+        'group relative flex items-center gap-3 p-3 rounded-xl border border-border-default bg-background-card hover:bg-background-surface/50 transition-colors duration-200',
+        isPreviewable && 'cursor-pointer',
         props.isSelected &&
           'ring-2 ring-primary border-primary/40 bg-background-surface/80'
       )}
       onClick={(event) => {
         if (event.shiftKey && isImage) {
           props.onAttachmentClick(props.attachment, { shiftKey: true });
+
           return;
         }
+
         handleActivate();
       }}
       role={isPreviewable ? 'button' : undefined}
@@ -78,17 +81,19 @@ export function AttachmentCard(props: AttachmentCardProps) {
         event.preventDefault();
         if (event.shiftKey && isImage) {
           props.onAttachmentClick(props.attachment, { shiftKey: true });
+
           return;
         }
+
         handleActivate();
       }}
     >
       {isImage ? (
         <div className="size-14 shrink-0 overflow-hidden rounded-full bg-background-muted border border-border-dark">
           <CachedImage
-            src={thumbnailUrl}
+            src={previewImageSrc}
             alt={props.attachment.name}
-            className="aspect-square size-full min-w-0 min-h-0 object-cover transition-transform duration-200 group-hover:scale-105"
+            className="aspect-square size-full min-w-0 min-h-0 object-cover"
             loading="lazy"
           />
         </div>
@@ -105,7 +110,7 @@ export function AttachmentCard(props: AttachmentCardProps) {
       <div className="flex min-w-0 flex-1 flex-col gap-1 overflow-hidden">
         <TruncateText
           as="p"
-          className="w-full min-w-0 max-w-full text-sm font-medium text-text-primary"
+          className="w-fit min-w-0 max-w-fit text-sm font-medium text-text-primary"
         >
           {props.attachment.name}
         </TruncateText>
@@ -130,10 +135,10 @@ export function AttachmentCard(props: AttachmentCardProps) {
             variant="emptyDestructive"
             size="sm"
             icon={TrashIcon}
-            iconProps={{ className: 'size-4' }}
+            iconProps={{ className: 'size-4.5' }}
             tooltip={t('common.delete')}
             tooltipContentProps={{ side: 'top' }}
-            className="size-8 p-0"
+            className="size-9 p-0"
             onClick={(event) => {
               event.stopPropagation();
               props.patientAttachments.requestDelete(props.attachment);

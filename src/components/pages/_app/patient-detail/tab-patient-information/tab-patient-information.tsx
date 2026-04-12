@@ -7,26 +7,30 @@ import {
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { LimitedButton } from '@/components/common/limited-button';
-import { UploadAttachmentsDialog } from '@/components/dialogts/pages/_app/patient-detail/tab-patient-information/upload-attachements-dialog/upload-attachments-dialog';
 import { AllergiesSection } from '@/components/pages/_app/patient-detail/tab-patient-information/allergies-section';
 import { AttachmentsSection } from '@/components/pages/_app/patient-detail/tab-patient-information/attachments-section';
-import { GlobalDropOverlay } from '@/components/pages/_app/patient-detail/tab-patient-information/global-drop-overlay';
 import { InformationItemsGrid } from '@/components/pages/_app/patient-detail/tab-patient-information/information-items-grid';
 import { InformationSection } from '@/components/pages/_app/patient-detail/tab-patient-information/information-section';
 import { Separator } from '@/components/ui/separator';
+import type { PatientAttachmentDropLayerHook } from '@/hooks/pages/_app/patient-detail/patient-attachment-drop-layer';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { useTabPatientInformationPage } from '@/hooks/pages/_app/patient-detail/tab-patient-information';
 
 interface TabPatientInformationProps {
   patientDetail: PatientDetailHook;
+  attachmentDropLayer: PatientAttachmentDropLayerHook;
 }
 
 export function TabPatientInformation(props: TabPatientInformationProps) {
   const { t } = useTranslation();
   const page = useTabPatientInformationPage({
-    patientDetail: props.patientDetail
+    patientDetail: props.patientDetail,
+    attachmentDropLayer: props.attachmentDropLayer
   });
   const sections = page.sections;
+  const hasContactInformation = sections.contact.items.some(
+    (item) => !item.isPlaceholder
+  );
   const isUploadActionDisabled =
     !page.canUploadAttachments || page.isStorageFull;
   const uploadDisabledReason = !page.canUploadAttachments
@@ -37,7 +41,6 @@ export function TabPatientInformation(props: TabPatientInformationProps) {
 
   return (
     <>
-      <GlobalDropOverlay globalDropOverlay={page.globalDropOverlay} />
       <div className="flex min-w-0 flex-col overflow-y-auto overflow-x-hidden flex-1 min-h-0 px-0.5 pt-4 hide-scrollbar">
         <section className="flex flex-col gap-3">
           <InformationSection
@@ -51,19 +54,23 @@ export function TabPatientInformation(props: TabPatientInformationProps) {
           />
           <InformationItemsGrid items={sections.personal.items} />
         </section>
-        <Separator className="my-6" />
-        <section className="flex flex-col gap-3">
-          <InformationSection
-            icon={
-              <PhoneIcon weight="duotone" className="size-5 text-primary" />
-            }
-            title={sections.contact.title}
-          />
-          <InformationItemsGrid
-            items={sections.contact.items}
-            alignAvailableToEnd
-          />
-        </section>
+        {hasContactInformation && (
+          <>
+            <Separator className="my-6" />
+            <section className="flex flex-col gap-3">
+              <InformationSection
+                icon={
+                  <PhoneIcon weight="duotone" className="size-5 text-primary" />
+                }
+                title={sections.contact.title}
+              />
+              <InformationItemsGrid
+                items={sections.contact.items}
+                alignAvailableToEnd
+              />
+            </section>
+          </>
+        )}
         {sections.allergies.items.length > 0 && (
           <>
             <Separator className="my-6" />
@@ -125,11 +132,6 @@ export function TabPatientInformation(props: TabPatientInformationProps) {
           </section>
         )}
       </div>
-      {page.canViewAttachments && (
-        <UploadAttachmentsDialog
-          uploadAttachmentsDialogUi={page.uploadAttachmentsDialogUi}
-        />
-      )}
     </>
   );
 }

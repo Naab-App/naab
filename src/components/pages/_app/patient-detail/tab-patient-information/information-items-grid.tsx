@@ -1,9 +1,63 @@
+import {
+  type PointerEvent as ReactPointerEvent,
+  useRef
+} from 'react';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import { TruncateText } from '@/components/common/truncate-text';
 import type { TabPatientInformationItem } from '@/hooks/pages/_app/patient-detail/tab-patient-information';
+import { cn } from '@/utils/common/cn';
 
 interface InformationItemsGridProps {
   items: TabPatientInformationItem[];
   alignAvailableToEnd?: boolean;
+}
+
+function ContactPhoneValue(props: { dialRaw: string; displayValue: string }) {
+  const { t } = useTranslation();
+  const pointerTypeRef = useRef<string | null>(null);
+
+  const handlePointerDown = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (event.button !== 0) {
+      return;
+    }
+    pointerTypeRef.current = event.pointerType;
+  };
+
+  const handlePointerCancel = () => {
+    pointerTypeRef.current = null;
+  };
+
+  const handleClick = () => {
+    const pointerType = pointerTypeRef.current;
+    pointerTypeRef.current = null;
+
+    if (pointerType === 'touch') {
+      window.location.href = `tel:${props.dialRaw}`;
+
+      return;
+    }
+
+    void navigator.clipboard.writeText(props.dialRaw);
+    toast.success(t('patientDetail.phoneCopied'));
+  };
+
+  return (
+    <TruncateText
+      as="button"
+      type="button"
+      dir="ltr"
+      className={cn(
+        'text-sm text-primary hover:underline min-w-0 max-w-full',
+        'font-inherit bg-transparent border-0 p-0 cursor-pointer'
+      )}
+      onPointerDown={handlePointerDown}
+      onPointerCancel={handlePointerCancel}
+      onClick={handleClick}
+    >
+      {props.displayValue}
+    </TruncateText>
+  );
 }
 
 export function InformationItemsGrid(props: InformationItemsGridProps) {
@@ -18,12 +72,21 @@ export function InformationItemsGrid(props: InformationItemsGridProps) {
         return (
           <div
             key={item.label}
-            className={`flex min-w-0 flex-col gap-1 overflow-hidden ${textAlignClass}`}
+            className={cn(
+              'flex min-w-0 flex-col gap-1 overflow-hidden',
+              item.wide && 'col-span-2 lg:col-span-3',
+              textAlignClass
+            )}
           >
             <span className="shrink-0 text-xs font-medium text-text-secondary text-start">
               {item.label}
             </span>
-            {item.href ? (
+            {item.phoneDialRaw && !item.isPlaceholder ? (
+              <ContactPhoneValue
+                dialRaw={item.phoneDialRaw}
+                displayValue={item.value}
+              />
+            ) : item.href ? (
               <TruncateText
                 as="a"
                 href={item.href}

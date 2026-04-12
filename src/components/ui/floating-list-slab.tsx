@@ -16,6 +16,7 @@ export interface FloatingSlabState {
   layout: FloatingSlabLayout;
   itemKey: string;
   variant?: FloatingSlabVariant;
+  instantTransition?: boolean;
 }
 
 const SLAB_SPRING = {
@@ -85,7 +86,7 @@ export function FloatingListSlabLayer(props: FloatingListSlabLayerProps) {
         <motion.div
           key={motionKey}
           className={cn(
-            'pointer-events-none absolute z-0 transition-colors duration-200',
+            'pointer-events-none absolute z-[1] transition-colors duration-200',
             roundedClassName,
             slabBackgroundClass(slab.variant)
           )}
@@ -100,7 +101,11 @@ export function FloatingListSlabLayer(props: FloatingListSlabLayerProps) {
             opacity: 1
           }}
           exit={{ opacity: 0 }}
-          transition={SLAB_SPRING}
+          transition={
+            slab.instantTransition
+              ? { duration: 0, ease: 'linear' }
+              : SLAB_SPRING
+          }
         />
       ) : null}
     </AnimatePresence>

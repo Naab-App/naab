@@ -153,7 +153,6 @@ function DynamicPopoverDesktopContent(
   const reduceMotion = useUserPreferencesStore(
     (s) => s.appearance.reduceMotion
   );
-
   const containerRef = React.useRef<HTMLDivElement>(null);
   const activePanelRef = React.useRef<HTMLDivElement | null>(null);
   const [measuredSize, setMeasuredSize] = React.useState<{
@@ -377,7 +376,8 @@ function DynamicPopoverDesktopContent(
 
         if (
           node instanceof Element &&
-          node.closest('[data-slot^="context-menu-"]') !== null
+          (node.closest('[data-slot^="context-menu-"]') !== null ||
+            node.closest('[data-dms-floating-overlay]') !== null)
         ) {
           return;
         }
@@ -409,8 +409,9 @@ function DynamicPopoverDesktopContent(
         <motion.div
           ref={containerRef}
           key="dynamic-popover-container"
+          data-dms-floating-overlay=""
           className={cn(
-            'fixed z-50 box-content overflow-hidden rounded-xl border border-border-default bg-background-base shadow-lg',
+            'fixed z-[60] box-content overflow-hidden rounded-xl border border-border-default bg-background-base shadow-lg',
             internalProps.props.className
           )}
           initial={{

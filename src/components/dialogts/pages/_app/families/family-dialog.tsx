@@ -13,11 +13,11 @@ import {
 import { Input } from '@/components/ui/input';
 import type { FamiliesHook } from '@/hooks/pages/_app/families';
 
-interface AddFamilyDialogProps {
+interface FamilyDialogProps {
   familyDialog: FamiliesHook['familyDialog'];
 }
 
-function AddFamilyDialogContent(props: AddFamilyDialogProps) {
+function FamilyDialogContent(props: FamilyDialogProps) {
   const { t } = useTranslation();
   const { isMobile } = useDialog();
   const dialog = props.familyDialog;
@@ -59,7 +59,7 @@ function AddFamilyDialogContent(props: AddFamilyDialogProps) {
   );
 }
 
-export function AddFamilyDialog(props: AddFamilyDialogProps) {
+export function FamilyDialog(props: FamilyDialogProps) {
   const { t } = useTranslation();
   const dialog = props.familyDialog;
 
@@ -75,7 +75,7 @@ export function AddFamilyDialog(props: AddFamilyDialogProps) {
       icon={UsersFourIcon}
       hideFooter
     >
-      <AddFamilyDialogContent familyDialog={dialog} />
+      <FamilyDialogContent familyDialog={dialog} />
     </DialogWrapper>
   );
 }

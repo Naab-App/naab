@@ -17,6 +17,7 @@ import {
   canAccessRoute,
   hasPermission
 } from '@/utils/core/permission-evaluator';
+import { hasWaitlistAdminBypass } from '@/utils/core/waitlist-admin-bypass';
 
 export function ensureQueryDataWithRevalidation<
   TQueryFnData = unknown,
@@ -128,6 +129,14 @@ function assertSuperAdminAccess(session: SessionProperties): void {
 }
 
 export function guardRoute(routePath: Route): void | Promise<void> {
+  if (!hasWaitlistAdminBypass()) {
+    if (routePath === '/waitlist' || routePath === '/iamadmin') {
+      return;
+    }
+
+    throw redirect({ to: '/waitlist', replace: true });
+  }
+
   if (routePath === '/sign-in') {
     const session = getCachedSessionProperties();
     // Only run cleanup when user is not authenticated (e.g. navigating to sign-in after 401).

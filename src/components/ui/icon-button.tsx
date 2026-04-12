@@ -1,6 +1,11 @@
 import * as React from 'react';
 import type { Icon, IconProps } from '@phosphor-icons/react';
 import { Button, type ButtonProps } from '@/components/ui/button';
+import {
+  Tooltip,
+  TooltipPopup,
+  TooltipTrigger
+} from '@/components/ui/tooltip';
 import { cn } from '@/utils/common/cn';
 
 export type IconButtonProps = Omit<
@@ -14,7 +19,10 @@ export type IconButtonProps = Omit<
   icon: Icon | React.ReactNode;
   iconProps?: Partial<IconProps>;
   tooltip: React.ReactNode;
-  tooltipContentProps?: Record<string, unknown>;
+  tooltipContentProps?: Omit<
+    React.ComponentProps<typeof TooltipPopup>,
+    'children'
+  >;
 };
 
 function IconButton(props: IconButtonProps) {
@@ -22,7 +30,7 @@ function IconButton(props: IconButtonProps) {
     icon,
     iconProps,
     tooltip,
-    tooltipContentProps: _tooltipContentProps,
+    tooltipContentProps,
     'aria-label': ariaLabel,
     className,
     ...buttonProps
@@ -35,26 +43,36 @@ function IconButton(props: IconButtonProps) {
     ...iconProps
   };
 
-  const titleAttr =
-    typeof tooltip === 'string'
-      ? tooltip
-      : typeof tooltip === 'number'
-        ? String(tooltip)
-        : undefined;
+  const useOverlayTooltip =
+    tooltip != null &&
+    tooltip !== false &&
+    !(typeof tooltip === 'string' && tooltip.length === 0);
 
-  return (
+  const buttonClassName = cn(
+    props.variant === 'success' &&
+      'border-transparent hover:border-transparent active:border-transparent',
+    className
+  );
+
+  const button = (
     <Button
       {...buttonProps}
       aria-label={resolvedAriaLabel}
-      title={titleAttr}
-      className={cn(
-        props.variant === 'success' &&
-          'border-transparent hover:border-transparent active:border-transparent',
-        className
-      )}
+      className={buttonClassName}
       prefixIcon={icon}
       prefixIconProps={resolvedIconProps}
     />
+  );
+
+  if (!useOverlayTooltip) {
+    return button;
+  }
+
+  return (
+    <Tooltip>
+      <TooltipTrigger render={button} />
+      <TooltipPopup {...tooltipContentProps}>{tooltip}</TooltipPopup>
+    </Tooltip>
   );
 }
 

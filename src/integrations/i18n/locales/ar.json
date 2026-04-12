@@ -3,6 +3,30 @@
     "appTitle": "ناب",
     "appDescription": "ناب - نظام متكامل لإدارة عيادات الأسنان والمراكز الطبية. إدارة المواعيد والمرضى والفواتير وخطط العلاج بسهولة واحترافية."
   },
+  "waitlist": {
+    "comingSoon": "قريباً",
+    "title": "جرّب ناب قبل الجميع",
+    "description": "سجّل بريدك الإلكتروني الآن، واحصل على أولوية في التسجيل عند الإطلاق، مع إشعار فوري فور توفر ناب.",
+    "descriptionShort": "سجّل بريدك الآن لأولوية عند الإطلاق، مع إشعار فوري عند توفر ناب.",
+    "firstNameLabel": "الاسم الأول",
+    "firstNamePlaceholder": "أدخل الاسم الأول",
+    "lastNameLabel": "اسم العائلة",
+    "lastNamePlaceholder": "أدخل اسم العائلة",
+    "emailLabel": "البريد الإلكتروني",
+    "emailPlaceholder": "أدخل بريدك الإلكتروني",
+    "submit": "سجّل اهتمامك",
+    "mockupImageAlt": "معاينة لوحة تحكم ناب",
+    "validation": {
+      "firstNameMaxLength": "يجب ألا يتجاوز الاسم الأول 100 حرفاً.",
+      "lastNameMaxLength": "يجب ألا يتجاوز اسم العائلة 100 حرفاً.",
+      "emailRequired": "البريد الإلكتروني مطلوب.",
+      "emailInvalid": "أدخل بريداً إلكترونياً صالحاً.",
+      "emailMaxLength": "يجب ألا يتجاوز البريد الإلكتروني 320 حرفاً."
+    },
+    "toast": {
+      "success": "تم تسجيلك. سنرسل لك تحديثات عبر البريد."
+    }
+  },
   "common": {
     "appName": "ناب",
     "loading": "جارٍ التحميل...",
@@ -91,6 +115,13 @@
         "invalidDateFormat": "صيغة التاريخ غير صحيحة (شهر / يوم / سنة)",
         "invalidTimeFormat": "صيغة الوقت غير صحيحة (ساعة : دقيقة ص/م)"
       }
+    },
+    "agePicker": {
+      "yearPlaceholder": "السنة",
+      "monthDayPlaceholder": "شهر / يوم",
+      "yearRange": "السنة",
+      "previousYearPage": "سنوات أقدم",
+      "nextYearPage": "سنوات أحدث"
     },
     "validation": {
       "numberExceededMax": "لقد تجاوزت الحد الأقصى"
@@ -1828,7 +1859,7 @@
     },
     "addVisitAction": "إضافة زيارة",
     "callAction": "اتصال",
-    "phoneCopied": "تم نسخ رقم الهاتف إلى الحافظة",
+    "phoneCopied": "تم نسخ رقم الهاتف",
     "smsAction": "إرسال رسالة نصية",
     "sendVisitReminder": "تذكير بالزيارة القادمة",
     "visitReminderTemplate": "مرحبًا $patient_name، نود تذكيرك بزيارتك القادمة في $clinic_name. نرجو الحضور في الوقت المحدد. شكرًا لك.",
@@ -1982,6 +2013,8 @@
       "releaseToUpload": "حرر الملفات لرفع الصور أو ملفات PDF",
       "storageFullTitle": "لقد وصلت للحد الأقصى من مساحة التخزين",
       "storageFullDescription": "لا يمكنك رفع الملفات. قم بترقية خطتك للحصول على مساحة أكبر.",
+      "invalidDropTitle": "نوع الملف غير مسموح",
+      "invalidDropDescription": "يُسمح فقط بملفات الصور وملفات PDF.",
       "types": {
         "image": "صورة",
         "document": "مستند",
@@ -2016,7 +2049,6 @@
       "folderNotSupported": "المجلدات غير مدعومة. يُسمح فقط بملفات الصور وملفات PDF.",
       "fileTooLarge": "حجم الملف كبير جداً. الحد الأقصى: {{size}} ميجابايت",
       "uploadFailed": "فشل رفع الملف. يرجى المحاولة مرة أخرى.",
-      "uploadSuccess": "تم إرفاق الملفات بنجاح",
       "attachFailed": "فشل إرفاق بعض الملفات. يرجى المحاولة مرة أخرى.",
       "storageDisabled": "خدمة تخزين الملفات غير متاحة حالياً",
       "attachFiles": "إرفاق {{count}} ملف",
@@ -4109,7 +4141,8 @@
     "dangerGroup": "خطر",
     "normalGroup": "عادي",
     "assigned": "تم تحديث حساسيات المريض",
-    "assignError": "فشل تحديث حساسيات المريض"
+    "assignError": "فشل تحديث حساسيات المريض",
+    "removeTagAria": "إزالة {{name}}"
   },
   "teethDiagram": {
     "notScheduled": "غير مجدول",
@@ -4169,6 +4202,7 @@
     "treatmentHistory": "سجل العلاجات",
     "searchTreatments": "البحث في العلاجات...",
     "catalogDragHint": "قم بسحب العلاج إلى السن لإضافته",
+    "placeOnTooth": "أفلت العلاج على السن",
     "attachMedicalEquipment": "ارفاق معدات طبية",
     "noTreatmentsFound": "لا توجد علاجات",
     "noTreatmentsFoundDescription": "حاول تعديل البحث أو أضف علاجات إلى القائمة",

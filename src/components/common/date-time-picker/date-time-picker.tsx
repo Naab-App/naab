@@ -157,6 +157,15 @@ export function DateTimePicker(props: DateTimePickerProps) {
               ? PICKER_WIDTH_DATETIME
               : PICKER_WIDTH_DATE;
 
+      let viewportPosition:
+        | {
+            top?: number;
+            bottom?: number;
+            left: number;
+            transformX: 'center' | 'left' | 'right';
+          }
+        | undefined;
+
       if (triggerRef?.current) {
         const triggerRect = triggerRef.current.getBoundingClientRect();
         const spaceAbove = triggerRect.top;
@@ -188,25 +197,25 @@ export function DateTimePicker(props: DateTimePickerProps) {
           const calculatedBottom =
             window.innerHeight - triggerRect.top + PICKER_GAP;
           const maxBottom = window.innerHeight - pickerHeight - EDGE_PADDING;
-          setPosition({
+          viewportPosition = {
             bottom: Math.max(
               EDGE_PADDING,
               Math.min(calculatedBottom, maxBottom)
             ),
             left,
             transformX
-          });
+          };
         } else {
           const calculatedTop = triggerRect.bottom + PICKER_GAP;
           const maxTop = window.innerHeight - pickerHeight - EDGE_PADDING;
-          setPosition({
+          viewportPosition = {
             top: Math.max(EDGE_PADDING, Math.min(calculatedTop, maxTop)),
             left,
             transformX
-          });
+          };
         }
       } else {
-        setPosition({
+        viewportPosition = {
           top: Math.max(
             EDGE_PADDING,
             Math.min(
@@ -216,7 +225,11 @@ export function DateTimePicker(props: DateTimePickerProps) {
           ),
           left: window.innerWidth / 2,
           transformX: 'center'
-        });
+        };
+      }
+
+      if (viewportPosition) {
+        setPosition(viewportPosition);
       }
     }
   }, [open, triggerRef, mode, showDuration]);

@@ -2,6 +2,7 @@ import { api } from '@/api';
 import type { PrescriptionResponse } from '@/api/prescriptions/types';
 import type { QueryClient } from '@tanstack/react-query';
 import type { PrescriptionPDFData } from '@/components/pages/_app/patient-detail/prescription-pdf';
+import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/lib/common/normalize-israel-palestine-phone';
 import { printPdfBlob } from '@/utils/common/pdf-preview';
 import { fetchCachedImageDataUri } from '@/utils/common/remote-assets';
 
@@ -51,7 +52,9 @@ export async function downloadPrescription(
 
   const pdfData: PrescriptionPDFData = {
     patientName: options.patientName,
-    patientPhone: options.patientPhone,
+    patientPhone: options.patientPhone
+      ? formatIsraelPalestinePhoneForLocalListDisplay(options.patientPhone)
+      : options.patientPhone,
     patientAge: options.patientAge,
     patientGender: options.patientGender,
     dentistName: effectivePrescription.dentistName ?? '',

@@ -1,5 +1,5 @@
 import { DataTablePage } from '@/components/common/data-table/data-table-page';
-import { AddPrescriptionTemplateDialog } from '@/components/dialogts/pages/_app/prescriptions/add-prescription-table-dialog';
+import { PrescriptionTemplateDialog } from '@/components/dialogts/pages/_app/prescriptions/prescription-template-dialog';
 import { DeletePrescriptionTemplateDialog } from '@/components/dialogts/pages/_app/prescriptions/delete-prescription-dialog';
 import type { ServerSortHook } from '@/hooks/common/sorting';
 import type { PrescriptionTemplatesHook } from '@/hooks/pages/_app/prescriptions';
@@ -38,14 +38,10 @@ export function PrescriptionsTable(props: PrescriptionsTableProps) {
         serverSideSearch
         serverSideTabs
       />
-      <AddPrescriptionTemplateDialog
-        isOpen={props.prescriptionTemplates.addDialog.isOpen}
-        onClose={props.prescriptionTemplates.addDialog.close}
-      />
-      <AddPrescriptionTemplateDialog
-        isOpen={props.prescriptionTemplates.editDialog.isOpen}
-        onClose={props.prescriptionTemplates.editDialog.close}
-        editData={props.prescriptionTemplates.editDialog.template}
+      <PrescriptionTemplateDialog
+        isOpen={props.prescriptionTemplates.templateDialog.isOpen}
+        onClose={props.prescriptionTemplates.templateDialog.close}
+        template={props.prescriptionTemplates.templateDialog.template}
       />
       <DeletePrescriptionTemplateDialog
         deleteDialog={props.prescriptionTemplates.deleteDialog}

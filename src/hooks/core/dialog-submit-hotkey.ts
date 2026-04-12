@@ -1,4 +1,5 @@
-import { useHotkey } from '@tanstack/react-hotkeys';
+import { useEffect } from 'react';
+import { getHotkeyManager } from '@tanstack/hotkeys';
 import { useConnectionStore } from '@/stores/connection';
 import { useDialogsStore } from '@/stores/dialogs/store';
 
@@ -28,38 +29,54 @@ function isTextLikeElement(element: HTMLElement | null) {
 }
 
 export function useDialogSubmitHotkey() {
-  const hasConnectionIssue = useConnectionStore((state) =>
-    Boolean(state.issue)
+  const hasSubmitHandlers = useDialogsStore(
+    (state) => state.submitHandlers.size > 0
   );
 
-  useHotkey(
-    'Enter',
-    (event: KeyboardEvent) => {
-      if (hasConnectionIssue || event.isComposing || event.repeat) {
-        return;
-      }
-
-      const target = getEventTarget(event);
-      if (isTextLikeElement(target)) {
-        return;
-      }
-
-      const dialogsStore = useDialogsStore.getState();
-      const topHandler = dialogsStore.getTopSubmitHandler();
-      if (!topHandler || topHandler.isDisabled?.()) {
-        return;
-      }
-
-      const didSubmit = dialogsStore.triggerTopSubmit();
-      if (didSubmit) {
-        event.preventDefault();
-        event.stopPropagation();
-      }
-    },
-    {
-      ignoreInputs: false,
-      preventDefault: false,
-      stopPropagation: false
+  useEffect(() => {
+    if (!hasSubmitHandlers) {
+      return;
     }
-  );
+
+    const hotkey = getHotkeyManager().register(
+      'Enter',
+      (event: KeyboardEvent) => {
+        if (
+          useConnectionStore.getState().issue ||
+          event.isComposing ||
+          event.repeat
+        ) {
+          return;
+        }
+
+        const target = getEventTarget(event);
+        const textLike = isTextLikeElement(target);
+        const modifierChord = event.ctrlKey || event.metaKey;
+        if (textLike && !modifierChord) {
+          return;
+        }
+
+        const dialogsStore = useDialogsStore.getState();
+        const topHandler = dialogsStore.getTopSubmitHandler();
+        if (!topHandler || topHandler.isDisabled?.()) {
+          return;
+        }
+
+        const didSubmit = dialogsStore.triggerTopSubmit();
+        if (didSubmit) {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+      },
+      {
+        ignoreInputs: false,
+        preventDefault: false,
+        stopPropagation: false
+      }
+    );
+
+    return () => {
+      hotkey.unregister();
+    };
+  }, [hasSubmitHandlers]);
 }

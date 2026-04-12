@@ -113,7 +113,7 @@ function TeethDiagramWorkspaceDateToolbar(
             prefixIconProps={{ className: 'size-4', weight: 'duotone' }}
             className={cn(
               WORKSPACE_OUTLINE_CONTROL_CLASS,
-              'w-fit max-w-full shrink-0'
+              'w-fit max-w-fit shrink-0'
             )}
             onClick={() => card.setIsDatePickerOpen(true)}
           >
@@ -200,7 +200,7 @@ function UnselectedVisitDateToolbar(props: UnselectedVisitDateToolbarProps) {
           prefixIconProps={{ className: 'size-4', weight: 'duotone' }}
           className={cn(
             WORKSPACE_OUTLINE_CONTROL_CLASS,
-            'w-fit max-w-full shrink-0'
+            'w-fit max-w-fit shrink-0'
           )}
           disabled
         >

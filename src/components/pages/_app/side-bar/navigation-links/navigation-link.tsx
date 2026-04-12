@@ -102,19 +102,7 @@ export function NavigationLink(props: NavigationLinkProps) {
   );
   const isSidebarOpen = props.sidebar.isOpen;
   const hasChildren = nestedLinks && nestedLinks.length > 0;
-  const expandTransition = reduceMotion
-    ? { duration: 0 }
-    : {
-        duration: !effectiveShouldAnimate ? 0 : 0.4,
-        ease: [0.4, 0, 0.2, 1] as const
-      };
   const chevronTransition = reduceMotion
-    ? { duration: 0 }
-    : {
-        duration: !effectiveShouldAnimate ? 0 : 0.3,
-        ease: [0.4, 0, 0.2, 1] as const
-      };
-  const innerTransition = reduceMotion
     ? { duration: 0 }
     : {
         duration: !effectiveShouldAnimate ? 0 : 0.3,
@@ -326,10 +314,7 @@ export function NavigationLink(props: NavigationLinkProps) {
           currentPathname={currentPathname}
           isSidebarOpen={isSidebarOpen}
           isExpanded={props.isExpanded}
-          shouldAnimate={effectiveShouldAnimate}
           reduceMotion={reduceMotion}
-          expandTransition={expandTransition}
-          innerTransition={innerTransition}
           onChildMouseDown={handleChildMouseDown}
           onChildClick={handleChildClick}
           onChildPointerEnter={handleChildPointerEnter}

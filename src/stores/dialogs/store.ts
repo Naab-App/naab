@@ -143,6 +143,8 @@ interface DialogsState {
   openDialogs: Map<DialogId, DialogEntry>;
   submitHandlers: Map<string, DialogSubmitHandler>;
   isEnterPressed: boolean;
+  activeToastLayerId: string | null;
+  toastLayerSequence: number;
 
   open: <T extends DialogId>(id: T, payload?: DialogPayloads[T]) => void;
   close: (id: DialogId) => void;
@@ -190,9 +192,12 @@ export const useDialogsStore = create<DialogsState>()((set, get) => ({
   openDialogs: new Map(),
   submitHandlers: new Map(),
   isEnterPressed: false,
+  activeToastLayerId: null,
+  toastLayerSequence: 0,
 
   open: <T extends DialogId>(id: T, payload?: DialogPayloads[T]) => {
     set((state) => {
+      const previousOpenDialogsSize = state.openDialogs.size;
       const next = new Map(state.openDialogs);
       const existingEntry = next.get(id);
       let extras = existingEntry?.extras;
@@ -218,17 +223,38 @@ export const useDialogsStore = create<DialogsState>()((set, get) => ({
         closeCallback: existingEntry?.closeCallback
       });
 
-      return { openDialogs: next };
+      const nextOpenDialogsSize = next.size;
+      const isFirstOpenDialog =
+        previousOpenDialogsSize === 0 && nextOpenDialogsSize > 0;
+      const nextToastLayerSequence = isFirstOpenDialog
+        ? state.toastLayerSequence + 1
+        : state.toastLayerSequence;
+
+      return {
+        openDialogs: next,
+        toastLayerSequence: nextToastLayerSequence,
+        activeToastLayerId: isFirstOpenDialog
+          ? `dialog-layer-${nextToastLayerSequence}`
+          : state.activeToastLayerId
+      };
     });
   },
 
   close: (id: DialogId) => {
     set((state) => {
       if (!state.openDialogs.has(id)) return state;
+      const previousOpenDialogsSize = state.openDialogs.size;
       const next = new Map(state.openDialogs);
       next.delete(id);
+      const nextOpenDialogsSize = next.size;
 
-      return { openDialogs: next };
+      return {
+        openDialogs: next,
+        activeToastLayerId:
+          previousOpenDialogsSize > 0 && nextOpenDialogsSize === 0
+            ? null
+            : state.activeToastLayerId
+      };
     });
   },
 
@@ -291,28 +317,45 @@ export const useDialogsStore = create<DialogsState>()((set, get) => ({
 
         return { openDialogs: next };
       }
+      const previousOpenDialogsSize = state.openDialogs.size;
       const next = new Map(state.openDialogs);
       next.set(dialogId, { payload: undefined as never, closeCallback });
+      const nextOpenDialogsSize = next.size;
+      const isFirstOpenDialog =
+        previousOpenDialogsSize === 0 && nextOpenDialogsSize > 0;
+      const nextToastLayerSequence = isFirstOpenDialog
+        ? state.toastLayerSequence + 1
+        : state.toastLayerSequence;
 
-      return { openDialogs: next };
+      return {
+        openDialogs: next,
+        toastLayerSequence: nextToastLayerSequence,
+        activeToastLayerId: isFirstOpenDialog
+          ? `dialog-layer-${nextToastLayerSequence}`
+          : state.activeToastLayerId
+      };
     });
   },
 
   unregisterDialog: (id: string) => {
     set((state) => {
       const dialogId = id as DialogId;
-      const entry = state.openDialogs.get(dialogId);
-      if (!entry) return state;
-      if (entry.closeCallback) {
-        const next = new Map(state.openDialogs);
-        const { closeCallback: _, ...rest } = entry;
-        void _;
-        next.set(dialogId, rest as DialogEntry);
-
-        return { openDialogs: next };
+      if (!state.openDialogs.has(dialogId)) {
+        return state;
       }
 
-      return state;
+      const previousOpenDialogsSize = state.openDialogs.size;
+      const next = new Map(state.openDialogs);
+      next.delete(dialogId);
+      const nextOpenDialogsSize = next.size;
+
+      return {
+        openDialogs: next,
+        activeToastLayerId:
+          previousOpenDialogsSize > 0 && nextOpenDialogsSize === 0
+            ? null
+            : state.activeToastLayerId
+      };
     });
   },
 

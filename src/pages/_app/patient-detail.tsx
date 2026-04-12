@@ -1,8 +1,11 @@
 import { getRouteApi } from '@tanstack/react-router';
 import { AnimatePresence, motion } from 'motion/react';
 import { PatientDialog } from '@/components/dialogts/pages/_app/patients/patients-table/patient-dialog';
+import { UploadAttachmentsDialog } from '@/components/dialogts/pages/_app/patient-detail/tab-patient-information/upload-attachements-dialog/upload-attachments-dialog';
 import { PatientHeader } from '@/components/pages/_app/patient-detail/patient-header/patient-header';
 import { PatientTabs } from '@/components/pages/_app/patient-detail/patient-tabs';
+import { GlobalDropOverlay } from '@/components/pages/_app/patient-detail/tab-patient-information/global-drop-overlay';
+import { usePatientAttachmentDropLayer } from '@/hooks/pages/_app/patient-detail/patient-attachment-drop-layer';
 import { usePatientDetail } from '@/hooks/pages/_app/patient-detail';
 
 const routeApi = getRouteApi('/_app/patients_/$patientId');
@@ -10,11 +13,24 @@ const routeApi = getRouteApi('/_app/patients_/$patientId');
 export function PatientDetailPage() {
   const loaderData = routeApi.useLoaderData();
   const patientDetail = usePatientDetail(loaderData);
+  const attachmentDropLayer = usePatientAttachmentDropLayer(patientDetail);
   const isPatientInformationTab =
     patientDetail.activeTab === 'patient-information';
 
   return (
     <div className="flex flex-col h-full w-full">
+      {attachmentDropLayer.canViewAttachments && (
+        <>
+          <GlobalDropOverlay
+            globalDropOverlay={attachmentDropLayer.globalDropOverlay}
+          />
+          <UploadAttachmentsDialog
+            uploadAttachmentsDialogUi={
+              attachmentDropLayer.uploadAttachmentsDialogUi
+            }
+          />
+        </>
+      )}
       <PatientDialog patientDialog={patientDetail.editPatientDialog} />
       <AnimatePresence initial={false}>
         {isPatientInformationTab && (
@@ -31,7 +47,10 @@ export function PatientDetailPage() {
         )}
       </AnimatePresence>
       <div className="flex-1 min-h-0">
-        <PatientTabs patientDetail={patientDetail} />
+        <PatientTabs
+          patientDetail={patientDetail}
+          attachmentDropLayer={attachmentDropLayer}
+        />
       </div>
     </div>
   );

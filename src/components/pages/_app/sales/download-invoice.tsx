@@ -7,6 +7,7 @@ import {
 } from '@/integrations/i18n/config';
 import type { QueryClient } from '@tanstack/react-query';
 import type { InvoiceData } from '@/components/pages/_app/sales/invoice-pdf/invoice-pdf';
+import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/lib/common/normalize-israel-palestine-phone';
 import { parseNumeric } from '@/utils/common/currency';
 import { printPdfBlob } from '@/utils/common/pdf-preview';
 import { fetchCachedImageDataUri } from '@/utils/common/remote-assets';
@@ -22,11 +23,11 @@ function getPatientPhone(
   patientDetail: { phone?: string | null } | null
 ): string | null {
   if (patientDetail?.phone) {
-    return patientDetail.phone;
+    return formatIsraelPalestinePhoneForLocalListDisplay(patientDetail.phone);
   }
   const patientRecord = patient as Record<string, unknown> | undefined;
   if (patientRecord?.phone && typeof patientRecord.phone === 'string') {
-    return patientRecord.phone;
+    return formatIsraelPalestinePhoneForLocalListDisplay(patientRecord.phone);
   }
 
   return null;

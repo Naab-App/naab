@@ -15,7 +15,7 @@ export function QuickActions(props: QuickActionsProps) {
   const { toggleLanguage /* , toggleTheme */ } = useAuth();
 
   return (
-    <div className="flex gap-x-2 absolute top-3 start-3 z-10">
+    <div className="flex gap-x-2 absolute top-3 start-3 z-20">
       {props.showSignOut && props.onSignOut && (
         <IconButton
           variant="lightDestructive"

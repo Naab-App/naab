@@ -21,19 +21,18 @@ import { useDirection } from '@/hooks/common/use-direction';
 import { cn } from '@/utils/common/cn';
 
 const phoneInputVariants = cva(
-  'flex items-center bg-background-base focus-within:hover:bg-background-base transition-colors duration-150 border placeholder:text-text-tertiary overflow-hidden',
+  'flex shrink-0 cursor-text items-center bg-background-base border placeholder:text-text-tertiary overflow-hidden transition-colors duration-150',
   {
     variants: {
       variant: {
-        default:
-          'border-border-default hover:border-border-dark focus-within:border-border-dark',
-        error: 'border-error/90 hover:border-error focus-within:border-error'
+        default: 'border-border-default focus-within:border-border-dark',
+        error: 'border-error/90 focus-within:border-error'
       },
       size: {
-        lg: 'h-10',
-        xl: 'h-11',
-        '2xl': 'h-12.5',
-        '3xl': 'h-15'
+        lg: 'h-10 min-h-10',
+        xl: 'h-11 min-h-11',
+        '2xl': 'h-12.5 min-h-12.5',
+        '3xl': 'h-15 min-h-15'
       },
       roundness: {
         default: 'rounded-lg',
@@ -100,6 +99,13 @@ export function PhoneInput(props: PhoneInputProps) {
 
   return (
     <div
+      onClick={(e) => {
+        if (props.disabled) return;
+        if (e.target instanceof HTMLInputElement) return;
+        if ((e.target as HTMLElement).closest('button')) return;
+        e.preventDefault();
+        e.currentTarget.querySelector<HTMLInputElement>('input[type="tel"]')?.focus();
+      }}
       className={cn(
         phoneInputVariants({
           variant: inputVariant,
@@ -117,7 +123,7 @@ export function PhoneInput(props: PhoneInputProps) {
         <PopoverTrigger asChild disabled={props.disabled}>
           <button
             type="button"
-            className="flex h-full shrink-0 cursor-pointer items-center gap-1 border-e border-border-default bg-background-surface px-3 transition-colors hover:bg-secondary"
+            className="flex h-full shrink-0 cursor-pointer items-center gap-1 border-e border-border-default bg-background-surface px-3"
           >
             <div className="flex h-4 w-6 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-border-default bg-background-muted">
               <CachedImage

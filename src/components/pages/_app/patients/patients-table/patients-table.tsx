@@ -40,7 +40,7 @@ export function PatientsTable(props: PatientsTableProps) {
         onSortingChange={props.serverSort.onSortingChange}
         serverSideTabs
       />
-      <PatientDialog patientDialog={props.patients.addPatientDialog} />
+      <PatientDialog patientDialog={props.patients.patientDialog} />
       <DeletePatientDialog
         isOpen={props.patients.deletePatientDialog.isOpen}
         onClose={props.patients.deletePatientDialog.closeDialog}
@@ -48,7 +48,6 @@ export function PatientsTable(props: PatientsTableProps) {
         patientName={props.patients.deletePatientDialog.patientName}
         isDeleting={props.patients.deletePatientDialog.isDeleting}
       />
-      <PatientDialog patientDialog={props.patients.editPatientDialog} />
       <TogglePatientStatusDialog
         toggleDialog={props.patients.toggleStatusDialog}
       />

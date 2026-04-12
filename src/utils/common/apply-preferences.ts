@@ -166,7 +166,7 @@ export function applyLanguageDirection(language: Locale) {
 const FOREGROUND_LIGHT = '#ffffff';
 const FOREGROUND_DARK = '#000000';
 const WHITE_LUMINANCE = 1.0;
-const MIN_WHITE_CONTRAST_RATIO = 3.0;
+const MIN_WHITE_CONTRAST_RATIO = 2.0;
 
 function srgbChannelToLinear(channel: number): number {
   const normalized = channel / 255;

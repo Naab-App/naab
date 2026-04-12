@@ -433,10 +433,6 @@ export function useUploadAttachmentsDialog(
 
         if (results.some((result) => !result)) {
           toast.error(t('patientDetail.uploadAttachmentsDialog.attachFailed'));
-        } else {
-          toast.success(
-            t('patientDetail.uploadAttachmentsDialog.uploadSuccess')
-          );
         }
       } finally {
         setActiveUploadCount((prev) => Math.max(0, prev - validFiles.length));

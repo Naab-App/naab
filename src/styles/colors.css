@@ -8,6 +8,7 @@
   --background-table-header: #f9fafc;
 
   --text-primary: #0a0a0a;
+  --foreground: var(--text-primary);
   --text-secondary: #525252;
   --text-tertiary: #737373;
   --text-table-header: #636777;
@@ -71,6 +72,7 @@
   --background-table-header: #181818;
 
   --text-primary: #f5f7fa;
+  --foreground: var(--text-primary);
   --text-secondary: #c7cdd6;
   --text-tertiary: #9aa3b5;
   --text-table-header: #9aa3b5;

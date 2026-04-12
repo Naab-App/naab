@@ -7,7 +7,7 @@ import {
   PlusIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import { AddTreatmentDialog } from '@/components/dialogts/pages/_app/treatments/add-treatment-dialog';
+import { TreatmentDialog } from '@/components/dialogts/pages/_app/treatments/treatment-dialog';
 import { DraggableTreatmentCard } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/draggable-treatment-card';
 import { SidebarLoadingOverlay } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-loading-overlay';
 import {
@@ -26,7 +26,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/use-permissions';
-import { useStandaloneAddTreatmentDialog } from '@/hooks/pages/_app/patient-detail/standalone-add-treatment-dialog';
+import { useStandaloneTreatmentDialog } from '@/hooks/pages/_app/patient-detail/standalone-treatment-dialog';
 import type {
   PriceOverrideState,
   TeethDiagramHook
@@ -60,7 +60,7 @@ function SidebarTreatmentsDndComponent(props: SidebarTreatmentsDndProps) {
   const { t } = useTranslation();
   const { hasPermission } = usePermissions();
   const canUpdateTreatments = hasPermission(PERMISSIONS.MY_VISITS_UPDATE);
-  const standaloneAddTreatmentDialog = useStandaloneAddTreatmentDialog();
+  const standaloneTreatmentDialog = useStandaloneTreatmentDialog();
 
   const isCatalogEmpty = diagram.treatmentsCatalog.length === 0;
   const isFilteredCatalogEmpty = diagram.filteredCatalog.length === 0;
@@ -108,7 +108,7 @@ function SidebarTreatmentsDndComponent(props: SidebarTreatmentsDndProps) {
                 'focus-visible:border-border-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-default/50',
                 '[&:not(:focus-visible)]:hover:border-border-default'
               )}
-              onClick={standaloneAddTreatmentDialog.openCreateDialog}
+              onClick={standaloneTreatmentDialog.openCreateDialog}
               aria-label={t('teethDiagram.addTreatment')}
             >
               <PlusIcon className="size-4 text-text-tertiary" weight="bold" />
@@ -137,8 +137,10 @@ function SidebarTreatmentsDndComponent(props: SidebarTreatmentsDndProps) {
             'min-h-0 flex-1 overflow-y-auto hide-scrollbar',
             isFigmaPanel
               ? cn(
-                  'flex flex-col gap-2 px-4 pb-4',
-                  isFilteredCatalogEmpty && 'min-h-full justify-center'
+                  'px-4 pb-4',
+                  isFilteredCatalogEmpty
+                    ? 'flex min-h-full flex-col justify-center'
+                    : 'space-y-2'
                 )
               : cn(
                   'grid max-2xl:grid-cols-1 grid-cols-2 gap-3 p-2.5',
@@ -184,9 +186,7 @@ function SidebarTreatmentsDndComponent(props: SidebarTreatmentsDndProps) {
               return (
                 <div
                   key={treatment.id}
-                  className={
-                    isFigmaPanel ? 'w-full min-w-0 max-w-full' : undefined
-                  }
+                  className={isFigmaPanel ? 'w-full min-w-0 shrink-0' : undefined}
                 >
                   {card}
                 </div>
@@ -207,7 +207,7 @@ function SidebarTreatmentsDndComponent(props: SidebarTreatmentsDndProps) {
                     }
                     onSelect={() => {
                       const isActive = treatment.isActive ?? true;
-                      standaloneAddTreatmentDialog.openEditDialog({
+                      standaloneTreatmentDialog.openEditDialog({
                         id: treatment.id,
                         name: treatment.name,
                         price: parseNumeric(treatment.price),
@@ -265,7 +265,7 @@ function SidebarTreatmentsDndComponent(props: SidebarTreatmentsDndProps) {
           {catalogSearchAndList}
         </div>
       )}
-      <AddTreatmentDialog addTreatmentDialog={standaloneAddTreatmentDialog} />
+      <TreatmentDialog treatmentDialog={standaloneTreatmentDialog} />
     </>
   );
 }

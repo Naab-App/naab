@@ -185,6 +185,7 @@ export function usePatientDetail(options: UsePatientDetailOptions) {
       patientPhone: patient.phone ?? null,
       patientGender: patient.gender ?? null,
       patientDentitionType: patient.dentitionType ?? 'adult',
+      patientDateOfBirth: patient.dateOfBirth ?? null,
       currentAllergyIds
     }
   });

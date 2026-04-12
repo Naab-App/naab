@@ -1,5 +1,5 @@
 import { DataTablePage } from '@/components/common/data-table/data-table-page';
-import { AddFamilyDialog } from '@/components/dialogts/pages/_app/families/add-family-dialog';
+import { FamilyDialog } from '@/components/dialogts/pages/_app/families/family-dialog';
 import { DeleteFamilyDialog } from '@/components/dialogts/pages/_app/families/delete-family-dialog';
 import { FamilyDetailsDialog } from '@/components/dialogts/pages/_app/families/family-details-dialog';
 import type { ServerSortHook } from '@/hooks/common/sorting';
@@ -36,7 +36,7 @@ export function FamiliesTable(props: FamiliesTableProps) {
         onSortingChange={props.serverSort.onSortingChange}
         serverSideTabs
       />
-      <AddFamilyDialog familyDialog={props.families.familyDialog} />
+      <FamilyDialog familyDialog={props.families.familyDialog} />
       <DeleteFamilyDialog deleteDialog={props.families.deleteDialog} />
       <FamilyDetailsDialog
         isOpen={props.families.detailsDialog.isOpen}
