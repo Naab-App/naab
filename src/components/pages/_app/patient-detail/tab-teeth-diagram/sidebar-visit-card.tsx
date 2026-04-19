@@ -320,7 +320,6 @@ interface SidebarVisitCardProps {
   onSelect: () => void;
   onDelete: () => void;
   onPayInvoice?: () => Promise<void>;
-  onPrefetchInvoice?: () => void;
   hasPaymentPermission?: boolean;
   onUpdateVisit: TeethDiagramHook['updateVisit'];
   stockItems: VisitStockItem[];
@@ -387,6 +386,7 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
         'button, a[href], input, select, textarea'
       );
       if (!interactive) return true;
+
       return !event.currentTarget.contains(interactive);
     },
     []
@@ -419,7 +419,6 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
       onPointerUp={selectPress.onPointerUp}
       onPointerCancel={selectPress.onPointerCancel}
       onClick={selectPress.onClick}
-      onMouseEnter={props.onPrefetchInvoice}
       onKeyDown={(event) => {
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();

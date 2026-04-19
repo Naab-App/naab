@@ -1,14 +1,11 @@
-import type {
-  NotificationResponse,
-  NotificationType
-} from '@/api/notifications/types';
+import type { ConvexNotification } from '@/lib/convex/api';
 import {
+  ArrowSquareOutIcon,
+  BellIcon,
   CalendarPlusIcon,
   CheckIcon,
   CoinsIcon,
-  DownloadSimpleIcon,
   EnvelopeSimpleIcon,
-  FileArrowDownIcon,
   ReceiptIcon,
   ShieldCheckIcon
 } from '@phosphor-icons/react';
@@ -21,73 +18,79 @@ import {
   ContextMenuItem,
   ContextMenuTrigger
 } from '@/components/ui/context-menu';
-import { useNotificationItem } from '@/hooks/core/notification-item';
 import { cn } from '@/utils/common/cn';
-import { getCurrencySymbol } from '@/utils/common/currency';
 
 interface NotificationItemProps {
-  notification: NotificationResponse;
-  onClick: (notification: NotificationResponse) => void;
+  notification: ConvexNotification;
+  isMarkingAsRead?: boolean;
+  onClick: (notification: ConvexNotification) => void;
+  onMarkAsRead: (notification: ConvexNotification) => void;
   isActionable?: boolean;
 }
 
-const NOTIFICATION_ICONS: Record<NotificationType, typeof ReceiptIcon> = {
-  invoice_created: ReceiptIcon,
-  payment_received: CoinsIcon,
-  visit_assigned: CalendarPlusIcon,
-  permission_changed: ShieldCheckIcon,
-  export_ready: FileArrowDownIcon,
-  clinic_invited: EnvelopeSimpleIcon
-};
-
-function resolveDescriptionKey(notification: NotificationResponse): string {
-  if (notification.type !== 'payment_received') {
-    return notification.descriptionKey;
+function getNotificationVisuals(type: string) {
+  switch (type) {
+    case 'invoice_created':
+      return {
+        icon: ReceiptIcon,
+        colorClass: 'text-blue-500 bg-blue-500/10'
+      };
+    case 'payment_received':
+      return {
+        icon: CoinsIcon,
+        colorClass: 'text-green-500 bg-green-500/10'
+      };
+    case 'visit_assigned':
+      return {
+        icon: CalendarPlusIcon,
+        colorClass: 'text-violet-500 bg-violet-500/10'
+      };
+    case 'permission_changed':
+      return {
+        icon: ShieldCheckIcon,
+        colorClass: 'text-orange-500 bg-orange-500/10'
+      };
+    case 'clinic_invited':
+      return {
+        icon: EnvelopeSimpleIcon,
+        colorClass: 'text-teal-500 bg-teal-500/10'
+      };
+    default:
+      return {
+        icon: BellIcon,
+        colorClass: 'text-primary bg-primary/10'
+      };
   }
-  const meta = (notification.metadata ?? null) as Record<
-    string,
-    unknown
-  > | null;
-  const payerName =
-    meta && typeof meta.payerName === 'string' ? meta.payerName.trim() : '';
-  if (payerName.length > 0) {
-    return 'notifications.types.paymentReceived.descriptionWithPayer';
-  }
-
-  return notification.descriptionKey;
 }
 
-const NOTIFICATION_COLORS: Record<NotificationType, string> = {
-  invoice_created: 'text-blue-500 bg-blue-500/10',
-  payment_received: 'text-green-500 bg-green-500/10',
-  visit_assigned: 'text-violet-500 bg-violet-500/10',
-  permission_changed: 'text-orange-500 bg-orange-500/10',
-  export_ready: 'text-cyan-600 bg-cyan-500/10',
-  clinic_invited: 'text-teal-500 bg-teal-500/10'
-};
+function hasBody(notification: ConvexNotification): boolean {
+  return (
+    typeof notification.body === 'string' && notification.body.trim().length > 0
+  );
+}
 
 export function NotificationItem(props: NotificationItemProps) {
   const { t, i18n } = useTranslation();
-  const notificationItem = useNotificationItem(props.notification);
-  const Icon = NOTIFICATION_ICONS[props.notification.type];
-  const colorClass = NOTIFICATION_COLORS[props.notification.type];
+  const { icon: Icon, colorClass } = getNotificationVisuals(
+    props.notification.type
+  );
   const locale = i18n.language === 'ar' ? ar : enUS;
-  const timestamp =
-    typeof props.notification.createdAt === 'string'
-      ? new Date(props.notification.createdAt)
-      : props.notification.createdAt;
-  const timeAgo = formatDistanceToNow(timestamp, {
+  const timeAgo = formatDistanceToNow(new Date(props.notification.createdAt), {
     addSuffix: true,
     locale
   });
   const canPrimaryClick =
     !props.notification.isRead || Boolean(props.isActionable);
-  const isButtonDisabled =
-    !canPrimaryClick && !notificationItem.showContextMenu;
+  const showMarkAsReadAction =
+    !props.notification.isRead && !props.isMarkingAsRead;
+  const showContextMenu = showMarkAsReadAction;
+  const isButtonDisabled = !canPrimaryClick && !showContextMenu;
+
   const handleClick = () => {
     if (!canPrimaryClick) {
       return;
     }
+
     props.onClick(props.notification);
   };
 
@@ -97,17 +100,15 @@ export function NotificationItem(props: NotificationItemProps) {
       disabled={isButtonDisabled}
       onClick={handleClick}
       className={cn(
-        'flex w-full items-start gap-3 px-3 py-3 text-start rounded-lg border transition-colors',
-        'bg-background-base border-border-default',
+        'flex w-full items-start gap-3 rounded-lg border bg-background-base px-3 py-3 text-start transition-colors',
+        'border-border-default',
         !props.notification.isRead &&
-          'border-primary/40 cursor-pointer bg-primary/5 hover:bg-primary/10 active:bg-primary/13',
+          'cursor-pointer border-primary/40 bg-primary/5 hover:bg-primary/10 active:bg-primary/13',
         props.notification.isRead &&
           props.isActionable &&
           'cursor-pointer hover:bg-secondary/40 active:bg-secondary/60',
         isButtonDisabled && 'cursor-default',
-        notificationItem.showContextMenu &&
-          !canPrimaryClick &&
-          'cursor-context-menu'
+        showContextMenu && !canPrimaryClick && 'cursor-context-menu'
       )}
     >
       <div className="relative shrink-0">
@@ -115,10 +116,10 @@ export function NotificationItem(props: NotificationItemProps) {
           <Icon className="size-5" weight="fill" />
         </div>
         {!props.notification.isRead && (
-          <span className="absolute -top-0.5 start-0 -translate-x-1/2 rtl:translate-x-1/2 size-2.5 rounded-full bg-primary ring-2 ring-background-base" />
+          <span className="absolute -top-0.5 start-0 size-2.5 -translate-x-1/2 rounded-full bg-primary ring-2 ring-background-base rtl:translate-x-1/2" />
         )}
       </div>
-      <div className="flex flex-col gap-0.5 min-w-0 flex-1 text-start">
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-start">
         <p
           className={cn(
             'text-sm',
@@ -127,25 +128,25 @@ export function NotificationItem(props: NotificationItemProps) {
               : 'font-medium text-text-primary'
           )}
         >
-          {t(props.notification.titleKey)}
+          {props.notification.title}
         </p>
-        <p className="text-xs text-text-tertiary line-clamp-2">
-          {String(
-            t(
-              resolveDescriptionKey(props.notification) as never,
-              {
-                ...(props.notification.metadata as Record<string, unknown>),
-                currencySymbol: getCurrencySymbol()
-              } as never
-            )
-          )}
-        </p>
-        <p className="text-xs text-text-tertiary mt-0.5">{timeAgo}</p>
+        {hasBody(props.notification) && (
+          <p className="line-clamp-2 text-xs text-text-tertiary">
+            {props.notification.body}
+          </p>
+        )}
+        <p className="mt-0.5 text-xs text-text-tertiary">{timeAgo}</p>
       </div>
+      {props.isActionable && (
+        <ArrowSquareOutIcon
+          className="mt-0.5 size-4 shrink-0 text-text-tertiary"
+          weight="regular"
+        />
+      )}
     </button>
   );
 
-  if (!notificationItem.showContextMenu) {
+  if (!showContextMenu) {
     return tileButton;
   }
 
@@ -153,37 +154,20 @@ export function NotificationItem(props: NotificationItemProps) {
     <ContextMenu>
       <ContextMenuTrigger asChild>{tileButton}</ContextMenuTrigger>
       <ContextMenuContent className="min-w-44">
-        {notificationItem.hasDownloadAction && (
-          <ContextMenuItem
-            disabled={notificationItem.isDownloading}
-            icon={
-              <DownloadSimpleIcon
-                aria-hidden
-                className="text-text-primary"
-                weight="regular"
-              />
-            }
-            onSelect={() => {
-              void notificationItem.handleDownloadExport();
-            }}
-          >
-            {t('notifications.contextMenu.downloadExport')}
-          </ContextMenuItem>
-        )}
-        {notificationItem.showMarkAsReadAction && (
-          <ContextMenuItem
-            icon={
-              <CheckIcon
-                aria-hidden
-                className="text-text-primary"
-                weight="regular"
-              />
-            }
-            onSelect={notificationItem.handleMarkAsReadFromMenu}
-          >
-            {t('notifications.contextMenu.markAsRead')}
-          </ContextMenuItem>
-        )}
+        <ContextMenuItem
+          icon={
+            <CheckIcon
+              aria-hidden
+              className="text-text-primary"
+              weight="regular"
+            />
+          }
+          onSelect={() => {
+            props.onMarkAsRead(props.notification);
+          }}
+        >
+          {t('notifications.contextMenu.markAsRead')}
+        </ContextMenuItem>
       </ContextMenuContent>
     </ContextMenu>
   );

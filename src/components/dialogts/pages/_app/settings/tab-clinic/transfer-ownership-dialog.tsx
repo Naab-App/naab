@@ -187,6 +187,7 @@ export function TransferOwnershipDialog(props: TransferOwnershipDialogProps) {
                   otpGroupWidth="ninety"
                 />
               </FormControl>
+              <FormMessage className="text-center" />
             </FormItem>
           )}
         />

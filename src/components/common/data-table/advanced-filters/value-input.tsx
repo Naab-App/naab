@@ -25,6 +25,7 @@ interface ValueInputProps {
   value: string | number | boolean | string[];
   onChange: (value: string | number | boolean | string[]) => void;
   isFirstValueFocusTarget?: boolean;
+  exclusiveOverlayKey?: string;
 }
 
 interface EnumSingleSelectValueProps {
@@ -95,6 +96,7 @@ export function ValueInput(props: ValueInputProps) {
           value={Array.isArray(props.value) ? props.value : []}
           onChange={props.onChange}
           isFirstValueFocusTarget={props.isFirstValueFocusTarget}
+          exclusiveOverlayKey={props.exclusiveOverlayKey}
         />
       );
     }

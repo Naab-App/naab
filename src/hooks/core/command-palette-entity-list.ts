@@ -158,9 +158,6 @@ export function useCommandPaletteEntityList(
       onSelect: () => {
         close();
         entityActions.click(item);
-      },
-      onPrefetch: () => {
-        entityActions.prefetch(item);
       }
     }));
   }, [currentLevel, entityType, rawItems, entityActions, close]);
@@ -277,9 +274,6 @@ export function useGlobalEntitySearch(
         onSelect: () => {
           close();
           source.actions.click(item);
-        },
-        onPrefetch: () => {
-          source.actions.prefetch(item);
         }
       }));
 

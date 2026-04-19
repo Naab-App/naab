@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '@/api';
-import { authClient } from '@/lib/auth-client';
 import {
   OTP_RESEND_COOLDOWN_MS,
   clearOtpResendCooldown,
@@ -14,6 +13,8 @@ import {
   type VerifyOtpFormSchema,
   createVerifyOtpFormSchema
 } from '@/schemas/pages/_auth/verify-otp';
+import { syncFreshAuthSession } from '@/lib/sync-auth-session';
+import { useAuthActions } from '@convex-dev/auth/react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { useForm, useWatch } from 'react-hook-form';
@@ -47,7 +48,8 @@ function isOtpStepError(error: unknown) {
     code === 'INVALID_OTP' ||
     message === 'OTP_INVALID' ||
     message === 'OTP_EXPIRED' ||
-    message === 'INVALID_OTP'
+    message === 'INVALID_OTP' ||
+    message === 'INVALID CODE'
   );
 }
 
@@ -56,6 +58,7 @@ export function usePasswordDialog(options: UsePasswordDialogOptions) {
   const email = options.email;
   const hasPassword = options.hasPassword;
   const queryClient = useQueryClient();
+  const { signIn } = useAuthActions();
   const [isOpen, setIsOpen] = useState(false);
   const [step, setStep] = useState<PasswordDialogStep>('password');
   const [isSendingCode, setIsSendingCode] = useState(false);
@@ -98,15 +101,10 @@ export function usePasswordDialog(options: UsePasswordDialogOptions) {
     }
     setIsSendingCode(true);
     try {
-      const response = await authClient.emailOtp.sendVerificationOtp({
+      await signIn('password', {
         email,
-        type: 'forget-password'
+        flow: 'reset'
       });
-      if (response.error) {
-        handleApiError(response.error);
-
-        return false;
-      }
       const nextAvailableAt = Date.now() + OTP_RESEND_COOLDOWN_MS;
       setResendAvailableAt(new Date(nextAvailableAt));
       persistOtpResendNotBefore(
@@ -233,22 +231,17 @@ export function usePasswordDialog(options: UsePasswordDialogOptions) {
       }
       setIsSubmittingPassword(true);
       try {
-        const response = await authClient.emailOtp.resetPassword({
+        const result = await signIn('password', {
+          flow: 'reset-verification',
           email,
-          otp,
-          password: pendingPassword
+          code: otp,
+          newPassword: pendingPassword
         });
-        if (response.error) {
-          if (isOtpStepError(response.error)) {
-            otpForm.setValue('code', '');
-            handleFormApiError(response.error, otpForm, {
-              code: 'code',
-              otp: 'code'
-            });
-
-            return;
-          }
-          handleFormApiError(response.error, passwordForm);
+        if (!result.signingIn) {
+          handleFormApiError(
+            new Error('Password update did not complete'),
+            passwordForm
+          );
           setStep('password');
           pendingPasswordRef.current = null;
 
@@ -261,6 +254,7 @@ export function usePasswordDialog(options: UsePasswordDialogOptions) {
               : 'settings.password.setDialog.success'
           )
         );
+        await syncFreshAuthSession(queryClient);
         await queryClient.invalidateQueries({
           queryKey: api.auth.keys.getSession
         });
@@ -287,7 +281,16 @@ export function usePasswordDialog(options: UsePasswordDialogOptions) {
         setIsSubmittingPassword(false);
       }
     },
-    [email, hasPassword, closeDialog, otpForm, passwordForm, queryClient, t]
+    [
+      closeDialog,
+      email,
+      hasPassword,
+      otpForm,
+      passwordForm,
+      queryClient,
+      signIn,
+      t
+    ]
   );
 
   const onOtpSubmit = otpForm.handleSubmit(async (values) => {

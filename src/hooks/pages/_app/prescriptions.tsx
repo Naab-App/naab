@@ -17,8 +17,6 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { TruncateText } from '@/components/common/truncate-text';
-import { PERMISSIONS } from '@/constants/core/permissions';
-import { usePermissions } from '@/hooks/common/use-permissions';
 import { useEntityActions } from '@/hooks/core/entity-actions';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
@@ -68,10 +66,6 @@ export function usePrescriptionTemplates(
   options: UsePrescriptionTemplatesOptions
 ) {
   const { t } = useTranslation();
-  const { hasPermission } = usePermissions();
-  const canCreate = hasPermission(PERMISSIONS.MEDICINES_CREATE);
-  const canDelete = hasPermission(PERMISSIONS.MEDICINES_DELETE);
-  const canEdit = hasPermission(PERMISSIONS.MEDICINES_UPDATE);
 
   const data: TemplateRow[] = useMemo(
     () =>
@@ -214,50 +208,40 @@ export function usePrescriptionTemplates(
     meta: { align: 'end' }
   };
 
-  const columnsWithActions: ColumnDef<TemplateRow>[] =
-    canEdit || canDelete ? [...columns, actionsColumn] : columns;
+  const columnsWithActions: ColumnDef<TemplateRow>[] = [
+    ...columns,
+    actionsColumn
+  ];
 
-  const action: DataTableAction | undefined = canCreate
-    ? {
-        label: t('prescriptionsPage.action.addPrescription'),
-        icon: PlusIcon,
-        onClick: openTemplateDialogCreate
-      }
-    : undefined;
+  const action: DataTableAction = {
+    label: t('prescriptionsPage.action.addPrescription'),
+    icon: PlusIcon,
+    onClick: openTemplateDialogCreate
+  };
 
-  const rowActions: DataTableRowActionsConfig<TemplateRow> | undefined =
-    useMemo(() => {
-      if (!canEdit && !canDelete) return undefined;
-
-      return {
-        mode: 'menu' as const,
-        enableRowContextMenu: true,
-        menuWidthClassName: 'w-44',
-        getActions: (template: TemplateRow) => [
-          ...(canEdit
-            ? [
-                {
-                  key: 'edit',
-                  label: t('common.edit'),
-                  icon: PencilSimpleIcon,
-                  onClick: () => handleEdit(template)
-                }
-              ]
-            : []),
-          ...(canDelete
-            ? [
-                {
-                  key: 'delete',
-                  label: t('common.delete'),
-                  icon: TrashIcon,
-                  destructive: true,
-                  onClick: () => handleDelete(template)
-                }
-              ]
-            : [])
-        ]
-      };
-    }, [canEdit, canDelete, handleEdit, handleDelete, t]);
+  const rowActions: DataTableRowActionsConfig<TemplateRow> = useMemo(
+    () => ({
+      mode: 'menu' as const,
+      enableRowContextMenu: true,
+      menuWidthClassName: 'w-44',
+      getActions: (template: TemplateRow) => [
+        {
+          key: 'edit',
+          label: t('common.edit'),
+          icon: PencilSimpleIcon,
+          onClick: () => handleEdit(template)
+        },
+        {
+          key: 'delete',
+          label: t('common.delete'),
+          icon: TrashIcon,
+          destructive: true,
+          onClick: () => handleDelete(template)
+        }
+      ]
+    }),
+    [handleEdit, handleDelete, t]
+  );
 
   const tabs: DataTableTabsConfig<TemplateRow> = useMemo(
     () => ({

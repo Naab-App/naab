@@ -17,6 +17,7 @@
     "src/@types/core/**/*.ts",
     "src/@types/pages/**/*.ts",
     "src/@types/generated/permissions.ts",
+    "../shared/**/*.ts",
     "src/stores/**/*.ts",
     "src/schemas/**/*.ts",
     "src/integrations/**/*.ts",
@@ -52,6 +53,7 @@
     "noFallthroughCasesInSwitch": true,
     "paths": {
       "@/*": ["./src/*"],
+      "@shared/*": ["../shared/*"],
       "sonner": ["./src/components/ui/sonner.tsx"],
       "sonner-original": ["./node_modules/sonner/dist/index.d.ts"]
     }

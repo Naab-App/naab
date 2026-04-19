@@ -1,21 +1,20 @@
-import { api } from '@/api';
-import { queryClient } from '@/integrations/tanstack-query/root-provider';
+import {
+  fetchFreshConvexAuthSession,
+  getCachedConvexAuthSession
+} from '@/lib/convex/auth-session';
 import { verifyEmailSearchSchema } from '@/schemas/routes/_auth/verify-email';
 import { createFileRoute, redirect } from '@tanstack/react-router';
 
 export const Route = createFileRoute('/_auth/verify-email')({
   validateSearch: verifyEmailSearchSchema,
   beforeLoad: async ({ search }) => {
-    let email = search.email;
-    if (!email) {
-      const session = await queryClient.fetchQuery({
-        ...api.auth.queryOptions.session(),
-        queryFn: api.auth.functions.getFreshSession,
-        staleTime: 0,
-        retry: false
-      });
-      email = session?.data?.user?.email;
-    }
+    const cachedSession = getCachedConvexAuthSession();
+    const freshSession =
+      !search.email && !cachedSession?.user
+        ? await fetchFreshConvexAuthSession()
+        : null;
+    const email =
+      search.email ?? cachedSession?.user?.email ?? freshSession?.user?.email;
 
     if (!email) {
       throw redirect({
@@ -28,8 +27,7 @@ export const Route = createFileRoute('/_auth/verify-email')({
       to: '/verify-otp',
       search: {
         email,
-        type: 'email-verification',
-        invitationId: search.invitationId
+        type: 'email-verification'
       },
       replace: true
     });

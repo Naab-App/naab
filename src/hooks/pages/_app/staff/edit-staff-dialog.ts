@@ -10,8 +10,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { PERMISSIONS } from '@/constants/core/permissions';
-import { usePermissions } from '@/hooks/common/use-permissions';
 import { useSession } from '@/hooks/common/use-session';
 import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
 import { handleApiError } from '@/utils/common/handle-api-error';
@@ -46,12 +44,9 @@ export function useEditStaffDialog(options: UseEditStaffDialogOptions) {
 
   const session = useSession();
   const activeClinicQuery = api.clinics.hooks.useGetActiveClinic();
-  const { hasPermission } = usePermissions();
   const dentistLimit = useSubscriptionLimit('dentists');
 
-  const canUpdateRoles = hasPermission(PERMISSIONS.ROLES_UPDATE);
-  const canCreateDentist = hasPermission(PERMISSIONS.DENTISTS_CREATE);
-  const canDeleteDentist = hasPermission(PERMISSIONS.DENTISTS_DELETE);
+  const canUpdateRoles = true;
 
   const formSchema = useMemo(() => createEditStaffFormSchema(t), [t]);
 
@@ -109,18 +104,10 @@ export function useEditStaffDialog(options: UseEditStaffDialogOptions) {
   const canToggleDentist = useMemo(() => {
     if (!selectedStaff) return false;
     if (selectedStaff.currentRole === 'dentist') return false;
-    if (isDentist && !canDeleteDentist) return false;
-    if (!isDentist && !canCreateDentist) return false;
     if (!isDentist && !dentistLimit.allowed) return false;
 
     return true;
-  }, [
-    selectedStaff,
-    isDentist,
-    canDeleteDentist,
-    canCreateDentist,
-    dentistLimit.allowed
-  ]);
+  }, [selectedStaff, isDentist, dentistLimit.allowed]);
 
   const dentistToggleDisabledReason = useMemo(() => {
     if (!selectedStaff) return null;
@@ -135,11 +122,6 @@ export function useEditStaffDialog(options: UseEditStaffDialogOptions) {
   }, [selectedStaff, isDentist, dentistLimit, t]);
 
   const openDialog = (staff: EditStaffData) => {
-    if (!canUpdateRoles) {
-      toast.error(t('staff.editStaffDialog.ownerOnly'));
-
-      return;
-    }
     setSelectedStaff(staff);
     form.reset({ role: staff.currentRole });
     setPendingDentistRemoval(false);

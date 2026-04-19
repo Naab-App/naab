@@ -2,10 +2,8 @@ import { api } from '@/api';
 import { queryClient } from '@/integrations/tanstack-query/root-provider';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { handleResourceNotFound } from '@/utils/common/handle-resource-not-found';
-import { hasPermission } from '@/utils/core/permission-evaluator';
 import {
   ensureQueryDataWithRevalidation,
-  getCachedAppData,
   prefetchCachedAppQueries
 } from '@/utils/core/route-guards';
 
@@ -33,26 +31,15 @@ async function ensurePatientDentists(patientId: string) {
 }
 
 async function ensurePatientInformationData(patientId: string) {
-  const { permissionsData } = getCachedAppData();
-  const prefetches: Promise<unknown>[] = [
+  await Promise.all([
     prefetchPatientDetailQueries([
       [null, api.visits.queryOptions.patientPunctuality(patientId)],
       [null, api.uploads.queryOptions.config()]
-    ])
-  ];
-
-  if (
-    permissionsData &&
-    hasPermission(permissionsData, PERMISSIONS.UPLOADS_READ)
-  ) {
-    prefetches.push(
-      queryClient.prefetchInfiniteQuery(
-        api.patientAttachments.queryOptions.infiniteList({ patientId })
-      )
-    );
-  }
-
-  await Promise.all(prefetches);
+    ]),
+    queryClient.prefetchInfiniteQuery(
+      api.patientAttachments.queryOptions.infiniteList({ patientId })
+    )
+  ]);
 }
 
 async function ensureTeethDiagramData(patientId: string) {

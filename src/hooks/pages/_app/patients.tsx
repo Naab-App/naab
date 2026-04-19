@@ -12,15 +12,13 @@ import {
   PlusIcon,
   StethoscopeIcon
 } from '@phosphor-icons/react';
-import { useNavigate, useRouter, useSearch } from '@tanstack/react-router';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { CopyableText } from '@/components/common/copyable-text/copyable-text';
 import { TruncateText } from '@/components/common/truncate-text';
 import { UserAvatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { PERMISSIONS } from '@/constants/core/permissions';
-import { usePermissions } from '@/hooks/common/use-permissions';
 import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
 import { useDeletePatientDialog } from '@/hooks/pages/_app/patients/delete-patient-dialog';
 import { usePatientDialog } from '@/hooks/pages/_app/patients/patient-dialog';
@@ -69,10 +67,6 @@ export function usePatients(options: UsePatientsOptions) {
 
   const deletePatientDialog = useDeletePatientDialog();
   const patientLimit = useSubscriptionLimit('patients');
-  const { hasPermission } = usePermissions();
-  const canCreatePatient = hasPermission(PERMISSIONS.PATIENTS_CREATE);
-  const canReadPatient = hasPermission(PERMISSIONS.PATIENTS_READ);
-  const canUpdatePatient = hasPermission(PERMISSIONS.PATIENTS_UPDATE);
   const [dialogPatient, setDialogPatient] = useState<Patient | null>(null);
   const patientDialog = usePatientDialog({
     patient: dialogPatient
@@ -260,8 +254,6 @@ export function usePatients(options: UsePatientsOptions) {
       }
     ];
 
-    if (!canUpdatePatient) return baseColumns;
-
     return [
       ...baseColumns,
       {
@@ -270,7 +262,7 @@ export function usePatients(options: UsePatientsOptions) {
         meta: { align: 'center' }
       } as ColumnDef<Patient>
     ];
-  }, [canUpdatePatient, t]);
+  }, [t]);
 
   const tabs = useMemo<DataTableTabsConfig<Patient>>(
     () => ({
@@ -290,24 +282,14 @@ export function usePatients(options: UsePatientsOptions) {
   const patientLimitAllowed = patientLimit.allowed;
   const patientLimitMessage = patientLimit.message;
   const action = useMemo<DataTableAction | null>(
-    () =>
-      canCreatePatient
-        ? {
-            label: t('patients.action.addPatient'),
-            icon: PlusIcon,
-            onClick: () => openAddDialog(),
-            disabled: !patientLimitAllowed,
-            disabledReason: patientLimitMessage ?? undefined,
-            permission: PERMISSIONS.PATIENTS_CREATE
-          }
-        : null,
-    [
-      canCreatePatient,
-      openAddDialog,
-      patientLimitAllowed,
-      patientLimitMessage,
-      t
-    ]
+    () => ({
+      label: t('patients.action.addPatient'),
+      icon: PlusIcon,
+      onClick: () => openAddDialog(),
+      disabled: !patientLimitAllowed,
+      disabledReason: patientLimitMessage ?? undefined
+    }),
+    [openAddDialog, patientLimitAllowed, patientLimitMessage, t]
   );
 
   const labels = useMemo(
@@ -327,22 +309,19 @@ export function usePatients(options: UsePatientsOptions) {
   );
 
   const rowActions: DataTableRowActionsConfig<Patient> | undefined = useMemo(
-    () =>
-      canUpdatePatient
-        ? {
-            mode: 'menu',
-            enableRowContextMenu: true,
-            getActions: (patient) => [
-              {
-                key: 'edit',
-                label: t('common.edit'),
-                icon: PencilSimpleIcon,
-                onClick: () => handleEdit(patient)
-              }
-            ]
-          }
-        : undefined,
-    [canUpdatePatient, handleEdit, t]
+    () => ({
+      mode: 'menu',
+      enableRowContextMenu: true,
+      getActions: (patient) => [
+        {
+          key: 'edit',
+          label: t('common.edit'),
+          icon: PencilSimpleIcon,
+          onClick: () => handleEdit(patient)
+        }
+      ]
+    }),
+    [handleEdit, t]
   );
 
   const handleTabFilterChange = useCallback(
@@ -358,8 +337,6 @@ export function usePatients(options: UsePatientsOptions) {
     [navigate]
   );
 
-  const router = useRouter();
-
   const handleRowClick = useCallback(
     (patient: Patient) => {
       if (!patient.isActive) {
@@ -374,16 +351,8 @@ export function usePatients(options: UsePatientsOptions) {
   );
 
   const handleRowHover = useCallback(
-    (patient: Patient) => {
-      if (!patient.isActive) return;
-      void router
-        .preloadRoute({
-          to: '/patients/$patientId',
-          params: { patientId: patient.id }
-        })
-        .catch(() => undefined);
-    },
-    [router]
+    (_patient: Patient) => undefined,
+    []
   );
 
   return {
@@ -403,7 +372,7 @@ export function usePatients(options: UsePatientsOptions) {
       toggleStatusDialog.isLoading,
     tabFilter,
     handleTabFilterChange,
-    handleRowClick: canReadPatient ? handleRowClick : undefined,
-    handleRowHover: canReadPatient ? handleRowHover : undefined
+    handleRowClick,
+    handleRowHover
   };
 }

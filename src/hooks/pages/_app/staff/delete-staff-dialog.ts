@@ -3,7 +3,6 @@ import { api } from '@/api';
 import type { StaffRole } from '@/schemas/pages/_app/staff/edit-staff-dialog';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/use-permissions';
 import { useSession } from '@/hooks/common/use-session';
 import { handleApiError } from '@/utils/common/handle-api-error';
@@ -28,9 +27,8 @@ export function useDeleteStaffDialog() {
   const deleteInFlightRef = useRef(false);
   const session = useSession();
   const activeClinicQuery = api.clinics.hooks.useGetActiveClinic();
-  const { hasPermission, role: currentUserRole } = usePermissions();
+  const { role: currentUserRole } = usePermissions();
   const currentUserId = session.data?.user?.id;
-  const canManageStaff = hasPermission(PERMISSIONS.ROLES_DELETE);
   const deleteStaffMemberMutation = api.clinics.hooks.useDeleteStaffMember({
     onSuccess: () => {
       toast.success(t('staff.editStaffDialog.removeSuccess'));
@@ -43,11 +41,6 @@ export function useDeleteStaffDialog() {
   });
   const openDialog = useCallback(
     (staff: DeleteStaffData) => {
-      if (!canManageStaff) {
-        toast.error(t('staff.deleteStaffDialog.adminOrOwnerOnly'));
-
-        return;
-      }
       if (staff.role === 'owner') {
         toast.error(t('staff.editStaffDialog.cannotEditOwnerRole'));
 
@@ -62,7 +55,7 @@ export function useDeleteStaffDialog() {
       setSelectedStaff(staff);
       setIsOpen(true);
     },
-    [canManageStaff, currentUserId, currentUserRole, t]
+    [currentUserId, currentUserRole, t]
   );
   const closeDialog = () => {
     setIsOpen(false);
@@ -106,20 +99,18 @@ export function useDeleteStaffDialog() {
   };
   const canDeleteStaff = useCallback(
     (staff: DeleteStaffData) => {
-      if (!canManageStaff) return false;
       if (staff.role === 'owner') return false;
       if (staff.odataUserId === currentUserId) return false;
       if (currentUserRole === 'admin' && staff.role === 'admin') return false;
 
       return true;
     },
-    [canManageStaff, currentUserId, currentUserRole]
+    [currentUserId, currentUserRole]
   );
 
   return {
     isOpen,
     selectedStaff,
-    canManageStaff,
     currentUserId,
     openDialog,
     closeDialog,

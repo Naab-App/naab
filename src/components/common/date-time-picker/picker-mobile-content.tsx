@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Drawer, DrawerContent, DrawerFooter } from '@/components/ui/drawer';
 import type { UseDateTimePickerReturn } from '@/hooks/common/date-time-picker';
 import { cn } from '@/utils/common/cn';
+import type { LocalizedMessage } from '@/utils/common/localized-message';
 
 type MobileTab = 'date' | 'time' | 'duration';
 
@@ -31,7 +32,7 @@ interface PickerMobileContentProps {
   handleApply: () => void;
   isDurationMissing: boolean;
   isChecking: boolean;
-  conflictError: string | null;
+  conflictError: LocalizedMessage | string | null;
   forceTextStart?: boolean;
 }
 

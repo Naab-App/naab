@@ -317,5 +317,6 @@ export async function classifyPatientAttachmentDragAsync(
   }
 
   const handleHints = await hintsFromFileSystemHandles(dataTransfer);
+
   return aggregateHints(handleHints);
 }

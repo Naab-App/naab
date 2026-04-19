@@ -64,7 +64,6 @@ export function Visit(props: VisitProps) {
       <Card
         padding="compact"
         className="group cursor-pointer bg-background-base hover:bg-background-surface transition-colors"
-        onPointerEnter={() => todayVisits.handleVisitHover(visit)}
         onPointerDown={visitPress.onPointerDown}
         onPointerUp={visitPress.onPointerUp}
         onPointerCancel={visitPress.onPointerCancel}
@@ -114,7 +113,6 @@ export function Visit(props: VisitProps) {
               ? 'bg-background-surface'
               : 'bg-background-base hover:bg-background-surface'
           )}
-          onPointerEnter={() => todayVisits.handleVisitHover(visit)}
           onPointerDown={visitPress.onPointerDown}
           onPointerUp={visitPress.onPointerUp}
           onPointerCancel={visitPress.onPointerCancel}

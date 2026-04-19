@@ -5,7 +5,6 @@ import {
   useRef,
   useState
 } from 'react';
-import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/use-permissions';
 import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
 import type { UploadAttachmentsDialogHook } from '@/hooks/pages/_app/patient-detail/upload-attachments-dialog';
@@ -24,10 +23,8 @@ export type UploadAttachmentsDialogUiHook = ReturnType<
 export function useUploadAttachmentsDialogUi(
   options: UseUploadAttachmentsDialogUiOptions
 ) {
-  const permissions = usePermissions();
-  const canUploadByPermission =
-    permissions.isPermissionsReady &&
-    permissions.hasPermission(PERMISSIONS.UPLOADS_CREATE);
+  const { isPermissionsReady } = usePermissions();
+  const canUploadByPermission = isPermissionsReady;
   const [isDragging, setIsDragging] = useState(false);
   const [isGlobalDragging, setIsGlobalDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);

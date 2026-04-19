@@ -12,8 +12,6 @@ import { useTranslation } from 'react-i18next';
 import { ProductImage } from '@/components/common/product-image';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
-import { PERMISSIONS } from '@/constants/core/permissions';
-import { usePermissions } from '@/hooks/common/use-permissions';
 import { useEntityActions } from '@/hooks/core/entity-actions';
 import { formatCurrency } from '@/utils/common/currency';
 
@@ -48,9 +46,6 @@ export function useStock(options: UseStockOptions) {
   const { tab } = useSearch({ from: '/_app/stock' });
   const tabFilter = (tab ?? DEFAULT_TAB_FILTER) as StockStatusTab;
 
-  const { hasPermission } = usePermissions();
-  const canCreateStock = hasPermission(PERMISSIONS.STOCK_CREATE);
-  const canUpdateStock = hasPermission(PERMISSIONS.STOCK_UPDATE);
   const onRestockClick = options.onRestockClick;
 
   const data: StockItem[] =
@@ -172,15 +167,11 @@ export function useStock(options: UseStockOptions) {
         </span>
       )
     },
-    ...(canUpdateStock
-      ? [
-          {
-            id: 'actions',
-            header: t('stock.columns.actions'),
-            meta: { align: 'center' as const }
-          }
-        ]
-      : [])
+    {
+      id: 'actions',
+      header: t('stock.columns.actions'),
+      meta: { align: 'center' as const }
+    }
   ];
 
   const tabs: DataTableTabsConfig<StockItem> = {
@@ -192,14 +183,11 @@ export function useStock(options: UseStockOptions) {
     ]
   };
 
-  const action: DataTableAction | null = canCreateStock
-    ? {
-        label: t('stock.action.addStock'),
-        icon: PlusIcon,
-        onClick: () => navigate({ to: '/stock/new' }),
-        permission: PERMISSIONS.STOCK_CREATE
-      }
-    : null;
+  const action: DataTableAction = {
+    label: t('stock.action.addStock'),
+    icon: PlusIcon,
+    onClick: () => navigate({ to: '/stock/new' })
+  };
 
   const labels = {
     allTabLabel: t('stock.tabs.all'),
@@ -214,25 +202,22 @@ export function useStock(options: UseStockOptions) {
     searchPlaceholder: t('common.dataTable.searchPlaceholders.stockItems')
   };
 
-  const rowActions: DataTableRowActionsConfig<StockItem> | undefined = useMemo(
-    () =>
-      canUpdateStock
-        ? {
-            mode: 'inline',
-            inlineStyle: 'text',
-            enableRowContextMenu: true,
-            getActions: (item) => [
-              {
-                key: 'restock',
-                label: t('stock.actions.restock'),
-                inlineButtonVariant: 'primary',
-                inlineButtonSize: 'sm',
-                onClick: () => onRestockClick?.(item)
-              }
-            ]
-          }
-        : undefined,
-    [canUpdateStock, onRestockClick, t]
+  const rowActions: DataTableRowActionsConfig<StockItem> = useMemo(
+    () => ({
+      mode: 'inline',
+      inlineStyle: 'text',
+      enableRowContextMenu: true,
+      getActions: (item) => [
+        {
+          key: 'restock',
+          label: t('stock.actions.restock'),
+          inlineButtonVariant: 'primary',
+          inlineButtonSize: 'sm',
+          onClick: () => onRestockClick?.(item)
+        }
+      ]
+    }),
+    [onRestockClick, t]
   );
 
   const handleTabFilterChange = (value: StockStatusTab) => {
@@ -269,7 +254,7 @@ export function useStock(options: UseStockOptions) {
     isFetching: options.isFetching ?? false,
     tabFilter,
     handleTabFilterChange,
-    handleRowClick: canUpdateStock ? handleRowClick : undefined,
+    handleRowClick,
     handleRowHover
   };
 }

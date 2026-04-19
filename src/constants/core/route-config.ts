@@ -1,6 +1,4 @@
-import type { Permission } from '@/@types/generated/permissions';
 import type { FileRouteTypes } from '@/routeTree.gen';
-import { PERMISSIONS } from '@/constants/core/permissions';
 
 export type Route = FileRouteTypes['fullPaths'];
 
@@ -8,46 +6,28 @@ export type RouteType = 'guest' | 'public' | 'setup' | 'protected' | 'superAdmin
 
 export interface RouteConfig {
   type: RouteType;
-  permission?: Permission;
-  anyOf?: Permission[];
 }
 
 export const ROUTE_CONFIG: Record<Route, RouteConfig> = {
   '/': { type: 'protected' },
-  '/allergies': { type: 'protected', permission: PERMISSIONS.ALLERGIES_READ },
-  '/branches': { type: 'protected', permission: PERMISSIONS.BRANCHES_READ },
-  '/clinic': { type: 'protected', permission: PERMISSIONS.TREASURY_READ },
+  '/allergies': { type: 'protected' },
+  '/branches': { type: 'protected' },
+  '/clinic': { type: 'protected' },
   '/dashboard': { type: 'protected' },
-  '/families': { type: 'protected', permission: PERMISSIONS.FAMILIES_READ },
-  '/patients': { type: 'protected', permission: PERMISSIONS.PATIENTS_READ },
-  '/medicines': { type: 'protected', permission: PERMISSIONS.MEDICINES_READ },
+  '/families': { type: 'protected' },
+  '/patients': { type: 'protected' },
+  '/medicines': { type: 'protected' },
   '/prescriptions': { type: 'protected' },
   '/profile': { type: 'protected' },
-  '/reports': {
-    type: 'protected',
-    anyOf: [
-      PERMISSIONS.PAYMENTS_READ,
-      PERMISSIONS.INVOICES_READ,
-      PERMISSIONS.EXPENSES_READ
-    ]
-  },
-  '/reservations': {
-    type: 'protected',
-    permission: PERMISSIONS.OTHER_VISITS_READ
-  },
-  '/sales': { type: 'protected', permission: PERMISSIONS.INVOICES_READ },
-  '/schedule': {
-    type: 'protected',
-    anyOf: [PERMISSIONS.MY_VISITS_READ, PERMISSIONS.OTHER_VISITS_READ]
-  },
+  '/reports': { type: 'protected' },
+  '/reservations': { type: 'protected' },
+  '/sales': { type: 'protected' },
+  '/schedule': { type: 'protected' },
   '/settings': { type: 'protected' },
-  '/staff': { type: 'protected', permission: PERMISSIONS.STAFF_READ },
-  '/stock': { type: 'protected', permission: PERMISSIONS.STOCK_READ },
-  '/treasury': { type: 'protected', permission: PERMISSIONS.TREASURY_READ },
-  '/treatments': {
-    type: 'protected',
-    anyOf: [PERMISSIONS.MY_VISITS_READ, PERMISSIONS.OTHER_VISITS_READ]
-  },
+  '/staff': { type: 'protected' },
+  '/stock': { type: 'protected' },
+  '/treasury': { type: 'protected' },
+  '/treatments': { type: 'protected' },
   '/create-clinic': { type: 'setup' },
   '/forgot-password': { type: 'guest' },
   '/oauth-callback': { type: 'guest' },
@@ -55,22 +35,16 @@ export const ROUTE_CONFIG: Record<Route, RouteConfig> = {
   '/set-new-password': { type: 'guest' },
   '/sign-in': { type: 'guest' },
   '/sign-up': { type: 'guest' },
+  '/setup-status': { type: 'setup' },
   '/verify-email': { type: 'guest' },
   '/verify-otp': { type: 'guest' },
   '/waitlist': { type: 'public' },
   '/iamadmin': { type: 'public' },
   '/session-replay/$sessionReplayId': { type: 'public' },
-  '/patients/$patientId': {
-    type: 'protected',
-    permission: PERMISSIONS.PATIENTS_READ
-  },
-  '/staff/$memberId': { type: 'protected', permission: PERMISSIONS.STAFF_READ },
-  '/stock/new': { type: 'protected', permission: PERMISSIONS.STOCK_CREATE },
-  '/accept-invitation/$invitationId': { type: 'setup' },
-  '/stock/$stockId/edit': {
-    type: 'protected',
-    permission: PERMISSIONS.STOCK_UPDATE
-  }
+  '/patients/$patientId': { type: 'protected' },
+  '/staff/$memberId': { type: 'protected' },
+  '/stock/new': { type: 'protected' },
+  '/stock/$stockId/edit': { type: 'protected' }
 };
 
 function matchPatternToPathname(pattern: string, pathname: string): boolean {
@@ -106,12 +80,4 @@ export function getRouteConfigForPathname(pathname: string): RouteConfig {
 
 export function getRouteType(path: string): RouteType {
   return getRouteConfig(path).type;
-}
-
-export function getRoutePermission(path: string): Permission | undefined {
-  return getRouteConfig(path).permission;
-}
-
-export function getRouteAnyPermissions(path: string): Permission[] | undefined {
-  return getRouteConfig(path).anyOf;
 }

@@ -4,7 +4,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useDeleteInvoiceDialog } from '@/hooks/pages/_app/sales/delete-invoice-dialog';
 import { usePaymentDetailsDialog } from '@/hooks/pages/_app/sales/payment-details-dialog';
 import {
-  prefetchInvoiceForPaymentDialogs,
   prefetchInvoiceThenOpenPaymentDialogForSales
 } from '@/hooks/pages/_app/sales/payment-dialog';
 import { useSalesTable } from '@/hooks/pages/_app/sales/sales-table';
@@ -43,13 +42,8 @@ export function useSalesTableSection(options: UseSalesTableSectionOptions) {
   );
 
   const handleRowHover = useCallback(
-    (invoice: InvoiceListItem) => {
-      if (!isInvoiceRowClickable(invoice)) {
-        return;
-      }
-      prefetchInvoiceForPaymentDialogs(queryClient, invoice.id);
-    },
-    [isInvoiceRowClickable, queryClient]
+    (_invoice: InvoiceListItem) => undefined,
+    []
   );
 
   const shouldIgnoreInvoiceRowClick = useCallback(

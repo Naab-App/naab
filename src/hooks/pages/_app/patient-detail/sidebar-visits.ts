@@ -11,10 +11,8 @@ import type { VisitListFilters, VisitResponse } from '@/api/visits/types';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { PERMISSIONS } from '@/constants/core/permissions';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useDirection } from '@/hooks/common/use-direction';
-import { usePermissions } from '@/hooks/common/use-permissions';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 import { useDialogsStore } from '@/stores/dialogs/store';
@@ -267,24 +265,11 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
   const direction = useDirection();
   const useDrawerMode = isBelow('xl');
   const useVisits = useUserPreferencesStore((s) => s.appearance.useVisits);
-  const { hasAnyPermission, hasPermission } = usePermissions();
-  const canCreateVisit = hasAnyPermission([
-    PERMISSIONS.MY_VISITS_CREATE,
-    PERMISSIONS.OTHER_VISITS_CREATE
-  ]);
-  const canCreateTreatmentPlan = hasPermission(
-    PERMISSIONS.TREATMENT_PLANS_CREATE
-  );
-  const canCreateTreatmentPlanFromVisit =
-    canCreateVisit && canCreateTreatmentPlan;
-  const canDeleteVisit = hasAnyPermission([
-    PERMISSIONS.MY_VISITS_DELETE,
-    PERMISSIONS.OTHER_VISITS_DELETE
-  ]);
-  const canDeleteTreatmentPlan = hasPermission(
-    PERMISSIONS.TREATMENT_PLANS_DELETE
-  );
-  const canPayInvoice = hasPermission(PERMISSIONS.PAYMENTS_CREATE);
+  const canCreateVisit = true;
+  const canCreateTreatmentPlanFromVisit = true;
+  const canDeleteVisit = true;
+  const canDeleteTreatmentPlan = true;
+  const canPayInvoice = true;
   const visitRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const visitEntranceTimeoutIdsRef = useRef<Map<string, number>>(new Map());
   const visitEntranceBaselineRef = useRef(false);
@@ -499,7 +484,6 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
 
   const handlePayInvoiceById = useCallback(
     async (invoiceId?: string | null, invoiceStatus?: string | null) => {
-      if (!canPayInvoice) return;
       if (!invoiceId) return;
       if (invoiceStatus === 'paid' || invoiceStatus === 'cancelled') {
         return;
@@ -522,7 +506,7 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
         toast.error(getApiErrorMessage(error));
       }
     },
-    [canPayInvoice, openDialog, queryClient]
+    [openDialog, queryClient]
   );
 
   const handlePayTreatmentPlanInvoice = useCallback(
@@ -615,7 +599,6 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
 
   const handleCreateVisit = useCallback(
     (options?: { treatmentPlanId?: string | null }) => {
-      if (!canCreateVisit) return;
       const result = diagram.createVisit(options);
       if (result?.tempId && !options?.treatmentPlanId) {
         registerVisitEntrance(result.tempId);
@@ -636,13 +619,7 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
 
       return result;
     },
-    [
-      canCreateVisit,
-      activeFilters,
-      diagram,
-      registerVisitEntrance,
-      showHiddenVisitToast
-    ]
+    [activeFilters, diagram, registerVisitEntrance, showHiddenVisitToast]
   );
 
   const handleCreateVisitInTreatmentPlan = useCallback(
@@ -654,10 +631,6 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
 
   const handleCreateTreatmentPlanFromVisit = useCallback(
     async (visitId: string) => {
-      if (!canCreateTreatmentPlanFromVisit) {
-        return;
-      }
-
       const baseVisit = diagram.visits.find((visit) => visit.id === visitId);
       if (!baseVisit) {
         return;
@@ -791,7 +764,6 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
       }
     },
     [
-      canCreateTreatmentPlanFromVisit,
       createTreatmentPlanMutation,
       diagram.visits,
       handleCreateVisitInTreatmentPlan,
@@ -806,13 +778,9 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
     [creatingTreatmentPlanVisitIds]
   );
 
-  const handleRequestDelete = useCallback(
-    (visit: VisitResponse) => {
-      if (!canDeleteVisit) return;
-      setPendingDeleteVisit(visit);
-    },
-    [canDeleteVisit]
-  );
+  const handleRequestDelete = useCallback((visit: VisitResponse) => {
+    setPendingDeleteVisit(visit);
+  }, []);
 
   const handleConfirmDelete = useCallback(() => {
     if (pendingDeleteVisit) {
@@ -823,11 +791,10 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
 
   const handleRequestDeleteTreatmentPlan = useCallback(
     (payload: PendingDeleteTreatmentPlan) => {
-      if (!canDeleteTreatmentPlan) return;
       if (payload.planId.startsWith('temp-treatment-plan-')) return;
       setPendingDeleteTreatmentPlan(payload);
     },
-    [canDeleteTreatmentPlan]
+    []
   );
 
   const handleConfirmDeleteTreatmentPlan = useCallback(() => {

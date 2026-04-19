@@ -4,7 +4,6 @@ import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useMouseImmediatePress } from '@/hooks/common/use-mouse-immediate-press';
-import { usePermissions } from '@/hooks/common/use-permissions';
 
 interface LimitedActionButtonProps {
   action: DataTableAction;
@@ -13,12 +12,7 @@ interface LimitedActionButtonProps {
 export function LimitedActionButton(props: LimitedActionButtonProps) {
   const Icon = props.action.icon;
   const { isMobile } = useBreakpoint();
-  const { hasPermission } = usePermissions();
   const mouseImmediatePress = useMouseImmediatePress();
-
-  if (props.action.permission && !hasPermission(props.action.permission)) {
-    return null;
-  }
 
   if (props.action.disabled && props.action.disabledReason) {
     return (

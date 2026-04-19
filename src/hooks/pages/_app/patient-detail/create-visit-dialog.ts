@@ -11,8 +11,6 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
-import { PERMISSIONS } from '@/constants/core/permissions';
-import { usePermissions } from '@/hooks/common/use-permissions';
 import { useSession } from '@/hooks/common/use-session';
 import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
 import type {
@@ -110,15 +108,6 @@ export function useCreateVisitDialog(options: UseCreateVisitDialogOptions) {
   const formSchema = useMemo(() => createVisitFormSchema(t), [t]);
   const sessionQuery = useSession();
   const visitLimit = useSubscriptionLimit('visits');
-  const { hasAnyPermission } = usePermissions();
-  const canCreateVisit = hasAnyPermission([
-    PERMISSIONS.MY_VISITS_CREATE,
-    PERMISSIONS.OTHER_VISITS_CREATE
-  ]);
-  const canUpdateVisit = hasAnyPermission([
-    PERMISSIONS.MY_VISITS_UPDATE,
-    PERMISSIONS.OTHER_VISITS_UPDATE
-  ]);
 
   const isOpen = useDialogsStore((state) => state.isOpen('createVisit'));
   const openFn = useDialogsStore((state) => state.open);
@@ -321,17 +310,18 @@ export function useCreateVisitDialog(options: UseCreateVisitDialogOptions) {
   });
 
   const isLimitReached = !isEditMode && !visitLimit.allowed;
-  const canModifyVisit = isEditMode ? canUpdateVisit : canCreateVisit;
+  const canModifyVisit = true;
+  const canCreateVisit = true;
 
   return {
     isOpen,
     isEditMode,
     editData,
     isPatientContext: options.isPatientContext ?? false,
-    openDialog: canCreateVisit ? openDialog : undefined,
+    openDialog,
     closeDialog,
     form,
-    onSubmit: canModifyVisit ? onSubmit : undefined,
+    onSubmit,
     seedPatient,
     dentists: dentistOptions,
     branches: branchOptions,

@@ -86,15 +86,20 @@ async function deletePatientAttachmentFn(attachmentId: string): Promise<void> {
 async function bulkDeletePatientAttachmentsFn(
   body: BulkDeletePatientAttachmentsRequest
 ): Promise<BulkDeletePatientAttachmentsResponse> {
-  const response = await apiClient.POST('/api/v1/patient-attachments/bulk-delete', {
-    body
-  });
+  const results = await Promise.allSettled(
+    body.attachmentIds.map((attachmentId) =>
+      deletePatientAttachmentFn(attachmentId)
+    )
+  );
+  const deletedCount = results.filter(
+    (result) => result.status === 'fulfilled'
+  ).length;
 
-  if (response.data === undefined) {
-    throw new Error('No data returned from bulk delete patient attachments');
+  if (deletedCount !== body.attachmentIds.length) {
+    throw new Error('Failed to delete one or more patient attachments');
   }
 
-  return response.data;
+  return { deletedCount };
 }
 
 export const functions = {

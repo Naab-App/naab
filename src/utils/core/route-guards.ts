@@ -3,20 +3,17 @@ import type { SessionResponse } from '@/api/auth/types';
 import type { MyPermissionsResponse } from '@/api/permissions/types';
 import { i18n } from '@/integrations/i18n/config';
 import { queryClient } from '@/integrations/tanstack-query/root-provider';
+import {
+  fetchFreshConvexAuthSession,
+  getCachedConvexAuthSession
+} from '@/lib/convex/auth-session';
 import { performSignInEntryCleanup } from '@/lib/logout';
 import type { EnsureQueryDataOptions, QueryKey } from '@tanstack/react-query';
 import { redirect } from '@tanstack/react-router';
 import { toast } from 'sonner';
-import type { Permission } from '@/constants/core/permissions';
 import { type Route, getRouteType } from '@/constants/core/route-config';
-import {
-  isInvalidActiveOrganizationError,
-  recoverInvalidActiveOrganization
-} from '@/utils/common/active-organization-recovery';
-import {
-  canAccessRoute,
-  hasPermission
-} from '@/utils/core/permission-evaluator';
+import { resolveConvexSetupEntryPath } from '@/utils/core/convex-setup-entry';
+import { shouldUseLegacyBackendForPathname } from '@/utils/core/legacy-backend-route-scope';
 import { hasWaitlistAdminBypass } from '@/utils/core/waitlist-admin-bypass';
 
 export function ensureQueryDataWithRevalidation<
@@ -58,25 +55,71 @@ function getSessionPropertiesFromResponse(
 
   return {
     user: sessionUser,
-    isAuthenticated: !!sessionUser,
-    isEmailVerified: !!sessionUser?.emailVerified,
+    isAuthenticated: Boolean(sessionUser),
+    isEmailVerified: Boolean(sessionUser?.emailVerified),
     activeOrganizationId:
       sessionData?.session?.activeOrganizationId ?? undefined
   };
 }
 
-async function fetchSessionProperties(): Promise<SessionProperties> {
-  const sessionResponse = await queryClient.fetchQuery({
-    ...api.auth.queryOptions.session(),
-    queryFn: api.auth.functions.getFreshSession,
-    staleTime: 0,
-    retry: false
-  });
+function getConvexSessionPropertiesFromCache(): SessionProperties | null {
+  const session = getCachedConvexAuthSession();
+  if (!session) {
+    return null;
+  }
 
-  return getSessionPropertiesFromResponse(sessionResponse);
+  const user = session.user;
+
+  return {
+    user: user
+      ? ({
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          emailVerified: user.emailVerified
+        } as NonNullable<SessionResponse['data']>['user'])
+      : undefined,
+    isAuthenticated: session.isAuthenticated,
+    isEmailVerified: Boolean(user?.emailVerified),
+    activeOrganizationId: undefined
+  };
 }
 
-function getCachedSessionProperties(): SessionProperties | null {
+async function fetchLegacySessionProperties(): Promise<SessionProperties> {
+  try {
+    const sessionResponse = await queryClient.fetchQuery({
+      ...api.auth.queryOptions.session(),
+      queryFn: api.auth.functions.getFreshSession,
+      staleTime: 0,
+      retry: false
+    });
+
+    return getSessionPropertiesFromResponse(sessionResponse);
+  } catch {
+    return getSessionPropertiesFromResponse(undefined);
+  }
+}
+
+async function fetchConvexSessionProperties(): Promise<SessionProperties> {
+  const session = await fetchFreshConvexAuthSession();
+  const user = session.user;
+
+  return {
+    user: user
+      ? ({
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          emailVerified: user.emailVerified
+        } as NonNullable<SessionResponse['data']>['user'])
+      : undefined,
+    isAuthenticated: session.isAuthenticated,
+    isEmailVerified: Boolean(user?.emailVerified),
+    activeOrganizationId: undefined
+  };
+}
+
+function getCachedLegacySessionProperties(): SessionProperties | null {
   const cachedSession = queryClient.getQueryData(api.auth.keys.getSession) as
     | SessionResponse
     | undefined;
@@ -98,9 +141,7 @@ function getVerifyEmailSearch(
   return { email };
 }
 
-function readIsSuperAdmin(
-  user: SessionProperties['user']
-): boolean {
+function readIsSuperAdmin(user: SessionProperties['user']): boolean {
   if (!user || typeof user !== 'object') {
     return false;
   }
@@ -115,6 +156,7 @@ function assertSuperAdminAccess(session: SessionProperties): void {
   if (!session.isAuthenticated) {
     throw redirect({ to: '/sign-in', replace: true });
   }
+
   if (!session.isEmailVerified) {
     throw redirect({
       to: '/verify-email',
@@ -122,9 +164,95 @@ function assertSuperAdminAccess(session: SessionProperties): void {
       replace: true
     });
   }
+
   if (!readIsSuperAdmin(session.user)) {
     toast.error(i18n.t('admin.replays.accessDenied'));
     throw redirect({ to: '/', replace: true });
+  }
+}
+
+async function redirectToConvexSetupEntry(): Promise<never> {
+  const target = await resolveConvexSetupEntryPath();
+
+  throw redirect({ to: target, replace: true });
+}
+
+async function redirectFromConvexSession(
+  session: SessionProperties
+): Promise<never> {
+  if (!session.isAuthenticated) {
+    throw redirect({ to: '/sign-in', replace: true });
+  }
+
+  if (!session.isEmailVerified) {
+    throw redirect({
+      to: '/verify-email',
+      search: getVerifyEmailSearch(session),
+      replace: true
+    });
+  }
+
+  return redirectToConvexSetupEntry();
+}
+
+function guardConvexOnlyRoute(routePath: Route): void | Promise<void> {
+  const routeType = getRouteType(routePath);
+  const cachedSession = getConvexSessionPropertiesFromCache();
+
+  switch (routeType) {
+    case 'public':
+      return;
+    case 'guest': {
+      if (cachedSession?.isAuthenticated && cachedSession.isEmailVerified) {
+        return redirectToConvexSetupEntry();
+      }
+
+      if (cachedSession) {
+        return;
+      }
+
+      return (async () => {
+        const session = await fetchConvexSessionProperties();
+        if (session.isAuthenticated && session.isEmailVerified) {
+          await redirectToConvexSetupEntry();
+        }
+      })();
+    }
+    case 'setup': {
+      if (cachedSession) {
+        if (!cachedSession.isAuthenticated) {
+          throw redirect({ to: '/sign-in', replace: true });
+        }
+
+        if (!cachedSession.isEmailVerified) {
+          throw redirect({
+            to: '/verify-email',
+            search: getVerifyEmailSearch(cachedSession),
+            replace: true
+          });
+        }
+
+        return;
+      }
+
+      return (async () => {
+        const session = await fetchConvexSessionProperties();
+        if (!session.isAuthenticated) {
+          throw redirect({ to: '/sign-in', replace: true });
+        }
+
+        if (!session.isEmailVerified) {
+          throw redirect({
+            to: '/verify-email',
+            search: getVerifyEmailSearch(session),
+            replace: true
+          });
+        }
+      })();
+    }
+    case 'superAdmin':
+    case 'protected':
+      break;
   }
 }
 
@@ -138,84 +266,130 @@ export function guardRoute(routePath: Route): void | Promise<void> {
   }
 
   if (routePath === '/sign-in') {
-    const session = getCachedSessionProperties();
-    // Only run cleanup when user is not authenticated (e.g. navigating to sign-in after 401).
-    // Skip when authenticated — they may be prefetching for logout; we must not log them out.
-    if (!session?.isAuthenticated) {
-      return performSignInEntryCleanup();
+    const legacySession = getCachedLegacySessionProperties();
+    const convexSession = getConvexSessionPropertiesFromCache();
+    if (legacySession?.isAuthenticated) {
+      return;
     }
 
+    if (convexSession?.isAuthenticated) {
+      if (convexSession.isEmailVerified) {
+        return redirectToConvexSetupEntry();
+      }
+
+      return;
+    }
+
+    return (async () => {
+      const freshConvexSession = await fetchConvexSessionProperties();
+
+      if (freshConvexSession.isAuthenticated) {
+        if (freshConvexSession.isEmailVerified) {
+          await redirectToConvexSetupEntry();
+        }
+
+        return;
+      }
+
+      await performSignInEntryCleanup();
+    })();
+  }
+
+  if (isLoggingOut()) {
     return;
   }
 
-  if (isLoggingOut()) return;
-  if (routePath === '/oauth-callback') return;
+  if (routePath === '/oauth-callback') {
+    return;
+  }
+
+  if (!shouldUseLegacyBackendForPathname(routePath)) {
+    return guardConvexOnlyRoute(routePath);
+  }
 
   const routeType = getRouteType(routePath);
-  const cachedSession = getCachedSessionProperties();
+  const cachedSession = getCachedLegacySessionProperties();
 
   switch (routeType) {
     case 'public':
       return;
     case 'guest': {
-      const session = cachedSession;
-      if (session?.isAuthenticated && session.isEmailVerified) {
-        const target = session.activeOrganizationId ? '/' : '/select-clinic';
+      if (cachedSession?.isAuthenticated && cachedSession.isEmailVerified) {
+        const target = cachedSession.activeOrganizationId
+          ? '/'
+          : '/setup-status';
         throw redirect({ to: target, replace: true });
       }
 
-      if (session) {
+      if (cachedSession) {
         return;
       }
 
       return (async () => {
-        const asyncSession = await fetchSessionProperties();
-        if (asyncSession.isAuthenticated && asyncSession.isEmailVerified) {
-          const target = asyncSession.activeOrganizationId
-            ? '/'
-            : '/select-clinic';
+        const session = await fetchLegacySessionProperties();
+        if (session.isAuthenticated && session.isEmailVerified) {
+          const target = session.activeOrganizationId ? '/' : '/setup-status';
           throw redirect({ to: target, replace: true });
         }
       })();
     }
-    case 'setup': {
-      const session = cachedSession;
-      if (session) {
-        if (!session.isAuthenticated) {
-          throw redirect({ to: '/sign-in', replace: true });
-        }
-
-        return;
-      }
-
-      return (async () => {
-        const asyncSession = await fetchSessionProperties();
-        if (!asyncSession.isAuthenticated) {
-          throw redirect({ to: '/sign-in', replace: true });
-        }
-      })();
-    }
+    case 'setup':
+      return;
     case 'superAdmin': {
-      const session = cachedSession;
-
-      if (session) {
-        assertSuperAdminAccess(session);
+      if (cachedSession?.isAuthenticated) {
+        assertSuperAdminAccess(cachedSession);
 
         return;
       }
 
+      if (cachedSession && !cachedSession.isAuthenticated) {
+        const convexSession = getConvexSessionPropertiesFromCache();
+        if (convexSession?.isAuthenticated) {
+          return redirectFromConvexSession(convexSession);
+        }
+      }
+
       return (async () => {
-        const asyncSession = await fetchSessionProperties();
-        assertSuperAdminAccess(asyncSession);
+        const session = await fetchLegacySessionProperties();
+        if (!session.isAuthenticated) {
+          const convexSession = await fetchConvexSessionProperties();
+          await redirectFromConvexSession(convexSession);
+        }
+
+        assertSuperAdminAccess(session);
       })();
     }
     case 'protected': {
-      const session = cachedSession;
-
-      if (session) {
-        if (!session.isAuthenticated) {
-          throw redirect({ to: '/sign-in', replace: true });
+      if (cachedSession?.isAuthenticated) {
+        if (!cachedSession.isEmailVerified) {
+          throw redirect({
+            to: '/verify-email',
+            search: getVerifyEmailSearch(cachedSession),
+            replace: true
+          });
         }
+
+        if (!cachedSession.activeOrganizationId) {
+          throw redirect({ to: '/setup-status', replace: true });
+        }
+
+        return;
+      }
+
+      if (cachedSession && !cachedSession.isAuthenticated) {
+        const convexSession = getConvexSessionPropertiesFromCache();
+        if (convexSession?.isAuthenticated) {
+          return redirectFromConvexSession(convexSession);
+        }
+      }
+
+      return (async () => {
+        const session = await fetchLegacySessionProperties();
+        if (!session.isAuthenticated) {
+          const convexSession = await fetchConvexSessionProperties();
+          await redirectFromConvexSession(convexSession);
+        }
+
         if (!session.isEmailVerified) {
           throw redirect({
             to: '/verify-email',
@@ -223,100 +397,12 @@ export function guardRoute(routePath: Route): void | Promise<void> {
             replace: true
           });
         }
+
         if (!session.activeOrganizationId) {
-          throw redirect({ to: '/select-clinic', replace: true });
+          throw redirect({ to: '/setup-status', replace: true });
         }
-
-        const permissionResult = checkRoutePermissionSync(routePath, session);
-        if (permissionResult instanceof Promise) {
-          return permissionResult;
-        }
-
-        return;
-      }
-
-      return (async () => {
-        const asyncSession = await fetchSessionProperties();
-        if (!asyncSession.isAuthenticated) {
-          throw redirect({ to: '/sign-in', replace: true });
-        }
-        if (!asyncSession.isEmailVerified) {
-          throw redirect({
-            to: '/verify-email',
-            search: getVerifyEmailSearch(asyncSession),
-            replace: true
-          });
-        }
-        if (!asyncSession.activeOrganizationId) {
-          throw redirect({ to: '/select-clinic', replace: true });
-        }
-
-        await checkRoutePermissionAsync(routePath, asyncSession);
       })();
     }
-  }
-}
-
-function checkRoutePermissionSync(
-  routePath: Route,
-  session: SessionProperties
-): boolean | Promise<void> {
-  const activeOrganizationId = session.activeOrganizationId;
-  if (!activeOrganizationId) {
-    throw redirect({ to: '/select-clinic', replace: true });
-  }
-
-  const cachedPermissions =
-    (queryClient.getQueryData(
-      api.permissions.keys.my({
-        organizationId: activeOrganizationId,
-        userId: session.user?.id ?? null
-      })
-    ) as MyPermissionsResponse | undefined) ?? null;
-
-  if (cachedPermissions) {
-    if (!canAccessRoute(routePath, cachedPermissions)) {
-      toast.error(i18n.t('errors.permissionDenied'));
-      throw redirect({ to: '/', replace: true });
-    }
-
-    return true;
-  }
-
-  return checkRoutePermissionAsync(routePath, session);
-}
-
-async function checkRoutePermissionAsync(
-  routePath: Route,
-  session: SessionProperties
-) {
-  const activeOrganizationId = session.activeOrganizationId;
-  if (!activeOrganizationId) {
-    throw redirect({ to: '/select-clinic', replace: true });
-  }
-
-  let permissionsData: MyPermissionsResponse;
-
-  try {
-    permissionsData = await ensureQueryDataWithRevalidation(
-      api.permissions.queryOptions.my({
-        organizationId: activeOrganizationId,
-        userId: session.user?.id ?? null
-      })
-    );
-  } catch (error) {
-    if (isInvalidActiveOrganizationError(error)) {
-      await recoverInvalidActiveOrganization();
-      toast.error(i18n.t('errors.codes.NO_ACTIVE_ORGANIZATION'));
-      throw redirect({ to: '/select-clinic', replace: true });
-    }
-
-    throw error;
-  }
-
-  if (!permissionsData || !canAccessRoute(routePath, permissionsData)) {
-    toast.error(i18n.t('errors.permissionDenied'));
-    throw redirect({ to: '/', replace: true });
   }
 }
 
@@ -347,40 +433,21 @@ export function getCachedAppData(): CachedAppData {
   return { organizationId, userId, permissionsData };
 }
 
-type PrefetchEntry = [Permission | null, unknown];
-
-function shouldPrefetchEntry(
-  permissionsData: MyPermissionsResponse | null,
-  permission: Permission | null
-): boolean {
-  if (permission === null) {
-    return true;
-  }
-
-  return Boolean(permissionsData && hasPermission(permissionsData, permission));
-}
+/** Tuple entries: first element is ignored (legacy prefetch key); second is query options. */
+export type PrefetchEntry = readonly [unknown, object];
 
 export async function prefetchQueries(
-  permissionsData: MyPermissionsResponse | null,
-  entries: PrefetchEntry[]
+  entries: ReadonlyArray<PrefetchEntry>
 ): Promise<void> {
-  const prefetches: Array<Promise<unknown>> = [];
-
-  for (const [permission, options] of entries) {
-    if (shouldPrefetchEntry(permissionsData, permission)) {
-      prefetches.push(
-        ensureQueryDataWithRevalidation(options as EnsureQueryDataOptions)
-      );
-    }
-  }
-
-  await Promise.all(prefetches);
+  await Promise.all(
+    entries.map(([, options]) =>
+      ensureQueryDataWithRevalidation(options as EnsureQueryDataOptions)
+    )
+  );
 }
 
 export async function prefetchCachedAppQueries(
-  entries: PrefetchEntry[]
+  entries: ReadonlyArray<PrefetchEntry>
 ): Promise<void> {
-  const { permissionsData } = getCachedAppData();
-
-  await prefetchQueries(permissionsData, entries);
+  await prefetchQueries(entries);
 }

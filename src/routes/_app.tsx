@@ -10,13 +10,9 @@ import { useDocumentTitle } from '@/hooks/core/document-title';
 import { useCurrencyConversionMonitor } from '@/hooks/core/use-currency-conversion-monitor';
 import { useAuthStore } from '@/stores/auth';
 import { cn } from '@/utils/common/cn';
-import { loader } from '@/utils/pages/_app';
 
 export const Route = createFileRoute('/_app')({
   staleTime: 1000 * 60 * 5,
-  preloadStaleTime: 1000 * 60 * 5,
-  loaderDeps: () => ({}),
-  loader,
   component: RouteComponent
 });
 

@@ -1,4 +1,3 @@
-import { getRouteApi } from '@tanstack/react-router';
 import { AnimatePresence, motion } from 'motion/react';
 import { PatientDialog } from '@/components/dialogts/pages/_app/patients/patients-table/patient-dialog';
 import { UploadAttachmentsDialog } from '@/components/dialogts/pages/_app/patient-detail/tab-patient-information/upload-attachements-dialog/upload-attachments-dialog';
@@ -8,14 +7,19 @@ import { GlobalDropOverlay } from '@/components/pages/_app/patient-detail/tab-pa
 import { usePatientAttachmentDropLayer } from '@/hooks/pages/_app/patient-detail/patient-attachment-drop-layer';
 import { usePatientDetail } from '@/hooks/pages/_app/patient-detail';
 
-const routeApi = getRouteApi('/_app/patients_/$patientId');
-
 export function PatientDetailPage() {
-  const loaderData = routeApi.useLoaderData();
-  const patientDetail = usePatientDetail(loaderData);
+  const patientDetail = usePatientDetail({});
   const attachmentDropLayer = usePatientAttachmentDropLayer(patientDetail);
   const isPatientInformationTab =
     patientDetail.activeTab === 'patient-information';
+
+  if (!patientDetail.isPatientReady) {
+    return (
+      <div className="flex h-full items-center justify-center">
+        <div className="h-1 w-32 rounded-full bg-muted animate-pulse" />
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col h-full w-full">

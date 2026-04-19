@@ -45,26 +45,26 @@ export function useSidebarVisitCard(options: UseSidebarVisitCardOptions) {
   const { visit, dentists, branches, stockItems, onUpdateVisit, onPayInvoice } =
     options;
 
-  const pickerCoordinator = useVisitCardPickersCoordinator();
+  const visitCardPickersCoordinator = useVisitCardPickersCoordinator();
 
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
   const [localDentistPopoverOpen, setLocalDentistPopoverOpen] = useState(false);
   const [localBranchPopoverOpen, setLocalBranchPopoverOpen] = useState(false);
 
-  const isDentistPopoverOpen = pickerCoordinator
-    ? pickerCoordinator.active?.visitId === visit.id &&
-      pickerCoordinator.active?.kind === 'dentist'
+  const isDentistPopoverOpen = visitCardPickersCoordinator
+    ? visitCardPickersCoordinator.active?.visitId === visit.id &&
+      visitCardPickersCoordinator.active?.kind === 'dentist'
     : localDentistPopoverOpen;
 
-  const isBranchPopoverOpen = pickerCoordinator
-    ? pickerCoordinator.active?.visitId === visit.id &&
-      pickerCoordinator.active?.kind === 'branch'
+  const isBranchPopoverOpen = visitCardPickersCoordinator
+    ? visitCardPickersCoordinator.active?.visitId === visit.id &&
+      visitCardPickersCoordinator.active?.kind === 'branch'
     : localBranchPopoverOpen;
 
   const setIsDentistPopoverOpen = useCallback(
     (open: boolean) => {
-      if (pickerCoordinator) {
-        pickerCoordinator.setActive((prev) => {
+      if (visitCardPickersCoordinator) {
+        visitCardPickersCoordinator.setActive((prev) => {
           if (open) {
             return { visitId: visit.id, kind: 'dentist' };
           }
@@ -83,13 +83,13 @@ export function useSidebarVisitCard(options: UseSidebarVisitCardOptions) {
         setLocalBranchPopoverOpen(false);
       }
     },
-    [pickerCoordinator, visit.id]
+    [visitCardPickersCoordinator, visit.id]
   );
 
   const setIsBranchPopoverOpen = useCallback(
     (open: boolean) => {
-      if (pickerCoordinator) {
-        pickerCoordinator.setActive((prev) => {
+      if (visitCardPickersCoordinator) {
+        visitCardPickersCoordinator.setActive((prev) => {
           if (open) {
             return { visitId: visit.id, kind: 'branch' };
           }
@@ -108,7 +108,7 @@ export function useSidebarVisitCard(options: UseSidebarVisitCardOptions) {
         setLocalDentistPopoverOpen(false);
       }
     },
-    [pickerCoordinator, visit.id]
+    [visitCardPickersCoordinator, visit.id]
   );
   const isPayingInvoiceRef = useRef(false);
   const datePickerTriggerRef = useRef<HTMLButtonElement>(null);

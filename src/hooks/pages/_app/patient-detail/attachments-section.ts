@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/use-permissions';
 import type { LimitCheckResult } from '@/hooks/common/use-subscription-limit';
 import type {
@@ -17,10 +16,10 @@ interface UseAttachmentsSectionOptions {
 }
 
 export function useAttachmentsSection(options: UseAttachmentsSectionOptions) {
-  const { hasPermission, isPermissionsReady } = usePermissions();
-  const canView = isPermissionsReady && hasPermission(PERMISSIONS.UPLOADS_READ);
-  const canUpload = canView && hasPermission(PERMISSIONS.UPLOADS_CREATE);
-  const canDelete = canView && hasPermission(PERMISSIONS.UPLOADS_DELETE);
+  const { isPermissionsReady } = usePermissions();
+  const canView = isPermissionsReady;
+  const canUpload = isPermissionsReady;
+  const canDelete = isPermissionsReady;
 
   const [selectedImageAttachmentIds, setSelectedImageAttachmentIds] = useState<
     Set<string>

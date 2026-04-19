@@ -15,7 +15,6 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/use-permissions';
 import { useUnsavedChanges } from '@/hooks/common/use-unsaved-changes';
 import {
@@ -197,10 +196,8 @@ export function useSettings() {
   const queryClient = useQueryClient();
   const { tab } = useSearch({ from: '/_app/settings' });
   const activeTab = tab ?? DEFAULT_SETTINGS_TAB;
-  const { isOwner, hasPermission, isPermissionsReady } = usePermissions();
-  const canAccessBilling =
-    isPermissionsReady &&
-    (isOwner || hasPermission(PERMISSIONS.SUBSCRIPTION_MANAGE));
+  const { isPermissionsReady } = usePermissions();
+  const canAccessBilling = isPermissionsReady;
 
   const [isSaving, setIsSaving] = useState(false);
 

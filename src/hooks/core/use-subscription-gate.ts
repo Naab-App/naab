@@ -1,6 +1,11 @@
 import { useEffect, useRef } from 'react';
+import { clinicSetup } from '@/api/clinic-setup';
 import { api } from '@/api';
+import { convexAuthSessionQueryOptions } from '@/lib/convex/auth-session';
+import { api as convexApi } from '@/lib/convex/api';
 import { getRouterInstance } from '@/lib/router';
+import { useQuery as useConvexQuery } from 'convex/react';
+import { useQuery } from '@tanstack/react-query';
 import { useRouter, useRouterState } from '@tanstack/react-router';
 import { useAuthStore } from '@/stores/auth';
 import { useConnectionStore } from '@/stores/connection';
@@ -32,6 +37,11 @@ export function useSubscriptionGate() {
     router: router ?? undefined,
     select: (state) => state.location.searchStr
   });
+  const convexSessionQuery = useQuery({
+    ...convexAuthSessionQueryOptions(),
+    enabled: isProtectedAppRoute && !isLoggingOut
+  });
+  const hasConvexSession = convexSessionQuery.data?.isAuthenticated === true;
 
   const { data: session } = api.auth.hooks.useGetSession({
     enabled: isProtectedAppRoute && !isLoggingOut
@@ -42,6 +52,9 @@ export function useSubscriptionGate() {
       | { activeOrganizationId?: string | null }
       | undefined
   )?.activeOrganizationId;
+  const convexActiveClinicQuery = clinicSetup.hooks.useGetActiveClinic({
+    enabled: isProtectedAppRoute && !isLoggingOut && hasConvexSession
+  });
 
   const { data: activeClinic } = api.clinics.hooks.useGetActiveClinic({
     enabled: isProtectedAppRoute && !isLoggingOut && !!activeOrganizationId
@@ -58,6 +71,24 @@ export function useSubscriptionGate() {
       retry: false
     }
   );
+  const convexActiveClinicId = convexActiveClinicQuery.data?.id;
+  const convexSubscriptionInfo = useConvexQuery(
+    convexApi.subscriptions.getForClinic,
+    isProtectedAppRoute &&
+      !isLoggingOut &&
+      connectionIssue === null &&
+      !!convexActiveClinicId
+      ? { clinicId: convexActiveClinicId }
+      : 'skip'
+  );
+  const shouldUseConvexSubscriptionGate = Boolean(
+    hasConvexSession && convexActiveClinicId
+  );
+  const effectiveActiveClinicId =
+    convexActiveClinicId ?? activeClinic?.id ?? null;
+  const effectiveSubscriptionInfo = shouldUseConvexSubscriptionGate
+    ? convexSubscriptionInfo ?? null
+    : subscriptionInfo.data;
 
   const previousConnectionIssueRef = useRef(connectionIssue);
   const previousSearchRef = useRef(locationSearch);
@@ -67,18 +98,18 @@ export function useSubscriptionGate() {
       !isProtectedAppRoute ||
       isLoggingOut ||
       connectionIssue !== null ||
-      !activeClinic?.id
+      !effectiveActiveClinicId
     ) {
       clearBlock();
 
       return;
     }
 
-    const reason = getSubscriptionBlockerReason(subscriptionInfo.data);
+    const reason = getSubscriptionBlockerReason(effectiveSubscriptionInfo);
 
     if (reason) {
       setBlock({
-        organizationId: activeClinic.id,
+        organizationId: effectiveActiveClinicId,
         reason
       });
 
@@ -87,16 +118,20 @@ export function useSubscriptionGate() {
 
     clearBlock();
   }, [
-    activeClinic?.id,
     clearBlock,
     connectionIssue,
+    effectiveActiveClinicId,
+    effectiveSubscriptionInfo,
     isLoggingOut,
     isProtectedAppRoute,
-    setBlock,
-    subscriptionInfo.data
+    setBlock
   ]);
 
   useEffect(() => {
+    if (shouldUseConvexSubscriptionGate) {
+      return;
+    }
+
     const hadConnectionIssue = previousConnectionIssueRef.current !== null;
     previousConnectionIssueRef.current = connectionIssue;
 
@@ -114,10 +149,15 @@ export function useSubscriptionGate() {
     activeClinic?.id,
     connectionIssue,
     isProtectedAppRoute,
+    shouldUseConvexSubscriptionGate,
     subscriptionInfo.refetch
   ]);
 
   useEffect(() => {
+    if (shouldUseConvexSubscriptionGate) {
+      return;
+    }
+
     const previousSearch = previousSearchRef.current;
     previousSearchRef.current = locationSearch;
 
@@ -141,6 +181,7 @@ export function useSubscriptionGate() {
     connectionIssue,
     isProtectedAppRoute,
     locationSearch,
+    shouldUseConvexSubscriptionGate,
     subscriptionInfo.refetch
   ]);
 }

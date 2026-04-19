@@ -1,56 +1,41 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { api } from '@/api';
-import { authClient } from '@/lib/auth-client';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import {
+  clearConvexAuthSession,
+  waitForAuthenticatedConvexAuthSession
+} from '@/lib/convex/auth-session';
+import { handleConvexError } from '@/lib/convex/errors';
 import {
   type SignUpFormSchema,
   createSignUpFormSchema
 } from '@/schemas/pages/_auth/sign-up';
+import { useAuthActions } from '@convex-dev/auth/react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { CredentialResponse } from '@react-oauth/google';
-import { useQueryClient } from '@tanstack/react-query';
 import { useRouter, useSearch } from '@tanstack/react-router';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/sign-up';
-import { useInvitationData } from '@/hooks/pages/_auth/use-invitation-data';
-import {
-  getOAuthErrorMessage,
-  handleApiError,
-  handleFormApiError
-} from '@/utils/common/handle-api-error';
+import { useAuthOAuthError } from '@/hooks/pages/_auth/use-auth-oauth-error';
+import { resolveConvexSetupEntryPath } from '@/utils/core/convex-setup-entry';
 
 export type SignUpHook = ReturnType<typeof useSignUp>;
 
 export function useSignUp() {
   const { t } = useTranslation();
   const router = useRouter();
-  const queryClient = useQueryClient();
-  const {
-    invitationId,
-    error: oauthError,
-    error_description: oauthErrorDescription
-  } = useSearch({ from: '/_auth/sign-up' });
+  const { signIn, signOut } = useAuthActions();
+  const { error: oauthError, error_description: oauthErrorDescription } =
+    useSearch({ from: '/_auth/sign-up' });
   const [isEmailLoading, setIsEmailLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
-  const [isFacebookLoading, setIsFacebookLoading] = useState(false);
-  const { invitation, isLoading: isInvitationLoading } =
-    useInvitationData(invitationId);
+  const emailSubmitInFlightRef = useRef(false);
 
-  useEffect(() => {
-    if (oauthError) {
-      const errorMessage = getOAuthErrorMessage(
-        oauthError,
-        oauthErrorDescription
-      );
-      toast.error(errorMessage);
-      router.navigate({
-        to: '/sign-up',
-        search: invitationId ? { invitationId } : undefined,
-        replace: true
-      });
-    }
-  }, [oauthError, oauthErrorDescription, router, invitationId]);
+  useAuthOAuthError({
+    error: oauthError,
+    errorDescription: oauthErrorDescription,
+    resetTo: '/sign-up'
+  });
 
   const formSchema = useMemo(() => createSignUpFormSchema(t), [t]);
 
@@ -61,69 +46,54 @@ export function useSignUp() {
     reValidateMode: 'onChange'
   });
 
-  useEffect(() => {
-    if (invitation?.email) {
-      form.setValue('email', invitation.email);
+  async function navigateToVerificationOtp(email: string) {
+    clearConvexAuthSession();
+    await router.navigate({
+      to: '/verify-otp',
+      search: {
+        email,
+        type: 'email-verification'
+      },
+      replace: true
+    });
+  }
+
+  async function clearUnexpectedSignupSession() {
+    try {
+      await signOut();
+    } catch {
+      // Ignore cleanup failures and still clear local session state.
+    } finally {
+      clearConvexAuthSession();
     }
-  }, [invitation?.email, form]);
+  }
 
   const onSubmit = form.handleSubmit(async (values) => {
+    if (emailSubmitInFlightRef.current) {
+      return;
+    }
+
+    emailSubmitInFlightRef.current = true;
     setIsEmailLoading(true);
+
     try {
-      const fullName = `${values.firstName} ${values.lastName}`.trim();
-      const response = await authClient.signUp.email({
-        name: fullName,
+      const result = await signIn('password', {
+        firstName: values.firstName,
+        lastName: values.lastName,
         email: values.email,
-        password: values.password
+        password: values.password,
+        flow: 'signUp'
       });
-      if (response.error) {
-        handleFormApiError(response.error, form);
-        setIsEmailLoading(false);
-
-        return;
+      if (result.signingIn) {
+        await clearUnexpectedSignupSession();
       }
-      const emailVerified = response.data?.user?.emailVerified ?? false;
-      if (emailVerified) {
-        queryClient.removeQueries({ queryKey: api.auth.keys.getSession });
-        if (invitationId) {
-          router.navigate({
-            to: '/accept-invitation/$invitationId',
-            params: { invitationId },
-            replace: true
-          });
-        } else {
-          router.navigate({
-            to: '/select-clinic',
-            replace: true
-          });
-        }
-      } else {
-        const otpResponse = await authClient.emailOtp.sendVerificationOtp({
-          email: values.email,
-          type: 'email-verification'
-        });
-        if (otpResponse.error) {
-          handleFormApiError(otpResponse.error, form);
-          setIsEmailLoading(false);
 
-          return;
-        }
-        await queryClient.removeQueries({
-          queryKey: api.auth.keys.getSession
-        });
-        router.navigate({
-          to: '/verify-otp',
-          search: {
-            email: values.email,
-            type: 'email-verification',
-            invitationId
-          },
-          replace: true
-        });
-      }
+      await navigateToVerificationOtp(values.email);
     } catch (error) {
-      handleFormApiError(error, form);
+      handleConvexError(error, { form });
       setIsEmailLoading(false);
+    } finally {
+      emailSubmitInFlightRef.current = false;
     }
   });
 
@@ -134,35 +104,31 @@ export function useSignUp() {
         if (!credentialResponse.credential) {
           throw new Error('Google credential missing');
         }
-        const response = await authClient.signIn.social({
-          provider: 'google',
-          idToken: { token: credentialResponse.credential }
-        });
-        if (response?.error) {
-          handleApiError(response.error);
-          setIsGoogleLoading(false);
 
-          return;
+        const result = await signIn('google', {
+          idToken: credentialResponse.credential
+        });
+
+        if (!result.signingIn) {
+          throw new Error('Google sign-in did not complete');
         }
-        queryClient.removeQueries({ queryKey: api.auth.keys.getSession });
-        if (invitationId) {
-          router.navigate({
-            to: '/accept-invitation/$invitationId',
-            params: { invitationId },
-            replace: true
-          });
-        } else {
-          router.navigate({
-            to: '/select-clinic',
-            replace: true
-          });
+
+        const session = await waitForAuthenticatedConvexAuthSession();
+        if (!session.isAuthenticated) {
+          throw new Error('Google sign-in did not complete');
         }
+
+        const target = await resolveConvexSetupEntryPath();
+        router.navigate({
+          to: target,
+          replace: true
+        });
       } catch (error) {
-        handleApiError(error);
+        handleConvexError(error);
         setIsGoogleLoading(false);
       }
     },
-    [invitationId, queryClient, router]
+    [router, signIn]
   );
 
   const onGoogleLoginError = useCallback(() => {
@@ -170,46 +136,12 @@ export function useSignUp() {
     toast.error(t('errors.oauth.default'));
   }, [t]);
 
-  const onFacebookLogin = async () => {
-    setIsFacebookLoading(true);
-    try {
-      if (invitationId) {
-        sessionStorage.setItem('pendingInvitationId', invitationId);
-      }
-      const baseUrl = window.location.origin;
-      const errorCallbackUrl = invitationId
-        ? `${baseUrl}/sign-up?invitationId=${invitationId}`
-        : `${baseUrl}/sign-up`;
-      const callbackUrl = `${baseUrl}/select-clinic`;
-      const response = await authClient.signIn.social({
-        provider: 'facebook',
-        callbackURL: callbackUrl,
-        errorCallbackURL: errorCallbackUrl
-      });
-      if (response?.error) {
-        handleApiError(response.error);
-        setIsFacebookLoading(false);
-      }
-    } catch (error) {
-      handleApiError(error);
-      setIsFacebookLoading(false);
-    }
-  };
-
-  const isLoading = isEmailLoading || isGoogleLoading || isFacebookLoading;
-
   return {
     form,
     onSubmit,
     onGoogleLogin,
     onGoogleLoginError,
-    onFacebookLogin,
-    isLoading,
     isEmailLoading,
-    isGoogleLoading,
-    isFacebookLoading,
-    invitationId,
-    invitation,
-    isInvitationLoading
+    isGoogleLoading
   };
 }

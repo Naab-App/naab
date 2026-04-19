@@ -1,4 +1,3 @@
-export * from '@/hooks/pages/_auth/accept-invitation';
 export * from '@/hooks/pages/_auth/auth-layout';
 export * from '@/hooks/pages/_auth/create-clinic';
 export * from '@/hooks/pages/_auth/forgot-password';
@@ -6,6 +5,5 @@ export * from '@/hooks/pages/_auth/select-clinic';
 export * from '@/hooks/pages/_auth/set-new-password';
 export * from '@/hooks/pages/_auth/sign-in';
 export * from '@/hooks/pages/_auth/sign-up';
-export * from '@/hooks/pages/_auth/use-invitation-data';
 export * from '@/hooks/pages/_auth/verify-email';
 export * from '@/hooks/pages/_auth/verify-otp';

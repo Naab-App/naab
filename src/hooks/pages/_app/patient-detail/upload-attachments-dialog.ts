@@ -11,7 +11,11 @@ import {
 } from '@/api/uploads/requests';
 import { type InfiniteData, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { getApiErrorMessage } from '@/utils/common/handle-api-error';
+import { getApiErrorMessageMetadata } from '@/utils/common/handle-api-error';
+import {
+  type LocalizedMessage,
+  resolveLocalizedMessage
+} from '@/utils/common/localized-message';
 import {
   PATIENT_ATTACHMENT_ACCEPTED_FILE_TYPES,
   isPatientAttachmentFile
@@ -52,7 +56,7 @@ export interface PendingUpload {
   file: File;
   progress: number;
   status: PendingUploadStatus;
-  error?: string;
+  error?: LocalizedMessage;
   contentType: string;
   blobUrl: string;
   attachmentId?: string;
@@ -122,19 +126,30 @@ export function useUploadAttachmentsDialog(
   }, []);
 
   const validateFile = useCallback(
-    (file: File): { message: string; code: string } | null => {
+    (file: File): { message: LocalizedMessage; code: string } | null => {
       if (!isPatientAttachmentFile(file)) {
         return {
-          message: t('patientDetail.uploadAttachmentsDialog.invalidFileType'),
+          message: {
+            key: 'patientDetail.uploadAttachmentsDialog.invalidFileType',
+            fallback: t('patientDetail.uploadAttachmentsDialog.invalidFileType')
+          },
           code: 'INVALID_FILE_TYPE'
         };
       }
 
+      const maxSizeLabel = formatMaxSize(maxFileSize);
+
       if (file.size > maxFileSize) {
         return {
-          message: t('patientDetail.uploadAttachmentsDialog.fileTooLarge', {
-            size: formatMaxSize(maxFileSize)
-          }),
+          message: {
+            key: 'patientDetail.uploadAttachmentsDialog.fileTooLarge',
+            values: {
+              size: maxSizeLabel
+            },
+            fallback: t('patientDetail.uploadAttachmentsDialog.fileTooLarge', {
+              size: maxSizeLabel
+            })
+          },
           code: 'FILE_TOO_LARGE'
         };
       }
@@ -366,11 +381,21 @@ export function useUploadAttachmentsDialog(
 
         return true;
       } catch (error) {
-        const errorMessage = getApiErrorMessage(error);
+        const errorMessage = getApiErrorMessageMetadata(error);
 
         setPendingUploads((prev) =>
           prev.map((f) =>
-            f.id === fileId ? { ...f, status: 'error', error: errorMessage } : f
+            f.id === fileId
+              ? {
+                  ...f,
+                  status: 'error',
+                  error: {
+                    key: errorMessage.i18nKey,
+                    values: errorMessage.i18nValues,
+                    fallback: errorMessage.message
+                  }
+                }
+              : f
           )
         );
 
@@ -412,7 +437,7 @@ export function useUploadAttachmentsDialog(
           if (hasDirectories && validationError.code === 'INVALID_FILE_TYPE') {
             continue;
           }
-          errorMessages.add(validationError.message);
+          errorMessages.add(resolveLocalizedMessage(t, validationError.message));
         } else {
           validFiles.push(file);
         }

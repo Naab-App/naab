@@ -53,7 +53,6 @@ interface SidebarTreatmentPlanCardProps {
   onToggleCollapse: () => void;
   onCreateVisit: () => void;
   onPayInvoice?: () => Promise<void>;
-  onPrefetchInvoice?: () => void;
   onRequestDelete?: () => void;
   canDelete?: boolean;
   deleteTooltip?: string;
@@ -108,7 +107,6 @@ export function SidebarTreatmentPlanCard(props: SidebarTreatmentPlanCardProps) {
       initial={false}
       transition={CARD_LAYOUT_TRANSITION}
       dir={cardDir}
-      onMouseEnter={props.onPrefetchInvoice}
       style={shellMinHeightStyle}
       className={cn(
         sidebarVisitCardRootClass,

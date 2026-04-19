@@ -2,7 +2,6 @@ import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AvatarUpload } from '@/components/common/avatar-upload';
 import { Button } from '@/components/ui/button';
-import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/use-permissions';
 import type { ClinicSettingsHook } from '@/hooks/pages/_app/settings/clinic-settings';
 import { handleApiError } from '@/utils/common/handle-api-error';
@@ -15,9 +14,8 @@ export function ClinicLogo(props: ClinicLogoProps) {
   const { t } = useTranslation();
   const inputId = useId();
   const { clinic } = props;
-  const { hasPermission, isPermissionsReady, isOwner } = usePermissions();
-  const canUpload =
-    isPermissionsReady && hasPermission(PERMISSIONS.UPLOADS_CREATE) && isOwner;
+  const { isPermissionsReady, isOwner } = usePermissions();
+  const canUpload = isPermissionsReady && isOwner;
   const isUploadDisabled = !clinic.logoUpload.canUpload || !canUpload;
   const handlePickFile = () => {
     if (isUploadDisabled) return;

@@ -27,8 +27,6 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
-import { PERMISSIONS } from '@/constants/core/permissions';
-import { usePermissions } from '@/hooks/common/use-permissions';
 import { useEntityActions } from '@/hooks/core/entity-actions';
 import { formatCurrency, parseNumeric } from '@/utils/common/currency';
 import { handleFormApiError } from '@/utils/common/handle-api-error';
@@ -85,10 +83,6 @@ function getFormValuesFromTreatment(
 
 export function useTreatments(options: UseTreatmentsOptions) {
   const { t } = useTranslation();
-  const { hasPermission } = usePermissions();
-
-  const canReadTreatments = hasPermission(PERMISSIONS.MY_VISITS_READ);
-  const canUpdateTreatments = hasPermission(PERMISSIONS.MY_VISITS_UPDATE);
 
   const data: TreatmentRow[] =
     options.treatmentsData.data?.map((treatment) => {
@@ -173,12 +167,9 @@ export function useTreatments(options: UseTreatmentsOptions) {
 
   const handleEdit = useCallback(
     (treatment: TreatmentRow) => {
-      if (!canUpdateTreatments) {
-        return;
-      }
       openEditDialog(treatment);
     },
-    [canUpdateTreatments, openEditDialog]
+    [openEditDialog]
   );
 
   const baseColumns: ColumnDef<TreatmentRow>[] = [
@@ -250,9 +241,7 @@ export function useTreatments(options: UseTreatmentsOptions) {
     meta: { align: 'end' }
   };
 
-  const columns: ColumnDef<TreatmentRow>[] = canUpdateTreatments
-    ? [...baseColumns, actionsColumn]
-    : baseColumns;
+  const columns: ColumnDef<TreatmentRow>[] = [...baseColumns, actionsColumn];
 
   const tabs: DataTableTabsConfig<TreatmentRow> = {
     field: 'status',
@@ -262,35 +251,28 @@ export function useTreatments(options: UseTreatmentsOptions) {
     ]
   };
 
-  const action: DataTableAction | null = canUpdateTreatments
-    ? {
-        label: t('treatments.action.addTreatment'),
-        icon: PlusIcon,
-        onClick: openCreateDialog,
-        permission: PERMISSIONS.MY_VISITS_UPDATE
-      }
-    : null;
+  const action: DataTableAction = {
+    label: t('treatments.action.addTreatment'),
+    icon: PlusIcon,
+    onClick: openCreateDialog
+  };
 
-  const rowActions: DataTableRowActionsConfig<TreatmentRow> | undefined =
-    useMemo(
-      () =>
-        canUpdateTreatments
-          ? {
-              mode: 'menu',
-              enableRowContextMenu: true,
-              menuWidthClassName: 'w-44',
-              getActions: (treatment) => [
-                {
-                  key: 'edit',
-                  label: t('common.edit'),
-                  icon: PencilSimpleIcon,
-                  onClick: () => handleEdit(treatment)
-                }
-              ]
-            }
-          : undefined,
-      [canUpdateTreatments, handleEdit, t]
-    );
+  const rowActions: DataTableRowActionsConfig<TreatmentRow> = useMemo(
+    () => ({
+      mode: 'menu',
+      enableRowContextMenu: true,
+      menuWidthClassName: 'w-44',
+      getActions: (treatment) => [
+        {
+          key: 'edit',
+          label: t('common.edit'),
+          icon: PencilSimpleIcon,
+          onClick: () => handleEdit(treatment)
+        }
+      ]
+    }),
+    [handleEdit, t]
+  );
 
   const labels = {
     allTabLabel: t('treatments.tabs.all'),
@@ -344,8 +326,7 @@ export function useTreatments(options: UseTreatmentsOptions) {
     isFetching: options.isFetching ?? false,
     tabFilter: options.tabFilter ?? 'all',
     handleTabFilterChange: options.onTabFilterChange,
-    handleRowClick:
-      canReadTreatments && canUpdateTreatments ? handleRowClick : undefined,
+    handleRowClick,
     handleRowHover,
     treatmentDialog: dialogState
   };

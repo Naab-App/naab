@@ -1,6 +1,6 @@
 import { useCallback, useRef } from 'react';
 import { type Icon, type IconProps } from '@phosphor-icons/react';
-import { Link, useRouter, useRouterState } from '@tanstack/react-router';
+import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
 import { ExpandChevron } from '@/components/pages/_app/side-bar/navigation-links/navigation-link/expand-chevron';
 import { NestedLinksList } from '@/components/pages/_app/side-bar/navigation-links/navigation-link/nested-links-list';
 import { buttonVariants } from '@/components/ui/button';
@@ -64,8 +64,8 @@ interface NavigationLinkProps {
 }
 
 export function NavigationLink(props: NavigationLinkProps) {
-  const router = useRouter();
   const direction = useDirection();
+  const navigate = useNavigate();
   const initiallyExpanded = useRef(props.isExpanded);
   const hasCollapsedOnce = useRef(false);
   const suppressParentPointerClickRef = useRef(false);
@@ -126,23 +126,6 @@ export function NavigationLink(props: NavigationLinkProps) {
     );
   }, []);
 
-  const prefetchRoute = useCallback(
-    (to: string) => {
-      void router.preloadRoute({ to }).catch((error) => {
-        if (import.meta.env.DEV) {
-          console.warn(`Route preload failed for "${to}"`, error);
-        }
-      });
-    },
-    [router]
-  );
-
-  const prefetchCurrentLink = useCallback(() => {
-    if (href) {
-      prefetchRoute(href);
-    }
-  }, [prefetchRoute, href]);
-
   const handleParentLinkMouseDown = useCallback(
     (event: React.MouseEvent) => {
       if (isSelfActive) {
@@ -156,16 +139,9 @@ export function NavigationLink(props: NavigationLinkProps) {
       event.preventDefault();
       useSidebarNavStore.getState().markPendingSidebarNavigation();
       onNavigate?.();
-      void router.navigate({ to: href });
+      void navigate({ to: href });
     },
-    [
-      canHandlePointerNavigation,
-      currentPathname,
-      href,
-      isSelfActive,
-      onNavigate,
-      router
-    ]
+    [canHandlePointerNavigation, href, isSelfActive, navigate, onNavigate]
   );
 
   const handleParentLinkClick = useCallback(
@@ -205,9 +181,9 @@ export function NavigationLink(props: NavigationLinkProps) {
       event.preventDefault();
       useSidebarNavStore.getState().markPendingSidebarNavigation();
       onNavigate?.();
-      void router.navigate({ to: childHref });
+      void navigate({ to: childHref });
     },
-    [canHandlePointerNavigation, currentPathname, onNavigate, router]
+    [canHandlePointerNavigation, navigate, onNavigate]
   );
 
   const handleChildClick = useCallback(
@@ -225,13 +201,6 @@ export function NavigationLink(props: NavigationLinkProps) {
     [onNavigate]
   );
 
-  const handleChildPointerEnter = useCallback(
-    (childHref: string) => {
-      prefetchRoute(childHref);
-    },
-    [prefetchRoute]
-  );
-
   const tooltipSide = isRtl ? 'left' : 'right';
 
   const parentElement = href ? (
@@ -246,7 +215,6 @@ export function NavigationLink(props: NavigationLinkProps) {
       )}
       onMouseDown={handleParentLinkMouseDown}
       onClick={handleParentLinkClick}
-      onPointerEnter={prefetchCurrentLink}
     >
       <NavigationIcon {...DEFAULT_ICON_PROPS} />
       <p
@@ -274,7 +242,6 @@ export function NavigationLink(props: NavigationLinkProps) {
         'justify-start rounded-lg overflow-hidden w-full'
       )}
       onMouseDown={handleParentButtonMouseDown}
-      onPointerEnter={prefetchCurrentLink}
     >
       <NavigationIcon {...DEFAULT_ICON_PROPS} />
       <p
@@ -317,7 +284,6 @@ export function NavigationLink(props: NavigationLinkProps) {
           reduceMotion={reduceMotion}
           onChildMouseDown={handleChildMouseDown}
           onChildClick={handleChildClick}
-          onChildPointerEnter={handleChildPointerEnter}
         />
       )}
     </div>

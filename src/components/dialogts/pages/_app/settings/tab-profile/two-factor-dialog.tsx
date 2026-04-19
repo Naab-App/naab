@@ -126,6 +126,7 @@ export function TwoFactorDialog(props: TwoFactorDialogProps) {
                     otpGroupWidth="ninety"
                   />
                 </FormControl>
+                <FormMessage className="text-center" />
               </FormItem>
             )}
           />

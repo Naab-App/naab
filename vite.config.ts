@@ -84,6 +84,7 @@ export default defineConfig(({ mode }) => {
         manifest: false,
         workbox: {
           cleanupOutdatedCaches: true,
+          maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,woff,woff2,ttf}'],
           globIgnores: ['**/stats.html'],
           runtimeCaching: [
@@ -189,6 +190,10 @@ export default defineConfig(({ mode }) => {
           replacement: fileURLToPath(
             new URL('./node_modules/sonner/dist/index.mjs', import.meta.url)
           )
+        },
+        {
+          find: '@shared',
+          replacement: fileURLToPath(new URL('../shared', import.meta.url))
         },
         {
           find: '@',

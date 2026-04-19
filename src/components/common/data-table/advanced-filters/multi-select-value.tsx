@@ -16,6 +16,7 @@ interface MultiSelectValueProps {
   value: string[];
   onChange: (value: string[]) => void;
   isFirstValueFocusTarget?: boolean;
+  exclusiveOverlayKey?: string;
 }
 
 export function MultiSelectValue(props: MultiSelectValueProps) {
@@ -86,6 +87,7 @@ export function MultiSelectValue(props: MultiSelectValueProps) {
         <button
           ref={triggerRef}
           type="button"
+          data-exclusive-overlay-key={props.exclusiveOverlayKey}
           className={cn(
             'flex items-center h-9 px-3 text-sm rounded-lg border border-border-default whitespace-nowrap',
             'bg-background-base hover:border-border-dark transition-colors cursor-pointer truncate',

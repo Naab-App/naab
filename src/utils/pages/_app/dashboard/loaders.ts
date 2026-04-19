@@ -2,25 +2,24 @@ import { api } from '@/api';
 import { seedDashboardCaches } from '@/api/dashboard/cache-utils';
 import { queryClient } from '@/integrations/tanstack-query/root-provider';
 import { format } from 'date-fns';
-import { PERMISSIONS } from '@/constants/core/permissions';
-import type { Permission } from '@/constants/core/permissions';
 import {
   ensureQueryDataWithRevalidation,
   getCachedAppData,
-  prefetchQueries
+  prefetchQueries,
+  type PrefetchEntry
 } from '@/utils/core/route-guards';
 
 export async function loader(): Promise<void> {
   const { permissionsData } = getCachedAppData();
   const myDentistId = permissionsData?.dentistId ?? null;
   const todayStr = format(new Date(), 'yyyy-MM-dd');
-  const dashboardPrefetchEntries: Array<[Permission | null, unknown]> = [
-    [PERMISSIONS.INVOICES_READ, api.dashboard.queryOptions.salesStats()],
-    [PERMISSIONS.STOCK_READ, api.dashboard.queryOptions.stockOverview()],
-    [PERMISSIONS.STOCK_READ, api.branches.queryOptions.list()],
-    [PERMISSIONS.PATIENTS_READ, api.patients.queryOptions.list()],
+  const dashboardPrefetchEntries: PrefetchEntry[] = [
+    [null, api.dashboard.queryOptions.salesStats()],
+    [null, api.dashboard.queryOptions.stockOverview()],
+    [null, api.branches.queryOptions.list()],
+    [null, api.patients.queryOptions.list()],
     [
-      PERMISSIONS.MY_VISITS_READ,
+      null,
       api.visits.queryOptions.list({
         date: todayStr,
         excludeFinished: true,
@@ -41,7 +40,7 @@ export async function loader(): Promise<void> {
     ensureQueryDataWithRevalidation(api.dashboard.queryOptions.init()).catch(
       () => null
     ),
-    prefetchQueries(permissionsData, dashboardPrefetchEntries)
+    prefetchQueries(dashboardPrefetchEntries)
   ]);
 
   if (initData) {

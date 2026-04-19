@@ -2,7 +2,7 @@ import type { TFunction } from 'i18next';
 import z from 'zod';
 
 export const TWO_FACTOR_OTP_LENGTH = 6;
-export const EMAIL_OTP_LENGTH = 5;
+export const EMAIL_OTP_LENGTH = 6;
 
 export function createVerifyOtpFormSchema(t: TFunction, otpLength: number) {
   return z.object({

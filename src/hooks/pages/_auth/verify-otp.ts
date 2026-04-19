@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { authClient } from '@/lib/auth-client';
+import { waitForAuthenticatedConvexAuthSession } from '@/lib/convex/auth-session';
+import { handleConvexError } from '@/lib/convex/errors';
 import {
   OTP_RESEND_COOLDOWN_MS,
   clearOtpResendCooldown,
@@ -7,36 +8,31 @@ import {
   persistOtpResendNotBefore,
   resolveInitialResendAvailableAt
 } from '@/lib/otp-resend-cooldown';
-import { writeResetPasswordContext } from '@/lib/reset-password-context';
-import { syncFreshAuthSession } from '@/lib/sync-auth-session';
 import {
   EMAIL_OTP_LENGTH,
   TWO_FACTOR_OTP_LENGTH,
   type VerifyOtpFormSchema,
   createVerifyOtpFormSchema
 } from '@/schemas/pages/_auth/verify-otp';
+import { useAuthActions } from '@convex-dev/auth/react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useQueryClient } from '@tanstack/react-query';
 import { useRouter, useSearch } from '@tanstack/react-router';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/verify-otp';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
-import {
-  handleApiError,
-  handleFormApiError
-} from '@/utils/common/handle-api-error';
+import { resolveConvexSetupEntryPath } from '@/utils/core/convex-setup-entry';
 
 export type VerifyOtpHook = ReturnType<typeof useVerifyOtp>;
 
 export function useVerifyOtp() {
   const { t } = useTranslation();
   const router = useRouter();
-  const queryClient = useQueryClient();
-  const { email, type, invitationId } = useSearch({
-    from: '/_auth/verify-otp'
-  });
+  const { signIn } = useAuthActions();
+  const { email, type } = useSearch({ from: '/_auth/verify-otp' });
   const isTwoFactorFlow = type === 'two-factor';
+  const isResetPasswordFlow = type === 'reset-password';
+  const isEmailVerificationFlow = type === 'email-verification';
   const otpLength = isTwoFactorFlow ? TWO_FACTOR_OTP_LENGTH : EMAIL_OTP_LENGTH;
   const formSchema = useMemo(
     () => createVerifyOtpFormSchema(t, otpLength),
@@ -61,23 +57,6 @@ export function useVerifyOtp() {
 
     inputRef.current?.focus();
   }, []);
-
-  useEffect(() => {
-    if (!canAutoFocus()) {
-      return;
-    }
-
-    const handleClick = () => {
-      if (!isVerifying) {
-        inputRef.current?.focus();
-      }
-    };
-    document.addEventListener('click', handleClick);
-
-    return () => {
-      document.removeEventListener('click', handleClick);
-    };
-  }, [isVerifying]);
   const code = useWatch({ control: form.control, name: 'code' }) ?? '';
   const isOtpComplete = code.length === otpLength;
   useEffect(() => {
@@ -112,174 +91,98 @@ export function useVerifyOtp() {
     };
   }, [resendAvailableAt, type, email]);
   const hasEmail = Boolean(email);
-  const canResend = hasEmail || isTwoFactorFlow;
+  const canResend =
+    hasEmail && (isEmailVerificationFlow || isResetPasswordFlow);
   const isResendCooldownActive = Boolean(resendAvailableAt);
-  const isResetPasswordFlow = type === 'reset-password';
-  const hasSentInitialOtp = useRef(false);
+  const isUnsupportedFlowRedirecting = isTwoFactorFlow;
+
   useEffect(() => {
-    if (!isTwoFactorFlow || hasSentInitialOtp.current) {
+    if (!isUnsupportedFlowRedirecting) {
       return;
     }
-    hasSentInitialOtp.current = true;
-    const sendInitialOtp = async () => {
-      try {
-        const response = await authClient.twoFactor.sendOtp();
-        if (response.error) {
-          return;
-        }
-        const nextAvailableAt = Date.now() + OTP_RESEND_COOLDOWN_MS;
-        setResendAvailableAt(new Date(nextAvailableAt));
-        persistOtpResendNotBefore('two-factor', null, nextAvailableAt);
-      } catch {
-        void 0;
-      }
-    };
-    sendInitialOtp();
-  }, [isTwoFactorFlow]);
+
+    void router.navigate({
+      to: isResetPasswordFlow ? '/forgot-password' : '/setup-status',
+      replace: true
+    });
+  }, [isResetPasswordFlow, isUnsupportedFlowRedirecting, router]);
   const verifyOtp = useCallback(
     async (otp: string) => {
-      if (!email && !isTwoFactorFlow) {
-        handleApiError(new Error('Email address is required for verification'));
+      if (!email) {
+        handleConvexError(
+          new Error('Email address is required for verification')
+        );
+
+        return;
+      }
+      if (isResetPasswordFlow) {
+        await router.navigate({
+          to: '/set-new-password',
+          search: { email, otp },
+          replace: true
+        });
+
+        return;
+      }
+      if (!isEmailVerificationFlow) {
+        handleConvexError(new Error('Unsupported verification flow'));
 
         return;
       }
       setIsVerifying(true);
       try {
-        if (isTwoFactorFlow) {
-          const response = await authClient.twoFactor.verifyOtp({
-            code: otp
+        const result = await signIn('password', {
+          email,
+          code: otp,
+          flow: 'email-verification'
+        });
+        if (!result.signingIn) {
+          handleConvexError(new Error('Verification did not complete'), {
+            form
           });
-          if (response.error) {
-            handleFormApiError(response.error, form, { code: 'code' });
-            setIsVerifying(false);
+          setIsVerifying(false);
 
-            return;
-          }
-          clearOtpResendCooldown('two-factor', null);
-          await syncFreshAuthSession(queryClient);
-          if (invitationId) {
-            router.navigate({
-              to: '/accept-invitation/$invitationId',
-              params: { invitationId },
-              replace: true
-            });
-          } else {
-            router.navigate({
-              to: '/select-clinic',
-              replace: true
-            });
-          }
-        } else if (isResetPasswordFlow) {
-          if (!email) {
-            setIsVerifying(false);
-
-            return;
-          }
-
-          const response = await authClient.emailOtp.checkVerificationOtp({
-            email,
-            otp,
-            type: 'forget-password'
-          });
-          if (response.error) {
-            handleFormApiError(response.error, form, {
-              code: 'code',
-              otp: 'code'
-            });
-            setIsVerifying(false);
-
-            return;
-          }
-          clearOtpResendCooldown('reset-password', email);
-          writeResetPasswordContext({ email, otp });
-          router.navigate({
-            to: '/set-new-password',
-            replace: true
-          });
-        } else {
-          if (!email) {
-            setIsVerifying(false);
-
-            return;
-          }
-
-          const response = await authClient.emailOtp.verifyEmail({
-            email,
-            otp
-          });
-          if (response.error) {
-            handleFormApiError(response.error, form, {
-              code: 'code',
-              otp: 'code'
-            });
-            setIsVerifying(false);
-
-            return;
-          }
-          clearOtpResendCooldown('email-verification', email);
-          await syncFreshAuthSession(queryClient);
-          if (invitationId) {
-            router.navigate({
-              to: '/accept-invitation/$invitationId',
-              params: { invitationId },
-              replace: true
-            });
-          } else {
-            router.navigate({
-              to: '/select-clinic',
-              replace: true
-            });
-          }
+          return;
         }
+        clearOtpResendCooldown('email-verification', email);
+        const session = await waitForAuthenticatedConvexAuthSession();
+        if (!session.isAuthenticated) {
+          throw new Error('Verification did not complete');
+        }
+
+        const target = await resolveConvexSetupEntryPath();
+        router.navigate({
+          to: target,
+          replace: true
+        });
       } catch (error) {
-        handleFormApiError(error, form, { code: 'code', otp: 'code' });
+        handleConvexError(error, { form });
         setIsVerifying(false);
       }
     },
-    [
-      email,
-      form,
-      invitationId,
-      isResetPasswordFlow,
-      isTwoFactorFlow,
-      queryClient,
-      router
-    ]
+    [email, form, isEmailVerificationFlow, isResetPasswordFlow, router, signIn]
   );
   const onSubmit = form.handleSubmit(async (values) => {
     await verifyOtp(values.code);
   });
   const onResend = async () => {
-    if (!email && !isTwoFactorFlow) {
+    if (!email) {
       return;
     }
     setIsResending(true);
     try {
-      if (isTwoFactorFlow) {
-        const response = await authClient.twoFactor.sendOtp();
-        if (response.error) {
-          handleApiError(response.error);
-
-          return;
-        }
+      if (isResetPasswordFlow) {
+        await signIn('password', {
+          email,
+          flow: 'reset'
+        });
+      } else if (isEmailVerificationFlow) {
+        await signIn('password', {
+          email,
+          flow: 'email-verification'
+        });
       } else {
-        if (!email) {
-          return;
-        }
-
-        const response = isResetPasswordFlow
-          ? await authClient.emailOtp.requestPasswordReset({
-              email
-            })
-          : await authClient.emailOtp.sendVerificationOtp({
-              email,
-              type: 'email-verification'
-            });
-        if (response.error) {
-          handleApiError(response.error);
-
-          return;
-        }
+        return;
       }
       const flow = getOtpResendFlowFromVerifyOtpType(type);
       if (!flow) {
@@ -293,7 +196,7 @@ export function useVerifyOtp() {
       setResendAvailableAt(new Date(nextAvailableAt));
       persistOtpResendNotBefore(flow, emailForStorage, nextAvailableAt);
     } catch (error) {
-      handleApiError(error);
+      handleConvexError(error);
     } finally {
       setIsResending(false);
     }
@@ -315,6 +218,7 @@ export function useVerifyOtp() {
     email,
     type,
     isResetPasswordFlow,
-    isTwoFactorFlow
+    isTwoFactorFlow,
+    isUnsupportedFlowRedirecting
   };
 }

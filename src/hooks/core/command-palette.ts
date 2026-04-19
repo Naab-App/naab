@@ -23,10 +23,8 @@ import {
   COMMAND_PALETTE_GROUPS,
   ENTITY_LIST_NAV_ITEMS
 } from '@/constants/core/command-palette';
-import { PERMISSIONS } from '@/constants/core/permissions';
 import { useDebounce } from '@/hooks/common/use-debounce';
 import { useDirection } from '@/hooks/common/use-direction';
-import { usePermissions } from '@/hooks/common/use-permissions';
 import {
   useCommandPaletteEntityList,
   useGlobalEntitySearch
@@ -48,7 +46,6 @@ import {
   buildStaffItems,
   getCommandPaletteBreadcrumb
 } from '@/utils/core/command-palette-item-builders';
-import { canAccessRoute } from '@/utils/core/permission-evaluator';
 
 export type CommandPaletteHook = ReturnType<typeof useCommandPalette>;
 
@@ -119,11 +116,6 @@ function createFilteredSingleGroup(options: {
 export function useCommandPalette() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { hasPermission, isPermissionsReady, permissionsData, isOwner } =
-    usePermissions();
-  const canAccessBilling =
-    isPermissionsReady &&
-    (isOwner || hasPermission(PERMISSIONS.SUBSCRIPTION_MANAGE));
 
   const closeDialog = useDialogsStore((state) => state.close);
   const isOpen = useDialogsStore((state) => state.isOpen('commandPalette'));
@@ -252,12 +244,6 @@ export function useCommandPalette() {
 
   const navigateToPatient = useCallback(
     (patientId: string) => {
-      void router
-        .preloadRoute({
-        to: '/patients/$patientId',
-        params: { patientId }
-        })
-        .catch(() => undefined);
       close();
       router.navigate({
         to: '/patients/$patientId',
@@ -269,12 +255,6 @@ export function useCommandPalette() {
 
   const navigateToStaffMember = useCallback(
     (memberId: string) => {
-      void router
-        .preloadRoute({
-        to: '/staff',
-        search: { memberId }
-        })
-        .catch(() => undefined);
       close();
       router.navigate({
         to: '/staff',
@@ -385,7 +365,7 @@ export function useCommandPalette() {
       return [];
     }
 
-    if (!hasPermission(PERMISSIONS.PATIENTS_READ) || !patientsData.length) {
+    if (!patientsData.length) {
       return [];
     }
 
@@ -406,7 +386,6 @@ export function useCommandPalette() {
   }, [
     currentLevel.type,
     canShowGlobalSearch,
-    hasPermission,
     patientsData,
     navigateToPatient,
     openPatientTabsLevel
@@ -447,7 +426,7 @@ export function useCommandPalette() {
       return [];
     }
 
-    if (!hasPermission(PERMISSIONS.STAFF_READ) || !staffMembers.length) {
+    if (!staffMembers.length) {
       return [];
     }
 
@@ -471,7 +450,6 @@ export function useCommandPalette() {
   }, [
     currentLevel.type,
     canShowGlobalSearch,
-    hasPermission,
     staffMembers,
     effectiveRootSearch,
     navigateToStaffMember
@@ -480,19 +458,13 @@ export function useCommandPalette() {
   const allSettingsItems = useMemo<CommandPaletteItem[]>(
     () =>
       buildSettingsItems((tab) => {
-        void router
-          .preloadRoute({
-          to: '/settings',
-          search: { tab }
-          })
-          .catch(() => undefined);
         close();
         router.navigate({
           to: '/settings',
           search: { tab }
         });
-      }, canAccessBilling),
-    [canAccessBilling, close, router]
+      }),
+    [close, router]
   );
 
   const settingsGroupItems = useMemo<CommandPaletteItem[]>(
@@ -503,12 +475,6 @@ export function useCommandPalette() {
   const allSalesItems = useMemo<CommandPaletteItem[]>(
     () =>
       buildSalesItems((tab) => {
-        void router
-          .preloadRoute({
-          to: '/sales',
-          search: { tab }
-          })
-          .catch(() => undefined);
         close();
         router.navigate({
           to: '/sales',
@@ -532,16 +498,14 @@ export function useCommandPalette() {
       }
     ];
 
-    if (hasPermission(PERMISSIONS.INVOICES_READ)) {
-      configs.push({
-        route: 'sales',
-        parentLabelKey: 'commandPalette.items.sales',
-        items: allSalesItems
-      });
-    }
+    configs.push({
+      route: 'sales',
+      parentLabelKey: 'commandPalette.items.sales',
+      items: allSalesItems
+    });
 
     return configs;
-  }, [allSettingsItems, allSalesItems, hasPermission]);
+  }, [allSettingsItems, allSalesItems]);
 
   const patientTabsGroupItems = useMemo<CommandPaletteItem[]>(() => {
     if (currentLevel.type !== 'patientTabs') {
@@ -551,13 +515,6 @@ export function useCommandPalette() {
     return buildPatientTabsItems({
       patientId: currentLevel.patientId,
       onSelectTab: (tab) => {
-        void router
-          .preloadRoute({
-            to: '/patients/$patientId',
-            params: { patientId: currentLevel.patientId },
-            search: { tab }
-          })
-          .catch(() => undefined);
         close();
         router.navigate({
           to: '/patients/$patientId',
@@ -570,15 +527,7 @@ export function useCommandPalette() {
 
   const augmentedRootGroups = useMemo<CommandPaletteGroup[]>(() => {
     return COMMAND_PALETTE_GROUPS.map((group) => {
-      const filteredItems = group.items
-        .filter((item) => {
-          if (!item.to) {
-            return true;
-          }
-
-          return canAccessRoute(item.to, permissionsData);
-        })
-        .map((item) => {
+      const filteredItems = group.items.map((item) => {
           if (item.id === 'navigation.patients') {
             return { ...item, onOpenSubLevel: openPatientsLevel };
           }
@@ -623,8 +572,6 @@ export function useCommandPalette() {
       return { ...group, items: sortedItems };
     }).filter((group) => group.items.length > 0);
   }, [
-    isPermissionsReady,
-    permissionsData,
     openPatientsLevel,
     openSalesLevel,
     openSettingsLevel,
@@ -919,7 +866,6 @@ export function useCommandPalette() {
       }
 
       if (!item.to) return;
-      void router.preloadRoute({ to: item.to }).catch(() => undefined);
       close();
       router.navigate({ to: item.to });
     },

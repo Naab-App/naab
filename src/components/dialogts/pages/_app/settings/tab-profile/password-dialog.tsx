@@ -61,6 +61,7 @@ export function PasswordDialog(props: PasswordDialogProps) {
                       otpGroupWidth="sm"
                     />
                   </FormControl>
+                  <FormMessage className="text-center" />
                 </FormItem>
               )}
             />

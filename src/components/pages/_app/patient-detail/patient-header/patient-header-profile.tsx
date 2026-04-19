@@ -6,10 +6,8 @@ import { AvatarUpload } from '@/components/common/avatar-upload';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
 import { IconButton } from '@/components/ui/icon-button';
-import { PERMISSIONS } from '@/constants/core/permissions';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import type { PatientHeaderHook } from '@/hooks/pages/_app/patient-detail/patient-header';
-import { usePermissions } from '@/hooks/common/use-permissions';
 import { cn } from '@/utils/common/cn';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
@@ -20,8 +18,7 @@ interface PatientHeaderProfileProps {
 export function PatientHeaderProfile(props: PatientHeaderProfileProps) {
   const { t } = useTranslation();
   const { isMobile } = useBreakpoint();
-  const { hasPermission } = usePermissions();
-  const canUploadAvatar = hasPermission(PERMISSIONS.UPLOADS_CREATE);
+  const canUploadAvatar = true;
   const avatarFileInputId = useId();
   const patient = props.patientHeader.patient;
   const badgeStack = props.patientHeader.badgeStack;

@@ -1,9 +1,6 @@
 import { useMemo } from 'react';
 import { api } from '@/api';
 import type { PopularTreatmentItem } from '@/api/dashboard/types';
-import { PERMISSIONS } from '@/constants/core/permissions';
-import { usePermissions } from '@/hooks/common/use-permissions';
-
 export interface TreatmentItem {
   title: string;
   count: number;
@@ -34,9 +31,8 @@ const DEFAULT_TREATMENT_COLOR = 'var(--primary)';
 
 export function usePopularTreatmentsSection() {
   const query = api.dashboard.hooks.useGetPopularTreatments();
-  const { hasPermission } = usePermissions();
 
-  const canViewTreatments = hasPermission(PERMISSIONS.MY_VISITS_READ);
+  const canViewTreatments = true;
 
   const treatments = useMemo<TreatmentItem[]>(() => {
     if (!query.data?.data || query.data.data.length === 0) {

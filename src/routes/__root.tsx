@@ -4,6 +4,7 @@ import {
   createRootRoute,
   useRouterState
 } from '@tanstack/react-router';
+import { ConnectionCheckOverlay } from '@/components/core/connection-check-overlay/connection-check-overlay';
 import { Layout } from '@/components/core/layout';
 import { NotFound } from '@/components/core/not-found';
 import { SubscriptionGateOverlay } from '@/components/core/subscription-access-overlay';
@@ -20,6 +21,7 @@ function RootShell() {
 
   return (
     <>
+      <ConnectionCheckOverlay />
       <Outlet />
       {isAppRoute ? <Layout /> : null}
       {isAppRoute ? <SubscriptionGateOverlay /> : null}

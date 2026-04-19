@@ -19,6 +19,7 @@ import { Route as AuthVerifyOtpRouteImport } from './routes/_auth/verify-otp'
 import { Route as AuthVerifyEmailRouteImport } from './routes/_auth/verify-email'
 import { Route as AuthSignUpRouteImport } from './routes/_auth/sign-up'
 import { Route as AuthSignInRouteImport } from './routes/_auth/sign-in'
+import { Route as AuthSetupStatusRouteImport } from './routes/_auth/setup-status'
 import { Route as AuthSetNewPasswordRouteImport } from './routes/_auth/set-new-password'
 import { Route as AuthSelectClinicRouteImport } from './routes/_auth/select-clinic'
 import { Route as AuthOauthCallbackRouteImport } from './routes/_auth/oauth-callback'
@@ -42,7 +43,6 @@ import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppClinicRouteImport } from './routes/_app/clinic'
 import { Route as AppBranchesRouteImport } from './routes/_app/branches'
 import { Route as AppAllergiesRouteImport } from './routes/_app/allergies'
-import { Route as AuthAcceptInvitationInvitationIdRouteImport } from './routes/_auth/accept-invitation.$invitationId'
 import { Route as AppStockNewRouteImport } from './routes/_app/stock_.new'
 import { Route as AppStaffMemberIdRouteImport } from './routes/_app/staff_.$memberId'
 import { Route as AppPatientsPatientIdRouteImport } from './routes/_app/patients_.$patientId'
@@ -95,6 +95,11 @@ const AuthSignUpRoute = AuthSignUpRouteImport.update({
 const AuthSignInRoute = AuthSignInRouteImport.update({
   id: '/sign-in',
   path: '/sign-in',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthSetupStatusRoute = AuthSetupStatusRouteImport.update({
+  id: '/setup-status',
+  path: '/setup-status',
   getParentRoute: () => AuthRoute,
 } as any)
 const AuthSetNewPasswordRoute = AuthSetNewPasswordRouteImport.update({
@@ -212,12 +217,6 @@ const AppAllergiesRoute = AppAllergiesRouteImport.update({
   path: '/allergies',
   getParentRoute: () => AppRoute,
 } as any)
-const AuthAcceptInvitationInvitationIdRoute =
-  AuthAcceptInvitationInvitationIdRouteImport.update({
-    id: '/accept-invitation/$invitationId',
-    path: '/accept-invitation/$invitationId',
-    getParentRoute: () => AuthRoute,
-  } as any)
 const AppStockNewRoute = AppStockNewRouteImport.update({
   id: '/stock_/new',
   path: '/stock/new',
@@ -266,6 +265,7 @@ export interface FileRoutesByFullPath {
   '/oauth-callback': typeof AuthOauthCallbackRoute
   '/select-clinic': typeof AuthSelectClinicRoute
   '/set-new-password': typeof AuthSetNewPasswordRoute
+  '/setup-status': typeof AuthSetupStatusRoute
   '/sign-in': typeof AuthSignInRoute
   '/sign-up': typeof AuthSignUpRoute
   '/verify-email': typeof AuthVerifyEmailRoute
@@ -274,7 +274,6 @@ export interface FileRoutesByFullPath {
   '/patients/$patientId': typeof AppPatientsPatientIdRoute
   '/staff/$memberId': typeof AppStaffMemberIdRoute
   '/stock/new': typeof AppStockNewRoute
-  '/accept-invitation/$invitationId': typeof AuthAcceptInvitationInvitationIdRoute
   '/stock/$stockId/edit': typeof AppStockStockIdEditRoute
 }
 export interface FileRoutesByTo {
@@ -304,6 +303,7 @@ export interface FileRoutesByTo {
   '/oauth-callback': typeof AuthOauthCallbackRoute
   '/select-clinic': typeof AuthSelectClinicRoute
   '/set-new-password': typeof AuthSetNewPasswordRoute
+  '/setup-status': typeof AuthSetupStatusRoute
   '/sign-in': typeof AuthSignInRoute
   '/sign-up': typeof AuthSignUpRoute
   '/verify-email': typeof AuthVerifyEmailRoute
@@ -312,7 +312,6 @@ export interface FileRoutesByTo {
   '/patients/$patientId': typeof AppPatientsPatientIdRoute
   '/staff/$memberId': typeof AppStaffMemberIdRoute
   '/stock/new': typeof AppStockNewRoute
-  '/accept-invitation/$invitationId': typeof AuthAcceptInvitationInvitationIdRoute
   '/stock/$stockId/edit': typeof AppStockStockIdEditRoute
 }
 export interface FileRoutesById {
@@ -344,6 +343,7 @@ export interface FileRoutesById {
   '/_auth/oauth-callback': typeof AuthOauthCallbackRoute
   '/_auth/select-clinic': typeof AuthSelectClinicRoute
   '/_auth/set-new-password': typeof AuthSetNewPasswordRoute
+  '/_auth/setup-status': typeof AuthSetupStatusRoute
   '/_auth/sign-in': typeof AuthSignInRoute
   '/_auth/sign-up': typeof AuthSignUpRoute
   '/_auth/verify-email': typeof AuthVerifyEmailRoute
@@ -353,7 +353,6 @@ export interface FileRoutesById {
   '/_app/patients_/$patientId': typeof AppPatientsPatientIdRoute
   '/_app/staff_/$memberId': typeof AppStaffMemberIdRoute
   '/_app/stock_/new': typeof AppStockNewRoute
-  '/_auth/accept-invitation/$invitationId': typeof AuthAcceptInvitationInvitationIdRoute
   '/_app/stock_/$stockId/edit': typeof AppStockStockIdEditRoute
 }
 export interface FileRouteTypes {
@@ -385,6 +384,7 @@ export interface FileRouteTypes {
     | '/oauth-callback'
     | '/select-clinic'
     | '/set-new-password'
+    | '/setup-status'
     | '/sign-in'
     | '/sign-up'
     | '/verify-email'
@@ -393,7 +393,6 @@ export interface FileRouteTypes {
     | '/patients/$patientId'
     | '/staff/$memberId'
     | '/stock/new'
-    | '/accept-invitation/$invitationId'
     | '/stock/$stockId/edit'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -423,6 +422,7 @@ export interface FileRouteTypes {
     | '/oauth-callback'
     | '/select-clinic'
     | '/set-new-password'
+    | '/setup-status'
     | '/sign-in'
     | '/sign-up'
     | '/verify-email'
@@ -431,7 +431,6 @@ export interface FileRouteTypes {
     | '/patients/$patientId'
     | '/staff/$memberId'
     | '/stock/new'
-    | '/accept-invitation/$invitationId'
     | '/stock/$stockId/edit'
   id:
     | '__root__'
@@ -462,6 +461,7 @@ export interface FileRouteTypes {
     | '/_auth/oauth-callback'
     | '/_auth/select-clinic'
     | '/_auth/set-new-password'
+    | '/_auth/setup-status'
     | '/_auth/sign-in'
     | '/_auth/sign-up'
     | '/_auth/verify-email'
@@ -471,7 +471,6 @@ export interface FileRouteTypes {
     | '/_app/patients_/$patientId'
     | '/_app/staff_/$memberId'
     | '/_app/stock_/new'
-    | '/_auth/accept-invitation/$invitationId'
     | '/_app/stock_/$stockId/edit'
   fileRoutesById: FileRoutesById
 }
@@ -553,6 +552,13 @@ declare module '@tanstack/react-router' {
       path: '/sign-in'
       fullPath: '/sign-in'
       preLoaderRoute: typeof AuthSignInRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/setup-status': {
+      id: '/_auth/setup-status'
+      path: '/setup-status'
+      fullPath: '/setup-status'
+      preLoaderRoute: typeof AuthSetupStatusRouteImport
       parentRoute: typeof AuthRoute
     }
     '/_auth/set-new-password': {
@@ -716,13 +722,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAllergiesRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_auth/accept-invitation/$invitationId': {
-      id: '/_auth/accept-invitation/$invitationId'
-      path: '/accept-invitation/$invitationId'
-      fullPath: '/accept-invitation/$invitationId'
-      preLoaderRoute: typeof AuthAcceptInvitationInvitationIdRouteImport
-      parentRoute: typeof AuthRoute
-    }
     '/_app/stock_/new': {
       id: '/_app/stock_/new'
       path: '/stock/new'
@@ -814,11 +813,11 @@ interface AuthRouteChildren {
   AuthOauthCallbackRoute: typeof AuthOauthCallbackRoute
   AuthSelectClinicRoute: typeof AuthSelectClinicRoute
   AuthSetNewPasswordRoute: typeof AuthSetNewPasswordRoute
+  AuthSetupStatusRoute: typeof AuthSetupStatusRoute
   AuthSignInRoute: typeof AuthSignInRoute
   AuthSignUpRoute: typeof AuthSignUpRoute
   AuthVerifyEmailRoute: typeof AuthVerifyEmailRoute
   AuthVerifyOtpRoute: typeof AuthVerifyOtpRoute
-  AuthAcceptInvitationInvitationIdRoute: typeof AuthAcceptInvitationInvitationIdRoute
 }
 
 const AuthRouteChildren: AuthRouteChildren = {
@@ -827,11 +826,11 @@ const AuthRouteChildren: AuthRouteChildren = {
   AuthOauthCallbackRoute: AuthOauthCallbackRoute,
   AuthSelectClinicRoute: AuthSelectClinicRoute,
   AuthSetNewPasswordRoute: AuthSetNewPasswordRoute,
+  AuthSetupStatusRoute: AuthSetupStatusRoute,
   AuthSignInRoute: AuthSignInRoute,
   AuthSignUpRoute: AuthSignUpRoute,
   AuthVerifyEmailRoute: AuthVerifyEmailRoute,
   AuthVerifyOtpRoute: AuthVerifyOtpRoute,
-  AuthAcceptInvitationInvitationIdRoute: AuthAcceptInvitationInvitationIdRoute,
 }
 
 const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)

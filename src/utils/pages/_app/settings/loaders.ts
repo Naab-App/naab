@@ -1,5 +1,9 @@
 import { api } from '@/api';
-import { getCachedAppData, prefetchQueries } from '@/utils/core/route-guards';
+import {
+  getCachedAppData,
+  prefetchQueries,
+  type PrefetchEntry
+} from '@/utils/core/route-guards';
 
 const SETTINGS_APPEARANCE_FLAG_ICON_URLS = [
   'https://purecatamphetamine.github.io/country-flag-icons/3x2/SA.svg',
@@ -29,7 +33,7 @@ export async function loader(ctx: { deps: SettingsLoaderDeps }): Promise<void> {
     return;
   }
 
-  const entries: Parameters<typeof prefetchQueries>[1] = [
+  const entries: PrefetchEntry[] = [
     [null, api.clinics.queryOptions.eligibleOwners()],
     [null, api.auth.queryOptions.listAccounts()]
   ];
@@ -41,5 +45,5 @@ export async function loader(ctx: { deps: SettingsLoaderDeps }): Promise<void> {
     );
   }
 
-  await prefetchQueries(null, entries);
+  await prefetchQueries(entries);
 }

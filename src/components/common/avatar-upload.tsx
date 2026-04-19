@@ -4,13 +4,11 @@ import { useTranslation } from 'react-i18next';
 import { UploadOverlay } from '@/components/common/upload-overlay/upload-overlay';
 import { DeleteConfirmationDialog } from '@/components/dialogts/common/delete-confirmation-dialog/delete-confirmation-dialog';
 import { IconButton } from '@/components/ui/icon-button';
-import { PERMISSIONS } from '@/constants/core/permissions';
 import { useAvatarUpload } from '@/hooks/common/avatar-upload';
 import {
   markImageSrcLoaded,
   useCachedImageSrc
 } from '@/hooks/common/use-cached-image-src';
-import { usePermissions } from '@/hooks/common/use-permissions';
 import { cn } from '@/utils/common/cn';
 
 interface AvatarUploadProps {
@@ -39,10 +37,8 @@ export const AvatarUpload = memo(function AvatarUpload(
   props: AvatarUploadProps
 ) {
   const { t } = useTranslation();
-  const { hasPermission } = usePermissions();
-  const canUpload = hasPermission(PERMISSIONS.UPLOADS_CREATE);
-  const canDelete = hasPermission(PERMISSIONS.UPLOADS_DELETE);
-  const isUploadDisabled = !canUpload;
+  const isUploadDisabled = false;
+  const canDelete = true;
 
   const avatarUpload = useAvatarUpload({
     name: props.name,

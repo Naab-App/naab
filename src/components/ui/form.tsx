@@ -7,13 +7,16 @@ import {
   Controller,
   type ControllerProps,
   type FieldPath,
+  type FieldError,
   type FieldValues,
   FormProvider,
   useFormContext,
   useFormState
 } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/utils/common/cn';
+import type { LocalizedMessageValues } from '@/utils/common/localized-message';
 
 const Slot = SlotPrimitive.Root;
 
@@ -75,6 +78,48 @@ interface FormItemContextValue {
 const FormItemContext = React.createContext<FormItemContextValue>(
   {} as FormItemContextValue
 );
+
+interface ErrorTranslationMetadata {
+  key: string | null;
+  values?: LocalizedMessageValues;
+}
+
+function parseTranslationValues(
+  value: unknown
+): LocalizedMessageValues | undefined {
+  if (typeof value !== 'string') {
+    return undefined;
+  }
+
+  try {
+    const parsed = JSON.parse(value);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return undefined;
+    }
+
+    return parsed as LocalizedMessageValues;
+  } catch {
+    return undefined;
+  }
+}
+
+function getErrorTranslationMetadata(
+  error: FieldError | undefined
+): ErrorTranslationMetadata {
+  const errorTypes = error?.types;
+  if (!errorTypes || typeof errorTypes !== 'object') {
+    return { key: null };
+  }
+
+  const translationKey = 'i18nKey' in errorTypes ? errorTypes.i18nKey : null;
+  const translationValues =
+    'i18nValues' in errorTypes ? errorTypes.i18nValues : undefined;
+
+  return {
+    key: typeof translationKey === 'string' ? translationKey : null,
+    values: parseTranslationValues(translationValues)
+  };
+}
 
 function FormItem(props: React.ComponentProps<'div'>) {
   const { className, ...itemProps } = props;
@@ -157,7 +202,13 @@ function FormDescription(props: React.ComponentProps<'p'>) {
 function FormMessage(props: React.ComponentProps<'p'>) {
   const { className, ...messageProps } = props;
   const { error, formMessageId } = useFormField();
-  const body = error ? String(error?.message ?? '') : messageProps.children;
+  const { t, i18n } = useTranslation();
+  const translation = getErrorTranslationMetadata(error);
+  const body = error
+    ? (translation.key && i18n.exists(translation.key)
+        ? t(translation.key, translation.values)
+        : String(error?.message ?? ''))
+    : messageProps.children;
 
   if (!body) {
     return null;

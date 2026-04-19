@@ -5,10 +5,8 @@ import type { FamilyTabFilter } from '@/schemas/routes/_app/families';
 import { keepPreviousData } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { FamiliesTable } from '@/components/pages/_app/families/families-table';
-import { PERMISSIONS } from '@/constants/core/permissions';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useServerSort } from '@/hooks/common/sorting';
-import { usePermissions } from '@/hooks/common/use-permissions';
 import { useServerAdvancedFilters } from '@/hooks/common/use-server-advanced-filters';
 import { useFamilies } from '@/hooks/pages/_app/families';
 import { useFamilyFilterFields } from '@/hooks/pages/_app/families/filter-fields';
@@ -73,8 +71,6 @@ export function FamiliesPage() {
   const { tab, filters } = useSearch({ from: '/_app/families' });
   const tabFilter = tab ?? DEFAULT_TAB_FILTER;
   const [search, setSearch] = useState('');
-  const { hasPermission } = usePermissions();
-  const canReadFamilies = hasPermission(PERMISSIONS.FAMILIES_READ);
   const familyFilterFields = useFamilyFilterFields();
   const serverSort = useServerSort(COLUMN_SORT_MAPPING);
 
@@ -118,7 +114,6 @@ export function FamiliesPage() {
   ]);
 
   const familiesQuery = api.families.hooks.useGetFamilies(queryParams, {
-    enabled: canReadFamilies,
     placeholderData: keepPreviousData
   });
 

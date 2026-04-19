@@ -25,7 +25,6 @@ import {
   onMutateRemoveClinicMember,
   onMutateUpdateClinic,
   onMutateUpdateMemberRole,
-  onSettledAcceptClinicInvitation,
   onSettledCancelStaffInvitation,
   onSettledClinic,
   onSettledConfirmTransfer,
@@ -44,8 +43,6 @@ import {
 import { keys } from './keys';
 import { functions } from './requests';
 import type {
-  AcceptClinicInvitationRequest,
-  AcceptClinicInvitationResponse,
   CancelClinicInvitationRequest,
   CancelClinicInvitationResponse,
   CheckClinicSlugRequest,
@@ -64,7 +61,6 @@ import type {
   GetActiveClinicMemberRoleResponse,
   GetActiveClinicResponse,
   GetActiveCurrencyConversionResponse,
-  GetClinicInvitationResponse,
   HasClinicPermissionRequest,
   HasClinicPermissionResponse,
   InviteByCodeRequest,
@@ -78,8 +74,6 @@ import type {
   ListClinicStaffParams,
   ListClinicStaffResponse,
   ListUserInvitationsResponse,
-  RejectClinicInvitationRequest,
-  RejectClinicInvitationResponse,
   RemoveClinicMemberRequest,
   RemoveClinicMemberResponse,
   RequestTransferOtpRequest,
@@ -367,86 +361,12 @@ export const hooks = {
       }
     });
   },
-  useAcceptClinicInvitation: (
-    options?: MutationCallbacks<
-      AcceptClinicInvitationResponse,
-      AcceptClinicInvitationRequest,
-      ClinicOptimisticContext
-    >
-  ) => {
-    const queryClient = useQueryClient();
-
-    return useMutation({
-      mutationKey: keys.acceptInvitation,
-      mutationFn: functions.acceptClinicInvitation,
-      onMutate: async (request) => {
-        await onMutateInvitationAction(queryClient);
-        const context = await onMutateClinicAction(queryClient);
-        await options?.onMutate?.(request);
-
-        return context;
-      },
-      onError: (error, variables, context) => {
-        onErrorClinic(queryClient, context);
-        options?.onError?.(error, variables, context);
-      },
-      onSettled: (data, error, variables, context) => {
-        onSettledAcceptClinicInvitation(queryClient);
-        options?.onSettled?.(data, error, variables, context);
-      },
-      onSuccess: (data, variables, context) => {
-        options?.onSuccess?.(data, variables, context);
-      }
-    });
-  },
-  useRejectClinicInvitation: (
-    options?: MutationCallbacks<
-      RejectClinicInvitationResponse,
-      RejectClinicInvitationRequest,
-      InvitationOptimisticContext
-    >
-  ) => {
-    const queryClient = useQueryClient();
-
-    return useMutation({
-      mutationKey: keys.rejectInvitation,
-      mutationFn: functions.rejectClinicInvitation,
-      onMutate: async (request) => {
-        const context = await onMutateInvitationAction(queryClient);
-        await options?.onMutate?.(request);
-
-        return context;
-      },
-      onSettled: (data, error, variables, context) => {
-        onSettledInvitation(queryClient);
-        options?.onSettled?.(data, error, variables, context);
-      },
-      onSuccess: (data, variables, context) => {
-        options?.onSuccess?.(data, variables, context);
-      },
-      onError: (error, variables, context) => {
-        onErrorInvitation(queryClient, context);
-        options?.onError?.(error, variables, context);
-      }
-    });
-  },
   useListClinicInvitations: (
     options?: ClinicsQueryOptions<ListClinicInvitationsResponse>
   ) => {
     return useQuery({
       queryKey: keys.invitationsList(),
       queryFn: functions.listClinicInvitations,
-      ...options
-    });
-  },
-  useGetClinicInvitation: (
-    invitationId: string,
-    options?: ClinicsQueryOptions<GetClinicInvitationResponse>
-  ) => {
-    return useQuery({
-      queryKey: keys.invitationDetail(invitationId),
-      queryFn: () => functions.getClinicInvitation({ id: invitationId }),
-      enabled: !!invitationId,
       ...options
     });
   },

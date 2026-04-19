@@ -24,7 +24,6 @@ interface NestedLinksListProps {
     childHref: string
   ) => void;
   onChildClick: (event: React.MouseEvent<HTMLAnchorElement>) => void;
-  onChildPointerEnter: (childHref: string) => void;
 }
 
 const ROW_EASE = 'cubic-bezier(0.4, 0, 0.2, 1)';
@@ -113,7 +112,6 @@ export function NestedLinksList(props: NestedLinksListProps) {
                     props.onChildMouseDown(event, child.href)
                   }
                   onClick={props.onChildClick}
-                  onPointerEnter={() => props.onChildPointerEnter(child.href)}
                 >
                   <ChildIcon weight="duotone" className="size-4 shrink-0" />
                   <p

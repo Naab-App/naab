@@ -24,8 +24,6 @@ interface AppHeaderProfileMenuContentProps {
   onSettings: () => void;
   onSwitchClinic: () => void;
   onSignOut: () => void;
-  onPrefetchSettings?: () => void;
-  onPrefetchSignOut?: () => void;
 }
 
 export function AppHeaderProfileMenuContent(
@@ -135,7 +133,6 @@ export function AppHeaderProfileMenuContent(
                 )
           )}
           onClick={handleSettings}
-          onPointerEnter={props.onPrefetchSettings}
           onMouseEnter={(event) => handleMouseEnter('settings', event)}
         >
           <GearIcon
@@ -179,7 +176,6 @@ export function AppHeaderProfileMenuContent(
                 )
           )}
           onClick={handleSignOut}
-          onPointerEnter={props.onPrefetchSignOut}
           onMouseEnter={(event) => handleMouseEnter('signOut', event)}
         >
           <SignOutIcon

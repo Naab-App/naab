@@ -38,11 +38,9 @@ import { TruncateText } from '@/components/common/truncate-text';
 import { downloadInvoice as previewInvoice } from '@/components/pages/_app/sales/download-invoice';
 import { UserAvatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { PERMISSIONS } from '@/constants/core/permissions';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useServerSort } from '@/hooks/common/sorting';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
-import { usePermissions } from '@/hooks/common/use-permissions';
 import { useServerAdvancedFilters } from '@/hooks/common/use-server-advanced-filters';
 import { useInvoiceFilterFields } from '@/hooks/pages/_app/sales/filter-fields';
 import { formatCurrency } from '@/utils/common/currency';
@@ -183,14 +181,10 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
   const queryClient = useQueryClient();
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
   const [search, setSearch] = useState('');
-  const { hasPermission, hasAnyPermission } = usePermissions();
   const { isMobile } = useBreakpoint();
-  const canDeleteInvoice = hasPermission(PERMISSIONS.INVOICES_DELETE);
-  const canReadPatient = hasPermission(PERMISSIONS.PATIENTS_READ);
-  const canReadVisit = hasAnyPermission([
-    PERMISSIONS.MY_VISITS_READ,
-    PERMISSIONS.OTHER_VISITS_READ
-  ]);
+  const canDeleteInvoice = true;
+  const canReadPatient = true;
+  const canReadVisit = true;
   const invoiceFilterFields = useInvoiceFilterFields();
   const serverFilters = useServerAdvancedFilters({
     fields: invoiceFilterFields,
@@ -606,11 +600,10 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
 
 export function useSalesTable(options?: UseSalesTableOptions) {
   const { t } = useTranslation();
-  const { hasPermission } = usePermissions();
   const navigate = useNavigate();
   const { tab, filters } = useSearch({ from: '/_app/sales' });
   const tabFilter = tab ?? DEFAULT_TAB_FILTER;
-  const canReadAnyExports = hasPermission(PERMISSIONS.INVOICES_READ);
+  const canReadAnyExports = true;
 
   const statusParam =
     tabFilter === 'all' ? undefined : (tabFilter as InvoiceStatus);

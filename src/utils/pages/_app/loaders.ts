@@ -78,11 +78,6 @@ export async function loader(): Promise<void> {
       return undefined;
     })
     .catch(() => undefined);
-  const notificationsPrefetchPromise = ensureQueryDataCached(
-    api.notifications.queryOptions.list({
-      limit: 20
-    })
-  );
   const activeMemberRolePrefetchPromise = ensureQueryDataCached(
     api.clinics.queryOptions.activeMemberRole()
   );
@@ -91,10 +86,12 @@ export async function loader(): Promise<void> {
   );
 
   await runLoaderPrefetchPlan({
-    critical: [subscriptionInfoPromise, activeCurrencyConversionPromise] as const,
+    critical: [
+      subscriptionInfoPromise,
+      activeCurrencyConversionPromise
+    ] as const,
     deferred: [
       applyCurrencyServerStatePromise,
-      notificationsPrefetchPromise,
       activeMemberRolePrefetchPromise,
       subscriptionUsagePrefetchPromise
     ]

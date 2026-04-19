@@ -1,23 +1,23 @@
 import { useCallback, useEffect } from 'react';
-import { api, setLoggingOutGlobal } from '@/api';
-import { clearBetterAuthCookieCache, performFullLogout } from '@/lib/logout';
-import { useQueryClient } from '@tanstack/react-query';
+import { setLoggingOutGlobal } from '@/api';
+import { api as convexApi } from '@/lib/convex/api';
+import { performConvexAuthLogout } from '@/lib/convex/auth-session';
 import { useNavigate, useRouterState } from '@tanstack/react-router';
+import { useConvexAuth, useQuery as useConvexQuery } from 'convex/react';
 import { useShallow } from 'zustand/react/shallow';
 import { useAuthStore } from '@/stores/auth';
+import { resolveConvexSetupEntryPath } from '@/utils/core/convex-setup-entry';
 
 const GUEST_AUTH_PATHS = new Set([
   '/sign-in',
   '/sign-up',
   '/forgot-password',
-  '/set-new-password'
+  '/set-new-password',
+  '/verify-otp'
 ]);
-const SESSION_COOKIE_CLEANUP_AUTH_PATHS = new Set(['/sign-up']);
-const SESSION_COOKIE_CLEANUP_INTERVAL_MS = 1000;
 
 export function useAuthLayout() {
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const pathname = useRouterState({
     select: (state) => state.location.pathname
   });
@@ -27,6 +27,9 @@ export function useAuthLayout() {
       isLoggingOut: state.isLoggingOut
     }))
   );
+  const { isLoading: isAuthLoading, isAuthenticated } = useConvexAuth();
+  const currentUser = useConvexQuery(convexApi.users.getCurrentUser, {});
+  const isEmailVerified = Boolean(currentUser?.emailVerificationTime);
 
   useEffect(() => {
     if (isLoggingOut) {
@@ -38,48 +41,47 @@ export function useAuthLayout() {
   const shouldShowSignOut =
     pathname.startsWith('/select-clinic') ||
     pathname.startsWith('/create-clinic') ||
+    pathname.startsWith('/setup-status') ||
     pathname === '/' ||
     pathname.startsWith('/dashboard');
   const shouldRedirectGuest = GUEST_AUTH_PATHS.has(pathname);
-
-  useEffect(() => {
-    if (!SESSION_COOKIE_CLEANUP_AUTH_PATHS.has(pathname)) {
-      return;
-    }
-
-    clearBetterAuthCookieCache();
-
-    const intervalId = window.setInterval(() => {
-      clearBetterAuthCookieCache();
-    }, SESSION_COOKIE_CLEANUP_INTERVAL_MS);
-
-    return () => {
-      window.clearInterval(intervalId);
-    };
-  }, [pathname]);
 
   useEffect(() => {
     if (!shouldRedirectGuest) {
       return;
     }
 
-    const cachedSession = queryClient.getQueryData(api.auth.keys.getSession) as
-      | Awaited<ReturnType<typeof api.auth.functions.getSession>>
-      | undefined;
-    if (!cachedSession?.data?.user?.emailVerified) {
+    if (isAuthLoading || !isAuthenticated || !isEmailVerified) {
       return;
     }
 
-    void navigate({
-      to: cachedSession.data?.session?.activeOrganizationId
-        ? '/'
-        : '/select-clinic',
-      replace: true
-    });
-  }, [navigate, queryClient, shouldRedirectGuest]);
+    let isCancelled = false;
+
+    void (async () => {
+      const target = await resolveConvexSetupEntryPath();
+      if (isCancelled) {
+        return;
+      }
+
+      await navigate({
+        to: target,
+        replace: true
+      });
+    })();
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [
+    isAuthLoading,
+    isAuthenticated,
+    isEmailVerified,
+    navigate,
+    shouldRedirectGuest
+  ]);
 
   const handleSignOut = useCallback(() => {
-    performFullLogout();
+    void performConvexAuthLogout();
   }, []);
 
   return {

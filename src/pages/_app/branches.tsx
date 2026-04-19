@@ -7,10 +7,8 @@ import type {
 import { keepPreviousData, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { BranchesTable } from '@/components/pages/_app/branches/branches-table';
-import { PERMISSIONS } from '@/constants/core/permissions';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useServerSort } from '@/hooks/common/sorting';
-import { usePermissions } from '@/hooks/common/use-permissions';
 import { useResolvedPaginatedQueryData } from '@/hooks/common/use-resolved-paginated-query-data';
 import { useServerAdvancedFilters } from '@/hooks/common/use-server-advanced-filters';
 import { useBranches } from '@/hooks/pages/_app/branches';
@@ -41,8 +39,6 @@ function buildBranchesQueryParams(
 export function BranchesPage() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const { hasPermission } = usePermissions();
-  const canReadBranches = hasPermission(PERMISSIONS.BRANCHES_READ);
   const { tab, filters, editId, highlightId } = useSearch({
     from: '/_app/branches'
   });
@@ -90,26 +86,24 @@ export function BranchesPage() {
   ]);
 
   const branchesQuery = api.branches.hooks.useGetBranches(queryParams, {
-    enabled: canReadBranches,
     placeholderData: keepPreviousData
   });
 
   const resolvedBranchesData = useResolvedPaginatedQueryData(
     branchesQuery.data,
     branchesQuery.isFetching,
-    canReadBranches
+    true
   );
 
   const prefetchTabData = useCallback(
     async (value: string) => {
-      if (!canReadBranches) return;
       await queryClient.ensureQueryData(
         api.branches.queryOptions.list(
           buildBranchesQueryParams(value, undefined, undefined)
         )
       );
     },
-    [canReadBranches, queryClient]
+    [queryClient]
   );
 
   const branches = useBranches({

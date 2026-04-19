@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { AvatarUpload } from '@/components/common/avatar-upload';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Button } from '@/components/ui/button';
-import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/use-permissions';
 import type { ProfileHook } from '@/hooks/pages/_app/settings/profile';
 import { handleApiError } from '@/utils/common/handle-api-error';
@@ -18,9 +17,8 @@ export const ProfileAvatar = memo(function ProfileAvatar(
   const { t } = useTranslation();
   const inputId = useId();
   const { profile } = props;
-  const { hasPermission, isPermissionsReady } = usePermissions();
-  const canUpload =
-    isPermissionsReady && hasPermission(PERMISSIONS.UPLOADS_CREATE);
+  const { isPermissionsReady } = usePermissions();
+  const canUpload = isPermissionsReady;
   const isUploadDisabled = !profile.avatarUpload.canUpload || !canUpload;
 
   const handlePickFile = useCallback(() => {

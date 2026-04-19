@@ -1,30 +1,15 @@
-import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import { AuthLinkFooter } from '@/components/pages/_auth/auth-link-footer';
 
-interface FormFooterProps {
-  invitationId?: string;
-}
-
-export function FormFooter(props: FormFooterProps) {
+export function FormFooter() {
   const { t } = useTranslation();
 
   return (
-    <div className="flex flex-col gap-y-8">
-      <p className="text-center text-sm text-text-tertiary">
-        {t('signUp.formFooter.accountPrompt')}&nbsp;
-        <Link
-          to="/sign-in"
-          search={
-            props.invitationId
-              ? { invitationId: props.invitationId }
-              : undefined
-          }
-          className="text-text-primary font-semibold"
-        >
-          {t('signUp.formFooter.actionLink')}
-        </Link>
-        &nbsp;{t('signUp.formFooter.actionSuffix')}
-      </p>
-    </div>
+    <AuthLinkFooter
+      to="/sign-in"
+      prompt={t('signUp.formFooter.accountPrompt')}
+      linkLabel={t('signUp.formFooter.actionLink')}
+      suffix={t('signUp.formFooter.actionSuffix')}
+    />
   );
 }

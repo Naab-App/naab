@@ -5,8 +5,7 @@ export const verifyOtpSearchSchema = z.object({
   type: z
     .enum(['email-verification', 'reset-password', 'two-factor'])
     .optional()
-    .default('email-verification'),
-  invitationId: z.string().optional()
+    .default('email-verification')
 });
 
 export type VerifyOtpSearch = z.infer<typeof verifyOtpSearchSchema>;

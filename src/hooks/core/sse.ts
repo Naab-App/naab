@@ -14,7 +14,6 @@ import {
 } from '@/api/exports/cache-utils';
 import { addNotificationToCache } from '@/api/notifications/cache-utils';
 import type { NotificationResponse } from '@/api/notifications/types';
-import type { MyPermissionsResponse } from '@/api/permissions/types';
 import { appEnv } from '@/config/env';
 import { SSEClient } from '@/lib/sse/client';
 import type { SSEConnectionStatus, SSEEventMap } from '@/lib/sse/types';
@@ -29,7 +28,6 @@ import { toast } from 'sonner';
 import { useOpenAssignedVisitNotification } from '@/hooks/core/use-open-assigned-visit-notification';
 import { useNotificationsStore } from '@/stores/notifications';
 import { useSSEStore } from '@/stores/sse';
-import { canAccessPathname } from '@/utils/core/permission-evaluator';
 import { getVisitAssignedNotificationMetadata } from '@/utils/core/visit-assigned-notification';
 
 const SSE_ENDPOINT = `${appEnv.VITE_API_BASE_URL}/api/v1/sse/stream`;
@@ -508,25 +506,6 @@ function handleNotificationEvent(
   }
 }
 
-function getCachedPermissionsData(
-  queryClient: QueryClient
-): MyPermissionsResponse | null {
-  const session = queryClient.getQueryData(api.auth.keys.getSession) as
-    | Awaited<ReturnType<typeof api.auth.functions.getSession>>
-    | undefined;
-  const sessionData = session?.data?.session as
-    | { activeOrganizationId?: string | null }
-    | undefined;
-  const organizationId = sessionData?.activeOrganizationId ?? null;
-  const userId = session?.data?.user?.id ?? null;
-
-  if (!organizationId || !userId) return null;
-
-  return (queryClient.getQueryData(
-    api.permissions.keys.my({ organizationId, userId })
-  ) ?? null) as MyPermissionsResponse | null;
-}
-
 async function handlePermissionChangedEvent(
   deps: SSEHandlerDeps
 ): Promise<void> {
@@ -534,14 +513,6 @@ async function handlePermissionChangedEvent(
   await deps.queryClient.refetchQueries({
     queryKey: api.permissions.keys.all
   });
-
-  const permissionsData = getCachedPermissionsData(deps.queryClient);
-  if (!permissionsData) return;
-
-  const currentPathname = window.location.pathname;
-  if (!canAccessPathname(currentPathname, permissionsData)) {
-    deps.navigate({ to: '/', replace: true });
-  }
 }
 
 function handleDataInvalidateEvent(

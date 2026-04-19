@@ -53,6 +53,7 @@ export function FormContent(props: FormContentProps) {
         variant="primary"
         weight="medium"
         size="lgp"
+        layout="full"
         disabled={props.forgotPassword.isLoading}
         loading={props.forgotPassword.isLoading}
       >

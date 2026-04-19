@@ -12,6 +12,7 @@ import { warmConnection } from '@/lib/network-warmup';
 import { setRouterInstance } from '@/lib/router';
 import { scheduleAfterFirstPaint } from '@/lib/schedule-after-first-paint';
 import { startStartupHealthProbe } from '@/lib/startup-health-probe';
+import { shouldUseLegacyBackendForPathname } from '@/utils/core/legacy-backend-route-scope';
 import { routeTree } from '@/routeTree.gen';
 import { RouterProvider, createRouter } from '@tanstack/react-router';
 import ReactDOM from 'react-dom/client';
@@ -38,8 +39,20 @@ const SentryNavigationTracker = lazy(() =>
 const assetReloadParamKey = '__asset_reload';
 const assetReloadStorageKeyPrefix = 'naab:asset-reload-retry:';
 const assetReloadBuildToken = import.meta.env.VITE_BUILD_HASH || 'dev';
+const backgroundModuleWarmupLoaders = [
+  () => import('@/components/core/sentry-root-boundary'),
+  () => import('@/components/ui/sparkles'),
+  () => import('@react-pdf/renderer'),
+  () => import('@/components/pages/_app/patient-detail/prescription-pdf'),
+  () => import('@/components/pages/_app/sales/invoice-pdf'),
+  () => import('@/components/pages/_app/sales/payment-pdf'),
+  () => import('@/integrations/i18n/locales/en.json'),
+  () => import('@/integrations/i18n/locales/ar.json')
+] as const;
 
-warmConnection(appEnv.VITE_API_BASE_URL);
+if (shouldUseLegacyBackendForPathname(window.location.pathname)) {
+  warmConnection(appEnv.VITE_API_BASE_URL);
+}
 
 function getAssetReloadAttemptKey(pathname: string) {
   return `${assetReloadStorageKeyPrefix}${assetReloadBuildToken}:${normalizePathname(
@@ -214,10 +227,8 @@ function preloadInitialAuthPage() {
 
 const router = createRouter({
   routeTree,
-  defaultPreload: 'intent',
   scrollRestoration: true,
   defaultStructuralSharing: true,
-  defaultPreloadStaleTime: 1000 * 60 * 5,
   defaultStaleTime: 1000 * 60 * 5,
   defaultPendingMs: Number.POSITIVE_INFINITY,
   defaultPendingMinMs: 0,
@@ -228,7 +239,7 @@ const router = createRouter({
     if (isInvalidActiveOrganizationError(error)) {
       toast.error(i18n.t('errors.codes.NO_ACTIVE_ORGANIZATION'));
       void recoverInvalidActiveOrganization().finally(() => {
-        void router.navigate({ to: '/select-clinic', replace: true });
+        void router.navigate({ to: '/setup-status', replace: true });
       });
 
       return;
@@ -301,11 +312,65 @@ function registerServiceWorker() {
   });
 }
 
+function waitForWarmupSlot() {
+  return new Promise<void>((resolve) => {
+    if (typeof window === 'undefined') {
+      resolve();
+
+      return;
+    }
+
+    if ('requestIdleCallback' in window) {
+      window.requestIdleCallback(
+        () => {
+          resolve();
+        },
+        { timeout: 1500 }
+      );
+
+      return;
+    }
+
+    globalThis.setTimeout(resolve, 32);
+  });
+}
+
+async function warmBackgroundModules() {
+  for (const loadModule of backgroundModuleWarmupLoaders) {
+    await waitForWarmupSlot();
+    await loadModule().catch(() => undefined);
+  }
+}
+
+async function warmRouteChunks() {
+  const activeRouteIds = new Set(router.state.matches.map((match) => match.routeId));
+  const routes = Array.from(
+    new Map(
+      Object.values(router.routesByPath).map((route) => [route.id, route])
+    ).values()
+  ).filter((route) => !activeRouteIds.has(route.id));
+
+  for (const route of routes) {
+    await waitForWarmupSlot();
+    await router.loadRouteChunk(route).catch(() => undefined);
+  }
+}
+
+function scheduleBackgroundAppWarmup() {
+  scheduleAfterFirstPaint(() => {
+    void (async () => {
+      await warmRouteChunks();
+      await warmBackgroundModules();
+    })();
+  });
+}
+
 function scheduleNonCriticalStartupTasks() {
   scheduleAfterFirstPaint(() => {
     registerServiceWorker();
     void clearLegacyApiCaches();
   });
+  scheduleBackgroundAppWarmup();
 }
 
 function scheduleSentryInit() {
@@ -344,7 +409,9 @@ async function initApp() {
   applyInitialDocumentLocale();
   mountApp();
   scheduleSentryInit();
-  startStartupHealthProbe();
+  if (shouldUseLegacyBackendForPathname(window.location.pathname)) {
+    startStartupHealthProbe();
+  }
   clearInlineAssetReloadSessionFlags();
   cleanupAssetReloadSearchParam();
   scheduleNonCriticalStartupTasks();

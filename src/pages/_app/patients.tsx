@@ -7,10 +7,8 @@ import type {
 import { keepPreviousData, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { PatientsTable } from '@/components/pages/_app/patients/patients-table/patients-table';
-import { PERMISSIONS } from '@/constants/core/permissions';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useServerSort } from '@/hooks/common/sorting';
-import { usePermissions } from '@/hooks/common/use-permissions';
 import { useResolvedPaginatedQueryData } from '@/hooks/common/use-resolved-paginated-query-data';
 import { useServerAdvancedFilters } from '@/hooks/common/use-server-advanced-filters';
 import { usePatients } from '@/hooks/pages/_app/patients';
@@ -43,8 +41,7 @@ function buildPatientsQueryParams(
 export function PatientsPage() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const { hasPermission } = usePermissions();
-  const canReadPatients = hasPermission(PERMISSIONS.PATIENTS_READ);
+  const canReadPatients = true;
   const { tab, filters } = useSearch({ from: '/_app/patients' });
   const tabFilter = tab ?? 'all';
   const [search, setSearch] = useState<string>('');

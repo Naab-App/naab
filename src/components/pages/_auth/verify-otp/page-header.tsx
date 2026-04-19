@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { AuthPageHeader } from '@/components/pages/_auth/auth-page-header';
 import type { VerifyOtpHook } from '@/hooks/pages/_auth/verify-otp';
 
 interface PageHeaderProps {
@@ -19,10 +20,10 @@ export function PageHeader(props: PageHeaderProps) {
     : t('verifyOtp.pageHeader.subtitleFallback');
 
   return (
-    <p className="text-4xl tracking-tight text-center mb-2">
-      {t(titleKey)}
-      <br />
-      <span className="text-xl">{subtitle}</span>
-    </p>
+    <AuthPageHeader
+      title={t(titleKey)}
+      subtitle={subtitle}
+      variant="stacked"
+    />
   );
 }

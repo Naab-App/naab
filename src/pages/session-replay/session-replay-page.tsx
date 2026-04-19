@@ -254,6 +254,7 @@ export function SessionReplayPage() {
       ) {
         return 'too_close';
       }
+
       return 'ok';
     },
     [replayBookmarksQuery.data?.bookmarks, totalDurationMs]
@@ -269,12 +270,15 @@ export function SessionReplayPage() {
       const result = validateBookmarkPlacement(offsetMs);
       if (result === 'ok') {
         handleBookmarkDialogOpenChange(true);
+
         return 'done';
       }
       if (result === 'too_close') {
         toast.error(t('admin.replays.bookmarks.tooCloseToExisting'));
+
         return 'done';
       }
+
       return 'retry';
     };
 
@@ -310,10 +314,12 @@ export function SessionReplayPage() {
       const placement = validateBookmarkPlacement(offsetMs);
       if (placement === 'no_track') {
         toast.error(t('admin.replays.bookmarks.seekBarNotReady'));
+
         return;
       }
       if (placement === 'too_close') {
         toast.error(t('admin.replays.bookmarks.tooCloseToExisting'));
+
         return;
       }
 

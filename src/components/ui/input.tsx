@@ -11,7 +11,7 @@ const inputVariants = cva(
     variants: {
       variant: {
         default:
-          'border border-border-default hover:border-secondary-foreground hover:bg-secondary-hover focus-within:border-border-dark',
+          'border border-border-default hover:border-primary hover:bg-secondary-hover focus-within:border-primary',
         error:
           'border border-error/90 hover:border-error focus-within:border-error',
         ghost: 'border-b border-border-default -mt-4'

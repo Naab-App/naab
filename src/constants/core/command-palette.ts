@@ -30,7 +30,6 @@ export interface CommandPaletteItem {
   to?: Route;
   onSelect?: () => void;
   onOpenSubLevel?: () => void;
-  onPrefetch?: () => void;
   closeOnSelect?: boolean;
 }
 

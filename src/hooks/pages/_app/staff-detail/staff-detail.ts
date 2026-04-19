@@ -10,9 +10,6 @@ import type {
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { PERMISSIONS } from '@/constants/core/permissions';
-import { usePermissions } from '@/hooks/common/use-permissions';
-
 function areStringSetsEqual(a: Set<string>, b: Set<string>) {
   if (a === b) return true;
   if (a.size !== b.size) return false;
@@ -171,8 +168,7 @@ export function useStaffDetail(options: UseStaffDetailOptions) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { searchQuery, setSearchQuery } = options;
-  const { hasPermission } = usePermissions();
-  const canEditPermissions = hasPermission(PERMISSIONS.ROLES_UPDATE);
+  const canEditPermissions = true;
   const [pendingPermissions, setPendingPermissions] =
     useState<Set<string> | null>(null);
 

@@ -24,7 +24,6 @@ import {
 } from '@/components/ui/dynamic-popover';
 import { IconButton } from '@/components/ui/icon-button';
 import { Separator } from '@/components/ui/separator';
-import { usePrefetchRoute } from '@/hooks/common/use-prefetch-route';
 import { useSession } from '@/hooks/common/use-session';
 import { useBreadcrumbs } from '@/hooks/core/breadcrumbs';
 import { useAuthStore } from '@/stores/auth';
@@ -38,7 +37,6 @@ export function AppHeader() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const prefetchRoute = usePrefetchRoute();
 
   const session = useSession();
   const memberRoleQuery = api.clinics.hooks.useGetActiveClinicMemberRole();
@@ -52,9 +50,8 @@ export function AppHeader() {
   const notificationsClose = useNotificationsStore((state) => state.close);
 
   const handleSettings = useCallback(() => {
-    prefetchRoute('/settings');
     navigate({ to: '/settings' });
-  }, [navigate, prefetchRoute]);
+  }, [navigate]);
 
   const performSignOut = useCallback(() => {
     setLoggingOutGlobal(true);
@@ -77,10 +74,9 @@ export function AppHeader() {
   const openFn = useDialogsStore((state) => state.open);
   const handleSwitchClinic = useCallback(
     () => {
-      prefetchRoute('/select-clinic');
       navigate({ to: '/select-clinic' });
     },
-    [navigate, prefetchRoute]
+    [navigate]
   );
   const openMobileSidebar = useCallback(
     () => openFn('mobileSidebar'),
@@ -98,11 +94,8 @@ export function AppHeader() {
       } else {
         notificationsClose();
       }
-      if (panelId === 'profile') {
-        prefetchRoute('/sign-in');
-      }
     },
-    [notificationsOpen, notificationsClose, prefetchRoute]
+    [notificationsOpen, notificationsClose]
   );
 
   const userName = user?.name || user?.email || '?';
@@ -160,16 +153,6 @@ export function AppHeader() {
                     (e.key === 'Enter' || e.key === ' ') &&
                     !item.isCurrent &&
                     (e.preventDefault(), breadcrumbs.navigate(item.href))
-                  }
-                  onPointerEnter={
-                    item.isCurrent
-                      ? undefined
-                      : () => breadcrumbs.prefetch(item.href)
-                  }
-                  onFocusCapture={
-                    item.isCurrent
-                      ? undefined
-                      : () => breadcrumbs.prefetch(item.href)
                   }
                   aria-current={item.isCurrent ? 'page' : undefined}
                 >
@@ -240,8 +223,6 @@ export function AppHeader() {
                 onSettings={handleSettings}
                 onSwitchClinic={handleSwitchClinic}
                 onSignOut={handleSignOut}
-                onPrefetchSettings={() => prefetchRoute('/settings')}
-                onPrefetchSignOut={() => prefetchRoute('/sign-in')}
               />
             </DynamicPopoverPanel>
           </DynamicPopoverContent>

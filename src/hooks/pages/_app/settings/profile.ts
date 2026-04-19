@@ -38,7 +38,9 @@ export function useProfile() {
   };
   const hasPassword = listAccountsQuery.data
     ? listAccountsQuery.data.some(
-        (account) => account.providerId === 'credential'
+        (account) =>
+          account.providerId === 'password' ||
+          account.providerId === 'credential'
       )
     : true;
   const isPasswordStatusLoading =

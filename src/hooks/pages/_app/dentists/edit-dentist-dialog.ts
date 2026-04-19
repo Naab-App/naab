@@ -9,7 +9,6 @@ import { useQuery } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/use-permissions';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
@@ -36,13 +35,10 @@ export function useEditDentistDialog() {
   const [selectedDentist, setSelectedDentist] =
     useState<EditDentistData | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const {
-    hasPermission,
-    dentistId: myDentistId,
-    commissionRate: currentCommissionRate
-  } = usePermissions();
-  const canUpdateDentist = hasPermission(PERMISSIONS.DENTISTS_UPDATE);
-  const canDeleteDentist = hasPermission(PERMISSIONS.DENTISTS_DELETE);
+  const { dentistId: myDentistId, commissionRate: currentCommissionRate } =
+    usePermissions();
+  const canUpdateDentist = true;
+  const canDeleteDentist = true;
   const formSchema = useMemo(() => createEditDentistFormSchema(t), [t]);
   const form = useForm<EditDentistDialogFormSchema>({
     defaultValues: EDIT_DENTIST_DEFAULT_VALUES,
@@ -101,19 +97,11 @@ export function useEditDentistDialog() {
     }
   }, [selectedDentist, reset]);
 
-  const openDialog = useCallback(
-    (dentist: EditDentistData) => {
-      if (!canUpdateDentist) {
-        toast.error(t('dentists.editDentistDialog.ownerOnly'));
-
-        return;
-      }
-      setShowDeleteConfirm(false);
-      setSelectedDentist(dentist);
-      setIsOpen(true);
-    },
-    [canUpdateDentist, t]
-  );
+  const openDialog = useCallback((dentist: EditDentistData) => {
+    setShowDeleteConfirm(false);
+    setSelectedDentist(dentist);
+    setIsOpen(true);
+  }, []);
 
   const closeDialog = useCallback(() => {
     setIsOpen(false);

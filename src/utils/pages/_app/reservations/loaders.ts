@@ -1,7 +1,6 @@
 import { api } from '@/api';
 import { queryClient } from '@/integrations/tanstack-query/root-provider';
 import { PERMISSIONS } from '@/constants/core/permissions';
-import { hasPermission } from '@/utils/core/permission-evaluator';
 import {
   ensureQueryDataWithRevalidation,
   getCachedAppData,
@@ -41,7 +40,7 @@ export async function loader(ctx: {
       end: visitsRange.end
     })
   );
-  const independentPrefetchPromise = prefetchQueries(permissionsData, [
+  const independentPrefetchPromise = prefetchQueries([
     [
       PERMISSIONS.DENTISTS_READ,
       api.dentists.queryOptions.summary({ page: 1, limit: 100 })
@@ -51,18 +50,11 @@ export async function loader(ctx: {
       api.branches.queryOptions.list({ limit: 100, isActive: true })
     ]
   ]);
-  const deferredPrefetches: Promise<unknown>[] = [];
-
-  if (
-    permissionsData &&
-    hasPermission(permissionsData, PERMISSIONS.PATIENTS_READ)
-  ) {
-    deferredPrefetches.push(
-      queryClient.prefetchInfiniteQuery(
-        api.patients.queryOptions.infiniteSummary({ search: '', limit: 20 })
-      )
-    );
-  }
+  const deferredPrefetches: Promise<unknown>[] = [
+    queryClient.prefetchInfiniteQuery(
+      api.patients.queryOptions.infiniteSummary({ search: '', limit: 20 })
+    )
+  ];
 
   const visitsData = await visitsPromise;
   const visitDentistIds = visitsData.data.map((visit) => visit.dentistId);
@@ -75,7 +67,7 @@ export async function loader(ctx: {
   ]);
   const patientMustInclude = buildMustIncludeParam(visitPatientIds);
 
-  const criticalPrefetchPromise = prefetchQueries(permissionsData, [
+  const criticalPrefetchPromise = prefetchQueries([
     [
       PERMISSIONS.DENTISTS_READ,
       api.dentists.queryOptions.list(

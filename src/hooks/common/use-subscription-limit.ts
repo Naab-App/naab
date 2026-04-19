@@ -4,9 +4,8 @@ import type {
   LimitType,
   SubscriptionUsageResponse
 } from '@/api/subscriptions/types';
-import { i18n } from '@/integrations/i18n/config';
-import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/use-permissions';
+import { useTranslation } from 'react-i18next';
 
 export interface LimitCheckResult {
   allowed: boolean;
@@ -47,7 +46,8 @@ const LIMIT_TYPE_TO_TRANSLATION_KEY: Record<LimitType, string> = {
 
 function computeLimitCheck(
   type: LimitType,
-  usage: SubscriptionUsageResponse | undefined
+  usage: SubscriptionUsageResponse | undefined,
+  translate: (key: string, values?: Record<string, number>) => string
 ): LimitCheckResult {
   const usageKey = LIMIT_TYPE_TO_USAGE_KEY[type];
 
@@ -88,7 +88,7 @@ function computeLimitCheck(
     unlimited: false,
     message: allowed
       ? null
-      : i18n.t(translationKey, {
+      : translate(translationKey, {
           used: detail.used,
           limit: detail.limit
         })
@@ -96,14 +96,15 @@ function computeLimitCheck(
 }
 
 export function useSubscriptionLimit(type: LimitType): LimitCheckResult {
-  const { hasPermission, isPermissionsReady } = usePermissions();
-  const canReadSubscriptionUsage = hasPermission(PERMISSIONS.SUBSCRIPTION_READ);
+  const { t, i18n } = useTranslation();
+  const { isPermissionsReady } = usePermissions();
   const { data: usage } = api.subscriptions.hooks.useSubscriptionUsage({
-    enabled: isPermissionsReady && canReadSubscriptionUsage
+    enabled: isPermissionsReady
   });
+  const currentLanguage = i18n.resolvedLanguage ?? i18n.language;
 
   return useMemo(
-    () => computeLimitCheck(type, canReadSubscriptionUsage ? usage : undefined),
-    [type, usage, canReadSubscriptionUsage]
+    () => computeLimitCheck(type, usage, t),
+    [currentLanguage, t, type, usage]
   );
 }

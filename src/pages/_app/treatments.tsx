@@ -8,10 +8,8 @@ import type { TreatmentTabFilter } from '@/schemas/routes/_app/treatments';
 import { keepPreviousData, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { TreatmentsTable } from '@/components/pages/_app/treatments/treatments-table';
-import { PERMISSIONS } from '@/constants/core/permissions';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useServerSort } from '@/hooks/common/sorting';
-import { usePermissions } from '@/hooks/common/use-permissions';
 import { useResolvedPaginatedQueryData } from '@/hooks/common/use-resolved-paginated-query-data';
 import { useServerAdvancedFilters } from '@/hooks/common/use-server-advanced-filters';
 import { useTreatments } from '@/hooks/pages/_app/treatments';
@@ -47,11 +45,6 @@ export function TreatmentsPage() {
     from: '/_app/treatments'
   });
   const tabFilter = tab ?? DEFAULT_TAB_FILTER;
-  const { hasAnyPermission } = usePermissions();
-  const canReadTreatments = hasAnyPermission([
-    PERMISSIONS.MY_VISITS_READ,
-    PERMISSIONS.OTHER_VISITS_READ
-  ]);
   const [search, setSearch] = useState<string>('');
   const treatmentFilterFields = useTreatmentFilterFields();
   const serverSort = useServerSort(COLUMN_SORT_MAPPING);
@@ -95,14 +88,13 @@ export function TreatmentsPage() {
   ]);
 
   const treatmentsQuery = api.treatments.hooks.useGetTreatments(queryParams, {
-    enabled: canReadTreatments,
     placeholderData: keepPreviousData
   });
 
   const resolvedTreatmentsData = useResolvedPaginatedQueryData(
     treatmentsQuery.data,
     treatmentsQuery.isFetching,
-    canReadTreatments
+    true
   );
 
   const handleTabFilterChange = useCallback(
@@ -120,14 +112,13 @@ export function TreatmentsPage() {
 
   const prefetchTabData = useCallback(
     async (value: TreatmentTabFilter) => {
-      if (!canReadTreatments) return;
       await queryClient.ensureQueryData(
         api.treatments.queryOptions.list(
           buildTreatmentsQueryParams(value, undefined, undefined)
         )
       );
     },
-    [canReadTreatments, queryClient]
+    [queryClient]
   );
 
   const treatments = useTreatments({

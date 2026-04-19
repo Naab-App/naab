@@ -1,17 +1,11 @@
 import { useCallback, useMemo, useState } from 'react';
 import { api } from '@/api';
-import type { ListClinicStaffParams, StaffSortBy } from '@/api/clinics/types';
-import {
-  keepPreviousData,
-  useQuery,
-  useQueryClient
-} from '@tanstack/react-query';
+import type { ClinicMemberRow } from '@/api/clinic-members/types';
+import type { StaffSortBy } from '@/api/clinics/types';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { StaffTable } from '@/components/pages/_app/staff/staff-table/staff-table';
-import { PERMISSIONS } from '@/constants/core/permissions';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useServerSort } from '@/hooks/common/sorting';
-import { usePermissions } from '@/hooks/common/use-permissions';
 import { useServerAdvancedFilters } from '@/hooks/common/use-server-advanced-filters';
 import { useStaff } from '@/hooks/pages/_app/staff';
 import { useStaffFilterFields } from '@/hooks/pages/_app/staff/filter-fields';
@@ -23,33 +17,111 @@ const STAFF_SORT_MAPPING: ColumnSortMapping<StaffSortBy> = {
   createdAt: 'createdAt'
 };
 
-function buildStaffQueryParams(
-  tab: string,
-  search: string | undefined,
-  filter: string | undefined
-): ListClinicStaffParams {
-  const params: ListClinicStaffParams = {};
-  if (tab !== 'all') {
-    params.role = tab;
-  }
-  if (search) {
-    params.search = search;
-  }
-  if (filter) {
-    params.filter = filter;
+/**
+ * Shape consumed by `useStaff` for active members.
+ */
+interface StaffPageMemberRow {
+  id: string;
+  userId: string;
+  role: string;
+  createdAt: Date;
+  user?: {
+    id: string;
+    name: string;
+    email: string;
+    image?: string | null;
+  };
+}
+
+/**
+ * Shape consumed by `useStaff` for pending invites. We reuse the legacy
+ * invitation layout (id / email / role / status / expiresAt / organizationId
+ * / inviterId) so the existing client-side merging + rendering keeps working.
+ */
+interface StaffPagePendingRow {
+  id: string;
+  email: string;
+  role: string;
+  status: 'pending';
+  expiresAt: Date;
+  organizationId: string;
+  inviterId: string;
+}
+
+/**
+ * A synthetic dentist row in the shape `useStaff` expects for its per-user
+ * dentist-metadata lookup map. We build this from the Convex members list
+ * (which now carries `dentistId` + `commissionRate` inline on each row).
+ */
+interface StaffPageDentistRow {
+  id: string;
+  userId: string;
+  commissionRate: number;
+  color: string;
+}
+
+function splitConvexMembers(rows: ClinicMemberRow[] | undefined): {
+  members: StaffPageMemberRow[];
+  pending: StaffPagePendingRow[];
+  dentists: StaffPageDentistRow[];
+} {
+  if (!rows) {
+    return { members: [], pending: [], dentists: [] };
   }
 
-  return params;
+  const members: StaffPageMemberRow[] = [];
+  const pending: StaffPagePendingRow[] = [];
+  const dentists: StaffPageDentistRow[] = [];
+
+  for (const row of rows) {
+    const fullName =
+      [row.user?.firstName, row.user?.lastName].filter(Boolean).join(' ').trim();
+    const displayName =
+      row.user?.name ?? (fullName || row.user?.email || '');
+
+    if (row.status === 'pending') {
+      pending.push({
+        id: row.memberId,
+        email: row.user?.email ?? '',
+        role: row.role ?? 'dentist',
+        status: 'pending',
+        expiresAt: new Date(row.invitedAt ?? row.joinedAt),
+        organizationId: '',
+        inviterId: row.invitedBy ?? ''
+      });
+      continue;
+    }
+
+    members.push({
+      id: row.memberId,
+      userId: row.userId,
+      role: row.role ?? 'dentist',
+      createdAt: new Date(row.acceptedAt ?? row.joinedAt),
+      user: {
+        id: row.userId,
+        name: displayName || 'Member',
+        email: row.user?.email ?? '',
+        image: row.user?.image ?? null
+      }
+    });
+
+    if (row.dentistId) {
+      dentists.push({
+        id: row.dentistId,
+        userId: row.userId,
+        commissionRate: row.commissionRate ?? 0,
+        color: '#4f46e5'
+      });
+    }
+  }
+
+  return { members, pending, dentists };
 }
 
 export function StaffPage() {
-  const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const { hasPermission } = usePermissions();
-  const canReadStaff = hasPermission(PERMISSIONS.STAFF_READ);
   const [search, setSearch] = useState('');
-  const { tab, filters } = useSearch({ from: '/_app/staff' });
-  const tabFilter = tab ?? 'all';
+  const { filters } = useSearch({ from: '/_app/staff' });
   const staffFilterFields = useStaffFilterFields();
   const serverSort = useServerSort(STAFF_SORT_MAPPING);
 
@@ -72,56 +144,64 @@ export function StaffPage() {
     onFiltersChange: handleFiltersChange
   });
 
-  const queryParams = useMemo(() => {
-    const params = buildStaffQueryParams(
-      tabFilter,
-      search || undefined,
-      serverFilters.serializedFilter
-    );
-    if (serverSort.sortParams.sortBy) {
-      params.sortBy = serverSort.sortParams.sortBy;
-      params.sortOrder = serverSort.sortParams.sortOrder;
+  const { data: activeClinic } = api.clinicSetup.hooks.useGetActiveClinic();
+  const activeClinicId = activeClinic?.id ?? null;
+  const membersQuery = api.clinicMembers.hooks.useListMembers(activeClinicId);
+
+  const { members, pending, dentists } = useMemo(
+    () => splitConvexMembers(membersQuery.data),
+    [membersQuery.data]
+  );
+
+  const filteredMembers = useMemo(() => {
+    if (!search) {
+      return members;
     }
 
-    return Object.keys(params).length > 0 ? params : undefined;
-  }, [
-    search,
-    serverFilters.serializedFilter,
-    serverSort.sortParams,
-    tabFilter
-  ]);
+    const needle = search.toLowerCase();
+    return members.filter((member) => {
+      const name = member.user?.name?.toLowerCase() ?? '';
+      const email = member.user?.email?.toLowerCase() ?? '';
+      return name.includes(needle) || email.includes(needle);
+    });
+  }, [members, search]);
 
-  const staffQuery = api.clinics.hooks.useListClinicStaff(queryParams, {
-    enabled: canReadStaff,
-    placeholderData: keepPreviousData
-  });
-  const { data: dentistsData } = useQuery({
-    ...api.dentists.queryOptions.list(),
-    enabled: canReadStaff
-  });
+  const filteredPending = useMemo(() => {
+    if (!search) {
+      return pending;
+    }
 
-  const prefetchTabData = useCallback(
-    async (value: string) => {
-      if (!canReadStaff) {
-        return;
-      }
-      await queryClient.ensureQueryData(
-        api.clinics.queryOptions.staffList(
-          buildStaffQueryParams(value, undefined, undefined)
-        )
-      );
-    },
-    [canReadStaff, queryClient]
+    const needle = search.toLowerCase();
+    return pending.filter((invite) =>
+      invite.email.toLowerCase().includes(needle)
+    );
+  }, [pending, search]);
+
+  // `useStaff` expects a DentistListResponse shape (`.data` array). We
+  // synthesize the minimum the lookup code paths need.
+  const dentistsData = useMemo(
+    () =>
+      ({
+        data: dentists,
+        total: dentists.length,
+        page: 1,
+        perPage: dentists.length
+      }) as never,
+    [dentists]
   );
 
   const staff = useStaff({
-    membersData: staffQuery.data?.members ?? [],
-    invitationsData: staffQuery.data?.invitations ?? [],
-    dentistsData: dentistsData ?? null,
-    isLoading: staffQuery.isLoading,
-    isFetching: staffQuery.isFetching,
+    membersData: filteredMembers,
+    invitationsData: filteredPending,
+    dentistsData,
+    isLoading: membersQuery.isLoading,
+    isFetching: membersQuery.isFetching,
     tableSorting: serverSort.sorting
   });
+
+  // With Convex we're fully client-driven, so there is no tab-specific
+  // server payload to prefetch; prefetching stays a no-op here.
+  const prefetchTabData = useCallback(async () => {}, []);
 
   return (
     <StaffTable

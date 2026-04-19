@@ -23,6 +23,7 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select';
+import type { StaffRole } from '@/schemas/pages/_app/staff/edit-staff-dialog';
 import type { UseInviteMemberDialogHook } from '@/hooks/pages/_app/staff/invite-member-dialog';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
 
@@ -32,8 +33,16 @@ interface InviteMemberDialogProps {
 
 export function InviteMemberDialog(props: InviteMemberDialogProps) {
   const { t } = useTranslation();
-  const selectedRole = props.inviteMemberDialog.form.watch('role');
+  const selectedRoleId = props.inviteMemberDialog.form.watch('roleId');
+  const selectedRoleName =
+    props.inviteMemberDialog.invitableRoles.find(
+      (role) => role.id === selectedRoleId
+    )?.name ?? null;
   const shouldAutoFocus = canAutoFocus();
+  const isRoleSelectDisabled =
+    props.inviteMemberDialog.isSubmitting ||
+    props.inviteMemberDialog.isLoadingRoles ||
+    props.inviteMemberDialog.invitableRoles.length === 0;
 
   return (
     <DialogWrapper
@@ -54,18 +63,18 @@ export function InviteMemberDialog(props: InviteMemberDialogProps) {
         <div className="grid gap-5 px-6">
           <FormField
             control={props.inviteMemberDialog.form.control}
-            name="emailOrCode"
+            name="email"
             render={({ field }) => (
               <FormItem>
                 <FormLabel required>
-                  {t('staff.inviteMemberDialog.emailOrCodeLabel')}
+                  {t('staff.inviteMemberDialog.emailLabel')}
                 </FormLabel>
                 <FormControl>
                   <Input
-                    type="text"
+                    type="email"
                     autoFocus={shouldAutoFocus}
                     placeholder={t(
-                      'staff.inviteMemberDialog.emailOrCodePlaceholder'
+                      'staff.inviteMemberDialog.emailPlaceholder'
                     )}
                     disabled={props.inviteMemberDialog.isSubmitting}
                     {...field}
@@ -77,7 +86,7 @@ export function InviteMemberDialog(props: InviteMemberDialogProps) {
           />
           <FormField
             control={props.inviteMemberDialog.form.control}
-            name="role"
+            name="roleId"
             render={({ field }) => (
               <FormItem>
                 <FormLabel required>
@@ -87,7 +96,7 @@ export function InviteMemberDialog(props: InviteMemberDialogProps) {
                   <Select
                     value={field.value}
                     onValueChange={field.onChange}
-                    disabled={props.inviteMemberDialog.isSubmitting}
+                    disabled={isRoleSelectDisabled}
                   >
                     <SelectTrigger className="w-full">
                       <SelectValue
@@ -98,8 +107,10 @@ export function InviteMemberDialog(props: InviteMemberDialogProps) {
                     </SelectTrigger>
                     <SelectContent>
                       {props.inviteMemberDialog.invitableRoles.map((role) => (
-                        <SelectItem key={role} value={role}>
-                          {t(`staff.roles.${role}`)}
+                        <SelectItem key={role.id} value={role.id}>
+                          {role.isSystem
+                            ? t(`staff.roles.${role.name}`)
+                            : role.name}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -109,7 +120,7 @@ export function InviteMemberDialog(props: InviteMemberDialogProps) {
               </FormItem>
             )}
           />
-          <RoleDescriptionNote role={selectedRole} />
+          <RoleDescriptionNote role={(selectedRoleName ?? '') as StaffRole} />
         </div>
         <DialogFooter>
           <DialogCancelButton

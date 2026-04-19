@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import type { UseDateTimePickerReturn } from '@/hooks/common/date-time-picker';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
+import type { LocalizedMessage } from '@/utils/common/localized-message';
 
 interface PickerPosition {
   top?: number;
@@ -42,7 +43,7 @@ interface PickerDesktopContentProps {
   handleAnimationEnd: (e: React.TransitionEvent) => void;
   isDurationMissing: boolean;
   isChecking: boolean;
-  conflictError: string | null;
+  conflictError: LocalizedMessage | string | null;
   forceTextStart?: boolean;
 }
 

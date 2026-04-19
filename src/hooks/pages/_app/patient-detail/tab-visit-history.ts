@@ -13,9 +13,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { addMinutes } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { PERMISSIONS } from '@/constants/core/permissions';
 import { useDeleteDialogState } from '@/hooks/common/use-delete-dialog-state';
-import { usePermissions } from '@/hooks/common/use-permissions';
 import { useSession } from '@/hooks/common/use-session';
 import { usePaymentDialog } from '@/hooks/pages/_app/sales/payment-dialog';
 import { usePendingVisitCreateStore } from '@/stores/pending-visit-create';
@@ -66,31 +64,13 @@ export function useTabVisitHistory(
     (state) => state.setSelection
   );
   const storedPreferences = useUserPreferencesStore((state) => state.calendar);
-  const { hasPermission, hasAnyPermission } = usePermissions();
-
-  const canCreateVisit = hasAnyPermission([
-    PERMISSIONS.MY_VISITS_CREATE,
-    PERMISSIONS.OTHER_VISITS_CREATE
-  ]);
-  const canEditVisit = hasAnyPermission([
-    PERMISSIONS.MY_VISITS_UPDATE,
-    PERMISSIONS.OTHER_VISITS_UPDATE
-  ]);
-  const canDeleteVisit = hasAnyPermission([
-    PERMISSIONS.MY_VISITS_DELETE,
-    PERMISSIONS.OTHER_VISITS_DELETE
-  ]);
-  const canReadDentists = hasPermission(PERMISSIONS.DENTISTS_READ);
-  const canReadInvoices = hasPermission(PERMISSIONS.INVOICES_READ);
-  const canCreatePayments = hasPermission(PERMISSIONS.PAYMENTS_CREATE);
-
   const sessionQuery = useSession();
   const currentUserId = sessionQuery.data?.user?.id;
 
-  const dentistsSummaryQuery = api.dentists.hooks.useGetDentistsSummary(
-    { page: 1, limit: 100 },
-    { enabled: canReadDentists }
-  );
+  const dentistsSummaryQuery = api.dentists.hooks.useGetDentistsSummary({
+    page: 1,
+    limit: 100
+  });
   const branchesQuery = api.branches.hooks.useGetBranches({
     limit: 100,
     isActive: true
@@ -555,33 +535,24 @@ export function useTabVisitHistory(
     setView,
     setRangeDays,
     setSelectedDate,
-    handleEventDrop: canEditVisit ? handleEventDrop : undefined,
-    handleEventResize: canEditVisit ? handleEventResize : undefined,
-    handleEventDoctorChange: canEditVisit ? handleEventDoctorChange : undefined,
-    handlePatientArrivalChange: canEditVisit
-      ? handlePatientArrivalChange
-      : undefined,
-    handleEventsDelete: canDeleteVisit ? handleEventsDelete : undefined,
+    handleEventDrop,
+    handleEventResize,
+    handleEventDoctorChange,
+    handlePatientArrivalChange,
+    handleEventsDelete,
     deleteVisitDialog: {
       isOpen: deleteDialog.isOpen,
       events: deleteDialog.items,
       closeDialog: deleteDialog.close,
       confirmDelete: deleteDialog.confirm
     },
-    handleTimeSlotPress: canCreateVisit ? handleTimeSlotPress : undefined,
-    handleTimeSlotRangeSelect: canCreateVisit
-      ? handleTimeSlotRangeSelect
-      : undefined,
-    handleTimeSlotWithDoctorPress: canCreateVisit
-      ? handleTimeSlotWithDoctorPress
-      : undefined,
-    handleTimeSlotRangeWithDoctorSelect: canCreateVisit
-      ? handleTimeSlotRangeWithDoctorSelect
-      : undefined,
+    handleTimeSlotPress,
+    handleTimeSlotRangeSelect,
+    handleTimeSlotWithDoctorPress,
+    handleTimeSlotRangeWithDoctorSelect,
     handleShowDetails,
     handleViewPatientPress,
-    handlePayInvoicePress:
-      canReadInvoices && canCreatePayments ? handlePayInvoicePress : undefined,
+    handlePayInvoicePress,
     isLoading: visitsQuery.isLoading
   };
 }

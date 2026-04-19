@@ -21,8 +21,6 @@ import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import { UserAvatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { PERMISSIONS } from '@/constants/core/permissions';
-import { usePermissions } from '@/hooks/common/use-permissions';
 import {
   type EditDentistData,
   useEditDentistDialog
@@ -113,10 +111,6 @@ export function useStaff(options: UseStaffOptions) {
   const tabFilter = (tab ?? DEFAULT_TAB_FILTER) as StaffTabFilter;
   const locale = i18n.language as 'ar' | 'en';
   const dateLocale = locale === 'ar' ? ar : enUS;
-
-  const { hasPermission } = usePermissions();
-  const canReadDentists = hasPermission(PERMISSIONS.DENTISTS_READ);
-  const canUpdateDentist = hasPermission(PERMISSIONS.DENTISTS_UPDATE);
 
   const editStaffDialog = useEditStaffDialog({
     dentistsData: options.dentistsData ?? null
@@ -247,7 +241,7 @@ export function useStaff(options: UseStaffOptions) {
   const openEditDentistDialogFn = editDentistDialog.openDialog;
   const openEditDentistDialog = useCallback(
     (staff: StaffMember) => {
-      if (!staff.dentistId || !canUpdateDentist) {
+      if (!staff.dentistId) {
         return;
       }
       const editData: EditDentistData = {
@@ -261,7 +255,7 @@ export function useStaff(options: UseStaffOptions) {
       };
       openEditDentistDialogFn(editData);
     },
-    [canUpdateDentist, openEditDentistDialogFn]
+    [openEditDentistDialogFn]
   );
 
   const columns = useMemo<ColumnDef<StaffMember>[]>(() => {
@@ -362,27 +356,23 @@ export function useStaff(options: UseStaffOptions) {
           );
         }
       },
-      ...(canReadDentists
-        ? [
-            {
-              accessorKey: 'commissionRate',
-              header: t('staff.columns.commission'),
-              meta: { align: 'center' },
-              cell: (info: { row: { original: StaffMember } }) => {
-                const staff = info.row.original;
-                const isDentist = Boolean(staff.dentistId);
+      {
+        accessorKey: 'commissionRate',
+        header: t('staff.columns.commission'),
+        meta: { align: 'center' },
+        cell: (info: { row: { original: StaffMember } }) => {
+          const staff = info.row.original;
+          const isDentist = Boolean(staff.dentistId);
 
-                return (
-                  <span className="text-text-secondary text-sm">
-                    {isDentist && typeof staff.commissionRate === 'number'
-                      ? `${staff.commissionRate}%`
-                      : '-'}
-                  </span>
-                );
-              }
-            } as ColumnDef<StaffMember>
-          ]
-        : []),
+          return (
+            <span className="text-text-secondary text-sm">
+              {isDentist && typeof staff.commissionRate === 'number'
+                ? `${staff.commissionRate}%`
+                : '-'}
+            </span>
+          );
+        }
+      } as ColumnDef<StaffMember>,
       {
         accessorKey: 'createdAt',
         header: t('staff.columns.joinedAt'),
@@ -414,7 +404,7 @@ export function useStaff(options: UseStaffOptions) {
         meta: { align: 'end' }
       } as ColumnDef<StaffMember>
     ];
-  }, [canReadDentists, dateLocale, dentistUserIdSet, t]);
+  }, [dateLocale, dentistUserIdSet, t]);
 
   const tabs = useMemo<DataTableTabsConfig<StaffMember>>(
     () => ({
@@ -434,8 +424,7 @@ export function useStaff(options: UseStaffOptions) {
     () => ({
       label: t('staff.action.inviteMember'),
       icon: UserPlusIcon,
-      onClick: openInviteDialog,
-      permission: PERMISSIONS.ROLES_CREATE
+      onClick: openInviteDialog
     }),
     [openInviteDialog, t]
   );
@@ -472,10 +461,9 @@ export function useStaff(options: UseStaffOptions) {
           status: staff.status as StaffDeleteStatus
         });
         const isDentist = Boolean(staff.dentistId);
-        const canEditDentist = isDentist && canUpdateDentist;
 
         return [
-          ...(canEditDentist
+          ...(isDentist
             ? [
                 {
                   key: 'editDentist',
@@ -499,13 +487,7 @@ export function useStaff(options: UseStaffOptions) {
         ];
       }
     }),
-    [
-      canDeleteStaffFn,
-      canUpdateDentist,
-      openDeleteDialog,
-      openEditDentistDialog,
-      t
-    ]
+    [canDeleteStaffFn, openDeleteDialog, openEditDentistDialog, t]
   );
 
   const handleTabFilterChange = useCallback(
@@ -526,11 +508,11 @@ export function useStaff(options: UseStaffOptions) {
 
   const handleRowClick = useCallback(
     (staff: StaffMember) => {
-      if (staff.dentistId && canUpdateDentist) {
+      if (staff.dentistId) {
         openEditDentistDialog(staff);
       }
     },
-    [canUpdateDentist, openEditDentistDialog]
+    [openEditDentistDialog]
   );
 
   return {
@@ -548,6 +530,6 @@ export function useStaff(options: UseStaffOptions) {
     handleTabFilterChange,
     isLoading: options.isLoading ?? false,
     isFetching: (options.isFetching ?? false) || inviteMemberDialog.isMutating,
-    onRowClick: canUpdateDentist ? handleRowClick : undefined
+    onRowClick: handleRowClick
   };
 }

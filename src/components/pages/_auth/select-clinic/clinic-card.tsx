@@ -9,6 +9,7 @@ interface ClinicCardProps {
   name: string;
   logo: string | null;
   ownerName: string | null;
+  role?: string | null;
   isSelected: boolean;
   hasAccess: boolean;
   onSelect: (id: string) => void;
@@ -29,7 +30,7 @@ export function ClinicCard(props: ClinicCardProps) {
         isDisabled
           ? 'cursor-not-allowed opacity-60'
           : props.isSelected
-            ? 'border-border-dark cursor-default bg-base'
+            ? 'border-border-dark cursor-default'
             : 'cursor-pointer hover:bg-background-surface active:bg-background-surface/70 focus-within:bg-background-elevated/80 focus-visible:border-border-dark'
       )}
     >
@@ -56,7 +57,11 @@ export function ClinicCard(props: ClinicCardProps) {
             as="p"
             className="text-text-secondary text-xs max-w-[220px] text-start"
           >
-            {props.ownerName
+            {props.role
+              ? t('selectClinic.invitations.roleLabel', {
+                  role: t(`staff.roles.${props.role}`)
+                })
+              : props.ownerName
               ? t('switchClinic.clinicOwner', { name: props.ownerName })
               : t('switchClinic.noOwner')}
           </TruncateText>

@@ -565,14 +565,6 @@ export function onSettledMember(queryClient: QueryClient): void {
   queryClient.invalidateQueries({ queryKey: dentistsKeys.all });
 }
 
-export function onSettledAcceptClinicInvitation(
-  queryClient: QueryClient
-): void {
-  onSettledInvitation(queryClient);
-  onSettledClinic(queryClient);
-  queryClient.invalidateQueries({ queryKey: auth.keys.getSession });
-}
-
 export function onSettledLeaveClinic(queryClient: QueryClient): void {
   onSettledInvitation(queryClient);
   onSettledMember(queryClient);

@@ -33,7 +33,6 @@ export * from '@/hooks/common/use-mobile-infinite-scroll';
 export * from '@/hooks/common/use-mouse-immediate-press';
 export * from '@/hooks/common/use-permissions';
 export * from '@/hooks/common/use-popup-oauth';
-export * from '@/hooks/common/use-prefetch-route';
 export * from '@/hooks/common/use-sensitive-numbers';
 export * from '@/hooks/common/use-server-advanced-filters';
 export * from '@/hooks/common/use-session';

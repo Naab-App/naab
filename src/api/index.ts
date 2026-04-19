@@ -3,9 +3,13 @@ import { allergies } from './allergies/index';
 import { auth } from './auth/index';
 import { branches } from './branches/index';
 import { bugReports } from './bug-reports/index';
+import { clinicMembers } from './clinic-members/index';
+import { clinicRoles } from './clinic-roles/index';
+import { clinicSetup } from './clinic-setup/index';
 import { clinics } from './clinics/index';
 import { dashboard } from './dashboard/index';
 import { dentists } from './dentists/index';
+import { invitations } from './invitations/index';
 import { expenses } from './expenses/index';
 import { exportsApi } from './exports/index';
 import { families } from './families/index';
@@ -36,6 +40,9 @@ export const api = {
   auth,
   branches,
   bugReports,
+  clinicMembers,
+  clinicRoles,
+  clinicSetup,
   clinics,
   dashboard,
   dentists,
@@ -43,6 +50,7 @@ export const api = {
   exports: exportsApi,
   families,
   health,
+  invitations,
   invoices,
   notifications,
   patientAttachments,

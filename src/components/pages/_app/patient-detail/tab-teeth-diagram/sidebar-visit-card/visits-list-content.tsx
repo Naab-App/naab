@@ -78,7 +78,6 @@ interface StableVisitCardActions {
   onSelect: () => void;
   onDelete: () => void;
   onPayInvoice: () => Promise<void>;
-  onPrefetchInvoice: () => void;
   onSelectStockItem: (item: StockItemListItem, quantity: number) => void;
   onRemoveStockItem: (itemId: string) => void;
   onUpdateStockItemQuantity: (stockItemId: string, quantity: number) => void;
@@ -297,8 +296,6 @@ function VisitsListContentComponent(props: VisitsListContentProps) {
     sidebarListItems,
     handlePayInvoice,
     handlePayTreatmentPlanInvoice,
-    prefetchInvoice,
-    prefetchTreatmentPlanInvoice,
     handleGoToCalendar,
     handleGoToPatientInformation,
     useVisits,
@@ -346,7 +343,6 @@ function VisitsListContentComponent(props: VisitsListContentProps) {
   const selectVisitRef = useRef(diagram.selectVisit);
   const handleRequestDeleteRef = useRef(handleRequestDelete);
   const handlePayInvoiceRef = useRef(handlePayInvoice);
-  const prefetchInvoiceRef = useRef(prefetchInvoice);
   const onSelectStockItemRef = useRef(props.onSelectStockItem);
   const onRemoveStockItemRef = useRef(props.onRemoveStockItem);
   const onUpdateStockItemQuantityRef = useRef(props.onUpdateStockItemQuantity);
@@ -363,7 +359,6 @@ function VisitsListContentComponent(props: VisitsListContentProps) {
   selectVisitRef.current = diagram.selectVisit;
   handleRequestDeleteRef.current = handleRequestDelete;
   handlePayInvoiceRef.current = handlePayInvoice;
-  prefetchInvoiceRef.current = prefetchInvoice;
   onSelectStockItemRef.current = props.onSelectStockItem;
   onRemoveStockItemRef.current = props.onRemoveStockItem;
   onUpdateStockItemQuantityRef.current = props.onUpdateStockItemQuantity;
@@ -415,15 +410,6 @@ function VisitsListContentComponent(props: VisitsListContentProps) {
           }
 
           await handlePayInvoiceRef.current(visit);
-        },
-        onPrefetchInvoice: () => {
-          const visit = visitByIdRef.current.get(visitId);
-
-          if (!visit) {
-            return;
-          }
-
-          prefetchInvoiceRef.current(visit);
         },
         onSelectStockItem: (item, quantity) => {
           onSelectStockItemRef.current?.(visitId, item, quantity);
@@ -578,7 +564,6 @@ function VisitsListContentComponent(props: VisitsListContentProps) {
                 onSelect={stableVisitCardActions.onSelect}
                 onDelete={stableVisitCardActions.onDelete}
                 onPayInvoice={stableVisitCardActions.onPayInvoice}
-                onPrefetchInvoice={stableVisitCardActions.onPrefetchInvoice}
                 onUpdateVisit={diagram.updateVisit}
                 stockItems={stableStockItems}
                 dentists={diagram.dentistOptions}
@@ -723,14 +708,6 @@ function VisitsListContentComponent(props: VisitsListContentProps) {
                       item.visits
                     );
                   }}
-                  onPrefetchInvoice={() => {
-                    prefetchTreatmentPlanInvoice(
-                      item.invoiceId,
-                      item.invoiceStatus,
-                      item.plan.id,
-                      item.visits
-                    );
-                  }}
                   shouldAnimateEntrance={item.shouldAnimateEntrance}
                   allowOverflow={item.shouldAnimateEntrance}
                   entranceShellMinHeightPx={item.entranceShellMinHeightPx}
@@ -777,10 +754,6 @@ function areVisitsListContentPropsEqual(
       nextProps.sidebarVisits.handlePayInvoice &&
     previousProps.sidebarVisits.handlePayTreatmentPlanInvoice ===
       nextProps.sidebarVisits.handlePayTreatmentPlanInvoice &&
-    previousProps.sidebarVisits.prefetchInvoice ===
-      nextProps.sidebarVisits.prefetchInvoice &&
-    previousProps.sidebarVisits.prefetchTreatmentPlanInvoice ===
-      nextProps.sidebarVisits.prefetchTreatmentPlanInvoice &&
     previousProps.sidebarVisits.handleGoToCalendar ===
       nextProps.sidebarVisits.handleGoToCalendar &&
     previousProps.sidebarVisits.handleGoToPatientInformation ===

@@ -31,8 +31,6 @@ import {
   COPY_CONTROL_TRANSITION_CLASSNAME,
   COPY_FEEDBACK_MS
 } from '@/constants/common/copy-control';
-import { PERMISSIONS } from '@/constants/core/permissions';
-import { usePermissions } from '@/hooks/common/use-permissions';
 import { useServerAdvancedFilters } from '@/hooks/common/use-server-advanced-filters';
 import { useReportFilterFields } from '@/hooks/pages/_app/reports/filter-fields';
 import { useSSEStore } from '@/stores/sse';
@@ -95,7 +93,6 @@ export function useReportsTable(options: UseReportsTableOptions) {
     typeof setTimeout
   > | null>(null);
   const [search, setSearch] = useState('');
-  const { hasAnyPermission, hasPermission } = usePermissions();
   const reportFilterFields = useReportFilterFields();
   const sseConnectionStatus = useSSEStore((state) => state.connectionStatus);
   const isRealtimeConnected = sseConnectionStatus === 'connected';
@@ -170,24 +167,9 @@ export function useReportsTable(options: UseReportsTableOptions) {
     }
   });
 
-  const canReadAnyExports = hasAnyPermission([
-    PERMISSIONS.EXPENSES_READ,
-    PERMISSIONS.INVOICES_READ
-  ]);
+  const canReadAnyExports = true;
 
-  const canReadEntityType = useCallback(
-    (entityType: ExportJobResponse['entityType']) => {
-      if (entityType === 'expenses') {
-        return hasPermission(PERMISSIONS.EXPENSES_READ);
-      }
-      if (entityType === 'invoices') {
-        return hasPermission(PERMISSIONS.INVOICES_READ);
-      }
-
-      return hasPermission(PERMISSIONS.PAYMENTS_READ);
-    },
-    [hasPermission]
-  );
+  const canReadEntityType = useCallback((_entityType: ExportEntityType) => true, []);
 
   const handleDownloadExport = useCallback(
     async (exportJob: ExportJobResponse) => {

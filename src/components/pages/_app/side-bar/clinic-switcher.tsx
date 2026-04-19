@@ -34,8 +34,6 @@ export function ClinicSwitcher(props: ClinicSwitcherProps) {
       onPointerUp={switchClinicPress.onPointerUp}
       onPointerCancel={switchClinicPress.onPointerCancel}
       onClick={switchClinicPress.onClick}
-      onPointerEnter={props.clinicSwitcher.handlePrefetchSelectClinic}
-      onFocusCapture={props.clinicSwitcher.handlePrefetchSelectClinic}
       className="flex justify-start items-center gap-x-3 border-t bg-background-base py-3 px-[13px] overflow-hidden transition-[background-color] duration-300 mt-auto hover:bg-background-surface cursor-pointer"
     >
       {props.clinicSwitcher.isActiveClinicLoading ? (

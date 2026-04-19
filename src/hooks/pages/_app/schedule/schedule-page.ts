@@ -3,8 +3,6 @@ import { api } from '@/api';
 import type { VisitListResponse } from '@/api/visits/types';
 import { useQuery } from '@tanstack/react-query';
 import { addMinutes, format, isAfter, parseISO, startOfDay } from 'date-fns';
-import { PERMISSIONS } from '@/constants/core/permissions';
-import { usePermissions } from '@/hooks/common/use-permissions';
 import { isVisitLate } from '@/utils/common/visit-status';
 
 type ApiVisit = VisitListResponse['data'][number];
@@ -141,12 +139,8 @@ function transformApiVisit(
 }
 
 export function useSchedulePage(): UseSchedulePageResult {
-  const { hasPermission } = usePermissions();
-  const canReadBranches = hasPermission(PERMISSIONS.BRANCHES_READ);
-
   const branchesQuery = useQuery({
-    ...api.branches.queryOptions.list({ isActive: true }),
-    enabled: canReadBranches
+    ...api.branches.queryOptions.list({ isActive: true })
   });
 
   const queryNow = new Date();

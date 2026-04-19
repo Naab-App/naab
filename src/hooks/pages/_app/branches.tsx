@@ -16,8 +16,6 @@ import { useTranslation } from 'react-i18next';
 import { CopyableText } from '@/components/common/copyable-text/copyable-text';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
-import { PERMISSIONS } from '@/constants/core/permissions';
-import { usePermissions } from '@/hooks/common/use-permissions';
 import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
 import { useEntityActions } from '@/hooks/core/entity-actions';
 import { useAddBranchDialog } from '@/hooks/pages/_app/branches/add-branch-dialog';
@@ -75,9 +73,6 @@ export function useBranches(options: UseBranchesOptions) {
 
   const addBranchDialog = useAddBranchDialog();
   const branchLimit = useSubscriptionLimit('branches');
-  const { hasPermission } = usePermissions();
-  const canCreateBranch = hasPermission(PERMISSIONS.BRANCHES_CREATE);
-  const canUpdateBranch = hasPermission(PERMISSIONS.BRANCHES_UPDATE);
   const entityActions = useEntityActions('branches');
 
   const rawBranches = useMemo(
@@ -188,26 +183,16 @@ export function useBranches(options: UseBranchesOptions) {
     [t]
   );
 
-  const action = useMemo<DataTableAction | null>(() => {
-    if (!canCreateBranch) {
-      return null;
-    }
-
-    return {
+  const action = useMemo<DataTableAction>(
+    () => ({
       label: t('branches.action.addBranch'),
       icon: PlusIcon,
       onClick: () => addBranchDialog.openDialog(),
       disabled: !branchLimit.allowed,
-      disabledReason: branchLimit.message ?? undefined,
-      permission: PERMISSIONS.BRANCHES_CREATE
-    };
-  }, [
-    addBranchDialog,
-    branchLimit.allowed,
-    branchLimit.message,
-    canCreateBranch,
-    t
-  ]);
+      disabledReason: branchLimit.message ?? undefined
+    }),
+    [addBranchDialog, branchLimit.allowed, branchLimit.message, t]
+  );
 
   const labels = useMemo(
     () => ({
@@ -244,13 +229,12 @@ export function useBranches(options: UseBranchesOptions) {
 
   const handleRowClick = useCallback(
     (branch: Branch) => {
-      if (!canUpdateBranch) return;
       const originalBranch = originalBranchesMap.get(branch.id);
       if (originalBranch) {
         addBranchDialog.openDialog(originalBranch);
       }
     },
-    [addBranchDialog, canUpdateBranch, originalBranchesMap]
+    [addBranchDialog, originalBranchesMap]
   );
 
   const handleRowHover = useCallback(
@@ -271,7 +255,7 @@ export function useBranches(options: UseBranchesOptions) {
     isFetching: options.isFetching ?? false,
     tabFilter,
     handleTabFilterChange,
-    handleRowClick: canUpdateBranch ? handleRowClick : undefined,
+    handleRowClick,
     handleRowHover
   };
 }

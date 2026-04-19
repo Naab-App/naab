@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { AuthPageHeader } from '@/components/pages/_auth/auth-page-header';
 
 interface PageHeaderProps {
   email?: string | null;
@@ -11,10 +12,10 @@ export function PageHeader(props: PageHeaderProps) {
     : t('verifyEmail.pageHeader.subtitleFallback');
 
   return (
-    <p className="text-4xl tracking-tight text-center mb-2">
-      {t('verifyEmail.pageHeader.title')}
-      <br />
-      <span className="text-xl">{subtitle}</span>
-    </p>
+    <AuthPageHeader
+      title={t('verifyEmail.pageHeader.title')}
+      subtitle={subtitle}
+      variant="stacked"
+    />
   );
 }

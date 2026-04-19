@@ -1,13 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
-import { api } from '@/api';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { BellIcon } from '@phosphor-icons/react';
-import { useQueryClient } from '@tanstack/react-query';
 import { motion, useReducedMotion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
-import {
-  queryOptions as notificationsPopoverQueryOptions,
-  preloadNotificationsPopover
-} from '@/components/core/notifications-popover/query-options';
 import { Button } from '@/components/ui/button';
 import { useDynamicPopoverTrigger } from '@/components/ui/dynamic-popover';
 import {
@@ -16,6 +10,7 @@ import {
   TooltipProvider,
   TooltipTrigger
 } from '@/components/ui/tooltip';
+import { useConvexUnreadNotificationsCount } from '@/hooks/core/use-convex-notifications';
 import { useNotificationsStore } from '@/stores/notifications';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 
@@ -23,24 +18,21 @@ const BELL_REMINDER_INTERVAL_MS = 7000;
 
 export function AppHeaderNotificationsTrigger() {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
   const systemReducedMotion = useReducedMotion();
   const appReduceMotion = useUserPreferencesStore(
     (state) => state.appearance.reduceMotion
   );
   const disableBellMotion = !!(systemReducedMotion || appReduceMotion);
   const [bellWiggleKey, setBellWiggleKey] = useState(0);
+  const previousUnreadCountRef = useRef<number | null>(null);
   const hasNewNotification = useNotificationsStore(
     (state) => state.hasNewNotification
   );
+  const isNotificationsOpen = useNotificationsStore((state) => state.isOpen);
   const setHasNewNotification = useNotificationsStore(
     (state) => state.setHasNewNotification
   );
-  const { data: notificationsData } =
-    api.notifications.hooks.useGetNotifications(
-      notificationsPopoverQueryOptions.listParams
-    );
-  const unreadCount = notificationsData?.unreadCount ?? 0;
+  const { unreadCount } = useConvexUnreadNotificationsCount();
 
   const { ref, toggle, triggerProps } = useDynamicPopoverTrigger(
     'notifications',
@@ -51,6 +43,33 @@ export function AppHeaderNotificationsTrigger() {
     if (!hasNewNotification || disableBellMotion) return;
     setBellWiggleKey((key) => key + 1);
   }, [hasNewNotification, disableBellMotion]);
+
+  useEffect(() => {
+    const previousUnreadCount = previousUnreadCountRef.current;
+
+    if (previousUnreadCount === null) {
+      previousUnreadCountRef.current = unreadCount;
+
+      return;
+    }
+
+    if (unreadCount > previousUnreadCount && !isNotificationsOpen) {
+      setHasNewNotification(true);
+    }
+
+    if (unreadCount === 0 && hasNewNotification) {
+      setHasNewNotification(false);
+    }
+
+    if (unreadCount !== previousUnreadCount) {
+      previousUnreadCountRef.current = unreadCount;
+    }
+  }, [
+    hasNewNotification,
+    isNotificationsOpen,
+    setHasNewNotification,
+    unreadCount
+  ]);
 
   useEffect(() => {
     if (!hasNewNotification || !disableBellMotion) return;
@@ -70,16 +89,8 @@ export function AppHeaderNotificationsTrigger() {
     setHasNewNotification(false);
   }, [setHasNewNotification]);
 
-  const prefetchNotifications = useCallback(() => {
-    void preloadNotificationsPopover();
-    void queryClient.prefetchQuery(notificationsPopoverQueryOptions.list());
-  }, [queryClient]);
-
   return (
-    <div
-      onPointerEnter={prefetchNotifications}
-      onFocusCapture={prefetchNotifications}
-    >
+    <div>
       <TooltipProvider>
         <Tooltip>
           <TooltipTrigger

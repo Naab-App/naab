@@ -23,14 +23,14 @@ const buttonVariants = cva(
         default:
           'bg-background-base hover:bg-background-surface active:bg-background-elevated focus-visible:ring-border-default/50',
         primary:
-          'text-primary-foreground hover:bg-primary-hover active:bg-primary-active bg-primary focus-visible:bg-primary/70 border-primary',
+          'text-primary-foreground hover:bg-primary-hover active:bg-primary-active bg-primary focus-visible:bg-primary/70 border-transparent',
         secondary:
           'text-secondary-foreground active:bg-secondary-active hover:bg-secondary-hover bg-secondary focus-visible:bg-secondary/70 border-secondary',
         outline:
           'bg-background-base border-border-default active:bg-background-elevated hover:bg-background-surface',
         ghost:
           'hover:text-secondary-foreground hover:bg-secondary active:bg-secondary-active focus-visible:bg-secondary',
-        link: 'justify-start w-fit gap-x-1',
+        link: 'justify-start w-fit gap-x-1 hover:underline focus-visible:underline focus-visible:opacity-70 focus-visible:ring-0 underline-offset-2',
         pagination:
           'text-text-secondary hover:bg-background-elevated bg-background-surface border-border-default text-sm font-medium min-w-10 h-10',
         paginationActive:
@@ -317,7 +317,7 @@ export type SplitButtonProps = Omit<
 
 const SPLIT_WRAPPER_VARIANTS: Record<string, string> = {
   default: 'bg-background-base',
-  primary: 'text-primary-foreground bg-primary border-primary',
+  primary: 'text-primary-foreground bg-primary border-transparent',
   secondary: 'text-secondary-foreground bg-secondary border-secondary',
   outline: 'bg-background-base border-border-default',
   ghost: '',

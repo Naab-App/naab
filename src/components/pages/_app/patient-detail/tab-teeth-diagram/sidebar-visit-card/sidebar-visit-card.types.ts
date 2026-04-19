@@ -12,7 +12,6 @@ export interface SidebarVisitCardProps {
   onSelect: () => void;
   onDelete: () => void;
   onPayInvoice?: () => Promise<void>;
-  onPrefetchInvoice?: () => void;
   onUpdateVisit: TeethDiagramHook['updateVisit'];
   onRemoveToothTreatment: (visitId: string, toothTreatmentId: string) => void;
   onSelectStockItem: (item: StockItemListItem, quantity: number) => void;

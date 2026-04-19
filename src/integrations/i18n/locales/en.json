@@ -610,55 +610,6 @@
       }
     }
   },
-  "acceptInvitation": {
-    "title": "You have an invitation!",
-    "description": "You've been invited to join a clinic.",
-    "clinic": "Clinic",
-    "invitedBy": "Invited by",
-    "role": "Your role",
-    "accept": "Accept Invitation",
-    "accepting": "Accepting...",
-    "decline": "Decline",
-    "declining": "Declining...",
-    "signInRequired": "Please sign in or create an account to accept this invitation.",
-    "signIn": "Sign In",
-    "signUp": "Create Account",
-    "expired": {
-      "title": "Invitation Expired",
-      "description": "This invitation is no longer valid. Please request a new invitation from the clinic administrator.",
-      "clinic": "The invitation was for: {{clinic}}",
-      "goHome": "Go Home"
-    },
-    "notFound": {
-      "title": "Invitation Not Found",
-      "description": "This invitation does not exist or has already been used.",
-      "goHome": "Go Home"
-    },
-    "mismatch": {
-      "title": "This invitation belongs to another account",
-      "descriptionAuthenticated": "This invitation was sent to a different email address than the account you're currently using.",
-      "descriptionUnauthenticated": "This invitation was sent to a specific email address. Sign in with that account, or create it first, to continue.",
-      "currentAccount": "You're currently signed in as {{email}}.",
-      "continueCurrentAccount": "Continue with current account",
-      "signOutAndSignIn": "Sign out and sign in",
-      "signInRequired": "Use the invited account to accept this invitation."
-    },
-    "error": {
-      "title": "Couldn't load the invitation",
-      "description": "Something went wrong while loading this invitation. Please try again.",
-      "retry": "Try Again",
-      "goHome": "Go Home"
-    },
-    "loading": {
-      "title": "Loading Invitation",
-      "description": "Please wait while we fetch the invitation details..."
-    }
-  },
-  "invitationBanner": {
-    "title": "You've been invited",
-    "invitedTo": "You've been invited to join {{organizationName}}",
-    "description": "Sign in or create an account to accept the invitation."
-  },
   "signIn": {
     "pageHeader": {
       "title": "Welcome back",
@@ -1509,6 +1460,45 @@
       "server_error": "Sign-in is temporarily unavailable. Please try again later.",
       "temporarily_unavailable": "Sign-in is temporarily unavailable. Please try again later.",
       "default": "Sign-in failed. Please try again."
+    },
+    "convex": {
+      "UNAUTHENTICATED": "Please sign in to continue.",
+      "INVALID_CREDENTIALS": "Invalid email or password.",
+      "INVALID_VERIFICATION_CODE": "Invalid or expired verification code. Please try again.",
+      "INVALID_AUTH_FLOW": "Unsupported sign-in flow. Please reload the page and try again.",
+      "EMAIL_REQUIRED": "Email is required.",
+      "FIRST_NAME_REQUIRED": "First name is required.",
+      "LAST_NAME_REQUIRED": "Last name is required.",
+      "PASSWORD_REQUIRED": "Password is required.",
+      "PASSWORD_TOO_SHORT": "Password must be at least 8 characters long.",
+      "NEW_PASSWORD_REQUIRED": "Please choose a new password.",
+      "GOOGLE_ID_TOKEN_REQUIRED": "Google sign-in did not return a valid token. Please try again.",
+      "INVALID_GOOGLE_CREDENTIAL": "Google sign-in failed. Please try again.",
+      "INSUFFICIENT_PERMISSIONS": "You don't have permission to perform this action.",
+      "NOT_A_CLINIC_MEMBER": "You are not a member of this clinic.",
+      "UNKNOWN_PERMISSION": "One of the selected permissions does not exist.",
+      "OWNER_ROLE_LOCKED": "The owner role cannot be changed.",
+      "OWNER_MEMBERSHIP_LOCKED": "The owner's membership cannot be removed.",
+      "SYSTEM_ROLE_LOCKED": "System roles cannot be modified or deleted.",
+      "CANNOT_INVITE_AS_OWNER": "You cannot invite someone as the owner. Ownership can only be transferred from the current owner.",
+      "CANNOT_INVITE_SELF": "You cannot invite yourself to a clinic you already manage.",
+      "CLINIC_NOT_FOUND": "Clinic was not found.",
+      "CLINIC_MEMBER_NOT_FOUND": "Clinic member was not found.",
+      "ROLE_NOT_FOUND": "Role was not found.",
+      "PERMISSION_NOT_FOUND": "Permission was not found.",
+      "USER_NOT_FOUND": "No Naab account exists for that email yet. Ask them to sign up at Naab first, then try the invitation again.",
+      "INVITATION_NOT_FOUND": "Invitation was not found.",
+        "CLINIC_SLUG_TAKEN": "This clinic URL is already taken. Please choose a different one.",
+        "ROLE_NAME_TAKEN": "A role with this name already exists.",
+        "ROLE_ASSIGNED_TO_MEMBERS": "This role cannot be deleted while it is still assigned to members.",
+        "SUBSCRIPTION_TRIAL_ALREADY_USED": "This clinic has already used the trial for that plan.",
+        "ALREADY_A_CLINIC_MEMBER": "This user is already a member of the clinic.",
+        "ALREADY_INVITED_TO_CLINIC": "This user already has a pending invitation to the clinic.",
+        "INVITATION_NOT_PENDING": "This invitation is no longer pending.",
+        "ROLE_NAME_LENGTH_INVALID": "Role name must be between 2 and 50 characters.",
+      "ROLE_DESCRIPTION_TOO_LONG": "Role description is too long.",
+      "ROLE_DOES_NOT_BELONG_TO_CLINIC": "The selected role does not belong to this clinic.",
+      "INTERNAL": "Something went wrong on our end. Please try again later."
     },
     "codes": {
       "BAD_REQUEST": "Invalid request. Please check your input and try again.",

@@ -26,7 +26,6 @@ export * from '@/components/common/loading-spinner';
 export * from '@/components/dialogts/common/navigate-to-visit-dialog';
 export * from '@/components/common/otp-input-field';
 export * from '@/components/common/password-input';
-export * from '@/components/common/permission-gate';
 export * from '@/components/common/phone-input';
 export * from '@/components/common/phone-input-country-item';
 export * from '@/components/common/product-image';

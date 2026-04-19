@@ -6,6 +6,7 @@ import { TruncateText } from '@/components/common/truncate-text';
 import { getAttachmentAppearance } from '@/components/pages/_app/patient-detail/tab-patient-information/attachment-file-appearance';
 import type { PendingUpload } from '@/hooks/pages/_app/patient-detail/upload-attachments-dialog';
 import { cn } from '@/utils/common/cn';
+import { resolveLocalizedMessage } from '@/utils/common/localized-message';
 
 const FILE_SIZES = [
   'B',
@@ -121,7 +122,9 @@ export function PendingUploadRow(props: PendingUploadRowProps) {
                 <span className="min-w-0 truncate">
                   {isUploading ? t('fileUpload.uploading') : null}
                   {isAttached ? t('fileUpload.completed') : null}
-                  {isError ? props.upload.error : null}
+                  {isError
+                    ? resolveLocalizedMessage(t, props.upload.error)
+                    : null}
                 </span>
               </motion.span>
             </AnimatePresence>

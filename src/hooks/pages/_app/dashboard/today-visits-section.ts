@@ -8,11 +8,10 @@ import type {
   VisitStatus
 } from '@/api/visits/types';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate, useRouter } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import { addMinutes, format, parseISO } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/use-permissions';
 import { usePaymentDialog } from '@/hooks/pages/_app/sales/payment-dialog';
 import { getApiErrorMessage } from '@/utils/common/handle-api-error';
@@ -107,22 +106,21 @@ export type TodayVisitsSectionHook = ReturnType<typeof useTodayVisitsSection>;
 export function useTodayVisitsSection() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const router = useRouter();
   const queryClient = useQueryClient();
   const paymentDialog = usePaymentDialog();
-  const { hasPermission, dentistId } = usePermissions();
+  const { dentistId } = usePermissions();
   const todayStr = useMemo(() => format(new Date(), 'yyyy-MM-dd'), []);
   const [now, setNow] = useState(() => Date.now());
   const [pendingDeleteVisits, setPendingDeleteVisits] = useState<TodayVisit[]>(
     []
   );
 
-  const canRead = hasPermission(PERMISSIONS.MY_VISITS_READ);
-  const canViewPatient = hasPermission(PERMISSIONS.PATIENTS_READ);
-  const canUpdateVisit = hasPermission(PERMISSIONS.MY_VISITS_UPDATE);
-  const canDeleteVisit = hasPermission(PERMISSIONS.MY_VISITS_DELETE);
-  const canReadInvoices = hasPermission(PERMISSIONS.INVOICES_READ);
-  const canCreatePayments = hasPermission(PERMISSIONS.PAYMENTS_CREATE);
+  const canRead = true;
+  const canViewPatient = true;
+  const canUpdateVisit = true;
+  const canDeleteVisit = true;
+  const canReadInvoices = true;
+  const canCreatePayments = true;
 
   const visitsQuery = useQuery({
     ...api.visits.queryOptions.list({
@@ -196,18 +194,8 @@ export function useTodayVisitsSection() {
   );
 
   const handleVisitHover = useCallback(
-    (visit: TodayVisit) => {
-      if (!visit.patientId) return;
-
-      void router
-        .preloadRoute({
-          to: '/patients/$patientId',
-          params: { patientId: visit.patientId },
-          search: { tab: 'teeth-diagram', visitId: visit.id }
-        })
-        .catch(() => undefined);
-    },
-    [router]
+    (_visit: TodayVisit) => undefined,
+    []
   );
 
   const handleViewPatient = useCallback(

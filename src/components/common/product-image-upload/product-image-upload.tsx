@@ -5,8 +5,6 @@ import { toast } from 'sonner';
 import { CachedImage } from '@/components/common/cached-image';
 import { UploadOverlay } from '@/components/common/upload-overlay/upload-overlay';
 import { IconButton } from '@/components/ui/icon-button';
-import { PERMISSIONS } from '@/constants/core/permissions';
-import { usePermissions } from '@/hooks/common/use-permissions';
 import { cn } from '@/utils/common/cn';
 
 interface ProductImageUploadProps {
@@ -20,9 +18,8 @@ interface ProductImageUploadProps {
 
 export function ProductImageUpload(props: ProductImageUploadProps) {
   const { t } = useTranslation();
-  const { hasPermission } = usePermissions();
-  const canUpload = hasPermission(PERMISSIONS.UPLOADS_CREATE);
-  const canDelete = hasPermission(PERMISSIONS.UPLOADS_DELETE);
+  const canUpload = true;
+  const canDelete = true;
 
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);

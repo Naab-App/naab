@@ -63,6 +63,7 @@ export function ClinicList(props: ClinicListProps) {
                 name={item.name}
                 logo={item.logo}
                 ownerName={item.ownerName}
+                role={item.role}
                 hasAccess={item.hasAccess ?? true}
                 isSelected={selectClinic.selectedClinicId === item.id}
                 onSelect={selectClinic.handleSelect}

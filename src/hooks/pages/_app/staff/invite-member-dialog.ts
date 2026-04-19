@@ -1,12 +1,11 @@
 import { useCallback, useMemo, useState } from 'react';
 import { api } from '@/api';
+import type { ClinicRole } from '@/api/clinic-roles/types';
 import {
   INVITABLE_STAFF_ROLES,
+  type InvitableStaffRole,
   type InviteMemberDialogFormSchema,
-  STAFF_ROLE_TO_AUTH_ROLE,
-  createInviteMemberFormSchema,
-  isValidEmail,
-  isValidInvitationCode
+  createInviteMemberFormSchema
 } from '@/schemas/pages/_app/staff/invite-member-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
@@ -14,11 +13,57 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useSession } from '@/hooks/common/use-session';
 import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
-import { handleFormApiError } from '@/utils/common/handle-api-error';
+import { handleConvexError } from '@/lib/convex/errors';
+
+export interface InvitableRoleOption {
+  id: string;
+  /** Canonical name from the BE (`admin`, `dentist`, ...); used for i18n. */
+  name: string;
+  /** True for roles in `INVITABLE_STAFF_ROLES`; custom roles get `false`. */
+  isSystem: boolean;
+}
 
 export type UseInviteMemberDialogHook = ReturnType<
   typeof useInviteMemberDialog
 >;
+
+const INVITABLE_ROLE_ORDER = new Map<string, number>(
+  INVITABLE_STAFF_ROLES.map((role, index) => [role, index])
+);
+
+/**
+ * Turn the clinic's raw role list into dialog-ready options:
+ * - Drop `owner` (ownership transfer is a separate flow, BE also rejects it).
+ * - Drop `patient` (patients aren't staff).
+ * - Sort system roles in their canonical order; append custom roles after.
+ */
+function buildInvitableRoleOptions(
+  roles: ClinicRole[] | undefined
+): InvitableRoleOption[] {
+  if (!roles) {
+    return [];
+  }
+
+  const filtered = roles.filter(
+    (role) => role.name !== 'owner' && role.name !== 'patient'
+  );
+
+  return filtered
+    .map((role) => ({
+      id: role._id,
+      name: role.name,
+      isSystem: INVITABLE_ROLE_ORDER.has(role.name as InvitableStaffRole)
+    }))
+    .sort((a, b) => {
+      const aIndex = INVITABLE_ROLE_ORDER.get(a.name) ?? Number.MAX_SAFE_INTEGER;
+      const bIndex = INVITABLE_ROLE_ORDER.get(b.name) ?? Number.MAX_SAFE_INTEGER;
+      if (aIndex !== bIndex) {
+        return aIndex - bIndex;
+      }
+
+      return a.name.localeCompare(b.name);
+    });
+}
 
 export function useInviteMemberDialog() {
   const { t } = useTranslation();
@@ -29,9 +74,20 @@ export function useInviteMemberDialog() {
   const session = useSession();
   const userEmail = session.data?.user?.email;
 
-  const { data: activeClinic } = api.clinics.hooks.useGetActiveClinic();
-  const inviteMutation = api.clinics.hooks.useInviteClinicMember();
-  const inviteByCodeMutation = api.clinics.hooks.useInviteByCode();
+  const { data: activeClinic } = api.clinicSetup.hooks.useGetActiveClinic();
+  const activeClinicId = activeClinic?.id ?? null;
+  const inviteMutation = api.clinicMembers.hooks.useInviteMember();
+  const rolesQuery = api.clinicRoles.hooks.useListForClinic(activeClinicId);
+
+  const invitableRoles = useMemo(
+    () => buildInvitableRoleOptions(rolesQuery.data),
+    [rolesQuery.data]
+  );
+
+  const defaultRoleId = useMemo(() => {
+    const dentistRole = invitableRoles.find((role) => role.name === 'dentist');
+    return dentistRole?.id ?? invitableRoles[0]?.id ?? '';
+  }, [invitableRoles]);
 
   const formSchema = useMemo(
     () => createInviteMemberFormSchema(t, userEmail ?? undefined),
@@ -40,8 +96,8 @@ export function useInviteMemberDialog() {
 
   const form = useForm<InviteMemberDialogFormSchema>({
     defaultValues: {
-      emailOrCode: '',
-      role: 'dentist'
+      email: '',
+      roleId: ''
     },
     resolver: zodResolver(formSchema),
     mode: 'onSubmit',
@@ -50,10 +106,10 @@ export function useInviteMemberDialog() {
 
   const resetForm = form.reset;
   const openDialog = useCallback(() => {
-    resetForm();
+    resetForm({ email: '', roleId: defaultRoleId });
     setIsSuccessClosing(false);
     setIsOpen(true);
-  }, [resetForm]);
+  }, [defaultRoleId, resetForm]);
 
   const closeDialog = () => {
     setIsOpen(false);
@@ -61,50 +117,32 @@ export function useInviteMemberDialog() {
   };
 
   const onSubmit = form.handleSubmit(async (values) => {
-    form.clearErrors('emailOrCode');
+    form.clearErrors();
 
-    if (!activeClinic?.id) {
+    if (!activeClinicId) {
       toast.error(t('errors.noOrganizationSelected'));
 
       return;
     }
 
-    const inputValue = values.emailOrCode.trim();
-    const isEmail = isValidEmail(inputValue);
-    const isCode = isValidInvitationCode(inputValue);
-
     try {
-      if (isEmail) {
-        const authRole = STAFF_ROLE_TO_AUTH_ROLE[values.role];
-        await inviteMutation.mutateAsync({
-          email: inputValue,
-          role: authRole,
-          intendedRole: values.role,
-          organizationId: activeClinic.id,
-          teamId: activeClinic.id
-        });
-      } else if (isCode) {
-        await inviteByCodeMutation.mutateAsync({
-          invitationCode: inputValue.toUpperCase(),
-          role: values.role,
-          organizationId: activeClinic.id,
-          teamId: activeClinic.id
-        });
-      }
+      await inviteMutation.mutateAsync({
+        clinicId: activeClinicId,
+        email: values.email.trim(),
+        roleId: values.roleId
+      });
 
       setIsSuccessClosing(true);
       setIsOpen(false);
       toast.success(t('staff.inviteMemberDialog.invitationSent'));
     } catch (error) {
-      handleFormApiError(error, form, {
-        email: 'emailOrCode',
-        invitationCode: 'emailOrCode'
-      });
+      handleConvexError(error, { form });
     }
   });
 
-  const isMutating = inviteMutation.isPending || inviteByCodeMutation.isPending;
+  const isMutating = inviteMutation.isPending;
   const isSubmitting = isMutating || isSuccessClosing;
+  const isLoadingRoles = rolesQuery.isLoading;
 
   return {
     isOpen,
@@ -114,8 +152,9 @@ export function useInviteMemberDialog() {
     onSubmit,
     isSubmitting,
     isMutating,
+    isLoadingRoles,
     teamMemberLimit,
     isLimitReached,
-    invitableRoles: INVITABLE_STAFF_ROLES
+    invitableRoles
   };
 }

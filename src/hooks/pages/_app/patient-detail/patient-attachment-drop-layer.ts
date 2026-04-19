@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/use-permissions';
 import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
@@ -18,11 +17,9 @@ export type PatientAttachmentDropLayerHook = ReturnType<
 export function usePatientAttachmentDropLayer(patientDetail: PatientDetailHook) {
   const isUploadDialogOpen = patientDetail.isUploadDialogOpen;
   const setIsUploadDialogOpen = patientDetail.setIsUploadDialogOpen;
-  const { hasPermission, isPermissionsReady } = usePermissions();
-  const canViewAttachments =
-    isPermissionsReady && hasPermission(PERMISSIONS.UPLOADS_READ);
-  const canUploadAttachments =
-    canViewAttachments && hasPermission(PERMISSIONS.UPLOADS_CREATE);
+  const { isPermissionsReady } = usePermissions();
+  const canViewAttachments = isPermissionsReady;
+  const canUploadAttachments = isPermissionsReady;
 
   const uploadAttachmentsDialog = useUploadAttachmentsDialog({
     patientId: patientDetail.patient?.id ?? '',

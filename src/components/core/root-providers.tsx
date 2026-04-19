@@ -2,10 +2,11 @@ import type { ReactNode } from 'react';
 import { Suspense, lazy } from 'react';
 import { Provider as I18nProvider } from '@/integrations/i18n/root-provider';
 import { Provider as TanstackQueryProvider } from '@/integrations/tanstack-query/root-provider';
+import { ConvexAuthActionRegistrar } from '@/lib/convex/auth-actions-bridge';
+import { ConvexRootProvider } from '@/lib/convex/provider';
 import { HotkeysProvider } from '@tanstack/react-hotkeys';
 import { MotionConfig } from 'motion/react';
 import { ThemeProvider } from 'next-themes';
-import { ConnectionCheckOverlay } from '@/components/core/connection-check-overlay';
 import { SignOutConfirmationDialog } from '@/components/dialogts/common/sign-out-confirmation-dialog/sign-out-confirmation-dialog';
 import { DialogLayerToaster, Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -54,16 +55,18 @@ export function RootProviders(props: RootProvidersProps) {
             storageKey={THEME_STORAGE_KEY}
           >
             <I18nProvider>
-              <TanstackQueryProvider>
-                <GlobalInitializer />
-                <Toaster />
-                <DialogLayerToaster />
-                <SignOutConfirmationDialog />
-                <ConnectionCheckOverlay />
-                <Suspense fallback={null}>
-                  <LazySentryRootBoundary>{props.children}</LazySentryRootBoundary>
-                </Suspense>
-              </TanstackQueryProvider>
+              <ConvexRootProvider>
+                <ConvexAuthActionRegistrar />
+                <TanstackQueryProvider>
+                  <GlobalInitializer />
+                  <Toaster />
+                  <DialogLayerToaster />
+                  <SignOutConfirmationDialog />
+                  <Suspense fallback={null}>
+                    <LazySentryRootBoundary>{props.children}</LazySentryRootBoundary>
+                  </Suspense>
+                </TanstackQueryProvider>
+              </ConvexRootProvider>
             </I18nProvider>
           </ThemeProvider>
         </TooltipProvider>

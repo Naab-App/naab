@@ -21,8 +21,6 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
-import { PERMISSIONS } from '@/constants/core/permissions';
-import { usePermissions } from '@/hooks/common/use-permissions';
 import { useEntityActions } from '@/hooks/core/entity-actions';
 import {
   getApiErrorMessage,
@@ -111,11 +109,6 @@ function getFormValuesFromAllergy(allergy: AllergyRow): AllergyFormSchema {
 
 export function useAllergies(options: UseAllergiesOptions) {
   const { t } = useTranslation();
-  const { hasPermission } = usePermissions();
-
-  const canCreateAllergies = hasPermission(PERMISSIONS.ALLERGIES_CREATE);
-  const canUpdateAllergies = hasPermission(PERMISSIONS.ALLERGIES_UPDATE);
-  const canDeleteAllergies = hasPermission(PERMISSIONS.ALLERGIES_DELETE);
 
   const data: AllergyRow[] = useMemo(
     () =>
@@ -200,20 +193,15 @@ export function useAllergies(options: UseAllergiesOptions) {
 
   const handleEdit = useCallback(
     (allergy: AllergyRow) => {
-      if (!canUpdateAllergies) return;
       openEditDialog(allergy);
     },
-    [canUpdateAllergies, openEditDialog]
+    [openEditDialog]
   );
 
-  const handleDelete = useCallback(
-    (allergy: AllergyRow) => {
-      if (!canDeleteAllergies) return;
-      setDeleteTarget(allergy);
-      setIsDeleteOpen(true);
-    },
-    [canDeleteAllergies]
-  );
+  const handleDelete = useCallback((allergy: AllergyRow) => {
+    setDeleteTarget(allergy);
+    setIsDeleteOpen(true);
+  }, []);
 
   const closeDeleteDialog = useCallback(() => {
     setIsDeleteOpen(false);
@@ -281,10 +269,7 @@ export function useAllergies(options: UseAllergiesOptions) {
     meta: { align: 'end' }
   };
 
-  const columns: ColumnDef<AllergyRow>[] =
-    canUpdateAllergies || canDeleteAllergies
-      ? [...baseColumns, actionsColumn]
-      : baseColumns;
+  const columns: ColumnDef<AllergyRow>[] = [...baseColumns, actionsColumn];
 
   const tabs: DataTableTabsConfig<AllergyRow> = {
     field: 'dangerLevel',
@@ -294,48 +279,34 @@ export function useAllergies(options: UseAllergiesOptions) {
     ]
   };
 
-  const action: DataTableAction | null = canCreateAllergies
-    ? {
-        label: t('allergies.action.addAllergy'),
-        icon: PlusIcon,
-        onClick: openCreateDialog,
-        permission: PERMISSIONS.ALLERGIES_CREATE
-      }
-    : null;
+  const action: DataTableAction = {
+    label: t('allergies.action.addAllergy'),
+    icon: PlusIcon,
+    onClick: openCreateDialog
+  };
 
-  const rowActions: DataTableRowActionsConfig<AllergyRow> | undefined = useMemo(
-    () =>
-      canUpdateAllergies || canDeleteAllergies
-        ? {
-            mode: 'menu',
-            enableRowContextMenu: true,
-            menuWidthClassName: 'w-44',
-            getActions: (allergy) => [
-              ...(canUpdateAllergies
-                ? [
-                    {
-                      key: 'edit',
-                      label: t('common.edit'),
-                      icon: PencilSimpleIcon,
-                      onClick: () => handleEdit(allergy)
-                    }
-                  ]
-                : []),
-              ...(canDeleteAllergies
-                ? [
-                    {
-                      key: 'delete',
-                      label: t('common.delete'),
-                      icon: TrashIcon,
-                      destructive: true,
-                      onClick: () => handleDelete(allergy)
-                    }
-                  ]
-                : [])
-            ]
-          }
-        : undefined,
-    [canDeleteAllergies, canUpdateAllergies, handleDelete, handleEdit, t]
+  const rowActions: DataTableRowActionsConfig<AllergyRow> = useMemo(
+    () => ({
+      mode: 'menu',
+      enableRowContextMenu: true,
+      menuWidthClassName: 'w-44',
+      getActions: (allergy) => [
+        {
+          key: 'edit',
+          label: t('common.edit'),
+          icon: PencilSimpleIcon,
+          onClick: () => handleEdit(allergy)
+        },
+        {
+          key: 'delete',
+          label: t('common.delete'),
+          icon: TrashIcon,
+          destructive: true,
+          onClick: () => handleDelete(allergy)
+        }
+      ]
+    }),
+    [handleDelete, handleEdit, t]
   );
 
   const labels = {
@@ -403,7 +374,7 @@ export function useAllergies(options: UseAllergiesOptions) {
     isFetching: options.isFetching ?? false,
     tabFilter: options.tabFilter ?? 'all',
     handleTabFilterChange: options.onTabFilterChange,
-    handleRowClick: canUpdateAllergies ? handleRowClick : undefined,
+    handleRowClick,
     handleRowHover,
     allergyDialog: allergyDialogState,
     deleteDialog: deleteDialogState

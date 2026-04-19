@@ -85,23 +85,6 @@ export type CancelClinicInvitationResponse = ResponseContent<
   200
 >;
 
-export type AcceptClinicInvitationRequest = NonNullable<
-  paths['/api/auth/organization/accept-invitation']['post']['requestBody']
->['content']['application/json'];
-export type AcceptClinicInvitationResponse =
-  paths['/api/auth/organization/accept-invitation']['post']['responses']['200']['content']['application/json'];
-
-export type RejectClinicInvitationRequest = NonNullable<
-  paths['/api/auth/organization/reject-invitation']['post']['requestBody']
->['content']['application/json'];
-export type RejectClinicInvitationResponse =
-  paths['/api/auth/organization/reject-invitation']['post']['responses']['200']['content']['application/json'];
-
-export type GetClinicInvitationQueryParams =
-  paths['/api/auth/organization/get-invitation']['get']['parameters']['query'];
-export type GetClinicInvitationResponse =
-  paths['/api/auth/organization/get-invitation']['get']['responses']['200']['content']['application/json'];
-
 type ListClinicInvitationsResponses =
   paths['/api/auth/organization/list-invitations']['get']['responses'];
 export type ListClinicInvitationsResponse = ResponseContent<

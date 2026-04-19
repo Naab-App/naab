@@ -6,6 +6,7 @@ import { cn } from '@/utils/common/cn';
 
 interface NotificationsHeaderProps {
   unreadCount: number;
+  isMarkAllPending?: boolean;
   onMarkAllAsRead: () => void;
 }
 
@@ -31,6 +32,7 @@ export function NotificationsHeader(props: NotificationsHeaderProps) {
             className="text-xs font-medium gap-1.5 text-primary hover:text-primary/80"
             prefixIcon={ChecksIcon}
             prefixIconProps={{ className: 'size-4', weight: 'bold' }}
+            disabled={props.isMarkAllPending}
             onClick={props.onMarkAllAsRead}
           >
             {t('notifications.markAllAsRead')}

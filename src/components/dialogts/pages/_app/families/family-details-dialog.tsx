@@ -47,9 +47,7 @@ import {
   PopoverTrigger
 } from '@/components/ui/popover';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
-import { PERMISSIONS } from '@/constants/core/permissions';
 import { useDebounce } from '@/hooks/common/use-debounce';
-import { usePermissions } from '@/hooks/common/use-permissions';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
 import { handleApiError } from '@/utils/common/handle-api-error';
@@ -90,8 +88,7 @@ function getPatientFamilyId(patient: PatientResponse): string | null {
 function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
   const { t } = useTranslation();
   const { isMobile } = useDialog();
-  const { hasPermission } = usePermissions();
-  const canUpdate = hasPermission(PERMISSIONS.FAMILIES_UPDATE);
+  const canUpdate = true;
   const contentRef = useRef<HTMLDivElement>(null);
   const [contentHeight, setContentHeight] = useState<number | undefined>(
     undefined

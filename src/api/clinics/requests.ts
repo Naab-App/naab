@@ -1,7 +1,5 @@
 import { apiClient } from '../openapi-instance';
 import type {
-  AcceptClinicInvitationRequest,
-  AcceptClinicInvitationResponse,
   CancelClinicInvitationRequest,
   CancelClinicInvitationResponse,
   CheckClinicSlugRequest,
@@ -20,8 +18,6 @@ import type {
   GetActiveClinicMemberRoleResponse,
   GetActiveClinicResponse,
   GetActiveCurrencyConversionResponse,
-  GetClinicInvitationQueryParams,
-  GetClinicInvitationResponse,
   HasClinicPermissionRequest,
   HasClinicPermissionResponse,
   InviteByCodeRequest,
@@ -35,8 +31,6 @@ import type {
   ListClinicStaffParams,
   ListClinicStaffResponse,
   ListUserInvitationsResponse,
-  RejectClinicInvitationRequest,
-  RejectClinicInvitationResponse,
   RemoveClinicMemberRequest,
   RemoveClinicMemberResponse,
   RequestTransferOtpRequest,
@@ -156,57 +150,6 @@ export async function cancelClinicInvitationFn(
   );
 
   return response.data as CancelClinicInvitationResponse;
-}
-
-export async function acceptClinicInvitationFn(
-  body: AcceptClinicInvitationRequest
-) {
-  const response = await apiClient.POST(
-    '/api/auth/organization/accept-invitation',
-    {
-      body
-    }
-  );
-
-  if (response.data === undefined) {
-    throw new Error('No data returned from accept clinic invitation');
-  }
-
-  return response.data as AcceptClinicInvitationResponse;
-}
-
-export async function rejectClinicInvitationFn(
-  body: RejectClinicInvitationRequest
-) {
-  const response = await apiClient.POST(
-    '/api/auth/organization/reject-invitation',
-    {
-      body
-    }
-  );
-
-  if (response.data === undefined) {
-    throw new Error('No data returned from reject clinic invitation');
-  }
-
-  return response.data as RejectClinicInvitationResponse;
-}
-
-export async function getClinicInvitationFn(
-  params?: GetClinicInvitationQueryParams
-) {
-  const response = await apiClient.GET(
-    '/api/auth/organization/get-invitation',
-    {
-      params: { query: params }
-    }
-  );
-
-  if (response.data === undefined) {
-    throw new Error('No data returned from get clinic invitation');
-  }
-
-  return response.data as GetClinicInvitationResponse;
 }
 
 export async function listClinicInvitationsFn() {
@@ -453,9 +396,6 @@ export const functions = {
   getActiveClinic: getActiveClinicFn,
   inviteClinicMember: inviteClinicMemberFn,
   cancelClinicInvitation: cancelClinicInvitationFn,
-  acceptClinicInvitation: acceptClinicInvitationFn,
-  rejectClinicInvitation: rejectClinicInvitationFn,
-  getClinicInvitation: getClinicInvitationFn,
   listClinicInvitations: listClinicInvitationsFn,
   getActiveClinicMember: getActiveClinicMemberFn,
   getActiveClinicMemberRole: getActiveClinicMemberRoleFn,

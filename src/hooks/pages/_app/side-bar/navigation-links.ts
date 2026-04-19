@@ -4,10 +4,8 @@ import type { Icon } from '@phosphor-icons/react';
 import { useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { isPathActive } from '@/components/pages/_app/side-bar/navigation-links/navigation-link';
-import { usePermissions } from '@/hooks/common/use-permissions';
 import type { SidebarHook } from '@/hooks/pages/_app/sidebar';
 import { useSidebarNavStore } from '@/stores/sidebar-nav';
-import { canAccessRoute } from '@/utils/core/permission-evaluator';
 
 type Route = FileRouteTypes['fullPaths'];
 
@@ -140,7 +138,6 @@ export function useSidebarNavPathnameSync(options: UseNavigationLinksOptions) {
 
 export function useNavigationLinks(options: UseNavigationLinksOptions) {
   const { t } = useTranslation();
-  const { isPermissionsReady, permissionsData } = usePermissions();
   const currentPathname = useRouterState({
     select: (state) => state.location.pathname
   });
@@ -186,56 +183,14 @@ export function useNavigationLinks(options: UseNavigationLinksOptions) {
     [setExpandedKeysWithContext]
   );
 
-  const filterLinks = useMemo(() => {
-    if (!isPermissionsReady) {
-      return { patient: [], clinic: [], settings: [] };
-    }
-
-    const hasRoutePermission = (href?: Route) => {
-      if (!href) {
-        return true;
-      }
-
-      return canAccessRoute(href, permissionsData);
-    };
-
-    const filterByPermission = (links: NavigationLinkConfig[]) =>
-      links.reduce<NavigationLinkConfig[]>((filteredLinks, link) => {
-        const hasParentPermission = hasRoutePermission(link.href);
-        if (!link.children?.length) {
-          if (hasParentPermission) {
-            filteredLinks.push(link);
-          }
-
-          return filteredLinks;
-        }
-        const filteredChildren = link.children.filter((child) =>
-          hasRoutePermission(child.href)
-        );
-        if (!hasParentPermission && filteredChildren.length === 0) {
-          return filteredLinks;
-        }
-        filteredLinks.push({
-          ...link,
-          href: hasParentPermission ? link.href : undefined,
-          children: filteredChildren
-        });
-
-        return filteredLinks;
-      }, []);
-
-    return {
-      patient: filterByPermission(options.patientLinks),
-      clinic: filterByPermission(options.clinicLinks),
-      settings: filterByPermission(options.settingsLinks)
-    };
-  }, [
-    isPermissionsReady,
-    permissionsData,
-    options.patientLinks,
-    options.clinicLinks,
-    options.settingsLinks
-  ]);
+  const filterLinks = useMemo(
+    () => ({
+      patient: options.patientLinks,
+      clinic: options.clinicLinks,
+      settings: options.settingsLinks
+    }),
+    [options.patientLinks, options.clinicLinks, options.settingsLinks]
+  );
 
   return {
     t,

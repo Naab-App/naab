@@ -14,11 +14,9 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { COPY_FEEDBACK_MS } from '@/constants/common/copy-control';
-import { PERMISSIONS } from '@/constants/core/permissions';
 import type { BadgeStackItem } from '@/hooks/common/badge-stack';
 import { useBadgeStack } from '@/hooks/common/badge-stack';
 import { prefetchImageSrc } from '@/hooks/common/use-cached-image-src';
-import { usePermissions } from '@/hooks/common/use-permissions';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/lib/common/normalize-israel-palestine-phone';
 import { usePatientAvatarUpload } from '@/hooks/pages/_app/patient-detail/avatar-upload';
@@ -69,16 +67,12 @@ export function usePatientHeader(options: UsePatientHeaderOptions) {
     onError: (error) => handleApiError(error)
   });
 
-  const { hasPermission, hasAnyPermission } = usePermissions();
-  const canCreateVisit = hasAnyPermission([
-    PERMISSIONS.MY_VISITS_CREATE,
-    PERMISSIONS.OTHER_VISITS_CREATE
-  ]);
-  const canEditPatient = hasPermission(PERMISSIONS.PATIENTS_UPDATE);
-  const canDeletePatient = hasPermission(PERMISSIONS.PATIENTS_DELETE);
-  const canUploadAttachments = hasPermission(PERMISSIONS.UPLOADS_CREATE);
-  const canManageFamily = hasPermission(PERMISSIONS.FAMILIES_UPDATE);
-  const showActionsMenu = canEditPatient || canDeletePatient || canManageFamily;
+  const canCreateVisit = true;
+  const canEditPatient = true;
+  const canDeletePatient = true;
+  const canUploadAttachments = true;
+  const canManageFamily = true;
+  const showActionsMenu = true;
 
   const badgeItems = useMemo((): BadgeStackItem[] => {
     const items: BadgeStackItem[] = [];

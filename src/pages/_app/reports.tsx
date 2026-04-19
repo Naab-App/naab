@@ -3,10 +3,8 @@ import { api } from '@/api';
 import type { ExportEntityType } from '@/api/exports/types';
 import { queryClient } from '@/integrations/tanstack-query/root-provider';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { PermissionGate } from '@/components/common/permission-gate';
 import { ExportDialog } from '@/components/dialogts/pages/_app/reports/export-dialog';
 import { ReportsTable } from '@/components/pages/_app/reports/reports-table';
-import { PERMISSIONS } from '@/constants/core/permissions';
 import { useExportDialog } from '@/hooks/pages/_app/reports/export-dialog';
 import { useReportsTable } from '@/hooks/pages/_app/reports/reports-table';
 
@@ -38,22 +36,14 @@ export function ReportsPage() {
   }, [filters, navigate, tab]);
 
   return (
-    <PermissionGate
-      anyOf={[
-        PERMISSIONS.PAYMENTS_READ,
-        PERMISSIONS.INVOICES_READ,
-        PERMISSIONS.EXPENSES_READ
-      ]}
-    >
-      <div className="flex h-full flex-col overflow-hidden">
-        <ReportsTable
-          reportsTable={reportsTable}
-          highlightedRowId={highlightId}
-          onHighlightHandled={handleHighlightHandled}
-          onTabPrefetch={handleTabPrefetch}
-        />
-        <ExportDialog exportDialog={exportDialog} />
-      </div>
-    </PermissionGate>
+    <div className="flex h-full flex-col overflow-hidden">
+      <ReportsTable
+        reportsTable={reportsTable}
+        highlightedRowId={highlightId}
+        onHighlightHandled={handleHighlightHandled}
+        onTabPrefetch={handleTabPrefetch}
+      />
+      <ExportDialog exportDialog={exportDialog} />
+    </div>
   );
 }

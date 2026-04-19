@@ -8,6 +8,7 @@ export function PageHeader() {
     <AuthPageHeader
       title={t('signIn.pageHeader.title')}
       subtitle={t('signIn.pageHeader.subtitle')}
+      variant="stacked"
     />
   );
 }

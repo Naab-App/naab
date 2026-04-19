@@ -5,10 +5,8 @@ import { keepPreviousData, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { RestockDialog } from '@/components/dialogts/pages/_app/stock/restock-dialog/restock-dialog';
 import { StockTable } from '@/components/pages/_app/stock/stock-table/stock-table';
-import { PERMISSIONS } from '@/constants/core/permissions';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useServerSort } from '@/hooks/common/sorting';
-import { usePermissions } from '@/hooks/common/use-permissions';
 import { useResolvedPaginatedQueryData } from '@/hooks/common/use-resolved-paginated-query-data';
 import { useServerAdvancedFilters } from '@/hooks/common/use-server-advanced-filters';
 import { useStock } from '@/hooks/pages/_app/stock';
@@ -44,8 +42,6 @@ function buildStockQueryParams(
 export function StockPage() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const { hasPermission } = usePermissions();
-  const canReadStock = hasPermission(PERMISSIONS.STOCK_READ);
   const { tab, category, vendor, branchId, filters, highlightId } = useSearch({
     from: '/_app/stock'
   });
@@ -98,19 +94,17 @@ export function StockPage() {
   ]);
 
   const stockItemsQuery = api.stock.hooks.useGetStockItems(queryParams, {
-    enabled: canReadStock,
     placeholderData: keepPreviousData
   });
 
   const resolvedStockData = useResolvedPaginatedQueryData(
     stockItemsQuery.data,
     stockItemsQuery.isFetching,
-    canReadStock
+    true
   );
 
   const prefetchTabData = useCallback(
     async (value: string) => {
-      if (!canReadStock) return;
       await queryClient.ensureQueryData(
         api.stock.queryOptions.list(
           buildStockQueryParams(
@@ -122,7 +116,7 @@ export function StockPage() {
         )
       );
     },
-    [canReadStock, queryClient, stockFilters.selectedBranchId]
+    [queryClient, stockFilters.selectedBranchId]
   );
 
   const stock = useStock({

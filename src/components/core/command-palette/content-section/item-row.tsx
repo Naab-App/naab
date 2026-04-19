@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react';
+import { useCallback } from 'react';
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
 import { Command } from 'cmdk';
 import { TruncateText } from '@/components/common/truncate-text';
@@ -19,14 +19,9 @@ export function ItemRow(props: ItemRowProps) {
   const { itemRow } = props;
   const Icon = itemRow.item.icon;
   const ChevronIcon = direction === 'rtl' ? CaretLeftIcon : CaretRightIcon;
-  const prefetchedRef = useRef(false);
 
   const handlePointerMove = useCallback(() => {
     itemRow.onPointerMove?.();
-    if (!prefetchedRef.current && itemRow.item.onPrefetch) {
-      prefetchedRef.current = true;
-      itemRow.item.onPrefetch();
-    }
   }, [itemRow]);
 
   return (

@@ -2,9 +2,7 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BigCalendar } from '@/components/common/big-calendar/big-calendar';
 import { DeleteVisitDialog } from '@/components/dialogts/common/delete-visit-dialog/delete-visit-dialog';
-import { PERMISSIONS } from '@/constants/core/permissions';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
-import { usePermissions } from '@/hooks/common/use-permissions';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { useTabVisitHistory } from '@/hooks/pages/_app/patient-detail/tab-visit-history';
 
@@ -29,11 +27,7 @@ export function TabVisitHistory(props: TabVisitHistoryProps) {
     patientName
   );
 
-  const { hasAnyPermission } = usePermissions();
-  const canEditVisit = hasAnyPermission([
-    PERMISSIONS.MY_VISITS_UPDATE,
-    PERMISSIONS.OTHER_VISITS_UPDATE
-  ]);
+  const canEditVisit = true;
   const visitHistoryRenderers = useMemo(
     () => ({
       doctorViewEmptyState: {

@@ -1,11 +1,10 @@
 import type { SignInFormSchema } from '@/schemas/pages/_auth/sign-in';
-import { GoogleLogin } from '@react-oauth/google';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { GoogleIcon } from '@/assets/pages/_auth/sign-in';
 import { Form } from '@/components/common/form-wrapper';
 import { PasswordInput } from '@/components/common/password-input/password-input';
-import { Button } from '@/components/ui/button';
+import { AuthGoogleButton } from '@/components/pages/_auth/auth-google-button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import {
   FormControl,
   FormField,
@@ -14,22 +13,17 @@ import {
   FormMessage
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Separator } from '@/components/ui/separator';
 import type { SignInHook } from '@/hooks/pages/_auth/sign-in';
 import { cn } from '@/utils/common/cn';
-import { getGoogleLocale } from '@/utils/common/google-locale';
 
 export interface FormContentProps {
   signIn: SignInHook;
 }
 
 export function FormContent(props: FormContentProps) {
-  const { t, i18n } = useTranslation();
-  const isLoading =
-    props.signIn.isEmailLoading ||
-    props.signIn.isGoogleLoading ||
-    props.signIn.isFacebookLoading;
-  const hasInvitationEmail = !!props.signIn.invitation?.email;
+  const { t } = useTranslation();
+  const isLoading = props.signIn.isEmailLoading || props.signIn.isGoogleLoading;
+  const shouldAutoFocusPassword = props.signIn.shouldAutoFocusPassword;
 
   return (
     <Form<SignInFormSchema>
@@ -53,10 +47,8 @@ export function FormContent(props: FormContentProps) {
                   size="lg"
                   placeholder={t('signIn.formContent.emailPlaceholder')}
                   autoComplete="email"
-                  autoFocus={!hasInvitationEmail}
+                  autoFocus={!shouldAutoFocusPassword}
                   disabled={isLoading}
-                  readOnly={hasInvitationEmail}
-                  className={cn(hasInvitationEmail && 'bg-muted')}
                   {...field}
                 />
               </FormControl>
@@ -77,7 +69,7 @@ export function FormContent(props: FormContentProps) {
                   id="password"
                   placeholder={t('signIn.formContent.passwordPlaceholder')}
                   autoComplete="current-password"
-                  autoFocus={hasInvitationEmail}
+                  autoFocus={shouldAutoFocusPassword}
                   size="lg"
                   disabled={isLoading}
                   {...field}
@@ -89,7 +81,10 @@ export function FormContent(props: FormContentProps) {
         />
         <Link
           to="/forgot-password"
-          className="text-sm text-primary hover:underline -mt-1"
+          className={cn(
+            buttonVariants({ variant: 'link', size: 'linkSm' }),
+            'text-primary self-start -mt-1'
+          )}
         >
           {t('signIn.formContent.forgotPassword')}
         </Link>
@@ -98,68 +93,22 @@ export function FormContent(props: FormContentProps) {
         variant="primary"
         weight="medium"
         size="lgp"
+        layout="full"
         disabled={isLoading}
         loading={props.signIn.isEmailLoading}
       >
         {t('signIn.formContent.submitButton')}
       </Button>
-      <Separator text={t('signIn.formContent.separator')} />
-      <div className="relative w-full group">
-        <Button
-          type="button"
-          variant="outline"
-          size="lgp"
-          prefixIcon={
-            <GoogleIcon
-              size={20}
-              aria-label={t('signIn.formContent.googleLogoAlt')}
-            />
-          }
-          className="w-full text-[14px]"
-          weight="medium"
-          disabled={isLoading}
-          loading={props.signIn.isGoogleLoading}
-          tabIndex={-1}
-          aria-hidden={isLoading ? undefined : true}
-        >
-          {t('signIn.formContent.googleButton')}
-        </Button>
-        {!isLoading && (
-          <div className="absolute inset-0 z-10 opacity-[0.01] overflow-hidden flex justify-center items-center [&>div]:w-full [&>div]:h-full">
-            <GoogleLogin
-              onSuccess={props.signIn.onGoogleLogin}
-              onError={props.signIn.onGoogleLoginError}
-              auto_select={false}
-              use_fedcm_for_prompt
-              use_fedcm_for_button
-              theme="outline"
-              size="large"
-              text="signin_with"
-              shape="rectangular"
-              width="400"
-              locale={getGoogleLocale(i18n.language)}
-            />
-          </div>
-        )}
-      </div>
-      {/* <Button
-        type="button"
-        variant="outline"
-        size="lgp"
-prefixIcon={
-            <FacebookIcon
-              size={20}
-              aria-label={t('signIn.formContent.facebookLogoAlt')}
-            />
-          }
-        className="text-[14px]"
-        weight="medium"
+      <AuthGoogleButton
+        label={t('signIn.formContent.googleButton')}
+        logoAlt={t('signIn.formContent.googleLogoAlt')}
+        separatorLabel={t('signIn.formContent.separator')}
+        googleText="signin_with"
         disabled={isLoading}
-        loading={props.signIn.isFacebookLoading}
-        onClick={() => props.signIn.onFacebookLogin()}
-      >
-        {t('signIn.formContent.facebookButton')}
-      </Button> */}
+        loading={props.signIn.isGoogleLoading}
+        onSuccess={props.signIn.onGoogleLogin}
+        onError={props.signIn.onGoogleLoginError}
+      />
     </Form>
   );
 }

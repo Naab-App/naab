@@ -8,7 +8,7 @@ interface AuthVerificationFooterProps {
   resendUnavailableLabel: string;
   isSubmitDisabled: boolean;
   isSubmitting: boolean;
-  hasEmail: boolean;
+  canResend: boolean;
   isResendCooldownActive: boolean;
   resendAvailableAt: Date | null;
   isResending: boolean;
@@ -30,7 +30,7 @@ export function AuthVerificationFooter(props: AuthVerificationFooterProps) {
         {props.submitLabel}
       </Button>
       <div className="flex items-center justify-center text-sm text-text-tertiary">
-        {!props.hasEmail ? (
+        {!props.canResend ? (
           <span>{props.resendUnavailableLabel}</span>
         ) : props.isResendCooldownActive && props.resendAvailableAt ? (
           <span className="flex items-center gap-x-1">

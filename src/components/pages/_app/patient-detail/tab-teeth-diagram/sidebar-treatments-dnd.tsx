@@ -24,8 +24,6 @@ import {
   EmptyTitle
 } from '@/components/ui/empty';
 import { Input } from '@/components/ui/input';
-import { PERMISSIONS } from '@/constants/core/permissions';
-import { usePermissions } from '@/hooks/common/use-permissions';
 import { useStandaloneTreatmentDialog } from '@/hooks/pages/_app/patient-detail/standalone-treatment-dialog';
 import type {
   PriceOverrideState,
@@ -58,8 +56,7 @@ interface SidebarTreatmentsDndProps {
 function SidebarTreatmentsDndComponent(props: SidebarTreatmentsDndProps) {
   const { diagram, layout = 'default' } = props;
   const { t } = useTranslation();
-  const { hasPermission } = usePermissions();
-  const canUpdateTreatments = hasPermission(PERMISSIONS.MY_VISITS_UPDATE);
+  const canUpdateTreatments = true;
   const standaloneTreatmentDialog = useStandaloneTreatmentDialog();
 
   const isCatalogEmpty = diagram.treatmentsCatalog.length === 0;

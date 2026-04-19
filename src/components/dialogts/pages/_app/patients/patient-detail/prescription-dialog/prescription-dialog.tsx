@@ -38,6 +38,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { useMedicationSuggestions } from '@/hooks/common/use-medication-suggestions';
 import { cn } from '@/utils/common/cn';
+import { setLocalizedFormError } from '@/utils/common/form-errors';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 const prescriptionFormSchema = z.object({
@@ -110,11 +111,13 @@ export function PrescriptionDialog(props: PrescriptionDialogProps) {
 
   const handleSubmit = form.handleSubmit((values) => {
     if (values.drugNames.length === 0) {
-      form.setError('drugNames', {
+      setLocalizedFormError(form, 'drugNames', {
         type: 'manual',
         message: t(
           'patientDetail.prescriptions.dialog.validation.atLeastOneMedication'
-        )
+        ),
+        i18nKey:
+          'patientDetail.prescriptions.dialog.validation.atLeastOneMedication'
       });
 
       return;

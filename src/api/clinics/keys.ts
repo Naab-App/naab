@@ -19,8 +19,6 @@ export const keys = {
 
   invitations: () => [...keys.all, 'invitations'] as const,
   invitationsList: () => [...keys.invitations()] as const,
-  invitationDetail: (id?: string) =>
-    [...keys.invitations(), 'detail', id] as const,
   userInvitations: ['clinics', 'invitations', 'user'] as const,
 
   create: ['clinics', 'create'] as const,
@@ -31,8 +29,6 @@ export const keys = {
   inviteMember: ['clinics', 'invite-member'] as const,
   inviteByCode: ['clinics', 'invite-by-code'] as const,
   cancelInvitation: ['clinics', 'cancel-invitation'] as const,
-  acceptInvitation: ['clinics', 'accept-invitation'] as const,
-  rejectInvitation: ['clinics', 'reject-invitation'] as const,
   removeMember: ['clinics', 'remove-member'] as const,
   deleteStaffMember: ['clinics', 'delete-staff-member'] as const,
   updateMemberRole: ['clinics', 'update-member-role'] as const,

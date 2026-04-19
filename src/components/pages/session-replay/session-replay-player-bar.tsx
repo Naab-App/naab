@@ -19,7 +19,8 @@ import {
   type Ref
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Replayer, ReplayerEvents } from 'rrweb';
+import type { Replayer} from 'rrweb';
+import { ReplayerEvents } from 'rrweb';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import { IconButton } from '@/components/ui/icon-button';
 import {
@@ -56,6 +57,7 @@ function formatReplayTime(ms: number, includeSubSeconds = true): string {
     if (h > 0) {
       return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}${frac}`;
     }
+
     return `${m}:${String(s).padStart(2, '0')}${frac}`;
   }
 
@@ -73,14 +75,15 @@ function formatSpeedOptionValue(value: number): string {
   if (Number.isInteger(value)) {
     return String(value);
   }
+
   return value.toFixed(1);
 }
 
-type SessionReplayTransportControlsProps = {
+interface SessionReplayTransportControlsProps {
   isPlaying: boolean;
   onRestart: () => void;
   onTogglePlay: () => void;
-};
+}
 
 const SessionReplayTransportControls = memo(function SessionReplayTransportControls(
   props: SessionReplayTransportControlsProps
@@ -156,7 +159,7 @@ const SessionReplayTransportControls = memo(function SessionReplayTransportContr
   );
 });
 
-type SessionReplaySeekControlsProps = {
+interface SessionReplaySeekControlsProps {
   replayer: Replayer;
   totalDurationMs: number;
   currentMs: number;
@@ -168,7 +171,7 @@ type SessionReplaySeekControlsProps = {
   seekTrackRef?: Ref<HTMLDivElement>;
   onPlaybackTimeMs?: (ms: number) => void;
   setCurrentMs: (value: number) => void;
-};
+}
 
 const SessionReplaySeekControls = memo(function SessionReplaySeekControls(
   props: SessionReplaySeekControlsProps
@@ -440,7 +443,6 @@ const SessionReplaySeekControls = memo(function SessionReplaySeekControls(
         <span className="mx-0.5 text-text-tertiary">/</span>
         <span>{formatReplayTime(totalDurationMs, includeSubSeconds)}</span>
       </p>
-
       <div
         ref={seekTrackRef}
         className="group/slider relative h-10 min-h-10 min-w-24 flex-1 px-0.5 sm:min-w-32"
@@ -573,6 +575,7 @@ export function SessionReplayPlayerBar(props: SessionReplayPlayerBarProps) {
   const togglePlay = useCallback(() => {
     if (isPlaying) {
       replayer.pause();
+
       return;
     }
     const at = Math.round(replayer.getCurrentTime());
@@ -581,6 +584,7 @@ export function SessionReplayPlayerBar(props: SessionReplayPlayerBarProps) {
     if (atEnd) {
       playbackEndedRef.current = false;
       replayer.play(0);
+
       return;
     }
     replayer.play(at);
@@ -670,7 +674,6 @@ export function SessionReplayPlayerBar(props: SessionReplayPlayerBarProps) {
           onRestart={restart}
           onTogglePlay={togglePlay}
         />
-
         <SessionReplaySeekControls
           replayer={replayer}
           totalDurationMs={totalDurationMs}
@@ -684,7 +687,6 @@ export function SessionReplayPlayerBar(props: SessionReplayPlayerBarProps) {
           onPlaybackTimeMs={onPlaybackTimeMs}
           setCurrentMs={setCurrentMsStable}
         />
-
         <div className="flex shrink-0 items-center gap-0.5">
           {bugReport ? (
             <Tooltip>
@@ -712,7 +714,6 @@ export function SessionReplayPlayerBar(props: SessionReplayPlayerBarProps) {
               </TooltipContent>
             </Tooltip>
           ) : null}
-
           <div className="relative shrink-0">
             <Select
               value={String(speed)}
@@ -770,7 +771,6 @@ export function SessionReplayPlayerBar(props: SessionReplayPlayerBarProps) {
         </div>
         </div>
       </div>
-
       {bugReport ? (
         <DialogWrapper
           open={bugInfoOpen}
@@ -798,7 +798,6 @@ export function SessionReplayPlayerBar(props: SessionReplayPlayerBarProps) {
                   : t('admin.replays.player.noBugDescription')}
               </p>
             </div>
-
             <div className="grid min-h-0 gap-2">
               <p className="text-xs font-medium uppercase tracking-wide text-text-tertiary">
                 {t('admin.replays.player.recordedAtLabel')}
@@ -807,7 +806,6 @@ export function SessionReplayPlayerBar(props: SessionReplayPlayerBarProps) {
                 {formatDateTime(i18n.language, bugReport.recordedAt)}
               </p>
             </div>
-
             <div className="grid min-h-0 gap-2">
               <p className="text-xs font-medium uppercase tracking-wide text-text-tertiary">
                 {t('admin.replays.player.durationLabel')}
@@ -816,7 +814,6 @@ export function SessionReplayPlayerBar(props: SessionReplayPlayerBarProps) {
                 {formatReplayTime(bugReport.durationMs)}
               </p>
             </div>
-
             <div className="grid min-h-0 gap-2">
               <p className="text-xs font-medium uppercase tracking-wide text-text-tertiary">
                 {t('admin.replays.player.reporterLabel')}
@@ -825,7 +822,6 @@ export function SessionReplayPlayerBar(props: SessionReplayPlayerBarProps) {
                 {bugReport.reportedByName}
               </p>
             </div>
-
             <div className="grid min-h-0 gap-2">
               <p className="text-xs font-medium uppercase tracking-wide text-text-tertiary">
                 {t('admin.replays.player.userAgentLabel')}

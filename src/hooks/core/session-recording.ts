@@ -19,11 +19,13 @@ function isEventTargetInEditableField(target: EventTarget | null): boolean {
     if (type === 'button' || type === 'submit' || type === 'reset') {
       return false;
     }
+
     return true;
   }
   if (target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement) {
     return true;
   }
+
   return target.isContentEditable;
 }
 
@@ -114,6 +116,7 @@ export function useSessionRecording() {
     };
 
     window.addEventListener('keydown', onKeyDown, true);
+
     return () => window.removeEventListener('keydown', onKeyDown, true);
   }, [status, toggleRecording]);
 

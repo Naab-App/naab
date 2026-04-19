@@ -1,28 +1,27 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { api } from '@/api';
-import { authClient } from '@/lib/auth-client';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { waitForAuthenticatedConvexAuthSession } from '@/lib/convex/auth-session';
+import { handleConvexError } from '@/lib/convex/errors';
+import { OTP_RESEND_COOLDOWN_MS } from '@/lib/otp-resend-cooldown';
 import {
   OTP_LENGTH,
   type VerifyEmailFormSchema,
   createVerifyEmailFormSchema
 } from '@/schemas/pages/_auth/verify-email';
+import { useAuthActions } from '@convex-dev/auth/react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useQueryClient } from '@tanstack/react-query';
 import { useRouter, useSearch } from '@tanstack/react-router';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/verify-email';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
-import { handleApiError } from '@/utils/common/handle-api-error';
-
-const RESEND_COOLDOWN_MS = 60_000;
+import { resolveConvexSetupEntryPath } from '@/utils/core/convex-setup-entry';
 
 export type VerifyEmailHook = ReturnType<typeof useVerifyEmail>;
 
 export function useVerifyEmail() {
   const { t } = useTranslation();
   const router = useRouter();
-  const queryClient = useQueryClient();
+  const { signIn } = useAuthActions();
   const { email } = useSearch({ from: '/_auth/verify-email' });
 
   const formSchema = useMemo(() => createVerifyEmailFormSchema(t), [t]);
@@ -55,12 +54,14 @@ export function useVerifyEmail() {
     if (!resendAvailableAt) {
       return;
     }
+
     const msRemaining = resendAvailableAt.getTime() - Date.now();
     if (msRemaining <= 0) {
       setResendAvailableAt(null);
 
       return;
     }
+
     const timeoutId = window.setTimeout(() => {
       setResendAvailableAt(null);
     }, msRemaining + 1000);
@@ -73,63 +74,62 @@ export function useVerifyEmail() {
   const hasEmail = Boolean(email);
   const isResendCooldownActive = Boolean(resendAvailableAt);
 
-  const verifyOtp = useCallback(
-    async (otp: string) => {
-      if (!email) {
-        handleApiError(new Error('Email address is required for verification'));
+  const onSubmit = form.handleSubmit(async (values) => {
+    if (!email) {
+      handleConvexError(
+        new Error('Email address is required for verification')
+      );
+
+      return;
+    }
+
+    setIsVerifying(true);
+    try {
+      const result = await signIn('password', {
+        email,
+        code: values.code,
+        flow: 'email-verification'
+      });
+
+      if (!result.signingIn) {
+        handleConvexError(new Error('Verification did not complete'), {
+          form
+        });
+        setIsVerifying(false);
 
         return;
       }
-      setIsVerifying(true);
-      try {
-        const response = await authClient.emailOtp.verifyEmail({
-          email,
-          otp
-        });
-        if (response.error) {
-          handleApiError(response.error);
-          setIsVerifying(false);
 
-          return;
-        }
-        await queryClient.invalidateQueries({
-          queryKey: api.auth.keys.getSession
-        });
-        router.navigate({
-          to: '/select-clinic',
-          replace: true
-        });
-      } catch (error) {
-        handleApiError(error);
-        setIsVerifying(false);
+      const session = await waitForAuthenticatedConvexAuthSession();
+      if (!session.isAuthenticated) {
+        throw new Error('Verification did not complete');
       }
-    },
-    [email, queryClient, router]
-  );
 
-  const onSubmit = form.handleSubmit(async (values) => {
-    await verifyOtp(values.code);
+      const target = await resolveConvexSetupEntryPath();
+      router.navigate({
+        to: target,
+        replace: true
+      });
+    } catch (error) {
+      handleConvexError(error, { form });
+      setIsVerifying(false);
+    }
   });
 
   const onResend = async () => {
     if (!email) {
       return;
     }
+
     setIsResending(true);
     try {
-      const response = await authClient.emailOtp.sendVerificationOtp({
+      await signIn('password', {
         email,
-        type: 'email-verification'
+        flow: 'email-verification'
       });
-      if (response.error) {
-        handleApiError(response.error);
-
-        return;
-      }
-      const nextAvailableAt = Date.now() + RESEND_COOLDOWN_MS;
-      setResendAvailableAt(new Date(nextAvailableAt));
+      setResendAvailableAt(new Date(Date.now() + OTP_RESEND_COOLDOWN_MS));
     } catch (error) {
-      handleApiError(error);
+      handleConvexError(error);
     } finally {
       setIsResending(false);
     }

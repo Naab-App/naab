@@ -8,10 +8,8 @@ import type { AllergyTabFilter } from '@/schemas/routes/_app/allergies';
 import { keepPreviousData, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { AllergiesTable } from '@/components/pages/_app/allergies/allergies-table';
-import { PERMISSIONS } from '@/constants/core/permissions';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useServerSort } from '@/hooks/common/sorting';
-import { usePermissions } from '@/hooks/common/use-permissions';
 import { useServerAdvancedFilters } from '@/hooks/common/use-server-advanced-filters';
 import { useAllergies } from '@/hooks/pages/_app/allergies';
 import { useAllergyFilterFields } from '@/hooks/pages/_app/allergies/filter-fields';
@@ -51,8 +49,6 @@ export function AllergiesPage() {
   });
   const tabFilter = tab ?? DEFAULT_TAB_FILTER;
   const [search, setSearch] = useState('');
-  const { hasPermission } = usePermissions();
-  const canReadAllergies = hasPermission(PERMISSIONS.ALLERGIES_READ);
   const prevTabRef = useRef(tab);
   const allergyFilterFields = useAllergyFilterFields();
   const serverSort = useServerSort(COLUMN_SORT_MAPPING);
@@ -103,7 +99,6 @@ export function AllergiesPage() {
   ]);
 
   const allergiesQuery = api.allergies.hooks.useGetAllergies(queryParams, {
-    enabled: canReadAllergies,
     placeholderData: keepPreviousData
   });
 
@@ -122,16 +117,13 @@ export function AllergiesPage() {
 
   const prefetchTabData = useCallback(
     async (value: AllergyTabFilter) => {
-      if (!canReadAllergies) {
-        return;
-      }
       await queryClient.ensureQueryData(
         api.allergies.queryOptions.list(
           buildAllergiesQueryParams(value, undefined, undefined)
         )
       );
     },
-    [canReadAllergies, queryClient]
+    [queryClient]
   );
 
   const allergies = useAllergies({

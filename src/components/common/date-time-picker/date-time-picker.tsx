@@ -6,6 +6,7 @@ import { PickerMobileContent } from '@/components/common/date-time-picker/picker
 import { useDateTimePicker } from '@/hooks/common/date-time-picker';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useDialogSubmit } from '@/hooks/common/use-dialog-submit';
+import type { LocalizedMessage } from '@/utils/common/localized-message';
 
 type DateTimePickerMode = 'date' | 'time' | 'datetime';
 
@@ -26,7 +27,7 @@ interface DateTimePickerProps {
   className?: string;
   mode?: DateTimePickerMode;
   showDuration?: boolean;
-  onBeforeApply?: (params: ConflictCheckParams) => Promise<string | null>;
+  onBeforeApply?: (params: ConflictCheckParams) => Promise<LocalizedMessage | null>;
   forceTextStart?: boolean;
 }
 
@@ -90,7 +91,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
   const [isVisible, setIsVisible] = React.useState(false);
   const [shouldAnimate, setShouldAnimate] = React.useState(false);
   const [isChecking, setIsChecking] = React.useState(false);
-  const [conflictError, setConflictError] = React.useState<string | null>(null);
+  const [conflictError, setConflictError] = React.useState<LocalizedMessage | null>(null);
 
   React.useEffect(() => {
     if (open) {

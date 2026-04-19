@@ -1,12 +1,6 @@
-import { useMemo, useRef } from 'react';
+import { useRef } from 'react';
 import { api } from '@/api';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import type { Permission } from '@/constants/core/permissions';
-import {
-  hasAllPermission,
-  hasAnyPermission,
-  hasPermission
-} from '@/utils/core/permission-evaluator';
 
 type PermissionsResponse = Awaited<
   ReturnType<typeof api.permissions.functions.getMyPermissions>
@@ -85,39 +79,16 @@ export function usePermissions() {
   const commissionRate = canUsePermissions
     ? ((permissionsData as { commissionRate?: number })?.commissionRate ?? 0)
     : 0;
-  const permissionsSet = useMemo(() => {
-    if (!canUsePermissions) {
-      return new Set<string>();
-    }
-    const permissions = Array.isArray(permissionsData?.permissions)
-      ? permissionsData.permissions
-      : [];
 
-    return new Set(permissions);
-  }, [canUsePermissions, permissionsData?.permissions]);
-
-  const can = (permission: string): boolean => {
-    return hasPermission(permissionsData, permission as Permission);
-  };
-  const canAny = (permissions: string[]): boolean => {
-    return hasAnyPermission(permissionsData, permissions as Permission[]);
-  };
-  const canAll = (permissions: string[]): boolean => {
-    return hasAllPermission(permissionsData, permissions as Permission[]);
-  };
   const isPermissionsReady = isIdentityReady && !!permissionsData;
 
   return {
     permissionsData,
-    permissions: permissionsSet,
     role,
     isOwner,
     dentistId,
     isDentist,
     commissionRate,
-    hasPermission: can,
-    hasAnyPermission: canAny,
-    hasAllPermissions: canAll,
     isPermissionsReady
   };
 }

@@ -5,8 +5,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { previewPaymentReceipt } from '@/components/pages/_app/sales/preview-payment';
-import { PERMISSIONS } from '@/constants/core/permissions';
-import { usePermissions } from '@/hooks/common/use-permissions';
 import type { PaymentRecord } from '@/hooks/pages/_app/sales/sales-table';
 import { parseNumeric } from '@/utils/common/currency';
 import { handleApiError } from '@/utils/common/handle-api-error';
@@ -63,9 +61,8 @@ export function useInvoicePaymentsExpansionRow(
   );
   const payments = invoiceDetailQuery.data?.payments ?? options.payments ?? [];
   const hasFreshPayments = Boolean(invoiceDetailQuery.data);
-  const { hasPermission } = usePermissions();
-  const canDeletePayment = hasPermission(PERMISSIONS.PAYMENTS_DELETE);
-  const canUpdatePayment = hasPermission(PERMISSIONS.INVOICES_UPDATE);
+  const canDeletePayment = true;
+  const canUpdatePayment = true;
 
   const [refundDialogOpen, setRefundDialogOpen] = useState(false);
   const [pendingRefund, setPendingRefund] = useState<PendingRefund | null>(

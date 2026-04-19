@@ -1,9 +1,11 @@
 import { Form } from '@/components/common/form-wrapper';
 import { AuthPageWrapper } from '@/components/pages/_auth/auth-page-wrapper';
-import { ClinicNameInput } from '@/components/pages/_auth/create-clinic/clinic-name-input';
-import { PageFooter } from '@/components/pages/_auth/create-clinic/page-footer';
-import { PageHeader } from '@/components/pages/_auth/create-clinic/page-header';
-import { ProfileCard } from '@/components/pages/_auth/create-clinic/profile-card';
+import {
+  ClinicNameInput,
+  PageFooter,
+  PageHeader,
+  ProfileCard
+} from '@/components/pages/_auth/create-clinic';
 import { useCreateClinic } from '@/hooks/pages/_auth/create-clinic';
 
 export function CreateClinicPage() {
@@ -16,7 +18,7 @@ export function CreateClinicPage() {
       <Form
         form={createClinic.form}
         onSubmit={createClinic.onSubmit}
-        className="flex flex-col gap-y-6"
+        className="flex flex-col gap-y-4"
       >
         <ClinicNameInput createClinic={createClinic} />
         <PageFooter createClinic={createClinic} />

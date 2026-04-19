@@ -94,8 +94,6 @@ export function AdvancedFilterTrigger(props: AdvancedFilterTriggerProps) {
             (isOpen || isActive) && 'border-primary/40 bg-background-elevated'
           )}
           aria-label={t('common.advancedFilter.filter')}
-          onPointerEnter={prefetchSavedFilters}
-          onFocusCapture={prefetchSavedFilters}
         >
           <FunnelIcon
             weight={isActive ? 'fill' : 'regular'}

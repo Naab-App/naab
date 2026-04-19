@@ -16,9 +16,13 @@ export const authClient = createAuthClient({
     emailOTPClient(),
     twoFactorClient(),
     organizationClient(),
-    oneTapClient({
-      clientId: appEnv.VITE_GOOGLE_OAUTH_CLIENT_ID
-    })
+    ...(appEnv.VITE_ENABLE_GOOGLE_OAUTH
+      ? [
+          oneTapClient({
+            clientId: appEnv.VITE_GOOGLE_OAUTH_CLIENT_ID
+          })
+        ]
+      : [])
   ]
 });
 

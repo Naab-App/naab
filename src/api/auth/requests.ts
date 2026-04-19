@@ -1,4 +1,7 @@
 import { authClient } from '@/lib/auth-client';
+import { api as convexApi } from '@/lib/convex/api';
+import { convexClient } from '@/lib/convex/client';
+import { fetchFreshConvexSession } from '@/lib/sync-auth-session';
 import { useConnectionStore } from '@/stores/connection';
 
 function setBackendDown() {
@@ -11,12 +14,7 @@ function setBackendDown() {
 export const functions = {
   getSession: async () => {
     try {
-      const session = await authClient.getSession();
-      if (session.error?.status === 404) {
-        setBackendDown();
-      }
-
-      return session;
+      return await fetchFreshConvexSession();
     } catch {
       setBackendDown();
 
@@ -25,14 +23,7 @@ export const functions = {
   },
   getFreshSession: async () => {
     try {
-      const session = await authClient.getSession({
-        query: { disableCookieCache: true }
-      });
-      if (session.error?.status === 404) {
-        setBackendDown();
-      }
-
-      return session;
+      return await fetchFreshConvexSession();
     } catch {
       setBackendDown();
 
@@ -40,6 +31,13 @@ export const functions = {
     }
   },
   listAccounts: async () => {
+    if (convexClient) {
+      return await convexClient.query(
+        convexApi.users.listCurrentUserAuthAccounts,
+        {}
+      );
+    }
+
     const accounts = await authClient.listAccounts();
     if (accounts.error) {
       throw accounts.error;

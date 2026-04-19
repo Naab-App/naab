@@ -19,8 +19,6 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { TruncateText } from '@/components/common/truncate-text';
-import { PERMISSIONS } from '@/constants/core/permissions';
-import { usePermissions } from '@/hooks/common/use-permissions';
 import {
   getApiErrorMessage,
   handleApiError
@@ -98,12 +96,7 @@ function getFormValuesFromFamily(family: FamilyRow): FamilyFormSchema {
 
 export function useFamilies(options: UseFamiliesOptions) {
   const { t } = useTranslation();
-  const { hasPermission } = usePermissions();
   const queryClient = useQueryClient();
-
-  const canCreateFamilies = hasPermission(PERMISSIONS.FAMILIES_CREATE);
-  const canUpdateFamilies = hasPermission(PERMISSIONS.FAMILIES_UPDATE);
-  const canDeleteFamilies = hasPermission(PERMISSIONS.FAMILIES_DELETE);
 
   const data: FamilyRow[] = useMemo(
     () =>
@@ -184,19 +177,9 @@ export function useFamilies(options: UseFamiliesOptions) {
 
   const handleEdit = useCallback(
     (family: FamilyRow) => {
-      if (!canUpdateFamilies) return;
       openEditDialog(family);
     },
-    [canUpdateFamilies, openEditDialog]
-  );
-
-  const handleDelete = useCallback(
-    (family: FamilyRow) => {
-      if (!canDeleteFamilies) return;
-      setDeleteTarget(family);
-      setIsDeleteOpen(true);
-    },
-    [canDeleteFamilies]
+    [openEditDialog]
   );
 
   const closeDeleteDialog = useCallback(() => {
@@ -263,10 +246,7 @@ export function useFamilies(options: UseFamiliesOptions) {
     meta: { align: 'end' }
   };
 
-  const columns: ColumnDef<FamilyRow>[] =
-    canUpdateFamilies || canDeleteFamilies
-      ? [...baseColumns, actionsColumn]
-      : baseColumns;
+  const columns: ColumnDef<FamilyRow>[] = [...baseColumns, actionsColumn];
 
   const tabs: DataTableTabsConfig<FamilyRow> = {
     field: 'memberCount',
@@ -276,47 +256,27 @@ export function useFamilies(options: UseFamiliesOptions) {
     ]
   };
 
-  const action: DataTableAction | null = canCreateFamilies
-    ? {
-        label: t('families.action.addFamily'),
-        icon: PlusIcon,
-        onClick: openCreateDialog,
-        permission: PERMISSIONS.FAMILIES_CREATE
-      }
-    : null;
+  const action: DataTableAction = {
+    label: t('families.action.addFamily'),
+    icon: PlusIcon,
+    onClick: openCreateDialog
+  };
 
   const rowActions = useMemo(
-    () =>
-      canUpdateFamilies || canDeleteFamilies
-        ? {
-            mode: 'menu' as const,
-            enableRowContextMenu: true,
-            menuWidthClassName: 'w-44',
-            getActions: (family: FamilyRow) => [
-              ...(canUpdateFamilies
-                ? [
-                    {
-                      key: 'edit',
-                      label: t('common.edit'),
-                      icon: PencilSimpleIcon,
-                      onClick: () => handleEdit(family)
-                    }
-                  ]
-                : [])
-              //   ? [
-              //       {
-              //         key: 'delete',
-              //         label: t('common.delete'),
-              //         icon: TrashIcon,
-              //         destructive: true,
-              //         onClick: () => handleDelete(family)
-              //       }
-              //     ]
-              //   : [])
-            ]
-          }
-        : undefined,
-    [canDeleteFamilies, canUpdateFamilies, handleDelete, handleEdit, t]
+    () => ({
+      mode: 'menu' as const,
+      enableRowContextMenu: true,
+      menuWidthClassName: 'w-44',
+      getActions: (family: FamilyRow) => [
+        {
+          key: 'edit',
+          label: t('common.edit'),
+          icon: PencilSimpleIcon,
+          onClick: () => handleEdit(family)
+        }
+      ]
+    }),
+    [handleEdit, t]
   );
 
   const labels = {

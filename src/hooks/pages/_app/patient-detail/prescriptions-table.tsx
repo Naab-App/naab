@@ -23,10 +23,8 @@ import { toast } from 'sonner';
 import { TruncateText } from '@/components/common/truncate-text';
 import { downloadPrescription as previewPrescription } from '@/components/pages/_app/patient-detail/download-prescription';
 import { Badge } from '@/components/ui/badge';
-import { PERMISSIONS } from '@/constants/core/permissions';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useServerSort } from '@/hooks/common/sorting';
-import { usePermissions } from '@/hooks/common/use-permissions';
 import { useServerAdvancedFilters } from '@/hooks/common/use-server-advanced-filters';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { usePrescriptionFilterFields } from '@/hooks/pages/_app/patient-detail/prescriptions-filter-fields';
@@ -48,15 +46,6 @@ export type PrescriptionsTableHook = ReturnType<typeof usePrescriptionsTable>;
 export function usePrescriptionsTable(options: UsePrescriptionsTableOptions) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const { hasAnyPermission } = usePermissions();
-  const canCreate = hasAnyPermission([
-    PERMISSIONS.MY_VISITS_CREATE,
-    PERMISSIONS.OTHER_VISITS_CREATE
-  ]);
-  const canDelete = hasAnyPermission([
-    PERMISSIONS.MY_VISITS_DELETE,
-    PERMISSIONS.OTHER_VISITS_DELETE
-  ]);
   const patientId = options.patientDetail.patientId;
 
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -265,30 +254,27 @@ export function usePrescriptionsTable(options: UsePrescriptionsTableOptions) {
             }
           }
         ];
-        if (canDelete) {
-          actions.push({
-            key: 'delete',
-            label: t('common.delete'),
-            icon: TrashIcon,
-            onClick: () => openDeleteDialog(row),
-            destructive: true
-          });
-        }
+        actions.push({
+          key: 'delete',
+          label: t('common.delete'),
+          icon: TrashIcon,
+          onClick: () => openDeleteDialog(row),
+          destructive: true
+        });
 
         return actions;
       }
     } satisfies DataTableRowActionsConfig<PrescriptionResponse>;
-  }, [t, canDelete, openDeleteDialog, handlePreview]);
+  }, [t, openDeleteDialog, handlePreview]);
 
-  const action = useMemo<DataTableAction | undefined>(() => {
-    if (!canCreate) return undefined;
-
-    return {
+  const action = useMemo<DataTableAction>(
+    () => ({
       label: t('patientDetail.prescriptions.addPrescription'),
       onClick: openCreateDialog,
       icon: PlusIcon
-    };
-  }, [canCreate, t, openCreateDialog]);
+    }),
+    [t, openCreateDialog]
+  );
 
   const tabs: DataTableTabsConfig<PrescriptionResponse> = useMemo(
     () => ({

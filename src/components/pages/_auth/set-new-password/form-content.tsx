@@ -80,6 +80,7 @@ export function FormContent(props: FormContentProps) {
         variant="primary"
         weight="medium"
         size="lgp"
+        layout="full"
         disabled={props.setNewPassword.isLoading}
         loading={props.setNewPassword.isLoading}
       >

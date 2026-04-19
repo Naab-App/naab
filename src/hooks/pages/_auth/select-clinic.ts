@@ -1,18 +1,15 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { api } from '@/api';
-import { executeClinicSwitch } from '@/api/clinics/switch-runtime';
-import { ERROR_CODES } from '@/lib/errors/constants';
-import { useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { ClinicSetupSelectionItem } from '@/api/clinic-setup/types';
+import { api as convexApi } from '@/lib/convex/api';
+import { handleConvexError } from '@/lib/convex/errors';
+import { ERROR_CODES } from '@shared/errors';
 import { useRouter } from '@tanstack/react-router';
-import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
-import { DASHBOARD_ALL_PATIENTS_SKIP_LOADING_KEY } from '@/constants/pages/_app/dashboard';
-import { useDialogsStore } from '@/stores/dialogs/store';
-import { getApiError, handleApiError } from '@/utils/common/handle-api-error';
-import { getClinicListBlockerReason } from '@/utils/common/subscription-access';
+import { useMutation, useQuery } from 'convex/react';
 
-const RECIPIENT_MISMATCH_CODE =
-  ERROR_CODES.YOU_ARE_NOT_THE_RECIPIENT_OF_THE_INVITATION;
+const STALE_LIST_CODES = new Set<string>([
+  ERROR_CODES.NOT_A_CLINIC_MEMBER,
+  ERROR_CODES.CLINIC_NOT_FOUND
+]);
 
 export interface UnifiedListItem {
   type: 'invitation' | 'clinic';
@@ -21,341 +18,235 @@ export interface UnifiedListItem {
   name: string;
   ownerName: string | null;
   logo: string | null;
-  role?: string;
+  role?: string | null;
   hasAccess?: boolean;
 }
 
 export type SelectClinicHook = ReturnType<typeof useSelectClinic>;
 
+function toUnifiedItem(
+  item: ClinicSetupSelectionItem
+): UnifiedListItem & { type: 'clinic' | 'invitation' } {
+  return {
+    type: item.status === 'pending' ? 'invitation' : 'clinic',
+    id: item.id,
+    organizationId: item.id,
+    name: item.name,
+    ownerName: null,
+    logo: item.logo,
+    role: item.role,
+    hasAccess: item.status === 'active'
+  };
+}
+
 export function useSelectClinic() {
-  const { t } = useTranslation();
   const router = useRouter();
-  const queryClient = useQueryClient();
-  const closeDialog = useDialogsStore((state) => state.close);
   const [selectedClinicId, setSelectedClinicId] = useState<string | null>(null);
+  const [isNavigating, setIsNavigating] = useState(false);
   const [acceptingId, setAcceptingId] = useState<string | null>(null);
   const [rejectingId, setRejectingId] = useState<string | null>(null);
-  const [isNavigating, setIsNavigating] = useState(false);
-  const [leavingIds, setLeavingIds] = useState<Set<string>>(new Set());
-  const stableOrderRef = useRef<string[]>([]);
+  const [leavingIds, setLeavingIds] = useState<Set<string>>(
+    () => new Set<string>()
+  );
+  const [leavingInvitations, setLeavingInvitations] = useState<
+    Record<string, ClinicSetupSelectionItem>
+  >({});
 
-  const getSession = api.auth.hooks.useGetSession();
-  const getClinics = api.clinics.hooks.useGetClinicsWithOwner();
-  const sessionData = getSession.data?.data?.session as
-    | { activeOrganizationId?: string | null }
-    | undefined;
-  const sessionActiveOrgId = sessionData?.activeOrganizationId ?? null;
-  const getActiveClinic = api.clinics.hooks.useGetActiveClinic({
-    enabled: !!sessionActiveOrgId
-  });
-  const switchClinic = api.clinics.hooks.useSwitchClinic();
-  const userInvitations = api.clinics.hooks.useListUserInvitations();
-  const acceptInvitation = api.clinics.hooks.useAcceptClinicInvitation();
-  const rejectInvitation = api.clinics.hooks.useRejectClinicInvitation();
+  const clinicsData = useQuery(convexApi.clinics.listForSelection, {});
+  const activeClinic = useQuery(convexApi.clinics.getActive, {});
+  const switchClinic = useMutation(convexApi.clinics.setActive);
+  const acceptInvitation = useMutation(convexApi.invitations.accept);
+  const rejectInvitation = useMutation(convexApi.invitations.reject);
 
-  const activeClinicId = getActiveClinic.data?.id ?? null;
+  const activeClinicId = activeClinic?.id ?? null;
+
+  const { activeItems, pendingItems } = useMemo(() => {
+    const data = clinicsData ?? [];
+    const active: ClinicSetupSelectionItem[] = [];
+    const pending: ClinicSetupSelectionItem[] = [];
+
+    for (const item of data) {
+      if (leavingIds.has(item.id)) {
+        pending.push(item);
+        continue;
+      }
+
+      if (item.status === 'pending') {
+        pending.push(item);
+      } else {
+        active.push(item);
+      }
+    }
+
+    for (const leavingItem of Object.values(leavingInvitations)) {
+      if (!pending.some((item) => item.id === leavingItem.id)) {
+        pending.push(leavingItem);
+      }
+    }
+
+    return { activeItems: active, pendingItems: pending };
+  }, [clinicsData, leavingIds, leavingInvitations]);
+
+  const clinics = useMemo(
+    () =>
+      activeItems.map((clinic) => ({
+        id: clinic.id,
+        organizationId: clinic.id,
+        name: clinic.name,
+        ownerName: null,
+        logo: clinic.logo,
+        role: clinic.role,
+        hasAccess: true
+      })),
+    [activeItems]
+  );
+
+  const unifiedList = useMemo<UnifiedListItem[]>(
+    () => [
+      ...pendingItems.map(toUnifiedItem),
+      ...activeItems.map(toUnifiedItem)
+    ],
+    [activeItems, pendingItems]
+  );
 
   useEffect(() => {
     if (selectedClinicId !== null) {
       return;
     }
+
     if (activeClinicId) {
-      const activeClinicHasAccess = getClinics.data?.find(
-        (c) => c.id === activeClinicId
-      )?.hasAccess;
-      if (activeClinicHasAccess) {
-        setSelectedClinicId(activeClinicId);
+      setSelectedClinicId(activeClinicId);
 
-        return;
-      }
+      return;
     }
-    const activeClinicsData = getClinics.data?.filter((c) => c.hasAccess) ?? [];
-    if (activeClinicsData.length === 1) {
-      setSelectedClinicId(activeClinicsData[0].id);
-    }
-  }, [activeClinicId, selectedClinicId, getClinics.data]);
 
-  useEffect(() => {
-    const clinicsList = getClinics.data ?? [];
-    if (
-      clinicsList.length === 1 &&
-      clinicsList[0].hasAccess &&
-      selectedClinicId === null &&
-      !getClinics.isLoading
-    ) {
-      setSelectedClinicId(clinicsList[0].id);
+    if (clinics.length === 1) {
+      setSelectedClinicId(clinics[0]?.id ?? null);
     }
-  }, [getClinics.data, getClinics.isLoading, selectedClinicId]);
-
-  useEffect(() => {
-    const pendingId = sessionStorage.getItem('pendingInvitationId');
-    if (pendingId) {
-      sessionStorage.removeItem('pendingInvitationId');
-      router.navigate({
-        to: '/accept-invitation/$invitationId',
-        params: { invitationId: pendingId }
-      });
-    }
-  }, [router]);
+  }, [activeClinicId, clinics, selectedClinicId]);
 
   const handleSelect = (clinicId: string) => {
-    const clinic = getClinics.data?.find((c) => c.id === clinicId);
-    if (clinic && !clinic.hasAccess) return;
     setSelectedClinicId(clinicId);
   };
 
   const handleCreateClinic = () => {
-    router.navigate({ to: '/create-clinic' });
+    void router.navigate({ to: '/create-clinic' });
   };
 
-  const selectedClinicHasAccess =
-    selectedClinicId !== null &&
-    (getClinics.data?.find((c) => c.id === selectedClinicId)?.hasAccess ??
-      false);
-
-  const handleRemoveFromLeaving = useCallback((id: string) => {
-    setLeavingIds((prev) => {
-      const next = new Set(prev);
-      next.delete(id);
-
-      return next;
-    });
-  }, []);
-
-  const handleAcceptInvitation = useCallback(
-    async (invitationId: string) => {
-      setAcceptingId(invitationId);
-      setLeavingIds((prev) => new Set(prev).add(invitationId));
-      try {
-        await acceptInvitation.mutateAsync({ invitationId });
-        toast.success(t('toasts.invitationAccepted'));
-        await Promise.all([getClinics.refetch(), userInvitations.refetch()]);
-      } catch (error) {
-        const apiError = getApiError(error);
-
-        if (apiError.isCode(RECIPIENT_MISMATCH_CODE)) {
-          setLeavingIds((prev) => {
-            const next = new Set(prev);
-            next.delete(invitationId);
-
-            return next;
-          });
-          router.navigate({
-            to: '/accept-invitation/$invitationId',
-            params: { invitationId }
-          });
-
-          return;
-        }
-
-        handleApiError(error);
-        setLeavingIds((prev) => {
-          const next = new Set(prev);
-          next.delete(invitationId);
-
-          return next;
-        });
-      } finally {
-        setAcceptingId(null);
-      }
-    },
-    [acceptInvitation, getClinics, router, t, userInvitations]
-  );
-
-  const handleRejectInvitation = useCallback(
-    async (invitationId: string) => {
-      setRejectingId(invitationId);
-      setLeavingIds((prev) => new Set(prev).add(invitationId));
-      try {
-        await rejectInvitation.mutateAsync({ invitationId });
-        toast.success(t('toast.success.invitationRejected'));
-        await userInvitations.refetch();
-      } catch (error) {
-        handleApiError(error);
-        setLeavingIds((prev) => {
-          const next = new Set(prev);
-          next.delete(invitationId);
-
-          return next;
-        });
-      } finally {
-        setRejectingId(null);
-      }
-    },
-    [rejectInvitation, t, userInvitations]
-  );
-
-  const clinicsList =
-    getClinics.data?.flatMap((clinic) => {
-      if (!clinic.id) {
-        return [];
-      }
-
-      return [
-        {
-          id: clinic.id,
-          name: clinic.name,
-          ownerName: clinic.ownerName,
-          logo: clinic.logo,
-          hasAccess: clinic.hasAccess,
-          isTrialExpired: clinic.isTrialExpired
-        }
-      ];
-    }) ?? [];
-
-  const activeClinics = clinicsList;
-
-  const pendingInvitations =
-    userInvitations.data?.filter((inv) => inv.status === 'pending') ?? [];
-
-  const hasAccessibleClinics = clinicsList.some((clinic) => clinic.hasAccess);
-  const subscriptionBlockerReason =
-    pendingInvitations.length === 0 &&
-    !getClinics.isLoading &&
-    !userInvitations.isLoading &&
-    clinicsList.length > 0 &&
-    !hasAccessibleClinics
-      ? getClinicListBlockerReason(clinicsList)
-      : null;
-
-  const unifiedList: UnifiedListItem[] = [
-    ...pendingInvitations.map((inv) => ({
-      type: 'invitation' as const,
-      id: inv.id,
-      organizationId: inv.organizationId,
-      name: inv.organizationName,
-      ownerName: null,
-      logo: null,
-      role: inv.role
-    })),
-    ...clinicsList.map((clinic) => ({
-      type: 'clinic' as const,
-      id: clinic.id,
-      organizationId: clinic.id,
-      name: clinic.name,
-      ownerName: clinic.ownerName,
-      logo: clinic.logo,
-      hasAccess: clinic.hasAccess
-    }))
-  ];
-
-  const currentOrgIds = unifiedList.map((item) => item.organizationId);
-  const existingOrderFiltered = stableOrderRef.current.filter((id) =>
-    currentOrgIds.includes(id)
-  );
-  const newOrgIds = currentOrgIds.filter(
-    (id) => !stableOrderRef.current.includes(id)
-  );
-
-  const acceptedOrgIds = newOrgIds.filter((id) =>
-    clinicsList.some((c) => c.id === id)
-  );
-  const otherNewIds = newOrgIds.filter((id) => !acceptedOrgIds.includes(id));
-
-  let updatedOrder = [...existingOrderFiltered];
-  for (const orgId of acceptedOrgIds) {
-    const wasInvitation = pendingInvitations.find(
-      (inv) => inv.organizationId === orgId
-    );
-    if (wasInvitation) {
-      const invIndex = updatedOrder.indexOf(wasInvitation.organizationId);
-      if (invIndex !== -1) {
-        updatedOrder.splice(invIndex + 1, 0, orgId);
-      } else {
-        updatedOrder.unshift(orgId);
-      }
-    } else {
-      updatedOrder.unshift(orgId);
-    }
-  }
-  updatedOrder = [...updatedOrder, ...otherNewIds];
-  stableOrderRef.current = updatedOrder;
-
-  const sortedUnifiedList = [...unifiedList].sort((a, b) => {
-    const indexA = stableOrderRef.current.indexOf(a.organizationId);
-    const indexB = stableOrderRef.current.indexOf(b.organizationId);
-
-    return indexA - indexB;
-  });
-
-  const firstAccessibleClinicId =
-    sortedUnifiedList.find((item) => item.type === 'clinic' && item.hasAccess)
-      ?.id ?? null;
-
   const handleContinue = useCallback(async () => {
-    const effectiveClinicId =
-      selectedClinicId !== null
-        ? selectedClinicHasAccess
-          ? selectedClinicId
-          : null
-        : firstAccessibleClinicId;
+    const fallbackClinicId = clinics[0]?.id ?? null;
+    const effectiveClinicId = selectedClinicId ?? fallbackClinicId;
 
     if (!effectiveClinicId) {
       return;
     }
 
-    const effectiveHasAccess =
-      getClinics.data?.find((c) => c.id === effectiveClinicId)?.hasAccess ??
-      false;
-    if (!effectiveHasAccess) {
-      return;
-    }
-
-    if (
-      effectiveClinicId === activeClinicId ||
-      effectiveClinicId === sessionActiveOrgId
-    ) {
-      window.sessionStorage.setItem(
-        DASHBOARD_ALL_PATIENTS_SKIP_LOADING_KEY,
-        '1'
-      );
-      closeDialog('mobileSidebar');
-      router.navigate({ to: '/', replace: true });
+    if (effectiveClinicId === activeClinicId) {
+      await router.navigate({ to: '/setup-status', replace: true });
 
       return;
     }
+
     setIsNavigating(true);
+
     try {
-      await switchClinic.mutateAsync({ organizationId: effectiveClinicId });
-      await executeClinicSwitch({
-        queryClient,
-        router
-      });
-      window.sessionStorage.setItem(
-        DASHBOARD_ALL_PATIENTS_SKIP_LOADING_KEY,
-        '1'
-      );
-      closeDialog('mobileSidebar');
-      router.navigate({ to: '/', replace: true });
+      await switchClinic({ clinicId: effectiveClinicId });
+      await router.navigate({ to: '/setup-status', replace: true });
     } catch (error) {
       setIsNavigating(false);
-      handleApiError(error);
-    }
-  }, [
-    activeClinicId,
-    closeDialog,
-    firstAccessibleClinicId,
-    getClinics.data,
-    queryClient,
-    router,
-    selectedClinicHasAccess,
-    selectedClinicId,
-    sessionActiveOrgId,
-    switchClinic
-  ]);
+      const { code } = handleConvexError(error);
 
-  const isSwitching = switchClinic.isPending || isNavigating;
-  const canContinue =
-    selectedClinicId !== null &&
-    selectedClinicHasAccess &&
-    !isSwitching &&
-    !subscriptionBlockerReason;
+      if (code && STALE_LIST_CODES.has(code)) {
+        setSelectedClinicId(null);
+      }
+    }
+  }, [activeClinicId, clinics, router, selectedClinicId, switchClinic]);
+
+  const handleAcceptInvitation = useCallback(
+    async (clinicId: string) => {
+      setAcceptingId(clinicId);
+      try {
+        await acceptInvitation({ clinicId });
+      } catch (error) {
+        handleConvexError(error);
+      } finally {
+        setAcceptingId(null);
+      }
+    },
+    [acceptInvitation]
+  );
+
+  const handleRejectInvitation = useCallback(
+    async (clinicId: string) => {
+      const invitationToLeave =
+        (clinicsData ?? []).find((item) => item.id === clinicId) ?? null;
+
+      setRejectingId(clinicId);
+      setLeavingIds((prev) => {
+        const next = new Set(prev);
+        next.add(clinicId);
+
+        return next;
+      });
+
+      if (invitationToLeave) {
+        setLeavingInvitations((prev) => ({
+          ...prev,
+          [clinicId]: invitationToLeave
+        }));
+      }
+
+      try {
+        await rejectInvitation({ clinicId });
+      } catch (error) {
+        setLeavingIds((prev) => {
+          const next = new Set(prev);
+          next.delete(clinicId);
+
+          return next;
+        });
+        setLeavingInvitations((prev) => {
+          const next = { ...prev };
+          delete next[clinicId];
+
+          return next;
+        });
+        handleConvexError(error);
+      } finally {
+        setRejectingId(null);
+      }
+    },
+    [clinicsData, rejectInvitation]
+  );
+
+  const handleRemoveFromLeaving = useCallback((clinicId: string) => {
+    setLeavingIds((prev) => {
+      if (!prev.has(clinicId)) {
+        return prev;
+      }
+
+      const next = new Set(prev);
+      next.delete(clinicId);
+
+      return next;
+    });
+
+    setLeavingInvitations((prev) => {
+      if (!(clinicId in prev)) {
+        return prev;
+      }
+
+      const next = { ...prev };
+      delete next[clinicId];
+
+      return next;
+    });
+  }, []);
+
+  const isSwitching = isNavigating;
+  const canContinue = selectedClinicId !== null && !isSwitching;
   const canSubmitWithEnter =
-    !isSwitching &&
-    !getClinics.isLoading &&
-    !userInvitations.isLoading &&
-    !subscriptionBlockerReason &&
-    (canContinue || firstAccessibleClinicId !== null);
+    canContinue || (clinics.length > 0 && !isSwitching);
 
   return {
     selectedClinicId,
@@ -363,21 +254,21 @@ export function useSelectClinic() {
     handleSelect,
     handleContinue,
     handleCreateClinic,
-    clinics: clinicsList,
-    activeClinics,
-    hasAccessibleClinics,
-    subscriptionBlockerReason,
-    isLoading: getClinics.isLoading,
+    clinics,
+    activeClinics: clinics,
+    hasAccessibleClinics: clinics.length > 0,
+    subscriptionBlockerReason: null,
+    isLoading: clinicsData === undefined || activeClinic === undefined,
     isSwitching,
     canContinue,
     canSubmitWithEnter,
-    pendingInvitations,
-    isLoadingInvitations: userInvitations.isLoading,
+    pendingInvitations: pendingItems,
+    isLoadingInvitations: clinicsData === undefined,
     handleAcceptInvitation,
     handleRejectInvitation,
     acceptingId,
     rejectingId,
-    unifiedList: sortedUnifiedList,
+    unifiedList,
     leavingIds,
     handleRemoveFromLeaving
   };

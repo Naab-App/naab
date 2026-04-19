@@ -2,16 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '@/api';
 import type { PatientResponse } from '@/api/patients/types';
 import { useHotkey } from '@tanstack/react-hotkeys';
-import {
-  useNavigate,
-  useParams,
-  useRouter,
-  useSearch
-} from '@tanstack/react-router';
+import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { PERMISSIONS } from '@/constants/core/permissions';
-import { usePermissions } from '@/hooks/common/use-permissions';
 import { usePatientDialog } from '@/hooks/pages/_app/patients/patient-dialog';
 import { useConnectionStore } from '@/stores/connection';
 import { useDialogsStore } from '@/stores/dialogs/store';
@@ -24,17 +17,6 @@ export type PatientDetailTab =
   | 'prescriptions';
 
 const DEFAULT_PATIENT_TAB: PatientDetailTab = 'patient-information';
-const PATIENT_DETAIL_TABS: PatientDetailTab[] = [
-  'patient-information',
-  'teeth-diagram',
-  'visit-history',
-  'invoices',
-  'prescriptions'
-];
-
-function isPatientDetailTab(value: string): value is PatientDetailTab {
-  return PATIENT_DETAIL_TABS.includes(value as PatientDetailTab);
-}
 
 export interface PatientAllergyItem {
   id: string;
@@ -76,15 +58,45 @@ export interface PatientData {
 }
 
 interface UsePatientDetailOptions {
-  patientData: PatientResponse;
+  patientData?: PatientResponse | null;
 }
+
+const EMPTY_PATIENT: PatientData = {
+  id: '',
+  customId: null,
+  fullName: '',
+  name: '',
+  dateOfBirth: null,
+  age: null,
+  gender: null,
+  email: null,
+  phone: null,
+  address: null,
+  city: null,
+  state: null,
+  postalCode: null,
+  country: null,
+  notes: null,
+  avatar: null,
+  primaryDentistId: null,
+  familyId: null,
+  dentitionType: 'adult',
+  organizationId: '',
+  createdAt: '',
+  updatedAt: '',
+  allergies: [],
+  hasDangerAllergy: false,
+  availableBalance: 0,
+  linkCode: undefined,
+  linkToken: undefined,
+  userId: null
+};
 
 export type PatientDetailHook = ReturnType<typeof usePatientDetail>;
 
 export function usePatientDetail(options: UsePatientDetailOptions) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const router = useRouter();
   const routeParams = useParams({ from: '/_app/patients_/$patientId' });
   const tab = useSearch({
     from: '/_app/patients_/$patientId',
@@ -116,67 +128,71 @@ export function usePatientDetail(options: UsePatientDetailOptions) {
     }
   }, [deletePatientMutation, patientId]);
 
-  const patientData = patientQuery.data ?? options.patientData;
+  const patientData = patientQuery.data ?? options.patientData ?? null;
+  const isPatientReady = Boolean(patientData);
 
   const patient: PatientData = useMemo(
-    () => ({
-      id: patientData.id,
-      customId: patientData.customId ?? null,
-      fullName: patientData.fullName,
-      name: patientData.fullName,
-      dateOfBirth: patientData.dateOfBirth ?? null,
-      age: patientData.age ?? null,
-      gender: patientData.gender ?? null,
-      phone: patientData.phone ?? null,
-      email: patientData.email ?? null,
-      address: patientData.address ?? null,
-      city: patientData.city ?? null,
-      state: patientData.state ?? null,
-      postalCode: patientData.postalCode ?? null,
-      country: patientData.country ?? null,
-      notes: patientData.notes ?? null,
-      avatar: patientData.photoUrl ?? null,
-      primaryDentistId: patientData.primaryDentistId ?? null,
-      familyId:
-        (patientData as PatientResponse & { familyId?: string | null })
-          .familyId ?? null,
-      dentitionType:
-        ((patientData as PatientResponse & { dentitionType?: string })
-          .dentitionType as 'adult' | 'child') ?? 'adult',
-      organizationId: patientData.organizationId,
-      createdAt: patientData.createdAt,
-      updatedAt: patientData.updatedAt,
-      allergies:
-        (
-          patientData as PatientResponse & {
-            allergies?: PatientAllergyItem[];
-            hasDangerAllergy?: boolean;
+    () =>
+      patientData
+        ? {
+            id: patientData.id,
+            customId: patientData.customId ?? null,
+            fullName: patientData.fullName,
+            name: patientData.fullName,
+            dateOfBirth: patientData.dateOfBirth ?? null,
+            age: patientData.age ?? null,
+            gender: patientData.gender ?? null,
+            phone: patientData.phone ?? null,
+            email: patientData.email ?? null,
+            address: patientData.address ?? null,
+            city: patientData.city ?? null,
+            state: patientData.state ?? null,
+            postalCode: patientData.postalCode ?? null,
+            country: patientData.country ?? null,
+            notes: patientData.notes ?? null,
+            avatar: patientData.photoUrl ?? null,
+            primaryDentistId: patientData.primaryDentistId ?? null,
+            familyId:
+              (patientData as PatientResponse & { familyId?: string | null })
+                .familyId ?? null,
+            dentitionType:
+              ((patientData as PatientResponse & { dentitionType?: string })
+                .dentitionType as 'adult' | 'child') ?? 'adult',
+            organizationId: patientData.organizationId,
+            createdAt: patientData.createdAt,
+            updatedAt: patientData.updatedAt,
+            allergies:
+              (
+                patientData as PatientResponse & {
+                  allergies?: PatientAllergyItem[];
+                  hasDangerAllergy?: boolean;
+                }
+              ).allergies ?? [],
+            hasDangerAllergy:
+              (patientData as PatientResponse & { hasDangerAllergy?: boolean })
+                .hasDangerAllergy ?? false,
+            availableBalance:
+              (patientData as PatientResponse & { availableBalance?: number })
+                .availableBalance ?? 0,
+            linkCode: (patientData as PatientResponse & { linkCode?: string })
+              .linkCode,
+            linkToken: (patientData as PatientResponse & { linkToken?: string })
+              .linkToken,
+            userId:
+              (patientData as PatientResponse & { userId?: string | null })
+                .userId ?? null
           }
-        ).allergies ?? [],
-      hasDangerAllergy:
-        (patientData as PatientResponse & { hasDangerAllergy?: boolean })
-          .hasDangerAllergy ?? false,
-      availableBalance:
-        (patientData as PatientResponse & { availableBalance?: number })
-          .availableBalance ?? 0,
-      linkCode: (patientData as PatientResponse & { linkCode?: string })
-        .linkCode,
-      linkToken: (patientData as PatientResponse & { linkToken?: string })
-        .linkToken,
-      userId:
-        (patientData as PatientResponse & { userId?: string | null }).userId ??
-        null
-    }),
-    [patientData]
+        : {
+            ...EMPTY_PATIENT,
+            id: patientId
+          },
+    [patientData, patientId]
   );
 
   const currentAllergyIds = useMemo(
     () => patient.allergies.map((allergy) => allergy.allergyId),
     [patient.allergies]
   );
-
-  const { hasPermission } = usePermissions();
-  const canEditPatient = hasPermission(PERMISSIONS.PATIENTS_UPDATE);
 
   const editPatientDialog = usePatientDialog({
     patient: {
@@ -206,7 +222,6 @@ export function usePatientDetail(options: UsePatientDetailOptions) {
     },
     {
       enabled:
-        canEditPatient &&
         !hasConnectionIssue &&
         !isCommandPaletteOpen &&
         !isKeyboardShortcutsOpen,
@@ -243,34 +258,12 @@ export function usePatientDetail(options: UsePatientDetailOptions) {
     },
     [activeTab, navigate, patientId]
   );
-  const prefetchTab = useCallback(
-    async (tabToPrefetch: string) => {
-      if (
-        !patientId ||
-        !isPatientDetailTab(tabToPrefetch) ||
-        tabToPrefetch === activeTab
-      ) {
-        return;
-      }
-      await router.preloadRoute({
-        to: '/patients/$patientId',
-        params: { patientId },
-        search: (prev) => ({
-          ...prev,
-          tab:
-            tabToPrefetch === DEFAULT_PATIENT_TAB ? undefined : tabToPrefetch
-        })
-      });
-    },
-    [activeTab, patientId, router]
-  );
-
   return {
     patientId,
     patient,
+    isPatientReady,
     activeTab,
     setActiveTab: handleSetActiveTab,
-    prefetchTab,
     isEditNotesOpen,
     openEditNotesDialog,
     closeEditNotesDialog,
