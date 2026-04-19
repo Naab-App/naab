@@ -1,7 +1,7 @@
 import { Tabs } from '@/components/common/custom-tabs';
 import { DataTablePage } from '@/components/common/data-table/data-table-page';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
+import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { useTreasuryTables } from '@/hooks/pages/_app/treasury/treasury-tables';
 import { cn } from '@/utils/common/cn';
 

@@ -7,7 +7,7 @@ import {
   getFloatingSlabLayout,
   isSlabOverItem
 } from '@/components/ui/floating-list-slab';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
+import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { cn } from '@/utils/common/cn';
 import { hapticFromPointerEvent } from '@/utils/common/haptics';
 
@@ -460,15 +460,6 @@ export {
   ComboboxContent,
   ComboboxList,
   ComboboxItem,
-  ComboboxGroup,
-  ComboboxLabel,
-  ComboboxCollection,
   ComboboxEmpty,
-  ComboboxSeparator,
-  ComboboxChips,
-  ComboboxChip,
-  ComboboxChipsInput,
-  ComboboxTrigger,
-  ComboboxValue,
-  useComboboxAnchor
+  ComboboxTrigger
 };

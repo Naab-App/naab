@@ -19,7 +19,7 @@ import {
   isSlabOverItem
 } from '@/components/ui/floating-list-slab';
 import { useSuppressFloatingOverlayMotion } from '@/components/ui/popover';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
+import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { cn } from '@/utils/common/cn';
 import { hapticFromPointerEvent } from '@/utils/common/haptics';
 
@@ -567,32 +567,12 @@ function MenuSubPopup(
 export {
   Menu,
   Menu as DropdownMenu,
-  MenuPortal,
-  MenuPortal as DropdownMenuPortal,
   MenuTrigger,
   MenuTrigger as DropdownMenuTrigger,
   MenuPopup,
   MenuPopup as DropdownMenuContent,
-  MenuGroup,
-  MenuGroup as DropdownMenuGroup,
   MenuItem,
   MenuItem as DropdownMenuItem,
-  MenuCheckboxItem,
-  MenuCheckboxItem as DropdownMenuCheckboxItem,
-  MenuRadioGroup,
-  MenuRadioGroup as DropdownMenuRadioGroup,
-  MenuRadioItem,
-  MenuRadioItem as DropdownMenuRadioItem,
-  MenuGroupLabel,
-  MenuGroupLabel as DropdownMenuLabel,
   MenuSeparator,
-  MenuSeparator as DropdownMenuSeparator,
-  MenuShortcut,
-  MenuShortcut as DropdownMenuShortcut,
-  MenuSub,
-  MenuSub as DropdownMenuSub,
-  MenuSubTrigger,
-  MenuSubTrigger as DropdownMenuSubTrigger,
-  MenuSubPopup,
-  MenuSubPopup as DropdownMenuSubContent
+  MenuSeparator as DropdownMenuSeparator
 };

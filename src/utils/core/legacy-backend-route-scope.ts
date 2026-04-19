@@ -48,7 +48,3 @@ export function shouldUseLegacyBackendForPathname(pathname: string): boolean {
     matchPattern(pattern, normalizedPathname)
   );
 }
-
-export function isConvexOnlyAuthPathname(pathname: string): boolean {
-  return !shouldUseLegacyBackendForPathname(pathname);
-}

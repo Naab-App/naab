@@ -25,7 +25,7 @@ import { useNavigate } from '@tanstack/react-router';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { useOpenAssignedVisitNotification } from '@/hooks/core/use-open-assigned-visit-notification';
+import { useOpenAssignedVisitNotification } from '@/hooks/core/open-assigned-visit-notification';
 import { useNotificationsStore } from '@/stores/notifications';
 import { useSSEStore } from '@/stores/sse';
 import { getVisitAssignedNotificationMetadata } from '@/utils/core/visit-assigned-notification';

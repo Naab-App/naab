@@ -294,5 +294,3 @@ export const hooks = {
     });
   }
 };
-
-export const patientAttachments = hooks;

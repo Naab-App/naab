@@ -34,12 +34,12 @@ export function DeleteAllergyDialog(props: DeleteAllergyDialogProps) {
         </p>
       </div>
       <DialogFooter>
-        <DialogCancelButton layout="dialogAction" disabled={dialog.isDeleting}>
+        <DialogCancelButton layout="grow" disabled={dialog.isDeleting}>
           {t('allergies.deleteAllergyDialog.cancelButton')}
         </DialogCancelButton>
         <Button
           variant="destructive"
-          layout="dialogAction"
+          layout="grow"
           disabled={dialog.isDeleting}
           onClick={dialog.confirm}
         >

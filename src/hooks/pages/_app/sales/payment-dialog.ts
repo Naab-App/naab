@@ -11,7 +11,7 @@ import type {
 import type { QueryClient } from '@tanstack/react-query';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { usePermissions } from '@/hooks/common/use-permissions';
+import { usePermissions } from '@/hooks/common/permissions';
 import type { VisitDetails } from '@/stores/dialogs/store';
 import { useDialogsStore } from '@/stores/dialogs/store';
 import { parseNumeric } from '@/utils/common/currency';
@@ -32,14 +32,6 @@ export interface InvoiceTreatment {
   effectivePrice: number;
 }
 
-export interface BillItem {
-  id: string;
-  name: string;
-  count: number;
-  amount: number;
-  icon: string;
-}
-
 export type PaymentMethod = 'cash' | 'credit_card' | null;
 
 export interface PaymentResult {
@@ -48,20 +40,6 @@ export interface PaymentResult {
   changeMoney: number;
   paymentMethod: PaymentMethod;
   paidAt: Date;
-}
-
-export interface PaymentDialogState {
-  isOpen: boolean;
-  invoice: InvoiceListItem | null;
-  selectedPatientId: string;
-  visits: Visit[];
-  totalDurationMinutes: number;
-  notes: string;
-  showDetails: boolean;
-  paymentMethod: PaymentMethod;
-  cashAmount: string;
-  isPaymentComplete: boolean;
-  paymentResult: PaymentResult | null;
 }
 
 export type UsePaymentDialogHook = ReturnType<typeof usePaymentDialog>;
@@ -109,21 +87,6 @@ function isPrintablePayment(payment: {
   isReadOnly?: boolean;
 }) {
   return !payment.isReadOnly && payment.sourceType !== 'patient_balance';
-}
-
-export function prefetchInvoiceForPaymentDialogs(
-  queryClient: QueryClient,
-  invoiceId: string
-): void {
-  if (!invoiceId) {
-    return;
-  }
-
-  void queryClient.prefetchQuery({
-    queryKey: api.invoices.keys.detail(invoiceId),
-    queryFn: () => api.invoices.functions.getInvoice(invoiceId),
-    staleTime: 0
-  });
 }
 
 export function prefetchInvoiceThenOpenPaymentDialogForSales(

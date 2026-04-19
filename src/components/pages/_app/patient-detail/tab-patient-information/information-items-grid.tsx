@@ -1,7 +1,4 @@
-import {
-  type PointerEvent as ReactPointerEvent,
-  useRef
-} from 'react';
+import { type PointerEvent as ReactPointerEvent, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { TruncateText } from '@/components/common/truncate-text';

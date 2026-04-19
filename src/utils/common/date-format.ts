@@ -26,7 +26,9 @@ function isValidDate(date: Date): boolean {
   return !Number.isNaN(date.getTime());
 }
 
-export function formatDateOnlyToISO(date: Date | null | undefined): string | undefined {
+export function formatDateOnlyToISO(
+  date: Date | null | undefined
+): string | undefined {
   if (!date) return undefined;
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -174,17 +176,6 @@ export function formatDateLongDayFirst(
 }
 
 /**
- * Numeric date — e.g. "01/15/2024" / "15/01/2024"
- */
-export function formatDateNumeric(locale: string, input: DateInput): string {
-  return formatWithDateTimeFormat(locale, input, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit'
-  });
-}
-
-/**
  * Date + time — e.g. "Jan 15, 2024, 3:30 PM"
  */
 export function formatDateTime(locale: string, input: DateInput): string {
@@ -192,33 +183,6 @@ export function formatDateTime(locale: string, input: DateInput): string {
     dateStyle: 'medium',
     timeStyle: 'short'
   });
-}
-
-/**
- * Date (medium) + space + time (short), without the locale list separator between
- * date and time (e.g. omits Arabic "،" after the date).
- */
-export function formatDateTimeSpaceSeparated(
-  locale: string,
-  input: DateInput
-): string {
-  const date = getValidDate(input);
-  if (!date) {
-    return fallback(input);
-  }
-
-  const tag = toLocaleTag(locale);
-  const digitOpts = withLatinNumeralsIfArabic(locale);
-  const datePart = new Intl.DateTimeFormat(tag, {
-    dateStyle: 'medium',
-    ...digitOpts
-  }).format(date);
-  const timePart = new Intl.DateTimeFormat(tag, {
-    timeStyle: 'short',
-    ...digitOpts
-  }).format(date);
-
-  return `${datePart} ${timePart}`;
 }
 
 export function formatDateTimeSpaceSeparatedDayFirst(
@@ -246,22 +210,6 @@ export function formatDateTimeSpaceSeparatedDayFirst(
 }
 
 /**
- * Compact date + time — e.g. "Jan 15, 3:30 PM" (no year)
- */
-export function formatDateTimeCompact(
-  locale: string,
-  input: DateInput
-): string {
-  return formatWithDateTimeFormat(locale, input, {
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: true
-  });
-}
-
-/**
  * Time only — e.g. "3:30 PM" / "3:30 م"
  */
 export function formatTime(locale: string, input: DateInput): string {
@@ -273,25 +221,6 @@ export function formatTime(locale: string, input: DateInput): string {
 }
 
 /**
- * Month + year — e.g. "January 2024" / "يناير 2024"
- */
-export function formatMonthYear(locale: string, input: DateInput): string {
-  return formatWithDateTimeFormat(locale, input, {
-    year: 'numeric',
-    month: 'long'
-  });
-}
-
-/**
- * Short month name — e.g. "Jan" / "يناير"
- */
-export function formatMonthShort(locale: string, input: DateInput): string {
-  return formatWithDateTimeFormat(locale, input, {
-    month: 'short'
-  });
-}
-
-/**
  * Day + short month — e.g. "Jan 15" / "15 يناير"
  */
 export function formatDayMonth(locale: string, input: DateInput): string {
@@ -299,118 +228,6 @@ export function formatDayMonth(locale: string, input: DateInput): string {
     month: 'short',
     day: 'numeric'
   });
-}
-
-/**
- * Full weekday name — e.g. "Monday" / "الاثنين"
- */
-export function formatWeekday(locale: string, input: DateInput): string {
-  return formatWithDateTimeFormat(locale, input, {
-    weekday: 'long'
-  });
-}
-
-/**
- * Short weekday name — e.g. "Mon" / "الاثنين"
- */
-export function formatWeekdayShort(locale: string, input: DateInput): string {
-  return formatWithDateTimeFormat(locale, input, {
-    weekday: 'short'
-  });
-}
-
-/**
- * Weekday + day + long month — e.g. "Monday, January 15"
- */
-export function formatWeekdayDateLong(
-  locale: string,
-  input: DateInput
-): string {
-  return formatWithDateTimeFormat(locale, input, {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric'
-  });
-}
-
-/**
- * Relative date — e.g. "2 hours ago" / "منذ ساعتين"
- */
-export function formatRelativeDate(locale: string, input: DateInput): string {
-  const date = getValidDate(input);
-  if (!date) {
-    return fallback(input);
-  }
-
-  const now = new Date();
-  const diffMs = date.getTime() - now.getTime();
-  const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
-  const rtf = new Intl.RelativeTimeFormat(toLocaleTag(locale), {
-    numeric: 'auto',
-    ...withLatinNumeralsIfArabic(locale)
-  });
-
-  if (Math.abs(diffDays) < 1) {
-    const diffHours = Math.round(diffMs / (1000 * 60 * 60));
-    if (Math.abs(diffHours) < 1) {
-      const diffMinutes = Math.round(diffMs / (1000 * 60));
-
-      return rtf.format(diffMinutes, 'minute');
-    }
-
-    return rtf.format(diffHours, 'hour');
-  }
-
-  if (Math.abs(diffDays) < 7) {
-    return rtf.format(diffDays, 'day');
-  }
-
-  if (Math.abs(diffDays) < 30) {
-    const diffWeeks = Math.round(diffDays / 7);
-
-    return rtf.format(diffWeeks, 'week');
-  }
-
-  if (Math.abs(diffDays) < 365) {
-    const diffMonths = Math.round(diffDays / 30);
-
-    return rtf.format(diffMonths, 'month');
-  }
-
-  const diffYears = Math.round(diffDays / 365);
-
-  return rtf.format(diffYears, 'year');
-}
-
-/**
- * Date range — e.g. "Jan 15 – Jan 20, 2024"
- */
-export function formatDateRange(
-  locale: string,
-  start: DateInput,
-  end: DateInput
-): string {
-  const startDate = getValidDate(start);
-  const endDate = getValidDate(end);
-  if (!startDate || !endDate) {
-    return '';
-  }
-
-  const formatter = new Intl.DateTimeFormat(toLocaleTag(locale), {
-    ...SHORT_DATE_OPTIONS,
-    ...withLatinNumeralsIfArabic(locale)
-  });
-
-  return formatter.formatRange(startDate, endDate);
-}
-
-/**
- * Format a number with locale-appropriate grouping — e.g. "1,234"
- */
-export function formatNumber(locale: string, value: number): string {
-  return new Intl.NumberFormat(toLocaleTag(locale), {
-    ...withLatinNumeralsIfArabic(locale)
-  }).format(value);
 }
 
 function formatArabicDurationPart(

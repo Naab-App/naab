@@ -35,7 +35,6 @@ interface UsePasswordDialogOptions {
 }
 
 export type PasswordDialogStep = 'password' | 'verify';
-export type PasswordDialogHook = ReturnType<typeof usePasswordDialog>;
 
 function isOtpStepError(error: unknown) {
   const apiError = getApiError(error);

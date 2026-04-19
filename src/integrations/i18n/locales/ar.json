@@ -31,44 +31,25 @@
     "appName": "ناب",
     "loading": "جارٍ التحميل...",
     "noResults": "لا توجد نتائج",
-    "createValue": "إنشاء \"{{value}}\"",
     "save": "حفظ التعديلات",
     "saveChanges": "حفظ التغييرات",
-    "saving": "جارٍ الحفظ...",
     "cancel": "إلغاء",
-    "discard": "تجاهل",
     "delete": "حذف",
     "download": "تنزيل",
     "edit": "تعديل",
-    "view": "عرض",
-    "search": "بحث",
-    "filter": "فلترة",
-    "apply": "تطبيق",
-    "reset": "إعادة تعيين",
     "menu": "القائمة",
     "close": "إغلاق",
-    "understood": "حسناً",
-    "notes": "ملاحظات",
-    "back": "رجوع",
-    "next": "التالي",
-    "done": "تم",
-    "remove": "إزالة",
     "add": "إضافة",
     "create": "إنشاء",
-    "clearFilter": "مسح الفلتر",
     "newVersionAvailable": "تحديث متاح",
-    "refreshToUpdate": "حدّث الصفحة للحصول على أحدث نسخة",
     "refresh": "تحديث",
     "copy": "نسخ",
     "copied": "تم النسخ",
-    "offlineReady": "التطبيق جاهز للاستخدام بدون اتصال",
-    "toast": {},
     "clickToReveal": "انقر للكشف",
     "scrollToPreviousCard": "التمرير إلى البطاقة السابقة",
     "scrollToNextCard": "التمرير إلى البطاقة التالية",
     "scrollUp": "التمرير للأعلى",
     "scrollDown": "التمرير للأسفل",
-    "select": "اختر",
     "dentist": "طبيب الأسنان",
     "language": {
       "english": "الإنجليزية",
@@ -84,9 +65,6 @@
       "cancel": "إلغاء",
       "apply": "تطبيق",
       "sessionDuration": "مدة الجلسة",
-      "durationFor": "لمدة",
-      "am": "ص",
-      "pm": "م",
       "weekDays": {
         "su": "أح",
         "mo": "إث",
@@ -110,10 +88,6 @@
         "1h": "ساعة",
         "2h": "ساعتان",
         "3h": "٣ ساعات"
-      },
-      "validation": {
-        "invalidDateFormat": "صيغة التاريخ غير صحيحة (شهر / يوم / سنة)",
-        "invalidTimeFormat": "صيغة الوقت غير صحيحة (ساعة : دقيقة ص/م)"
       }
     },
     "agePicker": {
@@ -153,7 +127,6 @@
         "dentists": "ابحث عن الأطباء",
         "transactions": "ابحث عن المعاملات",
         "expenses": "ابحث عن المصروفات",
-        "products": "ابحث عن المنتجات",
         "subscriptions": "ابحث عن الاشتراكات",
         "prescriptions": "ابحث عن الأدوية",
         "families": "ابحث عن العائلات"
@@ -162,24 +135,17 @@
       "columnSettings": "إعدادات الأعمدة",
       "hideColumn": "إخفاء العمود",
       "showColumn": "إظهار العمود",
-      "dragToReorder": "اسحب لإعادة ترتيب الأعمدة",
-      "resetColumns": "إعادة التعيين",
       "columnSearchPlaceholder": "أدخل اسم العمود",
       "showAllColumns": "إظهار الكل",
       "hideAllColumns": "إخفاء الكل",
       "clearColumnSearch": "مسح البحث",
       "noMatchingColumns": "لا توجد أعمدة مطابقة للبحث",
-      "keepOneColumnVisible": "يجب إبقاء عمود واحد مرئياً على الأقل",
       "minVisibleColumns_zero": "يجب إبقاء عمود واحد مرئياً على الأقل",
       "minVisibleColumns_one": "يجب إبقاء عمود واحد مرئي على الأقل",
       "minVisibleColumns_two": "يجب إبقاء عمودين مرئيين على الأقل",
       "minVisibleColumns_few": "يجب إبقاء {{count}} أعمدة مرئية على الأقل",
       "minVisibleColumns_many": "يجب إبقاء {{count}} عمودًا مرئيًا على الأقل",
       "minVisibleColumns_other": "يجب إبقاء {{count}} عمود مرئي على الأقل",
-      "visibleColumnsSummary": "{{visible}} من {{total}} مرئي",
-      "autoSaveStatusSaving": "جارٍ حفظ التغييرات...",
-      "autoSaveStatusSaved": "تم حفظ التغييرات",
-      "clearSearchToReorder": "امسح البحث لإعادة ترتيب الأعمدة",
       "shownInTable": "معروض في الجدول",
       "hiddenFromTable": "مخفي من الجدول",
       "loadingMore": "جارٍ تحميل المزيد",
@@ -195,7 +161,6 @@
       "filter": "تصفية",
       "addFilterRule": "إضافة قاعدة تصفية",
       "addFilterGroup": "إضافة مجموعة تصفية",
-      "deleteFilter": "حذف التصفية",
       "remove": "إزالة",
       "duplicate": "تكرار",
       "turnIntoGroup": "تحويل إلى مجموعة",
@@ -234,18 +199,15 @@
       },
       "save": "حفظ",
       "saveChanges": "حفظ التغييرات",
-      "savedAs": "محفوظ باسم",
       "removeFilter": "إزالة الفلتر",
       "savedFilters": "الفلاتر المحفوظة",
       "noSavedFilters": "لا توجد فلاتر محفوظة بعد",
-      "viewSavedFilters": "المحفوظة",
       "savedFiltersDescription": "تصفّح وطبّق الفلاتر المحفوظة مسبقاً"
     },
     "backendDown": {
       "title": "السيرفر غير متاح",
       "description": "نواجه صعوبة في الاتصال بالسيرفرات. يرجى المحاولة مرة أخرى لاحقاً.",
-      "tryAgain": "حاول مرة أخرى",
-      "reconnecting": "جاري إعادة الاتصال..."
+      "tryAgain": "حاول مرة أخرى"
     },
     "rateLimited": {
       "title": "تم تجاوز حد الطلبات",
@@ -264,14 +226,9 @@
       "subscriptionRequired": {
         "title": "الاشتراك مطلوب",
         "description": "لم يعد لدى هذه العيادة اشتراك نشط. اشترك الآن لاستعادة الوصول ومتابعة العمل."
-      },
-      "subscribeNow": "اشترك الآن",
-      "contact": "تواصل معنا"
+      }
     },
-    "noDoctorsTooltip": "يجب إنشاء طبيب أولاً قبل إنشاء زيارة",
-    "noBranchesTooltip": "ليست لديك أية فروع فعالة",
     "unknownDoctor": "طبيب غير معروف",
-    "andMore": "والمزيد",
     "deletePhotoDialog": {
       "title": "حذف الصورة",
       "description": "هل أنت متأكد من حذف هذه الصورة؟ لا يمكن التراجع لاحقاً.",
@@ -287,8 +244,6 @@
       "discardAndSignOut": "تجاهل وتسجيل الخروج"
     },
     "filters": {
-      "filters": "الفلاتر",
-      "status": "الحالة",
       "all": "الكل",
       "dateRange": {
         "selectRange": "اختر نطاق التاريخ",
@@ -299,8 +254,6 @@
       }
     },
     "tooltips": {
-      "search": "بحث",
-      "close": "إغلاق",
       "clear": "مسح",
       "previousPage": "الصفحة السابقة",
       "nextPage": "الصفحة التالية",
@@ -308,7 +261,6 @@
       "changeLanguage": "تغيير اللغة",
       "changeTheme": "تغيير المظهر",
       "signOut": "تسجيل الخروج",
-      "closeMenu": "إغلاق القائمة",
       "previousMonth": "الشهر السابق",
       "nextMonth": "الشهر التالي",
       "previous": "السابق",
@@ -340,24 +292,20 @@
     "groups": {
       "navigation": "انتقل إلى",
       "patients": "المرضى",
-      "dentists": "الأطباء",
       "staff": "الفريق",
       "branches": "الفروع",
       "patientTabs": "تبويبات المريض",
-      "doctorActions": "إجراءات الطبيب",
       "settings": "الإعدادات",
       "sales": "الفواتير",
       "stock": "المخزون",
       "reports": "التقارير",
       "treatments": "العلاجات",
       "medicines": "الأدوية",
-      "allergies": "الحساسيات",
-      "actions": "إجراءات"
+      "allergies": "الحساسيات"
     },
     "items": {
       "dashboard": "لوحة التحكم",
       "patients": "المرضى",
-      "dentists": "الأطباء",
       "branches": "الفروع",
       "sales": "الفواتير",
       "clinic": "العيادة",
@@ -369,13 +317,11 @@
       "reports": "التقارير",
       "treatments": "العلاجات",
       "allergies": "الحساسيات",
-      "prescriptions": "الأدوية",
-      "families": "العائلات",
-      "loadMore": "تحميل المزيد..."
+      "medicines": "الأدوية",
+      "families": "العائلات"
     },
     "empty": "لا توجد نتائج.",
     "emptyDescription": "جرّب كلمة مختلفة أو افتح قسمًا آخر.",
-    "loading": "جارٍ التحميل...",
     "footer": {
       "navigate": "تنقّل",
       "select": "اختيار",
@@ -384,39 +330,83 @@
       "close": "إغلاق"
     },
     "keywords": {
-      "dashboard": ["الرئيسية", "لوحة", "العيادة"],
-      "patients": ["المرضى", "العملاء"],
-      "dentists": ["الأطباء", "الطاقم"],
-      "staff": ["الفريق", "الموظفين", "الأعضاء"],
-      "branches": ["الفروع", "المواقع", "المكاتب", "العيادة"],
-      "reservations": ["الحجوزات", "المواعيد", "التقويم"],
-      "sales": ["المبيعات", "الإيرادات", "الأرباح", "الفواتير"],
-      "clinic": ["العيادة", "المالية", "الإيرادات", "المركز"],
-      "profile": ["الملف", "حساب"],
-      "settings": ["الإعدادات", "تفضيلات", "العيادة"],
-      "stock": ["المخزون", "المنتجات", "المواد", "المستلزمات"],
-      "reports": ["التقارير", "التصدير", "تنزيل", "ملفات"],
-      "treatments": ["العلاجات", "الإجراءات", "الأسنان", "الألوان"],
-      "allergies": ["الحساسيات", "حساسية", "تفاعل", "خطر"],
-      "medicines": ["الأدوية", "وصفات", "أدوية", "صيدلية"],
-      "families": ["العائلات", "عائلة", "مجموعة", "أسرة"]
+      "dashboard": [
+        "الرئيسية",
+        "لوحة",
+        "العيادة"
+      ],
+      "patients": [
+        "المرضى",
+        "العملاء"
+      ],
+      "staff": [
+        "الفريق",
+        "الموظفين",
+        "الأعضاء"
+      ],
+      "branches": [
+        "الفروع",
+        "المواقع",
+        "المكاتب",
+        "العيادة"
+      ],
+      "reservations": [
+        "الحجوزات",
+        "المواعيد",
+        "التقويم"
+      ],
+      "sales": [
+        "المبيعات",
+        "الإيرادات",
+        "الأرباح",
+        "الفواتير"
+      ],
+      "clinic": [
+        "العيادة",
+        "المالية",
+        "الإيرادات",
+        "المركز"
+      ],
+      "settings": [
+        "الإعدادات",
+        "تفضيلات",
+        "العيادة"
+      ],
+      "stock": [
+        "المخزون",
+        "المنتجات",
+        "المواد",
+        "المستلزمات"
+      ],
+      "reports": [
+        "التقارير",
+        "التصدير",
+        "تنزيل",
+        "ملفات"
+      ],
+      "treatments": [
+        "العلاجات",
+        "الإجراءات",
+        "الأسنان",
+        "الألوان"
+      ],
+      "allergies": [
+        "الحساسيات",
+        "حساسية",
+        "تفاعل",
+        "خطر"
+      ],
+      "medicines": [
+        "الأدوية",
+        "وصفات",
+        "أدوية",
+        "صيدلية"
+      ]
     }
   },
   "header": {
     "profile": "الملف الشخصي",
-    "theme": {
-      "light": "فاتح",
-      "dark": "داكن",
-      "system": "النظام"
-    },
     "settings": "الإعدادات",
-    "documentation": "الوثائق",
-    "helpCenter": "مركز المساعدة",
-    "plan": {
-      "starter": "الخطة الأساسية",
-      "usage": "100 مريض شهرياً",
-      "upgrade": "ترقية"
-    },
     "signOut": "تسجيل الخروج"
   },
   "dashboard": {
@@ -432,11 +422,8 @@
       "useCount_many": "{{count}} استخدام",
       "useCount_other": "{{count}} استخدام",
       "showMore": "عرض المزيد",
-      "showLess": "عرض أقل",
-      "totalLabel": "المجموع",
-      "viewAll": "عرض الكل"
+      "showLess": "عرض أقل"
     },
-    "greeting": "مرحباً بعودتك، د. أحمد",
     "kpiCards": {
       "revenue": {
         "title": "إيراداتي",
@@ -452,35 +439,10 @@
       }
     },
     "customerBreakdown": {
-      "title": "انواع العملاء",
-      "subtitle": "توزيع العملاء بحسب حالة الزيارات",
-      "growth": "نمو بمقدار ٤٫٢٪ عن الأسبوع الماضي",
-      "footer": "يعتمد على الزيارات والمرضى المسجلين اليوم في العيادة",
-      "totalLabel": "اجمالي العملاء",
-      "status": {
-        "new": {
-          "label": "العملاء الجدد",
-          "shortLabel": "عملاء جدد"
-        },
-        "returning": {
-          "label": "العملاء العائدون",
-          "shortLabel": "عملاء عائدون"
-        },
-        "underTreatment": {
-          "label": "تحت العلاج",
-          "shortLabel": "تحت العلاج"
-        },
-        "completed": {
-          "label": "أنهى العلاج",
-          "shortLabel": "أنهى العلاج"
-        }
-      }
+      "title": "انواع العملاء"
     },
     "aiReservations": {
       "title": "الحجوزات الذكية",
-      "subtitle": "حجوزات المرضى الذكية",
-      "reject": "رفض",
-      "accept": "قبول",
       "empty": {
         "title": "لا توجد حجوزات ذكية",
         "description": "ستظهر الحجوزات الذكية هنا عند توفرها"
@@ -489,8 +451,6 @@
     "stockAvailability": {
       "title": "توفر المخزون",
       "subtitle": "توفر المخزون بحسب الفروع",
-      "totalAsset": "إجمالي الأصول",
-      "totalProduct": "إجمالي المنتجات",
       "quantity": "الكمية: {{count}}",
       "legend": {
         "available": "متوفر",
@@ -498,22 +458,14 @@
         "outOfStock": "نفذ"
       },
       "lowStockSection": "المخزون المنخفض",
-      "viewAll": "عرض الكل",
-      "order": "تعبئة",
-      "confirm": "تأكيد",
-      "restockSuccess": "تم تحديث المخزون بنجاح",
-      "restockError": "فشل تحديث المخزون"
+      "order": "تعبئة"
     },
     "patientMix": {
-      "title": "المرضى",
-      "subtitle": "مقارنة المرضى الجدد والعائدين",
-      "newPatients": "المرضى الجدد",
-      "returningPatients": "المرضى العائدون"
+      "title": "المرضى"
     },
     "todayVisits": {
       "title": "زياراتي اليوم",
       "subtitle": "زياراتك القادمة لليوم",
-      "defaultTreatment": "فحص عام",
       "unknownDentist": "طبيب غير معروف",
       "happeningNow": "الآن",
       "empty": {
@@ -522,50 +474,25 @@
       }
     },
     "totalVisitors": {
-      "title": "اجمالي الزوار",
-      "subtitle": "تغير الزوار بحسب الفترة الزمنية",
-      "metrics": {
-        "visitors": "إجمالي الزوار",
-        "returning": "الزوار العائدون",
-        "new": "الزوار الجدد"
-      },
-      "ranges": {
-        "7d": "اخر 7 أيام",
-        "30d": "اخر 30 يوم",
-        "3m": "اخر 3 أشهر"
-      },
-      "weekLabel": "الأسبوع {{week}}",
-      "tooltip": {
-        "total": "الإجمالي"
-      },
-      "noData": "لا توجد بيانات زوار متاحة"
+      "title": "اجمالي الزوار"
     },
     "cashFlow": {
       "title": "التدفق النقدي",
       "subtitle": "دخلك ومصروفاتك بمرور الوقت",
-      "totalLabel": "الإجمالي",
-      "noData": "لا توجد بيانات دفع متاحة لهذه الفترة",
-      "noDataTitle": "لا توجد بيانات",
-      "noDataWeekly": "لا توجد بيانات دفع متاحة لهذا الأسبوع",
-      "noDataMonthly": "لا توجد بيانات دفع متاحة لهذا الشهر",
       "periods": {
         "weekly": "أسبوعي",
         "monthly": "شهري"
       },
       "metrics": {
-        "amount": "المبلغ",
-        "income": "الدخل",
-        "expense": "المصروفات"
+        "income": "الدخل"
       }
     },
     "allCustomers": {
       "title": "جميع المرضى",
       "subtitle": "قائمة بجميع المرضى المسجلين",
       "filters": {
-        "searchPlaceholder": "أدخل اسم المريض أو رقم الهاتف",
         "statusPlaceholder": "كل الحالات",
-        "allStatuses": "جميع الحالات",
-        "reset": "مسح الفلاتر"
+        "allStatuses": "جميع الحالات"
       },
       "table": {
         "headers": {
@@ -574,8 +501,6 @@
           "gender": "الجنس",
           "status": "الحالة"
         },
-        "selectAllAria": "تحديد جميع المرضى",
-        "selectRowAria": "تحديد {{name}}",
         "emptyMessage": "لا توجد نتائج مطابقة للفلاتر الحالية.",
         "emptyDescription": "جرب تعديل فلاتر البحث للعثور على ما تبحث عنه."
       },
@@ -593,23 +518,6 @@
       "status": {
         "active": "نشط",
         "inactive": "غير نشط"
-      },
-      "sampleNames": {
-        "ahmadAlRashid": "أحمد الراشد",
-        "sarahAlMutairi": "سارة المطيري",
-        "lianAlEnezi": "ليان العنزي",
-        "yousefAlAbdullah": "يوسف العبدالله",
-        "hindAlShammari": "هند الشمري",
-        "mazenAlSubaie": "مازن السبيعي",
-        "reemaAlDosari": "ريما الدوسري",
-        "noufAlZahrani": "نوف الزهراني",
-        "rayyanAlTurki": "ريان التركي",
-        "daniaAlGhamdi": "دانية الغامدي",
-        "meshaelAlQahtani": "مشعل القحطاني",
-        "lujeinAlHarbi": "لجين الحربي",
-        "tariqAlHassan": "طارق الحسن",
-        "mayadaAlAnsari": "ميادة الأنصاري",
-        "jawadAlOmr": "جواد العمر"
       }
     }
   },
@@ -627,15 +535,12 @@
       "submitButton": "تسجيل الدخول",
       "separator": "أو",
       "googleButton": "متابعة باستخدام جوجل",
-      "googleLogoAlt": "شعار جوجل",
-      "facebookButton": "متابعة باستخدام فيسبوك",
-      "facebookLogoAlt": "شعار فيسبوك"
+      "googleLogoAlt": "شعار جوجل"
     },
     "formFooter": {
       "accountPrompt": "ليس لديك حساب؟",
       "actionLink": "سجل الآن",
-      "actionSuffix": "مجاناً",
-      "terms": "بتسجيل الدخول، فإنك توافق على شروط الخدمة وسياسة الخصوصية."
+      "actionSuffix": "مجاناً"
     },
     "validation": {
       "emailRequired": "الرجاء إدخال بريدك الإلكتروني",
@@ -660,17 +565,12 @@
       "submitButton": "إنشاء حساب",
       "separator": "أو",
       "googleButton": "متابعة باستخدام جوجل",
-      "googleLogoAlt": "شعار جوجل",
-      "facebookButton": "متابعة باستخدام فيسبوك",
-      "facebookLogoAlt": "شعار فيسبوك",
-      "emailWhitelistBadge": "التسجيل بالبريد الإلكتروني غير متاح حالياً.",
-      "emailSignUpDisabledTooltip": "التسجيل بالبريد الإلكتروني غير مفعّل حالياً. تابع باستخدام جوجل."
+      "googleLogoAlt": "شعار جوجل"
     },
     "formFooter": {
       "accountPrompt": "هل لديك حساب بالفعل؟",
       "actionLink": "سجل الدخول",
-      "actionSuffix": "للمتابعة",
-      "terms": "بإنشاء حساب، فإنك توافق على شروط الخدمة وسياسة الخصوصية."
+      "actionSuffix": "للمتابعة"
     },
     "validation": {
       "firstNameRequired": "الرجاء إدخال اسمك الأول",
@@ -689,20 +589,7 @@
   },
   "verifyEmail": {
     "pageHeader": {
-      "title": "تحقق من بريدك الإلكتروني",
-      "subtitle": "أرسلنا رمزًا إلى {{email}}",
-      "subtitleFallback": "أدخل رمز التحقق من بريدك الإلكتروني."
-    },
-    "pageFooter": {
-      "verifyButton": "تحقق من البريد",
-      "resendButton": "إعادة إرسال الرمز",
-      "resendIn": "إعادة الإرسال خلال",
-      "resendUnavailable": "تحقق من صندوق البريد للحصول على الرمز."
-    },
-    "validation": {
-      "codeRequired": "الرجاء إدخال رمز التحقق",
-      "codeLength": "يجب أن يكون الرمز مكونًا من 6 أرقام",
-      "codeNumeric": "يجب أن يكون الرمز أرقامًا فقط"
+      "title": "تحقق من بريدك الإلكتروني"
     }
   },
   "forgotPassword": {
@@ -726,16 +613,13 @@
   "verifyOtp": {
     "pageHeader": {
       "emailVerification": {
-        "title": "تحقق من بريدك الإلكتروني",
-        "subtitle": "أرسلنا رمزًا إلى {{email}}"
+        "title": "تحقق من بريدك الإلكتروني"
       },
       "resetPassword": {
-        "title": "أدخل رمز إعادة التعيين",
-        "subtitle": "أرسلنا رمزًا إلى {{email}}"
+        "title": "أدخل رمز إعادة التعيين"
       },
       "twoFactor": {
-        "title": "المصادقة الثنائية",
-        "subtitle": "أدخل الرمز المرسل إلى {{email}}"
+        "title": "المصادقة الثنائية"
       },
       "subtitleFallback": "أدخل رمز التحقق من بريدك الإلكتروني."
     },
@@ -779,9 +663,6 @@
       "subtitle": "أدخل بيانات عيادتك الجديدة"
     },
     "profileCard": {
-      "signedInLabel": "مسجّل الدخول باسم",
-      "emailLabel": "البريد الإلكتروني",
-      "phoneLabel": "رقم الجوال",
       "clinicsCount_zero": "{{count}} عيادة",
       "clinicsCount_one": "{{count}} عيادة",
       "clinicsCount_two": "{{count}} عيادتان",
@@ -813,151 +694,47 @@
       "title": "الدعوات المعلقة",
       "roleLabel": "الدور: {{role}}",
       "accept": "قبول",
-      "accepting": "جارٍ القبول...",
-      "decline": "رفض",
-      "declining": "جارٍ الرفض..."
+      "decline": "رفض"
     }
   },
   "switchClinic": {
     "clinicOwner": "مسؤول العيادة: {{name}}",
     "noOwner": "لا يوجد مسؤول",
-    "subscriptionExpired": "انتهى الاشتراك",
-    "pendingTag": "معلق",
     "modal": {
       "title": "اختر عيادة",
-      "subtitle": "اختر العيادة التي تريد العمل بها",
       "switchButton": "تبديل العيادة",
       "createButton": "إنشاء عيادة جديدة",
-      "currentLabel": "الحالية",
       "noAddress": "لا يوجد عنوان"
-    },
-    "invitations": {
-      "sectionTitle": "الدعوات المعلقة",
-      "invitedBy": "دعوة من {{email}}",
-      "ownerTransfer": "نقل الملكية",
-      "acceptButton": "قبول",
-      "rejectButton": "رفض",
-      "invitationAccepted": "تم قبول الدعوة بنجاح",
-      "invitationRejected": "تم رفض الدعوة",
-      "ownershipAccepted": "تم نقل الملكية بنجاح"
     }
   },
   "dentists": {
     "columns": {
-      "name": "اسم الطبيب",
-      "contact": "التواصل",
-      "commissionRate": "العمولة",
-      "status": "الحالة"
-    },
-    "tabs": {
-      "all": "كل الأطباء",
-      "withCommission": "بعمولة",
-      "withoutCommission": "بدون عمولة",
-      "active": "نشط",
-      "pending": "معلق"
-    },
-    "status": {
-      "active": "نشط",
-      "pending": "معلق"
-    },
-    "action": {
-      "addDentist": "إضافة طبيب"
-    },
-    "actions": {
-      "editStaff": "تعديل عضو الفريق"
+      "name": "اسم الطبيب"
     },
     "deleteDialog": {
       "title": "أرشفة الطبيب؟",
-      "description": "أرشفة {{name}} ستُبقي الحجوزات السابقة في السجل (للقراءة فقط)، وسيتم حذف الحجوزات القادمة التي لم تحدث بعد فقط بشكل نهائي.",
-      "cancelButton": "إلغاء",
-      "confirmButton": "أرشفة الطبيب",
-      "success": "تمت أرشفة الطبيب بنجاح",
-      "error": "فشل في أرشفة الطبيب"
-    },
-    "labels": {
-      "entries_zero": "طبيب",
-      "entries_one": "طبيب",
-      "entries_two": "طبيبان",
-      "entries_few": "أطباء",
-      "entries_many": "طبيب",
-      "entries_other": "طبيب",
-      "previous": "السابق",
-      "next": "التالي",
-      "documents_zero": "{{count}} أطباء",
-      "documents_one": "{{count}} طبيب",
-      "documents_two": "{{count}} أطباء",
-      "documents_few": "{{count}} أطباء",
-      "documents_many": "{{count}} طبيب",
-      "documents_other": "{{count}} طبيب",
-      "emptyMessage": "لا يوجد أطباء.",
-      "emptyDescription": "حاول تعديل البحث أو الفلاتر للعثور على ما تبحث عنه.",
-      "searchPlaceholder": "أدخل اسم الطبيب"
+      "description": "أرشفة {{name}} ستُبقي الحجوزات السابقة في السجل (للقراءة فقط)، وسيتم حذف الحجوزات القادمة التي لم تحدث بعد فقط بشكل نهائي."
     },
     "addDentistDialog": {
       "title": "إضافة طبيب",
-      "description": "اختر عضواً من الفريق لتعيينه كطبيب في العيادة.",
-      "memberLabel": "العضو",
-      "memberPlaceholder": "اختر عضواً",
-      "noMembersFound": "لم يتم العثور على أعضاء مؤهلين",
-      "cancelButton": "إلغاء",
-      "addButton": "إضافة طبيب",
-      "emailLabel": "البريد الإلكتروني",
-      "emailPlaceholder": "أدخل البريد الإلكتروني",
-      "inviteButton": "إرسال الدعوة",
-      "invitationSent": "تم إرسال الدعوة بنجاح",
-      "validation": {
-        "emailRequired": "يرجى إدخال البريد الإلكتروني",
-        "emailInvalid": "يرجى إدخال بريد إلكتروني صالح",
-        "emailMax": "يجب ألا يتجاوز البريد الإلكتروني 255 حرفاً"
-      }
+      "description": "اختر عضواً من الفريق لتعيينه كطبيب في العيادة."
     },
     "editDentistDialog": {
       "title": "تعديل الطبيب",
-      "roleLabel": "الدور",
-      "rolePlaceholder": "اختر الدور",
       "commissionRateLabel": "نسبة العمولة",
-      "saveButton": "حفظ التغييرات",
-      "removeButton": "إزالة الطبيب",
       "deleteButton": "حذف",
       "deleteConfirmTitle": "إزالة الطبيب",
       "deleteConfirmDescription": "هل أنت متأكد من إزالة {{name}} من عيادتك؟",
       "deleteWarning": "هذا الإجراء سيزيل الطبيب من عيادتك ويحذف ملفه الشخصي. لا يمكن التراجع عن هذا الإجراء.",
       "updateSuccess": "تم تحديث الطبيب بنجاح",
-      "roleUpdateSuccess": "تم تحديث الدور بنجاح",
       "deleteSuccess": "تم إزالة الطبيب بنجاح",
-      "ownerOnly": "فقط مالك العيادة يمكنه تعديل الأطباء",
-      "roles": {
-        "owner": "مالك",
-        "admin": "مدير",
-        "member": "عضو"
-      },
       "validation": {
-        "roleRequired": "يرجى اختيار الدور",
         "commissionRateMin": "يجب أن تكون نسبة العمولة 0% على الأقل",
-        "commissionRateInteger": "يجب أن تكون نسبة العمولة رقماً صحيحاً (بدون كسور عشرية)",
         "colorInvalid": "يجب أن يكون اللون بصيغة hex مثل #AABBCC"
       }
     },
-    "employment": {
-      "fullTime": "دوام كامل",
-      "partTime": "دوام جزئي"
-    },
-    "defaults": {
-      "name": "طبيب بدون اسم"
-    },
     "pendingInvitations": {
-      "title": "الدعوات المعلقة",
-      "count_zero": "{{count}} دعوة معلقة",
-      "count_one": "{{count}} دعوة معلقة",
-      "count_two": "{{count}} دعوتان معلقتان",
-      "count_few": "{{count}} دعوات معلقة",
-      "count_many": "{{count}} دعوة معلقة",
-      "count_other": "{{count}} دعوة معلقة",
-      "expired": "منتهية",
-      "resend": "إعادة إرسال",
-      "resending": "جارٍ الإرسال...",
-      "cancel": "إلغاء",
-      "cancelling": "جارٍ الإلغاء..."
+      "title": "الدعوات المعلقة"
     }
   },
   "staff": {
@@ -970,17 +747,14 @@
       "joinedAt": "تاريخ الانضمام"
     },
     "rowActions": {
-      "editDentist": "تعديل الطبيب",
-      "editPermissions": "تعديل الصلاحيات"
+      "editDentist": "تعديل الطبيب"
     },
     "tabs": {
       "all": "جميع الأعضاء",
       "owner": "المالكون",
       "admin": "المشرفون",
       "dentist": "الأطباء",
-      "receptionist": "موظفو الاستقبال",
-      "member": "الأعضاء",
-      "pending": "قيد الانتظار"
+      "receptionist": "موظفو الاستقبال"
     },
     "roles": {
       "owner": "مالك",
@@ -995,9 +769,6 @@
     },
     "action": {
       "inviteMember": "دعوة عضو"
-    },
-    "errors": {
-      "cannotEditOwner": "لا يمكن تعديل صلاحيات المالك"
     },
     "labels": {
       "entries_zero": "موظف",
@@ -1025,16 +796,13 @@
       "title": "تعديل الموظف",
       "roleLabel": "الدور",
       "rolePlaceholder": "اختر الدور",
-      "saveButton": "حفظ التغييرات",
       "removeButton": "إزالة",
       "removeConfirmTitle": "إزالة الموظف",
       "removeConfirmDescription": "هل أنت متأكد من إزالة {{name}} من عيادتك؟",
       "removeWarning": "سيؤدي هذا الإجراء إلى إزالة الموظف من عيادتك. سيفقد الوصول إلى جميع بيانات العيادة.",
       "updateSuccess": "تم تحديث الموظف بنجاح",
       "removeSuccess": "تمت إزالة الموظف بنجاح",
-      "ownerOnly": "فقط مالك العيادة يمكنه تعديل الأعضاء",
       "cannotEditOwnerRole": "لا يمكن تعديل دور المالك",
-      "cannotEditDentistRole": "لا يمكن تعديل دور الطبيب",
       "cannotEditOwnRole": "لا يمكنك تغيير دورك",
       "roles": {
         "owner": "مالك",
@@ -1046,8 +814,6 @@
       "validation": {
         "roleRequired": "يرجى اختيار دور"
       },
-      "addAsDentist": "إضافة كطبيب",
-      "removeFromDentists": "إزالة من الأطباء",
       "removeDentistConfirmTitle": "إزالة من الأطباء",
       "removeDentistConfirmDescription": "هل أنت متأكد من إزالة {{name}} من قائمة الأطباء؟",
       "removeDentistWarning": "سيؤدي هذا الإجراء إلى حذف ملفه الشخصي كطبيب وقد يؤثر على الزيارات المرتبطة به.",
@@ -1057,7 +823,6 @@
       "dentistRoleNote": "الموظفون بدور طبيب هم دائماً أطباء"
     },
     "deleteStaffDialog": {
-      "adminOrOwnerOnly": "فقط مالكي العيادة والمشرفين يمكنهم إزالة الموظفين",
       "cancelInviteTitle": "إلغاء الدعوة",
       "cancelInviteDescription": "هل أنت متأكد من إلغاء الدعوة المرسلة إلى {{email}}؟",
       "cancelInviteWarning": "سيتم حذف هذه الدعوة. لم ينضم المدعو إلى العيادة بعد.",
@@ -1068,8 +833,6 @@
       "description": "قم بدعوة عضو للانضمام إلى عيادتك.",
       "emailLabel": "البريد الإلكتروني",
       "emailPlaceholder": "أدخل البريد الإلكتروني",
-      "emailOrCodeLabel": "البريد الإلكتروني أو رمز الدعوة",
-      "emailOrCodePlaceholder": "أدخل البريد الإلكتروني أو الرمز",
       "roleLabel": "الدور",
       "rolePlaceholder": "اختر دوراً",
       "cancelButton": "إلغاء",
@@ -1079,8 +842,6 @@
         "emailRequired": "يرجى إدخال البريد الإلكتروني",
         "emailInvalid": "يرجى إدخال بريد إلكتروني صالح",
         "emailMax": "يجب ألا يتجاوز البريد الإلكتروني 255 حرفاً",
-        "emailOrCodeRequired": "يرجى إدخال البريد الإلكتروني أو رمز الدعوة",
-        "emailOrCodeInvalid": "يرجى إدخال بريد إلكتروني صالح أو كود دعوة",
         "roleRequired": "يرجى اختيار دور",
         "cannotInviteSelf": "لا يمكنك دعوة نفسك"
       },
@@ -1096,15 +857,9 @@
     "searchPlaceholder": "أدخل اسم العضو",
     "selectMember": "اختر عضواً من الفريق لإدارة صلاحياته",
     "selectMemberToEdit": "اختر عضواً من القائمة لتعديل صلاحياته",
-    "restoreDefaults": "استعادة",
-    "viewProfile": "عرض الملف الشخصي",
-    "customPermissions": "مخصص",
-    "usingRoleDefaults": "يستخدم صلاحيات الدور",
     "ownerHasAllPermissions": "المالك لديه صلاحيات كاملة ولا يمكن تعديلها.",
     "permissionsUpdated": "تم تحديث الصلاحيات بنجاح",
     "permissionsUpdateError": "فشل في تحديث الصلاحيات",
-    "permissionsReset": "تمت استعادة صلاحيات الدور الافتراضية",
-    "permissionsResetError": "فشل في استعادة الصلاحيات",
     "saveChanges": "حفظ التغييرات",
     "discardChanges": "تراجع",
     "resources": {
@@ -1143,10 +898,6 @@
       "family": "العائلة",
       "phone": "رقم الهاتف",
       "email": "البريد الإلكتروني",
-      "address": "العنوان",
-      "registered": "تاريخ التسجيل",
-      "lastVisit": "آخر زيارة",
-      "lastTreatment": "آخر علاج",
       "totalAmount": "المبلغ الإجمالي",
       "totalPaid": "اجمالي المدفوع",
       "totalUnpaid": "المتبقي",
@@ -1169,7 +920,6 @@
       "addPatient": "إضافة مريض"
     },
     "deactivate": {
-      "label": "إلغاء التفعيل",
       "success": "تم إلغاء تفعيل المريض بنجاح",
       "error": "فشل في إلغاء تفعيل المريض",
       "dialogTitle": "إلغاء تفعيل المريض؟",
@@ -1177,7 +927,6 @@
       "confirmButton": "إلغاء التفعيل"
     },
     "activate": {
-      "label": "تفعيل",
       "success": "تم تفعيل المريض بنجاح",
       "error": "فشل في تفعيل المريض",
       "dialogTitle": "تفعيل المريض؟",
@@ -1200,37 +949,15 @@
       "documents_many": "{{count}} مريض",
       "documents_other": "{{count}} مريض",
       "emptyMessage": "لم يتم العثور على مرضى.",
-      "emptyDescription": "جرب تعديل فلاتر البحث للعثور على ما تبحث عنه.",
-      "searchPlaceholder": "أدخل اسم المريض"
+      "emptyDescription": "جرب تعديل فلاتر البحث للعثور على ما تبحث عنه."
     },
     "addPatientDialog": {
       "title": "إضافة مريض جديد",
       "description": "أدخل معلومات المريض الجديد. انقر حفظ عند الانتهاء.",
-      "nameLabel": "الاسم",
-      "namePlaceholder": "أدخل اسم المريض",
-      "ageLabel": "العمر",
-      "agePlaceholder": "أدخل العمر",
-      "phoneLabel": "رقم الهاتف",
-      "phonePlaceholder": "أدخل رقم الهاتف",
-      "genderLabel": "الجنس",
       "gender": {
         "male": "ذكر",
         "female": "أنثى"
       },
-      "dateOfBirthLabel": "تاريخ الميلاد",
-      "dateOfBirthPlaceholder": "اختر تاريخ الميلاد",
-      "cancelButton": "إلغاء",
-      "saveButton": "حفظ",
-      "validation": {
-        "nameRequired": "الرجاء إدخال اسم المريض",
-        "nameMin": "يجب أن يكون اسم المريض 3 أحرف على الأقل",
-        "nameMax": "يجب ألا يتجاوز اسم المريض 100 حرفاً",
-        "phoneInvalid": "رقم الهاتف غير صالح",
-        "ageInvalid": "الرجاء إدخال عمر صالح",
-        "ageMin": "لا يمكن أن يكون العمر سالبًا",
-        "ageMax": "يجب ألا يتجاوز العمر 150"
-      },
-      "dentitionTypeLabel": "نوع الأسنان",
       "dentitionType": {
         "adult": "بالغ",
         "child": "طفل"
@@ -1244,20 +971,13 @@
       "phoneLabel": "رقم الهاتف",
       "phonePlaceholder": "أدخل رقم الهاتف",
       "genderLabel": "الجنس",
-      "ageLabel": "العمر",
-      "agePlaceholder": "أدخل العمر",
       "dateOfBirthLabel": "تاريخ الميلاد",
       "dateOfBirthPlaceholder": "اختر تاريخ الميلاد",
-      "saveButton": "حفظ",
-      "saveChangesButton": "حفظ التغييرات",
       "validation": {
         "nameRequired": "الرجاء إدخال اسم المريض",
         "nameMin": "يجب أن يكون اسم المريض 3 أحرف على الأقل",
         "nameMax": "يجب ألا يتجاوز اسم المريض 100 حرفاً",
         "phoneInvalid": "رقم الهاتف غير صالح",
-        "ageInvalid": "الرجاء إدخال عمر صالح",
-        "ageMin": "لا يمكن أن يكون العمر سالبًا",
-        "ageMax": "يجب ألا يتجاوز العمر 150",
         "dateOfBirthInvalid": "الرجاء إدخال تاريخ ميلاد صالح",
         "dateOfBirthFuture": "لا يمكن أن يكون تاريخ الميلاد في المستقبل"
       },
@@ -1313,8 +1033,7 @@
       "previous": "السابق",
       "next": "التالي",
       "emptyMessage": "لا توجد أصناف في المخزون.",
-      "emptyDescription": "أضف أول صنف للبدء في إدارة المخزون.",
-      "searchPlaceholder": "أدخل اسم المنتج"
+      "emptyDescription": "أضف أول صنف للبدء في إدارة المخزون."
     },
     "status": {
       "in_stock": "متوفر",
@@ -1322,17 +1041,13 @@
       "out_of_stock": "غير متوفر"
     },
     "filters": {
-      "branch": "الفرع",
-      "selectBranch": "اختر فرعاً",
-      "allBranches": "جميع الفروع"
+      "selectBranch": "اختر فرعاً"
     },
     "form": {
       "createTitle": "إضافة صنف جديد",
       "editTitle": "تعديل الصنف",
       "productDetails": "تفاصيل المنتج",
       "productDetailsSubtitle": "أدخل تفاصيل هذا الصنف.",
-      "branchStock": "مخزون الفرع",
-      "branchStockDescription": "حدد الكمية الأولية للفرع.",
       "name": "اسم المنتج",
       "namePlaceholder": "أدخل اسم المنتج",
       "category": "الفئة",
@@ -1343,28 +1058,17 @@
       "vendorPlaceholder": "أدخل المورد",
       "description": "الوصف",
       "descriptionPlaceholder": "أدخل وصف المنتج",
-      "tags": "الوسوم",
-      "tagsSubtitle": "أضف وسوماً لتنظيم وإيجاد هذا الصنف.",
-      "tagsPlaceholder": "أدخل الوسم",
-      "tagsHint": "افصل بين الوسوم بفواصل",
-      "assetValue": "قيمة الوحدة",
       "price": "السعر",
       "pricePlaceholder": "أدخل السعر",
       "branchStockSimple": "مخزون الفروع",
       "lowStockThreshold": "حد المخزون المنخفض",
       "lowStockThresholdPlaceholder": "أدخل حد المخزون المنخفض",
       "quantityPlaceholder": "أدخل الكمية",
-      "lowStockThresholdDescription": "سيتم تصنيف الصنف كمخزون منخفض عندما تصل الكمية إلى هذه القيمة أو أقل.",
-      "branch": "الفرع",
-      "selectBranch": "اختر فرعاً",
-      "quantity": "الكمية",
       "productImage": "صورة المنتج",
-      "productImageSubtitle": "ارفع صورة للمساعدة في تمييز هذا المنتج.",
       "uploadImage": "رفع صورة المنتج",
       "clickToUpload": "انقر لرفع صورة",
       "dragAndDrop": "أو اسحب وأفلت",
       "dropImage": "أفلت الصورة هنا",
-      "imageHint": "انقر لرفع صورة المنتج",
       "createSuccess": "تم إضافة الصنف بنجاح",
       "createError": "فشل في إضافة الصنف",
       "updateSuccess": "تم تحديث الصنف بنجاح",
@@ -1379,16 +1083,12 @@
         "descriptionMax": "يجب ألا يتجاوز الوصف 2000 حرف",
         "priceRequired": "يرجى إدخال السعر",
         "minZero": "يجب أن تكون القيمة صفراً أو أكثر",
-        "lowStockThresholdRequired": "يرجى إدخال حد المخزون المنخفض",
-        "lowStockThresholdInteger": "يجب أن يكون حد المخزون المنخفض رقماً صحيحاً",
-        "quantityInteger": "يجب أن تكون الكمية رقماً صحيحاً"
+        "lowStockThresholdRequired": "يرجى إدخال حد المخزون المنخفض"
       }
     },
     "restockDialog": {
       "title": "تعبئة المخزون",
-      "branch": "الفرع",
       "selectBranch": "اختر فرعاً",
-      "selectBranchButton": "اختر فرع",
       "products": "المنتجات",
       "addProduct": "إضافة منتج",
       "productName": "اسم المنتج",
@@ -1398,93 +1098,29 @@
       "confirm": "تأكيد التعبئة",
       "cancel": "إلغاء",
       "noProducts": "لا توجد منتجات",
-      "noProductsAdded": "لم تتم إضافة منتجات بعد. انقر على \"إضافة منتج\" للبدء.",
       "emptyStateTitle": "لم يتم اختيار منتجات",
-      "emptyStateDescription": "انقر على \"إضافة منتج\" لإضافة عناصر إلى هذه التعبئة.",
       "searchPlaceholder": "أدخل اسم المنتج",
       "recordExpense": "تسجيل كمصروف",
       "recordExpenseWithAmount": "تسجيل {{amount}} كمصروف",
-      "totalExpense": "إجمالي المصروف: {{amount}}",
-      "selectBranchFirst": "اختر فرعًا أولاً",
       "success": "تم إعادة تخزين المنتجات بنجاح",
       "error": "فشل في إعادة تخزين المنتجات"
     }
   },
   "toast": {
     "success": {
-      "patientCreated": "تم إضافة المريض بنجاح",
-      "patientUpdated": "تم تحديث بيانات المريض",
-      "patientDeleted": "تم حذف المريض بنجاح",
-      "dentistCreated": "تم إضافة الطبيب بنجاح",
-      "dentistUpdated": "تم تحديث بيانات الطبيب",
-      "dentistDeleted": "تم حذف الطبيب بنجاح",
-      "procedureAdded": "تم إضافة الإجراء بنجاح",
-      "procedureUpdated": "تم تحديث الإجراء",
-      "procedureDeleted": "تم حذف الإجراء",
-      "invoiceCreated": "تم إنشاء الفاتورة بنجاح",
-      "invoiceUpdated": "تم تحديث الفاتورة",
-      "invoiceCancelled": "تم إلغاء الفاتورة",
-      "paymentAdded": "تم تسجيل الدفعة بنجاح",
-      "paymentDeleted": "تم حذف الدفعة",
       "branchCreated": "تم إنشاء الفرع بنجاح",
       "branchUpdated": "تم تحديث الفرع",
-      "branchDeleted": "تم حذف الفرع",
-      "clinicCreated": "تم إنشاء العيادة بنجاح",
-      "clinicUpdated": "تم حفظ إعدادات العيادة",
-      "clinicDeleted": "تم حذف العيادة",
-      "invitationSent": "تم إرسال الدعوة بنجاح",
-      "invitationCancelled": "تم إلغاء الدعوة",
-      "invitationAccepted": "تم الانضمام للعيادة",
-      "invitationRejected": "تم رفض الدعوة",
-      "memberRemoved": "تم إزالة العضو",
-      "roleUpdated": "تم تحديث الدور بنجاح",
-      "profileUpdated": "تم تحديث الملف الشخصي",
-      "passwordChanged": "تم تغيير كلمة المرور",
-      "emailChanged": "تم تحديث البريد الإلكتروني",
-      "settingsSaved": "تم حفظ الإعدادات",
       "copied": "تم النسخ"
     },
     "error": {
-      "generic": "حدث خطأ. يرجى المحاولة مرة أخرى.",
-      "networkError": "خطأ في الشبكة. تحقق من اتصالك.",
-      "saveFailed": "فشل الحفظ. حاول مرة أخرى.",
-      "deleteFailed": "فشل الحذف. حاول مرة أخرى.",
-      "loadFailed": "فشل تحميل البيانات. قم بتحديث الصفحة.",
-      "unauthorized": "ليس لديك صلاحية للقيام بهذا الإجراء.",
-      "noDoctorsWarning": "يجب عليك إنشاء طبيب أولاً",
-      "noBranchesWarning": "ليست لديك أية فروع فعالة"
+      "saveFailed": "فشل الحفظ. حاول مرة أخرى."
     }
   },
   "errors": {
     "default": "حدث خطأ. يرجى المحاولة مرة أخرى.",
-    "userAlreadyExists": "المستخدم موجود بالفعل. استخدم بريداً إلكترونياً آخر.",
-    "invalidCredentials": "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
-    "userNotFound": "المستخدم غير موجود.",
-    "invalidEmail": "عنوان البريد الإلكتروني غير صالح.",
-    "weakPassword": "كلمة المرور ضعيفة جداً. يرجى استخدام كلمة مرور أقوى.",
-    "emailNotVerified": "البريد الإلكتروني غير مؤكد. يرجى تأكيد بريدك الإلكتروني.",
-    "accountSuspended": "الحساب معلق. يرجى التواصل مع الدعم.",
-    "accountDisabled": "الحساب معطل. يرجى التواصل مع الدعم.",
-    "tooManyAttempts": "محاولات كثيرة جداً. يرجى المحاولة لاحقاً.",
-    "sessionExpired": "انتهت الجلسة. يرجى تسجيل الدخول مرة أخرى.",
-    "invalidToken": "رمز غير صالح. يرجى المحاولة مرة أخرى.",
-    "networkError": "خطأ في الشبكة. يرجى التحقق من اتصالك.",
-    "serverError": "خطأ في الخادم. يرجى المحاولة لاحقاً.",
-    "unauthorized": "وصول غير مصرح.",
-    "forbidden": "الوصول ممنوع.",
     "permissionDenied": "ليس لديك صلاحية الوصول إلى هذه الصفحة.",
-    "notFound": "المورد غير موجود.",
     "validationError": "خطأ في التحقق. يرجى التحقق من المدخلات.",
     "noOrganizationSelected": "لم يتم اختيار منظمة",
-    "signOutFailed": "فشل تسجيل الخروج. يرجى المحاولة مرة أخرى.",
-    "checkoutSessionFailed": "فشل إنشاء جلسة الدفع",
-    "subscriptionLimitReached": "لقد وصلت إلى الحد الأقصى لخطتك. يرجى الترقية للمتابعة.",
-    "noSubscription": "لا يوجد اشتراك نشط. يرجى الاشتراك في خطة.",
-    "trialExpired": "انتهت فترة التجربة المجانية. يرجى الاشتراك للمتابعة.",
-    "subscriptionInactive": "اشتراكك غير نشط. يرجى التجديد.",
-    "resourceNotFound": {
-      "patient": "لم يتم العثور على المريض"
-    },
     "route": {
       "title": "حدث خطأ ما",
       "description": "لم نتمكن من تحميل هذه الصفحة. يرجى المحاولة مرة أخرى.",
@@ -1515,8 +1151,13 @@
       "PASSWORD_REQUIRED": "كلمة المرور مطلوبة.",
       "PASSWORD_TOO_SHORT": "يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.",
       "NEW_PASSWORD_REQUIRED": "يرجى اختيار كلمة مرور جديدة.",
+      "EMAIL_NOT_VERIFIED": "يرجى التحقق من بريدك الإلكتروني قبل المتابعة.",
       "GOOGLE_ID_TOKEN_REQUIRED": "لم يرجع تسجيل الدخول عبر Google رمزاً صالحاً. يرجى المحاولة مرة أخرى.",
       "INVALID_GOOGLE_CREDENTIAL": "فشل تسجيل الدخول عبر Google. يرجى المحاولة مرة أخرى.",
+      "GOOGLE_OAUTH_NOT_CONFIGURED": "لم يُضبط تسجيل الدخول عبر Google على الخادم. اضبط AUTH_GOOGLE_ID (أو GOOGLE_CLIENT_ID) في بيئة نشر Convex.",
+      "GOOGLE_CERTS_UNAVAILABLE": "تعذّر الاتصال بخدمة Google للتحقق من تسجيل الدخول. تحقق من الشبكة أو أعد المحاولة لاحقاً.",
+      "SES_NOT_CONFIGURED": "لم يُضبط إرسال البريد على الخادم. اضبط متغيرات AWS SES في بيئة نشر Convex.",
+      "EMAIL_DELIVERY_FAILED": "تعذّر إرسال رسالة التحقق إلى هذا البريد.",
       "INSUFFICIENT_PERMISSIONS": "ليس لديك الصلاحية لتنفيذ هذا الإجراء.",
       "NOT_A_CLINIC_MEMBER": "أنت لست عضواً في هذه العيادة.",
       "UNKNOWN_PERMISSION": "إحدى الصلاحيات المحددة غير موجودة.",
@@ -1529,18 +1170,44 @@
       "CLINIC_MEMBER_NOT_FOUND": "لم يتم العثور على عضو العيادة.",
       "ROLE_NOT_FOUND": "لم يتم العثور على الدور.",
       "PERMISSION_NOT_FOUND": "لم يتم العثور على الصلاحية.",
+      "NOTIFICATION_NOT_FOUND": "لم يتم العثور على الإشعار.",
       "USER_NOT_FOUND": "لا يوجد حساب Naab بهذا البريد الإلكتروني. اطلب من الشخص إنشاء حساب في Naab أولاً ثم أعد المحاولة.",
       "INVITATION_NOT_FOUND": "لم يتم العثور على الدعوة.",
-        "CLINIC_SLUG_TAKEN": "عنوان العيادة هذا مستخدم بالفعل. يرجى اختيار عنوان مختلف.",
-        "ROLE_NAME_TAKEN": "يوجد دور بهذا الاسم بالفعل.",
-        "ROLE_ASSIGNED_TO_MEMBERS": "لا يمكن حذف هذا الدور لأنه لا يزال مُعيناً لبعض الأعضاء.",
-        "SUBSCRIPTION_TRIAL_ALREADY_USED": "استخدمت هذه العيادة بالفعل الفترة التجريبية لهذه الخطة.",
-        "ALREADY_A_CLINIC_MEMBER": "هذا المستخدم عضو بالفعل في العيادة.",
-        "ALREADY_INVITED_TO_CLINIC": "لدى هذا المستخدم دعوة معلقة للعيادة بالفعل.",
-        "INVITATION_NOT_PENDING": "لم تعد هذه الدعوة معلقة.",
-        "ROLE_NAME_LENGTH_INVALID": "يجب أن يتكون اسم الدور من 2 إلى 50 حرفاً.",
+      "CLINIC_SLUG_TAKEN": "عنوان العيادة هذا مستخدم بالفعل. يرجى اختيار عنوان مختلف.",
+      "ROLE_NAME_TAKEN": "يوجد دور بهذا الاسم بالفعل.",
+      "ROLE_ASSIGNED_TO_MEMBERS": "لا يمكن حذف هذا الدور لأنه لا يزال مُعيناً لبعض الأعضاء.",
+      "SUBSCRIPTION_TRIAL_ALREADY_USED": "استخدمت هذه العيادة بالفعل الفترة التجريبية لهذه الخطة.",
+      "ALREADY_A_CLINIC_MEMBER": "هذا المستخدم عضو بالفعل في العيادة.",
+      "ALREADY_INVITED_TO_CLINIC": "لدى هذا المستخدم دعوة معلقة للعيادة بالفعل.",
+      "INVITATION_NOT_PENDING": "لم تعد هذه الدعوة معلقة.",
+      "ROLE_NAME_LENGTH_INVALID": "يجب أن يتكون اسم الدور من 2 إلى 50 حرفاً.",
       "ROLE_DESCRIPTION_TOO_LONG": "وصف الدور طويل جداً.",
       "ROLE_DOES_NOT_BELONG_TO_CLINIC": "الدور المحدد لا ينتمي إلى هذه العيادة.",
+      "PATIENT_NOT_FOUND": "المريض غير موجود.",
+      "FAMILY_NOT_FOUND": "العائلة غير موجودة.",
+      "FAMILY_HEAD_NOT_MEMBER": "رب الأسرة يجب أن يكون عضواً في العيادة.",
+      "VISIT_NOT_FOUND": "الزيارة غير موجودة.",
+      "TREATMENT_PLAN_NOT_FOUND": "خطة العلاج غير موجودة.",
+      "TREATMENT_NOT_FOUND": "العلاج غير موجود.",
+      "ALLERGY_NOT_FOUND": "الحساسية غير موجودة.",
+      "ALLERGY_ALREADY_ASSIGNED": "هذه الحساسية مُسجَّلة مسبقاً لهذا المريض.",
+      "STOCK_ITEM_NOT_FOUND": "صنف المخزون غير موجود.",
+      "INSUFFICIENT_STOCK": "الكمية المتوفرة في المخزون غير كافية.",
+      "TOOTH_TREATMENT_DUPLICATE": "هذا السن يحتوي بالفعل على نفس العلاج.",
+      "PRESCRIPTION_NOT_FOUND": "الوصفة غير موجودة.",
+      "EXPENSE_NOT_FOUND": "المصروف غير موجود.",
+      "PATIENT_ATTACHMENT_NOT_FOUND": "المرفق غير موجود.",
+      "INVOICE_NOT_FOUND": "الفاتورة غير موجودة.",
+      "INVOICE_XOR_VIOLATION": "يجب ربط الفاتورة إما بزيارة أو بخطة علاج، وليس بكليهما.",
+      "INVOICE_VISIT_IN_PLAN": "هذه الزيارة ضمن خطة علاج ولا يمكن فوترتها منفصلة.",
+      "INVOICE_LOCKED": "لا يمكن تعديل هذه الفاتورة.",
+      "INVOICE_OVERPAYMENT": "مبلغ الدفع يتجاوز رصيد الفاتورة.",
+      "INVALID_PAYMENT_AMOUNT": "مبلغ الدفع غير صالح.",
+      "PAYMENT_NOT_FOUND": "الدفعة غير موجودة.",
+      "INSUFFICIENT_BALANCE": "الرصيد غير كافٍ لهذه العملية.",
+      "BALANCE_WOULD_GO_NEGATIVE": "ستجعل هذه العملية الرصيد سالباً.",
+      "LEDGER_INCONSISTENCY": "سجلات الفوترة غير متسقة. حدّث الصفحة وحاول مرة أخرى.",
+      "EXPORT_JOB_NOT_FOUND": "عملية التصدير غير موجودة.",
       "INTERNAL": "حدث خطأ ما من جانبنا. يرجى المحاولة لاحقاً."
     },
     "codes": {
@@ -1578,8 +1245,6 @@
       "DUPLICATE_NAME": "يوجد سجل بهذا الاسم بالفعل.",
       "DUPLICATE_CODE": "يوجد سجل بهذا الرمز بالفعل.",
       "DUPLICATE_LICENSE": "يوجد طبيب برقم الترخيص هذا بالفعل.",
-      "BRANCH_NAME_DUPLICATE": "يوجد فرع بهذا الاسم بالفعل.",
-      "BRANCH_CODE_DUPLICATE": "يوجد فرع بهذا الرمز بالفعل.",
       "RESOURCE_NOT_FOUND": "المورد المطلوب غير موجود.",
       "PATIENT_NOT_FOUND": "المريض غير موجود.",
       "DENTIST_NOT_FOUND": "الطبيب غير موجود.",
@@ -1598,7 +1263,6 @@
       "DENTIST_TIME_CONFLICT": "هذا الطبيب لديه زيارة أخرى في هذا الوقت.",
       "INVITATION_EXPIRED": "انتهت صلاحية هذه الدعوة.",
       "YOU_ARE_NOT_THE_RECIPIENT_OF_THE_INVITATION": "هذه الدعوة مخصصة لحساب آخر.",
-      "ALREADY_MEMBER": "هذا المستخدم عضو بالفعل في عيادتك.",
       "CANNOT_REMOVE_OWNER": "لا يمكن إزالة مالك العيادة.",
       "CANNOT_LEAVE_AS_OWNER": "لا يمكنك المغادرة كمالك للعيادة. قم بنقل الملكية أولاً.",
       "CANNOT_MODIFY_SYSTEM_ROLE": "لا يمكن تعديل أدوار النظام.",
@@ -1698,8 +1362,7 @@
       "previous": "السابق",
       "next": "التالي",
       "emptyMessage": "لا توجد فروع.",
-      "emptyDescription": "أنشئ فرعاً للبدء.",
-      "searchPlaceholder": "أدخل اسم الفرع"
+      "emptyDescription": "أنشئ فرعاً للبدء."
     },
     "status": {
       "active": "نشط",
@@ -1714,10 +1377,7 @@
       "phonePlaceholder": "أدخل رقم الهاتف",
       "addressLabel": "العنوان",
       "addressPlaceholder": "أدخل العنوان",
-      "isActiveLabel": "فرع نشط",
       "cancelButton": "إلغاء",
-      "saveButton": "حفظ",
-      "updateButton": "تحديث",
       "validation": {
         "nameRequired": "الرجاء إدخال اسم الفرع",
         "nameMin": "يجب أن يكون اسم الفرع حرفين على الأقل",
@@ -1733,16 +1393,10 @@
     "phonePlaceholder": "أدخل رقم الهاتف"
   },
   "medicalRecord": {
-    "title": "السجل الطبي",
-    "medical": "طبي",
-    "cosmetic": "تجميلي",
-    "hasTreatmentBefore": "تم علاجه سابقاً",
-    "pendingTreatment": "علاج معلق"
+    "title": "السجل الطبي"
   },
   "treatmentAttachments": {
-    "title": "المرفقات",
-    "addNotes": "+ إضافة ملاحظات",
-    "empty": "لا توجد مرفقات بعد"
+    "title": "المرفقات"
   },
   "patientAttachments": {
     "title": "صور المريض",
@@ -1752,22 +1406,6 @@
     }
   },
   "bigCalendar": {
-    "events": "أحداث",
-    "allUsers": "الكل",
-    "status": {
-      "registered": "مسجّل",
-      "awaiting": "قيد الانتظار",
-      "finished": "منتهي"
-    },
-    "weekDays": {
-      "sun": "أحد",
-      "mon": "إثن",
-      "tue": "ثلا",
-      "wed": "أرب",
-      "thu": "خمي",
-      "fri": "جمع",
-      "sat": "سبت"
-    },
     "daysLabel": "أيام",
     "viewByDays": "عرض الأيام",
     "viewByMonth": "عرض الشهر",
@@ -1775,16 +1413,11 @@
     "noDoctors": "لا يوجد أطباء",
     "noDoctorsDescription": "أضف أطباء لعرض جداولهم",
     "upcomingVisits": "الزيارات القادمة",
-    "visibleDentists": "الأطباء الظاهرون",
     "visitsInView_one": "زيارة ظاهرة",
     "visitsInView_other": "زيارات ظاهرة",
     "deleteSelected": "حذف المحدد",
-    "goToDate": "انتقل إلى تاريخ",
     "weekViewNotAvailable": "العرض متعدد الأيام غير متاح على الشاشات الصغيرة.",
     "switchToOtherView": "يرجى التبديل إلى عرض يوم واحد أو العرض الشهري.",
-    "happeningNow": "يحدث الآن",
-    "noCurrentEvents": "لا توجد زيارات في الوقت الحالي",
-    "noEventsScheduled": "لا توجد أحداث مجدولة للشهر المحدد",
     "monthView": {
       "more_zero": "{{count}} آخر",
       "more_one": "{{count}} آخر",
@@ -1796,7 +1429,6 @@
     "fullScreen": {
       "escapeHint": "للخروج من ملء الشاشة"
     },
-    "addVisit": "إضافة زيارة",
     "untitledVisit": "زيارة",
     "unknownPatient": "مريض غير معروف",
     "late": "متأخر عن الموعد",
@@ -1809,10 +1441,7 @@
     "navigateToVisit": {
       "title": "عرض الزيارة",
       "description": "سيتم توجيهك إلى هذه الزيارة.",
-      "descriptionNoVisit": "هذا الحدث في التقويم غير مرتبط بزيارة.",
-      "confirm": "الذهاب إلى الزيارة",
-      "date": "التاريخ",
-      "time": "الوقت"
+      "confirm": "الذهاب إلى الزيارة"
     },
     "deleteVisitDialog": {
       "title": "حذف الزيارة",
@@ -1828,18 +1457,11 @@
       "viewPatient": "عرض المريض",
       "patientArrived": "تأكيد حضور المريض",
       "patientNotArrived": "إلغاء تأكيد الحضور",
-      "markLate": "تحديد كمتأخر",
-      "markOnTime": "تحديد كغير متأخر",
-      "markComplete": "تحديد كغير متأخر",
       "payInvoice": "دفع الفاتورة",
       "deleteVisit": "حذف الزيارة"
-    },
-    "conflicts": {
-      "timeSlotConflict": "هذا الوقت يتعارض مع زيارة أخرى."
     }
   },
   "patientDetail": {
-    "breadcrumb": "تفاصيل المريض",
     "tabs": {
       "patientInformation": "معلومات المريض",
       "teethDiagram": "مخطط الأسنان",
@@ -1850,26 +1472,16 @@
     "addVisitAction": "إضافة زيارة",
     "callAction": "اتصال",
     "phoneCopied": "تم نسخ رقم الهاتف",
-    "smsAction": "إرسال رسالة نصية",
-    "sendVisitReminder": "تذكير بالزيارة القادمة",
     "visitReminderTemplate": "مرحبًا $patient_name، نود تذكيرك بزيارتك القادمة في $clinic_name. نرجو الحضور في الوقت المحدد. شكرًا لك.",
-    "emailAction": "بريد إلكتروني",
     "uploadFilesAction": "رفع ملفات",
     "edit": "تعديل المريض",
-    "delete": "حذف المريض",
     "editPatientDialog": {
-      "title": "تعديل المريض",
-      "saveButton": "حفظ التغييرات"
+      "title": "تعديل المريض"
     },
     "deleteSuccess": "تم حذف المريض بنجاح",
     "linkCode": {
-      "linked": "مرتبط",
-      "unlinked": "غير مرتبط",
       "copied": "تم نسخ رمز الدعوة",
       "copyTooltip": "نسخ رمز الدعوة",
-      "copyInviteCode": "نسخ رمز الدعوة",
-      "showQr": "عرض رمز QR",
-      "regenerate": "تجديد رمز QR",
       "regenerateSuccess": "تم تجديد رمز الربط بنجاح",
       "qrTitle": "رمز QR للمريض",
       "qrDescription": "يمكن للمريض مسح رمز QR هذا من تطبيقه للجوال لربط حسابه، أو إدخال رمز الدعوة يدوياً."
@@ -1877,19 +1489,14 @@
     "deleteDialog": {
       "title": "حذف المريض؟",
       "description": "سيتم أرشفة الحجوزات السابقة للمريض {{name}} في السجل، وسيتم حذف الحجوزات القادمة التي لم تحدث بعد فقط بشكل نهائي.",
-      "patientLabel": "المريض",
-      "warningTitle": "هذا الإجراء نهائي",
-      "warningDescription": "لا يمكن استعادة البيانات بعد الحذف.",
       "cancelButton": "إلغاء",
       "confirmButton": "حذف المريض"
     },
     "noNotes": "لا توجد ملاحظات",
     "avatar": {
       "changePhoto": "تغيير الصورة",
-      "uploadDisabled": "تحميل الصور معطل.",
       "invalidType": "نوع الملف غير مدعوم. الأنواع المسموحة: {{types}}",
-      "fileTooLarge": "حجم الصورة كبير جداً. الحد الأقصى: {{size}} ميجابايت",
-      "uploadFailed": "تعذر رفع الصورة. يرجى المحاولة مرة أخرى."
+      "fileTooLarge": "حجم الصورة كبير جداً. الحد الأقصى: {{size}} ميجابايت"
     },
     "badges": {
       "oftenLate": "تأخر متكرر",
@@ -1900,7 +1507,6 @@
       "notesLabel": "الملاحظات",
       "notesPlaceholder": "أدخل ملاحظات المريض",
       "cancelButton": "إلغاء",
-      "saveButton": "حفظ",
       "saveFailed": "تعذر حفظ الملاحظات. يرجى المحاولة مرة أخرى.",
       "validation": {
         "notesMin": "يجب أن تكون الملاحظات 5 أحرف على الأقل",
@@ -1910,41 +1516,17 @@
     "createVisitDialog": {
       "title": "زيارة جديدة",
       "editTitle": "تعديل الزيارة",
-      "patientLabel": "المريض",
-      "patientPlaceholder": "اختر مريض",
       "patientPicker": {
         "searchPlaceholder": "ابحث عن المرضى...",
         "noResults": "لا يوجد مرضى",
         "empty": "لا يوجد مرضى بعد"
       },
-      "loadingPatient": "جارٍ تحميل المريض...",
       "noPatientsToast": "لا يوجد لديك أي مرضى حاليًا.",
       "noPermissionToast": "ليس لديك صلاحية لإنشاء الزيارات.",
       "noBranchesToast": "لا توجد فروع نشطة. يرجى إضافة فرع أولاً.",
-      "dentistLabel": "الطبيب",
-      "dentistPlaceholder": "اختر طبيب",
-      "branchLabel": "الفرع",
-      "branchPlaceholder": "اختر فرعاً",
-      "titleLabel": "العنوان",
-      "titlePlaceholder": "أدخل عنوان الزيارة",
-      "notesLabel": "ملاحظات",
-      "notesPlaceholder": "أدخل الملاحظات",
-      "dateTimeLabel": "التاريخ والوقت",
-      "dateTimePlaceholder": "اختر الموعد",
-      "dateLabel": "التاريخ",
-      "startTimeLabel": "وقت البدء",
-      "endTimeLabel": "وقت الانتهاء",
       "cancelButton": "إلغاء",
-      "createButton": "إنشاء",
-      "updateButton": "تحديث",
-      "saveButton": "حفظ",
       "validation": {
         "patientRequired": "المريض مطلوب",
-        "dentistRequired": "الطبيب مطلوب",
-        "branchRequired": "الفرع مطلوب",
-        "dateRequired": "التاريخ مطلوب",
-        "startTimeRequired": "وقت البدء مطلوب",
-        "endTimeRequired": "وقت الانتهاء مطلوب",
         "endAfterStart": "يجب أن يكون وقت الانتهاء بعد وقت البدء",
         "notesMax": "يجب ألا تتجاوز الملاحظات 200 حرف",
         "durationMin": "يجب أن تكون المدة 15 دقيقة على الأقل"
@@ -1957,14 +1539,10 @@
         "contact": "التواصل",
         "address": "العنوان",
         "notes": "الملاحظات",
-        "system": "معلومات النظام",
-        "financial": "المالية"
+        "system": "معلومات النظام"
       },
       "fields": {
-        "patientId": "رقم المريض",
-        "recordId": "معرّف السجل",
         "fullName": "الاسم الكامل",
-        "dateOfBirth": "تاريخ الميلاد",
         "age": "العمر",
         "gender": "الجنس",
         "phone": "الهاتف",
@@ -1974,9 +1552,6 @@
         "state": "المحافظة",
         "postalCode": "الرمز البريدي",
         "country": "الدولة",
-        "photoUrl": "رابط الصورة",
-        "primaryDentistId": "معرّف طبيب الأسنان الرئيسي",
-        "organizationId": "معرّف المؤسسة",
         "createdAt": "تاريخ الإنشاء",
         "updatedAt": "آخر تحديث",
         "availableBalance": "الرصيد المتاح"
@@ -1990,12 +1565,6 @@
     },
     "attachments": {
       "title": "المرفقات",
-      "count_zero": "{{count}} ملف",
-      "count_one": "{{count}} ملف",
-      "count_two": "{{count}} ملفان",
-      "count_few": "{{count}} ملفات",
-      "count_many": "{{count}} ملفاً",
-      "count_other": "{{count}} ملف",
       "emptyTitle": "لا توجد مرفقات",
       "uploadButton": "رفع",
       "dragDropHint": "اسحب وأفلت ملفات الصور أو ملفات PDF في أي مكان على هذه الصفحة للرفع",
@@ -2034,18 +1603,10 @@
     "uploadAttachmentsDialog": {
       "title": "رفع المرفقات",
       "description": "قم برفع الملفات إلى سجل هذا المريض",
-      "uploadDisabled": "رفع الملفات معطل حالياً",
       "invalidFileType": "يُسمح فقط بملفات الصور وملفات PDF.",
       "folderNotSupported": "المجلدات غير مدعومة. يُسمح فقط بملفات الصور وملفات PDF.",
       "fileTooLarge": "حجم الملف كبير جداً. الحد الأقصى: {{size}} ميجابايت",
-      "uploadFailed": "فشل رفع الملف. يرجى المحاولة مرة أخرى.",
-      "attachFailed": "فشل إرفاق بعض الملفات. يرجى المحاولة مرة أخرى.",
-      "storageDisabled": "خدمة تخزين الملفات غير متاحة حالياً",
-      "attachFiles": "إرفاق {{count}} ملف",
-      "attach": "إرفاق",
-      "uploadingFiles": "جارٍ رفع الملفات...",
-      "filesAttached": "تم إرفاق {{count}} ملف",
-      "filesReadyToAttach": "{{count}} ملف جاهز للإرفاق"
+      "attachFailed": "فشل إرفاق بعض الملفات. يرجى المحاولة مرة أخرى."
     },
     "visitHistory": {
       "noVisits": "لا توجد زيارات لهذا المريض",
@@ -2053,70 +1614,6 @@
       "unknownPatient": "مريض",
       "unknownDentist": "طبيب أسنان",
       "visitCreated": "تم إنشاء الزيارة بنجاح"
-    },
-    "teethSchema": {
-      "tooth": "السن",
-      "selectStatus": "اختر الحالة",
-      "addComment": "أضف تعليق (اختياري)",
-      "commentPlaceholder": "أدخل ملاحظات السن",
-      "save": "حفظ",
-      "done": "تم",
-      "tapToEdit": "انقر على سن لتحديد حالته",
-      "selectedTeeth": "الأسنان المحددة",
-      "teethSelected": "{{numbers}}",
-      "status": {
-        "good": "جيد",
-        "healthy": "سليم",
-        "warning": "يحتاج عمل",
-        "danger": "عاجل"
-      }
-    },
-    "medicalRecord": {
-      "odontogram": "مخطط الأسنان",
-      "selectTooth": "اختر سنًا لعرض سجل العلاج",
-      "treatmentHistory": "سجل العلاج",
-      "noTreatments": "لا توجد سجلات علاجية متاحة",
-      "tooth": "السن",
-      "condition": "الحالة",
-      "treatment": "العلاج",
-      "dentist": "الطبيب",
-      "status": {
-        "done": "مكتمل",
-        "pending": "قيد الانتظار"
-      },
-      "toothStatus": {
-        "healthy": "سليم",
-        "warning": "يحتاج انتباه",
-        "danger": "يحتاج رعاية عاجلة"
-      },
-      "reason": "السبب",
-      "teeth": {
-        "16": "الضرس الأول العلوي الأيمن",
-        "21": "القاطعة المركزية العلوية اليسرى",
-        "22": "القاطعة الجانبية العلوية اليسرى",
-        "36": "الضرس الأول السفلي الأيسر",
-        "45": "الضاحك الثاني السفلي الأيمن"
-      },
-      "conditions": {
-        "caries": "تسوس",
-        "fracture": "كسر",
-        "rootCanal": "قناة الجذر"
-      },
-      "treatments": {
-        "toothFilling": "حشو الأسنان",
-        "crownPlacement": "تركيب تاج",
-        "endodonticTherapy": "علاج لب الأسنان"
-      },
-      "notes": {
-        "advancedDecay": "تسوس متقدم",
-        "decayInPulp": "تسوس في اللب",
-        "minorChipRepaired": "تم إصلاح كسر صغير",
-        "successfulTreatment": "علاج ناجح",
-        "followUpIn6Months": "متابعة بعد 6 أشهر"
-      },
-      "reasons": {
-        "notEnoughTime": "وقت غير كافٍ"
-      }
     },
     "prescriptions": {
       "title": "الروشتات",
@@ -2152,13 +1649,9 @@
       "dialog": {
         "createTitle": "روشتة جديدة",
         "editTitle": "تعديل الروشتة",
-        "template": "استخدام قالب",
-        "templatePlaceholder": "اختر قالب...",
         "clinicalDiagnosis": "التشخيص السريري",
         "clinicalDiagnosisPlaceholder": "أدخل التشخيص السريري...",
         "medications": "الأدوية",
-        "addMedication": "إضافة دواء",
-        "medicationNumber": "الدواء #{{number}}",
         "drugName": "اسم الدواء",
         "drugNamePlaceholder": "أدخل اسم الدواء",
         "dosage": "الجرعة",
@@ -2171,33 +1664,23 @@
         "durationPlaceholder": "أدخل المدة",
         "specialInstructions": "تعليمات خاصة",
         "specialInstructionsPlaceholder": "أدخل التعليمات الخاصة",
-        "save": "حفظ الروشتة",
         "cancel": "إلغاء",
-        "removeMedication": "إزالة الدواء",
-        "collapseMedication": "طي",
-        "expandMedication": "توسيع",
         "validation": {
-          "atLeastOneMedication": "يجب إضافة دواء واحد على الأقل",
-          "drugNameRequired": "اسم الدواء مطلوب"
-        },
-        "createSuccess": "تم إنشاء الروشتة بنجاح",
-        "updateSuccess": "تم تحديث الروشتة بنجاح",
-        "createError": "فشل إنشاء الروشتة",
-        "updateError": "فشل تحديث الروشتة"
+          "atLeastOneMedication": "يجب إضافة دواء واحد على الأقل"
+        }
       },
       "deleteDialog": {
         "title": "حذف الروشتة",
         "description": "هل أنت متأكد من حذف هذه الروشتة؟ لا يمكن التراجع عن هذا الإجراء.",
         "confirm": "حذف",
         "cancel": "إلغاء",
-        "success": "تم حذف الروشتة بنجاح",
-        "error": "فشل حذف الروشتة"
+        "success": "تم حذف الروشتة بنجاح"
       },
       "previewPdf": "معاينة PDF",
       "previewError": "فشل معاينة ملف الروشتة"
     }
   },
-  "prescriptionsPage": {
+  "medicinesPage": {
     "tabs": {
       "all": "جميع الأدوية",
       "single": "دواء واحد",
@@ -2205,14 +1688,11 @@
     },
     "columns": {
       "name": "الاسم",
-      "clinicalDiagnosis": "التشخيص السريري",
-      "medications": "الأدوية",
       "dentist": "الطبيب",
-      "status": "الحالة",
       "date": "التاريخ"
     },
     "action": {
-      "addPrescription": "إضافة دواء"
+      "addMedicine": "إضافة دواء"
     },
     "labels": {
       "entries_zero": "دواء",
@@ -2240,12 +1720,6 @@
     },
     "addDialog": {
       "title": "إضافة دواء",
-      "templateName": "اسم الدواء",
-      "templateNamePlaceholder": "أدخل اسم الدواء",
-      "patient": "المريض",
-      "patientPlaceholder": "ابحث عن مريض...",
-      "patientRequired": "يرجى اختيار مريض",
-      "noPatients": "لم يتم العثور على مرضى",
       "validation": {
         "drugNameRequired": "اسم الدواء مطلوب",
         "drugNameMax": "اسم الدواء يجب ألا يتجاوز 255 حرفاً"
@@ -2261,13 +1735,10 @@
       "title": "تعديل الدواء"
     },
     "drugCombobox": {
-      "placeholder": "ابحث أو اكتب اسم الدواء...",
-      "noResults": "لا يوجد دواء مطابق",
-      "customLabel": "دواء مخصص"
+      "noResults": "لا يوجد دواء مطابق"
     }
   },
   "sidebar": {
-    "brandName": "ناب | Naab",
     "expandSidebar": "توسيع الشريط الجانبي",
     "globalSearch": {
       "placeholder": "ابحث عن أي شيء..",
@@ -2283,7 +1754,6 @@
       "daysLeft_other": "لديك {{count}} يوم متبقٍ.",
       "prompt": "قم بالترقية للمتابعة",
       "choosePlan": "اختر خطة",
-      "activePlan": "اشتراك فعال",
       "trialExpired": "انتهت الفترة التجريبية",
       "trialExpiredPrompt": "اشترك الآن لمتابعة استخدام جميع الميزات.",
       "noSubscription": "ابدأ الآن",
@@ -2302,10 +1772,6 @@
     "contactUs": "تواصل معنا",
     "monthly": "/شهرياً",
     "billedMonthly": "فاتورة شهرية",
-    "enterprisePrompt": "هل تحتاج إلى خطة للمؤسسات؟",
-    "bookDemo": "احجز عرضًا توضيحيًا",
-    "showFeatures": "عرض المميزات",
-    "hideFeatures": "إخفاء المميزات",
     "plans": {
       "starter": {
         "name": "الأساسية",
@@ -2354,20 +1820,12 @@
   "subscription": {
     "success": {
       "title": "تم الاشتراك بنجاح!",
-      "description": "شكراً لاشتراكك. تم ترقية حسابك ويمكنك الآن الوصول إلى جميع الميزات.",
-      "goToDashboard": "الذهاب للوحة التحكم",
-      "goToSettings": "إدارة الاشتراك",
-      "verifyingTitle": "جارٍ التحقق من الدفع...",
-      "verifyingDescription": "يرجى الانتظار بينما نؤكد دفعتك مع Stripe. قد يستغرق هذا بضع لحظات.",
-      "timeoutTitle": "التحقق يستغرق وقتاً أطول",
-      "timeoutDescription": "قد لا يزال الدفع قيد المعالجة. يرجى التحقق من حالة اشتراكك في الإعدادات أو حاول التحديث.",
-      "retry": "تحقق مرة أخرى"
+      "description": "شكراً لاشتراكك. تم ترقية حسابك ويمكنك الآن الوصول إلى جميع الميزات."
     },
     "cancel": {
       "title": "تم إلغاء الدفع",
       "description": "تم إلغاء عملية الدفع. لم يتم خصم أي مبلغ. يمكنك المحاولة مرة أخرى في أي وقت.",
-      "tryAgain": "حاول مرة أخرى",
-      "goToDashboard": "الذهاب للوحة التحكم"
+      "tryAgain": "حاول مرة أخرى"
     }
   },
   "settings": {
@@ -2376,8 +1834,6 @@
     "saveChanges": "حفظ التغييرات",
     "cancel": "تراجع",
     "saveSuccess": "تم حفظ الإعدادات بنجاح",
-    "saveError": "فشل في حفظ الإعدادات",
-    "leaveWarning": "قد لا يتم حفظ التغييرات التي أجريتها.",
     "comingSoon": "قريباً",
     "twoFactor": {
       "label": "المصادقة الثنائية",
@@ -2388,23 +1844,10 @@
       "passwordRequired": "يجب تعيين كلمة مرور قبل تفعيل المصادقة الثنائية",
       "enableDialog": {
         "title": "تفعيل المصادقة الثنائية",
-        "passwordLabel": "كلمة المرور الحالية",
-        "passwordPlaceholder": "أدخل كلمة المرور الحالية",
-        "cancelButton": "إلغاء",
-        "continueButton": "متابعة",
-        "codeSent": "أرسلنا رمز التحقق إلى {{email}}",
-        "verifyButton": "تفعيل",
         "success": "تم تفعيل المصادقة الثنائية بنجاح"
       },
       "disableDialog": {
         "title": "إلغاء المصادقة الثنائية",
-        "warning": "إلغاء المصادقة الثنائية سيجعل حسابك أقل أماناً. ننصح بإبقائها مفعلة.",
-        "passwordLabel": "كلمة المرور الحالية",
-        "passwordPlaceholder": "أدخل كلمة المرور الحالية",
-        "cancelButton": "إبقاء مفعلة",
-        "continueButton": "إلغاء التفعيل",
-        "verifyButton": "تحقق وإلغاء",
-        "codeSent": "تم إرسال رمز التحقق إلى بريدك الإلكتروني",
         "success": "تم إلغاء المصادقة الثنائية بنجاح"
       },
       "validation": {
@@ -2428,14 +1871,12 @@
       "setDialog": {
         "title": "تعيين كلمة المرور",
         "codeSent": "أرسلنا رمز التحقق إلى {{email}}",
-        "verifyButton": "تحقق من الرمز",
         "submitButton": "تعيين كلمة المرور",
         "success": "تم تعيين كلمة المرور بنجاح"
       },
       "changeDialog": {
         "title": "تغيير كلمة المرور",
         "codeSent": "أرسلنا رمز التحقق إلى {{email}}",
-        "verifyButton": "تحقق من الرمز",
         "submitButton": "تغيير كلمة المرور",
         "success": "تم تغيير كلمة المرور بنجاح"
       },
@@ -2457,7 +1898,6 @@
     },
     "clinic": {
       "clinicName": "اسم العيادة",
-      "slug": "المعرف القصير",
       "change": "تغيير",
       "noName": "لم يتم تحديد اسم",
       "changeLogo": "تغيير الشعار",
@@ -2470,7 +1910,6 @@
         "label": "اسم العيادة",
         "placeholder": "أدخل اسم العيادة",
         "cancelButton": "إلغاء",
-        "saveButton": "حفظ",
         "success": "تم تحديث اسم العيادة بنجاح",
         "validation": {
           "minLength": "يجب أن يكون الاسم على الأقل حرفين",
@@ -2539,12 +1978,9 @@
       "fullName": "الاسم الكامل",
       "userId": "معرف المستخدم",
       "email": "البريد الإلكتروني",
-      "phone": "الهاتف",
       "role": "الدور",
       "change": "تغيير",
       "copy": "نسخ",
-      "copied": "تم النسخ",
-      "viewDetails": "عرض التفاصيل",
       "idCopied": "تم نسخ معرف المستخدم",
       "emailCopied": "تم نسخ البريد الإلكتروني",
       "changePhoto": "تغيير الصورة",
@@ -2557,10 +1993,8 @@
         "member": "عضو"
       },
       "avatar": {
-        "uploadDisabled": "رفع الصور معطل حالياً.",
         "invalidType": "نوع الملف غير مدعوم. الأنواع المسموحة: {{types}}",
-        "fileTooLarge": "حجم الصورة كبير جداً. الحد الأقصى: {{size}} ميجابايت",
-        "uploadFailed": "تعذر رفع الصورة. يرجى المحاولة مرة أخرى."
+        "fileTooLarge": "حجم الصورة كبير جداً. الحد الأقصى: {{size}} ميجابايت"
       }
     },
     "editNameDialog": {
@@ -2568,58 +2002,28 @@
       "nameLabel": "الاسم الكامل",
       "namePlaceholder": "أدخل الاسم",
       "cancelButton": "إلغاء",
-      "saveButton": "حفظ",
       "validation": {
         "nameMin": "يجب أن يكون الاسم حرفين على الأقل",
         "nameMax": "يجب ألا يتجاوز الاسم 100 حرف"
       }
     },
     "deleteAccount": {
-      "dangerZone": "منطقة الخطر",
       "label": "حذف الحساب",
       "description": "حذف حسابك وجميع البيانات المرتبطة به نهائياً",
       "action": "حذف",
       "title": "حذف الحساب",
-      "warningTitle": "لا يمكن التراجع عن هذا الإجراء",
-      "warningDescription": "سيؤدي حذف حسابك إلى إزالة جميع بياناتك نهائياً، بما في ذلك ملفك الشخصي والإعدادات وأي معلومات مرتبطة. هذا الإجراء لا رجعة فيه.",
-      "ownerWarningDescription": "أنت مالك عيادة واحدة أو أكثر. يمكنك إما نقل الملكية إلى أحد أعضاء الفريق أو حذف جميع عياداتك مع حسابك.",
       "confirmEmailPrompt": "للتأكيد، أدخل بريدك الإلكتروني:",
-      "confirmEmailHint": "أدخل {{email}} للمتابعة",
       "cancelButton": "إلغاء",
       "confirmButton": "حذف الحساب",
       "success": "تم حذف حسابك بنجاح",
-      "selectNewOwner": "نقل الملكية إلى",
-      "selectNewOwnerPlaceholder": "اختر أحد أعضاء الفريق",
-      "selectNewOwnerHint": "اختر شخصاً لتولي ملكية عياداتك، أو اتركه فارغاً لحذف كل شيء",
-      "noEligibleOwners": "لا يوجد أعضاء فريق مؤهلين في عياداتك",
-      "ownerTransferred": "تم نقل الملكية وحذف الحساب بنجاح",
-      "clinicsDeleted": "تم حذف حسابك وجميع العيادات المملوكة",
       "clinicWarning": {
-        "title": "حذف العيادات",
-        "alertTitle": "سيتم حذف جميع عياداتك",
-        "alertDescription_zero": "أنت تملك {{count}} عيادة سيتم حذفها نهائياً مع جميع بياناتها.",
-        "alertDescription_one": "أنت تملك {{count}} عيادة سيتم حذفها نهائياً مع جميع بياناتها.",
-        "alertDescription_two": "أنت تملك {{count}} عيادتين سيتم حذفهما نهائياً مع جميع بياناتهما.",
-        "alertDescription_few": "أنت تملك {{count}} عيادات سيتم حذفها نهائياً مع جميع بياناتها.",
-        "alertDescription_many": "أنت تملك {{count}} عيادة سيتم حذفها نهائياً مع جميع بياناتها.",
-        "alertDescription_other": "أنت تملك {{count}} عيادة سيتم حذفها نهائياً مع جميع بياناتها.",
-        "clinicsToDelete": "العيادات التي سيتم حذفها:",
-        "backButton": "رجوع",
-        "confirmButton": "حذف الكل"
+        "title": "حذف العيادات"
       }
     },
     "appearance": {
       "systemColor": {
         "title": "لون النظام",
         "description": "اختر لون التمييز المفضل لديك",
-        "custom": "مخصص",
-        "customPlaceholder": "#000000",
-        "invalidHex": "لون غير صالح",
-        "livePreview": "معاينة مباشرة",
-        "star": "تثبيت هذا اللون",
-        "unstar": "إزالة من الألوان المثبتة",
-        "starred": "لون مثبت",
-        "remove": "إزالة اللون المخصص",
         "maxColorsReached": "يمكنك إضافة {{count}} ألوان كحد أقصى.",
         "foregroundOverride": {
           "auto": "لون النص التلقائي",
@@ -2704,47 +2108,16 @@
     "billing": {
       "perMonth": "/شهرياً",
       "currentPlan": "الخطة الحالية",
-      "currentPlanShort": "الحالية",
-      "upgradePlan": "ترقية الخطة",
-      "upgradePlanShort": "ترقية",
       "contactUs": "تواصل معنا",
       "lowerPlanUnavailable": "غير متاح",
-      "contactUsShort": "تواصل",
-      "current": "الحالية",
-      "unlimited": "غير محدود",
-      "currentSubscription": "الاشتراك الحالي",
       "manageBilling": "إدارة الاشتراكات",
-      "plan": "الخطة",
-      "statusLabel": "الحالة",
-      "noPlan": "لا توجد خطة فعالة",
-      "trialEnds": "تنتهي الفترة التجريبية خلال",
-      "daysRemaining_zero": "{{count}} يوم",
-      "daysRemaining_one": "{{count}} يوم",
-      "daysRemaining_two": "{{count}} يومان",
-      "daysRemaining_few": "{{count}} أيام",
-      "daysRemaining_many": "{{count}} يوماً",
-      "daysRemaining_other": "{{count}} يوم",
-      "availablePlans": "الخطط المتاحة",
-      "subscriptionHistory": "سجل الاشتراكات",
       "limits": {
         "branches_zero": "{{count}} فرع",
         "branches_one": "{{count}} فرع",
         "branches_two": "{{count}} فرعان",
         "branches_few": "{{count}} فروع",
         "branches_many": "{{count}} فرعاً",
-        "branches_other": "{{count}} فرع",
-        "dentists_zero": "{{count}} طبيب",
-        "dentists_one": "{{count}} طبيب",
-        "dentists_two": "{{count}} طبيبان",
-        "dentists_few": "{{count}} أطباء",
-        "dentists_many": "{{count}} طبيباً",
-        "dentists_other": "{{count}} طبيب",
-        "patients_zero": "{{count}} مريض",
-        "patients_one": "{{count}} مريض",
-        "patients_two": "{{count}} مريضان",
-        "patients_few": "{{count}} مرضى",
-        "patients_many": "{{count}} مريضاً",
-        "patients_other": "{{count}} مريض"
+        "branches_other": "{{count}} فرع"
       },
       "status": {
         "active": "فعال",
@@ -2758,9 +2131,7 @@
         "description": "سينتهي اشتراكك في نهاية فترة الفوترة الحالية. يمكنك استعادته في أي وقت قبل ذلك."
       },
       "errors": {
-        "noOrganization": "لم يتم اختيار منظمة",
-        "upgradeFailed": "فشل في ترقية الاشتراك",
-        "portalFailed": "فشل في فتح بوابة الفواتير"
+        "noOrganization": "لم يتم اختيار منظمة"
       },
       "plans": {
         "starter": {
@@ -2778,8 +2149,6 @@
       },
       "history": {
         "title": "سجل الفواتير",
-        "invoices": "فواتير",
-        "invoice": "فاتورة",
         "subscriptions_zero": "اشتراكات",
         "subscriptions_one": "اشتراك",
         "subscriptions_two": "اشتراكات",
@@ -2792,27 +2161,15 @@
         "subscriptionsDocuments_few": "{{count}} اشتراكات",
         "subscriptionsDocuments_many": "{{count}} اشتراك",
         "subscriptionsDocuments_other": "{{count}} اشتراك",
-        "searchPlaceholder": "أدخل البحث",
-        "filters": "الفلاتر",
-        "downloadAll": "تحميل الكل",
         "previous": "السابق",
         "next": "التالي",
         "emptyTitle": "لا يوجد اشتراك",
         "emptyDescription": "اشترك في خطة للبدء.",
         "columns": {
           "invoice": "الفاتورة",
-          "billingDate": "تاريخ الفاتورة",
           "plan": "الخطة",
-          "users": "المستخدمون",
           "status": "الحالة",
-          "renewalDate": "تاريخ التجديد",
-          "actions": "الإجراءات"
-        },
-        "actions": {
-          "viewInvoice": "عرض الفاتورة",
-          "downloadCSV": "تحميل CSV",
-          "downloadPDF": "تحميل PDF",
-          "manage": "إدارة الاشتراك"
+          "renewalDate": "تاريخ التجديد"
         }
       }
     }
@@ -3020,16 +2377,6 @@
   },
   "reservations": {
     "title": "الحجوزات",
-    "today": "اليوم",
-    "transferToast": {
-      "success": "تم نقل الزيارة إلى {{doctorName}}"
-    },
-    "completeToast": {
-      "success": "تم تحديد الزيارة كغير متأخرة"
-    },
-    "lateToast": {
-      "success": "تم تحديد الزيارة كمتأخرة"
-    },
     "patientArrivalToast": {
       "arrived": "تم تأكيد حضور المريض",
       "notArrived": "تم إلغاء تأكيد الحضور"
@@ -3060,12 +2407,9 @@
     },
     "table": {
       "columns": {
-        "billId": "رقم الفاتورة",
         "invoiceNumber": "رقم الفاتورة",
         "patientName": "اسم المريض",
         "title": "العنوان",
-        "reservationNumber": "رقم الحجز",
-        "reservationDate": "تاريخ الحجز",
         "createdAt": "التاريخ",
         "totalAmount": "المبلغ الإجمالي",
         "balance": "الرصيد المتبقي",
@@ -3074,8 +2418,6 @@
       },
       "tabs": {
         "all": "الكل",
-        "bill": "الفواتير",
-        "paymentReceived": "المدفوعات المستلمة",
         "draft": "مسودة",
         "pending": "قيد الانتظار",
         "partial": "مدفوع جزئياً",
@@ -3083,11 +2425,7 @@
         "overdue": "متأخر",
         "cancelled": "ملغي"
       },
-      "action": {
-        "export": "تصدير"
-      },
       "actions": {
-        "cancel": "إلغاء",
         "preview": "معاينة الفاتورة",
         "previewDisabledNoItems": "لا توجد علاجات",
         "togglePayments": "إظهار/إخفاء المدفوعات",
@@ -3101,8 +2439,6 @@
         "receipt": "رقم الدفعة",
         "actions": "الإجراءات",
         "noPayments": "لا توجد مدفوعات لهذه الفاتورة.",
-        "error": "تعذر تحميل المدفوعات.",
-        "refund": "استرداد",
         "refundSuccess": "تم استرداد الدفعة بنجاح",
         "refundTooltip": "استرداد هذه الدفعة",
         "previewReceiptTooltip": "معاينة الدفعة",
@@ -3112,23 +2448,10 @@
         "refundDialogConfirm": "استرداد",
         "updateAmountTooltip": "تعديل مبلغ الدفعة",
         "updateAmountDialogTitle": "تعديل مبلغ الدفعة",
-        "updateAmountDialogDescription": "أدخل المبلغ الجديد لهذه الدفعة. المبلغ الحالي: {{amount}}",
         "updateAmountDialogCancel": "إلغاء",
         "updateAmountDialogConfirm": "تحديث",
         "updateAmountSuccess": "تم تعديل مبلغ الدفعة بنجاح",
-        "updateAmountLabel": "المبلغ الجديد",
-        "updateAmountOverpaymentNote": "إجمالي المدفوعات يتجاوز مبلغ الفاتورة. يجب إرجاع {{amount}} للمريض.",
-        "methods": {
-          "cash": "نقداً",
-          "credit_card": "بطاقة ائتمان",
-          "bank_transfer": "تحويل بنكي",
-          "balance": "الرصيد"
-        }
-      },
-      "paymentStatus": {
-        "unpaid": "غير مدفوع",
-        "partially_paid": "مدفوع جزئياً",
-        "paid": "مدفوع"
+        "updateAmountLabel": "المبلغ الجديد"
       },
       "status": {
         "draft": "مسودة",
@@ -3154,8 +2477,7 @@
         "previous": "السابق",
         "next": "التالي",
         "emptyMessage": "لا توجد معاملات.",
-        "emptyDescription": "جرب تعديل فلاتر البحث للعثور على ما تبحث عنه.",
-        "searchPlaceholder": "أدخل البحث"
+        "emptyDescription": "جرب تعديل فلاتر البحث للعثور على ما تبحث عنه."
       },
       "newBadge": "جديد"
     },
@@ -3168,43 +2490,17 @@
       "success": "تم حذف الفاتورة بنجاح."
     },
     "paymentDialog": {
-      "billId": "رقم الفاتورة",
       "invoiceNumber": "رقم الفاتورة",
-      "selectPatient": "اختر المريض",
-      "selectPatientPlaceholder": "اختر مريضاً",
       "billTo": "الفاتورة إلى",
       "familyHeadBadge": "رب الأسرة",
-      "patientLabel": "المريض",
       "billDate": "تاريخ الفاتورة",
-      "unpaid": "غير مدفوع",
-      "addTreatment": "إضافة علاج",
-      "addTreatmentPlaceholder": "اختر علاجاً لإضافته",
-      "addNote": "ملاحظة",
-      "notePlaceholder": "أدخل الملاحظة",
       "subtotal": "المجموع الفرعي",
       "discount": "الخصم",
       "total": "الإجمالي",
-      "secureMessage": "جميع معاملاتك آمنة وسريعة.",
       "payWithCash": "تسديد الفاتورة",
-      "loading": "جاري التحميل...",
       "cashPayment": "الدفع نقداً",
-      "amountReceived": "المبلغ المستلم",
-      "confirmPayment": "تأكيد الدفع",
-      "change": "الباقي",
-      "paymentComplete": "تم الدفع بنجاح",
-      "showNumpad": "إظهار لوحة الأرقام",
-      "hideNumpad": "إخفاء لوحة الأرقام",
-      "billItems": {
-        "billName": "اسم الفاتورة",
-        "amount": "المبلغ",
-        "total": "الإجمالي",
-        "selectTreatments": "اختر العلاجات"
-      },
       "visits": {
-        "title": "الزيارة",
-        "dentist": "طبيب الأسنان",
-        "date": "التاريخ",
-        "noVisits": "لا توجد زيارات"
+        "title": "الزيارة"
       },
       "treatments": {
         "treatment": "العلاج",
@@ -3212,32 +2508,18 @@
         "total": "الإجمالي",
         "noTreatments": "لا توجد علاجات"
       },
-      "paymentMethods": {
-        "cash": "نقداً",
-        "creditCard": "بطاقة ائتمان"
-      },
       "cashStep": {
         "totalPayment": "المتبقي للدفع",
-        "inputAmount": "مبلغ مخصص",
-        "exactAmount": "المبلغ المطلوب",
-        "notes": "ملاحظات (اختياري)",
-        "notesPlaceholder": "أدخل الملاحظات",
         "amountMustBeGreaterThanZero": "يجب أن يكون المبلغ أكبر من صفر",
         "pay": "اكمال الدفع"
       },
       "successStep": {
         "title": "تم تسجيل الدفعة بنجاح",
-        "amount": "المبلغ",
         "datePrefix": "تم الدفع بتاريخ",
         "paymentDetails": "تفاصيل الفاتورة",
-        "detailTransaction": "تفاصيل المعاملة",
         "amountPaid": "المبلغ المدفوع",
-        "changeMoney": "المبلغ المتبقي",
         "totalPaid": "المبلغ المدفوع",
         "remaining": "الباقي إرجاعه",
-        "hoursSpent": "مجموع مدة الجلسات",
-        "paymentMethod": "طريقة الدفع",
-        "backToCalendar": "العودة للتقويم",
         "printReceipt": "معاينة الإيصال"
       }
     },
@@ -3245,7 +2527,6 @@
       "title": "تم دفع الفاتورة بالكامل",
       "datePrefix": "تم الدفع بتاريخ",
       "paymentDetails": "تفاصيل الفاتورة",
-      "amountPaid": "المبلغ المدفوع",
       "printReceipt": "معاينة الإيصال"
     },
     "paymentPdf": {
@@ -3263,71 +2544,40 @@
     },
     "invoicePdf": {
       "issueDate": "تاريخ الإصدار",
-      "invoice": "فاتورة",
-      "customer": "العميل",
       "billTo": "الفاتورة إلى",
       "familyHeadBadge": "رب الأسرة",
-      "invoiceDetails": "تفاصيل الفاتورة",
       "invoiceNo": "رقم الفاتورة",
-      "invoiceDate": "تاريخ الفاتورة",
       "title": "العنوان",
-      "payment": "الدفع",
-      "dueDate": "تاريخ الاستحقاق",
       "treatmentInformation": "معلومات العلاج",
       "status": "الحالة",
       "treatment": "العلاج",
       "description": "الوصف",
-      "qty": "الكمية",
       "price": "السعر",
       "noTreatmentsOnPlan": "لا توجد علاجات في هذه الخطة.",
-      "amount": "المبلغ",
       "subtotal": "المجموع الفرعي",
       "tax": "الضريبة",
       "paid": "المدفوع",
       "total": "الإجمالي",
-      "dentist": "الطبيب",
-      "dentistCount_zero": "لا يوجد أطباء",
-      "dentistCount_one": "طبيب واحد",
-      "dentistCount_two": "طبيبان",
-      "dentistCount_few": "{{count}} أطباء",
-      "dentistCount_many": "{{count}} طبيبًا",
-      "dentistCount_other": "{{count}} طبيب",
       "treatmentCount_zero": "لا توجد علاجات",
       "treatmentCount_one": "علاج واحد",
       "treatmentCount_two": "علاجان",
       "treatmentCount_few": "{{count}} علاجات",
       "treatmentCount_many": "{{count}} علاجًا",
       "treatmentCount_other": "{{count}} علاج",
-      "defaultClinicName": "عيادة الأسنان",
-      "months": {
-        "january": "يناير",
-        "february": "فبراير",
-        "march": "مارس",
-        "april": "أبريل",
-        "may": "مايو",
-        "june": "يونيو",
-        "july": "يوليو",
-        "august": "أغسطس",
-        "september": "سبتمبر",
-        "october": "أكتوبر",
-        "november": "نوفمبر",
-        "december": "ديسمبر"
-      }
+      "defaultClinicName": "عيادة الأسنان"
     }
   },
   "reports": {
     "title": "التقارير",
     "tabs": {
       "all": "الكل",
-      "payments": "المدفوعات",
       "invoices": "الفواتير",
       "expenses": "المصروفات"
     },
     "actions": {
       "export": "تصدير",
       "download": "تنزيل",
-      "cancel": "إلغاء",
-      "open": "فتح"
+      "cancel": "إلغاء"
     },
     "columns": {
       "createdAt": "تاريخ الإنشاء",
@@ -3337,10 +2587,7 @@
       "duration": "المدة",
       "createdBy": "أنشأه",
       "status": "الحالة",
-      "rows": "عدد الصفوف",
-      "fileSize": "حجم الملف",
-      "finishedAt": "تاريخ الانتهاء",
-      "error": "الخطأ"
+      "fileSize": "حجم الملف"
     },
     "labels": {
       "entries_zero": "تصدير",
@@ -3358,8 +2605,7 @@
       "previous": "السابق",
       "next": "التالي",
       "emptyTitle": "لا توجد عمليات تصدير بعد",
-      "emptyDescription": "ابدأ عملية تصدير وستظهر هنا.",
-      "searchPlaceholder": "أدخل البحث"
+      "emptyDescription": "ابدأ عملية تصدير وستظهر هنا."
     },
     "entityType": {
       "payments": "المدفوعات",
@@ -3402,7 +2648,6 @@
         "duration": "المدة"
       },
       "placeholders": {
-        "format": "اختر الصيغة",
         "branch": "اختر الفرع",
         "duration": "اختر المدة"
       },
@@ -3410,13 +2655,9 @@
         "all": "كل الفروع"
       },
       "actions": {
-        "start": "بدء التصدير",
-        "newExport": "تصدير جديد"
+        "start": "بدء التصدير"
       },
-      "submitLoading": "جارٍ بدء التصدير...",
       "submitFailed": "فشل بدء عملية التصدير.",
-      "cancelFailed": "تعذر إلغاء عملية التصدير.",
-      "downloadFailed": "تعذر تنزيل ملف التصدير.",
       "states": {
         "pending": {
           "title": "جار تجهيز التصدير",
@@ -3446,20 +2687,10 @@
       "netClinicRevenue": "صافي أرباح العيادة"
     },
     "dentistEarnings": {
-      "title": "أرباح الأطباء",
-      "empty": "لا توجد بيانات أرباح",
-      "name": "الطبيب",
-      "rate": "نسبة العمولة",
-      "procedures": "الإجراءات",
-      "earnings": "الأرباح"
+      "title": "أرباح الأطباء"
     },
     "recentTransactions": {
-      "title": "المعاملات الأخيرة",
-      "empty": "لا توجد معاملات",
-      "invoice": "الفاتورة",
-      "clinic": "العيادة",
-      "dentist": "الطبيب",
-      "date": "التاريخ"
+      "title": "المعاملات الأخيرة"
     },
     "tables": {
       "tabs": {
@@ -3557,8 +2788,7 @@
     "groups": {
       "general": "عام",
       "actions": "الإجراءات",
-      "tables": "الجداول",
-      "patientDetail": "صفحة المريض"
+      "tables": "الجداول"
     },
     "shortcuts": {
       "openSearch": "فتح البحث",
@@ -3567,20 +2797,15 @@
       "addPatient": "إضافة مريض جديد",
       "switchClinic": "تبديل العيادة",
       "focusTableSearch": "التركيز على بحث الجدول",
-      "recordSession": "تسجيل الجلسة",
-      "editCurrentPatient": "تعديل المريض الحالي"
+      "recordSession": "تسجيل الجلسة"
     }
   },
   "notifications": {
     "title": "الإشعارات",
-    "new": "جديد",
     "markAllAsRead": "تحديد الكل كمقروء",
     "contextMenu": {
-      "downloadExport": "تنزيل",
-      "markAsRead": "تحديد كمقروء",
-      "downloadFailed": "تعذر تنزيل التصدير."
+      "markAsRead": "تحديد كمقروء"
     },
-    "showAll": "عرض الكل",
     "empty": "لا توجد إشعارات",
     "emptyDescription": "ستظهر الإشعارات هنا عندما يحدث شيء ما",
     "types": {
@@ -3590,8 +2815,7 @@
       },
       "paymentReceived": {
         "title": "تم استلام دفعة",
-        "description": "تم استلام دفعة بقيمة ₪{{amount}} للفاتورة {{invoiceNumber}}",
-        "descriptionWithPayer": "تم استلام دفعة بقيمة ₪{{amount}} من {{payerName}} للفاتورة {{invoiceNumber}}"
+        "description": "تم استلام دفعة بقيمة ₪{{amount}} للفاتورة {{invoiceNumber}}"
       },
       "visitAssigned": {
         "title": "تم تعيين زيارة جديدة",
@@ -3615,21 +2839,13 @@
   "healthCheck": {
     "title": "فقدان الاتصال",
     "description": "نواجه صعوبة في الاتصال بالخادم. يرجى التحقق من اتصالك بالإنترنت أو المحاولة مرة أخرى.",
-    "tryAgain": "حاول مرة أخرى",
-    "checking": "جارٍ التحقق من الاتصال...",
-    "serverUnavailable": "السيرفر غير متاح"
+    "tryAgain": "حاول مرة أخرى"
   },
   "sse": {
     "connectionFailed": "فقد الاتصال بالخادم. التحديثات المباشرة غير متاحة.",
     "retry": "إعادة المحاولة"
   },
   "fileUpload": {
-    "dragAndDropOr": "اسحب الملف إلى هذه المنطقة",
-    "defaultFileTypes": "SVG, PNG, JPG أو GIF",
-    "upTo": "حتى {{size}}",
-    "uploadFile": "رفع ملف",
-    "orDragAndDrop": "أو اسحب وأفلت ملفك هنا",
-    "cancel": "إلغاء",
     "uploading": "جارٍ الرفع...",
     "uploadingPhoto": "جارٍ رفع الصورة...",
     "photoUploaded": "تم رفع الصورة بنجاح",
@@ -3637,42 +2853,12 @@
     "uploadingImage": "جارٍ رفع الصورة...",
     "imageUploaded": "تم رفع الصورة بنجاح",
     "imageUploadFailed": "فشل رفع الصورة",
-    "dialogTitle": "رفع وإرفاق الملفات",
-    "dialogDescription": "المرفقات ستكون جزءاً من هذا المشروع.",
     "clickToUpload": "انقر للرفع",
     "clickToSelectFilesForUpload": "انقر لاختيار الملفات للرفع",
     "orDragDrop": "أو اسحب وأفلت",
     "maxFileSize": "الحجم الأقصى للملف",
     "selectFiles": "اختر الملفات",
-    "filesUploading_zero": "{{count}} ملف قيد الرفع",
-    "filesUploading_one": "{{count}} ملف قيد الرفع",
-    "filesUploading_two": "{{count}} ملفان قيد الرفع",
-    "filesUploading_few": "{{count}} ملفات قيد الرفع",
-    "filesUploading_many": "{{count}} ملفاً قيد الرفع",
-    "filesUploading_other": "{{count}} ملف قيد الرفع",
-    "filesReady_zero": "{{count}} ملف جاهز",
-    "filesReady_one": "{{count}} ملف جاهز",
-    "filesReady_two": "{{count}} ملفان جاهزان",
-    "filesReady_few": "{{count}} ملفات جاهزة",
-    "filesReady_many": "{{count}} ملفاً جاهزاً",
-    "filesReady_other": "{{count}} ملف جاهز",
-    "attachFiles": "إرفاق الملفات",
-    "secLeft_zero": "{{count}} ثانية متبقية",
-    "secLeft_one": "{{count}} ثانية متبقية",
-    "secLeft_two": "{{count}} ثانيتان متبقيتان",
-    "secLeft_few": "{{count}} ثوانٍ متبقية",
-    "secLeft_many": "{{count}} ثانية متبقية",
-    "secLeft_other": "{{count}} ثانية متبقية",
-    "minLeft_zero": "{{count}} دقيقة متبقية",
-    "minLeft_one": "{{count}} دقيقة متبقية",
-    "minLeft_two": "{{count}} دقيقتان متبقيتان",
-    "minLeft_few": "{{count}} دقائق متبقية",
-    "minLeft_many": "{{count}} دقيقة متبقية",
-    "minLeft_other": "{{count}} دقيقة متبقية",
-    "completed": "مكتمل",
-    "ready": "جاهز",
-    "fileTooLarge": "حجم الملف يتجاوز الحد المسموح",
-    "invalidFileType": "نوع الملف غير صالح"
+    "completed": "مكتمل"
   },
   "apiErrors": {
     "default": {
@@ -3681,9 +2867,6 @@
       "forbidden": "ليس لديك صلاحية لتنفيذ هذا الإجراء.",
       "notFound": "المورد المطلوب غير موجود.",
       "conflict": "هذا الإجراء يتعارض مع بيانات موجودة.",
-      "gone": "هذا المورد لم يعد متاحاً.",
-      "payloadTooLarge": "الملف كبير جداً. يرجى اختيار ملف أصغر.",
-      "unprocessableEntity": "تعذر معالجة طلبك. يرجى التحقق من المدخلات.",
       "tooManyRequests": "لقد تجاوزت الحد المسموح به من الطلبات. يرجى المحاولة لاحقاً.",
       "serverError": "حدث خطأ في الخادم."
     },
@@ -3762,21 +2945,6 @@
       "cancelInvite": {
         "noPermission": "ليس لديك صلاحية لإلغاء هذه الدعوة.",
         "notFound": "الدعوة غير موجودة."
-      },
-      "acceptInvite": {
-        "badRequest": "تعذر قبول الدعوة.",
-        "notRecipient": "هذه الدعوة مخصصة لحساب آخر.",
-        "notFound": "الدعوة غير موجودة.",
-        "expired": "انتهت صلاحية هذه الدعوة."
-      },
-      "getInvitation": {
-        "notRecipient": "هذه الدعوة مخصصة لحساب آخر.",
-        "notFound": "الدعوة غير موجودة.",
-        "expired": "انتهت صلاحية هذه الدعوة."
-      },
-      "rejectInvite": {
-        "notFound": "الدعوة غير موجودة.",
-        "expired": "انتهت صلاحية هذه الدعوة."
       },
       "removeMember": {
         "noPermission": "ليس لديك صلاحية لإزالة هذا العضو.",
@@ -3866,16 +3034,6 @@
       "update": {
         "badRequest": "يرجى إدخال معلومات طبيب صالحة.",
         "noPermission": "ليس لديك صلاحية لتحديث هذا الطبيب."
-      }
-    },
-    "procedures": {
-      "notFound": "الإجراء غير موجود.",
-      "create": {
-        "badRequest": "يرجى إدخال معلومات إجراء صالحة.",
-        "planNotFound": "الزيارة غير موجودة."
-      },
-      "update": {
-        "badRequest": "يرجى إدخال معلومات إجراء صالحة."
       }
     },
     "invoices": {
@@ -3993,7 +3151,6 @@
       "documents_other": "{{count}} علاج",
       "previous": "السابق",
       "next": "التالي",
-      "searchPlaceholder": "أدخل اسم العلاج",
       "emptyTitle": "لا توجد علاجات بعد",
       "emptyDescription": "أنشئ أول علاج للبدء في تعيين ألوان الأسنان."
     },
@@ -4004,21 +3161,15 @@
       "namePlaceholder": "أدخل اسم العلاج",
       "priceLabel": "السعر",
       "pricePlaceholder": "أدخل السعر",
-      "descriptionLabel": "الوصف",
-      "descriptionPlaceholder": "أدخل وصف العلاج",
       "colorLabel": "اللون",
       "colorPickerLabel": "اختر لون العلاج",
       "statusLabel": "الحالة",
-      "createButton": "إنشاء",
-      "saveButton": "حفظ التعديلات",
       "validation": {
         "nameRequired": "اسم العلاج مطلوب",
         "nameMin": "اسم العلاج يجب أن يكون حرفين على الأقل",
         "nameMax": "اسم العلاج يجب ألا يتجاوز 120 حرفاً",
         "priceRequired": "السعر مطلوب",
-        "priceInteger": "السعر يجب أن يكون رقماً صحيحاً",
         "priceMin": "السعر لا يمكن أن يكون سالباً",
-        "descriptionMax": "الوصف يجب ألا يتجاوز 1000 حرف",
         "colorRequired": "اللون مطلوب",
         "colorInvalid": "اللون يجب أن يكون بصيغة hex مثل #AABBCC",
         "sortOrderInteger": "ترتيب العرض يجب أن يكون رقماً صحيحاً",
@@ -4030,21 +3181,12 @@
       "updateSuccess": "تم تحديث العلاج بنجاح"
     }
   },
-  "toasts": {
-    "invitationAccepted": "تم قبول الدعوة بنجاح"
-  },
   "schedulePage": {
     "title": "الجدول",
-    "current": "الحالية",
-    "upcoming": "القادمة",
-    "finished": "المنتهية",
-    "visitNumber": "زيارة رقم {{number}}",
     "totalPayment": "إجمالي المبلغ",
     "pay": "دفع",
     "single": "مفرد",
-    "multiple": "متعدد",
-    "noAppointments": "لا توجد زيارات",
-    "noAppointmentsDescription": "لا توجد زيارات في هذا القسم حالياً."
+    "multiple": "متعدد"
   },
   "breadcrumbs": {
     "patient": "المريض",
@@ -4083,8 +3225,7 @@
       "previous": "السابق",
       "next": "التالي",
       "emptyMessage": "لا توجد حساسيات بعد",
-      "emptyDescription": "أضف أول حساسية للبدء.",
-      "searchPlaceholder": "أدخل اسم الحساسية"
+      "emptyDescription": "أضف أول حساسية للبدء."
     },
     "dangerLevel": {
       "danger": "خطر",
@@ -4098,7 +3239,6 @@
       "descriptionLabel": "الوصف",
       "descriptionPlaceholder": "أدخل وصف الحساسية",
       "cancelButton": "إلغاء",
-      "saveButton": "حفظ",
       "validation": {
         "nameRequired": "الرجاء إدخال اسم الحساسية",
         "nameMax": "يجب ألا يتجاوز اسم الحساسية 100 حرف",
@@ -4106,8 +3246,7 @@
       }
     },
     "editAllergyDialog": {
-      "title": "تعديل الحساسية",
-      "saveButton": "حفظ التعديلات"
+      "title": "تعديل الحساسية"
     },
     "deleteAllergyDialog": {
       "title": "حذف الحساسية",
@@ -4123,35 +3262,16 @@
   },
   "patientAllergies": {
     "sectionTitle": "الحساسيات",
-    "noAllergies": "لا توجد حساسيات",
     "hasAllergies": "لديه حساسيات",
     "comboboxPlaceholder": "أدخل الحساسية",
     "comboboxEmpty": "لا توجد حساسيات",
     "comboboxNoSearchMatch": "لا توجد حساسيات تطابق بحثك",
-    "dangerGroup": "خطر",
-    "normalGroup": "عادي",
-    "assigned": "تم تحديث حساسيات المريض",
-    "assignError": "فشل تحديث حساسيات المريض",
     "removeTagAria": "إزالة {{name}}"
   },
   "teethDiagram": {
     "notScheduled": "غير مجدول",
     "visits": "الزيارات",
     "invoices": "الفواتير",
-    "filters": {
-      "past": "زيارات سابقة",
-      "future": "زيارات قادمة",
-      "mine": "زياراتي",
-      "unpaid": "غير مكتملة",
-      "paid": "مدفوعة",
-      "partial": "مدفوعة جزئيًا"
-    },
-    "invoiceFilters": {
-      "mine": "فواتيري",
-      "unpaid": "غير مدفوعة",
-      "paid": "مدفوعة",
-      "partial": "مدفوعة جزئيًا"
-    },
     "newVisit": "زيارة جديدة",
     "addNewVisitGhost": "إضافة زيارة جديدة",
     "newTreatmentPlan": "خطة علاج جديدة",
@@ -4159,55 +3279,24 @@
     "treatmentPlanVisitCreateFailed": "تم إنشاء خطة العلاج، ولكن تعذر إضافة الزيارة الجديدة.",
     "newInvoice": "فاتورة جديدة",
     "visitCreatedHidden": "تمت إضافة الزيارة",
-    "visitCreatedHiddenDescription": "الزيارة الجديدة مخفية بسبب فلتر الزيارات القادمة",
     "visitCreatedHiddenByFilter": "الزيارة الجديدة مخفية بسبب الفلتر الحالي",
-    "visitScheduledAt": "تمت جدولة الزيارة في {{time}} لتجنب التعارض",
-    "showPastVisits": "عرض السابقة",
-    "showUpcomingVisits": "عرض القادمة",
-    "treatments": "علاجات",
     "showAllVisits": "عرض جميع الزيارات",
     "noVisits": "لا توجد زيارات بعد",
     "noInvoices": "لا توجد فواتير بعد",
     "dropToCreate": "انقر على سن لإضافة علاج",
-    "dragToApply": "اسحب العلاج وأفلته على السن لتطبيقه",
-    "tooth": "سن",
-    "treatmentsApplied": "{{count}} علاج مُطبّق",
     "addTreatment": "إضافة علاج",
-    "searchAddTreatment": "أدخل اسم العلاج",
-    "removeTreatment": "إزالة العلاج",
     "creditToPatientAccountToast": "تم إرسال {{amount}} إلى حساب المريض.",
-    "removeTreatmentPaidGuard": "لا يمكن إزالة هذا العلاج، لأن المبلغ المدفوع سيصبح أعلى من إجمالي الفاتورة.",
-    "totalPrice": "المجموع",
-    "activeTreatments": "علاجات نشطة",
     "addedTreatments": "مُضافة",
-    "availableTreatments": "متاحة",
     "notAddedTreatments": "غير مُضافة",
-    "history": "السجل",
-    "more": "المزيد",
-    "noTreatmentsForTooth": "لا توجد علاجات لهذا السن",
-    "selectedTooth": "محدد",
-    "visitTreatments": "علاجات الزيارة",
-    "invoiceTreatments": "علاجات الفاتورة",
-    "treatmentCatalog": "قائمة العلاجات",
-    "treatmentHistory": "سجل العلاجات",
     "searchTreatments": "البحث في العلاجات...",
     "catalogDragHint": "قم بسحب العلاج إلى السن لإضافته",
     "placeOnTooth": "أفلت العلاج على السن",
     "attachMedicalEquipment": "ارفاق معدات طبية",
     "noTreatmentsFound": "لا توجد علاجات",
-    "noTreatmentsFoundDescription": "حاول تعديل البحث أو أضف علاجات إلى القائمة",
     "noTreatmentsInCatalogDescription": "لا توجد علاجات في القائمة بعد.",
     "noTreatmentsSearchDescription": "حاول تعديل البحث",
-    "noTreatmentsAdded": "لا توجد علاجات مضافة",
-    "noTreatmentsInVisit": "لا توجد علاجات في هذه الزيارة",
-    "noTreatmentsInInvoice": "لا توجد علاجات في هذه الفاتورة",
     "equipmentChipLabel": "المعدات",
     "treatmentsChipLabel": "العلاجات",
-    "noUsedItems": "لا توجد مواد مستخدمة",
-    "total": "المجموع",
-    "filteringByTooth": "تصفية حسب السن",
-    "noHistory": "لا يوجد سجل علاجات",
-    "noDate": "بدون تاريخ",
     "visitStatus": {
       "draft": "مسودة",
       "scheduled": "مجدولة",
@@ -4220,17 +3309,10 @@
     },
     "priceOverride": {
       "title": "تعيين سعر مؤقت",
-      "originalPrice": "السعر الأصلي",
       "sessionPrice": "سعر الجلسة",
       "sessionPricePlaceholder": "أدخل سعر العلاج",
-      "save": "حفظ",
       "reset": "إعادة تعيين السعر الأصلي"
     },
-    "save": "حفظ التغيرات",
-    "saveSuccess": "تم حفظ الفواتير بنجاح",
-    "saveError": "فشل حفظ الفواتير",
-    "usedItems": "المواد المستخدمة",
-    "addItems": "إضافة مواد",
     "payInvoice": "دفع الفاتورة",
     "contextMenu": {
       "goToCalendar": "عرض سجل الزيارات",
@@ -4248,37 +3330,7 @@
       "descriptionPaidBalance": "سيتم إضافة {{amount}} إلى رصيد حساب هذا المريض.",
       "confirmButton": "حذف خطة العلاج",
       "success": "تم حذف خطة العلاج"
-    },
-    "visitLocked": "الزيارة مقفلة بسبب الدفع",
-    "visitLockedDescription": "تم دفع جزء من هذه الزيارة ولا يمكن تعديلها",
-    "visitLockedPaid": "تم دفع الفاتورة",
-    "visitLockedPaidDescription": "لا يمكن تعديل هذه الزيارة",
-    "visitLockedPartial": "تم دفع جزء من الفاتورة",
-    "visitLockedPartialDescription": "لا يمكن تعديل هذه الزيارة",
-    "invoiceStatus": {
-      "paid": "مدفوع",
-      "partial": "مدفوع جزئياً"
-    },
-    "visitRows": {
-      "date": "التاريخ",
-      "dentist": "الطبيب",
-      "stockUsed": "المواد المستخدمة",
-      "treatmentsUsed": "العلاجات"
-    },
-    "stockUnits_zero": "لا توجد مواد",
-    "stockUnits_one": "وحدة واحدة",
-    "stockUnits_two": "وحدتان",
-    "stockUnits_few": "{{count}} وحدات",
-    "stockUnits_many": "{{count}} وحدة",
-    "stockUnits_other": "{{count}} وحدة",
-    "treatmentCount_zero": "لا توجد علاجات",
-    "treatmentCount_one": "علاج واحد",
-    "treatmentCount_two": "علاجان",
-    "treatmentCount_few": "{{count}} علاجات",
-    "treatmentCount_many": "{{count}} علاج",
-    "treatmentCount_other": "{{count}} علاج",
-    "noStockUsed": "لا توجد مواد مستخدمة",
-    "noTreatments": "لا توجد علاجات"
+    }
   },
   "variableTextarea": {
     "noResults": "لا توجد متغيرات",
@@ -4294,12 +3346,9 @@
   "sendSms": {
     "title": "إرسال رسالة نصية",
     "description": "إرسال رسالة نصية إلى المريض",
-    "recipientLabel": "المستلم",
-    "messageLabel": "الرسالة",
     "messagePlaceholder": "أدخل رسالتك",
     "send": "إرسال الرسالة",
-    "cancel": "إلغاء",
-    "noPhone": "هذا المريض ليس لديه رقم هاتف."
+    "cancel": "إلغاء"
   },
   "families": {
     "title": "العائلات",
@@ -4334,17 +3383,14 @@
       "previous": "السابق",
       "next": "التالي",
       "emptyMessage": "لا توجد عائلات بعد",
-      "emptyDescription": "قم بإنشاء أول عائلة",
-      "searchPlaceholder": "ابحث عن العائلات..."
+      "emptyDescription": "قم بإنشاء أول عائلة"
     },
     "toast": {
       "created": "تم إنشاء العائلة بنجاح",
       "updated": "تم تحديث العائلة بنجاح",
       "deleted": "تم حذف العائلة بنجاح",
       "memberAdded": "تمت إضافة المريض إلى العائلة",
-      "memberUpdated": "تم تحديث بيانات عضو العائلة بنجاح",
-      "memberRemoved": "تمت إزالة المريض من العائلة",
-      "headSet": "تم تحديث مسؤول العائلة"
+      "memberUpdated": "تم تحديث بيانات عضو العائلة بنجاح"
     },
     "dialog": {
       "createTitle": "إنشاء عائلة",
@@ -4352,15 +3398,11 @@
       "deleteTitle": "حذف العائلة",
       "deleteConfirm": "هل أنت متأكد من حذف هذه العائلة؟ سيتم فك ارتباط الأعضاء دون حذفهم.",
       "detailsTitle": "تفاصيل العائلة",
-      "nameLabel": "اسم العائلة",
       "namePlaceholder": "أدخل اسم العائلة",
-      "members": "الأعضاء",
       "noMembers": "لا يوجد أعضاء في هذه العائلة بعد.",
       "removeMember": "إزالة العضو",
       "head": "مسؤول العائلة",
       "addToFamilyTitle": "إضافة إلى عائلة",
-      "addToFamilyDescription": "اختر عائلة لهذا المريض",
-      "alreadyMember": "تمت الإضافة",
       "memberCountLabel_one": "عضو واحد",
       "memberCountLabel_two": "عضوان",
       "memberCountLabel_few": "{{count}} أعضاء",
@@ -4386,36 +3428,13 @@
   "admin": {
     "replays": {
       "title": "تسجيلات الجلسات",
-      "subtitle": "مراجعة تسجيلات الجلسات المرسلة كتقارير أعطال للمنظمة الحالية.",
       "accessDenied": "ليس لديك صلاحية الوصول إلى هذه الصفحة.",
-      "backToApp": "العودة إلى التطبيق",
-      "searchPlaceholder": "بحث بالعنوان أو الرابط أو المُبلِّغ…",
       "columns": {
-        "title": "العنوان",
-        "organization": "المنظمة",
-        "reporter": "المُبلِّغ",
-        "recordedAt": "تاريخ التسجيل",
-        "duration": "المدة",
-        "events": "الأحداث",
-        "size": "الحجم"
-      },
-      "pagination": {
-        "pageOf": "صفحة {{page}} من {{totalPages}}",
-        "total": "{{total}} تقريراً",
-        "previous": "السابق",
-        "next": "التالي"
+        "title": "العنوان"
       },
       "detail": {
         "title": "التقرير",
-        "description": "الوصف",
-        "url": "رابط الصفحة",
-        "userAgent": "وكيل المستخدم",
-        "replay": "إعادة التشغيل",
-        "loadingReplay": "جار التحميل...",
-        "replayError": "تعذّر تحميل بيانات التسجيل.",
-        "noReplaySelected": "اختر تقريراً من القائمة لعرض التسجيل.",
-        "organization": "المنظمة",
-        "reporterEmail": "بريد المُبلِّغ"
+        "description": "الوصف"
       },
       "player": {
         "play": "تشغيل",
@@ -4424,7 +3443,6 @@
         "seekLabel": "الانتقال في التسجيل",
         "speedLabel": "سرعة التشغيل",
         "speedOption": "{{value}}×",
-        "clickToTogglePlayback": "انقر للتشغيل أو الإيقاف المؤقت للتسجيل",
         "bugInfo": "تفاصيل تقرير الخلل",
         "bugDescriptionLabel": "الوصف",
         "noBugDescription": "لم يُقدَّم وصف.",
@@ -4441,20 +3459,14 @@
         "descriptionField": "الوصف",
         "descriptionPlaceholder": "تفاصيل اختيارية…",
         "save": "حفظ العلامة",
-        "cancel": "إلغاء",
-        "saveSuccess": "تم حفظ العلامة",
-        "saveError": "تعذّر حفظ العلامة",
-        "tooCloseToExisting": "ابعد مؤشر التشغيل أكثر عن علامة مرجعية موجودة على الخط الزمني.",
-        "seekBarNotReady": "تعذّر قراءة الخط الزمني. أعِد المحاولة بعد لحظة."
-      },
-      "documentTitle": "تسجيلات الجلسات"
+        "cancel": "إلغاء"
+      }
     }
   },
   "sessionRecording": {
     "recording": "تسجيل",
     "stop": "إيقاف",
     "toast": {
-      "downloaded": "تم تنزيل التسجيل بنجاح",
       "submitting": "جارٍ إرسال بلاغ الخطأ…",
       "submitted": "تم إرسال بلاغ الخطأ بنجاح",
       "openReplay": "فتح التسجيل"

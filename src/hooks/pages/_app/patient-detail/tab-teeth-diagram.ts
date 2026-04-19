@@ -9,7 +9,7 @@ import {
 } from '@dnd-kit/core';
 import { useNavigate } from '@tanstack/react-router';
 import type { DraggableTreatment } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/draggable-treatment-card';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
+import { useBreakpoint } from '@/hooks/common/breakpoint';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { useSidebarVisits } from '@/hooks/pages/_app/patient-detail/sidebar-visits';
 import { useTeethDiagram } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
@@ -31,8 +31,6 @@ export interface VisitStockItem {
 interface UseTabTeethDiagramOptions {
   patientDetail: PatientDetailHook;
 }
-
-export type TabTeethDiagramHook = ReturnType<typeof useTabTeethDiagram>;
 
 export function useTabTeethDiagram(options: UseTabTeethDiagramOptions) {
   const diagram = useTeethDiagram(options.patientDetail);

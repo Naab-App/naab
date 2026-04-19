@@ -282,13 +282,13 @@ export function StockItemsDialog(props: StockItemsDialogProps) {
           </div>
         </div>
         <DialogFooter>
-          <DialogCancelButton layout="dialogAction">
+          <DialogCancelButton layout="grow">
             {t('common.close')}
           </DialogCancelButton>
           <Button
             type="button"
             variant="primary"
-            layout="dialogAction"
+            layout="grow"
             onClick={handleSave}
           >
             {t('common.saveChanges')}
@@ -367,7 +367,7 @@ function ProductPickerAction(props: {
         <Button
           type="button"
           variant="outline"
-          size="lgp"
+          size="lgTall"
           className="gap-1.5 shrink-0"
         >
           <PlusIcon className="size-4" weight="bold" aria-hidden="true" />

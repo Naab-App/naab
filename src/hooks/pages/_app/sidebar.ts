@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
+import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { useMobileSidebarDialog } from '@/stores/dialogs/selectors';
 import {
   type SidebarPreference,

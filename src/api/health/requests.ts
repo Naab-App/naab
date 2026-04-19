@@ -22,6 +22,3 @@ export const functions = {
     return response.data as DetailedHealthResponse;
   }
 };
-
-export const getHealthFn = functions.getHealth;
-export const getDetailedHealthFn = functions.getDetailedHealth;

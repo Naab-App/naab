@@ -4,7 +4,7 @@ import { DeleteStaffDialog } from '@/components/dialogts/pages/_app/staff/staff-
 import { EditStaffDialog } from '@/components/dialogts/pages/_app/staff/staff-table/edit-staff-dialog';
 import { InviteMemberDialog } from '@/components/dialogts/pages/_app/staff/staff-table/invite-member-dialog';
 import type { ServerSortHook } from '@/hooks/common/sorting';
-import type { UseAdvancedFiltersReturn } from '@/hooks/common/use-advanced-filters';
+import type { UseAdvancedFiltersReturn } from '@/hooks/common/advanced-filters';
 import type { StaffHook } from '@/hooks/pages/_app/staff';
 
 interface StaffTableProps {

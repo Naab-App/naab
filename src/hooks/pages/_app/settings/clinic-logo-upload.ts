@@ -38,8 +38,6 @@ interface UploadLogoVariables {
   previewUrl: string;
 }
 
-export type ClinicLogoUploadHook = ReturnType<typeof useClinicLogoUpload>;
-
 export function useClinicLogoUpload(options: UseClinicLogoUploadOptions) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();

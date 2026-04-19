@@ -18,8 +18,8 @@ import { useServerSort } from '@/hooks/common/sorting';
 import {
   type UseAdvancedFiltersReturn,
   useAdvancedFiltersSelector
-} from '@/hooks/common/use-advanced-filters';
-import { useServerAdvancedFilters } from '@/hooks/common/use-server-advanced-filters';
+} from '@/hooks/common/advanced-filters';
+import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
 
 const DASHBOARD_PATIENTS_SORT_MAPPING: ColumnSortMapping<PatientSortBy> = {
   name: 'fullName',

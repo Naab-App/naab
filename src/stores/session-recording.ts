@@ -17,37 +17,39 @@ interface SessionRecordingState {
   reset: () => void;
 }
 
-export const useSessionRecordingStore = create<SessionRecordingState>()((set, get) => ({
-  status: 'idle',
-  events: [],
-  startedAt: null,
-  stopFn: null,
+export const useSessionRecordingStore = create<SessionRecordingState>()(
+  (set, get) => ({
+    status: 'idle',
+    events: [],
+    startedAt: null,
+    stopFn: null,
 
-  beginRecording: () =>
-    set({
-      status: 'recording',
-      events: [],
-      startedAt: Date.now(),
-      stopFn: null
-    }),
+    beginRecording: () =>
+      set({
+        status: 'recording',
+        events: [],
+        startedAt: Date.now(),
+        stopFn: null
+      }),
 
-  attachStopFn: (stopFn) => set({ stopFn }),
+    attachStopFn: (stopFn) => set({ stopFn }),
 
-  stopRecording: () => {
-    const { stopFn } = get();
-    stopFn?.();
-    set({ status: 'submitting', stopFn: null });
-  },
+    stopRecording: () => {
+      const { stopFn } = get();
+      stopFn?.();
+      set({ status: 'submitting', stopFn: null });
+    },
 
-  addEvent: (event) => set((state) => ({ events: [...state.events, event] })),
+    addEvent: (event) => set((state) => ({ events: [...state.events, event] })),
 
-  openSubmitDialog: () => set({ status: 'submitting' }),
+    openSubmitDialog: () => set({ status: 'submitting' }),
 
-  reset: () =>
-    set({
-      status: 'idle',
-      events: [],
-      startedAt: null,
-      stopFn: null
-    })
-}));
+    reset: () =>
+      set({
+        status: 'idle',
+        events: [],
+        startedAt: null,
+        stopFn: null
+      })
+  })
+);

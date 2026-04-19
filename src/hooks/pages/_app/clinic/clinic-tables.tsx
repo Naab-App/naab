@@ -27,7 +27,7 @@ import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useServerSort } from '@/hooks/common/sorting';
 import { useDentistEarningsColumns } from '@/hooks/common/table-columns/dentist-earnings-columns';
 import { useRecentTransactionsColumns } from '@/hooks/common/table-columns/recent-transactions-columns';
-import { useServerAdvancedFilters } from '@/hooks/common/use-server-advanced-filters';
+import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
 import {
   useClinicDentistFilterFields,
   useClinicExpenseFilterFields,

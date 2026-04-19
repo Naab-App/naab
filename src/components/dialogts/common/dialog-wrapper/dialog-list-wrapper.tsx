@@ -269,13 +269,13 @@ function DialogListContent<T extends { id: string }>(
       </div>
       {hasFooter && (
         <DialogFooter>
-          <DialogCancelButton layout="dialogAction">
+          <DialogCancelButton layout="grow">
             {props.cancelLabel}
           </DialogCancelButton>
           <Button
             type="button"
             variant="primary"
-            layout="dialogAction"
+            layout="grow"
             onClick={props.onConfirm}
             disabled={props.confirmDisabled}
           >

@@ -5,9 +5,9 @@ import {
 import { useTranslation } from 'react-i18next';
 import { NaabLogo } from '@/assets/common/naab-logo';
 import { NaabTypographyLogo } from '@/assets/common/naab-typography-logo';
-import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
 import { Tooltip, TooltipPopup, TooltipTrigger } from '@/components/ui/tooltip';
-import { useDirection } from '@/hooks/common/use-direction';
+import { useDirection } from '@/hooks/common/direction';
 import type { SidebarHook } from '@/hooks/pages/_app/sidebar';
 import { cn } from '@/utils/common/cn';
 
@@ -53,12 +53,12 @@ export function SideBarHeader(props: SideBarHeaderProps) {
         </div>
         <NaabTypographyLogo size={63} />
       </div>
-      <Button
+      <IconButton
         variant="ghost"
         size="equal"
         className="p-0.5 text-text-secondary pointer-events-none"
-        prefixIcon={CollapseIcon}
-        prefixIconProps={{
+        icon={CollapseIcon}
+        iconProps={{
           className: cn(
             'size-4.5 transition-transform duration-300',
             isExpanded &&
@@ -66,6 +66,7 @@ export function SideBarHeader(props: SideBarHeaderProps) {
           ),
           weight: 'regular'
         }}
+        tooltip={false}
       />
     </div>
   );

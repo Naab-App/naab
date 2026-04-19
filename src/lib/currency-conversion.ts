@@ -1,8 +1,5 @@
 import { api } from '@/api';
-import type {
-  CurrencyConversionBatchResponse,
-  GetActiveCurrencyConversionResponse
-} from '@/api/clinics/types';
+import type { GetActiveCurrencyConversionResponse } from '@/api/clinics/types';
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
 import { mapBatchToActiveClinicCurrencyConversion } from '@/constants/pages/_app/settings/currency-conversion';
 import type { ClinicCurrency } from '@/stores/currency';
@@ -89,12 +86,4 @@ export async function refreshClinicCurrencyQueries(
       })
     )
   );
-}
-
-export function getCurrencyConversionCompletionTargetCurrency(
-  batch: CurrencyConversionBatchResponse | null | undefined
-): ClinicCurrency | undefined {
-  const activeConversion = mapBatchToActiveClinicCurrencyConversion(batch);
-
-  return activeConversion?.targetCurrency;
 }

@@ -64,7 +64,7 @@ export function PermissionHeader(props: PermissionHeaderProps) {
         {staffDetail.hasUnsavedChanges && !isOwner && (
           <Button
             variant="ghost"
-            size="lgp"
+            size="lgTall"
             onClick={staffDetail.handleDiscardChanges}
             disabled={staffDetail.isSaving}
             className="md:px-4"
@@ -78,7 +78,7 @@ export function PermissionHeader(props: PermissionHeaderProps) {
         {!isOwner && (
           <Button
             variant="primary"
-            size="lgp"
+            size="lgTall"
             onClick={staffDetail.handleSaveChanges}
             disabled={!staffDetail.hasUnsavedChanges || staffDetail.isSaving}
             className="md:px-4"

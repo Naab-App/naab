@@ -10,7 +10,7 @@ import {
 import { SideBarHeader } from '@/components/pages/_app/side-bar/sidebar-header';
 import { UpgradeReminder } from '@/components/pages/_app/side-bar/upgrade-reminder';
 import { Drawer, DrawerContent } from '@/components/ui/drawer';
-import { useDirection } from '@/hooks/common/use-direction';
+import { useDirection } from '@/hooks/common/direction';
 import { useClinicSwitcher } from '@/hooks/pages/_app/side-bar/clinic-switcher';
 import {
   useNavigationLinks,

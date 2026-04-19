@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { useCalendarContext } from '@/components/common/big-calendar/calendar-context';
 import { DefaultEventBadge } from '@/components/common/big-calendar/shared/month-event-badge/default-event-badge';
 import { MonthCellBadge } from '@/components/common/big-calendar/shared/month-event-badge/month-cell-badge';
-import { useCalendarUiNow } from '@/hooks/common/use-calendar-ui-now';
+import { useCalendarUiNow } from '@/hooks/common/calendar-ui-now';
 import { formatTimeInTimeZone } from '@/utils/common/time-zone';
 import { deriveCalendarEventLateAndColor } from '@/utils/common/visit-status';
 

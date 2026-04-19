@@ -11,5 +11,9 @@ export function ConvexRootProvider(props: ConvexRootProviderProps) {
     return props.children;
   }
 
-  return <ConvexAuthProvider client={convexClient}>{props.children}</ConvexAuthProvider>;
+  return (
+    <ConvexAuthProvider client={convexClient}>
+      {props.children}
+    </ConvexAuthProvider>
+  );
 }

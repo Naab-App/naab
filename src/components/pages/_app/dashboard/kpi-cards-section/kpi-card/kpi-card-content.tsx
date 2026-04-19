@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { SensitiveValue } from '@/components/common/sensitive-value/sensitive-value';
 import type { KpiCardData } from '@/components/pages/_app/dashboard/kpi-cards-section/kpi-card/kpi-card';
 import { CardContent } from '@/components/ui/card';
-import type { useSensitiveNumbers } from '@/hooks/common/use-sensitive-numbers';
+import type { useSensitiveNumbers } from '@/hooks/common/sensitive-numbers';
 
 type HideNumbersState = ReturnType<typeof useSensitiveNumbers>;
 

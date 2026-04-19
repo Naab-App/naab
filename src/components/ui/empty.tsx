@@ -118,11 +118,4 @@ function EmptyContent(props: { children: React.ReactNode }) {
   );
 }
 
-export {
-  Empty,
-  EmptyHeader,
-  EmptyTitle,
-  EmptyDescription,
-  EmptyContent,
-  EmptyMedia
-};
+export { Empty, EmptyHeader, EmptyTitle, EmptyDescription, EmptyMedia };

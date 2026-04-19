@@ -153,7 +153,10 @@ function resolveReceiptPatientName(params: {
   fallbackInvoice: InvoiceListItem;
   patientDetail: unknown;
 }): string {
-  const patientDetailRecord = params.patientDetail as Record<string, unknown> | null;
+  const patientDetailRecord = params.patientDetail as Record<
+    string,
+    unknown
+  > | null;
 
   return (
     getTrimmedName(patientDetailRecord?.fullName) ??
@@ -224,11 +227,13 @@ export async function previewPaymentReceipt(
     ? parseNumeric(selectedPayment.amount)
     : null;
   const amountApplied = Math.max(
-    selectedPaymentAmount ?? (options.paymentHint?.amountPaid ?? totalPaid),
+    selectedPaymentAmount ?? options.paymentHint?.amountPaid ?? totalPaid,
     0
   );
   const totalPaidAfterPayment =
-    options.paymentHint && !selectedPayment ? totalPaid + amountApplied : totalPaid;
+    options.paymentHint && !selectedPayment
+      ? totalPaid + amountApplied
+      : totalPaid;
   const remainingBalance = Math.max(
     invoiceTotal - Math.min(totalPaidAfterPayment, invoiceTotal),
     0

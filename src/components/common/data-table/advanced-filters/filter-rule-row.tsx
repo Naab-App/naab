@@ -25,7 +25,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/menu';
-import type { UseAdvancedFiltersReturn } from '@/hooks/common/use-advanced-filters';
+import type { UseAdvancedFiltersReturn } from '@/hooks/common/advanced-filters';
 import {
   getDefaultOperatorForField,
   getDefaultValueForField,

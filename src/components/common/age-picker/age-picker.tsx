@@ -2,8 +2,8 @@ import * as React from 'react';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import { useTranslation } from 'react-i18next';
 import { AgePickerDesktopContent } from '@/components/common/age-picker/age-picker-desktop-content';
-import { useAgePicker } from '@/hooks/common/use-age-picker';
-import { useDialogSubmit } from '@/hooks/common/use-dialog-submit';
+import { useAgePicker } from '@/hooks/common/age-picker';
+import { useDialogSubmit } from '@/hooks/common/dialog-submit';
 import { cn } from '@/utils/common/cn';
 import { withLatinNumeralsIfArabic } from '@/utils/common/date-format';
 
@@ -46,10 +46,7 @@ function resolvePickerDirection(
   return fallbackDirection;
 }
 
-function formatAgePickerDisplay(
-  date: Date | null,
-  localeTag: string
-): string {
+function formatAgePickerDisplay(date: Date | null, localeTag: string): string {
   if (!date) return '';
 
   return date.toLocaleDateString(localeTag, {
@@ -244,10 +241,7 @@ export function AgePicker(props: AgePickerProps) {
     }
   });
 
-  const displayText = formatAgePickerDisplay(
-    props.value ?? null,
-    localeTag
-  );
+  const displayText = formatAgePickerDisplay(props.value ?? null, localeTag);
 
   return (
     <>

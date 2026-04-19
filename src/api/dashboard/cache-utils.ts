@@ -2,57 +2,10 @@ import type { QueryClient } from '@tanstack/react-query';
 import { dashboardKeys } from './keys';
 import type {
   CashFlowResponse,
-  DashboardInitResponse,
   DashboardStatsResponse,
   SalesStatsResponse
 } from './types';
 import { parseNumeric } from '@/utils/common/currency';
-
-export function invalidateDashboardStats(queryClient: QueryClient): void {
-  queryClient.invalidateQueries({ queryKey: dashboardKeys.stats() });
-}
-
-export function invalidatePopularTreatments(queryClient: QueryClient): void {
-  queryClient.invalidateQueries({
-    queryKey: dashboardKeys.popularTreatments()
-  });
-}
-
-export function invalidateVisitorStats(
-  queryClient: QueryClient,
-  days?: number
-): void {
-  if (days !== undefined) {
-    queryClient.invalidateQueries({
-      queryKey: dashboardKeys.visitorStats(days)
-    });
-  } else {
-    queryClient.invalidateQueries({
-      queryKey: [...dashboardKeys.all, 'visitor-stats']
-    });
-  }
-}
-
-export function invalidateCashFlow(
-  queryClient: QueryClient,
-  period?: 'weekly' | 'monthly'
-): void {
-  if (period !== undefined) {
-    queryClient.invalidateQueries({ queryKey: dashboardKeys.cashFlow(period) });
-  } else {
-    queryClient.invalidateQueries({
-      queryKey: [...dashboardKeys.all, 'cash-flow']
-    });
-  }
-}
-
-export function invalidateAllDashboard(queryClient: QueryClient): void {
-  queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
-}
-
-export function invalidateSalesStats(queryClient: QueryClient): void {
-  queryClient.invalidateQueries({ queryKey: dashboardKeys.salesStats() });
-}
 
 export interface InvalidateSalesRelatedStatsOptions {
   invalidateCashFlow?: boolean;
@@ -80,8 +33,7 @@ function updateCashFlowWithIncome(
       item.periodStart <= paymentDateStr && paymentDateStr <= item.periodEnd
   );
 
-  const patchIndex =
-    periodIndex >= 0 ? periodIndex : cashFlow.data.length - 1;
+  const patchIndex = periodIndex >= 0 ? periodIndex : cashFlow.data.length - 1;
   const existing = cashFlow.data[patchIndex];
   if (!existing) {
     return cashFlow;
@@ -124,11 +76,7 @@ function applyCashFlowIncomeEntries(
       ? toLocalDateOnlyString(new Date())
       : toLocalDateOnlyString(paymentDate);
 
-    return updateCashFlowWithIncome(
-      current,
-      paymentDateStr,
-      entry.incomeDelta
-    );
+    return updateCashFlowWithIncome(current, paymentDateStr, entry.incomeDelta);
   }, cashFlow);
 }
 
@@ -151,9 +99,7 @@ export async function optimisticallyAdjustCashFlowIncome(
     dashboardKeys.cashFlow('monthly')
   );
 
-  const paymentDate = receivedAtIso
-    ? new Date(receivedAtIso)
-    : new Date();
+  const paymentDate = receivedAtIso ? new Date(receivedAtIso) : new Date();
   const paymentDateStr = Number.isNaN(paymentDate.getTime())
     ? toLocalDateOnlyString(new Date())
     : toLocalDateOnlyString(paymentDate);
@@ -206,10 +152,7 @@ export function restoreCashFlowIncome(
   previousMonthly: CashFlowResponse | undefined
 ): void {
   if (previousWeekly !== undefined) {
-    queryClient.setQueryData(
-      dashboardKeys.cashFlow('weekly'),
-      previousWeekly
-    );
+    queryClient.setQueryData(dashboardKeys.cashFlow('weekly'), previousWeekly);
   }
   if (previousMonthly !== undefined) {
     queryClient.setQueryData(
@@ -231,33 +174,6 @@ export function invalidateSalesRelatedStats(
       queryKey: [...dashboardKeys.all, 'cash-flow']
     });
   }
-}
-
-export function invalidateVisitRelatedStats(queryClient: QueryClient): void {
-  queryClient.invalidateQueries({ queryKey: dashboardKeys.init() });
-  queryClient.invalidateQueries({ queryKey: dashboardKeys.stats() });
-  queryClient.invalidateQueries({
-    queryKey: dashboardKeys.popularTreatments()
-  });
-  queryClient.invalidateQueries({
-    queryKey: [...dashboardKeys.all, 'visitor-stats']
-  });
-}
-
-export function seedDashboardCaches(
-  queryClient: QueryClient,
-  data: DashboardInitResponse
-): void {
-  queryClient.setQueryData(dashboardKeys.stats(), data.stats);
-  queryClient.setQueryData(dashboardKeys.cashFlow('weekly'), data.cashFlow);
-  queryClient.setQueryData(
-    dashboardKeys.popularTreatments(),
-    data.popularTreatments
-  );
-}
-
-export function invalidateDashboardInit(queryClient: QueryClient): void {
-  queryClient.invalidateQueries({ queryKey: dashboardKeys.init() });
 }
 
 export function invalidateDentistPatients(
@@ -436,34 +352,6 @@ export function restoreDashboardStats(
   if (previous !== undefined) {
     queryClient.setQueryData(dashboardKeys.stats(), previous);
   }
-}
-
-export async function optimisticallyReduceOutstandingInvoice(
-  queryClient: QueryClient,
-  outstandingAmount: number,
-  invoiceCount: number = 1
-): Promise<DashboardStatsResponse | undefined> {
-  await queryClient.cancelQueries({ queryKey: dashboardKeys.stats() });
-
-  const previous = queryClient.getQueryData<DashboardStatsResponse>(
-    dashboardKeys.stats()
-  );
-
-  if (previous) {
-    const currentOutstanding = parseNumeric(previous.outstandingInvoices.total);
-    const currentCount = previous.outstandingInvoices.count;
-
-    queryClient.setQueryData<DashboardStatsResponse>(dashboardKeys.stats(), {
-      ...previous,
-      outstandingInvoices: {
-        ...previous.outstandingInvoices,
-        total: Math.max(0, currentOutstanding - outstandingAmount).toFixed(2),
-        count: Math.max(0, currentCount - invoiceCount)
-      }
-    });
-  }
-
-  return previous;
 }
 
 export async function optimisticallyAdjustOutstandingAmount(

@@ -3,7 +3,7 @@
   "configVersion": 0,
   "workspaces": {
     "": {
-      "name": "clinic-manager-fe",
+      "name": "naab-fe",
       "dependencies": {
         "@base-ui/react": "^1.1.0",
         "@convex-dev/auth": "^0.0.91",
@@ -105,9 +105,6 @@
         "web-vitals": "^5.1.0",
       },
     },
-  },
-  "patchedDependencies": {
-    "@tanstack/hotkeys@0.3.1": "patches/@tanstack%2Fhotkeys@0.3.1.patch",
   },
   "overrides": {
     "@types/react": "^19.2.0",

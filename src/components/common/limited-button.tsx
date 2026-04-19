@@ -18,7 +18,6 @@ export function LimitedButton(props: LimitedButtonProps) {
         variant={props.variant}
         size={props.size}
         layout={props.layout}
-        weight={props.weight}
         roundness={props.roundness}
       >
         {children}

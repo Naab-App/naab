@@ -1,5 +1,4 @@
-import type { components, paths } from '@/@types/generated/api';
-import type { UseQueryOptions } from '@tanstack/react-query';
+import type { paths } from '@/@types/generated/api';
 
 type ResponseContent<
   TResponses,
@@ -11,8 +10,6 @@ type ResponseContent<
     ? TContent
     : unknown
   : unknown;
-
-export type Subscription = components['schemas']['Subscription'];
 
 export type SubscriptionStatus =
   | 'active'
@@ -73,11 +70,6 @@ export type CreateBillingPortalResponse = ResponseContent<
   200
 >;
 
-export type SubscriptionsQueryOptions<TData> = Omit<
-  UseQueryOptions<TData, unknown>,
-  'queryFn' | 'queryKey'
->;
-
 export interface UsageDetail {
   used: number;
   limit: number;
@@ -99,10 +91,6 @@ export type SubscriptionInfoResponse =
 
 export type SubscriptionPlansResponse =
   paths['/api/v1/subscription/plans']['get']['responses']['200']['content']['application/json'];
-
-export type PlanItem = SubscriptionPlansResponse['plans'][number];
-
-export type PlanLimits = PlanItem['limits'];
 
 export type LimitType =
   | 'branches'

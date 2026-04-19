@@ -105,5 +105,3 @@ export const hooks = {
     });
   }
 };
-
-export const notifications = hooks;

@@ -15,8 +15,8 @@ import {
   EmptyMedia,
   EmptyTitle
 } from '@/components/ui/empty';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
-import { useDirection } from '@/hooks/common/use-direction';
+import { useBreakpoint } from '@/hooks/common/breakpoint';
+import { useDirection } from '@/hooks/common/direction';
 import type { CommandPaletteHook } from '@/hooks/core/command-palette';
 import { cn } from '@/utils/common/cn';
 

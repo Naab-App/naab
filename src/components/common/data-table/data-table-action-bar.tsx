@@ -13,10 +13,10 @@ import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
 import type { DataTableHook } from '@/hooks/common/data-table';
-import type { UseAdvancedFiltersReturn } from '@/hooks/common/use-advanced-filters';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
-import type { UseColumnSettingsReturn } from '@/hooks/common/use-column-settings';
-import { useMouseImmediatePress } from '@/hooks/common/use-mouse-immediate-press';
+import type { UseAdvancedFiltersReturn } from '@/hooks/common/advanced-filters';
+import { useBreakpoint } from '@/hooks/common/breakpoint';
+import type { UseColumnSettingsReturn } from '@/hooks/common/column-settings';
+import { useMouseImmediatePress } from '@/hooks/common/mouse-immediate-press';
 import { useDataTablePageStore } from '@/stores/data-table-page';
 import { cn } from '@/utils/common/cn';
 

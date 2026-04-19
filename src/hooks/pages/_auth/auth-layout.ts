@@ -1,10 +1,10 @@
 import { useCallback, useEffect } from 'react';
-import { setLoggingOutGlobal } from '@/api';
+import { debugAuthFlow } from '@/lib/auth-debug';
 import { api as convexApi } from '@/lib/convex/api';
 import { performConvexAuthLogout } from '@/lib/convex/auth-session';
 import { useNavigate, useRouterState } from '@tanstack/react-router';
+import { useQueryClient } from '@tanstack/react-query';
 import { useConvexAuth, useQuery as useConvexQuery } from 'convex/react';
-import { useShallow } from 'zustand/react/shallow';
 import { useAuthStore } from '@/stores/auth';
 import { resolveConvexSetupEntryPath } from '@/utils/core/convex-setup-entry';
 
@@ -16,27 +16,52 @@ const GUEST_AUTH_PATHS = new Set([
   '/verify-otp'
 ]);
 
+function isConvexAuthSetupSurface(pathname: string): boolean {
+  return (
+    pathname === '/select-clinic' ||
+    pathname.startsWith('/select-clinic/') ||
+    pathname === '/create-clinic' ||
+    pathname.startsWith('/create-clinic/') ||
+    pathname === '/setup-status' ||
+    pathname.startsWith('/setup-status/')
+  );
+}
+
 export function useAuthLayout() {
+  const queryClient = useQueryClient();
   const navigate = useNavigate();
   const pathname = useRouterState({
     select: (state) => state.location.pathname
   });
-  const { setLoggingOut, isLoggingOut } = useAuthStore(
-    useShallow((state) => ({
-      setLoggingOut: state.setLoggingOut,
-      isLoggingOut: state.isLoggingOut
-    }))
-  );
+  const isLoggingOut = useAuthStore((state) => state.isLoggingOut);
   const { isLoading: isAuthLoading, isAuthenticated } = useConvexAuth();
   const currentUser = useConvexQuery(convexApi.users.getCurrentUser, {});
   const isEmailVerified = Boolean(currentUser?.emailVerificationTime);
 
   useEffect(() => {
-    if (isLoggingOut) {
-      setLoggingOutGlobal(false);
-      setLoggingOut(false);
+    debugAuthFlow('auth-layout:state', {
+      pathname,
+      isAuthLoading,
+      isAuthenticated,
+      isLoggingOut,
+      isEmailVerified
+    });
+  }, [isAuthLoading, isAuthenticated, isEmailVerified, isLoggingOut, pathname]);
+
+  useEffect(() => {
+    if (isAuthLoading || isLoggingOut) {
+      return;
     }
-  }, [isLoggingOut, setLoggingOut]);
+    if (isAuthenticated) {
+      return;
+    }
+    if (!isConvexAuthSetupSurface(pathname)) {
+      return;
+    }
+
+    debugAuthFlow('auth-layout:auto-logout-setup-surface');
+    void performConvexAuthLogout(queryClient);
+  }, [isAuthLoading, isAuthenticated, isLoggingOut, pathname, queryClient]);
 
   const shouldShowSignOut =
     pathname.startsWith('/select-clinic') ||
@@ -51,7 +76,7 @@ export function useAuthLayout() {
       return;
     }
 
-    if (isAuthLoading || !isAuthenticated || !isEmailVerified) {
+    if (isLoggingOut || isAuthLoading || !isAuthenticated || !isEmailVerified) {
       return;
     }
 
@@ -76,13 +101,14 @@ export function useAuthLayout() {
     isAuthLoading,
     isAuthenticated,
     isEmailVerified,
+    isLoggingOut,
     navigate,
     shouldRedirectGuest
   ]);
 
   const handleSignOut = useCallback(() => {
-    void performConvexAuthLogout();
-  }, []);
+    void performConvexAuthLogout(queryClient);
+  }, [queryClient]);
 
   return {
     shouldShowSignOut,

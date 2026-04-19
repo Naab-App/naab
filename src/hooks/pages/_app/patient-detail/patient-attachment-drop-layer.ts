@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { usePermissions } from '@/hooks/common/use-permissions';
-import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
+import { usePermissions } from '@/hooks/common/permissions';
+import { useSubscriptionLimit } from '@/hooks/common/subscription-limit';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { useGlobalDropOverlay } from '@/hooks/pages/_app/patient-detail/global-drop-overlay';
 import { useUploadAttachmentsDialog } from '@/hooks/pages/_app/patient-detail/upload-attachments-dialog';
@@ -14,7 +14,9 @@ export type PatientAttachmentDropLayerHook = ReturnType<
   typeof usePatientAttachmentDropLayer
 >;
 
-export function usePatientAttachmentDropLayer(patientDetail: PatientDetailHook) {
+export function usePatientAttachmentDropLayer(
+  patientDetail: PatientDetailHook
+) {
   const isUploadDialogOpen = patientDetail.isUploadDialogOpen;
   const setIsUploadDialogOpen = patientDetail.setIsUploadDialogOpen;
   const { isPermissionsReady } = usePermissions();

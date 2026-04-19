@@ -7,7 +7,7 @@ import {
   isImageSrcCached,
   markImageSrcLoaded,
   useCachedImageSrc
-} from '@/hooks/common/use-cached-image-src';
+} from '@/hooks/common/cached-image-src';
 import { getContrastForeground } from '@/utils/common/apply-preferences';
 import { cn } from '@/utils/common/cn';
 

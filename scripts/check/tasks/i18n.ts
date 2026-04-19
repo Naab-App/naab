@@ -1,7 +1,11 @@
 import { COLORS } from '../constants';
 import type { Task } from '../types';
 
-export function buildI18nTasks(): Task[] {
+export function buildI18nTasks(isCheck: boolean): Task[] {
+  if (!isCheck) {
+    return [];
+  }
+
   return [
     {
       label: 'i18n-parity',

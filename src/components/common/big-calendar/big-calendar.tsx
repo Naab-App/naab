@@ -42,8 +42,8 @@ import {
   useDragScroll,
   useEventSelection
 } from '@/hooks/common/big-calendar';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
-import { useDirection } from '@/hooks/common/use-direction';
+import { useBreakpoint } from '@/hooks/common/breakpoint';
+import { useDirection } from '@/hooks/common/direction';
 import { useBigCalendarPageStore } from '@/stores/big-calendar-page';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import {

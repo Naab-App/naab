@@ -3,32 +3,6 @@ import { isSentryEnabled } from '@/integrations/sentry/sentry-env';
 
 type LogAttributes = Record<string, string | number | boolean>;
 
-export function logTrace(message: string, attributes?: LogAttributes): void {
-  if (!isSentryEnabled()) {
-    return;
-  }
-
-  const Sentry = getSentrySdk();
-  if (!Sentry) {
-    return;
-  }
-
-  Sentry.logger.trace(message, attributes);
-}
-
-export function logDebug(message: string, attributes?: LogAttributes): void {
-  if (!isSentryEnabled()) {
-    return;
-  }
-
-  const Sentry = getSentrySdk();
-  if (!Sentry) {
-    return;
-  }
-
-  Sentry.logger.debug(message, attributes);
-}
-
 export function logInfo(message: string, attributes?: LogAttributes): void {
   if (!isSentryEnabled()) {
     return;
@@ -66,19 +40,6 @@ export function logError(message: string, attributes?: LogAttributes): void {
   }
 
   Sentry.logger.error(message, attributes);
-}
-
-export function logFatal(message: string, attributes?: LogAttributes): void {
-  if (!isSentryEnabled()) {
-    return;
-  }
-
-  const Sentry = getSentrySdk();
-  if (!Sentry) {
-    return;
-  }
-
-  Sentry.logger.fatal(message, attributes);
 }
 
 export function logApiRequest(
@@ -119,25 +80,5 @@ export function logNavigation(
     from_route: from,
     to_route: to,
     ...(durationMs !== undefined ? { duration_ms: durationMs } : {})
-  });
-}
-
-export function logUserAction(
-  action: string,
-  attributes?: LogAttributes
-): void {
-  logInfo(`User action: ${action}`, {
-    action,
-    ...attributes
-  });
-}
-
-export function logAuthEvent(
-  event: 'login' | 'logout' | 'session_expired' | 'token_refresh',
-  attributes?: LogAttributes
-): void {
-  logInfo(`Auth: ${event}`, {
-    auth_event: event,
-    ...attributes
   });
 }

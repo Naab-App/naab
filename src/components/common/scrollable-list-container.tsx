@@ -7,10 +7,10 @@ import {
 } from 'react';
 import { CaretDownIcon, CaretUpIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import { useMouseImmediatePress } from '@/hooks/common/use-mouse-immediate-press';
-import { useTouchScreen } from '@/hooks/common/use-touch-screen';
-import { useVerticalScrollHints } from '@/hooks/common/use-vertical-scroll-hints';
-import { useVerticalStepScroll } from '@/hooks/common/use-vertical-step-scroll';
+import { useMouseImmediatePress } from '@/hooks/common/mouse-immediate-press';
+import { useTouchScreen } from '@/hooks/common/touch-screen';
+import { useVerticalScrollHints } from '@/hooks/common/vertical-scroll-hints';
+import { useVerticalStepScroll } from '@/hooks/common/vertical-step-scroll';
 import { cn } from '@/utils/common/cn';
 
 interface ScrollableListContainerProps {

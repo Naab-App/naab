@@ -161,7 +161,6 @@ function TooltipPopup(
 }
 
 export {
-  TooltipCreateHandle,
   TooltipProvider,
   Tooltip,
   TooltipTrigger,

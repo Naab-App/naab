@@ -197,5 +197,3 @@ export const hooks = {
     });
   }
 };
-
-export const subscriptions = hooks;

@@ -20,10 +20,6 @@ export function PageHeader(props: PageHeaderProps) {
     : t('verifyOtp.pageHeader.subtitleFallback');
 
   return (
-    <AuthPageHeader
-      title={t(titleKey)}
-      subtitle={subtitle}
-      variant="stacked"
-    />
+    <AuthPageHeader title={t(titleKey)} subtitle={subtitle} variant="stacked" />
   );
 }

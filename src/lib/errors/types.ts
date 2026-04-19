@@ -1,7 +1,4 @@
-import type { ERROR_CODES } from '@/lib/errors/constants';
 import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
-
-export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];
 
 export interface FieldErrorInfo {
   field: string;
@@ -19,19 +16,6 @@ export interface ErrorDetails {
   [key: string]: unknown;
 }
 
-export interface ApiErrorResponse {
-  success: false;
-  error: {
-    message: string;
-    code: string;
-    status: number;
-    details?: ErrorDetails;
-    stack?: string;
-  };
-  timestamp: string;
-  path: string;
-}
-
 export interface ApiErrorDetails {
   success: false;
   error: {
@@ -43,29 +27,6 @@ export interface ApiErrorDetails {
   };
   timestamp: string;
   path: string;
-}
-
-export interface ValidationErrorDetails {
-  issues?: Array<{
-    path: string[];
-    message: string;
-    code: string;
-  }>;
-  field?: string;
-  reason?: string;
-}
-
-export interface ZodValidationIssue {
-  code: string;
-  expected?: string;
-  received?: string;
-  path: (string | number)[];
-  message: string;
-}
-
-export interface ZodErrorDetails {
-  name: 'ZodError';
-  issues: ZodValidationIssue[];
 }
 
 export type ErrorDisplayMode = 'toast' | 'form' | 'silent';
@@ -103,13 +64,4 @@ export interface ExtractedErrorInfo {
   endpoint: string | undefined;
   details: ErrorDetails | undefined;
   fieldErrors: FieldError[];
-}
-
-export interface ParsedApiError {
-  code: string;
-  message: string;
-  status: number;
-  field?: string;
-  fieldErrors: FieldError[];
-  translatedMessage: string;
 }

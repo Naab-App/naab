@@ -62,8 +62,8 @@ export function ClinicCard(props: ClinicCardProps) {
                   role: t(`staff.roles.${props.role}`)
                 })
               : props.ownerName
-              ? t('switchClinic.clinicOwner', { name: props.ownerName })
-              : t('switchClinic.noOwner')}
+                ? t('switchClinic.clinicOwner', { name: props.ownerName })
+                : t('switchClinic.noOwner')}
           </TruncateText>
         </div>
       </div>

@@ -9,7 +9,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { IconButton } from '@/components/ui/icon-button';
 import type { UseBigCalendarReturn } from '@/hooks/common/big-calendar';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
+import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { cn } from '@/utils/common/cn';
 
 const VIEW_ICONS: Record<CalendarView, Icon> = {

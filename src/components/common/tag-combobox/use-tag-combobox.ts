@@ -1,4 +1,9 @@
-import type { Dispatch, KeyboardEvent, MouseEvent, SetStateAction } from 'react';
+import type {
+  Dispatch,
+  KeyboardEvent,
+  MouseEvent,
+  SetStateAction
+} from 'react';
 import { useCallback, useMemo, useRef, useState } from 'react';
 
 export interface UseTagComboboxOptions<T> {
@@ -35,8 +40,7 @@ export function useTagCombobox<T>(options: UseTagComboboxOptions<T>) {
   const containerRef = useRef<HTMLDivElement>(null);
 
   const selectedItems = useMemo(
-    () =>
-      items.filter((item) => selectedIds.includes(getItemId(item))),
+    () => items.filter((item) => selectedIds.includes(getItemId(item))),
     [items, selectedIds, getItemId]
   );
 
@@ -127,5 +131,3 @@ export function useTagCombobox<T>(options: UseTagComboboxOptions<T>) {
     getItemId
   };
 }
-
-export type UseTagComboboxReturn<T> = ReturnType<typeof useTagCombobox<T>>;

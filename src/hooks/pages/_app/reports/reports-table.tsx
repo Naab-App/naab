@@ -31,7 +31,7 @@ import {
   COPY_CONTROL_TRANSITION_CLASSNAME,
   COPY_FEEDBACK_MS
 } from '@/constants/common/copy-control';
-import { useServerAdvancedFilters } from '@/hooks/common/use-server-advanced-filters';
+import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
 import { useReportFilterFields } from '@/hooks/pages/_app/reports/filter-fields';
 import { useSSEStore } from '@/stores/sse';
 import { formatDate } from '@/utils/common/date-format';
@@ -169,7 +169,10 @@ export function useReportsTable(options: UseReportsTableOptions) {
 
   const canReadAnyExports = true;
 
-  const canReadEntityType = useCallback((_entityType: ExportEntityType) => true, []);
+  const canReadEntityType = useCallback(
+    (_entityType: ExportEntityType) => true,
+    []
+  );
 
   const handleDownloadExport = useCallback(
     async (exportJob: ExportJobResponse) => {

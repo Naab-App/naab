@@ -6,8 +6,6 @@ import type {
   TodayVisitsSectionHook
 } from '@/hooks/pages/_app/dashboard/today-visits-section';
 
-export type VisitHook = ReturnType<typeof useVisit>;
-
 interface UseVisitOptions {
   visit: TodayVisit;
   todayVisits: TodayVisitsSectionHook;

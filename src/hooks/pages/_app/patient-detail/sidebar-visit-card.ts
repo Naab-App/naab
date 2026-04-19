@@ -39,8 +39,6 @@ interface UseSidebarVisitCardOptions {
   useVisits?: boolean;
 }
 
-export type SidebarVisitCardHook = ReturnType<typeof useSidebarVisitCard>;
-
 export function useSidebarVisitCard(options: UseSidebarVisitCardOptions) {
   const { visit, dentists, branches, stockItems, onUpdateVisit, onPayInvoice } =
     options;

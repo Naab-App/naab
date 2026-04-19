@@ -12,5 +12,3 @@ export const queryOptions = {
       gcTime: GC_TIME.LONG
     })
 };
-
-export const accountInfoQueryOptions = queryOptions.accountInfo;

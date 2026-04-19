@@ -42,7 +42,3 @@ async function submitWaitlistApplicationFn(
     '/api/v1/waitlist'
   );
 }
-
-export const functions = {
-  submitWaitlistApplication: submitWaitlistApplicationFn
-};

@@ -13,8 +13,6 @@ interface UseCountDownOptions {
   onDisplaySegmentsChange?: (segments: CountDownSegment[]) => void;
 }
 
-export type UseCountDownHook = ReturnType<typeof useCountDown>;
-
 const getSecondsLeft = (targetDate: Date) => {
   const diff = differenceInSeconds(targetDate, new Date());
   if (Number.isNaN(diff)) {

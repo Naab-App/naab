@@ -3,7 +3,7 @@ import type { DataTableRowActionsConfig } from '@/@types/common/data-table';
 import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core';
 import { MouseSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core';
 import type { Cell, Column, Header, Table } from '@tanstack/react-table';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
+import { useBreakpoint } from '@/hooks/common/breakpoint';
 
 type ColumnAlign = 'start';
 type SortState = 'asc' | 'desc' | false;

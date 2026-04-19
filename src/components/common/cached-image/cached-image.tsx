@@ -2,7 +2,7 @@ import type * as React from 'react';
 import {
   markImageSrcLoaded,
   useCachedImageSrc
-} from '@/hooks/common/use-cached-image-src';
+} from '@/hooks/common/cached-image-src';
 
 interface CachedImageProps extends Omit<
   React.ImgHTMLAttributes<HTMLImageElement>,

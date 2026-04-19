@@ -16,7 +16,7 @@ import { toast } from 'sonner';
 import { COPY_FEEDBACK_MS } from '@/constants/common/copy-control';
 import type { BadgeStackItem } from '@/hooks/common/badge-stack';
 import { useBadgeStack } from '@/hooks/common/badge-stack';
-import { prefetchImageSrc } from '@/hooks/common/use-cached-image-src';
+import { prefetchImageSrc } from '@/hooks/common/cached-image-src';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/lib/common/normalize-israel-palestine-phone';
 import { usePatientAvatarUpload } from '@/hooks/pages/_app/patient-detail/avatar-upload';

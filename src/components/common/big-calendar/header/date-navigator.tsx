@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CalendarContent } from '@/components/common/simple-date-picker/calendar-content';
 import { IconButton } from '@/components/ui/icon-button';
-import { useMouseImmediatePress } from '@/hooks/common/use-mouse-immediate-press';
+import { useMouseImmediatePress } from '@/hooks/common/mouse-immediate-press';
 import {
   Popover,
   PopoverContent,

@@ -25,8 +25,6 @@ export type InvoiceStatus = InvoiceResponse['status'];
 
 export type InvoicePayment = NonNullable<InvoiceResponse['payments']>[number];
 
-export type InvoicePatient = NonNullable<InvoiceResponse['patient']>;
-
 export interface InvoiceProcedure {
   id: string;
   name: string;

@@ -74,7 +74,10 @@ interface TreatmentPlanInvoiceSnapshot {
 function findTreatmentPlanSnapshot(
   queryClient: QueryClient,
   treatmentPlanId: string
-): TreatmentPlanResponse | TreatmentPlansListResponse['data'][number] | undefined {
+):
+  | TreatmentPlanResponse
+  | TreatmentPlansListResponse['data'][number]
+  | undefined {
   const detail = queryClient.getQueryData<TreatmentPlanResponse>(
     keys.detail(treatmentPlanId)
   );
@@ -241,7 +244,10 @@ export const hooks = {
           queryKey: visitsKeys.lists(),
           exact: false
         });
-        const deletedPlan = findTreatmentPlanSnapshot(queryClient, treatmentPlanId);
+        const deletedPlan = findTreatmentPlanSnapshot(
+          queryClient,
+          treatmentPlanId
+        );
         const visitListQueries = queryClient.getQueriesData<VisitListResponse>({
           queryKey: visitsKeys.lists()
         });
@@ -252,8 +258,9 @@ export const hooks = {
         const deletedPlanVisits = visitListQueries
           .flatMap(([, data]) => data?.data ?? [])
           .filter((visit) => visit.treatmentPlanId === treatmentPlanId);
-        const deletedPlanInvoice = (deletedPlan as { invoice?: unknown } | undefined)
-          ?.invoice as TreatmentPlanInvoiceSnapshot | null | undefined;
+        const deletedPlanInvoice = (
+          deletedPlan as { invoice?: unknown } | undefined
+        )?.invoice as TreatmentPlanInvoiceSnapshot | null | undefined;
         const totalPlanPrice = deletedPlanVisits.reduce(
           (sum, visit) => sum + parseNumeric(visit.totalPrice),
           0
@@ -377,5 +384,3 @@ export const hooks = {
     });
   }
 };
-
-export const treatmentPlans = hooks;

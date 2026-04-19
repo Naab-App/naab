@@ -1,10 +1,10 @@
 import { type ReactNode, type RefObject, useMemo, useRef } from 'react';
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import { useHorizontalCardStepScroll } from '@/hooks/common/use-horizontal-card-step-scroll';
-import { useHorizontalScrollHints } from '@/hooks/common/use-horizontal-scroll-hints';
-import { useMouseImmediatePress } from '@/hooks/common/use-mouse-immediate-press';
-import { useTouchScreen } from '@/hooks/common/use-touch-screen';
+import { useHorizontalCardStepScroll } from '@/hooks/common/horizontal-card-step-scroll';
+import { useHorizontalScrollHints } from '@/hooks/common/horizontal-scroll-hints';
+import { useMouseImmediatePress } from '@/hooks/common/mouse-immediate-press';
+import { useTouchScreen } from '@/hooks/common/touch-screen';
 import { cn } from '@/utils/common/cn';
 
 interface ScrollableCardStripProps {

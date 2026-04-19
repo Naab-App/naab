@@ -23,7 +23,7 @@ import {
 import {
   type UseAdvancedFiltersReturn,
   useAdvancedFiltersSelector
-} from '@/hooks/common/use-advanced-filters';
+} from '@/hooks/common/advanced-filters';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
 import { serializeFilterForBackend } from '@/utils/common/filter-serializer';
@@ -46,18 +46,18 @@ function ViewSwitchIconButton(props: {
     <Tooltip open={open} onOpenChange={setOpen}>
       <TooltipTrigger
         render={
-          <Button
+          <IconButton
             type="button"
             variant={props.variant}
             size={props.size}
             className={props.className}
+            tooltip={false}
             onClick={() => {
               setOpen(false);
               requestAnimationFrame(props.onClick);
             }}
-          >
-            <Icon {...props.iconProps} />
-          </Button>
+            icon={<Icon {...props.iconProps} />}
+          />
         }
       />
       <TooltipContent>{props.tooltip}</TooltipContent>

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { CopyIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
 import { Tooltip, TooltipPopup, TooltipTrigger } from '@/components/ui/tooltip';
 import {
   COPY_CONTROL_TRANSITION_CLASSNAME,
@@ -53,12 +53,12 @@ export function CopyableText(props: CopyableTextProps) {
       <Tooltip>
         <TooltipTrigger
           render={
-            <Button
+            <IconButton
               type="button"
               variant={isCopied ? 'success' : 'ghost'}
               size="iconSm"
-              prefixIcon={CopyIcon}
-              prefixIconProps={{ className: 'size-4' }}
+              icon={CopyIcon}
+              iconProps={{ className: 'size-4' }}
               className={cn(
                 COPY_CONTROL_TRANSITION_CLASSNAME,
                 'shrink-0',
@@ -68,6 +68,7 @@ export function CopyableText(props: CopyableTextProps) {
               )}
               aria-label={t('common.copy')}
               onClick={handleCopy}
+              tooltip={false}
             />
           }
         />

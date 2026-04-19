@@ -76,16 +76,13 @@ export function AuthGoogleButton(props: AuthGoogleButtonProps) {
         <Button
           type="button"
           variant="outline"
-          size="lgp"
+          size="lgTall"
           layout="full"
-          prefixIcon={
-            <GoogleIcon size={20} aria-label={props.logoAlt} />
-          }
+          prefixIcon={<GoogleIcon size={20} aria-label={props.logoAlt} />}
           className={cn(
-            'pointer-events-none text-[14px] border-border-default',
+            'pointer-events-none text-[14px] border-border-default font-medium',
             isShellActive && 'bg-background-surface'
           )}
-          weight="medium"
           disabled={props.disabled}
           loading={props.loading}
           tabIndex={-1}

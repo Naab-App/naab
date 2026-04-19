@@ -8,8 +8,6 @@ export const ACTION_ORDER = [
   'manage'
 ] as const;
 
-export type PermissionAction = (typeof ACTION_ORDER)[number];
-
 export interface PermissionCategory {
   key: string;
   labelKey: string;

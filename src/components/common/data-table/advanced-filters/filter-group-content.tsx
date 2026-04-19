@@ -3,7 +3,7 @@ import { MAX_NESTING_DEPTH } from '@/@types/common/advanced-filters';
 import { AddFilterButton } from './add-filter-button';
 import { FilterRuleRow } from './filter-rule-row';
 import { NestedGroupItem } from './nested-group-item';
-import type { UseAdvancedFiltersReturn } from '@/hooks/common/use-advanced-filters';
+import type { UseAdvancedFiltersReturn } from '@/hooks/common/advanced-filters';
 import { cn } from '@/utils/common/cn';
 
 interface FilterGroupContentProps {

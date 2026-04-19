@@ -13,7 +13,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
+import { useSubscriptionLimit } from '@/hooks/common/subscription-limit';
 import { getApiErrorMessage } from '@/utils/common/handle-api-error';
 
 export type BranchToEdit = BranchListResponse['data'][number];

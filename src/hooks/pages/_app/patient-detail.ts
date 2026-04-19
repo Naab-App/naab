@@ -206,7 +206,9 @@ export function usePatientDetail(options: UsePatientDetailOptions) {
     }
   });
 
-  const hasConnectionIssue = useConnectionStore((state) => Boolean(state.issue));
+  const hasConnectionIssue = useConnectionStore((state) =>
+    Boolean(state.issue)
+  );
   const isCommandPaletteOpen = useDialogsStore((state) =>
     state.isOpen('commandPalette')
   );
@@ -258,6 +260,7 @@ export function usePatientDetail(options: UsePatientDetailOptions) {
     },
     [activeTab, navigate, patientId]
   );
+
   return {
     patientId,
     patient,

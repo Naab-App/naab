@@ -15,8 +15,8 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { usePermissions } from '@/hooks/common/use-permissions';
-import { useUnsavedChanges } from '@/hooks/common/use-unsaved-changes';
+import { usePermissions } from '@/hooks/common/permissions';
+import { useUnsavedChanges } from '@/hooks/common/unsaved-changes';
 import {
   type FontSize,
   type SidebarPreference,

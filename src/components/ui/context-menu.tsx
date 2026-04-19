@@ -8,7 +8,7 @@ import {
   getFloatingSlabLayout,
   isSlabOverItem
 } from '@/components/ui/floating-list-slab';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
+import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { cn } from '@/utils/common/cn';
 import { hapticFromPointerEvent } from '@/utils/common/haptics';
 
@@ -229,9 +229,7 @@ function ContextMenuGroup(
 export {
   ContextMenu,
   ContextMenuContent,
-  ContextMenuGroup,
   ContextMenuItem,
-  ContextMenuLabel,
   ContextMenuSeparator,
   ContextMenuTrigger
 };

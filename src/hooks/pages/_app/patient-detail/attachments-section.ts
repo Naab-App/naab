@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { usePermissions } from '@/hooks/common/use-permissions';
-import type { LimitCheckResult } from '@/hooks/common/use-subscription-limit';
+import { usePermissions } from '@/hooks/common/permissions';
+import type { LimitCheckResult } from '@/hooks/common/subscription-limit';
 import type {
   PatientAttachment,
   PatientAttachmentsHook

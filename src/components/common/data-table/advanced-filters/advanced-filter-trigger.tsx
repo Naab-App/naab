@@ -5,7 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { AdvancedFilterBuilder } from '@/components/common/data-table/advanced-filters/advanced-filter-builder';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
 import {
   Popover,
   PopoverContent,
@@ -14,8 +14,8 @@ import {
 import {
   type UseAdvancedFiltersReturn,
   useAdvancedFiltersSelector
-} from '@/hooks/common/use-advanced-filters';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
+} from '@/hooks/common/advanced-filters';
+import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { cn } from '@/utils/common/cn';
 
 interface AdvancedFilterTriggerProps {
@@ -86,7 +86,7 @@ export function AdvancedFilterTrigger(props: AdvancedFilterTriggerProps) {
   return (
     <Popover open={isOpen} onOpenChange={handleOpenChange}>
       <PopoverTrigger asChild>
-        <Button
+        <IconButton
           variant="outline"
           size="equal"
           className={cn(
@@ -94,11 +94,13 @@ export function AdvancedFilterTrigger(props: AdvancedFilterTriggerProps) {
             (isOpen || isActive) && 'border-primary/40 bg-background-elevated'
           )}
           aria-label={t('common.advancedFilter.filter')}
+          icon={
+            <FunnelIcon
+              weight={isActive ? 'fill' : 'regular'}
+              className={cn('size-4.5 shrink-0', isActive && 'text-primary')}
+            />
+          }
         >
-          <FunnelIcon
-            weight={isActive ? 'fill' : 'regular'}
-            className={cn('size-4.5 shrink-0', isActive && 'text-primary')}
-          />
           {isActive && ruleCount > 0 && (
             <Badge
               variant="default"
@@ -107,7 +109,7 @@ export function AdvancedFilterTrigger(props: AdvancedFilterTriggerProps) {
               {ruleCount}
             </Badge>
           )}
-        </Button>
+        </IconButton>
       </PopoverTrigger>
       <PopoverContent
         nestedEnterAnimation

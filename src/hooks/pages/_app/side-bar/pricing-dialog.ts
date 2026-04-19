@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { api } from '@/api';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { useSubscription } from '@/hooks/common/use-subscription';
+import { useSubscription } from '@/hooks/common/subscription';
 import type { ClinicCurrency } from '@/stores/currency';
 import { useCurrencyStore } from '@/stores/currency';
 import { getApiErrorMessage } from '@/utils/common/handle-api-error';

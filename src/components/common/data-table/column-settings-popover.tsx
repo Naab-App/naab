@@ -2,14 +2,14 @@ import { useState } from 'react';
 import { SlidersHorizontalIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { ColumnSettingsContent } from './column-settings-content';
-import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
   usePopoverMode
 } from '@/components/ui/popover';
-import type { UseColumnSettingsReturn } from '@/hooks/common/use-column-settings';
+import type { UseColumnSettingsReturn } from '@/hooks/common/column-settings';
 import { cn } from '@/utils/common/cn';
 
 function ColumnSettingsPopoverHeader() {
@@ -51,7 +51,7 @@ export function ColumnSettingsPopover(props: ColumnSettingsPopoverProps) {
   return (
     <Popover open={isOpen} onOpenChange={handleOpenChange}>
       <PopoverTrigger asChild>
-        <Button
+        <IconButton
           variant="outline"
           size="equal"
           className={cn(
@@ -59,9 +59,8 @@ export function ColumnSettingsPopover(props: ColumnSettingsPopoverProps) {
             isOpen && 'border-primary/40 bg-background-elevated'
           )}
           aria-label={t('common.dataTable.columnSettings')}
-        >
-          <SlidersHorizontalIcon className="size-4.5 shrink-0" />
-        </Button>
+          icon={<SlidersHorizontalIcon className="size-4.5 shrink-0" />}
+        />
       </PopoverTrigger>
       <PopoverContent
         align="end"

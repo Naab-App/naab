@@ -10,15 +10,15 @@ import {
 
 export type VisitCardPickerKind = 'branch' | 'dentist';
 
-export type ActiveVisitCardPicker = {
+export interface ActiveVisitCardPicker {
   visitId: string;
   kind: VisitCardPickerKind;
-};
+}
 
-type VisitCardPickersCoordinatorValue = {
+interface VisitCardPickersCoordinatorValue {
   active: ActiveVisitCardPicker | null;
   setActive: Dispatch<SetStateAction<ActiveVisitCardPicker | null>>;
-};
+}
 
 const VisitCardPickersCoordinatorContext =
   createContext<VisitCardPickersCoordinatorValue | null>(null);

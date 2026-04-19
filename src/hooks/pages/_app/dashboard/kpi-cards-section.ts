@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { api } from '@/api';
 import { CoinsIcon, ReceiptIcon, UsersIcon } from '@phosphor-icons/react';
 import type { KpiCardData } from '@/components/pages/_app/dashboard/kpi-cards-section/kpi-card/kpi-card';
-import { usePermissions } from '@/hooks/common/use-permissions';
+import { usePermissions } from '@/hooks/common/permissions';
 import { formatCurrency } from '@/utils/common/currency';
 
 export function useKpiCardsSection() {

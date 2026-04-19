@@ -69,10 +69,3 @@ export const queryOptions = {
       gcTime: PATIENTS_QUERY_GC_TIME
     })
 };
-
-export const patientsListQueryOptions = queryOptions.list;
-export const patientsSummaryQueryOptions = queryOptions.summary;
-export const patientsInfiniteSummaryQueryOptions = queryOptions.infiniteSummary;
-export const patientDetailQueryOptions = queryOptions.detail;
-export const patientDentistsQueryOptions = queryOptions.dentists;
-export const toothHistoryQueryOptions = queryOptions.toothHistory;

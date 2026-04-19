@@ -1,7 +1,11 @@
 import { COLORS } from '../constants';
 import type { Task } from '../types';
 
-export function buildTscTasks(): Task[] {
+export function buildTscTasks(isCheck: boolean): Task[] {
+  if (!isCheck) {
+    return [];
+  }
+
   return [
     {
       label: 'tsc',

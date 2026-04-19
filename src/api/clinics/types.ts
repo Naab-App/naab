@@ -59,9 +59,6 @@ export type CreateCurrencyConversionRequest = NonNullable<
 export type CurrencyConversionBatchResponse =
   paths['/api/v1/organizations/currency-conversions']['post']['responses']['201']['content']['application/json'];
 
-export type GetCurrencyConversionResponse =
-  paths['/api/v1/organizations/currency-conversions/{conversionId}']['get']['responses']['200']['content']['application/json'];
-
 export type GetActiveCurrencyConversionResponse =
   CurrencyConversionBatchResponse | null;
 

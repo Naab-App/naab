@@ -39,11 +39,13 @@ function createBugReportListItem(
       : createdAt;
 
   const reportedByName =
-    'reportedByName' in bugReport && typeof bugReport.reportedByName === 'string'
+    'reportedByName' in bugReport &&
+    typeof bugReport.reportedByName === 'string'
       ? bugReport.reportedByName
       : '';
   const reportedByEmail =
-    'reportedByEmail' in bugReport && typeof bugReport.reportedByEmail === 'string'
+    'reportedByEmail' in bugReport &&
+    typeof bugReport.reportedByEmail === 'string'
       ? bugReport.reportedByEmail
       : '';
 
@@ -301,11 +303,10 @@ export const hooks = {
           exact: false
         });
 
-        const previousLists = queryClient.getQueriesData<BugReportsListResponse>(
-          {
+        const previousLists =
+          queryClient.getQueriesData<BugReportsListResponse>({
             queryKey: keys.lists()
-          }
-        );
+          });
         const tempId = `temp-bug-report-${crypto.randomUUID()}`;
 
         prependBugReportToLists(
@@ -339,5 +340,3 @@ export const hooks = {
     });
   }
 };
-
-export const bugReports = hooks;

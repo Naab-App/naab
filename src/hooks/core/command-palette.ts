@@ -23,8 +23,8 @@ import {
   COMMAND_PALETTE_GROUPS,
   ENTITY_LIST_NAV_ITEMS
 } from '@/constants/core/command-palette';
-import { useDebounce } from '@/hooks/common/use-debounce';
-import { useDirection } from '@/hooks/common/use-direction';
+import { useDebounce } from '@/hooks/common/debounce';
+import { useDirection } from '@/hooks/common/direction';
 import {
   useCommandPaletteEntityList,
   useGlobalEntitySearch
@@ -528,32 +528,31 @@ export function useCommandPalette() {
   const augmentedRootGroups = useMemo<CommandPaletteGroup[]>(() => {
     return COMMAND_PALETTE_GROUPS.map((group) => {
       const filteredItems = group.items.map((item) => {
-          if (item.id === 'navigation.patients') {
-            return { ...item, onOpenSubLevel: openPatientsLevel };
-          }
-          if (item.id === 'navigation.settings') {
-            return { ...item, onOpenSubLevel: openSettingsLevel };
-          }
-          if (item.id === 'navigation.sales') {
-            return { ...item, onOpenSubLevel: openSalesLevel };
-          }
-          if (item.id === 'navigation.staff') {
-            return { ...item, onOpenSubLevel: openStaffLevel };
-          }
+        if (item.id === 'navigation.patients') {
+          return { ...item, onOpenSubLevel: openPatientsLevel };
+        }
+        if (item.id === 'navigation.settings') {
+          return { ...item, onOpenSubLevel: openSettingsLevel };
+        }
+        if (item.id === 'navigation.sales') {
+          return { ...item, onOpenSubLevel: openSalesLevel };
+        }
+        if (item.id === 'navigation.staff') {
+          return { ...item, onOpenSubLevel: openStaffLevel };
+        }
 
-          const entityNavItem = ENTITY_LIST_NAV_ITEMS.find(
-            (n) => n.id === item.id
-          );
-          if (entityNavItem) {
-            return {
-              ...item,
-              onOpenSubLevel: () =>
-                openEntityListLevel(entityNavItem.entityType)
-            };
-          }
+        const entityNavItem = ENTITY_LIST_NAV_ITEMS.find(
+          (n) => n.id === item.id
+        );
+        if (entityNavItem) {
+          return {
+            ...item,
+            onOpenSubLevel: () => openEntityListLevel(entityNavItem.entityType)
+          };
+        }
 
-          return item;
-        });
+        return item;
+      });
 
       const sortedItems = filteredItems.sort((a, b) => {
         const aIsDashboard = a.id === 'navigation.dashboard';

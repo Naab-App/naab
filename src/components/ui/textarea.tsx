@@ -1,9 +1,7 @@
 import * as React from 'react';
 import { type VariantProps, cva } from 'class-variance-authority';
-import { useDirection } from '@/hooks/common/use-direction';
-import { canAutoFocus } from '@/utils/common/can-auto-focus';
+import { useTextFieldState } from '@/hooks/common/text-field-state';
 import { cn } from '@/utils/common/cn';
-import { computeTextDirection } from '@/utils/common/compute-text-direction';
 
 const textareaVariants = cva(
   'min-h-16 w-full resize-y rounded-lg border bg-background-base px-3 py-2 text-text-primary placeholder:text-text-tertiary outline-none transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50',
@@ -25,71 +23,58 @@ type TextareaVariantProps = VariantProps<typeof textareaVariants>;
 
 type TextareaProps = Omit<
   React.ComponentProps<'textarea'>,
-  keyof TextareaVariantProps
+  keyof TextareaVariantProps | 'defaultValue'
 > &
   TextareaVariantProps & {
     preferredDir?: 'rtl' | 'ltr';
     ignoreEffectiveDir?: boolean;
   };
 
-function Textarea(props: TextareaProps) {
-  const {
-    className,
-    variant,
-    autoFocus: rawAutoFocus,
-    value,
-    preferredDir,
-    ignoreEffectiveDir,
-    ...textareaProps
-  } = props;
-  const documentDirection = useDirection();
-  const textareaVariant = textareaProps['aria-invalid'] ? 'error' : variant;
-  const resolvedAutoFocus = rawAutoFocus && canAutoFocus();
-  const strValue = value?.toString();
-  const [internalValue, setInternalValue] = React.useState('');
-  const displayValue = value != null ? strValue : internalValue;
-  const fallbackDirection = preferredDir ?? documentDirection;
+const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
+  function Textarea(props, ref) {
+    const {
+      className,
+      variant,
+      autoFocus: rawAutoFocus,
+      value,
+      preferredDir,
+      ignoreEffectiveDir,
+      onChange,
+      ...textareaProps
+    } = props;
+    const { currentValue, resolvedAutoFocus, resolvedDir } = useTextFieldState({
+      value,
+      preferredDir,
+      ignoreEffectiveDir,
+      autoFocus: rawAutoFocus,
+      placeholder: textareaProps.placeholder
+    });
+    const textareaVariant = textareaProps['aria-invalid'] ? 'error' : variant;
 
-  const effectiveDir = (() => {
-    if (displayValue?.length) {
-      return computeTextDirection(displayValue) ?? fallbackDirection;
-    }
+    const handleChange = (event: React.ChangeEvent<HTMLTextAreaElement>) => {
+      onChange?.(event);
+    };
 
-    if (textareaProps.placeholder) {
-      return (
-        computeTextDirection(textareaProps.placeholder) ?? fallbackDirection
-      );
-    }
+    return (
+      <textarea
+        ref={ref}
+        data-slot="textarea"
+        data-preferred-direction={preferredDir}
+        dir={resolvedDir}
+        className={cn(
+          textareaVariants({ variant: textareaVariant }),
+          `direction-${resolvedDir}`,
+          className
+        )}
+        autoFocus={resolvedAutoFocus}
+        {...textareaProps}
+        value={currentValue}
+        onChange={handleChange}
+      />
+    );
+  }
+);
 
-    return fallbackDirection;
-  })();
-  const resolvedDir = ignoreEffectiveDir ? fallbackDirection : effectiveDir;
-
-  const handleChange = (event: React.ChangeEvent<HTMLTextAreaElement>) => {
-    const originalOnChange = textareaProps.onChange;
-    const nextValue = event.target.value;
-    if (value == null) {
-      setInternalValue(nextValue);
-    }
-    originalOnChange?.(event);
-  };
-
-  return (
-    <textarea
-      data-slot="textarea"
-      data-preferred-direction={preferredDir}
-      dir={resolvedDir}
-      className={cn(
-        textareaVariants({ variant: textareaVariant }),
-        `direction-${resolvedDir}`,
-        className
-      )}
-      autoFocus={resolvedAutoFocus}
-      {...textareaProps}
-      value={value ?? ''}
-      onChange={handleChange}
-    />
-  );
-}
+Textarea.displayName = 'Textarea';
 
 export { Textarea };

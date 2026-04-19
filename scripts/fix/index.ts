@@ -26,16 +26,14 @@ const prettierTasks = buildPrettierFixTasks(prettierChunks);
 const i18nTasks = buildI18nFixTasks();
 const emptyFoldersTasks = buildEmptyFoldersFixTasks();
 
-// Phase 1: ESLint (mutates source) + JSON / filesystem cleanups (no source overlap)
+// Phase 1: ESLint --fix (mutates source) + JSON / filesystem cleanups (no source overlap).
+// Phase 2: Prettier --write runs only after Phase 1 has settled, so prettier sees the
+// post-ESLint source and there's no read/write race over the same source files.
 const phase1Tasks: Task[] = [
   ...eslintTasks,
   ...i18nTasks,
   ...emptyFoldersTasks
 ];
-
-// Phase 2: Prettier formatting runs only after ESLint --fix has settled,
-// so prettier sees the post-ESLint source and there's no read/write race
-// over the same source files.
 const phase2Tasks: Task[] = [...prettierTasks];
 
 const totalTasks = phase1Tasks.length + phase2Tasks.length;
@@ -44,14 +42,14 @@ printBanner({
   totalTasks,
   eslintCount: eslintChunks.length,
   prettierCount: prettierChunks.length,
+  isCheck: true,
   coreCount,
   eslintFileCount: eslintFiles.length,
   totalFileCount: allFiles.length,
-  extraGroups: [
+  checkGroups: [
     { name: 'i18n-unused', count: i18nTasks.length },
     { name: 'empty-folders', count: emptyFoldersTasks.length }
-  ],
-  title: 'Fixing'
+  ]
 });
 
 const totalStart = performance.now();
@@ -63,9 +61,7 @@ const results: TaskResult[] = [...phase1Results, ...phase2Results];
 const totalMs = Math.round(performance.now() - totalStart);
 
 const allFailed = printGroupResults(results);
-printFinalSummary(results, totalMs, allFailed, {
-  successLabel: 'All fixes applied'
-});
+printFinalSummary(results, totalMs, allFailed);
 
 if (allFailed.length > 0) {
   process.exit(1);

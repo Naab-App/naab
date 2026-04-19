@@ -1,7 +1,11 @@
 import { COLORS } from '../constants';
 import type { Task } from '../types';
 
-export function buildUnusedAssetsTasks(): Task[] {
+export function buildUnusedAssetsTasks(isCheck: boolean): Task[] {
+  if (!isCheck) {
+    return [];
+  }
+
   return [
     {
       label: 'unused-assets',

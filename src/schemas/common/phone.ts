@@ -3,12 +3,6 @@ import { isValidPhoneNumber } from 'libphonenumber-js/mobile';
 import { z } from 'zod';
 import { COUNTRIES, type Country } from '@/constants/common/countries';
 
-export interface PhoneValidationConfig {
-  countryCode: string;
-  minLength: number;
-  maxLength: number;
-}
-
 const COUNTRY_PHONE_CONFIG: Record<
   string,
   { minLength: number; maxLength: number }
@@ -49,13 +43,6 @@ const COUNTRY_PHONE_CONFIG: Record<
 };
 
 const DEFAULT_PHONE_CONFIG = { minLength: 7, maxLength: 15 };
-
-export function getPhoneConfigForCountry(countryCode: string): {
-  minLength: number;
-  maxLength: number;
-} {
-  return COUNTRY_PHONE_CONFIG[countryCode] ?? DEFAULT_PHONE_CONFIG;
-}
 
 export function findCountryByDialCode(fullPhone: string): Country | undefined {
   const sortedCountries = [...COUNTRIES].sort(

@@ -43,8 +43,7 @@ interface BranchPickerPopoverProps {
   triggerClassName?: string;
 }
 
-const BRANCH_PICKER_TRUNCATE_CLASS =
-  'min-w-0 w-fit max-w-fit' as const;
+const BRANCH_PICKER_TRUNCATE_CLASS = 'min-w-0 w-fit max-w-fit' as const;
 
 export function BranchPickerPopover(props: BranchPickerPopoverProps) {
   return (

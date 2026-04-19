@@ -1,7 +1,11 @@
 import { COLORS } from '../constants';
 import type { Task } from '../types';
 
-export function buildUnusedExportsTasks(): Task[] {
+export function buildUnusedExportsTasks(isCheck: boolean): Task[] {
+  if (!isCheck) {
+    return [];
+  }
+
   return [
     {
       label: 'unused-exports',

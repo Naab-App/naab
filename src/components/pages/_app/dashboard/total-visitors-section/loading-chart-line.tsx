@@ -14,12 +14,6 @@ export const TOTAL_VISITORS_CHART_OUTER_CLASSNAME =
 export const TOTAL_VISITORS_CHART_CLASSNAME =
   '!mx-0 !h-full !min-h-0 !w-full !overflow-visible flex aspect-auto justify-center text-xs min-w-0 [&_.recharts-surface]:overflow-visible [&_.recharts-wrapper]:overflow-visible [&_svg]:overflow-visible';
 
-export const TOTAL_VISITORS_CHART_LOADING_FRAME_CLASSNAME = cn(
-  TOTAL_VISITORS_CHART_OUTER_CLASSNAME,
-  TOTAL_VISITORS_CHART_CLASSNAME,
-  'items-center overflow-visible'
-);
-
 interface LoadingChartLineProps {
   className?: string;
 }

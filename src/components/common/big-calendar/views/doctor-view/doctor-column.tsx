@@ -9,7 +9,7 @@ import { DraggableEventBadge } from '@/components/common/big-calendar/dnd/dragga
 import {
   getPersistedDragToCreatePreviewStyle,
   useDragToCreate
-} from '@/hooks/common/use-drag-to-create';
+} from '@/hooks/common/drag-to-create';
 import { usePendingVisitCreateStore } from '@/stores/pending-visit-create';
 import {
   CLICK_SLOTS_PER_HOUR,

@@ -2,7 +2,7 @@ import type { TreatmentTabFilter } from '@/schemas/routes/_app/treatments';
 import { DataTablePage } from '@/components/common/data-table/data-table-page';
 import { TreatmentDialog } from '@/components/dialogts/pages/_app/treatments/treatment-dialog';
 import type { ServerSortHook } from '@/hooks/common/sorting';
-import type { UseAdvancedFiltersReturn } from '@/hooks/common/use-advanced-filters';
+import type { UseAdvancedFiltersReturn } from '@/hooks/common/advanced-filters';
 import type { TreatmentsHook } from '@/hooks/pages/_app/treatments';
 
 interface TreatmentsTableProps {

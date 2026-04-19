@@ -111,12 +111,12 @@ export function ExportDialog(props: ExportDialogProps) {
         </div>
       </div>
       <DialogFooter>
-        <DialogCancelButton layout="dialogAction">
+        <DialogCancelButton layout="grow">
           {t('common.cancel')}
         </DialogCancelButton>
         <Button
           variant="primary"
-          layout="dialogAction"
+          layout="grow"
           onClick={props.exportDialog.handleSubmit}
         >
           {t('reports.exportDialog.actions.start')}

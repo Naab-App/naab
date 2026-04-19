@@ -56,11 +56,7 @@ interface TreatmentDialogState {
   isEditMode: boolean;
   isSubmitting: boolean;
   selectedTreatment: TreatmentRow | null;
-  form: UseFormReturn<
-    TreatmentFormInputSchema,
-    unknown,
-    TreatmentFormSchema
-  >;
+  form: UseFormReturn<TreatmentFormInputSchema, unknown, TreatmentFormSchema>;
   openCreateDialog: () => void;
   openEditDialog: (treatment: TreatmentRow) => void;
   closeDialog: () => void;
@@ -104,11 +100,7 @@ export function useTreatments(options: UseTreatmentsOptions) {
 
   const formSchema = useMemo(() => createTreatmentFormSchema(t), [t]);
 
-  const form = useForm<
-    TreatmentFormInputSchema,
-    unknown,
-    TreatmentFormSchema
-  >({
+  const form = useForm<TreatmentFormInputSchema, unknown, TreatmentFormSchema>({
     defaultValues: getTreatmentCreateFormDefaults(),
     resolver: zodResolver(formSchema),
     mode: 'onSubmit',

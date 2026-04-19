@@ -11,8 +11,8 @@ import { useTranslation } from 'react-i18next';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import { PendingUploadRow } from '@/components/dialogts/pages/_app/patient-detail/tab-patient-information/upload-attachements-dialog/pending-upload-row';
 import { UploadIllustration } from '@/components/dialogts/pages/_app/patient-detail/tab-patient-information/upload-attachements-dialog/upload-illustration';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
-import { useTouchScreen } from '@/hooks/common/use-touch-screen';
+import { useBreakpoint } from '@/hooks/common/breakpoint';
+import { useTouchScreen } from '@/hooks/common/touch-screen';
 import type { UploadAttachmentsDialogUiHook } from '@/hooks/pages/_app/patient-detail/upload-attachments-dialog-ui';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { cn } from '@/utils/common/cn';
@@ -87,7 +87,9 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
 
   const pendingListLayoutKey = useMemo(
     () =>
-      pendingUploads.map((upload) => `${upload.id}:${upload.status}`).join('\0'),
+      pendingUploads
+        .map((upload) => `${upload.id}:${upload.status}`)
+        .join('\0'),
     [pendingUploads]
   );
 

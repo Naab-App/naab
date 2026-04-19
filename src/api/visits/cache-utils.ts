@@ -805,17 +805,6 @@ export async function onMutateDeleteVisit(
   };
 }
 
-export async function onMutateBatchSyncVisits(
-  queryClient: QueryClient
-): Promise<VisitOptimisticContext> {
-  await queryClient.cancelQueries({ queryKey: keys.all, exact: false });
-
-  return {
-    previousVisitLists: saveVisitLists(queryClient),
-    previousDentistPatientCounts: new Map<string, number | undefined>()
-  };
-}
-
 function buildVisitMapForPatient(
   previousVisitLists: Map<string, VisitListResponse>,
   patientId: string
@@ -991,7 +980,10 @@ function applyBatchSyncStockOverviewOptimistic(
 
 interface DeletedVisitRevenueImpact {
   revenueReduction: number;
-  paidAmountByDentist: Map<string, { paidAmount: number; commissionRate: number }>;
+  paidAmountByDentist: Map<
+    string,
+    { paidAmount: number; commissionRate: number }
+  >;
 }
 
 function calculateDeletedVisitRevenueImpact(
@@ -1093,7 +1085,9 @@ function calculateRemovedTreatmentRevenueImpact(
 
   for (const treatmentId of removeTreatmentIds) {
     for (const [, visit] of visitMap) {
-      const treatment = visit.toothTreatments.find((item) => item.id === treatmentId);
+      const treatment = visit.toothTreatments.find(
+        (item) => item.id === treatmentId
+      );
       if (!treatment) {
         continue;
       }
@@ -1205,12 +1199,18 @@ async function applyBatchSyncDentistPatientCountAdjustments(
   previousDentistPatientCounts: Map<string, number | undefined>
 ): Promise<void> {
   const dentistAdjustments = new Map<string, number>();
-  const addAdjustment = (dentistId: string | null | undefined, delta: number) => {
+  const addAdjustment = (
+    dentistId: string | null | undefined,
+    delta: number
+  ) => {
     if (!dentistId || delta === 0) {
       return;
     }
 
-    dentistAdjustments.set(dentistId, (dentistAdjustments.get(dentistId) ?? 0) + delta);
+    dentistAdjustments.set(
+      dentistId,
+      (dentistAdjustments.get(dentistId) ?? 0) + delta
+    );
   };
   const visitMap = buildVisitMapForPatient(previousVisitLists, patientId);
 
@@ -1221,7 +1221,11 @@ async function applyBatchSyncDentistPatientCountAdjustments(
   for (const updateVisit of operations.updateVisits ?? []) {
     const previousVisit = visitMap.get(updateVisit.visitId);
     const nextDentistId = updateVisit.body.dentistId;
-    if (!previousVisit || !nextDentistId || previousVisit.dentistId === nextDentistId) {
+    if (
+      !previousVisit ||
+      !nextDentistId ||
+      previousVisit.dentistId === nextDentistId
+    ) {
       continue;
     }
 
@@ -1328,7 +1332,8 @@ function calculateDentistReassignmentImpact(
         impact.paymentsCountDelta += direction;
         impact.cashFlowEntries.push({
           incomeDelta:
-            direction * calculateCommissionShare(paidAmount, viewerCommissionRate)
+            direction *
+            calculateCommissionShare(paidAmount, viewerCommissionRate)
         });
       }
     }
@@ -1414,14 +1419,15 @@ export async function onMutateBatchSyncVisitsWithKpi(
       ops.deleteVisitIds,
       dentistContext
     );
-    const removedTreatmentRevenueImpact = calculateRemovedTreatmentRevenueImpact(
-      queryClient,
-      previousVisitLists,
-      variables.patientId,
-      ops.removeTreatmentIds,
-      ops.deleteVisitIds,
-      dentistContext
-    );
+    const removedTreatmentRevenueImpact =
+      calculateRemovedTreatmentRevenueImpact(
+        queryClient,
+        previousVisitLists,
+        variables.patientId,
+        ops.removeTreatmentIds,
+        ops.deleteVisitIds,
+        dentistContext
+      );
     const totalRevenueReduction =
       deletedVisitRevenueImpact.revenueReduction +
       removedTreatmentRevenueImpact.revenueReduction;
@@ -1457,13 +1463,14 @@ export async function onMutateBatchSyncVisitsWithKpi(
       dentistReassignmentImpact.paymentsCountDelta !== 0
     ) {
       if (!previousDashboardStats) {
-        previousDashboardStats = await optimisticallyReduceRevenueAndOutstanding(
-          queryClient,
-          0,
-          0,
-          0,
-          0
-        );
+        previousDashboardStats =
+          await optimisticallyReduceRevenueAndOutstanding(
+            queryClient,
+            0,
+            0,
+            0,
+            0
+          );
       }
 
       if (!previousSalesStats) {
@@ -1563,13 +1570,14 @@ export async function onMutateBatchSyncVisitsWithKpi(
 
     if (totalRevenueReduction > 0) {
       if (!previousDashboardStats) {
-        previousDashboardStats = await optimisticallyReduceRevenueAndOutstanding(
-          queryClient,
-          0,
-          0,
-          0,
-          0
-        );
+        previousDashboardStats =
+          await optimisticallyReduceRevenueAndOutstanding(
+            queryClient,
+            0,
+            0,
+            0,
+            0
+          );
       }
 
       if (!previousSalesStats) {
@@ -1594,8 +1602,7 @@ export async function onMutateBatchSyncVisitsWithKpi(
               ...old.revenue,
               total: Math.max(
                 0,
-                parseNumeric(old.revenue.total) -
-                  totalRevenueReduction
+                parseNumeric(old.revenue.total) - totalRevenueReduction
               ).toFixed(2)
             }
           };
@@ -1613,16 +1620,20 @@ export async function onMutateBatchSyncVisitsWithKpi(
             ...old,
             totalSales: Math.max(
               0,
-              parseNumeric(old.totalSales) -
-                totalRevenueReduction
+              parseNumeric(old.totalSales) - totalRevenueReduction
             ).toFixed(2)
           };
         }
       );
     }
 
-    const paidAmountReductionByDentist = new Map(deletedVisitRevenueImpact.paidAmountByDentist);
-    for (const [dentistId, reduction] of removedTreatmentRevenueImpact.paidAmountByDentist) {
+    const paidAmountReductionByDentist = new Map(
+      deletedVisitRevenueImpact.paidAmountByDentist
+    );
+    for (const [
+      dentistId,
+      reduction
+    ] of removedTreatmentRevenueImpact.paidAmountByDentist) {
       const current = paidAmountReductionByDentist.get(dentistId);
       paidAmountReductionByDentist.set(dentistId, {
         paidAmount: (current?.paidAmount ?? 0) + reduction.paidAmount,
@@ -2218,5 +2229,3 @@ export function invalidateVisitDomain(
   }
   invalidateVisitRelatedDashboard(queryClient);
 }
-
-export const invalidateVisitsAndHistory = invalidateVisitDomain;

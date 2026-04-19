@@ -164,8 +164,7 @@ export function CardSelect<T extends string>(props: CardSelectProps<T>) {
     onChange?.(next);
   };
 
-  const valueForFormLabel =
-    value ?? defaultValue ?? options[0]?.value ?? null;
+  const valueForFormLabel = value ?? defaultValue ?? options[0]?.value ?? null;
 
   return (
     <fieldset

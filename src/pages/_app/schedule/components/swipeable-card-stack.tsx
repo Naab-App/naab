@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import type { PanInfo } from 'motion/react';
 import { animate, motion, useMotionValue, useTransform } from 'motion/react';
-import { useDirection } from '@/hooks/common/use-direction';
+import { useDirection } from '@/hooks/common/direction';
 import type { ScheduleVisit } from '@/hooks/pages/_app/schedule/schedule-page';
 import { VisitCard } from '@/pages/_app/schedule/components/visit-card';
 import { cn } from '@/utils/common/cn';

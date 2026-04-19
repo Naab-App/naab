@@ -21,6 +21,3 @@ export const queryOptions = {
       gcTime: GC_TIME.DEFAULT
     })
 };
-
-export const expensesQueryOptions = queryOptions.list;
-export const expenseQueryOptions = queryOptions.detail;

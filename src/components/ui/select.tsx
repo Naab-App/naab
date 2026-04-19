@@ -18,8 +18,8 @@ import {
   isSlabOverItem
 } from '@/components/ui/floating-list-slab';
 import { useSuppressFloatingOverlayMotion } from '@/components/ui/popover';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
-import { useDirection } from '@/hooks/common/use-direction';
+import { useBreakpoint } from '@/hooks/common/breakpoint';
+import { useDirection } from '@/hooks/common/direction';
 import { cn } from '@/utils/common/cn';
 import { hapticFromPointerEvent } from '@/utils/common/haptics';
 
@@ -728,12 +728,9 @@ function SelectScrollDownButton(
 export {
   Select,
   SelectContent,
-  SelectGroup,
   SelectItem,
-  SelectLabel,
   SelectScrollDownButton,
   SelectScrollUpButton,
-  SelectSeparator,
   SelectTrigger,
   SelectValue
 };

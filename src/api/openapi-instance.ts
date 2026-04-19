@@ -7,6 +7,7 @@ import {
 } from '@/integrations/sentry/facade';
 import { logApiRequest } from '@/integrations/sentry/logger';
 import { trackApiCall } from '@/integrations/sentry/metrics';
+import { fetchFreshConvexAuthSession } from '@/lib/convex/auth-session';
 import { performFullLogout, registerSetLoggingOutGlobal } from '@/lib/logout';
 import createClient from 'openapi-fetch';
 import { useConnectionStore } from '@/stores/connection';
@@ -170,21 +171,13 @@ async function verifySession(): Promise<boolean> {
 
   refreshPromise = (async () => {
     try {
-      const response = await fetch(
-        `${appEnv.VITE_API_BASE_URL}/api/auth/get-session?disableCookieCache=true`,
-        { credentials: 'include' }
-      );
-      if (response.ok) {
-        const data = await response.json();
-        const hasValidSession = !!data?.user;
-        if (hasValidSession) {
-          isRedirectingToSignIn = false;
-        }
-
-        return hasValidSession;
+      const session = await fetchFreshConvexAuthSession();
+      const hasValidSession = session.isAuthenticated;
+      if (hasValidSession) {
+        isRedirectingToSignIn = false;
       }
 
-      return false;
+      return hasValidSession;
     } catch {
       return false;
     } finally {
@@ -320,7 +313,11 @@ const customFetch = async (
       throw new DOMException('Request rate limited', 'AbortError');
     }
 
-    if (res.status === 401 && !isRetry && !shouldSuppressUnauthorizedRedirect()) {
+    if (
+      res.status === 401 &&
+      !isRetry &&
+      !shouldSuppressUnauthorizedRedirect()
+    ) {
       const sessionValid = await verifySession();
       if (sessionValid) {
         return customFetch(input, init, true);

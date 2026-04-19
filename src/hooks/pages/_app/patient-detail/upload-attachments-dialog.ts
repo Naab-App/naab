@@ -93,8 +93,7 @@ export function useUploadAttachmentsDialog(
   const queryClient = useQueryClient();
   const deleteAttachmentMutation =
     api.patientAttachments.hooks.useDeletePatientAttachment({
-      onError: () =>
-        toast.error(t('patientDetail.attachments.deleteFailed'))
+      onError: () => toast.error(t('patientDetail.attachments.deleteFailed'))
     });
   const canUploadPermission = options.canUpload ?? true;
 
@@ -351,14 +350,13 @@ export function useUploadAttachmentsDialog(
           });
           createdAttachmentId = createdAttachment.id;
 
-          const nextRow =
-            contentType.startsWith('image/')
-              ? {
-                  ...createdAttachment,
-                  url: blobUrl,
-                  thumbnailUrl: blobUrl
-                }
-              : createdAttachment;
+          const nextRow = contentType.startsWith('image/')
+            ? {
+                ...createdAttachment,
+                url: blobUrl,
+                thumbnailUrl: blobUrl
+              }
+            : createdAttachment;
 
           replaceOptimisticAttachment(optimisticId, nextRow);
         } catch (error) {
@@ -437,7 +435,9 @@ export function useUploadAttachmentsDialog(
           if (hasDirectories && validationError.code === 'INVALID_FILE_TYPE') {
             continue;
           }
-          errorMessages.add(resolveLocalizedMessage(t, validationError.message));
+          errorMessages.add(
+            resolveLocalizedMessage(t, validationError.message)
+          );
         } else {
           validFiles.push(file);
         }

@@ -1,7 +1,4 @@
-import type {
-  ActiveClinicSetupItem,
-  ClinicSetupSelectionItem
-} from '@/api/clinic-setup/types';
+import type { ClinicSetupSelectionItem } from '@/api/clinic-setup/types';
 import { api as convexApi } from '@/lib/convex/api';
 import { convexClient } from '@/lib/convex/client';
 
@@ -31,10 +28,6 @@ export async function fetchConvexClinicsForSelection(): Promise<
     convexApi.clinics.listForSelection,
     {}
   );
-}
-
-export async function fetchConvexActiveClinic(): Promise<ActiveClinicSetupItem | null> {
-  return await requireConvexClient().query(convexApi.clinics.getActive, {});
 }
 
 export async function resolveConvexSetupEntryPath(): Promise<ConvexSetupEntryPath> {

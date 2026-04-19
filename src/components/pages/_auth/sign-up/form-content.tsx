@@ -123,9 +123,9 @@ export function FormContent(props: FormContentProps) {
       <Button
         type="submit"
         variant="primary"
-        weight="medium"
-        size="lgp"
+        size="lgTall"
         layout="full"
+        className="font-medium"
         disabled={isLoading}
         loading={props.signUp.isEmailLoading}
       >

@@ -47,8 +47,7 @@ export interface TagComboboxRenderOptionContext {
   isUnderSlab: boolean;
 }
 
-export interface TagComboboxProps<T>
-  extends UseTagComboboxOptions<T> {
+export interface TagComboboxProps<T> extends UseTagComboboxOptions<T> {
   placeholder: string;
   emptyLabel: string;
   noMatchLabel: string;
@@ -352,66 +351,68 @@ export function TagCombobox<T>(props: TagComboboxProps<T>) {
           ref={popoverPanelRef}
           className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
         >
-        <div className="flex shrink-0 items-center gap-2 border-b border-border-default px-3 py-2.5 sm:hidden">
-          <MagnifyingGlassIcon
-            className="size-4 shrink-0 text-text-tertiary"
-            weight="regular"
-          />
-          <input
-            type="text"
-            value={c.search}
-            onChange={(event) => c.setSearch(event.target.value)}
-            onBlur={handleComboboxInputBlur}
-            onKeyDown={handleSearchKeyDown}
-            placeholder={placeholder}
-            className="flex-1 bg-transparent text-sm text-text-primary outline-none placeholder:text-text-tertiary"
-            autoFocus={canAutoFocus()}
-          />
-        </div>
-        <TagComboboxHighlightContext.Provider value={highlightContextValue}>
-          <div
-            ref={handleListContainerRef}
-            onWheel={(event) => event.stopPropagation()}
-            className="scrollbar-gutter-stable relative isolate max-h-56 min-h-0 flex-1 scroll-py-2 overflow-y-auto overflow-x-hidden overscroll-contain px-2 py-2"
-          >
-            {c.filteredItems.length === 0 ? (
-              <p className="py-4 text-center text-sm text-text-secondary">
-                {comboboxOptions.items.length === 0 ? emptyLabel : noMatchLabel}
-              </p>
-            ) : (
-              <>
-                <FloatingListSlabLayer
-                  motionKey="tag-combobox-highlight"
-                  roundedClassName="rounded-sm"
-                  show
-                  slab={slabHighlight}
-                />
-                {c.filteredItems.map((item, index) => {
-                  const id = c.getItemId(item);
-                  const isSelected = c.selectedIds.includes(id);
-
-                  return (
-                    <TagComboboxOptionSurface
-                      key={id}
-                      itemKey={id}
-                      onRequestHighlight={() => {
-                        requestHighlightForRow(index);
-                      }}
-                    >
-                      {(isUnderSlab) =>
-                        renderOptionRow(item, {
-                          selected: isSelected,
-                          onSelect: () => c.toggle(id),
-                          isUnderSlab
-                        })
-                      }
-                    </TagComboboxOptionSurface>
-                  );
-                })}
-              </>
-            )}
+          <div className="flex shrink-0 items-center gap-2 border-b border-border-default px-3 py-2.5 sm:hidden">
+            <MagnifyingGlassIcon
+              className="size-4 shrink-0 text-text-tertiary"
+              weight="regular"
+            />
+            <input
+              type="text"
+              value={c.search}
+              onChange={(event) => c.setSearch(event.target.value)}
+              onBlur={handleComboboxInputBlur}
+              onKeyDown={handleSearchKeyDown}
+              placeholder={placeholder}
+              className="flex-1 bg-transparent text-sm text-text-primary outline-none placeholder:text-text-tertiary"
+              autoFocus={canAutoFocus()}
+            />
           </div>
-        </TagComboboxHighlightContext.Provider>
+          <TagComboboxHighlightContext.Provider value={highlightContextValue}>
+            <div
+              ref={handleListContainerRef}
+              onWheel={(event) => event.stopPropagation()}
+              className="scrollbar-gutter-stable relative isolate max-h-56 min-h-0 flex-1 scroll-py-2 overflow-y-auto overflow-x-hidden overscroll-contain px-2 py-2"
+            >
+              {c.filteredItems.length === 0 ? (
+                <p className="py-4 text-center text-sm text-text-secondary">
+                  {comboboxOptions.items.length === 0
+                    ? emptyLabel
+                    : noMatchLabel}
+                </p>
+              ) : (
+                <>
+                  <FloatingListSlabLayer
+                    motionKey="tag-combobox-highlight"
+                    roundedClassName="rounded-sm"
+                    show
+                    slab={slabHighlight}
+                  />
+                  {c.filteredItems.map((item, index) => {
+                    const id = c.getItemId(item);
+                    const isSelected = c.selectedIds.includes(id);
+
+                    return (
+                      <TagComboboxOptionSurface
+                        key={id}
+                        itemKey={id}
+                        onRequestHighlight={() => {
+                          requestHighlightForRow(index);
+                        }}
+                      >
+                        {(isUnderSlab) =>
+                          renderOptionRow(item, {
+                            selected: isSelected,
+                            onSelect: () => c.toggle(id),
+                            isUnderSlab
+                          })
+                        }
+                      </TagComboboxOptionSurface>
+                    );
+                  })}
+                </>
+              )}
+            </div>
+          </TagComboboxHighlightContext.Provider>
         </div>
       </PopoverContent>
     </Popover>

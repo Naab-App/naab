@@ -22,8 +22,8 @@ import {
   DrawerHeader,
   DrawerTitle
 } from '@/components/ui/drawer';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
-import { useTouchScreen } from '@/hooks/common/use-touch-screen';
+import { useBreakpoint } from '@/hooks/common/breakpoint';
+import { useTouchScreen } from '@/hooks/common/touch-screen';
 import { cn } from '@/utils/common/cn';
 
 const DOUBLE_TAP_INTERVAL_MS = 320;

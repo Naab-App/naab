@@ -5,8 +5,8 @@ import {
   useRef,
   useState
 } from 'react';
-import { usePermissions } from '@/hooks/common/use-permissions';
-import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
+import { usePermissions } from '@/hooks/common/permissions';
+import { useSubscriptionLimit } from '@/hooks/common/subscription-limit';
 import type { UploadAttachmentsDialogHook } from '@/hooks/pages/_app/patient-detail/upload-attachments-dialog';
 import { getPatientAttachmentDropPayload } from '@/utils/common/patient-attachment-upload';
 

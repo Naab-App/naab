@@ -32,7 +32,8 @@ const Slider = forwardRef<
         '[&>span:has([role=slider])]:z-20',
         !disablePositionTransition &&
           '[&>span:has([role=slider])]:transition-[left,right,top,bottom] [&>span:has([role=slider])]:duration-200 [&>span:has([role=slider])]:ease-out',
-        !disablePositionTransition && 'group-has-[:active]:[&>span:has([role=slider])]:duration-0',
+        !disablePositionTransition &&
+          'group-has-[:active]:[&>span:has([role=slider])]:duration-0',
         className
       )}
       onValueCommit={(value) => {

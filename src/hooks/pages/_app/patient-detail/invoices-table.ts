@@ -9,10 +9,6 @@ interface UsePatientInvoicesTableOptions {
   patientDetail: PatientDetailHook;
 }
 
-export type PatientInvoicesTableHook = ReturnType<
-  typeof usePatientInvoicesTable
->;
-
 export function usePatientInvoicesTable(
   options: UsePatientInvoicesTableOptions
 ) {

@@ -28,11 +28,5 @@ export function GenderSelect(props: Omit<CardSelectProps<Gender>, 'options'>) {
     [t]
   );
 
-  return (
-    <CardSelect
-      {...props}
-      options={genderOptions}
-      defaultValue="male"
-    />
-  );
+  return <CardSelect {...props} options={genderOptions} defaultValue="male" />;
 }

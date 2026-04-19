@@ -20,8 +20,8 @@ import {
   DrawerTitle
 } from '@/components/ui/drawer';
 import { FloatingLayerProvider } from '@/components/ui/floating-layer';
-import { useDialogSubmit } from '@/hooks/common/use-dialog-submit';
-import { useDirection } from '@/hooks/common/use-direction';
+import { useDialogSubmit } from '@/hooks/common/dialog-submit';
+import { useDirection } from '@/hooks/common/direction';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { cn } from '@/utils/common/cn';
 import { handleOpenOverlayAutoFocus } from '@/utils/common/open-overlay-autofocus';

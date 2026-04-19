@@ -115,17 +115,6 @@ export function optimisticallyUpdateMyCommissionRate(
   return previous;
 }
 
-export function restoreMyPermissions(
-  queryClient: QueryClient,
-  organizationId: string | null,
-  userId: string | null,
-  previous: MyPermissionsResponse | undefined
-): void {
-  if (!organizationId || !userId || !previous) return;
-
-  queryClient.setQueryData(keys.my({ organizationId, userId }), previous);
-}
-
 export function invalidateMyPermissions(
   queryClient: QueryClient,
   organizationId?: string | null,

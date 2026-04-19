@@ -29,7 +29,8 @@ export type BugReportReplayUrlResponse =
 export type BugReportReplayBookmarksResponse =
   paths['/api/v1/bug-reports/{bugReportId}/replay-bookmarks']['get']['responses']['200']['content']['application/json'];
 
-export type ReplayBookmarkItem = BugReportReplayBookmarksResponse['bookmarks'][number];
+export type ReplayBookmarkItem =
+  BugReportReplayBookmarksResponse['bookmarks'][number];
 
 export type CreateBugReportReplayBookmarkRequest = NonNullable<
   paths['/api/v1/bug-reports/{bugReportId}/replay-bookmarks']['post']['requestBody']

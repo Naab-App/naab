@@ -5,7 +5,7 @@ import type {
   TeethData,
   ToothTreatmentCatalogMap
 } from '@/components/common/teeth-schema/types';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
+import { useBreakpoint } from '@/hooks/common/breakpoint';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 
 interface UseCenterPanelOptions {
@@ -238,5 +238,3 @@ export function useCenterPanel(options: UseCenterPanelOptions) {
     ]
   );
 }
-
-export type CenterPanelHook = ReturnType<typeof useCenterPanel>;

@@ -1,24 +1,16 @@
 {
-  "name": "clinic-manager-fe",
+  "name": "naab-fe",
   "private": true,
   "type": "module",
-  "overrides": {
-    "@types/react": "^19.2.0",
-    "@types/react-dom": "^19.2.0"
-  },
   "scripts": {
     "dev": "vite --port 3000",
     "build": "vite build",
     "preview": "vite preview",
     "tsc": "tsc --noEmit --pretty",
-    "lint": "eslint . --cache --cache-strategy content",
-    "lint:fix": "eslint . --cache --cache-strategy content --fix",
-    "format": "prettier --write .",
-    "format:check": "prettier --check .",
-    "format:parallel": "bun run scripts/prettier-parallel.ts write",
-    "format:check:parallel": "bun run scripts/prettier-parallel.ts check",
-    "check": "bun run scripts/check.ts",
-    "fix": "bun run scripts/check.ts fix",
+    "check": "bun run scripts/check/index.ts",
+    "fix": "bun run scripts/fix/index.ts",
+    "find:unused-exports": "bun run scripts/find-unused-exports.ts",
+    "fix:unused-exports": "bun run scripts/remove-unused-exports.ts",
     "typegen": "bun run scripts/typegen.ts",
     "prepare": "husky"
   },
@@ -122,7 +114,8 @@
     "wawoff2": "^2.0.1",
     "web-vitals": "^5.1.0"
   },
-  "patchedDependencies": {
-    "@tanstack/hotkeys@0.3.1": "patches/@tanstack%2Fhotkeys@0.3.1.patch"
+  "overrides": {
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0"
   }
 }

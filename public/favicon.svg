@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Naab">
   <rect width="1024" height="1024" rx="180" fill="#001A3F"/>
-  <g transform="translate(144, 308) scale(1.0)" fill="#4990E2">
+  <g transform="translate(144, 308)" fill="#4990E2">
     <path d="M735.174 361.934V407.17L508.979 260.142H192.28L0 67.8616V22.6261L226.211 169.654H542.91L735.174 361.934Z"/>
     <path d="M350.63 282.768H384.561L294.073 361.935L429.796 384.561L407.17 407.17H124.419"/>
     <path d="M124.419 90.4878L11.3047 19.4757L33.9309 0L101.793 56.557L124.419 90.4878Z"/>

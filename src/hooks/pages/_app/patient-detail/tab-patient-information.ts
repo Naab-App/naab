@@ -26,10 +26,6 @@ export interface TabPatientInformationItem {
   wide?: boolean;
 }
 
-export type TabPatientInformationHook = ReturnType<
-  typeof useTabPatientInformation
->;
-
 interface TabPatientInformationOptions {
   patientDetail: PatientDetailHook;
 }
@@ -42,7 +38,7 @@ export function useTabPatientInformation(
   const notAvailable = t('patientDetail.patientInformation.notAvailable');
   const patientPhone = patient?.phone?.trim()
     ? formatIsraelPalestinePhoneForLocalListDisplay(patient.phone)
-    : patient?.phone ?? null;
+    : (patient?.phone ?? null);
 
   const getTextValue = (value: string | null | undefined) => {
     const trimmed = value?.trim();
@@ -216,10 +212,6 @@ export function useTabPatientInformation(
     }
   };
 }
-
-export type TabPatientInformationPageHook = ReturnType<
-  typeof useTabPatientInformationPage
->;
 
 interface TabPatientInformationPageOptions {
   patientDetail: PatientDetailHook;

@@ -21,6 +21,7 @@ import type { LocalizedMessageValues } from '@/utils/common/localized-message';
 const Slot = SlotPrimitive.Root;
 
 const Form = FormProvider;
+export type RetainedSubmitErrors = Readonly<Record<string, FieldError>>;
 
 interface FormFieldContextValue<
   TFieldValues extends FieldValues = FieldValues,
@@ -32,6 +33,8 @@ interface FormFieldContextValue<
 const FormFieldContext = React.createContext<FormFieldContextValue>(
   {} as FormFieldContextValue
 );
+const RetainedSubmitErrorsContext =
+  React.createContext<RetainedSubmitErrors | null>(null);
 
 const FormField = <
   TFieldValues extends FieldValues = FieldValues,
@@ -51,9 +54,12 @@ const FormField = <
 const useFormField = () => {
   const fieldContext = React.useContext(FormFieldContext);
   const itemContext = React.useContext(FormItemContext);
+  const retainedSubmitErrors = React.useContext(RetainedSubmitErrorsContext);
   const { getFieldState } = useFormContext();
   const formState = useFormState({ name: fieldContext.name });
   const fieldState = getFieldState(fieldContext.name, formState);
+  const retainedError = retainedSubmitErrors?.[String(fieldContext.name)];
+  const visibleError = fieldState.error ?? retainedError;
 
   if (!fieldContext) {
     throw new Error('useFormField should be used within <FormField>');
@@ -67,7 +73,9 @@ const useFormField = () => {
     formItemId: `${id}-form-item`,
     formDescriptionId: `${id}-form-item-description`,
     formMessageId: `${id}-form-item-message`,
-    ...fieldState
+    ...fieldState,
+    error: visibleError,
+    invalid: fieldState.invalid || Boolean(visibleError)
   };
 };
 
@@ -205,9 +213,9 @@ function FormMessage(props: React.ComponentProps<'p'>) {
   const { t, i18n } = useTranslation();
   const translation = getErrorTranslationMetadata(error);
   const body = error
-    ? (translation.key && i18n.exists(translation.key)
-        ? t(translation.key, translation.values)
-        : String(error?.message ?? ''))
+    ? translation.key && i18n.exists(translation.key)
+      ? t(translation.key, translation.values)
+      : String(error?.message ?? '')
     : messageProps.children;
 
   if (!body) {
@@ -226,13 +234,28 @@ function FormMessage(props: React.ComponentProps<'p'>) {
   );
 }
 
+interface RetainedSubmitErrorsProviderProps {
+  errors: RetainedSubmitErrors | null;
+  children: React.ReactNode;
+}
+
+function RetainedSubmitErrorsProvider(
+  props: RetainedSubmitErrorsProviderProps
+) {
+  return (
+    <RetainedSubmitErrorsContext.Provider value={props.errors}>
+      {props.children}
+    </RetainedSubmitErrorsContext.Provider>
+  );
+}
+
 export {
   useFormField,
   Form,
   FormItem,
   FormLabel,
   FormControl,
-  FormDescription,
   FormMessage,
-  FormField
+  FormField,
+  RetainedSubmitErrorsProvider
 };

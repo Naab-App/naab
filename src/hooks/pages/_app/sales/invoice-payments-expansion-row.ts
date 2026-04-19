@@ -43,10 +43,6 @@ function mapInvoicePaymentToRecord(payment: InvoicePayment): PaymentRecord {
   };
 }
 
-export type InvoicePaymentsExpansionRowHook = ReturnType<
-  typeof useInvoicePaymentsExpansionRow
->;
-
 export function useInvoicePaymentsExpansionRow(
   options: UseInvoicePaymentsExpansionRowOptions
 ) {

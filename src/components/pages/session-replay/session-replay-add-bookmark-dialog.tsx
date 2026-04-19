@@ -95,13 +95,13 @@ export function SessionReplayAddBookmarkDialog(
           </div>
         </div>
         <DialogFooter>
-          <DialogCancelButton layout="dialogAction" disabled={isSubmitting}>
+          <DialogCancelButton layout="grow" disabled={isSubmitting}>
             {t('admin.replays.bookmarks.cancel')}
           </DialogCancelButton>
           <Button
             type="submit"
             variant="primary"
-            layout="dialogAction"
+            layout="grow"
             disabled={isSubmitting || !title.trim()}
           >
             {t('admin.replays.bookmarks.save')}

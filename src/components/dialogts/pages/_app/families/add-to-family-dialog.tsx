@@ -29,7 +29,7 @@ import {
 import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
-import { useDebounce } from '@/hooks/common/use-debounce';
+import { useDebounce } from '@/hooks/common/debounce';
 import { cn } from '@/utils/common/cn';
 import { handleApiError } from '@/utils/common/handle-api-error';
 

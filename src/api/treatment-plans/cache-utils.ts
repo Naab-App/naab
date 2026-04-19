@@ -11,8 +11,7 @@ import type {
   UpdateTreatmentPlanRequest
 } from './types';
 
-export interface CreateTreatmentPlanMutationVariables
-  extends CreateTreatmentPlanRequest {
+export interface CreateTreatmentPlanMutationVariables extends CreateTreatmentPlanRequest {
   clientTempId?: string;
 }
 
@@ -164,7 +163,10 @@ function updateVisitTreatmentPlanReference(
   const visitListQueries = getVisitListQueries(queryClient);
 
   for (const [queryKey, existingData] of visitListQueries) {
-    if (!existingData || !existingData.data.some((visit) => visit.id === visitId)) {
+    if (
+      !existingData ||
+      !existingData.data.some((visit) => visit.id === visitId)
+    ) {
       continue;
     }
 
@@ -200,13 +202,16 @@ export function syncTreatmentPlanLists(
     const shouldInclude = matchesTreatmentPlanFilters(plan, filters);
     const replaceIds = new Set(
       [plan.id, options?.replaceId].filter(
-        (value): value is string => typeof value === 'string' && value.length > 0
+        (value): value is string =>
+          typeof value === 'string' && value.length > 0
       )
     );
     const removedCount = existingData.data.filter((item) =>
       replaceIds.has(item.id)
     ).length;
-    const nextBaseData = existingData.data.filter((item) => !replaceIds.has(item.id));
+    const nextBaseData = existingData.data.filter(
+      (item) => !replaceIds.has(item.id)
+    );
     const nextData = shouldInclude
       ? sortTreatmentPlans([...nextBaseData, plan], filters)
       : nextBaseData;
@@ -237,10 +242,18 @@ export async function onMutateCreateTreatmentPlan(
         TreatmentPlansListResponse | undefined
       ]
   );
-  const tempId = variables.clientTempId ?? `temp-treatment-plan-${crypto.randomUUID()}`;
-  const optimisticPlan = buildOptimisticTreatmentPlan(queryClient, variables, tempId);
+  const tempId =
+    variables.clientTempId ?? `temp-treatment-plan-${crypto.randomUUID()}`;
+  const optimisticPlan = buildOptimisticTreatmentPlan(
+    queryClient,
+    variables,
+    tempId
+  );
 
-  queryClient.setQueryData<TreatmentPlanResponse>(keys.detail(tempId), optimisticPlan);
+  queryClient.setQueryData<TreatmentPlanResponse>(
+    keys.detail(tempId),
+    optimisticPlan
+  );
   syncTreatmentPlanLists(queryClient, optimisticPlan);
 
   let previousVisitDetail: VisitResponse | undefined;
@@ -309,11 +322,14 @@ export async function onMutateUpdateTreatmentPlan(
       .find((item) => item.id === treatmentPlanId);
 
   if (previousDetail) {
-    queryClient.setQueryData<TreatmentPlanResponse>(keys.detail(treatmentPlanId), {
-      ...previousDetail,
-      ...body,
-      updatedAt: new Date().toISOString()
-    });
+    queryClient.setQueryData<TreatmentPlanResponse>(
+      keys.detail(treatmentPlanId),
+      {
+        ...previousDetail,
+        ...body,
+        updatedAt: new Date().toISOString()
+      }
+    );
   }
 
   if (fallbackPlan) {
@@ -353,7 +369,10 @@ export function onErrorTreatmentPlan(
   }
 
   if (treatmentPlanId && context.previousDetail) {
-    queryClient.setQueryData(keys.detail(treatmentPlanId), context.previousDetail);
+    queryClient.setQueryData(
+      keys.detail(treatmentPlanId),
+      context.previousDetail
+    );
   } else if (context.tempId) {
     queryClient.removeQueries({ queryKey: keys.detail(context.tempId) });
   }
@@ -388,7 +407,11 @@ export function setCreatedTreatmentPlanFromResponse(
   });
 
   if (context?.baseVisitId) {
-    updateVisitTreatmentPlanReference(queryClient, context.baseVisitId, plan.id);
+    updateVisitTreatmentPlanReference(
+      queryClient,
+      context.baseVisitId,
+      plan.id
+    );
   }
 
   if (plan.invoice?.id) {

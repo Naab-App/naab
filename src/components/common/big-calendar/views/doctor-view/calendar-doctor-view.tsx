@@ -20,7 +20,7 @@ import {
   useDoctorViewDnd,
   useDoctorViewLayout
 } from '@/hooks/common/big-calendar';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
+import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { getVisibleHours } from '@/utils/common/big-calendar';
 import type { CalendarEventRenderSegment } from '@/utils/common/big-calendar-segments';
 import {

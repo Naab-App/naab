@@ -209,5 +209,3 @@ export const hooks = {
     });
   }
 };
-
-export const users = hooks;

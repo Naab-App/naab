@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { Kbd, KbdGroup } from '@/components/ui/kbd';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
-import { useDirection } from '@/hooks/common/use-direction';
+import { useBreakpoint } from '@/hooks/common/breakpoint';
+import { useDirection } from '@/hooks/common/direction';
 import type { CommandPaletteHook } from '@/hooks/core/command-palette';
 
 const ARROW_KEY_ID_MAP: Record<string, string> = {

@@ -28,8 +28,6 @@ interface UseTwoFactorDialogOptions {
 
 export type TwoFactorDialogStep = 'password' | 'verify';
 
-export type TwoFactorDialogHook = ReturnType<typeof useTwoFactorDialog>;
-
 export function useTwoFactorDialog(options: UseTwoFactorDialogOptions) {
   const { isEnabled } = options;
   const { t } = useTranslation();

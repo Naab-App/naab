@@ -8,7 +8,7 @@ import {
 import { CheckIcon, CopyIcon, WhatsappLogoIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
 import { buildClientEnvironmentSummary } from '@/utils/common/client-environment-summary';
 import { openWhatsAppWithText } from '@/utils/common/whatsapp';
 
@@ -70,30 +70,29 @@ export function ErrorMessageActions(props: ErrorMessageActionsProps) {
   return (
     <div className="pointer-events-none absolute inset-0 z-[1] flex items-start justify-end p-1.5">
       <div className="pointer-events-auto flex flex-row items-center gap-0.5">
-        <Button
+        <IconButton
           type="button"
           variant="ghost"
           size="iconXs"
           className="text-text-tertiary hover:bg-background-elevated hover:text-text-primary"
           onClick={handleWhatsApp}
           aria-label={t('errors.route.shareWhatsApp')}
-        >
-          <WhatsappLogoIcon className="size-4" weight="regular" />
-        </Button>
-        <Button
+          icon={WhatsappLogoIcon}
+          iconProps={{ className: 'size-4', weight: 'regular' }}
+        />
+        <IconButton
           type="button"
           variant="ghost"
           size="iconXs"
           className="text-text-tertiary hover:bg-background-elevated hover:text-text-primary"
           onClick={handleCopy}
           aria-label={isCopied ? t('common.copied') : t('common.copy')}
-        >
-          {isCopied ? (
-            <CheckIcon className="size-4" weight="bold" />
-          ) : (
-            <CopyIcon className="size-4" />
-          )}
-        </Button>
+          icon={isCopied ? CheckIcon : CopyIcon}
+          iconProps={{
+            className: 'size-4',
+            weight: isCopied ? 'bold' : undefined
+          }}
+        />
       </div>
     </div>
   );

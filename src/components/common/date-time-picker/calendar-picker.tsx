@@ -1,7 +1,7 @@
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { IconButton } from '@/components/ui/icon-button';
-import type { UseAgePickerReturn } from '@/hooks/common/use-age-picker';
+import type { UseAgePickerReturn } from '@/hooks/common/age-picker';
 import type { UseDateTimePickerReturn } from '@/hooks/common/date-time-picker';
 import { cn } from '@/utils/common/cn';
 
@@ -20,12 +20,13 @@ export function CalendarPicker(props: CalendarPickerProps) {
   const { t } = useTranslation();
   const isRtl = props.direction === 'rtl';
   const lockYear = props.lockYear;
-  const monthLabel =
-    props.monthHeaderLabel ?? props.dateTimePicker.monthName;
+  const monthLabel = props.monthHeaderLabel ?? props.dateTimePicker.monthName;
   const disablePrevMonthOverflow =
-    lockYear !== undefined && props.dateTimePicker.currentMonth.getMonth() === 0;
+    lockYear !== undefined &&
+    props.dateTimePicker.currentMonth.getMonth() === 0;
   const disableNextMonthOverflow =
-    lockYear !== undefined && props.dateTimePicker.currentMonth.getMonth() === 11;
+    lockYear !== undefined &&
+    props.dateTimePicker.currentMonth.getMonth() === 11;
 
   return (
     <div className="p-4 pt-3">

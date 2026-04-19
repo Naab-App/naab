@@ -8,7 +8,7 @@ import {
 } from '@/components/dialogts/common/steps-dialog/context';
 import type { StepsDialogBodyProps } from '@/components/dialogts/common/steps-dialog/steps-dialog-body-base';
 import { createStepsDialogSlideVariants } from '@/components/dialogts/common/steps-dialog/steps-dialog-slide-variants';
-import { useDirection } from '@/hooks/common/use-direction';
+import { useDirection } from '@/hooks/common/direction';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { cn } from '@/utils/common/cn';
 

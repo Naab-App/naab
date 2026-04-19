@@ -155,5 +155,3 @@ export function useToothPopoverContent(options: UseToothPopoverContentOptions) {
     clearHighlight: () => setSlab(null)
   };
 }
-
-export type ToothPopoverContentHook = ReturnType<typeof useToothPopoverContent>;

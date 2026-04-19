@@ -149,7 +149,7 @@ export function TransferOwnershipDialog(props: TransferOwnershipDialogProps) {
         <Button
           type="submit"
           variant="primary"
-          layout="dialogAction"
+          layout="grow"
           disabled={isLoading}
           loading={isLoading}
         >
@@ -204,7 +204,7 @@ export function TransferOwnershipDialog(props: TransferOwnershipDialogProps) {
             <Button
               type="button"
               variant="link"
-              size="linkSm"
+              size="sm"
               onClick={dialog.onResend}
               disabled={dialog.isSendingCode}
               loading={dialog.isSendingCode}
@@ -227,7 +227,7 @@ export function TransferOwnershipDialog(props: TransferOwnershipDialogProps) {
         <Button
           type="submit"
           variant="primary"
-          layout="dialogAction"
+          layout="grow"
           disabled={!dialog.isOtpComplete || dialog.isVerifying}
           loading={dialog.isVerifying}
         >
@@ -255,7 +255,7 @@ export function TransferOwnershipDialog(props: TransferOwnershipDialogProps) {
               <Button
                 type="button"
                 variant="primary"
-                layout="dialogAction"
+                layout="grow"
                 disabled={
                   !dialog.selectedOwnerId || dialog.eligibleOwners.length === 0
                 }

@@ -17,7 +17,7 @@ import {
   ContextMenuContent,
   ContextMenuTrigger
 } from '@/components/ui/context-menu';
-import { useMouseImmediatePress } from '@/hooks/common/use-mouse-immediate-press';
+import { useMouseImmediatePress } from '@/hooks/common/mouse-immediate-press';
 import type {
   TodayVisit,
   TodayVisitsSectionHook

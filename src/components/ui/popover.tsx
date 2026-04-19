@@ -7,8 +7,8 @@ import {
   DrawerTrigger,
   useInDrawer
 } from '@/components/ui/drawer';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
-import { useDirection } from '@/hooks/common/use-direction';
+import { useBreakpoint } from '@/hooks/common/breakpoint';
+import { useDirection } from '@/hooks/common/direction';
 import { cn } from '@/utils/common/cn';
 import { hapticFromPointerEvent } from '@/utils/common/haptics';
 import { handleOpenOverlayAutoFocus } from '@/utils/common/open-overlay-autofocus';
@@ -386,7 +386,6 @@ function PopoverAnchor(
 export {
   Popover,
   PopoverAnchor,
-  PopoverClose,
   PopoverContent,
   PopoverTrigger,
   usePopoverMode,

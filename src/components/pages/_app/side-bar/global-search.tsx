@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Input } from '@/components/ui/input';
 import { Kbd, KbdGroup } from '@/components/ui/kbd';
 import { Tooltip, TooltipPopup, TooltipTrigger } from '@/components/ui/tooltip';
-import { useDirection } from '@/hooks/common/use-direction';
+import { useDirection } from '@/hooks/common/direction';
 import type { SidebarHook } from '@/hooks/pages/_app/sidebar';
 import { useDialogsStore } from '@/stores/dialogs/store';
 import { cn } from '@/utils/common/cn';

@@ -64,10 +64,3 @@ export const queryOptions = {
     });
   }
 };
-
-export const stockListQueryOptions = queryOptions.list;
-export const stockInfiniteListQueryOptions = queryOptions.infiniteList;
-export const stockDetailQueryOptions = queryOptions.detail;
-export const branchStocksQueryOptions = queryOptions.branchStocks;
-export const stockCategoriesQueryOptions = queryOptions.categories;
-export const stockVendorsQueryOptions = queryOptions.vendors;

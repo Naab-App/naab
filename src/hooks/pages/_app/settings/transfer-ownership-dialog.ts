@@ -28,10 +28,6 @@ const createPasswordSchema = (t: (key: string) => string) =>
 
 type PasswordFormSchema = z.infer<ReturnType<typeof createPasswordSchema>>;
 
-export type TransferOwnershipDialogHook = ReturnType<
-  typeof useTransferOwnershipDialog
->;
-
 export function useTransferOwnershipDialog() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();

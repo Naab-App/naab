@@ -1,4 +1,5 @@
-import { authClient } from '@/lib/auth-client';
+import { debugAuthFlow, serializeError } from '@/lib/auth-debug';
+import { getRegisteredConvexSignOutAction } from '@/lib/convex/auth-actions-bridge';
 import { PERSISTED_QUERY_CACHE_STORAGE_KEY } from '@/integrations/tanstack-query/persistence';
 import { navigateTo } from '@/lib/router';
 import { useAuthStore } from '@/stores/auth';
@@ -21,6 +22,7 @@ let queryClientRef: {
 } | null = null;
 
 let setLoggingOutGlobalRef: ((value: boolean) => void) | null = null;
+let isClientLogoutState = false;
 
 export function registerQueryClient(client: {
   cancelQueries: () => Promise<void>;
@@ -33,6 +35,18 @@ export function registerSetLoggingOutGlobal(
   fn: (value: boolean) => void
 ): void {
   setLoggingOutGlobalRef = fn;
+}
+
+export function setClientLogoutState(value: boolean): void {
+  isClientLogoutState = value;
+  useAuthStore.getState().setLoggingOut(value);
+  if (setLoggingOutGlobalRef) {
+    setLoggingOutGlobalRef(value);
+  }
+}
+
+export function isClientLogoutInProgress(): boolean {
+  return isClientLogoutState || isPerformingLogout;
 }
 
 export function clearPersistedQueryCache(): void {
@@ -58,14 +72,29 @@ async function clearClientAuthState(): Promise<void> {
   clearBetterAuthCookieCache();
 }
 
-async function signOutBetterAuth(): Promise<void> {
+async function signOutConvexAuth(): Promise<void> {
+  debugAuthFlow('convex-auth:sign-out:start');
+
   try {
+    let didTimeout = false;
+    const signOut = getRegisteredConvexSignOutAction();
+
     await Promise.race([
-      authClient.signOut(),
-      new Promise((resolve) => setTimeout(resolve, SIGN_OUT_TIMEOUT_MS))
+      signOut?.() ?? Promise.resolve(),
+      new Promise((resolve) =>
+        setTimeout(() => {
+          didTimeout = true;
+          resolve(undefined);
+        }, SIGN_OUT_TIMEOUT_MS)
+      )
     ]);
-  } catch {
-    void 0;
+
+    debugAuthFlow('convex-auth:sign-out:done', {
+      didTimeout,
+      hadRegisteredAction: Boolean(signOut)
+    });
+  } catch (error) {
+    debugAuthFlow('convex-auth:sign-out:error', serializeError(error));
   }
 }
 
@@ -92,18 +121,17 @@ let signInEntryCleanupPromise: Promise<void> | null = null;
 export async function performFullLogout(): Promise<void> {
   if (isPerformingLogout) return;
   isPerformingLogout = true;
+  debugAuthFlow('auth-logout:start');
 
   try {
-    if (setLoggingOutGlobalRef) {
-      setLoggingOutGlobalRef(true);
-    }
-
-    useAuthStore.getState().setLoggingOut(true);
+    setClientLogoutState(true);
     await clearClientAuthState();
-    await signOutBetterAuth();
+    await signOutConvexAuth();
 
+    debugAuthFlow('auth-logout:navigate-sign-in');
     navigateTo('/sign-in', { replace: true });
   } finally {
+    debugAuthFlow('auth-logout:finish');
     setTimeout(() => {
       isPerformingLogout = false;
     }, 1000);
@@ -112,30 +140,31 @@ export async function performFullLogout(): Promise<void> {
 
 export async function performSignInEntryCleanup(): Promise<void> {
   if (isPerformingLogout) {
+    debugAuthFlow('sign-in-cleanup:skip-logout-in-flight');
+
     return;
   }
 
   if (signInEntryCleanupPromise) {
+    debugAuthFlow('sign-in-cleanup:reuse-promise');
+
     return signInEntryCleanupPromise;
   }
 
   signInEntryCleanupPromise = (async () => {
+    const startedAt = performance.now();
+    debugAuthFlow('sign-in-cleanup:start');
     await clearClientAuthState();
-    await signOutBetterAuth();
-    await clearClientAuthState();
-    useAuthStore.getState().setLoggingOut(false);
-    if (setLoggingOutGlobalRef) {
-      setLoggingOutGlobalRef(false);
-    }
+    setClientLogoutState(false);
+    debugAuthFlow('sign-in-cleanup:finish', {
+      durationMs: Math.round(performance.now() - startedAt)
+    });
   })();
 
   try {
     await signInEntryCleanupPromise;
   } finally {
+    debugAuthFlow('sign-in-cleanup:clear-promise');
     signInEntryCleanupPromise = null;
   }
-}
-
-export function resetLogoutState(): void {
-  isPerformingLogout = false;
 }

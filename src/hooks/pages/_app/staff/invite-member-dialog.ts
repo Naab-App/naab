@@ -11,8 +11,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { useSession } from '@/hooks/common/use-session';
-import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
+import { useSession } from '@/hooks/common/session';
+import { useSubscriptionLimit } from '@/hooks/common/subscription-limit';
 import { handleConvexError } from '@/lib/convex/errors';
 
 export interface InvitableRoleOption {
@@ -55,8 +55,10 @@ function buildInvitableRoleOptions(
       isSystem: INVITABLE_ROLE_ORDER.has(role.name as InvitableStaffRole)
     }))
     .sort((a, b) => {
-      const aIndex = INVITABLE_ROLE_ORDER.get(a.name) ?? Number.MAX_SAFE_INTEGER;
-      const bIndex = INVITABLE_ROLE_ORDER.get(b.name) ?? Number.MAX_SAFE_INTEGER;
+      const aIndex =
+        INVITABLE_ROLE_ORDER.get(a.name) ?? Number.MAX_SAFE_INTEGER;
+      const bIndex =
+        INVITABLE_ROLE_ORDER.get(b.name) ?? Number.MAX_SAFE_INTEGER;
       if (aIndex !== bIndex) {
         return aIndex - bIndex;
       }
@@ -86,6 +88,7 @@ export function useInviteMemberDialog() {
 
   const defaultRoleId = useMemo(() => {
     const dentistRole = invitableRoles.find((role) => role.name === 'dentist');
+
     return dentistRole?.id ?? invitableRoles[0]?.id ?? '';
   }, [invitableRoles]);
 
@@ -117,8 +120,6 @@ export function useInviteMemberDialog() {
   };
 
   const onSubmit = form.handleSubmit(async (values) => {
-    form.clearErrors();
-
     if (!activeClinicId) {
       toast.error(t('errors.noOrganizationSelected'));
 

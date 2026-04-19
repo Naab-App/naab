@@ -63,7 +63,9 @@ export function RootProviders(props: RootProvidersProps) {
                   <DialogLayerToaster />
                   <SignOutConfirmationDialog />
                   <Suspense fallback={null}>
-                    <LazySentryRootBoundary>{props.children}</LazySentryRootBoundary>
+                    <LazySentryRootBoundary>
+                      {props.children}
+                    </LazySentryRootBoundary>
                   </Suspense>
                 </TanstackQueryProvider>
               </ConvexRootProvider>

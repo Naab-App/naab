@@ -343,7 +343,9 @@ async function warmBackgroundModules() {
 }
 
 async function warmRouteChunks() {
-  const activeRouteIds = new Set(router.state.matches.map((match) => match.routeId));
+  const activeRouteIds = new Set(
+    router.state.matches.map((match) => match.routeId)
+  );
   const routes = Array.from(
     new Map(
       Object.values(router.routesByPath).map((route) => [route.id, route])

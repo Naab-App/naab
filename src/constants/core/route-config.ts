@@ -2,7 +2,12 @@ import type { FileRouteTypes } from '@/routeTree.gen';
 
 export type Route = FileRouteTypes['fullPaths'];
 
-export type RouteType = 'guest' | 'public' | 'setup' | 'protected' | 'superAdmin';
+export type RouteType =
+  | 'guest'
+  | 'public'
+  | 'setup'
+  | 'protected'
+  | 'superAdmin';
 
 export interface RouteConfig {
   type: RouteType;
@@ -17,7 +22,6 @@ export const ROUTE_CONFIG: Record<Route, RouteConfig> = {
   '/families': { type: 'protected' },
   '/patients': { type: 'protected' },
   '/medicines': { type: 'protected' },
-  '/prescriptions': { type: 'protected' },
   '/profile': { type: 'protected' },
   '/reports': { type: 'protected' },
   '/reservations': { type: 'protected' },
@@ -72,10 +76,6 @@ export function getRouteConfig(path: string): RouteConfig {
   }
 
   return { type: 'protected' };
-}
-
-export function getRouteConfigForPathname(pathname: string): RouteConfig {
-  return getRouteConfig(pathname);
 }
 
 export function getRouteType(path: string): RouteType {

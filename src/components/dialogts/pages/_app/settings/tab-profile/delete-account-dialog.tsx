@@ -52,7 +52,7 @@ export function DeleteAccountDialog(props: DeleteAccountDialogProps) {
       </div>
       <DialogFooter>
         <DialogCancelButton
-          layout="dialogAction"
+          layout="grow"
           disabled={deleteAccountDialog.isDeleting}
         >
           {t('settings.deleteAccount.cancelButton')}
@@ -60,7 +60,7 @@ export function DeleteAccountDialog(props: DeleteAccountDialogProps) {
         <Button
           type="button"
           variant="destructive"
-          layout="dialogAction"
+          layout="grow"
           onClick={deleteAccountDialog.handleDelete}
           disabled={!deleteAccountDialog.canDelete}
           loading={deleteAccountDialog.isDeleting}

@@ -127,23 +127,6 @@ export function remoteAssetQueryOptions(url: string) {
   });
 }
 
-export function getCachedRemoteAssetBlob(
-  url: string | null | undefined,
-  options?: RemoteAssetClientOptions
-): Blob | null {
-  const normalizedUrl = normalizeRemoteAssetUrl(url ?? '');
-
-  if (!isHttpUrl(normalizedUrl)) {
-    return null;
-  }
-
-  return (
-    resolveQueryClient(options).getQueryData<Blob>(
-      remoteAssetKeys.detail(normalizedUrl)
-    ) ?? null
-  );
-}
-
 export async function fetchCachedRemoteAssetBlob(
   url: string,
   options?: RemoteAssetClientOptions

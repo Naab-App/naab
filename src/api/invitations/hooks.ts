@@ -1,10 +1,6 @@
-import type { UseQueryOptions } from '@tanstack/react-query';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { clinicSetup } from '@/api/clinic-setup';
-import { GC_TIME, STALE_TIME } from '@/api/common/constants';
 import { keys } from './keys';
-import { functions } from './requests';
-import type { PendingInvitationItem } from './types';
 
 /**
  * After any invitation mutation completes we want both the clinic selection
@@ -22,45 +18,3 @@ function useInvitationInvalidation() {
     ]);
   };
 }
-
-export const hooks = {
-  /**
-   * Pending clinic invitations for the signed-in user. Drives the pending
-   * row in the select-clinic page.
-   */
-  useListMine: (
-    options?: Omit<
-      UseQueryOptions<PendingInvitationItem[], Error>,
-      'queryKey' | 'queryFn'
-    >
-  ) =>
-    useQuery({
-      queryKey: keys.listMine(),
-      queryFn: functions.listMine,
-      staleTime: STALE_TIME.SHORT,
-      gcTime: GC_TIME.SHORT,
-      ...options
-    }),
-  useAccept: () => {
-    const invalidate = useInvitationInvalidation();
-
-    return useMutation({
-      mutationKey: keys.accept(),
-      mutationFn: functions.accept,
-      onSuccess: async () => {
-        await invalidate();
-      }
-    });
-  },
-  useReject: () => {
-    const invalidate = useInvitationInvalidation();
-
-    return useMutation({
-      mutationKey: keys.reject(),
-      mutationFn: functions.reject,
-      onSuccess: async () => {
-        await invalidate();
-      }
-    });
-  }
-};

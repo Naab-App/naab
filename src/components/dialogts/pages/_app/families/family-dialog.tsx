@@ -51,7 +51,7 @@ function FamilyDialogContent(props: FamilyDialogProps) {
         />
       </div>
       <DialogFooter>
-        <Button type="submit" variant="primary" layout="dialogAction">
+        <Button type="submit" variant="primary" layout="grow">
           {dialog.isEditMode ? t('common.saveChanges') : t('common.create')}
         </Button>
       </DialogFooter>

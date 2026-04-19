@@ -208,16 +208,13 @@ export function TreatmentDialog(props: TreatmentDialogProps) {
           )}
         </div>
         <DialogFooter>
-          <DialogCancelButton
-            layout="dialogAction"
-            disabled={dialog.isSubmitting}
-          >
+          <DialogCancelButton layout="grow" disabled={dialog.isSubmitting}>
             {t('common.cancel')}
           </DialogCancelButton>
           <Button
             type="submit"
             variant="primary"
-            layout="dialogAction"
+            layout="grow"
             disabled={dialog.isSubmitting}
             loading={dialog.isSubmitting}
           >

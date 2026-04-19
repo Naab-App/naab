@@ -22,5 +22,3 @@ export const queryOptions = {
       ...SSE_QUERY_OPTIONS
     })
 };
-
-export const notificationsListQueryOptions = queryOptions.list;

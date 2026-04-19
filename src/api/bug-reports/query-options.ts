@@ -37,5 +37,3 @@ export const queryOptions = {
       gcTime: GC_TIME.SHORT
     })
 };
-
-export const bugReportsQueryOptions = queryOptions;

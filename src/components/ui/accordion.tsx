@@ -2,7 +2,7 @@
 
 import { Accordion as AccordionPrimitive } from '@base-ui/react/accordion';
 import { CaretDownIcon } from '@phosphor-icons/react';
-import { useDirection } from '@/hooks/common/use-direction';
+import { useDirection } from '@/hooks/common/direction';
 import { cn } from '@/utils/common/cn';
 
 function Accordion(props: AccordionPrimitive.Root.Props) {

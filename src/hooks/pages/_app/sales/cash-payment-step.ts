@@ -9,8 +9,6 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import type { UsePaymentDialogHook } from '@/hooks/pages/_app/sales/payment-dialog';
 
-export type UseCashPaymentStepHook = ReturnType<typeof useCashPaymentStep>;
-
 interface UseCashPaymentStepOptions {
   paymentDialog: UsePaymentDialogHook;
 }

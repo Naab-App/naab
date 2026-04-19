@@ -36,11 +36,7 @@ export function useStandaloneTreatmentDialog(): TreatmentsHook['treatmentDialog'
 
   const formSchema = useMemo(() => createTreatmentFormSchema(t), [t]);
 
-  const form = useForm<
-    TreatmentFormInputSchema,
-    unknown,
-    TreatmentFormSchema
-  >({
+  const form = useForm<TreatmentFormInputSchema, unknown, TreatmentFormSchema>({
     defaultValues: getTreatmentCreateFormDefaults(),
     resolver: zodResolver(formSchema),
     mode: 'onSubmit',

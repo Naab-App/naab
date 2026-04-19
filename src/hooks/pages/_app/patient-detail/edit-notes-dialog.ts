@@ -11,8 +11,6 @@ import { toast } from 'sonner';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { selectEndOfInputValue } from '@/utils/common/select-end-of-input-value';
 
-export type EditNotesDialogHook = ReturnType<typeof useEditNotesDialog>;
-
 interface EditNotesDialogOptions {
   patientId: string;
   currentNotes: string;

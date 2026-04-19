@@ -4,7 +4,7 @@ import { Link } from '@tanstack/react-router';
 import { isPathActive } from '@/components/pages/_app/side-bar/navigation-links/navigation-link';
 import { buttonVariants } from '@/components/ui/button';
 import { Tooltip, TooltipPopup, TooltipTrigger } from '@/components/ui/tooltip';
-import { useDirection } from '@/hooks/common/use-direction';
+import { useDirection } from '@/hooks/common/direction';
 import { cn } from '@/utils/common/cn';
 
 interface NestedLink {

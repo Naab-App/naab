@@ -22,7 +22,10 @@ function isEventTargetInEditableField(target: EventTarget | null): boolean {
 
     return true;
   }
-  if (target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement) {
+  if (
+    target instanceof HTMLTextAreaElement ||
+    target instanceof HTMLSelectElement
+  ) {
     return true;
   }
 
@@ -154,9 +157,11 @@ export function useSessionRecording() {
         });
 
         try {
-          const replayUpload = await createBugReportReplayUploadUrl.mutateAsync({
-            contentType: BUG_REPORT_REPLAY_CONTENT_TYPE
-          });
+          const replayUpload = await createBugReportReplayUploadUrl.mutateAsync(
+            {
+              contentType: BUG_REPORT_REPLAY_CONTENT_TYPE
+            }
+          );
 
           await uploads.functions.uploadToPresignedUrl(
             replayUpload.uploadUrl,
@@ -186,7 +191,11 @@ export function useSessionRecording() {
                   action: {
                     label: t('sessionRecording.toast.openReplay'),
                     onClick: () => {
-                      window.open(replayPageUrl, '_blank', 'noopener,noreferrer');
+                      window.open(
+                        replayPageUrl,
+                        '_blank',
+                        'noopener,noreferrer'
+                      );
                     }
                   }
                 });

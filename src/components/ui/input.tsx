@@ -1,9 +1,13 @@
 import * as React from 'react';
 import { type VariantProps, cva } from 'class-variance-authority';
-import { useDirection } from '@/hooks/common/use-direction';
-import { canAutoFocus } from '@/utils/common/can-auto-focus';
+import { useTextFieldState } from '@/hooks/common/text-field-state';
+import { assignRef } from '@/utils/common/assign-ref';
 import { cn } from '@/utils/common/cn';
-import { computeTextDirection } from '@/utils/common/compute-text-direction';
+import {
+  getInputIconClassName,
+  type InputAdornmentSize,
+  shouldSkipInputContainerFocus
+} from '@/utils/common/input-adornment';
 
 const inputVariants = cva(
   'flex justify-center cursor-text items-center bg-background-base focus-within:hover:bg-background-base transition-colors duration-150 placeholder:text-text-tertiary',
@@ -27,9 +31,6 @@ const inputVariants = cva(
         xl: 'h-11',
         '2xl': 'h-12.5',
         '3xl': 'h-15'
-      },
-      hasIcon: {
-        true: 'flex items-center'
       }
     },
     compoundVariants: [
@@ -64,41 +65,13 @@ const inputInnerVariants = cva(
   }
 );
 
-const inputIconVariants = cva('z-0 flex shrink-0 transition-all duration-100', {
-  variants: {
-    size: {
-      md: '',
-      lg: '',
-      xl: '',
-      '2xl': '',
-      '3xl': ''
-    },
-    position: {
-      prefix: '',
-      suffix: ''
-    }
-  },
-  compoundVariants: [
-    { size: 'md', position: 'prefix', class: 'ps-3' },
-    { size: 'md', position: 'suffix', class: 'pe-3' },
-    { size: 'lg', position: 'prefix', class: 'ps-3' },
-    { size: 'lg', position: 'suffix', class: 'pe-3' },
-    { size: 'xl', position: 'prefix', class: 'ps-3' },
-    { size: 'xl', position: 'suffix', class: 'pe-3' },
-    { size: '2xl', position: 'prefix', class: 'ps-4' },
-    { size: '2xl', position: 'suffix', class: 'pe-4' },
-    { size: '3xl', position: 'prefix', class: 'ps-4' },
-    { size: '3xl', position: 'suffix', class: 'pe-4' }
-  ],
-  defaultVariants: {
-    size: 'lg'
-  }
-});
-
 type InputVariantProps = VariantProps<typeof inputVariants> &
   VariantProps<typeof inputInnerVariants>;
 
-type InputProps = Omit<React.ComponentProps<'input'>, keyof InputVariantProps> &
+type InputProps = Omit<
+  React.ComponentProps<'input'>,
+  keyof InputVariantProps | 'defaultValue'
+> &
   InputVariantProps & {
     prefixIcon?: React.ReactNode;
     suffixIcon?: React.ReactNode;
@@ -106,144 +79,128 @@ type InputProps = Omit<React.ComponentProps<'input'>, keyof InputVariantProps> &
     ignoreEffectiveDir?: boolean;
   };
 
-function isNumericInputLike(props: React.ComponentProps<'input'>) {
-  return (
-    props.type === 'number' ||
-    props.inputMode === 'decimal' ||
-    props.inputMode === 'numeric'
-  );
-}
-
-const InputIcon = (props: {
+function InputIcon(props: {
   icon?: React.ReactNode;
   hasValue: boolean;
-  size?: InputVariantProps['size'];
+  size?: InputAdornmentSize | null;
   position: 'prefix' | 'suffix';
-}) => {
+}) {
   if (!props.icon) return null;
 
   return (
     <span
-      className={cn(
-        inputIconVariants({ size: props.size, position: props.position }),
-        props.hasValue ? 'text-text-primary' : 'text-text-tertiary'
+      className={getInputIconClassName(
+        props.size,
+        props.position,
+        props.hasValue
       )}
     >
       {props.icon}
     </span>
   );
-};
+}
 
-export const Input = (props: InputProps) => {
-  const {
-    value,
-    className,
-    variant,
-    size,
-    roundness,
-    prefixIcon,
-    suffixIcon,
-    preferredDir,
-    ignoreEffectiveDir,
-    autoFocus: rawAutoFocus,
-    ...inputProps
-  } = props;
-  const documentDirection = useDirection();
+export const Input = React.forwardRef<HTMLInputElement, InputProps>(
+  function Input(props, ref) {
+    const {
+      value,
+      className,
+      variant,
+      size,
+      roundness,
+      prefixIcon,
+      suffixIcon,
+      preferredDir,
+      ignoreEffectiveDir,
+      autoFocus: rawAutoFocus,
+      onChange,
+      onWheel,
+      ...inputProps
+    } = props;
+    const { currentValue, hasValue, resolvedAutoFocus, resolvedDir } =
+      useTextFieldState({
+        value,
+        preferredDir,
+        ignoreEffectiveDir,
+        autoFocus: rawAutoFocus,
+        inputMode: inputProps.inputMode,
+        placeholder: inputProps.placeholder,
+        type: inputProps.type
+      });
+    const inputVariant = inputProps['aria-invalid'] ? 'error' : variant;
+    const inputRef = React.useRef<HTMLInputElement>(null);
+    const setInputRef = React.useCallback(
+      (node: HTMLInputElement | null) => {
+        inputRef.current = node;
+        assignRef(ref, node);
+      },
+      [ref]
+    );
 
-  const inputVariant = inputProps['aria-invalid'] ? 'error' : variant;
-  const strValue = value?.toString();
+    const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+      onChange?.(event);
+    };
 
-  const [internalValue, setInternalValue] = React.useState('');
+    const handleInputWheel = (event: React.WheelEvent<HTMLInputElement>) => {
+      if (inputProps.type === 'number') {
+        event.currentTarget.blur();
+      }
 
-  const displayValue = value != null ? strValue : internalValue;
-  const hasValue = value != null && value !== '';
-  const fallbackDirection = preferredDir ?? documentDirection;
+      onWheel?.(event);
+    };
 
-  const effectiveDir = (() => {
-    if (inputProps.type === 'password' || inputProps.type === 'email') {
-      return 'ltr';
-    }
+    return (
+      <div
+        onClick={(event) => {
+          if (
+            inputProps.disabled ||
+            shouldSkipInputContainerFocus(event.target)
+          ) {
+            return;
+          }
 
-    if (isNumericInputLike(inputProps)) {
-      return fallbackDirection;
-    }
-
-    if (displayValue?.length) {
-      return computeTextDirection(displayValue) ?? fallbackDirection;
-    }
-
-    if (inputProps.placeholder) {
-      return computeTextDirection(inputProps.placeholder) ?? fallbackDirection;
-    }
-
-    return fallbackDirection;
-  })();
-  const resolvedDir = ignoreEffectiveDir ? fallbackDirection : effectiveDir;
-  const resolvedAutoFocus = rawAutoFocus && canAutoFocus();
-
-  const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const originalOnChange = inputProps.onChange;
-    const inputValue = event.target.value;
-    setInternalValue(inputValue);
-
-    originalOnChange?.(event);
-  };
-
-  const handleInputWheel = (event: React.WheelEvent<HTMLInputElement>) => {
-    if (inputProps.type === 'number') {
-      event.currentTarget.blur();
-    }
-
-    inputProps.onWheel?.(event);
-  };
-
-  return (
-    <div
-      onClick={(e) => {
-        if (inputProps.readOnly || inputProps.disabled) return;
-        if (e.target instanceof HTMLInputElement) return;
-        e.preventDefault();
-        e.currentTarget.querySelector<HTMLInputElement>('input')?.focus();
-      }}
-      className={cn(
-        inputVariants({
-          variant: inputVariant,
-          roundness,
-          size,
-          hasIcon: !!(prefixIcon || suffixIcon)
-        }),
-        inputProps.readOnly && 'pointer-events-none',
-        className
-      )}
-    >
-      <InputIcon
-        icon={prefixIcon}
-        hasValue={hasValue}
-        size={size}
-        position="prefix"
-      />
-      <input
-        data-slot="input"
-        data-preferred-direction={preferredDir}
-        dir={resolvedDir}
+          inputRef.current?.focus();
+        }}
         className={cn(
-          inputInnerVariants({ size }),
-          `direction-${resolvedDir}`,
-          inputProps.type === 'password' && 'password-input-hide-reveal'
+          inputVariants({
+            variant: inputVariant,
+            roundness,
+            size
+          }),
+          className
         )}
-        {...inputProps}
-        autoFocus={resolvedAutoFocus}
-        tabIndex={inputProps.readOnly ? -1 : inputProps.tabIndex}
-        value={value ?? ''}
-        onChange={handleInputChange}
-        onWheel={handleInputWheel}
-      />
-      <InputIcon
-        icon={suffixIcon}
-        hasValue={hasValue}
-        size={size}
-        position="suffix"
-      />
-    </div>
-  );
-};
+      >
+        <InputIcon
+          icon={prefixIcon}
+          hasValue={hasValue}
+          size={size as InputAdornmentSize | null | undefined}
+          position="prefix"
+        />
+        <input
+          ref={setInputRef}
+          data-slot="input"
+          data-preferred-direction={preferredDir}
+          dir={resolvedDir}
+          className={cn(
+            inputInnerVariants({ size }),
+            `direction-${resolvedDir}`,
+            inputProps.type === 'password' && 'password-input-hide-reveal'
+          )}
+          {...inputProps}
+          value={currentValue}
+          autoFocus={resolvedAutoFocus}
+          onChange={handleInputChange}
+          onWheel={handleInputWheel}
+        />
+        <InputIcon
+          icon={suffixIcon}
+          hasValue={hasValue}
+          size={size as InputAdornmentSize | null | undefined}
+          position="suffix"
+        />
+      </div>
+    );
+  }
+);
+
+Input.displayName = 'Input';

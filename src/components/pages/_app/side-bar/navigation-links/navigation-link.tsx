@@ -5,7 +5,7 @@ import { ExpandChevron } from '@/components/pages/_app/side-bar/navigation-links
 import { NestedLinksList } from '@/components/pages/_app/side-bar/navigation-links/navigation-link/nested-links-list';
 import { buttonVariants } from '@/components/ui/button';
 import { Tooltip, TooltipPopup, TooltipTrigger } from '@/components/ui/tooltip';
-import { useDirection } from '@/hooks/common/use-direction';
+import { useDirection } from '@/hooks/common/direction';
 import type { SidebarHook } from '@/hooks/pages/_app/sidebar';
 import { useSidebarNavStore } from '@/stores/sidebar-nav';
 import { useUserPreferencesStore } from '@/stores/user-preferences';

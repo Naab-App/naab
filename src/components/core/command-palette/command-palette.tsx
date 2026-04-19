@@ -3,7 +3,7 @@ import { ContentSection } from '@/components/core/command-palette/content-sectio
 import { FooterSection } from '@/components/core/command-palette/footer-section';
 import { HeaderSection } from '@/components/core/command-palette/header-section';
 import { CommandPaletteLayout } from '@/components/core/command-palette/layout';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
+import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { useCommandPalette } from '@/hooks/core/command-palette';
 
 const MOBILE_NO_SELECTION_VALUE = '__mobile-no-selection__';

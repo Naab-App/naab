@@ -10,5 +10,3 @@ export const keys = {
   bugReportDetail: (bugReportId: string) =>
     [...keys.bugReports(), 'detail', bugReportId] as const
 };
-
-export const superAdminKeys = keys;

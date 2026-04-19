@@ -1,5 +1,4 @@
 import { useCallback, useMemo } from 'react';
-import type { CalendarEvent } from '@/@types/common/big-calendar';
 import { branchesKeys } from '@/api/branches/keys';
 import { getBranchesFn } from '@/api/branches/requests';
 import type { BranchListResponse } from '@/api/branches/types';
@@ -18,9 +17,7 @@ import { toast } from 'sonner';
 import {
   type CreateVisitDialogOpenOptions,
   type DialogId,
-  type PaymentDialogPayload,
   type SendSmsDialogPayload,
-  type VisitDetails,
   useDialogsStore
 } from '@/stores/dialogs/store';
 
@@ -40,34 +37,7 @@ function useSimpleDialog(id: DialogId) {
   );
 }
 
-export const useCommandPaletteDialog = () => useSimpleDialog('commandPalette');
-export const useKeyboardShortcutsDialog = () =>
-  useSimpleDialog('keyboardShortcuts');
 export const useMobileSidebarDialog = () => useSimpleDialog('mobileSidebar');
-
-export const useCreateVisitDialog = () => {
-  const isOpen = useDialogsStore((s) => s.isOpen('createVisit'));
-  const openOptions = useDialogsStore((s) => s.getData('createVisit'));
-  const extras = useDialogsStore((s) => s.getExtras('createVisit'));
-  const openFn = useDialogsStore((s) => s.open);
-  const closeFn = useDialogsStore((s) => s.close);
-
-  const isEditMode = extras?.isEditMode ?? false;
-
-  const open = useCallback(
-    (options?: CreateVisitDialogOpenOptions) => {
-      openFn('createVisit', options);
-    },
-    [openFn]
-  );
-
-  const close = useCallback(() => closeFn('createVisit'), [closeFn]);
-
-  return useMemo(
-    () => ({ isOpen, openOptions, isEditMode, open, close }),
-    [isOpen, openOptions, isEditMode, open, close]
-  );
-};
 
 interface VisitValidationContext {
   canCreateVisit?: boolean;
@@ -179,127 +149,6 @@ export async function openCreateVisitWithValidation(
   return true;
 }
 
-export const useVisitDetailsDialog = () => {
-  const isOpen = useDialogsStore((s) => s.isOpen('visitDetails'));
-  const visit = useDialogsStore((s) => s.getData('visitDetails'));
-  const openFn = useDialogsStore((s) => s.open);
-  const closeFn = useDialogsStore((s) => s.close);
-
-  const open = useCallback(
-    (visitData: VisitDetails) => {
-      openFn('visitDetails', visitData);
-    },
-    [openFn]
-  );
-
-  const close = useCallback(() => closeFn('visitDetails'), [closeFn]);
-
-  return useMemo(
-    () => ({ isOpen, visit, open, close }),
-    [isOpen, visit, open, close]
-  );
-};
-
-export const usePaymentDialog = () => {
-  const isOpen = useDialogsStore((s) => s.isOpen('payment'));
-  const payloadData = useDialogsStore((s) => s.getData('payment'));
-  const extras = useDialogsStore((s) => s.getExtras('payment'));
-  const openFn = useDialogsStore((s) => s.open);
-  const closeFn = useDialogsStore((s) => s.close);
-  const setExtrasFn = useDialogsStore((s) => s.setExtras);
-
-  const invoice = payloadData?.invoice ?? null;
-  const defaultStep = extras?.defaultStep ?? 0;
-  const source = extras?.source ?? 'sales';
-  const visitDetails = extras?.visitDetails ?? null;
-
-  const open = useCallback(
-    (payload: PaymentDialogPayload) => {
-      openFn('payment', payload);
-    },
-    [openFn]
-  );
-
-  const openFromVisitDetails = useCallback(
-    (visit: VisitDetails, invoiceData: PaymentDialogPayload['invoice']) => {
-      openFn('payment', {
-        invoice: invoiceData,
-        source: 'visits',
-        visitDetails: visit,
-        defaultStep: 0
-      });
-    },
-    [openFn]
-  );
-
-  const setVisitDetails = useCallback(
-    (visit: VisitDetails) => {
-      setExtrasFn('payment', { visitDetails: visit });
-    },
-    [setExtrasFn]
-  );
-
-  const close = useCallback(() => closeFn('payment'), [closeFn]);
-
-  return useMemo(
-    () => ({
-      isOpen,
-      invoice,
-      defaultStep,
-      source,
-      visitDetails,
-      open,
-      openFromVisitDetails,
-      setVisitDetails,
-      close
-    }),
-    [
-      isOpen,
-      invoice,
-      defaultStep,
-      source,
-      visitDetails,
-      open,
-      openFromVisitDetails,
-      setVisitDetails,
-      close
-    ]
-  );
-};
-
-export const useNavigateToVisitDialog = () => {
-  const isOpen = useDialogsStore((s) => s.isOpen('navigateToVisit'));
-  const event = useDialogsStore((s) => s.getData('navigateToVisit'));
-  const openFn = useDialogsStore((s) => s.open);
-  const closeFn = useDialogsStore((s) => s.close);
-
-  const open = useCallback(
-    (eventData: CalendarEvent) => {
-      openFn('navigateToVisit', eventData);
-    },
-    [openFn]
-  );
-
-  const close = useCallback(() => closeFn('navigateToVisit'), [closeFn]);
-
-  return useMemo(
-    () => ({ isOpen, event, open, close }),
-    [isOpen, event, open, close]
-  );
-};
-
-export const useDialogInfrastructure = () => {
-  const registerDialog = useDialogsStore((s) => s.registerDialog);
-  const unregisterDialog = useDialogsStore((s) => s.unregisterDialog);
-  const hasOpenDialogs = useDialogsStore((s) => s.hasOpenDialogs);
-  const closeAll = useDialogsStore((s) => s.closeAll);
-
-  return useMemo(
-    () => ({ registerDialog, unregisterDialog, hasOpenDialogs, closeAll }),
-    [registerDialog, unregisterDialog, hasOpenDialogs, closeAll]
-  );
-};
-
 export const useSendSmsDialog = () => {
   const isOpen = useDialogsStore((s) => s.isOpen('sendSms'));
   const payload = useDialogsStore((s) => s.getData('sendSms'));
@@ -318,36 +167,5 @@ export const useSendSmsDialog = () => {
   return useMemo(
     () => ({ isOpen, payload, open, close }),
     [isOpen, payload, open, close]
-  );
-};
-
-export const useDialogSubmit = () => {
-  const registerSubmit = useDialogsStore((s) => s.registerSubmit);
-  const unregisterSubmit = useDialogsStore((s) => s.unregisterSubmit);
-  const getTopSubmitHandler = useDialogsStore((s) => s.getTopSubmitHandler);
-  const triggerTopSubmit = useDialogsStore((s) => s.triggerTopSubmit);
-  const setEnterPressed = useDialogsStore((s) => s.setEnterPressed);
-  const isEnterPressed = useDialogsStore((s) => s.isEnterPressed);
-  const handlersSize = useDialogsStore((s) => s.submitHandlers.size);
-
-  return useMemo(
-    () => ({
-      registerSubmit,
-      unregisterSubmit,
-      getTopSubmitHandler,
-      triggerTopSubmit,
-      setEnterPressed,
-      isEnterPressed,
-      hasHandlers: handlersSize > 0
-    }),
-    [
-      registerSubmit,
-      unregisterSubmit,
-      getTopSubmitHandler,
-      triggerTopSubmit,
-      setEnterPressed,
-      isEnterPressed,
-      handlersSize
-    ]
   );
 };

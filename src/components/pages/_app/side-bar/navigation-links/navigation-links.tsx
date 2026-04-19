@@ -92,7 +92,7 @@ export const CLINIC_LINKS: NavigationLinkConfig[] = [
       },
       {
         icon: PillIcon,
-        labelKey: 'commandPalette.items.prescriptions',
+        labelKey: 'commandPalette.items.medicines',
         href: '/medicines'
       }
     ]

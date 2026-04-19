@@ -36,7 +36,7 @@ import { useInDrawer } from '@/components/ui/drawer';
 import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import type { UseColumnSettingsReturn } from '@/hooks/common/use-column-settings';
+import type { UseColumnSettingsReturn } from '@/hooks/common/column-settings';
 
 function clampTransformToBoundingRect(
   transform: Transform,

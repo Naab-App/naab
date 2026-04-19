@@ -3,7 +3,7 @@ import type { Icon } from '@phosphor-icons/react';
 import { SensitiveValue } from '@/components/common/sensitive-value/sensitive-value';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Card, CardContent } from '@/components/ui/card';
-import { useSensitiveNumbers } from '@/hooks/common/use-sensitive-numbers';
+import { useSensitiveNumbers } from '@/hooks/common/sensitive-numbers';
 import { cn } from '@/utils/common/cn';
 
 export interface StatCardProps {

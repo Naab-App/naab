@@ -47,7 +47,7 @@ import {
   PopoverTrigger
 } from '@/components/ui/popover';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
-import { useDebounce } from '@/hooks/common/use-debounce';
+import { useDebounce } from '@/hooks/common/debounce';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
 import { handleApiError } from '@/utils/common/handle-api-error';
@@ -342,8 +342,7 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
       const nextHeadPatientId =
         !isMemberInCurrentFamily && updatedMemberIds.length === 1
           ? patient.id
-          : isMemberInCurrentFamily &&
-              freshFamily.headPatientId === patient.id
+          : isMemberInCurrentFamily && freshFamily.headPatientId === patient.id
             ? null
             : freshFamily.headPatientId;
 
@@ -455,7 +454,7 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
                       <Button
                         type="button"
                         variant="outline"
-                        size="lgp"
+                        size="lgTall"
                         className="shrink-0 gap-1.5"
                       >
                         <PlusIcon

@@ -5,5 +5,3 @@ export const signInSearchSchema = z.object({
   error: z.string().optional(),
   error_description: z.string().optional()
 });
-
-export type SignInSearch = z.infer<typeof signInSearchSchema>;

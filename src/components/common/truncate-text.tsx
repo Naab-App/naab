@@ -8,7 +8,7 @@ import {
   useState
 } from 'react';
 import { isLtrOnlyText } from '@/lib/text-direction';
-import { useDirection } from '@/hooks/common/use-direction';
+import { useDirection } from '@/hooks/common/direction';
 import { cn } from '@/utils/common/cn';
 
 type TruncateTextElement =

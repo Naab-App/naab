@@ -56,7 +56,8 @@ export function SessionRecordingOverlay(props: SessionRecordingOverlayProps) {
             <Button
               type="button"
               variant="destructive"
-              size="xs"
+              size="sm"
+              className="h-7 px-2 text-xs font-medium gap-x-2"
               onClick={props.onStop}
             >
               <StopIcon size={14} weight="fill" />

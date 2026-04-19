@@ -1,31 +1,4 @@
 import { isValid, parse } from 'date-fns';
-import type { TFunction } from 'i18next';
-import z from 'zod';
-
-export function createDateInputSchema(t: TFunction) {
-  return z
-    .string()
-    .regex(/^(0[1-9]|1[0-2])\s*\/\s*(0[1-9]|[12]\d|3[01])\s*\/\s*\d{4}$/, {
-      message: t('common.dateTimePicker.validation.invalidDateFormat')
-    });
-}
-
-export function createTimeInputSchema(t: TFunction) {
-  return z.string().regex(/^(0[1-9]|1[0-2])\s*:\s*([0-5]\d)\s*(AM|PM|ص|م)$/i, {
-    message: t('common.dateTimePicker.validation.invalidTimeFormat')
-  });
-}
-
-export function createDateTimePickerSchema(t: TFunction) {
-  return z.object({
-    dateInput: createDateInputSchema(t),
-    timeInput: createTimeInputSchema(t)
-  });
-}
-
-export type DateTimePickerFormValues = z.infer<
-  ReturnType<typeof createDateTimePickerSchema>
->;
 
 export type FlexibleParseResult =
   | { ok: true; changed: boolean }
@@ -201,11 +174,7 @@ export function parseFlexibleMonthDayInYear(
       const parsed = parse(trimmed, format, referenceMonthDate);
       if (isValid(parsed)) {
         const useYear = format.includes('yyyy') ? parsed.getFullYear() : year;
-        const result = new Date(
-          useYear,
-          parsed.getMonth(),
-          parsed.getDate()
-        );
+        const result = new Date(useYear, parsed.getMonth(), parsed.getDate());
         if (
           result.getMonth() !== parsed.getMonth() ||
           result.getDate() !== parsed.getDate()
@@ -224,11 +193,7 @@ export function parseFlexibleMonthDayInYear(
     const day = parseInt(trimmed, 10);
     if (day >= 1 && day <= 31) {
       const ref = new Date(year, referenceMonthDate.getMonth(), 1);
-      const daysInMonth = new Date(
-        year,
-        ref.getMonth() + 1,
-        0
-      ).getDate();
+      const daysInMonth = new Date(year, ref.getMonth() + 1, 0).getDate();
       ref.setDate(Math.min(day, daysInMonth));
 
       return ref;
@@ -315,22 +280,4 @@ export function parseFlexibleTime(
   }
 
   return null;
-}
-
-export function parseDateShortcut(input: string): number | null {
-  const trimmed = input.trim();
-  if (!/^\d{1,2}$/.test(trimmed)) return null;
-  const day = parseInt(trimmed, 10);
-  if (day < 1 || day > 31) return null;
-
-  return day;
-}
-
-export function parseTimeShortcut(input: string): number | null {
-  const trimmed = input.trim();
-  if (!/^\d{1,2}$/.test(trimmed)) return null;
-  const hour = parseInt(trimmed, 10);
-  if (hour < 1 || hour > 12) return null;
-
-  return hour;
 }

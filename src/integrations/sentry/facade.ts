@@ -1,5 +1,5 @@
 import { isSentryEnabled } from '@/integrations/sentry/sentry-env';
-import type { Breadcrumb, SeverityLevel } from '@sentry/react';
+import type { Breadcrumb } from '@sentry/react';
 
 type SentryModule = typeof import('@sentry/react');
 
@@ -32,55 +32,4 @@ export function captureException(
   sdk.captureException(error, {
     extra: context
   });
-}
-
-export function captureMessage(
-  message: string,
-  level: SeverityLevel = 'info'
-): void {
-  if (!isSentryEnabled() || !sdk) {
-    return;
-  }
-
-  sdk.captureMessage(message, level);
-}
-
-export function setSentryUser(user: {
-  id: string;
-  email?: string;
-  clinicId?: string;
-  role?: string;
-}): void {
-  if (!isSentryEnabled() || !sdk) {
-    return;
-  }
-
-  sdk.setUser({
-    id: user.id,
-    email: user.email
-  });
-
-  if (user.clinicId) {
-    sdk.setTag('clinic_id', user.clinicId);
-  }
-
-  if (user.role) {
-    sdk.setTag('user_role', user.role);
-  }
-}
-
-export function clearSentryUser(): void {
-  if (!isSentryEnabled() || !sdk) {
-    return;
-  }
-
-  sdk.setUser(null);
-}
-
-export function setSentryTag(key: string, value: string): void {
-  if (!isSentryEnabled() || !sdk) {
-    return;
-  }
-
-  sdk.setTag(key, value);
 }

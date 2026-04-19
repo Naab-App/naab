@@ -21,7 +21,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { useDirection } from '@/hooks/common/use-direction';
+import { useDirection } from '@/hooks/common/direction';
 
 export interface BreadcrumbItem {
   href: string;
@@ -50,7 +50,7 @@ type BreadcrumbLabelKey =
   | 'commandPalette.items.clinic'
   | 'commandPalette.items.treatments'
   | 'commandPalette.items.allergies'
-  | 'commandPalette.items.prescriptions'
+  | 'commandPalette.items.medicines'
   | 'commandPalette.items.stock'
   | 'commandPalette.items.families'
   | 'breadcrumbs.patient'
@@ -111,7 +111,7 @@ const ROUTE_METADATA: Record<
     icon: WarningDiamondIcon
   },
   '/medicines': {
-    labelKey: 'commandPalette.items.prescriptions',
+    labelKey: 'commandPalette.items.medicines',
     icon: PillIcon
   },
   '/stock': {
@@ -209,8 +209,7 @@ export function useBreadcrumbs(): BreadcrumbsHook {
     segments.length === 3 &&
     segments[2] === 'edit';
 
-  const breadcrumbPatientId =
-    isPatientDetail && segments[1] ? segments[1] : '';
+  const breadcrumbPatientId = isPatientDetail && segments[1] ? segments[1] : '';
 
   const patientBreadcrumbQuery = api.patients.hooks.useGetPatient(
     breadcrumbPatientId,

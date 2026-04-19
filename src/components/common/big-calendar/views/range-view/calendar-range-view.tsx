@@ -12,7 +12,7 @@ import { RangeViewHeader } from '@/components/common/big-calendar/views/range-vi
 import { RangeViewTimeGutter } from '@/components/common/big-calendar/views/range-view/calendar-range-view/range-view-time-gutter';
 import { useRangeViewDnd } from '@/components/common/big-calendar/views/range-view/calendar-range-view/use-range-view-dnd';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { useDirection } from '@/hooks/common/use-direction';
+import { useDirection } from '@/hooks/common/direction';
 import {
   getRangeStartDate,
   getVisibleHours

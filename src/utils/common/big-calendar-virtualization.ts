@@ -1,10 +1,4 @@
-import type { CalendarEvent } from '@/@types/common/big-calendar';
-import { parseISO } from 'date-fns';
 import { DEFAULT_PIXELS_PER_HOUR } from '@/utils/common/big-calendar';
-import {
-  getDateKeyInTimeZone,
-  getTimePartsInTimeZone
-} from '@/utils/common/time-zone';
 
 const MINUTES_PER_HOUR = 60;
 const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR;
@@ -14,14 +8,6 @@ export const EVENT_WINDOW_OVERSCAN_MINUTES = 120;
 export interface MinuteWindow {
   start: number;
   end: number;
-}
-
-export interface EventTimeMeta {
-  id: CalendarEvent['id'];
-  startMinutes: number;
-  endMinutes: number;
-  dayKey: string;
-  doctorId?: string;
 }
 
 export function getVisibleMinuteWindow(
@@ -51,21 +37,6 @@ export function getVisibleMinuteWindow(
   };
 }
 
-export function toMinutesFromStartOfDay(
-  dateIso: string,
-  timeZone?: string
-): number {
-  const date = parseISO(dateIso);
-  const { hour, minute } = timeZone
-    ? getTimePartsInTimeZone(date, timeZone)
-    : {
-        hour: date.getHours(),
-        minute: date.getMinutes()
-      };
-
-  return hour * MINUTES_PER_HOUR + minute;
-}
-
 export function eventIntersectsMinuteWindow(
   startMinutes: number,
   endMinutes: number,
@@ -76,20 +47,4 @@ export function eventIntersectsMinuteWindow(
     endMinutes > startMinutes ? endMinutes : startMinutes + 1;
 
   return startMinutes < windowEnd && normalizedEnd > windowStart;
-}
-
-export function buildEventTimeMeta(
-  event: CalendarEvent,
-  timeZone?: string
-): EventTimeMeta {
-  const startMinutes = toMinutesFromStartOfDay(event.startDate, timeZone);
-  const endMinutes = toMinutesFromStartOfDay(event.endDate, timeZone);
-
-  return {
-    id: event.id,
-    startMinutes,
-    endMinutes: endMinutes > startMinutes ? endMinutes : startMinutes + 1,
-    dayKey: getDateKeyInTimeZone(parseISO(event.startDate), timeZone),
-    doctorId: event.dentistId
-  };
 }

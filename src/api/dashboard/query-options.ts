@@ -61,11 +61,3 @@ export const queryOptions = {
       gcTime: GC_TIME.LONG
     })
 };
-
-export const dashboardStatsQueryOptions = queryOptions.stats;
-export const popularTreatmentsQueryOptions = queryOptions.popularTreatments;
-export const visitorStatsQueryOptions = queryOptions.visitorStats;
-export const cashFlowQueryOptions = queryOptions.cashFlow;
-export const salesStatsQueryOptions = queryOptions.salesStats;
-export const stockOverviewQueryOptions = queryOptions.stockOverview;
-export const dentistPatientCountQueryOptions = queryOptions.dentistPatientCount;

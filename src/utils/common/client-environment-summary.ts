@@ -71,7 +71,11 @@ function getBrowserSummary(): string {
 
     return match ? `Firefox ${match[1]}` : 'Firefox';
   }
-  if (ua.includes('Safari/') && !ua.includes('Chrome') && !ua.includes('Chromium')) {
+  if (
+    ua.includes('Safari/') &&
+    !ua.includes('Chrome') &&
+    !ua.includes('Chromium')
+  ) {
     const match = /Version\/([\d.]+)/.exec(ua);
 
     return match ? `Safari ${match[1]}` : 'Safari';
@@ -80,7 +84,10 @@ function getBrowserSummary(): string {
   return ua.length > 160 ? `${ua.slice(0, 157)}…` : ua;
 }
 
-function formatUiLanguage(resolvedLocale: string, i18nLanguage: string): string {
+function formatUiLanguage(
+  resolvedLocale: string,
+  i18nLanguage: string
+): string {
   try {
     const primary = i18nLanguage.split('-')[0] ?? i18nLanguage;
     const display = new Intl.DisplayNames([resolvedLocale], {
@@ -100,15 +107,15 @@ export function buildClientEnvironmentSummary(
   resolvedLocale: string,
   i18nLanguage: string
 ): ClientEnvironmentSummary {
-  const timeZone =
-    Intl.DateTimeFormat().resolvedOptions().timeZone ?? '—';
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone ?? '—';
 
   const dateTime = new Intl.DateTimeFormat(resolvedLocale, {
     dateStyle: 'full',
     timeStyle: 'long'
   }).format(new Date());
 
-  const scr = typeof globalThis.screen !== 'undefined' ? globalThis.screen : null;
+  const scr =
+    typeof globalThis.screen !== 'undefined' ? globalThis.screen : null;
   const screenW = scr ? String(scr.width) : '—';
   const screenH = scr ? String(scr.height) : '—';
   const screenDimensions = `${screenW}×${screenH}`;

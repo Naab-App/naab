@@ -16,7 +16,7 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/sign-up';
-import { useAuthOAuthError } from '@/hooks/pages/_auth/use-auth-oauth-error';
+import { useAuthOAuthError } from '@/hooks/pages/_auth/auth-oauth-error';
 import { resolveConvexSetupEntryPath } from '@/utils/core/convex-setup-entry';
 
 export type SignUpHook = ReturnType<typeof useSignUp>;

@@ -24,10 +24,6 @@ type EditClinicNameFormSchema = z.infer<
   ReturnType<typeof createEditClinicNameSchema>
 >;
 
-export type EditClinicNameDialogHook = ReturnType<
-  typeof useEditClinicNameDialog
->;
-
 export function useEditClinicNameDialog(
   options: UseEditClinicNameDialogOptions
 ) {

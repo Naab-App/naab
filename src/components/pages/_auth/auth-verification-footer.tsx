@@ -23,7 +23,7 @@ export function AuthVerificationFooter(props: AuthVerificationFooterProps) {
         size="xl"
         type="submit"
         layout="full"
-        weight="medium"
+        className="font-medium"
         disabled={props.isSubmitDisabled}
         loading={props.isSubmitting}
       >
@@ -44,7 +44,7 @@ export function AuthVerificationFooter(props: AuthVerificationFooterProps) {
           <Button
             type="button"
             variant="link"
-            size="linkSm"
+            size="sm"
             onClick={props.onResend}
             disabled={props.isResending}
             loading={props.isResending}

@@ -19,6 +19,3 @@ export const queryOptions = {
       gcTime: GC_TIME.LONG
     })
 };
-
-export const ownedClinicsQueryOptions = queryOptions.ownedClinics;
-export const eligibleOwnersQueryOptions = queryOptions.eligibleOwners;

@@ -21,5 +21,3 @@ export const keys = {
   create: ['bug-reports', 'create'] as const,
   replayUploadUrl: ['bug-reports', 'replay-upload-url'] as const
 };
-
-export const bugReportsKeys = keys;

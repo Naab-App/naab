@@ -377,9 +377,7 @@ function TabsList(
           variant === 'default'
             ? cn(
                 'overflow-hidden bg-background-elevated',
-                size === 'dense'
-                  ? 'rounded-md p-px'
-                  : 'rounded-lg p-0.5'
+                size === 'dense' ? 'rounded-md p-px' : 'rounded-lg p-0.5'
               )
             : 'data-[orientation=vertical]:px-1 data-[orientation=horizontal]:py-1 *:data-[slot=tabs-trigger]:hover:bg-background-elevated',
           className
@@ -389,38 +387,38 @@ function TabsList(
       >
         {children}
         {displayIndicatorPosition && (
-        <motion.div
-          className={cn(
-            'absolute left-0',
-            variant === 'underline' ? 'bottom-0' : 'top-0',
-            variant === 'underline'
-              ? 'z-10 h-0.5 bg-primary'
-              : cn(
-                  '-z-1 bg-background-base shadow-xs',
-                  size === 'dense' ? 'rounded-sm' : 'rounded-md'
-                )
-          )}
-          initial={false}
-          animate={{
-            x: displayIndicatorPosition.left,
-            y:
+          <motion.div
+            className={cn(
+              'absolute left-0',
+              variant === 'underline' ? 'bottom-0' : 'top-0',
               variant === 'underline'
-                ? -displayIndicatorPosition.bottom
-                : displayIndicatorPosition.top,
-            width: displayIndicatorPosition.width,
-            height:
-              variant === 'underline'
-                ? undefined
-                : displayIndicatorPosition.height
-          }}
-          transition={
-            shouldAnimate && pressPreviewEnabled
-              ? INDICATOR_TRANSITION
-              : { duration: 0 }
-          }
-          data-slot="tab-indicator"
-        />
-      )}
+                ? 'z-10 h-0.5 bg-primary'
+                : cn(
+                    '-z-1 bg-background-base shadow-xs',
+                    size === 'dense' ? 'rounded-sm' : 'rounded-md'
+                  )
+            )}
+            initial={false}
+            animate={{
+              x: displayIndicatorPosition.left,
+              y:
+                variant === 'underline'
+                  ? -displayIndicatorPosition.bottom
+                  : displayIndicatorPosition.top,
+              width: displayIndicatorPosition.width,
+              height:
+                variant === 'underline'
+                  ? undefined
+                  : displayIndicatorPosition.height
+            }}
+            transition={
+              shouldAnimate && pressPreviewEnabled
+                ? INDICATOR_TRANSITION
+                : { duration: 0 }
+            }
+            data-slot="tab-indicator"
+          />
+        )}
       </TabsPrimitive.List>
     </TabsSizeContext.Provider>
   );
@@ -459,11 +457,4 @@ function TabsPanel(props: TabsPrimitive.Panel.Props) {
   );
 }
 
-export {
-  Tabs,
-  TabsList,
-  TabsTab,
-  TabsTab as TabsTrigger,
-  TabsPanel,
-  TabsPanel as TabsContent
-};
+export { Tabs, TabsList, TabsTab, TabsTab as TabsTrigger };

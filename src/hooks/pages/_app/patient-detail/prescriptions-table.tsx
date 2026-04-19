@@ -25,7 +25,7 @@ import { downloadPrescription as previewPrescription } from '@/components/pages/
 import { Badge } from '@/components/ui/badge';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useServerSort } from '@/hooks/common/sorting';
-import { useServerAdvancedFilters } from '@/hooks/common/use-server-advanced-filters';
+import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { usePrescriptionFilterFields } from '@/hooks/pages/_app/patient-detail/prescriptions-filter-fields';
 import { handleApiError } from '@/utils/common/handle-api-error';
@@ -40,8 +40,6 @@ const PRESCRIPTION_SORT_MAPPING: ColumnSortMapping<PrescriptionSortBy> = {
 interface UsePrescriptionsTableOptions {
   patientDetail: PatientDetailHook;
 }
-
-export type PrescriptionsTableHook = ReturnType<typeof usePrescriptionsTable>;
 
 export function usePrescriptionsTable(options: UsePrescriptionsTableOptions) {
   const { t } = useTranslation();

@@ -73,10 +73,10 @@ export function EditNotesDialog(props: EditNotesDialogProps) {
           />
         </div>
         <DialogFooter>
-          <DialogCancelButton layout="dialogAction">
+          <DialogCancelButton layout="grow">
             {t('patientDetail.editNotesDialog.cancelButton')}
           </DialogCancelButton>
-          <Button type="submit" variant="primary" layout="dialogAction">
+          <Button type="submit" variant="primary" layout="grow">
             {t('common.saveChanges')}
           </Button>
         </DialogFooter>

@@ -77,14 +77,3 @@ export const queryOptions = {
       enabled: !!conversionId
     })
 };
-
-export const clinicsListQueryOptions = queryOptions.list;
-export const activeClinicQueryOptions = queryOptions.active;
-export const activeClinicMemberRoleQueryOptions = queryOptions.activeMemberRole;
-export const clinicMembersListQueryOptions = queryOptions.membersList;
-export const clinicsWithOwnerQueryOptions = queryOptions.withOwner;
-export const userInvitationsQueryOptions = queryOptions.userInvitations;
-export const clinicStaffListQueryOptions = queryOptions.staffList;
-export const eligibleOwnersQueryOptions = queryOptions.eligibleOwners;
-export const activeCurrencyConversionQueryOptions =
-  queryOptions.activeCurrencyConversion;

@@ -46,7 +46,7 @@ function CreateVisitButton(props: {
   return (
     <Button
       variant="primary"
-      size="lgp"
+      size="lgTall"
       className="w-full justify-center gap-1.5"
       onClick={props.onClick}
       disabled={props.disabled}
@@ -130,9 +130,14 @@ export function SidebarVisits(props: SidebarVisitsProps) {
       pendingDeleteTreatmentPlan.invoicePaidAmount > 0 ? (
         <div className="px-6 min-w-0 overflow-hidden">
           <p className="text-sm text-text-secondary break-words">
-            {t('teethDiagram.deleteTreatmentPlanDialog.descriptionPaidBalance', {
-              amount: formatCurrency(pendingDeleteTreatmentPlan.invoicePaidAmount)
-            })}
+            {t(
+              'teethDiagram.deleteTreatmentPlanDialog.descriptionPaidBalance',
+              {
+                amount: formatCurrency(
+                  pendingDeleteTreatmentPlan.invoicePaidAmount
+                )
+              }
+            )}
           </p>
         </div>
       ) : null}

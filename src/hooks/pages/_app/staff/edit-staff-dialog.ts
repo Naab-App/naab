@@ -10,8 +10,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { useSession } from '@/hooks/common/use-session';
-import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
+import { useSession } from '@/hooks/common/session';
+import { useSubscriptionLimit } from '@/hooks/common/subscription-limit';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 export type UseEditStaffDialogHook = ReturnType<typeof useEditStaffDialog>;

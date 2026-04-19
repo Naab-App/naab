@@ -1,5 +1,4 @@
 import type { LanguagePreference } from '@/integrations/i18n/config';
-import type { AppearanceFormSchema } from '@/schemas/pages/_app/settings/appearance';
 import type { Icon } from '@phosphor-icons/react';
 import type { FontSize, ThemeMode } from '@/stores/user-preferences';
 
@@ -10,8 +9,6 @@ export type SettingsTab =
   | 'security'
   | 'billing'
   | 'clinic';
-
-export type AppearanceSettings = AppearanceFormSchema;
 
 export interface ColorOption {
   value: string;
@@ -50,16 +47,4 @@ export interface BillingPlan {
   patientsLimit: number;
   isCurrent: boolean;
   contactActionDisabled?: boolean;
-}
-
-export type InvoiceStatus = 'paid' | 'pending' | 'failed';
-
-export interface Invoice {
-  id: string;
-  name: string;
-  billingDate: string;
-  plan: BillingPlanId;
-  users: number;
-  status: InvoiceStatus;
-  amount: number;
 }

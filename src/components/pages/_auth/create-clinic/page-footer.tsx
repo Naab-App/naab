@@ -1,6 +1,8 @@
+import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import type { CreateClinicHook } from '@/hooks/pages/_auth/create-clinic';
+import { cn } from '@/utils/common/cn';
 
 interface PageFooterProps {
   createClinic: CreateClinicHook;
@@ -15,24 +17,23 @@ export function PageFooter(props: PageFooterProps) {
         type="submit"
         variant="primary"
         layout="full"
-        weight="medium"
         size="xl"
+        className="font-medium"
         disabled={!props.createClinic.isValid}
         loading={props.createClinic.isLoading}
       >
         {t('createClinic.form.submitButton')}
       </Button>
       {props.createClinic.canGoToSelectClinic && (
-        <Button
-          type="button"
-          variant="link"
-          weight="medium"
-          className="text-muted-foreground"
-          size="lg"
-          onClick={props.createClinic.handleGoToSelectClinic}
+        <Link
+          to="/select-clinic"
+          className={cn(
+            buttonVariants({ variant: 'link', size: 'lg' }),
+            'text-muted-foreground font-medium'
+          )}
         >
           {t('createClinic.form.selectExistingClinic')}
-        </Button>
+        </Link>
       )}
     </div>
   );

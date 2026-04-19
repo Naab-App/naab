@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next';
 import type {
   FollowUpItem,
   VariableDefinition
-} from '@/hooks/common/use-variable-textarea';
+} from '@/hooks/common/variable-textarea';
 import { useSendSmsDialog as useSendSmsDialogStore } from '@/stores/dialogs/selectors';
 
 function formatVisitDate(dateStr: string | null | undefined): string {

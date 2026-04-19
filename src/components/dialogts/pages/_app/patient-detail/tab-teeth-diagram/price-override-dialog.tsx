@@ -5,7 +5,7 @@ import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialo
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
+import { useBreakpoint } from '@/hooks/common/breakpoint';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
 

@@ -11,8 +11,8 @@ import {
   SelectValue
 } from '@/components/ui/select';
 import type { DataTableHook } from '@/hooks/common/data-table';
-import { useDirection } from '@/hooks/common/use-direction';
-import { useMouseImmediatePress } from '@/hooks/common/use-mouse-immediate-press';
+import { useDirection } from '@/hooks/common/direction';
+import { useMouseImmediatePress } from '@/hooks/common/mouse-immediate-press';
 import { useDataTablePageStore } from '@/stores/data-table-page';
 
 interface DataTablePaginationLabels {
@@ -199,7 +199,6 @@ export function DataTablePagination<TData>(
               <Button
                 key={page}
                 variant={isActive ? 'paginationActive' : 'pagination'}
-                size="iconMdResponsive"
                 className={isActive ? 'pointer-events-none' : undefined}
                 onPointerDown={pageNumberPress.onPointerDown}
                 onPointerUp={pageNumberPress.onPointerUp}

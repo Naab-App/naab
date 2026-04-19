@@ -164,8 +164,6 @@ const AFFECTED_QUERY_KEYS = {
   clinicStaff: () => api.clinics.keys.staff()
 } as const;
 
-export type UserAvatarUploadHook = ReturnType<typeof useUserAvatarUpload>;
-
 export function useUserAvatarUpload(options: UseUserAvatarUploadOptions) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();

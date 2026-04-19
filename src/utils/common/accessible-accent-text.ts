@@ -1,4 +1,8 @@
-export type Rgb = { r: number; g: number; b: number };
+export interface Rgb {
+  r: number;
+  g: number;
+  b: number;
+}
 
 export const LIGHT_BACKGROUND_BASE_RGB: Rgb = { r: 255, g: 255, b: 255 };
 export const DARK_BACKGROUND_BASE_RGB: Rgb = { r: 14, g: 14, b: 14 };
@@ -72,7 +76,11 @@ function rgbToHex(rgb: Rgb): string {
   return `#${h(rgb.r)}${h(rgb.g)}${h(rgb.b)}`;
 }
 
-function tintedSurfaceRgb(surface: Rgb, accent: Rgb, tintFraction: number): Rgb {
+function tintedSurfaceRgb(
+  surface: Rgb,
+  accent: Rgb,
+  tintFraction: number
+): Rgb {
   return mixSrgb(surface, accent, tintFraction);
 }
 

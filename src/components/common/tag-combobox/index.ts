@@ -7,7 +7,6 @@ export {
 export {
   getTagComboboxDefaultSearchableText,
   type UseTagComboboxOptions,
-  type UseTagComboboxReturn,
   useTagCombobox
 } from './use-tag-combobox';
 export {

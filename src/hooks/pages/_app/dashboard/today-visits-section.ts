@@ -12,7 +12,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { addMinutes, format, parseISO } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { usePermissions } from '@/hooks/common/use-permissions';
+import { usePermissions } from '@/hooks/common/permissions';
 import { usePaymentDialog } from '@/hooks/pages/_app/sales/payment-dialog';
 import { getApiErrorMessage } from '@/utils/common/handle-api-error';
 import {
@@ -193,10 +193,7 @@ export function useTodayVisitsSection() {
     [navigate]
   );
 
-  const handleVisitHover = useCallback(
-    (_visit: TodayVisit) => undefined,
-    []
-  );
+  const handleVisitHover = useCallback((_visit: TodayVisit) => undefined, []);
 
   const handleViewPatient = useCallback(
     (visit: TodayVisit) => {

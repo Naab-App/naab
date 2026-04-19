@@ -5,7 +5,7 @@ import { useStepsDialog } from '@/components/dialogts/common/steps-dialog/contex
 import { StepsDialogStep } from '@/components/dialogts/common/steps-dialog/steps-dialog-step';
 import { Numpad } from '@/components/dialogts/pages/_app/sales/payment-dialog/numpad';
 import { Button } from '@/components/ui/button';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
+import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { useCashPaymentStep } from '@/hooks/pages/_app/sales/cash-payment-step';
 import type { UsePaymentDialogHook } from '@/hooks/pages/_app/sales/payment-dialog';
 import { useUserPreferencesStore } from '@/stores/user-preferences';

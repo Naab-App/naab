@@ -9,5 +9,3 @@ export const exportsApi = {
   queryOptions,
   functions
 };
-
-export const exports = exportsApi;

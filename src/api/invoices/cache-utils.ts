@@ -517,8 +517,10 @@ export async function onMutateAddPayment(
     );
   }
 
-  let previousPatientLists: [readonly unknown[], PatientListResponse | undefined][] =
-    [];
+  let previousPatientLists: [
+    readonly unknown[],
+    PatientListResponse | undefined
+  ][] = [];
 
   if (patientId) {
     await queryClient.cancelQueries({
@@ -715,7 +717,10 @@ function invalidateRelatedInvoiceQueries(queryClient: QueryClient): void {
   queryClient.invalidateQueries({ queryKey: treatmentPlansKeys.all });
   queryClient.invalidateQueries({ queryKey: visitsKeys.lists() });
   queryClient.invalidateQueries({ queryKey: treasuryKeys.all });
-  queryClient.invalidateQueries({ queryKey: patientsKeys.lists(), exact: false });
+  queryClient.invalidateQueries({
+    queryKey: patientsKeys.lists(),
+    exact: false
+  });
 }
 
 export function onSettledAddPayment(

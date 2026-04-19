@@ -51,7 +51,7 @@ import {
   TableRow
 } from '@/components/ui/table';
 import type { DataTableHook } from '@/hooks/common/data-table';
-import { useMouseImmediatePress } from '@/hooks/common/use-mouse-immediate-press';
+import { useMouseImmediatePress } from '@/hooks/common/mouse-immediate-press';
 import { cn } from '@/utils/common/cn';
 
 interface DataTableCoreLabels {
@@ -333,7 +333,9 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
       });
     };
 
-    const shouldSuppressForOpenMenuOutsideTarget = (target: EventTarget | null) => {
+    const shouldSuppressForOpenMenuOutsideTarget = (
+      target: EventTarget | null
+    ) => {
       const popup = document.querySelector(OPEN_ROW_MENU_POPUP_SELECTOR);
       if (!popup || !(popup instanceof Element)) {
         return false;
@@ -398,11 +400,10 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
     window.addEventListener('pointerdown', onPointerDownCapture, true);
     window.addEventListener('pointerup', onPointerEndCapture, true);
     window.addEventListener('pointercancel', onPointerCancelCapture, true);
-    window.addEventListener(
-      'touchstart',
-      onTouchStartCapture,
-      { capture: true, passive: true }
-    );
+    window.addEventListener('touchstart', onTouchStartCapture, {
+      capture: true,
+      passive: true
+    });
     window.addEventListener('touchend', onTouchEndCapture, {
       capture: true,
       passive: true

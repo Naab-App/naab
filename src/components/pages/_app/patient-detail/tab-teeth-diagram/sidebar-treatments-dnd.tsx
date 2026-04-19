@@ -183,7 +183,9 @@ function SidebarTreatmentsDndComponent(props: SidebarTreatmentsDndProps) {
               return (
                 <div
                   key={treatment.id}
-                  className={isFigmaPanel ? 'w-full min-w-0 shrink-0' : undefined}
+                  className={
+                    isFigmaPanel ? 'w-full min-w-0 shrink-0' : undefined
+                  }
                 >
                   {card}
                 </div>

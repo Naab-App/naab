@@ -227,13 +227,6 @@ export function getTimeZoneOffsetMinutes(
   return offsetMinutesFromLabel(getTimeZoneOffsetLabel(timeZone, date));
 }
 
-export function getCompactTimeZoneOffsetLabel(
-  timeZone: string,
-  date: Date = new Date()
-): string {
-  return compactOffsetLabel(getTimeZoneOffsetLabel(timeZone, date));
-}
-
 export function getTimeZoneCity(timeZone: string): string {
   const city = timeZone.split('/').at(-1) ?? timeZone;
 

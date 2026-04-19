@@ -492,6 +492,9 @@ for (const [filePath, plan] of plans) {
 
 console.log(`Removed ${totalRemoved} export entries`);
 console.log(`Files modified: ${fileChanges.length}`);
+for (const change of fileChanges) {
+  console.log(`  - ${toPosix(relative(repoRoot, change.path))} (${change.removed})`);
+}
 
 function rollback(reason: string): never {
   console.error('');
@@ -538,14 +541,46 @@ if (options.fix && fileChanges.length > 0) {
   }
 }
 
+function countTscErrors(label: string): number {
+  console.log(`Running tsc (${label})...`);
+  const tsc = spawnSync('bun', ['run', 'tsc'], {
+    cwd: repoRoot,
+    encoding: 'utf8',
+    maxBuffer: 200 * 1024 * 1024
+  });
+  const output = `${tsc.stdout ?? ''}${tsc.stderr ?? ''}`;
+  const summary = output.match(/Found (\d+) errors? in \d+ files?/);
+  if (summary) return Number.parseInt(summary[1], 10);
+  if (tsc.status === 0) return 0;
+  return output.split('\n').filter((l) => /error TS\d+/.test(l)).length;
+}
+
 if (options.verify) {
   console.log('');
-  console.log('Running tsc to verify...');
-  const tsc = spawnSync('bun', ['run', 'tsc'], { stdio: 'inherit', cwd: repoRoot });
-  if (tsc.status !== 0) {
-    rollback('tsc failed.');
+  // Delta-based verification: the workspace may have pre-existing tsc errors
+  // (mid-refactor states), so we only roll back if our changes ADDED errors.
+  const editedSnapshots = new Map<string, string>();
+  for (const [path, original] of backups) {
+    editedSnapshots.set(path, readFileSync(path, 'utf8'));
+    writeFileSync(path, original, 'utf8');
   }
-  console.log('tsc passed.');
+  const baselineErrors = countTscErrors('baseline');
+  for (const [path, edited] of editedSnapshots) {
+    writeFileSync(path, edited, 'utf8');
+  }
+  console.log(`Baseline errors: ${baselineErrors}`);
+
+  const afterErrors = countTscErrors('after changes');
+  console.log(`Post-change errors: ${afterErrors}`);
+
+  if (afterErrors > baselineErrors) {
+    rollback(
+      `tsc reported ${afterErrors - baselineErrors} new error(s) after our changes.`
+    );
+  }
+  console.log(
+    `No regression introduced (delta: ${afterErrors - baselineErrors}).`
+  );
 }
 
 console.log('');

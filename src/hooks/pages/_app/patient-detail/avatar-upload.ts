@@ -106,9 +106,7 @@ export function usePatientAvatarUpload(options: UsePatientAvatarUploadOptions) {
           return {
             ...old,
             data: old.data.map((p) =>
-              p.id === options.patientId
-                ? { ...p, photoUrl: data.photoUrl }
-                : p
+              p.id === options.patientId ? { ...p, photoUrl: data.photoUrl } : p
             )
           };
         }

@@ -27,5 +27,3 @@ export const hooks = {
     });
   }
 };
-
-export const health = hooks;

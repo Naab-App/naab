@@ -82,7 +82,7 @@ export function FormContent(props: FormContentProps) {
         <Link
           to="/forgot-password"
           className={cn(
-            buttonVariants({ variant: 'link', size: 'linkSm' }),
+            buttonVariants({ variant: 'link', size: 'sm' }),
             'text-primary self-start -mt-1'
           )}
         >
@@ -91,9 +91,9 @@ export function FormContent(props: FormContentProps) {
       </div>
       <Button
         variant="primary"
-        weight="medium"
-        size="lgp"
+        size="lgTall"
         layout="full"
+        className="font-medium"
         disabled={isLoading}
         loading={props.signIn.isEmailLoading}
       >

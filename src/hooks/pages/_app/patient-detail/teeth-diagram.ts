@@ -24,9 +24,9 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
 import { BALANCE_SYSTEM_ENABLED } from '@/constants/core/feature-flags';
-import { useDebounce } from '@/hooks/common/use-debounce';
-import { usePermissions } from '@/hooks/common/use-permissions';
-import { useSession } from '@/hooks/common/use-session';
+import { useDebounce } from '@/hooks/common/debounce';
+import { usePermissions } from '@/hooks/common/permissions';
+import { useSession } from '@/hooks/common/session';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { usePendingAddVisitStore } from '@/stores/pending-add-visit';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
@@ -245,8 +245,8 @@ function pickFallbackVisitWhenCurrentMissing(
     }
   }
 
-  const sortedVisible = [...visibleVisits].sort((a, b) =>
-    getVisitSortTimestamp(a) - getVisitSortTimestamp(b)
+  const sortedVisible = [...visibleVisits].sort(
+    (a, b) => getVisitSortTimestamp(a) - getVisitSortTimestamp(b)
   );
 
   return sortedVisible[0]?.id ?? null;

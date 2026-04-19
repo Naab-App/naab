@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useCurrentTime } from '@/hooks/common/use-current-time';
+import { useCurrentTime } from '@/hooks/common/current-time';
 import { cn } from '@/utils/common/cn';
 import {
   formatTimeInTimeZone,

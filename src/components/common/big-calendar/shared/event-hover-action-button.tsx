@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { IconButton } from '@/components/ui/icon-button';
-import type { MouseImmediatePressEvent } from '@/hooks/common/use-mouse-immediate-press';
-import { useMouseImmediatePress } from '@/hooks/common/use-mouse-immediate-press';
+import type { MouseImmediatePressEvent } from '@/hooks/common/mouse-immediate-press';
+import { useMouseImmediatePress } from '@/hooks/common/mouse-immediate-press';
 import { cn } from '@/utils/common/cn';
 
 interface EventHoverActionButtonProps {

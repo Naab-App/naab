@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import type { ButtonProps } from '@/components/ui/button';
 import { buttonVariants } from '@/components/ui/button';
+import type { IconButtonProps } from '@/components/ui/icon-button';
+import { iconButtonVariants } from '@/components/ui/icon-button';
 import {
   Tooltip,
   TooltipContent,
@@ -9,33 +11,45 @@ import {
 } from '@/components/ui/tooltip';
 import { cn } from '@/utils/common/cn';
 
-interface DisabledTooltipButtonProps extends Pick<
-  ButtonProps,
-  | 'children'
-  | 'className'
-  | 'layout'
-  | 'roundness'
-  | 'size'
-  | 'variant'
-  | 'weight'
-> {
-  reason: ReactNode;
-}
+type DisabledTooltipButtonProps =
+  | ({
+      kind?: 'button';
+      reason: ReactNode;
+    } & Pick<
+      ButtonProps,
+      'children' | 'className' | 'layout' | 'roundness' | 'size' | 'variant'
+    >)
+  | ({
+      kind: 'icon';
+      reason: ReactNode;
+    } & Pick<
+      IconButtonProps,
+      'children' | 'className' | 'roundness' | 'size' | 'variant'
+    >);
 
 export function DisabledTooltipButton(props: DisabledTooltipButtonProps) {
+  const triggerClassName =
+    props.kind === 'icon'
+      ? iconButtonVariants({
+          variant: props.variant,
+          size: props.size,
+          roundness: props.roundness,
+          disabled: true
+        })
+      : buttonVariants({
+          variant: props.variant,
+          size: props.size,
+          layout: props.layout,
+          roundness: props.roundness,
+          disabled: true
+        });
+
   return (
     <TooltipProvider>
       <Tooltip>
         <TooltipTrigger
           className={cn(
-            buttonVariants({
-              variant: props.variant,
-              size: props.size,
-              layout: props.layout,
-              weight: props.weight,
-              roundness: props.roundness,
-              disabled: true
-            }),
+            triggerClassName,
             'cursor-not-allowed pointer-events-auto',
             props.variant === 'success' &&
               'border-transparent hover:border-transparent active:border-transparent',

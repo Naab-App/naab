@@ -23,12 +23,3 @@ export function getTextDirection(
 ): 'ltr' | 'rtl' {
   return isLtrOnlyText(text) ? 'ltr' : 'rtl';
 }
-
-export function getTruncateDirection(
-  text: string | null | undefined,
-  documentDir: 'ltr' | 'rtl'
-): 'ltr' | 'rtl' | undefined {
-  if (documentDir === 'ltr') return undefined;
-
-  return isLtrOnlyText(text) ? 'ltr' : undefined;
-}

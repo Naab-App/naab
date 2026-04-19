@@ -8,6 +8,7 @@ import {
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from '@/components/ui/menu';
 import { Tooltip, TooltipPopup, TooltipTrigger } from '@/components/ui/tooltip';
 import { COPY_CONTROL_TRANSITION_CLASSNAME } from '@/constants/common/copy-control';
@@ -120,15 +121,16 @@ export function PatientHeaderActions(props: PatientHeaderActionsProps) {
         <Menu onOpenChange={handleActionsMenuOpenChange}>
           <MenuTrigger
             render={
-              <Button
+              <IconButton
                 variant="outline"
                 size="equal"
                 aria-label={t('common.menu')}
+                icon={DotsThreeVerticalIcon}
+                iconProps={{ className: 'size-5' }}
+                tooltip={false}
               />
             }
-          >
-            <DotsThreeVerticalIcon className="size-5" />
-          </MenuTrigger>
+          />
           <MenuPopup align="end" className="w-52">
             {overflowPriorityActionKeys.includes('addVisit') && (
               <MenuItem

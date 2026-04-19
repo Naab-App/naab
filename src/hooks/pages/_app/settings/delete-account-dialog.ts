@@ -1,21 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
-import { api, setLoggingOutGlobal } from '@/api';
-import { authClient } from '@/lib/auth-client';
+import { api } from '@/api';
+import { performConvexAuthLogout } from '@/lib/convex/auth-session';
 import { useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { useSession } from '@/hooks/common/use-session';
-import { useAuthStore } from '@/stores/auth';
+import { useSession } from '@/hooks/common/session';
 import { handleApiError } from '@/utils/common/handle-api-error';
-
-export type DeleteAccountDialogHook = ReturnType<typeof useDeleteAccountDialog>;
 
 export function useDeleteAccountDialog() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const setLoggingOut = useAuthStore((state) => state.setLoggingOut);
   const [isOpen, setIsOpen] = useState(false);
   const [confirmationEmail, setConfirmationEmail] = useState('');
   const session = useSession();
@@ -49,18 +43,8 @@ export function useDeleteAccountDialog() {
       { confirmEmail: confirmationEmail },
       {
         onSuccess: async () => {
-          setLoggingOutGlobal(true);
-          setLoggingOut(true);
-          await queryClient.cancelQueries();
           toast.success(t('settings.deleteAccount.success'));
-          try {
-            await authClient.signOut();
-          } catch {
-            void 0;
-          }
-          queryClient.clear();
-          queryClient.removeQueries();
-          navigate({ to: '/sign-in', replace: true });
+          await performConvexAuthLogout(queryClient);
         },
         onError: (error) => handleApiError(error)
       }
@@ -69,10 +53,8 @@ export function useDeleteAccountDialog() {
     initiateDeletionMutation,
     confirmationEmail,
     closeDialog,
-    setLoggingOut,
     t,
-    queryClient,
-    navigate
+    queryClient
   ]);
 
   const isEmailConfirmationValid =

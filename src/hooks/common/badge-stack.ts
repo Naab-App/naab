@@ -11,8 +11,6 @@ interface UseBadgeStackOptions {
   items: BadgeStackItem[];
 }
 
-export type BadgeStackHook = ReturnType<typeof useBadgeStack>;
-
 export function useBadgeStack(options: UseBadgeStackOptions) {
   const [activeIndex, setActiveIndex] = useState(0);
   const itemCount = options.items.length;

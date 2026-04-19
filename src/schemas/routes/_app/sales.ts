@@ -14,5 +14,3 @@ export const salesSearchSchema = z.object({
     .optional(),
   filters: z.string().optional()
 });
-
-export type SalesSearch = z.infer<typeof salesSearchSchema>;

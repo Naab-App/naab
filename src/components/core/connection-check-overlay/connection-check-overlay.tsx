@@ -4,8 +4,8 @@ import { AnimatePresence } from 'motion/react';
 import { useRouterState } from '@tanstack/react-router';
 import { BlockingOverlayShell } from '@/components/core/connection-check-overlay/blocking-overlay-shell';
 import { ConnectionCheckContent } from '@/components/core/connection-check-overlay/connection-check-content';
-import { useOnlineStatus } from '@/hooks/core/use-online-status';
-import { useRateLimitHealthPoll } from '@/hooks/core/use-rate-limit-health-poll';
+import { useOnlineStatus } from '@/hooks/core/online-status';
+import { useRateLimitHealthPoll } from '@/hooks/core/rate-limit-health-poll';
 import { useConnectionStore } from '@/stores/connection';
 import { shouldUseLegacyBackendForPathname } from '@/utils/core/legacy-backend-route-scope';
 

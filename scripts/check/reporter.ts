@@ -11,8 +11,7 @@ const GROUPS = [
   'empty-folders',
   'unused-assets',
   'unused-components',
-  'unused-exports',
-  'unused-deps'
+  'unused-exports'
 ] as const;
 
 const GROUP_COLORS: Record<string, string> = {
@@ -25,8 +24,7 @@ const GROUP_COLORS: Record<string, string> = {
   'empty-folders': COLORS.cyan,
   'unused-assets': COLORS.cyan,
   'unused-components': COLORS.cyan,
-  'unused-exports': COLORS.cyan,
-  'unused-deps': COLORS.cyan
+  'unused-exports': COLORS.cyan
 };
 
 export interface CheckGroupStat {
@@ -38,23 +36,24 @@ export interface BannerStats {
   totalTasks: number;
   eslintCount: number;
   prettierCount: number;
+  isCheck: boolean;
   coreCount: number;
   eslintFileCount: number;
   totalFileCount: number;
-  extraGroups: CheckGroupStat[];
-  title?: string;
+  checkGroups: CheckGroupStat[];
 }
 
 export function printBanner(stats: BannerStats): void {
-  const extras = stats.extraGroups
-    .filter((group) => group.count > 0)
-    .map((group) => ` + ${group.count} ${group.name}`)
-    .join('');
-
-  const title = stats.title ?? 'Running';
+  const checkExtras =
+    stats.isCheck && stats.checkGroups.length > 0
+      ? stats.checkGroups
+          .filter((group) => group.count > 0)
+          .map((group) => ` + ${group.count} ${group.name}`)
+          .join('')
+      : '';
 
   console.warn(
-    `\n${COLORS.bold}${title} ${stats.totalTasks} processes in parallel${COLORS.reset} ${COLORS.dim}(${stats.eslintCount} eslint + ${stats.prettierCount} prettier${extras}, ${stats.coreCount} cores, ${stats.eslintFileCount} lint / ${stats.totalFileCount} format)${COLORS.reset}\n`
+    `\n${COLORS.bold}Running ${stats.totalTasks} processes in parallel${COLORS.reset} ${COLORS.dim}(${stats.eslintCount} eslint + ${stats.prettierCount} prettier${checkExtras}, ${stats.coreCount} cores, ${stats.eslintFileCount} lint / ${stats.totalFileCount} format)${COLORS.reset}\n`
   );
 }
 
@@ -86,15 +85,10 @@ export function printGroupResults(results: TaskResult[]): TaskResult[] {
   return allFailed;
 }
 
-export interface FinalSummaryOptions {
-  successLabel?: string;
-}
-
 export function printFinalSummary(
   results: TaskResult[],
   totalMs: number,
-  allFailed: TaskResult[],
-  options: FinalSummaryOptions = {}
+  allFailed: TaskResult[]
 ): void {
   const sequentialMs = results.reduce(
     (sum, result) => sum + result.durationMs,
@@ -115,9 +109,8 @@ export function printFinalSummary(
     return;
   }
 
-  const successLabel = options.successLabel ?? 'All checks passed';
   console.warn(
-    `\n${COLORS.green}${COLORS.bold}${successLabel}${COLORS.reset}`
+    `\n${COLORS.green}${COLORS.bold}All checks passed${COLORS.reset}`
   );
 }
 

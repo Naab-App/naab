@@ -40,13 +40,6 @@ export type VisitStatus =
   | 'no_show'
   | 'late';
 
-export type VisitWriteStatus =
-  | 'draft'
-  | 'scheduled'
-  | 'in_progress'
-  | 'completed'
-  | 'cancelled';
-
 export type PaymentStatus = 'unpaid' | 'partially_paid' | 'paid';
 
 export type InvoiceStatus =

@@ -15,7 +15,7 @@ import {
   EmptyMedia
 } from '@/components/ui/empty';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import type { UseAdvancedFiltersReturn } from '@/hooks/common/use-advanced-filters';
+import type { UseAdvancedFiltersReturn } from '@/hooks/common/advanced-filters';
 import { cn } from '@/utils/common/cn';
 
 interface SavedFiltersListProps {

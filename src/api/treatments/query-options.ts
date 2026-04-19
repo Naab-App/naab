@@ -30,7 +30,3 @@ export const queryOptions = {
       gcTime: GC_TIME.LONG
     })
 };
-
-export const treatmentsListQueryOptions = queryOptions.list;
-export const treatmentsSummaryQueryOptions = queryOptions.summary;
-export const treatmentDetailQueryOptions = queryOptions.detail;

@@ -73,9 +73,7 @@ export function InviteMemberDialog(props: InviteMemberDialogProps) {
                   <Input
                     type="email"
                     autoFocus={shouldAutoFocus}
-                    placeholder={t(
-                      'staff.inviteMemberDialog.emailPlaceholder'
-                    )}
+                    placeholder={t('staff.inviteMemberDialog.emailPlaceholder')}
                     disabled={props.inviteMemberDialog.isSubmitting}
                     {...field}
                   />
@@ -124,7 +122,7 @@ export function InviteMemberDialog(props: InviteMemberDialogProps) {
         </div>
         <DialogFooter>
           <DialogCancelButton
-            layout="dialogAction"
+            layout="grow"
             disabled={props.inviteMemberDialog.isSubmitting}
           >
             {t('staff.inviteMemberDialog.cancelButton')}
@@ -132,7 +130,7 @@ export function InviteMemberDialog(props: InviteMemberDialogProps) {
           <LimitedButton
             type="submit"
             variant="primary"
-            layout="dialogAction"
+            layout="grow"
             disabled={
               props.inviteMemberDialog.isSubmitting ||
               props.inviteMemberDialog.isLimitReached

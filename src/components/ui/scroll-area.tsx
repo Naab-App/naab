@@ -1,6 +1,6 @@
 import type * as React from 'react';
 import { ScrollArea as ScrollAreaPrimitive } from 'radix-ui';
-import { useDirection } from '@/hooks/common/use-direction';
+import { useDirection } from '@/hooks/common/direction';
 import { cn } from '@/utils/common/cn';
 
 interface ScrollAreaProps extends React.ComponentProps<

@@ -1,5 +1,5 @@
 import type { EventColor } from '@/@types/common/big-calendar';
-import type { InvoiceStatus, VisitStatus } from '@/api/visits/types';
+import type { VisitStatus } from '@/api/visits/types';
 
 const STATUS_COLOR_MAP: Partial<Record<VisitStatus, EventColor>> = {
   draft: 'gray',
@@ -120,10 +120,4 @@ export function mapVisitCalendarColor(
   }
 
   return mapVisitStatusToColor(status);
-}
-
-export function isVisitInvoiceLocked(
-  _invoiceStatus: InvoiceStatus | null | undefined
-): boolean {
-  return false;
 }

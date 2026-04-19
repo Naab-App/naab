@@ -17,7 +17,7 @@ import {
   PopoverTrigger
 } from '@/components/ui/popover';
 import { usePhoneInput } from '@/hooks/common/phone-input';
-import { useDirection } from '@/hooks/common/use-direction';
+import { useDirection } from '@/hooks/common/direction';
 import { cn } from '@/utils/common/cn';
 
 const phoneInputVariants = cva(
@@ -104,7 +104,9 @@ export function PhoneInput(props: PhoneInputProps) {
         if (e.target instanceof HTMLInputElement) return;
         if ((e.target as HTMLElement).closest('button')) return;
         e.preventDefault();
-        e.currentTarget.querySelector<HTMLInputElement>('input[type="tel"]')?.focus();
+        e.currentTarget
+          .querySelector<HTMLInputElement>('input[type="tel"]')
+          ?.focus();
       }}
       className={cn(
         phoneInputVariants({

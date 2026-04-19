@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { useSensitiveNumbers } from '@/hooks/common/use-sensitive-numbers';
+import { useSensitiveNumbers } from '@/hooks/common/sensitive-numbers';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 
 type HideNumbersState = ReturnType<typeof useSensitiveNumbers>;

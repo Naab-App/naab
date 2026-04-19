@@ -79,7 +79,7 @@ export function PasswordDialog(props: PasswordDialogProps) {
                 <Button
                   type="button"
                   variant="link"
-                  size="linkSm"
+                  size="sm"
                   onClick={passwordDialog.onResend}
                   disabled={passwordDialog.isSendingCode}
                   loading={passwordDialog.isSendingCode}
@@ -103,7 +103,7 @@ export function PasswordDialog(props: PasswordDialogProps) {
             <Button
               type="submit"
               variant="primary"
-              layout="dialogAction"
+              layout="grow"
               disabled={!passwordDialog.isOtpComplete || isBusy}
               loading={passwordDialog.isSubmittingPassword}
             >
@@ -181,7 +181,7 @@ export function PasswordDialog(props: PasswordDialogProps) {
           <Button
             type="submit"
             variant="primary"
-            layout="dialogAction"
+            layout="grow"
             disabled={isBusy}
             loading={passwordDialog.isSendingCode}
           >

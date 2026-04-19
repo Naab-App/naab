@@ -178,13 +178,13 @@ export function EditStaffDialog(props: EditStaffDialogProps) {
           )}
         </div>
         <DialogFooter>
-          <DialogCancelButton layout="dialogAction">
+          <DialogCancelButton layout="grow">
             {t('common.cancel')}
           </DialogCancelButton>
           <Button
             type="submit"
             variant="primary"
-            layout="dialogAction"
+            layout="grow"
             disabled={editStaffDialog.isCurrentUserSelected}
           >
             {t('common.saveChanges')}

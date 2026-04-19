@@ -40,8 +40,8 @@ import { UserAvatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useServerSort } from '@/hooks/common/sorting';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
-import { useServerAdvancedFilters } from '@/hooks/common/use-server-advanced-filters';
+import { useBreakpoint } from '@/hooks/common/breakpoint';
+import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
 import { useInvoiceFilterFields } from '@/hooks/pages/_app/sales/filter-fields';
 import { formatCurrency } from '@/utils/common/currency';
 import { formatDate } from '@/utils/common/date-format';
@@ -157,10 +157,6 @@ function invoiceHasOrderItemsForPreview(invoice: InvoiceListItem): boolean {
 }
 
 const DEFAULT_TAB_FILTER: InvoiceTabFilter = 'all';
-
-export type SalesTableHook = ReturnType<typeof useSalesTable>;
-
-export type InvoicesTableHook = ReturnType<typeof useInvoicesTable>;
 
 interface UseInvoicesTableOptions {
   onDeleteInvoice?: (invoice: InvoiceListItem) => void;

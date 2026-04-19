@@ -2,8 +2,8 @@ import type { DataTableAction } from '@/@types/common/data-table';
 import { DisabledTooltipButton } from '@/components/common/disabled-tooltip-button';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
-import { useMouseImmediatePress } from '@/hooks/common/use-mouse-immediate-press';
+import { useBreakpoint } from '@/hooks/common/breakpoint';
+import { useMouseImmediatePress } from '@/hooks/common/mouse-immediate-press';
 
 interface LimitedActionButtonProps {
   action: DataTableAction;
@@ -15,14 +15,27 @@ export function LimitedActionButton(props: LimitedActionButtonProps) {
   const mouseImmediatePress = useMouseImmediatePress();
 
   if (props.action.disabled && props.action.disabledReason) {
+    if (isMobile) {
+      return (
+        <DisabledTooltipButton
+          kind="icon"
+          reason={props.action.disabledReason}
+          variant="primary"
+          size="iconMd"
+        >
+          {Icon && <Icon weight="regular" className="size-4.5 md:size-5" />}
+        </DisabledTooltipButton>
+      );
+    }
+
     return (
       <DisabledTooltipButton
         reason={props.action.disabledReason}
         variant="primary"
-        size={isMobile ? 'iconMd' : 'lgp'}
+        size="lgTall"
       >
         {Icon && <Icon weight="regular" className="size-4.5 md:size-5" />}
-        {!isMobile && props.action.label}
+        {props.action.label}
       </DisabledTooltipButton>
     );
   }
@@ -55,7 +68,7 @@ export function LimitedActionButton(props: LimitedActionButtonProps) {
   return (
     <Button
       variant="primary"
-      size="lgp"
+      size="lgTall"
       onPointerDown={desktopActionPress.onPointerDown}
       onPointerUp={desktopActionPress.onPointerUp}
       onPointerCancel={desktopActionPress.onPointerCancel}

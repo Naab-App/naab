@@ -38,10 +38,6 @@ export function DentitionTypeSelect(props: DentitionTypeSelectProps) {
   );
 
   return (
-    <CardSelect
-      {...cardSelectProps}
-      options={options}
-      defaultValue="adult"
-    />
+    <CardSelect {...cardSelectProps} options={options} defaultValue="adult" />
   );
 }

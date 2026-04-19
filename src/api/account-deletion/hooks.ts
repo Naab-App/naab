@@ -57,5 +57,3 @@ export const hooks = {
     });
   }
 };
-
-export const accountDeletion = hooks;

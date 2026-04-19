@@ -4,5 +4,3 @@ export const keys = {
   getSession: ['auth', 'session'] as const,
   listAccounts: ['auth', 'list-accounts'] as const
 };
-
-export const authKeys = keys;

@@ -13,5 +13,3 @@ export const keys = {
   create: ['exports', 'create'] as const,
   cancel: ['exports', 'cancel'] as const
 };
-
-export const exportsKeys = keys;

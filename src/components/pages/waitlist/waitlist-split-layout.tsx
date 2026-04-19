@@ -145,10 +145,9 @@ export function WaitlistSplitLayout(props: WaitlistSplitLayoutProps) {
             <Button
               type="submit"
               variant="primary"
-              weight="medium"
               size="2xl"
               layout="full"
-              className={cn('mt-0.5')}
+              className={cn('mt-0.5 font-medium')}
               disabled={isSubmitting}
               loading={isSubmitting}
             >

@@ -6,7 +6,7 @@ import {
   DialogHeader,
   DialogTitle
 } from '@/components/dialogts/ui/dialog';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
+import { useBreakpoint } from '@/hooks/common/breakpoint';
 import type { PricingDialogHook } from '@/hooks/pages/_app/side-bar/pricing-dialog';
 
 interface PricingDialogProps {

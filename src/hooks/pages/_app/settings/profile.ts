@@ -17,7 +17,9 @@ export function useProfile() {
   const [isIdCopied, setIsIdCopied] = useState(false);
   const [isEmailCopied, setIsEmailCopied] = useState(false);
   const copyIdTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const copyEmailTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const copyEmailTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null
+  );
   const sessionQuery = useQuery(api.auth.queryOptions.session());
   const memberRoleQuery = api.clinics.hooks.useGetActiveClinicMemberRole();
   const user = sessionQuery.data?.data?.user;

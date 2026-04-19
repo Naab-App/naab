@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ClinicSetupSelectionItem } from '@/api/clinic-setup/types';
 import { api as convexApi } from '@/lib/convex/api';
 import { handleConvexError } from '@/lib/convex/errors';
+import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { ERROR_CODES } from '@shared/errors';
 import { useRouter } from '@tanstack/react-router';
 import { useMutation, useQuery } from 'convex/react';
@@ -52,8 +53,15 @@ export function useSelectClinic() {
     Record<string, ClinicSetupSelectionItem>
   >({});
 
-  const clinicsData = useQuery(convexApi.clinics.listForSelection, {});
-  const activeClinic = useQuery(convexApi.clinics.getActive, {});
+  const skipAuthed = useConvexAuthedQuerySkip();
+  const clinicsData = useQuery(
+    convexApi.clinics.listForSelection,
+    skipAuthed ? 'skip' : {}
+  );
+  const activeClinic = useQuery(
+    convexApi.clinics.getActive,
+    skipAuthed ? 'skip' : {}
+  );
   const switchClinic = useMutation(convexApi.clinics.setActive);
   const acceptInvitation = useMutation(convexApi.invitations.accept);
   const rejectInvitation = useMutation(convexApi.invitations.reject);
@@ -127,10 +135,6 @@ export function useSelectClinic() {
 
   const handleSelect = (clinicId: string) => {
     setSelectedClinicId(clinicId);
-  };
-
-  const handleCreateClinic = () => {
-    void router.navigate({ to: '/create-clinic' });
   };
 
   const handleContinue = useCallback(async () => {
@@ -247,23 +251,24 @@ export function useSelectClinic() {
   const canContinue = selectedClinicId !== null && !isSwitching;
   const canSubmitWithEnter =
     canContinue || (clinics.length > 0 && !isSwitching);
+  const isAuthDataLoading =
+    skipAuthed || clinicsData === undefined || activeClinic === undefined;
 
   return {
     selectedClinicId,
     activeClinicId,
     handleSelect,
     handleContinue,
-    handleCreateClinic,
     clinics,
     activeClinics: clinics,
     hasAccessibleClinics: clinics.length > 0,
     subscriptionBlockerReason: null,
-    isLoading: clinicsData === undefined || activeClinic === undefined,
+    isLoading: isAuthDataLoading,
     isSwitching,
     canContinue,
     canSubmitWithEnter,
     pendingInvitations: pendingItems,
-    isLoadingInvitations: clinicsData === undefined,
+    isLoadingInvitations: skipAuthed || clinicsData === undefined,
     handleAcceptInvitation,
     handleRejectInvitation,
     acceptingId,

@@ -2,7 +2,7 @@ import type { Expense } from '@/api/expenses/types';
 import { Tabs } from '@/components/common/custom-tabs';
 import { DataTablePage } from '@/components/common/data-table/data-table-page';
 import { ExpenseDetailDialog } from '@/components/dialogts/pages/_app/clinic/expense-detail-dialog';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
+import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { useClinicTables } from '@/hooks/pages/_app/clinic/clinic-tables';
 import { useExpenseDetailDialog } from '@/hooks/pages/_app/clinic/expense-detail-dialog';
 import { cn } from '@/utils/common/cn';

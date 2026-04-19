@@ -50,6 +50,4 @@ export const functions = {
   }
 };
 
-export const getSessionFn = functions.getSession;
-export const listAccountsFn = functions.listAccounts;
 export { authClient };

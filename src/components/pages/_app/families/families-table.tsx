@@ -3,7 +3,7 @@ import { FamilyDialog } from '@/components/dialogts/pages/_app/families/family-d
 import { DeleteFamilyDialog } from '@/components/dialogts/pages/_app/families/delete-family-dialog';
 import { FamilyDetailsDialog } from '@/components/dialogts/pages/_app/families/family-details-dialog';
 import type { ServerSortHook } from '@/hooks/common/sorting';
-import type { UseAdvancedFiltersReturn } from '@/hooks/common/use-advanced-filters';
+import type { UseAdvancedFiltersReturn } from '@/hooks/common/advanced-filters';
 import type { FamiliesHook } from '@/hooks/pages/_app/families';
 
 interface FamiliesTableProps {

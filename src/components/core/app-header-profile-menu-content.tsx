@@ -14,7 +14,7 @@ import {
   type FloatingSlabState,
   getFloatingSlabLayout
 } from '@/components/ui/floating-list-slab';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
+import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { cn } from '@/utils/common/cn';
 
 interface AppHeaderProfileMenuContentProps {
@@ -129,7 +129,8 @@ export function AppHeaderProfileMenuContent(
               ? 'gap-3 px-4 py-2.5 text-sm hover:bg-secondary hover:text-secondary-foreground'
               : cn(
                   'gap-2.5 px-3 py-2 text-sm',
-                  !isAbove('2xl') && 'hover:bg-secondary hover:text-secondary-foreground'
+                  !isAbove('2xl') &&
+                    'hover:bg-secondary hover:text-secondary-foreground'
                 )
           )}
           onClick={handleSettings}
@@ -152,7 +153,8 @@ export function AppHeaderProfileMenuContent(
               ? 'gap-3 px-4 py-2.5 text-sm hover:bg-secondary hover:text-secondary-foreground'
               : cn(
                   'gap-2.5 px-3 py-2 text-sm',
-                  !isAbove('2xl') && 'hover:bg-secondary hover:text-secondary-foreground'
+                  !isAbove('2xl') &&
+                    'hover:bg-secondary hover:text-secondary-foreground'
                 )
           )}
           onClick={handleSwitchClinic}
@@ -178,9 +180,7 @@ export function AppHeaderProfileMenuContent(
           onClick={handleSignOut}
           onMouseEnter={(event) => handleMouseEnter('signOut', event)}
         >
-          <SignOutIcon
-            className={cn(inDrawer ? 'size-5.5' : 'size-5')}
-          />
+          <SignOutIcon className={cn(inDrawer ? 'size-5.5' : 'size-5')} />
           {t('header.signOut')}
         </button>
       </div>

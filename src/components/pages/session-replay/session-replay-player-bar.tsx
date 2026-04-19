@@ -19,7 +19,7 @@ import {
   type Ref
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { Replayer} from 'rrweb';
+import type { Replayer } from 'rrweb';
 import { ReplayerEvents } from 'rrweb';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import { IconButton } from '@/components/ui/icon-button';
@@ -35,8 +35,11 @@ import {
   TooltipContent,
   TooltipTrigger
 } from '@/components/ui/tooltip';
-import type { BugReportResponse, ReplayBookmarkItem } from '@/api/bug-reports/types';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
+import type {
+  BugReportResponse,
+  ReplayBookmarkItem
+} from '@/api/bug-reports/types';
+import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { formatDateTime } from '@/utils/common/date-format';
 import { hapticTap } from '@/utils/common/haptics';
 import { cn } from '@/utils/common/cn';
@@ -85,79 +88,83 @@ interface SessionReplayTransportControlsProps {
   onTogglePlay: () => void;
 }
 
-const SessionReplayTransportControls = memo(function SessionReplayTransportControls(
-  props: SessionReplayTransportControlsProps
-) {
-  const { t } = useTranslation();
+const SessionReplayTransportControls = memo(
+  function SessionReplayTransportControls(
+    props: SessionReplayTransportControlsProps
+  ) {
+    const { t } = useTranslation();
 
-  return (
-    <div className="flex shrink-0 items-center gap-0.5">
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <IconButton
-              type="button"
-              variant="ghost"
-              size="iconSm"
-              className="group rounded-lg text-text-secondary hover:bg-background-elevated"
-              aria-label={t('admin.replays.player.restart')}
-              tooltip={null}
-              icon={ArrowCounterClockwiseIcon}
-              iconProps={{
-                className:
-                  'size-5 shrink-0 transition-colors duration-200 group-hover:text-primary',
-                weight: 'duotone'
-              }}
-              onClick={props.onRestart}
-            />
-          }
-        />
-        <TooltipContent positionerClassName="z-[60]">
-          <span className="whitespace-nowrap">{t('admin.replays.player.restart')}</span>
-        </TooltipContent>
-      </Tooltip>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <IconButton
-              type="button"
-              variant="ghost"
-              size="iconSm"
-              className={cn(
-                'group rounded-lg hover:bg-background-elevated',
-                props.isPlaying ? 'text-text-secondary' : 'text-primary'
-              )}
-              aria-label={
-                props.isPlaying
-                  ? t('admin.replays.player.pause')
-                  : t('admin.replays.player.play')
-              }
-              tooltip={null}
-              icon={props.isPlaying ? PauseIcon : PlayIcon}
-              iconProps={{
-                className: cn(
-                  'size-5 shrink-0',
+    return (
+      <div className="flex shrink-0 items-center gap-0.5">
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <IconButton
+                type="button"
+                variant="ghost"
+                size="iconSm"
+                className="group rounded-lg text-text-secondary hover:bg-background-elevated"
+                aria-label={t('admin.replays.player.restart')}
+                tooltip={null}
+                icon={ArrowCounterClockwiseIcon}
+                iconProps={{
+                  className:
+                    'size-5 shrink-0 transition-colors duration-200 group-hover:text-primary',
+                  weight: 'duotone'
+                }}
+                onClick={props.onRestart}
+              />
+            }
+          />
+          <TooltipContent positionerClassName="z-[60]">
+            <span className="whitespace-nowrap">
+              {t('admin.replays.player.restart')}
+            </span>
+          </TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <IconButton
+                type="button"
+                variant="ghost"
+                size="iconSm"
+                className={cn(
+                  'group rounded-lg hover:bg-background-elevated',
+                  props.isPlaying ? 'text-text-secondary' : 'text-primary'
+                )}
+                aria-label={
                   props.isPlaying
-                    ? 'transition-colors duration-200 group-hover:text-primary'
-                    : 'transition-opacity duration-200 group-hover:opacity-90'
-                ),
-                weight: 'duotone'
-              }}
-              onClick={props.onTogglePlay}
-            />
-          }
-        />
-        <TooltipContent positionerClassName="z-[60]">
-          <span className="whitespace-nowrap">
-            {props.isPlaying
-              ? t('admin.replays.player.pause')
-              : t('admin.replays.player.play')}
-          </span>
-        </TooltipContent>
-      </Tooltip>
-    </div>
-  );
-});
+                    ? t('admin.replays.player.pause')
+                    : t('admin.replays.player.play')
+                }
+                tooltip={null}
+                icon={props.isPlaying ? PauseIcon : PlayIcon}
+                iconProps={{
+                  className: cn(
+                    'size-5 shrink-0',
+                    props.isPlaying
+                      ? 'transition-colors duration-200 group-hover:text-primary'
+                      : 'transition-opacity duration-200 group-hover:opacity-90'
+                  ),
+                  weight: 'duotone'
+                }}
+                onClick={props.onTogglePlay}
+              />
+            }
+          />
+          <TooltipContent positionerClassName="z-[60]">
+            <span className="whitespace-nowrap">
+              {props.isPlaying
+                ? t('admin.replays.player.pause')
+                : t('admin.replays.player.play')}
+            </span>
+          </TooltipContent>
+        </Tooltip>
+      </div>
+    );
+  }
+);
 
 interface SessionReplaySeekControlsProps {
   replayer: Replayer;
@@ -229,10 +236,7 @@ const SessionReplaySeekControls = memo(function SessionReplaySeekControls(
     if (!isScrubbing || !rangeRef.current || !timePrimaryRef.current) {
       return;
     }
-    const v = Math.min(
-      Math.round(Number(rangeRef.current.value)),
-      sliderMax
-    );
+    const v = Math.min(Math.round(Number(rangeRef.current.value)), sliderMax);
     timePrimaryRef.current.textContent = formatReplayTime(v, includeSubSeconds);
   }, [includeSubSeconds, isScrubbing, sliderMax]);
 
@@ -330,7 +334,10 @@ const SessionReplaySeekControls = memo(function SessionReplaySeekControls(
       `${formatReplayTime(initial, includeSubSeconds)} / ${formatReplayTime(totalDurationMs, includeSubSeconds)}`
     );
     if (timePrimaryRef.current) {
-      timePrimaryRef.current.textContent = formatReplayTime(initial, includeSubSeconds);
+      timePrimaryRef.current.textContent = formatReplayTime(
+        initial,
+        includeSubSeconds
+      );
     }
 
     const onDocUp = () => {
@@ -370,7 +377,10 @@ const SessionReplaySeekControls = memo(function SessionReplaySeekControls(
       `${formatReplayTime(next, includeSubSeconds)} / ${formatReplayTime(totalDurationMs, includeSubSeconds)}`
     );
     if (timePrimaryRef.current) {
-      timePrimaryRef.current.textContent = formatReplayTime(next, includeSubSeconds);
+      timePrimaryRef.current.textContent = formatReplayTime(
+        next,
+        includeSubSeconds
+      );
     }
   };
 
@@ -669,106 +679,111 @@ export function SessionReplayPlayerBar(props: SessionReplayPlayerBarProps) {
             'px-2 py-1.5 shadow-lg shadow-black/5 transition-shadow duration-200 sm:gap-3 sm:px-3 sm:py-2'
           )}
         >
-        <SessionReplayTransportControls
-          isPlaying={isPlaying}
-          onRestart={restart}
-          onTogglePlay={togglePlay}
-        />
-        <SessionReplaySeekControls
-          replayer={replayer}
-          totalDurationMs={totalDurationMs}
-          currentMs={currentMs}
-          isPlaying={isPlaying}
-          includeSubSeconds={isAbove('lg')}
-          replayBookmarks={replayBookmarks}
-          playbackEndedRef={playbackEndedRef}
-          scrubbingActiveRef={scrubbingActiveRef}
-          seekTrackRef={seekTrackRef}
-          onPlaybackTimeMs={onPlaybackTimeMs}
-          setCurrentMs={setCurrentMsStable}
-        />
-        <div className="flex shrink-0 items-center gap-0.5">
-          {bugReport ? (
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <IconButton
-                    type="button"
-                    variant="ghost"
-                    size="iconSm"
-                    className="group rounded-lg text-text-secondary hover:bg-background-elevated"
-                    aria-label={t('admin.replays.player.bugInfo')}
-                    tooltip={null}
-                    icon={InfoIcon}
-                    iconProps={{
-                      className:
-                        'size-5 shrink-0 transition-colors duration-200 group-hover:text-primary',
-                      weight: 'duotone'
-                    }}
-                    onClick={() => setBugInfoOpen(true)}
-                  />
-                }
-              />
-              <TooltipContent positionerClassName="z-[60]">
-                <span className="whitespace-nowrap">{t('admin.replays.player.bugInfo')}</span>
-              </TooltipContent>
-            </Tooltip>
-          ) : null}
-          <div className="relative shrink-0">
-            <Select
-              value={String(speed)}
-              open={speedMenuOpen}
-              onOpenChange={setSpeedMenuOpen}
-              onValueChange={(value) => {
-                applySpeed(Number(value));
-              }}
-            >
-              <SelectTrigger
-                size="sm"
-                showChevron={false}
-                aria-expanded={speedMenuOpen}
-                aria-label={`${t('admin.replays.player.speedLabel')}: ${t('admin.replays.player.speedOption', {
-                  value: formatSpeedOptionValue(speed)
-                })}`}
-                className={cn(
-                  'group relative h-8 w-8 min-h-8 min-w-8 shrink-0 justify-center gap-0 overflow-hidden rounded-lg border-0 bg-transparent p-0 shadow-none',
-                  'text-text-secondary hover:bg-background-elevated data-[state=open]:bg-background-elevated',
-                  speedMenuOpen && 'bg-background-elevated',
-                  'focus-visible:ring-0.4',
-                  '[&>span]:flex [&>span]:size-full [&>span]:min-w-0 [&>span]:items-center [&>span]:justify-center [&>span]:border-0 [&>span]:p-0',
-                  '[&_[data-slot=select-value]]:pointer-events-none [&_[data-slot=select-value]]:absolute [&_[data-slot=select-value]]:inset-0 [&_[data-slot=select-value]]:size-0 [&_[data-slot=select-value]]:min-w-0 [&_[data-slot=select-value]]:overflow-hidden [&_[data-slot=select-value]]:border-0 [&_[data-slot=select-value]]:p-0 [&_[data-slot=select-value]]:opacity-0'
-                )}
+          <SessionReplayTransportControls
+            isPlaying={isPlaying}
+            onRestart={restart}
+            onTogglePlay={togglePlay}
+          />
+          <SessionReplaySeekControls
+            replayer={replayer}
+            totalDurationMs={totalDurationMs}
+            currentMs={currentMs}
+            isPlaying={isPlaying}
+            includeSubSeconds={isAbove('lg')}
+            replayBookmarks={replayBookmarks}
+            playbackEndedRef={playbackEndedRef}
+            scrubbingActiveRef={scrubbingActiveRef}
+            seekTrackRef={seekTrackRef}
+            onPlaybackTimeMs={onPlaybackTimeMs}
+            setCurrentMs={setCurrentMsStable}
+          />
+          <div className="flex shrink-0 items-center gap-0.5">
+            {bugReport ? (
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <IconButton
+                      type="button"
+                      variant="ghost"
+                      size="iconSm"
+                      className="group rounded-lg text-text-secondary hover:bg-background-elevated"
+                      aria-label={t('admin.replays.player.bugInfo')}
+                      tooltip={null}
+                      icon={InfoIcon}
+                      iconProps={{
+                        className:
+                          'size-5 shrink-0 transition-colors duration-200 group-hover:text-primary',
+                        weight: 'duotone'
+                      }}
+                      onClick={() => setBugInfoOpen(true)}
+                    />
+                  }
+                />
+                <TooltipContent positionerClassName="z-[60]">
+                  <span className="whitespace-nowrap">
+                    {t('admin.replays.player.bugInfo')}
+                  </span>
+                </TooltipContent>
+              </Tooltip>
+            ) : null}
+            <div className="relative shrink-0">
+              <Select
+                value={String(speed)}
+                open={speedMenuOpen}
+                onOpenChange={setSpeedMenuOpen}
+                onValueChange={(value) => {
+                  applySpeed(Number(value));
+                }}
               >
-                <div className="flex size-full items-center justify-center">
-                  <SelectValue />
-                  <GaugeIcon
-                    aria-hidden
-                    className={cn(
-                      'pointer-events-none relative z-[1] size-5 shrink-0 text-text-secondary transition-colors duration-200',
-                      'group-hover:text-primary group-data-[state=open]:text-primary',
-                      speedMenuOpen && 'text-primary'
-                    )}
-                    weight="duotone"
-                  />
-                </div>
-              </SelectTrigger>
-              <SelectContent
-                side="top"
-                align="center"
-                position="popper"
-                className="z-[60]"
-              >
-                {SPEED_OPTIONS.map((option) => (
-                  <SelectItem key={option} value={String(option)}>
-                    {t('admin.replays.player.speedOption', {
-                      value: formatSpeedOptionValue(option)
-                    })}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+                <SelectTrigger
+                  size="sm"
+                  showChevron={false}
+                  aria-expanded={speedMenuOpen}
+                  aria-label={`${t('admin.replays.player.speedLabel')}: ${t(
+                    'admin.replays.player.speedOption',
+                    {
+                      value: formatSpeedOptionValue(speed)
+                    }
+                  )}`}
+                  className={cn(
+                    'group relative h-8 w-8 min-h-8 min-w-8 shrink-0 justify-center gap-0 overflow-hidden rounded-lg border-0 bg-transparent p-0 shadow-none',
+                    'text-text-secondary hover:bg-background-elevated data-[state=open]:bg-background-elevated',
+                    speedMenuOpen && 'bg-background-elevated',
+                    'focus-visible:ring-0.4',
+                    '[&>span]:flex [&>span]:size-full [&>span]:min-w-0 [&>span]:items-center [&>span]:justify-center [&>span]:border-0 [&>span]:p-0',
+                    '[&_[data-slot=select-value]]:pointer-events-none [&_[data-slot=select-value]]:absolute [&_[data-slot=select-value]]:inset-0 [&_[data-slot=select-value]]:size-0 [&_[data-slot=select-value]]:min-w-0 [&_[data-slot=select-value]]:overflow-hidden [&_[data-slot=select-value]]:border-0 [&_[data-slot=select-value]]:p-0 [&_[data-slot=select-value]]:opacity-0'
+                  )}
+                >
+                  <div className="flex size-full items-center justify-center">
+                    <SelectValue />
+                    <GaugeIcon
+                      aria-hidden
+                      className={cn(
+                        'pointer-events-none relative z-[1] size-5 shrink-0 text-text-secondary transition-colors duration-200',
+                        'group-hover:text-primary group-data-[state=open]:text-primary',
+                        speedMenuOpen && 'text-primary'
+                      )}
+                      weight="duotone"
+                    />
+                  </div>
+                </SelectTrigger>
+                <SelectContent
+                  side="top"
+                  align="center"
+                  position="popper"
+                  className="z-[60]"
+                >
+                  {SPEED_OPTIONS.map((option) => (
+                    <SelectItem key={option} value={String(option)}>
+                      {t('admin.replays.player.speedOption', {
+                        value: formatSpeedOptionValue(option)
+                      })}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
-        </div>
         </div>
       </div>
       {bugReport ? (

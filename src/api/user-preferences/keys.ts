@@ -4,5 +4,3 @@ export const keys = {
 
   update: ['user-preferences', 'update'] as const
 };
-
-export const userPreferencesKeys = keys;

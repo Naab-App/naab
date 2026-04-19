@@ -80,7 +80,7 @@ export const ENTITY_LIST_NAV_ITEMS: EntityListNavItem[] = [
   {
     id: 'navigation.medicines',
     entityType: 'medicines',
-    labelKey: 'commandPalette.items.prescriptions',
+    labelKey: 'commandPalette.items.medicines',
     groupLabelKey: 'commandPalette.groups.medicines',
     icon: PrescriptionIcon,
     keywordsKey: 'commandPalette.keywords.medicines',
@@ -169,7 +169,7 @@ export const COMMAND_PALETTE_GROUPS: CommandPaletteGroup[] = [
       },
       {
         id: 'navigation.medicines',
-        labelKey: 'commandPalette.items.prescriptions',
+        labelKey: 'commandPalette.items.medicines',
         icon: PrescriptionIcon,
         keywordsKey: 'commandPalette.keywords.medicines',
         to: '/medicines'

@@ -102,16 +102,32 @@ const SOURCE_GLOBS = [
   'scripts/**/*.{ts,tsx,js,jsx,mjs,cjs}'
 ];
 
-const SOURCE_IGNORES = [
+const IGNORED_PATH_SEGMENTS = new Set([
   'node_modules',
   'dist',
   'build',
   'coverage',
   '.git',
   '.opencode',
-  'routeTree.gen',
-  '@types/generated'
-];
+  '.next',
+  '.cache',
+  '.turbo'
+]);
+
+const IGNORED_FILE_SUFFIXES = ['routeTree.gen.ts', '.d.ts'];
+
+const IGNORED_PATH_SUBSTRINGS = ['@types/generated'];
+
+function isIgnoredPath(normalizedRel: string): boolean {
+  if (IGNORED_PATH_SUBSTRINGS.some((s) => normalizedRel.includes(s))) {
+    return true;
+  }
+  if (IGNORED_FILE_SUFFIXES.some((s) => normalizedRel.endsWith(s))) {
+    return true;
+  }
+  const segments = normalizedRel.split('/');
+  return segments.some((segment) => IGNORED_PATH_SEGMENTS.has(segment));
+}
 
 async function collectSourceFiles(): Promise<string[]> {
   const seen = new Set<string>();
@@ -121,7 +137,7 @@ async function collectSourceFiles(): Promise<string[]> {
     const glob = new Bun.Glob(pattern);
     for await (const rel of glob.scan({ cwd: ROOT, onlyFiles: true })) {
       const normalized = toPosix(rel);
-      if (SOURCE_IGNORES.some((p) => normalized.includes(p))) continue;
+      if (isIgnoredPath(normalized)) continue;
       const abs = resolve(ROOT, rel);
       const key = abs.toLowerCase();
       if (seen.has(key)) continue;

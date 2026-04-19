@@ -1,14 +1,6 @@
 import type { InvoiceListItem } from '@/api/invoices/types';
-import { getDirection, resolveLocale } from '@/integrations/i18n/config';
-import {
-  Document,
-  Font,
-  Image,
-  Page,
-  StyleSheet,
-  Text,
-  View
-} from '@react-pdf/renderer';
+import { resolveLocale } from '@/integrations/i18n/config';
+import { StyleSheet, Text, View } from '@react-pdf/renderer';
 import type { Style } from '@react-pdf/types';
 import {
   applyOptimisticCurrencyConversion,
@@ -155,7 +147,7 @@ function truncateText(text: string, maxLength: number): string {
   return `${text.slice(0, maxLength).trimEnd()}...`;
 }
 
-let areInvoiceFontsRegistered = false;
+const areInvoiceFontsRegistered = false;
 
 export interface InvoiceTreatmentItem {
   id: string;
@@ -202,30 +194,6 @@ export interface InvoiceData {
   statusLabel: string;
   paymentMethod?: string;
   paidAt?: Date;
-}
-
-export function registerInvoiceFonts() {
-  if (areInvoiceFontsRegistered) {
-    return;
-  }
-  Font.register({
-    family: 'Tajawal',
-    fonts: [
-      {
-        src: '/fonts/Tajawal-Regular.woff',
-        fontWeight: 400
-      },
-      {
-        src: '/fonts/Tajawal-Medium.woff',
-        fontWeight: 500
-      },
-      {
-        src: '/fonts/Tajawal-Bold.woff',
-        fontWeight: 700
-      }
-    ]
-  });
-  areInvoiceFontsRegistered = true;
 }
 
 const CLINIC_LOGO_SIZE = 56;
@@ -492,195 +460,4 @@ function formatInvoiceDate(language: string, date: Date): string {
 
 interface InvoicePDFProps {
   data: InvoiceData;
-}
-
-export function InvoicePDF(props: InvoicePDFProps) {
-  const paidAmount = props.data.paidAmount ?? 0;
-  const resolvedLocale = resolveLocale(props.data.language);
-  const isRtl = getDirection(resolvedLocale) === 'rtl';
-  const styles = createStyles(isRtl);
-  const td = styles.textDirection;
-
-  return (
-    <Document>
-      <Page size="A4" style={styles.page}>
-        <View style={styles.header}>
-          <View style={styles.headerStart}>
-            <Text style={[styles.headerLabel, td]}>
-              {props.data.labels.invoiceNumber}
-            </Text>
-            <Text style={[styles.headerValue, td]}>
-              {props.data.invoice.invoiceNumber}
-            </Text>
-          </View>
-          <View style={styles.headerCenter}>
-            {props.data.clinicLogo ? (
-              <Image src={props.data.clinicLogo} style={styles.logoImage} />
-            ) : (
-              <Text style={[styles.clinicName, td]}>
-                {truncateText(props.data.clinicName, MAX_CLINIC_NAME_LENGTH)}
-              </Text>
-            )}
-          </View>
-          <View style={styles.headerEnd}>
-            <Text style={[styles.headerLabel, td]}>
-              {props.data.labels.issueDate}
-            </Text>
-            <Text style={[styles.headerValue, td]}>
-              {formatInvoiceDate(props.data.language, props.data.invoiceDate)}
-            </Text>
-          </View>
-        </View>
-        <View style={styles.divider} />
-        <View style={styles.infoSection}>
-          <View style={styles.infoColumn}>
-            <Text style={[styles.infoLabel, td]}>
-              {props.data.labels.billTo}
-            </Text>
-            <Text style={[styles.infoTextBold, td]}>
-              {props.data.billToName || FALLBACK_VALUE}
-            </Text>
-            {props.data.isBillingToFamilyHead ? (
-              <Text style={[styles.infoBadge, td]}>
-                {props.data.labels.familyHeadBadge}
-              </Text>
-            ) : null}
-            {props.data.billToPhone ? (
-              <Text style={[styles.infoText, td]}>
-                {props.data.billToPhone}
-              </Text>
-            ) : null}
-          </View>
-          <View style={[styles.infoColumn, styles.infoColumnBorder]}>
-            <Text style={[styles.infoLabel, td]}>
-              {props.data.labels.treatmentInformation}
-            </Text>
-            <Text style={[styles.infoText, td]}>
-              {props.data.treatmentCountLabel}
-            </Text>
-          </View>
-          <View style={[styles.infoColumn, styles.infoColumnBorder]}>
-            <Text style={[styles.infoLabel, td]}>
-              {props.data.labels.status}
-            </Text>
-            <Text style={[styles.infoText, td]}>{props.data.statusLabel}</Text>
-          </View>
-        </View>
-        <View style={styles.table}>
-          <View style={styles.tableHeader}>
-            <View style={styles.tableHeaderCol1}>
-              <Text
-                style={[
-                  styles.tableHeaderText,
-                  styles.tableHeaderLabelCol1,
-                  td
-                ]}
-              >
-                {props.data.labels.treatment}
-              </Text>
-            </View>
-            <View style={styles.tableHeaderCol2}>
-              <Text
-                style={[
-                  styles.tableHeaderText,
-                  styles.tableHeaderLabelCol2,
-                  td
-                ]}
-              >
-                {props.data.labels.price}
-              </Text>
-            </View>
-          </View>
-          {props.data.treatments.length === 0 ? (
-            <View style={styles.tableEmptyRow}>
-              <Text style={[styles.tableEmptyMessage, td]}>
-                {props.data.labels.noTreatmentsOnPlan}
-              </Text>
-            </View>
-          ) : (
-            props.data.treatments.map((treatment, index) => (
-              <View
-                key={treatment.id}
-                style={
-                  index < props.data.treatments.length - 1
-                    ? [styles.tableRow, styles.tableRowBorder]
-                    : styles.tableRow
-                }
-              >
-                <Text style={[styles.itemName, styles.tableCol1, td]}>
-                  {treatment.treatmentName}
-                </Text>
-                <InvoiceCurrencyText
-                  amount={treatment.effectivePrice}
-                  language={props.data.language}
-                  isRtl={isRtl}
-                  rtlClusterJustify="start"
-                  style={[styles.tableText, styles.tableCol2]}
-                  textDirection={td}
-                />
-              </View>
-            ))
-          )}
-        </View>
-        <View style={styles.summarySection}>
-          <View style={styles.summaryTable}>
-            <View style={styles.summaryRow}>
-              <Text style={[styles.summaryLabel, td]}>
-                {props.data.labels.subtotal}
-              </Text>
-              <InvoiceCurrencyText
-                amount={props.data.subtotal}
-                language={props.data.language}
-                isRtl={isRtl}
-                rtlClusterJustify="start"
-                style={styles.summaryValue}
-                textDirection={td}
-              />
-            </View>
-            {props.data.tax > 0 ? (
-              <View style={styles.summaryRow}>
-                <Text style={[styles.summaryLabel, td]}>
-                  {props.data.labels.tax}
-                </Text>
-                <InvoiceCurrencyText
-                  amount={props.data.tax}
-                  language={props.data.language}
-                  isRtl={isRtl}
-                  rtlClusterJustify="start"
-                  style={styles.summaryValue}
-                  textDirection={td}
-                />
-              </View>
-            ) : null}
-            <View style={styles.summaryRow}>
-              <Text style={[styles.summaryLabel, td]}>
-                {props.data.labels.paid}
-              </Text>
-              <InvoiceCurrencyText
-                amount={paidAmount}
-                language={props.data.language}
-                isRtl={isRtl}
-                rtlClusterJustify="start"
-                style={styles.summaryValue}
-                textDirection={td}
-              />
-            </View>
-            <View style={styles.totalRow}>
-              <Text style={[styles.totalLabel, td]}>
-                {props.data.labels.total}
-              </Text>
-              <InvoiceCurrencyText
-                amount={props.data.total}
-                language={props.data.language}
-                isRtl={isRtl}
-                rtlClusterJustify="start"
-                style={styles.totalValue}
-                textDirection={td}
-              />
-            </View>
-          </View>
-        </View>
-      </Page>
-    </Document>
-  );
 }

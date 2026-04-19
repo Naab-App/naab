@@ -44,7 +44,3 @@ export const queryOptions = {
       gcTime: GC_TIME.DEFAULT
     })
 };
-
-export const patientAttachmentsQueryOptions = queryOptions.list;
-export const patientAttachmentsInfiniteListQueryOptions = queryOptions.infiniteList;
-export const patientAttachmentQueryOptions = queryOptions.detail;

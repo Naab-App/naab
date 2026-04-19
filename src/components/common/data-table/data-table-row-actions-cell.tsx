@@ -15,7 +15,7 @@ import {
   MenuSeparator,
   MenuTrigger
 } from '@/components/ui/menu';
-import { useMouseImmediatePress } from '@/hooks/common/use-mouse-immediate-press';
+import { useMouseImmediatePress } from '@/hooks/common/mouse-immediate-press';
 import { cn } from '@/utils/common/cn';
 
 interface DataTableRowActionsCellProps<TData> {
@@ -44,12 +44,18 @@ export function DataTableRowActionsCell<TData>(
     return (
       <Menu>
         <MenuTrigger
-          render={<Button variant="ghost" size="iconMd" />}
+          render={
+            <IconButton
+              variant="ghost"
+              size="iconMd"
+              icon={DotsThreeVerticalIcon}
+              iconProps={{ className: 'size-5' }}
+              tooltip={false}
+            />
+          }
           onClick={(event) => event.stopPropagation()}
           onPointerDown={(event) => event.stopPropagation()}
-        >
-          <DotsThreeVerticalIcon className="size-5" />
-        </MenuTrigger>
+        />
         <MenuPopup
           align="end"
           className={props.rowActions.menuWidthClassName ?? 'w-48'}
@@ -102,6 +108,8 @@ export function DataTableRowActionsCell<TData>(
         const resolvedTextVariant =
           action.inlineButtonVariant ??
           (action.destructive ? 'emptyDestructive' : 'outline');
+        const resolvedIconSize =
+          action.inlineButtonSize === 'sm' ? 'iconSm' : 'equal';
         const iconRowGhostClasses =
           resolvedIconVariant === 'ghost'
             ? 'text-text-secondary hover:text-secondary-foreground hover:bg-secondary/50'
@@ -116,8 +124,9 @@ export function DataTableRowActionsCell<TData>(
               onPointerDown={(event) => event.stopPropagation()}
             >
               <DisabledTooltipButton
+                kind="icon"
                 variant={resolvedIconVariant}
-                size={action.inlineButtonSize ?? 'equal'}
+                size={resolvedIconSize}
                 className={cn(
                   'size-9',
                   iconRowGhostClasses,
@@ -132,7 +141,7 @@ export function DataTableRowActionsCell<TData>(
             <IconButton
               key={action.key}
               variant={resolvedIconVariant}
-              size={action.inlineButtonSize ?? 'equal'}
+              size={resolvedIconSize}
               className={cn(
                 'size-9',
                 iconRowGhostClasses,

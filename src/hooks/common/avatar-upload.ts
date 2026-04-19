@@ -14,8 +14,6 @@ interface UseAvatarUploadOptions {
   onDelete?: () => Promise<void> | void;
 }
 
-export type AvatarUploadHook = ReturnType<typeof useAvatarUpload>;
-
 function isBlobUrl(url: string | null | undefined): url is string {
   return typeof url === 'string' && url.startsWith('blob:');
 }

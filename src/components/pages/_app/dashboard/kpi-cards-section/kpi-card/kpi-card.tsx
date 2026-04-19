@@ -2,7 +2,7 @@ import type { Icon } from '@phosphor-icons/react';
 import { KpiCardContent } from '@/components/pages/_app/dashboard/kpi-cards-section/kpi-card/kpi-card-content';
 import { KpiCardHeader } from '@/components/pages/_app/dashboard/kpi-cards-section/kpi-card/kpi-card-header';
 import { Card } from '@/components/ui/card';
-import { useSensitiveNumbers } from '@/hooks/common/use-sensitive-numbers';
+import { useSensitiveNumbers } from '@/hooks/common/sensitive-numbers';
 import { cn } from '@/utils/common/cn';
 
 export interface KpiCardData {

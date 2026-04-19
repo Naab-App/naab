@@ -12,5 +12,3 @@ export const settingsSearchSchema = z.object({
     ])
     .optional()
 });
-
-export type SettingsSearch = z.infer<typeof settingsSearchSchema>;

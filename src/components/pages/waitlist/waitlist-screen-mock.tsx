@@ -4,7 +4,7 @@ import {
   WAITLIST_DASHBOARD_MOCKUP_AR_SRC,
   WAITLIST_DASHBOARD_MOCKUP_EN_SRC
 } from '@/constants/pages/waitlist-mock-assets';
-import { useDirection } from '@/hooks/common/use-direction';
+import { useDirection } from '@/hooks/common/direction';
 import { cn } from '@/utils/common/cn';
 
 /**
@@ -15,7 +15,8 @@ import { cn } from '@/utils/common/cn';
  * Centered in the column; small translate toward the outer (viewport) edge for peek — LTR uses
  * positive `translate-x`, RTL mirrors.
  */
-export const WAITLIST_SCREEN_MOCK_ASPECT_RATIO = '152910053 / 100000000' as const;
+export const WAITLIST_SCREEN_MOCK_ASPECT_RATIO =
+  '152910053 / 100000000' as const;
 
 const mockFrameStyle = {
   aspectRatio: WAITLIST_SCREEN_MOCK_ASPECT_RATIO

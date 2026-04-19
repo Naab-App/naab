@@ -347,7 +347,9 @@ function updateMemberRoleInStaffLists(
     const params = Array.isArray(queryKey)
       ? (queryKey[2] as ListClinicStaffParams | undefined)
       : undefined;
-    const matchingMember = data.members.find((member) => member.id === memberId);
+    const matchingMember = data.members.find(
+      (member) => member.id === memberId
+    );
 
     if (!matchingMember) {
       return;
@@ -360,7 +362,9 @@ function updateMemberRoleInStaffLists(
       typeof params.role === 'string' &&
       params.role !== role
     ) {
-      const nextMembers = data.members.filter((member) => member.id !== memberId);
+      const nextMembers = data.members.filter(
+        (member) => member.id !== memberId
+      );
 
       queryClient.setQueryData<ListClinicStaffResponse>(queryKey, {
         ...data,
@@ -463,7 +467,9 @@ export function removeClinicMemberFromCaches(
       return current;
     }
 
-    return current.filter((member) => !matchesMemberReference(member, reference));
+    return current.filter(
+      (member) => !matchesMemberReference(member, reference)
+    );
   });
 
   const activeMember = queryClient.getQueryData(clinicsKeys.activeMember);
@@ -616,9 +622,8 @@ export async function onMutateCreateCurrencyConversion(
     queryClient.getQueryData<GetActiveCurrencyConversionResponse>(
       clinicsKeys.activeCurrencyConversion
     );
-  const previousActiveClinic = queryClient.getQueryData<GetActiveClinicResponse>(
-    clinicsKeys.active
-  );
+  const previousActiveClinic =
+    queryClient.getQueryData<GetActiveClinicResponse>(clinicsKeys.active);
   const tempConversionId = `temp-currency-conversion-${crypto.randomUUID()}`;
   const now = new Date().toISOString();
   const optimisticConversion: CurrencyConversionBatchResponse = {
@@ -696,22 +701,6 @@ export function onSuccessCurrencyConversion(
       queryKey: clinicsKeys.currencyConversionDetail(context.tempConversionId)
     });
   }
-}
-
-export async function onMutateStaffAction(
-  queryClient: QueryClient
-): Promise<void> {
-  await queryClient.cancelQueries({
-    queryKey: clinicsKeys.staff(),
-    exact: false
-  });
-}
-
-export function onSettledStaff(queryClient: QueryClient): void {
-  queryClient.invalidateQueries({
-    queryKey: clinicsKeys.staff(),
-    exact: false
-  });
 }
 
 export interface StaffOptimisticContext {

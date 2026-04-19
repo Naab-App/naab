@@ -20,7 +20,3 @@ export function getArabicPluralForm(count: number): ArabicPluralForm {
 
   return 'other';
 }
-
-export function getArabicPluralSuffix(count: number): `_${ArabicPluralForm}` {
-  return `_${getArabicPluralForm(count)}`;
-}

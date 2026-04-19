@@ -8,9 +8,9 @@ import { ShortcutRow } from '@/components/dialogts/core/keyboard-shortcuts-dialo
 import { IconButton } from '@/components/ui/icon-button';
 import { Kbd, KbdGroup } from '@/components/ui/kbd';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { useIsBigCalendarPage } from '@/hooks/core/use-is-big-calendar-page';
-import { useIsTablePage } from '@/hooks/core/use-is-table-page';
-import { useIsTeethDiagramPage } from '@/hooks/core/use-is-teeth-diagram-page';
+import { useIsBigCalendarPage } from '@/hooks/core/is-big-calendar-page';
+import { useIsTablePage } from '@/hooks/core/is-table-page';
+import { useIsTeethDiagramPage } from '@/hooks/core/is-teeth-diagram-page';
 import { useConnectionStore } from '@/stores/connection';
 import { useDialogsStore } from '@/stores/dialogs/store';
 

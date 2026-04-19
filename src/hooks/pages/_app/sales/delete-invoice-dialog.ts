@@ -4,7 +4,7 @@ import type { DentistContext } from '@/api/invoices/cache-utils';
 import type { InvoiceListItem } from '@/api/invoices/types';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { usePermissions } from '@/hooks/common/use-permissions';
+import { usePermissions } from '@/hooks/common/permissions';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 export type UseDeleteInvoiceDialogHook = ReturnType<
@@ -66,7 +66,10 @@ export function useDeleteInvoiceDialog() {
       invoice.patientId ??
       (invoice.patient as { id?: string } | null | undefined)?.id ??
       null;
-    const dentistContext = extractDentistContext(invoice, permissions.dentistId);
+    const dentistContext = extractDentistContext(
+      invoice,
+      permissions.dentistId
+    );
     setIsOpen(false);
     deleteInvoiceMutation.mutate(
       { invoiceId, visitId, treatmentPlanId, patientId, dentistContext },

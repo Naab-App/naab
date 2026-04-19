@@ -6,10 +6,10 @@ import { Dialog as DialogPrimitive } from 'radix-ui';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { Drawer, DrawerContent } from '@/components/ui/drawer';
 import { FloatingLayerProvider } from '@/components/ui/floating-layer';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
-import { useDialogSubmit } from '@/hooks/common/use-dialog-submit';
-import { useDialogToastLayerRegistration } from '@/hooks/common/use-dialog-toast-layer-registration';
-import { useDirection } from '@/hooks/common/use-direction';
+import { useBreakpoint } from '@/hooks/common/breakpoint';
+import { useDialogSubmit } from '@/hooks/common/dialog-submit';
+import { useDialogToastLayerRegistration } from '@/hooks/common/dialog-toast-layer-registration';
+import { useDirection } from '@/hooks/common/direction';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
@@ -76,8 +76,9 @@ function hasOpenPortaledPopover(container?: ParentNode | null) {
   const root = container ?? document;
 
   return (
-    root.querySelector('[data-dms-floating-overlay], [data-slot="menu-positioner"]') !==
-    null
+    root.querySelector(
+      '[data-dms-floating-overlay], [data-slot="menu-positioner"]'
+    ) !== null
   );
 }
 
@@ -645,7 +646,7 @@ function useDialog() {
 function DialogCancelButton(
   props: React.ComponentProps<'button'> & {
     variant?: 'outline' | 'ghost';
-    layout?: 'default' | 'dialogAction';
+    layout?: 'default' | 'dialogAction' | 'grow';
   }
 ) {
   const context = React.useContext(DialogContext);
@@ -669,7 +670,7 @@ function DialogCancelButton(
       data-slot="dialog-cancel-button"
       className={cn(
         'flex full-center gap-x-2 group rounded-lg outline-none focus-visible:ring-0.4 cursor-pointer transition-all border duration-100 py-2 px-4 text-sm h-9',
-        layout === 'dialogAction' && 'min-w-18 flex-1',
+        (layout === 'dialogAction' || layout === 'grow') && 'min-w-18 flex-1',
         variant === 'outline' &&
           'bg-background-base border-border-default active:bg-background-elevated hover:bg-background-surface',
         variant === 'ghost' &&
@@ -693,6 +694,5 @@ export {
   DialogOverlay,
   DialogPortal,
   DialogTitle,
-  DialogTrigger,
   useDialog
 };

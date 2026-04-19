@@ -5,7 +5,7 @@ import { TransferOwnershipDialog } from '@/components/dialogts/pages/_app/settin
 import { ClinicLogo } from '@/components/pages/_app/settings/tab-clinic/clinic-logo';
 import { CurrencyConversionRow } from '@/components/pages/_app/settings/tab-clinic/currency-conversion-row';
 import { ProfileRow } from '@/components/pages/_app/settings/tab-profile/profile-row';
-import { usePermissions } from '@/hooks/common/use-permissions';
+import { usePermissions } from '@/hooks/common/permissions';
 import { useClinicSettings } from '@/hooks/pages/_app/settings/clinic-settings';
 import { useCurrencyConversionSettings } from '@/hooks/pages/_app/settings/currency-conversion-settings';
 

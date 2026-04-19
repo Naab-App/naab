@@ -15,8 +15,8 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import { addMinutes, startOfDay } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { useDeleteDialogState } from '@/hooks/common/use-delete-dialog-state';
-import { usePermissions } from '@/hooks/common/use-permissions';
+import { useDeleteDialogState } from '@/hooks/common/delete-dialog-state';
+import { usePermissions } from '@/hooks/common/permissions';
 import { usePaymentDialog } from '@/hooks/pages/_app/sales/payment-dialog';
 import { openCreateVisitWithValidation } from '@/stores/dialogs/selectors';
 import type { CreateVisitDialogOpenOptions } from '@/stores/dialogs/store';
@@ -129,10 +129,6 @@ const DEFAULT_WORKING_HOURS: WorkingHours = {
   5: { from: 9, to: 17 },
   6: { from: 9, to: 17 }
 };
-
-export type ReservationsCalendarHook = ReturnType<
-  typeof useReservationsCalendar
->;
 
 export function useReservationsCalendar() {
   const { t } = useTranslation();

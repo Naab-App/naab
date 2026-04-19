@@ -14,7 +14,7 @@ import { BranchPickerPopover } from '@/components/pages/_app/patient-detail/tab-
 import { DentistPickerPopover } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-visit-card/dentist-picker-popover';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
-import { useMouseImmediatePress } from '@/hooks/common/use-mouse-immediate-press';
+import { useMouseImmediatePress } from '@/hooks/common/mouse-immediate-press';
 import {
   resolveDurationMinutes,
   useSidebarVisitCard
@@ -382,9 +382,7 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
     (event: React.PointerEvent<Element>) => {
       const t = event.target;
       if (!(t instanceof Element)) return true;
-      const interactive = t.closest(
-        'button, a[href], input, select, textarea'
-      );
+      const interactive = t.closest('button, a[href], input, select, textarea');
       if (!interactive) return true;
 
       return !event.currentTarget.contains(interactive);
@@ -392,11 +390,7 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
     []
   );
   const selectPress = useMemo(
-    () =>
-      bindPress(
-        () => props.onSelect(),
-        canHandleVisitCardImmediatePress
-      ),
+    () => bindPress(() => props.onSelect(), canHandleVisitCardImmediatePress),
     [bindPress, props.onSelect, canHandleVisitCardImmediatePress]
   );
   const outerShellAnimate =

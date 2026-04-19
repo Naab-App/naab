@@ -1,10 +1,8 @@
-import { existsSync, readdirSync, rmdirSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join, normalize, relative, resolve } from 'node:path';
 
 const repoRoot = resolve('.');
 const scopeRoot = normalize(join(repoRoot, 'src'));
-
-const prune = process.argv.includes('--prune');
 
 const INDEX_FILE_BASENAMES = new Set([
   'index.ts',
@@ -160,32 +158,6 @@ if (findings.length === 0) {
   console.log('No empty or only-index folders found.');
 }
 
-if (prune && emptyFolders.length > 0) {
-  let removed = 0;
-  for (const finding of emptyFolders) {
-    try {
-      rmdirSync(finding.folder);
-      removed++;
-    } catch (error) {
-      console.error(
-        `Failed to remove ${formatRelative(finding.folder)}:`,
-        error
-      );
-    }
-  }
-  console.log();
-  console.log(
-    `Pruned ${removed} empty folder(s). (${onlyIndexFolders.length} only-index folder(s) left for manual review.)`
-  );
-  if (removed === emptyFolders.length && onlyIndexFolders.length === 0) {
-    process.exit(0);
-  }
-}
-
-if (findings.length > 0 && !prune) {
-  process.exit(1);
-}
-
-if (prune && onlyIndexFolders.length > 0) {
+if (findings.length > 0) {
   process.exit(1);
 }

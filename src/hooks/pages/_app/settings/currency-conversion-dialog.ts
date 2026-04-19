@@ -22,10 +22,6 @@ interface UseCurrencyConversionDialogProps {
 
 const RATE_INPUT_PATTERN = /^\d*(\.\d*)?$/;
 
-export type CurrencyConversionDialogHook = ReturnType<
-  typeof useCurrencyConversionDialog
->;
-
 export function useCurrencyConversionDialog(
   props: UseCurrencyConversionDialogProps
 ) {
@@ -130,7 +126,9 @@ export function useCurrencyConversionDialog(
       if (previousActiveConversion) {
         setActiveConversion(previousActiveConversion);
       } else {
-        useCurrencyStore.getState().clearActiveConversion(previousStableCurrency);
+        useCurrencyStore
+          .getState()
+          .clearActiveConversion(previousStableCurrency);
       }
 
       handleApiError(error);

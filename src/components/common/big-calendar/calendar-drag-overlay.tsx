@@ -23,7 +23,7 @@ export function CalendarDragOverlay() {
           style={{
             width:
               (dragOverlay.previewWidth ?? dragOverlay.baseWidth) > 0
-                ? dragOverlay.previewWidth ?? dragOverlay.baseWidth
+                ? (dragOverlay.previewWidth ?? dragOverlay.baseWidth)
                 : undefined,
             height: Math.max(
               dragOverlay.previewHeight ?? dragOverlay.baseHeight,

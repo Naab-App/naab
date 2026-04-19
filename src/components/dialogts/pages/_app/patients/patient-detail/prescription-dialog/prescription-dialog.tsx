@@ -36,7 +36,7 @@ import {
   PopoverTrigger
 } from '@/components/ui/popover';
 import { Textarea } from '@/components/ui/textarea';
-import { useMedicationSuggestions } from '@/hooks/common/use-medication-suggestions';
+import { useMedicationSuggestions } from '@/hooks/common/medication-suggestions';
 import { cn } from '@/utils/common/cn';
 import { setLocalizedFormError } from '@/utils/common/form-errors';
 import { handleApiError } from '@/utils/common/handle-api-error';
@@ -315,7 +315,7 @@ export function PrescriptionDialog(props: PrescriptionDialogProps) {
                       >
                         {medicationOptionNames.length === 0 ? (
                           <p className="px-2 py-3 text-sm text-text-secondary text-center">
-                            {t('prescriptionsPage.drugCombobox.noResults')}
+                            {t('medicinesPage.drugCombobox.noResults')}
                           </p>
                         ) : (
                           medicationOptionNames.map((optionName) => (
@@ -368,13 +368,13 @@ export function PrescriptionDialog(props: PrescriptionDialogProps) {
           />
         </div>
         <DialogFooter>
-          <DialogCancelButton layout="dialogAction">
+          <DialogCancelButton layout="grow">
             {t('patientDetail.prescriptions.dialog.cancel')}
           </DialogCancelButton>
           <Button
             type="submit"
             variant="primary"
-            layout="dialogAction"
+            layout="grow"
             disabled={
               medicationSuggestions.isLoading ||
               medicationOptionNames.length === 0

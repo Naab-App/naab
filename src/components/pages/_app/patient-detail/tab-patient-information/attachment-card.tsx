@@ -133,7 +133,7 @@ export function AttachmentCard(props: AttachmentCardProps) {
         {props.canDelete && (
           <IconButton
             variant="emptyDestructive"
-            size="sm"
+            size="equal"
             icon={TrashIcon}
             iconProps={{ className: 'size-4.5' }}
             tooltip={t('common.delete')}

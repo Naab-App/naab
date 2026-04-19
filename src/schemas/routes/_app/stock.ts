@@ -8,5 +8,3 @@ export const stockSearchSchema = z.object({
   filters: z.string().optional(),
   highlightId: z.string().optional()
 });
-
-export type StockSearch = z.infer<typeof stockSearchSchema>;

@@ -87,7 +87,9 @@ export interface ApiErrorMessageMetadata {
   message: string;
 }
 
-function getTranslatedMessageMetadata(apiError: ApiError): ApiErrorMessageMetadata {
+function getTranslatedMessageMetadata(
+  apiError: ApiError
+): ApiErrorMessageMetadata {
   const t = i18n.t.bind(i18n);
   const code = apiError.getCode();
 

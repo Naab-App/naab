@@ -1,44 +1,22 @@
-import { api, isLoggingOut } from '@/api';
+import { api } from '@/api';
 import type { SessionResponse } from '@/api/auth/types';
-import type { MyPermissionsResponse } from '@/api/permissions/types';
 import { i18n } from '@/integrations/i18n/config';
 import { queryClient } from '@/integrations/tanstack-query/root-provider';
+import { debugAuthFlow } from '@/lib/auth-debug';
 import {
   fetchFreshConvexAuthSession,
   getCachedConvexAuthSession
 } from '@/lib/convex/auth-session';
-import { performSignInEntryCleanup } from '@/lib/logout';
-import type { EnsureQueryDataOptions, QueryKey } from '@tanstack/react-query';
+import {
+  isClientLogoutInProgress,
+  performSignInEntryCleanup
+} from '@/lib/logout';
 import { redirect } from '@tanstack/react-router';
 import { toast } from 'sonner';
 import { type Route, getRouteType } from '@/constants/core/route-config';
 import { resolveConvexSetupEntryPath } from '@/utils/core/convex-setup-entry';
 import { shouldUseLegacyBackendForPathname } from '@/utils/core/legacy-backend-route-scope';
 import { hasWaitlistAdminBypass } from '@/utils/core/waitlist-admin-bypass';
-
-export function ensureQueryDataWithRevalidation<
-  TQueryFnData = unknown,
-  TError = unknown,
-  TData = TQueryFnData,
-  TQueryKey extends QueryKey = QueryKey
->(options: EnsureQueryDataOptions<TQueryFnData, TError, TData, TQueryKey>) {
-  return queryClient.ensureQueryData({
-    ...options,
-    revalidateIfStale: options.revalidateIfStale ?? true
-  });
-}
-
-export function ensureQueryDataCached<
-  TQueryFnData = unknown,
-  TError = unknown,
-  TData = TQueryFnData,
-  TQueryKey extends QueryKey = QueryKey
->(options: EnsureQueryDataOptions<TQueryFnData, TError, TData, TQueryKey>) {
-  return queryClient.ensureQueryData({
-    ...options,
-    revalidateIfStale: options.revalidateIfStale ?? false
-  });
-}
 
 export interface SessionProperties {
   user?: NonNullable<SessionResponse['data']>['user'];
@@ -268,34 +246,64 @@ export function guardRoute(routePath: Route): void | Promise<void> {
   if (routePath === '/sign-in') {
     const legacySession = getCachedLegacySessionProperties();
     const convexSession = getConvexSessionPropertiesFromCache();
+    const isLoggingOut = isClientLogoutInProgress();
+    debugAuthFlow('route-guard:sign-in:enter', {
+      legacyAuthenticated: legacySession?.isAuthenticated ?? null,
+      convexAuthenticated: convexSession?.isAuthenticated ?? null,
+      convexEmailVerified: convexSession?.isEmailVerified ?? null,
+      isLoggingOut
+    });
+    if (isLoggingOut) {
+      debugAuthFlow('route-guard:sign-in:skip-during-logout');
+
+      return;
+    }
+
     if (legacySession?.isAuthenticated) {
+      debugAuthFlow('route-guard:sign-in:allow-cached-legacy-session');
+
       return;
     }
 
     if (convexSession?.isAuthenticated) {
       if (convexSession.isEmailVerified) {
+        debugAuthFlow('route-guard:sign-in:redirect-convex-setup-from-cache');
+
         return redirectToConvexSetupEntry();
       }
+
+      debugAuthFlow('route-guard:sign-in:allow-unverified-convex-from-cache');
 
       return;
     }
 
     return (async () => {
+      debugAuthFlow('route-guard:sign-in:fetch-fresh-convex:start');
       const freshConvexSession = await fetchConvexSessionProperties();
+      debugAuthFlow('route-guard:sign-in:fetch-fresh-convex:done', {
+        isAuthenticated: freshConvexSession.isAuthenticated,
+        isEmailVerified: freshConvexSession.isEmailVerified
+      });
 
       if (freshConvexSession.isAuthenticated) {
         if (freshConvexSession.isEmailVerified) {
+          debugAuthFlow('route-guard:sign-in:redirect-convex-setup-from-fresh');
+
           await redirectToConvexSetupEntry();
         }
+
+        debugAuthFlow('route-guard:sign-in:allow-unverified-convex-from-fresh');
 
         return;
       }
 
+      debugAuthFlow('route-guard:sign-in:cleanup:start');
       await performSignInEntryCleanup();
+      debugAuthFlow('route-guard:sign-in:cleanup:done');
     })();
   }
 
-  if (isLoggingOut()) {
+  if (isClientLogoutInProgress()) {
     return;
   }
 
@@ -404,50 +412,4 @@ export function guardRoute(routePath: Route): void | Promise<void> {
       })();
     }
   }
-}
-
-export interface CachedAppData {
-  organizationId: string | null;
-  userId: string | null;
-  permissionsData: MyPermissionsResponse | null;
-}
-
-export function getCachedAppData(): CachedAppData {
-  const session = queryClient.getQueryData(api.auth.keys.getSession) as
-    | Awaited<ReturnType<typeof api.auth.functions.getSession>>
-    | undefined;
-  const sessionData = session?.data?.session as
-    | { activeOrganizationId?: string | null }
-    | undefined;
-  const organizationId = sessionData?.activeOrganizationId ?? null;
-  const userId = session?.data?.user?.id ?? null;
-
-  const permissionsData = (
-    organizationId && userId
-      ? queryClient.getQueryData(
-          api.permissions.keys.my({ organizationId, userId })
-        )
-      : null
-  ) as MyPermissionsResponse | null;
-
-  return { organizationId, userId, permissionsData };
-}
-
-/** Tuple entries: first element is ignored (legacy prefetch key); second is query options. */
-export type PrefetchEntry = readonly [unknown, object];
-
-export async function prefetchQueries(
-  entries: ReadonlyArray<PrefetchEntry>
-): Promise<void> {
-  await Promise.all(
-    entries.map(([, options]) =>
-      ensureQueryDataWithRevalidation(options as EnsureQueryDataOptions)
-    )
-  );
-}
-
-export async function prefetchCachedAppQueries(
-  entries: ReadonlyArray<PrefetchEntry>
-): Promise<void> {
-  await prefetchQueries(entries);
 }

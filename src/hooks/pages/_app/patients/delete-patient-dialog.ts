@@ -8,10 +8,6 @@ interface DeletePatientDialogData {
   name: string;
 }
 
-export type UseDeletePatientDialogHook = ReturnType<
-  typeof useDeletePatientDialog
->;
-
 export function useDeletePatientDialog() {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);

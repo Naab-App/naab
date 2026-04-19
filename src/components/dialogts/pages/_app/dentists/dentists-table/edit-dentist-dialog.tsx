@@ -200,10 +200,10 @@ export function EditDentistDialog(props: EditDentistDialogProps) {
           />
         </div>
         <DialogFooter>
-          <DialogCancelButton layout="dialogAction">
+          <DialogCancelButton layout="grow">
             {t('common.cancel')}
           </DialogCancelButton>
-          <Button type="submit" variant="primary" layout="dialogAction">
+          <Button type="submit" variant="primary" layout="grow">
             {t('common.saveChanges')}
           </Button>
         </DialogFooter>

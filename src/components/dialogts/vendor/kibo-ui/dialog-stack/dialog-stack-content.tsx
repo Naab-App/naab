@@ -3,8 +3,8 @@
 import type { HTMLAttributes } from 'react';
 import { useContext, useEffect, useRef } from 'react';
 import { DialogStackContext } from '@/components/dialogts/vendor/kibo-ui/dialog-stack/dialog-stack-context';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
-import { useDirection } from '@/hooks/common/use-direction';
+import { useBreakpoint } from '@/hooks/common/breakpoint';
+import { useDirection } from '@/hooks/common/direction';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
 import { scheduleSelectEndAfterControlledUpdate } from '@/utils/common/select-end-of-input-value';

@@ -13,7 +13,7 @@ import {
   EmptyMedia,
   EmptyTitle
 } from '@/components/ui/empty';
-import { useMouseImmediatePress } from '@/hooks/common/use-mouse-immediate-press';
+import { useMouseImmediatePress } from '@/hooks/common/mouse-immediate-press';
 import { usePopularTreatmentsSection } from '@/hooks/pages/_app/dashboard/popular-treatments-section';
 import { cn } from '@/utils/common/cn';
 

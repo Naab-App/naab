@@ -18,11 +18,11 @@ import {
   EmptyMedia,
   EmptyTitle
 } from '@/components/ui/empty';
-import { useDirection } from '@/hooks/common/use-direction';
+import { useDirection } from '@/hooks/common/direction';
 import {
   useConvexNotifications,
   useConvexUnreadNotificationsCount
-} from '@/hooks/core/use-convex-notifications';
+} from '@/hooks/core/convex-notifications';
 
 function isExternalActionUrl(actionUrl: string): boolean {
   return /^https?:\/\//.test(actionUrl);

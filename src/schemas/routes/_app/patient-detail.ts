@@ -13,5 +13,3 @@ export const patientDetailSearchSchema = z.object({
   visitId: z.string().optional(),
   filters: z.string().optional()
 });
-
-export type PatientDetailSearch = z.infer<typeof patientDetailSearchSchema>;

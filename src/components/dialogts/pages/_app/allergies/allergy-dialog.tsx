@@ -132,16 +132,13 @@ export function AllergyDialog(props: AllergyDialogProps) {
           />
         </div>
         <DialogFooter>
-          <DialogCancelButton
-            layout="dialogAction"
-            disabled={dialog.isSubmitting}
-          >
+          <DialogCancelButton layout="grow" disabled={dialog.isSubmitting}>
             {t('allergies.addAllergyDialog.cancelButton')}
           </DialogCancelButton>
           <Button
             type="submit"
             variant="primary"
-            layout="dialogAction"
+            layout="grow"
             disabled={dialog.isSubmitting}
           >
             {dialog.isEditMode ? t('common.saveChanges') : t('common.create')}

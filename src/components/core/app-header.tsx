@@ -1,7 +1,6 @@
 import { useCallback } from 'react';
-import { api, setLoggingOutGlobal } from '@/api';
-import { authClient } from '@/lib/auth-client';
-import { clearPersistedQueryCache } from '@/lib/logout';
+import { api } from '@/api';
+import { performConvexAuthLogout } from '@/lib/convex/auth-session';
 import {
   CaretLeftIcon,
   CaretRightIcon,
@@ -24,9 +23,8 @@ import {
 } from '@/components/ui/dynamic-popover';
 import { IconButton } from '@/components/ui/icon-button';
 import { Separator } from '@/components/ui/separator';
-import { useSession } from '@/hooks/common/use-session';
+import { useSession } from '@/hooks/common/session';
 import { useBreadcrumbs } from '@/hooks/core/breadcrumbs';
-import { useAuthStore } from '@/stores/auth';
 import { useDialogsStore } from '@/stores/dialogs/store';
 import { useNotificationsStore } from '@/stores/notifications';
 import { useUnsavedChangesStore } from '@/stores/unsaved-changes';
@@ -43,7 +41,6 @@ export function AppHeader() {
   const user = session.data?.user;
   const memberRole = memberRoleQuery.data?.role;
   const isMemberRoleLoading = memberRoleQuery.isLoading && !memberRole;
-  const setLoggingOut = useAuthStore((state) => state.setLoggingOut);
   const requestAction = useUnsavedChangesStore((state) => state.requestAction);
 
   const notificationsOpen = useNotificationsStore((state) => state.open);
@@ -54,30 +51,17 @@ export function AppHeader() {
   }, [navigate]);
 
   const performSignOut = useCallback(() => {
-    setLoggingOutGlobal(true);
-    setLoggingOut(true);
-    queryClient.cancelQueries();
-    queryClient.clear();
-    try {
-      clearPersistedQueryCache();
-    } catch {
-      void 0;
-    }
-    navigate({ to: '/sign-in', replace: true });
-    authClient.signOut().catch(() => undefined);
-  }, [navigate, queryClient, setLoggingOut]);
+    void performConvexAuthLogout(queryClient);
+  }, [queryClient]);
 
   const handleSignOut = useCallback(() => {
     requestAction(performSignOut);
   }, [requestAction, performSignOut]);
 
   const openFn = useDialogsStore((state) => state.open);
-  const handleSwitchClinic = useCallback(
-    () => {
-      navigate({ to: '/select-clinic' });
-    },
-    [navigate]
-  );
+  const handleSwitchClinic = useCallback(() => {
+    navigate({ to: '/select-clinic' });
+  }, [navigate]);
   const openMobileSidebar = useCallback(
     () => openFn('mobileSidebar'),
     [openFn]

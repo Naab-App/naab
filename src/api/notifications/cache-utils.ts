@@ -119,14 +119,6 @@ export function onErrorNotification(
   }
 }
 
-export function onSettledNotification(queryClient: QueryClient): void {
-  queryClient.invalidateQueries({ queryKey: notificationsKeys.lists() });
-}
-
-export function refetchNotifications(queryClient: QueryClient): void {
-  queryClient.refetchQueries({ queryKey: notificationsKeys.lists() });
-}
-
 export function addNotificationToCache(
   queryClient: QueryClient,
   notification: NotificationResponse
@@ -148,37 +140,6 @@ export function addNotificationToCache(
           total: old.meta.total + 1
         },
         unreadCount: getUnreadCountValue(old) + 1
-      };
-    }
-  );
-}
-
-export function markNotificationAsReadInCache(
-  queryClient: QueryClient,
-  notificationId: string
-): void {
-  queryClient.setQueriesData<NotificationListResponse>(
-    { queryKey: notificationsKeys.lists() },
-    (old) => {
-      if (!old) return old;
-
-      return markNotificationAsReadInList(old, notificationId);
-    }
-  );
-}
-
-export function markAllNotificationsAsReadInCache(
-  queryClient: QueryClient
-): void {
-  queryClient.setQueriesData<NotificationListResponse>(
-    { queryKey: notificationsKeys.lists() },
-    (old) => {
-      if (!old) return old;
-
-      return {
-        ...old,
-        data: old.data.map((n) => ({ ...n, isRead: true })),
-        unreadCount: 0
       };
     }
   );

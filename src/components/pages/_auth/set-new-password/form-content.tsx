@@ -78,9 +78,9 @@ export function FormContent(props: FormContentProps) {
       </div>
       <Button
         variant="primary"
-        weight="medium"
-        size="lgp"
+        size="lgTall"
         layout="full"
+        className="font-medium"
         disabled={props.setNewPassword.isLoading}
         loading={props.setNewPassword.isLoading}
       >

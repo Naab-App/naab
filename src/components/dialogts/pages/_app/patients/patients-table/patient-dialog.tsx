@@ -140,7 +140,9 @@ export function PatientDialog(props: PatientDialogProps) {
             name="dateOfBirth"
             render={({ field, fieldState }) => (
               <FormItem>
-                <FormLabel>{t('patients.patientDialog.dateOfBirthLabel')}</FormLabel>
+                <FormLabel>
+                  {t('patients.patientDialog.dateOfBirthLabel')}
+                </FormLabel>
                 <FormControl>
                   <AgePicker
                     value={field.value ?? null}
@@ -167,16 +169,13 @@ export function PatientDialog(props: PatientDialogProps) {
           </div>
         </div>
         <DialogFooter>
-          <DialogCancelButton
-            layout="dialogAction"
-            disabled={dialog.isSubmitting}
-          >
+          <DialogCancelButton layout="grow" disabled={dialog.isSubmitting}>
             {t('common.cancel')}
           </DialogCancelButton>
           <LimitedButton
             type="submit"
             variant="primary"
-            layout="dialogAction"
+            layout="grow"
             disabled={
               dialog.isSubmitting ||
               (!dialog.isEditMode && dialog.isLimitReached)

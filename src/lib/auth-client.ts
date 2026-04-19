@@ -25,5 +25,3 @@ export const authClient = createAuthClient({
       : [])
   ]
 });
-
-export type SessionData = typeof authClient.$Infer.Session;

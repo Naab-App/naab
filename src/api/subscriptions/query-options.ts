@@ -35,8 +35,3 @@ export const queryOptions = {
       gcTime: GC_TIME.DEFAULT
     })
 };
-
-export const subscriptionsInfoQueryOptions = queryOptions.info;
-export const subscriptionsUsageQueryOptions = queryOptions.usage;
-export const subscriptionsPlansQueryOptions = queryOptions.plans;
-export const subscriptionsListQueryOptions = queryOptions.list;

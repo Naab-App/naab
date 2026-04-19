@@ -1,5 +1,4 @@
 import type { ToothColorPalette } from '@/components/common/teeth-schema/treatment-colors';
-import type { ToothStatus } from '@/components/common/teeth-schema/types';
 
 export interface ToothSvgStyle {
   fillRule: 'evenodd';
@@ -13,10 +12,4 @@ export interface RenderToothSvgParams {
   size: number;
   colors: ToothColorPalette;
   svgStyle: ToothSvgStyle;
-}
-
-export interface ToothVisualState {
-  status?: ToothStatus;
-  isSelected?: boolean;
-  customColors?: ToothColorPalette;
 }

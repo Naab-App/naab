@@ -360,5 +360,3 @@ export const hooks = {
     });
   }
 };
-
-export const stock = hooks;

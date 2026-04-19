@@ -8,7 +8,7 @@ import { useAvatarUpload } from '@/hooks/common/avatar-upload';
 import {
   markImageSrcLoaded,
   useCachedImageSrc
-} from '@/hooks/common/use-cached-image-src';
+} from '@/hooks/common/cached-image-src';
 import { cn } from '@/utils/common/cn';
 
 interface AvatarUploadProps {

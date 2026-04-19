@@ -14,7 +14,6 @@ export const EDITABLE_STAFF_ROLES = [
   'dentist',
   'receptionist'
 ] as const;
-export type EditableStaffRole = (typeof EDITABLE_STAFF_ROLES)[number];
 
 export function createEditStaffFormSchema(t: TFunction) {
   return z.object({

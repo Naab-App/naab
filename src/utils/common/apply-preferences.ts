@@ -1,4 +1,3 @@
-import { type Locale, getDirection } from '@/integrations/i18n/config';
 import type { FontSize, ThemeMode } from '@/stores/user-preferences';
 import { persistThemeMode } from '@/utils/common/theme-storage';
 
@@ -151,16 +150,6 @@ export function applyReduceMotion(reduce: boolean) {
   } else {
     delete root.dataset.reduceMotion;
   }
-}
-
-export function applyLanguageDirection(language: Locale) {
-  const root = getDocumentRoot();
-  if (!root) {
-    return;
-  }
-
-  root.dir = getDirection(language);
-  root.lang = language;
 }
 
 const FOREGROUND_LIGHT = '#ffffff';
@@ -444,10 +433,6 @@ function rgbToHex(rgb: Rgb): string {
 
 export const PWA_THEME_COLOR = '#0a0a0a';
 
-export function resolvePwaThemeColorFromPrimary(_primaryInput: string): string {
-  return PWA_THEME_COLOR;
-}
-
 export function syncPwaThemeColor(): void {
   if (typeof document === 'undefined') {
     return;
@@ -461,21 +446,4 @@ export function syncPwaThemeColor(): void {
   }
 
   meta.setAttribute('content', PWA_THEME_COLOR);
-}
-
-export interface UserPreferences {
-  primaryColor: string;
-  foregroundOverride: ForegroundOverride;
-  fontSize: FontSize;
-  theme: ThemeMode;
-  language: Locale;
-  reduceMotion: boolean;
-}
-
-export function applyAllPreferences(preferences: UserPreferences) {
-  applyPrimaryColor(preferences.primaryColor, preferences.foregroundOverride);
-  applyFontSize(preferences.fontSize);
-  applyThemeMode(preferences.theme);
-  applyLanguageDirection(preferences.language);
-  applyReduceMotion(preferences.reduceMotion);
 }

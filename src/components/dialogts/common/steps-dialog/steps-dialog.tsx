@@ -9,8 +9,8 @@ import {
   type StepsDialogPresentation
 } from '@/components/dialogts/common/steps-dialog/context';
 import { Drawer } from '@/components/ui/drawer';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
-import { useDialogToastLayerRegistration } from '@/hooks/common/use-dialog-toast-layer-registration';
+import { useBreakpoint } from '@/hooks/common/breakpoint';
+import { useDialogToastLayerRegistration } from '@/hooks/common/dialog-toast-layer-registration';
 
 interface StepsDialogProps extends React.ComponentProps<
   typeof DialogPrimitive.Root

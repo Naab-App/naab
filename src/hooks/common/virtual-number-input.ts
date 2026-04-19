@@ -16,10 +16,6 @@ export interface UseVirtualNumberInputOptions {
   replaceFirstDigitSessionId?: number;
 }
 
-export type UseVirtualNumberInputHook = ReturnType<
-  typeof useVirtualNumberInput
->;
-
 function isEditableTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) {
     return false;

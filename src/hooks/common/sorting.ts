@@ -73,9 +73,3 @@ export function useServerSort<TSortBy extends string>(
 
   return { sorting, sortParams, onSortingChange, columnSortMapping: mapping };
 }
-
-export function buildQueryParams<TParams extends Record<string, unknown>>(
-  params: TParams
-): TParams | undefined {
-  return Object.keys(params).length > 0 ? params : undefined;
-}

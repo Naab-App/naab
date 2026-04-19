@@ -1,6 +1,6 @@
 import { AnimatePresence } from 'motion/react';
 import { SubscriptionAccessOverlay } from '@/components/core/subscription-access-overlay/subscription-access-overlay';
-import { useSubscriptionGate } from '@/hooks/core/use-subscription-gate';
+import { useSubscriptionGate } from '@/hooks/core/subscription-gate';
 import { useConnectionStore } from '@/stores/connection';
 import { useSubscriptionGateStore } from '@/stores/subscription-gate';
 

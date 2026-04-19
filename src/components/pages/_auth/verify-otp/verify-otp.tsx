@@ -4,6 +4,7 @@ import { OtpInput } from '@/components/pages/_auth/verify-otp/otp-input';
 import { PageFooter } from '@/components/pages/_auth/verify-otp/page-footer';
 import { PageHeader } from '@/components/pages/_auth/verify-otp/page-header';
 import type { VerifyOtpHook } from '@/hooks/pages/_auth/verify-otp';
+import type { VerifyOtpFormSchema } from '@/schemas/pages/_auth/verify-otp';
 
 interface VerifyOtpProps {
   verifyOtp: VerifyOtpHook;
@@ -15,7 +16,7 @@ export function VerifyOtp(props: VerifyOtpProps) {
   return (
     <AuthPageWrapper>
       <PageHeader verifyOtp={verifyOtp} />
-      <Form
+      <Form<VerifyOtpFormSchema>
         form={verifyOtp.form}
         onSubmit={verifyOtp.onSubmit}
         className="flex flex-col gap-y-6"

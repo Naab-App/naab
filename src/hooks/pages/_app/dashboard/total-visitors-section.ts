@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import type { CashFlowPeriod } from '@/api/dashboard/types';
 import { DEFAULT_PERIOD } from '@/components/pages/_app/dashboard/total-visitors-section/constants';
-import { useSensitiveNumbers } from '@/hooks/common/use-sensitive-numbers';
+import { useSensitiveNumbers } from '@/hooks/common/sensitive-numbers';
 
 export interface TotalVisitorsSectionState {
   period: CashFlowPeriod;

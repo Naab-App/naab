@@ -19,8 +19,8 @@ import {
   toast as sonnerToast,
   useSonner
 } from 'sonner-original';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
-import { useDirection } from '@/hooks/common/use-direction';
+import { useBreakpoint } from '@/hooks/common/breakpoint';
+import { useDirection } from '@/hooks/common/direction';
 import { useDialogsStore } from '@/stores/dialogs/store';
 
 const WRAPPER_BASE =
@@ -147,10 +147,7 @@ function withDialogToasterId<T extends { toasterId?: string } | undefined>(
 ) {
   const activeToastLayerId = useDialogsStore.getState().activeToastLayerId;
 
-  if (
-    data?.toasterId ||
-    !activeToastLayerId
-  ) {
+  if (data?.toasterId || !activeToastLayerId) {
     return data;
   }
 
@@ -160,8 +157,10 @@ function withDialogToasterId<T extends { toasterId?: string } | undefined>(
   } as T;
 }
 
-const routedToast = ((message: Parameters<typeof sonnerToast>[0], data?: ExternalToast) =>
-  sonnerToast(message, withDialogToasterId(data))) as typeof sonnerToast;
+const routedToast = ((
+  message: Parameters<typeof sonnerToast>[0],
+  data?: ExternalToast
+) => sonnerToast(message, withDialogToasterId(data))) as typeof sonnerToast;
 
 routedToast.success = (message, data) =>
   sonnerToast.success(message, withDialogToasterId(data));
@@ -260,7 +259,9 @@ function moveToastsFromLayerToDefault(toasterId: string) {
 }
 
 export function DialogLayerToaster() {
-  const activeToastLayerId = useDialogsStore((state) => state.activeToastLayerId);
+  const activeToastLayerId = useDialogsStore(
+    (state) => state.activeToastLayerId
+  );
   const previousToastLayerIdRef = React.useRef<string | null>(null);
 
   React.useEffect(() => {

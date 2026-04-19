@@ -149,7 +149,7 @@ export function PricingCard(props: PricingCardProps) {
       </div>
       <Button
         variant={isCurrentPlan ? 'outline' : props.plan.buttonVariant}
-        size="lgp"
+        size="lgTall"
         className="w-full mb-8"
         onClick={handleClick}
         disabled={isCurrentPlan}

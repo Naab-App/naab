@@ -5,7 +5,7 @@ import { AgePickerHeader } from '@/components/common/age-picker/age-picker-heade
 import { YearGridPanel } from '@/components/common/age-picker/year-grid-panel';
 import { CalendarPicker } from '@/components/common/date-time-picker/calendar-picker';
 import { Button } from '@/components/ui/button';
-import type { UseAgePickerReturn } from '@/hooks/common/use-age-picker';
+import type { UseAgePickerReturn } from '@/hooks/common/age-picker';
 import { cn } from '@/utils/common/cn';
 
 type ActiveSegment = 'year' | 'monthDay';

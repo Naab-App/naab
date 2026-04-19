@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
 import { handleConvexError } from '@/lib/convex/errors';
+import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import {
   type CreateClinicFormSchema,
   createClinicFormSchema
@@ -55,16 +56,15 @@ export function useCreateClinic() {
   });
 
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const skipAuthed = useConvexAuthedQuerySkip();
 
-  const clinics = useQuery(convexApi.clinics.listForSelection, {}) ?? [];
+  const clinics =
+    useQuery(convexApi.clinics.listForSelection, skipAuthed ? 'skip' : {}) ??
+    [];
   const clinicsCount = clinics.length;
   const hasExistingClinics = clinicsCount > 0;
   const canGoToSelectClinic =
     hasExistingClinics && !isNavigating && !isSubmitting;
-
-  const handleGoToSelectClinic = () => {
-    void router.navigate({ to: '/select-clinic' });
-  };
 
   useEffect(() => {
     if (!canAutoFocus()) {
@@ -113,7 +113,6 @@ export function useCreateClinic() {
     isLoading,
     profile,
     clinicsCount,
-    canGoToSelectClinic,
-    handleGoToSelectClinic
+    canGoToSelectClinic
   };
 }

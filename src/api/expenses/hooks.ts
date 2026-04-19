@@ -95,5 +95,3 @@ export const hooks = {
     });
   }
 };
-
-export const expenses = hooks;

@@ -10,7 +10,7 @@ import {
   TooltipProvider,
   TooltipTrigger
 } from '@/components/ui/tooltip';
-import { useConvexUnreadNotificationsCount } from '@/hooks/core/use-convex-notifications';
+import { useConvexUnreadNotificationsCount } from '@/hooks/core/convex-notifications';
 import { useNotificationsStore } from '@/stores/notifications';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 

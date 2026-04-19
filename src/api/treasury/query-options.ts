@@ -20,6 +20,3 @@ export const queryOptions = {
       gcTime: GC_TIME.DEFAULT
     })
 };
-
-export const treasuryBalanceQueryOptions = queryOptions.balance;
-export const treasurySummaryQueryOptions = queryOptions.summary;

@@ -84,10 +84,6 @@ export function getCurrencyCode(): ClinicCurrency {
   return useCurrencyStore.getState().currency;
 }
 
-export function getStableCurrencyCode(): ClinicCurrency {
-  return useCurrencyStore.getState().stableCurrency;
-}
-
 export function getCurrencyLocale(currency?: ClinicCurrency): string {
   const code = currency ?? useCurrencyStore.getState().currency;
 

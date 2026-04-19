@@ -138,7 +138,7 @@ and:
   <Button
     type="button"
     variant="outline"
-    size="lgp"
+    size="lgTall"
     prefixIcon={
       <GoogleIcon
         size={20}
@@ -238,7 +238,7 @@ Replace the Google button block with:
   <Button
     type="button"
     variant="outline"
-    size="lgp"
+    size="lgTall"
     prefixIcon={
       <GoogleIcon
         size={20}

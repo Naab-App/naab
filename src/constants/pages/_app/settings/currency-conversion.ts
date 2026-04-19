@@ -48,12 +48,6 @@ export function isCurrencyConversionStatus(
   );
 }
 
-export function isCurrencyConversionActiveStatus(
-  status: CurrencyConversionStatus
-): boolean {
-  return status === 'pending' || status === 'processing';
-}
-
 export function isValidCurrencyConversionRate(value: string): boolean {
   if (!DECIMAL_STRING_REGEX.test(value)) {
     return false;
@@ -68,12 +62,6 @@ export function isValidCurrencyConversionRate(value: string): boolean {
   const precision = integerPart.length + decimalPart.length;
 
   return precision <= MAX_PRECISION && decimalPart.length <= MAX_SCALE;
-}
-
-export function getOppositeClinicCurrency(
-  currency: SupportedClinicCurrency
-): SupportedClinicCurrency {
-  return currency === 'ILS' ? 'USD' : 'ILS';
 }
 
 export function calculateConvertedAmount(amount: number, rate: string): number {

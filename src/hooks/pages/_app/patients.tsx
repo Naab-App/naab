@@ -19,7 +19,7 @@ import { CopyableText } from '@/components/common/copyable-text/copyable-text';
 import { TruncateText } from '@/components/common/truncate-text';
 import { UserAvatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
+import { useSubscriptionLimit } from '@/hooks/common/subscription-limit';
 import { useDeletePatientDialog } from '@/hooks/pages/_app/patients/delete-patient-dialog';
 import { usePatientDialog } from '@/hooks/pages/_app/patients/patient-dialog';
 import { useTogglePatientStatusDialog } from '@/hooks/pages/_app/patients/toggle-patient-status-dialog';
@@ -350,10 +350,7 @@ export function usePatients(options: UsePatientsOptions) {
     [navigate]
   );
 
-  const handleRowHover = useCallback(
-    (_patient: Patient) => undefined,
-    []
-  );
+  const handleRowHover = useCallback((_patient: Patient) => undefined, []);
 
   return {
     columns,

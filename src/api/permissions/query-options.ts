@@ -40,7 +40,3 @@ export const queryOptions = {
       enabled: !!memberId
     })
 };
-
-export const myPermissionsQueryOptions = queryOptions.my;
-export const groupedPermissionsQueryOptions = queryOptions.grouped;
-export const memberPermissionsQueryOptions = queryOptions.member;

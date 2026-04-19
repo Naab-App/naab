@@ -114,13 +114,13 @@ export function AddBranchDialog(props: AddBranchDialogProps) {
           />
         </div>
         <DialogFooter>
-          <DialogCancelButton layout="dialogAction">
+          <DialogCancelButton layout="grow">
             {t('branches.addBranchDialog.cancelButton')}
           </DialogCancelButton>
           <LimitedButton
             type="submit"
             variant="primary"
-            layout="dialogAction"
+            layout="grow"
             disabled={props.addBranchDialog.isLimitReached}
             disabledReason={
               props.addBranchDialog.isLimitReached

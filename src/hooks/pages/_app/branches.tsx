@@ -16,7 +16,7 @@ import { useTranslation } from 'react-i18next';
 import { CopyableText } from '@/components/common/copyable-text/copyable-text';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
-import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
+import { useSubscriptionLimit } from '@/hooks/common/subscription-limit';
 import { useEntityActions } from '@/hooks/core/entity-actions';
 import { useAddBranchDialog } from '@/hooks/pages/_app/branches/add-branch-dialog';
 import { formatDate } from '@/utils/common/date-format';

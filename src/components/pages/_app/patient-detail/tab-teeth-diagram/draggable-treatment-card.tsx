@@ -61,7 +61,9 @@ const DraggableTreatmentCardInner = forwardRef<
   const { resolvedTheme } = useTheme();
   const layout = layoutProp ?? 'card';
   const surfaceRgb =
-    resolvedTheme === 'dark' ? DARK_BACKGROUND_BASE_RGB : LIGHT_BACKGROUND_BASE_RGB;
+    resolvedTheme === 'dark'
+      ? DARK_BACKGROUND_BASE_RGB
+      : LIGHT_BACKGROUND_BASE_RGB;
   const isInteractionDisabled = disabledProp ?? false;
   const displayPrice = overriddenPrice ?? treatment.price ?? 0;
   const isEdited =

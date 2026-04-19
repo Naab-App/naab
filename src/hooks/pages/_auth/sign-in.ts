@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { resetUnauthorizedRedirectState, setLoggingOutGlobal } from '@/api';
+import { resetUnauthorizedRedirectState } from '@/api';
+import { debugAuthFlow } from '@/lib/auth-debug';
 import { waitForAuthenticatedConvexAuthSession } from '@/lib/convex/auth-session';
 import { handleConvexError } from '@/lib/convex/errors';
+import { setClientLogoutState } from '@/lib/logout';
 import {
   type SignInFormSchema,
   createSignInFormSchema
 } from '@/schemas/pages/_auth/sign-in';
 import { useAuthActions } from '@convex-dev/auth/react';
+import { useConvexAuth } from 'convex/react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { CredentialResponse } from '@react-oauth/google';
 import { useRouter, useRouterState, useSearch } from '@tanstack/react-router';
@@ -14,8 +17,7 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/sign-in';
-import { useAuthStore } from '@/stores/auth';
-import { useAuthOAuthError } from '@/hooks/pages/_auth/use-auth-oauth-error';
+import { useAuthOAuthError } from '@/hooks/pages/_auth/auth-oauth-error';
 import { resolveConvexSetupEntryPath } from '@/utils/core/convex-setup-entry';
 
 export type SignInHook = ReturnType<typeof useSignIn>;
@@ -43,6 +45,7 @@ export function useSignIn() {
   const { t } = useTranslation();
   const router = useRouter();
   const { signIn } = useAuthActions();
+  const { isLoading: isAuthLoading, isAuthenticated } = useConvexAuth();
   const locationState = useRouterState({
     select: (state) => state.location.state
   });
@@ -63,10 +66,14 @@ export function useSignIn() {
   });
 
   useEffect(() => {
-    setLoggingOutGlobal(false);
+    if (isAuthLoading || isAuthenticated) {
+      return;
+    }
+
+    debugAuthFlow('sign-in:mount-reset-logout-state');
     resetUnauthorizedRedirectState();
-    useAuthStore.getState().setLoggingOut(false);
-  }, []);
+    setClientLogoutState(false);
+  }, [isAuthLoading, isAuthenticated]);
 
   const formSchema = useMemo(() => createSignInFormSchema(t), [t]);
 

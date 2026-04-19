@@ -1,10 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useMemo,
-  useState
-} from 'react';
+import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { HouseIcon } from '@phosphor-icons/react';
 import { useRouter } from '@tanstack/react-router';
 import { motion } from 'motion/react';

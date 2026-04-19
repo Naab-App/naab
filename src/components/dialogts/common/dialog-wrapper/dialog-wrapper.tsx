@@ -88,13 +88,13 @@ function DialogWrapperContent(
         </div>
       ) : !props.hideFooter && props.cancelLabel && props.confirmLabel ? (
         <DialogFooter>
-          <DialogCancelButton layout="dialogAction" disabled={props.isLoading}>
+          <DialogCancelButton layout="grow" disabled={props.isLoading}>
             {props.cancelLabel}
           </DialogCancelButton>
           <Button
             type={confirmType}
             variant={confirmVariant}
-            layout="dialogAction"
+            layout="grow"
             onClick={confirmType === 'button' ? props.onConfirm : undefined}
             disabled={props.confirmDisabled ?? props.isLoading}
           >

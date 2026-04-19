@@ -40,7 +40,4 @@ export const functions = {
   getBugReport: getSuperAdminBugReportFn
 };
 
-export {
-  getSuperAdminBugReportFn,
-  getSuperAdminBugReportsFn
-};
+export { getSuperAdminBugReportFn, getSuperAdminBugReportsFn };

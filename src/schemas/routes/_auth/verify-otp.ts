@@ -7,5 +7,3 @@ export const verifyOtpSearchSchema = z.object({
     .optional()
     .default('email-verification')
 });
-
-export type VerifyOtpSearch = z.infer<typeof verifyOtpSearchSchema>;

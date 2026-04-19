@@ -1,20 +1,6 @@
 import type { Dispatch, SetStateAction } from 'react';
 import { createContext } from 'react';
 
-export const OVERLAY_ANIMATION = {
-  initial: { opacity: 0 },
-  animate: { opacity: 1 },
-  exit: { opacity: 0 },
-  transition: { duration: 0.15, ease: 'easeInOut' as const }
-};
-
-export const CONTENT_ANIMATION = {
-  initial: { opacity: 0, scale: 0.99 },
-  animate: { opacity: 1, scale: 1 },
-  exit: { opacity: 0, scale: 0.95 },
-  transition: { duration: 0.15, ease: 'easeInOut' as const }
-};
-
 export interface DialogStackContextType {
   dialogId: string;
   activeIndex: number;
@@ -27,10 +13,6 @@ export interface DialogStackContextType {
   setIsOpen: Dispatch<SetStateAction<boolean>>;
   clickable: boolean;
   onOverlayBack?: (activeIndex: number) => void;
-}
-
-export interface DialogStackChildProps {
-  index?: number;
 }
 
 const noopSetState = <T>(_value: SetStateAction<T>) => {};

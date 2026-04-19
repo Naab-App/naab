@@ -1,15 +1,6 @@
-import { useCallback, useMemo, useState } from 'react';
-import { api } from '@/api';
 import type { GetFamiliesQueryParams } from '@/api/families/types';
 import type { FamilyTabFilter } from '@/schemas/routes/_app/families';
-import { keepPreviousData } from '@tanstack/react-query';
-import { useNavigate, useSearch } from '@tanstack/react-router';
-import { FamiliesTable } from '@/components/pages/_app/families/families-table';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
-import { useServerSort } from '@/hooks/common/sorting';
-import { useServerAdvancedFilters } from '@/hooks/common/use-server-advanced-filters';
-import { useFamilies } from '@/hooks/pages/_app/families';
-import { useFamilyFilterFields } from '@/hooks/pages/_app/families/filter-fields';
 import {
   combineSerializedBackendFilters,
   serializeBackendRuleFilter
@@ -64,86 +55,4 @@ function buildFamiliesQueryParams(
   }
 
   return Object.keys(params).length > 0 ? params : undefined;
-}
-
-export function FamiliesPage() {
-  const navigate = useNavigate();
-  const { tab, filters } = useSearch({ from: '/_app/families' });
-  const tabFilter = tab ?? DEFAULT_TAB_FILTER;
-  const [search, setSearch] = useState('');
-  const familyFilterFields = useFamilyFilterFields();
-  const serverSort = useServerSort(COLUMN_SORT_MAPPING);
-
-  const handleFiltersChange = useCallback(
-    (encoded: string | undefined) => {
-      navigate({
-        from: '/families',
-        to: '/families',
-        search: (prev) => ({ ...prev, filters: encoded }),
-        replace: true
-      });
-    },
-    [navigate]
-  );
-
-  const serverFilters = useServerAdvancedFilters({
-    fields: familyFilterFields,
-    feature: 'families',
-    initialFilterParam: filters,
-    onFiltersChange: handleFiltersChange
-  });
-
-  const queryParams = useMemo(() => {
-    const baseParams = buildFamiliesQueryParams(
-      tabFilter,
-      search || undefined,
-      serverFilters.serializedFilter
-    );
-    const params: GetFamiliesQueryParams = { ...baseParams };
-    if (serverSort.sortParams.sortBy) {
-      params.sortBy = serverSort.sortParams.sortBy;
-      params.sortOrder = serverSort.sortParams.sortOrder;
-    }
-
-    return Object.keys(params).length > 0 ? params : undefined;
-  }, [
-    tabFilter,
-    search,
-    serverFilters.serializedFilter,
-    serverSort.sortParams
-  ]);
-
-  const familiesQuery = api.families.hooks.useGetFamilies(queryParams, {
-    placeholderData: keepPreviousData
-  });
-
-  const handleTabFilterChange = useCallback(
-    (value: FamilyTabFilter) => {
-      navigate({
-        to: '/families',
-        search: (prev) => ({
-          ...prev,
-          tab: value === DEFAULT_TAB_FILTER ? undefined : value
-        })
-      });
-    },
-    [navigate]
-  );
-
-  const families = useFamilies({
-    familiesData: familiesQuery.data?.data ?? [],
-    isLoading: familiesQuery.isLoading,
-    isFetching: familiesQuery.isFetching,
-    tabFilter,
-    onTabFilterChange: handleTabFilterChange
-  });
-
-  return (
-    <FamiliesTable
-      families={families}
-      advancedFilters={serverFilters.advancedFilters}
-      onSearchChange={setSearch}
-      serverSort={serverSort}
-    />
-  );
 }

@@ -19,7 +19,6 @@ export const resources = {
 
 export type Locale = keyof typeof resources;
 export type LanguagePreference = Locale | 'system';
-export type Namespace = keyof (typeof resources)[Locale];
 
 const ALL_LANGUAGES: Locale[] = ['en', 'ar'];
 export const SUPPORTED_LANGUAGES: Locale[] = ENFORCE_ENGLISH_ONLY

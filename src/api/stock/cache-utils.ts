@@ -160,7 +160,10 @@ function restoreStockListQueriesFromMap(
 ): void {
   if (!previousLists) return;
   for (const [serializedKey, data] of previousLists) {
-    queryClient.setQueryData(JSON.parse(serializedKey) as readonly unknown[], data);
+    queryClient.setQueryData(
+      JSON.parse(serializedKey) as readonly unknown[],
+      data
+    );
   }
 }
 
@@ -690,8 +693,6 @@ export function onErrorStock(
         context.previousDetail
       );
     }
-
-    return;
   }
 }
 
@@ -724,7 +725,10 @@ export function onSuccessBranchStockRow(
       const branchStocks = (old.branchStocks ?? []).map((bs) =>
         bs.branchId === serverRow.branchId ? serverRow : bs
       );
-      const totalQuantity = branchStocks.reduce((sum, b) => sum + b.quantity, 0);
+      const totalQuantity = branchStocks.reduce(
+        (sum, b) => sum + b.quantity,
+        0
+      );
 
       return {
         ...old,

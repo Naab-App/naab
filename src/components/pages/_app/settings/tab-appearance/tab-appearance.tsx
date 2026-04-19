@@ -15,7 +15,7 @@ import { UnsavedChangesSection } from '@/components/pages/_app/settings/tab-appe
 import { UseVisitsSection } from '@/components/pages/_app/settings/tab-appearance/use-visits-section';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
+import { useBreakpoint } from '@/hooks/common/breakpoint';
 import type { SettingsHook } from '@/hooks/pages/_app/settings/settings';
 import { cn } from '@/utils/common/cn';
 
@@ -119,7 +119,7 @@ export function TabAppearance(props: TabAppearanceProps) {
                 <Button
                   type="button"
                   variant="ghost"
-                  size="lgp"
+                  size="lgTall"
                   className="w-auto max-w-full"
                   onClick={props.settings.handleCancel}
                   disabled={props.settings.isSaving}
@@ -130,7 +130,7 @@ export function TabAppearance(props: TabAppearanceProps) {
               <Button
                 type="submit"
                 variant="primary"
-                size="lgp"
+                size="lgTall"
                 className="w-auto max-w-full"
                 disabled={!props.settings.isDirty}
                 loading={props.settings.isSaving}

@@ -4,7 +4,7 @@ import { useHotkey } from '@tanstack/react-hotkeys';
 import { AnimatePresence, motion } from 'motion/react';
 import { Drawer, DrawerContent } from '@/components/ui/drawer';
 import { useDynamicPopover } from '@/components/ui/dynamic-popover/dynamic-popover-context';
-import { useDirection } from '@/hooks/common/use-direction';
+import { useDirection } from '@/hooks/common/direction';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { cn } from '@/utils/common/cn';
 
@@ -22,39 +22,6 @@ export function DynamicPopoverPanel(props: DynamicPopoverPanelProps) {
 
 interface DynamicPopoverCloseProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   asChild?: boolean;
-}
-
-export function DynamicPopoverClose(props: DynamicPopoverCloseProps) {
-  const { close } = useDynamicPopover();
-  const onClickRef = React.useRef(props.onClick);
-  onClickRef.current = props.onClick;
-
-  const handleClose = React.useCallback(
-    (e: React.MouseEvent<HTMLButtonElement>) => {
-      onClickRef.current?.(e);
-      if (!e.defaultPrevented) {
-        close();
-      }
-    },
-    [close]
-  );
-
-  if (props.asChild && React.isValidElement(props.children)) {
-    return React.cloneElement(
-      props.children as React.ReactElement<{
-        onClick?: React.MouseEventHandler<HTMLButtonElement>;
-      }>,
-      { onClick: handleClose }
-    );
-  }
-
-  const { asChild: _, children, ...buttonProps } = props;
-
-  return (
-    <button type="button" {...buttonProps} onClick={handleClose}>
-      {children}
-    </button>
-  );
 }
 
 interface DynamicPopoverContentProps {

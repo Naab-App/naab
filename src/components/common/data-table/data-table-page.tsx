@@ -33,11 +33,11 @@ import {
   useDataTable
 } from '@/hooks/common/data-table';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
-import type { UseAdvancedFiltersReturn } from '@/hooks/common/use-advanced-filters';
-import { useBreakpoint } from '@/hooks/common/use-breakpoint';
-import { useColumnSettings } from '@/hooks/common/use-column-settings';
-import { useMobileInfiniteScroll } from '@/hooks/common/use-mobile-infinite-scroll';
-import { useTableAdvancedFilters } from '@/hooks/common/use-table-advanced-filters';
+import type { UseAdvancedFiltersReturn } from '@/hooks/common/advanced-filters';
+import { useBreakpoint } from '@/hooks/common/breakpoint';
+import { useColumnSettings } from '@/hooks/common/column-settings';
+import { useMobileInfiniteScroll } from '@/hooks/common/mobile-infinite-scroll';
+import { useTableAdvancedFilters } from '@/hooks/common/table-advanced-filters';
 import { useConnectionStore } from '@/stores/connection';
 import { useDataTablePageStore } from '@/stores/data-table-page';
 import { useDialogsStore } from '@/stores/dialogs/store';

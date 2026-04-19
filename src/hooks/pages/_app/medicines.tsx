@@ -58,6 +58,8 @@ interface DeleteDialogState {
   confirm: () => void;
 }
 
+export type MedicinesHook = ReturnType<typeof useMedicines>;
+
 export function useMedicines(options: UseMedicinesOptions) {
   const { t } = useTranslation();
 

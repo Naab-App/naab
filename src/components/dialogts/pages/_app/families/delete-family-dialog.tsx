@@ -53,14 +53,10 @@ export function DeleteFamilyDialog(props: DeleteFamilyDialogProps) {
         </p>
       </div>
       <DialogFooter>
-        <DialogCancelButton layout="dialogAction">
+        <DialogCancelButton layout="grow">
           {t('common.cancel')}
         </DialogCancelButton>
-        <Button
-          variant="destructive"
-          layout="dialogAction"
-          onClick={dialog.confirm}
-        >
+        <Button variant="destructive" layout="grow" onClick={dialog.confirm}>
           {t('common.delete')}
         </Button>
       </DialogFooter>

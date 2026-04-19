@@ -19,7 +19,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import type { BadgeProps } from '@/components/ui/badge';
 import { Badge } from '@/components/ui/badge';
-import { useSubscription } from '@/hooks/common/use-subscription';
+import { useSubscription } from '@/hooks/common/subscription';
 import { useCurrencyStore } from '@/stores/currency';
 import { formatDate } from '@/utils/common/date-format';
 import { getApiErrorMessage } from '@/utils/common/handle-api-error';

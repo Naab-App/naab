@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { AvatarUpload } from '@/components/common/avatar-upload';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Button } from '@/components/ui/button';
-import { usePermissions } from '@/hooks/common/use-permissions';
+import { usePermissions } from '@/hooks/common/permissions';
 import type { ProfileHook } from '@/hooks/pages/_app/settings/profile';
 import { handleApiError } from '@/utils/common/handle-api-error';
 

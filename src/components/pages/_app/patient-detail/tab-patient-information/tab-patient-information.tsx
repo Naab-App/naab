@@ -105,7 +105,8 @@ export function TabPatientInformation(props: TabPatientInformationProps) {
                           <TrashIcon className="size-4" weight="bold" />
                           {t('patientDetail.attachments.deleteSelectedButton', {
                             count:
-                              page.attachmentsSection.selectedImageAttachmentCount
+                              page.attachmentsSection
+                                .selectedImageAttachmentCount
                           })}
                         </LimitedButton>
                       )}

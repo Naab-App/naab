@@ -6,5 +6,3 @@ export const branchesSearchSchema = z.object({
   editId: z.string().optional(),
   highlightId: z.string().optional()
 });
-
-export type BranchesSearch = z.infer<typeof branchesSearchSchema>;

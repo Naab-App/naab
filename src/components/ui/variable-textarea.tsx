@@ -9,7 +9,7 @@ import {
   type FollowUpItem,
   type VariableDefinition,
   useVariableTextarea
-} from '@/hooks/common/use-variable-textarea';
+} from '@/hooks/common/variable-textarea';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
 

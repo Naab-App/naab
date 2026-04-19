@@ -9,7 +9,7 @@ import {
   DialogHeader,
   DialogTitle
 } from '@/components/dialogts/ui/dialog';
-import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
 import type {
   PatientAttachment,
   PatientAttachmentsHook
@@ -47,9 +47,13 @@ export function ImagePreviewDialog(props: ImagePreviewDialogProps) {
           </div>
           <div className="flex items-center gap-1 shrink-0">
             <DialogClose asChild>
-              <Button variant="ghost" size="iconSm" roundness="full">
-                <XIcon className="size-5" />
-              </Button>
+              <IconButton
+                variant="ghost"
+                size="iconSm"
+                roundness="full"
+                icon={XIcon}
+                iconProps={{ className: 'size-5' }}
+              />
             </DialogClose>
           </div>
         </DialogHeader>
