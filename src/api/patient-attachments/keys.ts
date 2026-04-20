@@ -1,10 +1,10 @@
 import { PATIENT_ATTACHMENTS_PAGE_SIZE } from './constants';
 import type { GetPatientAttachmentsQueryParams } from './types';
 
-export interface PatientAttachmentsInfiniteListParams {
-  patientId: string;
-  limit?: number;
-}
+export type PatientAttachmentsInfiniteListParams = Omit<
+  GetPatientAttachmentsQueryParams,
+  'page'
+>;
 
 export const keys = {
   all: ['patient-attachments'] as const,
@@ -17,7 +17,7 @@ export const keys = {
       ...keys.lists(),
       'infinite',
       {
-        patientId: params.patientId,
+        ...params,
         limit: params.limit ?? PATIENT_ATTACHMENTS_PAGE_SIZE
       }
     ] as const,

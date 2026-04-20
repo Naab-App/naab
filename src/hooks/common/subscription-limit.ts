@@ -4,8 +4,8 @@ import type {
   LimitType,
   SubscriptionUsageResponse
 } from '@/api/subscriptions/types';
-import { usePermissions } from '@/hooks/common/permissions';
 import { useTranslation } from 'react-i18next';
+import { usePermissions } from '@/hooks/common/permissions';
 
 export interface LimitCheckResult {
   allowed: boolean;

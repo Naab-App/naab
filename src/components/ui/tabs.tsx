@@ -457,4 +457,11 @@ function TabsPanel(props: TabsPrimitive.Panel.Props) {
   );
 }
 
-export { Tabs, TabsList, TabsTab, TabsTab as TabsTrigger };
+export {
+  Tabs,
+  TabsList,
+  TabsTab,
+  TabsTab as TabsTrigger,
+  TabsPanel,
+  TabsPanel as TabsContent
+};

@@ -1,3 +1,5 @@
+import { groupCounts, pluralize, sortCountEntries } from './summary';
+
 interface UnusedComponent {
   file: string;
   kind: string;
@@ -9,6 +11,9 @@ interface ComponentReport {
   entrypoints?: string[];
   unused?: UnusedComponent[];
 }
+
+const MAX_REFERENCE_ROWS = 10;
+const verbose = process.argv.includes('--verbose');
 
 const proc = Bun.spawn(
   ['bun', 'run', 'scripts/find-unused-components.ts', '--json'],
@@ -43,9 +48,19 @@ try {
 
 const unused = report.unused ?? [];
 const entrypoints = report.entrypoints ?? [];
+const byKind = groupCounts(unused.map((item) => item.kind));
+const withDeadRefs = unused
+  .filter((item) => item.deadIncoming.length > 0)
+  .sort(
+    (left, right) =>
+      right.deadIncoming.length - left.deadIncoming.length ||
+      left.file.localeCompare(right.file)
+  );
 
 console.log(`Entrypoints: ${entrypoints.join(', ') || '(none)'}`);
-console.log(`Unreachable component files: ${unused.length}`);
+console.log(
+  `Unreachable component files: ${unused.length} across ${byKind.size} ${pluralize(byKind.size, 'kind')}`
+);
 
 if (unused.length === 0) {
   console.log();
@@ -54,13 +69,34 @@ if (unused.length === 0) {
 }
 
 console.log();
-console.log('Unreachable component files under src/components:');
-for (const item of unused) {
-  const deadRefs =
-    item.deadIncoming.length > 0
-      ? ` (${item.deadIncoming.length} dead ref${item.deadIncoming.length === 1 ? '' : 's'})`
-      : '';
-  console.log(`- ${item.file} [${item.kind}]${deadRefs}`);
+console.log('By kind:');
+for (const [kind, count] of sortCountEntries(byKind.entries())) {
+  console.log(`- ${kind}: ${count}`);
+}
+
+if (withDeadRefs.length > 0) {
+  console.log();
+  console.log('Most referenced dead files:');
+  for (const item of withDeadRefs.slice(0, MAX_REFERENCE_ROWS)) {
+    console.log(`- ${item.file}: ${item.deadIncoming.length} dead refs`);
+  }
+}
+
+if (verbose) {
+  console.log();
+  console.log('Unreachable component files under src/components:');
+  for (const item of unused) {
+    const deadRefs =
+      item.deadIncoming.length > 0
+        ? ` (${item.deadIncoming.length} dead ${pluralize(item.deadIncoming.length, 'ref')})`
+        : '';
+    console.log(`- ${item.file} [${item.kind}]${deadRefs}`);
+  }
+} else {
+  console.log();
+  console.log(
+    'Run "bun run scripts/check/unused-components.ts --verbose" for the full file list.'
+  );
 }
 
 process.exit(1);

@@ -8,13 +8,13 @@ import {
 } from '@/integrations/tanstack-query/persistence';
 import { registerQueryClient } from '@/lib/logout';
 import type { Query, QueryCacheNotifyEvent } from '@tanstack/query-core';
+import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister';
 import {
   QueryClient,
   QueryClientProvider,
   defaultShouldDehydrateQuery
 } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
-import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister';
 
 interface ProviderProps {
   children: ReactNode;

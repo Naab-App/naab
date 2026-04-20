@@ -9,6 +9,7 @@ import {
   resolveDentistCommissionRate,
   resolveViewerDentistContext
 } from '../common/financial-context';
+import type { MutationCallbacks } from '../common/types';
 import {
   invalidateSalesRelatedStats,
   optimisticallyReduceRevenueAndOutstanding,
@@ -20,20 +21,19 @@ import type {
   DashboardStatsResponse,
   SalesStatsResponse
 } from '../dashboard/types';
-import type { MutationCallbacks } from '../common/types';
 import {
   type TreatmentPlanCascadeOptimisticSnapshot,
   applyOptimisticTreatmentPlanCascadeRemoval,
   restoreTreatmentPlanCascadeSnapshots
 } from '../invoices/cache-utils';
 import { invoicesKeys } from '../invoices/keys';
-import { treasuryKeys } from '../treasury/keys';
 import {
   type TreasuryOptimisticContext,
   optimisticallyReduceTreasuryTotals,
   restoreTreasuryQueries,
   saveTreasuryQueries
 } from '../treasury/cache-utils';
+import { treasuryKeys } from '../treasury/keys';
 import { visitsKeys } from '../visits/keys';
 import type { VisitListResponse } from '../visits/types';
 import {
@@ -384,3 +384,5 @@ export const hooks = {
     });
   }
 };
+
+export const treatmentPlans = hooks;

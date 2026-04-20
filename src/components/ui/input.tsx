@@ -4,8 +4,8 @@ import { useTextFieldState } from '@/hooks/common/text-field-state';
 import { assignRef } from '@/utils/common/assign-ref';
 import { cn } from '@/utils/common/cn';
 import {
-  getInputIconClassName,
   type InputAdornmentSize,
+  getInputIconClassName,
   shouldSkipInputContainerFocus
 } from '@/utils/common/input-adornment';
 

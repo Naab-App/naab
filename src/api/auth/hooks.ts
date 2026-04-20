@@ -23,3 +23,5 @@ export const hooks = {
     });
   }
 };
+
+export const auth = hooks;

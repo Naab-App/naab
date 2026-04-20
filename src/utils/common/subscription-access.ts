@@ -28,3 +28,15 @@ export function getSubscriptionBlockerReason(
 
   return 'subscription-required';
 }
+
+export function getClinicListBlockerReason(
+  clinics: ClinicAccessSnapshot[]
+): SubscriptionBlockerReason | null {
+  if (clinics.length === 0 || clinics.some((clinic) => clinic.hasAccess)) {
+    return null;
+  }
+
+  return clinics.every((clinic) => clinic.isTrialExpired)
+    ? 'trial-expired'
+    : 'subscription-required';
+}

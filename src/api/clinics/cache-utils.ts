@@ -703,6 +703,22 @@ export function onSuccessCurrencyConversion(
   }
 }
 
+export async function onMutateStaffAction(
+  queryClient: QueryClient
+): Promise<void> {
+  await queryClient.cancelQueries({
+    queryKey: clinicsKeys.staff(),
+    exact: false
+  });
+}
+
+export function onSettledStaff(queryClient: QueryClient): void {
+  queryClient.invalidateQueries({
+    queryKey: clinicsKeys.staff(),
+    exact: false
+  });
+}
+
 export interface StaffOptimisticContext {
   previousStaffLists: Map<string, ListClinicStaffResponse>;
   tempInvitationId?: string;

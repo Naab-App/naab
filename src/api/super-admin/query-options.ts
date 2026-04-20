@@ -21,3 +21,5 @@ export const queryOptions = {
       gcTime: GC_TIME.SHORT
     })
 };
+
+export const superAdminQueryOptions = queryOptions;

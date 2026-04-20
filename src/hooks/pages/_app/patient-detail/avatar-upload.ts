@@ -1,11 +1,11 @@
 import { useCallback, useMemo } from 'react';
 import { api } from '@/api';
 import type { PatientOptimisticContext } from '@/api/patients/cache-utils';
-import type { PatientListResponse } from '@/api/patients/types';
 import {
   onErrorPatient,
   onMutateUpdatePatient
 } from '@/api/patients/cache-utils';
+import type { PatientListResponse } from '@/api/patients/types';
 import {
   deleteFileFn,
   getPresignedUploadUrlFn,

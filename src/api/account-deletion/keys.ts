@@ -4,3 +4,5 @@ export const keys = {
   eligibleOwners: ['account-deletion', 'eligible-owners'] as const,
   initiate: ['account-deletion', 'initiate'] as const
 };
+
+export const accountDeletionKeys = keys;

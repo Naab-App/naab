@@ -1,10 +1,10 @@
 import {
+  type MutableRefObject,
   useCallback,
   useLayoutEffect,
   useMemo,
   useRef,
-  useState,
-  type MutableRefObject
+  useState
 } from 'react';
 import {
   type FloatingSlabState,

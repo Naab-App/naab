@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { api } from '@/api';
 import type { PopularTreatmentItem } from '@/api/dashboard/types';
+
 export interface TreatmentItem {
   title: string;
   count: number;

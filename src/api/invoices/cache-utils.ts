@@ -1,15 +1,15 @@
 import type { QueryClient } from '@tanstack/react-query';
-import { calculateCommissionShare } from '../common/financial-context';
 import type { OptimisticContext } from '../common/cache-utils-factory';
 import { createCacheUtils } from '../common/cache-utils-factory';
+import { calculateCommissionShare } from '../common/financial-context';
 import {
   invalidateSalesRelatedStats,
   optimisticallyAdjustCashFlowIncome,
   optimisticallyAdjustDashboardStats,
   optimisticallyAdjustOutstandingAmount,
   optimisticallyAdjustSalesStats,
-  optimisticallyReduceSalesStats,
   optimisticallyReduceRevenueAndOutstanding,
+  optimisticallyReduceSalesStats,
   restoreCashFlowIncome,
   restoreDashboardStats,
   restoreSalesStats
@@ -19,6 +19,8 @@ import type {
   DashboardStatsResponse,
   SalesStatsResponse
 } from '../dashboard/types';
+import { patientsKeys } from '../patients/keys';
+import type { PatientListResponse } from '../patients/types';
 import {
   type TreasuryOptimisticContext,
   optimisticallyAdjustTreasuryTotals,
@@ -27,8 +29,6 @@ import {
   saveTreasuryQueries
 } from '../treasury/cache-utils';
 import { treasuryKeys } from '../treasury/keys';
-import { patientsKeys } from '../patients/keys';
-import type { PatientListResponse } from '../patients/types';
 import { treatmentPlansKeys } from '../treatment-plans/keys';
 import type {
   CreateTreatmentPlanResponse,

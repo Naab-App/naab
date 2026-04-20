@@ -5,9 +5,9 @@ import {
   i18n,
   resolveLocale
 } from '@/integrations/i18n/config';
+import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/lib/common/normalize-israel-palestine-phone';
 import type { QueryClient } from '@tanstack/react-query';
 import type { InvoiceData } from '@/components/pages/_app/sales/invoice-pdf/invoice-pdf';
-import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/lib/common/normalize-israel-palestine-phone';
 import { parseNumeric } from '@/utils/common/currency';
 import { printPdfBlob } from '@/utils/common/pdf-preview';
 import { fetchCachedImageDataUri } from '@/utils/common/remote-assets';

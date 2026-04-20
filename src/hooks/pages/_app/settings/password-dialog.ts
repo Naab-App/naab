@@ -6,6 +6,7 @@ import {
   persistOtpResendNotBefore,
   readPersistedOtpResendNotBefore
 } from '@/lib/otp-resend-cooldown';
+import { syncFreshAuthSession } from '@/lib/sync-auth-session';
 import type { PasswordDialogFormSchema } from '@/schemas/pages/_app/settings/password-dialog';
 import { createPasswordDialogFormSchema } from '@/schemas/pages/_app/settings/password-dialog';
 import {
@@ -13,7 +14,6 @@ import {
   type VerifyOtpFormSchema,
   createVerifyOtpFormSchema
 } from '@/schemas/pages/_auth/verify-otp';
-import { syncFreshAuthSession } from '@/lib/sync-auth-session';
 import { useAuthActions } from '@convex-dev/auth/react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';

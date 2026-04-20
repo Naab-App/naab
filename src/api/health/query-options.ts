@@ -20,3 +20,6 @@ export const queryOptions = {
       gcTime: GC_TIME.SHORT
     })
 };
+
+export const healthQueryOptions = queryOptions.health;
+export const detailedHealthQueryOptions = queryOptions.detailedHealth;

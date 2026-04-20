@@ -1,3 +1,5 @@
+import { groupCounts, pluralize, sortCountEntries } from './summary';
+
 interface UnusedAsset {
   file: string;
   category: string;
@@ -10,6 +12,9 @@ interface AssetReport {
   unusedCount?: number;
   unused?: UnusedAsset[];
 }
+
+const MAX_SCOPE_ROWS = 6;
+const verbose = process.argv.includes('--verbose');
 
 const proc = Bun.spawn(
   ['bun', 'run', 'scripts/find-unused-assets.ts', '--json'],
@@ -44,9 +49,14 @@ try {
 
 const unused = report.unused ?? [];
 const totalAssets = report.totalAssets ?? 0;
+const byCategory = groupCounts(unused.map((item) => item.category));
+const byScope = groupCounts(unused.map((item) => item.scope));
+const mockupCount = unused.filter((item) => item.isMockup).length;
 
 console.log(`Scanned ${totalAssets} asset files.`);
-console.log(`Unused assets: ${unused.length}`);
+console.log(
+  `Unused assets: ${unused.length} across ${byScope.size} ${pluralize(byScope.size, 'scope')}`
+);
 
 if (unused.length === 0) {
   console.log();
@@ -55,10 +65,37 @@ if (unused.length === 0) {
 }
 
 console.log();
-console.log('Unused assets:');
-for (const item of unused) {
-  const tag = item.isMockup ? ' [mockup]' : '';
-  console.log(`- ${item.file} [${item.scope}/${item.category}]${tag}`);
+console.log('By category:');
+for (const [category, count] of sortCountEntries(byCategory.entries())) {
+  console.log(`- ${category}: ${count}`);
+}
+
+console.log();
+console.log('By scope:');
+for (const [scope, count] of sortCountEntries(byScope.entries()).slice(
+  0,
+  MAX_SCOPE_ROWS
+)) {
+  console.log(`- ${scope}: ${count}`);
+}
+
+if (mockupCount > 0) {
+  console.log();
+  console.log(`Mockup assets flagged: ${mockupCount}`);
+}
+
+if (verbose) {
+  console.log();
+  console.log('Unused assets:');
+  for (const item of unused) {
+    const tag = item.isMockup ? ' [mockup]' : '';
+    console.log(`- ${item.file} [${item.scope}/${item.category}]${tag}`);
+  }
+} else {
+  console.log();
+  console.log(
+    'Run "bun run scripts/check/unused-assets.ts --verbose" for the full asset list.'
+  );
 }
 
 process.exit(1);

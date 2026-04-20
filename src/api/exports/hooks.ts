@@ -125,3 +125,5 @@ export const hooks = {
     });
   }
 };
+
+export const exports = hooks;

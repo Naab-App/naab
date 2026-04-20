@@ -36,3 +36,5 @@ export const keys = {
   update: ['prescriptions', 'update'] as const,
   delete: ['prescriptions', 'delete'] as const
 };
+
+export const prescriptionsKeys = keys;

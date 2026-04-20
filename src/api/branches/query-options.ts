@@ -20,3 +20,6 @@ export const queryOptions = {
       gcTime: GC_TIME.DEFAULT
     })
 };
+
+export const branchesListQueryOptions = queryOptions.list;
+export const branchDetailQueryOptions = queryOptions.detail;

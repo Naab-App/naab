@@ -21,3 +21,6 @@ export const queryOptions = {
       enabled: !!invoiceId
     })
 };
+
+export const invoicesListQueryOptions = queryOptions.list;
+export const invoiceDetailQueryOptions = queryOptions.detail;

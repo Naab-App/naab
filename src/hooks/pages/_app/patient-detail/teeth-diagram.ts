@@ -5,8 +5,8 @@ import {
   refetchPatientInvoicesWithVisitDetails
 } from '@/api/invoices/cache-utils';
 import {
-  optimisticallyAdjustPatientTotalUnpaid,
-  type BatchSyncDentistContext
+  type BatchSyncDentistContext,
+  optimisticallyAdjustPatientTotalUnpaid
 } from '@/api/visits/cache-utils';
 import type {
   AddToothTreatmentRequest,

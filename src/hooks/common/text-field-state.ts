@@ -1,10 +1,10 @@
 import { useDirection } from '@/hooks/common/direction';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import {
-  normalizeTextFieldValue,
-  resolveTextFieldDirection,
   type TextDirection,
-  type TextFieldValue
+  type TextFieldValue,
+  normalizeTextFieldValue,
+  resolveTextFieldDirection
 } from '@/utils/common/resolve-text-field-direction';
 
 interface UseTextFieldStateOptions {

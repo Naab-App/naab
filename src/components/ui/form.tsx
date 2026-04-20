@@ -6,8 +6,8 @@ import { Slot as SlotPrimitive } from 'radix-ui';
 import {
   Controller,
   type ControllerProps,
-  type FieldPath,
   type FieldError,
+  type FieldPath,
   type FieldValues,
   FormProvider,
   useFormContext,
@@ -255,6 +255,7 @@ export {
   FormItem,
   FormLabel,
   FormControl,
+  FormDescription,
   FormMessage,
   FormField,
   RetainedSubmitErrorsProvider

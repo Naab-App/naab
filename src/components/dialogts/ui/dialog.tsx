@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { XIcon } from '@phosphor-icons/react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Presence } from '@radix-ui/react-presence';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { Drawer, DrawerContent } from '@/components/ui/drawer';
@@ -693,6 +693,7 @@ export {
   DialogHeader,
   DialogOverlay,
   DialogPortal,
+  DialogTrigger,
   DialogTitle,
   useDialog
 };

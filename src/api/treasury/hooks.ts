@@ -30,3 +30,5 @@ export const hooks = {
     });
   }
 };
+
+export const treasury = hooks;

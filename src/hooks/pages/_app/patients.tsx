@@ -5,6 +5,7 @@ import type {
   DataTableTabsConfig
 } from '@/@types/common/data-table';
 import type { PatientListResponse } from '@/api/patients/types';
+import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/lib/common/normalize-israel-palestine-phone';
 import {
   CheckCircleIcon,
   MinusCircleIcon,
@@ -23,7 +24,6 @@ import { useSubscriptionLimit } from '@/hooks/common/subscription-limit';
 import { useDeletePatientDialog } from '@/hooks/pages/_app/patients/delete-patient-dialog';
 import { usePatientDialog } from '@/hooks/pages/_app/patients/patient-dialog';
 import { useTogglePatientStatusDialog } from '@/hooks/pages/_app/patients/toggle-patient-status-dialog';
-import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/lib/common/normalize-israel-palestine-phone';
 import { formatCurrency } from '@/utils/common/currency';
 
 export type PatientStatus = 'active' | 'inactive';

@@ -3,8 +3,8 @@ import { EditDentistDialog } from '@/components/dialogts/pages/_app/dentists/den
 import { DeleteStaffDialog } from '@/components/dialogts/pages/_app/staff/staff-table/delete-staff-dialog';
 import { EditStaffDialog } from '@/components/dialogts/pages/_app/staff/staff-table/edit-staff-dialog';
 import { InviteMemberDialog } from '@/components/dialogts/pages/_app/staff/staff-table/invite-member-dialog';
-import type { ServerSortHook } from '@/hooks/common/sorting';
 import type { UseAdvancedFiltersReturn } from '@/hooks/common/advanced-filters';
+import type { ServerSortHook } from '@/hooks/common/sorting';
 import type { StaffHook } from '@/hooks/pages/_app/staff';
 
 interface StaffTableProps {

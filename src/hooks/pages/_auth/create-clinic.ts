@@ -56,11 +56,13 @@ export function useCreateClinic() {
   });
 
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const skipAuthed = useConvexAuthedQuerySkip();
+  const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
 
   const clinics =
-    useQuery(convexApi.clinics.listForSelection, skipAuthed ? 'skip' : {}) ??
-    [];
+    useQuery(
+      convexApi.clinics.listForSelection,
+      convexAuthedQuerySkip ? 'skip' : {}
+    ) ?? [];
   const clinicsCount = clinics.length;
   const hasExistingClinics = clinicsCount > 0;
   const canGoToSelectClinic =

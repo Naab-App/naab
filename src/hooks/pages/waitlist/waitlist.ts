@@ -1,14 +1,14 @@
+import { useCallback, useMemo } from 'react';
 import { api } from '@/api';
-import { WAITLIST_FORM_DEFAULT_VALUES } from '@/constants/pages/waitlist';
 import {
   type WaitlistFormSchema,
   createWaitlistFormSchema
 } from '@/schemas/pages/waitlist/waitlist';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useCallback, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { WAITLIST_FORM_DEFAULT_VALUES } from '@/constants/pages/waitlist';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 export type WaitlistHook = ReturnType<typeof useWaitlist>;

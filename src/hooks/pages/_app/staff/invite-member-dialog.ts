@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { api } from '@/api';
 import type { ClinicRole } from '@/api/clinic-roles/types';
+import { handleConvexError } from '@/lib/convex/errors';
 import {
   INVITABLE_STAFF_ROLES,
   type InvitableStaffRole,
@@ -13,7 +14,6 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useSession } from '@/hooks/common/session';
 import { useSubscriptionLimit } from '@/hooks/common/subscription-limit';
-import { handleConvexError } from '@/lib/convex/errors';
 
 export interface InvitableRoleOption {
   id: string;

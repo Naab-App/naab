@@ -1,3 +1,4 @@
+import type { StaffRole } from '@/schemas/pages/_app/staff/edit-staff-dialog';
 import { EnvelopeSimpleIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { Form } from '@/components/common/form-wrapper';
@@ -23,7 +24,6 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select';
-import type { StaffRole } from '@/schemas/pages/_app/staff/edit-staff-dialog';
 import type { UseInviteMemberDialogHook } from '@/hooks/pages/_app/staff/invite-member-dialog';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
 

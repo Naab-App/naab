@@ -1,3 +1,19 @@
+import * as React from 'react';
+import {
+  type MutableRefObject,
+  type Ref,
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState
+} from 'react';
+import type {
+  BugReportResponse,
+  ReplayBookmarkItem
+} from '@/api/bug-reports/types';
 import {
   ArrowCounterClockwiseIcon,
   GaugeIcon,
@@ -6,18 +22,6 @@ import {
   PlayIcon
 } from '@phosphor-icons/react';
 import { useHotkey } from '@tanstack/react-hotkeys';
-import * as React from 'react';
-import {
-  memo,
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type MutableRefObject,
-  type Ref
-} from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Replayer } from 'rrweb';
 import { ReplayerEvents } from 'rrweb';
@@ -35,14 +39,10 @@ import {
   TooltipContent,
   TooltipTrigger
 } from '@/components/ui/tooltip';
-import type {
-  BugReportResponse,
-  ReplayBookmarkItem
-} from '@/api/bug-reports/types';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
+import { cn } from '@/utils/common/cn';
 import { formatDateTime } from '@/utils/common/date-format';
 import { hapticTap } from '@/utils/common/haptics';
-import { cn } from '@/utils/common/cn';
 
 const SPEED_OPTIONS = [0.5, 1, 1.5, 2] as const;
 

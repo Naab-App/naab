@@ -24,6 +24,13 @@ export type UpdatePrescriptionRequest = NonNullable<
   paths['/api/v1/medicines/{medicineId}']['patch']['requestBody']
 >['content']['application/json'];
 
+export type DeletePrescriptionResponse =
+  paths['/api/v1/medicines/{medicineId}']['delete']['responses']['200']['content']['application/json'];
+
+export type MedicationInput = NonNullable<
+  UpdatePrescriptionRequest['medications']
+>[number];
+
 export type PrescriptionsQueryOptions<TData> = Omit<
   UseQueryOptions<TData, unknown>,
   'queryKey' | 'queryFn'

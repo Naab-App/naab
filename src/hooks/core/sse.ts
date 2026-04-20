@@ -1,19 +1,19 @@
 import { useEffect, useRef } from 'react';
 import { api } from '@/api';
 import {
-  patchStockListsAndInfiniteFromDetail,
-  removeStockItemFromListCaches
-} from '@/api/stock/cache-utils';
+  patchExportInCache,
+  syncExportInCache
+} from '@/api/exports/cache-utils';
 import {
   removeInvoiceFromCaches,
   syncInvoiceFromServer
 } from '@/api/invoices/cache-utils';
-import {
-  patchExportInCache,
-  syncExportInCache
-} from '@/api/exports/cache-utils';
 import { addNotificationToCache } from '@/api/notifications/cache-utils';
 import type { NotificationResponse } from '@/api/notifications/types';
+import {
+  patchStockListsAndInfiniteFromDetail,
+  removeStockItemFromListCaches
+} from '@/api/stock/cache-utils';
 import { appEnv } from '@/config/env';
 import { SSEClient } from '@/lib/sse/client';
 import type { SSEConnectionStatus, SSEEventMap } from '@/lib/sse/types';

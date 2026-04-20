@@ -1,12 +1,12 @@
 import { useEffect, useRef } from 'react';
-import { clinicSetup } from '@/api/clinic-setup';
 import { api } from '@/api';
-import { convexAuthSessionQueryOptions } from '@/lib/convex/auth-session';
+import { clinicSetup } from '@/api/clinic-setup';
 import { api as convexApi } from '@/lib/convex/api';
+import { convexAuthSessionQueryOptions } from '@/lib/convex/auth-session';
 import { getRouterInstance } from '@/lib/router';
-import { useQuery as useConvexQuery } from 'convex/react';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter, useRouterState } from '@tanstack/react-router';
+import { useQuery as useConvexQuery } from 'convex/react';
 import { useAuthStore } from '@/stores/auth';
 import { useConnectionStore } from '@/stores/connection';
 import { useSubscriptionGateStore } from '@/stores/subscription-gate';

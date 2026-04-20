@@ -22,7 +22,7 @@ export const queryOptions = {
     const limit = params.limit ?? PATIENT_ATTACHMENTS_PAGE_SIZE;
 
     return infiniteQueryOptions({
-      queryKey: keys.infiniteList({ patientId: params.patientId, limit }),
+      queryKey: keys.infiniteList({ ...params, limit }),
       queryFn: ({ pageParam }) =>
         functions.getPatientAttachments({
           ...params,
@@ -44,3 +44,8 @@ export const queryOptions = {
       gcTime: GC_TIME.DEFAULT
     })
 };
+
+export const patientAttachmentsQueryOptions = queryOptions.list;
+export const patientAttachmentsInfiniteListQueryOptions =
+  queryOptions.infiniteList;
+export const patientAttachmentQueryOptions = queryOptions.detail;

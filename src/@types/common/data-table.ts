@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Icon } from '@phosphor-icons/react';
 import type { ColumnDef, Table } from '@tanstack/react-table';
+
 export interface DataTableTab {
   label: string;
   value: string;

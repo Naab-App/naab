@@ -11,11 +11,11 @@ import {
 import { motion } from 'motion/react';
 import { useTheme } from 'next-themes';
 import {
-  Toaster as SonnerRoot,
   type ExternalToast,
-  type ToasterProps,
+  Toaster as SonnerRoot,
   type ToastT,
   type ToastToDismiss,
+  type ToasterProps,
   toast as sonnerToast,
   useSonner
 } from 'sonner-original';

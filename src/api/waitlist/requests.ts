@@ -1,6 +1,5 @@
 import { ensureData } from '../common/api-helpers';
 import { apiClient } from '../openapi-instance';
-
 import type {
   SubmitWaitlistApplicationBody,
   SubmitWaitlistApplicationResponse
@@ -42,3 +41,7 @@ async function submitWaitlistApplicationFn(
     '/api/v1/waitlist'
   );
 }
+
+export const functions = {
+  submitWaitlistApplication: submitWaitlistApplicationFn
+};

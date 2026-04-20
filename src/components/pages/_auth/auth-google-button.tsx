@@ -1,10 +1,10 @@
 import { useCallback, useRef, useState } from 'react';
+import { appEnv } from '@/config/env';
 import { type CredentialResponse, GoogleLogin } from '@react-oauth/google';
 import { useTranslation } from 'react-i18next';
 import { GoogleIcon } from '@/assets/pages/_auth/sign-in';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
-import { appEnv } from '@/config/env';
 import { cn } from '@/utils/common/cn';
 import { getGoogleLocale } from '@/utils/common/google-locale';
 

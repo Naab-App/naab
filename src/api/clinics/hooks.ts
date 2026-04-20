@@ -719,3 +719,5 @@ export const hooks = {
     });
   }
 };
+
+export const clinics = hooks;

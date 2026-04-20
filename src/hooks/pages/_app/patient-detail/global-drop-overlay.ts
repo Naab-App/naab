@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  type PatientAttachmentDragClass,
   classifyPatientAttachmentDrag,
-  classifyPatientAttachmentDragAsync,
-  type PatientAttachmentDragClass
+  classifyPatientAttachmentDragAsync
 } from '@/utils/common/patient-attachment-upload';
 
 export interface MousePosition {

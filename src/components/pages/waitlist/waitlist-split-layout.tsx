@@ -1,7 +1,9 @@
+import type { WaitlistFormSchema } from '@/schemas/pages/waitlist/waitlist';
 import { useTranslation } from 'react-i18next';
 import { NaabTypographyLogo } from '@/assets/common/naab-typography-logo';
-import { QuickActions } from '@/components/common/quick-actions/quick-actions';
 import { Form } from '@/components/common/form-wrapper';
+import { QuickActions } from '@/components/common/quick-actions/quick-actions';
+import { WaitlistScreenMock } from '@/components/pages/waitlist/waitlist-screen-mock';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -12,9 +14,7 @@ import {
   FormMessage
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import type { WaitlistFormSchema } from '@/schemas/pages/waitlist/waitlist';
 import type { WaitlistHook } from '@/hooks/pages/waitlist/waitlist';
-import { WaitlistScreenMock } from '@/components/pages/waitlist/waitlist-screen-mock';
 import { cn } from '@/utils/common/cn';
 
 export interface WaitlistSplitLayoutProps {

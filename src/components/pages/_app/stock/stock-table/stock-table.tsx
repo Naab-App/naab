@@ -1,7 +1,7 @@
 import { DataTablePage } from '@/components/common/data-table/data-table-page';
 import { StockBranchFilter } from '@/components/pages/_app/stock/stock-branch-filter/stock-branch-filter';
-import type { ServerSortHook } from '@/hooks/common/sorting';
 import type { UseAdvancedFiltersReturn } from '@/hooks/common/advanced-filters';
+import type { ServerSortHook } from '@/hooks/common/sorting';
 import type { StockHook } from '@/hooks/pages/_app/stock';
 import type { StockFiltersHook } from '@/hooks/pages/_app/stock/stock-filters';
 

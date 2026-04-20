@@ -1,6 +1,14 @@
+import { useCallback, useMemo, useState } from 'react';
+import { api } from '@/api';
 import type { ClinicMemberRow } from '@/api/clinic-members/types';
 import type { StaffSortBy } from '@/api/clinics/types';
+import { useNavigate, useSearch } from '@tanstack/react-router';
+import { StaffTable } from '@/components/pages/_app/staff/staff-table/staff-table';
+import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
+import { useServerSort } from '@/hooks/common/sorting';
+import { useStaff } from '@/hooks/pages/_app/staff';
+import { useStaffFilterFields } from '@/hooks/pages/_app/staff/filter-fields';
 
 const STAFF_SORT_MAPPING: ColumnSortMapping<StaffSortBy> = {
   name: 'name',
@@ -109,4 +117,103 @@ function splitConvexMembers(rows: ClinicMemberRow[] | undefined): {
   }
 
   return { members, pending, dentists };
+}
+
+export function StaffPage() {
+  const navigate = useNavigate();
+  const [search, setSearch] = useState('');
+  const { filters } = useSearch({ from: '/_app/staff' });
+  const staffFilterFields = useStaffFilterFields();
+  const serverSort = useServerSort(STAFF_SORT_MAPPING);
+
+  const handleFiltersChange = useCallback(
+    (encoded: string | undefined) => {
+      navigate({
+        from: '/staff',
+        to: '/staff',
+        search: (prev) => ({ ...prev, filters: encoded }),
+        replace: true
+      });
+    },
+    [navigate]
+  );
+
+  const serverFilters = useServerAdvancedFilters({
+    fields: staffFilterFields,
+    feature: 'staff',
+    initialFilterParam: filters,
+    onFiltersChange: handleFiltersChange
+  });
+
+  const { data: activeClinic } = api.clinicSetup.hooks.useGetActiveClinic();
+  const activeClinicId = activeClinic?.id ?? null;
+  const membersQuery = api.clinicMembers.hooks.useListMembers(activeClinicId);
+
+  const { members, pending, dentists } = useMemo(
+    () => splitConvexMembers(membersQuery.data),
+    [membersQuery.data]
+  );
+
+  const filteredMembers = useMemo(() => {
+    if (!search) {
+      return members;
+    }
+
+    const needle = search.toLowerCase();
+
+    return members.filter((member) => {
+      const name = member.user?.name?.toLowerCase() ?? '';
+      const email = member.user?.email?.toLowerCase() ?? '';
+
+      return name.includes(needle) || email.includes(needle);
+    });
+  }, [members, search]);
+
+  const filteredPending = useMemo(() => {
+    if (!search) {
+      return pending;
+    }
+
+    const needle = search.toLowerCase();
+
+    return pending.filter((invite) =>
+      invite.email.toLowerCase().includes(needle)
+    );
+  }, [pending, search]);
+
+  // `useStaff` expects a DentistListResponse shape (`.data` array). We
+  // synthesize the minimum the lookup code paths need.
+  const dentistsData = useMemo(
+    () =>
+      ({
+        data: dentists,
+        total: dentists.length,
+        page: 1,
+        perPage: dentists.length
+      }) as never,
+    [dentists]
+  );
+
+  const staff = useStaff({
+    membersData: filteredMembers,
+    invitationsData: filteredPending,
+    dentistsData,
+    isLoading: membersQuery.isLoading,
+    isFetching: membersQuery.isFetching,
+    tableSorting: serverSort.sorting
+  });
+
+  // With Convex we're fully client-driven, so there is no tab-specific
+  // server payload to prefetch; prefetching stays a no-op here.
+  const prefetchTabData = useCallback(async () => {}, []);
+
+  return (
+    <StaffTable
+      staff={staff}
+      onTabPrefetch={prefetchTabData}
+      advancedFilters={serverFilters.advancedFilters}
+      onSearchChange={setSearch}
+      serverSort={serverSort}
+    />
+  );
 }

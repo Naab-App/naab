@@ -386,6 +386,7 @@ function PopoverAnchor(
 export {
   Popover,
   PopoverAnchor,
+  PopoverClose,
   PopoverContent,
   PopoverTrigger,
   usePopoverMode,

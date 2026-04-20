@@ -1,5 +1,5 @@
-import type { Icon } from '@phosphor-icons/react';
 import type { CSSProperties } from 'react';
+import type { Icon } from '@phosphor-icons/react';
 import { Link } from '@tanstack/react-router';
 import { isPathActive } from '@/components/pages/_app/side-bar/navigation-links/navigation-link';
 import { buttonVariants } from '@/components/ui/button';

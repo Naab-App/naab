@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '@/api';
-import { toast } from 'sonner';
 import { PATIENT_ATTACHMENTS_PAGE_SIZE } from '@/api/patient-attachments/constants';
 import { patientAttachmentsKeys } from '@/api/patient-attachments/keys';
 import { createPatientAttachmentFn } from '@/api/patient-attachments/requests';
@@ -11,6 +10,7 @@ import {
 } from '@/api/uploads/requests';
 import { type InfiniteData, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import { getApiErrorMessageMetadata } from '@/utils/common/handle-api-error';
 import {
   type LocalizedMessage,

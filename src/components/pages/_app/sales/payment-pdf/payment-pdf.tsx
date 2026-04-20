@@ -1,10 +1,20 @@
-import { StyleSheet } from '@react-pdf/renderer';
+import {
+  Document,
+  Font,
+  Image,
+  Page,
+  StyleSheet,
+  Text,
+  View
+} from '@react-pdf/renderer';
+import { InvoiceCurrencyText } from '@/components/pages/_app/sales/invoice-pdf/invoice-pdf';
+import { formatDateTimeSpaceSeparatedDayFirst } from '@/utils/common/date-format';
 
 const MAX_CLINIC_NAME_LENGTH = 30;
 const CLINIC_LOGO_SIZE = 56;
 const FALLBACK_VALUE = '-';
 
-const arePaymentFontsRegistered = false;
+let arePaymentFontsRegistered = false;
 
 export interface PaymentPDFLabels {
   patient: string;
@@ -246,6 +256,147 @@ function createStyles(direction: 'ltr' | 'rtl') {
   });
 }
 
+export function registerPaymentFonts() {
+  if (arePaymentFontsRegistered) {
+    return;
+  }
+
+  Font.register({
+    family: 'Tajawal',
+    fonts: [
+      {
+        src: '/fonts/Tajawal-Regular.woff',
+        fontWeight: 400
+      },
+      {
+        src: '/fonts/Tajawal-Medium.woff',
+        fontWeight: 500
+      },
+      {
+        src: '/fonts/Tajawal-Bold.woff',
+        fontWeight: 700
+      }
+    ]
+  });
+
+  arePaymentFontsRegistered = true;
+}
+
 interface PaymentPDFProps {
   data: PaymentPDFData;
+}
+
+export function PaymentPDF(props: PaymentPDFProps) {
+  const isRtl = props.data.direction === 'rtl';
+  const styles = createStyles(props.data.direction);
+  const clinicName = truncateText(
+    props.data.clinicName,
+    MAX_CLINIC_NAME_LENGTH
+  );
+
+  return (
+    <Document>
+      <Page size="A4" style={styles.page}>
+        <View style={styles.header}>
+          <View style={styles.headerStart}>
+            <Text style={styles.headerLabel}>
+              {props.data.labels.receiptNumber}
+            </Text>
+            <Text style={styles.headerValue}>
+              {props.data.receiptNumber || FALLBACK_VALUE}
+            </Text>
+          </View>
+          <View style={styles.headerCenter}>
+            {props.data.clinicLogo ? (
+              <Image src={props.data.clinicLogo} style={styles.logoImage} />
+            ) : null}
+            <Text style={styles.clinicName}>{clinicName}</Text>
+          </View>
+          <View style={styles.headerEnd}>
+            <Text style={styles.headerLabel}>
+              {props.data.labels.paymentDate}
+            </Text>
+            <Text style={styles.headerValue}>
+              {formatDateTimeSpaceSeparatedDayFirst(
+                props.data.language,
+                props.data.paymentDate
+              )}
+            </Text>
+          </View>
+        </View>
+        <View style={styles.divider} />
+        <View style={styles.infoSection}>
+          <View style={[styles.infoColumn, styles.infoColumnFirst]}>
+            <Text style={styles.sectionLabel}>{props.data.labels.patient}</Text>
+            <Text style={styles.textStrong}>
+              {props.data.patientName || FALLBACK_VALUE}
+            </Text>
+          </View>
+          <View style={[styles.infoColumn, styles.infoColumnBorder]}>
+            <Text style={styles.sectionLabel}>
+              {props.data.labels.paymentInformation}
+            </Text>
+            <View style={[styles.infoInvoiceNumberRow, styles.textDirection]}>
+              <Text style={styles.textStrongInline}>
+                {props.data.labels.invoiceNumber}
+                {': '}
+              </Text>
+              <Text
+                style={[styles.textStrongInline, styles.invoiceNumberValue]}
+              >
+                {props.data.invoiceNumber || FALLBACK_VALUE}
+              </Text>
+            </View>
+          </View>
+          <View style={[styles.infoColumn, styles.infoColumnBorder]}>
+            <Text style={styles.sectionLabel}>{props.data.labels.status}</Text>
+            <Text style={styles.textStrong}>
+              {props.data.invoiceStatusLabel || FALLBACK_VALUE}
+            </Text>
+          </View>
+        </View>
+        <View style={styles.summarySection}>
+          <View style={styles.summaryTable}>
+            <View style={styles.summaryHeader}>
+              <Text style={styles.summaryTitle}>
+                {props.data.labels.summary}
+              </Text>
+            </View>
+            <View style={styles.summaryRow}>
+              <Text style={styles.summaryLabel}>
+                {props.data.labels.amountApplied}
+              </Text>
+              <InvoiceCurrencyText
+                amount={props.data.amountApplied}
+                language={props.data.language}
+                isRtl={isRtl}
+                rtlClusterJustify="start"
+                style={styles.summaryValue}
+                textDirection={styles.textDirection}
+              />
+            </View>
+            <View style={[styles.summaryRow, styles.summaryRowLast]}>
+              <Text style={styles.summaryLabel}>
+                {props.data.labels.remainingBalanceAfterPayment}
+              </Text>
+              <InvoiceCurrencyText
+                amount={props.data.remainingBalance}
+                language={props.data.language}
+                isRtl={isRtl}
+                rtlClusterJustify="start"
+                style={styles.summaryValue}
+                textDirection={styles.textDirection}
+              />
+            </View>
+          </View>
+        </View>
+        {props.data.notes ? (
+          <View style={styles.notesSection}>
+            <Text style={styles.sectionLabel}>{props.data.labels.notes}</Text>
+            <Text style={styles.notesText}>{props.data.notes}</Text>
+          </View>
+        ) : null}
+      </Page>
+    </Document>
+  );
 }

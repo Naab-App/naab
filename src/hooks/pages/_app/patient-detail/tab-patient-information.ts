@@ -1,8 +1,8 @@
+import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/lib/common/normalize-israel-palestine-phone';
 import { useTranslation } from 'react-i18next';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
-import type { PatientAttachmentDropLayerHook } from '@/hooks/pages/_app/patient-detail/patient-attachment-drop-layer';
-import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/lib/common/normalize-israel-palestine-phone';
 import { useAttachmentsSection } from '@/hooks/pages/_app/patient-detail/attachments-section';
+import type { PatientAttachmentDropLayerHook } from '@/hooks/pages/_app/patient-detail/patient-attachment-drop-layer';
 import { usePatientAttachments } from '@/hooks/pages/_app/patient-detail/patient-attachments';
 import { formatCurrency } from '@/utils/common/currency';
 import { formatDateTime } from '@/utils/common/date-format';

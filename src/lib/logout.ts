@@ -1,6 +1,6 @@
+import { PERSISTED_QUERY_CACHE_STORAGE_KEY } from '@/integrations/tanstack-query/persistence';
 import { debugAuthFlow, serializeError } from '@/lib/auth-debug';
 import { getRegisteredConvexSignOutAction } from '@/lib/convex/auth-actions-bridge';
-import { PERSISTED_QUERY_CACHE_STORAGE_KEY } from '@/integrations/tanstack-query/persistence';
 import { navigateTo } from '@/lib/router';
 import { useAuthStore } from '@/stores/auth';
 

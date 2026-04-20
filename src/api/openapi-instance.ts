@@ -1,6 +1,5 @@
 import type { paths } from '@/@types/generated/api';
 import { appEnv } from '@/config/env';
-import { getRouteType } from '@/constants/core/route-config';
 import {
   addSentryBreadcrumb,
   captureException
@@ -10,6 +9,7 @@ import { trackApiCall } from '@/integrations/sentry/metrics';
 import { fetchFreshConvexAuthSession } from '@/lib/convex/auth-session';
 import { performFullLogout, registerSetLoggingOutGlobal } from '@/lib/logout';
 import createClient from 'openapi-fetch';
+import { getRouteType } from '@/constants/core/route-config';
 import { useConnectionStore } from '@/stores/connection';
 
 interface HttpError extends Error {

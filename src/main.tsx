@@ -12,7 +12,6 @@ import { warmConnection } from '@/lib/network-warmup';
 import { setRouterInstance } from '@/lib/router';
 import { scheduleAfterFirstPaint } from '@/lib/schedule-after-first-paint';
 import { startStartupHealthProbe } from '@/lib/startup-health-probe';
-import { shouldUseLegacyBackendForPathname } from '@/utils/core/legacy-backend-route-scope';
 import { routeTree } from '@/routeTree.gen';
 import { RouterProvider, createRouter } from '@tanstack/react-router';
 import ReactDOM from 'react-dom/client';
@@ -29,6 +28,7 @@ import {
   recoverInvalidActiveOrganization
 } from '@/utils/common/active-organization-recovery';
 import { clearLegacyApiCaches } from '@/utils/common/clear-legacy-api-caches';
+import { shouldUseLegacyBackendForPathname } from '@/utils/core/legacy-backend-route-scope';
 
 const SentryNavigationTracker = lazy(() =>
   import('@/components/core/sentry-navigation-tracker').then((m) => ({

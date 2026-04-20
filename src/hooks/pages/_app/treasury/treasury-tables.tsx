@@ -12,11 +12,11 @@ import { ReceiptIcon, UsersIcon } from '@phosphor-icons/react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useServerSort } from '@/hooks/common/sorting';
 import { useDentistEarningsColumns } from '@/hooks/common/table-columns/dentist-earnings-columns';
 import { useRecentTransactionsColumns } from '@/hooks/common/table-columns/recent-transactions-columns';
-import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
 
 const DENTIST_SORT_MAPPING: ColumnSortMapping<DentistSortBy> = {
   dentistName: 'dentistName',

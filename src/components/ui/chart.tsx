@@ -662,4 +662,12 @@ function getPayloadConfigFromPayload(
     : config[key as keyof typeof config];
 }
 
-export { ChartContainer, ChartStyle };
+export {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+  CursorFollowingChartTooltip,
+  ChartLegend,
+  ChartLegendContent,
+  ChartStyle
+};

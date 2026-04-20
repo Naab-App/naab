@@ -1,3 +1,4 @@
+import type { OptimisticContext } from '../common/cache-utils-factory';
 import { createCacheUtils } from '../common/cache-utils-factory';
 import { keys } from './keys';
 import type {
@@ -8,6 +9,11 @@ import type {
 } from './types';
 
 type TemplateListItem = PrescriptionTemplateListResponse['data'][number];
+
+export type TemplateOptimisticContext = OptimisticContext<
+  PrescriptionTemplateResponse,
+  PrescriptionTemplateListResponse
+>;
 
 const cacheUtils = createCacheUtils<
   PrescriptionTemplateResponse,

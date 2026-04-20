@@ -1,15 +1,21 @@
-import { CheckIcon, MagnifyingGlassIcon } from '@phosphor-icons/react';
 import {
+  type FocusEvent,
+  type KeyboardEvent,
+  type ReactNode,
   createContext,
   useCallback,
   useContext,
   useMemo,
   useRef,
-  useState,
-  type FocusEvent,
-  type KeyboardEvent,
-  type ReactNode
+  useState
 } from 'react';
+import { CheckIcon, MagnifyingGlassIcon } from '@phosphor-icons/react';
+import {
+  type UseTagComboboxOptions,
+  getTagComboboxDefaultSearchableText,
+  useTagCombobox
+} from './use-tag-combobox';
+import { useTagComboboxListHighlight } from './use-tag-combobox-list-highlight';
 import { TruncateText } from '@/components/common/truncate-text';
 import {
   FloatingListSlabLayer,
@@ -23,12 +29,6 @@ import {
 } from '@/components/ui/popover';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
-import {
-  getTagComboboxDefaultSearchableText,
-  type UseTagComboboxOptions,
-  useTagCombobox
-} from './use-tag-combobox';
-import { useTagComboboxListHighlight } from './use-tag-combobox-list-highlight';
 
 interface TagComboboxHighlightContextValue {
   slab: FloatingSlabState | null;

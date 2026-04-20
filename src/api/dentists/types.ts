@@ -10,6 +10,9 @@ export type DentistSummaryListResponse =
 export type DentistResponse =
   paths['/api/v1/dentists/{dentistId}']['get']['responses']['200']['content']['application/json'];
 
+export type DentistScheduleResponse =
+  paths['/api/v1/dentists/{dentistId}/schedule']['get']['responses']['200']['content']['application/json'];
+
 export type CreateDentistRequest = NonNullable<
   paths['/api/v1/dentists']['post']['requestBody']
 >['content']['application/json'];

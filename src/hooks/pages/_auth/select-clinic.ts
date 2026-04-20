@@ -53,14 +53,14 @@ export function useSelectClinic() {
     Record<string, ClinicSetupSelectionItem>
   >({});
 
-  const skipAuthed = useConvexAuthedQuerySkip();
+  const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
   const clinicsData = useQuery(
     convexApi.clinics.listForSelection,
-    skipAuthed ? 'skip' : {}
+    convexAuthedQuerySkip ? 'skip' : {}
   );
   const activeClinic = useQuery(
     convexApi.clinics.getActive,
-    skipAuthed ? 'skip' : {}
+    convexAuthedQuerySkip ? 'skip' : {}
   );
   const switchClinic = useMutation(convexApi.clinics.setActive);
   const acceptInvitation = useMutation(convexApi.invitations.accept);
@@ -252,7 +252,9 @@ export function useSelectClinic() {
   const canSubmitWithEnter =
     canContinue || (clinics.length > 0 && !isSwitching);
   const isAuthDataLoading =
-    skipAuthed || clinicsData === undefined || activeClinic === undefined;
+    convexAuthedQuerySkip ||
+    clinicsData === undefined ||
+    activeClinic === undefined;
 
   return {
     selectedClinicId,
@@ -268,7 +270,7 @@ export function useSelectClinic() {
     canContinue,
     canSubmitWithEnter,
     pendingInvitations: pendingItems,
-    isLoadingInvitations: skipAuthed || clinicsData === undefined,
+    isLoadingInvitations: convexAuthedQuerySkip || clinicsData === undefined,
     handleAcceptInvitation,
     handleRejectInvitation,
     acceptingId,

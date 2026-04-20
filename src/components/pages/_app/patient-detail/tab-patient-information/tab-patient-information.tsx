@@ -12,8 +12,8 @@ import { AttachmentsSection } from '@/components/pages/_app/patient-detail/tab-p
 import { InformationItemsGrid } from '@/components/pages/_app/patient-detail/tab-patient-information/information-items-grid';
 import { InformationSection } from '@/components/pages/_app/patient-detail/tab-patient-information/information-section';
 import { Separator } from '@/components/ui/separator';
-import type { PatientAttachmentDropLayerHook } from '@/hooks/pages/_app/patient-detail/patient-attachment-drop-layer';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
+import type { PatientAttachmentDropLayerHook } from '@/hooks/pages/_app/patient-detail/patient-attachment-drop-layer';
 import { useTabPatientInformationPage } from '@/hooks/pages/_app/patient-detail/tab-patient-information';
 
 interface TabPatientInformationProps {

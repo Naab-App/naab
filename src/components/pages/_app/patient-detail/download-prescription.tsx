@@ -1,8 +1,8 @@
 import { api } from '@/api';
 import type { PrescriptionResponse } from '@/api/prescriptions/types';
+import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/lib/common/normalize-israel-palestine-phone';
 import type { QueryClient } from '@tanstack/react-query';
 import type { PrescriptionPDFData } from '@/components/pages/_app/patient-detail/prescription-pdf';
-import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/lib/common/normalize-israel-palestine-phone';
 import { printPdfBlob } from '@/utils/common/pdf-preview';
 import { fetchCachedImageDataUri } from '@/utils/common/remote-assets';
 

@@ -157,3 +157,5 @@ export const hooks = {
     });
   }
 };
+
+export const treatments = hooks;

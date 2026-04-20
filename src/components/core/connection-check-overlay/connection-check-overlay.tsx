@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { getRouterInstance } from '@/lib/router';
-import { AnimatePresence } from 'motion/react';
 import { useRouterState } from '@tanstack/react-router';
+import { AnimatePresence } from 'motion/react';
 import { BlockingOverlayShell } from '@/components/core/connection-check-overlay/blocking-overlay-shell';
 import { ConnectionCheckContent } from '@/components/core/connection-check-overlay/connection-check-content';
 import { useOnlineStatus } from '@/hooks/core/online-status';

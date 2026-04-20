@@ -368,3 +368,5 @@ export const hooks = {
     });
   }
 };
+
+export const dentists = hooks;

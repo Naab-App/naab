@@ -21,3 +21,6 @@ export const queryOptions = {
       gcTime: GC_TIME.DEFAULT
     })
 };
+
+export const familiesListQueryOptions = queryOptions.list;
+export const familyDetailQueryOptions = queryOptions.detail;

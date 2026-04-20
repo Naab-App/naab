@@ -3,6 +3,58 @@ import { isSentryEnabled } from '@/integrations/sentry/sentry-env';
 
 type MetricAttributes = Record<string, string | number | boolean>;
 
+export function incrementCounter(
+  name: string,
+  value?: number,
+  attributes?: MetricAttributes
+): void {
+  if (!isSentryEnabled()) {
+    return;
+  }
+
+  const Sentry = getSentrySdk();
+  if (!Sentry) {
+    return;
+  }
+
+  Sentry.metrics.count(name, value ?? 1, { attributes });
+}
+
+export function setGauge(
+  name: string,
+  value: number,
+  attributes?: MetricAttributes
+): void {
+  if (!isSentryEnabled()) {
+    return;
+  }
+
+  const Sentry = getSentrySdk();
+  if (!Sentry) {
+    return;
+  }
+
+  Sentry.metrics.gauge(name, value, { attributes });
+}
+
+export function recordDistribution(
+  name: string,
+  value: number,
+  unit?: string,
+  attributes?: MetricAttributes
+): void {
+  if (!isSentryEnabled()) {
+    return;
+  }
+
+  const Sentry = getSentrySdk();
+  if (!Sentry) {
+    return;
+  }
+
+  Sentry.metrics.distribution(name, value, { unit, attributes });
+}
+
 export function trackApiCall(
   method: string,
   endpoint: string,
@@ -65,6 +117,63 @@ export function trackPageView(route: string): void {
   });
 }
 
+export function trackUserInteraction(
+  action: string,
+  target: string,
+  attributes?: MetricAttributes
+): void {
+  if (!isSentryEnabled()) {
+    return;
+  }
+
+  const Sentry = getSentrySdk();
+  if (!Sentry) {
+    return;
+  }
+
+  Sentry.metrics.count('user.interaction', 1, {
+    attributes: {
+      action,
+      target,
+      ...attributes
+    }
+  });
+}
+
+export function trackFormSubmission(
+  formName: string,
+  success: boolean,
+  durationMs?: number
+): void {
+  if (!isSentryEnabled()) {
+    return;
+  }
+
+  const Sentry = getSentrySdk();
+  if (!Sentry) {
+    return;
+  }
+
+  const outcome = success ? 'success' : 'failure';
+
+  Sentry.metrics.count('form.submission', 1, {
+    attributes: {
+      form: formName,
+      outcome
+    }
+  });
+
+  if (durationMs !== undefined) {
+    Sentry.metrics.distribution('form.submission.duration', durationMs, {
+      unit: 'millisecond',
+      attributes: {
+        form: formName,
+        outcome
+      }
+    });
+  }
+}
+
 export function trackQueryPerformance(
   queryKey: string,
   durationMs: number,
@@ -86,4 +195,51 @@ export function trackQueryPerformance(
       status
     }
   });
+}
+
+export function trackComponentRender(
+  componentName: string,
+  durationMs: number
+): void {
+  if (!isSentryEnabled()) {
+    return;
+  }
+
+  const Sentry = getSentrySdk();
+  if (!Sentry) {
+    return;
+  }
+
+  Sentry.metrics.distribution('component.render', durationMs, {
+    unit: 'millisecond',
+    attributes: {
+      component: componentName
+    }
+  });
+}
+
+export async function withTiming<T>(
+  metricName: string,
+  fn: () => Promise<T>,
+  attributes?: MetricAttributes
+): Promise<T> {
+  if (!isSentryEnabled()) {
+    return fn();
+  }
+
+  const Sentry = getSentrySdk();
+  if (!Sentry) {
+    return fn();
+  }
+
+  const start = performance.now();
+  try {
+    return await fn();
+  } finally {
+    const duration = performance.now() - start;
+    Sentry.metrics.distribution(metricName, duration, {
+      unit: 'millisecond',
+      attributes
+    });
+  }
 }

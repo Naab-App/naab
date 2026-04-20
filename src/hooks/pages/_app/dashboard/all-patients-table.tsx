@@ -12,14 +12,14 @@ import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
 import { DASHBOARD_ALL_PATIENTS_SKIP_LOADING_KEY } from '@/constants/pages/_app/dashboard';
-import { type DataTableHook, useDataTable } from '@/hooks/common/data-table';
-import type { ColumnSortMapping } from '@/hooks/common/sorting';
-import { useServerSort } from '@/hooks/common/sorting';
 import {
   type UseAdvancedFiltersReturn,
   useAdvancedFiltersSelector
 } from '@/hooks/common/advanced-filters';
+import { type DataTableHook, useDataTable } from '@/hooks/common/data-table';
 import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
+import type { ColumnSortMapping } from '@/hooks/common/sorting';
+import { useServerSort } from '@/hooks/common/sorting';
 
 const DASHBOARD_PATIENTS_SORT_MAPPING: ColumnSortMapping<PatientSortBy> = {
   name: 'fullName',

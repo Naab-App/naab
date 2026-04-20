@@ -1,4 +1,5 @@
 import type { paths } from '@/@types/generated/api';
+import type { UseQueryOptions } from '@tanstack/react-query';
 
 export type AccountInfoResponse =
   paths['/api/auth/account-info']['get']['responses']['200']['content']['application/json'];
@@ -40,3 +41,8 @@ export type ResetPasswordRequest =
   paths['/api/auth/reset-password']['post']['requestBody']['content']['application/json'];
 export type ResetPasswordResponse =
   paths['/api/auth/reset-password']['post']['responses']['200']['content']['application/json'];
+
+export type UsersQueryOptions<TData> = Omit<
+  UseQueryOptions<TData, unknown>,
+  'queryFn' | 'queryKey'
+>;

@@ -1,13 +1,13 @@
 import { i18n } from '@/integrations/i18n/config';
+import { ERROR_CODES, type ErrorCode, isKnownErrorCode } from '@shared/errors';
+import { ConvexError } from 'convex/values';
+import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
+import { toast } from 'sonner';
+import { setLocalizedFormError } from '@/utils/common/form-errors';
 import {
   handleApiError,
   handleFormApiError
 } from '@/utils/common/handle-api-error';
-import { setLocalizedFormError } from '@/utils/common/form-errors';
-import { ConvexError } from 'convex/values';
-import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
-import { toast } from 'sonner';
-import { ERROR_CODES, type ErrorCode, isKnownErrorCode } from '@shared/errors';
 
 export type ConvexErrorDisplayMode = 'toast' | 'form';
 
@@ -86,24 +86,6 @@ export const CONVEX_ERROR_MAPPING: Record<ErrorCode, ConvexErrorMapping> = {
   [ERROR_CODES.INVALID_GOOGLE_CREDENTIAL]: {
     mode: 'toast',
     i18nKey: 'errors.convex.INVALID_GOOGLE_CREDENTIAL'
-  },
-  [ERROR_CODES.GOOGLE_OAUTH_NOT_CONFIGURED]: {
-    mode: 'toast',
-    i18nKey: 'errors.convex.GOOGLE_OAUTH_NOT_CONFIGURED'
-  },
-  [ERROR_CODES.GOOGLE_CERTS_UNAVAILABLE]: {
-    mode: 'toast',
-    i18nKey: 'errors.convex.GOOGLE_CERTS_UNAVAILABLE'
-  },
-  [ERROR_CODES.SES_NOT_CONFIGURED]: {
-    mode: 'toast',
-    i18nKey: 'errors.convex.SES_NOT_CONFIGURED'
-  },
-
-  [ERROR_CODES.EMAIL_DELIVERY_FAILED]: {
-    mode: 'form',
-    field: 'email',
-    i18nKey: 'errors.convex.EMAIL_DELIVERY_FAILED'
   },
 
   // ── Authorization / RBAC ─────────────────────────────────────────
@@ -223,110 +205,6 @@ export const CONVEX_ERROR_MAPPING: Record<ErrorCode, ConvexErrorMapping> = {
     i18nKey: 'errors.convex.ROLE_DOES_NOT_BELONG_TO_CLINIC'
   },
 
-  // ── Clinical / inventory ───────────────────────────────────────
-  [ERROR_CODES.PATIENT_NOT_FOUND]: {
-    mode: 'toast',
-    i18nKey: 'errors.convex.PATIENT_NOT_FOUND'
-  },
-  [ERROR_CODES.FAMILY_NOT_FOUND]: {
-    mode: 'toast',
-    i18nKey: 'errors.convex.FAMILY_NOT_FOUND'
-  },
-  [ERROR_CODES.FAMILY_HEAD_NOT_MEMBER]: {
-    mode: 'toast',
-    i18nKey: 'errors.convex.FAMILY_HEAD_NOT_MEMBER'
-  },
-  [ERROR_CODES.VISIT_NOT_FOUND]: {
-    mode: 'toast',
-    i18nKey: 'errors.convex.VISIT_NOT_FOUND'
-  },
-  [ERROR_CODES.TREATMENT_PLAN_NOT_FOUND]: {
-    mode: 'toast',
-    i18nKey: 'errors.convex.TREATMENT_PLAN_NOT_FOUND'
-  },
-  [ERROR_CODES.TREATMENT_NOT_FOUND]: {
-    mode: 'toast',
-    i18nKey: 'errors.convex.TREATMENT_NOT_FOUND'
-  },
-  [ERROR_CODES.ALLERGY_NOT_FOUND]: {
-    mode: 'toast',
-    i18nKey: 'errors.convex.ALLERGY_NOT_FOUND'
-  },
-  [ERROR_CODES.ALLERGY_ALREADY_ASSIGNED]: {
-    mode: 'toast',
-    i18nKey: 'errors.convex.ALLERGY_ALREADY_ASSIGNED'
-  },
-  [ERROR_CODES.STOCK_ITEM_NOT_FOUND]: {
-    mode: 'toast',
-    i18nKey: 'errors.convex.STOCK_ITEM_NOT_FOUND'
-  },
-  [ERROR_CODES.INSUFFICIENT_STOCK]: {
-    mode: 'toast',
-    i18nKey: 'errors.convex.INSUFFICIENT_STOCK'
-  },
-  [ERROR_CODES.TOOTH_TREATMENT_DUPLICATE]: {
-    mode: 'toast',
-    i18nKey: 'errors.convex.TOOTH_TREATMENT_DUPLICATE'
-  },
-  [ERROR_CODES.PRESCRIPTION_NOT_FOUND]: {
-    mode: 'toast',
-    i18nKey: 'errors.convex.PRESCRIPTION_NOT_FOUND'
-  },
-  [ERROR_CODES.EXPENSE_NOT_FOUND]: {
-    mode: 'toast',
-    i18nKey: 'errors.convex.EXPENSE_NOT_FOUND'
-  },
-  [ERROR_CODES.PATIENT_ATTACHMENT_NOT_FOUND]: {
-    mode: 'toast',
-    i18nKey: 'errors.convex.PATIENT_ATTACHMENT_NOT_FOUND'
-  },
-
-  // ── Billing / ledger ────────────────────────────────────────────
-  [ERROR_CODES.INVOICE_NOT_FOUND]: {
-    mode: 'toast',
-    i18nKey: 'errors.convex.INVOICE_NOT_FOUND'
-  },
-  [ERROR_CODES.INVOICE_XOR_VIOLATION]: {
-    mode: 'toast',
-    i18nKey: 'errors.convex.INVOICE_XOR_VIOLATION'
-  },
-  [ERROR_CODES.INVOICE_VISIT_IN_PLAN]: {
-    mode: 'toast',
-    i18nKey: 'errors.convex.INVOICE_VISIT_IN_PLAN'
-  },
-  [ERROR_CODES.INVOICE_LOCKED]: {
-    mode: 'toast',
-    i18nKey: 'errors.convex.INVOICE_LOCKED'
-  },
-  [ERROR_CODES.INVOICE_OVERPAYMENT]: {
-    mode: 'toast',
-    i18nKey: 'errors.convex.INVOICE_OVERPAYMENT'
-  },
-  [ERROR_CODES.INVALID_PAYMENT_AMOUNT]: {
-    mode: 'toast',
-    i18nKey: 'errors.convex.INVALID_PAYMENT_AMOUNT'
-  },
-  [ERROR_CODES.PAYMENT_NOT_FOUND]: {
-    mode: 'toast',
-    i18nKey: 'errors.convex.PAYMENT_NOT_FOUND'
-  },
-  [ERROR_CODES.INSUFFICIENT_BALANCE]: {
-    mode: 'toast',
-    i18nKey: 'errors.convex.INSUFFICIENT_BALANCE'
-  },
-  [ERROR_CODES.BALANCE_WOULD_GO_NEGATIVE]: {
-    mode: 'toast',
-    i18nKey: 'errors.convex.BALANCE_WOULD_GO_NEGATIVE'
-  },
-  [ERROR_CODES.LEDGER_INCONSISTENCY]: {
-    mode: 'toast',
-    i18nKey: 'errors.convex.LEDGER_INCONSISTENCY'
-  },
-  [ERROR_CODES.EXPORT_JOB_NOT_FOUND]: {
-    mode: 'toast',
-    i18nKey: 'errors.convex.EXPORT_JOB_NOT_FOUND'
-  },
-
   // ── Server ───────────────────────────────────────────────────────
   [ERROR_CODES.INTERNAL]: {
     mode: 'toast',
@@ -348,6 +226,10 @@ export function isConvexAppError(
 
 export function readConvexErrorCode(error: unknown): ErrorCode | null {
   return isConvexAppError(error) ? (error.data.code as ErrorCode) : null;
+}
+
+export function translateConvexErrorCode(code: ErrorCode): string {
+  return i18n.t(CONVEX_ERROR_MAPPING[code].i18nKey);
 }
 
 export interface HandleConvexErrorOptions<

@@ -1,11 +1,11 @@
 import {
+  type Dispatch,
+  type ReactNode,
+  type SetStateAction,
   createContext,
   useContext,
   useMemo,
-  useState,
-  type Dispatch,
-  type ReactNode,
-  type SetStateAction
+  useState
 } from 'react';
 
 export type VisitCardPickerKind = 'branch' | 'dentist';

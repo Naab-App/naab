@@ -35,3 +35,5 @@ export const keys = {
   update: ['prescription-templates', 'update'] as const,
   delete: ['prescription-templates', 'delete'] as const
 };
+
+export const prescriptionTemplateKeys = keys;

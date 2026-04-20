@@ -218,6 +218,7 @@ const cacheUtils = createCacheUtils<
 });
 
 export const onMutateCreatePatient = cacheUtils.onMutateCreate;
+export const onMutateDeletePatient = cacheUtils.onMutateDelete;
 export const onSettledPatient = cacheUtils.onSettled;
 export const setPatientCreatedFromResponse = cacheUtils.setCreatedFromResponse!;
 export const setPatientFromResponse = cacheUtils.setUpdatedFromResponse;

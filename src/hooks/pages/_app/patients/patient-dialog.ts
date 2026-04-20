@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '@/api';
-import { expandIsraelPalestinePhoneForNationalInput } from '@/lib/common/normalize-israel-palestine-phone';
 import type { AllergyResponse } from '@/api/allergies/types';
+import { expandIsraelPalestinePhoneForNationalInput } from '@/lib/common/normalize-israel-palestine-phone';
 import {
   type PatientFormSchema,
   createPatientFormSchema
@@ -13,13 +13,13 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useSubscriptionLimit } from '@/hooks/common/subscription-limit';
 import {
-  getApiErrorMessage,
-  handleApiError
-} from '@/utils/common/handle-api-error';
-import {
   formatDateOnlyToISO,
   parseDateOnlyStringToLocalDate
 } from '@/utils/common/date-format';
+import {
+  getApiErrorMessage,
+  handleApiError
+} from '@/utils/common/handle-api-error';
 
 export type UsePatientDialogHook = ReturnType<typeof usePatientDialog>;
 

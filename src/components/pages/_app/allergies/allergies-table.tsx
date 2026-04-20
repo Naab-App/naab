@@ -1,8 +1,8 @@
 import { DataTablePage } from '@/components/common/data-table/data-table-page';
 import { AllergyDialog } from '@/components/dialogts/pages/_app/allergies/allergy-dialog';
 import { DeleteAllergyDialog } from '@/components/dialogts/pages/_app/allergies/delete-allergy-dialog';
-import type { ServerSortHook } from '@/hooks/common/sorting';
 import type { UseAdvancedFiltersReturn } from '@/hooks/common/advanced-filters';
+import type { ServerSortHook } from '@/hooks/common/sorting';
 import type { AllergiesHook } from '@/hooks/pages/_app/allergies';
 
 interface AllergiesTableProps {

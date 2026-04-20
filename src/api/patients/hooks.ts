@@ -301,3 +301,5 @@ export const hooks = {
     });
   }
 };
+
+export const patients = hooks;

@@ -21,3 +21,6 @@ export const queryOptions = {
       enabled: !!exportId
     })
 };
+
+export const exportsListQueryOptions = queryOptions.list;
+export const exportDetailQueryOptions = queryOptions.detail;

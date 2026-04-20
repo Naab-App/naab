@@ -23,11 +23,11 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
+import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useServerSort } from '@/hooks/common/sorting';
 import { useDentistEarningsColumns } from '@/hooks/common/table-columns/dentist-earnings-columns';
 import { useRecentTransactionsColumns } from '@/hooks/common/table-columns/recent-transactions-columns';
-import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
 import {
   useClinicDentistFilterFields,
   useClinicExpenseFilterFields,

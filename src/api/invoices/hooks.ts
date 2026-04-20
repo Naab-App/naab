@@ -19,9 +19,9 @@ import {
   onMutateDeleteInvoiceWithVisit,
   onMutateDeletePayment,
   onMutateUpdatePayment,
+  onSettledAddPayment,
   onSettledDeleteInvoiceWithVisit,
   onSettledInvoice,
-  onSettledAddPayment,
   onSuccessAddPayment,
   setInvoiceFromResponse,
   upsertInvoiceInCaches
@@ -426,3 +426,5 @@ export const hooks = {
     });
   }
 };
+
+export const invoices = hooks;

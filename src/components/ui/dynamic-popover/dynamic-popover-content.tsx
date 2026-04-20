@@ -24,6 +24,39 @@ interface DynamicPopoverCloseProps extends React.ButtonHTMLAttributes<HTMLButton
   asChild?: boolean;
 }
 
+export function DynamicPopoverClose(props: DynamicPopoverCloseProps) {
+  const { close } = useDynamicPopover();
+  const onClickRef = React.useRef(props.onClick);
+  onClickRef.current = props.onClick;
+
+  const handleClose = React.useCallback(
+    (e: React.MouseEvent<HTMLButtonElement>) => {
+      onClickRef.current?.(e);
+      if (!e.defaultPrevented) {
+        close();
+      }
+    },
+    [close]
+  );
+
+  if (props.asChild && React.isValidElement(props.children)) {
+    return React.cloneElement(
+      props.children as React.ReactElement<{
+        onClick?: React.MouseEventHandler<HTMLButtonElement>;
+      }>,
+      { onClick: handleClose }
+    );
+  }
+
+  const { asChild: _, children, ...buttonProps } = props;
+
+  return (
+    <button type="button" {...buttonProps} onClick={handleClose}>
+      {children}
+    </button>
+  );
+}
+
 interface DynamicPopoverContentProps {
   children: React.ReactNode;
   align?: 'start' | 'center' | 'end';

@@ -6,11 +6,11 @@ import { TabPatientInformation } from '@/components/pages/_app/patient-detail/ta
 import { TabPrescriptions } from '@/components/pages/_app/patient-detail/tab-prescriptions/tab-prescriptions';
 import { TabTeethDiagram } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/tab-teeth-diagram';
 import { TabVisitHistory } from '@/components/pages/_app/patient-detail/tab-visit-history';
-import type { PatientAttachmentDropLayerHook } from '@/hooks/pages/_app/patient-detail/patient-attachment-drop-layer';
 import type {
   PatientDetailHook,
   PatientDetailTab
 } from '@/hooks/pages/_app/patient-detail';
+import type { PatientAttachmentDropLayerHook } from '@/hooks/pages/_app/patient-detail/patient-attachment-drop-layer';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 
 interface PatientTabsProps {

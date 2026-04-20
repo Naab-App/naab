@@ -340,3 +340,5 @@ export const hooks = {
     });
   }
 };
+
+export const bugReports = hooks;

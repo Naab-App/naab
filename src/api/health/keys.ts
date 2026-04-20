@@ -3,3 +3,5 @@ export const keys = {
   basic: ['health', 'basic'] as const,
   detailed: ['health', 'detailed'] as const
 };
+
+export const healthKeys = keys;

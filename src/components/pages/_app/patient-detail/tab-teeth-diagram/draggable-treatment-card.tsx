@@ -2,13 +2,13 @@ import { forwardRef, memo, useCallback, useMemo, useRef } from 'react';
 import type * as React from 'react';
 import { useDraggable } from '@dnd-kit/core';
 import { PencilSimpleIcon } from '@phosphor-icons/react';
-import { useTranslation } from 'react-i18next';
 import { useTheme } from 'next-themes';
+import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import {
-  accessibleAccentTextColor,
   DARK_BACKGROUND_BASE_RGB,
-  LIGHT_BACKGROUND_BASE_RGB
+  LIGHT_BACKGROUND_BASE_RGB,
+  accessibleAccentTextColor
 } from '@/utils/common/accessible-accent-text';
 import { cn } from '@/utils/common/cn';
 import { formatCurrency } from '@/utils/common/currency';

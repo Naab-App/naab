@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { record } from 'rrweb';
 import { bugReports } from '@/api/bug-reports';
 import { uploads } from '@/api/uploads';
 import { useTranslation } from 'react-i18next';
+import { record } from 'rrweb';
 import { toast } from 'sonner';
 import { SESSION_RECORDING_RRWEB_BLOCK_CLASS } from '@/constants/core/session-recording-rrweb-block';
 import { useSessionRecordingStore } from '@/stores/session-recording';

@@ -5,14 +5,14 @@ import {
   resolveViewerDentistContext
 } from '../common/financial-context';
 import {
-  invalidateSalesRelatedStats,
   invalidateDentistPatients,
+  invalidateSalesRelatedStats,
   optimisticallyAdjustCashFlowIncomeEntries,
   optimisticallyAdjustDentistPatientCount,
   optimisticallyAdjustOutstandingAmount,
+  optimisticallyAdjustSalesStatsUnpaid,
   optimisticallyReduceRevenueAndOutstanding,
   optimisticallyReduceSalesStats,
-  optimisticallyAdjustSalesStatsUnpaid,
   restoreCashFlowIncome,
   restoreDashboardStats,
   restoreDentistPatientCount,
@@ -25,13 +25,6 @@ import type {
   DashboardStockOverviewResponse,
   SalesStatsResponse
 } from '../dashboard/types';
-import {
-  invalidateTreasuryQueries,
-  type TreasuryOptimisticContext,
-  optimisticallyReduceTreasuryTotals,
-  restoreTreasuryQueries,
-  saveTreasuryQueries
-} from '../treasury/cache-utils';
 import { dentistsKeys } from '../dentists/keys';
 import type {
   DentistListResponse,
@@ -57,6 +50,13 @@ import {
 } from '../stock/cache-utils';
 import { stockKeys } from '../stock/keys';
 import type { StockItemListResponse, StockItemResponse } from '../stock/types';
+import {
+  type TreasuryOptimisticContext,
+  invalidateTreasuryQueries,
+  optimisticallyReduceTreasuryTotals,
+  restoreTreasuryQueries,
+  saveTreasuryQueries
+} from '../treasury/cache-utils';
 import { treatmentsKeys } from '../treatments/keys';
 import type {
   TreatmentListResponse,
@@ -802,6 +802,17 @@ export async function onMutateDeleteVisit(
     previousDentistPatientCounts,
     previousVisitDetail,
     previousInvoiceLists
+  };
+}
+
+export async function onMutateBatchSyncVisits(
+  queryClient: QueryClient
+): Promise<VisitOptimisticContext> {
+  await queryClient.cancelQueries({ queryKey: keys.all, exact: false });
+
+  return {
+    previousVisitLists: saveVisitLists(queryClient),
+    previousDentistPatientCounts: new Map<string, number | undefined>()
   };
 }
 
@@ -2229,3 +2240,5 @@ export function invalidateVisitDomain(
   }
   invalidateVisitRelatedDashboard(queryClient);
 }
+
+export const invalidateVisitsAndHistory = invalidateVisitDomain;

@@ -414,3 +414,5 @@ export const hooks = {
     });
   }
 };
+
+export const visits = hooks;

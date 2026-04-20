@@ -12,3 +12,5 @@ export const queryOptions = {
       gcTime: GC_TIME.DEFAULT
     })
 };
+
+export const savedFiltersListQueryOptions = queryOptions.list;

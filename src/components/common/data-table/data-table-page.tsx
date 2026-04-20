@@ -28,15 +28,15 @@ import { DataTableTabs } from '@/components/common/data-table/data-table-tabs';
 import { InfiniteScrollSentinel } from '@/components/common/data-table/infinite-scroll-sentinel';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { TableLoadingOverlay } from '@/components/common/table-loading-overlay';
+import type { UseAdvancedFiltersReturn } from '@/hooks/common/advanced-filters';
+import { useBreakpoint } from '@/hooks/common/breakpoint';
+import { useColumnSettings } from '@/hooks/common/column-settings';
 import {
   type ServerPaginationConfig,
   useDataTable
 } from '@/hooks/common/data-table';
-import type { ColumnSortMapping } from '@/hooks/common/sorting';
-import type { UseAdvancedFiltersReturn } from '@/hooks/common/advanced-filters';
-import { useBreakpoint } from '@/hooks/common/breakpoint';
-import { useColumnSettings } from '@/hooks/common/column-settings';
 import { useMobileInfiniteScroll } from '@/hooks/common/mobile-infinite-scroll';
+import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useTableAdvancedFilters } from '@/hooks/common/table-advanced-filters';
 import { useConnectionStore } from '@/stores/connection';
 import { useDataTablePageStore } from '@/stores/data-table-page';

@@ -2,8 +2,8 @@ import { DataTablePage } from '@/components/common/data-table/data-table-page';
 import { DeletePatientDialog } from '@/components/dialogts/pages/_app/patient-detail/delete-patient-dialog';
 import { PatientDialog } from '@/components/dialogts/pages/_app/patients/patients-table/patient-dialog';
 import { TogglePatientStatusDialog } from '@/components/dialogts/pages/_app/patients/patients-table/toggle-patient-status-dialog';
-import type { ServerSortHook } from '@/hooks/common/sorting';
 import type { UseAdvancedFiltersReturn } from '@/hooks/common/advanced-filters';
+import type { ServerSortHook } from '@/hooks/common/sorting';
 import type { PatientsHook } from '@/hooks/pages/_app/patients';
 
 interface PatientsTableProps {

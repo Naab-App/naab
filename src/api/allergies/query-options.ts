@@ -21,3 +21,6 @@ export const queryOptions = {
       gcTime: GC_TIME.DEFAULT
     })
 };
+
+export const allergiesListQueryOptions = queryOptions.list;
+export const patientAllergiesQueryOptions = queryOptions.patientAllergies;

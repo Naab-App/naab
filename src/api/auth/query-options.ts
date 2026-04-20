@@ -19,3 +19,6 @@ export const queryOptions = {
       gcTime: GC_TIME.LONG
     })
 };
+
+export const sessionQueryOptions = queryOptions.session;
+export const listAccountsQueryOptions = queryOptions.listAccounts;

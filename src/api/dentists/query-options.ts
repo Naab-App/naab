@@ -23,3 +23,6 @@ export const queryOptions = {
       gcTime: GC_TIME.DEFAULT
     })
 };
+
+export const dentistsListQueryOptions = queryOptions.list;
+export const dentistsSummaryQueryOptions = queryOptions.summary;

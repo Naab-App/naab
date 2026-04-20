@@ -1,10 +1,10 @@
+import { type KeyboardEvent, useId } from 'react';
 import {
   ArrowsClockwiseIcon,
   NoteIcon,
   PencilSimpleIcon
 } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'motion/react';
-import { useId, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AvatarUpload } from '@/components/common/avatar-upload';
 import { TruncateText } from '@/components/common/truncate-text';

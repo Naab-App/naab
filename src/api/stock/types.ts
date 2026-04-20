@@ -48,6 +48,12 @@ export type UpdateBranchStockRequest = NonNullable<
 export type UpdateBranchStockResponse =
   paths['/api/v1/stock/{stockItemId}/branches/{branchId}']['patch']['responses']['200']['content']['application/json'];
 
+export type CategoriesResponse =
+  paths['/api/v1/stock/categories']['get']['responses']['200']['content']['application/json'];
+
+export type VendorsResponse =
+  paths['/api/v1/stock/vendors']['get']['responses']['200']['content']['application/json'];
+
 export type StockQueryOptions<TData> = Omit<
   UseQueryOptions<TData, unknown>,
   'queryFn' | 'queryKey'

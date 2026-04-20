@@ -1,3 +1,4 @@
+import { flushSync } from 'react-dom';
 import type { SessionResponse } from '@/api/auth/types';
 import { debugAuthFlow, serializeError } from '@/lib/auth-debug';
 import { api as convexApi } from '@/lib/convex/api';
@@ -6,7 +7,6 @@ import { convexClient } from '@/lib/convex/client';
 import { clearPersistedQueryCache, setClientLogoutState } from '@/lib/logout';
 import { getRouterInstance, navigateTo } from '@/lib/router';
 import type { QueryClient } from '@tanstack/react-query';
-import { flushSync } from 'react-dom';
 
 const SESSION_SYNC_MAX_ATTEMPTS = 10;
 const SESSION_SYNC_RETRY_DELAY_MS = 200;

@@ -298,3 +298,21 @@ export async function onMutateDeletePatientAttachment(
 
   return { previousDetail, previousLists };
 }
+
+export function onSettledPatientAttachment(
+  queryClient: QueryClient,
+  attachmentId?: string,
+  patientId?: string
+): void {
+  queryClient.invalidateQueries({ queryKey: patientAttachmentsKeys.all });
+  if (attachmentId) {
+    queryClient.invalidateQueries({
+      queryKey: patientAttachmentsKeys.detail(attachmentId)
+    });
+  }
+  if (patientId) {
+    queryClient.invalidateQueries({
+      queryKey: patientAttachmentsKeys.byPatient(patientId)
+    });
+  }
+}

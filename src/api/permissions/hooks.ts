@@ -147,3 +147,5 @@ export const hooks = {
     });
   }
 };
+
+export const permissions = hooks;
