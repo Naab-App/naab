@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { api } from '@/api';
+import { api } from '@/lib/app-data';
 import {
   mergeOptimisticPatientInvoicesFromVisits,
   refetchPatientInvoicesWithVisitDetails
-} from '@/api/invoices/cache-utils';
+} from '@/lib/app-data/invoices/cache-utils';
 import {
   type BatchSyncDentistContext,
   optimisticallyAdjustPatientTotalUnpaid
-} from '@/api/visits/cache-utils';
+} from '@/lib/app-data/visits/cache-utils';
 import type {
   AddToothTreatmentRequest,
   BatchSyncOperations,
@@ -16,8 +16,8 @@ import type {
   VisitListFilters,
   VisitResponse,
   VisitStockItemResponse
-} from '@/api/visits/types';
-import { keepPreviousData, useQueryClient } from '@tanstack/react-query';
+} from '@/lib/domain-types/visits';
+import { keepPreviousData, useQueryClient } from '@/lib/react-query-compat';
 import { useSearch } from '@tanstack/react-router';
 import { addMinutes } from 'date-fns';
 import { useTranslation } from 'react-i18next';

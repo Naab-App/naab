@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
-import { api } from '@/api';
-import type { InvoiceListItem } from '@/api/invoices/types';
-import { useQueryClient } from '@tanstack/react-query';
+import { api } from '@/lib/app-data';
+import type { InvoiceListItem } from '@/lib/domain-types/invoices';
+import { useQueryClient } from '@/lib/react-query-compat';
 import { parseNumeric } from '@/utils/common/currency';
 import { previewPaymentReceipt } from '@/utils/pages/sales';
 

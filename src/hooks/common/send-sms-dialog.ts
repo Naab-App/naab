@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { hooks as visitHooks } from '@/api/visits/hooks';
+import { hooks as visitHooks } from '@/lib/app-data/visits/hooks';
 import {
   CalendarIcon,
   ClockIcon,

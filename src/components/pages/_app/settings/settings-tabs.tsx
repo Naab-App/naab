@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import type { SettingsTab } from '@/@types/pages/_app/settings';
-import { api } from '@/api';
-import { useQueryClient } from '@tanstack/react-query';
+import { api } from '@/lib/app-data';
+import { useQueryClient } from '@/lib/react-query-compat';
 import { useTranslation } from 'react-i18next';
 import { type Tab, Tabs } from '@/components/common/custom-tabs';
 import { TabAppearance } from '@/components/pages/_app/settings/tab-appearance/tab-appearance';

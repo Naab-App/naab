@@ -8,8 +8,8 @@ import {
   useRef,
   useState
 } from 'react';
-import type { StockItemListItem } from '@/api/stock/types';
-import type { VisitResponse } from '@/api/visits/types';
+import type { StockItemListItem } from '@/lib/domain-types/stock';
+import type { VisitResponse } from '@/lib/domain-types/visits';
 import {
   CalendarBlankIcon,
   CalendarIcon,

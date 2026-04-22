@@ -6,7 +6,7 @@ import {
   useRef,
   useState
 } from 'react';
-import { api } from '@/api';
+import { api } from '@/lib/app-data';
 import { api as convexApi } from '@/lib/convex/api';
 import type { ConvexFamilyDto, ConvexFamilyMember } from '@/lib/convex/api';
 import { queryFamily } from '@/lib/convex/family-helpers';
@@ -15,7 +15,7 @@ import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import type {
   PatientResponse,
   PatientSummaryListResponse
-} from '@/api/patients/types';
+} from '@/lib/domain-types/patients';
 import {
   CheckIcon,
   CrownIcon,
@@ -27,7 +27,7 @@ import {
   UsersFourIcon,
   XIcon
 } from '@phosphor-icons/react';
-import { useQueries, useQueryClient } from '@tanstack/react-query';
+import { useQueries, useQueryClient } from '@/lib/react-query-compat';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useMutation, useQuery as useConvexQuery } from 'convex/react';
 import { useTranslation } from 'react-i18next';

@@ -1,5 +1,5 @@
-import { api } from '@/api';
-import type { GetActiveClinicResponse } from '@/api/clinics/types';
+import { api } from '@/lib/app-data';
+import type { GetActiveClinicResponse } from '@/lib/domain-types/clinics';
 import { api as convexApi } from '@/lib/convex/api';
 import { convexClient } from '@/lib/convex/client';
 import {
@@ -8,7 +8,7 @@ import {
 } from '@/lib/convex/auth-session';
 import { clearQueryCacheExceptAuth } from '@/utils/common/clear-query-cache-except-auth';
 import { invalidateClinicSwitchRoutes } from '@/utils/common/invalidate-clinic-switch-routes';
-import type { QueryClient } from '@tanstack/react-query';
+import type { QueryClient } from '@/lib/react-query-compat';
 import type { AnyRouter } from '@tanstack/react-router';
 
 interface SwitchClinicRuntimeDeps {

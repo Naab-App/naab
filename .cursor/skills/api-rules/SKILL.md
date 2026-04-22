@@ -1,22 +1,24 @@
 ---
 name: api-rules
-description: Comprehensive rules for working with the src/api/ folder. Covers file structure, type definitions, query keys, request functions, hooks, cache utilities, and all conventions. Use when creating, modifying, or debugging API layer code.
+description: Legacy reference for the app data layer (formerly src/api). New work should use Convex; remaining HTTP + react-query-compat patterns live under src/lib/app-data.
 metadata:
-  short-description: API layer architecture patterns and conventions
+  short-description: App data layer (lib/app-data) — legacy / transitional
 ---
 
-# API Layer Rules
+# App data layer (historical: `src/api/`)
 
-> This skill defines all patterns, conventions, and structures for the `src/api/` folder. Follow these rules when creating new API domains, adding endpoints, or modifying existing API code.
+> **Migration note:** The HTTP OpenAPI + TanStack-style surface was removed as `src/api/`; it now lives under `src/lib/app-data/`. The **@tanstack/react-query** package was removed; a small in-repo `react-query-compat` layer is used for incremental migration. Prefer **Convex** for new data flows.
+
+The following documents the **old** structure for reference. Replace `src/api/` with `src/lib/app-data/` when reading paths.
 
 ---
 
-## 1. Architecture Overview
+## 1. Architecture Overview (legacy)
 
-The API layer uses **TanStack Query** with **openapi-fetch** for type-safe API calls. Types are auto-generated from the OpenAPI spec.
+The app data layer used **TanStack-style queries** (compat) with **openapi-fetch** where HTTP remains. Shared DTO types live under `src/lib/domain-types/`.
 
 ```
-src/api/
+src/lib/app-data/   (was: src/api/)
 ├── index.ts                    # Main export aggregating all domains
 ├── openapi-instance.ts         # API client configuration
 ├── common/                     # Shared utilities

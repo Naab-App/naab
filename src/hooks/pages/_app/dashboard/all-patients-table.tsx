@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { PatientSortBy } from '@/api/patients/types';
-import { api } from '@/api';
+import type { PatientSortBy } from '@/lib/domain-types/patients';
+import { api } from '@/lib/app-data';
 import { CheckCircleIcon, MinusCircleIcon } from '@phosphor-icons/react';
 import { useRouter } from '@tanstack/react-router';
 import type { ColumnDef, SortingState } from '@tanstack/react-table';

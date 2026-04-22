@@ -1,11 +1,11 @@
 import { useCallback, useMemo } from 'react';
-import { api } from '@/api';
-import { clinicsKeys } from '@/api/clinics/keys';
-import type { GetActiveClinicResponse } from '@/api/clinics/types';
+import { api } from '@/lib/app-data';
+import { clinicsKeys } from '@/lib/app-data/clinics/keys';
+import type { GetActiveClinicResponse } from '@/lib/domain-types/clinics';
 import { uploadFileToConvexStorage } from '@/lib/convex/convex-storage-upload';
 import { api as convexApi } from '@/lib/convex/api';
 import { convexClient } from '@/lib/convex/client';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@/lib/react-query-compat';
 import { useMutation as useConvexMutation } from 'convex/react';
 import { useTranslation } from 'react-i18next';
 

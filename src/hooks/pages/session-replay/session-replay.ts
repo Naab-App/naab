@@ -17,7 +17,7 @@ import { handleConvexError } from '@/lib/convex/errors';
 import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import type { eventWithTime } from '@rrweb/types';
 import { useHotkey } from '@tanstack/react-hotkeys';
-import { useQuery as useTanStackQuery } from '@tanstack/react-query';
+import { useQuery as useTanStackQuery } from '@/lib/react-query-compat';
 import { getRouteApi } from '@tanstack/react-router';
 import { useMutation, useQuery } from 'convex/react';
 import { useTranslation } from 'react-i18next';

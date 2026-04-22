@@ -1,15 +1,15 @@
 import { useCallback, useMemo } from 'react';
-import { api } from '@/api';
-import type { PatientOptimisticContext } from '@/api/patients/cache-utils';
+import { api } from '@/lib/app-data';
+import type { PatientOptimisticContext } from '@/lib/app-data/patients/cache-utils';
 import {
   onErrorPatient,
   onMutateUpdatePatient
-} from '@/api/patients/cache-utils';
-import type { PatientListResponse } from '@/api/patients/types';
+} from '@/lib/app-data/patients/cache-utils';
+import type { PatientListResponse } from '@/lib/domain-types/patients';
 import { uploadFileToConvexStorage } from '@/lib/convex/convex-storage-upload';
 import { api as convexApi } from '@/lib/convex/api';
 import { convexClient } from '@/lib/convex/client';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@/lib/react-query-compat';
 import { useMutation as useConvexMutation } from 'convex/react';
 import { useTranslation } from 'react-i18next';
 

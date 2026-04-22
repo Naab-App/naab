@@ -121,20 +121,22 @@ routes/_app/settings.tsx
 | `pages`  | Specific to a route | login form, dashboard card |
 | `common` | Reusable anywhere   | Button, Input, utilities   |
 
-### 3.3 API Structure
+### 3.3 App data layer (`src/lib/app-data/`)
 
-Each API domain follows this pattern:
+Legacy HTTP + query-compat domains (being replaced by Convex) follow this pattern:
 
 ```
-src/api/[domain]/
+src/lib/app-data/[domain]/
 ├── index.ts          # Re-exports
-├── hooks.ts          # useQuery/useMutation hooks
+├── hooks.ts          # useQuery/useMutation (compat) hooks
 ├── keys.ts           # Query key factories
 ├── query-options.ts  # queryOptions definitions
-├── requests.ts       # API request functions
-├── types.ts          # TypeScript types
-└── cache-utils.ts    # Cache invalidation helpers
+├── requests.ts       # API request functions (openapi-fetch where used)
+├── types.ts          # Often re-exports `@/lib/domain-types/...`
+└── cache-utils.ts    # Cache helpers
 ```
+
+Prefer `src/lib/convex/` and Convex hooks for new features.
 
 ---
 

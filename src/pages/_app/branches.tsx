@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { api } from '@/api';
+import { api } from '@/lib/app-data';
 import type {
   BranchSortBy,
   GetBranchesQueryParams
-} from '@/api/branches/types';
-import { keepPreviousData, useQueryClient } from '@tanstack/react-query';
+} from '@/lib/domain-types/branches';
+import { keepPreviousData, useQueryClient } from '@/lib/react-query-compat';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { BranchesTable } from '@/components/pages/_app/branches/branches-table';
 import { useResolvedPaginatedQueryData } from '@/hooks/common/resolved-paginated-query-data';

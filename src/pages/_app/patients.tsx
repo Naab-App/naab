@@ -1,10 +1,10 @@
 import { useCallback, useMemo, useState } from 'react';
-import { api } from '@/api';
+import { api } from '@/lib/app-data';
 import type {
   GetPatientsQueryParams,
   PatientSortBy
-} from '@/api/patients/types';
-import { keepPreviousData, useQueryClient } from '@tanstack/react-query';
+} from '@/lib/domain-types/patients';
+import { keepPreviousData, useQueryClient } from '@/lib/react-query-compat';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { PatientsTable } from '@/components/pages/_app/patients/patients-table/patients-table';
 import { useResolvedPaginatedQueryData } from '@/hooks/common/resolved-paginated-query-data';

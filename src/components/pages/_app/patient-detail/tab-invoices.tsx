@@ -1,5 +1,5 @@
 import type { MouseEvent, PointerEvent } from 'react';
-import type { InvoiceListItem } from '@/api/invoices/types';
+import type { InvoiceListItem } from '@/lib/domain-types/invoices';
 import { DataTablePage } from '@/components/common/data-table/data-table-page';
 import { DeleteInvoiceDialog } from '@/components/dialogts/pages/_app/sales/sales-table-section/delete-invoice-dialog';
 import { InvoicePaymentsExpansionRow } from '@/components/pages/_app/sales/sales-table-section/invoice-payments-expansion-row';

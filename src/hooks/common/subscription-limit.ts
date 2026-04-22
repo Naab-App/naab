@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
-import { api } from '@/api';
+import { api } from '@/lib/app-data';
 import type {
   LimitType,
   SubscriptionUsageResponse
-} from '@/api/subscriptions/types';
+} from '@/lib/domain-types/subscriptions';
 import { useTranslation } from 'react-i18next';
 import { usePermissions } from '@/hooks/common/permissions';
 

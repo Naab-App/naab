@@ -1,6 +1,6 @@
 import type { FilterGroup } from '@/@types/common/advanced-filters';
-import { api } from '@/api';
-import type { SavedFilterResponse } from '@/api/saved-filters/types';
+import { api } from '@/lib/app-data';
+import type { SavedFilterResponse } from '@/lib/domain-types/saved-filters';
 import {
   BookmarkSimpleIcon,
   FunnelIcon,

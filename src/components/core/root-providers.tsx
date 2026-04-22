@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { Suspense, lazy } from 'react';
 import { Provider as I18nProvider } from '@/integrations/i18n/root-provider';
-import { Provider as TanstackQueryProvider } from '@/integrations/tanstack-query/root-provider';
 import { ConvexAuthActionRegistrar } from '@/lib/convex/auth-actions-bridge';
 import { ConvexRootProvider } from '@/lib/convex/provider';
 import { HotkeysProvider } from '@tanstack/react-hotkeys';
@@ -57,17 +56,15 @@ export function RootProviders(props: RootProvidersProps) {
             <I18nProvider>
               <ConvexRootProvider>
                 <ConvexAuthActionRegistrar />
-                <TanstackQueryProvider>
-                  <GlobalInitializer />
-                  <Toaster />
-                  <DialogLayerToaster />
-                  <SignOutConfirmationDialog />
-                  <Suspense fallback={null}>
-                    <LazySentryRootBoundary>
-                      {props.children}
-                    </LazySentryRootBoundary>
-                  </Suspense>
-                </TanstackQueryProvider>
+                <GlobalInitializer />
+                <Toaster />
+                <DialogLayerToaster />
+                <SignOutConfirmationDialog />
+                <Suspense fallback={null}>
+                  <LazySentryRootBoundary>
+                    {props.children}
+                  </LazySentryRootBoundary>
+                </Suspense>
               </ConvexRootProvider>
             </I18nProvider>
           </ThemeProvider>

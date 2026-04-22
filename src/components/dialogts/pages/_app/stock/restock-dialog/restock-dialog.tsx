@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
-import { api } from '@/api';
+import { api } from '@/lib/app-data';
 import { PackageIcon } from '@phosphor-icons/react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@/lib/react-query-compat';
 import { useTranslation } from 'react-i18next';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import {

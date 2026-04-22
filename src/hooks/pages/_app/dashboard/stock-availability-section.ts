@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { api } from '@/api';
-import type { DashboardStockOverviewCriticalItem } from '@/api/dashboard/types';
+import { api } from '@/lib/app-data';
+import type { DashboardStockOverviewCriticalItem } from '@/lib/domain-types/dashboard';
 import { useTranslation } from 'react-i18next';
 import type { LowStockBranchItem } from '@/components/pages/_app/dashboard/stock-availability-section/stock-item';
 import { STOCK_COLORS } from '@/constants/pages/_app/dashboard';

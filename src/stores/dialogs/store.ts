@@ -1,5 +1,5 @@
 import type { CalendarEvent } from '@/@types/common/big-calendar';
-import type { InvoiceListItem } from '@/api/invoices/types';
+import type { InvoiceListItem } from '@/lib/domain-types/invoices';
 import { create } from 'zustand';
 
 export interface CreateVisitDialogPatient {

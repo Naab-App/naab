@@ -1,4 +1,4 @@
-import type { SessionResponse } from '@/api/auth/types';
+import type { SessionResponse } from '@/lib/domain-types/auth';
 import { api as convexApi } from '@/lib/convex/api';
 import { convexClient } from '@/lib/convex/client';
 import {
@@ -6,7 +6,7 @@ import {
   syncFreshConvexAuthSession,
   toLegacySessionResponse
 } from '@/lib/convex/auth-session';
-import type { QueryClient } from '@tanstack/react-query';
+import type { QueryClient } from '@/lib/react-query-compat';
 
 export async function fetchFreshConvexSession(): Promise<SessionResponse> {
   const session = await fetchFreshConvexAuthSession();

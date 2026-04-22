@@ -1,4 +1,4 @@
-import type { Expense } from '@/api/expenses/types';
+import type { Expense } from '@/lib/domain-types/expenses';
 import { Tabs } from '@/components/common/custom-tabs';
 import { DataTablePage } from '@/components/common/data-table/data-table-page';
 import { ExpenseDetailDialog } from '@/components/dialogts/pages/_app/clinic/expense-detail-dialog';

@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { api } from '@/api';
+import { api } from '@/lib/app-data';
 import type {
   CreatePrescriptionRequest,
   PrescriptionResponse
-} from '@/api/prescriptions/types';
+} from '@/lib/domain-types/prescriptions';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   CaretDownIcon,

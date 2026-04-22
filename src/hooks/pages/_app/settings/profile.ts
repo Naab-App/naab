@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { api } from '@/api';
-import { useQuery } from '@tanstack/react-query';
+import { api } from '@/lib/app-data';
+import { useQuery } from '@/lib/react-query-compat';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { COPY_FEEDBACK_MS } from '@/constants/common/copy-control';

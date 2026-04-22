@@ -1,4 +1,4 @@
-import type { VisitResponse } from '@/api/visits/types';
+import type { VisitResponse } from '@/lib/domain-types/visits';
 import { CheckIcon, UserIcon } from '@phosphor-icons/react';
 import type { TFunction } from 'i18next';
 import { TruncateText } from '@/components/common/truncate-text';

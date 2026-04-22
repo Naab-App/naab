@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { api } from '@/api';
-import { useQueryClient } from '@tanstack/react-query';
+import { api } from '@/lib/app-data';
+import { useQueryClient } from '@/lib/react-query-compat';
 import { useRouter } from '@tanstack/react-router';
 import { clearQueryCacheExceptAuth } from '@/utils/common/clear-query-cache-except-auth';
 import { invalidateClinicSwitchRoutes } from '@/utils/common/invalidate-clinic-switch-routes';

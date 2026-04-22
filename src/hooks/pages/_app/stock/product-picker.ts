@@ -1,6 +1,6 @@
 import * as React from 'react';
-import { api } from '@/api';
-import type { StockItemListItem } from '@/api/stock/types';
+import { api } from '@/lib/app-data';
+import type { StockItemListItem } from '@/lib/domain-types/stock';
 import { useDebouncer } from '@tanstack/react-pacer';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';

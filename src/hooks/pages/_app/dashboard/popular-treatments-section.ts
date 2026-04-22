@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
-import { api } from '@/api';
-import type { PopularTreatmentItem } from '@/api/dashboard/types';
+import { api } from '@/lib/app-data';
+import type { PopularTreatmentItem } from '@/lib/domain-types/dashboard';
 
 export interface TreatmentItem {
   title: string;

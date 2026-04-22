@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useCallback, useMemo, useState } from 'react';
 import type { DataTableAction } from '@/@types/common/data-table';
 import type { BillingPlan, BillingPlanId } from '@/@types/pages/_app/settings';
-import { api } from '@/api';
+import { api } from '@/lib/app-data';
 import {
   CheckCircleIcon,
   ClockIcon,

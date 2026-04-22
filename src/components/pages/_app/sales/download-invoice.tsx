@@ -1,5 +1,5 @@
-import { api } from '@/api';
-import type { InvoiceListItem, InvoicePayment } from '@/api/invoices/types';
+import { api } from '@/lib/app-data';
+import type { InvoiceListItem, InvoicePayment } from '@/lib/domain-types/invoices';
 import { queryFamily } from '@/lib/convex/family-helpers';
 import {
   ensureLocaleLoaded,
@@ -7,7 +7,7 @@ import {
   resolveLocale
 } from '@/integrations/i18n/config';
 import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/lib/common/normalize-israel-palestine-phone';
-import type { QueryClient } from '@tanstack/react-query';
+import type { QueryClient } from '@/lib/react-query-compat';
 import type { InvoiceData } from '@/components/pages/_app/sales/invoice-pdf/invoice-pdf';
 import { parseNumeric } from '@/utils/common/currency';
 import { printPdfBlob } from '@/utils/common/pdf-preview';

@@ -6,12 +6,12 @@ import {
   useRef,
   useState
 } from 'react';
-import { api } from '@/api';
-import { subscriptionsKeys } from '@/api/subscriptions/keys';
-import type { SubscriptionUsageResponse } from '@/api/subscriptions/types';
-import type { PatientPunctualityResponse } from '@/api/visits/types';
+import { api } from '@/lib/app-data';
+import { subscriptionsKeys } from '@/lib/app-data/subscriptions/keys';
+import type { SubscriptionUsageResponse } from '@/lib/domain-types/subscriptions';
+import type { PatientPunctualityResponse } from '@/lib/domain-types/visits';
 import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/lib/common/normalize-israel-palestine-phone';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@/lib/react-query-compat';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { COPY_FEEDBACK_MS } from '@/constants/common/copy-control';

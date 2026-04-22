@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { api } from '@/api';
-import type { PatientAttachment as ApiPatientAttachment } from '@/api/patient-attachments/types';
+import { api } from '@/lib/app-data';
+import type { PatientAttachment as ApiPatientAttachment } from '@/lib/domain-types/patient-attachments';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
@@ -125,9 +125,12 @@ export function usePatientAttachments(options: UsePatientAttachmentsOptions) {
     deleteAttachmentMutation.mutate(
       { attachmentId, patientId },
       {
-        onSuccess: () =>
-          toast.success(t('patientDetail.attachments.deleteSuccess')),
-        onError: () => toast.error(t('patientDetail.attachments.deleteFailed'))
+        onSuccess: () => {
+          void toast.success(t('patientDetail.attachments.deleteSuccess'));
+        },
+        onError: () => {
+          void toast.error(t('patientDetail.attachments.deleteFailed'));
+        }
       }
     );
   };

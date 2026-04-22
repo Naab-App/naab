@@ -89,9 +89,7 @@ export function useInviteMemberDialog() {
   const inviteMember = useMutation(convexApi.clinicMembers.invite);
   const roles = useQuery(
     convexApi.roles.listForClinic,
-    convexAuthedQuerySkip || !activeClinic?.id
-      ? 'skip'
-      : { clinicId: activeClinic.id }
+    convexAuthedQuerySkip || !activeClinic?.id ? 'skip' : {}
   );
   const userEmail = currentUser?.email ?? undefined;
 
@@ -145,7 +143,6 @@ export function useInviteMemberDialog() {
     try {
       setIsMutating(true);
       await inviteMember({
-        clinicId: activeClinicId,
         email: values.email.trim(),
         roleId: values.roleId
       });

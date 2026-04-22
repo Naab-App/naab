@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import type { StaffSortBy } from '@/api/clinics/types';
+import type { StaffSortBy } from '@/lib/domain-types/clinics';
 import {
   api as convexApi,
   type ConvexClinicMemberRow
@@ -159,7 +159,7 @@ export function StaffPage() {
     convexApi.clinicMembers.list,
     convexAuthedQuerySkip || !activeClinicId
       ? 'skip'
-      : { clinicId: activeClinicId }
+      : {}
   );
 
   const { members, pending, dentists } = useMemo(

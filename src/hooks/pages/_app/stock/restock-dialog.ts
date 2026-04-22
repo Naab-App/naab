@@ -1,6 +1,6 @@
 import * as React from 'react';
-import { api } from '@/api';
-import type { BulkRestockItem, StockItemListItem } from '@/api/stock/types';
+import { api } from '@/lib/app-data';
+import type { BulkRestockItem, StockItemListItem } from '@/lib/domain-types/stock';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 

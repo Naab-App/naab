@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { api } from '@/api';
-import type { StockItemListItem } from '@/api/stock/types';
+import { api } from '@/lib/app-data';
+import type { StockItemListItem } from '@/lib/domain-types/stock';
 import {
   CheckIcon,
   CubeIcon,
@@ -8,7 +8,7 @@ import {
   PlusIcon,
   SpinnerIcon
 } from '@phosphor-icons/react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@/lib/react-query-compat';
 import type { TFunction } from 'i18next';
 import { ProductImage } from '@/components/common/product-image/product-image';
 import { QuantityStepper } from '@/components/common/quantity-stepper/quantity-stepper';

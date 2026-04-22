@@ -1,15 +1,18 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { api } from '@/api';
-import type { CurrencyConversionBatchResponse } from '@/api/clinics/types';
+import { api } from '@/lib/app-data';
+import type { CurrencyConversionBatchResponse } from '@/lib/domain-types/clinics';
 import {
   CURRENCY_CONVERSION_STATUS_MAX_WAIT_MS,
   CURRENCY_CONVERSION_STATUS_POLL_INTERVAL_MS,
   refreshClinicCurrencyQueries
 } from '@/lib/currency-conversion';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@/lib/react-query-compat';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { isSupportedClinicCurrency } from '@/constants/pages/_app/settings/currency-conversion';
+import {
+  isCurrencyConversionStatus,
+  isSupportedClinicCurrency
+} from '@/constants/pages/_app/settings/currency-conversion';
 import { useCurrencyStore } from '@/stores/currency';
 
 export function useCurrencyConversionMonitor() {
@@ -131,7 +134,10 @@ export function useCurrencyConversionMonitor() {
       return;
     }
 
-    if (detailQuery.data.status !== activeConversion.status) {
+    if (
+      isCurrencyConversionStatus(detailQuery.data.status) &&
+      detailQuery.data.status !== activeConversion.status
+    ) {
       updateActiveConversionStatus(detailQuery.data.status);
     }
 

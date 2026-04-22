@@ -1,7 +1,7 @@
-import { api } from '@/api';
-import type { SessionResponse } from '@/api/auth/types';
+import { api } from '@/lib/app-data';
+import type { SessionResponse } from '@/lib/domain-types/auth';
 import { i18n } from '@/integrations/i18n/config';
-import { queryClient } from '@/integrations/tanstack-query/root-provider';
+import { getGlobalQueryClient } from '@/lib/react-query-compat';
 import {
   fetchFreshConvexAuthSession,
   getCachedConvexAuthSession
@@ -64,6 +64,7 @@ function getConvexSessionPropertiesFromCache(): SessionProperties | null {
 
 async function fetchLegacySessionProperties(): Promise<SessionProperties> {
   try {
+    const queryClient = getGlobalQueryClient();
     const sessionResponse = await queryClient.fetchQuery({
       ...api.auth.queryOptions.session(),
       queryFn: api.auth.functions.getFreshSession,
@@ -97,6 +98,7 @@ async function fetchConvexSessionProperties(): Promise<SessionProperties> {
 }
 
 function getCachedLegacySessionProperties(): SessionProperties | null {
+  const queryClient = getGlobalQueryClient();
   const cachedSession = queryClient.getQueryData(api.auth.keys.getSession) as
     | SessionResponse
     | undefined;

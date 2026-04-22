@@ -1,4 +1,4 @@
-import type { CashFlowPeriod } from '@/api/dashboard/types';
+import type { CashFlowPeriod } from '@/lib/domain-types/dashboard';
 
 export const DEFAULT_PERIOD: CashFlowPeriod = 'weekly';
 

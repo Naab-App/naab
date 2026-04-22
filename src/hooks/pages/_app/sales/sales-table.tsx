@@ -5,14 +5,14 @@ import type {
   DataTableRowActionsConfig,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
-import { api } from '@/api';
+import { api } from '@/lib/app-data';
 import type {
   GetInvoicesQueryParams,
   InvoiceListItem,
   InvoicePayment,
   InvoiceSortBy,
   InvoiceStatus
-} from '@/api/invoices/types';
+} from '@/lib/domain-types/invoices';
 import {
   CalendarCheckIcon,
   CaretDownIcon,
@@ -30,7 +30,7 @@ import {
   UserIcon,
   WarningCircleIcon
 } from '@phosphor-icons/react';
-import { keepPreviousData, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQueryClient } from '@/lib/react-query-compat';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';

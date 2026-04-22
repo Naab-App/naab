@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
-import { api } from '@/api';
-import type { DentistContext } from '@/api/invoices/cache-utils';
-import type { InvoiceListItem } from '@/api/invoices/types';
+import { api } from '@/lib/app-data';
+import type { DentistContext } from '@/lib/app-data/invoices/cache-utils';
+import type { InvoiceListItem } from '@/lib/domain-types/invoices';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { usePermissions } from '@/hooks/common/permissions';
@@ -72,13 +72,20 @@ export function useDeleteInvoiceDialog() {
       permissions.dentistId
     );
     setIsOpen(false);
-    deleteInvoiceMutation.mutate(
-      { invoiceId, visitId, treatmentPlanId, patientId, dentistContext },
-      {
-        onSuccess: () => toast.success(t('sales.deleteInvoiceDialog.success')),
-        onError: (error: unknown) => handleApiError(error)
-      }
-    );
+    void deleteInvoiceMutation
+      .mutateAsync({
+        invoiceId,
+        visitId,
+        treatmentPlanId,
+        patientId,
+        dentistContext
+      })
+      .then(() => {
+        toast.success(t('sales.deleteInvoiceDialog.success'));
+      })
+      .catch((error: unknown) => {
+        handleApiError(error);
+      });
   };
 
   return {

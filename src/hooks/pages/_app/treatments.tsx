@@ -4,8 +4,8 @@ import type {
   DataTableRowActionsConfig,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
-import { api } from '@/api';
-import type { TreatmentListResponse } from '@/api/treatments/types';
+import { api } from '@/lib/app-data';
+import type { TreatmentListResponse } from '@/lib/domain-types/treatments';
 import {
   type TreatmentFormInputSchema,
   type TreatmentFormSchema,

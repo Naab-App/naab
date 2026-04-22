@@ -1,12 +1,12 @@
-import { api } from '@/api';
-import type { InvoiceListItem, InvoicePayment } from '@/api/invoices/types';
+import { api } from '@/lib/app-data';
+import type { InvoiceListItem, InvoicePayment } from '@/lib/domain-types/invoices';
 import {
   ensureLocaleLoaded,
   getDirection,
   i18n,
   resolveLocale
 } from '@/integrations/i18n/config';
-import type { QueryClient } from '@tanstack/react-query';
+import type { QueryClient } from '@/lib/react-query-compat';
 import type { PaymentPDFData } from '@/components/pages/_app/sales/payment-pdf';
 import { parseNumeric } from '@/utils/common/currency';
 import { printPdfBlob } from '@/utils/common/pdf-preview';

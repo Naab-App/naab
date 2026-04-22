@@ -339,13 +339,11 @@ export function useStaffDetail(options: UseStaffDetailOptions) {
   const handleSaveChanges = useCallback(() => {
     if (!canEditPermissions) return;
     if (!pendingPermissions || !options.clinicId) return;
-    const clinicId = options.clinicId;
 
     void (async () => {
       try {
         setIsSaving(true);
         await setMemberPermissions({
-          clinicId,
           memberId: selectedMemberId,
           permissionNames: [...pendingPermissions].sort()
         });

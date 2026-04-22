@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import type { InvoiceListItem } from '@/api/invoices/types';
+import type { InvoiceListItem } from '@/lib/domain-types/invoices';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { useDeleteInvoiceDialog } from '@/hooks/pages/_app/sales/delete-invoice-dialog';
 import { usePaymentDialog } from '@/hooks/pages/_app/sales/payment-dialog';

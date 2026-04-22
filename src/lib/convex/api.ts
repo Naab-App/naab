@@ -8,14 +8,14 @@ import type {
   DentistResponse,
   DentistScheduleResponse,
   DentistSummaryListResponse
-} from '@/api/dentists/types';
-import type { Expense, ExpenseListResponse } from '@/api/expenses/types';
-import type { PrescriptionResponse } from '@/api/prescriptions/types';
+} from '@/lib/domain-types/dentists';
+import type { Expense, ExpenseListResponse } from '@/lib/domain-types/expenses';
+import type { PrescriptionResponse } from '@/lib/domain-types/prescriptions';
 import type {
   PatientAttachment,
   PatientAttachmentListResponse
-} from '@/api/patient-attachments/types';
-import type { UploadConfigResponse } from '@/api/uploads/types';
+} from '@/lib/domain-types/patient-attachments';
+import type { UploadConfigResponse } from '@/lib/domain-types/uploads';
 import type {
   BranchStockResponse,
   BranchStockListResponse,
@@ -24,13 +24,13 @@ import type {
   StockItemListResponse,
   StockItemResponse,
   VendorsResponse
-} from '@/api/stock/types';
+} from '@/lib/domain-types/stock';
 import type {
   CreateTreatmentPlanResponse,
   TreatmentPlanResponse,
   TreatmentPlansListResponse,
   UpdateTreatmentPlanResponse
-} from '@/api/treatment-plans/types';
+} from '@/lib/domain-types/treatment-plans';
 import type {
   BatchSyncResponse,
   PatientPunctualityResponse,
@@ -38,12 +38,12 @@ import type {
   ToothTreatmentResponse,
   VisitListResponse,
   VisitResponse
-} from '@/api/visits/types';
+} from '@/lib/domain-types/visits';
 import { anyApi } from 'convex/server';
 import type { FunctionReference } from 'convex/server';
 import type { Value } from 'convex/values';
 
-interface ConvexCurrentUser {
+export interface ConvexCurrentUser {
   _id: string;
   _creationTime: number;
   name?: string;
@@ -1100,6 +1100,158 @@ interface PublicApiType {
       Record<string, never>,
       { clinicId: null }
     >;
+    get: FunctionReference<
+      'query',
+      'public',
+      Record<string, never>,
+      {
+        _id: string;
+        _creationTime: number;
+        name: string;
+        slug: string;
+        logo?: string;
+        logoStorageId?: string;
+        currency: string;
+        ownerId: string;
+        createdAt: number;
+        updatedAt: number;
+      }
+    >;
+    leave: FunctionReference<
+      'mutation',
+      'public',
+      Record<string, never>,
+      { clinicId: string; memberId: string; success: boolean }
+    >;
+    checkSlug: FunctionReference<
+      'query',
+      'public',
+      { slug: string },
+      { available: boolean; slug: string }
+    >;
+    transferOwnership: FunctionReference<
+      'mutation',
+      'public',
+      { newOwnerId: string; password: string },
+      { success: true; message: string }
+    >;
+  };
+  settings: {
+    updateCurrentUser: FunctionReference<
+      'mutation',
+      'public',
+      { name?: string; image?: string | null },
+      ConvexCurrentUser
+    >;
+    updateClinicProfile: FunctionReference<
+      'mutation',
+      'public',
+      { clinicId: string; name?: string; logo?: string | null },
+      ConvexActiveClinic
+    >;
+  };
+  accountDeletion: {
+    getOwnedClinics: FunctionReference<
+      'query',
+      'public',
+      Record<string, never>,
+      {
+        clinics: Array<{ id: string; name: string; slug: string }>;
+        isOwner: boolean;
+      }
+    >;
+    getEligibleOwners: FunctionReference<
+      'query',
+      'public',
+      Record<string, never>,
+      {
+        owners: Array<{
+          id: string;
+          userId: string;
+          name: string;
+          email: string;
+          image: string | null;
+          organizationId: string;
+          organizationName: string;
+          role: string;
+        }>;
+      }
+    >;
+    initiate: FunctionReference<
+      'mutation',
+      'public',
+      { confirmEmail: string; newOwnerId?: string },
+      {
+        success: true;
+        message: string;
+        clinicsDeleted: boolean;
+        ownershipTransferred: boolean;
+      }
+    >;
+  };
+  currencyConversions: {
+    create: FunctionReference<
+      'mutation',
+      'public',
+      {
+        targetCurrency: 'ILS' | 'USD';
+        rate: string;
+        idempotencyKey?: string;
+        note?: string;
+      },
+      {
+        id: string;
+        organizationId: string;
+        fromCurrency: string;
+        toCurrency: string;
+        rate: string;
+        status: string;
+        requestedAt: string;
+        startedAt: string | null;
+        completedAt: string | null;
+        errorMessage: string | null;
+        affectedRowCounts: Record<string, number> | null;
+        note: string | null;
+      }
+    >;
+    get: FunctionReference<
+      'query',
+      'public',
+      { conversionId: string },
+      {
+        id: string;
+        organizationId: string;
+        fromCurrency: string;
+        toCurrency: string;
+        rate: string;
+        status: string;
+        requestedAt: string;
+        startedAt: string | null;
+        completedAt: string | null;
+        errorMessage: string | null;
+        affectedRowCounts: Record<string, number> | null;
+        note: string | null;
+      }
+    >;
+    getActive: FunctionReference<
+      'query',
+      'public',
+      Record<string, never>,
+      {
+        id: string;
+        organizationId: string;
+        fromCurrency: string;
+        toCurrency: string;
+        rate: string;
+        status: string;
+        requestedAt: string;
+        startedAt: string | null;
+        completedAt: string | null;
+        errorMessage: string | null;
+        affectedRowCounts: Record<string, number> | null;
+        note: string | null;
+      } | null
+    >;
   };
   commandPalette: {
     unifiedEntitySearch: FunctionReference<
@@ -1253,13 +1405,13 @@ interface PublicApiType {
     list: FunctionReference<
       'query',
       'public',
-      { clinicId: string },
+      Record<string, never>,
       ConvexClinicMemberRow[]
     >;
     getContext: FunctionReference<
       'query',
       'public',
-      { clinicId: string },
+      Record<string, never>,
       {
         role: string;
         permissions: string[];
@@ -1271,25 +1423,25 @@ interface PublicApiType {
     invite: FunctionReference<
       'mutation',
       'public',
-      { clinicId: string; email: string; roleId: string },
+      { email: string; roleId: string },
       { memberId: string; userId: string }
     >;
     cancelInvite: FunctionReference<
       'mutation',
       'public',
-      { clinicId: string; memberId: string },
+      { memberId: string },
       { memberId: string }
     >;
     updateRole: FunctionReference<
       'mutation',
       'public',
-      { clinicId: string; memberId: string; roleId: string },
+      { memberId: string; roleId: string },
       { memberId: string; roleId: string; role: string }
     >;
     remove: FunctionReference<
       'mutation',
       'public',
-      { clinicId: string; memberId: string },
+      { memberId: string },
       { memberId: string }
     >;
   };
@@ -1298,7 +1450,6 @@ interface PublicApiType {
       'query',
       'public',
       {
-        clinicId?: string;
         page?: number;
         limit?: number;
         search?: string;
@@ -1314,7 +1465,6 @@ interface PublicApiType {
       'query',
       'public',
       {
-        clinicId?: string;
         page?: number;
         limit?: number;
         search?: string;
@@ -1322,17 +1472,23 @@ interface PublicApiType {
       },
       DentistSummaryListResponse
     >;
-    get: FunctionReference<
-      'query',
+    get: FunctionReference<'query', 'public', { dentistId: string }, DentistResponse>;
+    create: FunctionReference<
+      'mutation',
       'public',
-      { clinicId?: string; dentistId: string },
+      {
+        memberId: string;
+        licenseNumber?: string | null;
+        specialization?: string | null;
+        phone?: string | null;
+        bio?: string | null;
+      },
       DentistResponse
     >;
     update: FunctionReference<
       'mutation',
       'public',
       {
-        clinicId?: string;
         dentistId: string;
         licenseNumber?: string | null;
         specialization?: string | null;
@@ -1346,32 +1502,36 @@ interface PublicApiType {
     remove: FunctionReference<
       'mutation',
       'public',
-      { clinicId?: string; dentistId: string },
+      { dentistId: string },
       { dentistId: string }
     >;
     restore: FunctionReference<
       'mutation',
       'public',
-      { clinicId?: string; dentistId: string },
+      { dentistId: string },
       DentistResponse
     >;
     promoteMember: FunctionReference<
       'mutation',
       'public',
-      { clinicId?: string; memberId: string },
+      { memberId: string },
       ConvexDentistDto
     >;
     eligibleMembers: FunctionReference<
       'query',
       'public',
-      { clinicId?: string },
-      { data: Array<{ id: string; name: string; email: string; image?: string | null }> }
+      Record<string, never>,
+      Array<{
+        memberId: string;
+        userId: string;
+        role: string;
+        user: { id: string; name: string; email: string; image: string | null };
+      }>
     >;
     getSchedule: FunctionReference<
       'query',
       'public',
       {
-        clinicId?: string;
         dentistId: string;
         startDate?: string | null;
         endDate?: string | null;
@@ -1609,7 +1769,7 @@ interface PublicApiType {
     listForClinic: FunctionReference<
       'query',
       'public',
-      { clinicId: string },
+      Record<string, never>,
       ConvexClinicRole[]
     >;
   };
@@ -1617,25 +1777,25 @@ interface PublicApiType {
     getGrouped: FunctionReference<
       'query',
       'public',
-      { clinicId: string },
+      Record<string, never>,
       ConvexGroupedPermissionsResponse
     >;
     getMember: FunctionReference<
       'query',
       'public',
-      { clinicId: string; memberId: string },
+      { memberId: string },
       ConvexMemberPermissionsResponse
     >;
     setMember: FunctionReference<
       'mutation',
       'public',
-      { clinicId: string; memberId: string; permissionNames: string[] },
+      { memberId: string; permissionNames: string[] },
       ConvexMemberPermissionsResponse
     >;
     resetMember: FunctionReference<
       'mutation',
       'public',
-      { clinicId: string; memberId: string },
+      { memberId: string },
       ConvexMemberPermissionsResponse
     >;
   };
@@ -2323,7 +2483,6 @@ interface PublicApiType {
       'query',
       'public',
       {
-        clinicId?: string;
         patientId?: string;
         search?: string;
         page?: number;
@@ -2336,16 +2495,17 @@ interface PublicApiType {
     getDetailed: FunctionReference<
       'query',
       'public',
-      { clinicId?: string; treatmentPlanId: string },
+      { treatmentPlanId: string },
       TreatmentPlanResponse
     >;
     create: FunctionReference<
       'mutation',
       'public',
       {
-        clinicId?: string;
         patientId: string;
+        dentistId?: string;
         title: string;
+        notes?: string;
         baseVisitId?: string | null;
       },
       CreateTreatmentPlanResponse
@@ -2354,16 +2514,17 @@ interface PublicApiType {
       'mutation',
       'public',
       {
-        clinicId?: string;
         treatmentPlanId: string;
+        dentistId?: string;
         title?: string | null;
+        notes?: string | null;
       },
       UpdateTreatmentPlanResponse
     >;
     remove: FunctionReference<
       'mutation',
       'public',
-      { clinicId?: string; treatmentPlanId: string },
+      { treatmentPlanId: string },
       { treatmentPlanId: string }
     >;
   };
@@ -2636,6 +2797,41 @@ interface PublicApiType {
         description?: string | null;
       },
       { bookmark: ConvexReplayBookmark }
+    >;
+    adminList: FunctionReference<
+      'query',
+      'public',
+      {
+        page?: number;
+        limit?: number;
+        search?: string;
+        organizationId?: string;
+        reportedByUserId?: string;
+      },
+      {
+        data: Array<{
+          id: string;
+          organizationId: string;
+          organizationName: string;
+          reportedByUserId: string | null;
+          reportedByName: string;
+          reportedByEmail: string;
+          title: string;
+          currentUrl: string;
+          recordedAt: string;
+          durationMs: number;
+          eventCount: number;
+          replaySizeBytes: number;
+          createdAt: string;
+        }>;
+        pagination: { page: number; limit: number; total: number; totalPages: number };
+      }
+    >;
+    adminGet: FunctionReference<
+      'query',
+      'public',
+      { bugReportId: string },
+      ConvexBugReportDetail & { organizationName: string; replayUrl: string }
     >;
   };
   savedFilters: {

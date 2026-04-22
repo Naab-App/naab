@@ -1,4 +1,4 @@
-import type { PrescriptionMedicationResponse } from '@/api/prescriptions/types';
+import type { PrescriptionMedicationResponse } from '@/lib/domain-types/prescriptions';
 import {
   Document,
   Font,

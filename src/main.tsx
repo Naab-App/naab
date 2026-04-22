@@ -1,6 +1,5 @@
 import { StrictMode, Suspense, lazy } from 'react';
-import { isPermissionError } from '@/api/api-errors';
-import { appEnv } from '@/config/env';
+import { isPermissionError } from '@/lib/app-data/api-errors';
 import {
   ensureLocaleLoaded,
   getBootstrapLocale,
@@ -28,8 +27,6 @@ import {
   recoverInvalidActiveOrganization
 } from '@/utils/common/active-organization-recovery';
 import { clearLegacyApiCaches } from '@/utils/common/clear-legacy-api-caches';
-import { shouldUseLegacyBackendForPathname } from '@/utils/core/legacy-backend-route-scope';
-
 const SentryNavigationTracker = lazy(() =>
   import('@/components/core/sentry-navigation-tracker').then((m) => ({
     default: m.SentryNavigationTracker
@@ -52,9 +49,6 @@ const backgroundModuleWarmupLoaders = [
 
 if (convexDeploymentUrl) {
   warmConnection(convexDeploymentUrl);
-}
-if (shouldUseLegacyBackendForPathname(window.location.pathname)) {
-  warmConnection(appEnv.VITE_API_BASE_URL);
 }
 
 function getAssetReloadAttemptKey(pathname: string) {

@@ -1,17 +1,17 @@
 import { useCallback, useMemo } from 'react';
-import { branchesKeys } from '@/api/branches/keys';
-import { getBranchesFn } from '@/api/branches/requests';
-import type { BranchListResponse } from '@/api/branches/types';
+import { branchesKeys } from '@/lib/app-data/branches/keys';
+import { getBranchesFn } from '@/lib/app-data/branches/requests';
+import type { BranchListResponse } from '@/lib/domain-types/branches';
 import {
   PATIENTS_QUERY_GC_TIME,
   PATIENTS_QUERY_STALE_TIME
-} from '@/api/patients/cache-policy';
-import { patientsKeys } from '@/api/patients/keys';
-import { getPatientsSummaryFn } from '@/api/patients/requests';
-import type { PatientSummaryListResponse } from '@/api/patients/types';
-import { subscriptionsKeys } from '@/api/subscriptions/keys';
-import type { SubscriptionUsageResponse } from '@/api/subscriptions/types';
-import type { QueryClient } from '@tanstack/react-query';
+} from '@/lib/app-data/patients/cache-policy';
+import { patientsKeys } from '@/lib/app-data/patients/keys';
+import { getPatientsSummaryFn } from '@/lib/app-data/patients/requests';
+import type { PatientSummaryListResponse } from '@/lib/domain-types/patients';
+import { subscriptionsKeys } from '@/lib/app-data/subscriptions/keys';
+import type { SubscriptionUsageResponse } from '@/lib/domain-types/subscriptions';
+import type { QueryClient } from '@/lib/react-query-compat';
 import type { TFunction } from 'i18next';
 import { toast } from 'sonner';
 import {

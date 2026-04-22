@@ -36,9 +36,7 @@ export function useDeleteStaffDialog() {
   );
   const membershipContext = useQuery(
     convexApi.clinicMembers.getContext,
-    convexAuthedQuerySkip || !activeClinic?.id
-      ? 'skip'
-      : { clinicId: activeClinic.id }
+    convexAuthedQuerySkip || !activeClinic?.id ? 'skip' : {}
   );
   const currentUserRole = membershipContext?.role ?? null;
   const currentUserId = currentUser?._id;
@@ -79,7 +77,6 @@ export function useDeleteStaffDialog() {
       void (async () => {
         try {
           await cancelInvite({
-            clinicId: activeClinic.id,
             memberId: selectedStaff.memberId
           });
           toast.success(t('staff.editStaffDialog.removeSuccess'));
@@ -96,7 +93,6 @@ export function useDeleteStaffDialog() {
     void (async () => {
       try {
         await removeMember({
-          clinicId: activeClinic.id,
           memberId: selectedStaff.memberId
         });
         toast.success(t('staff.editStaffDialog.removeSuccess'));

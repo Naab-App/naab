@@ -1,5 +1,5 @@
-import { api } from '@/api';
-import type { SalesStatsResponse } from '@/api/dashboard/types';
+import { api } from '@/lib/app-data';
+import type { SalesStatsResponse } from '@/lib/domain-types/dashboard';
 import {
   CoinsIcon,
   ReceiptIcon,

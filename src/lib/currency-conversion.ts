@@ -1,6 +1,6 @@
-import { api } from '@/api';
-import type { GetActiveCurrencyConversionResponse } from '@/api/clinics/types';
-import type { QueryClient, QueryKey } from '@tanstack/react-query';
+import { api } from '@/lib/app-data';
+import type { GetActiveCurrencyConversionResponse } from '@/lib/domain-types/clinics';
+import type { QueryClient, QueryKey } from '@/lib/react-query-compat';
 import { mapBatchToActiveClinicCurrencyConversion } from '@/constants/pages/_app/settings/currency-conversion';
 import type { ClinicCurrency } from '@/stores/currency';
 import { useCurrencyStore } from '@/stores/currency';

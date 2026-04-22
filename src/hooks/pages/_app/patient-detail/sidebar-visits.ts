@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { api } from '@/api';
+import { api } from '@/lib/app-data';
 import {
   mergeOptimisticPatientInvoiceFromCreatedTreatmentPlan,
   refetchPatientInvoicesWithVisitDetails
-} from '@/api/invoices/cache-utils';
-import type { InvoiceListItem } from '@/api/invoices/types';
-import type { TreatmentPlanListItem } from '@/api/treatment-plans/types';
-import type { VisitListFilters, VisitResponse } from '@/api/visits/types';
-import { useQueryClient } from '@tanstack/react-query';
+} from '@/lib/app-data/invoices/cache-utils';
+import type { InvoiceListItem } from '@/lib/domain-types/invoices';
+import type { TreatmentPlanListItem } from '@/lib/domain-types/treatment-plans';
+import type { VisitListFilters, VisitResponse } from '@/lib/domain-types/visits';
+import { useQueryClient } from '@/lib/react-query-compat';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useBreakpoint } from '@/hooks/common/breakpoint';

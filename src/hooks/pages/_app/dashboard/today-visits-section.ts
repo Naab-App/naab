@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { CalendarEvent } from '@/@types/common/big-calendar';
-import { api } from '@/api';
-import type { InvoiceListItem } from '@/api/invoices/types';
+import { api } from '@/lib/app-data';
+import type { InvoiceListItem } from '@/lib/domain-types/invoices';
 import type {
   InvoiceStatus,
   VisitListResponse,
   VisitResponse,
   VisitStatus
-} from '@/api/visits/types';
+} from '@/lib/domain-types/visits';
 import type { ConvexDashboardTodayVisit } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
 import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@/lib/react-query-compat';
 import { useNavigate } from '@tanstack/react-router';
 import { useQuery as useConvexQuery } from 'convex/react';
 import { addMinutes, parseISO } from 'date-fns';

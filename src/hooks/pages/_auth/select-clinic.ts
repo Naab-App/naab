@@ -8,7 +8,7 @@ import { handleConvexError } from '@/lib/convex/errors';
 import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { ERROR_CODES } from '@shared/errors';
 import { useRouter } from '@tanstack/react-router';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@/lib/react-query-compat';
 import { useMutation, useQuery } from 'convex/react';
 
 const STALE_LIST_CODES = new Set<string>([

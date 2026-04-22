@@ -1,5 +1,5 @@
-import { api } from '@/api';
-import { useQuery } from '@tanstack/react-query';
+import { api } from '@/lib/app-data';
+import { useQuery } from '@/lib/react-query-compat';
 
 export function useSession() {
   const query = useQuery(api.auth.queryOptions.session());

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery } from '@/lib/react-query-compat';
 import {
   isRemoteAssetCached,
   normalizeRemoteAssetUrl,

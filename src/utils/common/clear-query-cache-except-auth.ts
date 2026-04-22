@@ -1,4 +1,4 @@
-import type { QueryClient, QueryKey } from '@tanstack/react-query';
+import type { QueryClient, QueryKey } from '@/lib/react-query-compat';
 
 function isAuthQueryKey(queryKey: QueryKey): boolean {
   return Array.isArray(queryKey) && queryKey[0] === 'auth';

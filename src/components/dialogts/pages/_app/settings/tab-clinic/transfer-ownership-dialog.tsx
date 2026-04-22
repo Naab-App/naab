@@ -1,8 +1,6 @@
 import { CrownIcon, UserSwitchIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import { CountDown } from '@/components/common/count-down';
 import { Form } from '@/components/common/form-wrapper';
-import { OtpInputField } from '@/components/common/otp-input-field';
 import { TruncateText } from '@/components/common/truncate-text';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import { DialogFooter } from '@/components/dialogts/ui/dialog';
@@ -34,7 +32,7 @@ export function TransferOwnershipDialog(props: TransferOwnershipDialogProps) {
   const { t } = useTranslation();
   const shouldAutoFocus = canAutoFocus();
   const dialog = props.clinic.transferOwnershipDialog;
-  const isLoading = dialog.isSendingCode || dialog.isVerifying;
+  const isLoading = dialog.isSendingCode;
 
   const renderSelectOwnerStep = () => (
     <div className="grid gap-5 px-6">
@@ -153,84 +151,6 @@ export function TransferOwnershipDialog(props: TransferOwnershipDialogProps) {
           disabled={isLoading}
           loading={isLoading}
         >
-          {t('settings.clinic.transferOwnership.continueButton')}
-        </Button>
-      </DialogFooter>
-    </Form>
-  );
-
-  const renderOtpStep = () => (
-    <Form
-      key="otp-form"
-      form={dialog.otpForm}
-      onSubmit={dialog.onOtpSubmit}
-      className="flex flex-col gap-y-6"
-    >
-      <div className="grid gap-5 px-6">
-        <p className="text-sm text-text-secondary text-center">
-          {t('settings.clinic.transferOwnership.codeSent')}
-        </p>
-        <FormField
-          control={dialog.otpForm.control}
-          name="code"
-          render={({ field: { ref, ...field } }) => (
-            <FormItem className="flex w-full flex-col items-center gap-y-3 py-1 px-1">
-              <FormControl>
-                <OtpInputField
-                  field={field}
-                  fieldRef={ref}
-                  inputRef={dialog.inputRef}
-                  otpLength={dialog.otpLength}
-                  onComplete={() => dialog.onOtpSubmit()}
-                  isVerifying={dialog.isVerifying}
-                  shouldAutoFocus={shouldAutoFocus}
-                  otpGroupWidth="ninety"
-                />
-              </FormControl>
-              <FormMessage className="text-center" />
-            </FormItem>
-          )}
-        />
-        <div className="flex items-center justify-center text-sm text-text-tertiary">
-          {dialog.isResendCooldownActive && dialog.resendAvailableAt ? (
-            <span className="flex items-center gap-x-1">
-              {t('verifyOtp.pageFooter.resendIn')}
-              <CountDown
-                targetDate={dialog.resendAvailableAt}
-                className="w-[35px]"
-              />
-            </span>
-          ) : (
-            <Button
-              type="button"
-              variant="link"
-              size="sm"
-              onClick={dialog.onResend}
-              disabled={dialog.isSendingCode}
-              loading={dialog.isSendingCode}
-            >
-              {t('verifyOtp.pageFooter.resendButton')}
-            </Button>
-          )}
-        </div>
-      </div>
-      <DialogFooter>
-        <Button
-          type="button"
-          variant="outline"
-          layout="dialogActionDesktop"
-          onClick={dialog.handleClose}
-          disabled={dialog.isVerifying}
-        >
-          {t('settings.clinic.transferOwnership.cancelButton')}
-        </Button>
-        <Button
-          type="submit"
-          variant="primary"
-          layout="grow"
-          disabled={!dialog.isOtpComplete || dialog.isVerifying}
-          loading={dialog.isVerifying}
-        >
           {t('settings.clinic.transferOwnership.verifyButton')}
         </Button>
       </DialogFooter>
@@ -268,8 +188,6 @@ export function TransferOwnershipDialog(props: TransferOwnershipDialogProps) {
         );
       case 'password':
         return renderPasswordStep();
-      case 'verify':
-        return renderOtpStep();
       default:
         return null;
     }

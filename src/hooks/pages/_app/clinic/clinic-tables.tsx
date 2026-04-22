@@ -1,24 +1,24 @@
 import { useCallback, useMemo, useState } from 'react';
 import type { DataTableTabsConfig } from '@/@types/common/data-table';
-import { api } from '@/api';
+import { api } from '@/lib/app-data';
 import type {
   Expense,
   ExpenseQueryParams,
   ExpenseSortBy
-} from '@/api/expenses/types';
+} from '@/lib/domain-types/expenses';
 import type {
   DentistEarning,
   DentistSortBy,
   RecentTransaction,
   TransactionSortBy,
   TreasuryQueryParams
-} from '@/api/treasury/types';
+} from '@/lib/domain-types/treasury';
 import {
   ReceiptIcon,
   ShoppingCartIcon,
   UsersIcon
 } from '@phosphor-icons/react';
-import { keepPreviousData } from '@tanstack/react-query';
+import { keepPreviousData } from '@/lib/react-query-compat';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';

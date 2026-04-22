@@ -219,10 +219,10 @@
     <link rel="manifest" href="/manifest.json" />
     <script>
       (() => {
-        const apiBaseUrl = '%VITE_API_BASE_URL%';
+        const convexUrl = '%VITE_CONVEX_URL%';
 
         try {
-          const apiOrigin = new URL(apiBaseUrl).origin;
+          const apiOrigin = new URL(convexUrl).origin;
           const dnsPrefetchHref = `//${new URL(apiOrigin).hostname}`;
           const ensureLink = (rel, href, crossOrigin) => {
             const selector = `link[rel="${rel}"][href="${href}"]`;

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { api } from '@/api';
-import type { PatientResponse } from '@/api/patients/types';
+import { api } from '@/lib/app-data';
+import type { PatientResponse } from '@/lib/domain-types/patients';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';

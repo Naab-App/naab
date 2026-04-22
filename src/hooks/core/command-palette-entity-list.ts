@@ -17,6 +17,7 @@ import type { EntityActionType } from '@/hooks/core/entity-actions';
 import { useEntityActions } from '@/hooks/core/entity-actions';
 import type { CommandPalettePatientSummary } from '@/utils/core/command-palette-item-builders';
 import { normalizeQuery } from '@/utils/core/command-palette';
+import type { StockItemListItem } from '@/lib/domain-types/stock';
 
 interface EntityListItem {
   id: string;
@@ -118,7 +119,7 @@ function useEntityListData(
       case 'stock':
         return {
           items:
-            stockPage?.data.map((s) => ({
+            stockPage?.data.map((s: StockItemListItem) => ({
               id: s.id,
               name: s.name
             })) ?? [],

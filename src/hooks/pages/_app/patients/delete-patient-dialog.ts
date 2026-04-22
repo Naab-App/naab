@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { api } from '@/api';
+import { api } from '@/lib/app-data';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 

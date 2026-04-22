@@ -4,7 +4,11 @@ import type {
   DataTableRowActionsConfig,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
-import type { StockItemListResponse, StockStatus } from '@/api/stock/types';
+import type {
+  StockItemListItem,
+  StockItemListResponse,
+  StockStatus
+} from '@/lib/domain-types/stock';
 import { PackageIcon, PlusIcon } from '@phosphor-icons/react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
@@ -49,7 +53,7 @@ export function useStock(options: UseStockOptions) {
   const onRestockClick = options.onRestockClick;
 
   const data: StockItem[] =
-    options.stockData.data?.map((item) => ({
+    options.stockData.data?.map((item: StockItemListItem) => ({
       id: item.id,
       name: item.name,
       category: item.category ?? null,

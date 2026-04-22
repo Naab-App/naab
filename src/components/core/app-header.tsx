@@ -6,7 +6,7 @@ import {
   ListIcon,
   MagnifyingGlassIcon
 } from '@phosphor-icons/react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@/lib/react-query-compat';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';

@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { api } from '@/api';
+import { api } from '@/lib/app-data';
 import {
   type TreatmentFormInputSchema,
   type TreatmentFormSchema,

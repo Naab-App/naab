@@ -1,6 +1,8 @@
-import { api } from '@/api';
-import type { SessionResponse } from '@/api/auth/types';
-import { queryClient } from '@/integrations/tanstack-query/root-provider';
+import { api } from '@/lib/app-data';
+import type { SessionResponse } from '@/lib/domain-types/auth';
+import { getGlobalQueryClient } from '@/lib/react-query-compat';
+
+const queryClient = getGlobalQueryClient();
 import { api as convexApi } from '@/lib/convex/api';
 import { convexClient } from '@/lib/convex/client';
 import { ApiError } from '@/lib/errors/api-error';

@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { api } from '@/api';
-import { resolveDentistCommissionRate } from '@/api/common/financial-context';
-import type { DentistContext } from '@/api/invoices/cache-utils';
+import { api } from '@/lib/app-data';
+import { resolveDentistCommissionRate } from '@/lib/app-data/common/financial-context';
+import type { DentistContext } from '@/lib/app-data/invoices/cache-utils';
 import type {
   AddInvoicePaymentRequest,
   InvoiceListItem,
   InvoicePersonSummary,
   InvoiceResponse
-} from '@/api/invoices/types';
-import type { QueryClient } from '@tanstack/react-query';
-import { useQueryClient } from '@tanstack/react-query';
+} from '@/lib/domain-types/invoices';
+import type { QueryClient } from '@/lib/react-query-compat';
+import { useQueryClient } from '@/lib/react-query-compat';
 import { toast } from 'sonner';
 import { usePermissions } from '@/hooks/common/permissions';
 import type { VisitDetails } from '@/stores/dialogs/store';

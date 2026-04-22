@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { api } from '@/api';
+import { api } from '@/lib/app-data';
 import type {
   AllergySortBy,
   GetAllergiesQueryParams
-} from '@/api/allergies/types';
+} from '@/lib/domain-types/allergies';
 import type { AllergyTabFilter } from '@/schemas/routes/_app/allergies';
-import { keepPreviousData, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQueryClient } from '@/lib/react-query-compat';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { AllergiesTable } from '@/components/pages/_app/allergies/allergies-table';
 import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';

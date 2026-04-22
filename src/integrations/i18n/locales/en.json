@@ -1739,6 +1739,7 @@
     "saveSuccess": "Settings saved successfully",
     "comingSoon": "Coming soon",
     "twoFactor": {
+      "unavailable": "Two-factor management is not available in this app version.",
       "label": "Two-Factor Authentication",
       "enabled": "Enabled",
       "disabled": "Disabled",

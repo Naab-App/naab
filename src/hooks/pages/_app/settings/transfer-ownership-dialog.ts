@@ -1,23 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { api } from '@/api';
-import type { EligibleOwner } from '@/api/clinics/types';
-import {
-  TWO_FACTOR_OTP_LENGTH,
-  type VerifyOtpFormSchema,
-  createVerifyOtpFormSchema
-} from '@/schemas/pages/_auth/verify-otp';
+import { api } from '@/lib/app-data';
+import type { EligibleOwner } from '@/lib/domain-types/clinics';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useQueryClient } from '@tanstack/react-query';
-import { useForm, useWatch } from 'react-hook-form';
+import { useQueryClient } from '@/lib/react-query-compat';
+import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
-const RESEND_COOLDOWN_MS = 60_000;
-
-export type TransferOwnershipStep = 'select' | 'password' | 'verify';
+export type TransferOwnershipStep = 'select' | 'password';
 
 const createPasswordSchema = (t: (key: string) => string) =>
   z.object({
@@ -33,37 +26,22 @@ export function useTransferOwnershipDialog() {
   const queryClient = useQueryClient();
   const [isOpen, setIsOpen] = useState(false);
 
-  const otpFormSchema = useMemo(
-    () => createVerifyOtpFormSchema(t, TWO_FACTOR_OTP_LENGTH),
-    [t]
-  );
   const passwordFormSchema = useMemo(() => createPasswordSchema(t), [t]);
 
   const [step, setStep] = useState<TransferOwnershipStep>('select');
   const [selectedOwnerId, setSelectedOwnerId] = useState<string | null>(null);
-  const [isSendingCode, setIsSendingCode] = useState(false);
-  const [isVerifying, setIsVerifying] = useState(false);
-  const [resendAvailableAt, setResendAvailableAt] = useState<Date | null>(null);
-  const inputRef = useRef<HTMLInputElement | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const passwordInputRef = useRef<HTMLInputElement | null>(null);
 
   const eligibleOwnersQuery = api.clinics.hooks.useGetEligibleOwners({
     enabled: isOpen
   });
-  const requestOtpMutation = api.clinics.hooks.useRequestTransferOtp();
-  const confirmTransferMutation = api.clinics.hooks.useConfirmTransfer();
+  const transferMutation = api.clinics.hooks.useTransferClinicOwnership();
 
   const eligibleOwners = eligibleOwnersQuery.data?.owners ?? [];
   const selectedOwner = eligibleOwners.find(
     (o: EligibleOwner) => o.userId === selectedOwnerId
   );
-
-  const otpForm = useForm<VerifyOtpFormSchema>({
-    defaultValues: { code: '' },
-    resolver: zodResolver(otpFormSchema),
-    mode: 'onSubmit',
-    reValidateMode: 'onChange'
-  });
 
   const passwordForm = useForm<PasswordFormSchema>({
     defaultValues: { password: '' },
@@ -72,21 +50,14 @@ export function useTransferOwnershipDialog() {
     reValidateMode: 'onChange'
   });
 
-  const code = useWatch({ control: otpForm.control, name: 'code' }) ?? '';
-  const isOtpComplete = code.length === TWO_FACTOR_OTP_LENGTH;
-  const isResendCooldownActive = Boolean(resendAvailableAt);
-
   useEffect(() => {
     if (!isOpen) return;
 
     setStep('select');
     setSelectedOwnerId(null);
-    otpForm.reset({ code: '' });
     passwordForm.reset({ password: '' });
-    setResendAvailableAt(null);
-    setIsSendingCode(false);
-    setIsVerifying(false);
-  }, [isOpen, otpForm, passwordForm]);
+    setIsSubmitting(false);
+  }, [isOpen, passwordForm]);
 
   useEffect(() => {
     if (step === 'password' && canAutoFocus()) {
@@ -98,38 +69,6 @@ export function useTransferOwnershipDialog() {
     }
   }, [step]);
 
-  useEffect(() => {
-    if (!isVerifying && step === 'verify' && canAutoFocus()) {
-      const handleClick = () => {
-        inputRef.current?.focus();
-      };
-      document.addEventListener('click', handleClick);
-
-      return () => {
-        document.removeEventListener('click', handleClick);
-      };
-    }
-  }, [isVerifying, step]);
-
-  useEffect(() => {
-    if (!resendAvailableAt) {
-      return;
-    }
-    const msRemaining = resendAvailableAt.getTime() - Date.now();
-    if (msRemaining <= 0) {
-      setResendAvailableAt(null);
-
-      return;
-    }
-    const timeoutId = window.setTimeout(() => {
-      setResendAvailableAt(null);
-    }, msRemaining + 1000);
-
-    return () => {
-      window.clearTimeout(timeoutId);
-    };
-  }, [resendAvailableAt]);
-
   const openDialog = useCallback(() => {
     setIsOpen(true);
   }, []);
@@ -138,91 +77,36 @@ export function useTransferOwnershipDialog() {
     setIsOpen(false);
   }, []);
 
-  const sendOtp = useCallback(
-    (password: string) => {
-      if (!selectedOwnerId) return;
-
-      setIsSendingCode(true);
-      requestOtpMutation.mutate(
-        { newOwnerId: selectedOwnerId, password },
-        {
-          onSuccess: () => {
-            setStep('verify');
-            const nextAvailableAt = Date.now() + RESEND_COOLDOWN_MS;
-            setResendAvailableAt(new Date(nextAvailableAt));
-            setIsSendingCode(false);
-          },
-          onError: (error) => {
-            handleApiError(error);
-            setIsSendingCode(false);
-          }
-        }
-      );
-    },
-    [selectedOwnerId, requestOtpMutation]
-  );
-
   const onPasswordSubmit = passwordForm.handleSubmit((values) => {
-    sendOtp(values.password);
-  });
-
-  const onResend = useCallback(() => {
-    const password = passwordForm.getValues('password');
-    if (!password || !selectedOwnerId) return;
-
-    setIsSendingCode(true);
-    requestOtpMutation.mutate(
-      { newOwnerId: selectedOwnerId, password },
+    if (!selectedOwnerId) {
+      return;
+    }
+    setIsSubmitting(true);
+    transferMutation.mutate(
+      { newOwnerId: selectedOwnerId, password: values.password },
       {
         onSuccess: () => {
-          const nextAvailableAt = Date.now() + RESEND_COOLDOWN_MS;
-          setResendAvailableAt(new Date(nextAvailableAt));
-          setIsSendingCode(false);
+          toast.success(t('settings.clinic.transferOwnership.success'));
+          closeDialog();
+          void queryClient.invalidateQueries({ queryKey: api.clinics.keys.all });
+          void queryClient.invalidateQueries({ queryKey: api.auth.keys.getSession });
         },
         onError: (error) => {
           handleApiError(error);
-          setIsSendingCode(false);
+        },
+        onSettled: () => {
+          setIsSubmitting(false);
         }
       }
     );
-  }, [passwordForm, selectedOwnerId, requestOtpMutation]);
-
-  const verifyOtp = useCallback(
-    (otp: string) => {
-      setIsVerifying(true);
-      closeDialog();
-      confirmTransferMutation.mutate(
-        { otp },
-        {
-          onSuccess: () => {
-            toast.success(t('settings.clinic.transferOwnership.success'));
-            queryClient.invalidateQueries({
-              queryKey: api.clinics.keys.all
-            });
-            queryClient.invalidateQueries({
-              queryKey: api.auth.keys.getSession
-            });
-          },
-          onError: (error) => {
-            handleApiError(error);
-            setIsVerifying(false);
-          }
-        }
-      );
-    },
-    [closeDialog, confirmTransferMutation, queryClient, t]
-  );
-
-  const onOtpSubmit = otpForm.handleSubmit((values) => {
-    verifyOtp(values.code);
   });
 
   const handleClose = useCallback(() => {
-    if (isSendingCode || isVerifying) {
+    if (isSubmitting) {
       return;
     }
     closeDialog();
-  }, [closeDialog, isSendingCode, isVerifying]);
+  }, [closeDialog, isSubmitting]);
 
   return {
     isOpen,
@@ -232,21 +116,13 @@ export function useTransferOwnershipDialog() {
     selectedOwnerId,
     setSelectedOwnerId,
     selectedOwner,
-    otpForm,
     passwordForm,
-    isSendingCode,
-    isVerifying,
-    isOtpComplete,
-    isResendCooldownActive,
-    resendAvailableAt,
-    inputRef,
+    isSendingCode: isSubmitting,
+    isVerifying: false,
     passwordInputRef,
-    otpLength: TWO_FACTOR_OTP_LENGTH,
     openDialog,
     closeDialog,
     onPasswordSubmit,
-    onResend,
-    onOtpSubmit,
     handleClose
   };
 }

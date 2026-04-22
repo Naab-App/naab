@@ -1,4 +1,4 @@
-import type { InvoiceListItem } from '@/api/invoices/types';
+import type { InvoiceListItem } from '@/lib/domain-types/invoices';
 import { getDirection, resolveLocale } from '@/integrations/i18n/config';
 import {
   Document,

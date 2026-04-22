@@ -57,9 +57,7 @@ export function useEditStaffDialog(options: UseEditStaffDialogOptions) {
   const activeClinicId = activeClinic?.id ?? null;
   const roles = useQuery(
     convexApi.roles.listForClinic,
-    convexAuthedQuerySkip || !activeClinicId
-      ? 'skip'
-      : { clinicId: activeClinicId }
+    convexAuthedQuerySkip || !activeClinicId ? 'skip' : {}
   );
   const dentistLimit = useSubscriptionLimit('dentists');
 
@@ -151,7 +149,6 @@ export function useEditStaffDialog(options: UseEditStaffDialogOptions) {
 
       try {
         await updateMemberRole({
-          clinicId: activeClinicId,
           memberId: selectedStaff.memberId,
           roleId: roleDoc._id
         });
@@ -168,7 +165,6 @@ export function useEditStaffDialog(options: UseEditStaffDialogOptions) {
     closeDialog();
     try {
       await removeClinicMember({
-        clinicId: activeClinicId,
         memberId: selectedStaff.memberId
       });
       toast.success(t('staff.editStaffDialog.removeSuccess'));
@@ -183,8 +179,7 @@ export function useEditStaffDialog(options: UseEditStaffDialogOptions) {
     void (async () => {
       try {
         await promoteMember({
-          memberId: selectedStaff.memberId,
-          clinicId: activeClinicId
+          memberId: selectedStaff.memberId
         });
         toast.success(t('staff.editStaffDialog.addDentistSuccess'));
       } catch (error) {
@@ -200,7 +195,6 @@ export function useEditStaffDialog(options: UseEditStaffDialogOptions) {
     closeDialog();
     try {
       await removeDentist({
-        clinicId: activeClinicId,
         dentistId
       });
       toast.success(t('staff.editStaffDialog.removeDentistSuccess'));
@@ -209,7 +203,6 @@ export function useEditStaffDialog(options: UseEditStaffDialogOptions) {
         const roleDoc = roles?.find((role) => role.name === values.role);
         if (roleDoc) {
           await updateMemberRole({
-            clinicId: activeClinicId,
             memberId: selectedStaff.memberId,
             roleId: roleDoc._id
           });

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useState } from 'react';
-import { api } from '@/api';
+import { api } from '@/lib/app-data';
 import {
   BookmarkSimpleIcon,
   FloppyDiskIcon,

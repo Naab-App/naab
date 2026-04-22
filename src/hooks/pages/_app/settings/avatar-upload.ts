@@ -1,12 +1,12 @@
 import { useCallback, useMemo } from 'react';
-import { api } from '@/api';
-import { usersKeys } from '@/api/users/keys';
+import { api } from '@/lib/app-data';
+import { usersKeys } from '@/lib/app-data/users/keys';
 import { uploadFileToConvexStorage } from '@/lib/convex/convex-storage-upload';
 import { api as convexApi } from '@/lib/convex/api';
 import { convexClient } from '@/lib/convex/client';
 import { useMutation as useConvexMutation } from 'convex/react';
-import type { QueryKey } from '@tanstack/react-query';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import type { QueryKey } from '@/lib/react-query-compat';
+import { useMutation, useQueryClient } from '@/lib/react-query-compat';
 import { useTranslation } from 'react-i18next';
 
 const FALLBACK_MAX_IMAGE_SIZE = 5 * 1024 * 1024;

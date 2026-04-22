@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
-import { api } from '@/api';
+import { api } from '@/lib/app-data';
 import type {
   SubscriptionPlan,
   SubscriptionStatus
-} from '@/api/subscriptions/types';
+} from '@/lib/domain-types/subscriptions';
 
 export type SubscriptionState = SubscriptionStatus | 'none';
 

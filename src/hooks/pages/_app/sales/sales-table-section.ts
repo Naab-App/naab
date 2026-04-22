@@ -1,6 +1,6 @@
 import { type MouseEvent, type PointerEvent, useCallback } from 'react';
-import type { InvoiceListItem } from '@/api/invoices/types';
-import { useQueryClient } from '@tanstack/react-query';
+import type { InvoiceListItem } from '@/lib/domain-types/invoices';
+import { useQueryClient } from '@/lib/react-query-compat';
 import { useDeleteInvoiceDialog } from '@/hooks/pages/_app/sales/delete-invoice-dialog';
 import { usePaymentDetailsDialog } from '@/hooks/pages/_app/sales/payment-details-dialog';
 import { prefetchInvoiceThenOpenPaymentDialogForSales } from '@/hooks/pages/_app/sales/payment-dialog';

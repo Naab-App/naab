@@ -4,8 +4,8 @@ import type {
   DataTableRowActionsConfig,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
-import { api } from '@/api';
-import type { AllergyResponse, DangerLevel } from '@/api/allergies/types';
+import { api } from '@/lib/app-data';
+import type { AllergyResponse, DangerLevel } from '@/lib/domain-types/allergies';
 import { handleConvexError } from '@/lib/convex/errors';
 import type { AllergyTabFilter } from '@/schemas/routes/_app/allergies';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -220,7 +220,9 @@ export function useAllergies(options: UseAllergiesOptions) {
     deleteInFlightRef.current = true;
     closeDeleteDialog();
     deleteAllergyMutation.mutate(deleteTarget.id, {
-      onSuccess: () => toast.success(t('allergies.toast.deleted')),
+      onSuccess: () => {
+        void toast.success(t('allergies.toast.deleted'));
+      },
       onSettled: () => {
         deleteInFlightRef.current = false;
       }

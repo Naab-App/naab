@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { SettingsTab } from '@/@types/pages/_app/settings';
-import { api } from '@/api';
 import {
   type LanguagePreference,
   ensureLocaleLoaded,
@@ -14,7 +13,6 @@ import {
 import type { AppearanceFormSchema } from '@/schemas/pages/_app/settings/appearance';
 import { createAppearanceFormSchema } from '@/schemas/pages/_app/settings/appearance';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -198,7 +196,6 @@ export function useSettings() {
   const store = useUserPreferencesStore();
   const appearance = useUserPreferencesStore((state) => state.appearance);
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const { tab } = useSearch({ from: '/_app/settings' });
   const activeTab = tab ?? DEFAULT_SETTINGS_TAB;
   const { isPermissionsReady } = usePermissions();
@@ -249,19 +246,6 @@ export function useSettings() {
     );
     form.reset(getAppearanceDefaults(appearance));
   }, [activeTab, appearance, form, isDirty]);
-
-  useEffect(() => {
-    if (activeTab !== 'profile') {
-      return;
-    }
-
-    void queryClient
-      .prefetchQuery(api.accountDeletion.queryOptions.ownedClinics())
-      .catch(() => void 0);
-    void queryClient
-      .prefetchQuery(api.accountDeletion.queryOptions.eligibleOwners())
-      .catch(() => void 0);
-  }, [activeTab, queryClient]);
 
   useEffect(() => {
     if (activeTab !== 'billing' || !isPermissionsReady) {

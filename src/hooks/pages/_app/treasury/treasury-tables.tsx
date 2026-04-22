@@ -1,15 +1,15 @@
 import { useCallback, useMemo, useState } from 'react';
 import type { DataTableTabsConfig } from '@/@types/common/data-table';
-import { api } from '@/api';
+import { api } from '@/lib/app-data';
 import type {
   DentistEarning,
   DentistSortBy,
   RecentTransaction,
   TransactionSortBy,
   TreasuryQueryParams
-} from '@/api/treasury/types';
+} from '@/lib/domain-types/treasury';
 import { ReceiptIcon, UsersIcon } from '@phosphor-icons/react';
-import { keepPreviousData } from '@tanstack/react-query';
+import { keepPreviousData } from '@/lib/react-query-compat';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';

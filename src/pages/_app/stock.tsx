@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
-import { api } from '@/api';
-import type { GetStockItemsQueryParams, StockSortBy } from '@/api/stock/types';
-import { keepPreviousData, useQueryClient } from '@tanstack/react-query';
+import { api } from '@/lib/app-data';
+import type { GetStockItemsQueryParams, StockSortBy } from '@/lib/domain-types/stock';
+import { keepPreviousData, useQueryClient } from '@/lib/react-query-compat';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { RestockDialog } from '@/components/dialogts/pages/_app/stock/restock-dialog/restock-dialog';
 import { StockTable } from '@/components/pages/_app/stock/stock-table/stock-table';

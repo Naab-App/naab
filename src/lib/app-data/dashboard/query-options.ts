@@ -1,0 +1,68 @@
+import { queryOptions as tanstackQueryOptions } from '@/lib/react-query-compat';
+import { GC_TIME, STALE_TIME } from '../common/constants';
+import { keys } from './keys';
+import { functions, getCashFlowReferenceTimestampMs } from './requests';
+
+export const queryOptions = {
+  init: () =>
+    tanstackQueryOptions({
+      queryKey: keys.init(),
+      queryFn: () => functions.getDashboardInit(),
+      staleTime: STALE_TIME.DEFAULT,
+      gcTime: GC_TIME.DEFAULT
+    }),
+  stats: () =>
+    tanstackQueryOptions({
+      queryKey: keys.stats(),
+      queryFn: () => functions.getDashboardStats(),
+      staleTime: STALE_TIME.DEFAULT,
+      gcTime: GC_TIME.DEFAULT
+    }),
+  popularTreatments: () =>
+    tanstackQueryOptions({
+      queryKey: keys.popularTreatments(),
+      queryFn: () => functions.getPopularTreatments(),
+      staleTime: STALE_TIME.LONG,
+      gcTime: GC_TIME.LONG
+    }),
+  visitorStats: (days: number = 90) =>
+    tanstackQueryOptions({
+      queryKey: keys.visitorStats(days),
+      queryFn: () => functions.getVisitorStats(days),
+      staleTime: STALE_TIME.LONG,
+      gcTime: GC_TIME.LONG
+    }),
+  cashFlow: (period: 'weekly' | 'monthly' = 'weekly') =>
+    tanstackQueryOptions({
+      queryKey: keys.cashFlow(period),
+      queryFn: () =>
+        functions.getCashFlow(period, getCashFlowReferenceTimestampMs()),
+      staleTime: STALE_TIME.DEFAULT,
+      gcTime: GC_TIME.DEFAULT
+    }),
+  salesStats: (
+    referenceTimestamp: number,
+    timezoneOffsetMinutes: number
+  ) =>
+    tanstackQueryOptions({
+      queryKey: keys.salesStats(),
+      queryFn: () =>
+        functions.getSalesStats(referenceTimestamp, timezoneOffsetMinutes),
+      staleTime: STALE_TIME.DEFAULT,
+      gcTime: GC_TIME.DEFAULT
+    }),
+  stockOverview: () =>
+    tanstackQueryOptions({
+      queryKey: keys.stockOverview(),
+      queryFn: () => functions.getStockOverview(),
+      staleTime: STALE_TIME.DEFAULT,
+      gcTime: GC_TIME.DEFAULT
+    })
+};
+
+export const dashboardStatsQueryOptions = queryOptions.stats;
+export const popularTreatmentsQueryOptions = queryOptions.popularTreatments;
+export const visitorStatsQueryOptions = queryOptions.visitorStats;
+export const cashFlowQueryOptions = queryOptions.cashFlow;
+export const salesStatsQueryOptions = queryOptions.salesStats;
+export const stockOverviewQueryOptions = queryOptions.stockOverview;

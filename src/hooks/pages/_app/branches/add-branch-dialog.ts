@@ -1,8 +1,8 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { api } from '@/api';
-import type { BranchOptimisticContext } from '@/api/branches/cache-utils';
-import type { BranchListResponse } from '@/api/branches/types';
-import type { GetActiveClinicResponse } from '@/api/clinics/types';
+import { api } from '@/lib/app-data';
+import type { BranchOptimisticContext } from '@/lib/app-data/branches/cache-utils';
+import type { BranchListResponse } from '@/lib/domain-types/branches';
+import type { GetActiveClinicResponse } from '@/lib/domain-types/clinics';
 import { expandIsraelPalestinePhoneForNationalInput } from '@/lib/common/normalize-israel-palestine-phone';
 import { handleConvexError } from '@/lib/convex/errors';
 import {
@@ -10,7 +10,7 @@ import {
   createAddBranchFormSchema
 } from '@/schemas/pages/_app/branches/add-branch-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@/lib/react-query-compat';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';

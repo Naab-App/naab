@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
-import { api } from '@/api';
-import type { TreasurySummaryResponse } from '@/api/treasury/types';
+import { api } from '@/lib/app-data';
+import type { TreasurySummaryResponse } from '@/lib/domain-types/treasury';
 import {
   BankIcon,
   ChartLineUpIcon,

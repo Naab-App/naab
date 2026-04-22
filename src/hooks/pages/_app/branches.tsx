@@ -3,7 +3,7 @@ import type {
   DataTableAction,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
-import type { BranchListResponse } from '@/api/branches/types';
+import type { BranchListResponse } from '@/lib/domain-types/branches';
 import {
   BuildingsIcon,
   CheckCircleIcon,

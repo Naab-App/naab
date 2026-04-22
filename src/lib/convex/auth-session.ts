@@ -1,11 +1,11 @@
 import { flushSync } from 'react-dom';
-import type { SessionResponse } from '@/api/auth/types';
+import type { SessionResponse } from '@/lib/domain-types/auth';
 import { api as convexApi } from '@/lib/convex/api';
 import { getRegisteredConvexSignOutAction } from '@/lib/convex/auth-actions-bridge';
 import { convexClient } from '@/lib/convex/client';
 import { clearPersistedQueryCache, setClientLogoutState } from '@/lib/logout';
 import { getRouterInstance, navigateTo } from '@/lib/router';
-import type { QueryClient } from '@tanstack/react-query';
+import type { QueryClient } from '@/lib/react-query-compat';
 
 const SESSION_SYNC_MAX_ATTEMPTS = 10;
 const SESSION_SYNC_RETRY_DELAY_MS = 200;

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { api } from '@/api';
+import { api } from '@/lib/app-data';
 import { recoverActiveCurrencyConversion } from '@/lib/currency-conversion';
 import { ApiError } from '@/lib/errors/api-error';
 import { ERROR_CODES } from '@/lib/errors/constants';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@/lib/react-query-compat';
 import {
   type ActiveClinicCurrencyConversion,
   type SupportedClinicCurrency,

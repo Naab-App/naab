@@ -4,18 +4,18 @@ import type {
   DataTableRowActionsConfig,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
-import { api } from '@/api';
+import { api } from '@/lib/app-data';
 import type {
   PrescriptionResponse,
   PrescriptionStatus
-} from '@/api/prescriptions/types';
+} from '@/lib/domain-types/prescriptions';
 import {
   EyeIcon,
   NotepadIcon,
   PlusIcon,
   TrashIcon
 } from '@phosphor-icons/react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@/lib/react-query-compat';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';

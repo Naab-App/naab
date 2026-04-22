@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { api } from '@/api';
-import type { AllergyResponse } from '@/api/allergies/types';
+import { api } from '@/lib/app-data';
+import type { AllergyResponse } from '@/lib/domain-types/allergies';
 import { expandIsraelPalestinePhoneForNationalInput } from '@/lib/common/normalize-israel-palestine-phone';
 import { handleConvexError } from '@/lib/convex/errors';
 import {
@@ -8,7 +8,7 @@ import {
   createPatientFormSchema
 } from '@/schemas/pages/_app/patients/patient-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@/lib/react-query-compat';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';

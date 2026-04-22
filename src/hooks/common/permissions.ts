@@ -10,9 +10,7 @@ export function usePermissions() {
   );
   const permissionsData = useQuery(
     convexApi.clinicMembers.getContext,
-    convexAuthedQuerySkip || !activeClinic?.id
-      ? 'skip'
-      : { clinicId: activeClinic.id }
+    convexAuthedQuerySkip || !activeClinic?.id ? 'skip' : {}
   );
 
   const canUsePermissions = !!permissionsData;

@@ -11,7 +11,7 @@ import type {
   CommandPaletteRootLevel,
   DeepSearchConfig
 } from '@/@types/core/command-palette';
-import { api } from '@/api';
+import { api } from '@/lib/app-data';
 import {
   api as convexApi,
   type ConvexClinicMemberRow
@@ -360,7 +360,7 @@ export function useCommandPalette() {
     convexApi.clinicMembers.list,
     convexAuthedQuerySkip || !activeClinic?.id || !shouldLoadStaff
       ? 'skip'
-      : { clinicId: activeClinic.id }
+      : {}
   );
   const isStaffLoading =
     shouldLoadStaff &&

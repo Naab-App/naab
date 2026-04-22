@@ -1,7 +1,6 @@
-import { GC_TIME } from '@/api/common/constants';
-import { appEnv } from '@/config/env';
-import { queryClient as defaultQueryClient } from '@/integrations/tanstack-query/root-provider';
-import { type QueryClient, queryOptions } from '@tanstack/react-query';
+import { GC_TIME } from '@/lib/app-data/common/constants';
+import { getGlobalQueryClient } from '@/lib/react-query-compat';
+import { type QueryClient, queryOptions } from '@/lib/react-query-compat';
 
 const REMOTE_ASSET_QUERY_KEY = ['remote-assets'] as const;
 
@@ -28,7 +27,7 @@ function isHttpUrl(url: string): boolean {
 }
 
 function resolveQueryClient(options?: RemoteAssetClientOptions): QueryClient {
-  return options?.queryClient ?? defaultQueryClient;
+  return options?.queryClient ?? getGlobalQueryClient();
 }
 
 export function normalizeRemoteAssetUrl(url: string): string {
@@ -44,16 +43,6 @@ export function normalizeRemoteAssetUrl(url: string): string {
   try {
     return new URL(trimmedUrl).toString();
   } catch {
-    const apiBaseUrl = appEnv.VITE_API_BASE_URL;
-
-    if (apiBaseUrl) {
-      try {
-        return new URL(trimmedUrl, apiBaseUrl).toString();
-      } catch {
-        void 0;
-      }
-    }
-
     if (typeof window !== 'undefined') {
       try {
         return new URL(trimmedUrl, window.location.origin).toString();

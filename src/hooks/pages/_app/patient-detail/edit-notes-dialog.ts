@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { api } from '@/api';
+import { api } from '@/lib/app-data';
 import {
   type EditNotesDialogFormSchema,
   createEditNotesFormSchema

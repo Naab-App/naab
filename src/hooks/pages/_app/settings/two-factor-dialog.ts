@@ -1,6 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { api } from '@/api';
-import { authClient } from '@/lib/auth-client';
 import type { TwoFactorPasswordFormSchema } from '@/schemas/pages/_app/settings/two-factor-dialog';
 import { createTwoFactorPasswordFormSchema } from '@/schemas/pages/_app/settings/two-factor-dialog';
 import {
@@ -9,17 +7,10 @@ import {
   createVerifyOtpFormSchema
 } from '@/schemas/pages/_auth/verify-otp';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useQueryClient } from '@tanstack/react-query';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
-import {
-  handleApiError,
-  handleFormApiError
-} from '@/utils/common/handle-api-error';
-
-const RESEND_COOLDOWN_MS = 60_000;
 
 interface UseTwoFactorDialogOptions {
   email: string;
@@ -31,7 +22,6 @@ export type TwoFactorDialogStep = 'password' | 'verify';
 export function useTwoFactorDialog(options: UseTwoFactorDialogOptions) {
   const { isEnabled } = options;
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
   const [isOpen, setIsOpen] = useState(false);
   const otpFormSchema = useMemo(
     () => createVerifyOtpFormSchema(t, TWO_FACTOR_OTP_LENGTH),
@@ -45,7 +35,7 @@ export function useTwoFactorDialog(options: UseTwoFactorDialogOptions) {
   const [isSendingCode, setIsSendingCode] = useState(false);
   const [isVerifying, setIsVerifying] = useState(false);
   const [resendAvailableAt, setResendAvailableAt] = useState<Date | null>(null);
-  const [storedPassword, setStoredPassword] = useState<string | null>(null);
+  const [, setStoredPassword] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const passwordInputRef = useRef<HTMLInputElement | null>(null);
   const otpForm = useForm<VerifyOtpFormSchema>({
@@ -137,66 +127,28 @@ export function useTwoFactorDialog(options: UseTwoFactorDialogOptions) {
   }, []);
 
   const sendCodeForEnable = useCallback(
-    async (password: string) => {
+    async (_password: string) => {
+      void _password;
       setIsSendingCode(true);
       try {
-        const enableResponse = await authClient.twoFactor.enable({
-          password
-        });
-        if (enableResponse.error) {
-          handleFormApiError(enableResponse.error, passwordForm);
-          setIsSendingCode(false);
-
-          return false;
-        }
-        const sendOtpResponse = await authClient.twoFactor.sendOtp();
-        if (sendOtpResponse.error) {
-          handleApiError(sendOtpResponse.error);
-          setIsSendingCode(false);
-
-          return false;
-        }
-        setStep('verify');
-        const nextAvailableAt = Date.now() + RESEND_COOLDOWN_MS;
-        setResendAvailableAt(new Date(nextAvailableAt));
-
-        return true;
-      } catch (error) {
-        handleApiError(error);
-
+        toast.error(t('settings.twoFactor.unavailable'));
         return false;
       } finally {
         setIsSendingCode(false);
       }
     },
-    [passwordForm]
+    [t]
   );
   const sendCodeForDisable = useCallback(async (password: string) => {
+    void password;
     setIsSendingCode(true);
     try {
-      setStoredPassword(password);
-      const sendOtpResponse = await authClient.twoFactor.sendOtp();
-      if (sendOtpResponse.error) {
-        handleApiError(sendOtpResponse.error);
-        setStoredPassword(null);
-        setIsSendingCode(false);
-
-        return false;
-      }
-      setStep('verify');
-      const nextAvailableAt = Date.now() + RESEND_COOLDOWN_MS;
-      setResendAvailableAt(new Date(nextAvailableAt));
-
-      return true;
-    } catch (error) {
-      handleApiError(error);
-      setStoredPassword(null);
-
+      toast.error(t('settings.twoFactor.unavailable'));
       return false;
     } finally {
       setIsSendingCode(false);
     }
-  }, []);
+  }, [t]);
   const onPasswordSubmit = passwordForm.handleSubmit(async (values) => {
     if (isEnabled) {
       await sendCodeForDisable(values.password);
@@ -207,92 +159,34 @@ export function useTwoFactorDialog(options: UseTwoFactorDialogOptions) {
   const onResend = useCallback(async () => {
     setIsSendingCode(true);
     try {
-      const response = await authClient.twoFactor.sendOtp();
-      if (response.error) {
-        handleApiError(response.error);
-
-        return;
-      }
-      const nextAvailableAt = Date.now() + RESEND_COOLDOWN_MS;
-      setResendAvailableAt(new Date(nextAvailableAt));
-    } catch (error) {
-      handleApiError(error);
+      toast.error(t('settings.twoFactor.unavailable'));
     } finally {
       setIsSendingCode(false);
     }
-  }, []);
+  }, [t]);
   const verifyEnableOtp = useCallback(
     async (otp: string) => {
+      void otp;
       setIsVerifying(true);
       try {
-        const response = await authClient.twoFactor.verifyOtp({
-          code: otp
-        });
-        if (response.error) {
-          handleFormApiError(response.error, otpForm, {
-            code: 'code',
-            otp: 'code'
-          });
-          setIsVerifying(false);
-
-          return;
-        }
-        toast.success(t('settings.twoFactor.enableDialog.success'));
-        await queryClient.invalidateQueries({
-          queryKey: api.auth.keys.getSession
-        });
-        closeDialog();
-      } catch (error) {
-        handleFormApiError(error, otpForm, { code: 'code', otp: 'code' });
+        toast.error(t('settings.twoFactor.unavailable'));
+      } finally {
         setIsVerifying(false);
       }
     },
-    [closeDialog, otpForm, queryClient, t]
+    [t]
   );
   const verifyDisableOtp = useCallback(
     async (otp: string) => {
+      void otp;
       setIsVerifying(true);
       try {
-        const verifyResponse = await authClient.twoFactor.verifyOtp({
-          code: otp
-        });
-        if (verifyResponse.error) {
-          handleFormApiError(verifyResponse.error, otpForm, {
-            code: 'code',
-            otp: 'code'
-          });
-          setIsVerifying(false);
-
-          return;
-        }
-        if (!storedPassword) {
-          setIsVerifying(false);
-
-          return;
-        }
-        const disableResponse = await authClient.twoFactor.disable({
-          password: storedPassword
-        });
-        if (disableResponse.error) {
-          handleFormApiError(disableResponse.error, otpForm, {
-            code: 'code',
-            otp: 'code'
-          });
-          setIsVerifying(false);
-
-          return;
-        }
-        toast.success(t('settings.twoFactor.disableDialog.success'));
-        await queryClient.invalidateQueries({
-          queryKey: api.auth.keys.getSession
-        });
-        closeDialog();
-      } catch (error) {
-        handleFormApiError(error, otpForm, { code: 'code', otp: 'code' });
+        toast.error(t('settings.twoFactor.unavailable'));
+      } finally {
         setIsVerifying(false);
       }
     },
-    [closeDialog, otpForm, queryClient, storedPassword, t]
+    [t]
   );
   const onOtpSubmit = otpForm.handleSubmit(async (values) => {
     if (isEnabled) {

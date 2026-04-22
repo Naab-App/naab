@@ -6,9 +6,9 @@ import type {
   CalendarView,
   RangeDays
 } from '@/@types/common/big-calendar';
-import { api } from '@/api';
-import type { InvoiceListItem } from '@/api/invoices/types';
-import { useQueryClient } from '@tanstack/react-query';
+import { api } from '@/lib/app-data';
+import type { InvoiceListItem } from '@/lib/domain-types/invoices';
+import { useQueryClient } from '@/lib/react-query-compat';
 import { useNavigate } from '@tanstack/react-router';
 import { addMinutes } from 'date-fns';
 import { useTranslation } from 'react-i18next';

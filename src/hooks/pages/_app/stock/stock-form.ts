@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { api } from '@/api';
-import type { StockItemResponse } from '@/api/stock/types';
+import { api } from '@/lib/app-data';
+import type { StockItemResponse } from '@/lib/domain-types/stock';
 import {
   type StockFormInputSchema,
   type StockFormSchema,

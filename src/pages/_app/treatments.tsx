@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { api } from '@/api';
+import { api } from '@/lib/app-data';
 import type {
   GetTreatmentsQueryParams,
   TreatmentSortBy
-} from '@/api/treatments/types';
+} from '@/lib/domain-types/treatments';
 import type { TreatmentTabFilter } from '@/schemas/routes/_app/treatments';
-import { keepPreviousData, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQueryClient } from '@/lib/react-query-compat';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { TreatmentsTable } from '@/components/pages/_app/treatments/treatments-table';
 import { useResolvedPaginatedQueryData } from '@/hooks/common/resolved-paginated-query-data';

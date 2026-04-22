@@ -1,5 +1,5 @@
-import type { ClinicWithOwner } from '@/api/clinics/types';
-import type { SubscriptionInfoResponse } from '@/api/subscriptions/types';
+import type { ClinicWithOwner } from '@/lib/domain-types/clinics';
+import type { SubscriptionInfoResponse } from '@/lib/domain-types/subscriptions';
 
 export type SubscriptionBlockerReason =
   | 'trial-expired'

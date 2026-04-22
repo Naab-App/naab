@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { api } from '@/api';
-import type { PatientAttachment } from '@/api/patient-attachments/types';
+import { api } from '@/lib/app-data';
+import type { PatientAttachment } from '@/lib/domain-types/patient-attachments';
 import { uploadFileToConvexStorage } from '@/lib/convex/convex-storage-upload';
 import { api as convexApi } from '@/lib/convex/api';
 import { convexClient } from '@/lib/convex/client';

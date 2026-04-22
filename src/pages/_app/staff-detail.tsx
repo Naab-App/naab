@@ -18,23 +18,19 @@ export function StaffDetailPage() {
   const clinicId = activeClinic?.id ?? null;
   const memberRows = useQuery(
     convexApi.clinicMembers.list,
-    convexAuthedQuerySkip || !clinicId ? 'skip' : { clinicId }
+    convexAuthedQuerySkip || !clinicId ? 'skip' : {}
   );
   const dentistsData = useQuery(
     convexApi.dentists.list,
-    convexAuthedQuerySkip || !clinicId
-      ? 'skip'
-      : { clinicId, page: 1, limit: 100 }
+    convexAuthedQuerySkip || !clinicId ? 'skip' : { page: 1, limit: 100 }
   );
   const groupedPermissions = useQuery(
     convexApi.memberPermissions.getGrouped,
-    convexAuthedQuerySkip || !clinicId ? 'skip' : { clinicId }
+    convexAuthedQuerySkip || !clinicId ? 'skip' : {}
   );
   const memberPermissions = useQuery(
     convexApi.memberPermissions.getMember,
-    convexAuthedQuerySkip || !clinicId
-      ? 'skip'
-      : { clinicId, memberId }
+    convexAuthedQuerySkip || !clinicId ? 'skip' : { memberId }
   );
 
   const staffDetail = useStaffDetail({

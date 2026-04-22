@@ -1,5 +1,5 @@
 import * as React from 'react';
-import type { Expense } from '@/api/expenses/types';
+import type { Expense } from '@/lib/domain-types/expenses';
 
 export type ExpenseDetailDialogHook = ReturnType<typeof useExpenseDetailDialog>;
 

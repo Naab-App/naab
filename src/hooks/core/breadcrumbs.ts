@@ -1,6 +1,6 @@
-import { api } from '@/api';
-import type { ListClinicStaffResponse } from '@/api/clinics/types';
-import type { StockItemResponse } from '@/api/stock/types';
+import { api } from '@/lib/app-data';
+import type { ListClinicStaffResponse } from '@/lib/domain-types/clinics';
+import type { StockItemResponse } from '@/lib/domain-types/stock';
 import {
   BuildingsIcon,
   CalendarCheckIcon,
@@ -17,8 +17,8 @@ import {
   UsersIcon,
   WarningDiamondIcon
 } from '@phosphor-icons/react';
-import type { QueryClient } from '@tanstack/react-query';
-import { useQueryClient } from '@tanstack/react-query';
+import type { QueryClient } from '@/lib/react-query-compat';
+import { useQueryClient } from '@/lib/react-query-compat';
 import { useRouter, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { useDirection } from '@/hooks/common/direction';

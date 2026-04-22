@@ -1,7 +1,7 @@
 import { useCallback, useEffect } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
 import { performConvexAuthLogout } from '@/lib/convex/auth-session';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@/lib/react-query-compat';
 import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { useConvexAuth, useQuery as useConvexQuery } from 'convex/react';
 import { useAuthStore } from '@/stores/auth';

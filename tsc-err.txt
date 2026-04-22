@@ -1,0 +1,22 @@
+﻿src/hooks/pages/_app/clinic/clinic-tables.tsx(219,7): error TS2322: Type '<T>(previousData: T | undefined) => T | undefined' is not assignable to type 'TreasurySummaryResponse'.
+src/hooks/pages/_app/clinic/clinic-tables.tsx(223,5): error TS2322: Type '<T>(previousData: T | undefined) => T | undefined' is not assignable to type 'ExpenseListResponse'.
+src/hooks/pages/_app/dashboard/section-content.ts(122,5): error TS2322: Type '<T>(previousData: T | undefined) => T | undefined' is not assignable to type 'CashFlowResponse'.
+src/hooks/pages/_app/patient-detail/tab-visit-history.ts(81,7): error TS2322: Type '(previousData: any) => any' is not assignable to type 'PatientDentistResponse[]'.
+src/hooks/pages/_app/patient-detail/tab-visit-history.ts(81,25): error TS7006: Parameter 'previousData' implicitly has an 'any' type.
+src/hooks/pages/_app/patient-detail/teeth-diagram.ts(658,7): error TS2322: Type '<T>(previousData: T | undefined) => T | undefined' is not assignable to type 'VisitListResponse'.
+src/hooks/pages/_app/patient-detail/teeth-diagram.ts(663,7): error TS2322: Type '<T>(previousData: T | undefined) => T | undefined' is not assignable to type 'VisitListResponse'.
+src/hooks/pages/_app/patient-detail/teeth-diagram.ts(676,7): error TS2322: Type '<T>(previousData: T | undefined) => T | undefined' is not assignable to type '{ data: { id: string; name: string; code?: string | null | undefined; color: string; price: string; isActive: boolean; sortOrder: number; }[]; }'.
+src/hooks/pages/_app/reservations/reservations-calendar.ts(223,7): error TS2322: Type '(previousData: any) => any' is not assignable to type 'VisitListResponse'.
+src/hooks/pages/_app/reservations/reservations-calendar.ts(223,25): error TS7006: Parameter 'previousData' implicitly has an 'any' type.
+src/hooks/pages/_app/sales/invoice-payments-expansion-row.ts(55,7): error TS2353: Object literal may only specify known properties, and 'refetchOnMount' does not exist in type 'InvoicesQueryOptions<InvoiceResponse>'.
+src/hooks/pages/_app/sales/payment-details-dialog.ts(31,7): error TS2353: Object literal may only specify known properties, and 'refetchOnMount' does not exist in type 'InvoicesQueryOptions<InvoiceResponse>'.
+src/hooks/pages/_app/sales/payment-dialog.ts(164,7): error TS2353: Object literal may only specify known properties, and 'refetchOnMount' does not exist in type 'InvoicesQueryOptions<InvoiceResponse>'.
+src/hooks/pages/_app/sales/sales-table.tsx(228,5): error TS2322: Type '<T>(previousData: T | undefined) => T | undefined' is not assignable to type 'InvoiceListResponse'.
+src/hooks/pages/_app/schedule/schedule-page.ts(159,7): error TS2322: Type '(previousData: any) => any' is not assignable to type 'VisitListResponse'.
+src/hooks/pages/_app/schedule/schedule-page.ts(159,25): error TS7006: Parameter 'previousData' implicitly has an 'any' type.
+src/hooks/pages/_app/treasury/treasury-tables.tsx(143,7): error TS2322: Type '<T>(previousData: T | undefined) => T | undefined' is not assignable to type 'TreasurySummaryResponse'.
+src/pages/_app/allergies.tsx(102,5): error TS2322: Type '<T>(previousData: T | undefined) => T | undefined' is not assignable to type 'AllergyListResponse'.
+src/pages/_app/branches.tsx(89,5): error TS2322: Type '<T>(previousData: T | undefined) => T | undefined' is not assignable to type '{ data: { id: string; name: string; code: string; phone?: string | null | undefined; email?: string | null | undefined; address?: string | null | undefined; city?: string | null | undefined; ... 7 more ...; updatedAt: string; }[]; meta: { ...; }; }'.
+src/pages/_app/patients.tsx(91,5): error TS2322: Type '<T>(previousData: T | undefined) => T | undefined' is not assignable to type 'PatientListResponse'.
+src/pages/_app/stock.tsx(97,5): error TS2322: Type '<T>(previousData: T | undefined) => T | undefined' is not assignable to type 'PaginatedResponse<StockItemListItem>'.
+src/pages/_app/treatments.tsx(91,5): error TS2322: Type '<T>(previousData: T | undefined) => T | undefined' is not assignable to type '{ data: { id: string; organizationId: string; name: string; code?: string | null | undefined; description?: string | null | undefined; color: string; price: string; sortOrder: number; isActive: boolean; createdAt: string; updatedAt: string; }[]; meta: { ...; }; }'.

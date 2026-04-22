@@ -4,7 +4,7 @@ import type {
   DataTableRowActionsConfig,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
-import type { PatientListResponse } from '@/api/patients/types';
+import type { PatientListResponse } from '@/lib/domain-types/patients';
 import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/lib/common/normalize-israel-palestine-phone';
 import {
   CheckCircleIcon,
