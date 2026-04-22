@@ -6,7 +6,6 @@ import type {
 } from '@/@types/common/data-table';
 import { api } from '@/api';
 import type {
-  PrescriptionListFilters,
   PrescriptionResponse,
   PrescriptionStatus
 } from '@/api/prescriptions/types';
@@ -24,18 +23,9 @@ import { TruncateText } from '@/components/common/truncate-text';
 import { downloadPrescription as previewPrescription } from '@/components/pages/_app/patient-detail/download-prescription';
 import { Badge } from '@/components/ui/badge';
 import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
-import type { ColumnSortMapping } from '@/hooks/common/sorting';
-import { useServerSort } from '@/hooks/common/sorting';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { usePrescriptionFilterFields } from '@/hooks/pages/_app/patient-detail/prescriptions-filter-fields';
 import { handleApiError } from '@/utils/common/handle-api-error';
-
-type PrescriptionSortBy = 'status' | 'createdAt';
-
-const PRESCRIPTION_SORT_MAPPING: ColumnSortMapping<PrescriptionSortBy> = {
-  status: 'status',
-  createdAt: 'createdAt'
-};
 
 interface UsePrescriptionsTableOptions {
   patientDetail: PatientDetailHook;
@@ -52,47 +42,16 @@ export function usePrescriptionsTable(options: UsePrescriptionsTableOptions) {
   const [deleteTarget, setDeleteTarget] = useState<PrescriptionResponse | null>(
     null
   );
-  const [search, setSearch] = useState('');
   const [tabFilter, setTabFilter] = useState<'all' | PrescriptionStatus>('all');
   const prescriptionFilterFields = usePrescriptionFilterFields();
   const serverFilters = useServerAdvancedFilters({
     fields: prescriptionFilterFields,
     feature: 'prescriptions'
   });
-  const serverSort = useServerSort(PRESCRIPTION_SORT_MAPPING, [
-    { id: 'createdAt', desc: true }
-  ]);
 
-  const queryParams = useMemo(() => {
-    const params: PrescriptionListFilters = {
-      patientId,
-      limit: 100
-    };
-    if (search) {
-      params.search = search;
-    }
-    if (tabFilter !== 'all') {
-      params.status = tabFilter;
-    }
-    if (serverFilters.serializedFilter) {
-      params.filter = serverFilters.serializedFilter;
-    }
-    if (serverSort.sortParams.sortBy) {
-      params.sortBy = serverSort.sortParams.sortBy as PrescriptionSortBy;
-      params.sortOrder = serverSort.sortParams.sortOrder;
-    }
-
-    return params;
-  }, [
-    patientId,
-    search,
-    tabFilter,
-    serverFilters.serializedFilter,
-    serverSort.sortParams
-  ]);
-
-  const prescriptionsQuery =
-    api.prescriptions.hooks.useGetPrescriptions(queryParams);
+  const prescriptionsQuery = api.prescriptions.hooks.useGetPrescriptions({
+    patientId
+  });
 
   const deleteMutation = api.prescriptions.hooks.useDeletePrescription({
     onSuccess: () => {
@@ -103,6 +62,14 @@ export function usePrescriptionsTable(options: UsePrescriptionsTableOptions) {
       handleApiError(error);
     }
   });
+
+  const baseRows = useMemo(
+    () => prescriptionsQuery.data?.data ?? [],
+    [prescriptionsQuery.data]
+  );
+  const data = useMemo((): PrescriptionResponse[] => {
+    return serverFilters.advancedFilters.filterData(baseRows);
+  }, [baseRows, serverFilters.advancedFilters, serverFilters.serializedFilter]);
 
   const openCreateDialog = useCallback(() => {
     setEditingPrescription(null);
@@ -147,10 +114,6 @@ export function usePrescriptionsTable(options: UsePrescriptionsTableOptions) {
     },
     [options.patientDetail.patient, t, queryClient]
   );
-
-  const data = useMemo(() => {
-    return prescriptionsQuery.data?.data ?? [];
-  }, [prescriptionsQuery.data]);
 
   const statusBadgeVariant = useCallback((status: string) => {
     switch (status) {
@@ -314,10 +277,8 @@ export function usePrescriptionsTable(options: UsePrescriptionsTableOptions) {
     action,
     labels,
     advancedFilters: serverFilters.advancedFilters,
-    onSearchChange: setSearch,
     tabFilter,
     handleTabFilterChange: setTabFilter,
-    serverSort,
     isLoading: prescriptionsQuery.isLoading,
     isFetching: prescriptionsQuery.isFetching,
     dialogOpen,

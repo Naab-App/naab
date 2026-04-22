@@ -8,7 +8,6 @@
     "preview": "vite preview",
     "tsc": "tsc --noEmit --pretty",
     "check": "bun run scripts/check/index.ts",
-    "fix": "bun run scripts/fix/index.ts",
     "find:unused-exports": "bun run scripts/find-unused-exports.ts",
     "fix:unused-exports": "bun run scripts/remove-unused-exports.ts",
     "typegen": "bun run scripts/typegen.ts",

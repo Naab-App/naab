@@ -1,8 +1,8 @@
 import { useCallback, useMemo, useState } from 'react';
-import { api } from '@/api';
-import type { GetFamiliesQueryParams } from '@/api/families/types';
+import { api as convexApi } from '@/lib/convex/api';
+import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import type { FamilyTabFilter } from '@/schemas/routes/_app/families';
-import { keepPreviousData } from '@tanstack/react-query';
+import { useQuery as useConvexQuery } from 'convex/react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { FamiliesTable } from '@/components/pages/_app/families/families-table';
 import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
@@ -21,7 +21,23 @@ const COLUMN_SORT_MAPPING: ColumnSortMapping = {
   memberCount: 'memberCount'
 };
 
+const FAMILIES_CONVEX_MAX_LIMIT = 100;
+
 const DEFAULT_TAB_FILTER: FamilyTabFilter = 'all';
+
+function toFamilyListSortBy(
+  value: string | undefined
+): 'name' | 'headPatientName' | 'memberCount' | undefined {
+  if (
+    value === 'name' ||
+    value === 'headPatientName' ||
+    value === 'memberCount'
+  ) {
+    return value;
+  }
+
+  return undefined;
+}
 
 function getFamiliesTabFilter(
   tabValue: FamilyTabFilter | undefined
@@ -45,25 +61,26 @@ function getFamiliesTabFilter(
   return undefined;
 }
 
-function buildFamiliesQueryParams(
+function buildFamiliesListConvexArgs(
   tabValue: FamilyTabFilter | undefined,
   search: string | undefined,
-  filter: string | undefined
-): GetFamiliesQueryParams | undefined {
-  const params: GetFamiliesQueryParams = {};
+  filter: string | undefined,
+  sortBy: string | undefined,
+  sortOrder: 'asc' | 'desc' | undefined
+) {
   const combinedFilter = combineSerializedBackendFilters([
     filter,
     getFamiliesTabFilter(tabValue)
   ]);
 
-  if (search) {
-    params.search = search;
-  }
-  if (combinedFilter) {
-    params.filter = combinedFilter;
-  }
-
-  return Object.keys(params).length > 0 ? params : undefined;
+  return {
+    page: 1,
+    limit: FAMILIES_CONVEX_MAX_LIMIT,
+    search: search || undefined,
+    filter: combinedFilter,
+    sortBy: toFamilyListSortBy(sortBy),
+    sortOrder: sortOrder ?? 'asc'
+  };
 }
 
 export function FamiliesPage() {
@@ -93,29 +110,29 @@ export function FamiliesPage() {
     onFiltersChange: handleFiltersChange
   });
 
-  const queryParams = useMemo(() => {
-    const baseParams = buildFamiliesQueryParams(
+  const convexListArgs = useMemo(
+    () =>
+      buildFamiliesListConvexArgs(
+        tabFilter,
+        search || undefined,
+        serverFilters.serializedFilter,
+        serverSort.sortParams.sortBy,
+        serverSort.sortParams.sortOrder
+      ),
+    [
       tabFilter,
-      search || undefined,
-      serverFilters.serializedFilter
-    );
-    const params: GetFamiliesQueryParams = { ...baseParams };
-    if (serverSort.sortParams.sortBy) {
-      params.sortBy = serverSort.sortParams.sortBy;
-      params.sortOrder = serverSort.sortParams.sortOrder;
-    }
+      search,
+      serverFilters.serializedFilter,
+      serverSort.sortParams.sortBy,
+      serverSort.sortParams.sortOrder
+    ]
+  );
 
-    return Object.keys(params).length > 0 ? params : undefined;
-  }, [
-    tabFilter,
-    search,
-    serverFilters.serializedFilter,
-    serverSort.sortParams
-  ]);
-
-  const familiesQuery = api.families.hooks.useGetFamilies(queryParams, {
-    placeholderData: keepPreviousData
-  });
+  const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
+  const familiesLive = useConvexQuery(
+    convexApi.families.list,
+    convexAuthedQuerySkip ? 'skip' : convexListArgs
+  );
 
   const handleTabFilterChange = useCallback(
     (value: FamilyTabFilter) => {
@@ -131,9 +148,9 @@ export function FamiliesPage() {
   );
 
   const families = useFamilies({
-    familiesData: familiesQuery.data?.data ?? [],
-    isLoading: familiesQuery.isLoading,
-    isFetching: familiesQuery.isFetching,
+    familiesData: familiesLive?.data ?? [],
+    isLoading: !convexAuthedQuerySkip && familiesLive === undefined,
+    isFetching: false,
     tabFilter,
     onTabFilterChange: handleTabFilterChange
   });

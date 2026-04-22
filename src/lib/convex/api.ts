@@ -10,6 +10,7 @@ import type {
   DentistSummaryListResponse
 } from '@/api/dentists/types';
 import type { Expense, ExpenseListResponse } from '@/api/expenses/types';
+import type { PrescriptionResponse } from '@/api/prescriptions/types';
 import type {
   PatientAttachment,
   PatientAttachmentListResponse
@@ -987,6 +988,38 @@ export interface ConvexSavedFilter {
   updatedAt: string;
 }
 
+export interface ConvexFamilyMember {
+  id: string;
+  fullName: string;
+  isHead: boolean;
+}
+
+export interface ConvexFamilyDto {
+  id: string;
+  name: string;
+  headPatientId: string | null;
+  headPatientName: string | null;
+  organizationId: string;
+  memberCount: number;
+  members?: ConvexFamilyMember[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ConvexFamilyListMeta {
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPrevPage: boolean;
+}
+
+export interface ConvexFamilyListResponse {
+  data: ConvexFamilyDto[];
+  meta: ConvexFamilyListMeta;
+}
+
 interface PublicApiType {
   allergies: {
     list: FunctionReference<
@@ -1398,6 +1431,131 @@ interface PublicApiType {
       'public',
       { expenseId: string },
       { expenseId: string }
+    >;
+  };
+  prescriptions: {
+    list: FunctionReference<'query', 'public', Record<string, never>, string[]>;
+    listDetailed: FunctionReference<
+      'query',
+      'public',
+      Record<string, never>,
+      PrescriptionResponse[]
+    >;
+    listDetailedForPatient: FunctionReference<
+      'query',
+      'public',
+      { patientId: string },
+      PrescriptionResponse[]
+    >;
+    get: FunctionReference<
+      'query',
+      'public',
+      { prescriptionId: string },
+      PrescriptionResponse
+    >;
+    create: FunctionReference<
+      'mutation',
+      'public',
+      {
+        patientId: string;
+        dentistId?: string;
+        clinicalDiagnosis?: string;
+        notes?: string;
+        medications: Array<{
+          drugName: string;
+          dosage?: string;
+          route?: string;
+          frequency?: string;
+          duration?: string;
+          specialInstructions?: string;
+          sortOrder?: number;
+        }>;
+      },
+      { prescriptionId: string }
+    >;
+    update: FunctionReference<
+      'mutation',
+      'public',
+      {
+        prescriptionId: string;
+        clinicalDiagnosis?: string | null;
+        notes?: string | null;
+        medications?: Array<{
+          drugName: string;
+          dosage?: string | null;
+          route?: string | null;
+          frequency?: string | null;
+          duration?: string | null;
+          specialInstructions?: string | null;
+          sortOrder?: number;
+        }>;
+      },
+      { prescriptionId: string }
+    >;
+    issue: FunctionReference<
+      'mutation',
+      'public',
+      { prescriptionId: string },
+      { prescriptionId: string }
+    >;
+    remove: FunctionReference<
+      'mutation',
+      'public',
+      { prescriptionId: string },
+      { prescriptionId: string }
+    >;
+  };
+  families: {
+    list: FunctionReference<
+      'query',
+      'public',
+      {
+        page?: number;
+        limit?: number;
+        search?: string;
+        filter?: string;
+        sortBy?: 'name' | 'headPatientName' | 'memberCount';
+        sortOrder?: 'asc' | 'desc';
+      },
+      ConvexFamilyListResponse
+    >;
+    get: FunctionReference<
+      'query',
+      'public',
+      { familyId: string },
+      ConvexFamilyDto
+    >;
+    create: FunctionReference<
+      'mutation',
+      'public',
+      { name?: string; headPatientId?: string },
+      { familyId: string }
+    >;
+    update: FunctionReference<
+      'mutation',
+      'public',
+      {
+        familyId: string;
+        name?: string;
+        headPatientId?: string | null;
+      },
+      { familyId: string }
+    >;
+    manageMembers: FunctionReference<
+      'mutation',
+      'public',
+      {
+        familyId: string;
+        memberPatientIds: string[];
+        headPatientId?: string | null;
+      },
+      { familyId: string }
+    >;
+    remove: FunctionReference<
+      'mutation',
+      'public',
+      { familyId: string },
+      { familyId: string }
     >;
   };
   treasury: {

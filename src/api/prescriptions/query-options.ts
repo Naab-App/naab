@@ -1,15 +1,13 @@
 import { queryOptions } from '@tanstack/react-query';
 import { GC_TIME, STALE_TIME } from '../common/constants';
 import { keys } from './keys';
-import { getPrescriptionFn, getPrescriptionsFn } from './requests';
-import type { PrescriptionListFilters } from './types';
+import { getPrescriptionFn, getPrescriptionsForPatient } from './requests';
+import type { GetPrescriptionsFilters } from './types';
 
-export function prescriptionsListQueryOptions(
-  filters: PrescriptionListFilters
-) {
+export function prescriptionsListQueryOptions(filters: GetPrescriptionsFilters) {
   return queryOptions({
     queryKey: keys.list(filters),
-    queryFn: () => getPrescriptionsFn(filters),
+    queryFn: () => getPrescriptionsForPatient(filters.patientId),
     staleTime: STALE_TIME.DEFAULT,
     gcTime: GC_TIME.DEFAULT
   });

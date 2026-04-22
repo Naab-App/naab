@@ -3,8 +3,10 @@ import type {
   DataTableAction,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
-import { api } from '@/api';
-import type { FamilyResponse } from '@/api/families/types';
+import { api as convexApi } from '@/lib/convex/api';
+import type { ConvexFamilyDto } from '@/lib/convex/api';
+import { queryFamily } from '@/lib/convex/family-helpers';
+import { handleConvexError } from '@/lib/convex/errors';
 import type { FamilyTabFilter } from '@/schemas/routes/_app/families';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
@@ -12,17 +14,14 @@ import {
   PlusIcon,
   UsersFourIcon
 } from '@phosphor-icons/react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useMutation } from 'convex/react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { TruncateText } from '@/components/common/truncate-text';
-import {
-  getApiErrorMessage,
-  handleApiError
-} from '@/utils/common/handle-api-error';
+import { getApiErrorMessage, handleApiError } from '@/utils/common/handle-api-error';
 
 export interface FamilyRow {
   id: string;
@@ -33,7 +32,7 @@ export interface FamilyRow {
 }
 
 interface UseFamiliesOptions {
-  familiesData: FamilyResponse[];
+  familiesData: ConvexFamilyDto[];
   isLoading?: boolean;
   isFetching?: boolean;
   tabFilter?: FamilyTabFilter;
@@ -96,7 +95,9 @@ function getFormValuesFromFamily(family: FamilyRow): FamilyFormSchema {
 
 export function useFamilies(options: UseFamiliesOptions) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
+  const createFamilyMutation = useMutation(convexApi.families.create);
+  const updateFamilyMutation = useMutation(convexApi.families.update);
+  const deleteFamilyMutation = useMutation(convexApi.families.remove);
 
   const data: FamilyRow[] = useMemo(
     () =>
@@ -126,15 +127,6 @@ export function useFamilies(options: UseFamiliesOptions) {
     reValidateMode: 'onChange'
   });
 
-  const createFamilyMutation = api.families.hooks.useCreateFamily();
-  const updateFamilyMutation = api.families.hooks.useUpdateFamily();
-  const deleteFamilyMutation = api.families.hooks.useDeleteFamily({
-    onSuccess: () => toast.success(t('families.toast.deleted')),
-    onError: (error) => {
-      toast.error(getApiErrorMessage(error));
-    }
-  });
-
   const openCreateDialog = useCallback(() => {
     setSelectedFamily(null);
     form.reset(getInitialFormValues());
@@ -154,30 +146,31 @@ export function useFamilies(options: UseFamiliesOptions) {
     setIsDialogOpen(false);
   }, []);
 
-  const onSubmit = form.handleSubmit((values) => {
+  const onSubmit = form.handleSubmit(async (values) => {
     const payload = { name: values.name.trim() };
+    const family = selectedFamily;
 
     closeDialog();
 
-    if (selectedFamily) {
-      updateFamilyMutation.mutate(
-        { familyId: selectedFamily.id, body: payload },
-        {
-          onSuccess: () => toast.success(t('families.toast.updated')),
-          onError: (error) => handleApiError(error)
-        }
-      );
-    } else {
-      createFamilyMutation.mutate(payload, {
-        onSuccess: () => toast.success(t('families.toast.created')),
-        onError: (error) => handleApiError(error)
-      });
+    try {
+      if (family) {
+        await updateFamilyMutation({
+          familyId: family.id,
+          name: payload.name
+        });
+        toast.success(t('families.toast.updated'));
+      } else {
+        await createFamilyMutation({ name: payload.name });
+        toast.success(t('families.toast.created'));
+      }
+    } catch (error) {
+      handleConvexError(error, { onUnknown: (unknown) => handleApiError(unknown) });
     }
   });
 
   const handleEdit = useCallback(
-    (family: FamilyRow) => {
-      openEditDialog(family);
+    (row: FamilyRow) => {
+      openEditDialog(row);
     },
     [openEditDialog]
   );
@@ -189,11 +182,19 @@ export function useFamilies(options: UseFamiliesOptions) {
     }, 300);
   }, []);
 
-  const confirmDelete = useCallback(() => {
+  const confirmDelete = useCallback(async () => {
     if (!deleteTarget) return;
+    const target = deleteTarget;
     closeDeleteDialog();
-    deleteFamilyMutation.mutate(deleteTarget.id);
-  }, [deleteTarget, deleteFamilyMutation, closeDeleteDialog]);
+    try {
+      await deleteFamilyMutation({ familyId: target.id });
+      toast.success(t('families.toast.deleted'));
+    } catch (error) {
+      handleConvexError(error, {
+        onUnknown: (unknown) => toast.error(getApiErrorMessage(unknown))
+      });
+    }
+  }, [closeDeleteDialog, deleteFamilyMutation, deleteTarget, t]);
 
   const openDetailsDialog = useCallback((familyId: string) => {
     setDetailsFamilyId(familyId);
@@ -299,14 +300,9 @@ export function useFamilies(options: UseFamiliesOptions) {
     [openDetailsDialog]
   );
 
-  const handleRowHover = useCallback(
-    (family: FamilyRow) => {
-      void queryClient
-        .ensureQueryData(api.families.queryOptions.detail(family.id))
-        .catch(() => undefined);
-    },
-    [queryClient]
-  );
+  const handleRowHover = useCallback((family: FamilyRow) => {
+    void queryFamily(family.id).catch(() => undefined);
+  }, []);
 
   const familyDialogState: FamilyDialogState = {
     isOpen: isDialogOpen,

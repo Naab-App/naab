@@ -1,37 +1,72 @@
-import type { paths } from '@/@types/generated/api';
 import type { UseQueryOptions } from '@tanstack/react-query';
 
-export type PrescriptionResponse =
-  paths['/api/v1/medicines/{medicineId}']['get']['responses']['200']['content']['application/json'];
+export interface GetPrescriptionsFilters {
+  patientId: string;
+}
 
-export type PrescriptionListResponse =
-  paths['/api/v1/medicines']['get']['responses']['200']['content']['application/json'];
+export type PrescriptionStatus = 'active' | 'cancelled' | 'completed';
 
-export type PrescriptionStatus = PrescriptionResponse['status'];
+export interface PrescriptionMedicationResponse {
+  id: string;
+  medicineId: string;
+  drugName: string;
+  dosage: string | null;
+  route: string | null;
+  frequency: string | null;
+  duration: string | null;
+  specialInstructions: string | null;
+  sortOrder: number;
+  createdAt: string;
+  updatedAt: string;
+}
 
-export type PrescriptionMedicationResponse =
-  PrescriptionResponse['medications'][number];
+export interface PrescriptionResponse {
+  id: string;
+  patientId: string;
+  dentistId: string;
+  organizationId: string;
+  clinicalDiagnosis: string | null;
+  status: PrescriptionStatus;
+  notes: string | null;
+  dentistName: string;
+  medications: PrescriptionMedicationResponse[];
+  medicationCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
 
-export type PrescriptionListFilters = NonNullable<
-  paths['/api/v1/medicines']['get']['parameters']['query']
->;
+export type PrescriptionListResponse = { data: PrescriptionResponse[] };
 
-export type CreatePrescriptionRequest = NonNullable<
-  paths['/api/v1/medicines']['post']['requestBody']
->['content']['application/json'];
+export interface CreatePrescriptionMedicationInput {
+  drugName: string;
+  dosage?: string | null;
+  route?: string | null;
+  frequency?: string | null;
+  duration?: string | null;
+  specialInstructions?: string | null;
+  sortOrder?: number;
+}
 
-export type UpdatePrescriptionRequest = NonNullable<
-  paths['/api/v1/medicines/{medicineId}']['patch']['requestBody']
->['content']['application/json'];
+export interface CreatePrescriptionRequest {
+  patientId: string;
+  clinicalDiagnosis?: string | null;
+  notes?: string | null;
+  medications: CreatePrescriptionMedicationInput[];
+}
 
-export type DeletePrescriptionResponse =
-  paths['/api/v1/medicines/{medicineId}']['delete']['responses']['200']['content']['application/json'];
+export interface UpdatePrescriptionRequest {
+  clinicalDiagnosis?: string | null;
+  notes?: string | null;
+  medications?: CreatePrescriptionMedicationInput[];
+}
 
-export type MedicationInput = NonNullable<
-  UpdatePrescriptionRequest['medications']
->[number];
+export type MedicationInput = CreatePrescriptionMedicationInput;
 
 export type PrescriptionsQueryOptions<TData> = Omit<
   UseQueryOptions<TData, unknown>,
   'queryKey' | 'queryFn'
 >;
+
+export interface DeletePrescriptionResponse {
+  success: true;
+}

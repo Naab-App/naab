@@ -1,5 +1,6 @@
 import { api } from '@/api';
 import type { InvoiceListItem, InvoicePayment } from '@/api/invoices/types';
+import { queryFamily } from '@/lib/convex/family-helpers';
 import {
   ensureLocaleLoaded,
   i18n,
@@ -108,11 +109,7 @@ export async function downloadInvoice(
   let familyHeadName: string | null = null;
   if (familyId) {
     try {
-      const familyDetail = queryClient
-        ? await queryClient.fetchQuery(
-            api.families.queryOptions.detail(familyId)
-          )
-        : await api.families.functions.getFamily(familyId);
+      const familyDetail = await queryFamily(familyId);
       if (familyDetail.headPatientName) {
         familyHeadName = familyDetail.headPatientName;
       }

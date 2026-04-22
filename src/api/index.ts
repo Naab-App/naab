@@ -7,7 +7,6 @@ import { clinics } from './clinics/index';
 import { dashboard } from './dashboard/index';
 import { dentists } from './dentists/index';
 import { expenses } from './expenses/index';
-import { families } from './families/index';
 import { invitations } from './invitations/index';
 import { invoices } from './invoices/index';
 import { patientAttachments } from './patient-attachments/index';
@@ -35,7 +34,6 @@ export const api = {
   dashboard,
   dentists,
   expenses,
-  families,
   invitations,
   invoices,
   patientAttachments,

@@ -1,17 +1,13 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
+import { useQuery as useConvexQuery } from 'convex/react';
+import { useMemo, useRef } from 'react';
+import { api as convexApi } from '@/lib/convex/api';
+import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import type { MutationCallbacks } from '../common/types';
-import {
-  onErrorPrescription,
-  onMutateCreatePrescription,
-  onMutateUpdatePrescription,
-  onSettledPrescription
-} from './cache-utils';
-import type { PrescriptionOptimisticContext } from './cache-utils';
-import { keys } from './keys';
 import { functions } from './requests';
 import type {
   CreatePrescriptionRequest,
-  PrescriptionListFilters,
+  GetPrescriptionsFilters,
   PrescriptionListResponse,
   PrescriptionResponse,
   PrescriptionsQueryOptions,
@@ -23,88 +19,124 @@ interface UpdatePrescriptionVariables {
   body: UpdatePrescriptionRequest;
 }
 
-function replaceOptimisticWithServerData(
-  queryClient: ReturnType<typeof useQueryClient>,
-  serverData: PrescriptionResponse,
-  patientId: string
-) {
-  queryClient.setQueriesData<PrescriptionListResponse>(
-    { queryKey: keys.lists() },
-    (old) => {
-      if (!old) return old;
-
-      const hasOptimistic = old.data.some(
-        (item) =>
-          item.patientId === patientId &&
-          item.organizationId === '' &&
-          item.dentistId === ''
-      );
-      if (!hasOptimistic) return old;
-
-      return {
-        ...old,
-        data: old.data.map((item) =>
-          item.patientId === patientId &&
-          item.organizationId === '' &&
-          item.dentistId === ''
-            ? serverData
-            : item
-        )
-      };
-    }
-  );
+function normalizeListResponse(
+  list: PrescriptionResponse[] | undefined
+): PrescriptionListResponse | undefined {
+  if (list === undefined) {
+    return undefined;
+  }
+  return { data: list };
 }
 
 export const hooks = {
   useGetPrescriptions: (
-    filters: PrescriptionListFilters,
-    options?: PrescriptionsQueryOptions<
-      Awaited<ReturnType<typeof functions.getPrescriptions>>
-    >
+    filters: GetPrescriptionsFilters,
+    options?: PrescriptionsQueryOptions<PrescriptionListResponse>
   ) => {
-    return useQuery({
-      queryKey: keys.list(filters),
-      queryFn: () => functions.getPrescriptions(filters),
-      ...options
-    });
+    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
+    const previousDataRef = useRef<PrescriptionListResponse | undefined>(
+      undefined
+    );
+    const enabled = (options?.enabled ?? true) && Boolean(filters.patientId);
+    const queryArgs = useMemo(() => {
+      if (!enabled || convexAuthedQuerySkip || !filters.patientId) {
+        return 'skip' as const;
+      }
+
+      return { patientId: filters.patientId as never };
+    }, [convexAuthedQuerySkip, enabled, filters.patientId]);
+    const query = useConvexQuery(
+      convexApi.prescriptions.listDetailedForPatient,
+      queryArgs
+    );
+
+    const list = query as PrescriptionResponse[] | undefined;
+    const normalized = normalizeListResponse(list);
+    if (normalized !== undefined) {
+      previousDataRef.current = normalized;
+    }
+    const shouldUsePlaceholder = options?.placeholderData !== undefined;
+    const data =
+      normalized !== undefined
+        ? normalized
+        : shouldUsePlaceholder && queryArgs !== 'skip'
+          ? previousDataRef.current
+          : undefined;
+    const isLoading =
+      enabled &&
+      (convexAuthedQuerySkip ||
+        (queryArgs !== 'skip' && query === undefined && data === undefined));
+
+    return {
+      data,
+      error: null,
+      isError: false,
+      isFetching: isLoading,
+      isLoading,
+      isPending: isLoading,
+      refetch: async () => ({
+        data: await functions.getPrescriptions(filters.patientId)
+      })
+    };
   },
 
   useGetPrescription: (
     prescriptionId: string,
-    options?: PrescriptionsQueryOptions<
-      Awaited<ReturnType<typeof functions.getPrescription>>
-    >
+    options?: PrescriptionsQueryOptions<PrescriptionResponse>
   ) => {
-    return useQuery({
-      queryKey: keys.detail(prescriptionId),
-      queryFn: () => functions.getPrescription(prescriptionId),
-      enabled: !!prescriptionId,
-      ...options
-    });
+    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
+    const previousDataRef = useRef<PrescriptionResponse | undefined>(
+      undefined
+    );
+    const enabled = (options?.enabled ?? true) && Boolean(prescriptionId);
+    const queryArgs = useMemo(() => {
+      if (!enabled || convexAuthedQuerySkip || !prescriptionId) {
+        return 'skip' as const;
+      }
+
+      return { prescriptionId: prescriptionId as never };
+    }, [convexAuthedQuerySkip, enabled, prescriptionId]);
+    const query = useConvexQuery(convexApi.prescriptions.get, queryArgs);
+    if (query !== undefined) {
+      previousDataRef.current = query as PrescriptionResponse;
+    }
+    const shouldUsePlaceholder = options?.placeholderData !== undefined;
+    const data =
+      query !== undefined
+        ? (query as PrescriptionResponse)
+        : shouldUsePlaceholder && queryArgs !== 'skip'
+          ? previousDataRef.current
+          : undefined;
+    const isLoading =
+      enabled &&
+      (convexAuthedQuerySkip ||
+        (queryArgs !== 'skip' && query === undefined && data === undefined));
+
+    return {
+      data,
+      error: null,
+      isError: false,
+      isFetching: isLoading,
+      isLoading,
+      isPending: isLoading,
+      refetch: async () => ({ data: await functions.getPrescription(prescriptionId) })
+    };
   },
 
   useCreatePrescription: (
-    callbacks?: MutationCallbacks<
-      PrescriptionResponse,
-      CreatePrescriptionRequest,
-      PrescriptionOptimisticContext
-    >
+    callbacks?: MutationCallbacks<PrescriptionResponse, CreatePrescriptionRequest>
   ) => {
-    const queryClient = useQueryClient();
-
     return useMutation({
-      mutationKey: keys.create,
       mutationFn: (body: CreatePrescriptionRequest) =>
         functions.createPrescription(body),
-      onMutate: (variables) =>
-        onMutateCreatePrescription(queryClient, variables),
-      onSuccess: (data, variables, context) => {
-        replaceOptimisticWithServerData(queryClient, data, variables.patientId);
-        callbacks?.onSuccess?.(data, variables, context);
-      },
       onError: (error, variables, context) => {
-        onErrorPrescription(queryClient, undefined, context);
         callbacks?.onError?.(error, variables, context);
+      },
+      onSettled: (d, e, v, c) => {
+        callbacks?.onSettled?.(d, e, v, c);
+      },
+      onSuccess: (data, variables, context) => {
+        callbacks?.onSuccess?.(data, variables, context);
       }
     });
   },
@@ -115,28 +147,17 @@ export const hooks = {
       UpdatePrescriptionVariables
     >
   ) => {
-    const queryClient = useQueryClient();
-
     return useMutation({
-      mutationKey: keys.update,
       mutationFn: ({ prescriptionId, body }: UpdatePrescriptionVariables) =>
         functions.updatePrescription(prescriptionId, body),
-      onMutate: ({ prescriptionId, body }) =>
-        onMutateUpdatePrescription(queryClient, prescriptionId, body),
-      onSuccess: (data, variables, context) => {
-        callbacks?.onSuccess?.(data, variables, context);
-      },
       onError: (error, variables, context) => {
-        onErrorPrescription(
-          queryClient,
-          variables.prescriptionId,
-          context as PrescriptionOptimisticContext | undefined
-        );
         callbacks?.onError?.(error, variables, context);
       },
-      onSettled: (data, error, variables, context) => {
-        onSettledPrescription(queryClient, variables.prescriptionId);
-        callbacks?.onSettled?.(data, error, variables, context);
+      onSettled: (d, e, v, c) => {
+        callbacks?.onSettled?.(d, e, v, c);
+      },
+      onSuccess: (data, variables, context) => {
+        callbacks?.onSuccess?.(data, variables, context);
       }
     });
   },
@@ -144,25 +165,17 @@ export const hooks = {
   useDeletePrescription: (
     callbacks?: MutationCallbacks<{ success: true }, string>
   ) => {
-    const queryClient = useQueryClient();
-
     return useMutation({
-      mutationKey: keys.delete,
       mutationFn: (prescriptionId: string) =>
         functions.deletePrescription(prescriptionId),
-      onSuccess: (data, prescriptionId, context) => {
-        callbacks?.onSuccess?.(data, prescriptionId, context);
-      },
       onError: (error, prescriptionId, context) => {
-        onErrorPrescription(
-          queryClient,
-          prescriptionId,
-          context as PrescriptionOptimisticContext | undefined
-        );
         callbacks?.onError?.(error, prescriptionId, context);
       },
-      onSettled: () => {
-        queryClient.invalidateQueries({ queryKey: keys.lists() });
+      onSettled: (d, e, v, c) => {
+        callbacks?.onSettled?.(d, e, v, c);
+      },
+      onSuccess: (data, prescriptionId, context) => {
+        callbacks?.onSuccess?.(data, prescriptionId, context);
       }
     });
   }

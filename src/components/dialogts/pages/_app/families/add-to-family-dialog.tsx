@@ -1,15 +1,17 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
-import { api } from '@/api';
-import type { FamilyResponse } from '@/api/families/types';
+import { api as convexApi } from '@/lib/convex/api';
+import type { ConvexFamilyDto } from '@/lib/convex/api';
+import { queryFamily } from '@/lib/convex/family-helpers';
+import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import {
   CheckIcon,
   MagnifyingGlassIcon,
   UsersFourIcon,
   XIcon
 } from '@phosphor-icons/react';
-import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { useMutation, useQuery as useConvexQuery } from 'convex/react';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { TruncateText } from '@/components/common/truncate-text';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
@@ -63,11 +65,11 @@ interface AddToFamilyDialogProps {
 interface AddToFamilyDialogContentProps {
   search: string;
   onSearchChange: (value: string) => void;
-  families: FamilyResponse[];
+  families: ConvexFamilyDto[];
   isLoading: boolean;
   selectedId: string | null;
   isProcessing: boolean;
-  onSelect: (family: FamilyResponse) => void;
+  onSelect: (family: ConvexFamilyDto) => void;
   avatarFallbackColorClassName: string;
 }
 
@@ -211,9 +213,10 @@ function AddToFamilyDialogContent(props: AddToFamilyDialogContentProps) {
   );
 }
 
+const ADD_TO_FAMILY_LIST_LIMIT = 100;
+
 export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -221,16 +224,22 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
     useState(pickRandomFamilyPickerAvatarColor);
 
   const debouncedSearch = useDebounce(search, SEARCH_INPUT_DEBOUNCE_MS);
-
-  const familiesQuery = api.families.hooks.useGetFamilies(
-    debouncedSearch ? { search: debouncedSearch } : undefined,
-    { enabled: props.isOpen }
+  const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
+  const listArgs = {
+    page: 1,
+    limit: ADD_TO_FAMILY_LIST_LIMIT,
+    search: debouncedSearch || undefined
+  };
+  const familiesLive = useConvexQuery(
+    convexApi.families.list,
+    props.isOpen && !convexAuthedQuerySkip ? listArgs : 'skip'
   );
+  const manageMembers = useMutation(convexApi.families.manageMembers);
 
-  const manageMembersMutation = api.families.hooks.useManageFamilyMembers();
-
-  const families = familiesQuery.data?.data ?? [];
-  const isProcessing = manageMembersMutation.isPending || isSaving;
+  const families = familiesLive?.data ?? [];
+  const isFamiliesListLoading =
+    props.isOpen && !convexAuthedQuerySkip && familiesLive === undefined;
+  const isProcessing = isSaving;
 
   const selectedFamily = families.find((f) => f.id === selectedId);
   const canSave =
@@ -252,14 +261,14 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
   }, [props.currentFamilyId, props.isOpen]);
 
   useEffect(() => {
-    if (!selectedId || familiesQuery.isLoading) return;
+    if (!selectedId || isFamiliesListLoading) return;
     const stillExists = families.some((family) => family.id === selectedId);
     if (!stillExists) {
       setSelectedId(null);
     }
-  }, [families, familiesQuery.isLoading, selectedId]);
+  }, [families, isFamiliesListLoading, selectedId]);
 
-  const handleSelect = (family: FamilyResponse) => {
+  const handleSelect = (family: ConvexFamilyDto) => {
     if (isProcessing) return;
     setSelectedId(family.id === selectedId ? null : family.id);
   };
@@ -274,33 +283,24 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
       setIsSaving(true);
 
       if (currentFamilyId && currentFamilyId !== selectedFamilyId) {
-        const currentFamilyDetail = await queryClient.fetchQuery(
-          api.families.queryOptions.detail(currentFamilyId)
-        );
-
+        const currentFamilyDetail = await queryFamily(currentFamilyId);
         const remainingMemberIds = (currentFamilyDetail.members ?? [])
           .map((member) => member.id)
           .filter((memberId) => memberId !== props.patientId);
-
         const nextHeadPatientId =
           currentFamilyDetail.headPatientId &&
           remainingMemberIds.includes(currentFamilyDetail.headPatientId)
             ? currentFamilyDetail.headPatientId
             : (remainingMemberIds[0] ?? null);
 
-        await manageMembersMutation.mutateAsync({
+        await manageMembers({
           familyId: currentFamilyId,
-          body: {
-            memberPatientIds: remainingMemberIds,
-            headPatientId: nextHeadPatientId
-          }
+          memberPatientIds: remainingMemberIds,
+          headPatientId: nextHeadPatientId
         });
       }
 
-      const familyDetail = await queryClient.fetchQuery(
-        api.families.queryOptions.detail(selectedFamilyId)
-      );
-
+      const familyDetail = await queryFamily(selectedFamilyId);
       const updatedMemberIds = Array.from(
         new Set([
           props.patientId,
@@ -312,12 +312,10 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
           ? props.patientId
           : familyDetail.headPatientId;
 
-      await manageMembersMutation.mutateAsync({
+      await manageMembers({
         familyId: selectedFamilyId,
-        body: {
-          memberPatientIds: updatedMemberIds,
-          headPatientId: nextHeadPatientId
-        }
+        memberPatientIds: updatedMemberIds,
+        headPatientId: nextHeadPatientId
       });
 
       toast.success(
@@ -362,7 +360,7 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
         search={search}
         onSearchChange={setSearch}
         families={families}
-        isLoading={familiesQuery.isLoading}
+        isLoading={isFamiliesListLoading}
         selectedId={selectedId}
         isProcessing={isProcessing}
         onSelect={handleSelect}

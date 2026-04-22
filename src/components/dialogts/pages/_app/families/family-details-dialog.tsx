@@ -7,7 +7,11 @@ import {
   useState
 } from 'react';
 import { api } from '@/api';
-import type { FamilyMember, FamilyResponse } from '@/api/families/types';
+import { api as convexApi } from '@/lib/convex/api';
+import type { ConvexFamilyDto, ConvexFamilyMember } from '@/lib/convex/api';
+import { queryFamily } from '@/lib/convex/family-helpers';
+import { handleConvexError } from '@/lib/convex/errors';
+import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import type {
   PatientResponse,
   PatientSummaryListResponse
@@ -25,6 +29,7 @@ import {
 } from '@phosphor-icons/react';
 import { useQueries, useQueryClient } from '@tanstack/react-query';
 import { useVirtualizer } from '@tanstack/react-virtual';
+import { useMutation, useQuery as useConvexQuery } from 'convex/react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
@@ -103,20 +108,22 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
     SEARCH_INPUT_DEBOUNCE_MS
   );
 
-  const familyQuery = api.families.hooks.useGetFamily(props.familyId ?? '', {
-    enabled: !!props.familyId && props.isOpen
-  });
-
-  const manageMembersMutation = api.families.hooks.useManageFamilyMembers({
-    onSuccess: () => {
-      toast.success(t('families.toast.memberUpdated'));
-    },
-    onError: (error) => handleApiError(error)
-  });
-
+  const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
+  const family = useConvexQuery(
+    convexApi.families.get,
+    props.familyId && props.isOpen && !convexAuthedQuerySkip
+      ? { familyId: props.familyId }
+      : 'skip'
+  );
+  const manageMembers = useMutation(convexApi.families.manageMembers);
+  const [isMemberMutating, setIsMemberMutating] = useState(false);
   const queryClient = useQueryClient();
 
-  const family = familyQuery.data;
+  const isFamilyQueryLoading =
+    !!props.familyId &&
+    props.isOpen &&
+    !convexAuthedQuerySkip &&
+    family === undefined;
   const members = family?.members ?? [];
   const memberIds = useMemo(
     () => new Set(members.map((member) => member.id)),
@@ -210,72 +217,76 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
   }, [patientDetailsData, patientItems]);
 
   const handleRemoveMember = async (memberId: string) => {
-    if (!props.familyId || manageMembersMutation.isPending) return;
+    if (!props.familyId || isMemberMutating) return;
 
-    let freshFamily: FamilyResponse;
+    let freshFamily: ConvexFamilyDto;
     try {
-      freshFamily = await queryClient.fetchQuery(
-        api.families.queryOptions.detail(props.familyId)
-      );
+      freshFamily = await queryFamily(props.familyId);
     } catch (error) {
       handleApiError(error);
 
       return;
     }
 
+    setIsMemberMutating(true);
     const freshMembers = freshFamily.members ?? [];
     const updatedMemberIds = freshMembers
       .filter((m) => m.id !== memberId)
       .map((m) => m.id);
-
     const newHeadPatientId =
       freshFamily.headPatientId === memberId ? null : freshFamily.headPatientId;
 
-    manageMembersMutation.mutate({
-      familyId: props.familyId,
-      body: {
+    try {
+      await manageMembers({
+        familyId: props.familyId,
         memberPatientIds: updatedMemberIds,
         headPatientId: newHeadPatientId
-      }
-    });
+      });
+      toast.success(t('families.toast.memberUpdated'));
+    } catch (error) {
+      handleConvexError(error, { onUnknown: (unknown) => handleApiError(unknown) });
+    } finally {
+      setIsMemberMutating(false);
+    }
   };
 
   const handleSetAsHead = async (memberId: string) => {
-    if (!props.familyId || manageMembersMutation.isPending) return;
+    if (!props.familyId || isMemberMutating) return;
 
-    let freshFamily: FamilyResponse;
+    let freshFamily: ConvexFamilyDto;
     try {
-      freshFamily = await queryClient.fetchQuery(
-        api.families.queryOptions.detail(props.familyId)
-      );
+      freshFamily = await queryFamily(props.familyId);
     } catch (error) {
       handleApiError(error);
 
       return;
     }
 
+    setIsMemberMutating(true);
     const freshMembers = freshFamily.members ?? [];
-
-    manageMembersMutation.mutate({
-      familyId: props.familyId,
-      body: {
+    try {
+      await manageMembers({
+        familyId: props.familyId,
         memberPatientIds: freshMembers.map((m) => m.id),
         headPatientId: memberId
-      }
-    });
+      });
+      toast.success(t('families.toast.memberUpdated'));
+    } catch (error) {
+      handleConvexError(error, { onUnknown: (unknown) => handleApiError(unknown) });
+    } finally {
+      setIsMemberMutating(false);
+    }
   };
 
   const handleToggleMember = useCallback(
     async (patient: FamilyCandidatePatient) => {
-      if (!props.familyId || manageMembersMutation.isPending) return;
+      if (!props.familyId || isMemberMutating) return;
 
       const currentFamilyId = props.familyId;
 
-      let freshFamily: FamilyResponse;
+      let freshFamily: ConvexFamilyDto;
       try {
-        freshFamily = await queryClient.fetchQuery(
-          api.families.queryOptions.detail(currentFamilyId)
-        );
+        freshFamily = await queryFamily(currentFamilyId);
       } catch (error) {
         handleApiError(error);
 
@@ -305,35 +316,33 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
         !!patientFamilyId && patientFamilyId !== currentFamilyId;
 
       if (isMemberInOtherFamily && patientFamilyId) {
+        setIsMemberMutating(true);
         try {
-          const otherFamilyDetail = await queryClient.fetchQuery(
-            api.families.queryOptions.detail(patientFamilyId)
-          );
-
+          const otherFamilyDetail = await queryFamily(patientFamilyId);
           const remainingMemberIds = (otherFamilyDetail.members ?? [])
             .map((member) => member.id)
             .filter((memberId) => memberId !== patient.id);
-
           const nextHeadPatientId =
             otherFamilyDetail.headPatientId &&
             remainingMemberIds.includes(otherFamilyDetail.headPatientId)
               ? otherFamilyDetail.headPatientId
               : (remainingMemberIds[0] ?? null);
-
-          manageMembersMutation.mutate({
+          await manageMembers({
             familyId: patientFamilyId,
-            body: {
-              memberPatientIds: remainingMemberIds,
-              headPatientId: nextHeadPatientId
-            }
+            memberPatientIds: remainingMemberIds,
+            headPatientId: nextHeadPatientId
           });
+          toast.success(t('families.toast.memberUpdated'));
         } catch (error) {
-          handleApiError(error);
+          handleConvexError(error, { onUnknown: (unknown) => handleApiError(unknown) });
+        } finally {
+          setIsMemberMutating(false);
         }
 
         return;
       }
 
+      setIsMemberMutating(true);
       const updatedMemberIds = isMemberInCurrentFamily
         ? freshMembers
             .filter((member) => member.id !== patient.id)
@@ -346,15 +355,27 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
             ? null
             : freshFamily.headPatientId;
 
-      manageMembersMutation.mutate({
-        familyId: currentFamilyId,
-        body: {
+      try {
+        await manageMembers({
+          familyId: currentFamilyId,
           memberPatientIds: updatedMemberIds,
           headPatientId: nextHeadPatientId
-        }
-      });
+        });
+        toast.success(t('families.toast.memberUpdated'));
+      } catch (error) {
+        handleConvexError(error, { onUnknown: (unknown) => handleApiError(unknown) });
+      } finally {
+        setIsMemberMutating(false);
+      }
     },
-    [manageMembersMutation, patientFamilyMap, props.familyId, queryClient]
+    [
+      isMemberMutating,
+      manageMembers,
+      patientFamilyMap,
+      props.familyId,
+      queryClient,
+      t
+    ]
   );
 
   const handleAddPopoverOpenChange = useCallback((open: boolean) => {
@@ -554,8 +575,7 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
                                   const isAdded =
                                     isAddedToCurrentFamily ||
                                     isAddedToOtherFamily;
-                                  const isDisabled =
-                                    manageMembersMutation.isPending;
+                                  const isDisabled = isMemberMutating;
 
                                   return (
                                     <button
@@ -614,7 +634,7 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
           </div>
         )}
         <div className="overflow-hidden px-4 pb-6">
-          {familyQuery.isLoading ? (
+          {isFamilyQueryLoading ? (
             <div className="flex items-center justify-center">
               <LoadingSpinner color="primary" size="xs" removePadding />
             </div>
@@ -658,10 +678,13 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
 
 export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
   const { t } = useTranslation();
-
-  const familyQuery = api.families.hooks.useGetFamily(props.familyId ?? '', {
-    enabled: !!props.familyId && props.isOpen
-  });
+  const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
+  const titleFamily = useConvexQuery(
+    convexApi.families.get,
+    props.familyId && props.isOpen && !convexAuthedQuerySkip
+      ? { familyId: props.familyId }
+      : 'skip'
+  );
 
   const handleOpenChange = (open: boolean) => {
     if (!open) {
@@ -673,7 +696,7 @@ export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
     <DialogWrapper
       open={props.isOpen}
       onOpenChange={handleOpenChange}
-      title={familyQuery.data?.name ?? t('families.dialog.detailsTitle')}
+      title={titleFamily?.name ?? t('families.dialog.detailsTitle')}
       icon={UsersFourIcon}
       hideFooter
       maxWidth="md:max-w-[500px]"
@@ -688,7 +711,7 @@ export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
 }
 
 interface MemberRowProps {
-  member: FamilyMember;
+  member: ConvexFamilyMember;
   canUpdate: boolean;
   isFirst: boolean;
   onRemove: () => void;

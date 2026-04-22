@@ -26,13 +26,12 @@ export function TabPrescriptions(props: TabPrescriptionsProps) {
         rowActions={prescriptionsTable.rowActions}
         labels={prescriptionsTable.labels}
         advancedFilters={prescriptionsTable.advancedFilters}
-        onSearchChange={prescriptionsTable.onSearchChange}
         tabFilter={prescriptionsTable.tabFilter}
         onTabFilterChange={prescriptionsTable.handleTabFilterChange}
-        columnSortMapping={prescriptionsTable.serverSort.columnSortMapping}
-        onSortingChange={prescriptionsTable.serverSort.onSortingChange}
         containerClassName="px-0"
-        serverSideTabs
+        searchFields={['clinicalDiagnosis', 'dentistName', 'status']}
+        initialSorting={[{ id: 'createdAt', desc: true }]}
+        savedFiltersFeature="prescriptions"
       />
       <PrescriptionDialog
         open={prescriptionsTable.dialogOpen}
