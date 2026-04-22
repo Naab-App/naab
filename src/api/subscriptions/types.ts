@@ -1,18 +1,4 @@
-import type { components, paths } from '@/@types/generated/api';
 import type { UseQueryOptions } from '@tanstack/react-query';
-
-type ResponseContent<
-  TResponses,
-  TCode extends number | string
-> = TCode extends keyof TResponses
-  ? TResponses[TCode] extends {
-      content: { 'application/json': infer TContent };
-    }
-    ? TContent
-    : unknown
-  : unknown;
-
-export type Subscription = components['schemas']['Subscription'];
 
 export type SubscriptionStatus =
   | 'active'
@@ -22,63 +8,17 @@ export type SubscriptionStatus =
   | 'incomplete'
   | 'incomplete_expired'
   | 'unpaid'
-  | 'paused';
+  | 'paused'
+  | 'none';
 
 export type SubscriptionPlan = 'starter' | 'professional' | 'enterprise';
 
-export type UpgradeSubscriptionRequest = NonNullable<
-  paths['/api/auth/subscription/upgrade']['post']['requestBody']
->['content']['application/json'];
-type UpgradeSubscriptionResponses =
-  paths['/api/auth/subscription/upgrade']['post']['responses'];
-export type UpgradeSubscriptionResponse = ResponseContent<
-  UpgradeSubscriptionResponses,
-  200
->;
+export type ConvexSubscriptionPlan =
+  | 'STARTER'
+  | 'PROFESSIONAL'
+  | 'ENTERPRISE';
 
-export type CancelSubscriptionRequest = NonNullable<
-  paths['/api/auth/subscription/cancel']['post']['requestBody']
->['content']['application/json'];
-type CancelSubscriptionResponses =
-  paths['/api/auth/subscription/cancel']['post']['responses'];
-export type CancelSubscriptionResponse = ResponseContent<
-  CancelSubscriptionResponses,
-  200
->;
-
-export type RestoreSubscriptionRequest = NonNullable<
-  paths['/api/auth/subscription/restore']['post']['requestBody']
->['content']['application/json'];
-type RestoreSubscriptionResponses =
-  paths['/api/auth/subscription/restore']['post']['responses'];
-export type RestoreSubscriptionResponse = ResponseContent<
-  RestoreSubscriptionResponses,
-  200
->;
-
-type ListSubscriptionsResponses =
-  paths['/api/auth/subscription/list']['get']['responses'];
-export type ListSubscriptionsResponse = ResponseContent<
-  ListSubscriptionsResponses,
-  200
->;
-
-export type CreateBillingPortalRequest = NonNullable<
-  paths['/api/auth/subscription/billing-portal']['post']['requestBody']
->['content']['application/json'];
-type CreateBillingPortalResponses =
-  paths['/api/auth/subscription/billing-portal']['post']['responses'];
-export type CreateBillingPortalResponse = ResponseContent<
-  CreateBillingPortalResponses,
-  200
->;
-
-export type SubscriptionsQueryOptions<TData> = Omit<
-  UseQueryOptions<TData, unknown>,
-  'queryFn' | 'queryKey'
->;
-
-export interface UsageDetail {
+export interface SubscriptionUsageDetail {
   used: number;
   limit: number;
   remaining: number;
@@ -87,18 +27,79 @@ export interface UsageDetail {
 }
 
 export interface SubscriptionUsageResponse {
-  branches: UsageDetail;
-  dentists: UsageDetail;
-  patients: UsageDetail;
-  visits: UsageDetail;
-  teamMembers: UsageDetail;
+  branches: SubscriptionUsageDetail;
+  dentists: SubscriptionUsageDetail;
+  patients: SubscriptionUsageDetail;
+  visits: SubscriptionUsageDetail;
+  teamMembers: SubscriptionUsageDetail;
 }
 
-export type SubscriptionInfoResponse =
-  paths['/api/v1/subscription']['get']['responses']['200']['content']['application/json'];
+export interface SubscriptionInfoResponse {
+  clinicId: string;
+  plan: ConvexSubscriptionPlan;
+  status: SubscriptionStatus;
+  limits: {
+    maxBranches: number;
+    maxDentists: number;
+    maxPatients: number;
+    maxVisits: number;
+    maxStorageMb: number;
+    maxTeamMembers: number;
+  };
+  usage: {
+    branches: number;
+    dentists: number;
+    patients: number;
+    visits: number;
+    storageMb: number;
+    teamMembers: number;
+  };
+  billingReferenceId: string | null;
+  trialEnd: string | null;
+  periodEnd: string | null;
+  cancelAtPeriodEnd: boolean;
+  stripeSubscriptionId: string | null;
+  isTrialExpired: boolean;
+  isInGracePeriod: boolean;
+  gracePeriodEnd: string | null;
+  hasAccess: boolean;
+}
 
-export type SubscriptionPlansResponse =
-  paths['/api/v1/subscription/plans']['get']['responses']['200']['content']['application/json'];
+export interface SubscriptionPlanItem {
+  id: ConvexSubscriptionPlan;
+  name: string;
+  trialDays: number;
+  limits: SubscriptionInfoResponse['limits'];
+}
+
+export interface SubscriptionPlansResponse {
+  plans: SubscriptionPlanItem[];
+  currentPlan: ConvexSubscriptionPlan | null;
+}
+
+export interface ChangeSubscriptionPlanRequest {
+  clinicId: string;
+  plan: SubscriptionPlan;
+}
+
+export type ChangeSubscriptionPlanResponse = SubscriptionInfoResponse;
+
+export interface CancelSubscriptionRequest {
+  clinicId: string;
+}
+
+export type CancelSubscriptionResponse = SubscriptionInfoResponse;
+
+export interface RestoreSubscriptionRequest {
+  clinicId: string;
+}
+
+export type RestoreSubscriptionResponse = SubscriptionInfoResponse;
+
+export type SubscriptionsQueryOptions<TData> = Omit<
+  UseQueryOptions<TData, unknown>,
+  'queryFn' | 'queryKey'
+>;
 
 export type PlanItem = SubscriptionPlansResponse['plans'][number];
 

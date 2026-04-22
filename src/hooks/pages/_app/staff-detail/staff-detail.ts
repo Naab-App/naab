@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { api } from '@/api';
-import type { DentistListResponse } from '@/api/dentists/types';
 import type {
-  GroupedPermissionsResponse,
-  MemberPermissionsResponse,
-  PermissionGroup,
-  PermissionItem
-} from '@/api/permissions/types';
+  ConvexDentistDto,
+  ConvexGroupedPermissionsResponse,
+  ConvexMemberPermissionsResponse,
+  ConvexPermissionGroup,
+  ConvexPermissionItem
+} from '@/lib/convex/api';
 import { useNavigate } from '@tanstack/react-router';
+import { useMutation } from 'convex/react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { api as convexApi } from '@/lib/convex/api';
 
 function areStringSetsEqual(a: Set<string>, b: Set<string>) {
   if (a === b) return true;
@@ -42,8 +43,8 @@ function getDependencyResourceKey(resource: string) {
 }
 
 function mergeStaffAndRolesForDisplay(
-  groups: PermissionGroup[]
-): PermissionGroup[] {
+  groups: ConvexPermissionGroup[]
+): ConvexPermissionGroup[] {
   const mergedPermissions = groups
     .filter((group) => RESOURCES_TO_MERGE.has(group.resource))
     .flatMap((group) => group.permissions);
@@ -56,7 +57,7 @@ function mergeStaffAndRolesForDisplay(
     return displayGroups;
   }
 
-  const permissionsByAction = new Map<string, PermissionItem>();
+  const permissionsByAction = new Map<string, ConvexPermissionItem>();
 
   for (const permission of mergedPermissions) {
     const existingPermission = permissionsByAction.get(permission.action);
@@ -78,7 +79,7 @@ function mergeStaffAndRolesForDisplay(
   return displayGroups;
 }
 
-function buildPermissionActionsMap(groups: PermissionGroup[]) {
+function buildPermissionActionsMap(groups: ConvexPermissionGroup[]) {
   const permissionsByResource = new Map<string, Map<string, Set<string>>>();
 
   for (const group of groups) {
@@ -131,23 +132,13 @@ interface UseMembersData {
   };
 }
 
-interface UseInvitationsData {
-  id: string;
-  email: string;
-  role: string;
-  status: string;
-  expiresAt: string;
-  organizationId: string;
-  inviterId: string;
-}
-
 interface UseStaffDetailOptions {
+  clinicId: string | null;
   memberId: string;
   membersData: UseMembersData[];
-  invitationsData: UseInvitationsData[];
-  dentistsData: DentistListResponse | null;
-  groupedPermissions: GroupedPermissionsResponse | null;
-  memberPermissions: MemberPermissionsResponse | null;
+  dentistsData: { data: ConvexDentistDto[] } | null;
+  groupedPermissions: ConvexGroupedPermissionsResponse | null;
+  memberPermissions: ConvexMemberPermissionsResponse | null;
   isLoading: boolean;
   searchQuery: string;
   setSearchQuery: (query: string) => void;
@@ -172,16 +163,9 @@ export function useStaffDetail(options: UseStaffDetailOptions) {
   const canEditPermissions = true;
   const [pendingPermissions, setPendingPermissions] =
     useState<Set<string> | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
 
-  const setMemberPermissionsMutation =
-    api.permissions.hooks.useSetMemberPermissions({
-      onSuccess: () => {
-        toast.success(t('staffPermissions.permissionsUpdated'));
-      },
-      onError: () => {
-        toast.error(t('staffPermissions.permissionsUpdateError'));
-      }
-    });
+  const setMemberPermissions = useMutation(convexApi.memberPermissions.setMember);
 
   const dentistUserIdSet = useMemo(() => {
     const dentistsArray = Array.isArray(options.dentistsData?.data)
@@ -203,9 +187,23 @@ export function useStaffDetail(options: UseStaffDetailOptions) {
     }));
   }, [options.membersData, dentistUserIdSet]);
 
-  const filteredMembers = allMembers.filter(
-    (member) => member.role !== 'owner'
-  );
+  const filteredMembers = useMemo(() => {
+    const needle = searchQuery.trim().toLowerCase();
+
+    return allMembers.filter((member) => {
+      if (member.role === 'owner') {
+        return false;
+      }
+      if (!needle) {
+        return true;
+      }
+
+      return (
+        member.name.toLowerCase().includes(needle) ||
+        member.email.toLowerCase().includes(needle)
+      );
+    });
+  }, [allMembers, searchQuery]);
 
   const selectedMemberId = options.memberId;
 
@@ -213,11 +211,11 @@ export function useStaffDetail(options: UseStaffDetailOptions) {
     return allMembers.find((m) => m.id === selectedMemberId) ?? null;
   }, [allMembers, selectedMemberId]);
 
-  const rawPermissionGroups: PermissionGroup[] = useMemo(() => {
+  const rawPermissionGroups: ConvexPermissionGroup[] = useMemo(() => {
     return options.groupedPermissions?.groups ?? [];
   }, [options.groupedPermissions]);
 
-  const permissionGroups: PermissionGroup[] = useMemo(() => {
+  const permissionGroups: ConvexPermissionGroup[] = useMemo(() => {
     return mergeStaffAndRolesForDisplay(rawPermissionGroups);
   }, [rawPermissionGroups]);
 
@@ -340,25 +338,31 @@ export function useStaffDetail(options: UseStaffDetailOptions) {
 
   const handleSaveChanges = useCallback(() => {
     if (!canEditPermissions) return;
-    if (!pendingPermissions || !options.groupedPermissions) return;
+    if (!pendingPermissions || !options.clinicId) return;
+    const clinicId = options.clinicId;
 
-    const allPermissions = options.groupedPermissions.groups.flatMap(
-      (g) => g.permissions
-    );
-    const permissionIds = allPermissions
-      .filter((p) => pendingPermissions.has(p.name))
-      .map((p) => p.id);
-
-    setMemberPermissionsMutation.mutate({
-      memberId: selectedMemberId,
-      body: { permissionIds }
-    });
+    void (async () => {
+      try {
+        setIsSaving(true);
+        await setMemberPermissions({
+          clinicId,
+          memberId: selectedMemberId,
+          permissionNames: [...pendingPermissions].sort()
+        });
+        toast.success(t('staffPermissions.permissionsUpdated'));
+      } catch {
+        toast.error(t('staffPermissions.permissionsUpdateError'));
+      } finally {
+        setIsSaving(false);
+      }
+    })();
   }, [
     canEditPermissions,
+    options.clinicId,
     pendingPermissions,
-    options.groupedPermissions,
     selectedMemberId,
-    setMemberPermissionsMutation
+    setMemberPermissions,
+    t
   ]);
 
   const handleDiscardChanges = useCallback(() => {
@@ -382,6 +386,6 @@ export function useStaffDetail(options: UseStaffDetailOptions) {
     handleDiscardChanges,
     canEditPermissions,
     isLoading: options.isLoading,
-    isSaving: setMemberPermissionsMutation.isPending
+    isSaving
   };
 }

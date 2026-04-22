@@ -1,4 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
+import { calculateCommissionShare } from '../common/financial-context';
 import { treasuryKeys } from './keys';
 import type {
   RecentTransaction,
@@ -86,8 +87,10 @@ export function optimisticallyAdjustTreasuryTotals(
   paymentAmount: number,
   commissionRate: number
 ): void {
-  const dentistShare =
-    Math.round(((paymentAmount * commissionRate) / 100) * 100) / 100;
+  const dentistShare = calculateCommissionShare(
+    paymentAmount,
+    commissionRate
+  );
   const clinicShare = Math.round((paymentAmount - dentistShare) * 100) / 100;
 
   queryClient.setQueriesData<TreasuryBalanceResponse>(
@@ -130,8 +133,10 @@ export function optimisticallyReduceTreasuryTotals(
   paymentAmount: number,
   commissionRate: number
 ): void {
-  const dentistShare =
-    Math.round(((paymentAmount * commissionRate) / 100) * 100) / 100;
+  const dentistShare = calculateCommissionShare(
+    paymentAmount,
+    commissionRate
+  );
   const clinicShare = Math.round((paymentAmount - dentistShare) * 100) / 100;
 
   queryClient.setQueriesData<TreasuryBalanceResponse>(
@@ -350,8 +355,10 @@ export function calculatePaymentDistribution(
 
     const dentist = dentistMap.get(procedure.dentistId);
     const commissionRate = dentist?.commissionRate ?? 0;
-    const dentistShare =
-      Math.round(((amountForProcedure * commissionRate) / 100) * 100) / 100;
+    const dentistShare = calculateCommissionShare(
+      amountForProcedure,
+      commissionRate
+    );
     const clinicShare =
       Math.round((amountForProcedure - dentistShare) * 100) / 100;
 
@@ -373,8 +380,10 @@ export function createSimpleDistribution(
   paymentAmount: number,
   dentist: DentistCommission
 ): PaymentDistributionItem[] {
-  const dentistShare =
-    Math.round(((paymentAmount * dentist.commissionRate) / 100) * 100) / 100;
+  const dentistShare = calculateCommissionShare(
+    paymentAmount,
+    dentist.commissionRate
+  );
   const clinicShare = Math.round((paymentAmount - dentistShare) * 100) / 100;
 
   return [

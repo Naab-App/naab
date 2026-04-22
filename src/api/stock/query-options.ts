@@ -8,7 +8,7 @@ import { keys } from './keys';
 import { functions } from './requests';
 import type { GetStockItemsQueryParams } from './types';
 
-const STOCK_INFINITE_PAGE_SIZE = 10;
+const STOCK_INFINITE_PAGE_SIZE = 250;
 
 export const queryOptions = {
   list: (params?: GetStockItemsQueryParams) =>

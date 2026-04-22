@@ -214,13 +214,15 @@ export function useReservationsCalendar() {
     };
   }, []);
 
-  const visitsQuery = useQuery({
-    ...api.visits.queryOptions.list({
+  const visitsQuery = api.visits.hooks.useGetVisits(
+    {
       start: start.toISOString(),
       end: end.toISOString()
-    }),
-    placeholderData: (previousData) => previousData
-  });
+    },
+    {
+      placeholderData: (previousData) => previousData
+    }
+  );
 
   const mustIncludeDentistIds = useMemo(() => {
     return buildMustIncludeParam([

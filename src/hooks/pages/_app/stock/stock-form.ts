@@ -2,10 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { api } from '@/api';
 import type { StockItemResponse } from '@/api/stock/types';
 import {
-  getPublicUrlFromPresignedUrl,
-  uploadToPresignedUrlFn
-} from '@/api/uploads/requests';
-import {
   type StockFormInputSchema,
   type StockFormSchema,
   createStockFormSchema
@@ -22,28 +18,41 @@ import { parseNumeric } from '@/utils/common/currency';
 
 interface UseStockFormImageOptions {
   currentImageUrl: string;
-  onImageChange: (url: string) => void;
+  currentImageStorageId: string | null;
+  onImageChange: (value: {
+    imageUrl: string;
+    imageStorageId: string | null;
+  }) => void;
 }
 
 export function useStockFormImage(options: UseStockFormImageOptions) {
   const [isUploading, setIsUploading] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const presignedUrlMutation = api.uploads.hooks.usePresignedUploadUrl();
-
   const handleUpload = async (file: File, _previewUrl: string) => {
     setIsUploading(true);
     try {
-      const result = await presignedUrlMutation.mutateAsync({
-        category: 'document',
-        fileName: file.name,
-        contentType: file.type
+      const { uploadUrl } = await api.stock.functions.generateStockUploadUrl();
+      const uploadResponse = await fetch(uploadUrl, {
+        method: 'POST',
+        headers: file.type ? { 'Content-Type': file.type } : undefined,
+        body: file
       });
-      const publicUrl = getPublicUrlFromPresignedUrl(result.uploadUrl);
+      if (!uploadResponse.ok) {
+        throw new Error('Stock image upload failed');
+      }
+      const uploadResult = (await uploadResponse.json()) as {
+        storageId?: string;
+      };
+      if (!uploadResult.storageId) {
+        throw new Error('Stock image upload did not return a storage id');
+      }
+      const previewUrl = URL.createObjectURL(file);
 
-      await uploadToPresignedUrlFn(result.uploadUrl, file);
-
-      options.onImageChange(publicUrl);
+      options.onImageChange({
+        imageUrl: previewUrl,
+        imageStorageId: uploadResult.storageId
+      });
     } catch (error) {
       console.error('Upload failed:', error);
       throw error;
@@ -55,7 +64,10 @@ export function useStockFormImage(options: UseStockFormImageOptions) {
   const handleDelete = async () => {
     setIsDeleting(true);
     try {
-      options.onImageChange('');
+      options.onImageChange({
+        imageUrl: '',
+        imageStorageId: null
+      });
     } finally {
       setIsDeleting(false);
     }
@@ -98,10 +110,6 @@ export function useStockFormPage(
   const branches = branchesData?.data ?? [];
 
   const createMutation = api.stock.hooks.useCreateStockItem({
-    onSuccess: () => {
-      toast.success(t('stock.form.createSuccess'));
-      navigate({ to: '/stock' });
-    },
     onError: () => {
       toast.error(t('stock.form.createError'));
     }
@@ -149,6 +157,7 @@ export function useStockFormPage(
       name: options.stockItem?.name ?? '',
       category: options.stockItem?.category ?? '',
       imageUrl: options.stockItem?.imageUrl ?? '',
+      imageStorageId: options.stockItem?.imageStorageId ?? null,
       sku: options.stockItem?.sku ?? '',
       vendor: options.stockItem?.vendor ?? '',
       description: options.stockItem?.description ?? '',
@@ -199,15 +208,18 @@ export function useStockFormPage(
 
   const imageUpload = useStockFormImage({
     currentImageUrl: form.watch('imageUrl'),
-    onImageChange: (url) =>
-      form.setValue('imageUrl', url, { shouldDirty: true })
+    currentImageStorageId: form.watch('imageStorageId'),
+    onImageChange: ({ imageUrl, imageStorageId }) => {
+      form.setValue('imageUrl', imageUrl, { shouldDirty: true });
+      form.setValue('imageStorageId', imageStorageId, { shouldDirty: true });
+    }
   });
 
-  const handleSubmit = form.handleSubmit((data) => {
+  const handleSubmit = form.handleSubmit(async (data) => {
     const basePayload = {
       name: data.name,
       category: data.category || null,
-      imageUrl: data.imageUrl || null,
+      imageStorageId: data.imageStorageId,
       sku: data.sku || null,
       vendor: data.vendor || null,
       description: data.description || null,
@@ -223,17 +235,20 @@ export function useStockFormPage(
           quantity: bs.quantity ?? 0
         }));
 
-      createMutation.mutate({
+      await createMutation.mutateAsync({
         ...basePayload,
         branchStocks:
           branchStocksPayload.length > 0 ? branchStocksPayload : undefined
       });
+      toast.success(t('stock.form.createSuccess'));
+      navigate({ to: '/stock' });
     } else if (options.stockItem) {
-      updateMutation.mutate({
+      await updateMutation.mutateAsync({
         stockItemId: options.stockItem.id,
         body: basePayload
       });
 
+      const branchStockMutations: Promise<unknown>[] = [];
       for (const branchStock of data.branchStocks) {
         const existing = existingBranchStocks.find(
           (bs) => bs.branchId === branchStock.branchId
@@ -242,22 +257,23 @@ export function useStockFormPage(
 
         if (existing) {
           if (existing.quantity !== newQuantity) {
-            updateBranchStockMutation.mutate({
+            branchStockMutations.push(updateBranchStockMutation.mutateAsync({
               stockItemId: options.stockItem.id,
               branchId: branchStock.branchId,
               body: { quantity: newQuantity }
-            });
+            }));
           }
         } else if (newQuantity > 0) {
-          addBranchStockMutation.mutate({
+          branchStockMutations.push(addBranchStockMutation.mutateAsync({
             stockItemId: options.stockItem.id,
             body: {
               branchId: branchStock.branchId,
               quantity: newQuantity
             }
-          });
+          }));
         }
       }
+      await Promise.all(branchStockMutations);
 
       toast.success(t('stock.form.updateSuccess'));
       navigate({ to: '/stock' });

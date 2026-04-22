@@ -1,7 +1,6 @@
-import { useState } from 'react';
+import { Suspense, lazy, useState } from 'react';
 import { SlidersHorizontalIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import { ColumnSettingsContent } from './column-settings-content';
 import { IconButton } from '@/components/ui/icon-button';
 import {
   Popover,
@@ -11,6 +10,12 @@ import {
 } from '@/components/ui/popover';
 import type { UseColumnSettingsReturn } from '@/hooks/common/column-settings';
 import { cn } from '@/utils/common/cn';
+
+const LazyColumnSettingsContent = lazy(() =>
+  import('./column-settings-content').then((module) => ({
+    default: module.ColumnSettingsContent
+  }))
+);
 
 function ColumnSettingsPopoverHeader() {
   const { t } = useTranslation();
@@ -59,6 +64,7 @@ export function ColumnSettingsPopover(props: ColumnSettingsPopoverProps) {
             isOpen && 'border-primary/40 bg-background-elevated'
           )}
           aria-label={t('common.dataTable.columnSettings')}
+          tooltip={t('common.dataTable.columnSettings')}
           icon={<SlidersHorizontalIcon className="size-4.5 shrink-0" />}
         />
       </PopoverTrigger>
@@ -67,7 +73,11 @@ export function ColumnSettingsPopover(props: ColumnSettingsPopoverProps) {
         className="w-[calc(100vw-2rem)] p-0 overflow-hidden md:w-70"
       >
         <ColumnSettingsPopoverHeader />
-        <ColumnSettingsContent columnSettings={props.columnSettings} />
+        {isOpen ? (
+          <Suspense fallback={<div className="h-40" />}>
+            <LazyColumnSettingsContent columnSettings={props.columnSettings} />
+          </Suspense>
+        ) : null}
       </PopoverContent>
     </Popover>
   );

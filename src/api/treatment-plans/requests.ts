@@ -1,5 +1,6 @@
-import { ensureData } from '../common/api-helpers';
-import { apiClient } from '../openapi-instance';
+import { api as convexApi } from '@/lib/convex/api';
+import { convexClient } from '@/lib/convex/client';
+import { functions as clinicSetupFunctions } from '../clinic-setup/requests';
 import type {
   CreateTreatmentPlanRequest,
   CreateTreatmentPlanResponse,
@@ -10,78 +11,88 @@ import type {
   UpdateTreatmentPlanResponse
 } from './types';
 
-function toQueryParams(
+function requireConvexClient() {
+  if (!convexClient) {
+    throw new Error('Convex client is not configured');
+  }
+
+  return convexClient;
+}
+
+async function getActiveClinicId() {
+  const activeClinic = await clinicSetupFunctions.getActiveClinic();
+
+  if (!activeClinic) {
+    throw new Error('No active clinic selected');
+  }
+
+  return activeClinic.id;
+}
+
+async function getTreatmentPlansFn(
   filters?: GetTreatmentPlansQueryParams
-): Record<string, string | undefined> {
-  if (!filters) return {};
+): Promise<TreatmentPlansListResponse> {
+  const clinicId = await getActiveClinicId();
 
-  const params: Record<string, string | undefined> = {};
-
-  if (filters.page !== undefined) params.page = String(filters.page);
-  if (filters.limit !== undefined) params.limit = String(filters.limit);
-  if (filters.patientId) params.patientId = filters.patientId;
-  if (filters.search) params.search = filters.search;
-  if (filters.sortBy) params.sortBy = filters.sortBy;
-  if (filters.sortOrder) params.sortOrder = filters.sortOrder;
-
-  return params;
-}
-
-async function getTreatmentPlansFn(filters?: GetTreatmentPlansQueryParams) {
-  const response = await apiClient.GET('/api/v1/treatment-plans', {
-    params: { query: toQueryParams(filters) }
+  return await requireConvexClient().query(convexApi.treatmentPlans.listDetailed, {
+    clinicId,
+    patientId: filters?.patientId,
+    search: filters?.search,
+    page: filters?.page,
+    limit: filters?.limit,
+    sortBy: filters?.sortBy,
+    sortOrder: filters?.sortOrder
   });
-
-  return ensureData(
-    response.data as TreatmentPlansListResponse | undefined,
-    '/api/v1/treatment-plans'
-  );
 }
 
-async function getTreatmentPlanFn(treatmentPlanId: string) {
-  const response = await apiClient.GET(
-    '/api/v1/treatment-plans/{treatmentPlanId}',
+async function getTreatmentPlanFn(
+  treatmentPlanId: string
+): Promise<TreatmentPlanResponse> {
+  const clinicId = await getActiveClinicId();
+
+  return await requireConvexClient().query(
+    convexApi.treatmentPlans.getDetailed,
     {
-      params: { path: { treatmentPlanId } }
+      clinicId,
+      treatmentPlanId
     }
   );
-
-  return ensureData(
-    response.data as TreatmentPlanResponse | undefined,
-    `/api/v1/treatment-plans/${treatmentPlanId}`
-  );
 }
 
-async function createTreatmentPlanFn(body: CreateTreatmentPlanRequest) {
-  const response = await apiClient.POST('/api/v1/treatment-plans', { body });
+async function createTreatmentPlanFn(
+  body: CreateTreatmentPlanRequest
+): Promise<CreateTreatmentPlanResponse> {
+  const clinicId = await getActiveClinicId();
 
-  return ensureData(
-    response.data as CreateTreatmentPlanResponse | undefined,
-    '/api/v1/treatment-plans'
-  );
+  return await requireConvexClient().mutation(convexApi.treatmentPlans.create, {
+    clinicId,
+    patientId: body.patientId,
+    title: body.title,
+    baseVisitId: body.baseVisitId ?? undefined
+  });
 }
 
 async function updateTreatmentPlanFn(
   treatmentPlanId: string,
   body: UpdateTreatmentPlanRequest
-) {
-  const response = await apiClient.PATCH(
-    '/api/v1/treatment-plans/{treatmentPlanId}',
-    {
-      params: { path: { treatmentPlanId } },
-      body
-    }
-  );
+): Promise<UpdateTreatmentPlanResponse> {
+  const clinicId = await getActiveClinicId();
 
-  return ensureData(
-    response.data as UpdateTreatmentPlanResponse | undefined,
-    `/api/v1/treatment-plans/${treatmentPlanId}`
-  );
+  return await requireConvexClient().mutation(convexApi.treatmentPlans.update, {
+    clinicId,
+    treatmentPlanId,
+    ...(Object.prototype.hasOwnProperty.call(body, 'title')
+      ? { title: body.title ?? null }
+      : {})
+  });
 }
 
 async function deleteTreatmentPlanFn(treatmentPlanId: string) {
-  return apiClient.DELETE('/api/v1/treatment-plans/{treatmentPlanId}', {
-    params: { path: { treatmentPlanId } }
+  const clinicId = await getActiveClinicId();
+
+  return await requireConvexClient().mutation(convexApi.treatmentPlans.remove, {
+    clinicId,
+    treatmentPlanId
   });
 }
 

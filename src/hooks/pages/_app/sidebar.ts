@@ -1,4 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
+import {
+  buildAppearancePreferencesUpdate,
+  scheduleUserPreferencesUpdate
+} from '@/lib/convex/user-preferences';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { useMobileSidebarDialog } from '@/stores/dialogs/selectors';
 import {
@@ -60,6 +64,11 @@ export function useSidebar() {
       const next = !prev;
       if (!isTablet) {
         setAppearance({ sidebarLastOpen: next });
+        scheduleUserPreferencesUpdate(
+          buildAppearancePreferencesUpdate(
+            useUserPreferencesStore.getState().appearance
+          )
+        );
       }
 
       return next;
@@ -72,7 +81,9 @@ export function useSidebar() {
     isMobile,
     isMobileOpen: mobileSidebar.isOpen,
     isTablet,
+    canExpand: !effectiveIsOpen,
     toggleOpen,
+    toggleWithHotkey: toggleOpen,
     closeMobile
   };
 }

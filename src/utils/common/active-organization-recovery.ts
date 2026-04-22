@@ -1,6 +1,8 @@
 import { api } from '@/api';
 import type { SessionResponse } from '@/api/auth/types';
 import { queryClient } from '@/integrations/tanstack-query/root-provider';
+import { api as convexApi } from '@/lib/convex/api';
+import { convexClient } from '@/lib/convex/client';
 import { ApiError } from '@/lib/errors/api-error';
 import { getRouterInstance } from '@/lib/router';
 import { clearQueryCacheExceptAuth } from '@/utils/common/clear-query-cache-except-auth';
@@ -86,7 +88,9 @@ export async function recoverInvalidActiveOrganization(): Promise<void> {
     queryClient.removeQueries({ queryKey: api.permissions.keys.all });
 
     try {
-      await api.clinics.functions.switchClinic({ organizationId: null });
+      if (convexClient) {
+        await convexClient.mutation(convexApi.clinics.clearActive, {});
+      }
     } catch {
       void 0;
     }

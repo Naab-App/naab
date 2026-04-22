@@ -18,6 +18,7 @@ export * from '@/components/dialogts/common/delete-visit-dialog';
 export * from '@/components/common/dentition-type-select';
 export * from '@/components/dialogts/common/dialog-wrapper';
 export * from '@/components/common/disabled-tooltip-button';
+export * from '@/components/common/dynamic-tooltip';
 export * from '@/components/common/form-wrapper';
 export * from '@/components/common/gender-select';
 export * from '@/components/common/limited-action-button';

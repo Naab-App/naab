@@ -1,140 +1,166 @@
-import { ensureData } from '../common/api-helpers';
-import { apiClient } from '../openapi-instance';
+import { api as convexApi } from '@/lib/convex/api';
+import { convexClient } from '@/lib/convex/client';
 import type {
   AddBranchStockRequest,
   AddBranchStockResponse,
+  BranchStockListResponse,
   BulkRestockRequest,
   BulkRestockResponse,
+  CategoriesResponse,
   CreateStockItemRequest,
   CreateStockItemResponse,
   GetStockItemsQueryParams,
+  StockItemListResponse,
+  StockItemResponse,
   UpdateBranchStockRequest,
   UpdateBranchStockResponse,
   UpdateStockItemRequest,
-  UpdateStockItemResponse
+  UpdateStockItemResponse,
+  VendorsResponse
 } from './types';
 
-export async function getStockItemsFn(params?: GetStockItemsQueryParams) {
-  const response = await apiClient.GET('/api/v1/stock', {
-    params: { query: params }
-  });
+function requireConvexClient() {
+  if (!convexClient) {
+    throw new Error('Convex client is not configured');
+  }
 
-  return ensureData(response.data, '/api/v1/stock');
+  return convexClient;
 }
 
-export async function getStockItemFn(stockItemId: string) {
-  const response = await apiClient.GET('/api/v1/stock/{stockItemId}', {
-    params: { path: { stockItemId } }
-  });
+function stripPreviewFields<T extends { imageUrl?: string | null }>(
+  body: T
+): Omit<T, 'imageUrl'> {
+  const { imageUrl: _imageUrl, ...payload } = body;
 
-  return ensureData(response.data, `/api/v1/stock/${stockItemId}`);
+  return payload;
 }
 
-export async function createStockItemFn(body: CreateStockItemRequest) {
-  const response = await apiClient.POST('/api/v1/stock', { body });
+export async function getStockItemsFn(
+  params?: GetStockItemsQueryParams
+): Promise<StockItemListResponse> {
+  return await requireConvexClient().query(
+    convexApi.stockItems.listPageForActiveClinic,
+    params ?? {}
+  );
+}
 
-  return ensureData(response.data, '/api/v1/stock') as CreateStockItemResponse;
+export async function getStockItemFn(
+  stockItemId: string
+): Promise<StockItemResponse> {
+  return await requireConvexClient().query(
+    convexApi.stockItems.getForActiveClinic,
+    { stockItemId }
+  );
+}
+
+export async function getBranchStocksFn(
+  stockItemId: string
+): Promise<BranchStockListResponse> {
+  return await requireConvexClient().query(
+    convexApi.stockItems.getBranchStocksForActiveClinic,
+    { stockItemId }
+  );
+}
+
+export async function getStockCategoriesFn(): Promise<CategoriesResponse> {
+  return await requireConvexClient().query(
+    convexApi.stockItems.listCategoriesForActiveClinic,
+    {}
+  );
+}
+
+export async function getStockVendorsFn(): Promise<VendorsResponse> {
+  return await requireConvexClient().query(
+    convexApi.stockItems.listVendorsForActiveClinic,
+    {}
+  );
+}
+
+export async function generateStockUploadUrlFn(): Promise<{ uploadUrl: string }> {
+  return await requireConvexClient().mutation(
+    convexApi.stockItems.generateUploadUrlForActiveClinic,
+    {}
+  );
+}
+
+export async function createStockItemFn(
+  body: CreateStockItemRequest
+): Promise<CreateStockItemResponse> {
+  return await requireConvexClient().mutation(
+    convexApi.stockItems.createForActiveClinic,
+    stripPreviewFields(body)
+  );
 }
 
 export async function updateStockItemFn(
   stockItemId: string,
   body: UpdateStockItemRequest
-) {
-  const response = await apiClient.PATCH('/api/v1/stock/{stockItemId}', {
-    params: { path: { stockItemId } },
-    body
-  });
-
-  return ensureData(
-    response.data,
-    `/api/v1/stock/${stockItemId}`
-  ) as UpdateStockItemResponse;
+): Promise<UpdateStockItemResponse> {
+  return await requireConvexClient().mutation(
+    convexApi.stockItems.updateForActiveClinic,
+    {
+      stockItemId,
+      ...stripPreviewFields(body)
+    }
+  );
 }
 
 export async function deleteStockItemFn(stockItemId: string) {
-  const response = await apiClient.DELETE('/api/v1/stock/{stockItemId}', {
-    params: { path: { stockItemId } }
-  });
-
-  return response;
-}
-
-export async function getBranchStocksFn(stockItemId: string) {
-  const response = await apiClient.GET('/api/v1/stock/{stockItemId}/branches', {
-    params: { path: { stockItemId } }
-  });
-
-  return ensureData(response.data, `/api/v1/stock/${stockItemId}/branches`);
+  return await requireConvexClient().mutation(
+    convexApi.stockItems.removeForActiveClinic,
+    { stockItemId }
+  );
 }
 
 export async function addBranchStockFn(
   stockItemId: string,
   body: AddBranchStockRequest
-) {
-  const response = await apiClient.POST(
-    '/api/v1/stock/{stockItemId}/branches',
+): Promise<AddBranchStockResponse> {
+  return await requireConvexClient().mutation(
+    convexApi.stockItems.addBranchStockForActiveClinic,
     {
-      params: { path: { stockItemId } },
-      body
+      stockItemId,
+      branchId: body.branchId,
+      quantity: body.quantity
     }
   );
-
-  return ensureData(
-    response.data,
-    `/api/v1/stock/${stockItemId}/branches`
-  ) as AddBranchStockResponse;
 }
 
 export async function updateBranchStockFn(
   stockItemId: string,
   branchId: string,
   body: UpdateBranchStockRequest
-) {
-  const response = await apiClient.PATCH(
-    '/api/v1/stock/{stockItemId}/branches/{branchId}',
+): Promise<UpdateBranchStockResponse> {
+  return await requireConvexClient().mutation(
+    convexApi.stockItems.updateBranchStockForActiveClinic,
     {
-      params: { path: { stockItemId, branchId } },
-      body
+      stockItemId,
+      branchId,
+      quantity: body.quantity
     }
   );
-
-  return ensureData(
-    response.data,
-    `/api/v1/stock/${stockItemId}/branches/${branchId}`
-  ) as UpdateBranchStockResponse;
 }
 
-export async function bulkRestockFn(body: BulkRestockRequest) {
-  const response = await apiClient.POST('/api/v1/stock/bulk-restock', { body });
-
-  return ensureData(
-    response.data,
-    '/api/v1/stock/bulk-restock'
-  ) as BulkRestockResponse;
-}
-
-export async function getStockCategoriesFn() {
-  const response = await apiClient.GET('/api/v1/stock/categories');
-
-  return ensureData(response.data, '/api/v1/stock/categories');
-}
-
-export async function getStockVendorsFn() {
-  const response = await apiClient.GET('/api/v1/stock/vendors');
-
-  return ensureData(response.data, '/api/v1/stock/vendors');
+export async function bulkRestockFn(
+  body: BulkRestockRequest
+): Promise<BulkRestockResponse> {
+  return await requireConvexClient().mutation(
+    convexApi.stockItems.bulkRestockForActiveClinic,
+    body
+  );
 }
 
 export const functions = {
   getStockItems: getStockItemsFn,
   getStockItem: getStockItemFn,
+  getBranchStocks: getBranchStocksFn,
+  getStockCategories: getStockCategoriesFn,
+  getStockVendors: getStockVendorsFn,
+  generateStockUploadUrl: generateStockUploadUrlFn,
   createStockItem: createStockItemFn,
   updateStockItem: updateStockItemFn,
   deleteStockItem: deleteStockItemFn,
-  getBranchStocks: getBranchStocksFn,
   addBranchStock: addBranchStockFn,
   updateBranchStock: updateBranchStockFn,
-  bulkRestock: bulkRestockFn,
-  getStockCategories: getStockCategoriesFn,
-  getStockVendors: getStockVendorsFn
+  bulkRestock: bulkRestockFn
 };

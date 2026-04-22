@@ -4,6 +4,7 @@ import type { BranchOptimisticContext } from '@/api/branches/cache-utils';
 import type { BranchListResponse } from '@/api/branches/types';
 import type { GetActiveClinicResponse } from '@/api/clinics/types';
 import { expandIsraelPalestinePhoneForNationalInput } from '@/lib/common/normalize-israel-palestine-phone';
+import { handleConvexError } from '@/lib/convex/errors';
 import {
   type AddBranchDialogFormSchema,
   createAddBranchFormSchema
@@ -95,7 +96,12 @@ export function useAddBranchDialog() {
           previousActiveClinicRef.current
         );
       }
-      toast.error(getApiErrorMessage(error));
+      handleConvexError(error, {
+        forceToast: true,
+        onUnknown: (unknownError: unknown) => {
+          toast.error(getApiErrorMessage(unknownError));
+        }
+      });
     },
     onSettled: () => {
       previousActiveClinicRef.current = null;
@@ -110,7 +116,12 @@ export function useAddBranchDialog() {
       toast.success(t('toast.success.branchUpdated'));
     },
     onError: (error) => {
-      toast.error(getApiErrorMessage(error));
+      handleConvexError(error, {
+        forceToast: true,
+        onUnknown: (unknownError: unknown) => {
+          toast.error(getApiErrorMessage(unknownError));
+        }
+      });
     }
   });
 

@@ -1,5 +1,7 @@
 import { useMemo } from 'react';
-import { api } from '@/api';
+import { api as convexApi } from '@/lib/convex/api';
+import { useConvexActiveClinic } from '@/hooks/common/convex-medicines';
+import { useQuery } from 'convex/react';
 
 export interface MedicationSuggestion {
   drugName: string;
@@ -11,39 +13,21 @@ export interface MedicationSuggestion {
 }
 
 export function useMedicationSuggestions() {
-  const templatesQuery = api.prescriptionTemplates.hooks.useGetTemplates(
-    { limit: 100 },
-    { staleTime: 1000 * 60 * 5 }
+  const convexActiveClinic = useConvexActiveClinic();
+  const suggestionsQuery = useQuery(
+    convexApi.medicines.listSuggestions,
+    convexActiveClinic.activeClinicId === null
+      ? 'skip'
+      : { clinicId: convexActiveClinic.activeClinicId }
   );
 
   const suggestions = useMemo(() => {
-    if (!templatesQuery.data?.data) return [];
-
-    const seen = new Map<string, MedicationSuggestion>();
-
-    for (const template of templatesQuery.data.data) {
-      for (const med of template.medications) {
-        const key = med.drugName.toLowerCase().trim();
-        if (seen.has(key)) continue;
-
-        seen.set(key, {
-          drugName: med.drugName,
-          dosage: med.dosage ?? null,
-          route: med.route ?? null,
-          frequency: med.frequency ?? null,
-          duration: med.duration ?? null,
-          specialInstructions: med.specialInstructions ?? null
-        });
-      }
-    }
-
-    return Array.from(seen.values()).sort((a, b) =>
-      a.drugName.localeCompare(b.drugName)
-    );
-  }, [templatesQuery.data]);
+    return (suggestionsQuery?.data ?? []) as MedicationSuggestion[];
+  }, [suggestionsQuery]);
 
   return {
     suggestions,
-    isLoading: templatesQuery.isLoading
+    isLoading:
+      convexActiveClinic.activeClinicId !== null && suggestionsQuery === undefined
   };
 }

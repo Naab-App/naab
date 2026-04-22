@@ -14,11 +14,17 @@ interface DentistWithCommissionRate {
   commissionRate?: number | null;
 }
 
+/**
+ * Dentist share of `amount`. `commissionRate` is a 0–1 fraction (Convex); if a
+ * value &gt; 1 is passed, it is treated as a legacy percent (0–100).
+ */
 export function calculateCommissionShare(
   amount: number,
   commissionRate: number
 ): number {
-  return Math.round(((amount * commissionRate) / 100) * 100) / 100;
+  const rate =
+    commissionRate > 1 ? commissionRate / 100 : commissionRate;
+  return Math.round(amount * rate * 100) / 100;
 }
 
 export function resolveViewerDentistContext(

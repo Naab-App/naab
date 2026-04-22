@@ -33,7 +33,9 @@ export type GetDentistsQueryParams =
   };
 
 export type GetDentistsSummaryQueryParams =
-  paths['/api/v1/dentists/summary']['get']['parameters']['query'];
+  paths['/api/v1/dentists/summary']['get']['parameters']['query'] & {
+    mustInclude?: string;
+  };
 
 export type GetDentistScheduleQueryParams =
   paths['/api/v1/dentists/{dentistId}/schedule']['get']['parameters']['query'];

@@ -1,12 +1,8 @@
-import { api } from '@/api';
-import type { NotificationResponse } from '@/api/notifications/types';
-import type { QueryClient } from '@tanstack/react-query';
+import type { ConvexNotification } from '@/lib/convex/api';
 
 interface VisitAssignedNotificationMetadata {
   visitId: string | null;
   patientId: string | null;
-  patientName: string | null;
-  assignedBy: string | null;
 }
 
 export interface AssignedVisitTarget {
@@ -14,8 +10,10 @@ export interface AssignedVisitTarget {
   visitId: string;
 }
 
+const PATIENT_ACTION_URL_PATTERN = /^\/patients\/([^/?#]+)/;
+
 function getMetadataString(
-  metadata: Record<string, unknown> | null,
+  metadata: Record<string, unknown> | null | undefined,
   key: string
 ): string | null {
   const value = metadata?.[key];
@@ -24,47 +22,48 @@ function getMetadataString(
 }
 
 export function getVisitAssignedNotificationMetadata(
-  notification: Pick<NotificationResponse, 'metadata'>
+  notification: Pick<ConvexNotification, 'metadata'>
 ): VisitAssignedNotificationMetadata {
   const metadata = notification.metadata as Record<string, unknown> | null;
 
   return {
     visitId: getMetadataString(metadata, 'visitId'),
-    patientId: getMetadataString(metadata, 'patientId'),
-    patientName: getMetadataString(metadata, 'patientName'),
-    assignedBy: getMetadataString(metadata, 'assignedBy')
+    patientId: getMetadataString(metadata, 'patientId')
   };
 }
 
-export async function resolveAssignedVisitTarget(
-  queryClient: QueryClient,
-  notification: NotificationResponse
-): Promise<AssignedVisitTarget | null> {
+function getPatientIdFromActionUrl(actionUrl: string | null): string | null {
+  if (!actionUrl) {
+    return null;
+  }
+
+  const match = PATIENT_ACTION_URL_PATTERN.exec(actionUrl);
+
+  return match?.[1] ?? null;
+}
+
+export function resolveAssignedVisitTarget(
+  notification: Pick<
+    ConvexNotification,
+    'actionUrl' | 'entityId' | 'metadata'
+  >
+): AssignedVisitTarget | null {
   const metadata = getVisitAssignedNotificationMetadata(notification);
-  const visitId = metadata.visitId;
+  const visitId = metadata.visitId ?? notification.entityId;
 
   if (!visitId) {
     return null;
   }
 
-  if (metadata.patientId) {
+  const patientId =
+    metadata.patientId ?? getPatientIdFromActionUrl(notification.actionUrl);
+
+  if (patientId) {
     return {
-      patientId: metadata.patientId,
+      patientId,
       visitId
     };
   }
 
-  const visit = await queryClient.fetchQuery({
-    ...api.visits.queryOptions.detail(visitId),
-    staleTime: 0
-  });
-
-  if (!visit.patientId) {
-    return null;
-  }
-
-  return {
-    patientId: visit.patientId,
-    visitId: visit.id
-  };
+  return null;
 }

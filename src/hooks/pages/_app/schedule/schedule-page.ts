@@ -150,13 +150,15 @@ export function useSchedulePage(): UseSchedulePageResult {
   const end = new Date(today);
   end.setDate(end.getDate() + 30);
 
-  const visitsQuery = useQuery({
-    ...api.visits.queryOptions.list({
+  const visitsQuery = api.visits.hooks.useGetVisits(
+    {
       start: start.toISOString(),
       end: end.toISOString()
-    }),
-    placeholderData: (previousData) => previousData
-  });
+    },
+    {
+      placeholderData: (previousData) => previousData
+    }
+  );
 
   const branchNameMap = useMemo(() => {
     const branches = branchesQuery.data?.data ?? [];

@@ -1,6 +1,5 @@
 import { useCallback } from 'react';
-import type { NotificationResponse } from '@/api/notifications/types';
-import { useQueryClient } from '@tanstack/react-query';
+import type { ConvexNotification } from '@/lib/convex/api';
 import { useNavigate } from '@tanstack/react-router';
 import { toast } from 'sonner';
 import { getApiErrorMessage } from '@/utils/common/handle-api-error';
@@ -8,15 +7,11 @@ import { resolveAssignedVisitTarget } from '@/utils/core/visit-assigned-notifica
 
 export function useOpenAssignedVisitNotification() {
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
 
   return useCallback(
-    async (notification: NotificationResponse) => {
+    async (notification: ConvexNotification) => {
       try {
-        const target = await resolveAssignedVisitTarget(
-          queryClient,
-          notification
-        );
+        const target = resolveAssignedVisitTarget(notification);
 
         if (!target) {
           return false;
@@ -40,6 +35,6 @@ export function useOpenAssignedVisitNotification() {
         return false;
       }
     },
-    [navigate, queryClient]
+    [navigate]
   );
 }

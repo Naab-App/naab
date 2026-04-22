@@ -1,5 +1,4 @@
 import { useCallback, useEffect } from 'react';
-import { debugAuthFlow } from '@/lib/auth-debug';
 import { api as convexApi } from '@/lib/convex/api';
 import { performConvexAuthLogout } from '@/lib/convex/auth-session';
 import { useQueryClient } from '@tanstack/react-query';
@@ -21,9 +20,7 @@ function isConvexAuthSetupSurface(pathname: string): boolean {
     pathname === '/select-clinic' ||
     pathname.startsWith('/select-clinic/') ||
     pathname === '/create-clinic' ||
-    pathname.startsWith('/create-clinic/') ||
-    pathname === '/setup-status' ||
-    pathname.startsWith('/setup-status/')
+    pathname.startsWith('/create-clinic/')
   );
 }
 
@@ -39,16 +36,6 @@ export function useAuthLayout() {
   const isEmailVerified = Boolean(currentUser?.emailVerificationTime);
 
   useEffect(() => {
-    debugAuthFlow('auth-layout:state', {
-      pathname,
-      isAuthLoading,
-      isAuthenticated,
-      isLoggingOut,
-      isEmailVerified
-    });
-  }, [isAuthLoading, isAuthenticated, isEmailVerified, isLoggingOut, pathname]);
-
-  useEffect(() => {
     if (isAuthLoading || isLoggingOut) {
       return;
     }
@@ -59,14 +46,12 @@ export function useAuthLayout() {
       return;
     }
 
-    debugAuthFlow('auth-layout:auto-logout-setup-surface');
     void performConvexAuthLogout(queryClient);
   }, [isAuthLoading, isAuthenticated, isLoggingOut, pathname, queryClient]);
 
   const shouldShowSignOut =
     pathname.startsWith('/select-clinic') ||
     pathname.startsWith('/create-clinic') ||
-    pathname.startsWith('/setup-status') ||
     pathname === '/' ||
     pathname.startsWith('/dashboard');
   const shouldRedirectGuest = GUEST_AUTH_PATHS.has(pathname);

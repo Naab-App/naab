@@ -480,8 +480,8 @@
       }
     },
     "allCustomers": {
-      "title": "All Patients",
-      "subtitle": "List of all registered patients",
+      "title": "My Patients",
+      "subtitle": "Patients you have registered",
       "filters": {
         "statusPlaceholder": "All statuses",
         "allStatuses": "All statuses"

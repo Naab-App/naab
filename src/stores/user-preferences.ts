@@ -15,14 +15,27 @@ export type SidebarPreference = 'open' | 'closed' | 'remember';
 export type UnsavedChangesBehaviour = 'ask' | 'discard';
 export type CalendarTimeZoneMode = 'system' | 'manual';
 
-interface CalendarPreferences {
+export interface TableColumnPreference {
+  columnId: string;
+  visible: boolean;
+}
+
+export interface TablePreference {
+  columnOrder: TableColumnPreference[];
+}
+
+export interface TablePreferences {
+  [tableId: string]: TablePreference;
+}
+
+export interface CalendarPreferences {
   view: CalendarView;
   rangeDays: RangeDays;
   timeZone: string;
   timeZoneMode: CalendarTimeZoneMode;
 }
 
-interface AppearancePreferences {
+export interface AppearancePreferences {
   primaryColor: string;
   foregroundOverride: ForegroundOverride;
   fontSize: FontSize;
@@ -46,19 +59,21 @@ export interface DirtyAppearanceFields {
   language: boolean;
 }
 
-export interface ServerAppearancePreferences {
-  primaryColor: string;
-  foregroundOverride: ForegroundOverride;
-  fontSize: FontSize;
-  theme: ThemeMode;
-  language: LanguagePreference;
-  starredColors: string[];
+export interface ServerUserPreferences {
+  id: string | null;
+  userId: string;
+  appearance: Omit<AppearancePreferences, 'languageDetected'>;
+  calendar: CalendarPreferences;
+  tablePreferences: TablePreferences;
+  createdAt: number | null;
+  updatedAt: number | null;
 }
 
 interface UserPreferencesState {
   calendar: CalendarPreferences;
   appearance: AppearancePreferences;
   dirtyFields: DirtyAppearanceFields;
+  isRemoteSyncPaused: boolean;
   setCalendarView: (view: CalendarView) => void;
   setCalendarRangeDays: (rangeDays: RangeDays) => void;
   setCalendarTimeZone: (timeZone: string, mode?: CalendarTimeZoneMode) => void;
@@ -73,7 +88,8 @@ interface UserPreferencesState {
   isColorStarred: (color: string) => boolean;
   setDirtyField: (field: keyof DirtyAppearanceFields, isDirty: boolean) => void;
   clearDirtyFields: () => void;
-  syncFromServer: (serverPreferences: ServerAppearancePreferences) => void;
+  setRemoteSyncPaused: (isPaused: boolean) => void;
+  syncFromServer: (serverPreferences: ServerUserPreferences) => void;
 }
 
 const STORAGE_KEY = 'user-preferences';
@@ -140,6 +156,7 @@ export const useUserPreferencesStore = create<UserPreferencesState>()(
       },
       appearance: DEFAULT_APPEARANCE,
       dirtyFields: DEFAULT_DIRTY_FIELDS,
+      isRemoteSyncPaused: false,
       setCalendarView: (view) =>
         set((state) => ({
           calendar: { ...state.calendar, view }
@@ -224,20 +241,37 @@ export const useUserPreferencesStore = create<UserPreferencesState>()(
         set(() => ({
           dirtyFields: DEFAULT_DIRTY_FIELDS
         })),
+      setRemoteSyncPaused: (isRemoteSyncPaused) =>
+        set(() => ({
+          isRemoteSyncPaused
+        })),
       syncFromServer: (serverPreferences) => {
         const { dirtyFields, appearance } = get();
-        const merged: Partial<AppearancePreferences> = {
-          primaryColor: serverPreferences.primaryColor,
-          foregroundOverride: serverPreferences.foregroundOverride ?? 'auto',
-          fontSize: serverPreferences.fontSize,
-          theme: dirtyFields.theme ? appearance.theme : serverPreferences.theme,
+        const mergedAppearance: AppearancePreferences = {
+          ...appearance,
+          ...serverPreferences.appearance,
+          theme: dirtyFields.theme
+            ? appearance.theme
+            : serverPreferences.appearance.theme,
           language: dirtyFields.language
             ? appearance.language
-            : serverPreferences.language,
-          starredColors: serverPreferences.starredColors
+            : serverPreferences.appearance.language
         };
+        const systemTimeZone = getSystemTimeZone();
+        const timeZone =
+          serverPreferences.calendar.timeZoneMode === 'system'
+            ? systemTimeZone
+            : sanitizeCalendarTimeZone(
+                serverPreferences.calendar.timeZone,
+                systemTimeZone
+              );
         set((state) => ({
-          appearance: { ...state.appearance, ...merged },
+          appearance: { ...state.appearance, ...mergedAppearance },
+          calendar: {
+            ...state.calendar,
+            ...serverPreferences.calendar,
+            timeZone
+          },
           dirtyFields: DEFAULT_DIRTY_FIELDS
         }));
       }

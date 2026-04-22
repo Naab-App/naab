@@ -1,7 +1,7 @@
 import { queryOptions as tanstackQueryOptions } from '@tanstack/react-query';
 import { GC_TIME, STALE_TIME } from '../common/constants';
 import { keys } from './keys';
-import { functions } from './requests';
+import { functions, getCashFlowReferenceTimestampMs } from './requests';
 
 export const queryOptions = {
   init: () =>
@@ -35,14 +35,19 @@ export const queryOptions = {
   cashFlow: (period: 'weekly' | 'monthly' = 'weekly') =>
     tanstackQueryOptions({
       queryKey: keys.cashFlow(period),
-      queryFn: () => functions.getCashFlow(period),
+      queryFn: () =>
+        functions.getCashFlow(period, getCashFlowReferenceTimestampMs()),
       staleTime: STALE_TIME.DEFAULT,
       gcTime: GC_TIME.DEFAULT
     }),
-  salesStats: () =>
+  salesStats: (
+    referenceTimestamp: number,
+    timezoneOffsetMinutes: number
+  ) =>
     tanstackQueryOptions({
       queryKey: keys.salesStats(),
-      queryFn: () => functions.getSalesStats(),
+      queryFn: () =>
+        functions.getSalesStats(referenceTimestamp, timezoneOffsetMinutes),
       staleTime: STALE_TIME.DEFAULT,
       gcTime: GC_TIME.DEFAULT
     }),
@@ -52,13 +57,6 @@ export const queryOptions = {
       queryFn: () => functions.getStockOverview(),
       staleTime: STALE_TIME.DEFAULT,
       gcTime: GC_TIME.DEFAULT
-    }),
-  dentistPatientCount: (dentistId: string) =>
-    tanstackQueryOptions({
-      queryKey: keys.dentistPatients(dentistId),
-      queryFn: () => functions.getDentistPatientCount(dentistId),
-      staleTime: STALE_TIME.LONG,
-      gcTime: GC_TIME.LONG
     })
 };
 
@@ -68,4 +66,3 @@ export const visitorStatsQueryOptions = queryOptions.visitorStats;
 export const cashFlowQueryOptions = queryOptions.cashFlow;
 export const salesStatsQueryOptions = queryOptions.salesStats;
 export const stockOverviewQueryOptions = queryOptions.stockOverview;
-export const dentistPatientCountQueryOptions = queryOptions.dentistPatientCount;

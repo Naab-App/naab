@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '@/api';
 import type { AllergyResponse } from '@/api/allergies/types';
 import { expandIsraelPalestinePhoneForNationalInput } from '@/lib/common/normalize-israel-palestine-phone';
+import { handleConvexError } from '@/lib/convex/errors';
 import {
   type PatientFormSchema,
   createPatientFormSchema
@@ -48,13 +49,8 @@ export function usePatientDialog(options?: PatientDialogOptions) {
   const patientGender = patient?.patientGender ?? null;
   const patientDentitionType = patient?.patientDentitionType ?? 'adult';
   const patientDateOfBirth = patient?.patientDateOfBirth ?? null;
-  const currentAllergyIds = useMemo(
-    () => patient?.currentAllergyIds ?? [],
-    [patient?.currentAllergyIds]
-  );
   const [isOpen, setIsOpen] = useState(false);
-  const [selectedAllergyIds, setSelectedAllergyIds] =
-    useState<string[]>(currentAllergyIds);
+  const [selectedAllergyIds, setSelectedAllergyIds] = useState<string[]>([]);
   const patientLimit = useSubscriptionLimit('patients');
   const isLimitReached = !patientLimit.allowed;
   const isEditMode = !!patientId;
@@ -62,9 +58,25 @@ export function usePatientDialog(options?: PatientDialogOptions) {
   const allergiesQuery = api.allergies.hooks.useGetAllergies(undefined, {
     enabled: isOpen
   });
+  const patientAllergiesQuery = api.allergies.hooks.useGetPatientAllergies(
+    patientId ?? '',
+    {
+      enabled: isOpen && isEditMode && !!patientId
+    }
+  );
+  const currentAllergyIds = useMemo(
+    () =>
+      patientAllergiesQuery.data?.data.map((allergy) => allergy.allergyId) ??
+      patient?.currentAllergyIds ??
+      [],
+    [patient?.currentAllergyIds, patientAllergiesQuery.data?.data]
+  );
 
-  const assignAllergiesMutation =
-    api.allergies.hooks.useAssignPatientAllergies();
+  const assignAllergiesMutation = api.allergies.hooks.useAssignPatientAllergies({
+    onError: (error) => {
+      handleConvexError(error, { forceToast: true });
+    }
+  });
 
   const allAllergies = useMemo<AllergyResponse[]>(
     () => allergiesQuery.data?.data ?? [],
@@ -141,9 +153,6 @@ export function usePatientDialog(options?: PatientDialogOptions) {
   }, [currentAllergyIds, defaultFormValues, isEditMode, isOpen, resetForm]);
 
   const createPatientMutation = api.patients.hooks.useCreatePatient({
-    onSuccess: () => {
-      api.notifications.cacheUtils.refetchNotifications(queryClient);
-    },
     onError: (error) => {
       toast.error(getApiErrorMessage(error));
     }

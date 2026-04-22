@@ -1,4 +1,7 @@
-import type { PermissionGroup, PermissionItem } from '@/api/permissions/types';
+import type {
+  ConvexPermissionGroup,
+  ConvexPermissionItem
+} from '@/lib/convex/api';
 import { useTranslation } from 'react-i18next';
 import {
   ACTION_ORDER,
@@ -22,7 +25,7 @@ interface PermissionTableProps {
   staffDetail: UseStaffDetailHook;
 }
 
-function getActionsForCategory(groups: PermissionGroup[]): string[] {
+function getActionsForCategory(groups: ConvexPermissionGroup[]): string[] {
   const actionsSet = new Set<string>();
 
   for (const group of groups) {
@@ -37,9 +40,9 @@ function getActionsForCategory(groups: PermissionGroup[]): string[] {
 }
 
 function getPermissionForCell(
-  group: PermissionGroup,
+  group: ConvexPermissionGroup,
   action: string
-): PermissionItem | null {
+): ConvexPermissionItem | null {
   const permission = group.permissions.find(
     (p) => p.action === action && !HIDDEN_PERMISSIONS.includes(p.name)
   );

@@ -1,3 +1,4 @@
+import { ConvexError } from 'convex/values';
 import { getErrorTranslation } from '@/lib/errors/error-mapper';
 import type {
   ApiErrorDetails,
@@ -79,6 +80,27 @@ export class ApiError extends Error {
         endpoint: undefined,
         details: undefined,
         fieldErrors: []
+      };
+    }
+
+    if (error instanceof ConvexError) {
+      const data = (error.data ?? null) as
+        | { code?: unknown; details?: ErrorDetails; message?: unknown }
+        | null;
+      const message =
+        typeof data?.message === 'string'
+          ? data.message
+          : typeof error.message === 'string' && error.message.length > 0
+            ? error.message
+            : 'An error occurred';
+
+      return {
+        code: typeof data?.code === 'string' ? data.code : undefined,
+        message,
+        status: 400,
+        endpoint: undefined,
+        details: data?.details,
+        fieldErrors: extractFieldErrorsFromDetails(data?.details)
       };
     }
 
@@ -204,12 +226,6 @@ export class ApiError extends Error {
 
   isNotFoundError(): boolean {
     return this.code === 'NOT_FOUND' || this.code.endsWith('_NOT_FOUND');
-  }
-
-  isRateLimitError(): boolean {
-    return (
-      this.code === 'TOO_MANY_REQUESTS' || this.code === 'TOO_MANY_ATTEMPTS'
-    );
   }
 
   isServerError(): boolean {

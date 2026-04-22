@@ -1,8 +1,13 @@
-import type { paths } from '@/@types/generated/api';
+import type {
+  ConvexInvoiceListResponse,
+  ConvexInvoicePayment,
+  ConvexInvoiceReadModel,
+  ConvexInvoiceTreatmentPlanSummary,
+  ConvexInvoiceVisitDetails,
+  ConvexInvoiceVisitSummary,
+  ConvexInvoiceStatus
+} from '@/lib/convex/api';
 import type { UseQueryOptions } from '@tanstack/react-query';
-
-export type InvoiceListResponse =
-  paths['/api/v1/invoices']['get']['responses']['200']['content']['application/json'];
 
 export interface InvoicePersonSummary {
   id: string;
@@ -10,20 +15,55 @@ export interface InvoicePersonSummary {
   address?: string | null;
 }
 
-export type InvoiceListItem = InvoiceListResponse['data'][number] & {
-  visitId?: string | null;
-  treatmentPlanId?: string | null;
-  billingPatient?: InvoicePersonSummary;
-};
+type InvoiceCore = Omit<
+  ConvexInvoiceReadModel,
+  | 'billingPatient'
+  | 'patient'
+  | 'payments'
+  | 'totalDurationMinutes'
+  | 'treatmentPlan'
+  | 'treatments'
+  | 'visit'
+  | 'visitDetails'
+  | 'visits'
+>;
 
-export type InvoiceResponse =
-  paths['/api/v1/invoices/{invoiceId}']['get']['responses']['200']['content']['application/json'] & {
-    billingPatient?: InvoicePersonSummary;
-  };
+export interface InvoiceListItem extends InvoiceCore {
+  dueDate?: null | string;
+  refundedAmount?: number | string;
+  billingPatient?: InvoicePersonSummary | null;
+  patient?: InvoicePersonSummary | null;
+  payments?: InvoicePayment[];
+  totalDurationMinutes?: number;
+  treatmentPlan?: ConvexInvoiceTreatmentPlanSummary | null;
+  treatments?: ConvexInvoiceReadModel['treatments'];
+  visit?: ConvexInvoiceVisitSummary | null;
+  visitDetails?: ConvexInvoiceVisitDetails | null;
+  visits?: ConvexInvoiceVisitSummary[];
+}
 
-export type InvoiceStatus = InvoiceResponse['status'];
+export interface InvoiceResponse extends InvoiceCore {
+  dueDate?: null | string;
+  refundedAmount?: number | string;
+  billingPatient?: InvoicePersonSummary | null;
+  patient?: InvoicePersonSummary | null;
+  payments?: InvoicePayment[];
+  totalDurationMinutes?: number;
+  treatmentPlan?: ConvexInvoiceTreatmentPlanSummary | null;
+  treatments?: ConvexInvoiceReadModel['treatments'];
+  visit?: ConvexInvoiceVisitSummary | null;
+  visitDetails?: ConvexInvoiceVisitDetails | null;
+  visits?: ConvexInvoiceVisitSummary[];
+}
 
-export type InvoicePayment = NonNullable<InvoiceResponse['payments']>[number];
+export interface InvoiceListResponse {
+  data: InvoiceListItem[];
+  meta: ConvexInvoiceListResponse['meta'];
+}
+
+export type InvoiceStatus = ConvexInvoiceStatus;
+
+export type InvoicePayment = ConvexInvoicePayment;
 
 export type InvoicePatient = NonNullable<InvoiceResponse['patient']>;
 
@@ -34,31 +74,38 @@ export interface InvoiceProcedure {
   dentistId?: string | null;
 }
 
-export type CreateInvoiceRequest = NonNullable<
-  paths['/api/v1/invoices']['post']['requestBody']
->['content']['application/json'];
-export type CreateInvoiceResponse =
-  paths['/api/v1/invoices']['post']['responses']['201']['content']['application/json'];
+export interface CreateInvoiceRequest {
+  visitId?: string;
+  treatmentPlanId?: string;
+  [key: string]: unknown;
+}
 
-export type UpdateInvoiceRequest = NonNullable<
-  paths['/api/v1/invoices/{invoiceId}']['patch']['requestBody']
->['content']['application/json'];
-export type UpdateInvoiceResponse =
-  paths['/api/v1/invoices/{invoiceId}']['patch']['responses']['200']['content']['application/json'];
+export type CreateInvoiceResponse = InvoiceResponse;
 
-export type IssueInvoiceResponse =
-  paths['/api/v1/invoices/{invoiceId}/issue']['post']['responses']['200']['content']['application/json'];
+export interface UpdateInvoiceRequest {
+  status?: InvoiceStatus;
+  cancellationReason?: string;
+  [key: string]: unknown;
+}
 
-export type CancelInvoiceResponse =
-  paths['/api/v1/invoices/{invoiceId}/cancel']['post']['responses']['200']['content']['application/json'] & {
-    refundedAmount: number;
-  };
+export type UpdateInvoiceResponse = InvoiceResponse;
 
-export type AddInvoicePaymentRequest = NonNullable<
-  paths['/api/v1/invoices/{invoiceId}/payments']['post']['requestBody']
->['content']['application/json'];
-export type AddInvoicePaymentResponse =
-  paths['/api/v1/invoices/{invoiceId}/payments']['post']['responses']['201']['content']['application/json'];
+export type IssueInvoiceResponse = InvoiceResponse;
+
+export type CancelInvoiceResponse = InvoiceResponse & {
+  refundedAmount: number;
+};
+
+export interface AddInvoicePaymentRequest {
+  amount: number | string;
+  paymentMethod?: 'bank_transfer' | 'cash' | 'credit' | 'credit_card' | null;
+  notes?: string;
+  paidByPatientId?: string;
+  receivedAt?: string;
+  [key: string]: unknown;
+}
+
+export type AddInvoicePaymentResponse = InvoicePayment;
 
 export interface UpdateInvoicePaymentRequest {
   amount: number | string;
@@ -77,8 +124,18 @@ export type InvoiceSortBy =
   | 'dentistName';
 
 export type GetInvoicesQueryParams = Omit<
-  NonNullable<paths['/api/v1/invoices']['get']['parameters']['query']>,
-  'sortBy' | 'sortOrder' | 'search'
+  {
+    filter?: string;
+    include?: string;
+    limit?: number;
+    page?: number;
+    patientId?: string;
+    search?: string;
+    sortBy?: InvoiceSortBy;
+    sortOrder?: 'asc' | 'desc';
+    status?: InvoiceStatus;
+  },
+  never
 > & {
   sortBy?: InvoiceSortBy;
   sortOrder?: 'asc' | 'desc';

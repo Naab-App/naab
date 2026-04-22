@@ -1,0 +1,214 @@
+import { stat, writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { ROUTE_CONFIG } from '../src/constants/core/route-config';
+
+type SitemapChangeFrequency = 'daily' | 'weekly' | 'monthly' | 'yearly';
+
+interface SitemapRouteEntry {
+  route: string;
+  changefreq: SitemapChangeFrequency;
+  priority: number;
+  sourcePaths: readonly string[];
+}
+
+const repoRoot = resolve(import.meta.dir, '..');
+const publicDir = resolve(repoRoot, 'public');
+const SITE_URL = 'https://naab-app.com';
+
+const INDEXABLE_SITEMAP_ROUTES = [
+  {
+    route: '/waitlist',
+    changefreq: 'weekly',
+    priority: 1.0,
+    sourcePaths: [
+      'src/routes/waitlist.tsx',
+      'src/pages/waitlist/waitlist-page.tsx'
+    ]
+  },
+  {
+    route: '/sign-up',
+    changefreq: 'monthly',
+    priority: 0.8,
+    sourcePaths: ['src/routes/_auth/sign-up.tsx', 'src/pages/_auth/sign-up.tsx']
+  },
+  {
+    route: '/sign-in',
+    changefreq: 'monthly',
+    priority: 0.6,
+    sourcePaths: ['src/routes/_auth/sign-in.tsx', 'src/pages/_auth/sign-in.tsx']
+  }
+] as const satisfies readonly SitemapRouteEntry[];
+
+// Reachable utility flows that we intentionally do not want in the sitemap.
+const NON_INDEXABLE_UTILITY_ROUTES = new Set([
+  '/forgot-password',
+  '/oauth-callback',
+  '/set-new-password',
+  '/verify-email',
+  '/verify-otp'
+]);
+
+// Internal or hidden routes should not participate in sitemap coverage at all.
+const INTERNAL_HIDDEN_ROUTES = new Set(['/iamadmin']);
+
+function escapeXml(value: string): string {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&apos;');
+}
+
+function buildAbsoluteUrl(route: string): string {
+  return route === '/' ? SITE_URL : `${SITE_URL}${route}`;
+}
+
+function getSitemapCandidateRoutes(): string[] {
+  return Object.entries(ROUTE_CONFIG)
+    .filter(([route, config]) => {
+      if (route.includes('$')) {
+        return false;
+      }
+
+      if (INTERNAL_HIDDEN_ROUTES.has(route)) {
+        return false;
+      }
+
+      return config.type === 'guest' || config.type === 'public';
+    })
+    .map(([route]) => route)
+    .sort();
+}
+
+function assertSitemapCoverage(): void {
+  const candidateRoutes = getSitemapCandidateRoutes();
+  const includedRoutes = INDEXABLE_SITEMAP_ROUTES.map(({ route }) => route);
+  const coveredRoutes = new Set([
+    ...includedRoutes,
+    ...NON_INDEXABLE_UTILITY_ROUTES
+  ]);
+
+  const duplicateIncludedRoutes = includedRoutes.filter((route, index) => {
+    return includedRoutes.indexOf(route) !== index;
+  });
+
+  if (duplicateIncludedRoutes.length > 0) {
+    throw new Error(
+      `Duplicate sitemap routes found: ${duplicateIncludedRoutes.join(', ')}`
+    );
+  }
+
+  const invalidIncludedRoutes = includedRoutes.filter((route) => {
+    return !candidateRoutes.includes(route);
+  });
+
+  if (invalidIncludedRoutes.length > 0) {
+    throw new Error(
+      `Included sitemap routes must be public or guest static routes: ${invalidIncludedRoutes.join(', ')}`
+    );
+  }
+
+  const invalidExcludedRoutes = [...NON_INDEXABLE_UTILITY_ROUTES].filter(
+    (route) => {
+      return !candidateRoutes.includes(route);
+    }
+  );
+
+  if (invalidExcludedRoutes.length > 0) {
+    throw new Error(
+      `Non-indexable utility routes are no longer public or guest static routes: ${invalidExcludedRoutes.join(', ')}`
+    );
+  }
+
+  const missingCoverage = candidateRoutes.filter((route) => {
+    return !coveredRoutes.has(route);
+  });
+
+  if (missingCoverage.length > 0) {
+    throw new Error(
+      `Every public or guest static route needs an explicit sitemap decision. Missing: ${missingCoverage.join(', ')}`
+    );
+  }
+}
+
+async function getLatestModifiedTimestamp(
+  sourcePaths: readonly string[]
+): Promise<string> {
+  const timestamps = await Promise.all(
+    sourcePaths.map(async (sourcePath) => {
+      const absolutePath = resolve(repoRoot, sourcePath);
+      const sourceStats = await stat(absolutePath);
+
+      return sourceStats.mtimeMs;
+    })
+  );
+
+  return new Date(Math.max(...timestamps)).toISOString();
+}
+
+async function buildSitemapXml(): Promise<string> {
+  const sitemapEntries = await Promise.all(
+    INDEXABLE_SITEMAP_ROUTES.map(async (routeEntry) => {
+      return {
+        ...routeEntry,
+        lastmod: await getLatestModifiedTimestamp(routeEntry.sourcePaths)
+      };
+    })
+  );
+
+  const urlEntries = sitemapEntries
+    .map((entry) => {
+      return [
+        '  <url>',
+        `    <loc>${escapeXml(buildAbsoluteUrl(entry.route))}</loc>`,
+        `    <lastmod>${escapeXml(entry.lastmod)}</lastmod>`,
+        `    <changefreq>${entry.changefreq}</changefreq>`,
+        `    <priority>${entry.priority.toFixed(1)}</priority>`,
+        '  </url>'
+      ].join('\n');
+    })
+    .join('\n');
+
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<!-- Generated by bun run generate:seo. Do not edit manually. -->',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    urlEntries,
+    '</urlset>',
+    ''
+  ].join('\n');
+}
+
+function buildRobotsTxt(): string {
+  return [
+    '# Generated by bun run generate:seo. Do not edit manually.',
+    'User-agent: *',
+    'Allow: /',
+    '',
+    `Sitemap: ${SITE_URL}/sitemap.xml`,
+    ''
+  ].join('\n');
+}
+
+async function writeSeoAssets(): Promise<void> {
+  assertSitemapCoverage();
+
+  const [sitemapXml, robotsTxt] = await Promise.all([
+    buildSitemapXml(),
+    Promise.resolve(buildRobotsTxt())
+  ]);
+
+  await Promise.all([
+    writeFile(resolve(publicDir, 'sitemap.xml'), sitemapXml, 'utf8'),
+    writeFile(resolve(publicDir, 'robots.txt'), robotsTxt, 'utf8')
+  ]);
+}
+
+try {
+  await writeSeoAssets();
+  process.stdout.write('SEO assets generated successfully.\n');
+} catch (error) {
+  console.error('Failed to generate SEO assets:', error);
+  process.exit(1);
+}

@@ -1,10 +1,9 @@
 import { useCallback } from 'react';
-import { api } from '@/api';
-import type { ExportEntityType } from '@/api/exports/types';
-import { queryClient } from '@/integrations/tanstack-query/root-provider';
+import type { ExportEntityType } from '@/@types/pages/_app/reports';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { ExportDialog } from '@/components/dialogts/pages/_app/reports/export-dialog';
 import { ReportsTable } from '@/components/pages/_app/reports/reports-table';
+import { prefetchConvexExportJobs } from '@/hooks/common/convex-reports';
 import { useExportDialog } from '@/hooks/pages/_app/reports/export-dialog';
 import { useReportsTable } from '@/hooks/pages/_app/reports/reports-table';
 
@@ -18,7 +17,7 @@ export function ReportsPage() {
   const handleTabPrefetch = useCallback(async (value: string) => {
     const params =
       value === 'all' ? undefined : { entityType: value as ExportEntityType };
-    await queryClient.ensureQueryData(api.exports.queryOptions.list(params));
+    await prefetchConvexExportJobs(params);
   }, []);
   const handleHighlightHandled = useCallback(() => {
     navigate({

@@ -111,6 +111,10 @@ export function usePatientDetail(options: UsePatientDetailOptions) {
   const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
 
   const patientQuery = api.patients.hooks.useGetPatient(patientId);
+  const patientAllergiesQuery = api.allergies.hooks.useGetPatientAllergies(
+    patientId,
+    { enabled: Boolean(patientId) }
+  );
 
   const deletePatientMutation = api.patients.hooks.useDeletePatient({
     onSuccess: () => {
@@ -130,6 +134,7 @@ export function usePatientDetail(options: UsePatientDetailOptions) {
 
   const patientData = patientQuery.data ?? options.patientData ?? null;
   const isPatientReady = Boolean(patientData);
+  const livePatientAllergies = patientAllergiesQuery.data?.data;
 
   const patient: PatientData = useMemo(
     () =>
@@ -162,15 +167,22 @@ export function usePatientDetail(options: UsePatientDetailOptions) {
             createdAt: patientData.createdAt,
             updatedAt: patientData.updatedAt,
             allergies:
+              livePatientAllergies ??
               (
                 patientData as PatientResponse & {
                   allergies?: PatientAllergyItem[];
-                  hasDangerAllergy?: boolean;
                 }
-              ).allergies ?? [],
-            hasDangerAllergy:
-              (patientData as PatientResponse & { hasDangerAllergy?: boolean })
-                .hasDangerAllergy ?? false,
+              ).allergies ??
+              [],
+            hasDangerAllergy: (
+              livePatientAllergies ??
+              (
+                patientData as PatientResponse & {
+                  allergies?: PatientAllergyItem[];
+                }
+              ).allergies ??
+              []
+            ).some((allergy) => allergy.dangerLevel === 'danger'),
             availableBalance:
               (patientData as PatientResponse & { availableBalance?: number })
                 .availableBalance ?? 0,
@@ -186,7 +198,7 @@ export function usePatientDetail(options: UsePatientDetailOptions) {
             ...EMPTY_PATIENT,
             id: patientId
           },
-    [patientData, patientId]
+    [livePatientAllergies, patientData, patientId]
   );
 
   const currentAllergyIds = useMemo(

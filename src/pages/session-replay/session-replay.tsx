@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import 'rrweb/dist/rrweb.min.css';
+import '@/pages/session-replay/session-replay-rrweb-overrides.css';
 import { NotFound } from '@/components/core/not-found';
 import { SessionReplayAddBookmarkDialog } from '@/components/pages/session-replay/session-replay-add-bookmark-dialog';
 import { SessionReplayPlayerBar } from '@/components/pages/session-replay/session-replay-player-bar';
@@ -62,7 +63,10 @@ export function SessionReplayPage() {
   return (
     <div className="flex h-dvh min-h-0 w-full flex-col bg-black">
       <SessionReplayAddBookmarkDialog
-        bookmarkDialog={sessionReplay.bookmarkDialog}
+        open={sessionReplay.bookmarkDialogOpen}
+        onOpenChange={sessionReplay.handleBookmarkDialogOpenChange}
+        onSubmit={sessionReplay.submitReplayBookmark}
+        isSubmitting={sessionReplay.isReplayBookmarkSubmitting}
       />
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">{content}</div>
     </div>

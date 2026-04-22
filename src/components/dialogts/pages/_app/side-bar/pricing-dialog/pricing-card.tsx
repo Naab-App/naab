@@ -9,7 +9,6 @@ import type {
 } from '@/hooks/pages/_app/side-bar/pricing-dialog';
 import { cn } from '@/utils/common/cn';
 import { formatSubscriptionPlanPrice } from '@/utils/common/subscription-display-pricing';
-import { openWhatsApp } from '@/utils/common/whatsapp';
 
 interface PricingCardProps {
   plan: PricingPlan;
@@ -19,14 +18,11 @@ interface PricingCardProps {
 
 export function PricingCard(props: PricingCardProps) {
   const { t } = useTranslation();
-  const handleClick = () => {
-    if (!isCurrentPlan) {
-      openWhatsApp();
-    }
-  };
-
   const isCurrentPlan = props.pricingDialog.currentPlanId === props.plan.id;
   const isTrialing = props.pricingDialog.isTrialing && isCurrentPlan;
+  const isLoading =
+    props.pricingDialog.isUpgrading &&
+    props.pricingDialog.selectedPlanId === props.plan.id;
   const compact = props.compact ?? false;
   const priceLabel = formatSubscriptionPlanPrice(
     props.plan.price,
@@ -84,14 +80,15 @@ export function PricingCard(props: PricingCardProps) {
             variant={isCurrentPlan ? 'outline' : props.plan.buttonVariant}
             size="sm"
             className="shrink-0"
-            onClick={handleClick}
-            disabled={isCurrentPlan}
+            onClick={() => props.pricingDialog.handlePlanAction(props.plan.id)}
+            loading={isLoading}
+            disabled={isCurrentPlan || props.pricingDialog.isUpgrading}
           >
             {isCurrentPlan
               ? isTrialing
                 ? t('pricingDialog.trialPlan')
                 : t('pricingDialog.currentPlan')
-              : t('pricingDialog.contactUs')}
+              : t(props.plan.buttonKey)}
           </Button>
         </div>
         <p className="text-sm text-text-secondary mt-2 line-clamp-2">
@@ -151,14 +148,15 @@ export function PricingCard(props: PricingCardProps) {
         variant={isCurrentPlan ? 'outline' : props.plan.buttonVariant}
         size="lgTall"
         className="w-full mb-8"
-        onClick={handleClick}
-        disabled={isCurrentPlan}
+        onClick={() => props.pricingDialog.handlePlanAction(props.plan.id)}
+        loading={isLoading}
+        disabled={isCurrentPlan || props.pricingDialog.isUpgrading}
       >
         {isCurrentPlan
           ? isTrialing
             ? t('pricingDialog.trialPlan')
             : t('pricingDialog.currentPlan')
-          : t('pricingDialog.contactUs')}
+          : t(props.plan.buttonKey)}
       </Button>
       <div className="flex flex-col gap-4 grow">
         {props.plan.featuresHeaderKey && (

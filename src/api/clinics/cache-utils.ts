@@ -1,4 +1,4 @@
-import type { QueryClient } from '@tanstack/react-query';
+import type { QueryClient, QueryKey } from '@tanstack/react-query';
 import { auth } from '../auth/index';
 import { dentistsKeys } from '../dentists/keys';
 import { clinicsKeys } from './keys';
@@ -9,13 +9,15 @@ import type {
   CurrencyConversionBatchResponse,
   GetActiveClinicResponse,
   GetActiveCurrencyConversionResponse,
-  ListClinicStaffParams,
   ListClinicStaffResponse,
   StaffInvitation,
   UpdateClinicRequest
 } from './types';
 
 const INVITE_ROLE_STORAGE_KEY = 'naab.clinics.invite-intended-roles';
+const clinicMembersKeys = {
+  all: ['clinic-members'] as const
+};
 
 const pendingInviteRolesByEmail = new Map<string, string>();
 const persistedInviteRolesById = new Map<string, string>();
@@ -278,216 +280,29 @@ export function onSettledInvitation(queryClient: QueryClient): void {
 }
 
 export interface MemberOptimisticContext {
-  previousMembers: unknown | undefined;
+  previousClinicMemberQueries: Array<[QueryKey, unknown]>;
   previousActiveMember: unknown | undefined;
   previousActiveMemberRole: unknown | undefined;
   previousStaffLists: Map<string, ListClinicStaffResponse>;
 }
 
-interface ClinicMemberRecord {
-  id: string;
-  userId?: string;
-  role?: string;
-  user?: {
-    email?: string | null;
-  };
-}
-
-function isClinicMemberRecord(value: unknown): value is ClinicMemberRecord {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    typeof (value as { id?: unknown }).id === 'string'
-  );
-}
-
-function isClinicMemberList(value: unknown): value is ClinicMemberRecord[] {
-  return Array.isArray(value) && value.every(isClinicMemberRecord);
-}
-
-function matchesMemberReference(
-  member: ClinicMemberRecord,
-  reference: string
-): boolean {
-  const normalizedReference = normalizeInviteEmail(reference);
-
-  return (
-    member.id === reference ||
-    member.userId === reference ||
-    normalizeInviteEmail(member.user?.email ?? '') === normalizedReference
-  );
-}
-
-function decrementStaffTotal(
-  meta: ListClinicStaffResponse['meta'],
-  removedCount: number
-): ListClinicStaffResponse['meta'] {
-  if (!meta || removedCount <= 0) {
-    return meta;
+function restoreClinicMemberQueries(
+  queryClient: QueryClient,
+  snapshots: Array<[QueryKey, unknown]> | undefined
+): void {
+  if (!snapshots) {
+    return;
   }
 
-  return {
-    ...meta,
-    total: Math.max(0, meta.total - removedCount)
-  };
-}
-
-function updateMemberRoleInStaffLists(
-  queryClient: QueryClient,
-  memberId: string,
-  role: string
-): void {
-  const staffQueries = queryClient.getQueriesData<ListClinicStaffResponse>({
-    queryKey: clinicsKeys.staff()
-  });
-
-  staffQueries.forEach(([queryKey, data]) => {
-    if (!data) return;
-
-    const params = Array.isArray(queryKey)
-      ? (queryKey[2] as ListClinicStaffParams | undefined)
-      : undefined;
-    const matchingMember = data.members.find(
-      (member) => member.id === memberId
-    );
-
-    if (!matchingMember) {
-      return;
-    }
-
-    if (
-      params &&
-      typeof params === 'object' &&
-      'role' in params &&
-      typeof params.role === 'string' &&
-      params.role !== role
-    ) {
-      const nextMembers = data.members.filter(
-        (member) => member.id !== memberId
-      );
-
-      queryClient.setQueryData<ListClinicStaffResponse>(queryKey, {
-        ...data,
-        members: nextMembers,
-        meta: decrementStaffTotal(
-          data.meta,
-          data.members.length - nextMembers.length
-        )
-      });
-
-      return;
-    }
-
-    queryClient.setQueryData<ListClinicStaffResponse>(queryKey, {
-      ...data,
-      members: data.members.map((member) =>
-        member.id === memberId ? { ...member, role } : member
-      )
-    });
-  });
-}
-
-function removeMemberFromStaffLists(
-  queryClient: QueryClient,
-  reference: string
-): void {
-  const staffQueries = queryClient.getQueriesData<ListClinicStaffResponse>({
-    queryKey: clinicsKeys.staff()
-  });
-
-  staffQueries.forEach(([queryKey, data]) => {
-    if (!data) return;
-
-    const nextMembers = data.members.filter(
-      (member) => !matchesMemberReference(member, reference)
-    );
-    const removedCount = data.members.length - nextMembers.length;
-
-    if (removedCount === 0) {
-      return;
-    }
-
-    queryClient.setQueryData<ListClinicStaffResponse>(queryKey, {
-      ...data,
-      members: nextMembers,
-      meta: decrementStaffTotal(data.meta, removedCount)
-    });
-  });
-}
-
-export function setClinicMemberRole(
-  queryClient: QueryClient,
-  memberId: string,
-  role: string
-): void {
-  queryClient.setQueryData(clinicsKeys.membersList(), (current) => {
-    if (!isClinicMemberList(current)) {
-      return current;
-    }
-
-    return current.map((member) =>
-      member.id === memberId ? { ...member, role } : member
-    );
-  });
-
-  queryClient.setQueryData(clinicsKeys.activeMember, (current) => {
-    if (!isClinicMemberRecord(current) || current.id !== memberId) {
-      return current;
-    }
-
-    return {
-      ...current,
-      role
-    };
-  });
-
-  const activeMember = queryClient.getQueryData(clinicsKeys.activeMember);
-  if (isClinicMemberRecord(activeMember) && activeMember.id === memberId) {
-    queryClient.setQueryData(clinicsKeys.activeMemberRole, (current) => {
-      if (typeof current !== 'object' || current === null) {
-        return { role };
-      }
-
-      return {
-        ...(current as Record<string, unknown>),
-        role
-      };
-    });
+  for (const [queryKey, data] of snapshots) {
+    queryClient.setQueryData(queryKey, data);
   }
-
-  updateMemberRoleInStaffLists(queryClient, memberId, role);
-}
-
-export function removeClinicMemberFromCaches(
-  queryClient: QueryClient,
-  reference: string
-): void {
-  queryClient.setQueryData(clinicsKeys.membersList(), (current) => {
-    if (!isClinicMemberList(current)) {
-      return current;
-    }
-
-    return current.filter(
-      (member) => !matchesMemberReference(member, reference)
-    );
-  });
-
-  const activeMember = queryClient.getQueryData(clinicsKeys.activeMember);
-  if (
-    isClinicMemberRecord(activeMember) &&
-    matchesMemberReference(activeMember, reference)
-  ) {
-    queryClient.removeQueries({ queryKey: clinicsKeys.activeMember });
-    queryClient.removeQueries({ queryKey: clinicsKeys.activeMemberRole });
-  }
-
-  removeMemberFromStaffLists(queryClient, reference);
 }
 
 export async function onMutateMemberAction(
   queryClient: QueryClient
 ): Promise<MemberOptimisticContext> {
-  await queryClient.cancelQueries({ queryKey: clinicsKeys.membersList() });
+  await queryClient.cancelQueries({ queryKey: clinicMembersKeys.all });
   await queryClient.cancelQueries({ queryKey: clinicsKeys.activeMember });
   await queryClient.cancelQueries({ queryKey: clinicsKeys.activeMemberRole });
   await queryClient.cancelQueries({
@@ -495,7 +310,9 @@ export async function onMutateMemberAction(
     exact: false
   });
 
-  const previousMembers = queryClient.getQueryData(clinicsKeys.membersList());
+  const previousClinicMemberQueries = queryClient.getQueriesData({
+    queryKey: clinicMembersKeys.all
+  });
   const previousActiveMember = queryClient.getQueryData(
     clinicsKeys.activeMember
   );
@@ -505,46 +322,21 @@ export async function onMutateMemberAction(
   const previousStaffLists = saveStaffListQueries(queryClient);
 
   return {
-    previousMembers,
+    previousClinicMemberQueries,
     previousActiveMember,
     previousActiveMemberRole,
     previousStaffLists
   };
 }
 
-export async function onMutateUpdateMemberRole(
-  queryClient: QueryClient,
-  memberId: string,
-  role: string
-): Promise<MemberOptimisticContext> {
-  const context = await onMutateMemberAction(queryClient);
-
-  setClinicMemberRole(queryClient, memberId, role);
-
-  return context;
-}
-
-export async function onMutateRemoveClinicMember(
-  queryClient: QueryClient,
-  memberIdOrEmail: string
-): Promise<MemberOptimisticContext> {
-  const context = await onMutateMemberAction(queryClient);
-
-  removeClinicMemberFromCaches(queryClient, memberIdOrEmail);
-
-  return context;
-}
-
 export function onErrorMember(
   queryClient: QueryClient,
   context: MemberOptimisticContext | undefined
 ): void {
-  if (context?.previousMembers !== undefined) {
-    queryClient.setQueryData(
-      clinicsKeys.membersList(),
-      context.previousMembers
-    );
-  }
+  restoreClinicMemberQueries(
+    queryClient,
+    context?.previousClinicMemberQueries
+  );
   if (context?.previousActiveMember !== undefined) {
     queryClient.setQueryData(
       clinicsKeys.activeMember,
@@ -561,7 +353,7 @@ export function onErrorMember(
 }
 
 export function onSettledMember(queryClient: QueryClient): void {
-  queryClient.invalidateQueries({ queryKey: clinicsKeys.membersList() });
+  queryClient.invalidateQueries({ queryKey: clinicMembersKeys.all });
   queryClient.invalidateQueries({ queryKey: clinicsKeys.activeMember });
   queryClient.invalidateQueries({ queryKey: clinicsKeys.activeMemberRole });
   queryClient.invalidateQueries({
@@ -719,106 +511,9 @@ export function onSettledStaff(queryClient: QueryClient): void {
   });
 }
 
-export interface StaffOptimisticContext {
-  previousStaffLists: Map<string, ListClinicStaffResponse>;
-  tempInvitationId?: string;
-}
-
-export async function onMutateInviteStaffAction(
-  queryClient: QueryClient,
-  newInvitation: StaffInvitation
-): Promise<StaffOptimisticContext> {
-  await queryClient.cancelQueries({
-    queryKey: clinicsKeys.staff(),
-    exact: false
-  });
-
-  const previousStaffLists = saveStaffListQueries(queryClient);
-  const staffQueries = queryClient.getQueriesData<ListClinicStaffResponse>({
-    queryKey: clinicsKeys.staff()
-  });
-
-  staffQueries.forEach(([queryKey, data]) => {
-    if (!data) return;
-    const params = Array.isArray(queryKey)
-      ? (queryKey[2] as { role?: string } | undefined)
-      : undefined;
-    if (params?.role && params.role !== newInvitation.role) {
-      return;
-    }
-    queryClient.setQueryData<ListClinicStaffResponse>(queryKey, {
-      ...data,
-      invitations: [...data.invitations, newInvitation]
-    });
-  });
-
-  return { previousStaffLists, tempInvitationId: newInvitation.id };
-}
-
-export function setInvitedStaffIdFromResponse(
-  queryClient: QueryClient,
-  tempInvitationId: string,
-  serverInvitationId: string
-): void {
-  const staffQueries = queryClient.getQueriesData<ListClinicStaffResponse>({
-    queryKey: clinicsKeys.staff()
-  });
-
-  staffQueries.forEach(([queryKey, data]) => {
-    if (!data) return;
-
-    queryClient.setQueryData<ListClinicStaffResponse>(queryKey, {
-      ...data,
-      invitations: data.invitations.map((invitation) =>
-        invitation.id === tempInvitationId
-          ? { ...invitation, id: serverInvitationId }
-          : invitation
-      )
-    });
-  });
-}
-
-export function onErrorInviteStaff(
-  queryClient: QueryClient,
-  context: StaffOptimisticContext | undefined
-): void {
-  restoreStaffListQueries(queryClient, context?.previousStaffLists);
-}
-
-export function onSettledDeleteStaffMember(queryClient: QueryClient): void {
-  queryClient.invalidateQueries({ queryKey: clinicsKeys.membersList() });
-  queryClient.invalidateQueries({ queryKey: clinicsKeys.activeMember });
-  queryClient.invalidateQueries({ queryKey: clinicsKeys.activeMemberRole });
-  queryClient.invalidateQueries({ queryKey: dentistsKeys.all });
-}
-
 export function onSettledCancelStaffInvitation(queryClient: QueryClient): void {
   queryClient.invalidateQueries({ queryKey: clinicsKeys.invitationsList() });
   queryClient.invalidateQueries({ queryKey: clinicsKeys.userInvitations });
-}
-
-export async function onMutateDeleteStaffMember(
-  queryClient: QueryClient,
-  memberId: string
-): Promise<MemberOptimisticContext> {
-  const context = await onMutateMemberAction(queryClient);
-
-  const staffQueries = queryClient.getQueriesData<ListClinicStaffResponse>({
-    queryKey: clinicsKeys.staff()
-  });
-
-  staffQueries.forEach(([queryKey, data]) => {
-    if (!data) return;
-    const filtered = data.members.filter((m) => m.id !== memberId);
-    if (filtered.length !== data.members.length) {
-      queryClient.setQueryData<ListClinicStaffResponse>(queryKey, {
-        ...data,
-        members: filtered
-      });
-    }
-  });
-
-  return context;
 }
 
 export async function onMutateCancelInvitation(

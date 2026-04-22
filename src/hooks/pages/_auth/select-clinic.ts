@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { ClinicSetupSelectionItem } from '@/api/clinic-setup/types';
-import { api as convexApi } from '@/lib/convex/api';
+import {
+  api as convexApi,
+  type ConvexClinicSelectionItem
+} from '@/lib/convex/api';
+import { executeConvexClinicSwitch } from '@/lib/convex/clinic-switch';
 import { handleConvexError } from '@/lib/convex/errors';
 import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { ERROR_CODES } from '@shared/errors';
 import { useRouter } from '@tanstack/react-router';
+import { useQueryClient } from '@tanstack/react-query';
 import { useMutation, useQuery } from 'convex/react';
 
 const STALE_LIST_CODES = new Set<string>([
@@ -26,7 +30,7 @@ export interface UnifiedListItem {
 export type SelectClinicHook = ReturnType<typeof useSelectClinic>;
 
 function toUnifiedItem(
-  item: ClinicSetupSelectionItem
+  item: ConvexClinicSelectionItem
 ): UnifiedListItem & { type: 'clinic' | 'invitation' } {
   return {
     type: item.status === 'pending' ? 'invitation' : 'clinic',
@@ -36,12 +40,13 @@ function toUnifiedItem(
     ownerName: null,
     logo: item.logo,
     role: item.role,
-    hasAccess: item.status === 'active'
+    hasAccess: item.status === 'active' && item.hasAccess
   };
 }
 
 export function useSelectClinic() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [selectedClinicId, setSelectedClinicId] = useState<string | null>(null);
   const [isNavigating, setIsNavigating] = useState(false);
   const [acceptingId, setAcceptingId] = useState<string | null>(null);
@@ -50,7 +55,7 @@ export function useSelectClinic() {
     () => new Set<string>()
   );
   const [leavingInvitations, setLeavingInvitations] = useState<
-    Record<string, ClinicSetupSelectionItem>
+    Record<string, ConvexClinicSelectionItem>
   >({});
 
   const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
@@ -70,8 +75,8 @@ export function useSelectClinic() {
 
   const { activeItems, pendingItems } = useMemo(() => {
     const data = clinicsData ?? [];
-    const active: ClinicSetupSelectionItem[] = [];
-    const pending: ClinicSetupSelectionItem[] = [];
+    const active: ConvexClinicSelectionItem[] = [];
+    const pending: ConvexClinicSelectionItem[] = [];
 
     for (const item of data) {
       if (leavingIds.has(item.id)) {
@@ -104,7 +109,7 @@ export function useSelectClinic() {
         ownerName: null,
         logo: clinic.logo,
         role: clinic.role,
-        hasAccess: true
+        hasAccess: clinic.hasAccess
       })),
     [activeItems]
   );
@@ -145,17 +150,14 @@ export function useSelectClinic() {
       return;
     }
 
-    if (effectiveClinicId === activeClinicId) {
-      await router.navigate({ to: '/setup-status', replace: true });
-
-      return;
-    }
-
     setIsNavigating(true);
 
     try {
-      await switchClinic({ clinicId: effectiveClinicId });
-      await router.navigate({ to: '/setup-status', replace: true });
+      if (effectiveClinicId !== activeClinicId) {
+        await switchClinic({ clinicId: effectiveClinicId });
+      }
+        await executeConvexClinicSwitch({ queryClient, router });
+      await router.navigate({ to: '/dashboard', replace: true });
     } catch (error) {
       setIsNavigating(false);
       const { code } = handleConvexError(error);
@@ -164,7 +166,14 @@ export function useSelectClinic() {
         setSelectedClinicId(null);
       }
     }
-  }, [activeClinicId, clinics, router, selectedClinicId, switchClinic]);
+  }, [
+    activeClinicId,
+    clinics,
+    queryClient,
+    router,
+    selectedClinicId,
+    switchClinic
+  ]);
 
   const handleAcceptInvitation = useCallback(
     async (clinicId: string) => {

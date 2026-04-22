@@ -22,23 +22,16 @@ import type {
   HasClinicPermissionResponse,
   InviteByCodeRequest,
   InviteByCodeResponse,
-  InviteClinicMemberRequest,
-  InviteClinicMemberResponse,
   LeaveClinicRequest,
   LeaveClinicResponse,
   ListClinicInvitationsResponse,
-  ListClinicMembersResponse,
   ListClinicStaffParams,
   ListClinicStaffResponse,
   ListUserInvitationsResponse,
-  RemoveClinicMemberRequest,
-  RemoveClinicMemberResponse,
   RequestTransferOtpRequest,
   RequestTransferOtpResponse,
   SwitchClinicRequest,
   SwitchClinicResponse,
-  UpdateClinicMemberRoleRequest,
-  UpdateClinicMemberRoleResponse,
   UpdateClinicRequest,
   UpdateClinicResponse
 } from './types';
@@ -124,21 +117,6 @@ export async function getActiveClinicFn() {
   return response.data as GetActiveClinicResponse;
 }
 
-export async function inviteClinicMemberFn(body: InviteClinicMemberRequest) {
-  const response = await apiClient.POST(
-    '/api/auth/organization/invite-member',
-    {
-      body
-    }
-  );
-
-  if (response.data === undefined) {
-    throw new Error('No data returned from invite clinic member');
-  }
-
-  return response.data as InviteClinicMemberResponse;
-}
-
 export async function cancelClinicInvitationFn(
   body: CancelClinicInvitationRequest
 ) {
@@ -192,50 +170,12 @@ export async function listUserInvitationsFn() {
   return response.data as ListUserInvitationsResponse;
 }
 
-export async function listClinicMembersFn() {
-  const response = await apiClient.GET('/api/auth/organization/list-members');
-
-  return response.data as ListClinicMembersResponse;
-}
-
 export async function listClinicStaffFn(params?: ListClinicStaffParams) {
   const response = await apiClient.GET('/api/v1/organizations/staff', {
     params: { query: params }
   });
 
   return (response.data ?? {}) as ListClinicStaffResponse;
-}
-
-export async function removeClinicMemberFn(body: RemoveClinicMemberRequest) {
-  const response = await apiClient.POST(
-    '/api/auth/organization/remove-member',
-    {
-      body
-    }
-  );
-
-  if (response.data === undefined) {
-    throw new Error('No data returned from remove clinic member');
-  }
-
-  return response.data as RemoveClinicMemberResponse;
-}
-
-export async function updateClinicMemberRoleFn(
-  body: UpdateClinicMemberRoleRequest
-) {
-  const response = await apiClient.POST(
-    '/api/auth/organization/update-member-role',
-    {
-      body
-    }
-  );
-
-  if (response.data === undefined) {
-    throw new Error('No data returned from update clinic member role');
-  }
-
-  return response.data as UpdateClinicMemberRoleResponse;
 }
 
 export async function leaveClinicFn(body: LeaveClinicRequest) {
@@ -267,20 +207,6 @@ export async function hasClinicPermissionFn(body?: HasClinicPermissionRequest) {
   }
 
   return response.data as HasClinicPermissionResponse;
-}
-
-export async function deleteStaffMemberFn(
-  organizationId: string,
-  memberId: string
-) {
-  const response = await apiClient.DELETE(
-    '/api/v1/organizations/{organizationId}/members/{memberId}',
-    {
-      params: { path: { organizationId, memberId } }
-    }
-  );
-
-  return response;
 }
 
 export async function inviteByCodeFn(
@@ -394,20 +320,15 @@ export const functions = {
   deleteClinic: deleteClinicFn,
   switchClinic: switchClinicFn,
   getActiveClinic: getActiveClinicFn,
-  inviteClinicMember: inviteClinicMemberFn,
   cancelClinicInvitation: cancelClinicInvitationFn,
   listClinicInvitations: listClinicInvitationsFn,
   getActiveClinicMember: getActiveClinicMemberFn,
   getActiveClinicMemberRole: getActiveClinicMemberRoleFn,
   listUserInvitations: listUserInvitationsFn,
-  listClinicMembers: listClinicMembersFn,
   listClinicStaff: listClinicStaffFn,
-  removeClinicMember: removeClinicMemberFn,
-  updateClinicMemberRole: updateClinicMemberRoleFn,
   leaveClinic: leaveClinicFn,
   checkClinicSlug: checkClinicSlugFn,
   hasClinicPermission: hasClinicPermissionFn,
-  deleteStaffMember: deleteStaffMemberFn,
   inviteByCode: inviteByCodeFn,
   getEligibleOwners: getEligibleOwnersFn,
   requestTransferOtp: requestTransferOtpFn,

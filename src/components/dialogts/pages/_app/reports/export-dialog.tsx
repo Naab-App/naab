@@ -76,13 +76,11 @@ export function ExportDialog(props: ExportDialogProps) {
                 <SelectItem value={props.exportDialog.allBranchesValue}>
                   {t('reports.exportDialog.branch.all')}
                 </SelectItem>
-                {(props.exportDialog.branchesQuery.data?.data ?? []).map(
-                  (branch) => (
-                    <SelectItem key={branch.id} value={branch.id}>
-                      {branch.name}
-                    </SelectItem>
-                  )
-                )}
+                {props.exportDialog.branchesQuery.data.map((branch) => (
+                  <SelectItem key={branch.id} value={branch.id}>
+                    {branch.name}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
@@ -117,6 +115,7 @@ export function ExportDialog(props: ExportDialogProps) {
         <Button
           variant="primary"
           layout="grow"
+          disabled={props.exportDialog.isSubmitting}
           onClick={props.exportDialog.handleSubmit}
         >
           {t('reports.exportDialog.actions.start')}

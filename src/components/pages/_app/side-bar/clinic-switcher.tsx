@@ -2,11 +2,10 @@ import { useMemo } from 'react';
 import { BuildingsIcon, CaretUpDownIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
+import { DynamicTooltipTrigger } from '@/components/common/dynamic-tooltip';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Tooltip, TooltipPopup, TooltipTrigger } from '@/components/ui/tooltip';
-import { useDirection } from '@/hooks/common/direction';
 import { useMouseImmediatePress } from '@/hooks/common/mouse-immediate-press';
 import type { ClinicSwitcherHook } from '@/hooks/pages/_app/side-bar';
 import type { SidebarHook } from '@/hooks/pages/_app/sidebar';
@@ -19,8 +18,6 @@ interface ClinicSwitcherProps {
 
 export function ClinicSwitcher(props: ClinicSwitcherProps) {
   const { t } = useTranslation();
-  const direction = useDirection();
-  const tooltipSide = direction === 'rtl' ? 'left' : 'right';
   const { bindPress } = useMouseImmediatePress();
   const switchClinicPress = useMemo(
     () => bindPress(() => props.clinicSwitcher.handleSwitchClinic()),
@@ -133,15 +130,11 @@ export function ClinicSwitcher(props: ClinicSwitcherProps) {
   );
 
   return (
-    <Tooltip disabled={props.sidebar.isOpen}>
-      <TooltipTrigger className="w-full" render={switcherButton} />
-      <TooltipPopup
-        side={tooltipSide}
-        sideOffset={8}
-        className="max-w-xs whitespace-normal"
-      >
-        {t('switchClinic.modal.switchButton')}
-      </TooltipPopup>
-    </Tooltip>
+    <DynamicTooltipTrigger
+      className="w-full"
+      disabled={props.sidebar.isOpen}
+      label={t('switchClinic.modal.switchButton')}
+      render={switcherButton}
+    />
   );
 }

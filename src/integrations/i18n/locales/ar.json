@@ -488,8 +488,8 @@
       }
     },
     "allCustomers": {
-      "title": "جميع المرضى",
-      "subtitle": "قائمة بجميع المرضى المسجلين",
+      "title": "مرضاك",
+      "subtitle": "قائمة بالمرضى المسجلين لديك",
       "filters": {
         "statusPlaceholder": "كل الحالات",
         "allStatuses": "جميع الحالات"

@@ -1,10 +1,7 @@
-import { useEffect, useRef } from 'react';
-import { api } from '@/api';
-import { clinicSetup } from '@/api/clinic-setup';
+import { useEffect } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
-import { convexAuthSessionQueryOptions } from '@/lib/convex/auth-session';
 import { getRouterInstance } from '@/lib/router';
-import { useQuery } from '@tanstack/react-query';
+import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { useRouter, useRouterState } from '@tanstack/react-router';
 import { useQuery as useConvexQuery } from 'convex/react';
 import { useAuthStore } from '@/stores/auth';
@@ -14,12 +11,6 @@ import { getSubscriptionBlockerReason } from '@/utils/common/subscription-access
 
 function isAppRoute(routeId: string): boolean {
   return routeId === '/_app' || routeId.startsWith('/_app/');
-}
-
-function shouldRefreshSubscription(searchParams: URLSearchParams): boolean {
-  return (
-    searchParams.has('subscription') || searchParams.get('billing') === 'portal'
-  );
 }
 
 export function useSubscriptionGate() {
@@ -33,155 +24,50 @@ export function useSubscriptionGate() {
     router: router ?? undefined,
     select: (state) => state.matches.some((match) => isAppRoute(match.routeId))
   });
-  const locationSearch = useRouterState({
-    router: router ?? undefined,
-    select: (state) => state.location.searchStr
-  });
-  const convexSessionQuery = useQuery({
-    ...convexAuthSessionQueryOptions(),
-    enabled: isProtectedAppRoute && !isLoggingOut
-  });
-  const hasConvexSession = convexSessionQuery.data?.isAuthenticated === true;
-
-  const { data: session } = api.auth.hooks.useGetSession({
-    enabled: isProtectedAppRoute && !isLoggingOut
-  });
-
-  const activeOrganizationId = (
-    session?.data?.session as
-      | { activeOrganizationId?: string | null }
-      | undefined
-  )?.activeOrganizationId;
-  const convexActiveClinicQuery = clinicSetup.hooks.useGetActiveClinic({
-    enabled: isProtectedAppRoute && !isLoggingOut && hasConvexSession
-  });
-
-  const { data: activeClinic } = api.clinics.hooks.useGetActiveClinic({
-    enabled: isProtectedAppRoute && !isLoggingOut && !!activeOrganizationId
-  });
-
-  const subscriptionInfo = api.subscriptions.hooks.useSubscriptionInfo(
-    activeClinic?.id,
-    {
-      enabled:
-        isProtectedAppRoute &&
-        !isLoggingOut &&
-        connectionIssue === null &&
-        !!activeClinic?.id,
-      retry: false
-    }
+  const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
+  const gateAllowed =
+    isProtectedAppRoute && !isLoggingOut && connectionIssue === null;
+  const activeClinic = useConvexQuery(
+    convexApi.clinics.getActive,
+    gateAllowed && !convexAuthedQuerySkip ? {} : 'skip'
   );
-  const convexActiveClinicId = convexActiveClinicQuery.data?.id;
-  const convexSubscriptionInfo = useConvexQuery(
-    convexApi.subscriptions.getForClinic,
-    isProtectedAppRoute &&
-      !isLoggingOut &&
-      connectionIssue === null &&
-      !!convexActiveClinicId
-      ? { clinicId: convexActiveClinicId }
-      : 'skip'
+  const subscriptionInfo = useConvexQuery(
+    convexApi.subscriptions.getForActiveClinic,
+    gateAllowed && !convexAuthedQuerySkip ? {} : 'skip'
   );
-  const shouldUseConvexSubscriptionGate = Boolean(
-    hasConvexSession && convexActiveClinicId
-  );
-  const effectiveActiveClinicId =
-    convexActiveClinicId ?? activeClinic?.id ?? null;
-  const effectiveSubscriptionInfo = shouldUseConvexSubscriptionGate
-    ? (convexSubscriptionInfo ?? null)
-    : subscriptionInfo.data;
-
-  const previousConnectionIssueRef = useRef(connectionIssue);
-  const previousSearchRef = useRef(locationSearch);
-
+  const activeClinicId =
+    activeClinic === undefined ? null : (activeClinic?.id ?? null);
   useEffect(() => {
-    if (
-      !isProtectedAppRoute ||
-      isLoggingOut ||
-      connectionIssue !== null ||
-      !effectiveActiveClinicId
-    ) {
+    if (!gateAllowed || convexAuthedQuerySkip) {
       clearBlock();
 
       return;
     }
+    if (activeClinic === undefined || subscriptionInfo === undefined) {
+      return;
+    }
+    if (!activeClinicId) {
+      clearBlock();
 
-    const reason = getSubscriptionBlockerReason(effectiveSubscriptionInfo);
-
+      return;
+    }
+    const reason = getSubscriptionBlockerReason(subscriptionInfo);
     if (reason) {
       setBlock({
-        organizationId: effectiveActiveClinicId,
+        organizationId: activeClinicId,
         reason
       });
 
       return;
     }
-
     clearBlock();
   }, [
+    activeClinic,
+    activeClinicId,
     clearBlock,
-    connectionIssue,
-    effectiveActiveClinicId,
-    effectiveSubscriptionInfo,
-    isLoggingOut,
-    isProtectedAppRoute,
-    setBlock
-  ]);
-
-  useEffect(() => {
-    if (shouldUseConvexSubscriptionGate) {
-      return;
-    }
-
-    const hadConnectionIssue = previousConnectionIssueRef.current !== null;
-    previousConnectionIssueRef.current = connectionIssue;
-
-    if (
-      !hadConnectionIssue ||
-      !isProtectedAppRoute ||
-      connectionIssue !== null ||
-      !activeClinic?.id
-    ) {
-      return;
-    }
-
-    void subscriptionInfo.refetch();
-  }, [
-    activeClinic?.id,
-    connectionIssue,
-    isProtectedAppRoute,
-    shouldUseConvexSubscriptionGate,
-    subscriptionInfo.refetch
-  ]);
-
-  useEffect(() => {
-    if (shouldUseConvexSubscriptionGate) {
-      return;
-    }
-
-    const previousSearch = previousSearchRef.current;
-    previousSearchRef.current = locationSearch;
-
-    if (
-      !isProtectedAppRoute ||
-      connectionIssue !== null ||
-      !activeClinic?.id ||
-      previousSearch === locationSearch
-    ) {
-      return;
-    }
-
-    const currentParams = new URLSearchParams(locationSearch);
-    if (!shouldRefreshSubscription(currentParams)) {
-      return;
-    }
-
-    void subscriptionInfo.refetch();
-  }, [
-    activeClinic?.id,
-    connectionIssue,
-    isProtectedAppRoute,
-    locationSearch,
-    shouldUseConvexSubscriptionGate,
-    subscriptionInfo.refetch
+    convexAuthedQuerySkip,
+    gateAllowed,
+    setBlock,
+    subscriptionInfo
   ]);
 }

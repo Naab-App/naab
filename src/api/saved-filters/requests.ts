@@ -1,5 +1,5 @@
-import { ensureData } from '../common/api-helpers';
-import { apiClient } from '../openapi-instance';
+import { api as convexApi } from '@/lib/convex/api';
+import { convexClient } from '@/lib/convex/client';
 import type {
   CreateSavedFilterRequest,
   GetSavedFiltersParams,
@@ -7,75 +7,56 @@ import type {
   UpdateSavedFilterRequest
 } from './types';
 
-async function getSavedFiltersFn(params: GetSavedFiltersParams) {
-  const response = await (
-    apiClient as never as {
-      GET: (
-        url: string,
-        opts: { params: { query: GetSavedFiltersParams } }
-      ) => Promise<{ data: SavedFilterResponse[] | undefined }>;
-    }
-  ).GET('/api/v1/saved-filters', {
-    params: { query: params }
-  });
+function requireConvexClient() {
+  if (!convexClient) {
+    throw new Error('Convex client is not configured (VITE_CONVEX_URL).');
+  }
 
-  return ensureData(
-    response.data,
-    '/api/v1/saved-filters'
-  ) as SavedFilterResponse[];
+  return convexClient;
 }
 
-async function createSavedFilterFn(body: CreateSavedFilterRequest) {
-  const response = await (
-    apiClient as never as {
-      POST: (
-        url: string,
-        opts: { body: CreateSavedFilterRequest }
-      ) => Promise<{ data: SavedFilterResponse | undefined }>;
-    }
-  ).POST('/api/v1/saved-filters', { body });
+async function getSavedFiltersFn(
+  params: GetSavedFiltersParams
+): Promise<SavedFilterResponse[]> {
+  return await requireConvexClient().query(convexApi.savedFilters.list, {
+    feature: params.feature
+  });
+}
 
-  return ensureData(
-    response.data,
-    '/api/v1/saved-filters'
-  ) as SavedFilterResponse;
+async function createSavedFilterFn(
+  body: CreateSavedFilterRequest
+): Promise<SavedFilterResponse> {
+  return await requireConvexClient().mutation(
+    convexApi.savedFilters.create,
+    body
+  );
 }
 
 async function updateSavedFilterFn(
   filterId: string,
   body: UpdateSavedFilterRequest
-) {
-  const response = await (
-    apiClient as never as {
-      PATCH: (
-        url: string,
-        opts: {
-          params: { path: { filterId: string } };
-          body: UpdateSavedFilterRequest;
-        }
-      ) => Promise<{ data: SavedFilterResponse | undefined }>;
-    }
-  ).PATCH('/api/v1/saved-filters/{filterId}', {
-    params: { path: { filterId } },
-    body
-  });
+): Promise<SavedFilterResponse> {
+  const args: {
+    filterId: string;
+    name?: string;
+    filterData?: unknown;
+  } = { filterId };
+  if (body.name !== undefined) {
+    args.name = body.name;
+  }
+  if (body.filterData !== undefined) {
+    args.filterData = body.filterData;
+  }
 
-  return ensureData(
-    response.data,
-    `/api/v1/saved-filters/${filterId}`
-  ) as SavedFilterResponse;
+  return await requireConvexClient().mutation(
+    convexApi.savedFilters.update,
+    args
+  );
 }
 
 async function deleteSavedFilterFn(filterId: string) {
-  return (
-    apiClient as never as {
-      DELETE: (
-        url: string,
-        opts: { params: { path: { filterId: string } } }
-      ) => Promise<unknown>;
-    }
-  ).DELETE('/api/v1/saved-filters/{filterId}', {
-    params: { path: { filterId } }
+  await requireConvexClient().mutation(convexApi.savedFilters.remove, {
+    filterId
   });
 }
 

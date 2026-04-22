@@ -1,17 +1,24 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState
+} from 'react';
 import type {
   DataTableAction,
   DataTableInlineButtonVariant,
   DataTableRowActionsConfig,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
-import { api } from '@/api';
 import type {
   ExportEntityType,
-  ExportJobListResponse,
   ExportJobResponse,
   GetExportJobsQueryParams
-} from '@/api/exports/types';
+} from '@/@types/pages/_app/reports';
+import { api as convexApi } from '@/lib/convex/api';
+import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import {
   CheckCircleIcon,
   ClockIcon,
@@ -20,9 +27,9 @@ import {
   ProhibitIcon,
   WarningCircleIcon
 } from '@phosphor-icons/react';
-import { keepPreviousData } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
+import { useQuery } from 'convex/react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { TruncateText } from '@/components/common/truncate-text';
@@ -31,13 +38,16 @@ import {
   COPY_CONTROL_TRANSITION_CLASSNAME,
   COPY_FEEDBACK_MS
 } from '@/constants/common/copy-control';
+import {
+  downloadConvexExportFile,
+  useCancelConvexExportJob,
+  useConvexExportJobs
+} from '@/hooks/common/convex-reports';
 import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
 import { useReportFilterFields } from '@/hooks/pages/_app/reports/filter-fields';
-import { useSSEStore } from '@/stores/sse';
 import { formatDate } from '@/utils/common/date-format';
 
 const DEFAULT_TAB_FILTER = 'all';
-const ACTIVE_EXPORTS_POLL_INTERVAL_MS = 3000;
 
 type ReportsTabFilter = 'all' | ExportEntityType;
 
@@ -93,9 +103,17 @@ export function useReportsTable(options: UseReportsTableOptions) {
     typeof setTimeout
   > | null>(null);
   const [search, setSearch] = useState('');
+  const [cancellingExportId, setCancellingExportId] = useState<string | null>(
+    null
+  );
+  const deferredSearch = useDeferredValue(search);
   const reportFilterFields = useReportFilterFields();
-  const sseConnectionStatus = useSSEStore((state) => state.connectionStatus);
-  const isRealtimeConnected = sseConnectionStatus === 'connected';
+  const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
+  const currentUser = useQuery(
+    convexApi.users.getCurrentUser,
+    convexAuthedQuerySkip ? 'skip' : {}
+  );
+  const currentUserId = currentUser?._id ?? null;
 
   const handleFiltersChange = useCallback(
     (encoded: string | undefined) => {
@@ -124,48 +142,23 @@ export function useReportsTable(options: UseReportsTableOptions) {
     onFiltersChange: handleFiltersChange
   });
 
-  const sessionQuery = api.auth.hooks.useGetSession();
-  const currentUserId = sessionQuery.data?.data?.user?.id ?? null;
-
   const exportsQueryParams = useMemo(() => {
     const params: GetExportJobsQueryParams = {};
     if (tabFilter !== 'all') {
       params.entityType = tabFilter as ExportEntityType;
     }
-    if (search) {
-      params.search = search;
+    if (deferredSearch) {
+      params.search = deferredSearch;
     }
     if (serverFilters.serializedFilter) {
       params.filter = serverFilters.serializedFilter;
     }
 
     return Object.keys(params).length > 0 ? params : undefined;
-  }, [tabFilter, search, serverFilters.serializedFilter]);
+  }, [deferredSearch, serverFilters.serializedFilter, tabFilter]);
 
-  const exportsQuery = api.exports.hooks.useGetExports(exportsQueryParams, {
-    placeholderData: keepPreviousData,
-    refetchInterval: (query) => {
-      if (isRealtimeConnected) {
-        return false;
-      }
-
-      const data = query.state.data as ExportJobListResponse | undefined;
-      const hasActiveExports = data?.data?.some(
-        (job) => job.status === 'pending' || job.status === 'processing'
-      );
-
-      return hasActiveExports ? ACTIVE_EXPORTS_POLL_INTERVAL_MS : false;
-    }
-  });
-
-  const cancelMutation = api.exports.hooks.useCancelExport({
-    onSuccess: () => {
-      toast.success(t('reports.toast.cancelSuccess'));
-    },
-    onError: () => {
-      toast.error(t('reports.toast.cancelFailed'));
-    }
-  });
+  const exportsQuery = useConvexExportJobs(exportsQueryParams);
+  const cancelExport = useCancelConvexExportJob();
 
   const canReadAnyExports = true;
 
@@ -182,7 +175,7 @@ export function useReportsTable(options: UseReportsTableOptions) {
 
       setDownloadingExportId(exportJob.id);
       try {
-        const file = await api.exports.functions.downloadExport(exportJob.id);
+        const file = await downloadConvexExportFile(exportJob.id);
         triggerBrowserDownload(file.blob, file.fileName);
         setDownloadSuccessExportId(exportJob.id);
         if (downloadSuccessTimeoutRef.current) {
@@ -201,10 +194,21 @@ export function useReportsTable(options: UseReportsTableOptions) {
   );
 
   const handleCancelExport = useCallback(
-    (exportJob: ExportJobResponse) => {
-      cancelMutation.mutate(exportJob.id);
+    async (exportJob: ExportJobResponse) => {
+      setCancellingExportId(exportJob.id);
+
+      try {
+        await cancelExport({ exportJobId: exportJob.id });
+        toast.success(t('reports.toast.cancelSuccess'));
+      } catch {
+        toast.error(t('reports.toast.cancelFailed'));
+      } finally {
+        setCancellingExportId((current) =>
+          current === exportJob.id ? null : current
+        );
+      }
     },
-    [cancelMutation]
+    [cancelExport, t]
   );
 
   const baseColumns: ColumnDef<ExportJobResponse>[] = [
@@ -383,8 +387,10 @@ export function useReportsTable(options: UseReportsTableOptions) {
                           label: t('reports.actions.cancel'),
                           icon: ProhibitIcon,
                           destructive: true,
-                          disabled: cancelMutation.isPending,
-                          onClick: () => handleCancelExport(exportJob)
+                          disabled: cancellingExportId !== null,
+                          onClick: () => {
+                            void handleCancelExport(exportJob);
+                          }
                         }
                       ]
                     : [])
@@ -395,7 +401,7 @@ export function useReportsTable(options: UseReportsTableOptions) {
       [
         canReadAnyExports,
         canReadEntityType,
-        cancelMutation.isPending,
+        cancellingExportId,
         currentUserId,
         downloadSuccessExportId,
         downloadingExportId,
@@ -420,7 +426,7 @@ export function useReportsTable(options: UseReportsTableOptions) {
     [exportsQuery.data?.data]
   );
   const isReportsTableFetching =
-    exportsQuery.isFetching || cancelMutation.isPending;
+    exportsQuery.isLoading || cancellingExportId !== null;
 
   return {
     columns,

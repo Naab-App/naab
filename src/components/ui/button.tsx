@@ -8,6 +8,7 @@ import {
 } from '@/components/common/loading-spinner';
 import { cn } from '@/utils/common/cn';
 import { hapticFromPointerEvent } from '@/utils/common/haptics';
+import { getInputIconClassName } from '@/utils/common/input-adornment';
 
 const buttonVariants = cva(
   'relative flex gap-x-2 full-center group rounded-lg outline-none focus-visible:ring-0.4 cursor-pointer transition-all border border-transparent duration-100 overflow-hidden',
@@ -36,7 +37,10 @@ const buttonVariants = cva(
         pagination:
           'text-text-secondary hover:bg-background-elevated bg-background-surface border-border-default text-sm font-medium min-w-10 h-10',
         paginationActive:
-          'text-primary bg-secondary hover:bg-secondary-hover border-primary/30 text-sm font-medium min-w-10 h-10'
+          'text-primary bg-secondary hover:bg-secondary-hover border-primary/30 text-sm font-medium min-w-10 h-10',
+        /** Field-shaped control: matches `Input` (lg) + combobox-style hover border */
+        input:
+          'w-full justify-start border-border-default bg-background-base text-text-tertiary shadow-none font-normal transition-all duration-200 ease-out hover:border-border-dark active:bg-background-elevated focus-visible:border-border-dark focus-visible:ring-2 focus-visible:ring-border-default/25 cursor-pointer'
       },
       size: {
         equal: 'p-2 text-sm font-medium',
@@ -73,6 +77,11 @@ const buttonVariants = cva(
         variant: 'link',
         size: 'sm',
         class: 'h-auto p-0 gap-x-1'
+      },
+      {
+        variant: 'input',
+        class:
+          '!h-10 !min-h-10 !py-0 !px-0 gap-x-0 text-sm items-stretch'
       }
     ],
     defaultVariants: {
@@ -112,7 +121,14 @@ const SPINNER_SLIDE_VARIANTS = {
   initial: { width: 0, opacity: 0, scale: 0.5 },
   animate: { width: 'auto', opacity: 1, scale: 1 },
   exit: { width: 0, opacity: 0, scale: 0.5 }
-};
+} as const;
+
+const INPUT_SIDEBAR_COLLAPSE_EASE = [0.4, 0, 0.2, 1] as const;
+
+const INPUT_SIDEBAR_COLLAPSE_TRANSITION = {
+  duration: 0.3,
+  ease: INPUT_SIDEBAR_COLLAPSE_EASE
+} as const;
 
 function renderIcon(
   icon: Icon | React.ReactNode,
@@ -152,6 +168,8 @@ export type ButtonProps = React.ComponentProps<'button'> &
     suffixIconProps?: Partial<IconProps>;
     loading?: boolean;
     loadingProps?: Partial<LoadingSpinnerProps>;
+    /** When set with `variant="input"`, animates label/suffix like sidebar nav (opacity + prefix padding). */
+    inputSidebarExpanded?: boolean;
   };
 
 function Button(props: ButtonProps) {
@@ -168,6 +186,7 @@ function Button(props: ButtonProps) {
     disabled,
     loading,
     loadingProps,
+    inputSidebarExpanded,
     children,
     onClick,
     onPointerDown,
@@ -193,6 +212,58 @@ function Button(props: ButtonProps) {
   const showInlineSpinner = loading && !hasPrefixIcon && !isLinkVariant;
   const showPrefixSpinner = loading && hasPrefixIcon && !isLinkVariant;
   const shouldWrapLabel = shouldWrapButtonLabel(children);
+  const isInputVariant = variant === 'input';
+  const inputSidebarCollapse =
+    isInputVariant && inputSidebarExpanded !== undefined;
+  const prefixIconSlotClass = isInputVariant ? 'size-4' : 'size-5';
+  const prefixSpinnerClass = isInputVariant ? 'size-4' : 'size-5';
+
+  const prefixIconContent = hasPrefixIcon ? (
+    <AnimatePresence initial={false}>
+      {showPrefixSpinner ? (
+        <motion.span
+          key="spinner"
+          className="absolute inset-0 flex items-center justify-center"
+          variants={PREFIX_ICON_SWAP_VARIANTS}
+          initial="initial"
+          animate="animate"
+          exit="exit"
+          transition={PREFIX_ICON_SWAP_TRANSITION}
+        >
+          <LoadingSpinner
+            className={cn(prefixSpinnerClass, loadingClassName)}
+            color={resolvedSpinnerColor}
+            size="xxs"
+            removePadding
+            {...restLoadingProps}
+          />
+        </motion.span>
+      ) : isInputVariant ? (
+        <motion.span
+          key="icon"
+          className="absolute inset-0 flex items-center justify-center"
+          initial={false}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={PREFIX_ICON_SWAP_TRANSITION}
+        >
+          {renderIcon(prefixIcon, prefixIconProps)}
+        </motion.span>
+      ) : (
+        <motion.span
+          key="icon"
+          className="absolute inset-0 flex items-center justify-center"
+          variants={PREFIX_ICON_SWAP_VARIANTS}
+          initial="initial"
+          animate="animate"
+          exit="exit"
+          transition={PREFIX_ICON_SWAP_TRANSITION}
+        >
+          {renderIcon(prefixIcon, prefixIconProps)}
+        </motion.span>
+      )}
+    </AnimatePresence>
+  ) : null;
 
   return (
     <button
@@ -221,43 +292,28 @@ function Button(props: ButtonProps) {
       }}
       onClick={onClick}
     >
-      {hasPrefixIcon && (
-        <span className="relative flex items-center justify-center size-5 shrink-0">
-          <AnimatePresence initial={false}>
-            {showPrefixSpinner ? (
-              <motion.span
-                key="spinner"
-                className="absolute inset-0 flex items-center justify-center"
-                variants={PREFIX_ICON_SWAP_VARIANTS}
-                initial="initial"
-                animate="animate"
-                exit="exit"
-                transition={PREFIX_ICON_SWAP_TRANSITION}
-              >
-                <LoadingSpinner
-                  className={cn('size-5', loadingClassName)}
-                  color={resolvedSpinnerColor}
-                  size="xxs"
-                  removePadding
-                  {...restLoadingProps}
-                />
-              </motion.span>
-            ) : (
-              <motion.span
-                key="icon"
-                className="absolute inset-0 flex items-center justify-center"
-                variants={PREFIX_ICON_SWAP_VARIANTS}
-                initial="initial"
-                animate="animate"
-                exit="exit"
-                transition={PREFIX_ICON_SWAP_TRANSITION}
-              >
-                {renderIcon(prefixIcon, prefixIconProps)}
-              </motion.span>
+      {hasPrefixIcon &&
+        (isInputVariant ? (
+          <span
+            className={cn(
+              getInputIconClassName('lg', 'prefix', false),
+              'relative flex items-center transition-none'
             )}
-          </AnimatePresence>
-        </span>
-      )}
+          >
+            <span
+              className={cn(
+                'relative flex shrink-0 items-center justify-center',
+                prefixIconSlotClass
+              )}
+            >
+              {prefixIconContent}
+            </span>
+          </span>
+        ) : (
+          <span className="relative flex size-5 shrink-0 items-center justify-center">
+            {prefixIconContent}
+          </span>
+        ))}
       <AnimatePresence mode="wait" initial={false}>
         {showInlineSpinner && (
           <motion.span
@@ -280,11 +336,54 @@ function Button(props: ButtonProps) {
         )}
       </AnimatePresence>
       {shouldWrapLabel ? (
-        <span className="truncate min-w-0">{children}</span>
+        <span
+          className={cn(
+            'truncate min-w-0',
+            isInputVariant && 'flex-1 self-center px-3 text-start',
+            inputSidebarCollapse &&
+              'transition-opacity duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:duration-0',
+            inputSidebarCollapse &&
+              (inputSidebarExpanded ? 'opacity-100' : 'opacity-0')
+          )}
+        >
+          {children}
+        </span>
       ) : (
         children
       )}
-      {suffixIcon && renderIcon(suffixIcon, suffixIconProps)}
+      {suffixIcon &&
+        (isInputVariant ? (
+          inputSidebarCollapse ? (
+            <AnimatePresence initial={false}>
+              {inputSidebarExpanded ? (
+                <motion.span
+                  key="input-suffix"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={INPUT_SIDEBAR_COLLAPSE_TRANSITION}
+                  className={cn(
+                    getInputIconClassName('lg', 'suffix', false),
+                    'flex items-center transition-none'
+                  )}
+                >
+                  {renderIcon(suffixIcon, suffixIconProps)}
+                </motion.span>
+              ) : null}
+            </AnimatePresence>
+          ) : (
+            <span
+              className={cn(
+                getInputIconClassName('lg', 'suffix', false),
+                'flex items-center'
+              )}
+            >
+              {renderIcon(suffixIcon, suffixIconProps)}
+            </span>
+          )
+        ) : (
+          renderIcon(suffixIcon, suffixIconProps)
+        ))}
     </button>
   );
 }

@@ -1,5 +1,6 @@
-import { ensureData } from '../common/api-helpers';
-import { apiClient } from '../openapi-instance';
+import { api as convexApi } from '@/lib/convex/api';
+import { convexClient } from '@/lib/convex/client';
+import { functions as clinicSetupFunctions } from '../clinic-setup/requests';
 import type {
   AddToothTreatmentRequest,
   BatchSyncRequest,
@@ -14,206 +15,281 @@ import type {
   UpdateVisitRequest,
   VisitListFilters,
   VisitListResponse,
-  VisitResponse
+  VisitResponse,
+  VisitStatus
 } from './types';
 
-function toQueryParams(
-  filters: VisitListFilters
-): Record<string, string | undefined> {
-  const params: Record<string, string | undefined> = {};
+function requireConvexClient() {
+  if (!convexClient) {
+    throw new Error('Convex client is not configured');
+  }
 
-  if (filters.patientId) params.patientId = filters.patientId;
-  if (filters.dentistId) params.dentistId = filters.dentistId;
-  if (filters.status) params.status = filters.status;
-  if (filters.date) params.date = filters.date;
-  if (filters.start) params.start = filters.start;
-  if (filters.end) params.end = filters.end;
-  if (filters.excludeFinished !== undefined)
-    params.excludeFinished = String(filters.excludeFinished);
-  if (filters.upcomingOnly !== undefined)
-    params.upcomingOnly = String(filters.upcomingOnly);
-  if (filters.unpaidOnly !== undefined)
-    params.unpaidOnly = String(filters.unpaidOnly);
-  if (filters.page !== undefined) params.page = String(filters.page);
-  if (filters.limit !== undefined) params.limit = String(filters.limit);
-  if (filters.sortBy) params.sortBy = filters.sortBy;
-  if (filters.sortOrder) params.sortOrder = filters.sortOrder;
-
-  return params;
+  return convexClient;
 }
 
-async function getVisitsFn(filters: VisitListFilters) {
-  const response = await apiClient.GET(
-    '/api/v1/visits' as never,
-    {
-      params: { query: toQueryParams(filters) }
-    } as never
-  );
+async function getActiveClinicId() {
+  const activeClinic = await clinicSetupFunctions.getActiveClinic();
 
-  return ensureData(
-    response.data as VisitListResponse | undefined,
-    '/api/v1/visits'
-  );
+  if (!activeClinic) {
+    throw new Error('No active clinic selected');
+  }
+
+  return activeClinic.id;
 }
 
-async function getVisitFn(visitId: string) {
-  const response = await apiClient.GET(
-    '/api/v1/visits/{visitId}' as never,
-    {
-      params: { path: { visitId } }
-    } as never
-  );
+function parseOptionalTimestamp(value: string | null | undefined) {
+  if (value === undefined) {
+    return undefined;
+  }
+  if (value === null) {
+    return null;
+  }
 
-  return ensureData(
-    response.data as VisitResponse | undefined,
-    `/api/v1/visits/${visitId}`
-  );
+  return Date.parse(value);
 }
 
-async function createVisitFn(body: CreateVisitRequest) {
-  const response = await apiClient.POST(
-    '/api/v1/visits' as never,
-    { body } as never
-  );
-
-  return ensureData(
-    response.data as VisitResponse | undefined,
-    '/api/v1/visits'
-  );
+function toConvexVisitStatus(status: VisitStatus | undefined) {
+  switch (status) {
+    case 'draft':
+    case 'scheduled':
+    case 'completed':
+    case 'cancelled':
+    case 'no_show':
+      return status;
+    case 'confirmed':
+    case 'in_progress':
+    case 'late':
+    default:
+      return 'scheduled';
+  }
 }
 
-async function updateVisitFn(visitId: string, body: UpdateVisitRequest) {
-  const response = await apiClient.PATCH(
-    '/api/v1/visits/{visitId}' as never,
-    {
-      params: { path: { visitId } },
-      body
-    } as never
+function toConvexInvoiceStatus(
+  status: VisitListFilters['invoiceStatus']
+): 'draft' | 'pending' | 'partial' | 'paid' | 'cancelled' | undefined {
+  switch (status) {
+    case 'draft':
+    case 'pending':
+    case 'partial':
+    case 'paid':
+    case 'cancelled':
+      return status;
+    default:
+      return undefined;
+  }
+}
+
+function findToothTreatment(
+  visit: VisitResponse,
+  toothTreatmentId: string
+): ToothTreatmentResponse {
+  const treatment = visit.toothTreatments.find(
+    (item) => item.id === toothTreatmentId
   );
 
-  return ensureData(
-    response.data as VisitResponse | undefined,
-    `/api/v1/visits/${visitId}`
-  );
+  if (!treatment) {
+    throw new Error(`Tooth treatment ${toothTreatmentId} was not found`);
+  }
+
+  return treatment;
+}
+
+async function getVisitsFn(filters: VisitListFilters): Promise<VisitListResponse> {
+  const clinicId = await getActiveClinicId();
+
+  return await requireConvexClient().query(convexApi.visits.listDetailed, {
+    clinicId,
+    patientId: filters.patientId,
+    dentistId: filters.dentistId,
+    status: toConvexVisitStatus(filters.status),
+    date: filters.date,
+    start: filters.start,
+    end: filters.end,
+    excludeFinished: filters.excludeFinished,
+    upcomingOnly: filters.upcomingOnly,
+    unpaidOnly: filters.unpaidOnly,
+    invoiceStatus: toConvexInvoiceStatus(filters.invoiceStatus),
+    page: filters.page,
+    limit: filters.limit,
+    sortBy: filters.sortBy,
+    sortOrder: filters.sortOrder
+  });
+}
+
+async function getVisitFn(visitId: string): Promise<VisitResponse> {
+  const clinicId = await getActiveClinicId();
+
+  return await requireConvexClient().query(convexApi.visits.getDetailed, {
+    clinicId,
+    visitId
+  });
+}
+
+async function createVisitFn(body: CreateVisitRequest): Promise<VisitResponse> {
+  const clinicId = await getActiveClinicId();
+  const created = (await requireConvexClient().mutation(convexApi.visits.create, {
+    clinicId,
+    patientId: body.patientId,
+    dentistId: body.dentistId,
+    branchId: body.branchId,
+    treatmentPlanId: body.treatmentPlanId ?? undefined,
+    title: body.title ?? undefined,
+    notes: body.notes ?? undefined,
+    scheduledAt: parseOptionalTimestamp(body.scheduledAt),
+    endTime: parseOptionalTimestamp(body.endTime)
+  })) as unknown as { visitId: string };
+
+  return await getVisitFn(created.visitId);
+}
+
+async function updateVisitFn(
+  visitId: string,
+  body: UpdateVisitRequest
+): Promise<VisitResponse> {
+  const clinicId = await getActiveClinicId();
+  await requireConvexClient().mutation(convexApi.visits.update, {
+    clinicId,
+    visitId,
+    ...(Object.prototype.hasOwnProperty.call(body, 'title')
+      ? { title: body.title ?? null }
+      : {}),
+    ...(Object.prototype.hasOwnProperty.call(body, 'notes')
+      ? { notes: body.notes ?? null }
+      : {}),
+    ...(Object.prototype.hasOwnProperty.call(body, 'status')
+      ? { status: toConvexVisitStatus(body.status) }
+      : {}),
+    ...(Object.prototype.hasOwnProperty.call(body, 'scheduledAt')
+      ? { scheduledAt: parseOptionalTimestamp(body.scheduledAt) }
+      : {}),
+    ...(Object.prototype.hasOwnProperty.call(body, 'endTime')
+      ? { endTime: parseOptionalTimestamp(body.endTime) }
+      : {}),
+    ...(Object.prototype.hasOwnProperty.call(body, 'dentistId')
+      ? { dentistId: body.dentistId }
+      : {}),
+    ...(Object.prototype.hasOwnProperty.call(body, 'branchId')
+      ? { branchId: body.branchId }
+      : {}),
+    ...(Object.prototype.hasOwnProperty.call(body, 'cancellationReason')
+      ? { cancellationReason: body.cancellationReason ?? null }
+      : {}),
+    ...(Object.prototype.hasOwnProperty.call(body, 'patientArrivedAt')
+      ? { patientArrivedAt: parseOptionalTimestamp(body.patientArrivedAt) }
+      : {})
+  });
+
+  return await getVisitFn(visitId);
 }
 
 async function deleteVisitFn(visitId: string) {
-  const response = await apiClient.DELETE(
-    '/api/v1/visits/{visitId}' as never,
-    {
-      params: { path: { visitId } }
-    } as never
-  );
+  const clinicId = await getActiveClinicId();
 
-  return response;
+  return await requireConvexClient().mutation(convexApi.visits.remove, {
+    clinicId,
+    visitId
+  });
 }
 
 async function addToothTreatmentFn(
   visitId: string,
   body: AddToothTreatmentRequest
-) {
-  const response = await apiClient.POST(
-    '/api/v1/visits/{visitId}/tooth-treatments' as never,
+): Promise<ToothTreatmentResponse> {
+  const clinicId = await getActiveClinicId();
+  const created = (await requireConvexClient().mutation(
+    convexApi.visits.addToothTreatment,
     {
-      params: { path: { visitId } },
-      body
-    } as never
-  );
+      clinicId,
+      visitId,
+      treatmentId: body.treatmentId,
+      toothNumber: body.toothNumber,
+      priceOverride: body.priceOverride ?? undefined
+    }
+  )) as unknown as { visitToothTreatmentId: string };
+  const visit = await getVisitFn(visitId);
 
-  return ensureData(
-    response.data as ToothTreatmentResponse | undefined,
-    `/api/v1/visits/${visitId}/tooth-treatments`
-  );
+  return findToothTreatment(visit, created.visitToothTreatmentId);
 }
 
 async function updateToothTreatmentFn(
   visitId: string,
   toothTreatmentId: string,
   body: UpdateToothTreatmentRequest
-) {
-  const response = await apiClient.PATCH(
-    '/api/v1/visits/{visitId}/tooth-treatments/{toothTreatmentId}' as never,
-    {
-      params: { path: { visitId, toothTreatmentId } },
-      body
-    } as never
-  );
+): Promise<ToothTreatmentResponse> {
+  const clinicId = await getActiveClinicId();
+  await requireConvexClient().mutation(convexApi.visits.updateToothTreatment, {
+    clinicId,
+    visitToothTreatmentId: toothTreatmentId,
+    ...(Object.prototype.hasOwnProperty.call(body, 'priceOverride')
+      ? { priceOverride: body.priceOverride ?? null }
+      : {})
+  });
+  const visit = await getVisitFn(visitId);
 
-  return ensureData(
-    response.data as ToothTreatmentResponse | undefined,
-    `/api/v1/visits/${visitId}/tooth-treatments/${toothTreatmentId}`
-  );
+  return findToothTreatment(visit, toothTreatmentId);
 }
 
 async function removeToothTreatmentFn(
-  visitId: string,
+  _visitId: string,
   toothTreatmentId: string
 ) {
-  const response = await apiClient.DELETE(
-    '/api/v1/visits/{visitId}/tooth-treatments/{toothTreatmentId}' as never,
+  const clinicId = await getActiveClinicId();
+
+  return await requireConvexClient().mutation(
+    convexApi.visits.removeToothTreatment,
     {
-      params: { path: { visitId, toothTreatmentId } }
-    } as never
-  );
-
-  return response;
-}
-
-async function getToothHistoryFn(patientId: string) {
-  const response = await apiClient.GET(
-    '/api/v1/visits/patient/{patientId}/tooth-history' as never,
-    {
-      params: { path: { patientId } }
-    } as never
-  );
-
-  return ensureData(
-    response.data as ToothHistoryResponse | undefined,
-    `/api/v1/visits/patient/${patientId}/tooth-history`
+      clinicId,
+      visitToothTreatmentId: toothTreatmentId
+    }
   );
 }
 
-async function getPatientPunctualityFn(patientId: string) {
-  const response = await apiClient.GET(
-    '/api/v1/visits/patient/{patientId}/punctuality' as never,
-    {
-      params: { path: { patientId } }
-    } as never
-  );
+async function getToothHistoryFn(patientId: string): Promise<ToothHistoryResponse> {
+  const clinicId = await getActiveClinicId();
 
-  return ensureData(
-    response.data as PatientPunctualityResponse | undefined,
-    `/api/v1/visits/patient/${patientId}/punctuality`
+  return await requireConvexClient().query(
+    convexApi.visits.getToothHistoryByPatient,
+    {
+      clinicId,
+      patientId
+    }
   );
 }
 
-async function syncVisitInvoicesFn(body: SyncVisitInvoicesRequest) {
-  const response = await apiClient.POST(
-    '/api/v1/visits/sync-invoices' as never,
-    {
-      body: body as never
-    } as never
-  );
+async function getPatientPunctualityFn(
+  patientId: string
+): Promise<PatientPunctualityResponse> {
+  const clinicId = await getActiveClinicId();
 
-  return ensureData(
-    response.data as SyncVisitInvoicesResponse | undefined,
-    '/api/v1/visits/sync-invoices'
-  );
+  return await requireConvexClient().query(convexApi.visits.getPatientPunctuality, {
+    clinicId,
+    patientId
+  });
 }
 
-async function batchSyncFn(body: BatchSyncRequest) {
+async function syncVisitInvoicesFn(
+  body: SyncVisitInvoicesRequest
+): Promise<SyncVisitInvoicesResponse> {
+  const visits = await getVisitsFn({
+    patientId: body.patientId,
+    limit: 500,
+    sortBy: 'scheduledAt',
+    sortOrder: 'asc'
+  });
+
+  return { data: visits.data };
+}
+
+async function batchSyncFn(body: BatchSyncRequest): Promise<BatchSyncResponse> {
+  const clinicId = await getActiveClinicId();
   const { preAppliedPatientPriceDelta: _preApplied, ...payload } = body;
 
-  const response = await apiClient.POST(
-    '/api/v1/visits/batch-sync' as never,
+  return await requireConvexClient().mutation(
+    convexApi.visits.batchSync,
     {
-      body: payload as never
-    } as never
-  );
-
-  return ensureData(
-    response.data as BatchSyncResponse | undefined,
-    '/api/v1/visits/batch-sync'
+      clinicId,
+      ...payload
+    } as Parameters<ReturnType<typeof requireConvexClient>['mutation']>[1]
   );
 }
 

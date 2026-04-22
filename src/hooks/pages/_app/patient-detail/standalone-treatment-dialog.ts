@@ -13,7 +13,7 @@ import type {
   TreatmentRow,
   TreatmentsHook
 } from '@/hooks/pages/_app/treatments';
-import { handleFormApiError } from '@/utils/common/handle-api-error';
+import { handleConvexError } from '@/lib/convex/errors';
 import { getTreatmentCreateFormDefaults } from '@/utils/pages/_app/treatments/treatment-create-defaults';
 
 function getFormValuesFromTreatment(
@@ -88,7 +88,7 @@ export function useStandaloneTreatmentDialog(): TreatmentsHook['treatmentDialog'
       }
       closeDialog();
     } catch (error) {
-      handleFormApiError(error, form, { name: 'name' as never });
+      handleConvexError(error, { form });
     }
   });
 

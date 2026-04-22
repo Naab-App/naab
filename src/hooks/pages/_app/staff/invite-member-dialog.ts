@@ -1,7 +1,10 @@
 import { useCallback, useMemo, useState } from 'react';
-import { api } from '@/api';
-import type { ClinicRole } from '@/api/clinic-roles/types';
+import {
+  api as convexApi,
+  type ConvexClinicRole
+} from '@/lib/convex/api';
 import { handleConvexError } from '@/lib/convex/errors';
+import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import {
   INVITABLE_STAFF_ROLES,
   type InvitableStaffRole,
@@ -12,8 +15,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { useSession } from '@/hooks/common/session';
 import { useSubscriptionLimit } from '@/hooks/common/subscription-limit';
+import { useMutation, useQuery } from 'convex/react';
 
 export interface InvitableRoleOption {
   id: string;
@@ -38,7 +41,7 @@ const INVITABLE_ROLE_ORDER = new Map<string, number>(
  * - Sort system roles in their canonical order; append custom roles after.
  */
 function buildInvitableRoleOptions(
-  roles: ClinicRole[] | undefined
+  roles: ConvexClinicRole[] | undefined
 ): InvitableRoleOption[] {
   if (!roles) {
     return [];
@@ -71,19 +74,32 @@ export function useInviteMemberDialog() {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [isSuccessClosing, setIsSuccessClosing] = useState(false);
+  const [isMutating, setIsMutating] = useState(false);
   const teamMemberLimit = useSubscriptionLimit('teamMembers');
   const isLimitReached = !teamMemberLimit.allowed;
-  const session = useSession();
-  const userEmail = session.data?.user?.email;
+  const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
+  const currentUser = useQuery(
+    convexApi.users.getCurrentUser,
+    convexAuthedQuerySkip ? 'skip' : {}
+  );
+  const activeClinic = useQuery(
+    convexApi.clinics.getActive,
+    convexAuthedQuerySkip ? 'skip' : {}
+  );
+  const inviteMember = useMutation(convexApi.clinicMembers.invite);
+  const roles = useQuery(
+    convexApi.roles.listForClinic,
+    convexAuthedQuerySkip || !activeClinic?.id
+      ? 'skip'
+      : { clinicId: activeClinic.id }
+  );
+  const userEmail = currentUser?.email ?? undefined;
 
-  const { data: activeClinic } = api.clinicSetup.hooks.useGetActiveClinic();
   const activeClinicId = activeClinic?.id ?? null;
-  const inviteMutation = api.clinicMembers.hooks.useInviteMember();
-  const rolesQuery = api.clinicRoles.hooks.useListForClinic(activeClinicId);
 
   const invitableRoles = useMemo(
-    () => buildInvitableRoleOptions(rolesQuery.data),
-    [rolesQuery.data]
+    () => buildInvitableRoleOptions(roles),
+    [roles]
   );
 
   const defaultRoleId = useMemo(() => {
@@ -127,7 +143,8 @@ export function useInviteMemberDialog() {
     }
 
     try {
-      await inviteMutation.mutateAsync({
+      setIsMutating(true);
+      await inviteMember({
         clinicId: activeClinicId,
         email: values.email.trim(),
         roleId: values.roleId
@@ -138,12 +155,14 @@ export function useInviteMemberDialog() {
       toast.success(t('staff.inviteMemberDialog.invitationSent'));
     } catch (error) {
       handleConvexError(error, { form });
+    } finally {
+      setIsMutating(false);
     }
   });
 
-  const isMutating = inviteMutation.isPending;
   const isSubmitting = isMutating || isSuccessClosing;
-  const isLoadingRoles = rolesQuery.isLoading;
+  const isLoadingRoles =
+    !convexAuthedQuerySkip && Boolean(activeClinicId) && roles === undefined;
 
   return {
     isOpen,

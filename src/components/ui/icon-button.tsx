@@ -5,9 +5,16 @@ import {
   LoadingSpinner,
   type LoadingSpinnerProps
 } from '@/components/common/loading-spinner';
-import { Tooltip, TooltipPopup, TooltipTrigger } from '@/components/ui/tooltip';
+import {
+  Tooltip,
+  TooltipCreateHandle,
+  TooltipPopup,
+  TooltipTrigger
+} from '@/components/ui/tooltip';
 import { cn } from '@/utils/common/cn';
 import { hapticFromPointerEvent } from '@/utils/common/haptics';
+
+const TOUCH_TOOLTIP_HOLD_MS = 1000;
 
 const iconButtonVariants = cva(
   'relative inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent outline-none cursor-pointer transition-all duration-100 overflow-hidden focus-visible:ring-0.4',
@@ -112,9 +119,36 @@ function IconButton(props: IconButtonProps) {
     loadingProps,
     children,
     onPointerDown,
+    onPointerUp,
+    onPointerCancel,
     'aria-label': ariaLabel,
     ...buttonProps
   } = props;
+
+  const tooltipHandleRef = React.useRef<ReturnType<typeof TooltipCreateHandle> | null>(
+    null
+  );
+  if (tooltipHandleRef.current === null) {
+    tooltipHandleRef.current = TooltipCreateHandle();
+  }
+  const tooltipTriggerId = React.useId().replace(/:/g, '');
+  const touchTooltipHoldTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(
+    null
+  );
+  const openedByTouchLongPressRef = React.useRef(false);
+
+  const clearTouchTooltipHold = React.useCallback(() => {
+    if (touchTooltipHoldTimerRef.current != null) {
+      clearTimeout(touchTooltipHoldTimerRef.current);
+      touchTooltipHoldTimerRef.current = null;
+    }
+  }, []);
+
+  React.useEffect(() => {
+    return () => {
+      clearTouchTooltipHold();
+    };
+  }, [clearTouchTooltipHold]);
 
   const {
     className: loadingClassName,
@@ -140,8 +174,11 @@ function IconButton(props: IconButtonProps) {
     tooltip !== false &&
     !(typeof tooltip === 'string' && tooltip.length === 0);
 
+  const tooltipHandle = tooltipHandleRef.current;
+
   const button = (
     <button
+      {...buttonProps}
       data-slot="icon-button"
       data-loading={loading ? '' : undefined}
       aria-label={resolvedAriaLabel}
@@ -158,13 +195,45 @@ function IconButton(props: IconButtonProps) {
       )}
       disabled={disabled || loading}
       onPointerDown={(event) => {
+        if (
+          useOverlayTooltip &&
+          event.pointerType === 'touch' &&
+          !(disabled || loading)
+        ) {
+          clearTouchTooltipHold();
+          openedByTouchLongPressRef.current = false;
+          touchTooltipHoldTimerRef.current = setTimeout(() => {
+            touchTooltipHoldTimerRef.current = null;
+            openedByTouchLongPressRef.current = true;
+            tooltipHandle.open(tooltipTriggerId);
+          }, TOUCH_TOOLTIP_HOLD_MS);
+        }
         onPointerDown?.(event);
         if (event.defaultPrevented || disabled || loading) {
           return;
         }
         hapticFromPointerEvent(event);
       }}
-      {...buttonProps}
+      onPointerUp={(event) => {
+        if (useOverlayTooltip && event.pointerType === 'touch') {
+          clearTouchTooltipHold();
+          if (openedByTouchLongPressRef.current) {
+            openedByTouchLongPressRef.current = false;
+            tooltipHandle.close();
+          }
+        }
+        onPointerUp?.(event);
+      }}
+      onPointerCancel={(event) => {
+        if (useOverlayTooltip && event.pointerType === 'touch') {
+          clearTouchTooltipHold();
+          if (openedByTouchLongPressRef.current) {
+            openedByTouchLongPressRef.current = false;
+            tooltipHandle.close();
+          }
+        }
+        onPointerCancel?.(event);
+      }}
     >
       {loading ? (
         <LoadingSpinner
@@ -185,8 +254,13 @@ function IconButton(props: IconButtonProps) {
   }
 
   return (
-    <Tooltip>
-      <TooltipTrigger render={button} />
+    <Tooltip handle={tooltipHandle}>
+      <TooltipTrigger
+        delay={0}
+        handle={tooltipHandle}
+        id={tooltipTriggerId}
+        render={button}
+      />
       <TooltipPopup {...tooltipContentProps}>{tooltip}</TooltipPopup>
     </Tooltip>
   );

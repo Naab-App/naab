@@ -20,6 +20,7 @@ export function BillingHistory(props: BillingHistoryProps) {
       tableId="billing-history"
       columns={props.billing.columns}
       data={props.billing.data}
+      action={props.billing.action}
       labels={props.billing.labels}
       containerClassName="px-0"
       savedFiltersFeature="settings-billing-subscriptions"

@@ -5,17 +5,14 @@ import {
   resolveViewerDentistContext
 } from '../common/financial-context';
 import {
-  invalidateDentistPatients,
   invalidateSalesRelatedStats,
   optimisticallyAdjustCashFlowIncomeEntries,
-  optimisticallyAdjustDentistPatientCount,
   optimisticallyAdjustOutstandingAmount,
   optimisticallyAdjustSalesStatsUnpaid,
   optimisticallyReduceRevenueAndOutstanding,
   optimisticallyReduceSalesStats,
   restoreCashFlowIncome,
   restoreDashboardStats,
-  restoreDentistPatientCount,
   restoreSalesStats
 } from '../dashboard/cache-utils';
 import { dashboardKeys } from '../dashboard/keys';
@@ -172,13 +169,9 @@ function findVisitInCachedLists(
 }
 
 function restoreDentistPatientCounts(
-  queryClient: QueryClient,
-  previousCounts: Map<string, number | undefined>
-): void {
-  for (const [dentistId, previousCount] of previousCounts) {
-    restoreDentistPatientCount(queryClient, dentistId, previousCount);
-  }
-}
+  _queryClient: QueryClient,
+  _previousCounts: Map<string, number | undefined>
+): void {}
 
 function findPatientName(
   items: PatientNameItem[] | undefined,
@@ -515,9 +508,6 @@ export async function onMutateCreateVisit(
   variables: CreateVisitRequest
 ): Promise<VisitOptimisticContext> {
   await queryClient.cancelQueries({ queryKey: keys.lists(), exact: false });
-  await queryClient.cancelQueries({
-    queryKey: dashboardKeys.dentistPatients(variables.dentistId)
-  });
 
   const previousVisitLists = saveVisitLists(queryClient);
   const previousDentistPatientCounts = new Map<string, number | undefined>();
@@ -538,13 +528,6 @@ export async function onMutateCreateVisit(
       return upsertVisitInList(old, optimisticVisit, params);
     });
   }
-
-  const previousCount = optimisticallyAdjustDentistPatientCount(
-    queryClient,
-    variables.dentistId,
-    1
-  );
-  previousDentistPatientCounts.set(variables.dentistId, previousCount);
 
   return {
     previousVisitLists,
@@ -674,38 +657,6 @@ export async function onMutateUpdateVisit(
     });
   }
 
-  if (variables.body.dentistId) {
-    const existingVisit = findVisitInCachedLists(
-      previousVisitLists,
-      variables.visitId
-    );
-    const oldDentistId = existingVisit?.dentistId;
-    const newDentistId = variables.body.dentistId;
-
-    if (oldDentistId && oldDentistId !== newDentistId) {
-      await queryClient.cancelQueries({
-        queryKey: dashboardKeys.dentistPatients(oldDentistId)
-      });
-      await queryClient.cancelQueries({
-        queryKey: dashboardKeys.dentistPatients(newDentistId)
-      });
-
-      const previousOld = optimisticallyAdjustDentistPatientCount(
-        queryClient,
-        oldDentistId,
-        -1
-      );
-      previousDentistPatientCounts.set(oldDentistId, previousOld);
-
-      const previousNew = optimisticallyAdjustDentistPatientCount(
-        queryClient,
-        newDentistId,
-        1
-      );
-      previousDentistPatientCounts.set(newDentistId, previousNew);
-    }
-  }
-
   return {
     previousVisitLists,
     previousDentistPatientCounts,
@@ -742,18 +693,6 @@ export async function onMutateDeleteVisit(
     };
   });
   queryClient.removeQueries({ queryKey: keys.detail(variables.visitId) });
-
-  if (deletedVisit) {
-    await queryClient.cancelQueries({
-      queryKey: dashboardKeys.dentistPatients(deletedVisit.dentistId)
-    });
-    const previousCount = optimisticallyAdjustDentistPatientCount(
-      queryClient,
-      deletedVisit.dentistId,
-      -1
-    );
-    previousDentistPatientCounts.set(deletedVisit.dentistId, previousCount);
-  }
 
   const relatedInvoiceId =
     deletedVisit?.invoiceId ?? previousVisitDetail?.invoiceId ?? null;
@@ -1203,72 +1142,12 @@ function getCachedInvoicePayments(
 }
 
 async function applyBatchSyncDentistPatientCountAdjustments(
-  queryClient: QueryClient,
-  previousVisitLists: Map<string, VisitListResponse>,
-  patientId: string,
-  operations: BatchSyncOperations,
-  previousDentistPatientCounts: Map<string, number | undefined>
-): Promise<void> {
-  const dentistAdjustments = new Map<string, number>();
-  const addAdjustment = (
-    dentistId: string | null | undefined,
-    delta: number
-  ) => {
-    if (!dentistId || delta === 0) {
-      return;
-    }
-
-    dentistAdjustments.set(
-      dentistId,
-      (dentistAdjustments.get(dentistId) ?? 0) + delta
-    );
-  };
-  const visitMap = buildVisitMapForPatient(previousVisitLists, patientId);
-
-  for (const createVisit of operations.createVisits ?? []) {
-    addAdjustment(createVisit.dentistId, 1);
-  }
-
-  for (const updateVisit of operations.updateVisits ?? []) {
-    const previousVisit = visitMap.get(updateVisit.visitId);
-    const nextDentistId = updateVisit.body.dentistId;
-    if (
-      !previousVisit ||
-      !nextDentistId ||
-      previousVisit.dentistId === nextDentistId
-    ) {
-      continue;
-    }
-
-    addAdjustment(previousVisit.dentistId, -1);
-    addAdjustment(nextDentistId, 1);
-  }
-
-  for (const visitId of operations.deleteVisitIds ?? []) {
-    addAdjustment(visitMap.get(visitId)?.dentistId, -1);
-  }
-
-  if (dentistAdjustments.size === 0) {
-    return;
-  }
-
-  await Promise.all(
-    [...dentistAdjustments.keys()].map((dentistId) =>
-      queryClient.cancelQueries({
-        queryKey: dashboardKeys.dentistPatients(dentistId)
-      })
-    )
-  );
-
-  for (const [dentistId, delta] of dentistAdjustments) {
-    const previousCount = optimisticallyAdjustDentistPatientCount(
-      queryClient,
-      dentistId,
-      delta
-    );
-    previousDentistPatientCounts.set(dentistId, previousCount);
-  }
-}
+  _queryClient: QueryClient,
+  _previousVisitLists: Map<string, VisitListResponse>,
+  _patientId: string,
+  _operations: BatchSyncOperations,
+  _previousDentistPatientCounts: Map<string, number | undefined>
+): Promise<void> {}
 
 function calculateDentistReassignmentImpact(
   queryClient: QueryClient,
@@ -2090,10 +1969,6 @@ export function onSettledVisit(
     queryKey: [...dashboardKeys.all, 'visitor-stats'],
     refetchType: broadSideRefetchType
   });
-  queryClient.invalidateQueries({
-    queryKey: [...dashboardKeys.all, 'dentist-patients'],
-    refetchType: broadSideRefetchType
-  });
 }
 
 export function onSettledSyncVisitInvoices(
@@ -2192,7 +2067,6 @@ function invalidateVisitRelatedDashboard(queryClient: QueryClient): void {
   queryClient.invalidateQueries({
     queryKey: [...dashboardKeys.all, 'visitor-stats']
   });
-  invalidateDentistPatients(queryClient);
 }
 
 export function setVisitListDataFromBatchSync(

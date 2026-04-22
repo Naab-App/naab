@@ -22,7 +22,10 @@ export function SettingsTabs(props: SettingsTabsProps) {
       if (value !== 'billing' || !props.settings.canAccessBilling) {
         return;
       }
-      await queryClient.ensureQueryData(api.subscriptions.queryOptions.plans());
+      await queryClient.ensureQueryData({
+        queryKey: api.subscriptions.keys.plans(),
+        queryFn: api.subscriptions.functions.fetchSubscriptionPlans
+      });
     },
     [props.settings.canAccessBilling, queryClient]
   );

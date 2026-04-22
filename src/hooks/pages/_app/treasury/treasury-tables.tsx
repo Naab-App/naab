@@ -9,7 +9,7 @@ import type {
   TreasuryQueryParams
 } from '@/api/treasury/types';
 import { ReceiptIcon, UsersIcon } from '@phosphor-icons/react';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
@@ -138,10 +138,10 @@ export function useTreasuryTables() {
     transactionSort.sortParams
   ]);
 
-  const summaryQuery = useQuery({
-    ...api.treasury.queryOptions.summary(summaryQueryParams),
-    placeholderData: keepPreviousData
-  });
+  const summaryQuery = api.treasury.hooks.useGetTreasurySummary(
+    summaryQueryParams,
+    { placeholderData: keepPreviousData }
+  );
 
   const dentistColumns = useDentistEarningsColumns({
     translationPrefix: 'treasury.tables.topDoctors'

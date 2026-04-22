@@ -18,7 +18,7 @@ import {
   ShoppingCartIcon,
   UsersIcon
 } from '@phosphor-icons/react';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
@@ -214,13 +214,12 @@ export function useClinicTables() {
     expenseSort.sortParams
   ]);
 
-  const summaryQuery = useQuery({
-    ...api.treasury.queryOptions.summary(summaryQueryParams),
-    placeholderData: keepPreviousData
-  });
+  const summaryQuery = api.treasury.hooks.useGetTreasurySummary(
+    summaryQueryParams,
+    { placeholderData: keepPreviousData }
+  );
 
-  const expensesQuery = useQuery({
-    ...api.expenses.queryOptions.list(expenseQueryParams),
+  const expensesQuery = api.expenses.hooks.useGetExpenses(expenseQueryParams, {
     placeholderData: keepPreviousData
   });
 

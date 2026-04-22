@@ -483,10 +483,10 @@ export async function onMutateAddPayment(
   let previousCashFlowMonthly: CashFlowResponse | undefined;
 
   if (isMyPayment) {
-    const dentistShare =
-      Math.round(
-        ((paymentAmount * dentistContext.commissionRate) / 100) * 100
-      ) / 100;
+    const dentistShare = calculateCommissionShare(
+      paymentAmount,
+      dentistContext.commissionRate
+    );
 
     previousSalesStats = await optimisticallyAdjustSalesStats(
       queryClient,

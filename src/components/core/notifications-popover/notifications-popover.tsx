@@ -23,9 +23,77 @@ import {
   useConvexNotifications,
   useConvexUnreadNotificationsCount
 } from '@/hooks/core/convex-notifications';
+import { useOpenAssignedVisitNotification } from '@/hooks/core/open-assigned-visit-notification';
+
+const PATIENT_ACTION_URL_PATTERN = /^\/patients\/([^/?#]+)/;
+const STAFF_ACTION_URL_PATTERN = /^\/staff\/([^/?#]+)/;
 
 function isExternalActionUrl(actionUrl: string): boolean {
   return /^https?:\/\//.test(actionUrl);
+}
+
+function isVisitNotificationType(type: string): boolean {
+  return (
+    type === 'visit_assigned' ||
+    type === 'visit_shifted' ||
+    type === 'visit_cancelled_by_other' ||
+    type === 'visit_no_show_by_other'
+  );
+}
+
+async function navigateToInternalActionUrl(
+  actionUrl: string,
+  navigate: ReturnType<typeof useNavigate>
+): Promise<boolean> {
+  const patientMatch = PATIENT_ACTION_URL_PATTERN.exec(actionUrl);
+  if (patientMatch?.[1]) {
+    await navigate({
+      to: '/patients/$patientId',
+      params: {
+        patientId: patientMatch[1]
+      }
+    });
+
+    return true;
+  }
+
+  const staffMatch = STAFF_ACTION_URL_PATTERN.exec(actionUrl);
+  if (staffMatch?.[1]) {
+    await navigate({
+      to: '/staff/$memberId',
+      params: {
+        memberId: staffMatch[1]
+      }
+    });
+
+    return true;
+  }
+
+  if (actionUrl === '/patients') {
+    await navigate({ to: '/patients' });
+
+    return true;
+  }
+
+  if (actionUrl === '/reservations') {
+    await navigate({ to: '/reservations' });
+
+    return true;
+  }
+
+  if (actionUrl === '/staff') {
+    await navigate({ to: '/staff' });
+
+    return true;
+  }
+
+  if (actionUrl === '/select-clinic') {
+    await navigate({ to: '/select-clinic' });
+
+    return true;
+  }
+
+  return false;
 }
 
 export function NotificationsContent() {
@@ -37,6 +105,7 @@ export function NotificationsContent() {
     limit: NOTIFICATIONS_POPOVER_LIMIT
   });
   const { unreadCount } = useConvexUnreadNotificationsCount();
+  const openAssignedVisitNotification = useOpenAssignedVisitNotification();
   const markAsRead = useConvexMutation(convexApi.notifications.markAsRead);
   const markAllAsRead = useConvexMutation(
     convexApi.notifications.markAllAsRead
@@ -84,6 +153,13 @@ export function NotificationsContent() {
 
       close();
 
+      if (isVisitNotificationType(notification.type)) {
+        const openedVisit = await openAssignedVisitNotification(notification);
+        if (openedVisit) {
+          return;
+        }
+      }
+
       if (isExternalActionUrl(notification.actionUrl)) {
         window.location.assign(notification.actionUrl);
 
@@ -91,12 +167,18 @@ export function NotificationsContent() {
       }
 
       try {
-        await navigate({ to: notification.actionUrl as never });
+        const didNavigate = await navigateToInternalActionUrl(
+          notification.actionUrl,
+          navigate
+        );
+        if (!didNavigate) {
+          window.location.assign(notification.actionUrl);
+        }
       } catch (error) {
         handleConvexError(error, { forceToast: true });
       }
     },
-    [close, markNotificationAsRead, navigate]
+    [close, markNotificationAsRead, navigate, openAssignedVisitNotification]
   );
 
   const handleMarkAllAsRead = useCallback(async () => {
@@ -132,7 +214,7 @@ export function NotificationsContent() {
           </div>
         ) : notifications.length > 0 ? (
           <div className="flex flex-col gap-2 bg-background-base p-2">
-            {notifications.map((notification) => (
+            {notifications.map((notification: ConvexNotification) => (
               <NotificationItem
                 key={notification._id}
                 notification={notification}

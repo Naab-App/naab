@@ -9,8 +9,8 @@ const SENTRY_ENVIRONMENT =
 const BUILD_HASH = import.meta.env.VITE_BUILD_HASH || 'dev';
 const IS_PRODUCTION = import.meta.env.PROD;
 const BROWSER_TRACING_OPTIONS = {
-  shouldCreateSpanForRequest(url: string): boolean {
-    return !url.includes('/api/v1/health');
+  shouldCreateSpanForRequest() {
+    return true;
   },
   beforeStartSpan(context: { name: string }) {
     return {

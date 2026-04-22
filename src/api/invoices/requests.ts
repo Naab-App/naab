@@ -1,4 +1,6 @@
-import { apiClient } from '../openapi-instance';
+import { api as convexApi } from '@/lib/convex/api';
+import { convexClient } from '@/lib/convex/client';
+import { functions as clinicSetupFunctions } from '../clinic-setup/requests';
 import type {
   AddInvoicePaymentRequest,
   AddInvoicePaymentResponse,
@@ -6,139 +8,230 @@ import type {
   CreateInvoiceRequest,
   CreateInvoiceResponse,
   GetInvoicesQueryParams,
+  InvoiceListResponse,
   InvoiceResponse,
   IssueInvoiceResponse,
   UpdateInvoiceRequest,
   UpdateInvoiceResponse
 } from './types';
 
-async function getInvoicesFn(params?: GetInvoicesQueryParams) {
-  const response = await apiClient.GET('/api/v1/invoices', {
-    params: { query: params as Record<string, unknown> }
-  });
-
-  if (response.data === undefined) {
-    throw new Error('No data returned from get invoices');
+function requireConvexClient() {
+  if (!convexClient) {
+    throw new Error('Convex client is not configured');
   }
 
-  return response.data;
+  return convexClient;
 }
 
-async function getInvoiceFn(invoiceId: string) {
-  const response = await apiClient.GET('/api/v1/invoices/{invoiceId}', {
-    params: { path: { invoiceId } }
-  });
+async function getActiveClinicId() {
+  const activeClinic = await clinicSetupFunctions.getActiveClinic();
 
-  if (response.data === undefined) {
-    throw new Error('No data returned from get invoice');
+  if (!activeClinic) {
+    throw new Error('No active clinic selected');
   }
 
-  return response.data as InvoiceResponse;
+  return activeClinic.id;
 }
 
-async function createInvoiceFn(body: CreateInvoiceRequest) {
-  const response = await apiClient.POST('/api/v1/invoices', { body });
+function parseAmount(value: number | string) {
+  const parsed =
+    typeof value === 'number' ? value : Number.parseFloat(String(value));
 
-  if (response.data === undefined) {
-    throw new Error('No data returned from create invoice');
+  if (!Number.isFinite(parsed)) {
+    throw new Error('Invalid invoice amount');
   }
 
-  return response.data as CreateInvoiceResponse;
+  return parsed;
 }
 
-async function updateInvoiceFn(invoiceId: string, body: UpdateInvoiceRequest) {
-  const response = await apiClient.PATCH('/api/v1/invoices/{invoiceId}', {
-    params: { path: { invoiceId } },
-    body
-  });
-
-  if (response.data === undefined) {
-    throw new Error('No data returned from update invoice');
+function mapPaymentMethod(
+  method: AddInvoicePaymentRequest['paymentMethod']
+): 'bank_transfer' | 'card' | 'cash' | 'credit' {
+  switch (method) {
+    case 'bank_transfer':
+      return 'bank_transfer';
+    case 'credit':
+      return 'credit';
+    case 'credit_card':
+      return 'card';
+    case 'cash':
+    case null:
+    case undefined:
+    default:
+      return 'cash';
   }
-
-  return response.data as UpdateInvoiceResponse;
 }
 
-async function issueInvoiceFn(invoiceId: string) {
-  const response = await apiClient.POST('/api/v1/invoices/{invoiceId}/issue', {
-    params: { path: { invoiceId } }
-  });
+async function getInvoicesFn(
+  params?: GetInvoicesQueryParams
+): Promise<InvoiceListResponse> {
+  const clinicId = await getActiveClinicId();
 
-  if (response.data === undefined) {
-    throw new Error('No data returned from issue invoice');
-  }
-
-  return response.data as IssueInvoiceResponse;
+  return (await requireConvexClient().query(convexApi.invoices.listDetailedPage, {
+    clinicId,
+    filter: params?.filter,
+    limit: params?.limit,
+    page: params?.page,
+    patientId: params?.patientId,
+    search: params?.search,
+    sortBy: params?.sortBy,
+    sortOrder: params?.sortOrder,
+    status: params?.status
+  })) as InvoiceListResponse;
 }
 
-async function cancelInvoiceFn(invoiceId: string) {
-  const response = await apiClient.POST('/api/v1/invoices/{invoiceId}/cancel', {
-    params: { path: { invoiceId } }
+async function getInvoiceFn(
+  invoiceId: string
+): Promise<InvoiceResponse> {
+  const clinicId = await getActiveClinicId();
+
+  return (await requireConvexClient().query(convexApi.invoices.getDetailed, {
+    clinicId,
+    invoiceId
+  })) as InvoiceResponse;
+}
+
+async function createInvoiceFn(
+  body: CreateInvoiceRequest
+): Promise<CreateInvoiceResponse> {
+  const clinicId = await getActiveClinicId();
+  const response = await requireConvexClient().mutation(convexApi.invoices.create, {
+    clinicId,
+    treatmentPlanId:
+      typeof body.treatmentPlanId === 'string' ? body.treatmentPlanId : undefined,
+    visitId: typeof body.visitId === 'string' ? body.visitId : undefined
   });
 
-  if (response.data === undefined) {
-    throw new Error('No data returned from cancel invoice');
+  return (await getInvoiceFn(response.invoiceId)) as CreateInvoiceResponse;
+}
+
+async function updateInvoiceFn(
+  invoiceId: string,
+  body: UpdateInvoiceRequest
+): Promise<UpdateInvoiceResponse> {
+  if (body.status === 'cancelled') {
+    await cancelInvoiceById(invoiceId, body.cancellationReason);
+
+    return (await getInvoiceFn(invoiceId)) as UpdateInvoiceResponse;
   }
 
-  return response.data as CancelInvoiceResponse;
+  if (body.status && body.status !== 'draft') {
+    return await issueInvoiceFn(invoiceId);
+  }
+
+  return (await getInvoiceFn(invoiceId)) as UpdateInvoiceResponse;
+}
+
+async function issueInvoiceFn(
+  invoiceId: string
+): Promise<IssueInvoiceResponse> {
+  const clinicId = await getActiveClinicId();
+
+  await requireConvexClient().mutation(convexApi.invoices.issue, {
+    clinicId,
+    invoiceId
+  });
+
+  return (await getInvoiceFn(invoiceId)) as IssueInvoiceResponse;
+}
+
+async function cancelInvoiceById(
+  invoiceId: string,
+  cancellationReason?: string
+) {
+  const clinicId = await getActiveClinicId();
+
+  await requireConvexClient().mutation(convexApi.invoices.cancel, {
+    cancellationReason,
+    clinicId,
+    invoiceId
+  });
+}
+
+async function cancelInvoiceFn(
+  invoiceId: string,
+  cancellationReason?: string
+): Promise<CancelInvoiceResponse> {
+  await cancelInvoiceById(invoiceId, cancellationReason);
+  const invoice = await getInvoiceFn(invoiceId);
+
+  return {
+    ...invoice,
+    refundedAmount: 0
+  } as CancelInvoiceResponse;
 }
 
 async function addInvoicePaymentFn(
   invoiceId: string,
   body: AddInvoicePaymentRequest
-) {
-  const response = await apiClient.POST(
-    '/api/v1/invoices/{invoiceId}/payments',
-    {
-      params: { path: { invoiceId } },
-      body
-    }
+): Promise<AddInvoicePaymentResponse> {
+  const clinicId = await getActiveClinicId();
+  const invoice = await getInvoiceFn(invoiceId);
+  const response = await requireConvexClient().mutation(convexApi.payments.create, {
+    amount: parseAmount(body.amount),
+    clinicId,
+    invoiceId,
+    method: mapPaymentMethod(body.paymentMethod),
+    notes: typeof body.notes === 'string' ? body.notes : undefined,
+    paidAt: body.receivedAt ? new Date(body.receivedAt).getTime() : undefined,
+    paidByPatientId:
+      typeof body.paidByPatientId === 'string'
+        ? body.paidByPatientId
+        : invoice.patientId
+  });
+  const freshInvoice = await getInvoiceFn(invoiceId);
+  const payment = freshInvoice.payments?.find(
+    (currentPayment) => currentPayment.id === response.paymentId
   );
 
-  if (response.data === undefined) {
-    throw new Error('No data returned from add invoice payment');
+  if (!payment) {
+    throw new Error('No payment returned from add invoice payment');
   }
 
-  return response.data as AddInvoicePaymentResponse;
+  return payment as AddInvoicePaymentResponse;
 }
 
 async function updateInvoicePaymentFn(
   invoiceId: string,
   paymentId: string,
   body: { amount: number | string }
-) {
-  const response = await apiClient.PATCH(
-    '/api/v1/invoices/{invoiceId}/payments/{paymentId}',
-    {
-      params: { path: { invoiceId, paymentId } },
-      body
-    }
+): Promise<AddInvoicePaymentResponse> {
+  const clinicId = await getActiveClinicId();
+
+  await requireConvexClient().mutation(convexApi.payments.update, {
+    amount: parseAmount(body.amount),
+    clinicId,
+    paymentId
+  });
+  const freshInvoice = await getInvoiceFn(invoiceId);
+  const payment = freshInvoice.payments?.find(
+    (currentPayment) => currentPayment.id === paymentId
   );
 
-  if (response.data === undefined) {
-    throw new Error('No data returned from update invoice payment');
+  if (!payment) {
+    throw new Error('No payment returned from update invoice payment');
   }
 
-  return response.data as AddInvoicePaymentResponse;
+  return payment as AddInvoicePaymentResponse;
 }
 
 async function deleteInvoicePaymentFn(invoiceId: string, paymentId: string) {
-  const response = await apiClient.DELETE(
-    '/api/v1/invoices/{invoiceId}/payments/{paymentId}',
-    {
-      params: { path: { invoiceId, paymentId } }
-    }
-  );
+  void invoiceId;
+  const clinicId = await getActiveClinicId();
 
-  return response;
+  return await requireConvexClient().mutation(convexApi.payments.remove, {
+    clinicId,
+    paymentId
+  });
 }
 
 async function deleteInvoiceFn(invoiceId: string) {
-  const response = await apiClient.DELETE('/api/v1/invoices/{invoiceId}', {
-    params: { path: { invoiceId } }
-  });
+  const clinicId = await getActiveClinicId();
 
-  return response;
+  return await requireConvexClient().mutation(convexApi.invoices.remove, {
+    clinicId,
+    invoiceId
+  });
 }
 
 export const functions = {

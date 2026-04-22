@@ -1,4 +1,8 @@
+import { useEffect } from 'react';
+import { api as convexApi } from '@/lib/convex/api';
+import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery as useConvexQuery } from 'convex/react';
 import { GC_TIME, STALE_TIME } from '../common/constants';
 import { createCachedListPlaceholderData } from '../common/query-placeholders';
 import type { MutationCallbacks } from '../common/types';
@@ -12,8 +16,10 @@ import {
   setCreatedBranchFromResponse
 } from './cache-utils';
 import { keys } from './keys';
-import { functions } from './requests';
+import { functions, toConvexBranchListArgs } from './requests';
 import type {
+  BranchListResponse,
+  BranchResponse,
   BranchesQueryOptions,
   CreateBranchRequest,
   CreateBranchResponse,
@@ -21,6 +27,33 @@ import type {
   UpdateBranchRequest,
   UpdateBranchResponse
 } from './types';
+
+function syncBranchListCaches(
+  queryClient: ReturnType<typeof useQueryClient>,
+  params: GetBranchesQueryParams | undefined,
+  response: BranchListResponse
+) {
+  queryClient.setQueryData(keys.list(params), response);
+
+  for (const branch of response.data) {
+    queryClient.setQueryData(keys.detail(branch.id), branch);
+  }
+}
+
+function syncBranchDetailCache(
+  queryClient: ReturnType<typeof useQueryClient>,
+  branchId: string,
+  branch: BranchResponse
+) {
+  queryClient.setQueryData(keys.detail(branchId), branch);
+}
+
+function resolveBranchesEnabled(
+  convexAuthedQuerySkip: boolean,
+  enabled: unknown
+) {
+  return enabled === false ? false : !convexAuthedQuerySkip;
+}
 
 export const hooks = {
   useGetBranches: (
@@ -30,13 +63,32 @@ export const hooks = {
     >
   ) => {
     const queryClient = useQueryClient();
-    const { placeholderData, ...queryOptions } = options ?? {};
+    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
+    const { placeholderData, enabled, ...queryOptions } = options ?? {};
+    const isEnabled = resolveBranchesEnabled(convexAuthedQuerySkip, enabled);
+    const liveBranches = useConvexQuery(
+      convexApi.branches.listPage,
+      isEnabled ? toConvexBranchListArgs(params) : 'skip'
+    );
 
-    return useQuery({
+    useEffect(() => {
+      if (!liveBranches) {
+        return;
+      }
+
+      syncBranchListCaches(
+        queryClient,
+        params,
+        liveBranches as BranchListResponse
+      );
+    }, [liveBranches, params, queryClient]);
+
+    const query = useQuery({
       queryKey: keys.list(params),
       queryFn: () => functions.getBranches(params),
       staleTime: STALE_TIME.DEFAULT,
       gcTime: GC_TIME.DEFAULT,
+      enabled: isEnabled,
       placeholderData: createCachedListPlaceholderData(
         queryClient,
         keys.lists(),
@@ -44,6 +96,8 @@ export const hooks = {
       ),
       ...queryOptions
     });
+
+    return query;
   },
 
   useGetBranch: (
@@ -52,14 +106,38 @@ export const hooks = {
       Awaited<ReturnType<typeof functions.getBranch>>
     >
   ) => {
-    return useQuery({
+    const queryClient = useQueryClient();
+    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
+    const { enabled, ...queryOptions } = options ?? {};
+    const isEnabled =
+      !!branchId && resolveBranchesEnabled(convexAuthedQuerySkip, enabled);
+    const liveBranch = useConvexQuery(
+      convexApi.branches.get,
+      isEnabled ? { branchId } : 'skip'
+    );
+
+    useEffect(() => {
+      if (!liveBranch || !branchId) {
+        return;
+      }
+
+      syncBranchDetailCache(
+        queryClient,
+        branchId,
+        liveBranch as BranchResponse
+      );
+    }, [branchId, liveBranch, queryClient]);
+
+    const query = useQuery({
       queryKey: keys.detail(branchId),
       queryFn: () => functions.getBranch(branchId),
       staleTime: STALE_TIME.DEFAULT,
       gcTime: GC_TIME.DEFAULT,
-      enabled: !!branchId,
-      ...options
+      enabled: isEnabled,
+      ...queryOptions
     });
+
+    return query;
   },
 
   useCreateBranch: (

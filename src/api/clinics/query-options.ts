@@ -26,13 +26,6 @@ export const queryOptions = {
       staleTime: STALE_TIME.LONG,
       gcTime: GC_TIME.LONG
     }),
-  membersList: () =>
-    tanstackQueryOptions({
-      queryKey: keys.membersList(),
-      queryFn: functions.listClinicMembers,
-      staleTime: STALE_TIME.DEFAULT,
-      gcTime: GC_TIME.DEFAULT
-    }),
   withOwner: () =>
     tanstackQueryOptions({
       queryKey: keys.listWithOwner(),
@@ -81,7 +74,6 @@ export const queryOptions = {
 export const clinicsListQueryOptions = queryOptions.list;
 export const activeClinicQueryOptions = queryOptions.active;
 export const activeClinicMemberRoleQueryOptions = queryOptions.activeMemberRole;
-export const clinicMembersListQueryOptions = queryOptions.membersList;
 export const clinicsWithOwnerQueryOptions = queryOptions.withOwner;
 export const userInvitationsQueryOptions = queryOptions.userInvitations;
 export const clinicStaffListQueryOptions = queryOptions.staffList;

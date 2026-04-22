@@ -1,15 +1,7 @@
 import type { UseQueryOptions } from '@tanstack/react-query';
+import type { ConvexSavedFilter } from '@/lib/convex/api';
 
-export interface SavedFilterResponse {
-  id: string;
-  name: string;
-  feature: string;
-  filterData: Record<string, unknown>;
-  organizationId: string;
-  createdBy: string;
-  createdAt: string;
-  updatedAt: string;
-}
+export type SavedFilterResponse = ConvexSavedFilter;
 
 export interface CreateSavedFilterRequest {
   name: string;

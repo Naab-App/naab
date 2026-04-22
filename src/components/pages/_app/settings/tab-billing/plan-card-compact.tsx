@@ -4,7 +4,6 @@ import { Button } from '@/components/ui/button';
 import type { ClinicCurrency } from '@/stores/currency';
 import { cn } from '@/utils/common/cn';
 import { formatSubscriptionPlanPrice } from '@/utils/common/subscription-display-pricing';
-import { openWhatsApp } from '@/utils/common/whatsapp';
 
 interface PlanCardCompactProps {
   plan: BillingPlan;
@@ -17,20 +16,17 @@ interface PlanCardCompactProps {
 export function PlanCardCompact(props: PlanCardCompactProps) {
   const { t } = useTranslation();
   const isActionDisabled =
-    props.plan.isCurrent || Boolean(props.plan.contactActionDisabled);
+    props.plan.isCurrent || Boolean(props.plan.actionDisabled);
 
   const handleClick = () => {
     if (isActionDisabled) {
       return;
     }
-    openWhatsApp();
+
+    props.onUpgrade(props.plan.id);
   };
 
-  const buttonLabel = props.plan.isCurrent
-    ? t('settings.billing.currentPlan')
-    : props.plan.contactActionDisabled
-      ? t('settings.billing.lowerPlanUnavailable')
-      : t('settings.billing.contactUs');
+  const buttonLabel = t(props.plan.actionLabelKey);
   const priceLabel = formatSubscriptionPlanPrice(
     props.plan.price,
     props.displayCurrency
@@ -68,6 +64,7 @@ export function PlanCardCompact(props: PlanCardCompactProps) {
         size="lg"
         className="w-full mt-auto"
         onClick={handleClick}
+        loading={props.isUpgrading}
         disabled={isActionDisabled}
       >
         {buttonLabel}

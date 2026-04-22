@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { COPY_FEEDBACK_MS } from '@/constants/common/copy-control';
+import { usePermissions } from '@/hooks/common/permissions';
 import { useUserAvatarUpload } from '@/hooks/pages/_app/settings/avatar-upload';
 import { useDeleteAccountDialog } from '@/hooks/pages/_app/settings/delete-account-dialog';
 import { useEditNameDialog } from '@/hooks/pages/_app/settings/edit-name-dialog';
@@ -21,12 +22,11 @@ export function useProfile() {
     null
   );
   const sessionQuery = useQuery(api.auth.queryOptions.session());
-  const memberRoleQuery = api.clinics.hooks.useGetActiveClinicMemberRole();
+  const permissions = usePermissions();
   const user = sessionQuery.data?.data?.user;
   const listAccountsQuery = api.auth.hooks.useListAccounts({
     enabled: Boolean(user?.id)
   });
-  const memberRole = memberRoleQuery.data?.role;
   const profileData = {
     id: user?.id ?? '',
     name: user?.name ?? '',
@@ -35,7 +35,7 @@ export function useProfile() {
     emailVerified: user?.emailVerified ?? false,
     twoFactorEnabled:
       (user as { twoFactorEnabled?: boolean })?.twoFactorEnabled ?? false,
-    role: memberRole ?? 'member',
+    role: permissions.role || 'member',
     createdAt: user?.createdAt ?? null
   };
   const hasPassword = listAccountsQuery.data

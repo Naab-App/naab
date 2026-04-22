@@ -1,22 +1,25 @@
 import { useMemo, useState } from 'react';
-import { api } from '@/api';
 import type {
   CreateExportJobRequest,
   ExportDuration,
   ExportEntityType,
-  ExportFileFormat,
-  ExportJobResponse
-} from '@/api/exports/types';
+  ExportFileFormat
+} from '@/@types/pages/_app/reports';
 import {
   FileTextIcon,
   FileXlsIcon,
   ReceiptIcon,
   WalletIcon
 } from '@phosphor-icons/react';
-import { type QueryClient, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import type { CardSelectOption } from '@/components/common/card-select/card-select';
+import {
+  downloadConvexExportFile,
+  useConvexReportBranches,
+  useCreateConvexExportJob,
+  waitForConvexExportJobCompletion
+} from '@/hooks/common/convex-reports';
 
 function triggerBrowserDownload(blob: Blob, fileName: string) {
   const url = URL.createObjectURL(blob);
@@ -45,46 +48,11 @@ const DURATION_OPTIONS: ExportDuration[] = [
   'last_year',
   'all_time'
 ];
-const EXPORT_STATUS_POLL_INTERVAL_MS = 300;
-const EXPORT_STATUS_MAX_WAIT_MS = 10 * 60 * 1000;
-
-const TERMINAL_EXPORT_STATUSES = new Set<ExportJobResponse['status']>([
-  'completed',
-  'failed',
-  'cancelled'
-]);
-
-function wait(ms: number): Promise<void> {
-  return new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
-}
-
-async function waitForExportCompletion(
-  queryClient: QueryClient,
-  exportId: string
-): Promise<ExportJobResponse> {
-  const startedAt = Date.now();
-
-  while (Date.now() - startedAt < EXPORT_STATUS_MAX_WAIT_MS) {
-    const exportJob = await queryClient.fetchQuery({
-      ...api.exports.queryOptions.detail(exportId),
-      staleTime: 0
-    });
-    if (TERMINAL_EXPORT_STATUSES.has(exportJob.status)) {
-      return exportJob;
-    }
-
-    await wait(EXPORT_STATUS_POLL_INTERVAL_MS);
-  }
-
-  throw new Error('Timed out while waiting for export completion.');
-}
 
 export function useExportDialog(params?: UseExportDialogParams) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
   const [isOpen, setIsOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [entityType, setEntityType] = useState<ExportEntityType>(
     params?.defaultEntityType ?? 'expenses'
   );
@@ -92,10 +60,7 @@ export function useExportDialog(params?: UseExportDialogParams) {
   const [duration, setDuration] = useState<ExportDuration>('all_time');
   const [branchId, setBranchId] = useState(ALL_BRANCHES_VALUE);
 
-  const branchesQuery = api.branches.hooks.useGetBranches(
-    { page: 1, limit: 100 },
-    { enabled: isOpen }
-  );
+  const branchesQuery = useConvexReportBranches({ enabled: isOpen });
 
   const entityTypeOptions = useMemo<CardSelectOption<ExportEntityType>[]>(
     () => [
@@ -149,15 +114,20 @@ export function useExportDialog(params?: UseExportDialogParams) {
     }
   };
 
-  const createExportMutation = api.exports.hooks.useCreateExport();
+  const createExport = useCreateConvexExportJob();
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
+    if (isSubmitting) {
+      return;
+    }
+
     const payload: CreateExportJobRequest = {
       entityType,
       format,
       duration,
       ...(branchId !== ALL_BRANCHES_VALUE ? { branchId } : {})
     };
+    setIsSubmitting(true);
     setIsOpen(false);
     const toastId = toast.loading(
       t('reports.exportDialog.states.pending.title'),
@@ -166,65 +136,52 @@ export function useExportDialog(params?: UseExportDialogParams) {
       }
     );
 
-    createExportMutation.mutate(payload, {
-      onSuccess: (exportJob) => {
-        void waitForExportCompletion(queryClient, exportJob.id)
-          .then((finalJob) => {
-            if (finalJob.status === 'completed') {
-              toast.success(t('reports.exportDialog.states.finished.title'), {
-                id: toastId,
-                duration: 8000,
-                action: {
-                  label: t('common.download'),
-                  onClick: () => {
-                    api.exports.functions
-                      .downloadExport(finalJob.id)
-                      .then((file) =>
-                        triggerBrowserDownload(file.blob, file.fileName)
-                      )
-                      .catch(() =>
-                        toast.error(t('reports.toast.downloadFailed'))
-                      );
-                  }
-                }
-              });
+    try {
+      const exportJob = await createExport(payload);
+      const finalJob = await waitForConvexExportJobCompletion(exportJob.id);
 
-              return;
-            }
-
-            if (finalJob.status === 'cancelled') {
-              toast.error(t('reports.exportDialog.states.cancelled.title'), {
-                id: toastId,
-                duration: 4000,
-                description: t(
-                  'reports.exportDialog.states.cancelled.description'
-                )
-              });
-
-              return;
-            }
-
-            toast.error(t('reports.exportDialog.states.failed.title'), {
-              id: toastId,
-              duration: 4000,
-              description: t('reports.exportDialog.states.failed.description')
-            });
-          })
-          .catch(() => {
-            toast.error(t('reports.exportDialog.states.failed.title'), {
-              id: toastId,
-              duration: 4000,
-              description: t('reports.exportDialog.states.failed.description')
-            });
-          });
-      },
-      onError: () => {
-        toast.error(t('reports.exportDialog.submitFailed'), {
+      if (finalJob.status === 'completed') {
+        toast.success(t('reports.exportDialog.states.finished.title'), {
           id: toastId,
-          duration: 4000
+          duration: 8000,
+          action: {
+            label: t('common.download'),
+            onClick: () => {
+              void downloadConvexExportFile(finalJob.id)
+                .then((file) =>
+                  triggerBrowserDownload(file.blob, file.fileName)
+                )
+                .catch(() => toast.error(t('reports.toast.downloadFailed')));
+            }
+          }
         });
+
+        return;
       }
-    });
+
+      if (finalJob.status === 'cancelled') {
+        toast.error(t('reports.exportDialog.states.cancelled.title'), {
+          id: toastId,
+          duration: 4000,
+          description: t('reports.exportDialog.states.cancelled.description')
+        });
+
+        return;
+      }
+
+      toast.error(t('reports.exportDialog.states.failed.title'), {
+        id: toastId,
+        duration: 4000,
+        description: t('reports.exportDialog.states.failed.description')
+      });
+    } catch {
+      toast.error(t('reports.exportDialog.submitFailed'), {
+        id: toastId,
+        duration: 4000
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleDurationChange = (value: string) => {
@@ -249,6 +206,7 @@ export function useExportDialog(params?: UseExportDialogParams) {
     durationOptions: DURATION_OPTIONS,
     allBranchesValue: ALL_BRANCHES_VALUE,
     hideEntityTypeSelector,
+    isSubmitting,
     handleSubmit
   };
 }

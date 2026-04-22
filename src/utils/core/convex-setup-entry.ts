@@ -1,15 +1,20 @@
-import type { ClinicSetupSelectionItem } from '@/api/clinic-setup/types';
-import { api as convexApi } from '@/lib/convex/api';
+import {
+  api as convexApi,
+  type ConvexClinicSelectionItem
+} from '@/lib/convex/api';
 import { convexClient } from '@/lib/convex/client';
 
-export type ConvexSetupEntryPath =
-  | '/create-clinic'
-  | '/select-clinic'
-  | '/setup-status';
+export type ConvexSetupEntryPath = '/create-clinic' | '/select-clinic';
+
+function clinicsWithActiveMembership(
+  clinics: ConvexClinicSelectionItem[]
+): ConvexClinicSelectionItem[] {
+  return clinics.filter((item) => item.status === 'active');
+}
 
 function toSetupEntryPath(
-  clinics: ClinicSetupSelectionItem[]
-): Exclude<ConvexSetupEntryPath, '/setup-status'> {
+  clinics: ConvexClinicSelectionItem[]
+): ConvexSetupEntryPath {
   return clinics.length === 0 ? '/create-clinic' : '/select-clinic';
 }
 
@@ -22,7 +27,7 @@ function requireConvexClient() {
 }
 
 export async function fetchConvexClinicsForSelection(): Promise<
-  ClinicSetupSelectionItem[]
+  ConvexClinicSelectionItem[]
 > {
   return await requireConvexClient().query(
     convexApi.clinics.listForSelection,
@@ -30,12 +35,34 @@ export async function fetchConvexClinicsForSelection(): Promise<
   );
 }
 
-export async function resolveConvexSetupEntryPath(): Promise<ConvexSetupEntryPath> {
+export async function resolveConvexSetupEntryPath(): Promise<
+  ConvexSetupEntryPath | '/dashboard'
+> {
   try {
+    const activeClinic = await requireConvexClient().query(
+      convexApi.clinics.getActive,
+      {}
+    );
+    if (activeClinic) {
+      return '/dashboard';
+    }
+
     const clinics = await fetchConvexClinicsForSelection();
+    const activeMemberships = clinicsWithActiveMembership(clinics);
+
+    if (activeMemberships.length === 1) {
+      const onlyClinicId = activeMemberships[0]?.id;
+      if (onlyClinicId) {
+        await requireConvexClient().mutation(convexApi.clinics.setActive, {
+          clinicId: onlyClinicId
+        });
+
+        return '/dashboard';
+      }
+    }
 
     return toSetupEntryPath(clinics);
   } catch {
-    return '/setup-status';
+    return '/select-clinic';
   }
 }

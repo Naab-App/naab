@@ -1,123 +1,92 @@
-import { apiClient } from '../openapi-instance';
+import { api as convexApi } from '@/lib/convex/api';
+import { convexClient } from '@/lib/convex/client';
 import type {
   CancelSubscriptionRequest,
   CancelSubscriptionResponse,
-  CreateBillingPortalRequest,
-  CreateBillingPortalResponse,
-  ListSubscriptionsResponse,
+  ChangeSubscriptionPlanRequest,
+  ChangeSubscriptionPlanResponse,
+  ConvexSubscriptionPlan,
   RestoreSubscriptionRequest,
   RestoreSubscriptionResponse,
   SubscriptionInfoResponse,
   SubscriptionPlansResponse,
-  SubscriptionUsageResponse,
-  UpgradeSubscriptionRequest,
-  UpgradeSubscriptionResponse
+  SubscriptionUsageResponse
 } from './types';
 
-async function listSubscriptionsFn(referenceId?: string) {
-  const response = (await apiClient.GET('/api/auth/subscription/list', {
-    params: referenceId ? { query: { referenceId } } : undefined
-  } as never)) as { data: ListSubscriptionsResponse | undefined };
-
-  if (response.data === undefined) {
-    throw new Error('No data returned from list subscriptions');
+function requireConvexClient() {
+  if (!convexClient) {
+    throw new Error('Convex client is not configured');
   }
 
-  return response.data;
+  return convexClient;
 }
 
-async function upgradeSubscriptionFn(body: UpgradeSubscriptionRequest) {
-  const response = await apiClient.POST('/api/auth/subscription/upgrade', {
-    body
-  });
-
-  return response.data as UpgradeSubscriptionResponse;
+export function toConvexSubscriptionPlan(
+  plan: ChangeSubscriptionPlanRequest['plan']
+): ConvexSubscriptionPlan {
+  return plan.toUpperCase() as ConvexSubscriptionPlan;
 }
 
-async function cancelSubscriptionFn(body: CancelSubscriptionRequest) {
-  const response = await apiClient.POST('/api/auth/subscription/cancel', {
-    body
-  });
-
-  return response.data as CancelSubscriptionResponse;
+export async function fetchSubscriptionPlans(): Promise<SubscriptionPlansResponse> {
+  return (await requireConvexClient().query(
+    convexApi.subscriptions.getPlans,
+    {}
+  )) as SubscriptionPlansResponse;
 }
 
-async function restoreSubscriptionFn(body: RestoreSubscriptionRequest) {
-  const response = await apiClient.POST('/api/auth/subscription/restore', {
-    body
-  });
-
-  return response.data as RestoreSubscriptionResponse;
-}
-
-async function createBillingPortalFn(body: CreateBillingPortalRequest) {
-  const response = await apiClient.POST(
-    '/api/auth/subscription/billing-portal',
-    {
-      body
-    }
-  );
-
-  return response.data as CreateBillingPortalResponse;
-}
-
-async function getSubscriptionInfoFn(): Promise<SubscriptionInfoResponse> {
-  const response = await apiClient.GET('/api/v1/subscription');
-  if (response.data === undefined) {
-    throw new Error('No data returned from subscription info');
-  }
-
-  return response.data as SubscriptionInfoResponse;
+async function getSubscriptionInfoFn(): Promise<SubscriptionInfoResponse | null> {
+  return (await requireConvexClient().query(
+    convexApi.subscriptions.getForActiveClinic,
+    {}
+  )) as SubscriptionInfoResponse | null;
 }
 
 async function getSubscriptionUsageFn(): Promise<SubscriptionUsageResponse> {
-  const response = await apiClient.GET('/api/v1/subscription/usage');
-  if (response.data === undefined) {
-    throw new Error('No data returned from subscription usage');
-  }
-
-  return response.data as SubscriptionUsageResponse;
+  return (await requireConvexClient().query(
+    convexApi.subscriptions.getUsage,
+    {}
+  )) as SubscriptionUsageResponse;
 }
 
-async function getSubscriptionPlansFn(): Promise<SubscriptionPlansResponse> {
-  const response = await apiClient.GET('/api/v1/subscription/plans');
-  if (response.data === undefined) {
-    throw new Error('No data returned from subscription plans');
-  }
-
-  return response.data as SubscriptionPlansResponse;
+async function changeSubscriptionPlanFn(
+  body: ChangeSubscriptionPlanRequest
+): Promise<ChangeSubscriptionPlanResponse> {
+  return (await requireConvexClient().mutation(
+    convexApi.subscriptions.changePlan,
+    {
+      clinicId: body.clinicId,
+      plan: toConvexSubscriptionPlan(body.plan)
+    }
+  )) as ChangeSubscriptionPlanResponse;
 }
 
-async function handleSubscriptionSuccessFn() {
-  return apiClient.GET('/api/auth/subscription/success');
+async function cancelSubscriptionFn(
+  body: CancelSubscriptionRequest
+): Promise<CancelSubscriptionResponse> {
+  return (await requireConvexClient().mutation(convexApi.subscriptions.cancel, {
+    clinicId: body.clinicId
+  })) as CancelSubscriptionResponse;
 }
 
-async function cancelSubscriptionCallbackFn() {
-  return apiClient.GET('/api/auth/subscription/cancel/callback');
+async function restoreSubscriptionFn(
+  body: RestoreSubscriptionRequest
+): Promise<RestoreSubscriptionResponse> {
+  return (await requireConvexClient().mutation(
+    convexApi.subscriptions.restore,
+    {
+      clinicId: body.clinicId
+    }
+  )) as RestoreSubscriptionResponse;
 }
 
 export const functions = {
-  listSubscriptions: listSubscriptionsFn,
-  upgradeSubscription: upgradeSubscriptionFn,
+  changeSubscriptionPlan: changeSubscriptionPlanFn,
   cancelSubscription: cancelSubscriptionFn,
   restoreSubscription: restoreSubscriptionFn,
-  createBillingPortal: createBillingPortalFn,
+  fetchSubscriptionPlans,
   getSubscriptionInfo: getSubscriptionInfoFn,
   getSubscriptionUsage: getSubscriptionUsageFn,
-  getSubscriptionPlans: getSubscriptionPlansFn,
-  handleSubscriptionSuccess: handleSubscriptionSuccessFn,
-  cancelSubscriptionCallback: cancelSubscriptionCallbackFn
+  getSubscriptionPlans: fetchSubscriptionPlans
 };
 
-export {
-  listSubscriptionsFn,
-  upgradeSubscriptionFn,
-  cancelSubscriptionFn,
-  restoreSubscriptionFn,
-  createBillingPortalFn,
-  getSubscriptionInfoFn,
-  getSubscriptionUsageFn,
-  getSubscriptionPlansFn,
-  handleSubscriptionSuccessFn,
-  cancelSubscriptionCallbackFn
-};
+export { changeSubscriptionPlanFn, cancelSubscriptionFn, restoreSubscriptionFn };

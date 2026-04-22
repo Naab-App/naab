@@ -6,13 +6,11 @@ import {
   onMutateUpdatePatient
 } from '@/api/patients/cache-utils';
 import type { PatientListResponse } from '@/api/patients/types';
-import {
-  deleteFileFn,
-  getPresignedUploadUrlFn,
-  getPublicUrlFromPresignedUrl,
-  uploadToPresignedUrlFn
-} from '@/api/uploads/requests';
+import { uploadFileToConvexStorage } from '@/lib/convex/convex-storage-upload';
+import { api as convexApi } from '@/lib/convex/api';
+import { convexClient } from '@/lib/convex/client';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation as useConvexMutation } from 'convex/react';
 import { useTranslation } from 'react-i18next';
 
 const FALLBACK_MAX_IMAGE_SIZE = 5 * 1024 * 1024;
@@ -40,43 +38,36 @@ interface DeleteAvatarVariables {
 export function usePatientAvatarUpload(options: UsePatientAvatarUploadOptions) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  const generateUploadUrl = useConvexMutation(
+    convexApi.uploads.generateUploadUrl
+  );
+  const savePatientPhoto = useConvexMutation(convexApi.uploads.savePatientPhoto);
+  const removePatientPhoto = useConvexMutation(
+    convexApi.uploads.removePatientPhoto
+  );
 
   const uploadMutation = useMutation({
     mutationKey: ['patients', 'avatar', options.patientId],
     mutationFn: async ({ file }: UploadAvatarVariables) => {
-      const extension = file.name.split('.').pop() || 'bin';
-      const fileName = `patient-${options.patientId}-${Date.now()}.${extension}`;
-
-      const presigned = await getPresignedUploadUrlFn({
-        category: 'patient-photo',
-        fileName,
-        contentType: file.type,
-        entityId: options.patientId
-      });
-
-      await uploadToPresignedUrlFn(presigned.uploadUrl, file);
-
-      const photoUrl = getPublicUrlFromPresignedUrl(presigned.uploadUrl);
-
-      try {
-        await api.patients.functions.updatePatient(options.patientId, {
-          photoUrl
-        });
-      } catch (error) {
-        await deleteFileFn({ key: presigned.key }).catch(() => undefined);
-        throw error;
+      if (!convexClient) {
+        throw new Error('Convex client is not configured');
       }
 
-      if (options.currentPhotoUrl) {
-        try {
-          const oldUrl = new URL(options.currentPhotoUrl);
-          const oldKey = oldUrl.pathname.startsWith('/')
-            ? oldUrl.pathname.slice(1)
-            : oldUrl.pathname;
-          void deleteFileFn({ key: oldKey }).catch(() => undefined);
-        } catch {
-          void 0;
-        }
+      const { uploadUrl } = await generateUploadUrl({
+        category: 'patient-photo'
+      });
+      const storageId = await uploadFileToConvexStorage(
+        uploadUrl,
+        file,
+        file.type || 'application/octet-stream'
+      );
+      const result = await savePatientPhoto({
+        patientId: options.patientId,
+        storageId
+      });
+      const photoUrl = result.photoUrl;
+      if (!photoUrl) {
+        throw new Error('No photo URL returned');
       }
 
       return { photoUrl };
@@ -116,17 +107,8 @@ export function usePatientAvatarUpload(options: UsePatientAvatarUploadOptions) {
 
   const deleteMutation = useMutation({
     mutationKey: ['patients', 'avatar', 'delete', options.patientId],
-    mutationFn: async ({ currentPhotoUrl }: DeleteAvatarVariables) => {
-      await api.patients.functions.updatePatient(options.patientId, {
-        photoUrl: null
-      });
-      if (currentPhotoUrl) {
-        const url = new URL(currentPhotoUrl);
-        const key = url.pathname.startsWith('/')
-          ? url.pathname.slice(1)
-          : url.pathname;
-        await deleteFileFn({ key }).catch(() => undefined);
-      }
+    mutationFn: async (_variables: DeleteAvatarVariables) => {
+      await removePatientPhoto({ patientId: options.patientId });
     },
     onMutate: async () => {
       return onMutateUpdatePatient(queryClient, options.patientId, {
@@ -161,10 +143,11 @@ export function usePatientAvatarUpload(options: UsePatientAvatarUploadOptions) {
     }
   });
 
-  const { data: uploadConfig } = api.uploads.hooks.useUploadConfig();
+  const uploadConfigQuery = api.uploads.hooks.useUploadConfig();
   const allowedTypes =
-    uploadConfig?.allowedImageTypes ?? FALLBACK_ALLOWED_IMAGE_TYPES;
-  const maxImageSize = uploadConfig?.maxImageSize ?? FALLBACK_MAX_IMAGE_SIZE;
+    uploadConfigQuery.data?.allowedImageTypes ?? FALLBACK_ALLOWED_IMAGE_TYPES;
+  const maxImageSize =
+    uploadConfigQuery.data?.maxImageSize ?? FALLBACK_MAX_IMAGE_SIZE;
 
   const formatMaxSize = useCallback((bytes: number) => {
     const sizeMb = bytes / 1024 / 1024;

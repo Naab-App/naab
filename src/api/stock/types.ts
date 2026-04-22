@@ -1,65 +1,131 @@
-import type { paths } from '@/@types/generated/api';
 import type { UseQueryOptions } from '@tanstack/react-query';
+import type { PaginatedResponse } from '../common/api-helpers';
 
-export type StockItemListResponse =
-  paths['/api/v1/stock']['get']['responses']['200']['content']['application/json'];
+export type StockStatus = 'in_stock' | 'low_stock' | 'out_of_stock';
 
-export type StockItemResponse =
-  paths['/api/v1/stock/{stockItemId}']['get']['responses']['200']['content']['application/json'];
+export type StockSortBy =
+  | 'name'
+  | 'category'
+  | 'sku'
+  | 'vendor'
+  | 'quantity'
+  | 'assetValue'
+  | 'createdAt'
+  | 'updatedAt';
 
-export type StockItemListItem = StockItemListResponse['data'][number];
+export interface GetStockItemsQueryParams {
+  page?: number;
+  limit?: number;
+  search?: string;
+  filter?: string;
+  branchId?: string;
+  status?: StockStatus;
+  excludeOutOfStock?: string;
+  sortBy?: StockSortBy;
+  sortOrder?: 'asc' | 'desc';
+}
 
-export type CreateStockItemRequest = NonNullable<
-  paths['/api/v1/stock']['post']['requestBody']
->['content']['application/json'];
+export interface StockItemListItem {
+  id: string;
+  organizationId: string;
+  name: string;
+  sku: string | null;
+  category: string | null;
+  vendor: string | null;
+  quantity: number;
+  totalQuantity: number;
+  lowStockThreshold: number;
+  status: StockStatus;
+  assetValue: string;
+  imageStorageId: string | null;
+  imageUrl: string | null;
+  description: string | null;
+  tags: string[] | null;
+  createdAt: string;
+  updatedAt: string;
+}
 
-export type CreateStockItemResponse =
-  paths['/api/v1/stock']['post']['responses']['201']['content']['application/json'];
+export interface BranchStockResponse {
+  id: string;
+  stockItemId: string;
+  branchId: string;
+  branchName: string;
+  quantity: number;
+  status: StockStatus;
+  createdAt: string;
+  updatedAt: string;
+}
 
-export type UpdateStockItemRequest = NonNullable<
-  paths['/api/v1/stock/{stockItemId}']['patch']['requestBody']
->['content']['application/json'];
+export interface StockItemResponse extends StockItemListItem {
+  unit: string | null;
+  isActive: boolean;
+  branchStocks: BranchStockResponse[];
+}
 
-export type UpdateStockItemResponse =
-  paths['/api/v1/stock/{stockItemId}']['patch']['responses']['200']['content']['application/json'];
+export type StockItemListResponse = PaginatedResponse<StockItemListItem>;
 
-export type GetStockItemsQueryParams = NonNullable<
-  paths['/api/v1/stock']['get']['parameters']['query']
->;
+export interface BranchStockListResponse {
+  data: BranchStockResponse[];
+}
 
-export type StockSortBy = NonNullable<GetStockItemsQueryParams['sortBy']>;
+export interface CreateStockItemRequest {
+  name: string;
+  sku?: string | null;
+  unit?: string | null;
+  category?: string | null;
+  vendor?: string | null;
+  description?: string | null;
+  imageStorageId?: string | null;
+  imageUrl?: string | null;
+  tags?: string[] | null;
+  isActive?: boolean;
+  lowStockThreshold?: number;
+  assetValue?: number;
+  branchStocks?: Array<{
+    branchId: string;
+    quantity: number;
+  }>;
+}
 
-export type BranchStockListResponse =
-  paths['/api/v1/stock/{stockItemId}/branches']['get']['responses']['200']['content']['application/json'];
+export type CreateStockItemResponse = StockItemResponse;
 
-export type BranchStockResponse = BranchStockListResponse['data'][number];
+export interface UpdateStockItemRequest {
+  name?: string;
+  sku?: string | null;
+  unit?: string | null;
+  category?: string | null;
+  vendor?: string | null;
+  description?: string | null;
+  imageStorageId?: string | null;
+  imageUrl?: string | null;
+  tags?: string[] | null;
+  isActive?: boolean;
+  lowStockThreshold?: number;
+  assetValue?: number;
+}
 
-export type AddBranchStockRequest = NonNullable<
-  paths['/api/v1/stock/{stockItemId}/branches']['post']['requestBody']
->['content']['application/json'];
+export type UpdateStockItemResponse = StockItemResponse;
 
-export type AddBranchStockResponse =
-  paths['/api/v1/stock/{stockItemId}/branches']['post']['responses']['201']['content']['application/json'];
+export interface AddBranchStockRequest {
+  branchId: string;
+  quantity: number;
+}
 
-export type UpdateBranchStockRequest = NonNullable<
-  paths['/api/v1/stock/{stockItemId}/branches/{branchId}']['patch']['requestBody']
->['content']['application/json'];
+export type AddBranchStockResponse = BranchStockResponse;
 
-export type UpdateBranchStockResponse =
-  paths['/api/v1/stock/{stockItemId}/branches/{branchId}']['patch']['responses']['200']['content']['application/json'];
+export interface UpdateBranchStockRequest {
+  quantity: number;
+}
 
-export type CategoriesResponse =
-  paths['/api/v1/stock/categories']['get']['responses']['200']['content']['application/json'];
+export type UpdateBranchStockResponse = BranchStockResponse;
 
-export type VendorsResponse =
-  paths['/api/v1/stock/vendors']['get']['responses']['200']['content']['application/json'];
+export type CategoriesResponse = string[];
+export type VendorsResponse = string[];
 
 export type StockQueryOptions<TData> = Omit<
   UseQueryOptions<TData, unknown>,
   'queryFn' | 'queryKey'
 >;
-
-export type StockStatus = 'in_stock' | 'low_stock' | 'out_of_stock';
 
 export interface BulkRestockItem {
   stockItemId: string;

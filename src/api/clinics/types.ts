@@ -65,16 +65,6 @@ export type GetCurrencyConversionResponse =
 export type GetActiveCurrencyConversionResponse =
   CurrencyConversionBatchResponse | null;
 
-export type InviteClinicMemberRequest = NonNullable<
-  paths['/api/auth/organization/invite-member']['post']['requestBody']
->['content']['application/json'];
-export type InviteClinicMemberResponse =
-  paths['/api/auth/organization/invite-member']['post']['responses']['200']['content']['application/json'];
-
-export interface InviteClinicMemberVariables extends InviteClinicMemberRequest {
-  intendedRole: string;
-}
-
 export type CancelClinicInvitationRequest = NonNullable<
   paths['/api/auth/organization/cancel-invitation']['post']['requestBody']
 >['content']['application/json'];
@@ -97,25 +87,6 @@ export type GetActiveClinicMemberResponse =
 
 export type ListUserInvitationsResponse =
   paths['/api/auth/organization/list-user-invitations']['get']['responses']['200']['content']['application/json'];
-
-type ListClinicMembersResponses =
-  paths['/api/auth/organization/list-members']['get']['responses'];
-export type ListClinicMembersResponse = ResponseContent<
-  ListClinicMembersResponses,
-  200
->;
-
-export type RemoveClinicMemberRequest = NonNullable<
-  paths['/api/auth/organization/remove-member']['post']['requestBody']
->['content']['application/json'];
-export type RemoveClinicMemberResponse =
-  paths['/api/auth/organization/remove-member']['post']['responses']['200']['content']['application/json'];
-
-export type UpdateClinicMemberRoleRequest = NonNullable<
-  paths['/api/auth/organization/update-member-role']['post']['requestBody']
->['content']['application/json'];
-export type UpdateClinicMemberRoleResponse =
-  paths['/api/auth/organization/update-member-role']['post']['responses']['200']['content']['application/json'];
 
 export type LeaveClinicRequest = NonNullable<
   paths['/api/auth/organization/leave']['post']['requestBody']

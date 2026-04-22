@@ -1,10 +1,10 @@
 import { useCallback, useRef } from 'react';
 import { type Icon, type IconProps } from '@phosphor-icons/react';
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
+import { DynamicTooltipTrigger } from '@/components/common/dynamic-tooltip';
 import { ExpandChevron } from '@/components/pages/_app/side-bar/navigation-links/navigation-link/expand-chevron';
 import { NestedLinksList } from '@/components/pages/_app/side-bar/navigation-links/navigation-link/nested-links-list';
 import { buttonVariants } from '@/components/ui/button';
-import { Tooltip, TooltipPopup, TooltipTrigger } from '@/components/ui/tooltip';
 import { useDirection } from '@/hooks/common/direction';
 import type { SidebarHook } from '@/hooks/pages/_app/sidebar';
 import { useSidebarNavStore } from '@/stores/sidebar-nav';
@@ -64,7 +64,6 @@ interface NavigationLinkProps {
 }
 
 export function NavigationLink(props: NavigationLinkProps) {
-  const direction = useDirection();
   const navigate = useNavigate();
   const initiallyExpanded = useRef(props.isExpanded);
   const hasCollapsedOnce = useRef(false);
@@ -102,16 +101,21 @@ export function NavigationLink(props: NavigationLinkProps) {
   );
   const isSidebarOpen = props.sidebar.isOpen;
   const hasChildren = nestedLinks && nestedLinks.length > 0;
-  const chevronTransition = reduceMotion
+  const chevronEase = [0.4, 0, 0.2, 1] as const;
+  const chevronRotationTransition = reduceMotion
     ? { duration: 0 }
     : {
         duration: !effectiveShouldAnimate ? 0 : 0.3,
-        ease: [0.4, 0, 0.2, 1] as const
+        ease: chevronEase
       };
+  const chevronPresenceTransition = reduceMotion
+    ? { duration: 0 }
+    : { duration: 0.3, ease: chevronEase };
   const isActive = href ? isPathActive(currentPathname, href) : false;
   const isChildActive = hasChildren
     ? nestedLinks.some((child) => isPathActive(currentPathname, child.href))
     : false;
+  const direction = useDirection();
   const isRtl = direction === 'rtl';
   const chevronRotation = props.isExpanded ? 90 : isRtl ? 180 : 0;
   const isSelfActive = isActive && !isChildActive;
@@ -201,8 +205,6 @@ export function NavigationLink(props: NavigationLinkProps) {
     [onNavigate]
   );
 
-  const tooltipSide = isRtl ? 'left' : 'right';
-
   const parentElement = href ? (
     <Link
       to={href}
@@ -211,7 +213,7 @@ export function NavigationLink(props: NavigationLinkProps) {
           variant: isSelfActive ? 'secondary' : 'ghost',
           size: 'md'
         }),
-        'w-full justify-start rounded-lg overflow-hidden'
+        'w-full justify-start rounded-lg overflow-hidden px-[11px]'
       )}
       onMouseDown={handleParentLinkMouseDown}
       onClick={handleParentLinkClick}
@@ -230,7 +232,8 @@ export function NavigationLink(props: NavigationLinkProps) {
         rotation={chevronRotation}
         canCollapse={canCollapse}
         isExpanded={props.isExpanded}
-        transition={chevronTransition}
+        rotationTransition={chevronRotationTransition}
+        presenceTransition={chevronPresenceTransition}
         onToggle={onToggleExpand}
       />
     </Link>
@@ -257,7 +260,8 @@ export function NavigationLink(props: NavigationLinkProps) {
         rotation={chevronRotation}
         canCollapse={canCollapse}
         isExpanded={props.isExpanded}
-        transition={chevronTransition}
+        rotationTransition={chevronRotationTransition}
+        presenceTransition={chevronPresenceTransition}
         onToggle={onToggleExpand}
       />
     </button>
@@ -265,16 +269,12 @@ export function NavigationLink(props: NavigationLinkProps) {
 
   return (
     <div className="flex flex-col">
-      <Tooltip disabled={isSidebarOpen}>
-        <TooltipTrigger className="w-full" render={parentElement} />
-        <TooltipPopup
-          side={tooltipSide}
-          sideOffset={8}
-          className="max-w-xs whitespace-normal"
-        >
-          {label}
-        </TooltipPopup>
-      </Tooltip>
+      <DynamicTooltipTrigger
+        className="w-full"
+        disabled={isSidebarOpen}
+        label={label}
+        render={parentElement}
+      />
       {hasChildren && (
         <NestedLinksList
           links={nestedLinks}

@@ -2,7 +2,6 @@ import { api } from '@/api';
 import type { SessionResponse } from '@/api/auth/types';
 import { i18n } from '@/integrations/i18n/config';
 import { queryClient } from '@/integrations/tanstack-query/root-provider';
-import { debugAuthFlow } from '@/lib/auth-debug';
 import {
   fetchFreshConvexAuthSession,
   getCachedConvexAuthSession
@@ -244,62 +243,32 @@ export function guardRoute(routePath: Route): void | Promise<void> {
   }
 
   if (routePath === '/sign-in') {
-    const legacySession = getCachedLegacySessionProperties();
     const convexSession = getConvexSessionPropertiesFromCache();
     const isLoggingOut = isClientLogoutInProgress();
-    debugAuthFlow('route-guard:sign-in:enter', {
-      legacyAuthenticated: legacySession?.isAuthenticated ?? null,
-      convexAuthenticated: convexSession?.isAuthenticated ?? null,
-      convexEmailVerified: convexSession?.isEmailVerified ?? null,
-      isLoggingOut
-    });
     if (isLoggingOut) {
-      debugAuthFlow('route-guard:sign-in:skip-during-logout');
-
-      return;
-    }
-
-    if (legacySession?.isAuthenticated) {
-      debugAuthFlow('route-guard:sign-in:allow-cached-legacy-session');
-
       return;
     }
 
     if (convexSession?.isAuthenticated) {
       if (convexSession.isEmailVerified) {
-        debugAuthFlow('route-guard:sign-in:redirect-convex-setup-from-cache');
-
         return redirectToConvexSetupEntry();
       }
-
-      debugAuthFlow('route-guard:sign-in:allow-unverified-convex-from-cache');
 
       return;
     }
 
     return (async () => {
-      debugAuthFlow('route-guard:sign-in:fetch-fresh-convex:start');
       const freshConvexSession = await fetchConvexSessionProperties();
-      debugAuthFlow('route-guard:sign-in:fetch-fresh-convex:done', {
-        isAuthenticated: freshConvexSession.isAuthenticated,
-        isEmailVerified: freshConvexSession.isEmailVerified
-      });
 
       if (freshConvexSession.isAuthenticated) {
         if (freshConvexSession.isEmailVerified) {
-          debugAuthFlow('route-guard:sign-in:redirect-convex-setup-from-fresh');
-
           await redirectToConvexSetupEntry();
         }
-
-        debugAuthFlow('route-guard:sign-in:allow-unverified-convex-from-fresh');
 
         return;
       }
 
-      debugAuthFlow('route-guard:sign-in:cleanup:start');
       await performSignInEntryCleanup();
-      debugAuthFlow('route-guard:sign-in:cleanup:done');
     })();
   }
 
@@ -324,8 +293,8 @@ export function guardRoute(routePath: Route): void | Promise<void> {
     case 'guest': {
       if (cachedSession?.isAuthenticated && cachedSession.isEmailVerified) {
         const target = cachedSession.activeOrganizationId
-          ? '/'
-          : '/setup-status';
+          ? '/dashboard'
+          : '/select-clinic';
         throw redirect({ to: target, replace: true });
       }
 
@@ -336,7 +305,9 @@ export function guardRoute(routePath: Route): void | Promise<void> {
       return (async () => {
         const session = await fetchLegacySessionProperties();
         if (session.isAuthenticated && session.isEmailVerified) {
-          const target = session.activeOrganizationId ? '/' : '/setup-status';
+          const target = session.activeOrganizationId
+            ? '/dashboard'
+            : '/select-clinic';
           throw redirect({ to: target, replace: true });
         }
       })();
@@ -378,7 +349,7 @@ export function guardRoute(routePath: Route): void | Promise<void> {
         }
 
         if (!cachedSession.activeOrganizationId) {
-          throw redirect({ to: '/setup-status', replace: true });
+          throw redirect({ to: '/select-clinic', replace: true });
         }
 
         return;
@@ -407,7 +378,7 @@ export function guardRoute(routePath: Route): void | Promise<void> {
         }
 
         if (!session.activeOrganizationId) {
-          throw redirect({ to: '/setup-status', replace: true });
+          throw redirect({ to: '/select-clinic', replace: true });
         }
       })();
     }

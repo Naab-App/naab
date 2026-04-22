@@ -156,7 +156,7 @@ export async function downloadInvoice(
     effectivePrice: number | string | null | undefined;
   }
   const detailRecord = invoiceDetails as Record<string, unknown> | null;
-  const invoiceRecord = invoice as Record<string, unknown>;
+  const invoiceRecord = invoice as unknown as Record<string, unknown>;
   const treatments: InvoiceData['treatments'] = (
     ((detailRecord?.treatments as RawTreatment[]) ?? []).length > 0
       ? (detailRecord?.treatments as RawTreatment[])

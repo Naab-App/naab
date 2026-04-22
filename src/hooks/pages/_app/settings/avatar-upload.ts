@@ -1,13 +1,10 @@
 import { useCallback, useMemo } from 'react';
 import { api } from '@/api';
-import {
-  deleteFileFn,
-  getPresignedUploadUrlFn,
-  getPublicUrlFromPresignedUrl,
-  uploadToPresignedUrlFn
-} from '@/api/uploads/requests';
 import { usersKeys } from '@/api/users/keys';
-import { updateUserFn } from '@/api/users/requests';
+import { uploadFileToConvexStorage } from '@/lib/convex/convex-storage-upload';
+import { api as convexApi } from '@/lib/convex/api';
+import { convexClient } from '@/lib/convex/client';
+import { useMutation as useConvexMutation } from 'convex/react';
 import type { QueryKey } from '@tanstack/react-query';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -160,13 +157,22 @@ function restoreQueries(
 const AFFECTED_QUERY_KEYS = {
   session: () => api.auth.keys.getSession,
   dentistLists: () => api.dentists.keys.lists(),
-  clinicMembers: () => api.clinics.keys.membersList(),
+  clinicMembers: () => ['clinic-members'] as const,
   clinicStaff: () => api.clinics.keys.staff()
 } as const;
 
 export function useUserAvatarUpload(options: UseUserAvatarUploadOptions) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  const generateUploadUrl = useConvexMutation(
+    convexApi.uploads.generateUploadUrl
+  );
+  const saveCurrentUserAvatar = useConvexMutation(
+    convexApi.uploads.saveCurrentUserAvatar
+  );
+  const removeCurrentUserAvatar = useConvexMutation(
+    convexApi.uploads.removeCurrentUserAvatar
+  );
 
   const uploadMutation = useMutation<
     { imageUrl: string },
@@ -176,24 +182,22 @@ export function useUserAvatarUpload(options: UseUserAvatarUploadOptions) {
   >({
     mutationKey: ['users', 'avatar', options.userId],
     mutationFn: async (variables: UploadAvatarVariables) => {
-      const extension = variables.file.name.split('.').pop() || 'bin';
-      const fileName = `user-${options.userId}-${Date.now()}.${extension}`;
+      if (!convexClient) {
+        throw new Error('Convex client is not configured');
+      }
 
-      const presigned = await getPresignedUploadUrlFn({
-        category: 'patient-photo',
-        fileName,
-        contentType: variables.file.type
+      const { uploadUrl } = await generateUploadUrl({
+        category: 'user-avatar'
       });
-
-      await uploadToPresignedUrlFn(presigned.uploadUrl, variables.file);
-
-      const imageUrl = getPublicUrlFromPresignedUrl(presigned.uploadUrl);
-
-      try {
-        await updateUserFn({ image: imageUrl });
-      } catch (error) {
-        await deleteFileFn({ key: presigned.key }).catch(() => undefined);
-        throw error;
+      const storageId = await uploadFileToConvexStorage(
+        uploadUrl,
+        variables.file,
+        variables.file.type || 'application/octet-stream'
+      );
+      const result = await saveCurrentUserAvatar({ storageId });
+      const imageUrl = result.imageUrl;
+      if (!imageUrl) {
+        throw new Error('No image URL returned');
       }
 
       await preloadImage(imageUrl);
@@ -363,24 +367,8 @@ export function useUserAvatarUpload(options: UseUserAvatarUploadOptions) {
     AvatarUploadOptimisticContext
   >({
     mutationKey: ['users', 'avatar', 'delete', options.userId],
-    mutationFn: async (variables: DeleteAvatarVariables) => {
-      await updateUserFn({ image: null });
-
-      if (variables.currentImageUrl) {
-        let key: string | null = null;
-        try {
-          const url = new URL(variables.currentImageUrl);
-          key = url.pathname.startsWith('/')
-            ? url.pathname.slice(1)
-            : url.pathname;
-        } catch {
-          key = null;
-        }
-
-        if (key) {
-          await deleteFileFn({ key }).catch(() => undefined);
-        }
-      }
+    mutationFn: async (_variables: DeleteAvatarVariables) => {
+      await removeCurrentUserAvatar({});
     },
     onMutate: async () => {
       await Promise.all([
@@ -539,10 +527,11 @@ export function useUserAvatarUpload(options: UseUserAvatarUploadOptions) {
   const { mutateAsync: deleteAvatarAsync, isPending: isDeleting } =
     deleteMutation;
 
-  const { data: uploadConfig } = api.uploads.hooks.useUploadConfig();
+  const uploadConfigQuery = api.uploads.hooks.useUploadConfig();
   const allowedTypes =
-    uploadConfig?.allowedImageTypes ?? FALLBACK_ALLOWED_IMAGE_TYPES;
-  const maxImageSize = uploadConfig?.maxImageSize ?? FALLBACK_MAX_IMAGE_SIZE;
+    uploadConfigQuery.data?.allowedImageTypes ?? FALLBACK_ALLOWED_IMAGE_TYPES;
+  const maxImageSize =
+    uploadConfigQuery.data?.maxImageSize ?? FALLBACK_MAX_IMAGE_SIZE;
 
   const formatMaxSize = useCallback((bytes: number) => {
     const sizeMb = bytes / 1024 / 1024;

@@ -1,19 +1,10 @@
 import {
   type UseMutationOptions,
-  useMutation,
-  useQuery,
-  useQueryClient
+  useMutation
 } from '@tanstack/react-query';
-import {
-  type SavedFilterOptimisticContext,
-  onErrorSavedFilter,
-  onMutateCreateSavedFilter,
-  onMutateDeleteSavedFilter,
-  onMutateUpdateSavedFilter,
-  onSettledSavedFilter,
-  setCreatedSavedFilterIdFromResponse,
-  setSavedFilterFromResponse
-} from './cache-utils';
+import { useQuery as useConvexQuery } from 'convex/react';
+import { api as convexApi } from '@/lib/convex/api';
+import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { savedFiltersKeys } from './keys';
 import { functions } from './requests';
 import type {
@@ -28,59 +19,41 @@ export const hooks = {
     feature: string,
     options?: SavedFiltersQueryOptions<SavedFilterResponse[]>
   ) => {
-    return useQuery({
-      queryKey: savedFiltersKeys.list(feature),
-      queryFn: () => functions.getSavedFilters({ feature }),
-      enabled: !!feature,
-      ...options
-    });
+    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
+    const featureEnabled = !!feature;
+    const userEnabled = options?.enabled !== false;
+    const shouldRun = featureEnabled && userEnabled;
+    const list = useConvexQuery(
+      convexApi.savedFilters.list,
+      shouldRun && !convexAuthedQuerySkip
+        ? { feature }
+        : 'skip'
+    );
+    const isLoading =
+      shouldRun &&
+      (convexAuthedQuerySkip ||
+        (list === undefined && !convexAuthedQuerySkip));
+
+    return {
+      data: list,
+      isLoading,
+      isPending: isLoading,
+      isError: false,
+      error: null
+    };
   },
 
   useCreateSavedFilter: (
     options?: UseMutationOptions<
       SavedFilterResponse,
       Error,
-      CreateSavedFilterRequest,
-      SavedFilterOptimisticContext
+      CreateSavedFilterRequest
     >
   ) => {
-    const queryClient = useQueryClient();
-
-    return useMutation<
-      SavedFilterResponse,
-      Error,
-      CreateSavedFilterRequest,
-      SavedFilterOptimisticContext
-    >({
+    return useMutation({
       mutationKey: savedFiltersKeys.create,
       mutationFn: functions.createSavedFilter,
-      ...options,
-      onMutate: (variables) =>
-        onMutateCreateSavedFilter(queryClient, variables),
-      onSuccess: (data, variables, onMutateResult, mutationContext) => {
-        if (onMutateResult?.tempId) {
-          setCreatedSavedFilterIdFromResponse(
-            queryClient,
-            variables.feature,
-            onMutateResult.tempId,
-            data
-          );
-        }
-        options?.onSuccess?.(data, variables, onMutateResult, mutationContext);
-      },
-      onError: (error, variables, onMutateResult, mutationContext) => {
-        onErrorSavedFilter(queryClient, variables.feature, onMutateResult);
-        options?.onError?.(error, variables, onMutateResult, mutationContext);
-      },
-      onSettled: (data, error, variables, onMutateResult, mutationContext) => {
-        options?.onSettled?.(
-          data,
-          error,
-          variables,
-          onMutateResult,
-          mutationContext
-        );
-      }
+      ...options
     });
   },
 
@@ -88,46 +61,14 @@ export const hooks = {
     options?: UseMutationOptions<
       SavedFilterResponse,
       Error,
-      { filterId: string; body: UpdateSavedFilterRequest; feature: string },
-      SavedFilterOptimisticContext
+      { filterId: string; body: UpdateSavedFilterRequest; feature: string }
     >
   ) => {
-    const queryClient = useQueryClient();
-
-    return useMutation<
-      SavedFilterResponse,
-      Error,
-      { filterId: string; body: UpdateSavedFilterRequest; feature: string },
-      SavedFilterOptimisticContext
-    >({
+    return useMutation({
       mutationKey: savedFiltersKeys.update,
       mutationFn: ({ filterId, body }) =>
         functions.updateSavedFilter(filterId, body),
-      ...options,
-      onMutate: ({ filterId, body, feature }) =>
-        onMutateUpdateSavedFilter(queryClient, filterId, body, feature),
-      onSuccess: (data, variables, onMutateResult, mutationContext) => {
-        setSavedFilterFromResponse(
-          queryClient,
-          variables.feature,
-          variables.filterId,
-          data
-        );
-        options?.onSuccess?.(data, variables, onMutateResult, mutationContext);
-      },
-      onError: (error, variables, onMutateResult, mutationContext) => {
-        onErrorSavedFilter(queryClient, variables.feature, onMutateResult);
-        options?.onError?.(error, variables, onMutateResult, mutationContext);
-      },
-      onSettled: (data, error, variables, onMutateResult, mutationContext) => {
-        options?.onSettled?.(
-          data,
-          error,
-          variables,
-          onMutateResult,
-          mutationContext
-        );
-      }
+      ...options
     });
   },
 
@@ -135,44 +76,17 @@ export const hooks = {
     options?: UseMutationOptions<
       undefined,
       Error,
-      { filterId: string; feature: string },
-      SavedFilterOptimisticContext
+      { filterId: string; feature: string }
     >
   ) => {
-    const queryClient = useQueryClient();
-
-    return useMutation<
-      undefined,
-      Error,
-      { filterId: string; feature: string },
-      SavedFilterOptimisticContext
-    >({
+    return useMutation({
       mutationKey: savedFiltersKeys.delete,
       mutationFn: async ({ filterId }) => {
         await functions.deleteSavedFilter(filterId);
 
         return undefined;
       },
-      ...options,
-      onMutate: ({ filterId, feature }) =>
-        onMutateDeleteSavedFilter(queryClient, filterId, feature),
-      onSuccess: (data, variables, onMutateResult, mutationContext) => {
-        options?.onSuccess?.(data, variables, onMutateResult, mutationContext);
-      },
-      onError: (error, variables, onMutateResult, mutationContext) => {
-        onErrorSavedFilter(queryClient, variables.feature, onMutateResult);
-        options?.onError?.(error, variables, onMutateResult, mutationContext);
-      },
-      onSettled: (data, error, variables, onMutateResult, mutationContext) => {
-        onSettledSavedFilter(queryClient, variables.feature);
-        options?.onSettled?.(
-          data,
-          error,
-          variables,
-          onMutateResult,
-          mutationContext
-        );
-      }
+      ...options
     });
   }
 };

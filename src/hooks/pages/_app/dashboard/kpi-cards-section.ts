@@ -2,17 +2,12 @@ import { useMemo } from 'react';
 import { api } from '@/api';
 import { CoinsIcon, ReceiptIcon, UsersIcon } from '@phosphor-icons/react';
 import type { KpiCardData } from '@/components/pages/_app/dashboard/kpi-cards-section/kpi-card/kpi-card';
-import { usePermissions } from '@/hooks/common/permissions';
 import { formatCurrency } from '@/utils/common/currency';
 
 export function useKpiCardsSection() {
-  const permissions = usePermissions();
   const statsQuery = api.dashboard.hooks.useGetDashboardStats();
   const stats = statsQuery.data;
-  const patientCountQuery = api.dashboard.hooks.useGetDentistPatientCount(
-    permissions.dentistId
-  );
-  const patientCount = patientCountQuery.data ?? 0;
+  const patientCount = stats?.myPatients.count ?? 0;
 
   const kpiCards = useMemo<Array<KpiCardData>>(() => {
     if (!stats) {

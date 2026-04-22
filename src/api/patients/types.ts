@@ -1,5 +1,5 @@
-import type { paths } from '@/@types/generated/api';
 import type { UseQueryOptions } from '@tanstack/react-query';
+import type { ToothHistoryResponse } from '@/api/visits/types';
 
 export type DentitionType = 'adult' | 'child';
 
@@ -9,51 +9,141 @@ export type PatientDashboardStatus =
   | 'completed'
   | 'inactive';
 
-export interface PatientFamilySummary {
-  id: string;
-  name: string;
+export interface PaginationMeta {
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPrevPage: boolean;
 }
 
-type PatientBaseResponse =
-  paths['/api/v1/patients/{patientId}']['get']['responses']['200']['content']['application/json'] & {
-    lastVisitAt?: string | null;
-    lateVisitCount?: number;
-    dentitionType?: DentitionType;
-    family?: PatientFamilySummary | null;
-  };
+export interface PatientFamilySummary {
+  id: string;
+  name: string | null;
+}
 
-type RawPatientListResponse =
-  paths['/api/v1/patients']['get']['responses']['200']['content']['application/json'];
+export interface PatientAllergyResponse {
+  id: string;
+  allergyId: string;
+  name: string;
+  description: string | null;
+  dangerLevel: 'danger' | 'normal';
+}
 
-export type PatientListResponse = Omit<RawPatientListResponse, 'data'> & {
-  data: PatientBaseResponse[];
-};
+export interface PatientResponse {
+  id: string;
+  customId: string | null;
+  fullName: string;
+  phone: string | null;
+  email: string | null;
+  dateOfBirth: string | null;
+  age: number | null;
+  gender: 'male' | 'female' | 'other' | null;
+  dentitionType: DentitionType;
+  address: string | null;
+  city: string | null;
+  state: string | null;
+  postalCode: string | null;
+  country: string | null;
+  photoUrl: string | null;
+  notes: string | null;
+  familyId: string | null;
+  family: PatientFamilySummary | null;
+  primaryDentistId: string | null;
+  userId: string | null;
+  organizationId: string;
+  linkCode: string;
+  linkToken: string;
+  isActive: boolean;
+  status: PatientDashboardStatus;
+  balance: number;
+  totalInvoiced: number;
+  totalPaid: number;
+  totalUnpaid: number;
+  availableBalance: number;
+  visitCount: number;
+  lastVisitAt: string | null;
+  allergies: PatientAllergyResponse[];
+  hasDangerAllergy: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
 
-export type PatientSummaryListResponse =
-  paths['/api/v1/patients/summary']['get']['responses']['200']['content']['application/json'];
+export interface PatientListResponse {
+  data: PatientResponse[];
+  meta: PaginationMeta;
+}
 
-export type PatientResponse = PatientBaseResponse;
+export interface PatientSummaryItem {
+  id: string;
+  customId: string | null;
+  fullName: string;
+  photoUrl: string | null;
+}
 
-export type PatientDentistsResponse =
-  paths['/api/v1/patients/{patientId}/dentists']['get']['responses']['200']['content']['application/json'];
+export interface PatientSummaryListResponse {
+  data: PatientSummaryItem[];
+  meta: PaginationMeta;
+}
 
-export type CreatePatientRequest = NonNullable<
-  paths['/api/v1/patients']['post']['requestBody']
->['content']['application/json'] & {
+export interface PatientDentistResponse {
+  id: string;
+  userId: string;
+  specialization: string | null;
+  color: string;
+  user: {
+    id: string;
+    name: string;
+    image: string | null;
+  } | null;
+}
+
+export type PatientDentistsResponse = PatientDentistResponse[];
+
+export interface CreatePatientRequest {
+  fullName: string;
+  customId?: string;
+  phone?: string;
+  email?: string;
+  dateOfBirth?: string;
+  gender?: 'male' | 'female' | 'other';
   dentitionType?: DentitionType;
-};
-export type CreatePatientResponse = PatientBaseResponse;
+  address?: string;
+  city?: string;
+  state?: string;
+  postalCode?: string;
+  country?: string;
+  photoUrl?: string;
+  notes?: string;
+  familyId?: string;
+  primaryDentistId?: string;
+}
 
-type UpdatePatientRequestBase = NonNullable<
-  paths['/api/v1/patients/{patientId}']['patch']['requestBody']
->['content']['application/json'];
+export type CreatePatientResponse = PatientResponse;
 
-export type UpdatePatientRequest = UpdatePatientRequestBase & {
+export interface UpdatePatientRequest {
+  fullName?: string;
+  customId?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  dateOfBirth?: string | null;
+  gender?: 'male' | 'female' | 'other' | null;
+  dentitionType?: DentitionType;
+  address?: string | null;
+  city?: string | null;
+  state?: string | null;
+  postalCode?: string | null;
+  country?: string | null;
+  photoUrl?: string | null;
+  notes?: string | null;
+  familyId?: string | null;
+  primaryDentistId?: string | null;
   isActive?: boolean;
-  dentitionType?: DentitionType;
-};
-export type UpdatePatientResponse = PatientBaseResponse;
-export type RestorePatientResponse = PatientBaseResponse;
+}
+
+export type UpdatePatientResponse = PatientResponse;
+export type RestorePatientResponse = PatientResponse;
 
 export type PatientSortBy =
   | 'createdAt'
@@ -68,57 +158,37 @@ export type PatientSortBy =
   | 'status'
   | 'lastVisitAt';
 
-export type GetPatientsQueryParams = Omit<
-  NonNullable<paths['/api/v1/patients']['get']['parameters']['query']>,
-  'sortBy' | 'sortOrder' | 'isActive'
-> & {
+export interface GetPatientsQueryParams {
+  page?: number;
+  limit?: number;
   isActive?: boolean;
   status?: PatientDashboardStatus;
+  gender?: 'male' | 'female' | 'other';
+  familyId?: string;
   mustInclude?: string;
-  sortBy?: PatientSortBy;
-  sortOrder?: 'asc' | 'desc';
   visitedByDentistId?: string;
   search?: string;
   filter?: string;
-};
+  sortBy?: PatientSortBy;
+  sortOrder?: 'asc' | 'desc';
+}
 
-export type GetPatientsSummaryQueryParams =
-  paths['/api/v1/patients/summary']['get']['parameters']['query'];
+export interface GetPatientsSummaryQueryParams {
+  page?: number;
+  limit?: number;
+  search?: string;
+}
 
 export type PatientsQueryOptions<TData> = Omit<
   UseQueryOptions<TData, unknown>,
   'queryFn' | 'queryKey'
 >;
 
-export interface ToothHistoryItem {
-  toothNumber: number;
-  status: 'healthy' | 'warning' | 'danger';
-  comment?: string | null;
-  procedureName?: string;
-  procedureId?: string;
-  visitId?: string;
-  visitTitle?: string;
-  scheduledAt?: string | null;
-  completedAt?: string | null;
-  createdAt: string;
-  treatments: ToothHistoryTreatmentItem[];
-}
-
-export interface ToothHistoryTreatmentItem {
-  id: string;
-  name: string;
-  code: string | null;
-  color: string;
-  isActive: boolean;
-}
-
-export interface ToothHistoryResponse {
-  data: ToothHistoryItem[];
-}
-
 export interface GetToothHistoryQueryParams {
   toothNumber?: number;
 }
+
+export type { ToothHistoryResponse };
 
 export interface RegenerateLinkResponse {
   linkCode: string;

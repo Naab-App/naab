@@ -5,7 +5,6 @@ import {
   ReceiptIcon,
   WarningCircleIcon
 } from '@phosphor-icons/react';
-import { useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { StatCardProps } from '@/components/common/stat-card/stat-card';
 
@@ -15,25 +14,32 @@ type SalesStatsCard = Pick<StatCardProps, 'title' | 'icon'> & {
 };
 
 function mapStatsToCards(
-  stats: SalesStatsResponse,
+  stats: SalesStatsResponse | undefined,
   t: (key: string) => string
 ): Array<SalesStatsCard> {
+  const s = stats ?? {
+    totalSales: '0',
+    totalPayments: 0,
+    totalUnpaid: '0',
+    period: { start: '', end: '' }
+  };
+
   return [
     {
       title: t('sales.stats.totalSales.title'),
-      value: Number(stats.totalSales) || 0,
+      value: Number(s.totalSales) || 0,
       icon: CoinsIcon,
       format: 'currency'
     },
     {
       title: t('sales.stats.totalPayments.title'),
-      value: Number(stats.totalPayments) || 0,
+      value: Number(s.totalPayments) || 0,
       icon: ReceiptIcon,
       format: 'integer'
     },
     {
       title: t('sales.stats.totalUnpaid.title'),
-      value: Number(stats.totalUnpaid) || 0,
+      value: Number(s.totalUnpaid) || 0,
       icon: WarningCircleIcon,
       format: 'currency'
     }
@@ -42,13 +48,15 @@ function mapStatsToCards(
 
 export function useSalesStatsSection() {
   const { t } = useTranslation();
-  const salesStatsQuery = useSuspenseQuery(
-    api.dashboard.queryOptions.salesStats()
+  const salesStatsQuery = api.dashboard.hooks.useGetSalesStats();
+
+  const cards = mapStatsToCards(
+    salesStatsQuery.data as SalesStatsResponse | undefined,
+    t
   );
 
-  const cards = mapStatsToCards(salesStatsQuery.data as SalesStatsResponse, t);
-
   return {
-    cards
+    cards,
+    isPending: salesStatsQuery.isPending
   };
 }

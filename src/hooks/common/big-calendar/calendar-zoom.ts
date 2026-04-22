@@ -1,5 +1,9 @@
 import { useCallback, useLayoutEffect, useRef } from 'react';
 import type { CalendarView } from '@/@types/common/big-calendar';
+import {
+  buildAppearancePreferencesUpdate,
+  scheduleUserPreferencesUpdate
+} from '@/lib/convex/user-preferences';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { getPixelsPerHour } from '@/utils/common/big-calendar';
 import { getAdjacentCalendarZoom } from '@/utils/common/calendar-zoom';
@@ -58,6 +62,11 @@ export function useCalendarZoom(props: UseCalendarZoomOptions) {
       zoomAnchorRef.current = { centerHours, viewport };
 
       setAppearance({ calendarZoom: nextZoom });
+      scheduleUserPreferencesUpdate(
+        buildAppearancePreferencesUpdate(
+          useUserPreferencesStore.getState().appearance
+        )
+      );
       event.preventDefault();
     },
     [props.isDraggingEvent, props.view, props.rootRef, setAppearance]

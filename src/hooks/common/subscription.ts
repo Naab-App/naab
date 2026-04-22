@@ -56,19 +56,20 @@ export function useSubscription(
 
   return useMemo(() => {
     const status = (data?.status as SubscriptionState | undefined) ?? null;
-    const plan = data?.plan
-      ? (data.plan.toLowerCase() as SubscriptionPlan)
-      : null;
+    const plan =
+      data?.plan && status !== 'none' && status !== 'canceled'
+        ? (data.plan.toLowerCase() as SubscriptionPlan)
+        : null;
     const billingReferenceId = data?.billingReferenceId ?? null;
     const subscription =
       data && status && status !== 'none' && plan
-        ? {
+          ? {
             id:
               billingReferenceId ??
               data.stripeSubscriptionId ??
               `subscription-${organizationId ?? 'unknown'}`,
             plan,
-            periodEnd: data.periodEnd,
+            periodEnd: data.periodEnd ?? data.trialEnd,
             status,
             trialEnd: data.trialEnd,
             cancelAtPeriodEnd: data.cancelAtPeriodEnd,

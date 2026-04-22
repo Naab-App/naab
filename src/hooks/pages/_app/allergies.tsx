@@ -6,6 +6,7 @@ import type {
 } from '@/@types/common/data-table';
 import { api } from '@/api';
 import type { AllergyResponse, DangerLevel } from '@/api/allergies/types';
+import { handleConvexError } from '@/lib/convex/errors';
 import type { AllergyTabFilter } from '@/schemas/routes/_app/allergies';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
@@ -22,10 +23,7 @@ import { z } from 'zod';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
 import { useEntityActions } from '@/hooks/core/entity-actions';
-import {
-  getApiErrorMessage,
-  handleFormApiError
-} from '@/utils/common/handle-api-error';
+import { ERROR_CODES } from '@shared/errors';
 
 export interface AllergyRow {
   id: string;
@@ -144,7 +142,7 @@ export function useAllergies(options: UseAllergiesOptions) {
 
   const deleteAllergyMutation = api.allergies.hooks.useDeleteAllergy({
     onError: (error) => {
-      toast.error(getApiErrorMessage(error));
+      handleConvexError(error, { forceToast: true });
     }
   });
 
@@ -187,7 +185,12 @@ export function useAllergies(options: UseAllergiesOptions) {
       }
       closeDialog();
     } catch (error) {
-      handleFormApiError(error, form, { name: 'name' as never });
+      handleConvexError(error, {
+        form,
+        fieldOverrides: {
+          [ERROR_CODES.ALLERGY_ALREADY_ASSIGNED]: 'name'
+        }
+      });
     }
   });
 

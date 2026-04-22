@@ -157,10 +157,36 @@ function withDialogToasterId<T extends { toasterId?: string } | undefined>(
   } as T;
 }
 
+const defaultLayerToast = ((
+  message: Parameters<typeof sonnerToast>[0],
+  data?: ExternalToast
+) => sonnerToast(message, data)) as typeof sonnerToast;
+
+defaultLayerToast.success = (message, data) =>
+  sonnerToast.success(message, data);
+defaultLayerToast.info = (message, data) => sonnerToast.info(message, data);
+defaultLayerToast.warning = (message, data) =>
+  sonnerToast.warning(message, data);
+defaultLayerToast.error = (message, data) => sonnerToast.error(message, data);
+defaultLayerToast.custom = (jsx, data) => sonnerToast.custom(jsx, data);
+defaultLayerToast.message = (message, data) =>
+  sonnerToast.message(message, data);
+defaultLayerToast.loading = (message, data) =>
+  sonnerToast.loading(message, data);
+defaultLayerToast.promise = (promise, data) =>
+  sonnerToast.promise(promise, data);
+defaultLayerToast.dismiss = sonnerToast.dismiss;
+defaultLayerToast.getHistory = sonnerToast.getHistory;
+defaultLayerToast.getToasts = sonnerToast.getToasts;
+
+type RoutedToast = typeof sonnerToast & {
+  defaultLayer: typeof sonnerToast;
+};
+
 const routedToast = ((
   message: Parameters<typeof sonnerToast>[0],
   data?: ExternalToast
-) => sonnerToast(message, withDialogToasterId(data))) as typeof sonnerToast;
+) => sonnerToast(message, withDialogToasterId(data))) as RoutedToast;
 
 routedToast.success = (message, data) =>
   sonnerToast.success(message, withDialogToasterId(data));
@@ -181,6 +207,8 @@ routedToast.promise = (promise, data) =>
 routedToast.dismiss = sonnerToast.dismiss;
 routedToast.getHistory = sonnerToast.getHistory;
 routedToast.getToasts = sonnerToast.getToasts;
+
+routedToast.defaultLayer = defaultLayerToast;
 
 export const toast = routedToast;
 

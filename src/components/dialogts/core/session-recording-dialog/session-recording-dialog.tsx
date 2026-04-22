@@ -9,6 +9,7 @@ import { canAutoFocus } from '@/utils/common/can-auto-focus';
 
 interface SessionRecordingDialogProps {
   open: boolean;
+  isLoading: boolean;
   onOpenChange: (open: boolean) => void;
   onSubmit: (title: string, description: string) => void;
 }
@@ -25,8 +26,6 @@ export function SessionRecordingDialog(props: SessionRecordingDialogProps) {
     const trimmedTitle = title.trim();
     const trimmedDescription = description.trim();
     props.onSubmit(trimmedTitle, trimmedDescription);
-    setTitle('');
-    setDescription('');
   };
 
   const handleOpenChange = (open: boolean) => {
@@ -43,12 +42,13 @@ export function SessionRecordingDialog(props: SessionRecordingDialogProps) {
       onOpenChange={handleOpenChange}
       title={t('sessionRecording.dialog.title')}
       icon={VideoCameraIcon}
+      isLoading={props.isLoading}
       cancelLabel={t('common.cancel')}
       confirmLabel={t('sessionRecording.dialog.submit')}
       onConfirm={handleConfirm}
       confirmDisabled={!title.trim()}
       onEnterSubmit={handleConfirm}
-      isEnterDisabled={() => !title.trim()}
+      isEnterDisabled={() => !title.trim() || props.isLoading}
     >
       <div className="grid gap-5 px-6">
         <div className="grid gap-2">

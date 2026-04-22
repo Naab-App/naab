@@ -1,25 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { i18n } from '@/integrations/i18n/config';
+import {
+  buildTablePreferencesUpdate,
+  scheduleUserPreferencesUpdate
+} from '@/lib/convex/user-preferences';
 import { useDebouncer } from '@tanstack/react-pacer';
 import type { ColumnDef, VisibilityState } from '@tanstack/react-table';
 import { toast } from 'sonner';
+import { useLiveUserPreferences } from '@/hooks/core/user-preferences-sync';
+import type { TablePreferences } from '@/stores/user-preferences';
 
 const DEBOUNCE_DELAY = 600;
-const STORAGE_KEY = 'dms:data-table-preferences:v1';
 const MIN_VISIBLE_COLUMNS_TOAST_ID = 'column-settings-min-visible';
-
-interface TableColumnPreference {
-  columnId: string;
-  visible: boolean;
-}
-
-interface TablePreference {
-  columnOrder: TableColumnPreference[];
-}
-
-interface TablePreferences {
-  [tableId: string]: TablePreference;
-}
 
 interface ColumnInfo {
   id: string;
@@ -48,101 +40,6 @@ export interface UseColumnSettingsReturn {
   toggleVisibility: (columnId: string) => void;
   reorderColumns: (activeId: string, overId: string) => void;
   resetToDefaults: () => void;
-}
-
-let inMemoryTablePreferences: TablePreferences = {};
-
-function getLocalStorage(): Storage | null {
-  if (typeof window === 'undefined') {
-    return null;
-  }
-
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
-  }
-}
-
-function readStoredTablePreferences(): TablePreferences {
-  const storage = getLocalStorage();
-  if (!storage) {
-    return inMemoryTablePreferences;
-  }
-
-  try {
-    const rawValue = storage.getItem(STORAGE_KEY);
-    if (!rawValue) {
-      inMemoryTablePreferences = {};
-
-      return {};
-    }
-
-    const parsed = JSON.parse(rawValue) as unknown;
-    if (!parsed || typeof parsed !== 'object') {
-      inMemoryTablePreferences = {};
-
-      return {};
-    }
-
-    const normalized: TablePreferences = {};
-    for (const [tableId, tableValue] of Object.entries(
-      parsed as Record<string, unknown>
-    )) {
-      if (!tableValue || typeof tableValue !== 'object') {
-        continue;
-      }
-
-      const rawColumnOrder = (tableValue as { columnOrder?: unknown })
-        .columnOrder;
-      if (!Array.isArray(rawColumnOrder)) {
-        continue;
-      }
-
-      const columnOrder: TableColumnPreference[] = [];
-      for (const column of rawColumnOrder) {
-        if (!column || typeof column !== 'object') {
-          continue;
-        }
-
-        const columnId = (column as { columnId?: unknown }).columnId;
-        const visible = (column as { visible?: unknown }).visible;
-
-        if (typeof columnId !== 'string' || typeof visible !== 'boolean') {
-          continue;
-        }
-
-        columnOrder.push({ columnId, visible });
-      }
-
-      if (columnOrder.length === 0) {
-        continue;
-      }
-
-      normalized[tableId] = { columnOrder };
-    }
-
-    inMemoryTablePreferences = normalized;
-
-    return normalized;
-  } catch {
-    return inMemoryTablePreferences;
-  }
-}
-
-function writeStoredTablePreferences(preferences: TablePreferences): void {
-  inMemoryTablePreferences = preferences;
-
-  const storage = getLocalStorage();
-  if (!storage) {
-    return;
-  }
-
-  try {
-    storage.setItem(STORAGE_KEY, JSON.stringify(preferences));
-  } catch {
-    // Storage can fail in private browsing mode or when quota is exceeded.
-  }
 }
 
 function getColumnId<TData>(column: ColumnDef<TData, unknown>): string {
@@ -248,6 +145,9 @@ export function useColumnSettings<TData>(
 ): UseColumnSettingsReturn {
   const { tableId, columns: rawColumns } = options;
   const minVisible = options.minVisibleColumns ?? 1;
+  const { preferences, isLoading: isPreferencesLoading } =
+    useLiveUserPreferences();
+  const tablePreferences = preferences?.tablePreferences ?? {};
 
   const defaultColumns = useMemo(
     () => buildDefaultColumns(rawColumns),
@@ -255,20 +155,14 @@ export function useColumnSettings<TData>(
   );
 
   const [localColumns, setLocalColumns] = useState<ColumnInfo[]>(() =>
-    mergeWithSavedPreferences(
-      defaultColumns,
-      readStoredTablePreferences(),
-      tableId
-    )
+    mergeWithSavedPreferences(defaultColumns, tablePreferences, tableId)
   );
   const [isSaving, setIsSaving] = useState(false);
   const localColumnsRef = useRef<ColumnInfo[]>([]);
   const persistDebouncer = useDebouncer(
     (newColumns: ColumnInfo[]) => {
-      const existingTablePreferences = readStoredTablePreferences();
-
       const updatedTablePreferences: TablePreferences = {
-        ...existingTablePreferences,
+        ...tablePreferences,
         [tableId]: {
           columnOrder: newColumns.map((col) => ({
             columnId: col.id,
@@ -277,7 +171,10 @@ export function useColumnSettings<TData>(
         }
       };
 
-      writeStoredTablePreferences(updatedTablePreferences);
+      scheduleUserPreferencesUpdate(
+        buildTablePreferencesUpdate(updatedTablePreferences),
+        0
+      );
       setIsSaving(false);
     },
     { wait: DEBOUNCE_DELAY },
@@ -285,22 +182,21 @@ export function useColumnSettings<TData>(
   );
 
   useEffect(() => {
-    const storedPreferences = readStoredTablePreferences();
     const merged = mergeWithSavedPreferences(
       defaultColumns,
-      storedPreferences,
+      tablePreferences,
       tableId
     );
     setLocalColumns((prev) =>
       areColumnLayoutsEqual(prev, merged) ? prev : merged
     );
-  }, [defaultColumns, tableId]);
+  }, [defaultColumns, tableId, tablePreferences]);
 
   useEffect(() => {
     localColumnsRef.current = localColumns;
   }, [localColumns]);
 
-  const persistToLocalStorage = useCallback(
+  const persistToConvex = useCallback(
     (newColumns: ColumnInfo[]) => {
       setIsSaving(true);
       persistDebouncer.maybeExecute(newColumns);
@@ -321,12 +217,12 @@ export function useColumnSettings<TData>(
           return previousColumns;
         }
 
-        persistToLocalStorage(nextColumns);
+        persistToConvex(nextColumns);
 
         return nextColumns;
       });
     },
-    [persistToLocalStorage]
+    [persistToConvex]
   );
 
   const setColumnVisibility = useCallback(
@@ -473,7 +369,7 @@ export function useColumnSettings<TData>(
     totalCount,
     minVisibleColumns: minVisible,
     isDefaultLayout,
-    isLoading: false,
+    isLoading: isPreferencesLoading,
     isSaving,
     setColumnVisibility,
     setAllVisibility,

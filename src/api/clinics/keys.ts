@@ -13,7 +13,6 @@ export const keys = {
     [...keys.staff(), params] as const,
 
   members: () => [...keys.all, 'members'] as const,
-  membersList: () => [...keys.members()] as const,
   activeMember: ['clinics', 'members', 'active'] as const,
   activeMemberRole: ['clinics', 'members', 'active-role'] as const,
 
@@ -26,12 +25,8 @@ export const keys = {
   delete: ['clinics', 'delete'] as const,
   switch: ['clinics', 'switch'] as const,
 
-  inviteMember: ['clinics', 'invite-member'] as const,
   inviteByCode: ['clinics', 'invite-by-code'] as const,
   cancelInvitation: ['clinics', 'cancel-invitation'] as const,
-  removeMember: ['clinics', 'remove-member'] as const,
-  deleteStaffMember: ['clinics', 'delete-staff-member'] as const,
-  updateMemberRole: ['clinics', 'update-member-role'] as const,
   leave: ['clinics', 'leave'] as const,
   checkSlug: ['clinics', 'check-slug'] as const,
   hasPermission: ['clinics', 'has-permission'] as const,

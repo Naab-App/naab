@@ -1,8 +1,24 @@
 import type { paths } from '@/@types/generated/api';
 import type { UseQueryOptions } from '@tanstack/react-query';
 
-export type DashboardStatsResponse =
-  paths['/api/v1/dashboard/stats']['get']['responses']['200']['content']['application/json'];
+/**
+ * Normalized KPI stats for the dentist dashboard (TanStack cache + optimistic
+ * updates). Monetary fields stay as decimal strings for compatibility with
+ * existing dashboard cache-utils.
+ */
+export interface DashboardStatsResponse {
+  revenue: {
+    total: string;
+    paymentsCount: number;
+  };
+  outstandingInvoices: {
+    total: string;
+    count: number;
+  };
+  myPatients: {
+    count: number;
+  };
+}
 
 export type PopularTreatmentsResponse =
   paths['/api/v1/dashboard/popular-treatments']['get']['responses']['200']['content']['application/json'];
@@ -14,8 +30,18 @@ export type VisitorStatsResponse =
 
 export type DailyVisitorStat = VisitorStatsResponse['data'][number];
 
-export type CashFlowResponse =
-  paths['/api/v1/dashboard/cash-flow']['get']['responses']['200']['content']['application/json'];
+/** Cash-flow chart payload (decimal strings for chart + legacy cache-utils). */
+export interface CashFlowResponse {
+  data: Array<{
+    periodStart: string;
+    periodEnd: string;
+    label: string;
+    amount: string;
+    expense: string;
+  }>;
+  total: string;
+  totalExpense: string;
+}
 
 export type CashFlowDataPoint = CashFlowResponse['data'][number];
 

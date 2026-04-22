@@ -10,6 +10,10 @@ import type {
   VisibleHours,
   WorkingHours
 } from '@/@types/common/big-calendar';
+import {
+  buildCalendarPreferencesUpdate,
+  scheduleUserPreferencesUpdate
+} from '@/lib/convex/user-preferences';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import {
   DEFAULT_VISIBLE_HOURS,
@@ -133,6 +137,11 @@ export function useBigCalendar(
         setInternalView(newView);
       }
       setStoredView(newView);
+      scheduleUserPreferencesUpdate(
+        buildCalendarPreferencesUpdate(
+          useUserPreferencesStore.getState().calendar
+        )
+      );
       onViewChange?.(newView);
     },
     [controlledView, onViewChange, setStoredView]
@@ -155,6 +164,11 @@ export function useBigCalendar(
         setInternalRangeDays(newRangeDays);
       }
       setStoredRangeDays(newRangeDays);
+      scheduleUserPreferencesUpdate(
+        buildCalendarPreferencesUpdate(
+          useUserPreferencesStore.getState().calendar
+        )
+      );
       onRangeDaysChange?.(newRangeDays);
     },
     [controlledRangeDays, onRangeDaysChange, setStoredRangeDays]
@@ -178,6 +192,11 @@ export function useBigCalendar(
         nextTimeZone === currentSystemTimeZone ? 'system' : 'manual';
 
       setStoredTimeZone(nextTimeZone, nextMode);
+      scheduleUserPreferencesUpdate(
+        buildCalendarPreferencesUpdate(
+          useUserPreferencesStore.getState().calendar
+        )
+      );
       if (nextMode === 'system') {
         setSystemTimeZone(currentSystemTimeZone);
       }

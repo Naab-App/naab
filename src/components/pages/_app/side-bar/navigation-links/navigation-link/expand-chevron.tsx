@@ -2,15 +2,18 @@ import { CaretRightIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'motion/react';
 import { cn } from '@/utils/common/cn';
 
+interface ChevronMotionTransition {
+  duration: number;
+  ease?: readonly [number, number, number, number];
+}
+
 interface ExpandChevronProps {
   isVisible: boolean;
   rotation: number;
   canCollapse: boolean;
   isExpanded: boolean;
-  transition: {
-    duration: number;
-    ease?: readonly [number, number, number, number];
-  };
+  rotationTransition: ChevronMotionTransition;
+  presenceTransition: ChevronMotionTransition;
   onToggle: () => void;
 }
 
@@ -20,10 +23,13 @@ export function ExpandChevron(props: ExpandChevronProps) {
       {props.isVisible && (
         <motion.button
           type="button"
-          initial={false}
-          animate={{ rotate: props.rotation, opacity: 1 }}
+          initial={{ opacity: 0, rotate: props.rotation }}
+          animate={{ opacity: 1, rotate: props.rotation }}
           exit={{ opacity: 0 }}
-          transition={props.transition}
+          transition={{
+            opacity: props.presenceTransition,
+            rotate: props.rotationTransition
+          }}
           className={cn(
             'shrink-0 p-0.5 -m-0.5 rounded cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
             !props.canCollapse && 'pointer-events-none'

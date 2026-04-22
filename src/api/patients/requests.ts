@@ -1,11 +1,15 @@
-import { ensureData } from '../common/api-helpers';
-import { apiClient } from '../openapi-instance';
+import { api as convexApi } from '@/lib/convex/api';
+import { convexClient } from '@/lib/convex/client';
 import type {
   CreatePatientRequest,
   CreatePatientResponse,
   GetPatientsQueryParams,
   GetPatientsSummaryQueryParams,
   GetToothHistoryQueryParams,
+  PatientDentistsResponse,
+  PatientListResponse,
+  PatientResponse,
+  PatientSummaryListResponse,
   RegenerateLinkResponse,
   RestorePatientResponse,
   ToothHistoryResponse,
@@ -13,115 +17,121 @@ import type {
   UpdatePatientResponse
 } from './types';
 
-export async function getPatientsFn(params?: GetPatientsQueryParams) {
-  const response = await apiClient.GET('/api/v1/patients', {
-    params: { query: params as Record<string, unknown> }
-  });
+function requireConvexClient() {
+  if (!convexClient) {
+    throw new Error('Convex client is not configured');
+  }
 
-  return ensureData(response.data, '/api/v1/patients');
+  return convexClient;
+}
+
+function toPatientListArgs(params?: GetPatientsQueryParams) {
+  return {
+    page: params?.page,
+    limit: params?.limit,
+    search: params?.search,
+    filter: params?.filter,
+    isActive: params?.isActive,
+    status: params?.status,
+    gender: params?.gender,
+    familyId: params?.familyId,
+    primaryDentistId: params?.visitedByDentistId,
+    sortBy: params?.sortBy,
+    sortOrder: params?.sortOrder
+  };
+}
+
+export async function getPatientsFn(
+  params?: GetPatientsQueryParams
+): Promise<PatientListResponse> {
+  return await requireConvexClient().query(
+    convexApi.patients.list,
+    toPatientListArgs(params)
+  );
 }
 
 export async function getPatientsSummaryFn(
   params?: GetPatientsSummaryQueryParams
-) {
-  const response = await apiClient.GET('/api/v1/patients/summary', {
-    params: { query: params }
+): Promise<PatientSummaryListResponse> {
+  return await requireConvexClient().query(convexApi.patients.getSummary, {
+    page: params?.page,
+    limit: params?.limit,
+    search: params?.search
   });
-
-  return ensureData(response.data, '/api/v1/patients/summary');
 }
 
-export async function getPatientFn(patientId: string) {
-  const response = await apiClient.GET('/api/v1/patients/{patientId}', {
-    params: { path: { patientId } }
+export async function getPatientFn(
+  patientId: string
+): Promise<PatientResponse> {
+  return await requireConvexClient().query(convexApi.patients.get, {
+    patientId
   });
-
-  return ensureData(response.data, `/api/v1/patients/${patientId}`);
 }
 
-export async function getPatientDentistsFn(patientId: string) {
-  const response = await apiClient.GET(
-    '/api/v1/patients/{patientId}/dentists',
-    {
-      params: { path: { patientId } }
-    }
-  );
-
-  return ensureData(response.data, `/api/v1/patients/${patientId}/dentists`);
+export async function getPatientDentistsFn(
+  patientId: string
+): Promise<PatientDentistsResponse> {
+  return await requireConvexClient().query(convexApi.patients.getDentists, {
+    patientId
+  });
 }
 
-export async function createPatientFn(body: CreatePatientRequest) {
-  const response = await apiClient.POST('/api/v1/patients', { body });
-
-  return ensureData(response.data, '/api/v1/patients') as CreatePatientResponse;
+export async function createPatientFn(
+  body: CreatePatientRequest
+): Promise<CreatePatientResponse> {
+  return await requireConvexClient().mutation(convexApi.patients.create, body);
 }
 
 export async function updatePatientFn(
   patientId: string,
   body: UpdatePatientRequest
-) {
-  const response = await apiClient.PATCH('/api/v1/patients/{patientId}', {
-    params: { path: { patientId } },
-    body
-  });
-
-  return ensureData(
-    response.data,
-    `/api/v1/patients/${patientId}`
-  ) as UpdatePatientResponse;
-}
-
-export async function deletePatientFn(patientId: string) {
-  return apiClient.DELETE('/api/v1/patients/{patientId}', {
-    params: { path: { patientId } }
+): Promise<UpdatePatientResponse> {
+  return await requireConvexClient().mutation(convexApi.patients.update, {
+    patientId,
+    ...body
   });
 }
 
-export async function restorePatientFn(patientId: string) {
-  const response = await apiClient.POST(
-    '/api/v1/patients/{patientId}/restore',
-    {
-      params: { path: { patientId } }
-    }
-  );
+export async function deletePatientFn(patientId: string): Promise<void> {
+  await requireConvexClient().mutation(convexApi.patients.remove, {
+    patientId
+  });
+}
 
-  return ensureData(
-    response.data,
-    `/api/v1/patients/${patientId}/restore`
-  ) as RestorePatientResponse;
+export async function restorePatientFn(
+  patientId: string
+): Promise<RestorePatientResponse> {
+  return await requireConvexClient().mutation(convexApi.patients.restore, {
+    patientId
+  });
 }
 
 export async function getToothHistoryFn(
   patientId: string,
   params?: GetToothHistoryQueryParams
 ): Promise<ToothHistoryResponse> {
-  const response = await apiClient.GET(
-    '/api/v1/patients/{patientId}/tooth-history',
-    {
-      params: { path: { patientId }, query: params }
-    }
+  const response = await requireConvexClient().query(
+    convexApi.visits.getToothHistoryByPatient,
+    { patientId }
   );
 
-  return ensureData(
-    response.data,
-    `/api/v1/patients/${patientId}/tooth-history`
-  ) as unknown as ToothHistoryResponse;
+  if (params?.toothNumber === undefined) {
+    return response;
+  }
+
+  return {
+    data: response.data.filter(
+      (entry) => entry.toothNumber === params.toothNumber
+    )
+  };
 }
 
 export async function regenerateLinkFn(
   patientId: string
 ): Promise<RegenerateLinkResponse> {
-  const response = await apiClient.POST(
-    '/api/v1/patients/{patientId}/regenerate-link' as never,
-    {
-      params: { path: { patientId } }
-    } as never
-  );
-
-  return ensureData(
-    (response as { data: RegenerateLinkResponse }).data,
-    `/api/v1/patients/${patientId}/regenerate-link`
-  ) as RegenerateLinkResponse;
+  return await requireConvexClient().mutation(convexApi.patients.regenerateLink, {
+    patientId
+  });
 }
 
 export const functions = {

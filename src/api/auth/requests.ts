@@ -2,22 +2,12 @@ import { authClient } from '@/lib/auth-client';
 import { api as convexApi } from '@/lib/convex/api';
 import { convexClient } from '@/lib/convex/client';
 import { fetchFreshConvexSession } from '@/lib/sync-auth-session';
-import { useConnectionStore } from '@/stores/connection';
-
-function setBackendDown() {
-  const { issue, setIssue } = useConnectionStore.getState();
-  if (issue !== 'offline') {
-    setIssue('backend-down');
-  }
-}
 
 export const functions = {
   getSession: async () => {
     try {
       return await fetchFreshConvexSession();
     } catch {
-      setBackendDown();
-
       return { data: null, error: null };
     }
   },
@@ -25,8 +15,6 @@ export const functions = {
     try {
       return await fetchFreshConvexSession();
     } catch {
-      setBackendDown();
-
       return { data: null, error: null };
     }
   },

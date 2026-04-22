@@ -7,6 +7,10 @@ import {
   getDirection,
   resolveLanguagePreference
 } from '@/integrations/i18n/config';
+import {
+  buildAppearancePreferencesUpdate,
+  commitUserPreferencesUpdate
+} from '@/lib/convex/user-preferences';
 import type { AppearanceFormSchema } from '@/schemas/pages/_app/settings/appearance';
 import { createAppearanceFormSchema } from '@/schemas/pages/_app/settings/appearance';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -192,6 +196,7 @@ function shouldDeferAppearanceEnterSave(target: HTMLElement | null) {
 export function useSettings() {
   const { t, i18n } = useTranslation();
   const store = useUserPreferencesStore();
+  const appearance = useUserPreferencesStore((state) => state.appearance);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { tab } = useSearch({ from: '/_app/settings' });
@@ -200,13 +205,11 @@ export function useSettings() {
   const canAccessBilling = isPermissionsReady;
 
   const [isSaving, setIsSaving] = useState(false);
+  const savedAppearanceRef = useRef(appearance);
 
-  const savedSidebarLastOpenRef = useRef(store.appearance.sidebarLastOpen);
+  const savedSidebarLastOpenRef = useRef(appearance.sidebarLastOpen);
   const appearanceEntrySidebarOpenRef = useRef(
-    resolveSidebarOpenState(
-      store.appearance.sidebar,
-      store.appearance.sidebarLastOpen
-    )
+    resolveSidebarOpenState(appearance.sidebar, appearance.sidebarLastOpen)
   );
 
   const appearanceFormSchema = useMemo(
@@ -214,7 +217,7 @@ export function useSettings() {
     [t]
   );
   const form = useForm<AppearanceFormSchema>({
-    defaultValues: getAppearanceDefaults(store.appearance),
+    defaultValues: getAppearanceDefaults(appearance),
     resolver: zodResolver(appearanceFormSchema) as never,
     mode: 'onChange'
   });
@@ -224,18 +227,28 @@ export function useSettings() {
   const shouldWarnOnLeave = isDirty && activeTab === 'appearance';
 
   useEffect(() => {
-    if (activeTab !== 'appearance') {
+    store.setRemoteSyncPaused(activeTab === 'appearance' && isDirty);
+  }, [activeTab, isDirty, store]);
+
+  useEffect(() => {
+    return () => {
+      store.setRemoteSyncPaused(false);
+    };
+  }, [store]);
+
+  useEffect(() => {
+    if (activeTab !== 'appearance' || isDirty) {
       return;
     }
 
-    const { sidebar, sidebarLastOpen } =
-      useUserPreferencesStore.getState().appearance;
-    savedSidebarLastOpenRef.current = sidebarLastOpen;
+    savedAppearanceRef.current = appearance;
+    savedSidebarLastOpenRef.current = appearance.sidebarLastOpen;
     appearanceEntrySidebarOpenRef.current = resolveSidebarOpenState(
-      sidebar,
-      sidebarLastOpen
+      appearance.sidebar,
+      appearance.sidebarLastOpen
     );
-  }, [activeTab]);
+    form.reset(getAppearanceDefaults(appearance));
+  }, [activeTab, appearance, form, isDirty]);
 
   useEffect(() => {
     if (activeTab !== 'profile') {
@@ -403,7 +416,8 @@ export function useSettings() {
       setIsSaving(true);
 
       try {
-        const nextAppearance: Parameters<typeof store.setAppearance>[0] = {
+        const nextAppearance = {
+          ...useUserPreferencesStore.getState().appearance,
           ...values
         };
         if (values.sidebar === 'open') {
@@ -413,6 +427,11 @@ export function useSettings() {
         }
 
         store.setAppearance(nextAppearance);
+        await commitUserPreferencesUpdate(
+          buildAppearancePreferencesUpdate(
+            useUserPreferencesStore.getState().appearance
+          )
+        );
 
         const resolvedLanguage = resolveLanguagePreference(values.language);
         if (resolvedLanguage !== i18n.language) {
@@ -430,11 +449,13 @@ export function useSettings() {
         const currentSidebarLastOpen =
           useUserPreferencesStore.getState().appearance.sidebarLastOpen;
         savedSidebarLastOpenRef.current = currentSidebarLastOpen;
+        savedAppearanceRef.current =
+          useUserPreferencesStore.getState().appearance;
         appearanceEntrySidebarOpenRef.current = resolveSidebarOpenState(
           values.sidebar,
           currentSidebarLastOpen
         );
-        form.reset(values);
+        form.reset(getAppearanceDefaults(savedAppearanceRef.current));
         toast.success(t('settings.saveSuccess'));
       } catch {
         toast.error(t('toast.error.saveFailed'));
@@ -454,14 +475,19 @@ export function useSettings() {
   );
 
   const handleCancel = useCallback(async () => {
-    const defaults = form.formState.defaultValues as AppearanceFormSchema;
+    const savedAppearance = savedAppearanceRef.current;
 
-    applyPrimaryColor(defaults.primaryColor, defaults.foregroundOverride);
-    applyFontSize(defaults.fontSize);
-    applyThemeMode(defaults.theme);
-    applyReduceMotion(defaults.reduceMotion);
+    applyPrimaryColor(
+      savedAppearance.primaryColor,
+      savedAppearance.foregroundOverride
+    );
+    applyFontSize(savedAppearance.fontSize);
+    applyThemeMode(savedAppearance.theme);
+    applyReduceMotion(savedAppearance.reduceMotion);
 
-    const resolvedLanguage = resolveLanguagePreference(defaults.language);
+    const resolvedLanguage = resolveLanguagePreference(
+      savedAppearance.language
+    );
     if (resolvedLanguage !== i18n.language) {
       await ensureLocaleLoaded(resolvedLanguage);
       await i18n.changeLanguage(resolvedLanguage);
@@ -469,21 +495,13 @@ export function useSettings() {
       document.documentElement.lang = resolvedLanguage;
     }
 
-    store.setAppearance({
-      theme: defaults.theme,
-      language: defaults.language,
-      sidebar: defaults.sidebar,
-      sidebarLastOpen: savedSidebarLastOpenRef.current,
-      hideNumbers: defaults.hideNumbers,
-      openCommandPaletteOnType: defaults.openCommandPaletteOnType,
-      reduceMotion: defaults.reduceMotion,
-      unsavedChangesBehaviour: defaults.unsavedChangesBehaviour,
-      calendarZoom: defaults.calendarZoom,
-      useVisits: defaults.useVisits,
-      alwaysShowNumpad: defaults.alwaysShowNumpad
-    });
-
-    form.reset();
+    savedSidebarLastOpenRef.current = savedAppearance.sidebarLastOpen;
+    appearanceEntrySidebarOpenRef.current = resolveSidebarOpenState(
+      savedAppearance.sidebar,
+      savedAppearance.sidebarLastOpen
+    );
+    store.setAppearance(savedAppearance);
+    form.reset(getAppearanceDefaults(savedAppearance));
   }, [form, store, i18n]);
 
   const { dialog: unsavedChangesDialog } = useUnsavedChanges({

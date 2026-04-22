@@ -14,6 +14,7 @@ import { useLanguageSync } from '@/hooks/core/language-sync';
 import { usePwaShellBehavior } from '@/hooks/core/pwa-shell-behavior';
 import { useThemeSync } from '@/hooks/core/theme-sync';
 import { useTouchFocusReset } from '@/hooks/core/touch-focus-reset';
+import { useUserPreferencesSync } from '@/hooks/core/user-preferences-sync';
 import { readStoredThemeMode } from '@/utils/common/theme-storage';
 
 export type ThemePreference = 'light' | 'dark' | 'system';
@@ -136,6 +137,7 @@ export const useGlobalStore = create<GlobalStore>()(
 );
 
 export function GlobalInitializer() {
+  useUserPreferencesSync();
   useThemeSync();
   useLanguageSync();
   useAppearanceSync();

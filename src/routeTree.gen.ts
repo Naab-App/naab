@@ -19,7 +19,6 @@ import { Route as AuthVerifyOtpRouteImport } from './routes/_auth/verify-otp'
 import { Route as AuthVerifyEmailRouteImport } from './routes/_auth/verify-email'
 import { Route as AuthSignUpRouteImport } from './routes/_auth/sign-up'
 import { Route as AuthSignInRouteImport } from './routes/_auth/sign-in'
-import { Route as AuthSetupStatusRouteImport } from './routes/_auth/setup-status'
 import { Route as AuthSetNewPasswordRouteImport } from './routes/_auth/set-new-password'
 import { Route as AuthSelectClinicRouteImport } from './routes/_auth/select-clinic'
 import { Route as AuthOauthCallbackRouteImport } from './routes/_auth/oauth-callback'
@@ -94,11 +93,6 @@ const AuthSignUpRoute = AuthSignUpRouteImport.update({
 const AuthSignInRoute = AuthSignInRouteImport.update({
   id: '/sign-in',
   path: '/sign-in',
-  getParentRoute: () => AuthRoute,
-} as any)
-const AuthSetupStatusRoute = AuthSetupStatusRouteImport.update({
-  id: '/setup-status',
-  path: '/setup-status',
   getParentRoute: () => AuthRoute,
 } as any)
 const AuthSetNewPasswordRoute = AuthSetNewPasswordRouteImport.update({
@@ -258,7 +252,6 @@ export interface FileRoutesByFullPath {
   '/oauth-callback': typeof AuthOauthCallbackRoute
   '/select-clinic': typeof AuthSelectClinicRoute
   '/set-new-password': typeof AuthSetNewPasswordRoute
-  '/setup-status': typeof AuthSetupStatusRoute
   '/sign-in': typeof AuthSignInRoute
   '/sign-up': typeof AuthSignUpRoute
   '/verify-email': typeof AuthVerifyEmailRoute
@@ -295,7 +288,6 @@ export interface FileRoutesByTo {
   '/oauth-callback': typeof AuthOauthCallbackRoute
   '/select-clinic': typeof AuthSelectClinicRoute
   '/set-new-password': typeof AuthSetNewPasswordRoute
-  '/setup-status': typeof AuthSetupStatusRoute
   '/sign-in': typeof AuthSignInRoute
   '/sign-up': typeof AuthSignUpRoute
   '/verify-email': typeof AuthVerifyEmailRoute
@@ -334,7 +326,6 @@ export interface FileRoutesById {
   '/_auth/oauth-callback': typeof AuthOauthCallbackRoute
   '/_auth/select-clinic': typeof AuthSelectClinicRoute
   '/_auth/set-new-password': typeof AuthSetNewPasswordRoute
-  '/_auth/setup-status': typeof AuthSetupStatusRoute
   '/_auth/sign-in': typeof AuthSignInRoute
   '/_auth/sign-up': typeof AuthSignUpRoute
   '/_auth/verify-email': typeof AuthVerifyEmailRoute
@@ -374,7 +365,6 @@ export interface FileRouteTypes {
     | '/oauth-callback'
     | '/select-clinic'
     | '/set-new-password'
-    | '/setup-status'
     | '/sign-in'
     | '/sign-up'
     | '/verify-email'
@@ -411,7 +401,6 @@ export interface FileRouteTypes {
     | '/oauth-callback'
     | '/select-clinic'
     | '/set-new-password'
-    | '/setup-status'
     | '/sign-in'
     | '/sign-up'
     | '/verify-email'
@@ -449,7 +438,6 @@ export interface FileRouteTypes {
     | '/_auth/oauth-callback'
     | '/_auth/select-clinic'
     | '/_auth/set-new-password'
-    | '/_auth/setup-status'
     | '/_auth/sign-in'
     | '/_auth/sign-up'
     | '/_auth/verify-email'
@@ -540,13 +528,6 @@ declare module '@tanstack/react-router' {
       path: '/sign-in'
       fullPath: '/sign-in'
       preLoaderRoute: typeof AuthSignInRouteImport
-      parentRoute: typeof AuthRoute
-    }
-    '/_auth/setup-status': {
-      id: '/_auth/setup-status'
-      path: '/setup-status'
-      fullPath: '/setup-status'
-      preLoaderRoute: typeof AuthSetupStatusRouteImport
       parentRoute: typeof AuthRoute
     }
     '/_auth/set-new-password': {
@@ -792,7 +773,6 @@ interface AuthRouteChildren {
   AuthOauthCallbackRoute: typeof AuthOauthCallbackRoute
   AuthSelectClinicRoute: typeof AuthSelectClinicRoute
   AuthSetNewPasswordRoute: typeof AuthSetNewPasswordRoute
-  AuthSetupStatusRoute: typeof AuthSetupStatusRoute
   AuthSignInRoute: typeof AuthSignInRoute
   AuthSignUpRoute: typeof AuthSignUpRoute
   AuthVerifyEmailRoute: typeof AuthVerifyEmailRoute
@@ -805,7 +785,6 @@ const AuthRouteChildren: AuthRouteChildren = {
   AuthOauthCallbackRoute: AuthOauthCallbackRoute,
   AuthSelectClinicRoute: AuthSelectClinicRoute,
   AuthSetNewPasswordRoute: AuthSetNewPasswordRoute,
-  AuthSetupStatusRoute: AuthSetupStatusRoute,
   AuthSignInRoute: AuthSignInRoute,
   AuthSignUpRoute: AuthSignUpRoute,
   AuthVerifyEmailRoute: AuthVerifyEmailRoute,

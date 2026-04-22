@@ -1,6 +1,5 @@
 import { appEnv } from '@/config/env';
 import { performFullLogout } from '@/lib/logout';
-import { useConnectionStore } from '@/stores/connection';
 
 interface AuthenticatedFetchError extends Error {
   status?: number;
@@ -37,10 +36,6 @@ export async function authenticatedFetch(
     response = await fetch(url, requestInit);
   } catch (fetchError) {
     if (isNetworkError(fetchError)) {
-      const { issue, setIssue } = useConnectionStore.getState();
-      if (issue !== 'offline') {
-        setIssue('backend-down');
-      }
       const error = new Error(
         'Network error: Unable to connect to server'
       ) as AuthenticatedFetchError;

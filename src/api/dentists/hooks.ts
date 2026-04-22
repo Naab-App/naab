@@ -31,6 +31,7 @@ import {
 } from './cache-utils';
 import { keys } from './keys';
 import { functions } from './requests';
+import type { PromoteMemberConvexVariables } from './requests';
 import type {
   CreateDentistRequest,
   CreateDentistResponse,
@@ -38,7 +39,6 @@ import type {
   GetDentistScheduleQueryParams,
   GetDentistsQueryParams,
   GetDentistsSummaryQueryParams,
-  PromoteMemberRequest,
   PromoteMemberResponse,
   RestoreDentistResponse,
   UpdateDentistRequest,
@@ -328,7 +328,7 @@ export const hooks = {
   usePromoteMember: (
     options?: MutationCallbacks<
       PromoteMemberResponse,
-      PromoteMemberRequest,
+      PromoteMemberConvexVariables,
       PromoteMemberOptimisticContext
     >
   ) => {
@@ -337,7 +337,7 @@ export const hooks = {
     return useMutation<
       PromoteMemberResponse,
       Error,
-      PromoteMemberRequest,
+      PromoteMemberConvexVariables,
       PromoteMemberOptimisticContext
     >({
       mutationKey: keys.promote,

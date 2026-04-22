@@ -1,30 +1,57 @@
-import type { paths } from '@/@types/generated/api';
 import type { UseQueryOptions } from '@tanstack/react-query';
 
-export type PatientAttachmentListResponse =
-  paths['/api/v1/patient-attachments']['get']['responses']['200']['content']['application/json'];
+export interface PatientAttachment {
+  id: string;
+  patientId: string;
+  organizationId: string;
+  key: string;
+  filename: string;
+  contentType: string;
+  size: number;
+  thumbnailKey: string | null;
+  notes: string | null;
+  url: string | null;
+  thumbnailUrl: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
 
-export type PatientAttachmentResponse =
-  paths['/api/v1/patient-attachments/{attachmentId}']['get']['responses']['200']['content']['application/json'];
+export interface PatientAttachmentListResponse {
+  data: PatientAttachment[];
+  meta: {
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+    hasNextPage: boolean;
+    hasPrevPage: boolean;
+  };
+}
 
-export type PatientAttachment = PatientAttachmentListResponse['data'][number];
+export type PatientAttachmentResponse = PatientAttachment;
 
-export type CreatePatientAttachmentRequest = NonNullable<
-  paths['/api/v1/patient-attachments']['post']['requestBody']
->['content']['application/json'];
+export interface CreatePatientAttachmentRequest {
+  patientId: string;
+  storageId: string;
+  filename: string;
+  contentType: string;
+  size: number;
+  notes?: string | null;
+}
 
-export type CreatePatientAttachmentResponse =
-  paths['/api/v1/patient-attachments']['post']['responses']['201']['content']['application/json'];
+export type CreatePatientAttachmentResponse = PatientAttachment;
 
-export type UpdatePatientAttachmentRequest = NonNullable<
-  paths['/api/v1/patient-attachments/{attachmentId}']['patch']['requestBody']
->['content']['application/json'];
+export interface UpdatePatientAttachmentRequest {
+  notes?: string | null;
+}
 
-export type UpdatePatientAttachmentResponse =
-  paths['/api/v1/patient-attachments/{attachmentId}']['patch']['responses']['200']['content']['application/json'];
+export type UpdatePatientAttachmentResponse = PatientAttachment;
 
-export type GetPatientAttachmentsQueryParams =
-  paths['/api/v1/patient-attachments']['get']['parameters']['query'];
+export interface GetPatientAttachmentsQueryParams {
+  patientId: string;
+  page?: number;
+  limit?: number;
+}
 
 export interface BulkDeletePatientAttachmentsRequest {
   patientId: string;

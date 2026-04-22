@@ -155,10 +155,6 @@ function getTranslatedMessageMetadata(
   };
 }
 
-function isRateLimitStatus(apiError: ApiError): boolean {
-  return apiError.getStatus() === 429 || apiError.isRateLimitError();
-}
-
 function getFieldForErrorCode(code: string): string | undefined {
   return ERROR_CODE_TO_DEFAULT_FIELD[code];
 }
@@ -225,10 +221,6 @@ export function handleApiError<
     }
   }
   const translatedMessage = getTranslatedMessage(apiError);
-
-  if (isRateLimitStatus(apiError)) {
-    return;
-  }
 
   toast.error(translatedMessage);
 }

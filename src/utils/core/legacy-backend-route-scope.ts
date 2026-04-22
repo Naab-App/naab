@@ -7,7 +7,6 @@ const CONVEX_ONLY_AUTH_ROUTE_PATTERNS = [
   '/set-new-password',
   '/select-clinic',
   '/create-clinic',
-  '/setup-status',
   '/oauth-callback'
 ] as const;
 

@@ -1,10 +1,6 @@
 import { create } from 'zustand';
 
-export type ConnectionIssue =
-  | 'offline'
-  | 'backend-down'
-  | 'rate-limited'
-  | null;
+export type ConnectionIssue = 'offline' | null;
 
 interface ConnectionState {
   issue: ConnectionIssue;

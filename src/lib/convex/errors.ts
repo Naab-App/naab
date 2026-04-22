@@ -18,12 +18,12 @@ export interface ConvexErrorMapping {
 }
 
 /**
- * To add a new code:
+ * To add a new code with custom UX (form field vs toast):
  *   1. Add it to `/Naab/shared/errors.ts`.
- *   2. Add an entry here (`Record<ErrorCode, _>` makes this a compile error until done).
+ *   2. Prefer adding an entry here; unknown codes fall back to toast + `errors.convex.<CODE>`.
  *   3. Add a translation under `errors.convex.<CODE>` in every locale file.
  */
-export const CONVEX_ERROR_MAPPING: Record<ErrorCode, ConvexErrorMapping> = {
+const CONVEX_ERROR_MAPPING: Partial<Record<ErrorCode, ConvexErrorMapping>> = {
   // ── Auth ─────────────────────────────────────────────────────────
   [ERROR_CODES.UNAUTHENTICATED]: {
     mode: 'toast',
@@ -170,6 +170,16 @@ export const CONVEX_ERROR_MAPPING: Record<ErrorCode, ConvexErrorMapping> = {
     mode: 'toast',
     i18nKey: 'errors.convex.ROLE_ASSIGNED_TO_MEMBERS'
   },
+  [ERROR_CODES.TREATMENT_NAME_TAKEN]: {
+    mode: 'form',
+    field: 'name',
+    i18nKey: 'errors.convex.TREATMENT_NAME_TAKEN'
+  },
+  [ERROR_CODES.TREATMENT_CODE_TAKEN]: {
+    mode: 'form',
+    field: 'code',
+    i18nKey: 'errors.convex.TREATMENT_CODE_TAKEN'
+  },
   [ERROR_CODES.SUBSCRIPTION_TRIAL_ALREADY_USED]: {
     mode: 'toast',
     i18nKey: 'errors.convex.SUBSCRIPTION_TRIAL_ALREADY_USED'
@@ -200,6 +210,40 @@ export const CONVEX_ERROR_MAPPING: Record<ErrorCode, ConvexErrorMapping> = {
     field: 'description',
     i18nKey: 'errors.convex.ROLE_DESCRIPTION_TOO_LONG'
   },
+  [ERROR_CODES.TREATMENT_NAME_REQUIRED]: {
+    mode: 'form',
+    field: 'name',
+    i18nKey: 'errors.convex.TREATMENT_NAME_REQUIRED'
+  },
+  [ERROR_CODES.TREATMENT_PRICE_INVALID]: {
+    mode: 'form',
+    field: 'price',
+    i18nKey: 'errors.convex.TREATMENT_PRICE_INVALID'
+  },
+  [ERROR_CODES.TREATMENT_COLOR_INVALID]: {
+    mode: 'form',
+    field: 'color',
+    i18nKey: 'errors.convex.TREATMENT_COLOR_INVALID'
+  },
+  [ERROR_CODES.TREATMENT_SORT_ORDER_INVALID]: {
+    mode: 'form',
+    field: 'sortOrder',
+    i18nKey: 'errors.convex.TREATMENT_SORT_ORDER_INVALID'
+  },
+  [ERROR_CODES.MEDICINE_TEMPLATE_NAME_REQUIRED]: {
+    mode: 'form',
+    field: 'drugName',
+    i18nKey: 'errors.convex.MEDICINE_TEMPLATE_NAME_REQUIRED'
+  },
+  [ERROR_CODES.MEDICINE_TEMPLATE_MEDICATIONS_REQUIRED]: {
+    mode: 'form',
+    field: 'drugName',
+    i18nKey: 'errors.convex.MEDICINE_TEMPLATE_MEDICATIONS_REQUIRED'
+  },
+  [ERROR_CODES.MEDICINE_TEMPLATE_NOT_FOUND]: {
+    mode: 'toast',
+    i18nKey: 'errors.convex.MEDICINE_TEMPLATE_NOT_FOUND'
+  },
   [ERROR_CODES.ROLE_DOES_NOT_BELONG_TO_CLINIC]: {
     mode: 'toast',
     i18nKey: 'errors.convex.ROLE_DOES_NOT_BELONG_TO_CLINIC'
@@ -211,6 +255,15 @@ export const CONVEX_ERROR_MAPPING: Record<ErrorCode, ConvexErrorMapping> = {
     i18nKey: 'errors.convex.INTERNAL'
   }
 };
+
+function resolveConvexErrorMapping(code: ErrorCode): ConvexErrorMapping {
+  return (
+    CONVEX_ERROR_MAPPING[code] ?? {
+      mode: 'toast',
+      i18nKey: `errors.convex.${code}` as const
+    }
+  );
+}
 
 export function isConvexAppError(
   error: unknown
@@ -229,7 +282,7 @@ export function readConvexErrorCode(error: unknown): ErrorCode | null {
 }
 
 export function translateConvexErrorCode(code: ErrorCode): string {
-  return i18n.t(CONVEX_ERROR_MAPPING[code].i18nKey);
+  return i18n.t(resolveConvexErrorMapping(code).i18nKey);
 }
 
 export interface HandleConvexErrorOptions<
@@ -289,7 +342,7 @@ export function handleConvexError<
     return { code: null, message: null, outcome: 'unknown' };
   }
 
-  const mapping = CONVEX_ERROR_MAPPING[code];
+  const mapping = resolveConvexErrorMapping(code);
   const message = i18n.t(mapping.i18nKey);
   const effectiveMode: ConvexErrorDisplayMode = options.forceToast
     ? 'toast'

@@ -121,19 +121,16 @@ export function usePricingDialog(initialOpen = false): PricingDialogHook {
   const displayCurrency = useCurrencyStore((state) => state.stableCurrency);
   const organizationId = activeClinic?.id;
   const subscriptionData = useSubscription(organizationId);
-  const upgradeMutation = api.subscriptions.hooks.useUpgradeSubscription();
+  const changePlanMutation =
+    api.subscriptions.hooks.useChangeSubscriptionPlan();
   const currentPlanId = subscriptionData.plan;
-  const billingReferenceId = subscriptionData.billingReferenceId;
   const isTrialing = subscriptionData.isTrialing;
-  const isActive = subscriptionData.isActive;
   const trialDaysRemaining = subscriptionData.trialDaysRemaining;
   const isLoading = subscriptionData.isLoading;
-  const stripeSubscriptionId =
-    subscriptionData.subscription?.stripeSubscriptionId;
 
   const handlePlanAction = useCallback(
-    (planId: string) => {
-      if (!organizationId || !billingReferenceId) {
+    async (planId: string) => {
+      if (!organizationId) {
         toast.error(t('errors.noOrganizationSelected'));
 
         return;
@@ -146,47 +143,20 @@ export function usePricingDialog(initialOpen = false): PricingDialogHook {
       setSelectedPlanId(planId);
       setIsUpgrading(true);
 
-      const hasExistingSubscription = isTrialing || isActive;
-
-      upgradeMutation.mutate(
-        {
-          plan: planId,
-          referenceId: billingReferenceId,
-          successUrl: `${window.location.origin}/?subscription=success`,
-          cancelUrl: `${window.location.origin}/?subscription=cancelled`,
-          disableRedirect: false,
-          ...(hasExistingSubscription && stripeSubscriptionId
-            ? { subscriptionId: stripeSubscriptionId }
-            : {})
-        },
-        {
-          onSuccess: (result) => {
-            const checkoutUrl = (result as { url?: string })?.url;
-            if (checkoutUrl) {
-              window.location.href = checkoutUrl;
-            } else {
-              setIsUpgrading(false);
-              setSelectedPlanId(null);
-            }
-          },
-          onError: (error) => {
-            toast.error(getApiErrorMessage(error));
-            setSelectedPlanId(null);
-            setIsUpgrading(false);
-          }
-        }
-      );
+      try {
+        await changePlanMutation.mutateAsync({
+          clinicId: organizationId,
+          plan: planId as 'starter' | 'professional' | 'enterprise'
+        });
+        setOpen(false);
+      } catch (error) {
+        toast.error(getApiErrorMessage(error));
+      } finally {
+        setSelectedPlanId(null);
+        setIsUpgrading(false);
+      }
     },
-    [
-      billingReferenceId,
-      organizationId,
-      currentPlanId,
-      upgradeMutation,
-      t,
-      isTrialing,
-      isActive,
-      stripeSubscriptionId
-    ]
+    [changePlanMutation, organizationId, currentPlanId, t]
   );
 
   const plans: PricingPlan[] = useMemo(() => {
@@ -207,16 +177,16 @@ export function usePricingDialog(initialOpen = false): PricingDialogHook {
         buttonKey:
           id === currentPlanId
             ? 'pricingDialog.currentPlan'
-            : isTrialing
+            : currentPlanId
               ? 'pricingDialog.upgradePlan'
-              : 'pricingDialog.startTrial',
+              : 'pricingDialog.choosePlan',
         buttonVariant: meta.buttonVariant,
         isPopular: meta.isPopular,
         featuresHeaderKey: meta.featuresHeaderKey,
         features: meta.features
       };
     });
-  }, [currentPlanId, isTrialing, displayCurrency]);
+  }, [currentPlanId, displayCurrency]);
 
   return {
     open,

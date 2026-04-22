@@ -32,6 +32,7 @@ export function createStockFormSchema(t: TFunction) {
       z.literal(''),
       z.string().url({ message: t('stock.form.validation.imageUrlInvalid') })
     ]),
+    imageStorageId: z.string().nullable(),
     sku: z.string().max(STOCK.SKU_MAX_LENGTH, {
       message: t('stock.form.validation.skuMax')
     }),

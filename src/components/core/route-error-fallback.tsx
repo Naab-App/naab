@@ -15,20 +15,8 @@ import {
 } from '@/components/ui/empty';
 import { useConnectionStore } from '@/stores/connection';
 
-interface HttpError extends Error {
-  status?: number;
-}
-
 interface RouteErrorFallbackProps {
   error?: Error;
-}
-
-function isRateLimitError(error?: Error): boolean {
-  if ((error as HttpError)?.status === 429) return true;
-  if (error?.name === 'AbortError' && error.message.includes('rate limit'))
-    return true;
-
-  return false;
 }
 
 function RouteErrorMessage(props: { message: string }) {
@@ -54,8 +42,7 @@ export function RouteErrorFallback(props: RouteErrorFallbackProps) {
     props.error?.name === 'AbortError' &&
     props.error.message.includes('during logout');
 
-  const isConnectionOverlayActive =
-    connectionIssue === 'backend-down' || connectionIssue === 'offline';
+  const isConnectionOverlayActive = connectionIssue === 'offline';
 
   useEffect(() => {
     if (!isLogoutAbort) {
@@ -66,21 +53,12 @@ export function RouteErrorFallback(props: RouteErrorFallbackProps) {
   }, [isLogoutAbort, router]);
 
   useEffect(() => {
-    if (
-      props.error &&
-      !isLogoutAbort &&
-      !isConnectionOverlayActive &&
-      !isRateLimitError(props.error)
-    ) {
+    if (props.error && !isLogoutAbort && !isConnectionOverlayActive) {
       captureException(props.error, { source: 'route_error_fallback' });
     }
   }, [props.error, isLogoutAbort, isConnectionOverlayActive]);
 
-  if (
-    isLogoutAbort ||
-    isConnectionOverlayActive ||
-    isRateLimitError(props.error)
-  ) {
+  if (isLogoutAbort || isConnectionOverlayActive) {
     return null;
   }
 

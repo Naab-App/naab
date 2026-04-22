@@ -1,132 +1,127 @@
-import { ensureData } from '../common/api-helpers';
-import { apiClient } from '../openapi-instance';
+import { api as convexApi } from '@/lib/convex/api';
+import { convexClient } from '@/lib/convex/client';
+import { functions as clinicSetupFunctions } from '../clinic-setup/requests';
 import type {
-  AllergyListResponse,
   AllergyResponse,
   AssignPatientAllergiesRequest,
   CreateAllergyRequest,
   GetAllergiesQueryParams,
-  PatientAllergiesResponse,
   UpdateAllergyRequest
 } from './types';
 
-async function getAllergiesFn(params?: GetAllergiesQueryParams) {
-  const response = await (
-    apiClient as never as {
-      GET: (
-        url: string,
-        opts?: { params?: { query?: GetAllergiesQueryParams } }
-      ) => Promise<{ data: AllergyListResponse | undefined }>;
-    }
-  ).GET(
-    '/api/v1/allergies',
-    params ? { params: { query: params } } : undefined
-  );
+function requireConvexClient() {
+  if (!convexClient) {
+    throw new Error('Convex client is not configured');
+  }
 
-  return ensureData(response.data, '/api/v1/allergies') as AllergyListResponse;
+  return convexClient;
+}
+
+async function getActiveClinicId() {
+  const activeClinic = await clinicSetupFunctions.getActiveClinic();
+
+  if (!activeClinic) {
+    throw new Error('No active clinic selected');
+  }
+
+  return activeClinic.id;
+}
+
+export async function toConvexAllergyListArgs(
+  params?: GetAllergiesQueryParams
+) {
+  const clinicId = await getActiveClinicId();
+
+  return {
+    clinicId,
+    ...(params?.dangerLevel ? { dangerLevel: params.dangerLevel } : {}),
+    ...(params?.filter ? { filter: params.filter } : {}),
+    ...(params?.search ? { search: params.search } : {}),
+    ...(params?.sortBy ? { sortBy: params.sortBy } : {}),
+    ...(params?.sortOrder ? { sortOrder: params.sortOrder } : {})
+  } satisfies {
+    clinicId: string;
+    dangerLevel?: GetAllergiesQueryParams['dangerLevel'];
+    filter?: string;
+    search?: string;
+    sortBy?: GetAllergiesQueryParams['sortBy'];
+    sortOrder?: GetAllergiesQueryParams['sortOrder'];
+  };
+}
+
+async function getAllergiesFn(params?: GetAllergiesQueryParams) {
+  return await requireConvexClient().query(
+    convexApi.allergies.list,
+    await toConvexAllergyListArgs(params)
+  );
 }
 
 async function createAllergyFn(body: CreateAllergyRequest) {
-  const response = await (
-    apiClient as never as {
-      POST: (
-        url: string,
-        opts: { body: CreateAllergyRequest }
-      ) => Promise<{ data: AllergyResponse | undefined }>;
-    }
-  ).POST('/api/v1/allergies', { body });
+  const clinicId = await getActiveClinicId();
 
-  return ensureData(response.data, '/api/v1/allergies') as AllergyResponse;
+  return await requireConvexClient().mutation(convexApi.allergies.create, {
+    clinicId,
+    name: body.name,
+    dangerLevel: body.dangerLevel,
+    ...(body.description !== undefined ? { description: body.description } : {})
+  }) as AllergyResponse;
 }
 
 async function updateAllergyFn(allergyId: string, body: UpdateAllergyRequest) {
-  const response = await (
-    apiClient as never as {
-      PATCH: (
-        url: string,
-        opts: {
-          params: { path: { allergyId: string } };
-          body: UpdateAllergyRequest;
-        }
-      ) => Promise<{ data: AllergyResponse | undefined }>;
-    }
-  ).PATCH('/api/v1/allergies/{allergyId}', {
-    params: { path: { allergyId } },
-    body
-  });
+  const clinicId = await getActiveClinicId();
 
-  return ensureData(
-    response.data,
-    `/api/v1/allergies/${allergyId}`
-  ) as AllergyResponse;
+  return await requireConvexClient().mutation(convexApi.allergies.update, {
+    clinicId,
+    allergyId,
+    ...(body.name !== undefined ? { name: body.name } : {}),
+    ...(body.description !== undefined ? { description: body.description } : {}),
+    ...(body.dangerLevel !== undefined
+      ? { dangerLevel: body.dangerLevel }
+      : {})
+  }) as AllergyResponse;
 }
 
 async function deleteAllergyFn(allergyId: string) {
-  return (
-    apiClient as never as {
-      DELETE: (
-        url: string,
-        opts: { params: { path: { allergyId: string } } }
-      ) => Promise<unknown>;
-    }
-  ).DELETE('/api/v1/allergies/{allergyId}', {
-    params: { path: { allergyId } }
+  const clinicId = await getActiveClinicId();
+
+  return await requireConvexClient().mutation(convexApi.allergies.remove, {
+    clinicId,
+    allergyId
   });
 }
 
 async function getPatientAllergiesFn(patientId: string) {
-  const response = await (
-    apiClient as never as {
-      GET: (
-        url: string,
-        opts: { params: { path: { patientId: string } } }
-      ) => Promise<{ data: PatientAllergiesResponse | undefined }>;
-    }
-  ).GET('/api/v1/allergies/patient/{patientId}', {
-    params: { path: { patientId } }
-  });
+  const clinicId = await getActiveClinicId();
 
-  return ensureData(
-    response.data,
-    `/api/v1/allergies/patient/${patientId}`
-  ) as PatientAllergiesResponse;
+  return await requireConvexClient().query(
+    convexApi.patientAllergies.listForPatient,
+    { clinicId, patientId }
+  );
 }
 
 async function assignPatientAllergiesFn(
   patientId: string,
   body: AssignPatientAllergiesRequest
 ) {
-  const response = await (
-    apiClient as never as {
-      PUT: (
-        url: string,
-        opts: {
-          params: { path: { patientId: string } };
-          body: AssignPatientAllergiesRequest;
-        }
-      ) => Promise<{ data: PatientAllergiesResponse | undefined }>;
-    }
-  ).PUT('/api/v1/allergies/patient/{patientId}', {
-    params: { path: { patientId } },
-    body
-  });
+  const clinicId = await getActiveClinicId();
 
-  return ensureData(
-    response.data,
-    `/api/v1/allergies/patient/${patientId}`
-  ) as PatientAllergiesResponse;
+  return await requireConvexClient().mutation(
+    convexApi.patientAllergies.setForPatient,
+    {
+      clinicId,
+      patientId,
+      allergyIds: body.allergyIds
+    }
+  );
 }
 
 async function removePatientAllergyFn(patientId: string, allergyId: string) {
-  return (
-    apiClient as never as {
-      DELETE: (
-        url: string,
-        opts: { params: { path: { patientId: string; allergyId: string } } }
-      ) => Promise<unknown>;
-    }
-  ).DELETE('/api/v1/allergies/patient/{patientId}/{allergyId}', {
-    params: { path: { patientId, allergyId } }
+  const clinicId = await getActiveClinicId();
+
+  await requireConvexClient().mutation(convexApi.patientAllergies.unassign, {
+    clinicId,
+    patientId,
+    allergyId
   });
 }
 

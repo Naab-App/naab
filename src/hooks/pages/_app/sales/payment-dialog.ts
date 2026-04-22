@@ -297,11 +297,7 @@ export function usePaymentDialog() {
         body: payload.body,
         dentistContext
       })
-      .then(() => {
-        api.notifications.cacheUtils.refetchNotifications(queryClient);
-
-        return true;
-      })
+      .then(() => true)
       .catch((error) => {
         console.error('Failed to add payment:', error);
         toast.error(getApiErrorMessage(error));
@@ -336,7 +332,6 @@ export function usePaymentDialog() {
         body: payload.body,
         dentistContext
       });
-      api.notifications.cacheUtils.refetchNotifications(queryClient);
     } catch (error) {
       console.error('Failed to add payment:', error);
 

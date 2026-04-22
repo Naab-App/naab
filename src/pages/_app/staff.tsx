@@ -1,8 +1,12 @@
 import { useCallback, useMemo, useState } from 'react';
-import { api } from '@/api';
-import type { ClinicMemberRow } from '@/api/clinic-members/types';
 import type { StaffSortBy } from '@/api/clinics/types';
+import {
+  api as convexApi,
+  type ConvexClinicMemberRow
+} from '@/lib/convex/api';
+import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { useNavigate, useSearch } from '@tanstack/react-router';
+import { useQuery } from 'convex/react';
 import { StaffTable } from '@/components/pages/_app/staff/staff-table/staff-table';
 import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
@@ -60,7 +64,7 @@ interface StaffPageDentistRow {
   color: string;
 }
 
-function splitConvexMembers(rows: ClinicMemberRow[] | undefined): {
+function splitConvexMembers(rows: ConvexClinicMemberRow[] | undefined): {
   members: StaffPageMemberRow[];
   pending: StaffPagePendingRow[];
   dentists: StaffPageDentistRow[];
@@ -145,13 +149,22 @@ export function StaffPage() {
     onFiltersChange: handleFiltersChange
   });
 
-  const { data: activeClinic } = api.clinicSetup.hooks.useGetActiveClinic();
+  const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
+  const activeClinic = useQuery(
+    convexApi.clinics.getActive,
+    convexAuthedQuerySkip ? 'skip' : {}
+  );
   const activeClinicId = activeClinic?.id ?? null;
-  const membersQuery = api.clinicMembers.hooks.useListMembers(activeClinicId);
+  const memberRows = useQuery(
+    convexApi.clinicMembers.list,
+    convexAuthedQuerySkip || !activeClinicId
+      ? 'skip'
+      : { clinicId: activeClinicId }
+  );
 
   const { members, pending, dentists } = useMemo(
-    () => splitConvexMembers(membersQuery.data),
-    [membersQuery.data]
+    () => splitConvexMembers(memberRows),
+    [memberRows]
   );
 
   const filteredMembers = useMemo(() => {
@@ -198,8 +211,11 @@ export function StaffPage() {
     membersData: filteredMembers,
     invitationsData: filteredPending,
     dentistsData,
-    isLoading: membersQuery.isLoading,
-    isFetching: membersQuery.isFetching,
+    isLoading:
+      !convexAuthedQuerySkip &&
+      Boolean(activeClinicId) &&
+      memberRows === undefined,
+    isFetching: false,
     tableSorting: serverSort.sorting
   });
 

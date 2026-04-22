@@ -1,25 +1,24 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { auth } from '../auth/index';
 import { subscriptionsKeys } from './keys';
-import type { ListSubscriptionsResponse } from './types';
 
 export interface SubscriptionOptimisticContext {
-  previousLists: [readonly unknown[], ListSubscriptionsResponse | undefined][];
+  previousQueries: [readonly unknown[], unknown][];
 }
 
 export async function onMutateSubscriptionAction(
   queryClient: QueryClient
 ): Promise<SubscriptionOptimisticContext> {
   await queryClient.cancelQueries({
-    queryKey: subscriptionsKeys.lists(),
+    queryKey: subscriptionsKeys.all,
     exact: false
   });
 
-  const previousLists = queryClient.getQueriesData<ListSubscriptionsResponse>({
-    queryKey: subscriptionsKeys.lists()
+  const previousQueries = queryClient.getQueriesData({
+    queryKey: subscriptionsKeys.all
   });
 
-  return { previousLists };
+  return { previousQueries };
 }
 
 export function onErrorSubscription(
@@ -30,8 +29,8 @@ export function onErrorSubscription(
     return;
   }
 
-  for (const [queryKey, previousList] of context.previousLists) {
-    queryClient.setQueryData(queryKey, previousList);
+  for (const [queryKey, previousValue] of context.previousQueries) {
+    queryClient.setQueryData(queryKey, previousValue);
   }
 }
 

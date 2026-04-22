@@ -1,6 +1,5 @@
 import { flushSync } from 'react-dom';
 import type { SessionResponse } from '@/api/auth/types';
-import { debugAuthFlow, serializeError } from '@/lib/auth-debug';
 import { api as convexApi } from '@/lib/convex/api';
 import { getRegisteredConvexSignOutAction } from '@/lib/convex/auth-actions-bridge';
 import { convexClient } from '@/lib/convex/client';
@@ -73,7 +72,8 @@ function buildConvexAuthSession(user: ConvexCurrentUser): ConvexAuthSession {
 }
 
 export function toLegacySessionResponse(
-  session: ConvexAuthSession
+  session: ConvexAuthSession,
+  activeOrganizationId: string | null = null
 ): SessionResponse {
   if (!session.user) {
     return {
@@ -85,7 +85,7 @@ export function toLegacySessionResponse(
   return {
     data: {
       session: {
-        activeOrganizationId: null
+        activeOrganizationId
       },
       user: {
         id: session.user.id,
@@ -234,24 +234,18 @@ export function markConvexAuthSessionLoggedOut(
 let isPerformingConvexAuthLogout = false;
 
 async function navigateConvexLogoutToSignIn(): Promise<void> {
-  debugAuthFlow('convex-logout:navigate-sign-in:start');
   const router = getRouterInstance();
 
   if (router) {
     try {
       await router.navigate({ to: '/sign-in', replace: true });
-      debugAuthFlow('convex-logout:navigate-sign-in:done');
-    } catch (error) {
-      debugAuthFlow(
-        'convex-logout:navigate-sign-in:error',
-        serializeError(error)
-      );
+    } catch {
+      void 0;
     }
 
     return;
   }
 
-  debugAuthFlow('convex-logout:navigate-sign-in:no-router');
   navigateTo('/sign-in', { replace: true });
 }
 
@@ -264,51 +258,37 @@ export async function performConvexAuthLogout(
   queryClient?: QueryClient
 ): Promise<void> {
   if (isPerformingConvexAuthLogout) {
-    debugAuthFlow('convex-logout:skip-already-running');
-
     return;
   }
 
   isPerformingConvexAuthLogout = true;
-  debugAuthFlow('convex-logout:start', {
-    hasQueryClient: Boolean(queryClient)
-  });
   flushSync(() => {
     setClientLogoutState(true);
   });
-  debugAuthFlow('convex-logout:set-logging-out');
 
   let hasSeededLoggedOutState = false;
   let hasStartedSignInNavigation = false;
 
   try {
     if (queryClient) {
-      debugAuthFlow('convex-logout:cancel-queries:start');
       await queryClient.cancelQueries();
       queryClient.clear();
-      debugAuthFlow('convex-logout:cancel-queries:done');
     }
 
     markConvexAuthSessionLoggedOut(queryClient);
     hasSeededLoggedOutState = true;
-    debugAuthFlow('convex-logout:marked-session-logged-out');
     clearPersistedQueryCache();
 
     await navigateConvexLogoutToSignIn();
     hasStartedSignInNavigation = true;
 
     const signOut = getRegisteredConvexSignOutAction();
-    debugAuthFlow('convex-logout:sign-out-action', {
-      hasAction: Boolean(signOut)
-    });
     if (signOut) {
       await signOut();
-      debugAuthFlow('convex-logout:sign-out-done');
     }
   } catch (error) {
     if (!hasSeededLoggedOutState) {
       markConvexAuthSessionLoggedOut(queryClient);
-      debugAuthFlow('convex-logout:marked-session-logged-out');
       clearPersistedQueryCache();
     }
 
@@ -316,12 +296,10 @@ export async function performConvexAuthLogout(
       await navigateConvexLogoutToSignIn();
     }
 
-    debugAuthFlow('convex-logout:error', serializeError(error));
     throw error;
   } finally {
     if (!hasSeededLoggedOutState) {
       markConvexAuthSessionLoggedOut(queryClient);
-      debugAuthFlow('convex-logout:marked-session-logged-out');
       clearPersistedQueryCache();
     }
 
@@ -329,7 +307,6 @@ export async function performConvexAuthLogout(
       await navigateConvexLogoutToSignIn();
     }
 
-    debugAuthFlow('convex-logout:finish');
     window.setTimeout(() => {
       isPerformingConvexAuthLogout = false;
     }, 300);

@@ -1,11 +1,11 @@
 import { useCallback, useRef, useState } from 'react';
-import { api } from '@/api';
+import { api as convexApi } from '@/lib/convex/api';
+import { handleConvexError } from '@/lib/convex/errors';
+import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import type { StaffRole } from '@/schemas/pages/_app/staff/edit-staff-dialog';
+import { useMutation, useQuery } from 'convex/react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { usePermissions } from '@/hooks/common/permissions';
-import { useSession } from '@/hooks/common/session';
-import { handleApiError } from '@/utils/common/handle-api-error';
 
 export type UseDeleteStaffDialogHook = ReturnType<typeof useDeleteStaffDialog>;
 
@@ -25,20 +25,25 @@ export function useDeleteStaffDialog() {
     null
   );
   const deleteInFlightRef = useRef(false);
-  const session = useSession();
-  const activeClinicQuery = api.clinics.hooks.useGetActiveClinic();
-  const { role: currentUserRole } = usePermissions();
-  const currentUserId = session.data?.user?.id;
-  const deleteStaffMemberMutation = api.clinics.hooks.useDeleteStaffMember({
-    onSuccess: () => {
-      toast.success(t('staff.editStaffDialog.removeSuccess'));
-    }
-  });
-  const cancelInvitationMutation = api.clinics.hooks.useCancelClinicInvitation({
-    onSuccess: () => {
-      toast.success(t('staff.editStaffDialog.removeSuccess'));
-    }
-  });
+  const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
+  const currentUser = useQuery(
+    convexApi.users.getCurrentUser,
+    convexAuthedQuerySkip ? 'skip' : {}
+  );
+  const activeClinic = useQuery(
+    convexApi.clinics.getActive,
+    convexAuthedQuerySkip ? 'skip' : {}
+  );
+  const membershipContext = useQuery(
+    convexApi.clinicMembers.getContext,
+    convexAuthedQuerySkip || !activeClinic?.id
+      ? 'skip'
+      : { clinicId: activeClinic.id }
+  );
+  const currentUserRole = membershipContext?.role ?? null;
+  const currentUserId = currentUser?._id;
+  const removeMember = useMutation(convexApi.clinicMembers.remove);
+  const cancelInvite = useMutation(convexApi.clinicMembers.cancelInvite);
   const openDialog = useCallback(
     (staff: DeleteStaffData) => {
       if (staff.role === 'owner') {
@@ -64,38 +69,43 @@ export function useDeleteStaffDialog() {
     if (
       deleteInFlightRef.current ||
       !selectedStaff ||
-      !activeClinicQuery.data?.id
+      !activeClinic?.id
     ) {
       return;
     }
     deleteInFlightRef.current = true;
     setIsOpen(false);
     if (selectedStaff.status === 'pending') {
-      cancelInvitationMutation.mutate(
-        { invitationId: selectedStaff.memberId },
-        {
-          onError: (error: unknown) => handleApiError(error),
-          onSettled: () => {
-            deleteInFlightRef.current = false;
-          }
+      void (async () => {
+        try {
+          await cancelInvite({
+            clinicId: activeClinic.id,
+            memberId: selectedStaff.memberId
+          });
+          toast.success(t('staff.editStaffDialog.removeSuccess'));
+        } catch (error) {
+          handleConvexError(error);
+        } finally {
+          deleteInFlightRef.current = false;
         }
-      );
+      })();
 
       return;
     }
 
-    deleteStaffMemberMutation.mutate(
-      {
-        organizationId: activeClinicQuery.data.id,
-        memberId: selectedStaff.memberId
-      },
-      {
-        onError: (error: unknown) => handleApiError(error),
-        onSettled: () => {
-          deleteInFlightRef.current = false;
-        }
+    void (async () => {
+      try {
+        await removeMember({
+          clinicId: activeClinic.id,
+          memberId: selectedStaff.memberId
+        });
+        toast.success(t('staff.editStaffDialog.removeSuccess'));
+      } catch (error) {
+        handleConvexError(error);
+      } finally {
+        deleteInFlightRef.current = false;
       }
-    );
+    })();
   };
   const canDeleteStaff = useCallback(
     (staff: DeleteStaffData) => {

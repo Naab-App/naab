@@ -2,12 +2,16 @@ import type { ConvexNotification } from '@/lib/convex/api';
 import {
   ArrowSquareOutIcon,
   BellIcon,
+  CalendarSlashIcon,
   CalendarPlusIcon,
   CheckIcon,
+  ClockCountdownIcon,
   CoinsIcon,
   EnvelopeSimpleIcon,
   ReceiptIcon,
-  ShieldCheckIcon
+  ShieldCheckIcon,
+  UserMinusIcon,
+  UsersIcon
 } from '@phosphor-icons/react';
 import { formatDistanceToNow } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
@@ -18,6 +22,10 @@ import {
   ContextMenuItem,
   ContextMenuTrigger
 } from '@/components/ui/context-menu';
+import {
+  getConvexNotificationCopy,
+  getConvexNotificationTimestamp
+} from '@/utils/core/convex-notifications';
 import { cn } from '@/utils/common/cn';
 
 interface NotificationItemProps {
@@ -45,6 +53,36 @@ function getNotificationVisuals(type: string) {
         icon: CalendarPlusIcon,
         colorClass: 'text-violet-500 bg-violet-500/10'
       };
+    case 'visit_shifted':
+      return {
+        icon: ClockCountdownIcon,
+        colorClass: 'text-amber-500 bg-amber-500/10'
+      };
+    case 'visits_bulk_shifted':
+      return {
+        icon: ClockCountdownIcon,
+        colorClass: 'text-amber-500 bg-amber-500/10'
+      };
+    case 'visit_cancelled_by_other':
+      return {
+        icon: CheckIcon,
+        colorClass: 'text-rose-500 bg-rose-500/10'
+      };
+    case 'visit_no_show_by_other':
+      return {
+        icon: CalendarSlashIcon,
+        colorClass: 'text-rose-500 bg-rose-500/10'
+      };
+    case 'staff_added':
+      return {
+        icon: UsersIcon,
+        colorClass: 'text-emerald-500 bg-emerald-500/10'
+      };
+    case 'staff_removed':
+      return {
+        icon: UserMinusIcon,
+        colorClass: 'text-slate-500 bg-slate-500/10'
+      };
     case 'permission_changed':
       return {
         icon: ShieldCheckIcon,
@@ -63,10 +101,8 @@ function getNotificationVisuals(type: string) {
   }
 }
 
-function hasBody(notification: ConvexNotification): boolean {
-  return (
-    typeof notification.body === 'string' && notification.body.trim().length > 0
-  );
+function hasBody(body: string | null): boolean {
+  return typeof body === 'string' && body.trim().length > 0;
 }
 
 export function NotificationItem(props: NotificationItemProps) {
@@ -74,11 +110,18 @@ export function NotificationItem(props: NotificationItemProps) {
   const { icon: Icon, colorClass } = getNotificationVisuals(
     props.notification.type
   );
-  const locale = i18n.language === 'ar' ? ar : enUS;
-  const timeAgo = formatDistanceToNow(new Date(props.notification.createdAt), {
-    addSuffix: true,
-    locale
+  const copy = getConvexNotificationCopy(props.notification, {
+    language: i18n.language,
+    t
   });
+  const locale = i18n.language === 'ar' ? ar : enUS;
+  const timeAgo = formatDistanceToNow(
+    new Date(getConvexNotificationTimestamp(props.notification)),
+    {
+      addSuffix: true,
+      locale
+    }
+  );
   const canPrimaryClick =
     !props.notification.isRead || Boolean(props.isActionable);
   const showMarkAsReadAction =
@@ -128,11 +171,11 @@ export function NotificationItem(props: NotificationItemProps) {
               : 'font-medium text-text-primary'
           )}
         >
-          {props.notification.title}
+          {copy.title}
         </p>
-        {hasBody(props.notification) && (
+        {hasBody(copy.body) && (
           <p className="line-clamp-2 text-xs text-text-tertiary">
-            {props.notification.body}
+            {copy.body}
           </p>
         )}
         <p className="mt-0.5 text-xs text-text-tertiary">{timeAgo}</p>

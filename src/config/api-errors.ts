@@ -112,22 +112,6 @@ export const API_ERROR_CONFIG: ApiErrorConfig = {
       403: 'apiErrors.organization.leave.isOwner',
       404: 'apiErrors.organization.leave.notMember'
     },
-    '/api/auth/subscription/upgrade': {
-      400: 'apiErrors.subscription.upgrade.badRequest',
-      403: 'apiErrors.subscription.upgrade.noPermission'
-    },
-    '/api/auth/subscription/cancel': {
-      403: 'apiErrors.subscription.cancel.noPermission',
-      404: 'apiErrors.subscription.cancel.notFound'
-    },
-    '/api/auth/subscription/restore': {
-      403: 'apiErrors.subscription.restore.noPermission',
-      404: 'apiErrors.subscription.restore.notFound'
-    },
-    '/api/auth/subscription/billing-portal': {
-      403: 'apiErrors.subscription.portal.noPermission',
-      404: 'apiErrors.subscription.portal.notFound'
-    },
     '/api/v1/account-deletion/initiate': {
       400: 'apiErrors.accountDeletion.initiate.badRequest',
       403: 'apiErrors.accountDeletion.initiate.pendingTransfer',
@@ -180,40 +164,6 @@ export const API_ERROR_CONFIG: ApiErrorConfig = {
       403: 'apiErrors.visits.update.noPermission',
       404: 'apiErrors.visits.notFound'
     },
-    '/api/v1/invoices': {
-      400: 'apiErrors.invoices.create.badRequest',
-      403: 'apiErrors.invoices.create.noPermission'
-    },
-    '/api/v1/invoices/{invoiceId}': {
-      400: 'apiErrors.invoices.update.badRequest',
-      403: 'apiErrors.invoices.update.noPermission',
-      404: 'apiErrors.invoices.notFound'
-    },
-    '/api/v1/invoices/{invoiceId}/issue': {
-      400: 'apiErrors.invoices.issue.badRequest',
-      403: 'apiErrors.invoices.issue.noPermission',
-      404: 'apiErrors.invoices.notFound'
-    },
-    '/api/v1/invoices/{invoiceId}/cancel': {
-      400: 'apiErrors.invoices.cancel.badRequest',
-      403: 'apiErrors.invoices.cancel.noPermission',
-      404: 'apiErrors.invoices.notFound'
-    },
-    '/api/v1/invoices/{invoiceId}/payments': {
-      400: 'apiErrors.payments.create.badRequest',
-      404: 'apiErrors.payments.create.invoiceNotFound'
-    },
-    '/api/v1/invoices/{invoiceId}/payments/{paymentId}': {
-      403: 'apiErrors.payments.refund.noPermission',
-      404: 'apiErrors.payments.notFound'
-    },
-    '/api/v1/subscription': {
-      401: 'apiErrors.subscription.status.unauthorized',
-      404: 'apiErrors.subscription.status.notFound'
-    },
-    '/api/v1/subscription/usage': {
-      401: 'apiErrors.subscription.usage.unauthorized'
-    },
     '/api/v1/uploads/presigned-url': {
       400: 'apiErrors.uploads.presignedUrl.badRequest',
       403: 'apiErrors.uploads.presignedUrl.noPermission'
@@ -227,15 +177,6 @@ export const API_ERROR_CONFIG: ApiErrorConfig = {
       400: 'apiErrors.uploads.file.badRequest',
       403: 'apiErrors.uploads.file.noPermission',
       413: 'apiErrors.uploads.file.tooLarge'
-    },
-    '/api/v1/bug-reports/replay-upload-url': {
-      400: 'apiErrors.bugReports.create.badRequest',
-      403: 'apiErrors.bugReports.create.uploadFailed',
-      503: 'apiErrors.bugReports.create.storageUnavailable'
-    },
-    '/api/v1/bug-reports': {
-      400: 'apiErrors.bugReports.create.badRequest',
-      503: 'apiErrors.bugReports.create.storageUnavailable'
     },
     '/api/v1/roles': {
       400: 'apiErrors.roles.create.badRequest',

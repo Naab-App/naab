@@ -1,13 +1,21 @@
 import { useMemo } from 'react';
 import type { CommandPaletteEntityListLevel } from '@/@types/core/command-palette';
-import { api } from '@/api';
+import {
+  type ConvexCommandPaletteUnifiedEntitySearchResult,
+  api as convexApi
+} from '@/lib/convex/api';
+import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
+import { useQuery } from 'convex/react';
 import type {
   CommandPaletteGroup,
   CommandPaletteItem
 } from '@/constants/core/command-palette';
 import { ENTITY_LIST_NAV_ITEMS } from '@/constants/core/command-palette';
+import { useConvexExportJobs } from '@/hooks/common/convex-reports';
+import { useConvexMedicinesList } from '@/hooks/common/convex-medicines';
 import type { EntityActionType } from '@/hooks/core/entity-actions';
 import { useEntityActions } from '@/hooks/core/entity-actions';
+import type { CommandPalettePatientSummary } from '@/utils/core/command-palette-item-builders';
 import { normalizeQuery } from '@/utils/core/command-palette';
 
 interface EntityListItem {
@@ -23,104 +31,130 @@ interface EntityListDataResult {
 function useEntityListData(
   entityType: EntityActionType | null
 ): EntityListDataResult {
-  const branchesQuery = api.branches.hooks.useGetBranches(undefined, {
-    enabled: entityType === 'branches'
-  });
+  const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
+  const activeClinic = useQuery(
+    convexApi.clinics.getActive,
+    convexAuthedQuerySkip ? 'skip' : {}
+  );
+  const clinicId = activeClinic?.id;
+  const canQuery = !convexAuthedQuerySkip && Boolean(clinicId);
 
-  const treatmentsQuery = api.treatments.hooks.useGetTreatments(undefined, {
-    enabled: entityType === 'treatments'
-  });
-
-  const allergiesQuery = api.allergies.hooks.useGetAllergies(undefined, {
-    enabled: entityType === 'allergies'
-  });
-
-  const stockQuery = api.stock.hooks.useGetStockItems(undefined, {
-    enabled: entityType === 'stock'
-  });
-
-  const exportsQuery = api.exports.hooks.useGetExports(undefined, {
-    enabled: entityType === 'reports'
-  });
-
-  const templatesQuery = api.prescriptionTemplates.hooks.useGetTemplates(
-    { limit: 100 },
-    { enabled: entityType === 'medicines' }
+  const branches = useQuery(
+    convexApi.branches.list,
+    canQuery && entityType === 'branches' ? { clinicId } : 'skip'
   );
 
+  const treatments = useQuery(
+    convexApi.treatments.list,
+    canQuery && entityType === 'treatments'
+      ? { clinicId, sortBy: 'name' as const, sortOrder: 'asc' as const }
+      : 'skip'
+  );
+
+  const allergies = useQuery(
+    convexApi.allergies.list,
+    canQuery && entityType === 'allergies' && clinicId
+      ? { clinicId }
+      : 'skip'
+  );
+
+  const stockPage = useQuery(
+    convexApi.stockItems.listPageForActiveClinic,
+    canQuery && entityType === 'stock' ? { page: 1, limit: 500 } : 'skip'
+  );
+
+  const exportsQuery = useConvexExportJobs(undefined, {
+    enabled: Boolean(canQuery && entityType === 'reports')
+  });
+
+  const medicinesQuery = useConvexMedicinesList({
+    enabled: Boolean(canQuery && entityType === 'medicines'),
+    sortBy: 'name',
+    sortOrder: 'asc'
+  });
+
   return useMemo(() => {
+    const loadingBranches =
+      entityType === 'branches' && canQuery && branches === undefined;
+    const loadingTreatments =
+      entityType === 'treatments' && canQuery && treatments === undefined;
+    const loadingAllergies =
+      entityType === 'allergies' && canQuery && allergies === undefined;
+    const loadingStock =
+      entityType === 'stock' && canQuery && stockPage === undefined;
+    const loadingReports =
+      entityType === 'reports' && exportsQuery.isLoading;
+    const loadingMedicines =
+      entityType === 'medicines' && medicinesQuery.isFetching;
+
     switch (entityType) {
       case 'branches':
         return {
           items:
-            branchesQuery.data?.data?.map((b) => ({
+            branches?.map((b) => ({
               id: b.id,
               name: b.name
             })) ?? [],
-          isFetching: branchesQuery.isFetching
+          isFetching: loadingBranches
         };
       case 'treatments':
         return {
           items:
-            treatmentsQuery.data?.data?.map((t) => ({
+            treatments?.map((t) => ({
               id: t.id,
               name: t.name
             })) ?? [],
-          isFetching: treatmentsQuery.isFetching
+          isFetching: loadingTreatments
         };
       case 'allergies':
         return {
           items:
-            allergiesQuery.data?.data?.map((a) => ({
+            allergies?.data.map((a) => ({
               id: a.id,
               name: a.name
             })) ?? [],
-          isFetching: allergiesQuery.isFetching
+          isFetching: loadingAllergies
         };
       case 'stock':
         return {
           items:
-            stockQuery.data?.data?.map((s) => ({
+            stockPage?.data.map((s) => ({
               id: s.id,
               name: s.name
             })) ?? [],
-          isFetching: stockQuery.isFetching
+          isFetching: loadingStock
         };
       case 'reports':
         return {
           items:
-            exportsQuery.data?.data?.map((e) => ({
+            exportsQuery.data?.data.map((e) => ({
               id: e.id,
               name: e.fileName ?? `${e.entityType} - ${e.format}`
             })) ?? [],
-          isFetching: exportsQuery.isFetching
+          isFetching: loadingReports
         };
       case 'medicines':
         return {
-          items:
-            templatesQuery.data?.data?.map((t) => ({
-              id: t.id,
-              name: t.name
-            })) ?? [],
-          isFetching: templatesQuery.isFetching
+          items: medicinesQuery.medicines.map((m) => ({
+            id: m.id,
+            name: m.name
+          })),
+          isFetching: loadingMedicines
         };
       default:
         return { items: [], isFetching: false };
     }
   }, [
     entityType,
-    branchesQuery.data,
-    branchesQuery.isFetching,
-    treatmentsQuery.data,
-    treatmentsQuery.isFetching,
-    allergiesQuery.data,
-    allergiesQuery.isFetching,
-    stockQuery.data,
-    stockQuery.isFetching,
+    canQuery,
+    branches,
+    treatments,
+    allergies,
+    stockPage,
     exportsQuery.data,
-    exportsQuery.isFetching,
-    templatesQuery.data,
-    templatesQuery.isFetching
+    exportsQuery.isLoading,
+    medicinesQuery.medicines,
+    medicinesQuery.isFetching
   ]);
 }
 
@@ -138,12 +172,16 @@ export function useCommandPaletteEntityList(
   const entityActions = useEntityActions(entityType ?? 'branches');
 
   const items = useMemo<CommandPaletteItem[]>(() => {
-    if (!currentLevel || !entityType) return [];
+    if (!currentLevel || !entityType) {
+      return [];
+    }
 
     const navItem = ENTITY_LIST_NAV_ITEMS.find(
       (n) => n.entityType === entityType
     );
-    if (!navItem) return [];
+    if (!navItem) {
+      return [];
+    }
 
     const query = normalizeQuery(currentLevel.query);
     const filtered = query.length
@@ -167,8 +205,25 @@ export function useCommandPaletteEntityList(
 
 const GLOBAL_SEARCH_LIMIT = 5;
 
-interface GlobalEntitySearchResult {
+type UnifiedNonPatientBuckets = Pick<
+  ConvexCommandPaletteUnifiedEntitySearchResult,
+  'branches' | 'treatments' | 'allergies' | 'stockItems' | 'medicines' | 'exportJobs'
+>;
+
+const UNIFIED_TO_ENTITY: {
+  [K in keyof UnifiedNonPatientBuckets]: EntityActionType;
+} = {
+  branches: 'branches',
+  treatments: 'treatments',
+  allergies: 'allergies',
+  stockItems: 'stock',
+  medicines: 'medicines',
+  exportJobs: 'reports'
+};
+
+export interface GlobalEntitySearchResult {
   groups: CommandPaletteGroup[];
+  globalPatientRows: CommandPalettePatientSummary[];
   isFetching: boolean;
 }
 
@@ -177,21 +232,28 @@ export function useGlobalEntitySearch(
   enabled: boolean,
   close: () => void
 ): GlobalEntitySearchResult {
-  const branchesQuery = api.branches.hooks.useGetBranches(undefined, {
-    enabled
-  });
-  const treatmentsQuery = api.treatments.hooks.useGetTreatments(undefined, {
-    enabled
-  });
-  const allergiesQuery = api.allergies.hooks.useGetAllergies(undefined, {
-    enabled
-  });
-  const stockQuery = api.stock.hooks.useGetStockItems(undefined, {
-    enabled
-  });
-  const templatesQuery = api.prescriptionTemplates.hooks.useGetTemplates(
-    { limit: 100 },
-    { enabled }
+  const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
+  const activeClinic = useQuery(
+    convexApi.clinics.getActive,
+    convexAuthedQuerySkip ? 'skip' : {}
+  );
+  const clinicId = activeClinic?.id;
+
+  const shouldRun =
+    enabled &&
+    !convexAuthedQuerySkip &&
+    Boolean(clinicId) &&
+    query.trim().length > 0;
+
+  const unified = useQuery(
+    convexApi.commandPalette.unifiedEntitySearch,
+    shouldRun && clinicId
+      ? {
+          clinicId,
+          search: query,
+          limitPerGroup: GLOBAL_SEARCH_LIMIT
+        }
+      : 'skip'
   );
 
   const branchActions = useEntityActions('branches');
@@ -199,115 +261,96 @@ export function useGlobalEntitySearch(
   const allergyActions = useEntityActions('allergies');
   const stockActions = useEntityActions('stock');
   const medicineActions = useEntityActions('medicines');
+  const reportActions = useEntityActions('reports');
 
   const groups = useMemo<CommandPaletteGroup[]>(() => {
-    if (!enabled || !query) return [];
-
-    const normalized = normalizeQuery(query);
-    if (!normalized.length) return [];
+    if (!shouldRun || !unified) {
+      return [];
+    }
 
     const result: CommandPaletteGroup[] = [];
+    const bucketKeys = Object.keys(
+      UNIFIED_TO_ENTITY
+    ) as (keyof UnifiedNonPatientBuckets)[];
 
-    const entitySources: {
-      entityType: EntityActionType;
-      items: EntityListItem[];
-      actions: {
-        click: (item: EntityListItem) => void;
-        prefetch: (item: EntityListItem) => void;
-      };
-    }[] = [
-      {
-        entityType: 'branches',
-        items:
-          branchesQuery.data?.data?.map((b) => ({ id: b.id, name: b.name })) ??
-          [],
-        actions: branchActions
-      },
-      {
-        entityType: 'treatments',
-        items:
-          treatmentsQuery.data?.data?.map((t) => ({
-            id: t.id,
-            name: t.name
-          })) ?? [],
-        actions: treatmentActions
-      },
-      {
-        entityType: 'allergies',
-        items:
-          allergiesQuery.data?.data?.map((a) => ({ id: a.id, name: a.name })) ??
-          [],
-        actions: allergyActions
-      },
-      {
-        entityType: 'stock',
-        items:
-          stockQuery.data?.data?.map((s) => ({ id: s.id, name: s.name })) ?? [],
-        actions: stockActions
-      },
-      {
-        entityType: 'medicines',
-        items:
-          templatesQuery.data?.data?.map((t) => ({ id: t.id, name: t.name })) ??
-          [],
-        actions: medicineActions
-      }
-    ];
-
-    for (const source of entitySources) {
+    for (const bucketKey of bucketKeys) {
+      const entityType = UNIFIED_TO_ENTITY[bucketKey];
+      const items = unified[bucketKey] as { id: string; name: string }[];
       const navItem = ENTITY_LIST_NAV_ITEMS.find(
-        (n) => n.entityType === source.entityType
+        (n) => n.entityType === entityType
       );
-      if (!navItem) continue;
+      if (!navItem) {
+        continue;
+      }
 
-      const filtered = source.items
-        .filter((item) => normalizeQuery(item.name).includes(normalized))
-        .slice(0, GLOBAL_SEARCH_LIMIT);
+      if (items.length === 0) {
+        continue;
+      }
 
-      if (filtered.length === 0) continue;
-
-      const items: CommandPaletteItem[] = filtered.map((item) => ({
-        id: `globalSearch.${source.entityType}.${item.id}`,
+      const paletteItems: CommandPaletteItem[] = items.map((item) => ({
+        id: `globalSearch.${entityType}.${item.id}`,
         labelKey: item.name,
         icon: navItem.icon,
         keywords: [item.name],
         onSelect: () => {
           close();
-          source.actions.click(item);
+          if (entityType === 'branches') {
+            branchActions.click(item);
+            return;
+          }
+          if (entityType === 'treatments') {
+            treatmentActions.click(item);
+            return;
+          }
+          if (entityType === 'allergies') {
+            allergyActions.click(item);
+            return;
+          }
+          if (entityType === 'stock') {
+            stockActions.click(item);
+            return;
+          }
+          if (entityType === 'medicines') {
+            medicineActions.click(item);
+            return;
+          }
+          reportActions.click(item);
         }
       }));
 
       result.push({
-        id: `globalSearch.${source.entityType}`,
+        id: `globalSearch.${entityType}`,
         labelKey: navItem.groupLabelKey,
-        items
+        items: paletteItems
       });
     }
 
     return result;
   }, [
-    enabled,
-    query,
-    branchesQuery.data,
-    treatmentsQuery.data,
-    allergiesQuery.data,
-    stockQuery.data,
-    templatesQuery.data,
+    shouldRun,
+    unified,
+    close,
     branchActions,
     treatmentActions,
     allergyActions,
     stockActions,
     medicineActions,
-    close
+    reportActions
   ]);
 
-  const isFetching =
-    enabled &&
-    (branchesQuery.isFetching ||
-      treatmentsQuery.isFetching ||
-      allergiesQuery.isFetching ||
-      stockQuery.isFetching ||
-      templatesQuery.isFetching);
+  const globalPatientRows = useMemo<CommandPalettePatientSummary[]>(() => {
+    if (!shouldRun || !unified) {
+      return [];
+    }
 
-  return { groups, isFetching };
+    return unified.patients.map((p) => ({
+      id: p.id,
+      fullName: p.fullName,
+      customId: p.customId
+    }));
+  }, [shouldRun, unified]);
+
+  const isFetching = shouldRun && unified === undefined;
+
+  return { groups, globalPatientRows, isFetching };
 }

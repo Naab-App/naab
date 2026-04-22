@@ -10,7 +10,6 @@ import { fetchFreshConvexAuthSession } from '@/lib/convex/auth-session';
 import { performFullLogout, registerSetLoggingOutGlobal } from '@/lib/logout';
 import createClient from 'openapi-fetch';
 import { getRouteType } from '@/constants/core/route-config';
-import { useConnectionStore } from '@/stores/connection';
 
 interface HttpError extends Error {
   response: {
@@ -106,12 +105,6 @@ function extractEndpoint(input: RequestInfo): string {
 
     return pathMatch ? pathMatch[0] : url;
   }
-}
-
-function isHealthEndpoint(input: RequestInfo): boolean {
-  const url = typeof input === 'string' ? input : input.url;
-
-  return url.includes('/api/v1/health');
 }
 
 function isNetworkError(error: unknown): boolean {
@@ -252,11 +245,6 @@ const customFetch = async (
     throw new DOMException('Request aborted during logout', 'AbortError');
   }
 
-  const { issue: currentIssue } = useConnectionStore.getState();
-  if (currentIssue === 'rate-limited' && !isHealthEndpoint(input)) {
-    throw new DOMException('Request blocked: rate limit active', 'AbortError');
-  }
-
   const requestInit: RequestInit = {
     ...withCsrfHeader(input, init),
     credentials: 'include'
@@ -278,10 +266,6 @@ const customFetch = async (
     res = await fetch(input, requestInit);
   } catch (fetchError) {
     if (isNetworkError(fetchError)) {
-      const { issue, setIssue } = useConnectionStore.getState();
-      if (issue !== 'offline') {
-        setIssue('backend-down');
-      }
       const error = new Error(
         'Network error: Unable to connect to server'
       ) as HttpError;
@@ -302,17 +286,7 @@ const customFetch = async (
     logApiRequest(method, endpoint, res.status, durationMs);
   }
 
-  const { issue, setIssue } = useConnectionStore.getState();
-  if (issue === 'backend-down' || issue === 'rate-limited') {
-    setIssue(null);
-  }
-
   if (!res.ok) {
-    if (res.status === 429) {
-      setIssue('rate-limited');
-      throw new DOMException('Request rate limited', 'AbortError');
-    }
-
     if (
       res.status === 401 &&
       !isRetry &&

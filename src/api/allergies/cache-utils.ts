@@ -649,6 +649,7 @@ export async function onMutateAssignPatientAllergies(
         id: a.id,
         allergyId: a.allergyId,
         name: a.name,
+        description: a.description,
         dangerLevel: a.dangerLevel
       })),
       hasDangerAllergy
@@ -674,6 +675,7 @@ export async function onMutateAssignPatientAllergies(
                   id: allergy.id,
                   allergyId: allergy.allergyId,
                   name: allergy.name,
+                  description: allergy.description,
                   dangerLevel: allergy.dangerLevel
                 })),
                 hasDangerAllergy
@@ -742,6 +744,7 @@ export async function onMutateRemovePatientAllergy(
         id: a.id,
         allergyId: a.allergyId,
         name: a.name,
+        description: a.description,
         dangerLevel: a.dangerLevel
       })),
       hasDangerAllergy
@@ -770,6 +773,7 @@ export async function onMutateRemovePatientAllergy(
                   id: allergy.id,
                   allergyId: allergy.allergyId,
                   name: allergy.name,
+                  description: allergy.description,
                   dangerLevel: allergy.dangerLevel
                 })),
                 hasDangerAllergy

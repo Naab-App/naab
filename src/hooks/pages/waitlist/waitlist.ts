@@ -1,14 +1,16 @@
 import { useCallback, useMemo } from 'react';
-import { api } from '@/api';
 import {
   type WaitlistFormSchema,
   createWaitlistFormSchema
 } from '@/schemas/pages/waitlist/waitlist';
+import { WAITLIST_FORM_DEFAULT_VALUES } from '@/constants/pages/waitlist';
+import { handleConvexError } from '@/lib/convex/errors';
+import { api as convexApi } from '@/lib/convex/api';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useMutation } from 'convex/react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { WAITLIST_FORM_DEFAULT_VALUES } from '@/constants/pages/waitlist';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 export type WaitlistHook = ReturnType<typeof useWaitlist>;
@@ -24,21 +26,27 @@ export function useWaitlist() {
     reValidateMode: 'onChange'
   });
 
+  const submitToWaitlist = useMutation(convexApi.waitlist.submit);
+
   const submitWaitlist = useCallback(
     async (values: WaitlistFormSchema) => {
       try {
-        await api.waitlist.functions.submitWaitlistApplication({
-          email: values.email,
+        await submitToWaitlist({
+          email: values.email.trim(),
           firstName: values.firstName.trim() || undefined,
           lastName: values.lastName.trim() || undefined
         });
         toast.success(t('waitlist.toast.success'));
         form.reset(WAITLIST_FORM_DEFAULT_VALUES);
       } catch (error) {
-        handleApiError(error, { mode: 'toast' });
+        handleConvexError(error, {
+          form,
+          onUnknown: (unknownError) =>
+            handleApiError(unknownError, { mode: 'toast' })
+        });
       }
     },
-    [form, t]
+    [form, submitToWaitlist, t]
   );
 
   return {

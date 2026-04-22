@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { api } from '@/api';
+import { api as convexApi } from '@/lib/convex/api';
+import { handleConvexError } from '@/lib/convex/errors';
+import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import {
   type EditDentistDialogFormSchema,
   createEditDentistFormSchema
 } from '@/schemas/pages/_app/dentists/edit-dentist-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from 'convex/react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { usePermissions } from '@/hooks/common/permissions';
-import { handleApiError } from '@/utils/common/handle-api-error';
 
 export type UseEditDentistDialogHook = ReturnType<typeof useEditDentistDialog>;
 
@@ -35,8 +35,11 @@ export function useEditDentistDialog() {
   const [selectedDentist, setSelectedDentist] =
     useState<EditDentistData | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const { dentistId: myDentistId, commissionRate: currentCommissionRate } =
-    usePermissions();
+  const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
+  const activeClinic = useQuery(
+    convexApi.clinics.getActive,
+    convexAuthedQuerySkip ? 'skip' : {}
+  );
   const canUpdateDentist = true;
   const canDeleteDentist = true;
   const formSchema = useMemo(() => createEditDentistFormSchema(t), [t]);
@@ -47,46 +50,8 @@ export function useEditDentistDialog() {
     reValidateMode: 'onChange'
   });
   const { reset } = form;
-
-  const sessionQuery = useQuery(api.auth.queryOptions.session());
-  const sessionPayload = sessionQuery.data as
-    | Awaited<ReturnType<typeof api.auth.functions.getSession>>
-    | undefined;
-  const sessionData = sessionPayload?.data?.session as
-    | { activeOrganizationId?: string | null }
-    | undefined;
-  const organizationId = sessionData?.activeOrganizationId ?? null;
-  const userId = sessionPayload?.data?.user?.id ?? null;
-
-  const myDentistContext = useMemo(
-    () => ({
-      myDentistId,
-      organizationId,
-      userId,
-      currentCommissionRate
-    }),
-    [myDentistId, organizationId, userId, currentCommissionRate]
-  );
-
-  const updateDentistMutation = api.dentists.hooks.useUpdateDentist(
-    {
-      onSuccess: () => {
-        toast.success(t('dentists.editDentistDialog.updateSuccess'));
-      },
-      onError: (error) => {
-        handleApiError(error);
-      }
-    },
-    myDentistContext
-  );
-  const deleteDentistMutation = api.dentists.hooks.useDeleteDentist({
-    onSuccess: () => {
-      toast.success(t('dentists.editDentistDialog.deleteSuccess'));
-    },
-    onError: (error) => {
-      handleApiError(error);
-    }
-  });
+  const updateDentist = useMutation(convexApi.dentists.update);
+  const deleteDentist = useMutation(convexApi.dentists.remove);
 
   useEffect(() => {
     if (selectedDentist) {
@@ -108,8 +73,8 @@ export function useEditDentistDialog() {
   }, []);
 
   const handleSubmitValues = useCallback(
-    (values: EditDentistDialogFormSchema) => {
-      if (!selectedDentist) return;
+    async (values: EditDentistDialogFormSchema) => {
+      if (!selectedDentist || !activeClinic?.id) return;
       const commissionRate = values.commissionRate ?? 0;
       const color = values.color;
       const hasCommissionChange =
@@ -117,28 +82,43 @@ export function useEditDentistDialog() {
       const hasColorChange = color !== selectedDentist.color;
 
       if (hasCommissionChange || hasColorChange) {
-        updateDentistMutation.mutate({
-          dentistId: selectedDentist.dentistId,
-          body: {
+        try {
+          await updateDentist({
+            clinicId: activeClinic.id,
+            dentistId: selectedDentist.dentistId,
             ...(hasCommissionChange ? { commissionRate } : {}),
             ...(hasColorChange ? { color } : {})
-          }
-        });
+          });
+          toast.success(t('dentists.editDentistDialog.updateSuccess'));
+        } catch (error) {
+          handleConvexError(error);
+        }
       }
 
       closeDialog();
     },
-    [closeDialog, selectedDentist, updateDentistMutation]
+    [activeClinic?.id, closeDialog, selectedDentist, t, updateDentist]
   );
 
   const onSubmit = form.handleSubmit(handleSubmitValues);
 
   const handleDelete = useCallback(() => {
-    if (!selectedDentist) return;
+    if (!selectedDentist || !activeClinic?.id) return;
 
-    deleteDentistMutation.mutate(selectedDentist.dentistId);
-    closeDialog();
-  }, [closeDialog, deleteDentistMutation, selectedDentist]);
+    void (async () => {
+      try {
+        await deleteDentist({
+          clinicId: activeClinic.id,
+          dentistId: selectedDentist.dentistId
+        });
+        toast.success(t('dentists.editDentistDialog.deleteSuccess'));
+      } catch (error) {
+        handleConvexError(error);
+      } finally {
+        closeDialog();
+      }
+    })();
+  }, [activeClinic?.id, closeDialog, deleteDentist, selectedDentist, t]);
 
   const openDeleteConfirm = useCallback(() => setShowDeleteConfirm(true), []);
   const closeDeleteConfirm = useCallback(() => setShowDeleteConfirm(false), []);

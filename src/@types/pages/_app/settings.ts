@@ -46,5 +46,6 @@ export interface BillingPlan {
   dentistsLimit: number;
   patientsLimit: number;
   isCurrent: boolean;
-  contactActionDisabled?: boolean;
+  actionLabelKey: string;
+  actionDisabled?: boolean;
 }

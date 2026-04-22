@@ -12,7 +12,7 @@ export function useReportFilterFields(): FilterFieldDefinition[] {
         label: t('reports.columns.entityType'),
         type: 'enum',
         options: [
-          { label: t('reports.entityType.payments'), value: 'payments' },
+          { label: t('reports.entityType.expenses'), value: 'expenses' },
           { label: t('reports.entityType.invoices'), value: 'invoices' }
         ]
       },

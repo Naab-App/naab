@@ -8,10 +8,10 @@ import {
   i18n
 } from '@/integrations/i18n/config';
 import { syncDocumentMeta } from '@/integrations/i18n/document-meta';
+import { convexDeploymentUrl } from '@/lib/convex/client';
 import { warmConnection } from '@/lib/network-warmup';
 import { setRouterInstance } from '@/lib/router';
 import { scheduleAfterFirstPaint } from '@/lib/schedule-after-first-paint';
-import { startStartupHealthProbe } from '@/lib/startup-health-probe';
 import { routeTree } from '@/routeTree.gen';
 import { RouterProvider, createRouter } from '@tanstack/react-router';
 import ReactDOM from 'react-dom/client';
@@ -50,6 +50,9 @@ const backgroundModuleWarmupLoaders = [
   () => import('@/integrations/i18n/locales/ar.json')
 ] as const;
 
+if (convexDeploymentUrl) {
+  warmConnection(convexDeploymentUrl);
+}
 if (shouldUseLegacyBackendForPathname(window.location.pathname)) {
   warmConnection(appEnv.VITE_API_BASE_URL);
 }
@@ -239,7 +242,7 @@ const router = createRouter({
     if (isInvalidActiveOrganizationError(error)) {
       toast.error(i18n.t('errors.codes.NO_ACTIVE_ORGANIZATION'));
       void recoverInvalidActiveOrganization().finally(() => {
-        void router.navigate({ to: '/setup-status', replace: true });
+        void router.navigate({ to: '/select-clinic', replace: true });
       });
 
       return;
@@ -411,9 +414,6 @@ async function initApp() {
   applyInitialDocumentLocale();
   mountApp();
   scheduleSentryInit();
-  if (shouldUseLegacyBackendForPathname(window.location.pathname)) {
-    startStartupHealthProbe();
-  }
   clearInlineAssetReloadSessionFlags();
   cleanupAssetReloadSearchParam();
   scheduleNonCriticalStartupTasks();

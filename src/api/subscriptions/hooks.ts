@@ -1,9 +1,8 @@
-import {
-  type UseQueryOptions,
-  useMutation,
-  useQuery,
-  useQueryClient
-} from '@tanstack/react-query';
+import { useEffect } from 'react';
+import { api as convexApi } from '@/lib/convex/api';
+import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
+import { useQueryClient, useMutation } from '@tanstack/react-query';
+import { useQuery as useConvexQuery } from 'convex/react';
 import type { MutationCallbacks } from '../common/types';
 import {
   type SubscriptionOptimisticContext,
@@ -16,87 +15,185 @@ import { functions } from './requests';
 import type {
   CancelSubscriptionRequest,
   CancelSubscriptionResponse,
-  CreateBillingPortalRequest,
-  CreateBillingPortalResponse,
-  ListSubscriptionsResponse,
-  RestoreSubscriptionRequest,
-  RestoreSubscriptionResponse,
+  ChangeSubscriptionPlanRequest,
+  ChangeSubscriptionPlanResponse,
   SubscriptionInfoResponse,
   SubscriptionPlansResponse,
   SubscriptionUsageResponse,
-  UpgradeSubscriptionRequest,
-  UpgradeSubscriptionResponse
+  RestoreSubscriptionRequest,
+  RestoreSubscriptionResponse
 } from './types';
+
+function resolveSubscriptionsEnabled(
+  convexAuthedQuerySkip: boolean,
+  enabled: unknown
+) {
+  return enabled === false ? false : !convexAuthedQuerySkip;
+}
+
+function syncSubscriptionInfoCache(
+  queryClient: ReturnType<typeof useQueryClient>,
+  organizationId: string | undefined,
+  response: SubscriptionInfoResponse | null | undefined
+) {
+  if (response === undefined) {
+    return;
+  }
+
+  queryClient.setQueryData(keys.info(organizationId), response);
+}
+
+function syncSubscriptionUsageCache(
+  queryClient: ReturnType<typeof useQueryClient>,
+  response: SubscriptionUsageResponse | null | undefined
+) {
+  if (response === undefined) {
+    return;
+  }
+
+  queryClient.setQueryData(keys.usage(), response);
+}
+
+function syncSubscriptionPlansCache(
+  queryClient: ReturnType<typeof useQueryClient>,
+  response: SubscriptionPlansResponse | null | undefined
+) {
+  if (response === undefined) {
+    return;
+  }
+
+  queryClient.setQueryData(keys.plans(), response);
+}
+
+function noopRefetch() {
+  return Promise.resolve();
+}
 
 export const hooks = {
   useSubscriptionInfo: (
     organizationId?: string,
-    options?: Omit<
-      UseQueryOptions<SubscriptionInfoResponse, Error>,
-      'queryKey' | 'queryFn'
-    >
+    options?: {
+      enabled?: boolean;
+    }
   ) => {
-    return useQuery({
-      queryKey: keys.info(organizationId),
-      queryFn: functions.getSubscriptionInfo,
-      enabled: !!organizationId && options?.enabled !== false,
-      ...options
-    });
+    const queryClient = useQueryClient();
+    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
+    const { enabled = true } = options ?? {};
+    const isEnabled =
+      !!organizationId && resolveSubscriptionsEnabled(convexAuthedQuerySkip, enabled);
+    const live = useConvexQuery(
+      convexApi.subscriptions.getForActiveClinic,
+      isEnabled ? {} : 'skip'
+    );
+    const isLoading = convexAuthedQuerySkip ? false : live === undefined;
+    const data =
+      live === undefined ? undefined : (live as SubscriptionInfoResponse | null);
+
+    useEffect(() => {
+      syncSubscriptionInfoCache(queryClient, organizationId, data);
+    }, [data, organizationId, queryClient]);
+
+    return {
+      data,
+      isLoading,
+      isError: false,
+      isPending: isLoading,
+      isSuccess: !isLoading,
+      isFetching: isLoading,
+      error: null,
+      refetch: noopRefetch,
+      failureCount: 0,
+      failureReason: null,
+      isIdle: !isEnabled,
+      status: isLoading ? 'pending' : 'success',
+      fetchStatus: isLoading ? 'fetching' : 'idle',
+      isStale: false,
+      dataUpdatedAt: 0
+    } as const;
   },
 
-  useSubscriptionUsage: (
-    options?: Omit<
-      UseQueryOptions<SubscriptionUsageResponse, Error>,
-      'queryKey' | 'queryFn'
-    >
-  ) => {
-    return useQuery({
-      queryKey: keys.usage(),
-      queryFn: functions.getSubscriptionUsage,
-      ...options
-    });
+  useSubscriptionUsage: (options?: { enabled?: boolean }) => {
+    const queryClient = useQueryClient();
+    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
+    const { enabled } = options ?? {};
+    const isEnabled = resolveSubscriptionsEnabled(convexAuthedQuerySkip, enabled);
+    const live = useConvexQuery(
+      convexApi.subscriptions.getUsage,
+      isEnabled ? {} : 'skip'
+    );
+    const isLoading = convexAuthedQuerySkip ? false : live === undefined;
+    const data = live as SubscriptionUsageResponse | undefined;
+
+    useEffect(() => {
+      syncSubscriptionUsageCache(queryClient, data);
+    }, [data, queryClient]);
+
+    return {
+      data,
+      isLoading,
+      isError: false,
+      isPending: isLoading,
+      isSuccess: !isLoading,
+      isFetching: isLoading,
+      error: null,
+      refetch: noopRefetch,
+      failureCount: 0,
+      failureReason: null,
+      isIdle: !isEnabled,
+      status: isLoading ? 'pending' : 'success',
+      fetchStatus: isLoading ? 'fetching' : 'idle',
+      isStale: false,
+      dataUpdatedAt: 0
+    } as const;
   },
 
-  useSubscriptionPlans: (
-    options?: Omit<
-      UseQueryOptions<SubscriptionPlansResponse, Error>,
-      'queryKey' | 'queryFn'
-    >
-  ) => {
-    return useQuery({
-      queryKey: keys.plans(),
-      queryFn: functions.getSubscriptionPlans,
-      ...options
-    });
+  useSubscriptionPlans: (options?: { enabled?: boolean }) => {
+    const queryClient = useQueryClient();
+    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
+    const { enabled } = options ?? {};
+    const isEnabled = resolveSubscriptionsEnabled(convexAuthedQuerySkip, enabled);
+    const live = useConvexQuery(
+      convexApi.subscriptions.getPlans,
+      isEnabled ? {} : 'skip'
+    );
+    const isLoading = convexAuthedQuerySkip ? false : live === undefined;
+    const data = live as SubscriptionPlansResponse | undefined;
+
+    useEffect(() => {
+      syncSubscriptionPlansCache(queryClient, data);
+    }, [data, queryClient]);
+
+    return {
+      data,
+      isLoading,
+      isError: false,
+      isPending: isLoading,
+      isSuccess: !isLoading,
+      isFetching: isLoading,
+      error: null,
+      refetch: noopRefetch,
+      failureCount: 0,
+      failureReason: null,
+      isIdle: !isEnabled,
+      status: isLoading ? 'pending' : 'success',
+      fetchStatus: isLoading ? 'fetching' : 'idle',
+      isStale: false,
+      dataUpdatedAt: 0
+    } as const;
   },
 
-  useListSubscriptions: (
-    referenceId?: string,
-    options?: Omit<
-      UseQueryOptions<ListSubscriptionsResponse, Error>,
-      'queryKey' | 'queryFn'
-    >
-  ) => {
-    return useQuery({
-      queryKey: keys.list(referenceId),
-      queryFn: () => functions.listSubscriptions(referenceId),
-      enabled: !!referenceId && options?.enabled !== false,
-      ...options
-    });
-  },
-
-  useUpgradeSubscription: (
+  useChangeSubscriptionPlan: (
     options?: MutationCallbacks<
-      UpgradeSubscriptionResponse,
-      UpgradeSubscriptionRequest,
+      ChangeSubscriptionPlanResponse,
+      ChangeSubscriptionPlanRequest,
       SubscriptionOptimisticContext
     >
   ) => {
     const queryClient = useQueryClient();
 
     return useMutation({
-      mutationKey: keys.upgrade,
-      mutationFn: functions.upgradeSubscription,
+      mutationKey: keys.changePlan,
+      mutationFn: functions.changeSubscriptionPlan,
       onMutate: async (request) => {
         const context = await onMutateSubscriptionAction(queryClient);
         await options?.onMutate?.(request);
@@ -112,6 +209,7 @@ export const hooks = {
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
+        syncSubscriptionInfoCache(queryClient, variables.clinicId, data);
         options?.onSuccess?.(data, variables, context);
       }
     });
@@ -144,6 +242,7 @@ export const hooks = {
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
+        syncSubscriptionInfoCache(queryClient, variables.clinicId, data);
         options?.onSuccess?.(data, variables, context);
       }
     });
@@ -176,24 +275,9 @@ export const hooks = {
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
+        syncSubscriptionInfoCache(queryClient, variables.clinicId, data);
         options?.onSuccess?.(data, variables, context);
       }
-    });
-  },
-
-  useCreateBillingPortal: (
-    options?: MutationCallbacks<
-      CreateBillingPortalResponse,
-      CreateBillingPortalRequest,
-      void
-    >
-  ) => {
-    return useMutation({
-      mutationKey: keys.billingPortal,
-      mutationFn: functions.createBillingPortal,
-      onSuccess: options?.onSuccess,
-      onError: options?.onError,
-      onSettled: options?.onSettled
     });
   }
 };

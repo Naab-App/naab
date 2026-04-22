@@ -1,31 +1,14 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createCachedListPlaceholderData } from '../common/query-placeholders';
+import { useMemo, useRef } from 'react';
+import { api as convexApi } from '@/lib/convex/api';
+import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery as useConvexQuery } from 'convex/react';
 import type { MutationCallbacks } from '../common/types';
-import {
-  type AddPaymentOptimisticContext,
-  type CancelInvoiceOptimisticContext,
-  type DeleteInvoiceOptimisticContext,
-  type DeleteInvoiceVariables,
-  type DeletePaymentOptimisticContext,
-  type DentistContext,
-  type UpdatePaymentOptimisticContext,
-  onErrorAddPayment,
-  onErrorCancelInvoice,
-  onErrorDeleteInvoiceWithVisit,
-  onErrorDeletePayment,
-  onErrorUpdatePayment,
-  onMutateAddPayment,
-  onMutateCancelInvoice,
-  onMutateDeleteInvoiceWithVisit,
-  onMutateDeletePayment,
-  onMutateUpdatePayment,
-  onSettledAddPayment,
-  onSettledDeleteInvoiceWithVisit,
-  onSettledInvoice,
-  onSuccessAddPayment,
-  setInvoiceFromResponse,
-  upsertInvoiceInCaches
-} from './cache-utils';
+import { dashboardKeys } from '../dashboard/keys';
+import { patientsKeys } from '../patients/keys';
+import { treatmentPlansKeys } from '../treatment-plans/keys';
+import { treasuryKeys } from '../treasury/keys';
+import { visitsKeys } from '../visits/keys';
 import { keys as invoicesKeys } from './keys';
 import { functions } from './requests';
 import type {
@@ -36,7 +19,6 @@ import type {
   CreateInvoiceResponse,
   GetInvoicesQueryParams,
   InvoiceProcedure,
-  InvoiceResponse,
   InvoicesQueryOptions,
   IssueInvoiceResponse,
   UpdateInvoicePaymentRequest,
@@ -44,11 +26,53 @@ import type {
   UpdateInvoiceRequest,
   UpdateInvoiceResponse
 } from './types';
+import type { DentistContext } from '@/api/invoices/cache-utils';
 
 type CreateInvoiceVariables = CreateInvoiceRequest & {
   procedures?: InvoiceProcedure[];
   totalDurationMinutes?: number;
 };
+
+interface DeleteInvoiceVariables {
+  dentistContext?: DentistContext;
+  invoiceId: string;
+  patientId?: null | string;
+  treatmentPlanId?: null | string;
+  visitId?: null | string;
+}
+
+function useActiveClinicId() {
+  const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
+  const activeClinic = useConvexQuery(
+    convexApi.clinics.getActive,
+    convexAuthedQuerySkip ? 'skip' : {}
+  );
+
+  return {
+    activeClinicId: activeClinic?.id ?? null,
+    isLoading: !convexAuthedQuerySkip && activeClinic === undefined,
+    shouldSkip: convexAuthedQuerySkip
+  };
+}
+
+async function invalidateInvoiceDependencies(
+  queryClient: ReturnType<typeof useQueryClient>,
+  invoiceId?: string
+) {
+  await Promise.all([
+    queryClient.invalidateQueries({ queryKey: invoicesKeys.all }),
+    queryClient.invalidateQueries({ queryKey: dashboardKeys.all }),
+    queryClient.invalidateQueries({ queryKey: patientsKeys.all }),
+    queryClient.invalidateQueries({ queryKey: treatmentPlansKeys.all }),
+    queryClient.invalidateQueries({ queryKey: treasuryKeys.all }),
+    queryClient.invalidateQueries({ queryKey: visitsKeys.all }),
+    invoiceId
+      ? queryClient.invalidateQueries({
+          queryKey: invoicesKeys.detail(invoiceId)
+        })
+      : Promise.resolve()
+  ]);
+}
 
 export const hooks = {
   useGetInvoices: (
@@ -57,19 +81,70 @@ export const hooks = {
       Awaited<ReturnType<typeof functions.getInvoices>>
     >
   ) => {
-    const queryClient = useQueryClient();
-    const { placeholderData, ...queryOptions } = options ?? {};
+    const activeClinic = useActiveClinicId();
+    const previousDataRef = useRef<
+      Awaited<ReturnType<typeof functions.getInvoices>> | undefined
+    >(undefined);
+    const enabled = options?.enabled ?? true;
+    const queryArgs = useMemo(() => {
+      if (!enabled || activeClinic.shouldSkip || !activeClinic.activeClinicId) {
+        return 'skip' as const;
+      }
 
-    return useQuery({
-      queryKey: invoicesKeys.list(params),
-      queryFn: () => functions.getInvoices(params),
-      placeholderData: createCachedListPlaceholderData(
-        queryClient,
-        invoicesKeys.lists(),
-        placeholderData
-      ),
-      ...queryOptions
-    });
+      return {
+        clinicId: activeClinic.activeClinicId,
+        filter: params?.filter,
+        limit: params?.limit,
+        page: params?.page,
+        patientId: params?.patientId,
+        search: params?.search,
+        sortBy: params?.sortBy,
+        sortOrder: params?.sortOrder,
+        status: params?.status
+      };
+    }, [
+      activeClinic.activeClinicId,
+      activeClinic.shouldSkip,
+      enabled,
+      params?.filter,
+      params?.limit,
+      params?.page,
+      params?.patientId,
+      params?.search,
+      params?.sortBy,
+      params?.sortOrder,
+      params?.status
+    ]);
+    const query = useConvexQuery(convexApi.invoices.listDetailedPage, queryArgs);
+
+    if (query !== undefined) {
+      previousDataRef.current =
+        query as Awaited<ReturnType<typeof functions.getInvoices>>;
+    }
+
+    const shouldUsePlaceholder = options?.placeholderData !== undefined;
+    const data =
+      query !== undefined
+        ? (query as Awaited<ReturnType<typeof functions.getInvoices>>)
+        : shouldUsePlaceholder && activeClinic.isLoading
+          ? previousDataRef.current
+          : undefined;
+    const isLoading =
+      enabled &&
+      (activeClinic.isLoading ||
+        (queryArgs !== 'skip' && query === undefined && data === undefined));
+
+    return {
+      data,
+      error: null,
+      isError: false,
+      isFetching: isLoading,
+      isLoading,
+      isPending: isLoading,
+      refetch: async () => ({
+        data: await functions.getInvoices(params)
+      })
+    };
   },
 
   useGetInvoice: (
@@ -78,12 +153,61 @@ export const hooks = {
       Awaited<ReturnType<typeof functions.getInvoice>>
     >
   ) => {
-    return useQuery({
-      queryKey: invoicesKeys.detail(invoiceId),
-      queryFn: () => functions.getInvoice(invoiceId),
-      enabled: !!invoiceId,
-      ...options
-    });
+    const activeClinic = useActiveClinicId();
+    const previousDataRef = useRef<
+      Awaited<ReturnType<typeof functions.getInvoice>> | undefined
+    >(undefined);
+    const enabled = (options?.enabled ?? true) && !!invoiceId;
+    const queryArgs = useMemo(() => {
+      if (
+        !enabled ||
+        activeClinic.shouldSkip ||
+        !activeClinic.activeClinicId ||
+        !invoiceId
+      ) {
+        return 'skip' as const;
+      }
+
+      return {
+        clinicId: activeClinic.activeClinicId,
+        invoiceId
+      };
+    }, [
+      activeClinic.activeClinicId,
+      activeClinic.shouldSkip,
+      enabled,
+      invoiceId
+    ]);
+    const query = useConvexQuery(convexApi.invoices.getDetailed, queryArgs);
+
+    if (query !== undefined) {
+      previousDataRef.current =
+        query as Awaited<ReturnType<typeof functions.getInvoice>>;
+    }
+
+    const shouldUsePlaceholder = options?.placeholderData !== undefined;
+    const data =
+      query !== undefined
+        ? (query as Awaited<ReturnType<typeof functions.getInvoice>>)
+        : shouldUsePlaceholder && activeClinic.isLoading
+          ? previousDataRef.current
+          : undefined;
+    const isLoading =
+      enabled &&
+      (activeClinic.isLoading ||
+        (queryArgs !== 'skip' && query === undefined && data === undefined));
+
+    return {
+      data,
+      error: null,
+      isError: false,
+      isFetching: isLoading,
+      isLoading,
+      isPending: isLoading,
+      refetch: async () => ({
+        data: await functions.getInvoice(invoiceId)
+      })
+    };
   },
 
   useCreateInvoice: (
@@ -114,19 +238,16 @@ export const hooks = {
         return created;
       },
       onMutate: async (variables) => {
-        await options?.onMutate?.(variables);
-
-        return undefined;
+        return await options?.onMutate?.(variables);
       },
       onError: (error, variables, context) => {
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
-        onSettledInvoice(queryClient);
         options?.onSettled?.(data, error, variables, context);
       },
-      onSuccess: (data, variables, context) => {
-        upsertInvoiceInCaches(queryClient, data as InvoiceResponse);
+      onSuccess: async (data, variables, context) => {
+        await invalidateInvoiceDependencies(queryClient, data.id);
         options?.onSuccess?.(data, variables, context);
       }
     });
@@ -151,23 +272,16 @@ export const hooks = {
       mutationFn: ({ invoiceId, body }) =>
         functions.updateInvoice(invoiceId, body),
       onMutate: async (variables) => {
-        await options?.onMutate?.(variables);
-
-        return undefined;
+        return await options?.onMutate?.(variables);
       },
       onError: (error, variables, context) => {
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
-        onSettledInvoice(queryClient, variables.invoiceId);
         options?.onSettled?.(data, error, variables, context);
       },
-      onSuccess: (data, variables, context) => {
-        setInvoiceFromResponse(
-          queryClient,
-          variables.invoiceId,
-          data as InvoiceResponse
-        );
+      onSuccess: async (data, variables, context) => {
+        await invalidateInvoiceDependencies(queryClient, variables.invoiceId);
         options?.onSuccess?.(data, variables, context);
       }
     });
@@ -182,19 +296,16 @@ export const hooks = {
       mutationKey: invoicesKeys.issue,
       mutationFn: functions.issueInvoice,
       onMutate: async (invoiceId) => {
-        await options?.onMutate?.(invoiceId);
-
-        return undefined;
+        return await options?.onMutate?.(invoiceId);
       },
       onError: (error, invoiceId, context) => {
         options?.onError?.(error, invoiceId, context);
       },
       onSettled: (data, error, invoiceId, context) => {
-        onSettledInvoice(queryClient, invoiceId);
         options?.onSettled?.(data, error, invoiceId, context);
       },
-      onSuccess: (data, invoiceId, context) => {
-        setInvoiceFromResponse(queryClient, invoiceId, data as InvoiceResponse);
+      onSuccess: async (data, invoiceId, context) => {
+        await invalidateInvoiceDependencies(queryClient, invoiceId);
         options?.onSuccess?.(data, invoiceId, context);
       }
     });
@@ -204,34 +315,25 @@ export const hooks = {
     options?: MutationCallbacks<
       CancelInvoiceResponse,
       string,
-      CancelInvoiceOptimisticContext
+      unknown
     >
   ) => {
     const queryClient = useQueryClient();
 
-    return useMutation<
-      CancelInvoiceResponse,
-      Error,
-      string,
-      CancelInvoiceOptimisticContext
-    >({
+    return useMutation<CancelInvoiceResponse, Error, string, unknown>({
       mutationKey: invoicesKeys.cancel,
-      mutationFn: functions.cancelInvoice,
+      mutationFn: (invoiceId) => functions.cancelInvoice(invoiceId),
       onMutate: async (invoiceId) => {
-        const context = await onMutateCancelInvoice(queryClient, invoiceId);
-        await options?.onMutate?.(invoiceId);
-
-        return context;
+        return await options?.onMutate?.(invoiceId);
       },
       onError: (error, invoiceId, context) => {
-        onErrorCancelInvoice(queryClient, invoiceId, context);
         options?.onError?.(error, invoiceId, context);
       },
       onSettled: (data, error, invoiceId, context) => {
-        onSettledInvoice(queryClient, invoiceId);
         options?.onSettled?.(data, error, invoiceId, context);
       },
-      onSuccess: (data, invoiceId, context) => {
+      onSuccess: async (data, invoiceId, context) => {
+        await invalidateInvoiceDependencies(queryClient, invoiceId);
         options?.onSuccess?.(data, invoiceId, context);
       }
     });
@@ -245,7 +347,7 @@ export const hooks = {
         body: AddInvoicePaymentRequest;
         dentistContext?: DentistContext;
       },
-      AddPaymentOptimisticContext
+      unknown
     >
   ) => {
     const queryClient = useQueryClient();
@@ -258,32 +360,22 @@ export const hooks = {
         body: AddInvoicePaymentRequest;
         dentistContext?: DentistContext;
       },
-      AddPaymentOptimisticContext
+      unknown
     >({
       mutationKey: invoicesKeys.addPayment,
       mutationFn: ({ invoiceId, body }) =>
         functions.addInvoicePayment(invoiceId, body),
       onMutate: async (variables) => {
-        const context = await onMutateAddPayment(
-          queryClient,
-          variables.invoiceId,
-          variables.body,
-          variables.dentistContext
-        );
-        await options?.onMutate?.(variables);
-
-        return context;
+        return await options?.onMutate?.(variables);
       },
       onError: (error, variables, context) => {
-        onErrorAddPayment(queryClient, variables.invoiceId, context);
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
-        onSettledAddPayment(queryClient, error, context);
         options?.onSettled?.(data, error, variables, context);
       },
-      onSuccess: (data, variables, context) => {
-        onSuccessAddPayment(queryClient, variables.invoiceId, data, context);
+      onSuccess: async (data, variables, context) => {
+        await invalidateInvoiceDependencies(queryClient, variables.invoiceId);
         options?.onSuccess?.(data, variables, context);
       }
     });
@@ -297,7 +389,7 @@ export const hooks = {
         paymentId: string;
         body: UpdateInvoicePaymentRequest;
       },
-      UpdatePaymentOptimisticContext
+      unknown
     >
   ) => {
     const queryClient = useQueryClient();
@@ -310,32 +402,22 @@ export const hooks = {
         paymentId: string;
         body: UpdateInvoicePaymentRequest;
       },
-      UpdatePaymentOptimisticContext
+      unknown
     >({
       mutationKey: invoicesKeys.updatePayment,
       mutationFn: ({ invoiceId, paymentId, body }) =>
         functions.updateInvoicePayment(invoiceId, paymentId, body),
       onMutate: async (variables) => {
-        const newAmount = parseFloat(String(variables.body.amount));
-        const context = await onMutateUpdatePayment(
-          queryClient,
-          variables.invoiceId,
-          variables.paymentId,
-          newAmount
-        );
-        await options?.onMutate?.(variables);
-
-        return context;
+        return await options?.onMutate?.(variables);
       },
       onError: (error, variables, context) => {
-        onErrorUpdatePayment(queryClient, variables.invoiceId, context);
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
-        onSettledInvoice(queryClient);
         options?.onSettled?.(data, error, variables, context);
       },
-      onSuccess: (data, variables, context) => {
+      onSuccess: async (data, variables, context) => {
+        await invalidateInvoiceDependencies(queryClient, variables.invoiceId);
         options?.onSuccess?.(data, variables, context);
       }
     });
@@ -345,40 +427,27 @@ export const hooks = {
     options?: MutationCallbacks<
       void,
       { invoiceId: string; paymentId: string },
-      DeletePaymentOptimisticContext
+      unknown
     >
   ) => {
     const queryClient = useQueryClient();
 
-    return useMutation<
-      void,
-      Error,
-      { invoiceId: string; paymentId: string },
-      DeletePaymentOptimisticContext
-    >({
+    return useMutation<void, Error, { invoiceId: string; paymentId: string }, unknown>({
       mutationKey: invoicesKeys.deletePayment,
       mutationFn: async ({ invoiceId, paymentId }) => {
         await functions.deleteInvoicePayment(invoiceId, paymentId);
       },
       onMutate: async (variables) => {
-        const context = await onMutateDeletePayment(
-          queryClient,
-          variables.invoiceId,
-          variables.paymentId
-        );
-        await options?.onMutate?.(variables);
-
-        return context;
+        return await options?.onMutate?.(variables);
       },
       onError: (error, variables, context) => {
-        onErrorDeletePayment(queryClient, variables.invoiceId, context);
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
-        onSettledInvoice(queryClient);
         options?.onSettled?.(data, error, variables, context);
       },
-      onSuccess: (data, variables, context) => {
+      onSuccess: async (data, variables, context) => {
+        await invalidateInvoiceDependencies(queryClient, variables.invoiceId);
         options?.onSuccess?.(data, variables, context);
       }
     });
@@ -388,39 +457,30 @@ export const hooks = {
     options?: MutationCallbacks<
       void,
       DeleteInvoiceVariables,
-      DeleteInvoiceOptimisticContext
+      unknown
     >
   ) => {
     const queryClient = useQueryClient();
 
-    return useMutation<
-      void,
-      Error,
-      DeleteInvoiceVariables,
-      DeleteInvoiceOptimisticContext
-    >({
+    return useMutation<void, Error, DeleteInvoiceVariables, unknown>({
       mutationKey: invoicesKeys.delete,
       mutationFn: async (variables: DeleteInvoiceVariables) => {
         await functions.deleteInvoice(variables.invoiceId);
       },
       onMutate: async (variables) => {
-        const context = await onMutateDeleteInvoiceWithVisit(
-          queryClient,
-          variables
-        );
-        await options?.onMutate?.(variables);
-
-        return context;
+        return await options?.onMutate?.(variables);
       },
       onError: (error, variables, context) => {
-        onErrorDeleteInvoiceWithVisit(queryClient, variables, context);
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
-        onSettledDeleteInvoiceWithVisit(queryClient, variables);
         options?.onSettled?.(data, error, variables, context);
       },
-      onSuccess: (data, variables, context) => {
+      onSuccess: async (data, variables, context) => {
+        await invalidateInvoiceDependencies(queryClient, variables.invoiceId);
+        queryClient.removeQueries({
+          queryKey: invoicesKeys.detail(variables.invoiceId)
+        });
         options?.onSuccess?.(data, variables, context);
       }
     });

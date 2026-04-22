@@ -1,9 +1,12 @@
 import {
   type QueryClient,
   useMutation,
-  useQuery,
   useQueryClient
 } from '@tanstack/react-query';
+import { useMemo, useRef } from 'react';
+import { api as convexApi } from '@/lib/convex/api';
+import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
+import { useQuery as useConvexQuery } from 'convex/react';
 import {
   calculateCommissionShare,
   resolveDentistCommissionRate,
@@ -58,6 +61,20 @@ import type {
 } from './types';
 import { parseNumeric } from '@/utils/common/currency';
 
+function useActiveClinicId() {
+  const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
+  const activeClinic = useConvexQuery(
+    convexApi.clinics.getActive,
+    convexAuthedQuerySkip ? 'skip' : {}
+  );
+
+  return {
+    activeClinicId: activeClinic?.id ?? null,
+    isLoading: !convexAuthedQuerySkip && activeClinic === undefined,
+    shouldSkip: convexAuthedQuerySkip
+  };
+}
+
 export type DeleteTreatmentPlanOptimisticContext = {
   previousVisitLists: [readonly unknown[], VisitListResponse | undefined][];
   previousDashboardStats?: DashboardStatsResponse;
@@ -107,11 +124,69 @@ export const hooks = {
       Awaited<ReturnType<typeof functions.getTreatmentPlans>>
     >
   ) => {
-    return useQuery({
-      queryKey: keys.list(filters),
-      queryFn: () => functions.getTreatmentPlans(filters),
-      ...options
-    });
+    const activeClinic = useActiveClinicId();
+    const previousDataRef = useRef<
+      Awaited<ReturnType<typeof functions.getTreatmentPlans>> | undefined
+    >(undefined);
+    const enabled = options?.enabled ?? true;
+    const queryArgs = useMemo(() => {
+      if (!enabled || activeClinic.shouldSkip || !activeClinic.activeClinicId) {
+        return 'skip' as const;
+      }
+
+      return {
+        clinicId: activeClinic.activeClinicId,
+        patientId: filters?.patientId,
+        search: filters?.search,
+        page: filters?.page,
+        limit: filters?.limit,
+        sortBy: filters?.sortBy,
+        sortOrder: filters?.sortOrder
+      };
+    }, [
+      activeClinic.activeClinicId,
+      activeClinic.shouldSkip,
+      enabled,
+      filters?.limit,
+      filters?.page,
+      filters?.patientId,
+      filters?.search,
+      filters?.sortBy,
+      filters?.sortOrder
+    ]);
+    const query = useConvexQuery(
+      convexApi.treatmentPlans.listDetailed,
+      queryArgs
+    );
+
+    if (query !== undefined) {
+      previousDataRef.current =
+        query as Awaited<ReturnType<typeof functions.getTreatmentPlans>>;
+    }
+
+    const shouldUsePlaceholder = options?.placeholderData !== undefined;
+    const data =
+      query !== undefined
+        ? (query as Awaited<ReturnType<typeof functions.getTreatmentPlans>>)
+        : shouldUsePlaceholder && activeClinic.isLoading
+          ? previousDataRef.current
+          : undefined;
+    const isLoading =
+      enabled &&
+      (activeClinic.isLoading ||
+        (queryArgs !== 'skip' && query === undefined && data === undefined));
+
+    return {
+      data,
+      error: null,
+      isError: false,
+      isFetching: isLoading,
+      isLoading,
+      isPending: isLoading,
+      refetch: async () => ({
+        data: await functions.getTreatmentPlans(filters)
+      })
+    };
   },
 
   useGetTreatmentPlan: (
@@ -120,12 +195,64 @@ export const hooks = {
       Awaited<ReturnType<typeof functions.getTreatmentPlan>>
     >
   ) => {
-    return useQuery({
-      queryKey: keys.detail(treatmentPlanId),
-      queryFn: () => functions.getTreatmentPlan(treatmentPlanId),
-      enabled: !!treatmentPlanId,
-      ...options
-    });
+    const activeClinic = useActiveClinicId();
+    const previousDataRef = useRef<
+      Awaited<ReturnType<typeof functions.getTreatmentPlan>> | undefined
+    >(undefined);
+    const enabled = (options?.enabled ?? true) && !!treatmentPlanId;
+    const queryArgs = useMemo(() => {
+      if (
+        !enabled ||
+        activeClinic.shouldSkip ||
+        !activeClinic.activeClinicId ||
+        !treatmentPlanId
+      ) {
+        return 'skip' as const;
+      }
+
+      return {
+        clinicId: activeClinic.activeClinicId,
+        treatmentPlanId
+      };
+    }, [
+      activeClinic.activeClinicId,
+      activeClinic.shouldSkip,
+      enabled,
+      treatmentPlanId
+    ]);
+    const query = useConvexQuery(
+      convexApi.treatmentPlans.getDetailed,
+      queryArgs
+    );
+
+    if (query !== undefined) {
+      previousDataRef.current =
+        query as Awaited<ReturnType<typeof functions.getTreatmentPlan>>;
+    }
+
+    const shouldUsePlaceholder = options?.placeholderData !== undefined;
+    const data =
+      query !== undefined
+        ? (query as Awaited<ReturnType<typeof functions.getTreatmentPlan>>)
+        : shouldUsePlaceholder && activeClinic.isLoading
+          ? previousDataRef.current
+          : undefined;
+    const isLoading =
+      enabled &&
+      (activeClinic.isLoading ||
+        (queryArgs !== 'skip' && query === undefined && data === undefined));
+
+    return {
+      data,
+      error: null,
+      isError: false,
+      isFetching: isLoading,
+      isLoading,
+      isPending: isLoading,
+      refetch: async () => ({
+        data: await functions.getTreatmentPlan(treatmentPlanId)
+      })
+    };
   },
 
   useCreateTreatmentPlan: (

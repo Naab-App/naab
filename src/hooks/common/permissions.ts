@@ -1,71 +1,19 @@
-import { useRef } from 'react';
-import { api } from '@/api';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-
-type PermissionsResponse = Awaited<
-  ReturnType<typeof api.permissions.functions.getMyPermissions>
->;
+import { api as convexApi } from '@/lib/convex/api';
+import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
+import { useQuery } from 'convex/react';
 
 export function usePermissions() {
-  const lastKnownPermissionsRef = useRef<{
-    identity: string;
-    data: PermissionsResponse;
-  } | null>(null);
-  const queryClient = useQueryClient();
-
-  const sessionQuery = useQuery(api.auth.queryOptions.session());
-  const sessionPayload = sessionQuery.data as
-    | Awaited<ReturnType<typeof api.auth.functions.getSession>>
-    | undefined;
-  const sessionData = sessionPayload?.data?.session as
-    | { activeOrganizationId?: string | null }
-    | undefined;
-  const activeOrganizationId = sessionData?.activeOrganizationId ?? null;
-  const userId = sessionPayload?.data?.user?.id ?? null;
-  const isIdentityReady = !!userId && !!activeOrganizationId;
-  const sessionIdentity =
-    isIdentityReady && activeOrganizationId && userId
-      ? `${activeOrganizationId}:${userId}`
-      : null;
-
-  const permissionsQuery = useQuery({
-    ...api.permissions.queryOptions.my({
-      enabled: isIdentityReady,
-      organizationId: activeOrganizationId,
-      userId
-    })
-  });
-
-  const isPermissionsFetching =
-    permissionsQuery.isFetching || permissionsQuery.isPending;
-
-  if (sessionIdentity && permissionsQuery.data) {
-    lastKnownPermissionsRef.current = {
-      identity: sessionIdentity,
-      data: permissionsQuery.data
-    };
-  }
-
-  const cachedPermissionsData =
-    isIdentityReady && activeOrganizationId && userId
-      ? (queryClient.getQueryData(
-          api.permissions.keys.my({
-            organizationId: activeOrganizationId,
-            userId
-          })
-        ) as PermissionsResponse | undefined)
-      : undefined;
-
-  const sameIdentityFallback =
-    isPermissionsFetching &&
-    sessionIdentity &&
-    lastKnownPermissionsRef.current?.identity === sessionIdentity
-      ? lastKnownPermissionsRef.current.data
-      : null;
-
-  const permissionsData = isIdentityReady
-    ? (permissionsQuery.data ?? cachedPermissionsData ?? sameIdentityFallback)
-    : null;
+  const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
+  const activeClinic = useQuery(
+    convexApi.clinics.getActive,
+    convexAuthedQuerySkip ? 'skip' : {}
+  );
+  const permissionsData = useQuery(
+    convexApi.clinicMembers.getContext,
+    convexAuthedQuerySkip || !activeClinic?.id
+      ? 'skip'
+      : { clinicId: activeClinic.id }
+  );
 
   const canUsePermissions = !!permissionsData;
   const isOwner = canUsePermissions
@@ -80,7 +28,11 @@ export function usePermissions() {
     ? ((permissionsData as { commissionRate?: number })?.commissionRate ?? 0)
     : 0;
 
-  const isPermissionsReady = isIdentityReady && !!permissionsData;
+  const isPermissionsReady =
+    !convexAuthedQuerySkip &&
+    activeClinic !== undefined &&
+    activeClinic !== null &&
+    permissionsData !== undefined;
 
   return {
     permissionsData,

@@ -7,38 +7,23 @@ import {
   type ClinicOptimisticContext,
   type CurrencyConversionOptimisticContext,
   type InvitationOptimisticContext,
-  type MemberOptimisticContext,
-  type StaffOptimisticContext,
-  clearInviteIntendedRole,
   onErrorClinic,
   onErrorCurrencyConversion,
   onErrorInvitation,
-  onErrorInviteStaff,
-  onErrorMember,
   onMutateCancelInvitation,
   onMutateClinicAction,
   onMutateCreateCurrencyConversion,
-  onMutateDeleteStaffMember,
   onMutateInvitationAction,
-  onMutateInviteStaffAction,
   onMutateMemberAction,
-  onMutateRemoveClinicMember,
   onMutateUpdateClinic,
-  onMutateUpdateMemberRole,
   onSettledCancelStaffInvitation,
   onSettledClinic,
   onSettledConfirmTransfer,
-  onSettledDeleteStaffMember,
   onSettledInvitation,
   onSettledLeaveClinic,
-  onSettledMember,
   onSuccessCurrencyConversion,
   patchInvitationRole,
-  persistInviteIntendedRole,
-  removeClinicMemberFromCaches,
-  setClinicMemberRole,
-  setInviteIntendedRole,
-  setInvitedStaffIdFromResponse
+  persistInviteIntendedRole
 } from './cache-utils';
 import { keys } from './keys';
 import { functions } from './requests';
@@ -65,23 +50,16 @@ import type {
   HasClinicPermissionResponse,
   InviteByCodeRequest,
   InviteByCodeResponse,
-  InviteClinicMemberResponse,
-  InviteClinicMemberVariables,
   LeaveClinicRequest,
   LeaveClinicResponse,
   ListClinicInvitationsResponse,
-  ListClinicMembersResponse,
   ListClinicStaffParams,
   ListClinicStaffResponse,
   ListUserInvitationsResponse,
-  RemoveClinicMemberRequest,
-  RemoveClinicMemberResponse,
   RequestTransferOtpRequest,
   RequestTransferOtpResponse,
   SwitchClinicRequest,
   SwitchClinicResponse,
-  UpdateClinicMemberRoleRequest,
-  UpdateClinicMemberRoleResponse,
   UpdateClinicRequest,
   UpdateClinicResponse
 } from './types';
@@ -263,70 +241,6 @@ export const hooks = {
       ...options
     });
   },
-  useInviteClinicMember: (
-    options?: MutationCallbacks<
-      InviteClinicMemberResponse,
-      InviteClinicMemberVariables,
-      StaffOptimisticContext
-    >
-  ) => {
-    const queryClient = useQueryClient();
-
-    return useMutation({
-      mutationKey: keys.inviteMember,
-      mutationFn: (variables: InviteClinicMemberVariables) => {
-        const { intendedRole: _, ...request } = variables;
-
-        return functions.inviteClinicMember(request);
-      },
-      onMutate: async (request) => {
-        await onMutateInvitationAction(queryClient);
-        setInviteIntendedRole(request.email, request.intendedRole);
-
-        const optimisticInvitation = {
-          id: `temp-${Date.now()}`,
-          email: request.email,
-          role: request.intendedRole,
-          status: 'pending',
-          expiresAt: new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString(),
-          organizationId: request.organizationId ?? '',
-          inviterId: ''
-        };
-
-        const context = await onMutateInviteStaffAction(
-          queryClient,
-          optimisticInvitation
-        );
-        await options?.onMutate?.(request);
-
-        return context;
-      },
-      onSettled: (data, error, variables, context) => {
-        onSettledInvitation(queryClient);
-        options?.onSettled?.(data, error, variables, context);
-      },
-      onSuccess: (data, variables, context) => {
-        persistInviteIntendedRole(data.id, variables.intendedRole);
-
-        if (context?.tempInvitationId) {
-          setInvitedStaffIdFromResponse(
-            queryClient,
-            context.tempInvitationId,
-            data.id
-          );
-        }
-
-        patchInvitationRole(queryClient, data.id, variables.intendedRole);
-        clearInviteIntendedRole({ email: variables.email });
-        options?.onSuccess?.(data, variables, context);
-      },
-      onError: (error, variables, context) => {
-        clearInviteIntendedRole({ email: variables.email });
-        onErrorInviteStaff(queryClient, context);
-        options?.onError?.(error, variables, context);
-      }
-    });
-  },
   useCancelClinicInvitation: (
     options?: MutationCallbacks<
       CancelClinicInvitationResponse,
@@ -397,15 +311,6 @@ export const hooks = {
       ...options
     });
   },
-  useListClinicMembers: (
-    options?: ClinicsQueryOptions<ListClinicMembersResponse>
-  ) => {
-    return useQuery({
-      queryKey: keys.membersList(),
-      queryFn: functions.listClinicMembers,
-      ...options
-    });
-  },
   useListClinicStaff: (
     params?: ListClinicStaffParams,
     options?: ClinicsQueryOptions<ListClinicStaffResponse>
@@ -424,118 +329,6 @@ export const hooks = {
         placeholderData
       ),
       ...queryOptions
-    });
-  },
-  useRemoveClinicMember: (
-    options?: MutationCallbacks<
-      RemoveClinicMemberResponse,
-      RemoveClinicMemberRequest,
-      MemberOptimisticContext
-    >
-  ) => {
-    const queryClient = useQueryClient();
-
-    return useMutation({
-      mutationKey: keys.removeMember,
-      mutationFn: functions.removeClinicMember,
-      onMutate: async (request) => {
-        const context = await onMutateRemoveClinicMember(
-          queryClient,
-          request.memberIdOrEmail
-        );
-        await options?.onMutate?.(request);
-
-        return context;
-      },
-      onSettled: (data, error, variables, context) => {
-        onSettledMember(queryClient);
-        options?.onSettled?.(data, error, variables, context);
-      },
-      onSuccess: (data, variables, context) => {
-        removeClinicMemberFromCaches(queryClient, data.member.id);
-        options?.onSuccess?.(data, variables, context);
-      },
-      onError: (error, variables, context) => {
-        onErrorMember(queryClient, context);
-        options?.onError?.(error, variables, context);
-      }
-    });
-  },
-  useDeleteStaffMember: (
-    options?: MutationCallbacks<
-      void,
-      { organizationId: string; memberId: string },
-      MemberOptimisticContext
-    >
-  ) => {
-    const queryClient = useQueryClient();
-
-    return useMutation<
-      void,
-      Error,
-      { organizationId: string; memberId: string },
-      MemberOptimisticContext
-    >({
-      mutationKey: keys.deleteStaffMember,
-      mutationFn: async ({ organizationId, memberId }) => {
-        await functions.deleteStaffMember(organizationId, memberId);
-      },
-      onMutate: async (variables) => {
-        const context = await onMutateDeleteStaffMember(
-          queryClient,
-          variables.memberId
-        );
-        await options?.onMutate?.(variables);
-
-        return context;
-      },
-      onSettled: (data, error, variables, context) => {
-        onSettledDeleteStaffMember(queryClient);
-        options?.onSettled?.(data, error, variables, context);
-      },
-      onSuccess: (data, variables, context) => {
-        options?.onSuccess?.(data, variables, context);
-      },
-      onError: (error, variables, context) => {
-        onErrorMember(queryClient, context);
-        options?.onError?.(error, variables, context);
-      }
-    });
-  },
-  useUpdateClinicMemberRole: (
-    options?: MutationCallbacks<
-      UpdateClinicMemberRoleResponse,
-      UpdateClinicMemberRoleRequest,
-      MemberOptimisticContext
-    >
-  ) => {
-    const queryClient = useQueryClient();
-
-    return useMutation({
-      mutationKey: keys.updateMemberRole,
-      mutationFn: functions.updateClinicMemberRole,
-      onMutate: async (request) => {
-        const context = await onMutateUpdateMemberRole(
-          queryClient,
-          request.memberId,
-          request.role
-        );
-        await options?.onMutate?.(request);
-
-        return context;
-      },
-      onSettled: (data, error, variables, context) => {
-        onSettledMember(queryClient);
-        options?.onSettled?.(data, error, variables, context);
-      },
-      onSuccess: (data, variables, context) => {
-        setClinicMemberRole(queryClient, data.member.id, data.member.role);
-        options?.onSuccess?.(data, variables, context);
-      },
-      onError: (error, variables, context) => {
-        onErrorMember(queryClient, context);
-        options?.onError?.(error, variables, context);
-      }
     });
   },
   useLeaveClinic: (

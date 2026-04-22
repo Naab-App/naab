@@ -1,18 +1,21 @@
 import { useCallback, useMemo, useState } from 'react';
-import { api } from '@/api';
-import type { DentistListResponse } from '@/api/dentists/types';
+import {
+  api as convexApi,
+  type ConvexDentistDto
+} from '@/lib/convex/api';
+import { handleConvexError } from '@/lib/convex/errors';
+import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import {
   type EditStaffDialogFormSchema,
   type StaffRole,
   createEditStaffFormSchema
 } from '@/schemas/pages/_app/staff/edit-staff-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useMutation, useQuery } from 'convex/react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { useSession } from '@/hooks/common/session';
 import { useSubscriptionLimit } from '@/hooks/common/subscription-limit';
-import { handleApiError } from '@/utils/common/handle-api-error';
 
 export type UseEditStaffDialogHook = ReturnType<typeof useEditStaffDialog>;
 
@@ -28,7 +31,7 @@ export interface EditStaffData {
 }
 
 interface UseEditStaffDialogOptions {
-  dentistsData: DentistListResponse | null;
+  dentistsData: { data: ConvexDentistDto[] } | null;
 }
 
 export function useEditStaffDialog(options: UseEditStaffDialogOptions) {
@@ -42,8 +45,22 @@ export function useEditStaffDialog(options: UseEditStaffDialogOptions) {
     useState(false);
   const [pendingDentistRemoval, setPendingDentistRemoval] = useState(false);
 
-  const session = useSession();
-  const activeClinicQuery = api.clinics.hooks.useGetActiveClinic();
+  const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
+  const currentUser = useQuery(
+    convexApi.users.getCurrentUser,
+    convexAuthedQuerySkip ? 'skip' : {}
+  );
+  const activeClinic = useQuery(
+    convexApi.clinics.getActive,
+    convexAuthedQuerySkip ? 'skip' : {}
+  );
+  const activeClinicId = activeClinic?.id ?? null;
+  const roles = useQuery(
+    convexApi.roles.listForClinic,
+    convexAuthedQuerySkip || !activeClinicId
+      ? 'skip'
+      : { clinicId: activeClinicId }
+  );
   const dentistLimit = useSubscriptionLimit('dentists');
 
   const canUpdateRoles = true;
@@ -59,31 +76,10 @@ export function useEditStaffDialog(options: UseEditStaffDialogOptions) {
     reValidateMode: 'onChange'
   });
 
-  const updateMemberRoleMutation = api.clinics.hooks.useUpdateClinicMemberRole({
-    onSuccess: () => {
-      toast.success(t('staff.editStaffDialog.updateSuccess'));
-    }
-  });
-
-  const removeClinicMemberMutation = api.clinics.hooks.useRemoveClinicMember({
-    onSuccess: () => {
-      toast.success(t('staff.editStaffDialog.removeSuccess'));
-    },
-    onError: (error) => handleApiError(error)
-  });
-
-  const promoteMemberMutation = api.dentists.hooks.usePromoteMember({
-    onSuccess: () => {
-      toast.success(t('staff.editStaffDialog.addDentistSuccess'));
-    }
-  });
-
-  const deleteDentistMutation = api.dentists.hooks.useDeleteDentist({
-    onSuccess: () => {
-      toast.success(t('staff.editStaffDialog.removeDentistSuccess'));
-    },
-    onError: (error) => handleApiError(error)
-  });
+  const updateMemberRole = useMutation(convexApi.clinicMembers.updateRole);
+  const removeClinicMember = useMutation(convexApi.clinicMembers.remove);
+  const promoteMember = useMutation(convexApi.dentists.promoteMember);
+  const removeDentist = useMutation(convexApi.dentists.remove);
 
   const isDentist = useMemo(() => {
     if (!selectedStaff || !options.dentistsData?.data) return false;
@@ -134,8 +130,8 @@ export function useEditStaffDialog(options: UseEditStaffDialogOptions) {
     setIsOpen(false);
   };
 
-  const onSubmit = form.handleSubmit((values) => {
-    if (!selectedStaff) return;
+  const onSubmit = form.handleSubmit(async (values) => {
+    if (!selectedStaff || !activeClinicId) return;
 
     if (pendingDentistRemoval && isDentist) {
       setShowRemoveDentistConfirm(true);
@@ -146,53 +142,82 @@ export function useEditStaffDialog(options: UseEditStaffDialogOptions) {
     closeDialog();
 
     if (values.role !== selectedStaff.currentRole) {
-      updateMemberRoleMutation.mutate(
-        {
-          role: values.role,
+      const roleDoc = roles?.find((r) => r.name === values.role);
+      if (!roleDoc) {
+        toast.error(t('staff.editStaffDialog.validation.roleRequired'));
+
+        return;
+      }
+
+      try {
+        await updateMemberRole({
+          clinicId: activeClinicId,
           memberId: selectedStaff.memberId,
-          organizationId: activeClinicQuery.data?.id ?? null
-        },
-        { onError: (error) => handleApiError(error) }
-      );
+          roleId: roleDoc._id
+        });
+        toast.success(t('staff.editStaffDialog.updateSuccess'));
+      } catch (error) {
+        handleConvexError(error, { form });
+      }
     }
   });
 
-  const handleRemove = () => {
-    if (!selectedStaff) return;
+  const handleRemove = async () => {
+    if (!selectedStaff || !activeClinicId) return;
 
     closeDialog();
-    removeClinicMemberMutation.mutate({
-      memberIdOrEmail: selectedStaff.email,
-      organizationId: activeClinicQuery.data?.id ?? null
-    });
+    try {
+      await removeClinicMember({
+        clinicId: activeClinicId,
+        memberId: selectedStaff.memberId
+      });
+      toast.success(t('staff.editStaffDialog.removeSuccess'));
+    } catch (error) {
+      handleConvexError(error);
+    }
   };
 
   const handleAddAsDentist = useCallback(() => {
-    if (!selectedStaff) return;
+    if (!selectedStaff || !activeClinicId) return;
 
-    promoteMemberMutation.mutate(
-      { memberId: selectedStaff.memberId },
-      { onError: (error) => handleApiError(error) }
-    );
-  }, [promoteMemberMutation, selectedStaff]);
+    void (async () => {
+      try {
+        await promoteMember({
+          memberId: selectedStaff.memberId,
+          clinicId: activeClinicId
+        });
+        toast.success(t('staff.editStaffDialog.addDentistSuccess'));
+      } catch (error) {
+        handleConvexError(error);
+      }
+    })();
+  }, [activeClinicId, promoteMember, selectedStaff, t]);
 
-  const handleRemoveFromDentists = () => {
-    if (!selectedStaff || !dentistId) return;
+  const handleRemoveFromDentists = async () => {
+    if (!selectedStaff || !dentistId || !activeClinicId) return;
 
     const values = form.getValues();
     closeDialog();
-    deleteDentistMutation.mutate(dentistId, {
-      onSuccess: () => {
-        if (values.role !== selectedStaff.currentRole) {
-          updateMemberRoleMutation.mutate({
-            role: values.role,
+    try {
+      await removeDentist({
+        clinicId: activeClinicId,
+        dentistId
+      });
+      toast.success(t('staff.editStaffDialog.removeDentistSuccess'));
+
+      if (values.role !== selectedStaff.currentRole) {
+        const roleDoc = roles?.find((role) => role.name === values.role);
+        if (roleDoc) {
+          await updateMemberRole({
+            clinicId: activeClinicId,
             memberId: selectedStaff.memberId,
-            organizationId: activeClinicQuery.data?.id ?? null
+            roleId: roleDoc._id
           });
         }
-      },
-      onError: (error) => handleApiError(error)
-    });
+      }
+    } catch (error) {
+      handleConvexError(error);
+    }
   };
 
   const openRemoveConfirm = () => setShowRemoveConfirm(true);
@@ -202,7 +227,7 @@ export function useEditStaffDialog(options: UseEditStaffDialogOptions) {
   const closeRemoveDentistConfirm = () => setShowRemoveDentistConfirm(false);
 
   const isCurrentUserSelected =
-    selectedStaff?.userId === session.data?.user?.id;
+    selectedStaff?.userId === currentUser?._id;
 
   return {
     isOpen,

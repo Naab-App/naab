@@ -1,5 +1,5 @@
-import { ensureData } from '../common/api-helpers';
-import { apiClient } from '../openapi-instance';
+import { api as convexApi } from '@/lib/convex/api';
+import { convexClient } from '@/lib/convex/client';
 import type {
   CreateExpenseRequest,
   Expense,
@@ -7,33 +7,58 @@ import type {
   ExpenseQueryParams
 } from './types';
 
+function requireConvexClient() {
+  if (!convexClient) {
+    throw new Error('Convex client is not configured');
+  }
+
+  return convexClient;
+}
+
 async function getExpensesFn(
   params?: ExpenseQueryParams
 ): Promise<ExpenseListResponse> {
-  const response = await apiClient.GET('/api/v1/expenses', {
-    params: { query: params }
-  });
-
-  return ensureData(response.data, '/api/v1/expenses') as ExpenseListResponse;
+  return await requireConvexClient().query(
+    convexApi.expenses.listDetailedPage,
+    {
+      page: params?.page,
+      limit: params?.limit,
+      category: params?.category,
+      search: params?.search,
+      filter: params?.filter,
+      sortBy: params?.sortBy,
+      sortOrder: params?.sortOrder
+    }
+  );
 }
 
 async function getExpenseFn(expenseId: string): Promise<Expense> {
-  const response = await apiClient.GET('/api/v1/expenses/{expenseId}', {
-    params: { path: { expenseId } }
+  return await requireConvexClient().query(convexApi.expenses.get, {
+    expenseId
   });
-
-  return ensureData(response.data, `/api/v1/expenses/${expenseId}`) as Expense;
 }
 
 async function createExpenseFn(body: CreateExpenseRequest): Promise<Expense> {
-  const response = await apiClient.POST('/api/v1/expenses', { body });
+  const items =
+    body.items?.map((item) => ({
+      stockItemId: item.stockItemId,
+      quantity: item.quantity,
+      unitCost: item.unitPrice,
+      totalCost: item.quantity * item.unitPrice
+    })) ?? [];
 
-  return ensureData(response.data, '/api/v1/expenses') as Expense;
+  return await requireConvexClient().mutation(convexApi.expenses.create, {
+    branchId: body.branchId,
+    category: body.category ?? 'other',
+    notes: body.notes,
+    totalAmount: body.totalAmount,
+    items
+  });
 }
 
 async function deleteExpenseFn(expenseId: string): Promise<void> {
-  await apiClient.DELETE('/api/v1/expenses/{expenseId}', {
-    params: { path: { expenseId } }
+  await requireConvexClient().mutation(convexApi.expenses.remove, {
+    expenseId
   });
 }
 

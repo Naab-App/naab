@@ -3,8 +3,7 @@ import type {
   DataTableRowActionsConfig,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
-import { resolveInviteIntendedRole } from '@/api/clinics/cache-utils';
-import type { DentistListResponse } from '@/api/dentists/types';
+import type { ConvexDentistDto } from '@/lib/convex/api';
 import type { StaffRole } from '@/schemas/pages/_app/staff/edit-staff-dialog';
 import type { StaffSearch } from '@/schemas/routes/_app/staff';
 import {
@@ -81,7 +80,7 @@ interface UseInvitationsData {
 interface UseStaffOptions {
   membersData: UseMembersData[] | unknown;
   invitationsData: UseInvitationsData[] | unknown;
-  dentistsData?: DentistListResponse | null;
+  dentistsData?: { data: ConvexDentistDto[] } | null;
   isLoading?: boolean;
   isFetching?: boolean;
   tableSorting?: SortingState;
@@ -193,7 +192,7 @@ export function useStaff(options: UseStaffOptions) {
         name: t('staff.defaults.pendingName'),
         email: invitation.email,
         image: undefined,
-        role: resolveInviteIntendedRole(invitation) as StaffRole,
+        role: (invitation.role as StaffRole) ?? 'dentist',
         status: 'pending' as StaffStatus,
         createdAt: new Date(invitation.expiresAt)
       }));

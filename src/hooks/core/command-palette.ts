@@ -12,7 +12,13 @@ import type {
   DeepSearchConfig
 } from '@/@types/core/command-palette';
 import { api } from '@/api';
+import {
+  api as convexApi,
+  type ConvexClinicMemberRow
+} from '@/lib/convex/api';
+import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { useRouter } from '@tanstack/react-router';
+import { useQuery } from 'convex/react';
 import { useTranslation } from 'react-i18next';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
 import type {
@@ -55,6 +61,34 @@ const ROOT_LEVEL: CommandPaletteRootLevel = {
 };
 
 const MIN_SEARCH_LENGTH = 1;
+
+interface CommandPaletteStaffMember {
+  id: string;
+  role: string;
+  user: {
+    name: string;
+    email: string;
+  };
+}
+
+function buildCommandPaletteStaffMembers(
+  rows: ConvexClinicMemberRow[] | undefined
+): CommandPaletteStaffMember[] {
+  if (!rows) {
+    return [];
+  }
+
+  return rows
+    .filter((row) => row.status === 'active')
+    .map((row) => ({
+      id: row.memberId,
+      role: row.role ?? 'member',
+      user: {
+        name: row.user?.name ?? row.user?.email ?? 'Member',
+        email: row.user?.email ?? ''
+      }
+    }));
+}
 
 function getLevelSearchValue(
   currentLevel: CommandPaletteLevelState,
@@ -296,6 +330,8 @@ export function useCommandPalette() {
   const shouldPrefetchPatients =
     isRootLevel && selectedId === 'navigation.patients';
   const shouldPrefetchStaff = isRootLevel && selectedId === 'navigation.staff';
+  const shouldLoadStaff =
+    shouldGlobalSearch || currentLevel.type === 'staff' || shouldPrefetchStaff;
 
   const patientsSearchQuery = resolveEntitySearchQuery({
     currentLevelType: currentLevel.type,
@@ -305,20 +341,32 @@ export function useCommandPalette() {
     effectiveRootSearch
   });
 
+  const shouldLoadPatientSummaryList =
+    currentLevel.type === 'patients' || shouldPrefetchPatients;
+
   const patientsSummaryQuery = api.patients.hooks.useInfinitePatientsSummary(
     patientsSearchQuery ?? '',
     {
-      enabled:
-        currentLevel.type === 'patients' ||
-        shouldGlobalSearch ||
-        shouldPrefetchPatients
+      enabled: shouldLoadPatientSummaryList
     }
   );
 
-  const staffQuery = api.clinics.hooks.useListClinicStaff(undefined, {
-    enabled:
-      shouldGlobalSearch || currentLevel.type === 'staff' || shouldPrefetchStaff
-  });
+  const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
+  const activeClinic = useQuery(
+    convexApi.clinics.getActive,
+    convexAuthedQuerySkip ? 'skip' : {}
+  );
+  const staffRows = useQuery(
+    convexApi.clinicMembers.list,
+    convexAuthedQuerySkip || !activeClinic?.id || !shouldLoadStaff
+      ? 'skip'
+      : { clinicId: activeClinic.id }
+  );
+  const isStaffLoading =
+    shouldLoadStaff &&
+    !convexAuthedQuerySkip &&
+    Boolean(activeClinic?.id) &&
+    staffRows === undefined;
 
   const entityListLevel =
     currentLevel.type === 'entityList' ? currentLevel : null;
@@ -326,7 +374,7 @@ export function useCommandPalette() {
 
   const globalEntitySearch = useGlobalEntitySearch(
     effectiveRootSearch,
-    shouldGlobalSearch && currentLevel.type === 'root',
+    canShowGlobalSearch,
     close
   );
 
@@ -365,12 +413,12 @@ export function useCommandPalette() {
       return [];
     }
 
-    if (!patientsData.length) {
+    if (!globalEntitySearch.globalPatientRows.length) {
       return [];
     }
 
     return buildPatientItems({
-      patients: patientsData,
+      patients: globalEntitySearch.globalPatientRows,
       idPrefix: 'globalSearch.patient',
       limit: 5,
       onSelect: (patient) => {
@@ -386,14 +434,14 @@ export function useCommandPalette() {
   }, [
     currentLevel.type,
     canShowGlobalSearch,
-    patientsData,
+    globalEntitySearch.globalPatientRows,
     navigateToPatient,
     openPatientTabsLevel
   ]);
 
   const staffMembers = useMemo(
-    () => staffQuery.data?.members ?? [],
-    [staffQuery.data]
+    () => buildCommandPaletteStaffMembers(staffRows),
+    [staffRows]
   );
 
   const staffGroupItems = useMemo<CommandPaletteItem[]>(() => {
@@ -711,12 +759,9 @@ export function useCommandPalette() {
 
   const isFetchingVisibleResults =
     (currentLevel.type === 'patients' && patientsSummaryQuery.isFetching) ||
-    (currentLevel.type === 'staff' && staffQuery.isFetching) ||
+    (currentLevel.type === 'staff' && isStaffLoading) ||
     (currentLevel.type === 'entityList' && entityList.isFetching) ||
-    (isGlobalSearchVisible &&
-      (patientsSummaryQuery.isFetching ||
-        staffQuery.isFetching ||
-        globalEntitySearch.isFetching));
+    (isGlobalSearchVisible && (isStaffLoading || globalEntitySearch.isFetching));
 
   const isSearchTransitioning =
     (currentLevel.type === 'root' &&
@@ -741,14 +786,8 @@ export function useCommandPalette() {
       patientsSearchQuery !== undefined &&
       !patientsSummaryQuery.data &&
       !patientsSummaryQuery.isError) ||
-    (currentLevel.type === 'staff' &&
-      !staffQuery.data &&
-      !staffQuery.isError) ||
-    (isGlobalSearchVisible &&
-      ((patientsSearchQuery !== undefined &&
-        !patientsSummaryQuery.data &&
-        !patientsSummaryQuery.isError) ||
-        (!staffQuery.data && !staffQuery.isError)));
+    (currentLevel.type === 'staff' && isStaffLoading) ||
+    (isGlobalSearchVisible && (isStaffLoading || globalEntitySearch.isFetching));
 
   const shouldKeepPreviousResults =
     hasActiveSearchQuery &&
@@ -836,7 +875,7 @@ export function useCommandPalette() {
 
   const isFetching =
     patientsSummaryQuery.isFetching ||
-    staffQuery.isFetching ||
+    isStaffLoading ||
     entityList.isFetching ||
     globalEntitySearch.isFetching;
 

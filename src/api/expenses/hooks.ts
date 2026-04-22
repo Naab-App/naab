@@ -1,5 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { GC_TIME, STALE_TIME } from '../common/constants';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { api as convexApi } from '@/lib/convex/api';
+import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
+import { useMemo, useRef } from 'react';
+import { useQuery as useConvexQuery } from 'convex/react';
 import type { MutationCallbacks } from '../common/types';
 import {
   onErrorExpense,
@@ -24,13 +27,69 @@ export const hooks = {
       Awaited<ReturnType<typeof functions.getExpenses>>
     >
   ) => {
-    return useQuery({
-      queryKey: keys.list(params),
-      queryFn: () => functions.getExpenses(params),
-      staleTime: STALE_TIME.DEFAULT,
-      gcTime: GC_TIME.DEFAULT,
-      ...options
-    });
+    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
+    const previousDataRef = useRef<
+      Awaited<ReturnType<typeof functions.getExpenses>> | undefined
+    >(undefined);
+    const enabled = options?.enabled ?? true;
+    const queryArgs = useMemo(() => {
+      if (!enabled || convexAuthedQuerySkip) {
+        return 'skip' as const;
+      }
+
+      return {
+        page: params?.page,
+        limit: params?.limit,
+        category: params?.category,
+        search: params?.search,
+        filter: params?.filter,
+        sortBy: params?.sortBy,
+        sortOrder: params?.sortOrder
+      };
+    }, [
+      convexAuthedQuerySkip,
+      enabled,
+      params?.category,
+      params?.filter,
+      params?.limit,
+      params?.page,
+      params?.search,
+      params?.sortBy,
+      params?.sortOrder
+    ]);
+    const query = useConvexQuery(
+      convexApi.expenses.listDetailedPage,
+      queryArgs
+    );
+
+    if (query !== undefined) {
+      previousDataRef.current =
+        query as Awaited<ReturnType<typeof functions.getExpenses>>;
+    }
+
+    const shouldUsePlaceholder = options?.placeholderData !== undefined;
+    const data =
+      query !== undefined
+        ? (query as Awaited<ReturnType<typeof functions.getExpenses>>)
+        : shouldUsePlaceholder && queryArgs !== 'skip'
+          ? previousDataRef.current
+          : undefined;
+    const isLoading =
+      enabled &&
+      (convexAuthedQuerySkip ||
+        (queryArgs !== 'skip' && query === undefined && data === undefined));
+
+    return {
+      data,
+      error: null,
+      isError: false,
+      isFetching: isLoading,
+      isLoading,
+      isPending: isLoading,
+      refetch: async () => ({
+        data: await functions.getExpenses(params)
+      })
+    };
   },
 
   useGetExpense: (
@@ -39,14 +98,48 @@ export const hooks = {
       Awaited<ReturnType<typeof functions.getExpense>>
     >
   ) => {
-    return useQuery({
-      queryKey: keys.detail(expenseId),
-      queryFn: () => functions.getExpense(expenseId),
-      staleTime: STALE_TIME.DEFAULT,
-      gcTime: GC_TIME.DEFAULT,
-      enabled: !!expenseId,
-      ...options
-    });
+    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
+    const previousDataRef = useRef<
+      Awaited<ReturnType<typeof functions.getExpense>> | undefined
+    >(undefined);
+    const enabled = (options?.enabled ?? true) && !!expenseId;
+    const queryArgs = useMemo(() => {
+      if (!enabled || convexAuthedQuerySkip || !expenseId) {
+        return 'skip' as const;
+      }
+
+      return { expenseId };
+    }, [convexAuthedQuerySkip, enabled, expenseId]);
+    const query = useConvexQuery(convexApi.expenses.get, queryArgs);
+
+    if (query !== undefined) {
+      previousDataRef.current =
+        query as Awaited<ReturnType<typeof functions.getExpense>>;
+    }
+
+    const shouldUsePlaceholder = options?.placeholderData !== undefined;
+    const data =
+      query !== undefined
+        ? (query as Awaited<ReturnType<typeof functions.getExpense>>)
+        : shouldUsePlaceholder && queryArgs !== 'skip'
+          ? previousDataRef.current
+          : undefined;
+    const isLoading =
+      enabled &&
+      (convexAuthedQuerySkip ||
+        (queryArgs !== 'skip' && query === undefined && data === undefined));
+
+    return {
+      data,
+      error: null,
+      isError: false,
+      isFetching: isLoading,
+      isLoading,
+      isPending: isLoading,
+      refetch: async () => ({
+        data: await functions.getExpense(expenseId)
+      })
+    };
   },
 
   useCreateExpense: (

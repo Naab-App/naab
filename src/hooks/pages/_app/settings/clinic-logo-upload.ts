@@ -1,15 +1,12 @@
 import { useCallback, useMemo } from 'react';
 import { api } from '@/api';
 import { clinicsKeys } from '@/api/clinics/keys';
-import { functions as clinicFunctions } from '@/api/clinics/requests';
 import type { GetActiveClinicResponse } from '@/api/clinics/types';
-import {
-  deleteFileFn,
-  getPresignedUploadUrlFn,
-  getPublicUrlFromPresignedUrl,
-  uploadToPresignedUrlFn
-} from '@/api/uploads/requests';
+import { uploadFileToConvexStorage } from '@/lib/convex/convex-storage-upload';
+import { api as convexApi } from '@/lib/convex/api';
+import { convexClient } from '@/lib/convex/client';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation as useConvexMutation } from 'convex/react';
 import { useTranslation } from 'react-i18next';
 
 const FALLBACK_MAX_IMAGE_SIZE = 5 * 1024 * 1024;
@@ -41,6 +38,10 @@ interface UploadLogoVariables {
 export function useClinicLogoUpload(options: UseClinicLogoUploadOptions) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  const generateUploadUrl = useConvexMutation(
+    convexApi.uploads.generateUploadUrl
+  );
+  const saveClinicLogo = useConvexMutation(convexApi.uploads.saveClinicLogo);
 
   const uploadMutation = useMutation<
     { logoUrl: string },
@@ -49,24 +50,22 @@ export function useClinicLogoUpload(options: UseClinicLogoUploadOptions) {
   >({
     mutationKey: ['clinics', 'logo', options.clinicId],
     mutationFn: async ({ file }: UploadLogoVariables) => {
-      const extension = file.name.split('.').pop() || 'bin';
-      const fileName = `clinic-${options.clinicId}-${Date.now()}.${extension}`;
+      if (!convexClient) {
+        throw new Error('Convex client is not configured');
+      }
 
-      const presigned = await getPresignedUploadUrlFn({
-        category: 'organization-logo',
-        fileName,
-        contentType: file.type
+      const { uploadUrl } = await generateUploadUrl({
+        category: 'organization-logo'
       });
-
-      await uploadToPresignedUrlFn(presigned.uploadUrl, file);
-
-      const logoUrl = getPublicUrlFromPresignedUrl(presigned.uploadUrl);
-
-      try {
-        await clinicFunctions.updateClinic({ data: { logo: logoUrl } });
-      } catch (error) {
-        await deleteFileFn({ key: presigned.key }).catch(() => undefined);
-        throw error;
+      const storageId = await uploadFileToConvexStorage(
+        uploadUrl,
+        file,
+        file.type || 'application/octet-stream'
+      );
+      const result = await saveClinicLogo({ storageId });
+      const logoUrl = result.logoUrl;
+      if (!logoUrl) {
+        throw new Error('No logo URL returned');
       }
 
       await preloadImage(logoUrl);
@@ -100,10 +99,11 @@ export function useClinicLogoUpload(options: UseClinicLogoUploadOptions) {
   const { mutateAsync: uploadLogoAsync, isPending: isUploading } =
     uploadMutation;
 
-  const { data: uploadConfig } = api.uploads.hooks.useUploadConfig();
+  const uploadConfigQuery = api.uploads.hooks.useUploadConfig();
   const allowedTypes =
-    uploadConfig?.allowedImageTypes ?? FALLBACK_ALLOWED_IMAGE_TYPES;
-  const maxImageSize = uploadConfig?.maxImageSize ?? FALLBACK_MAX_IMAGE_SIZE;
+    uploadConfigQuery.data?.allowedImageTypes ?? FALLBACK_ALLOWED_IMAGE_TYPES;
+  const maxImageSize =
+    uploadConfigQuery.data?.maxImageSize ?? FALLBACK_MAX_IMAGE_SIZE;
 
   const formatMaxSize = useCallback((bytes: number) => {
     const sizeMb = bytes / 1024 / 1024;

@@ -1,9 +1,16 @@
-import type { paths } from '@/@types/generated/api';
+export interface UploadConfigResponse {
+  enabled: boolean;
+  maxFileSize: number;
+  maxImageSize: number;
+  allowedImageTypes: string[];
+  imageSizes: Record<string, { width: number; height: number }>;
+}
 
-export type UploadConfigResponse =
-  paths['/api/v1/uploads/config']['get']['responses']['200']['content']['application/json'];
-
-export type UploadCategory = 'patient-photo' | 'organization-logo' | 'document';
+export type UploadCategory =
+  | 'patient-photo'
+  | 'user-avatar'
+  | 'organization-logo'
+  | 'stock-image';
 
 export type ImageSize = 'thumbnail' | 'small' | 'medium' | 'large';
 
@@ -29,10 +36,8 @@ export interface PresignedUploadInput {
 
 export interface PresignedUploadResult {
   uploadUrl: string;
-  key: string;
-  expiresAt: string;
 }
 
 export interface DeleteFileInput {
-  key: string;
+  storageId: string;
 }

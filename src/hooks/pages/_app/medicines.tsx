@@ -4,9 +4,9 @@ import type {
   DataTableRowActionsConfig,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
-import { api } from '@/api';
-import type { PrescriptionTemplateResponse } from '@/api/prescription-templates/types';
 import type { MedicineTabFilter } from '@/schemas/routes/_app/medicines';
+import { api as convexApi, type ConvexMedicine } from '@/lib/convex/api';
+import { handleConvexError } from '@/lib/convex/errors';
 import {
   PencilSimpleIcon,
   PillIcon,
@@ -14,27 +14,17 @@ import {
   TrashIcon
 } from '@phosphor-icons/react';
 import type { ColumnDef } from '@tanstack/react-table';
+import { useMutation } from 'convex/react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { TruncateText } from '@/components/common/truncate-text';
+import { useConvexActiveClinic } from '@/hooks/common/convex-medicines';
 import { useEntityActions } from '@/hooks/core/entity-actions';
-import { handleApiError } from '@/utils/common/handle-api-error';
 
-export interface MedicineRow {
-  id: string;
-  name: string;
-  medicationCount: number;
-  dosage: string | null;
-  route: string | null;
-  frequency: string | null;
-  duration: string | null;
-  specialInstructions: string | null;
-  createdAt: string;
-  updatedAt: string;
-}
+export interface MedicineRow extends ConvexMedicine {}
 
 interface UseMedicinesOptions {
-  templatesData: PrescriptionTemplateResponse[];
+  medicinesData: MedicineRow[];
   isLoading?: boolean;
   isFetching?: boolean;
   tabFilter?: MedicineTabFilter;
@@ -62,41 +52,15 @@ export type MedicinesHook = ReturnType<typeof useMedicines>;
 
 export function useMedicines(options: UseMedicinesOptions) {
   const { t } = useTranslation();
-
-  const data: MedicineRow[] = useMemo(
-    () =>
-      options.templatesData.map((tmpl) => {
-        const primaryMedication = [...tmpl.medications].sort(
-          (a, b) => a.sortOrder - b.sortOrder
-        )[0];
-
-        return {
-          id: tmpl.id,
-          name: tmpl.name,
-          medicationCount: tmpl.medicationCount,
-          dosage: primaryMedication?.dosage ?? null,
-          route: primaryMedication?.route ?? null,
-          frequency: primaryMedication?.frequency ?? null,
-          duration: primaryMedication?.duration ?? null,
-          specialInstructions: primaryMedication?.specialInstructions ?? null,
-          createdAt: tmpl.createdAt,
-          updatedAt: tmpl.updatedAt
-        };
-      }),
-    [options.templatesData]
-  );
+  const convexActiveClinic = useConvexActiveClinic();
+  const removeMedicine = useMutation(convexApi.medicines.remove);
+  const data = options.medicinesData;
 
   const [isMedicineDialogOpen, setIsMedicineDialogOpen] = useState(false);
   const [medicineDialogTarget, setMedicineDialogTarget] =
     useState<MedicineRow | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<MedicineRow | null>(null);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
-
-  const deleteMutation = api.prescriptionTemplates.hooks.useDeleteTemplate({
-    onError: (error) => {
-      handleApiError(error);
-    }
-  });
 
   const openMedicineDialogCreate = useCallback(() => {
     setMedicineDialogTarget(null);
@@ -123,12 +87,26 @@ export function useMedicines(options: UseMedicinesOptions) {
   }, []);
 
   const confirmDelete = useCallback(() => {
-    if (!deleteTarget) return;
+    if (!deleteTarget || !convexActiveClinic.activeClinicId) return;
+    const target = deleteTarget;
     closeDeleteDialog();
-    deleteMutation.mutate(deleteTarget.id, {
-      onSuccess: () => toast.success(t('medicinesPage.toast.deleted'))
-    });
-  }, [deleteTarget, deleteMutation, t, closeDeleteDialog]);
+    void removeMedicine({
+      clinicId: convexActiveClinic.activeClinicId,
+      medicineId: target.id
+    })
+      .then(() => {
+        toast.success(t('medicinesPage.toast.deleted'));
+      })
+      .catch((error) => {
+        handleConvexError(error, { forceToast: true });
+      });
+  }, [
+    closeDeleteDialog,
+    convexActiveClinic.activeClinicId,
+    deleteTarget,
+    removeMedicine,
+    t
+  ]);
 
   const handleDelete = useCallback((medicine: MedicineRow) => {
     setDeleteTarget(medicine);

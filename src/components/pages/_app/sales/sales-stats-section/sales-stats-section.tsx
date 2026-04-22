@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import NumberFlow, { type Format } from '@number-flow/react';
 import { ScrollableCardStrip } from '@/components/common/scrollable-card-strip';
 import { StatCard } from '@/components/common/stat-card/stat-card';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useSalesStatsSection } from '@/hooks/pages/_app/sales/sales-stats-section';
 
 const CURRENCY_FORMAT: Format = {
@@ -24,6 +25,19 @@ export function SalesStatsSection() {
   const shouldAnimate = hasMounted.current;
   if (!hasMounted.current) {
     hasMounted.current = true;
+  }
+
+  if (salesStatsSection.isPending) {
+    return (
+      <ScrollableCardStrip className="[--stat-gap:1rem] gap-[var(--stat-gap)] px-2.5 md:px-6 scroll-ps-2.5 md:scroll-ps-6 scroll-pe-2.5 md:scroll-pe-6">
+        {[0, 1, 2].map((i) => (
+          <Skeleton
+            key={i}
+            className="h-28 w-[min(100%,18rem)] shrink-0 rounded-2xl"
+          />
+        ))}
+      </ScrollableCardStrip>
+    );
   }
 
   return (

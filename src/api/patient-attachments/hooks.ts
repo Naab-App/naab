@@ -1,10 +1,8 @@
-import {
-  useInfiniteQuery,
-  useMutation,
-  useQuery,
-  useQueryClient
-} from '@tanstack/react-query';
-import { GC_TIME, STALE_TIME } from '../common/constants';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { api as convexApi } from '@/lib/convex/api';
+import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
+import { useMemo } from 'react';
+import { useQuery as useConvexQuery } from 'convex/react';
 import {
   type PatientAttachmentOptimisticContext,
   onErrorPatientAttachment,
@@ -23,7 +21,7 @@ import type {
   CreatePatientAttachmentRequest,
   CreatePatientAttachmentResponse,
   GetPatientAttachmentsQueryParams,
-  PatientAttachmentsQueryOptions,
+  PatientAttachmentListResponse,
   UpdatePatientAttachmentRequest,
   UpdatePatientAttachmentResponse
 } from './types';
@@ -50,56 +48,116 @@ interface MutationCallbacks<TData, TVariables, TContext> {
   ) => void;
 }
 
+function resolveAttachmentsEnabled(
+  convexAuthedQuerySkip: boolean,
+  enabled: unknown
+) {
+  return enabled === false ? false : !convexAuthedQuerySkip;
+}
+
 export const hooks = {
   useGetPatientAttachments: (
     params: GetPatientAttachmentsQueryParams,
-    options?: PatientAttachmentsQueryOptions<
-      Awaited<ReturnType<typeof functions.getPatientAttachments>>
-    >
+    options?: { enabled?: boolean }
   ) => {
-    return useQuery({
-      queryKey: keys.list(params),
-      queryFn: () => functions.getPatientAttachments(params),
-      enabled: !!params.patientId,
-      ...options
-    });
+    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
+    const isEnabled =
+      !!params.patientId &&
+      resolveAttachmentsEnabled(convexAuthedQuerySkip, options?.enabled);
+    const data = useConvexQuery(
+      convexApi.patientAttachments.listPageForPatient,
+      isEnabled
+        ? {
+            patientId: params.patientId,
+            page: params.page,
+            limit: params.limit
+          }
+        : 'skip'
+    );
+    const isLoading =
+      isEnabled && (convexAuthedQuerySkip || data === undefined);
+
+    return {
+      data,
+      isLoading,
+      isPending: isLoading,
+      isFetching: isLoading,
+      isError: false,
+      error: null
+    };
   },
 
   useInfinitePatientAttachments: (
     params: { patientId: string },
     options?: { enabled?: boolean }
   ) => {
-    const limit = PATIENT_ATTACHMENTS_PAGE_SIZE;
+    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
+    const isEnabled =
+      !!params.patientId &&
+      resolveAttachmentsEnabled(convexAuthedQuerySkip, options?.enabled);
+    const liveList = useConvexQuery(
+      convexApi.patientAttachments.listForPatient,
+      isEnabled ? { patientId: params.patientId } : 'skip'
+    );
 
-    return useInfiniteQuery({
-      queryKey: keys.infiniteList({ patientId: params.patientId, limit }),
-      queryFn: ({ pageParam }) =>
-        functions.getPatientAttachments({
-          patientId: params.patientId,
-          page: pageParam,
-          limit
-        }),
-      initialPageParam: 1,
-      getNextPageParam: (lastPage) =>
-        lastPage.meta.hasNextPage ? lastPage.meta.page + 1 : undefined,
-      enabled: !!params.patientId && (options?.enabled ?? true),
-      staleTime: STALE_TIME.DEFAULT,
-      gcTime: GC_TIME.DEFAULT
-    });
+    const data = useMemo(() => {
+      if (liveList === undefined) {
+        return undefined;
+      }
+
+      const page: PatientAttachmentListResponse = {
+        data: liveList,
+        meta: {
+          total: liveList.length,
+          page: 1,
+          limit: PATIENT_ATTACHMENTS_PAGE_SIZE,
+          totalPages: 1,
+          hasNextPage: false,
+          hasPrevPage: false
+        }
+      };
+
+      return {
+        pages: [page],
+        pageParams: [1]
+      };
+    }, [liveList]);
+
+    const isPending =
+      isEnabled && (convexAuthedQuerySkip || liveList === undefined);
+
+    return {
+      data,
+      isPending,
+      fetchNextPage: async () => {},
+      hasNextPage: false,
+      isFetchingNextPage: false
+    };
   },
 
   useGetPatientAttachment: (
     attachmentId: string,
-    options?: PatientAttachmentsQueryOptions<
-      Awaited<ReturnType<typeof functions.getPatientAttachment>>
-    >
+    options?: { enabled?: boolean }
   ) => {
-    return useQuery({
-      queryKey: keys.detail(attachmentId),
-      queryFn: () => functions.getPatientAttachment(attachmentId),
-      enabled: !!attachmentId,
-      ...options
-    });
+    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
+    const isEnabled =
+      !!attachmentId &&
+      resolveAttachmentsEnabled(convexAuthedQuerySkip, options?.enabled);
+    const data = useConvexQuery(
+      convexApi.patientAttachments.get,
+      isEnabled ? { attachmentId } : 'skip'
+    );
+    const isLoading =
+      isEnabled && (convexAuthedQuerySkip || data === undefined);
+
+    return {
+      data,
+      isLoading,
+      isPending: isLoading,
+      isFetching: isLoading,
+      isError: false,
+      error: null
+    };
   },
 
   useCreatePatientAttachment: (

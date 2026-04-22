@@ -108,7 +108,7 @@ function pickDentistName(value: unknown): string | null {
 }
 
 function getInvoiceDentistName(invoice: InvoiceListItem): string {
-  const invoiceRecord = invoice as Record<string, unknown>;
+  const invoiceRecord = invoice as unknown as Record<string, unknown>;
 
   const directVisitName = pickDentistName(invoiceRecord.visit);
   if (directVisitName) {

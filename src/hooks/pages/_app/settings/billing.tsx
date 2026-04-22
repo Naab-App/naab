@@ -1,19 +1,15 @@
 import type { ReactNode } from 'react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type { DataTableAction } from '@/@types/common/data-table';
 import type { BillingPlan, BillingPlanId } from '@/@types/pages/_app/settings';
 import { api } from '@/api';
-import { onSettledSubscription } from '@/api/subscriptions/cache-utils';
 import {
   CheckCircleIcon,
   ClockIcon,
-  CreditCardIcon,
   ProhibitIcon,
   ReceiptIcon,
   WarningCircleIcon
 } from '@phosphor-icons/react';
-import { useQueryClient } from '@tanstack/react-query';
-import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -23,7 +19,6 @@ import { useSubscription } from '@/hooks/common/subscription';
 import { useCurrencyStore } from '@/stores/currency';
 import { formatDate } from '@/utils/common/date-format';
 import { getApiErrorMessage } from '@/utils/common/handle-api-error';
-import { getStripeLocale } from '@/utils/common/stripe-locale';
 import { getSubscriptionPlanDisplayAmounts } from '@/utils/common/subscription-display-pricing';
 
 const BILLING_PLAN_TIER_ORDER = [
@@ -32,12 +27,8 @@ const BILLING_PLAN_TIER_ORDER = [
   'enterprise'
 ] as const satisfies readonly BillingPlanId[];
 
-function billingPlanTierIndex(planId: BillingPlanId): number {
-  return BILLING_PLAN_TIER_ORDER.indexOf(planId);
-}
-
 const PLAN_UI_META: Record<
-  string,
+  BillingPlanId,
   {
     nameKey: string;
     descriptionKey: string;
@@ -57,6 +48,44 @@ const PLAN_UI_META: Record<
   }
 };
 
+function billingPlanTierIndex(planId: BillingPlanId): number {
+  return BILLING_PLAN_TIER_ORDER.indexOf(planId);
+}
+
+function toBillingPlanId(value: string | null | undefined): BillingPlanId | null {
+  if (!value) {
+    return null;
+  }
+
+  const normalized = value.toLowerCase();
+  if (
+    normalized === 'starter' ||
+    normalized === 'professional' ||
+    normalized === 'enterprise'
+  ) {
+    return normalized;
+  }
+
+  return null;
+}
+
+function getPlanActionLabelKey(
+  planId: BillingPlanId,
+  currentPlanId: BillingPlanId | null
+) {
+  if (planId === currentPlanId) {
+    return 'settings.billing.currentPlan';
+  }
+
+  if (!currentPlanId) {
+    return 'settings.billing.choosePlan';
+  }
+
+  return billingPlanTierIndex(planId) > billingPlanTierIndex(currentPlanId)
+    ? 'settings.billing.upgradePlan'
+    : 'settings.billing.switchPlan';
+}
+
 export type BillingHook = ReturnType<typeof useBilling>;
 
 interface SubscriptionInfo {
@@ -68,208 +97,140 @@ interface SubscriptionInfo {
 
 export function useBilling() {
   const { t, i18n } = useTranslation();
-  const navigate = useNavigate();
-  const search = useSearch({ from: '/_app/settings' });
-  const queryClient = useQueryClient();
   const [upgradingPlanId, setUpgradingPlanId] = useState<BillingPlanId | null>(
     null
   );
-  const [isOpeningPortal, setIsOpeningPortal] = useState(false);
+  const [isManagingSubscription, setIsManagingSubscription] = useState(false);
 
   const { data: activeClinic } = api.clinics.hooks.useGetActiveClinic();
   const displayCurrency = useCurrencyStore((state) => state.stableCurrency);
   const organizationId = activeClinic?.id;
   const subscriptionData = useSubscription(organizationId);
-  const upgradeMutation = api.subscriptions.hooks.useUpgradeSubscription();
-  const billingPortalMutation =
-    api.subscriptions.hooks.useCreateBillingPortal();
   const currentPlanId = subscriptionData.plan;
-  const billingReferenceId = subscriptionData.billingReferenceId;
-  const isTrialing = subscriptionData.isTrialing;
-  const isActive = subscriptionData.isActive;
-  const stripeSubscriptionId =
-    subscriptionData.subscription?.stripeSubscriptionId;
 
-  useEffect(() => {
-    const urlParams = new URLSearchParams(window.location.search);
-    const billingParam = urlParams.get('billing');
-
-    if (billingParam !== 'portal') {
-      return;
-    }
-
-    onSettledSubscription(queryClient);
-
-    navigate({
-      to: '/settings',
-      search: { tab: search.tab ?? 'billing' },
-      replace: true
-    });
-  }, [navigate, queryClient, search.tab]);
+  const changePlanMutation =
+    api.subscriptions.hooks.useChangeSubscriptionPlan();
+  const cancelMutation = api.subscriptions.hooks.useCancelSubscription();
+  const restoreMutation = api.subscriptions.hooks.useRestoreSubscription();
 
   const { data: plansData } = api.subscriptions.hooks.useSubscriptionPlans();
 
   const plans: BillingPlan[] = useMemo(() => {
-    const highestTierIndex = BILLING_PLAN_TIER_ORDER.length - 1;
-    const currentTierIndex =
-      currentPlanId != null
-        ? billingPlanTierIndex(currentPlanId as BillingPlanId)
-        : -1;
-    const isOnHighestPaidTier =
-      currentTierIndex >= 0 && currentTierIndex === highestTierIndex;
-
-    const withContactRules = (
-      row: Omit<BillingPlan, 'contactActionDisabled'>
-    ): BillingPlan => {
-      const tierIndex = billingPlanTierIndex(row.id);
-      const contactActionDisabled =
-        !isTrialing &&
-        isOnHighestPaidTier &&
-        tierIndex >= 0 &&
-        tierIndex < highestTierIndex;
-
-      return { ...row, contactActionDisabled };
-    };
-
     if (!plansData?.plans) {
-      return Object.entries(PLAN_UI_META).map(([id, meta]) => {
-        const amounts = getSubscriptionPlanDisplayAmounts(id, displayCurrency);
+      return BILLING_PLAN_TIER_ORDER.map((planId) => {
+        const amounts = getSubscriptionPlanDisplayAmounts(
+          planId,
+          displayCurrency
+        );
 
-        return withContactRules({
-          id: id as BillingPlanId,
-          nameKey: meta.nameKey,
-          descriptionKey: meta.descriptionKey,
+        return {
+          id: planId,
+          nameKey: PLAN_UI_META[planId].nameKey,
+          descriptionKey: PLAN_UI_META[planId].descriptionKey,
           price: amounts.annualPerMonth,
           priceAnnual: amounts.annualPerMonth,
           branchesLimit: 0,
           dentistsLimit: 0,
           patientsLimit: 0,
-          isCurrent: id === currentPlanId
-        });
+          isCurrent: planId === currentPlanId,
+          actionLabelKey: getPlanActionLabelKey(planId, currentPlanId)
+        };
       });
     }
 
     return plansData.plans.map((plan) => {
-      const meta = PLAN_UI_META[plan.id.toLowerCase()];
-      const amounts = getSubscriptionPlanDisplayAmounts(
-        plan.id.toLowerCase(),
-        displayCurrency
-      );
+      const planId = toBillingPlanId(plan.id) ?? 'starter';
+      const amounts = getSubscriptionPlanDisplayAmounts(planId, displayCurrency);
 
-      return withContactRules({
-        id: plan.id.toLowerCase() as BillingPlanId,
+      return {
+        id: planId,
         nameKey:
-          meta?.nameKey ??
-          `settings.billing.plans.${plan.id.toLowerCase()}.name`,
+          PLAN_UI_META[planId]?.nameKey ??
+          `settings.billing.plans.${planId}.name`,
         descriptionKey:
-          meta?.descriptionKey ??
-          `settings.billing.plans.${plan.id.toLowerCase()}.description`,
+          PLAN_UI_META[planId]?.descriptionKey ??
+          `settings.billing.plans.${planId}.description`,
         price: amounts.annualPerMonth,
         priceAnnual: amounts.annualPerMonth,
         branchesLimit: plan.limits.maxBranches,
         dentistsLimit: plan.limits.maxDentists,
         patientsLimit: plan.limits.maxPatients,
-        isCurrent: plan.id.toLowerCase() === currentPlanId
-      });
+        isCurrent: planId === currentPlanId,
+        actionLabelKey: getPlanActionLabelKey(planId, currentPlanId)
+      };
     });
-  }, [plansData, currentPlanId, displayCurrency, isTrialing]);
+  }, [currentPlanId, displayCurrency, plansData]);
 
-  const currentPlan = plans.find((p) => p.isCurrent) ?? null;
+  const currentPlan = plans.find((plan) => plan.isCurrent) ?? null;
 
   const handleUpgrade = useCallback(
     async (planId: BillingPlanId) => {
-      if (!organizationId || !billingReferenceId) {
+      if (!organizationId) {
         toast.error(t('settings.billing.errors.noOrganization'));
 
         return;
       }
 
-      if (upgradingPlanId) {
+      if (upgradingPlanId || planId === currentPlanId) {
         return;
       }
-
-      if (planId === currentPlanId) {
-        return;
-      }
-
-      const hasExistingSubscription = isTrialing || isActive;
 
       setUpgradingPlanId(planId);
       try {
-        const result = await upgradeMutation.mutateAsync({
-          plan: planId,
-          referenceId: billingReferenceId,
-          successUrl: `${window.location.origin}/?subscription=success`,
-          cancelUrl: `${window.location.origin}/?subscription=cancelled`,
-          disableRedirect: false,
-          ...(hasExistingSubscription && stripeSubscriptionId
-            ? { subscriptionId: stripeSubscriptionId }
-            : {})
+        await changePlanMutation.mutateAsync({
+          clinicId: organizationId,
+          plan: planId
         });
-        const checkoutUrl = (result as { url?: string })?.url;
-        if (checkoutUrl) {
-          window.location.href = checkoutUrl;
-        } else {
-          setUpgradingPlanId(null);
-        }
+        toast.success(t('settings.billing.messages.planUpdated'));
       } catch (error) {
         toast.error(getApiErrorMessage(error));
+      } finally {
         setUpgradingPlanId(null);
       }
     },
-    [
-      billingReferenceId,
-      organizationId,
-      currentPlanId,
-      upgradingPlanId,
-      upgradeMutation,
-      t,
-      isTrialing,
-      isActive,
-      stripeSubscriptionId
-    ]
+    [changePlanMutation, currentPlanId, organizationId, t, upgradingPlanId]
   );
 
-  const handleOpenBillingPortal = useCallback(async () => {
-    if (!organizationId || !billingReferenceId) {
+  const handleManageSubscription = useCallback(async () => {
+    if (!organizationId || !subscriptionData.subscription) {
       toast.error(t('settings.billing.errors.noOrganization'));
 
       return;
     }
 
-    if (isOpeningPortal) {
+    if (isManagingSubscription) {
       return;
     }
 
-    setIsOpeningPortal(true);
+    setIsManagingSubscription(true);
     try {
-      const result = await billingPortalMutation.mutateAsync({
-        locale: getStripeLocale(i18n.language),
-        referenceId: billingReferenceId,
-        returnUrl: `${window.location.origin}/settings?tab=billing&billing=portal`,
-        disableRedirect: false
-      });
-
-      const portalUrl = (result as { url?: string })?.url;
-      if (portalUrl) {
-        window.location.href = portalUrl;
+      if (subscriptionData.cancelAtPeriodEnd) {
+        await restoreMutation.mutateAsync({
+          clinicId: organizationId
+        });
+        toast.success(t('settings.billing.messages.subscriptionRestored'));
       } else {
-        setIsOpeningPortal(false);
+        await cancelMutation.mutateAsync({
+          clinicId: organizationId
+        });
+        toast.success(t('settings.billing.messages.subscriptionCanceled'));
       }
     } catch (error) {
       toast.error(getApiErrorMessage(error));
-      setIsOpeningPortal(false);
+    } finally {
+      setIsManagingSubscription(false);
     }
   }, [
-    billingReferenceId,
+    cancelMutation,
+    isManagingSubscription,
     organizationId,
-    billingPortalMutation,
-    i18n.language,
-    isOpeningPortal,
+    restoreMutation,
+    subscriptionData.cancelAtPeriodEnd,
+    subscriptionData.subscription,
     t
   ]);
 
-  const normalizedPlanId: BillingPlanId = subscriptionData.plan ?? 'starter';
+  const normalizedPlanId = subscriptionData.plan ?? 'starter';
   const normalizedStatusKey: SubscriptionInfo['status'] =
     subscriptionData.status === 'active' ||
     subscriptionData.status === 'trialing' ||
@@ -279,9 +240,10 @@ export function useBilling() {
       : 'inactive';
 
   const subscriptionInfo: SubscriptionInfo | null =
-    subscriptionData.subscription
+    subscriptionData.subscription &&
+    subscriptionData.plan
       ? {
-          id: subscriptionData.subscription.id ?? '',
+          id: subscriptionData.subscription.id ?? subscriptionData.plan,
           plan: normalizedPlanId,
           periodEnd: subscriptionData.subscription.periodEnd ?? '',
           status: normalizedStatusKey
@@ -291,7 +253,7 @@ export function useBilling() {
   const data: SubscriptionInfo[] = subscriptionInfo ? [subscriptionInfo] : [];
 
   const statusMeta: Record<
-    string,
+    SubscriptionInfo['status'],
     { variant: BadgeProps['variant']; icon: ReactNode }
   > = {
     active: {
@@ -315,6 +277,7 @@ export function useBilling() {
       icon: <ProhibitIcon weight="bold" />
     }
   };
+
   const columns: ColumnDef<SubscriptionInfo>[] = [
     {
       accessorKey: 'plan',
@@ -324,7 +287,7 @@ export function useBilling() {
 
         return (
           <div className="flex items-center gap-3">
-            <div className="size-10 rounded-lg bg-primary/10 flex items-center justify-center">
+            <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10">
               <ReceiptIcon className="size-5 text-primary" weight="duotone" />
             </div>
             <Badge variant="default">
@@ -338,7 +301,7 @@ export function useBilling() {
       accessorKey: 'status',
       header: t('settings.billing.history.columns.status'),
       cell: (info) => {
-        const status = info.getValue<string>();
+        const status = info.getValue<SubscriptionInfo['status']>();
         const meta = statusMeta[status] ?? statusMeta.inactive;
 
         return (
@@ -353,7 +316,9 @@ export function useBilling() {
       header: t('settings.billing.history.columns.renewalDate'),
       cell: (info) => {
         const periodEnd = info.getValue<string>();
-        if (!periodEnd) return <span className="text-text-secondary">-</span>;
+        if (!periodEnd) {
+          return <span className="text-text-secondary">-</span>;
+        }
 
         return (
           <span className="text-text-primary">
@@ -364,12 +329,18 @@ export function useBilling() {
     }
   ];
 
-  const action: DataTableAction = {
-    label: t('settings.billing.manageBilling'),
-    onClick: handleOpenBillingPortal,
-    icon: CreditCardIcon,
-    loading: isOpeningPortal
-  };
+  const action: DataTableAction | undefined = subscriptionData.subscription
+    ? {
+        label: subscriptionData.cancelAtPeriodEnd
+          ? t('settings.billing.restorePlan')
+          : t('settings.billing.cancelAtPeriodEnd'),
+        onClick: handleManageSubscription,
+        icon: subscriptionData.cancelAtPeriodEnd
+          ? CheckCircleIcon
+          : ProhibitIcon,
+        loading: isManagingSubscription
+      }
+    : undefined;
 
   const labels = {
     entriesKey: 'settings.billing.history.subscriptions',
@@ -393,12 +364,12 @@ export function useBilling() {
     labels,
     isLoading: subscriptionData.isLoading,
     upgradingPlanId,
-    isOpeningPortal,
+    isManagingSubscription,
     subscriptionStatus: subscriptionData.status,
-    isTrialing,
+    isTrialing: subscriptionData.isTrialing,
     trialDaysRemaining: subscriptionData.trialDaysRemaining,
     cancelAtPeriodEnd: subscriptionData.cancelAtPeriodEnd,
     handleUpgrade,
-    handleOpenBillingPortal
+    handleManageSubscription
   };
 }

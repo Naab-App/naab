@@ -23,6 +23,7 @@
     "src/integrations/**/*.ts",
     "src/integrations/**/*.tsx",
     "src/main.tsx",
+    "src/auth-main.tsx",
     "eslint.config.js",
     "prettier.config.js",
     "vite.config.js"

@@ -1,5 +1,4 @@
-import { useCallback } from 'react';
-import { api } from '@/api';
+import { Suspense, lazy, useCallback, useState } from 'react';
 import { performConvexAuthLogout } from '@/lib/convex/auth-session';
 import {
   CaretLeftIcon,
@@ -12,9 +11,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import { AppHeaderNotificationsTrigger } from '@/components/core/app-header-notifications-trigger';
-import { AppHeaderProfileMenuContent } from '@/components/core/app-header-profile-menu-content';
 import { AppHeaderProfileTrigger } from '@/components/core/app-header-profile-trigger';
-import { NotificationsContent } from '@/components/core/notifications-popover/notifications-popover';
 import { Button } from '@/components/ui/button';
 import {
   DynamicPopover,
@@ -23,6 +20,7 @@ import {
 } from '@/components/ui/dynamic-popover';
 import { IconButton } from '@/components/ui/icon-button';
 import { Separator } from '@/components/ui/separator';
+import { usePermissions } from '@/hooks/common/permissions';
 import { useSession } from '@/hooks/common/session';
 import { useBreadcrumbs } from '@/hooks/core/breadcrumbs';
 import { useDialogsStore } from '@/stores/dialogs/store';
@@ -30,17 +28,34 @@ import { useNotificationsStore } from '@/stores/notifications';
 import { useUnsavedChangesStore } from '@/stores/unsaved-changes';
 import { cn } from '@/utils/common/cn';
 
+const LazyNotificationsContent = lazy(() =>
+  import('@/components/core/notifications-popover/notifications-popover').then(
+    (module) => ({
+      default: module.NotificationsContent
+    })
+  )
+);
+const LazyAppHeaderProfileMenuContent = lazy(() =>
+  import('@/components/core/app-header-profile-menu-content').then(
+    (module) => ({
+      default: module.AppHeaderProfileMenuContent
+    })
+  )
+);
+
 export function AppHeader() {
   const breadcrumbs = useBreadcrumbs();
   const { t } = useTranslation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const [activePanelId, setActivePanelId] = useState<string | null>(null);
 
   const session = useSession();
-  const memberRoleQuery = api.clinics.hooks.useGetActiveClinicMemberRole();
+  const permissions = usePermissions();
   const user = session.data?.user;
-  const memberRole = memberRoleQuery.data?.role;
-  const isMemberRoleLoading = memberRoleQuery.isLoading && !memberRole;
+  const memberRole = permissions.role;
+  const isMemberRoleLoading =
+    !permissions.isPermissionsReady && memberRole.length === 0;
   const requestAction = useUnsavedChangesStore((state) => state.requestAction);
 
   const notificationsOpen = useNotificationsStore((state) => state.open);
@@ -73,6 +88,7 @@ export function AppHeader() {
 
   const handlePanelChange = useCallback(
     (panelId: string | null) => {
+      setActivePanelId(panelId);
       if (panelId === 'notifications') {
         notificationsOpen();
       } else {
@@ -122,7 +138,7 @@ export function AppHeader() {
                   variant="link"
                   size="link"
                   className={cn(
-                    'text-sm gap-x-1 rounded-md transition-colors duration-150',
+                    'text-sm gap-x-1 rounded-md transition-colors duration-150 no-underline hover:no-underline focus-visible:no-underline',
                     item.isCurrent
                       ? 'max-w-full min-w-0 w-full cursor-default justify-start text-secondary-foreground'
                       : 'shrink-0 text-text-secondary hover:text-secondary-foreground focus-visible:text-secondary-foreground'
@@ -194,20 +210,28 @@ export function AppHeader() {
               panelId="notifications"
               className="md:w-[350px]"
             >
-              <NotificationsContent />
+              {activePanelId === 'notifications' ? (
+                <Suspense fallback={null}>
+                  <LazyNotificationsContent />
+                </Suspense>
+              ) : null}
             </DynamicPopoverPanel>
             <DynamicPopoverPanel
               panelId="profile"
               className="w-72 min-w-72 max-w-72"
             >
-              <AppHeaderProfileMenuContent
-                userName={userName}
-                userEmail={userEmail}
-                userImage={userImage}
-                onSettings={handleSettings}
-                onSwitchClinic={handleSwitchClinic}
-                onSignOut={handleSignOut}
-              />
+              {activePanelId === 'profile' ? (
+                <Suspense fallback={null}>
+                  <LazyAppHeaderProfileMenuContent
+                    userName={userName}
+                    userEmail={userEmail}
+                    userImage={userImage}
+                    onSettings={handleSettings}
+                    onSwitchClinic={handleSwitchClinic}
+                    onSignOut={handleSignOut}
+                  />
+                </Suspense>
+              ) : null}
             </DynamicPopoverPanel>
           </DynamicPopoverContent>
         </div>

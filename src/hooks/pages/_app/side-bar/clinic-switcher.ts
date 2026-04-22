@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
-import { api } from '@/api';
+import { api as convexApi } from '@/lib/convex/api';
+import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { useNavigate } from '@tanstack/react-router';
+import { useQuery } from 'convex/react';
 import { useTranslation } from 'react-i18next';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 
@@ -11,8 +13,17 @@ export type ClinicSwitcherHook = ReturnType<typeof useClinicSwitcher>;
 export function useClinicSwitcher() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const activeClinicQuery = api.clinics.hooks.useGetActiveClinic();
-  const branchesQuery = api.branches.hooks.useGetBranches();
+  const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
+  const activeClinic = useQuery(
+    convexApi.clinics.getActive,
+    convexAuthedQuerySkip ? 'skip' : {}
+  );
+  const branches = useQuery(
+    convexApi.branches.list,
+    convexAuthedQuerySkip || !activeClinic?.id
+      ? 'skip'
+      : { clinicId: activeClinic.id }
+  );
   const [clinicImageLoadingStatus, setClinicImageLoadingStatus] =
     useState<AvatarImageLoadingStatus>('error');
   const reduceMotion = useUserPreferencesStore(
@@ -26,10 +37,11 @@ export function useClinicSwitcher() {
     navigate({ to: '/select-clinic' });
   };
 
-  const activeClinic = activeClinicQuery.data;
-  const isActiveClinicLoading = activeClinicQuery.isLoading && !activeClinic;
-  const branchCount = branchesQuery.data?.meta.total ?? 0;
-  const isBranchCountLoading = branchesQuery.isLoading && !branchesQuery.data;
+  const isActiveClinicLoading =
+    !convexAuthedQuerySkip && activeClinic === undefined;
+  const branchCount = branches?.length ?? 0;
+  const isBranchCountLoading =
+    !convexAuthedQuerySkip && Boolean(activeClinic?.id) && branches === undefined;
   const shouldShowClinicImageSkeleton =
     !!activeClinic?.logo &&
     clinicImageLoadingStatus !== 'loaded' &&

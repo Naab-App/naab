@@ -28,8 +28,8 @@ import { toast } from 'sonner';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
 import { useEntityActions } from '@/hooks/core/entity-actions';
+import { handleConvexError } from '@/lib/convex/errors';
 import { formatCurrency, parseNumeric } from '@/utils/common/currency';
-import { handleFormApiError } from '@/utils/common/handle-api-error';
 import { getTreatmentCreateFormDefaults } from '@/utils/pages/_app/treatments/treatment-create-defaults';
 
 export type TreatmentStatus = 'active' | 'inactive';
@@ -153,7 +153,7 @@ export function useTreatments(options: UseTreatmentsOptions) {
       }
       closeDialog();
     } catch (error) {
-      handleFormApiError(error, form, { name: 'name' as never });
+      handleConvexError(error, { form });
     }
   });
 

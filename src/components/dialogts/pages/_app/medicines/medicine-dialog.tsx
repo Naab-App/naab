@@ -1,11 +1,15 @@
 import { useEffect } from 'react';
-import { api } from '@/api';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { PillIcon } from '@phosphor-icons/react';
+import { ERROR_CODES } from '@shared/errors';
+import { api as convexApi } from '@/lib/convex/api';
+import { handleConvexError } from '@/lib/convex/errors';
+import { useMutation } from 'convex/react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { useConvexActiveClinic } from '@/hooks/common/convex-medicines';
 import { Form } from '@/components/common/form-wrapper';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import {
@@ -21,7 +25,6 @@ import {
   FormMessage
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { handleApiError } from '@/utils/common/handle-api-error';
 
 function createMedicineSchema(t: (key: string) => string) {
   return z.object({
@@ -63,6 +66,9 @@ interface MedicineDialogProps {
 export function MedicineDialog(props: MedicineDialogProps) {
   const { t } = useTranslation();
   const isEditMode = !!props.medicine;
+  const convexActiveClinic = useConvexActiveClinic();
+  const createMedicine = useMutation(convexApi.medicines.create);
+  const updateMedicine = useMutation(convexApi.medicines.update);
 
   const form = useForm<MedicineFormValues>({
     resolver: zodResolver(createMedicineSchema(t)) as never,
@@ -100,51 +106,41 @@ export function MedicineDialog(props: MedicineDialogProps) {
     }
   }, [props.isOpen, props.medicine, form]);
 
-  const createMutation = api.prescriptionTemplates.hooks.useCreateTemplate({
-    onSuccess: () => {
-      toast.success(t('medicinesPage.toast.created'));
-    },
-    onError: (error) => {
-      handleApiError(error);
+  const handleSubmit = form.handleSubmit(async (values) => {
+    if (!convexActiveClinic.activeClinicId) {
+      return;
     }
-  });
 
-  const updateMutation = api.prescriptionTemplates.hooks.useUpdateTemplate({
-    onSuccess: () => {
-      toast.success(t('medicinesPage.toast.updated'));
-    },
-    onError: (error) => {
-      handleApiError(error);
-    }
-  });
+    const payload = {
+      clinicId: convexActiveClinic.activeClinicId,
+      drugName: values.drugName.trim(),
+      dosage: values.dosage?.trim() || null,
+      route: values.route?.trim() || null,
+      frequency: values.frequency?.trim() || null,
+      duration: values.duration?.trim() || null,
+      specialInstructions: values.specialInstructions?.trim() || null
+    };
 
-  const handleSubmit = form.handleSubmit((values) => {
-    props.onClose();
-
-    const medications = [
-      {
-        drugName: values.drugName.trim(),
-        dosage: values.dosage?.trim() || null,
-        route: values.route?.trim() || null,
-        frequency: values.frequency?.trim() || null,
-        duration: values.duration?.trim() || null,
-        specialInstructions: values.specialInstructions?.trim() || null,
-        sortOrder: 0
+    try {
+      if (isEditMode && props.medicine) {
+        await updateMedicine({
+          ...payload,
+          medicineId: props.medicine.id
+        });
+        toast.success(t('medicinesPage.toast.updated'));
+      } else {
+        await createMedicine(payload);
+        toast.success(t('medicinesPage.toast.created'));
       }
-    ];
 
-    if (isEditMode && props.medicine) {
-      updateMutation.mutate({
-        templateId: props.medicine.id,
-        body: {
-          name: values.drugName.trim(),
-          medications
+      props.onClose();
+    } catch (error) {
+      handleConvexError(error, {
+        form,
+        fieldOverrides: {
+          [ERROR_CODES.MEDICINE_TEMPLATE_MEDICATIONS_REQUIRED]: 'drugName',
+          [ERROR_CODES.MEDICINE_TEMPLATE_NAME_REQUIRED]: 'drugName'
         }
-      });
-    } else {
-      createMutation.mutate({
-        name: values.drugName.trim(),
-        medications
       });
     }
   });
@@ -294,7 +290,14 @@ export function MedicineDialog(props: MedicineDialogProps) {
           <DialogCancelButton layout="grow">
             {t('patientDetail.prescriptions.dialog.cancel')}
           </DialogCancelButton>
-          <Button type="submit" variant="primary" layout="grow">
+          <Button
+            type="submit"
+            variant="primary"
+            layout="grow"
+            disabled={
+              form.formState.isSubmitting || !convexActiveClinic.activeClinicId
+            }
+          >
             {isEditMode ? t('common.save') : t('common.create')}
           </Button>
         </DialogFooter>

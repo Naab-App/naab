@@ -39,7 +39,6 @@ export const ROUTE_CONFIG: Record<Route, RouteConfig> = {
   '/set-new-password': { type: 'guest' },
   '/sign-in': { type: 'guest' },
   '/sign-up': { type: 'guest' },
-  '/setup-status': { type: 'setup' },
   '/verify-email': { type: 'guest' },
   '/verify-otp': { type: 'guest' },
   '/waitlist': { type: 'public' },

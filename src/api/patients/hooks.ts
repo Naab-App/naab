@@ -1,9 +1,13 @@
+import { useEffect } from 'react';
+import { api as convexApi } from '@/lib/convex/api';
+import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import {
   useInfiniteQuery,
   useMutation,
   useQuery,
   useQueryClient
 } from '@tanstack/react-query';
+import { useQuery as useConvexQuery } from 'convex/react';
 import { GC_TIME, STALE_TIME } from '../common/constants';
 import { createCachedListPlaceholderData } from '../common/query-placeholders';
 import type { MutationCallbacks } from '../common/types';
@@ -41,19 +45,50 @@ import type {
   UpdatePatientResponse
 } from './types';
 
+function toPatientListArgs(params?: GetPatientsQueryParams) {
+  return {
+    page: params?.page,
+    limit: params?.limit,
+    search: params?.search,
+    filter: params?.filter,
+    isActive: params?.isActive,
+    status: params?.status,
+    gender: params?.gender,
+    familyId: params?.familyId,
+    primaryDentistId: params?.visitedByDentistId,
+    sortBy: params?.sortBy,
+    sortOrder: params?.sortOrder
+  };
+}
+
 export const hooks = {
   useGetPatients: (
     params?: GetPatientsQueryParams,
     options?: PatientsQueryOptions<PatientListResponse>
   ) => {
     const queryClient = useQueryClient();
-    const { placeholderData, ...queryOptions } = options ?? {};
+    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
+    const { placeholderData, enabled, ...queryOptions } = options ?? {};
+    const isEnabled = enabled ?? true;
+    const livePatients = useConvexQuery(
+      convexApi.patients.list,
+      isEnabled && !convexAuthedQuerySkip ? toPatientListArgs(params) : 'skip'
+    );
+
+    useEffect(() => {
+      if (livePatients === undefined) {
+        return;
+      }
+
+      queryClient.setQueryData(keys.list(params), livePatients);
+    }, [livePatients, params, queryClient]);
 
     return useQuery({
       queryKey: keys.list(params),
       queryFn: () => functions.getPatients(params),
       staleTime: PATIENTS_QUERY_STALE_TIME,
       gcTime: PATIENTS_QUERY_GC_TIME,
+      enabled: isEnabled,
       placeholderData: createCachedListPlaceholderData(
         queryClient,
         keys.lists(),
@@ -67,12 +102,36 @@ export const hooks = {
     params?: GetPatientsSummaryQueryParams,
     options?: PatientsQueryOptions<PatientSummaryListResponse>
   ) => {
+    const queryClient = useQueryClient();
+    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
+    const { enabled, ...queryOptions } = options ?? {};
+    const isEnabled = enabled ?? true;
+    const liveSummary = useConvexQuery(
+      convexApi.patients.getSummary,
+      isEnabled && !convexAuthedQuerySkip
+        ? {
+            page: params?.page,
+            limit: params?.limit,
+            search: params?.search
+          }
+        : 'skip'
+    );
+
+    useEffect(() => {
+      if (liveSummary === undefined) {
+        return;
+      }
+
+      queryClient.setQueryData(keys.summary(params), liveSummary);
+    }, [liveSummary, params, queryClient]);
+
     return useQuery({
       queryKey: keys.summary(params),
       queryFn: () => functions.getPatientsSummary(params),
       staleTime: PATIENTS_QUERY_STALE_TIME,
       gcTime: PATIENTS_QUERY_GC_TIME,
-      ...options
+      enabled: isEnabled,
+      ...queryOptions
     });
   },
 
@@ -92,13 +151,30 @@ export const hooks = {
     patientId: string,
     options?: PatientsQueryOptions<PatientResponse>
   ) => {
+    const queryClient = useQueryClient();
+    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
+    const { enabled, ...queryOptions } = options ?? {};
+    const isEnabled = Boolean(patientId) && (enabled ?? true);
+    const livePatient = useConvexQuery(
+      convexApi.patients.get,
+      isEnabled && !convexAuthedQuerySkip ? { patientId } : 'skip'
+    );
+
+    useEffect(() => {
+      if (livePatient === undefined || !patientId) {
+        return;
+      }
+
+      queryClient.setQueryData(keys.detail(patientId), livePatient);
+    }, [livePatient, patientId, queryClient]);
+
     return useQuery({
       queryKey: keys.detail(patientId),
       queryFn: () => functions.getPatient(patientId),
       staleTime: PATIENTS_QUERY_STALE_TIME,
       gcTime: PATIENTS_QUERY_GC_TIME,
-      enabled: !!patientId,
-      ...options
+      enabled: isEnabled,
+      ...queryOptions
     });
   },
 
@@ -106,13 +182,30 @@ export const hooks = {
     patientId: string,
     options?: PatientsQueryOptions<PatientDentistsResponse>
   ) => {
+    const queryClient = useQueryClient();
+    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
+    const { enabled, ...queryOptions } = options ?? {};
+    const isEnabled = Boolean(patientId) && (enabled ?? true);
+    const liveDentists = useConvexQuery(
+      convexApi.patients.getDentists,
+      isEnabled && !convexAuthedQuerySkip ? { patientId } : 'skip'
+    );
+
+    useEffect(() => {
+      if (liveDentists === undefined || !patientId) {
+        return;
+      }
+
+      queryClient.setQueryData(keys.patientDentists(patientId), liveDentists);
+    }, [liveDentists, patientId, queryClient]);
+
     return useQuery({
       queryKey: keys.patientDentists(patientId),
       queryFn: () => functions.getPatientDentists(patientId),
       staleTime: STALE_TIME.LONG,
       gcTime: GC_TIME.LONG,
-      enabled: !!patientId,
-      ...options
+      enabled: isEnabled,
+      ...queryOptions
     });
   },
 

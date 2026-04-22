@@ -8,7 +8,6 @@ import {
   UsersIcon,
   WalletIcon
 } from '@phosphor-icons/react';
-import { useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { formatCurrency, parseNumeric } from '@/utils/common/currency';
 
@@ -73,15 +72,18 @@ function buildClinicCards(
 
 export function useClinic() {
   const { t } = useTranslation();
-  const summaryQuery = useSuspenseQuery(api.treasury.queryOptions.summary());
+  const summaryQuery = api.treasury.hooks.useGetTreasurySummary();
 
-  const cards = useMemo(
-    () => buildClinicCards(summaryQuery.data, t),
-    [summaryQuery.data, t]
-  );
+  const cards = useMemo(() => {
+    if (!summaryQuery.data) {
+      return [] as ClinicStatCard[];
+    }
+    return buildClinicCards(summaryQuery.data, t);
+  }, [summaryQuery.data, t]);
 
   return {
     summary: summaryQuery.data,
-    cards
+    cards,
+    isPending: summaryQuery.isPending
   };
 }

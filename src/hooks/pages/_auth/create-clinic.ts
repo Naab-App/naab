@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
 import { handleConvexError } from '@/lib/convex/errors';
+import { executeConvexClinicSwitch } from '@/lib/convex/clinic-switch';
 import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import {
   type CreateClinicFormSchema,
@@ -8,6 +9,7 @@ import {
 } from '@/schemas/pages/_auth/create-clinic';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from '@tanstack/react-router';
+import { useQueryClient } from '@tanstack/react-query';
 import { useMutation, useQuery } from 'convex/react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -40,6 +42,7 @@ function generateSlug(name: string): string {
 export function useCreateClinic() {
   const { t } = useTranslation();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const stableSessionProfile = useStableSessionProfile();
   const createClinic = useMutation(convexApi.clinics.create);
   const [isNavigating, setIsNavigating] = useState(false);
@@ -84,9 +87,11 @@ export function useCreateClinic() {
     try {
       await createClinic({ name: values.clinicName, slug });
       setIsNavigating(true);
-      await router.navigate({ to: '/setup-status', replace: true });
+      await executeConvexClinicSwitch({ queryClient, router });
+      await router.navigate({ to: '/dashboard', replace: true });
     } catch (error) {
       setIsSubmitting(false);
+      setIsNavigating(false);
       handleConvexError(error, {
         form,
         fieldMap: {

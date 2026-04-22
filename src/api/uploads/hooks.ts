@@ -1,9 +1,10 @@
 import {
   type UseMutationOptions,
-  type UseQueryOptions,
-  useMutation,
-  useQuery
+  useMutation
 } from '@tanstack/react-query';
+import { api as convexApi } from '@/lib/convex/api';
+import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
+import { useQuery as useConvexQuery } from 'convex/react';
 import { keys } from './keys';
 import { functions } from './requests';
 import type {
@@ -15,16 +16,27 @@ import type {
 
 export const hooks = {
   useUploadConfig: (
-    options?: Omit<
-      UseQueryOptions<UploadConfigResponse, Error>,
-      'queryKey' | 'queryFn'
-    >
-  ) => {
-    return useQuery({
-      queryKey: keys.config,
-      queryFn: functions.getUploadConfig,
-      ...options
-    });
+    options?: { enabled?: boolean }
+  ): {
+    data: UploadConfigResponse | undefined;
+    isLoading: boolean;
+    isFetching: boolean;
+  } => {
+    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
+    const enabled = options?.enabled ?? true;
+    const query = useConvexQuery(
+      convexApi.uploads.getConfig,
+      enabled && !convexAuthedQuerySkip ? {} : 'skip'
+    );
+    const isLoading =
+      enabled &&
+      (convexAuthedQuerySkip || (query === undefined && !convexAuthedQuerySkip));
+
+    return {
+      data: query,
+      isLoading,
+      isFetching: isLoading
+    };
   },
 
   usePresignedUploadUrl: (

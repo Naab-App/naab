@@ -2,7 +2,6 @@ import { useTranslation } from 'react-i18next';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { Kbd, KbdGroup } from '@/components/ui/kbd';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
-import { useDirection } from '@/hooks/common/direction';
 import type { CommandPaletteHook } from '@/hooks/core/command-palette';
 
 const ARROW_KEY_ID_MAP: Record<string, string> = {
@@ -12,13 +11,6 @@ const ARROW_KEY_ID_MAP: Record<string, string> = {
   ArrowDown: 'arrowdown'
 };
 
-function flipHorizontalArrowKeyId(keyId: string): string {
-  if (keyId === 'arrowleft') return 'arrowright';
-  if (keyId === 'arrowright') return 'arrowleft';
-
-  return keyId;
-}
-
 interface FooterSectionProps {
   commandPalette: CommandPaletteHook;
 }
@@ -26,21 +18,13 @@ interface FooterSectionProps {
 export function FooterSection(props: FooterSectionProps) {
   const translation = useTranslation();
   const { isMobile } = useBreakpoint();
-  const direction = useDirection();
   const isFetching =
     props.commandPalette.isFetchingVisibleResults ||
     props.commandPalette.isFetchingNextPage;
   const drillInKeyId =
-    ARROW_KEY_ID_MAP[props.commandPalette.drillInKey] ?? 'arrowleft';
+    ARROW_KEY_ID_MAP[props.commandPalette.drillInKey] ?? 'arrowright';
   const backKeyId =
-    ARROW_KEY_ID_MAP[props.commandPalette.backKey] ?? 'arrowright';
-  const shouldFlipHorizontalArrows = direction === 'ltr';
-  const displayedDrillInKeyId = shouldFlipHorizontalArrows
-    ? flipHorizontalArrowKeyId(drillInKeyId)
-    : drillInKeyId;
-  const displayedBackKeyId = shouldFlipHorizontalArrows
-    ? flipHorizontalArrowKeyId(backKeyId)
-    : backKeyId;
+    ARROW_KEY_ID_MAP[props.commandPalette.backKey] ?? 'arrowleft';
 
   if (isMobile) {
     return isFetching ? (
@@ -76,7 +60,7 @@ export function FooterSection(props: FooterSectionProps) {
           <div className="flex items-center gap-x-2">
             <KbdGroup>
               <Kbd
-                keyId={displayedDrillInKeyId}
+                keyId={drillInKeyId}
                 variant="outline"
                 size="md"
                 pressable
@@ -89,7 +73,7 @@ export function FooterSection(props: FooterSectionProps) {
           <div className="flex items-center gap-x-2">
             <KbdGroup>
               <Kbd
-                keyId={displayedBackKeyId}
+                keyId={backKeyId}
                 variant="outline"
                 size="md"
                 pressable

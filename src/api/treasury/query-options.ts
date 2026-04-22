@@ -16,8 +16,8 @@ export const queryOptions = {
     tanstackQueryOptions({
       queryKey: keys.summary(params),
       queryFn: () => functions.getTreasurySummary(params),
-      staleTime: STALE_TIME.SHORT,
-      gcTime: GC_TIME.DEFAULT
+      staleTime: STALE_TIME.LONG,
+      gcTime: GC_TIME.LONG
     })
 };
 

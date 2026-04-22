@@ -19,7 +19,8 @@ function extractDentistContext(
     return undefined;
   }
 
-  const visitData = (invoice as Record<string, unknown>).visit as
+  const invoiceRecord = invoice as unknown as Record<string, unknown>;
+  const visitData = invoiceRecord.visit as
     | { dentistId?: string | null; commissionRate?: number | null }
     | null
     | undefined;

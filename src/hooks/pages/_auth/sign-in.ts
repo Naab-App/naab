@@ -1,6 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { resetUnauthorizedRedirectState } from '@/api';
-import { debugAuthFlow } from '@/lib/auth-debug';
 import { waitForAuthenticatedConvexAuthSession } from '@/lib/convex/auth-session';
 import { handleConvexError } from '@/lib/convex/errors';
 import { setClientLogoutState } from '@/lib/logout';
@@ -70,8 +68,6 @@ export function useSignIn() {
       return;
     }
 
-    debugAuthFlow('sign-in:mount-reset-logout-state');
-    resetUnauthorizedRedirectState();
     setClientLogoutState(false);
   }, [isAuthLoading, isAuthenticated]);
 

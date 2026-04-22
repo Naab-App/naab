@@ -102,7 +102,7 @@ export function useVerifyOtp() {
     }
 
     void router.navigate({
-      to: isResetPasswordFlow ? '/forgot-password' : '/setup-status',
+      to: isResetPasswordFlow ? '/forgot-password' : '/select-clinic',
       replace: true
     });
   }, [isResetPasswordFlow, isUnsupportedFlowRedirecting, router]);

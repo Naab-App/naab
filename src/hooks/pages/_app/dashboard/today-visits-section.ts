@@ -5,23 +5,113 @@ import type { InvoiceListItem } from '@/api/invoices/types';
 import type {
   InvoiceStatus,
   VisitListResponse,
+  VisitResponse,
   VisitStatus
 } from '@/api/visits/types';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import type { ConvexDashboardTodayVisit } from '@/lib/convex/api';
+import { api as convexApi } from '@/lib/convex/api';
+import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
+import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { addMinutes, format, parseISO } from 'date-fns';
+import { useQuery as useConvexQuery } from 'convex/react';
+import { addMinutes, parseISO } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { usePermissions } from '@/hooks/common/permissions';
 import { usePaymentDialog } from '@/hooks/pages/_app/sales/payment-dialog';
 import { getApiErrorMessage } from '@/utils/common/handle-api-error';
 import {
+  computeVisitLateByMinutes,
   isVisitLate,
   isVisitPatientAttendanceToggleable,
   mapVisitCalendarColor
 } from '@/utils/common/visit-status';
 
 type ApiVisit = VisitListResponse['data'][number];
+
+function toIso(ms: number | null | undefined): string | null {
+  if (ms == null || Number.isNaN(ms)) {
+    return null;
+  }
+
+  return new Date(ms).toISOString();
+}
+
+function convexTodayRowToVisitResponse(
+  row: ConvexDashboardTodayVisit,
+  nowMs: number
+): VisitResponse {
+  const scheduledAt = toIso(row.scheduledAt);
+  const endTimeIso = toIso(row.endTime);
+  const patientArrivedAt = toIso(row.patientArrivedAt);
+  const scheduledDate = scheduledAt ? new Date(scheduledAt) : new Date(row.scheduledAt);
+  const endDate = endTimeIso ? new Date(endTimeIso) : null;
+  const patientArrivedDate = patientArrivedAt ? new Date(patientArrivedAt) : null;
+  const lateByMinutes = computeVisitLateByMinutes(
+    row.status,
+    scheduledDate,
+    patientArrivedDate,
+    new Date(nowMs),
+    endDate
+  );
+  const stamp =
+    scheduledAt ?? new Date(row.scheduledAt).toISOString();
+
+  return {
+    id: row.id,
+    patientId: row.patientId,
+    dentistId: row.dentistId,
+    branchId: row.branchId,
+    organizationId: row.organizationId,
+    treatmentPlanId: null,
+    title: row.title,
+    notes: row.notes,
+    treatmentPriceOverrides: {},
+    status: row.status as VisitStatus,
+    scheduledAt,
+    endTime: endTimeIso,
+    checkedInAt: null,
+    completedAt: null,
+    patientArrivedAt,
+    lateByMinutes,
+    cancellationReason: null,
+    totalPrice: row.totalPrice,
+    dentistName: row.dentistName,
+    toothTreatments: [],
+    stockItems: [],
+    invoiceId: row.invoiceId,
+    invoiceStatus: row.invoiceStatus as InvoiceStatus | null | undefined,
+    invoicePaidAmount: row.invoicePaidAmount,
+    createdAt: stamp,
+    updatedAt: stamp
+  };
+}
+
+function convexTodayRowToTodayVisit(
+  row: ConvexDashboardTodayVisit,
+  nowMs: number
+): TodayVisit {
+  const raw = convexTodayRowToVisitResponse(row, nowMs);
+  const startTime = raw.scheduledAt ? parseISO(raw.scheduledAt) : new Date(row.scheduledAt);
+  const endTime = raw.endTime
+    ? parseISO(raw.endTime)
+    : addMinutes(startTime, 30);
+
+  return {
+    id: row.id,
+    patientId: row.patientId,
+    dentistId: row.dentistId,
+    patientName: row.patientName,
+    dentistName: row.dentistName,
+    startTime,
+    endTime,
+    treatment: row.notes ?? '',
+    status: raw.status,
+    invoiceId: row.invoiceId,
+    invoiceStatus: raw.invoiceStatus ?? null,
+    isReadOnly: false,
+    raw
+  };
+}
 
 export interface TodayVisit {
   id: string;
@@ -37,33 +127,6 @@ export interface TodayVisit {
   invoiceStatus?: InvoiceStatus | null;
   isReadOnly?: boolean;
   raw: ApiVisit;
-}
-
-function transformApiVisitToTodayVisit(visit: ApiVisit): TodayVisit {
-  const patientName = visit.title ?? '';
-  const dentistName = visit.dentistName ?? '';
-  const startTime = visit.scheduledAt
-    ? parseISO(visit.scheduledAt)
-    : new Date();
-  const endTime = visit.endTime
-    ? parseISO(visit.endTime)
-    : addMinutes(startTime, 30);
-
-  return {
-    id: visit.id,
-    patientId: visit.patientId,
-    dentistId: visit.dentistId,
-    patientName,
-    dentistName,
-    startTime,
-    endTime,
-    treatment: visit.notes ?? '',
-    status: visit.status,
-    invoiceId: visit.invoiceId ?? null,
-    invoiceStatus: visit.invoiceStatus ?? null,
-    isReadOnly: false,
-    raw: visit
-  };
 }
 
 function mapVisitToCalendarEvent(visit: TodayVisit): CalendarEvent {
@@ -108,9 +171,8 @@ export function useTodayVisitsSection() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const paymentDialog = usePaymentDialog();
-  const { dentistId } = usePermissions();
-  const todayStr = useMemo(() => format(new Date(), 'yyyy-MM-dd'), []);
-  const [now, setNow] = useState(() => Date.now());
+  const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
+  const [clockMs, setClockMs] = useState(() => Date.now());
   const [pendingDeleteVisits, setPendingDeleteVisits] = useState<TodayVisit[]>(
     []
   );
@@ -122,16 +184,29 @@ export function useTodayVisitsSection() {
   const canReadInvoices = true;
   const canCreatePayments = true;
 
-  const visitsQuery = useQuery({
-    ...api.visits.queryOptions.list({
-      date: todayStr,
-      excludeFinished: true,
-      upcomingOnly: true,
-      dentistId: dentistId ?? undefined
-    }),
-    enabled: canRead,
-    placeholderData: (previousData) => previousData
-  });
+  const isEnabled = !convexAuthedQuerySkip && canRead;
+  const timezoneOffsetMinutes = useMemo(
+    () => new Date().getTimezoneOffset(),
+    []
+  );
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setClockMs(Date.now());
+    }, 60_000);
+
+    return () => window.clearInterval(id);
+  }, []);
+
+  const liveTodayVisits = useConvexQuery(
+    convexApi.dashboard.getTodayVisits,
+    isEnabled
+      ? {
+          referenceTimestamp: clockMs,
+          timezoneOffsetMinutes
+        }
+      : 'skip'
+  );
 
   const updateVisit = api.visits.hooks.useUpdateVisit({
     onError: (error) => {
@@ -146,39 +221,14 @@ export function useTodayVisitsSection() {
   });
 
   const visits = useMemo(() => {
-    if (!visitsQuery.data) return [];
-
-    return visitsQuery.data.data
-      .filter(
-        (v) =>
-          v.status !== 'cancelled' &&
-          v.status !== 'no_show' &&
-          v.status !== 'completed'
-      )
-      .map(transformApiVisitToTodayVisit)
-      .filter((v) => v.startTime.getTime() > now)
-      .sort((a, b) => a.startTime.getTime() - b.startTime.getTime());
-  }, [visitsQuery.data, now]);
-
-  useEffect(() => {
-    if (visits.length === 0) return;
-
-    const nextVisitStartTime = visits[0]?.startTime.getTime();
-    if (!nextVisitStartTime) return;
-
-    const timeUntilNextStart = nextVisitStartTime - Date.now();
-    if (timeUntilNextStart <= 0) {
-      setNow(Date.now());
-
-      return;
+    if (!liveTodayVisits) {
+      return [];
     }
 
-    const timerId = setTimeout(() => {
-      setNow(Date.now());
-    }, timeUntilNextStart + 100);
-
-    return () => clearTimeout(timerId);
-  }, [visits]);
+    return liveTodayVisits
+      .map((row) => convexTodayRowToTodayVisit(row, clockMs))
+      .sort((a, b) => a.startTime.getTime() - b.startTime.getTime());
+  }, [liveTodayVisits, clockMs]);
 
   const handleVisitClick = useCallback(
     (visit: TodayVisit) => {
@@ -290,10 +340,12 @@ export function useTodayVisitsSection() {
     [pendingDeleteVisits]
   );
 
+  const isLoading = isEnabled && liveTodayVisits === undefined;
+
   return {
     visits,
-    isLoading: visitsQuery.isLoading,
-    isFetching: visitsQuery.isFetching,
+    isLoading,
+    isFetching: false,
     isEmpty: visits.length === 0,
     canViewPatient,
     canUpdateVisit,

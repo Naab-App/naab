@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import { api } from '@/api';
 import type { TreasurySummaryResponse } from '@/api/treasury/types';
 import { BankIcon, ChartLineUpIcon, UsersIcon } from '@phosphor-icons/react';
-import { useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { formatCurrency } from '@/utils/common/currency';
 
@@ -51,15 +50,18 @@ function buildTreasuryCards(
 
 export function useTreasury() {
   const { t } = useTranslation();
-  const summaryQuery = useSuspenseQuery(api.treasury.queryOptions.summary());
+  const summaryQuery = api.treasury.hooks.useGetTreasurySummary();
 
-  const cards = useMemo(
-    () => buildTreasuryCards(summaryQuery.data, t),
-    [summaryQuery.data, t]
-  );
+  const cards = useMemo(() => {
+    if (!summaryQuery.data) {
+      return [] as TreasuryStatCard[];
+    }
+    return buildTreasuryCards(summaryQuery.data, t);
+  }, [summaryQuery.data, t]);
 
   return {
     summary: summaryQuery.data,
-    cards
+    cards,
+    isPending: summaryQuery.isPending
   };
 }

@@ -168,6 +168,8 @@ const cacheUtils = createCacheUtils<
   },
   createOptimisticItem: (newPatient) => ({
     id: crypto.randomUUID(),
+    customId: null,
+    age: null,
     organizationId: '',
     linkCode: '',
     linkToken: '',
@@ -177,14 +179,28 @@ const cacheUtils = createCacheUtils<
     dateOfBirth: newPatient.dateOfBirth ?? null,
     gender: newPatient.gender ?? null,
     address: newPatient.address ?? null,
+    city: null,
+    state: null,
+    postalCode: null,
+    country: null,
+    photoUrl: newPatient.photoUrl ?? null,
     notes: newPatient.notes ?? null,
+    familyId: newPatient.familyId ?? null,
+    family: null,
+    primaryDentistId: newPatient.primaryDentistId ?? null,
+    userId: null,
     allergies: [],
     hasDangerAllergy: false,
+    balance: 0,
+    totalInvoiced: 0,
     totalPaid: 0,
     totalUnpaid: 0,
     availableBalance: 0,
+    visitCount: 0,
+    lastVisitAt: null,
     dentitionType: newPatient.dentitionType ?? 'adult',
     isActive: true,
+    status: 'active',
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString()
   }),
@@ -195,11 +211,15 @@ const cacheUtils = createCacheUtils<
     },
     createOptimisticSummary: (newPatient, tempId) => ({
       id: tempId ?? crypto.randomUUID(),
-      fullName: newPatient.fullName
+      customId: newPatient.customId ?? null,
+      fullName: newPatient.fullName,
+      photoUrl: newPatient.photoUrl ?? null
     }),
     createSummaryFromResponse: (data) => ({
       id: data.id,
-      fullName: data.fullName
+      customId: data.customId,
+      fullName: data.fullName,
+      photoUrl: data.photoUrl
     }),
     shouldUpdateSummary: (updates) => updates.fullName !== undefined,
     updateSummaryItem: (item, updates) => ({

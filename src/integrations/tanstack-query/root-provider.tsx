@@ -28,7 +28,6 @@ function shouldRetryQuery(failureCount: number, error: unknown): boolean {
 
   if (error && typeof error === 'object' && 'status' in error) {
     const status = (error as { status: number }).status;
-    if (status === 429) return true;
     if (status >= 400 && status < 500) return false;
   }
 

@@ -1,9 +1,9 @@
 import type { CSSProperties } from 'react';
 import type { Icon } from '@phosphor-icons/react';
 import { Link } from '@tanstack/react-router';
+import { DynamicTooltipTrigger } from '@/components/common/dynamic-tooltip';
 import { isPathActive } from '@/components/pages/_app/side-bar/navigation-links/navigation-link';
 import { buttonVariants } from '@/components/ui/button';
-import { Tooltip, TooltipPopup, TooltipTrigger } from '@/components/ui/tooltip';
 import { useDirection } from '@/hooks/common/direction';
 import { cn } from '@/utils/common/cn';
 
@@ -32,7 +32,6 @@ const EDGE_MS = 300;
 
 export function NestedLinksList(props: NestedLinksListProps) {
   const direction = useDirection();
-  const tooltipSide = direction === 'rtl' ? 'left' : 'right';
   const expanded = props.isExpanded;
   const edgeVisible = expanded && props.isSidebarOpen;
   const instant = props.reduceMotion;
@@ -130,16 +129,12 @@ export function NestedLinksList(props: NestedLinksListProps) {
 
               return (
                 <div key={child.href}>
-                  <Tooltip disabled={props.isSidebarOpen}>
-                    <TooltipTrigger className="w-full" render={nestedLink} />
-                    <TooltipPopup
-                      side={tooltipSide}
-                      sideOffset={8}
-                      className="max-w-xs whitespace-normal"
-                    >
-                      {child.label}
-                    </TooltipPopup>
-                  </Tooltip>
+                  <DynamicTooltipTrigger
+                    className="w-full"
+                    disabled={props.isSidebarOpen}
+                    label={child.label}
+                    render={nestedLink}
+                  />
                 </div>
               );
             })}
