@@ -1,1 +1,1 @@
-export * from './medicines-table/medicines-table';
+export * from './medicines-table';

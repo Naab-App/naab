@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import 'rrweb/dist/rrweb.min.css';
 import '@/pages/session-replay/session-replay-rrweb-overrides.css';
 import { NotFound } from '@/components/core/not-found';
-import { SessionReplayAddBookmarkDialog } from '@/components/pages/session-replay/session-replay-add-bookmark-dialog';
+import { SessionReplayAddBookmarkDialog } from '@/components/dialogts/pages/session-replay/session-replay-add-bookmark-dialog';
 import { SessionReplayPlayerBar } from '@/components/pages/session-replay/session-replay-player-bar';
 import { useSessionReplay } from '@/hooks/pages/session-replay/session-replay';
 

@@ -19,7 +19,7 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { TruncateText } from '@/components/common/truncate-text';
-import { downloadPrescription as previewPrescription } from '@/components/pages/_app/patient-detail/download-prescription';
+import { downloadPrescription as previewPrescription } from '@/lib/pages/_app/patient-detail/download-prescription';
 import { Badge } from '@/components/ui/badge';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import type { PatientPrescriptionsPageResult } from '@/hooks/pages/_app/patient-detail/patient-prescriptions-page';

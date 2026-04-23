@@ -9,8 +9,8 @@ import {
 import { FilesIcon, WarningCircleIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
-import { PendingUploadRow } from '@/components/dialogts/pages/_app/patient-detail/tab-patient-information/upload-attachements-dialog/pending-upload-row';
-import { UploadIllustration } from '@/components/dialogts/pages/_app/patient-detail/tab-patient-information/upload-attachements-dialog/upload-illustration';
+import { UploadIllustration } from '@/components/pages/_app/patient-detail/tab-patient-information/upload-illustration';
+import { PendingUploadRow } from './pending-upload-row';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { useTouchScreen } from '@/hooks/common/touch-screen';
 import type { UploadAttachmentsDialogUiHook } from '@/hooks/pages/_app/patient-detail/upload-attachments-dialog-ui';

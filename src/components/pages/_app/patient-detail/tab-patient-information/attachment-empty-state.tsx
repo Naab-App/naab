@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { UploadIllustration } from '@/components/dialogts/pages/_app/patient-detail/tab-patient-information/upload-attachements-dialog/upload-illustration';
+import { UploadIllustration } from './upload-illustration';
 import {
   Tooltip,
   TooltipContent,

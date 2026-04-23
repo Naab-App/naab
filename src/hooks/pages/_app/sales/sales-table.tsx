@@ -36,7 +36,7 @@ import { useNavigate } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
-import { downloadInvoice as previewInvoice } from '@/components/pages/_app/sales/download-invoice';
+import { downloadInvoice as previewInvoice } from '@/lib/pages/_app/sales/download-invoice';
 import { UserAvatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { useBreakpoint } from '@/hooks/common/breakpoint';

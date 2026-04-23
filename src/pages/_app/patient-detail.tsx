@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { UploadAttachmentsDialog } from '@/components/dialogts/pages/_app/patient-detail/tab-patient-information/upload-attachements-dialog/upload-attachments-dialog';
+import { UploadAttachmentsDialog } from '@/components/dialogts/pages/_app/patient-detail/tab-patient-information/upload-attachments-dialog/upload-attachments-dialog';
 import { PatientDialog } from '@/components/dialogts/pages/_app/patients/patients-table/patient-dialog';
 import { PatientHeader } from '@/components/pages/_app/patient-detail/patient-header/patient-header';
 import { PatientTabs } from '@/components/pages/_app/patient-detail/patient-tabs';

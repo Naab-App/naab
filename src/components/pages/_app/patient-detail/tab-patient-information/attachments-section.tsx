@@ -1,9 +1,9 @@
 import { useTranslation } from 'react-i18next';
-import { AttachmentEmptyState } from './attachment-empty-state';
-import { AttachmentsList } from './attachments-list';
-import { ImagePreviewDialog } from './image-preview-dialog';
 import { BulkDeleteAttachmentsDialog } from '@/components/dialogts/pages/_app/patient-detail/tab-patient-information/bulk-delete-attachments-dialog';
 import { DeleteAttachmentDialog } from '@/components/dialogts/pages/_app/patient-detail/tab-patient-information/delete-attachment-dialog';
+import { ImagePreviewDialog } from '@/components/dialogts/pages/_app/patient-detail/tab-patient-information/image-preview-dialog';
+import { AttachmentEmptyState } from './attachment-empty-state';
+import { AttachmentsList } from './attachments-list';
 import type { AttachmentsSectionHook } from '@/hooks/pages/_app/patient-detail/attachments-section';
 import type { PatientAttachmentsHook } from '@/hooks/pages/_app/patient-detail/patient-attachments';
 

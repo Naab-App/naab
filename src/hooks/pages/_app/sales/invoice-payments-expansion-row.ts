@@ -5,7 +5,7 @@ import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { useMutation, useQuery } from 'convex/react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { previewPaymentReceipt } from '@/components/pages/_app/sales/preview-payment';
+import { previewPaymentReceipt } from '@/lib/pages/_app/sales/preview-payment';
 import type { PaymentRecord } from '@/hooks/pages/_app/sales/sales-table';
 import { parseNumeric } from '@/utils/common/currency';
 import { handleApiError } from '@/utils/common/handle-api-error';
