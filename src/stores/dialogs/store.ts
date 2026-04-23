@@ -1,4 +1,4 @@
-﻿import type { CalendarEvent } from '@/@types/common/big-calendar';
+import type { CalendarEvent } from '@/@types/common/big-calendar';
 import type { InvoiceListItem } from '@/lib/convex/api';
 import { create } from 'zustand';
 

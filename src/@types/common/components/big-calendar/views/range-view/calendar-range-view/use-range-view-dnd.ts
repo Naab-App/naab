@@ -1,6 +1,6 @@
 import type { WorkingHours } from '@/@types/common/big-calendar';
 
-export interface UseRangeViewDndOptions {
+export interface RangeViewDndPropsHook {
   pixelsPerHour: number;
   rangeDays: number;
   selectedTimeZone: string;

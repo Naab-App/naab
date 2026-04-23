@@ -159,6 +159,20 @@ export default defineConfig(({ mode }) => {
       port: Number(env.VITE_PREVIEW_PORT || 4300),
       strictPort: true
     },
+    // Align with `server.ts`: Vite’s preview static server does not set cache headers; Lighthouse
+    // will flag "Use efficient cache lifetimes" for /assets/* without this.
+    configurePreviewServer: (server) => {
+      server.middlewares.use((req, res, next) => {
+        const pathname = req.url?.split('?')[0] ?? '';
+        if (pathname.startsWith('/assets/')) {
+          res.setHeader(
+            'Cache-Control',
+            'public, max-age=31536000, immutable'
+          );
+        }
+        next();
+      });
+    },
     resolve: {
       alias: [
         {

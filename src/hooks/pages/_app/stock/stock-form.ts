@@ -1,6 +1,8 @@
-﻿import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { StockItemResponse } from '@/lib/convex/api';
-import { api } from '@/lib/convex/live-data';
+import { api as convexApi } from '@/lib/convex/api';
+import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
+import { useMutation, useQuery } from 'convex/react';
 import {
   type StockFormInputSchema,
   type StockFormSchema,
@@ -16,7 +18,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { parseNumeric } from '@/utils/common/currency';
 
-interface UseStockFormImageOptions {
+interface StockFormImagePropsHook {
   currentImageUrl: string;
   currentImageStorageId: string | null;
   onImageChange: (value: {
@@ -25,14 +27,17 @@ interface UseStockFormImageOptions {
   }) => void;
 }
 
-export function useStockFormImage(options: UseStockFormImageOptions) {
+export function useStockFormImage(props: StockFormImagePropsHook) {
   const [isUploading, setIsUploading] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const generateUploadUrl = useMutation(
+    convexApi.stockItems.generateUploadUrlForActiveClinic
+  );
 
   const handleUpload = async (file: File, _previewUrl: string) => {
     setIsUploading(true);
     try {
-      const { uploadUrl } = await api.stock.functions.generateStockUploadUrl();
+      const { uploadUrl } = await generateUploadUrl({});
       const uploadResponse = await fetch(uploadUrl, {
         method: 'POST',
         headers: file.type ? { 'Content-Type': file.type } : undefined,
@@ -49,7 +54,7 @@ export function useStockFormImage(options: UseStockFormImageOptions) {
       }
       const previewUrl = URL.createObjectURL(file);
 
-      options.onImageChange({
+      props.onImageChange({
         imageUrl: previewUrl,
         imageStorageId: uploadResult.storageId
       });
@@ -64,7 +69,7 @@ export function useStockFormImage(options: UseStockFormImageOptions) {
   const handleDelete = async () => {
     setIsDeleting(true);
     try {
-      options.onImageChange({
+      props.onImageChange({
         imageUrl: '',
         imageStorageId: null
       });
@@ -100,40 +105,34 @@ interface StockFormPageHook {
 }
 
 export function useStockFormPage(
-  options: StockFormPageOptions
+  props: StockFormPageOptions
 ): StockFormPageHook {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
 
-  const { data: branchesData } = api.branches.hooks.useGetBranches();
-
+  const authedQuerySkip = useConvexAuthedQuerySkip();
+  const branchesData = useQuery(
+    convexApi.branches.listPage,
+    authedQuerySkip ? 'skip' : {}
+  );
   const branches = branchesData?.data ?? [];
 
-  const createMutation = api.stock.hooks.useCreateStockItem({
-    onError: () => {
-      toast.error(t('stock.form.createError'));
-    }
-  });
+  const createStockItem = useMutation(
+    convexApi.stockItems.createForActiveClinic
+  );
+  const updateStockItem = useMutation(
+    convexApi.stockItems.updateForActiveClinic
+  );
+  const addBranchStock = useMutation(
+    convexApi.stockItems.addBranchStockForActiveClinic
+  );
+  const updateBranchStock = useMutation(
+    convexApi.stockItems.updateBranchStockForActiveClinic
+  );
 
-  const updateMutation = api.stock.hooks.useUpdateStockItem({
-    onError: () => {
-      toast.error(t('stock.form.updateError'));
-    }
-  });
+  const [isSaving, setIsSaving] = useState(false);
 
-  const addBranchStockMutation = api.stock.hooks.useAddBranchStock({
-    onError: () => {
-      toast.error(t('stock.form.updateError'));
-    }
-  });
-
-  const updateBranchStockMutation = api.stock.hooks.useUpdateBranchStock({
-    onError: () => {
-      toast.error(t('stock.form.updateError'));
-    }
-  });
-
-  const existingBranchStocks = options.stockItem?.branchStocks ?? [];
+  const existingBranchStocks = props.stockItem?.branchStocks ?? [];
 
   const defaultBranchStocks = useMemo<StockFormInputSchema['branchStocks']>(
     () =>
@@ -147,27 +146,27 @@ export function useStockFormPage(
           quantity: existing?.quantity ?? 0
         };
       }),
-    [branches, options.stockItem?.branchStocks]
+    [branches, props.stockItem?.branchStocks]
   );
 
   const formSchema = useMemo(() => createStockFormSchema(t), [t]);
 
   const form = useForm<StockFormInputSchema, unknown, StockFormSchema>({
     defaultValues: {
-      name: options.stockItem?.name ?? '',
-      category: options.stockItem?.category ?? '',
-      imageUrl: options.stockItem?.imageUrl ?? '',
-      imageStorageId: options.stockItem?.imageStorageId ?? null,
-      sku: options.stockItem?.sku ?? '',
-      vendor: options.stockItem?.vendor ?? '',
-      description: options.stockItem?.description ?? '',
+      name: props.stockItem?.name ?? '',
+      category: props.stockItem?.category ?? '',
+      imageUrl: props.stockItem?.imageUrl ?? '',
+      imageStorageId: props.stockItem?.imageStorageId ?? null,
+      sku: props.stockItem?.sku ?? '',
+      vendor: props.stockItem?.vendor ?? '',
+      description: props.stockItem?.description ?? '',
       assetValue:
-        options.stockItem?.assetValue != null
-          ? parseNumeric(options.stockItem.assetValue)
+        props.stockItem?.assetValue != null
+          ? parseNumeric(props.stockItem.assetValue)
           : null,
       lowStockThreshold:
         (
-          options.stockItem as StockItemResponse & {
+          props.stockItem as StockItemResponse & {
             lowStockThreshold?: number;
           }
         )?.lowStockThreshold ?? null,
@@ -216,6 +215,7 @@ export function useStockFormPage(
   });
 
   const handleSubmit = form.handleSubmit(async (data) => {
+    setIsSaving(true);
     const basePayload = {
       name: data.name,
       category: data.category || null,
@@ -227,7 +227,7 @@ export function useStockFormPage(
       lowStockThreshold: data.lowStockThreshold ?? 0
     };
 
-    if (options.mode === 'create') {
+    if (props.mode === 'create') {
       const branchStocksPayload = data.branchStocks
         .filter((bs) => bs.quantity !== null && bs.quantity > 0)
         .map((bs) => ({
@@ -235,69 +235,77 @@ export function useStockFormPage(
           quantity: bs.quantity ?? 0
         }));
 
-      await createMutation.mutateAsync({
-        ...basePayload,
-        branchStocks:
-          branchStocksPayload.length > 0 ? branchStocksPayload : undefined
-      });
-      toast.success(t('stock.form.createSuccess'));
-      navigate({ to: '/stock' });
-    } else if (options.stockItem) {
-      await updateMutation.mutateAsync({
-        stockItemId: options.stockItem.id,
-        body: basePayload
-      });
+      try {
+        await createStockItem({
+          ...basePayload,
+          branchStocks:
+            branchStocksPayload.length > 0 ? branchStocksPayload : undefined
+        });
+        toast.success(t('stock.form.createSuccess'));
+        navigate({ to: '/stock' });
+      } catch {
+        toast.error(t('stock.form.createError'));
+      } finally {
+        setIsSaving(false);
+      }
+    } else if (props.stockItem) {
+      try {
+        await updateStockItem({
+          stockItemId: props.stockItem.id,
+          ...basePayload
+        });
 
-      const branchStockMutations: Promise<unknown>[] = [];
-      for (const branchStock of data.branchStocks) {
-        const existing = existingBranchStocks.find(
-          (bs) => bs.branchId === branchStock.branchId
-        );
-        const newQuantity = branchStock.quantity ?? 0;
+        const branchStockMutations: Promise<unknown>[] = [];
+        for (const branchStock of data.branchStocks) {
+          const existing = existingBranchStocks.find(
+            (bs) => bs.branchId === branchStock.branchId
+          );
+          const newQuantity = branchStock.quantity ?? 0;
 
-        if (existing) {
-          if (existing.quantity !== newQuantity) {
+          if (existing) {
+            if (existing.quantity !== newQuantity) {
+              branchStockMutations.push(
+                updateBranchStock({
+                  stockItemId: props.stockItem.id,
+                  branchId: branchStock.branchId,
+                  quantity: newQuantity
+                })
+              );
+            }
+          } else if (newQuantity > 0) {
             branchStockMutations.push(
-              updateBranchStockMutation.mutateAsync({
-                stockItemId: options.stockItem.id,
+              addBranchStock({
+                stockItemId: props.stockItem.id,
                 branchId: branchStock.branchId,
-                body: { quantity: newQuantity }
+                quantity: newQuantity
               })
             );
           }
-        } else if (newQuantity > 0) {
-          branchStockMutations.push(
-            addBranchStockMutation.mutateAsync({
-              stockItemId: options.stockItem.id,
-              body: {
-                branchId: branchStock.branchId,
-                quantity: newQuantity
-              }
-            })
-          );
         }
-      }
-      await Promise.all(branchStockMutations);
+        await Promise.all(branchStockMutations);
 
-      toast.success(t('stock.form.updateSuccess'));
-      navigate({ to: '/stock' });
+        toast.success(t('stock.form.updateSuccess'));
+        navigate({ to: '/stock' });
+      } catch {
+        toast.error(t('stock.form.updateError'));
+      } finally {
+        setIsSaving(false);
+      }
+    } else {
+      setIsSaving(false);
     }
   });
 
-  const isLoading =
-    createMutation.isPending ||
-    updateMutation.isPending ||
-    addBranchStockMutation.isPending ||
-    updateBranchStockMutation.isPending;
+  const isLoading = isSaving;
   const hasChanges = form.formState.isDirty;
 
   const pageTitle =
-    options.mode === 'create'
+    props.mode === 'create'
       ? t('stock.form.createTitle')
       : t('stock.form.editTitle');
 
   const submitLabel =
-    options.mode === 'create' ? t('stock.action.addStock') : t('common.save');
+    props.mode === 'create' ? t('stock.action.addStock') : t('common.save');
 
   const BackIcon = i18n.dir() === 'rtl' ? ArrowRightIcon : ArrowLeftIcon;
 

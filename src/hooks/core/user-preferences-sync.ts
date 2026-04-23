@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
+import { useConvexAuth, useQuery } from 'convex/react';
+
 import { type ConvexUserPreferences, api as convexApi } from '@/lib/convex/api';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
-import { useQuery } from 'convex/react';
 import type { ServerUserPreferences } from '@/stores/user-preferences';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 
@@ -14,15 +14,16 @@ function toServerUserPreferences(
 }
 
 export function useLiveUserPreferences() {
-  const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
+  const { isAuthenticated, isLoading: isAuthLoading } = useConvexAuth();
   const preferences = useQuery(
     convexApi.userPreferences.getMy,
-    convexAuthedQuerySkip ? 'skip' : {}
+    isAuthenticated ? {} : 'skip'
   );
+  const isLoading = isAuthLoading || (isAuthenticated && preferences === undefined);
 
   return {
     preferences: preferences ? toServerUserPreferences(preferences) : null,
-    isLoading: !convexAuthedQuerySkip && preferences === undefined
+    isLoading
   };
 }
 

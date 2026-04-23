@@ -9,7 +9,6 @@ import type {
 import type { ConvexBranch } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
 import { convexClient } from '@/lib/convex/client';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { useMutation, useQuery } from 'convex/react';
 
 const DEFAULT_EXPORT_LIST_LIMIT = 50;
@@ -72,7 +71,6 @@ export function useConvexExportJobs(
   params?: GetExportJobsQueryParams,
   options: ConvexQueryOptions = {}
 ) {
-  const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
   const queryArgs = useMemo(
     () => compactExportQueryParams(params),
     [
@@ -86,7 +84,7 @@ export function useConvexExportJobs(
   );
   const response = useQuery(
     convexApi.exports.list,
-    convexAuthedQuerySkip || options.enabled === false ? 'skip' : queryArgs
+    options.enabled === false ? 'skip' : queryArgs
   );
 
   return {
@@ -99,12 +97,9 @@ export function useConvexExportJob(
   exportJobId: string | undefined,
   options: ConvexQueryOptions = {}
 ) {
-  const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
   const response = useQuery(
     convexApi.exports.get,
-    convexAuthedQuerySkip || options.enabled === false || !exportJobId
-      ? 'skip'
-      : { exportJobId }
+    options.enabled === false || !exportJobId ? 'skip' : { exportJobId }
   );
 
   return {
@@ -114,10 +109,9 @@ export function useConvexExportJob(
 }
 
 export function useConvexReportBranches(options: ConvexQueryOptions = {}) {
-  const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
   const response = useQuery(
     convexApi.branches.list,
-    convexAuthedQuerySkip || options.enabled === false ? 'skip' : {}
+    options.enabled === false ? 'skip' : {}
   );
 
   return {
@@ -132,19 +126,6 @@ export function useCreateConvexExportJob() {
 
 export function useCancelConvexExportJob() {
   return useMutation(convexApi.exports.cancel);
-}
-
-export async function prefetchConvexExportJobs(
-  params?: GetExportJobsQueryParams
-): Promise<void> {
-  if (!convexClient) {
-    return;
-  }
-
-  await convexClient.query(
-    convexApi.exports.list,
-    compactExportQueryParams(params)
-  );
 }
 
 export async function getConvexExportJob(

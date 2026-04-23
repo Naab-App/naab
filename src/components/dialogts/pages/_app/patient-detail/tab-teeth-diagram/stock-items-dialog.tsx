@@ -1,8 +1,7 @@
-﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DraftStockItem } from '@/@types/pages/_app/patient-detail/tab-teeth-diagram/stock-items-dialog';
 import type { StockItemListItem } from '@/lib/convex/api';
-import { api } from '@/lib/convex/live-data';
-import { useQueryClient } from '@/lib/convex/live-state';
+import { hooks as stockHooks } from '@/lib/convex/data/stock';
 import {
   CheckIcon,
   CubeIcon,
@@ -66,7 +65,6 @@ export function StockItemsDialog(props: StockItemsDialogProps) {
   const [draftItems, setDraftItems] = useState<DraftStockItem[]>([]);
   const snapshotRef = useRef<DraftStockItem[]>([]);
   const initialBranchIdRef = useRef(branchId);
-  const queryClient = useQueryClient();
 
   useEffect(() => {
     if (open) {
@@ -121,20 +119,6 @@ export function StockItemsDialog(props: StockItemsDialogProps) {
     onRemove: handleDraftRemove,
     excludeOutOfStock: true
   });
-
-  useEffect(() => {
-    if (!open || !branchId) {
-      return;
-    }
-
-    void queryClient.prefetchInfiniteQuery(
-      api.stock.queryOptions.infiniteList({
-        search: undefined,
-        branchId,
-        excludeOutOfStock: 'true'
-      })
-    );
-  }, [branchId, open, queryClient]);
 
   const handleDraftUpdateQuantity = useCallback(
     (itemId: string, quantity: number) => {
@@ -306,7 +290,7 @@ interface StockItemDraftRowProps {
 
 function StockItemDraftRow(props: StockItemDraftRowProps) {
   const { item, branchId, isOpen, reservedQuantity, onChange } = props;
-  const branchStocksQuery = api.stock.hooks.useGetBranchStocks(
+  const branchStocksQuery = stockHooks.useGetBranchStocks(
     item.stockItemId,
     { enabled: isOpen }
   );

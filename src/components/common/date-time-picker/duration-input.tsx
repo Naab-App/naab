@@ -1,9 +1,9 @@
 import * as React from 'react';
-import type { UseDateTimePickerReturn } from '@/hooks/common/date-time-picker';
+import type { DateTimePickerResultHook } from '@/hooks/common/date-time-picker';
 import { cn } from '@/utils/common/cn';
 
 interface DurationInputProps {
-  dateTimePicker: UseDateTimePickerReturn;
+  dateTimePicker: DateTimePickerResultHook;
   onPrev?: () => void;
   onApply?: () => void;
   hasError?: boolean;

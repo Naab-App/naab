@@ -14,10 +14,10 @@ import {
   getSortedRowModel,
   useReactTable
 } from '@tanstack/react-table';
-import type { ColumnSortMapping, SortingParams } from '@/hooks/common/sorting';
+import type { ColumnSortMapping, TableSortParams } from '@/hooks/common/sorting';
 import {
   applyColumnSortMapping,
-  getSortingParams
+  getTableSortParams
 } from '@/hooks/common/sorting';
 
 export interface ServerPaginationConfig {
@@ -28,7 +28,7 @@ export interface ServerPaginationConfig {
   onPageSizeChange?: (size: number) => void;
 }
 
-interface UseDataTableOptions<TData, TValue> {
+interface DataTablePropsHook<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
   data: TData[];
   tabs?: DataTableTabsConfig<TData>;
@@ -49,12 +49,12 @@ interface UseDataTableOptions<TData, TValue> {
 
   serverPagination?: ServerPaginationConfig;
 
-  serverSideTabs?: boolean;
+  manualTabFilter?: boolean;
 
   serverSideSearch?: boolean;
 
   columnSortMapping?: ColumnSortMapping;
-  /** Column ids that show sort UI but are not sent in server sort params (parent sorts data). */
+  /** Column ids that show sort UI but are not sent in table sort params (parent sorts data). */
   clientSortedColumnIds?: string[];
   columnVisibility?: VisibilityState;
   columnOrder?: string[];
@@ -63,7 +63,7 @@ interface UseDataTableOptions<TData, TValue> {
 export type DataTableHook<TData> = ReturnType<typeof useDataTable<TData>>;
 
 export function useDataTable<TData, TValue = unknown>(
-  options: UseDataTableOptions<TData, TValue>
+  props:DataTablePropsHook<TData, TValue>
 ) {
   const {
     columns,
@@ -79,17 +79,17 @@ export function useDataTable<TData, TValue = unknown>(
     sortDescFirst = true,
     onSortingChange: onSortingChangeProp,
     serverPagination,
-    serverSideTabs = false,
+    manualTabFilter = false,
     serverSideSearch = false,
     columnSortMapping,
     clientSortedColumnIds,
     columnVisibility,
     columnOrder
-  } = options;
+  } = props;
 
   const isServerPaginated = Boolean(serverPagination);
-  const isServerSorted = Boolean(columnSortMapping);
-  const skipClientTabFilter = isServerPaginated || serverSideTabs;
+  const isTableSortMapped = Boolean(columnSortMapping);
+  const skipClientTabFilter = isServerPaginated || manualTabFilter;
   const skipClientSearch = isServerPaginated || serverSideSearch;
 
   const effectiveColumns = useMemo(
@@ -218,7 +218,7 @@ export function useDataTable<TData, TValue = unknown>(
     autoResetPageIndex: isServerPaginated ? false : autoResetPageIndex,
     sortDescFirst,
     manualPagination: isServerPaginated,
-    manualSorting: isServerPaginated || isServerSorted,
+    manualSorting: isServerPaginated || isTableSortMapped,
     pageCount: serverPageCount,
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
@@ -336,7 +336,7 @@ export function useDataTable<TData, TValue = unknown>(
     onVisibleRowsChange(visibleRows);
   }, [onVisibleRowsChange, table]);
 
-  const sortParams: SortingParams = useMemo(() => {
+  const sortParams: TableSortParams = useMemo(() => {
     if (!columnSortMapping) {
       return {};
     }
@@ -345,7 +345,7 @@ export function useDataTable<TData, TValue = unknown>(
       return {};
     }
 
-    return getSortingParams(sorting, columnSortMapping);
+    return getTableSortParams(sorting, columnSortMapping);
   }, [sorting, columnSortMapping, clientSortedColumnIds]);
 
   return {

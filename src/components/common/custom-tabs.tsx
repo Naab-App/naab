@@ -14,8 +14,6 @@ interface TabsProps {
   activeTab: string;
   onTabChange: (value: string) => void;
   onTabHover?: (value: string) => void;
-  onTabPrefetch?: (value: string) => Promise<void> | void;
-  prefetchOnHover?: boolean;
   isDisabled?: boolean;
   allLabel?: string;
   showAllTab?: boolean;

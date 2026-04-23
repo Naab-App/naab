@@ -1,4 +1,4 @@
-﻿import { type MouseEvent, memo, useCallback, useMemo } from 'react';
+import { type MouseEvent, memo, useCallback, useMemo } from 'react';
 import type { VisitResponse } from '@/lib/convex/api';
 import {
   FirstAidKitIcon,

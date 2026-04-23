@@ -2,7 +2,6 @@ import { useEffect, useLayoutEffect, useState } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
 import type { ConvexFamilyDto } from '@/lib/convex/api';
 import { queryFamily } from '@/lib/convex/family-helpers';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import {
   CheckIcon,
   MagnifyingGlassIcon,
@@ -224,7 +223,6 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
     useState(pickRandomFamilyPickerAvatarColor);
 
   const debouncedSearch = useDebounce(search, SEARCH_INPUT_DEBOUNCE_MS);
-  const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
   const listArgs = {
     page: 1,
     limit: ADD_TO_FAMILY_LIST_LIMIT,
@@ -232,13 +230,13 @@ export function AddToFamilyDialog(props: AddToFamilyDialogProps) {
   };
   const familiesLive = useConvexQuery(
     convexApi.families.list,
-    props.isOpen && !convexAuthedQuerySkip ? listArgs : 'skip'
+    props.isOpen ? listArgs : 'skip'
   );
   const manageMembers = useMutation(convexApi.families.manageMembers);
 
   const families = familiesLive?.data ?? [];
   const isFamiliesListLoading =
-    props.isOpen && !convexAuthedQuerySkip && familiesLive === undefined;
+    props.isOpen && familiesLive === undefined;
   const isProcessing = isSaving;
 
   const selectedFamily = families.find((f) => f.id === selectedId);

@@ -1,10 +1,10 @@
-﻿import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import type { CurrencyConversionBatchResponse } from '@/lib/convex/api';
-import { api } from '@/lib/convex/live-data';
-import { useQueryClient } from '@/lib/convex/live-state';
+import { api as convexApi } from '@/lib/convex/api';
+import { convexClient } from '@/lib/convex/client';
+import { useQuery } from 'convex/react';
 import {
   CURRENCY_CONVERSION_STATUS_MAX_WAIT_MS,
-  CURRENCY_CONVERSION_STATUS_POLL_INTERVAL_MS,
   refreshClinicCurrencyQueries
 } from '@/lib/currency-conversion';
 import { useTranslation } from 'react-i18next';
@@ -17,7 +17,6 @@ import { useCurrencyStore } from '@/stores/currency';
 
 export function useCurrencyConversionMonitor() {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
   const activeConversion = useCurrencyStore((state) => state.activeConversion);
   const updateActiveConversionStatus = useCurrencyStore(
     (state) => state.updateActiveConversionStatus
@@ -41,17 +40,26 @@ export function useCurrencyConversionMonitor() {
   const restoreStableCurrency = useCallback(
     async (fallbackCurrency = activeConversion?.sourceCurrency) => {
       try {
-        const activeClinic = await queryClient.fetchQuery({
-          ...api.clinics.queryOptions.active(),
-          staleTime: 0
-        });
+        if (!convexClient) {
+          clearActiveConversion(fallbackCurrency);
+          return;
+        }
+        const activeClinicDoc = await convexClient.query(
+          convexApi.clinics.get,
+          {}
+        );
+        const nextCurrency =
+          activeClinicDoc?.currency &&
+          isSupportedClinicCurrency(activeClinicDoc.currency)
+            ? activeClinicDoc.currency
+            : fallbackCurrency;
 
-        clearActiveConversion(activeClinic?.currency ?? fallbackCurrency);
+        clearActiveConversion(nextCurrency);
       } catch {
         clearActiveConversion(fallbackCurrency);
       }
     },
-    [activeConversion?.sourceCurrency, clearActiveConversion, queryClient]
+    [activeConversion?.sourceCurrency, clearActiveConversion]
   );
 
   const handleCompletedConversion = useCallback(
@@ -60,17 +68,21 @@ export function useCurrencyConversionMonitor() {
       updateActiveConversionStatus('completed');
 
       try {
-        await refreshClinicCurrencyQueries(queryClient);
+        await refreshClinicCurrencyQueries();
 
-        const refreshedClinic = await queryClient.fetchQuery({
-          ...api.clinics.queryOptions.active(),
-          staleTime: 0
-        });
+        const refreshedClinicDoc = convexClient
+          ? await convexClient.query(convexApi.clinics.get, {})
+          : null;
+        const refreshedCurrency =
+          refreshedClinicDoc?.currency &&
+          isSupportedClinicCurrency(refreshedClinicDoc.currency)
+            ? refreshedClinicDoc.currency
+            : undefined;
         const targetCurrency = isSupportedClinicCurrency(batch.toCurrency)
           ? batch.toCurrency
           : undefined;
 
-        clearActiveConversion(refreshedClinic?.currency ?? targetCurrency);
+        clearActiveConversion(refreshedCurrency ?? targetCurrency);
         toast.success(
           t('settings.clinic.currencyConversion.states.completed.title'),
           {
@@ -97,7 +109,7 @@ export function useCurrencyConversionMonitor() {
         delete trackedStartTimesRef.current[batch.id];
       }
     },
-    [clearActiveConversion, queryClient, t, updateActiveConversionStatus]
+    [clearActiveConversion, t, updateActiveConversionStatus]
   );
 
   const handleFailedConversion = useCallback(
@@ -105,29 +117,26 @@ export function useCurrencyConversionMonitor() {
       handledTerminalConversionRef.current = conversionId;
       delete trackedStartTimesRef.current[conversionId];
       await restoreStableCurrency();
-      await refreshClinicCurrencyQueries(queryClient);
+      await refreshClinicCurrencyQueries();
       toast.error(t('settings.clinic.currencyConversion.states.failed.title'), {
         description: t(
           'settings.clinic.currencyConversion.states.failed.description'
         )
       });
     },
-    [queryClient, restoreStableCurrency, t]
+    [restoreStableCurrency, t]
   );
 
-  const detailQuery = api.clinics.hooks.useGetCurrencyConversion(
-    activeConversion?.conversionId ?? '',
-    {
-      enabled: !!activeConversion?.conversionId,
-      staleTime: 0,
-      refetchInterval:
-        activeConversion &&
-        activeConversion.status !== 'completed' &&
-        activeConversion.status !== 'failed'
-          ? CURRENCY_CONVERSION_STATUS_POLL_INTERVAL_MS
-          : false
-    }
+  const detailData = useQuery(
+    convexApi.currencyConversions.get,
+    activeConversion?.conversionId
+      ? { conversionId: activeConversion.conversionId }
+      : 'skip'
   );
+
+  const detailQuery = {
+    data: detailData
+  };
 
   useEffect(() => {
     if (!activeConversion || !detailQuery.data) {

@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import type {
   StaffPageDentistRow,
   StaffPageMemberRow,
@@ -11,12 +12,12 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useQuery } from 'convex/react';
 import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
-import { useServerSort } from '@/hooks/common/sorting';
+import { useTableSort } from '@/hooks/common/sorting';
 import {
   useStaff,
   type StaffTabFilter
 } from '@/hooks/pages/_app/staff';
-import { useStaffFilterFields } from '@/hooks/pages/_app/staff/filter-fields';
+import { getStaffFilterFields } from '@/constants/pages/_app/staff/filter-fields';
 
 const STAFF_SORT_MAPPING: ColumnSortMapping<StaffSortBy> = {
   name: 'name',
@@ -26,6 +27,22 @@ const STAFF_SORT_MAPPING: ColumnSortMapping<StaffSortBy> = {
 };
 
 const DEFAULT_TAB_FILTER: StaffTabFilter = 'all';
+
+function memberDisplayName(
+  user: NonNullable<ConvexClinicMemberRow['user']>
+): string | null {
+  const fromName = user.name?.trim();
+  if (fromName) {
+    return fromName;
+  }
+
+  const fromParts = [user.firstName, user.lastName]
+    .filter(Boolean)
+    .join(' ')
+    .trim();
+
+  return fromParts.length > 0 ? fromParts : null;
+}
 
 function splitConvexMembers(rows: ConvexClinicMemberRow[] | undefined): {
   members: StaffPageMemberRow[];
@@ -41,16 +58,10 @@ function splitConvexMembers(rows: ConvexClinicMemberRow[] | undefined): {
   const dentists: StaffPageDentistRow[] = [];
 
   for (const row of rows) {
-    const fullName = [row.user?.firstName, row.user?.lastName]
-      .filter(Boolean)
-      .join(' ')
-      .trim();
-    const displayName = row.user?.name ?? (fullName || row.user?.email || '');
-
     if (row.status === 'pending') {
       pending.push({
         id: row.memberId,
-        email: row.user?.email ?? '',
+        email: row.user?.email?.trim() ?? '',
         role: row.role ?? 'dentist',
         status: 'pending',
         expiresAt: new Date(row.invitedAt ?? row.joinedAt),
@@ -65,20 +76,22 @@ function splitConvexMembers(rows: ConvexClinicMemberRow[] | undefined): {
       userId: row.userId,
       role: row.role ?? 'dentist',
       createdAt: new Date(row.acceptedAt ?? row.joinedAt),
-      user: {
-        id: row.userId,
-        name: displayName || 'Member',
-        email: row.user?.email ?? '',
-        image: row.user?.image ?? null
-      }
+      user: row.user
+        ? {
+            id: row.userId,
+            name: memberDisplayName(row.user),
+            email: row.user.email?.trim() ?? null,
+            image: row.user.image ?? null
+          }
+        : undefined
     });
 
     if (row.dentistId) {
       dentists.push({
         id: row.dentistId,
         userId: row.userId,
-        commissionRate: row.commissionRate ?? 0,
-        color: '#4f46e5'
+        commissionRate: row.commissionRate,
+        color: undefined
       });
     }
   }
@@ -86,14 +99,18 @@ function splitConvexMembers(rows: ConvexClinicMemberRow[] | undefined): {
   return { members, pending, dentists };
 }
 
-export type UseStaffPageReturn = ReturnType<typeof useStaffPage>;
+export type StaffPageResultHook = ReturnType<typeof useStaffPage>;
 
 export function useStaffPage() {
   const navigate = useNavigate();
   const { tab, filters } = useSearch({ from: '/_app/staff' });
+  const { t } = useTranslation();
   const [search, setSearch] = useState('');
-  const staffFilterFields = useStaffFilterFields();
-  const serverSort = useServerSort(STAFF_SORT_MAPPING);
+  const staffFilterFields = useMemo(
+    () => getStaffFilterFields(t),
+    [t]
+  );
+  const tableSort = useTableSort(STAFF_SORT_MAPPING);
 
   const handleFiltersChange = useCallback(
     (encoded: string | undefined) => {
@@ -107,7 +124,7 @@ export function useStaffPage() {
     [navigate]
   );
 
-  const serverFilters = useServerAdvancedFilters({
+  const tableFilters = useServerAdvancedFilters({
     fields: staffFilterFields,
     feature: 'staff',
     initialFilterParam: filters,
@@ -186,18 +203,15 @@ export function useStaffPage() {
     dentistsData,
     isLoading: Boolean(activeClinicId) && memberRows === undefined,
     isFetching: false,
-    tableSorting: serverSort.sorting,
+    tableSorting: tableSort.sorting,
     tabFilter: (tab ?? DEFAULT_TAB_FILTER) as StaffTabFilter,
     onTabFilterChange: handleTabFilterChange
   });
 
-  const prefetchTabData = useCallback(async () => {}, []);
-
   return {
     staff,
-    onTabPrefetch: prefetchTabData,
-    advancedFilters: serverFilters.advancedFilters,
+    advancedFilters: tableFilters.advancedFilters,
     onSearchChange: setSearch,
-    serverSort
+    tableSort
   };
 }

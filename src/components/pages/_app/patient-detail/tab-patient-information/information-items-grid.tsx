@@ -45,7 +45,7 @@ function ContactPhoneValue(props: { dialRaw: string; displayValue: string }) {
       type="button"
       dir="ltr"
       className={cn(
-        'text-sm text-primary hover:underline min-w-0 max-w-full',
+        'text-sm text-primary hover:underline min-w-0 max-w-fitl',
         'font-inherit bg-transparent border-0 p-0 cursor-pointer'
       )}
       onPointerDown={handlePointerDown}
@@ -100,7 +100,7 @@ export function InformationItemsGrid(props: InformationItemsGridProps) {
                     ? 'noreferrer'
                     : undefined
                 }
-                className="text-sm text-primary hover:underline min-w-0 max-w-full"
+                className="text-sm text-primary hover:underline min-w-0 max-w-fitl"
               >
                 {item.value}
               </TruncateText>

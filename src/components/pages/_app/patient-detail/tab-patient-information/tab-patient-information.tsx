@@ -31,13 +31,10 @@ export function TabPatientInformation(props: TabPatientInformationProps) {
   const hasContactInformation = sections.contact.items.some(
     (item) => !item.isPlaceholder
   );
-  const isUploadActionDisabled =
-    !page.canUploadAttachments || page.isStorageFull;
+  const isUploadActionDisabled = !page.canUploadAttachments;
   const uploadDisabledReason = !page.canUploadAttachments
     ? t('errors.permissionDenied')
-    : page.isStorageFull
-      ? (page.storageLimit.message ?? null)
-      : null;
+    : null;
 
   return (
     <>

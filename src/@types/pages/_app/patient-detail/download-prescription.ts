@@ -1,5 +1,4 @@
-﻿import type { PrescriptionResponse } from '@/lib/convex/api';
-import type { QueryClient } from '@/lib/convex/live-state';
+import type { PrescriptionResponse } from '@/lib/convex/api';
 
 export interface DownloadPrescriptionOptions {
   prescription: PrescriptionResponse;
@@ -7,5 +6,4 @@ export interface DownloadPrescriptionOptions {
   patientPhone?: string | null;
   patientAge?: number | null;
   patientGender?: string | null;
-  queryClient?: QueryClient;
 }

@@ -2,7 +2,7 @@ import type { RefObject } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ServerPaginationConfig } from '@/hooks/common/data-table';
 
-interface UseMobileInfiniteScrollOptions<TData> {
+interface MobileInfiniteScrollPropsHook<TData> {
   data: TData[];
   isMobile: boolean;
   isFetching: boolean;
@@ -11,7 +11,7 @@ interface UseMobileInfiniteScrollOptions<TData> {
   scrollContainerRef: RefObject<HTMLDivElement | null>;
 }
 
-interface UseMobileInfiniteScrollReturn<TData> {
+interface MobileInfiniteScrollResultHook<TData> {
   displayData: TData[];
   effectivePageSize: number;
   effectiveServerPagination: ServerPaginationConfig | undefined;
@@ -21,8 +21,8 @@ interface UseMobileInfiniteScrollReturn<TData> {
 }
 
 export function useMobileInfiniteScroll<TData>(
-  options: UseMobileInfiniteScrollOptions<TData>
-): UseMobileInfiniteScrollReturn<TData> {
+  props:MobileInfiniteScrollPropsHook<TData>
+): MobileInfiniteScrollResultHook<TData> {
   const {
     data,
     isMobile,
@@ -30,7 +30,7 @@ export function useMobileInfiniteScroll<TData>(
     pageSize,
     serverPagination,
     scrollContainerRef
-  } = options;
+  } = props;
 
   const isServerMode = isMobile && !!serverPagination;
 

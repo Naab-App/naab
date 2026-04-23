@@ -168,7 +168,7 @@ export interface BigCalendarProps {
   patientsCount?: number;
 }
 
-export interface UseBigCalendarOptions {
+export interface BigCalendarPropsHook {
   events: CalendarEvent[];
   users: CalendarUser[];
   doctors?: CalendarDoctor[];

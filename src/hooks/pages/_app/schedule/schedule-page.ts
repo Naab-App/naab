@@ -1,7 +1,7 @@
-﻿import { useMemo } from 'react';
+import { useMemo } from 'react';
 import type { VisitListResponse } from '@/lib/convex/api';
-import { api } from '@/lib/convex/live-data';
-import { useQuery } from '@/lib/convex/live-state';
+import { hooks as branchesHooks } from '@/lib/convex/data/branches';
+import { hooks as visitsHooks } from '@/lib/convex/data/visits';
 import { addMinutes, format, isAfter, parseISO, startOfDay } from 'date-fns';
 import { isVisitLate } from '@/utils/common/visit-status';
 
@@ -37,7 +37,7 @@ interface ScheduleSectionData {
   groups: GroupedVisit[];
 }
 
-export interface UseSchedulePageResult {
+export interface SchedulePageResultHook {
   current: ScheduleSectionData;
   upcoming: ScheduleSectionData;
   finished: ScheduleSectionData;
@@ -138,10 +138,8 @@ function transformApiVisit(
   };
 }
 
-export function useSchedulePage(): UseSchedulePageResult {
-  const branchesQuery = useQuery({
-    ...api.branches.queryOptions.list({ isActive: true })
-  });
+export function useSchedulePage(): SchedulePageResultHook {
+  const branchesQuery = branchesHooks.useGetBranches({ isActive: true });
 
   const queryNow = new Date();
   const today = startOfDay(queryNow);
@@ -150,7 +148,7 @@ export function useSchedulePage(): UseSchedulePageResult {
   const end = new Date(today);
   end.setDate(end.getDate() + 30);
 
-  const visitsQuery = api.visits.hooks.useGetVisits(
+  const visitsQuery = visitsHooks.useGetVisits(
     {
       start: start.toISOString(),
       end: end.toISOString()

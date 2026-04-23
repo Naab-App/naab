@@ -226,7 +226,6 @@ export function useTabPatientInformationPage(
     canViewAttachments,
     canUploadAttachments,
     isStorageFull,
-    storageLimit,
     openUploadDialog
   } = attachmentDropLayer;
 
@@ -239,7 +238,6 @@ export function useTabPatientInformationPage(
   });
   const attachmentsSection = useAttachmentsSection({
     patientAttachments,
-    storageLimit,
     patientId: options.patientDetail.patient?.id
   });
 
@@ -249,7 +247,6 @@ export function useTabPatientInformationPage(
     canViewAttachments,
     canUploadAttachments,
     isStorageFull,
-    storageLimit,
     patientAttachments,
     attachmentsSection,
     openUploadDialog

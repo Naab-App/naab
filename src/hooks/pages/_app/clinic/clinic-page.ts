@@ -1,23 +1,30 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import type {
   DentistSortBy,
+  ExpenseListResponse,
   ExpenseQueryParams,
   ExpenseSortBy,
   TransactionSortBy,
   TreasuryQueryParams
 } from '@/lib/convex/api';
-import { api } from '@/lib/convex/live-data';
-import { keepPreviousData } from '@/lib/convex/live-state';
+import { api as convexApi } from '@/lib/convex/api';
+import {
+  buildTreasurySummaryConvexArgs,
+  mapConvexTreasurySummaryToResponse
+} from '@/lib/convex/treasury-mappers';
+import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { useNavigate, useSearch } from '@tanstack/react-router';
+import { useQuery } from 'convex/react';
 import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
-import { useServerSort } from '@/hooks/common/sorting';
+import { useTableSort } from '@/hooks/common/sorting';
 import { useClinicTableUi } from '@/hooks/pages/_app/clinic/clinic-table-ui';
 import {
-  useClinicDentistFilterFields,
-  useClinicExpenseFilterFields,
-  useClinicTransactionFilterFields
-} from '@/hooks/pages/_app/clinic/filter-fields';
+  getClinicDentistFilterFields,
+  getClinicExpenseFilterFields,
+  getClinicTransactionFilterFields
+} from '@/constants/pages/_app/clinic/filter-fields';
 
 const CLINIC_DENTIST_SORT_MAPPING: ColumnSortMapping<DentistSortBy> = {
   dentistName: 'dentistName',
@@ -58,6 +65,7 @@ function toClinicTabFilter(value: string | undefined): ClinicTabFilter {
 }
 
 export function useClinicPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { tab, filters } = useSearch({ from: '/_app/clinic' });
   const tabFilter = toClinicTabFilter(tab);
@@ -65,17 +73,26 @@ export function useClinicPage() {
   const { dentistColumns, transactionColumns, expenseColumns, tabs, labels } =
     useClinicTableUi();
 
-  const dentistSort = useServerSort(CLINIC_DENTIST_SORT_MAPPING);
-  const transactionSort = useServerSort(CLINIC_TRANSACTION_SORT_MAPPING);
-  const expenseSort = useServerSort(CLINIC_EXPENSE_SORT_MAPPING);
+  const dentistSort = useTableSort(CLINIC_DENTIST_SORT_MAPPING);
+  const transactionSort = useTableSort(CLINIC_TRANSACTION_SORT_MAPPING);
+  const expenseSort = useTableSort(CLINIC_EXPENSE_SORT_MAPPING);
 
   const [dentistSearch, setDentistSearch] = useState('');
   const [transactionSearch, setTransactionSearch] = useState('');
   const [expenseSearch, setExpenseSearch] = useState('');
 
-  const clinicDentistFilterFields = useClinicDentistFilterFields();
-  const clinicTransactionFilterFields = useClinicTransactionFilterFields();
-  const clinicExpenseFilterFields = useClinicExpenseFilterFields();
+  const clinicDentistFilterFields = useMemo(
+    () => getClinicDentistFilterFields(t),
+    [t]
+  );
+  const clinicTransactionFilterFields = useMemo(
+    () => getClinicTransactionFilterFields(t),
+    [t]
+  );
+  const clinicExpenseFilterFields = useMemo(
+    () => getClinicExpenseFilterFields(t),
+    [t]
+  );
 
   const handleFiltersChange = useCallback(
     (encoded: string | undefined) => {
@@ -94,21 +111,21 @@ export function useClinicPage() {
     tabFilter === 'transactions' ? filters : undefined;
   const expenseFilterParam = tabFilter === 'expenses' ? filters : undefined;
 
-  const dentistServerFilters = useServerAdvancedFilters({
+  const dentistTableFilters = useServerAdvancedFilters({
     fields: clinicDentistFilterFields,
     feature: 'clinic-dentists',
     initialFilterParam: dentistFilterParam,
     onFiltersChange:
       tabFilter === 'top-doctors' ? handleFiltersChange : undefined
   });
-  const transactionServerFilters = useServerAdvancedFilters({
+  const transactionTableFilters = useServerAdvancedFilters({
     fields: clinicTransactionFilterFields,
     feature: 'clinic-transactions',
     initialFilterParam: transactionFilterParam,
     onFiltersChange:
       tabFilter === 'transactions' ? handleFiltersChange : undefined
   });
-  const expenseServerFilters = useServerAdvancedFilters({
+  const expenseTableFilters = useServerAdvancedFilters({
     fields: clinicExpenseFilterFields,
     feature: 'clinic-expenses',
     initialFilterParam: expenseFilterParam,
@@ -121,8 +138,8 @@ export function useClinicPage() {
       tabFilter === 'top-doctors' ? dentistSearch : transactionSearch;
     const activeFilter =
       tabFilter === 'top-doctors'
-        ? dentistServerFilters.serializedFilter
-        : transactionServerFilters.serializedFilter;
+        ? dentistTableFilters.serializedFilter
+        : transactionTableFilters.serializedFilter;
     if (activeSearch) {
       params.search = activeSearch;
     }
@@ -143,8 +160,8 @@ export function useClinicPage() {
     tabFilter,
     dentistSearch,
     transactionSearch,
-    dentistServerFilters.serializedFilter,
-    transactionServerFilters.serializedFilter,
+    dentistTableFilters.serializedFilter,
+    transactionTableFilters.serializedFilter,
     dentistSort.sortParams,
     transactionSort.sortParams
   ]);
@@ -154,8 +171,8 @@ export function useClinicPage() {
     if (expenseSearch) {
       params.search = expenseSearch;
     }
-    if (expenseServerFilters.serializedFilter) {
-      params.filter = expenseServerFilters.serializedFilter;
+    if (expenseTableFilters.serializedFilter) {
+      params.filter = expenseTableFilters.serializedFilter;
     }
     if (expenseSort.sortParams.sortBy) {
       params.sortBy = expenseSort.sortParams.sortBy;
@@ -165,18 +182,89 @@ export function useClinicPage() {
     return params;
   }, [
     expenseSearch,
-    expenseServerFilters.serializedFilter,
+    expenseTableFilters.serializedFilter,
     expenseSort.sortParams
   ]);
 
-  const summaryQuery = api.treasury.hooks.useGetTreasurySummary(
-    summaryQueryParams,
-    { placeholderData: keepPreviousData }
+  const authedQuerySkip = useConvexAuthedQuerySkip();
+  const summaryArgs = useMemo(
+    () => buildTreasurySummaryConvexArgs(summaryQueryParams),
+    [summaryQueryParams]
   );
+  const liveSummary = useQuery(
+    convexApi.treasury.getSummary,
+    authedQuerySkip ? 'skip' : summaryArgs
+  );
+  const summaryMapped = useMemo(
+    () =>
+      liveSummary === undefined
+        ? undefined
+        : mapConvexTreasurySummaryToResponse(liveSummary),
+    [liveSummary]
+  );
+  const previousSummaryRef = useRef<ReturnType<
+    typeof mapConvexTreasurySummaryToResponse
+  > | null>(null);
+  if (summaryMapped !== undefined) {
+    previousSummaryRef.current = summaryMapped;
+  }
+  const summaryData = summaryMapped ?? previousSummaryRef.current ?? undefined;
+  const summaryQuery = {
+    data: summaryData,
+    isLoading:
+      !authedQuerySkip &&
+      liveSummary === undefined &&
+      previousSummaryRef.current === null,
+    isFetching:
+      !authedQuerySkip &&
+      liveSummary === undefined &&
+      previousSummaryRef.current !== null
+  };
 
-  const expensesQuery = api.expenses.hooks.useGetExpenses(expenseQueryParams, {
-    placeholderData: keepPreviousData
-  });
+  const expenseArgs = useMemo(() => {
+    if (authedQuerySkip) {
+      return 'skip' as const;
+    }
+
+    return {
+      page: expenseQueryParams.page,
+      limit: expenseQueryParams.limit,
+      category: expenseQueryParams.category,
+      search: expenseQueryParams.search,
+      filter: expenseQueryParams.filter,
+      sortBy: expenseQueryParams.sortBy,
+      sortOrder: expenseQueryParams.sortOrder
+    };
+  }, [authedQuerySkip, expenseQueryParams]);
+
+  const liveExpenses = useQuery(
+    convexApi.expenses.listDetailedPage,
+    expenseArgs
+  );
+  const previousExpensesRef = useRef<ExpenseListResponse | null>(null);
+  const expensesMapped = useMemo(
+    () =>
+      liveExpenses === undefined
+        ? undefined
+        : (liveExpenses as ExpenseListResponse),
+    [liveExpenses]
+  );
+  if (expensesMapped !== undefined) {
+    previousExpensesRef.current = expensesMapped;
+  }
+  const expensesDataCombined =
+    expensesMapped ?? previousExpensesRef.current ?? undefined;
+  const expensesQuery = {
+    data: expensesDataCombined,
+    isLoading:
+      !authedQuerySkip &&
+      liveExpenses === undefined &&
+      previousExpensesRef.current === null,
+    isFetching:
+      !authedQuerySkip &&
+      liveExpenses === undefined &&
+      previousExpensesRef.current !== null
+  };
 
   const handleTabFilterChange = useCallback(
     (value: string) => {
@@ -215,11 +303,11 @@ export function useClinicPage() {
     dentistSort,
     transactionSort,
     expenseSort,
-    dentistAdvancedFilters: dentistServerFilters.advancedFilters,
+    dentistAdvancedFilters: dentistTableFilters.advancedFilters,
     onDentistSearchChange: setDentistSearch,
-    transactionAdvancedFilters: transactionServerFilters.advancedFilters,
+    transactionAdvancedFilters: transactionTableFilters.advancedFilters,
     onTransactionSearchChange: setTransactionSearch,
-    expenseAdvancedFilters: expenseServerFilters.advancedFilters,
+    expenseAdvancedFilters: expenseTableFilters.advancedFilters,
     onExpenseSearchChange: setExpenseSearch,
     summaryIsLoading: summaryQuery.isLoading,
     summaryIsFetching: summaryQuery.isFetching,

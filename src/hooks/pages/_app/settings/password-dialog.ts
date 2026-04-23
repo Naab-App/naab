@@ -1,6 +1,4 @@
 ﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { api } from '@/lib/convex/live-data';
-import { useQueryClient } from '@/lib/convex/live-state';
 import {
   OTP_RESEND_COOLDOWN_MS,
   clearOtpResendCooldown,
@@ -29,7 +27,7 @@ import {
 
 const SETTINGS_PASSWORD_OTP_FLOW = 'settings-password-change' as const;
 
-interface UsePasswordDialogOptions {
+interface PasswordDialogPropsHook {
   email: string;
   hasPassword: boolean;
 }
@@ -52,11 +50,10 @@ function isOtpStepError(error: unknown) {
   );
 }
 
-export function usePasswordDialog(options: UsePasswordDialogOptions) {
+export function usePasswordDialog(props:PasswordDialogPropsHook) {
   const { t } = useTranslation();
-  const email = options.email;
-  const hasPassword = options.hasPassword;
-  const queryClient = useQueryClient();
+  const email = props.email;
+  const hasPassword = props.hasPassword;
   const { signIn } = useAuthActions();
   const [isOpen, setIsOpen] = useState(false);
   const [step, setStep] = useState<PasswordDialogStep>('password');
@@ -253,13 +250,7 @@ export function usePasswordDialog(options: UsePasswordDialogOptions) {
               : 'settings.password.setDialog.success'
           )
         );
-        await syncFreshAuthSession(queryClient);
-        await queryClient.invalidateQueries({
-          queryKey: api.auth.keys.getSession
-        });
-        await queryClient.invalidateQueries({
-          queryKey: api.auth.keys.listAccounts
-        });
+        await syncFreshAuthSession();
         clearOtpResendCooldown(SETTINGS_PASSWORD_OTP_FLOW, email);
         setResendAvailableAt(null);
         closeDialog();
@@ -286,7 +277,6 @@ export function usePasswordDialog(options: UsePasswordDialogOptions) {
       hasPassword,
       otpForm,
       passwordForm,
-      queryClient,
       signIn,
       t
     ]

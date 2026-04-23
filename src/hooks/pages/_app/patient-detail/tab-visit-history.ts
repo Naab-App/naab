@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type {
   CalendarDoctor,
   CalendarEvent,
@@ -7,8 +7,11 @@ import type {
   RangeDays
 } from '@/@types/common/big-calendar';
 import type { InvoiceListItem } from '@/lib/convex/api';
-import { api } from '@/lib/convex/live-data';
-import { useQueryClient } from '@/lib/convex/live-state';
+import { hooks as dentistsHooks } from '@/lib/convex/data/dentists';
+import { hooks as branchesHooks } from '@/lib/convex/data/branches';
+import { hooks as patientsHooks } from '@/lib/convex/data/patients';
+import { functions as invoicesFunctions } from '@/lib/convex/data/requests/invoices';
+import { hooks as visitsHooks } from '@/lib/convex/data/visits';
 import { useNavigate } from '@tanstack/react-router';
 import { addMinutes } from 'date-fns';
 import { useTranslation } from 'react-i18next';
@@ -51,7 +54,6 @@ export function useTabVisitHistory(
   fallbackPatientName?: string
 ) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
   const navigate = useNavigate();
   const paymentDialog = usePaymentDialog();
   const clearPendingVisitCreateSelection = usePendingVisitCreateStore(
@@ -67,21 +69,21 @@ export function useTabVisitHistory(
   const sessionQuery = useSession();
   const currentUserId = sessionQuery.data?.user?.id;
 
-  const dentistsSummaryQuery = api.dentists.hooks.useGetDentistsSummary({
+  const dentistsSummaryQuery = dentistsHooks.useGetDentistsSummary({
     page: 1,
     limit: 100
   });
-  const branchesQuery = api.branches.hooks.useGetBranches({
+  const branchesQuery = branchesHooks.useGetBranches({
     limit: 100,
     isActive: true
   });
-  const patientDentistsQuery = api.patients.hooks.useGetPatientDentists(
+  const patientDentistsQuery = patientsHooks.useGetPatientDentists(
     patientId,
     {
       placeholderData: (previousData) => previousData
     }
   );
-  const visitsQuery = api.visits.hooks.useGetVisits({ patientId });
+  const visitsQuery = visitsHooks.useGetVisits({ patientId });
 
   const dentistOptions = useMemo(
     () => dentistsSummaryQuery.data?.data ?? [],
@@ -109,7 +111,7 @@ export function useTabVisitHistory(
     return mainBranch?.id ?? branchOptions[0]?.id ?? null;
   }, [branchOptions]);
 
-  const createVisitMutation = api.visits.hooks.useCreateVisit({
+  const createVisitMutation = visitsHooks.useCreateVisit({
     onSuccess: () => {
       toast.success(
         t(
@@ -124,13 +126,13 @@ export function useTabVisitHistory(
     }
   });
 
-  const updateVisitMutation = api.visits.hooks.useUpdateVisit({
+  const updateVisitMutation = visitsHooks.useUpdateVisit({
     onError: (error) => {
       handleApiError(error);
     }
   });
 
-  const deleteVisitMutation = api.visits.hooks.useDeleteVisit({
+  const deleteVisitMutation = visitsHooks.useDeleteVisit({
     onError: (error) => {
       handleApiError(error);
     }
@@ -506,15 +508,13 @@ export function useTabVisitHistory(
       }
 
       try {
-        const invoice = await queryClient.ensureQueryData(
-          api.invoices.queryOptions.detail(event.invoiceId)
-        );
+        const invoice = await invoicesFunctions.getInvoice(event.invoiceId);
         paymentDialog.openDialog(invoice as InvoiceListItem);
       } catch (error) {
         toast.error(getApiErrorMessage(error));
       }
     },
-    [paymentDialog, queryClient]
+    [paymentDialog]
   );
 
   const handleViewPatientPress = useCallback(() => {

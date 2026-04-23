@@ -125,12 +125,8 @@ export function AddBranchDialog(props: AddBranchDialogProps) {
             type="submit"
             variant="primary"
             layout="grow"
-            disabled={props.addBranchDialog.isLimitReached}
-            disabledReason={
-              props.addBranchDialog.isLimitReached
-                ? props.addBranchDialog.branchLimit.message
-                : null
-            }
+            disabled={props.addBranchDialog.isSubmitting}
+            loading={props.addBranchDialog.isSubmitting}
           >
             {saveButtonLabel}
           </LimitedButton>

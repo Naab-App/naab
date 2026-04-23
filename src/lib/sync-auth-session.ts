@@ -1,4 +1,4 @@
-﻿import type { SessionResponse } from '@/lib/convex/api';
+import type { SessionResponse } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
 import {
   fetchFreshConvexAuthSession,

@@ -6,14 +6,14 @@ const VIEWPORT_SELECTOR = '[data-slot="scroll-area-viewport"]';
 const SCROLL_THRESHOLD_PX = 80;
 const SCROLL_THROTTLE_MS = 100;
 
-interface UseDoctorViewLayoutOptions {
+interface DoctorViewLayoutPropsHook {
   scrollAreaRef: React.RefObject<HTMLDivElement | null>;
   containerRef: React.RefObject<HTMLDivElement | null>;
   doctorCount: number;
   isDraggingRef: React.RefObject<boolean>;
 }
 
-export function useDoctorViewLayout(props: UseDoctorViewLayoutOptions) {
+export function useDoctorViewLayout(props: DoctorViewLayoutPropsHook) {
   const [columnWidth, setColumnWidth] = useState(MIN_COLUMN_WIDTH);
   const [viewportElement, setViewportElement] = useState<HTMLElement | null>(
     null

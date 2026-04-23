@@ -14,11 +14,10 @@ import type {
   PatientResponse
 } from '@/lib/convex/api';
 
+import { convexClient } from '@/lib/convex/client';
 import { handleConvexError } from '@/lib/convex/errors';
 import { queryFamily } from '@/lib/convex/family-helpers';
-import { api } from '@/lib/convex/live-data';
-import { useQueries, useQueryClient } from '@/lib/convex/live-state';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
+import { hooks as patientsHooks } from '@/lib/convex/data/patients';
 import {
   CheckIcon,
   CrownIcon,
@@ -109,22 +108,18 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
     SEARCH_INPUT_DEBOUNCE_MS
   );
 
-  const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
   const family = useConvexQuery(
     convexApi.families.get,
-    props.familyId && props.isOpen && !convexAuthedQuerySkip
-      ? { familyId: props.familyId }
-      : 'skip'
+    props.familyId && props.isOpen ? { familyId: props.familyId } : 'skip'
   );
   const manageMembers = useMutation(convexApi.families.manageMembers);
   const [isMemberMutating, setIsMemberMutating] = useState(false);
-  const queryClient = useQueryClient();
+  const [patientFamilyMap, setPatientFamilyMap] = useState<
+    Record<string, string | null>
+  >({});
 
   const isFamilyQueryLoading =
-    !!props.familyId &&
-    props.isOpen &&
-    !convexAuthedQuerySkip &&
-    family === undefined;
+    !!props.familyId && props.isOpen && family === undefined;
   const members = family?.members ?? [];
   const memberIds = useMemo(
     () => new Set(members.map((member) => member.id)),
@@ -137,7 +132,7 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
       )
     : members;
 
-  const patientsQuery = api.patients.hooks.useInfinitePatientsSummary(
+  const patientsQuery = patientsHooks.useInfinitePatientsSummary(
     debouncedPatientSearch,
     {
       enabled: props.isOpen && !!props.familyId && isAddPopoverOpen,
@@ -194,28 +189,42 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
   const isPatientPickerFetching =
     patientsQuery.isFetching || isPatientPickerSearching;
 
-  const patientDetailQueries = useQueries({
-    queries: isAddPopoverOpen
-      ? patientItems.map((item) => ({
-          ...api.patients.queryOptions.detail(item.id),
-          enabled: isAddPopoverOpen
-        }))
-      : []
-  });
+  const patientItemsKey = useMemo(
+    () => patientItems.map((p) => p.id).join(','),
+    [patientItems]
+  );
 
-  const patientDetailsData = patientDetailQueries.map((q) => q.data);
+  useEffect(() => {
+    if (!isAddPopoverOpen || !convexClient || patientItems.length === 0) {
+      setPatientFamilyMap({});
 
-  const patientFamilyMap = useMemo(() => {
-    const map: Record<string, string | null> = {};
-    for (let i = 0; i < patientItems.length; i++) {
-      const data = patientDetailsData[i];
-      if (data) {
-        map[patientItems[i].id] = getPatientFamilyId(data);
-      }
+      return;
     }
 
-    return map;
-  }, [patientDetailsData, patientItems]);
+    const client = convexClient;
+    let cancelled = false;
+    void (async () => {
+      const results = await Promise.all(
+        patientItems.map(async (item) => {
+          try {
+            const detail = (await client.query(convexApi.patients.get, {
+              patientId: item.id
+            })) as PatientResponse;
+            return [item.id, getPatientFamilyId(detail)] as const;
+          } catch {
+            return [item.id, null] as const;
+          }
+        })
+      );
+      if (!cancelled) {
+        setPatientFamilyMap(Object.fromEntries(results));
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isAddPopoverOpen, patientItems, patientItemsKey]);
 
   const handleRemoveMember = async (memberId: string) => {
     if (!props.familyId || isMemberMutating) return;
@@ -305,10 +314,15 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
       let patientFamilyId = patientFamilyMap[patient.id];
 
       if (patientFamilyId === undefined) {
+        if (!convexClient) {
+          return;
+        }
+
         try {
-          const patientDetail = await queryClient.fetchQuery(
-            api.patients.queryOptions.detail(patient.id)
-          );
+          const patientDetail = (await convexClient.query(
+            convexApi.patients.get,
+            { patientId: patient.id }
+          )) as PatientResponse;
           patientFamilyId = getPatientFamilyId(patientDetail);
         } catch (error) {
           handleApiError(error);
@@ -377,14 +391,7 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
         setIsMemberMutating(false);
       }
     },
-    [
-      isMemberMutating,
-      manageMembers,
-      patientFamilyMap,
-      props.familyId,
-      queryClient,
-      t
-    ]
+    [isMemberMutating, manageMembers, patientFamilyMap, props.familyId, t]
   );
 
   const handleAddPopoverOpenChange = useCallback((open: boolean) => {
@@ -687,12 +694,9 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
 
 export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
   const { t } = useTranslation();
-  const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
   const titleFamily = useConvexQuery(
     convexApi.families.get,
-    props.familyId && props.isOpen && !convexAuthedQuerySkip
-      ? { familyId: props.familyId }
-      : 'skip'
+    props.familyId && props.isOpen ? { familyId: props.familyId } : 'skip'
   );
 
   const handleOpenChange = (open: boolean) => {

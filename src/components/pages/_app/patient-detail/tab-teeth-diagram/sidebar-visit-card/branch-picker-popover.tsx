@@ -1,4 +1,4 @@
-﻿import type { BranchOption } from '@/@types/pages/_app/patient-detail/tab-teeth-diagram/sidebar-visit-card/branch-picker-popover';
+import type { BranchOption } from '@/@types/pages/_app/patient-detail/tab-teeth-diagram/sidebar-visit-card/branch-picker-popover';
 import type { VisitResponse } from '@/lib/convex/api';
 import { BuildingsIcon, CheckIcon } from '@phosphor-icons/react';
 import type { TFunction } from 'i18next';
@@ -80,7 +80,7 @@ export function BranchPickerPopover(props: BranchPickerPopoverProps) {
               key={branch.id}
               type="button"
               className={cn(
-                'flex min-w-0 max-w-full items-center gap-2.5 overflow-hidden rounded-lg px-2.5 py-2 text-start transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50',
+                'flex min-w-0 max-w-fitl items-center gap-2.5 overflow-hidden rounded-lg px-2.5 py-2 text-start transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50',
                 'hover:bg-background-surface',
                 branch.id === props.visit.branchId && 'bg-primary/5'
               )}

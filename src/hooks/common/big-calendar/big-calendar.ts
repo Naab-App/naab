@@ -6,7 +6,7 @@ import type {
   CalendarUser,
   CalendarView,
   RangeDays,
-  UseBigCalendarOptions,
+  BigCalendarPropsHook,
   VisibleHours,
   WorkingHours
 } from '@/@types/common/big-calendar';
@@ -23,7 +23,7 @@ import {
 } from '@/utils/common/big-calendar';
 import { getSystemTimeZone } from '@/utils/common/time-zone';
 
-export interface UseBigCalendarReturn {
+export interface BigCalendarResultHook {
   view: CalendarView;
   setView: (view: CalendarView) => void;
   rangeDays: RangeDays;
@@ -48,8 +48,8 @@ export interface UseBigCalendarReturn {
 }
 
 export function useBigCalendar(
-  options: UseBigCalendarOptions
-): UseBigCalendarReturn {
+  props:BigCalendarPropsHook
+): BigCalendarResultHook {
   const storedPreferences = useUserPreferencesStore((state) => state.calendar);
   const setStoredView = useUserPreferencesStore(
     (state) => state.setCalendarView
@@ -81,7 +81,7 @@ export function useBigCalendar(
     visibleHours = DEFAULT_VISIBLE_HOURS,
     workingHours = DEFAULT_WORKING_HOURS,
     badgeVariant = 'colored'
-  } = options;
+  } = props;
 
   const resolvedDefaultView = defaultView ?? storedPreferences.view;
   const resolvedDefaultRangeDays =

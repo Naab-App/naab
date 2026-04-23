@@ -1,6 +1,8 @@
-﻿import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type { BillingPlan, BillingPlanId } from '@/@types/pages/_app/settings';
-import { api } from '@/lib/convex/live-data';
+import { api as convexApi } from '@/lib/convex/api';
+import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
+import { useMutation, useQuery } from 'convex/react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useSubscription } from '@/hooks/common/subscription';
@@ -85,18 +87,23 @@ export function useBilling() {
   );
   const [isManagingSubscription, setIsManagingSubscription] = useState(false);
 
-  const { data: activeClinic } = api.clinics.hooks.useGetActiveClinic();
+  const authedQuerySkip = useConvexAuthedQuerySkip();
+  const activeClinicData = useQuery(
+    convexApi.clinics.getActive,
+    authedQuerySkip ? 'skip' : {}
+  );
+  const plansData = useQuery(
+    convexApi.subscriptions.getPlans,
+    authedQuerySkip ? 'skip' : {}
+  );
   const displayCurrency = useCurrencyStore((state) => state.stableCurrency);
-  const organizationId = activeClinic?.id;
+  const organizationId = activeClinicData?.id;
   const subscriptionData = useSubscription(organizationId);
   const currentPlanId = subscriptionData.plan;
 
-  const changePlanMutation =
-    api.subscriptions.hooks.useChangeSubscriptionPlan();
-  const cancelMutation = api.subscriptions.hooks.useCancelSubscription();
-  const restoreMutation = api.subscriptions.hooks.useRestoreSubscription();
-
-  const { data: plansData } = api.subscriptions.hooks.useSubscriptionPlans();
+  const changePlanMutation = useMutation(convexApi.subscriptions.changePlan);
+  const cancelMutation = useMutation(convexApi.subscriptions.cancel);
+  const restoreMutation = useMutation(convexApi.subscriptions.restore);
 
   const plans: BillingPlan[] = useMemo(() => {
     if (!plansData?.plans) {
@@ -112,9 +119,6 @@ export function useBilling() {
           descriptionKey: PLAN_UI_META[planId].descriptionKey,
           price: amounts.annualPerMonth,
           priceAnnual: amounts.annualPerMonth,
-          branchesLimit: 0,
-          dentistsLimit: 0,
-          patientsLimit: 0,
           isCurrent: planId === currentPlanId,
           actionLabelKey: getPlanActionLabelKey(planId, currentPlanId)
         };
@@ -138,9 +142,6 @@ export function useBilling() {
           `settings.billing.plans.${planId}.description`,
         price: amounts.annualPerMonth,
         priceAnnual: amounts.annualPerMonth,
-        branchesLimit: plan.limits.maxBranches,
-        dentistsLimit: plan.limits.maxDentists,
-        patientsLimit: plan.limits.maxPatients,
         isCurrent: planId === currentPlanId,
         actionLabelKey: getPlanActionLabelKey(planId, currentPlanId)
       };
@@ -163,9 +164,9 @@ export function useBilling() {
 
       setUpgradingPlanId(planId);
       try {
-        await changePlanMutation.mutateAsync({
+        await changePlanMutation({
           clinicId: organizationId,
-          plan: planId
+          plan: planId.toUpperCase() as 'STARTER' | 'PROFESSIONAL' | 'ENTERPRISE'
         });
         toast.success(t('settings.billing.messages.planUpdated'));
       } catch (error) {
@@ -191,12 +192,12 @@ export function useBilling() {
     setIsManagingSubscription(true);
     try {
       if (subscriptionData.cancelAtPeriodEnd) {
-        await restoreMutation.mutateAsync({
+        await restoreMutation({
           clinicId: organizationId
         });
         toast.success(t('settings.billing.messages.subscriptionRestored'));
       } else {
-        await cancelMutation.mutateAsync({
+        await cancelMutation({
           clinicId: organizationId
         });
         toast.success(t('settings.billing.messages.subscriptionCanceled'));

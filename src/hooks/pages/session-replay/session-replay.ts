@@ -14,8 +14,6 @@ import type {
 } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
 import { handleConvexError } from '@/lib/convex/errors';
-import { useQuery as useTanStackQuery } from '@/lib/convex/live-state';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import type { eventWithTime } from '@rrweb/types';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import { getRouteApi } from '@tanstack/react-router';
@@ -160,7 +158,6 @@ export function useSessionReplay(): SessionReplayHook {
   const sessionReplayId = params.sessionReplayId;
   const isValidSessionReplayId = BUG_REPORT_ID_PATTERN.test(sessionReplayId);
   const session = useSession();
-  const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
   const clinicId = session.data?.session?.activeOrganizationId;
 
   useEffect(() => {
@@ -176,7 +173,7 @@ export function useSessionReplay(): SessionReplayHook {
 
   const bugReport = useQuery(
     convexApi.bugReports.get,
-    isValidSessionReplayId && Boolean(clinicId) && !convexAuthedQuerySkip
+    isValidSessionReplayId && Boolean(clinicId)
       ? { clinicId: clinicId as string, bugReportId: sessionReplayId }
       : 'skip'
   );
@@ -191,32 +188,60 @@ export function useSessionReplay(): SessionReplayHook {
   );
   const [isBookmarkSubmitting, setIsBookmarkSubmitting] = useState(false);
 
-  const replayPayloadQuery = useTanStackQuery({
-    queryKey: ['bug-reports', 'replay-json', sessionReplayId, replayUrl ?? ''],
-    queryFn: async () => {
-      if (!replayUrl) {
-        throw new Error('missing replay url');
-      }
-      const response = await fetch(replayUrl);
-      if (!response.ok) {
-        throw new Error('replay fetch failed');
-      }
+  const [replayJsonPayload, setReplayJsonPayload] = useState<unknown>(null);
+  const [isReplayJsonLoading, setIsReplayJsonLoading] = useState(false);
+  const [replayJsonError, setReplayJsonError] = useState(false);
 
-      return response.json() as unknown;
-    },
-    enabled: Boolean(
-      isValidSessionReplayId && replayUrlData !== undefined && replayUrl
-    ),
-    gcTime: 0,
-    staleTime: 0
-  });
+  const shouldFetchReplayJson = Boolean(
+    isValidSessionReplayId && replayUrlData !== undefined && replayUrl
+  );
+
+  useEffect(() => {
+    if (!shouldFetchReplayJson || !replayUrl) {
+      setReplayJsonPayload(null);
+      setReplayJsonError(false);
+      setIsReplayJsonLoading(false);
+
+      return;
+    }
+
+    let cancelled = false;
+    setIsReplayJsonLoading(true);
+    setReplayJsonError(false);
+
+    void (async () => {
+      try {
+        const response = await fetch(replayUrl);
+        if (!response.ok) {
+          throw new Error('replay fetch failed');
+        }
+        const json = (await response.json()) as unknown;
+        if (!cancelled) {
+          setReplayJsonPayload(json);
+        }
+      } catch {
+        if (!cancelled) {
+          setReplayJsonError(true);
+          setReplayJsonPayload(null);
+        }
+      } finally {
+        if (!cancelled) {
+          setIsReplayJsonLoading(false);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [shouldFetchReplayJson, replayUrl, sessionReplayId]);
 
   const events = useMemo(
     () =>
-      replayPayloadQuery.data
-        ? extractReplayEvents(replayPayloadQuery.data)
+      replayJsonPayload
+        ? extractReplayEvents(replayJsonPayload)
         : null,
-    [replayPayloadQuery.data]
+    [replayJsonPayload]
   );
 
   const preparedReplayEvents = useMemo(
@@ -255,13 +280,13 @@ export function useSessionReplay(): SessionReplayHook {
 
   const isLoadingReplay = Boolean(
     isValidSessionReplayId &&
-    (replayUrlData === undefined || replayPayloadQuery.isLoading)
+    (replayUrlData === undefined || isReplayJsonLoading)
   );
 
   const hasReplayError = Boolean(
     isValidSessionReplayId &&
     !isLoadingReplay &&
-    (replayPayloadQuery.isError || !preparedReplayEvents?.length)
+    (replayJsonError || !preparedReplayEvents?.length)
   );
 
   const hasPlayerBar = Boolean(

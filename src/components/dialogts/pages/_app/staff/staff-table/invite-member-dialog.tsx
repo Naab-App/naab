@@ -8,7 +8,7 @@ import {
   DialogCancelButton,
   DialogFooter
 } from '@/components/dialogts/ui/dialog';
-import { RoleDescriptionNote } from '@/components/pages/_app/staff/staff-table/role-description-note';
+import { RoleDescriptionNote } from './role-description-note';
 import {
   FormControl,
   FormField,
@@ -135,15 +135,7 @@ export function InviteMemberDialog(props: InviteMemberDialogProps) {
             type="submit"
             variant="primary"
             layout="grow"
-            disabled={
-              props.inviteMemberDialog.isSubmitting ||
-              props.inviteMemberDialog.isLimitReached
-            }
-            disabledReason={
-              props.inviteMemberDialog.isLimitReached
-                ? props.inviteMemberDialog.teamMemberLimit.message
-                : null
-            }
+            disabled={props.inviteMemberDialog.isSubmitting}
             loading={props.inviteMemberDialog.isSubmitting}
           >
             {t('staff.inviteMemberDialog.inviteButton')}

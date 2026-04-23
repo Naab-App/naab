@@ -13,7 +13,7 @@ export interface ColumnSizingResult {
   minWidths: Record<string, string>;
 }
 
-export interface UseDataTableCoreLogicOptions<TData> {
+export interface DataTableCoreLogicPropsHook<TData> {
   table: Table<TData>;
   rowActions?: DataTableRowActionsConfig<TData>;
   onColumnReorder?: (activeId: string, overId: string) => void;

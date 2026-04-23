@@ -28,7 +28,7 @@ import { DataTableTabs } from '@/components/common/data-table/data-table-tabs';
 import { InfiniteScrollSentinel } from '@/components/common/data-table/infinite-scroll-sentinel';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { TableLoadingOverlay } from '@/components/common/table-loading-overlay';
-import type { UseAdvancedFiltersReturn } from '@/hooks/common/advanced-filters';
+import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { useColumnSettings } from '@/hooks/common/column-settings';
 import {
@@ -70,7 +70,6 @@ interface DataTablePageProps<TData, TValue, TTab extends string = string> {
   containerClassName?: string;
   tabFilter?: TTab;
   onTabFilterChange?: (value: TTab) => void;
-  onTabPrefetch?: (value: TTab) => Promise<void>;
   customFilterFn?: (item: TData, filterValue: string) => boolean;
   customFilter?: React.ReactNode;
   searchFields?: (keyof TData)[];
@@ -79,11 +78,11 @@ interface DataTablePageProps<TData, TValue, TTab extends string = string> {
   serverPagination?: ServerPaginationConfig;
   columnSortMapping?: ColumnSortMapping;
   clientSortedColumnIds?: string[];
-  serverSideTabs?: boolean;
+  manualTabFilter?: boolean;
   serverSideSearch?: boolean;
   filterFields?: FilterFieldDefinition[];
   savedFiltersFeature?: string;
-  advancedFilters?: UseAdvancedFiltersReturn;
+  advancedFilters?: AdvancedFiltersResultHook;
   minVisibleColumns?: number;
   minVisibleRows?: number;
   rowHeight?: number;
@@ -331,7 +330,7 @@ function DataTablePageInner<
     initialSorting: props.initialSorting,
     onSortingChange: props.onSortingChange,
     serverPagination: mobileScroll.effectiveServerPagination,
-    serverSideTabs: props.serverSideTabs,
+    manualTabFilter: props.manualTabFilter,
     serverSideSearch: props.serverSideSearch,
     columnSortMapping: props.columnSortMapping,
     clientSortedColumnIds: props.clientSortedColumnIds,
@@ -445,7 +444,6 @@ function DataTablePageInner<
   const rowActions = props.rowActions;
   const onRowClick = props.onRowClick;
   const onRowHover = props.onRowHover;
-  const onTabPrefetch = props.onTabPrefetch;
   const isRowClickable = props.isRowClickable;
   const shouldIgnoreRowClick = props.shouldIgnoreRowClick;
   const getRowClassName = props.getRowClassName;
@@ -561,13 +559,6 @@ function DataTablePageInner<
               : dataTable.tabFilter,
             handleTabChange
           }}
-          onTabPrefetch={
-            onTabPrefetch
-              ? async (value) => {
-                  await onTabPrefetch?.(value as TTab);
-                }
-              : undefined
-          }
           tabsConfig={tabsConfig}
           allLabel={tableLabels?.allTabLabel}
         />

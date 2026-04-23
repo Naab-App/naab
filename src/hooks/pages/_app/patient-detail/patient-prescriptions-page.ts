@@ -1,29 +1,34 @@
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import type {
   PrescriptionResponse,
   PrescriptionStatus
 } from '@/lib/convex/api';
-import { api } from '@/lib/convex/live-data';
+import { hooks as prescriptionsHooks } from '@/lib/convex/data/prescriptions';
 import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
-import { usePrescriptionFilterFields } from '@/hooks/pages/_app/patient-detail/prescriptions-filter-fields';
+import { getPrescriptionFilterFields } from '@/constants/pages/_app/patient-detail/prescriptions-filter-fields';
 
-export interface UsePatientPrescriptionsPageOptions {
+export interface PatientPrescriptionsPagePropsHook {
   patientDetail: PatientDetailHook;
 }
 
 export function usePatientPrescriptionsPage(
-  options: UsePatientPrescriptionsPageOptions
+  props: PatientPrescriptionsPagePropsHook
 ) {
-  const patientId = options.patientDetail.patientId;
+  const { t } = useTranslation();
+  const patientId = props.patientDetail.patientId;
   const [tabFilter, setTabFilter] = useState<'all' | PrescriptionStatus>('all');
-  const prescriptionFilterFields = usePrescriptionFilterFields();
-  const serverFilters = useServerAdvancedFilters({
+  const prescriptionFilterFields = useMemo(
+    () => getPrescriptionFilterFields(t),
+    [t]
+  );
+  const tableFilters = useServerAdvancedFilters({
     fields: prescriptionFilterFields,
     feature: 'prescriptions'
   });
 
-  const prescriptionsQuery = api.prescriptions.hooks.useGetPrescriptions({
+  const prescriptionsQuery = prescriptionsHooks.useGetPrescriptions({
     patientId
   });
 
@@ -32,12 +37,12 @@ export function usePatientPrescriptionsPage(
     [prescriptionsQuery.data]
   );
   const data = useMemo((): PrescriptionResponse[] => {
-    return serverFilters.advancedFilters.filterData(baseRows);
-  }, [baseRows, serverFilters.advancedFilters, serverFilters.serializedFilter]);
+    return tableFilters.advancedFilters.filterData(baseRows);
+  }, [baseRows, tableFilters.advancedFilters, tableFilters.serializedFilter]);
 
   return {
     data,
-    advancedFilters: serverFilters.advancedFilters,
+    advancedFilters: tableFilters.advancedFilters,
     tabFilter,
     onTabFilterChange: setTabFilter,
     isLoading: prescriptionsQuery.isLoading,

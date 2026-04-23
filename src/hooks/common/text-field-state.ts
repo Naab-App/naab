@@ -7,7 +7,7 @@ import {
   resolveTextFieldDirection
 } from '@/utils/common/resolve-text-field-direction';
 
-interface UseTextFieldStateOptions {
+interface TextFieldStatePropsHook {
   value: TextFieldValue;
   preferredDir?: TextDirection;
   ignoreEffectiveDir?: boolean;
@@ -17,7 +17,7 @@ interface UseTextFieldStateOptions {
   inputMode?: string;
 }
 
-export function useTextFieldState(options: UseTextFieldStateOptions) {
+export function useTextFieldState(props:TextFieldStatePropsHook) {
   const {
     value,
     preferredDir,
@@ -26,7 +26,7 @@ export function useTextFieldState(options: UseTextFieldStateOptions) {
     placeholder,
     type,
     inputMode
-  } = options;
+  } = props;
   const documentDirection = useDirection();
   const fallbackDirection = preferredDir ?? documentDirection;
   const currentValue = normalizeTextFieldValue(value);

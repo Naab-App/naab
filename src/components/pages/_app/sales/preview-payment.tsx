@@ -1,4 +1,4 @@
-﻿import type {
+import type {
   PaymentPreviewHint,
   PreviewPaymentReceiptOptions
 } from '@/@types/pages/_app/sales/preview-payment';
@@ -9,7 +9,9 @@ import {
   resolveLocale
 } from '@/integrations/i18n/config';
 import type { InvoiceListItem, InvoicePayment } from '@/lib/convex/api';
-import { api } from '@/lib/convex/live-data';
+import { api as convexApi } from '@/lib/convex/api';
+import { convexClient } from '@/lib/convex/client';
+import { fetchInvoiceDetails } from '@/lib/convex/imperative/fetch-invoice';
 import type { PaymentPDFData } from '@/components/pages/_app/sales/payment-pdf';
 import { parseNumeric } from '@/utils/common/currency';
 import { printPdfBlob } from '@/utils/common/pdf-preview';
@@ -164,16 +166,13 @@ export async function previewPaymentReceipt(
     import('@/components/pages/_app/sales/payment-pdf')
   ]);
 
-  const clinicOpts = api.clinics.queryOptions.active();
-  const invoiceOpts = api.invoices.queryOptions.detail(options.invoice.id);
+  if (!convexClient) {
+    throw new Error('Convex client is not configured');
+  }
 
   const [activeClinic, invoiceDetails] = await Promise.all([
-    options.queryClient
-      ? options.queryClient.fetchQuery(clinicOpts).catch(() => null)
-      : api.clinics.functions.getActiveClinic().catch(() => null),
-    options.queryClient
-      ? options.queryClient.fetchQuery(invoiceOpts).catch(() => null)
-      : api.invoices.functions.getInvoice(options.invoice.id).catch(() => null)
+    convexClient.query(convexApi.clinics.getActive, {}).catch(() => null),
+    fetchInvoiceDetails(options.invoice.id).catch(() => null)
   ]);
 
   registerPaymentFonts();
@@ -186,21 +185,16 @@ export async function previewPaymentReceipt(
   const direction = getDirection(locale);
   const clinicLogo = activeClinic?.logo
     ? await fetchCachedImageDataUri(activeClinic.logo, {
-        queryClient: options.queryClient,
         grayscale: true
       })
     : null;
 
   const patientDetail = options.invoice.patientId
-    ? options.queryClient
-      ? await options.queryClient
-          .fetchQuery(
-            api.patients.queryOptions.detail(options.invoice.patientId)
-          )
-          .catch(() => null)
-      : await api.patients.functions
-          .getPatient(options.invoice.patientId)
-          .catch(() => null)
+    ? await convexClient
+        .query(convexApi.patients.get, {
+          patientId: options.invoice.patientId
+        })
+        .catch(() => null)
     : null;
   const patientName = resolveReceiptPatientName({
     effectiveInvoice,

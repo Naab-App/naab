@@ -1,25 +1,32 @@
-﻿import { useCallback, useEffect, useMemo, useState } from 'react';
-import { api } from '@/lib/convex/live-data';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { api as convexApi } from '@/lib/convex/api';
+import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import {
   type EditClinicNameFormSchema,
   createEditClinicNameSchema
 } from '@/schemas/pages/_app/settings/edit-clinic-name-dialog';
+import { useMutation, useQuery } from 'convex/react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
-interface UseEditClinicNameDialogOptions {
+interface EditClinicNameDialogPropsHook {
   currentName: string;
 }
 
 export function useEditClinicNameDialog(
-  options: UseEditClinicNameDialogOptions
+  props:EditClinicNameDialogPropsHook
 ) {
-  const { currentName } = options;
+  const { currentName } = props;
   const { t } = useTranslation();
-  const updateClinicMutation = api.clinics.hooks.useUpdateClinic();
+  const authedQuerySkip = useConvexAuthedQuerySkip();
+  const activeClinic = useQuery(
+    convexApi.clinics.getActive,
+    authedQuerySkip ? 'skip' : {}
+  );
+  const updateClinic = useMutation(convexApi.settings.updateClinicProfile);
   const [isOpen, setIsOpen] = useState(false);
 
   const schema = useMemo(() => createEditClinicNameSchema(t), [t]);
@@ -46,16 +53,21 @@ export function useEditClinicNameDialog(
   }, []);
 
   const onSubmit = form.handleSubmit((values) => {
+    if (!activeClinic?.id) {
+      return;
+    }
     closeDialog();
-    updateClinicMutation.mutate(
-      { data: { name: values.name } },
-      {
-        onSuccess: () => {
-          void toast.success(t('settings.clinic.editNameDialog.success'));
-        },
-        onError: (error) => handleApiError(error)
+    void (async () => {
+      try {
+        await updateClinic({
+          clinicId: activeClinic.id,
+          name: values.name
+        });
+        void toast.success(t('settings.clinic.editNameDialog.success'));
+      } catch (error) {
+        handleApiError(error);
       }
-    );
+    })();
   });
 
   const handleClose = closeDialog;

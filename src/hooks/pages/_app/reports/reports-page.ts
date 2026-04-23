@@ -1,4 +1,5 @@
 import { useCallback, useDeferredValue, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import type {
   ExportEntityType,
   GetExportJobsQueryParams
@@ -6,31 +7,32 @@ import type {
 import { api as convexApi } from '@/lib/convex/api';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useQuery } from 'convex/react';
-import {
-  prefetchConvexExportJobs,
-  useConvexExportJobs
-} from '@/hooks/common/convex-reports';
+import { useConvexExportJobs } from '@/hooks/common/convex-reports';
 import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
 import {
   DEFAULT_TAB_FILTER,
   type ReportsTabFilter,
   useReportsTable
 } from '@/hooks/pages/_app/reports/reports-table';
-import { useReportFilterFields } from '@/hooks/pages/_app/reports/filter-fields';
+import { getReportFilterFields } from '@/constants/pages/_app/reports/filter-fields';
 
-interface UseReportsPageOptions {
+interface ReportsPagePropsHook {
   onOpenExportDialog: () => void;
 }
 
-export type UseReportsPageReturn = ReturnType<typeof useReportsPage>;
+export type ReportsPageResultHook = ReturnType<typeof useReportsPage>;
 
-export function useReportsPage(options: UseReportsPageOptions) {
+export function useReportsPage(props:ReportsPagePropsHook) {
   const navigate = useNavigate();
   const { tab, filters, highlightId } = useSearch({ from: '/_app/reports' });
   const tabFilter: ReportsTabFilter = tab ?? DEFAULT_TAB_FILTER;
+  const { t } = useTranslation();
   const [search, setSearch] = useState('');
   const deferredSearch = useDeferredValue(search);
-  const reportFilterFields = useReportFilterFields();
+  const reportFilterFields = useMemo(
+    () => getReportFilterFields(t),
+    [t]
+  );
   const currentUser = useQuery(convexApi.users.getCurrentUser, {});
   const currentUserId = currentUser?._id ?? null;
 
@@ -46,7 +48,7 @@ export function useReportsPage(options: UseReportsPageOptions) {
     [navigate]
   );
 
-  const serverFilters = useServerAdvancedFilters({
+  const tableFilters = useServerAdvancedFilters({
     fields: reportFilterFields,
     feature: 'reports',
     initialFilterParam: filters,
@@ -61,12 +63,12 @@ export function useReportsPage(options: UseReportsPageOptions) {
     if (deferredSearch) {
       params.search = deferredSearch;
     }
-    if (serverFilters.serializedFilter) {
-      params.filter = serverFilters.serializedFilter;
+    if (tableFilters.serializedFilter) {
+      params.filter = tableFilters.serializedFilter;
     }
 
     return Object.keys(params).length > 0 ? params : undefined;
-  }, [deferredSearch, serverFilters.serializedFilter, tabFilter]);
+  }, [deferredSearch, tableFilters.serializedFilter, tabFilter]);
 
   const exportsQuery = useConvexExportJobs(exportsQueryParams);
 
@@ -84,24 +86,15 @@ export function useReportsPage(options: UseReportsPageOptions) {
   );
 
   const reportsTable = useReportsTable({
-    onOpenExportDialog: options.onOpenExportDialog,
+    onOpenExportDialog: props.onOpenExportDialog,
     exportJobs: exportsQuery.data?.data ?? [],
     isQueryLoading: exportsQuery.isLoading,
     tabFilter,
     onTabFilterChange: handleTabFilterChange,
-    advancedFilters: serverFilters.advancedFilters,
+    advancedFilters: tableFilters.advancedFilters,
     onSearchChange: setSearch,
     currentUserId
   });
-
-  const handleTabPrefetch = useCallback(
-    async (value: string) => {
-      const params =
-        value === 'all' ? undefined : { entityType: value as ExportEntityType };
-      await prefetchConvexExportJobs(params);
-    },
-    []
-  );
 
   const handleHighlightHandled = useCallback(() => {
     navigate({
@@ -113,7 +106,6 @@ export function useReportsPage(options: UseReportsPageOptions) {
 
   return {
     reportsTable,
-    onTabPrefetch: handleTabPrefetch,
     highlightedRowId: highlightId,
     onHighlightHandled: handleHighlightHandled
   };

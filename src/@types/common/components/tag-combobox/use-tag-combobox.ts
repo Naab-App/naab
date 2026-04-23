@@ -1,6 +1,6 @@
 import type { Dispatch, SetStateAction } from 'react';
 
-export interface UseTagComboboxOptions<T> {
+export interface TagComboboxPropsHook<T> {
   items: T[];
   selectedIds: string[];
   onSelectedIdsChange: Dispatch<SetStateAction<string[]>>;

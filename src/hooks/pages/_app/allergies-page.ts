@@ -1,14 +1,16 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { AllergySortBy, GetAllergiesQueryParams } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
 import type { AllergyTabFilter } from '@/schemas/routes/_app/allergies';
-import { useNavigate, useSearch } from '@tanstack/react-router';
+import { useSearch } from '@tanstack/react-router';
 import { useQuery } from 'convex/react';
-import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
-import { useServerSort } from '@/hooks/common/sorting';
+import { useTablePageQuery } from '@/hooks/common/table-page-query';
+import { useUrlEditIdConsumer } from '@/hooks/common/url-edit-id-consumer';
+import { useUrlHighlight } from '@/hooks/common/url-highlight';
 import { useAllergies } from '@/hooks/pages/_app/allergies';
-import { useAllergyFilterFields } from '@/hooks/pages/_app/allergies/filter-fields';
+import { getAllergyFilterFields } from '@/constants/pages/_app/allergies/filter-fields';
 
 const COLUMN_SORT_MAPPING: ColumnSortMapping<AllergySortBy> = {
   name: 'name',
@@ -18,162 +20,79 @@ const COLUMN_SORT_MAPPING: ColumnSortMapping<AllergySortBy> = {
 
 const DEFAULT_TAB_FILTER: AllergyTabFilter = 'all';
 
-function buildAllergiesQueryParams(
-  tabValue: AllergyTabFilter | undefined,
-  search: string | undefined,
-  filter: string | undefined
-): GetAllergiesQueryParams {
-  const params: GetAllergiesQueryParams = {};
-  if (tabValue && tabValue !== 'all') {
-    params.dangerLevel = tabValue;
-  }
-  if (search) {
-    params.search = search;
-  }
-  if (filter) {
-    params.filter = filter;
+function allergiesTabToParams(
+  tab: AllergyTabFilter
+): Partial<GetAllergiesQueryParams> {
+  if (tab !== 'all') {
+    return { dangerLevel: tab };
   }
 
-  return params;
+  return {};
 }
 
-export type UseAllergiesPageReturn = ReturnType<typeof useAllergiesPage>;
+export type AllergiesPageResultHook = ReturnType<typeof useAllergiesPage>;
 
 export function useAllergiesPage() {
-  const navigate = useNavigate();
+  const { t } = useTranslation();
   const { tab, filters, editId, highlightId } = useSearch({
     from: '/_app/allergies'
   });
   const tabFilter = tab ?? DEFAULT_TAB_FILTER;
-  const [search, setSearch] = useState('');
-  const allergyFilterFields = useAllergyFilterFields();
-  const serverSort = useServerSort(COLUMN_SORT_MAPPING);
-
-  const handleFiltersChange = useCallback(
-    (encoded: string | undefined) => {
-      navigate({
-        from: '/allergies',
-        to: '/allergies',
-        search: (prev) => ({ ...prev, filters: encoded }),
-        replace: true
-      });
-    },
-    [navigate]
-  );
-
-  const serverFilters = useServerAdvancedFilters({
-    fields: allergyFilterFields,
-    feature: 'allergies',
-    initialFilterParam: filters,
-    onFiltersChange: handleFiltersChange
-  });
-
-  const queryParams = useMemo(() => {
-    const params = buildAllergiesQueryParams(
-      tabFilter,
-      search || undefined,
-      serverFilters.serializedFilter
-    );
-    if (serverSort.sortParams.sortBy) {
-      params.sortBy = serverSort.sortParams.sortBy;
-      params.sortOrder = serverSort.sortParams.sortOrder;
-    }
-
-    return Object.keys(params).length > 0 ? params : undefined;
-  }, [
-    tabFilter,
-    search,
-    serverFilters.serializedFilter,
-    serverSort.sortParams
-  ]);
+  const filterFields = useMemo(() => getAllergyFilterFields(t), [t]);
 
   const activeClinic = useQuery(convexApi.clinics.getActive, {});
-  const allergiesData = useQuery(
-    convexApi.allergies.list,
-    activeClinic
-      ? {
-          clinicId: activeClinic.id,
-          ...(queryParams?.dangerLevel
-            ? { dangerLevel: queryParams.dangerLevel }
-            : {}),
-          ...(queryParams?.filter ? { filter: queryParams.filter } : {}),
-          ...(queryParams?.search ? { search: queryParams.search } : {}),
-          ...(queryParams?.sortBy ? { sortBy: queryParams.sortBy } : {}),
-          ...(queryParams?.sortOrder
-            ? { sortOrder: queryParams.sortOrder }
-            : {})
-        }
-      : 'skip'
-  );
+
+  const tablePage = useTablePageQuery({
+    route: { to: '/allergies' },
+    defaultTab: DEFAULT_TAB_FILTER,
+    currentTab: tabFilter,
+    currentFilters: filters,
+    filterFields,
+    feature: 'allergies',
+    columnSortMapping: COLUMN_SORT_MAPPING,
+    query: convexApi.allergies.list,
+    tabToParams: allergiesTabToParams,
+    extraParams:
+      activeClinic !== undefined && activeClinic !== null
+        ? { clinicId: activeClinic.id }
+        : undefined,
+    enabled: activeClinic !== undefined && activeClinic !== null
+  });
+
   const isAllergiesLoading =
-    activeClinic === undefined || allergiesData === undefined;
-
-  const handleTabFilterChange = useCallback(
-    (value: AllergyTabFilter) => {
-      navigate({
-        to: '/allergies',
-        search: (prev) => ({
-          ...prev,
-          tab: value === DEFAULT_TAB_FILTER ? undefined : value
-        })
-      });
-    },
-    [navigate]
-  );
-
-  const prefetchTabData = useCallback(async (value: AllergyTabFilter) => {
-    void value;
-  }, []);
+    activeClinic === undefined || tablePage.isLoading;
 
   const allergies = useAllergies({
-    allergiesData: allergiesData?.data ?? [],
+    allergiesData: tablePage.data.data,
     isLoading: isAllergiesLoading,
     isFetching: isAllergiesLoading,
     tabFilter,
-    onTabFilterChange: handleTabFilterChange
+    onTabFilterChange: tablePage.onTabFilterChange
   });
 
-  const editIdConsumedRef = useRef<string | null>(null);
-  useEffect(() => {
-    if (!editId || editIdConsumedRef.current === editId) return;
-    if (!allergiesData?.data) return;
-    editIdConsumedRef.current = editId;
-    const allergy = allergiesData.data.find((a) => a.id === editId);
-    if (allergy) {
+  useUrlEditIdConsumer({
+    to: '/allergies',
+    editId,
+    items: tablePage.data.data,
+    getId: (a) => a.id,
+    onConsume: (a) => {
       allergies.allergyDialog.openEditDialog({
-        id: allergy.id,
-        name: allergy.name,
-        description: allergy.description,
-        dangerLevel: allergy.dangerLevel
+        id: a.id,
+        name: a.name,
+        description: a.description,
+        dangerLevel: a.dangerLevel
       });
     }
-    navigate({
-      to: '/allergies',
-      search: { tab, filters, editId: undefined },
-      replace: true
-    });
-  }, [editId, allergiesData, allergies.allergyDialog, navigate, tab, filters]);
+  });
 
-  const handleHighlightHandled = useCallback(() => {
-    navigate({
-      to: '/allergies',
-      search: {
-        tab,
-        filters,
-        editId: undefined,
-        highlightId: undefined
-      },
-      replace: true
-    });
-  }, [filters, navigate, tab]);
+  const highlight = useUrlHighlight({ to: '/allergies', highlightId });
 
   return {
     allergies,
-    onTabPrefetch: prefetchTabData,
-    advancedFilters: serverFilters.advancedFilters,
-    onSearchChange: setSearch,
-    highlightedRowId: highlightId,
-    onHighlightHandled: handleHighlightHandled,
-    serverSort
+    advancedFilters: tablePage.advancedFilters,
+    onSearchChange: tablePage.onSearchChange,
+    highlightedRowId: highlight.highlightedRowId,
+    onHighlightHandled: highlight.onHighlightHandled,
+    tableSort: tablePage.tableSort
   };
 }

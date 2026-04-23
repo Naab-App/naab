@@ -1,7 +1,12 @@
-﻿import type React from 'react';
-import { useCallback, useMemo, useRef, useState } from 'react';
-import { api } from '@/lib/convex/live-data';
-import { keepPreviousData } from '@/lib/convex/live-state';
+import type React from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { api as convexApi } from '@/lib/convex/api';
+import {
+  getCashFlowReferenceTimestampMs,
+  mapConvexCashFlowToResponse
+} from '@/lib/convex/dashboard-mappers';
+import type { CashFlowResponse } from '@/lib/convex/api';
+import { useQuery } from 'convex/react';
 import { useTranslation } from 'react-i18next';
 import { getCashFlowYAxisScale } from '@/components/pages/_app/dashboard/total-visitors-section/chart-axis';
 import type { ChartConfig } from '@/components/ui/chart';
@@ -12,7 +17,7 @@ import { formatCompactCurrency, parseNumeric } from '@/utils/common/currency';
 
 export type SectionContentHook = ReturnType<typeof useSectionContent>;
 
-interface UseSectionContentOptions {
+interface SectionContentPropsHook {
   section: TotalVisitorsSectionState;
 }
 
@@ -79,12 +84,12 @@ function formatPeriodLabel(
   return formatter.format(date);
 }
 
-export function useSectionContent(options: UseSectionContentOptions) {
+export function useSectionContent(props:SectionContentPropsHook) {
   const { t, i18n } = useTranslation();
   const direction = useDirection();
   const { isMobile } = useBreakpoint();
   const isRTL = direction === 'rtl';
-  const period = options.section.period;
+  const period = props.section.period;
   const mousePosition = useRef({ x: 0, y: 0 });
   const touchGestureStart = useRef({ x: 0, y: 0 });
   const [isTouchScrolling, setIsTouchScrolling] = useState(false);
@@ -114,15 +119,42 @@ export function useSectionContent(options: UseSectionContentOptions) {
     setIsTouchScrolling(false);
   }, []);
 
-  const {
-    data: cashFlowData,
-    isLoading,
-    isFetching
-  } = api.dashboard.hooks.useGetCashFlow(period, {
-    placeholderData: keepPreviousData
-  });
+  const [referenceTimestamp, setReferenceTimestamp] = useState(() =>
+    getCashFlowReferenceTimestampMs()
+  );
 
-  const isRefetching = isFetching && !isLoading;
+  useEffect(() => {
+    const tick = () => {
+      const next = getCashFlowReferenceTimestampMs();
+      setReferenceTimestamp((previous) => (previous === next ? previous : next));
+    };
+    const id = window.setInterval(tick, 60_000);
+
+    return () => window.clearInterval(id);
+  }, []);
+
+  const cashFlowRaw = useQuery(convexApi.dashboard.getCashFlow, {
+    period,
+    referenceTimestamp
+  });
+  const mappedCashFlow = useMemo(
+    () =>
+      cashFlowRaw !== undefined
+        ? mapConvexCashFlowToResponse(cashFlowRaw)
+        : undefined,
+    [cashFlowRaw]
+  );
+  const previousCashFlowRef = useRef<CashFlowResponse | undefined>(undefined);
+  useEffect(() => {
+    if (mappedCashFlow) {
+      previousCashFlowRef.current = mappedCashFlow;
+    }
+  }, [mappedCashFlow]);
+  const cashFlowData = mappedCashFlow ?? previousCashFlowRef.current;
+  const isLoading =
+    cashFlowRaw === undefined && previousCashFlowRef.current === undefined;
+  const isRefetching =
+    cashFlowRaw === undefined && previousCashFlowRef.current !== undefined;
 
   const chartConfig: ChartConfig = useMemo(
     () => ({

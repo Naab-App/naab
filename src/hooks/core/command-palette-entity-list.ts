@@ -1,11 +1,10 @@
-﻿import { useMemo } from 'react';
+import { useMemo } from 'react';
 import type { CommandPaletteEntityListLevel } from '@/@types/core/command-palette';
 import { api as convexApi } from '@/lib/convex/api';
 import type {
   ConvexCommandPaletteUnifiedEntitySearchResult,
   StockItemListItem
 } from '@/lib/convex/api';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { useQuery } from 'convex/react';
 import type {
   CommandPaletteGroup,
@@ -32,13 +31,9 @@ interface EntityListDataResult {
 function useEntityListData(
   entityType: EntityActionType | null
 ): EntityListDataResult {
-  const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
-  const activeClinic = useQuery(
-    convexApi.clinics.getActive,
-    convexAuthedQuerySkip ? 'skip' : {}
-  );
+  const activeClinic = useQuery(convexApi.clinics.getActive, {});
   const clinicId = activeClinic?.id;
-  const canQuery = !convexAuthedQuerySkip && Boolean(clinicId);
+  const canQuery = Boolean(clinicId);
 
   const branches = useQuery(
     convexApi.branches.list,
@@ -235,18 +230,11 @@ export function useGlobalEntitySearch(
   enabled: boolean,
   close: () => void
 ): GlobalEntitySearchResult {
-  const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
-  const activeClinic = useQuery(
-    convexApi.clinics.getActive,
-    convexAuthedQuerySkip ? 'skip' : {}
-  );
+  const activeClinic = useQuery(convexApi.clinics.getActive, {});
   const clinicId = activeClinic?.id;
 
   const shouldRun =
-    enabled &&
-    !convexAuthedQuerySkip &&
-    Boolean(clinicId) &&
-    query.trim().length > 0;
+    enabled && Boolean(clinicId) && query.trim().length > 0;
 
   const unified = useQuery(
     convexApi.commandPalette.unifiedEntitySearch,

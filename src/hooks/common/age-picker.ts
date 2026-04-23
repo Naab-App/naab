@@ -43,56 +43,56 @@ function pageStartContainingYear(year: number): number {
   );
 }
 
-interface UseAgePickerOptions {
+interface AgePickerPropsHook {
   value?: Date | null;
   locale?: string;
   open?: boolean;
 }
 
-export function useAgePicker(options: UseAgePickerOptions) {
-  const locale = options.locale ?? 'en-US';
+export function useAgePicker(props:AgePickerPropsHook) {
+  const locale = props.locale ?? 'en-US';
   const [selectedDate, setSelectedDate] = React.useState<Date | null>(
-    options.value ?? null
+    props.value ?? null
   );
   const [currentMonth, setCurrentMonth] = React.useState<Date>(() => {
-    const base = options.value ?? new Date();
+    const base = props.value ?? new Date();
 
     return new Date(base.getFullYear(), base.getMonth(), 1);
   });
   const [yearWindowStart, setYearWindowStart] = React.useState(() =>
-    pageStartContainingYear((options.value ?? new Date()).getFullYear())
+    pageStartContainingYear((props.value ?? new Date()).getFullYear())
   );
 
   React.useEffect(() => {
-    if (options.value) {
-      setSelectedDate(options.value);
+    if (props.value) {
+      setSelectedDate(props.value);
       setCurrentMonth(
-        new Date(options.value.getFullYear(), options.value.getMonth(), 1)
+        new Date(props.value.getFullYear(), props.value.getMonth(), 1)
       );
-      setYearWindowStart(pageStartContainingYear(options.value.getFullYear()));
-    } else if (options.value === null) {
+      setYearWindowStart(pageStartContainingYear(props.value.getFullYear()));
+    } else if (props.value === null) {
       setSelectedDate(null);
     }
-  }, [options.value]);
+  }, [props.value]);
 
   React.useEffect(() => {
-    if (!options.open) {
+    if (!props.open) {
       return;
     }
 
-    if (options.value) {
-      setSelectedDate(options.value);
+    if (props.value) {
+      setSelectedDate(props.value);
       setCurrentMonth(
-        new Date(options.value.getFullYear(), options.value.getMonth(), 1)
+        new Date(props.value.getFullYear(), props.value.getMonth(), 1)
       );
-      setYearWindowStart(pageStartContainingYear(options.value.getFullYear()));
+      setYearWindowStart(pageStartContainingYear(props.value.getFullYear()));
     } else {
       const now = new Date();
       setSelectedDate(null);
       setCurrentMonth(new Date(now.getFullYear(), now.getMonth(), 1));
       setYearWindowStart(pageStartContainingYear(now.getFullYear()));
     }
-  }, [options.open, options.value]);
+  }, [props.open, props.value]);
 
   const lockedYear = selectedDate?.getFullYear() ?? new Date().getFullYear();
 
@@ -353,4 +353,4 @@ export function useAgePicker(options: UseAgePickerOptions) {
   };
 }
 
-export type UseAgePickerReturn = ReturnType<typeof useAgePicker>;
+export type AgePickerResultHook = ReturnType<typeof useAgePicker>;

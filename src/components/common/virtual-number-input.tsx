@@ -1,5 +1,5 @@
 import {
-  type UseVirtualNumberInputOptions,
+  type VirtualNumberInputPropsHook,
   useVirtualNumberInput
 } from '@/hooks/common/virtual-number-input';
 import { cn } from '@/utils/common/cn';
@@ -96,4 +96,4 @@ export function VirtualNumberInput(props: VirtualNumberInputProps) {
   );
 }
 
-export { useVirtualNumberInput, type UseVirtualNumberInputOptions };
+export { useVirtualNumberInput, type VirtualNumberInputPropsHook };

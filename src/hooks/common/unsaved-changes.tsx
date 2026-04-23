@@ -5,14 +5,14 @@ import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { useUnsavedChangesStore } from '@/stores/unsaved-changes';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 
-interface UseUnsavedChangesOptions {
+interface UnsavedChangesPropsHook {
   isDirty: boolean;
   formName?: string;
   onLeave?: () => void;
 }
 
-export function useUnsavedChanges(options: UseUnsavedChangesOptions) {
-  const { isDirty, formName, onLeave } = options;
+export function useUnsavedChanges(props:UnsavedChangesPropsHook) {
+  const { isDirty, formName, onLeave } = props;
   const { isAbove } = useBreakpoint();
   const isDesktop = isAbove('xl');
   const skipBlockingRef = useRef(false);

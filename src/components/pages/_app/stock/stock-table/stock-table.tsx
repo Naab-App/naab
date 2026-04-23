@@ -1,21 +1,18 @@
 import { DataTablePage } from '@/components/common/data-table/data-table-page';
 import { StockBranchFilter } from '@/components/pages/_app/stock/stock-branch-filter/stock-branch-filter';
-import type { UseAdvancedFiltersReturn } from '@/hooks/common/advanced-filters';
-import type { ServerSortHook } from '@/hooks/common/sorting';
+import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters';
+import type { TableSortHook } from '@/hooks/common/sorting';
 import type { StockHook } from '@/hooks/pages/_app/stock';
 import type { StockFiltersHook } from '@/hooks/pages/_app/stock/stock-filters';
 
 interface StockTableProps {
   stock: StockHook;
   stockFilters: StockFiltersHook;
-  advancedFilters: UseAdvancedFiltersReturn;
+  advancedFilters: AdvancedFiltersResultHook;
   onSearchChange: (value: string) => void;
-  serverSort: ServerSortHook;
+  tableSort: TableSortHook;
   highlightedRowId?: string;
   onHighlightHandled?: () => void;
-  onTabPrefetch?: (
-    value: Parameters<StockHook['handleTabFilterChange']>[0]
-  ) => Promise<void>;
 }
 
 export function StockTable(props: StockTableProps) {
@@ -39,10 +36,9 @@ export function StockTable(props: StockTableProps) {
       getRowId={(row) => row.id}
       tabFilter={props.stock.tabFilter}
       onTabFilterChange={props.stock.handleTabFilterChange}
-      onTabPrefetch={props.onTabPrefetch}
-      columnSortMapping={props.serverSort.columnSortMapping}
-      onSortingChange={props.serverSort.onSortingChange}
-      serverSideTabs
+      columnSortMapping={props.tableSort.columnSortMapping}
+      onSortingChange={props.tableSort.onSortingChange}
+      manualTabFilter
       customFilter={
         <StockBranchFilter
           stockFilters={props.stockFilters}

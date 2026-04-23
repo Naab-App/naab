@@ -1,20 +1,17 @@
 import { DataTablePage } from '@/components/common/data-table/data-table-page';
 import { AllergyDialog } from '@/components/dialogts/pages/_app/allergies/allergy-dialog';
 import { DeleteAllergyDialog } from '@/components/dialogts/pages/_app/allergies/delete-allergy-dialog';
-import type { UseAdvancedFiltersReturn } from '@/hooks/common/advanced-filters';
-import type { ServerSortHook } from '@/hooks/common/sorting';
+import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters';
+import type { TableSortHook } from '@/hooks/common/sorting';
 import type { AllergiesHook } from '@/hooks/pages/_app/allergies';
 
 interface AllergiesTableProps {
   allergies: AllergiesHook;
-  advancedFilters: UseAdvancedFiltersReturn;
+  advancedFilters: AdvancedFiltersResultHook;
   onSearchChange: (value: string) => void;
-  serverSort: ServerSortHook;
+  tableSort: TableSortHook;
   highlightedRowId?: string;
   onHighlightHandled?: () => void;
-  onTabPrefetch?: (
-    value: Parameters<NonNullable<AllergiesHook['handleTabFilterChange']>>[0]
-  ) => Promise<void>;
 }
 
 export function AllergiesTable(props: AllergiesTableProps) {
@@ -34,16 +31,15 @@ export function AllergiesTable(props: AllergiesTableProps) {
         onSearchChange={props.onSearchChange}
         tabFilter={props.allergies.tabFilter}
         onTabFilterChange={props.allergies.handleTabFilterChange}
-        onTabPrefetch={props.onTabPrefetch}
         onRowClick={props.allergies.handleRowClick}
         onRowHover={props.allergies.handleRowHover}
         highlightedRowId={props.highlightedRowId}
         onHighlightHandled={props.onHighlightHandled}
         searchResetToken={props.highlightedRowId}
         getRowId={(row) => row.id}
-        columnSortMapping={props.serverSort.columnSortMapping}
-        onSortingChange={props.serverSort.onSortingChange}
-        serverSideTabs
+        columnSortMapping={props.tableSort.columnSortMapping}
+        onSortingChange={props.tableSort.onSortingChange}
+        manualTabFilter
       />
       <AllergyDialog allergyDialog={props.allergies.allergyDialog} />
       <DeleteAllergyDialog deleteDialog={props.allergies.deleteDialog} />

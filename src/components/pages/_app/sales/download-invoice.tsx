@@ -1,4 +1,4 @@
-﻿import type { Translate } from '@/@types/pages/_app/sales/download-invoice';
+import type { Translate } from '@/@types/pages/_app/sales/download-invoice';
 import {
   ensureLocaleLoaded,
   i18n,
@@ -6,9 +6,10 @@ import {
 } from '@/integrations/i18n/config';
 import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/lib/common/normalize-israel-palestine-phone';
 import type { InvoiceListItem, InvoicePayment } from '@/lib/convex/api';
+import { api as convexApi } from '@/lib/convex/api';
+import { convexClient } from '@/lib/convex/client';
 import { queryFamily } from '@/lib/convex/family-helpers';
-import { api } from '@/lib/convex/live-data';
-import type { QueryClient } from '@/lib/convex/live-state';
+import { fetchInvoiceDetails } from '@/lib/convex/imperative/fetch-invoice';
 import type { InvoiceData } from '@/components/pages/_app/sales/invoice-pdf/invoice-pdf';
 import { parseNumeric } from '@/utils/common/currency';
 import { printPdfBlob } from '@/utils/common/pdf-preview';
@@ -49,25 +50,19 @@ function isPrintablePayment(payment: InvoicePayment): boolean {
   return !payment.isReadOnly && payment.sourceType !== 'patient_balance';
 }
 
-export async function downloadInvoice(
-  invoice: InvoiceListItem,
-  queryClient?: QueryClient
-) {
+export async function downloadInvoice(invoice: InvoiceListItem) {
+  if (!convexClient) {
+    throw new Error('Convex client is not configured');
+  }
+
   const [{ pdf }, { InvoicePDF, registerInvoiceFonts }] = await Promise.all([
     import('@react-pdf/renderer'),
     import('@/components/pages/_app/sales/invoice-pdf')
   ]);
 
-  const clinicOpts = api.clinics.queryOptions.active();
-  const invoiceOpts = api.invoices.queryOptions.detail(invoice.id);
-
   const [activeClinic, invoiceDetails] = await Promise.all([
-    queryClient
-      ? queryClient.fetchQuery(clinicOpts).catch(() => null)
-      : api.clinics.functions.getActiveClinic().catch(() => null),
-    queryClient
-      ? queryClient.fetchQuery(invoiceOpts).catch(() => null)
-      : api.invoices.functions.getInvoice(invoice.id).catch(() => null)
+    convexClient.query(convexApi.clinics.getActive, {}).catch(() => null),
+    fetchInvoiceDetails(invoice.id).catch(() => null)
   ]);
   registerInvoiceFonts();
 
@@ -81,18 +76,13 @@ export async function downloadInvoice(
   const [clinicLogo, patientDetail] = await Promise.all([
     activeClinic?.logo
       ? fetchCachedImageDataUri(activeClinic.logo, {
-          queryClient,
           grayscale: true
         })
       : Promise.resolve(null),
     effectivePatientId
-      ? queryClient
-        ? queryClient
-            .fetchQuery(api.patients.queryOptions.detail(effectivePatientId))
-            .catch(() => null)
-        : api.patients.functions
-            .getPatient(effectivePatientId)
-            .catch(() => null)
+      ? convexClient
+          .query(convexApi.patients.get, { patientId: effectivePatientId })
+          .catch(() => null)
       : Promise.resolve(null)
   ]);
 

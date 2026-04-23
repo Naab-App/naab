@@ -1,4 +1,4 @@
-﻿import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import type {
   DataTableAction,
   DataTableRowActionsConfig,
@@ -17,7 +17,7 @@ import { ProductImage } from '@/components/common/product-image';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
 import { useEntityActions } from '@/hooks/core/entity-actions';
-import { formatCurrency } from '@/utils/common/currency';
+import { formatCurrency, parseNumeric } from '@/utils/common/currency';
 
 export type StockStatusTab = 'all' | StockStatus;
 
@@ -33,7 +33,7 @@ export interface StockItem {
   assetValue: string;
 }
 
-interface UseStockOptions {
+interface StockPropsHook {
   stockData: StockItemListResponse;
   isLoading?: boolean;
   isFetching?: boolean;
@@ -44,23 +44,23 @@ interface UseStockOptions {
 
 export type StockHook = ReturnType<typeof useStock>;
 
-export function useStock(options: UseStockOptions) {
+export function useStock(props:StockPropsHook) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { tabFilter, onTabFilterChange: handleTabFilterChange } = options;
+  const { tabFilter, onTabFilterChange: handleTabFilterChange } = props;
 
-  const onRestockClick = options.onRestockClick;
+  const onRestockClick = props.onRestockClick;
 
   const data: StockItem[] =
-    options.stockData.data?.map((item: StockItemListItem) => ({
+    props.stockData.data?.map((item: StockItemListItem) => ({
       id: item.id,
       name: item.name,
-      category: item.category ?? null,
-      imageUrl: item.imageUrl ?? null,
-      sku: item.sku ?? null,
-      vendor: item.vendor ?? null,
-      quantity: item.totalQuantity ?? item.quantity ?? 0,
-      status: (item.status ?? 'in_stock') as StockStatus,
+      category: item.category,
+      imageUrl: item.imageUrl,
+      sku: item.sku,
+      vendor: item.vendor,
+      quantity: item.totalQuantity,
+      status: item.status,
       assetValue: item.assetValue
     })) ?? [];
 
@@ -113,7 +113,7 @@ export function useStock(options: UseStockOptions) {
 
         return (
           <TruncateText className="text-text-primary">
-            {category ?? '-'}
+            {category?.trim() ? category : '-'}
           </TruncateText>
         );
       }
@@ -126,7 +126,7 @@ export function useStock(options: UseStockOptions) {
 
         return (
           <TruncateText className="text-text-primary">
-            {sku ?? '-'}
+            {sku?.trim() ? sku : '-'}
           </TruncateText>
         );
       }
@@ -139,7 +139,7 @@ export function useStock(options: UseStockOptions) {
 
         return (
           <TruncateText className="text-text-primary">
-            {vendor ?? '-'}
+            {vendor?.trim() ? vendor : '-'}
           </TruncateText>
         );
       }
@@ -166,7 +166,7 @@ export function useStock(options: UseStockOptions) {
       meta: { align: 'center' },
       cell: (info) => (
         <span dir="ltr" className="text-text-primary font-medium">
-          {formatCurrency(info.getValue<number>())}
+          {formatCurrency(parseNumeric(info.getValue<string>()))}
         </span>
       )
     },
@@ -243,8 +243,8 @@ export function useStock(options: UseStockOptions) {
     action,
     rowActions,
     labels,
-    isLoading: options.isLoading ?? false,
-    isFetching: options.isFetching ?? false,
+    isLoading: props.isLoading ?? false,
+    isFetching: props.isFetching ?? false,
     tabFilter,
     handleTabFilterChange,
     handleRowClick,

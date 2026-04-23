@@ -8,14 +8,14 @@ import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { getPixelsPerHour } from '@/utils/common/big-calendar';
 import { getAdjacentCalendarZoom } from '@/utils/common/calendar-zoom';
 
-interface UseCalendarZoomOptions {
+interface CalendarZoomPropsHook {
   view: CalendarView;
   isDraggingEvent: boolean;
   pixelsPerHour: number;
   rootRef: React.RefObject<HTMLDivElement | null>;
 }
 
-export function useCalendarZoom(props: UseCalendarZoomOptions) {
+export function useCalendarZoom(props: CalendarZoomPropsHook) {
   const setAppearance = useUserPreferencesStore((state) => state.setAppearance);
   const zoomAnchorRef = useRef<{
     centerHours: number;

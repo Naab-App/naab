@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { NavigationLink } from '@/components/pages/_app/side-bar/navigation-links/navigation-link';
+import { NavigationLink } from '@/components/pages/_app/side-bar/navigation-links/navigation-link/navigation-link';
 import { Separator } from '@/components/ui/separator';
 import type {
   NavigationLinkConfig,

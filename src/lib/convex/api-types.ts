@@ -1,4 +1,4 @@
-﻿import type { Permission } from '@/@types/generated/permissions';
+import type { Permission } from '@/@types/generated/permissions';
 import type {
   ConvexClinicSelectionItem,
   ConvexCurrentUser,
@@ -549,11 +549,7 @@ export interface SetActiveClinicSetupResponse {
 
 // Source: migrated Convex API type: dashboard.ts
 
-/**
- * Normalized KPI stats for the dentist dashboard. Monetary fields stay as
- * decimal strings for compatibility with
- * existing dashboard cache-utils.
- */
+/** Normalized KPI stats for the dentist dashboard. Monetary fields use decimal strings. */
 export interface DashboardStatsResponse {
   revenue: {
     total: string;
@@ -584,7 +580,7 @@ export interface VisitorStatsResponse {
 
 export type DailyVisitorStat = VisitorStatsResponse['data'][number];
 
-/** Cash-flow chart payload (decimal strings for chart + legacy cache-utils). */
+/** Cash-flow chart payload (decimal strings for chart values). */
 export interface CashFlowResponse {
   data: Array<{
     periodStart: string;
@@ -1082,14 +1078,6 @@ export type PatientAttachmentsQueryOptions<TData> =
 
 // Source: migrated Convex API type: patients.ts
 
-export type DentitionType = 'adult' | 'child';
-
-export type PatientDashboardStatus =
-  | 'active'
-  | 'followUp'
-  | 'completed'
-  | 'inactive';
-
 export interface PaginationMeta {
   total: number;
   page: number;
@@ -1121,7 +1109,6 @@ export interface PatientResponse {
   dateOfBirth: string | null;
   age: number | null;
   gender: 'male' | 'female' | 'other' | null;
-  dentitionType: DentitionType;
   address: string | null;
   city: string | null;
   state: string | null;
@@ -1137,7 +1124,6 @@ export interface PatientResponse {
   linkCode: string;
   linkToken: string;
   isActive: boolean;
-  status: PatientDashboardStatus;
   balance: number;
   totalInvoiced: number;
   totalPaid: number;
@@ -1189,7 +1175,6 @@ export interface CreatePatientRequest {
   email?: string;
   dateOfBirth?: string;
   gender?: 'male' | 'female' | 'other';
-  dentitionType?: DentitionType;
   address?: string;
   city?: string;
   state?: string;
@@ -1210,7 +1195,6 @@ export interface UpdatePatientRequest {
   email?: string | null;
   dateOfBirth?: string | null;
   gender?: 'male' | 'female' | 'other' | null;
-  dentitionType?: DentitionType;
   address?: string | null;
   city?: string | null;
   state?: string | null;
@@ -1236,14 +1220,13 @@ export type PatientSortBy =
   | 'totalPaid'
   | 'totalUnpaid'
   | 'availableBalance'
-  | 'status'
+  | 'isActive'
   | 'lastVisitAt';
 
 export interface GetPatientsQueryParams {
   page?: number;
   limit?: number;
   isActive?: boolean;
-  status?: PatientDashboardStatus;
   gender?: 'male' | 'female' | 'other';
   familyId?: string;
   mustInclude?: string;
@@ -1567,42 +1550,10 @@ export type SubscriptionPlan = 'starter' | 'professional' | 'enterprise';
 
 export type ConvexSubscriptionPlan = 'STARTER' | 'PROFESSIONAL' | 'ENTERPRISE';
 
-export interface SubscriptionUsageDetail {
-  used: number;
-  limit: number;
-  remaining: number;
-  unlimited: boolean;
-  percentUsed: number;
-}
-
-export interface SubscriptionUsageResponse {
-  branches: SubscriptionUsageDetail;
-  dentists: SubscriptionUsageDetail;
-  patients: SubscriptionUsageDetail;
-  visits: SubscriptionUsageDetail;
-  teamMembers: SubscriptionUsageDetail;
-}
-
 export interface SubscriptionInfoResponse {
   clinicId: string;
   plan: ConvexSubscriptionPlan;
   status: SubscriptionStatus;
-  limits: {
-    maxBranches: number;
-    maxDentists: number;
-    maxPatients: number;
-    maxVisits: number;
-    maxStorageMb: number;
-    maxTeamMembers: number;
-  };
-  usage: {
-    branches: number;
-    dentists: number;
-    patients: number;
-    visits: number;
-    storageMb: number;
-    teamMembers: number;
-  };
   billingReferenceId: string | null;
   trialEnd: string | null;
   periodEnd: string | null;
@@ -1618,7 +1569,6 @@ export interface SubscriptionPlanItem {
   id: ConvexSubscriptionPlan;
   name: string;
   trialDays: number;
-  limits: SubscriptionInfoResponse['limits'];
 }
 
 export interface SubscriptionPlansResponse {
@@ -1646,18 +1596,6 @@ export interface RestoreSubscriptionRequest {
 export type RestoreSubscriptionResponse = SubscriptionInfoResponse;
 
 export type SubscriptionsQueryOptions<TData> = LegacyDataHookOptions<TData>;
-
-export type PlanItem = SubscriptionPlansResponse['plans'][number];
-
-export type PlanLimits = PlanItem['limits'];
-
-export type LimitType =
-  | 'branches'
-  | 'dentists'
-  | 'patients'
-  | 'visits'
-  | 'teamMembers'
-  | 'storage';
 
 // Source: migrated Convex API type: super-admin.ts
 
@@ -2111,7 +2049,7 @@ export interface VisitResponse {
   stockItems: VisitStockItemResponse[];
   invoiceId?: string | null;
   invoiceStatus?: InvoiceStatus | null;
-  /** Payments allocated to this visitâ€™s invoice; absent or null when there is no invoice. */
+  /** Payments allocated to this visit’s invoice; absent or null when there is no invoice. */
   invoicePaidAmount?: number | null;
   createdAt: string;
   updatedAt: string;

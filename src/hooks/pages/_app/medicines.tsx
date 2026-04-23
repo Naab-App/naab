@@ -23,7 +23,7 @@ import { useEntityActions } from '@/hooks/core/entity-actions';
 
 export interface MedicineRow extends ConvexMedicine {}
 
-interface UseMedicinesOptions {
+interface MedicinesPropsHook {
   medicinesData: MedicineRow[];
   isLoading?: boolean;
   isFetching?: boolean;
@@ -50,11 +50,11 @@ interface DeleteDialogState {
 
 export type MedicinesHook = ReturnType<typeof useMedicines>;
 
-export function useMedicines(options: UseMedicinesOptions) {
+export function useMedicines(props:MedicinesPropsHook) {
   const { t } = useTranslation();
   const convexActiveClinic = useConvexActiveClinic();
   const removeMedicine = useMutation(convexApi.medicines.remove);
-  const data = options.medicinesData;
+  const data = props.medicinesData;
 
   const [isMedicineDialogOpen, setIsMedicineDialogOpen] = useState(false);
   const [medicineDialogTarget, setMedicineDialogTarget] =
@@ -276,11 +276,11 @@ export function useMedicines(options: UseMedicinesOptions) {
     action,
     rowActions,
     labels,
-    isLoading: options.isLoading ?? false,
-    isFetching: options.isFetching ?? false,
-    tabFilter: options.tabFilter,
-    handleTabFilterChange: options.onTabFilterChange,
-    onSearchChange: options.onSearchChange,
+    isLoading: props.isLoading ?? false,
+    isFetching: props.isFetching ?? false,
+    tabFilter: props.tabFilter,
+    handleTabFilterChange: props.onTabFilterChange,
+    onSearchChange: props.onSearchChange,
     handleRowHover,
     medicineDialog,
     deleteDialog

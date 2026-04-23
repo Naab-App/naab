@@ -1,11 +1,10 @@
-﻿import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   type ConvexClinicSelectionItem,
   api as convexApi
 } from '@/lib/convex/api';
 import { executeConvexClinicSwitch } from '@/lib/convex/clinic-switch';
 import { handleConvexError } from '@/lib/convex/errors';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { ERROR_CODES } from '@shared/errors';
 import { useRouter } from '@tanstack/react-router';
 import { useMutation, useQuery } from 'convex/react';
@@ -56,15 +55,8 @@ export function useSelectClinic() {
     Record<string, ConvexClinicSelectionItem>
   >({});
 
-  const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
-  const clinicsData = useQuery(
-    convexApi.clinics.listForSelection,
-    convexAuthedQuerySkip ? 'skip' : {}
-  );
-  const activeClinic = useQuery(
-    convexApi.clinics.getActive,
-    convexAuthedQuerySkip ? 'skip' : {}
-  );
+  const clinicsData = useQuery(convexApi.clinics.listForSelection, {});
+  const activeClinic = useQuery(convexApi.clinics.getActive, {});
   const switchClinic = useMutation(convexApi.clinics.setActive);
   const acceptInvitation = useMutation(convexApi.invitations.accept);
   const rejectInvitation = useMutation(convexApi.invitations.reject);
@@ -252,9 +244,7 @@ export function useSelectClinic() {
   const canSubmitWithEnter =
     canContinue || (clinics.length > 0 && !isSwitching);
   const isAuthDataLoading =
-    convexAuthedQuerySkip ||
-    clinicsData === undefined ||
-    activeClinic === undefined;
+    clinicsData === undefined || activeClinic === undefined;
 
   return {
     selectedClinicId,
@@ -270,7 +260,7 @@ export function useSelectClinic() {
     canContinue,
     canSubmitWithEnter,
     pendingInvitations: pendingItems,
-    isLoadingInvitations: convexAuthedQuerySkip || clinicsData === undefined,
+    isLoadingInvitations: clinicsData === undefined,
     handleAcceptInvitation,
     handleRejectInvitation,
     acceptingId,

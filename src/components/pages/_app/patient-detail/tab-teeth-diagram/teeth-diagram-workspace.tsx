@@ -1,4 +1,4 @@
-﻿import type { ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { memo, useCallback, useMemo, useRef, useState } from 'react';
 import type { StockItemListItem, VisitResponse } from '@/lib/convex/api';
 
@@ -85,7 +85,7 @@ function TeethDiagramWorkspaceDateToolbar(
   const visitDateLabel =
     props.visit.scheduledAt != null
       ? (() => {
-          const datePart = `${formatDayMonth(props.locale, props.visit.scheduledAt)}ØŒ ${formatTime(props.locale, props.visit.scheduledAt)}`;
+          const datePart = `${formatDayMonth(props.locale, props.visit.scheduledAt)}، ${formatTime(props.locale, props.visit.scheduledAt)}`;
           if (!props.visit.endTime || !useVisits) return datePart;
           const durationText = formatDurationHumanReadable(
             resolveDurationMinutes(

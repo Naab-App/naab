@@ -1,4 +1,4 @@
-﻿import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import type {
   DataTableAction,
   DataTableRowActionsConfig,
@@ -36,7 +36,7 @@ export interface AllergyRow {
   dangerLevel: DangerLevel;
 }
 
-interface UseAllergiesOptions {
+interface AllergiesPropsHook {
   allergiesData: AllergyResponse[];
   isLoading?: boolean;
   isFetching?: boolean;
@@ -83,18 +83,18 @@ function getFormValuesFromAllergy(allergy: AllergyRow): AllergyFormSchema {
   };
 }
 
-export function useAllergies(options: UseAllergiesOptions) {
+export function useAllergies(props:AllergiesPropsHook) {
   const { t } = useTranslation();
 
   const data: AllergyRow[] = useMemo(
     () =>
-      options.allergiesData.map((a) => ({
+      props.allergiesData.map((a) => ({
         id: a.id,
         name: a.name,
         description: a.description,
         dangerLevel: a.dangerLevel
       })),
-    [options.allergiesData]
+    [props.allergiesData]
   );
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -265,7 +265,7 @@ export function useAllergies(options: UseAllergiesOptions) {
 
         return (
           <TruncateText className="text-text-secondary">
-            {desc || 'â€”'}
+            {desc || '—'}
           </TruncateText>
         );
       }
@@ -378,10 +378,10 @@ export function useAllergies(options: UseAllergiesOptions) {
     action,
     rowActions,
     labels,
-    isLoading: options.isLoading ?? false,
-    isFetching: options.isFetching ?? false,
-    tabFilter: options.tabFilter,
-    handleTabFilterChange: options.onTabFilterChange,
+    isLoading: props.isLoading ?? false,
+    isFetching: props.isFetching ?? false,
+    tabFilter: props.tabFilter,
+    handleTabFilterChange: props.onTabFilterChange,
     handleRowClick,
     handleRowHover,
     allergyDialog: allergyDialogState,

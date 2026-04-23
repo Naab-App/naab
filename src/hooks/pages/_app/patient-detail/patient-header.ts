@@ -7,14 +7,10 @@ import {
   useState
 } from 'react';
 import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/lib/common/normalize-israel-palestine-phone';
-import type {
-  SubscriptionUsageResponse,
-  PatientPunctualityResponse
-} from '@/lib/convex/api';
-
-import { api } from '@/lib/convex/live-data';
-import { subscriptionsKeys } from '@/lib/convex/live-data/subscriptions/keys';
-import { useQueryClient } from '@/lib/convex/live-state';
+import { api as convexApi, type PatientPunctualityResponse } from '@/lib/convex/api';
+import { convexClient } from '@/lib/convex/client';
+import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
+import { useMutation, useQuery } from 'convex/react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { COPY_FEEDBACK_MS } from '@/constants/common/copy-control';
@@ -31,13 +27,12 @@ type ContactAction = 'call' | 'email' | null;
 
 export type PatientHeaderHook = ReturnType<typeof usePatientHeader>;
 
-interface UsePatientHeaderOptions {
+interface PatientHeaderPropsHook {
   patientDetail: PatientDetailHook;
 }
 
-export function usePatientHeader(options: UsePatientHeaderOptions) {
+export function usePatientHeader(props:PatientHeaderPropsHook) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
   const [isDeletePatientOpen, setIsDeletePatientOpen] = useState(false);
   const [isQrDialogOpen, setIsQrDialogOpen] = useState(false);
   const [isAddToFamilyOpen, setIsAddToFamilyOpen] = useState(false);
@@ -49,33 +44,27 @@ export function usePatientHeader(options: UsePatientHeaderOptions) {
     null
   );
 
-  const patient = options.patientDetail.patient;
-  const patientId = options.patientDetail.patientId;
+  const patient = props.patientDetail.patient;
+  const patientId = props.patientDetail.patientId;
+  const authedQuerySkip = useConvexAuthedQuerySkip();
 
-  const punctualityQuery = api.visits.hooks.useGetPatientPunctuality(
-    patientId,
-    { enabled: !!patientId }
+  const activeClinicData = useQuery(
+    convexApi.clinics.getActive,
+    authedQuerySkip ? 'skip' : {}
   );
-  const punctuality = punctualityQuery.data as
-    | PatientPunctualityResponse
-    | undefined;
+
+  const punctualityData = useQuery(
+    convexApi.visits.getPatientPunctuality,
+    patientId && activeClinicData?.id && !authedQuerySkip
+      ? { clinicId: activeClinicData.id, patientId }
+      : 'skip'
+  );
+  const punctuality = punctualityData as PatientPunctualityResponse | undefined;
   const lateVisits =
     punctuality?.lateVisits ?? punctuality?.data?.lateVisits ?? 0;
   const isOftenLate = lateVisits >= 3;
 
-  const regenerateLinkMutation = api.patients.hooks.useRegenerateLink({
-    onSuccess: () => {
-      toast.success(t('patientDetail.linkCode.regenerateSuccess'));
-    },
-    onError: (error) => handleApiError(error)
-  });
-
-  const canCreateVisit = true;
-  const canEditPatient = true;
-  const canDeletePatient = true;
-  const canUploadAttachments = true;
-  const canManageFamily = true;
-  const showActionsMenu = true;
+  const regenerateLinkMutation = useMutation(convexApi.patients.regenerateLink);
 
   const badgeItems = useMemo((): BadgeStackItem[] => {
     const items: BadgeStackItem[] = [];
@@ -102,11 +91,11 @@ export function usePatientHeader(options: UsePatientHeaderOptions) {
   const badgeStack = useBadgeStack({ items: badgeItems });
 
   const avatarUpload = usePatientAvatarUpload({
-    patientId: options.patientDetail.patientId,
+    patientId: props.patientDetail.patientId,
     currentPhotoUrl: patient?.avatar ?? null
   });
 
-  const editPatientDialog = options.patientDetail.editPatientDialog;
+  const editPatientDialog = props.patientDetail.editPatientDialog;
 
   const sendSmsDialog = useSendSmsDialog();
   const patientPhoneRaw = patient?.phone?.trim() ?? '';
@@ -178,7 +167,7 @@ export function usePatientHeader(options: UsePatientHeaderOptions) {
     }
 
     sendSmsDialog.open({
-      patientId: options.patientDetail.patientId,
+      patientId: props.patientDetail.patientId,
       patientName: patient.name,
       patientPhone
     });
@@ -192,7 +181,7 @@ export function usePatientHeader(options: UsePatientHeaderOptions) {
     const reminderMessage = t('patientDetail.visitReminderTemplate');
 
     sendSmsDialog.open({
-      patientId: options.patientDetail.patientId,
+      patientId: props.patientDetail.patientId,
       patientName: patient.name,
       patientPhone,
       defaultMessage: reminderMessage
@@ -204,61 +193,25 @@ export function usePatientHeader(options: UsePatientHeaderOptions) {
   );
 
   const handleOpenCreateVisit = useCallback(() => {
-    if (!canCreateVisit) {
-      toast.error(
-        t(
-          'patientDetail.createVisitDialog.noPermissionToast',
-          "You don't have permission to create visits."
-        )
-      );
-
-      return;
-    }
-
-    const cachedUsage = queryClient.getQueryData<SubscriptionUsageResponse>(
-      subscriptionsKeys.usage()
-    );
-
-    if (cachedUsage) {
-      const visitUsage = cachedUsage.visits;
-      if (visitUsage && !visitUsage.unlimited && visitUsage.remaining <= 0) {
-        toast.error(
-          t('subscriptionLimits.visits', {
-            used: visitUsage.used,
-            limit: visitUsage.limit
-          })
-        );
-
-        return;
-      }
-    }
-
-    setPendingAddVisit(options.patientDetail.patientId);
-    options.patientDetail.setActiveTab('teeth-diagram');
-  }, [
-    canCreateVisit,
-    options.patientDetail,
-    queryClient,
-    setPendingAddVisit,
-    t
-  ]);
+    setPendingAddVisit(props.patientDetail.patientId);
+    props.patientDetail.setActiveTab('teeth-diagram');
+  }, [props.patientDetail, setPendingAddVisit]);
 
   const openDeletePatientDialog = () => setIsDeletePatientOpen(true);
   const closeDeletePatientDialog = () => setIsDeletePatientOpen(false);
   const openUploadDialog = useCallback(() => {
-    if (!canUploadAttachments) return;
-    options.patientDetail.setIsUploadDialogOpen(true);
-  }, [canUploadAttachments, options.patientDetail]);
+    props.patientDetail.setIsUploadDialogOpen(true);
+  }, [props.patientDetail]);
   const openQrDialog = () => setIsQrDialogOpen(true);
   const openAddToFamilyDialog = () => {
     setAddToFamilyOpenNonce((n) => n + 1);
     setIsAddToFamilyOpen(true);
   };
   const closeAddToFamilyDialog = () => setIsAddToFamilyOpen(false);
-  const canAddToFamily = canManageFamily && !patient?.familyId;
+  const canAddToFamily = !patient?.familyId;
 
   const prefetchQrDialog = useCallback(async () => {
-    const patientId = options.patientDetail.patientId;
+    const patientId = props.patientDetail.patientId;
     if (!patientId) {
       return;
     }
@@ -267,10 +220,10 @@ export function usePatientHeader(options: UsePatientHeaderOptions) {
 
     if (!linkToken) {
       try {
-        const patientData = await queryClient.ensureQueryData(
-          api.patients.queryOptions.detail(patientId)
-        );
-        linkToken = patientData.linkToken?.trim() ?? '';
+        const patientData = convexClient
+          ? await convexClient.query(convexApi.patients.get, { patientId })
+          : null;
+        linkToken = patientData?.linkToken?.trim() ?? '';
       } catch {
         return;
       }
@@ -283,7 +236,7 @@ export function usePatientHeader(options: UsePatientHeaderOptions) {
 
     void prefetchImageSrc(qrCodeUrl);
     prefetchedQrTokenRef.current = linkToken;
-  }, [options.patientDetail.patientId, patient?.linkToken, queryClient]);
+  }, [props.patientDetail.patientId, patient?.linkToken]);
 
   const handleQrDialogOpenChange = (open: boolean) => {
     setIsQrDialogOpen(open);
@@ -297,22 +250,29 @@ export function usePatientHeader(options: UsePatientHeaderOptions) {
   };
 
   const handleRegenerateLink = () => {
-    regenerateLinkMutation.mutate(options.patientDetail.patientId);
+    void (async () => {
+      try {
+        await regenerateLinkMutation({ patientId: props.patientDetail.patientId });
+        toast.success(t('patientDetail.linkCode.regenerateSuccess'));
+      } catch (error) {
+        handleApiError(error);
+      }
+    })();
   };
 
   return {
     patient,
-    patientDetail: options.patientDetail,
+    patientDetail: props.patientDetail,
     badgeStack,
     avatarUpload,
     regenerateLinkMutation,
     editPatientDialog,
-    canCreateVisit,
-    canEditPatient,
-    canDeletePatient,
-    canUploadAttachments,
-    canManageFamily,
-    showActionsMenu,
+    canCreateVisit: true,
+    canEditPatient: true,
+    canDeletePatient: true,
+    canUploadAttachments: true,
+    canManageFamily: true,
+    showActionsMenu: true,
     contactAction,
     patientPhone,
     patientEmail,

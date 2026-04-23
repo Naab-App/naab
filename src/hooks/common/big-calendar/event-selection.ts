@@ -7,13 +7,13 @@ function isEventEditLocked(event: CalendarEvent | null | undefined): boolean {
   return Boolean(event.isReadOnly);
 }
 
-interface UseEventSelectionOptions {
+interface EventSelectionPropsHook {
   filteredEvents: CalendarEvent[];
   eventsWithOverrides: CalendarEvent[];
   onEventsDelete?: (events: CalendarEvent[]) => void;
 }
 
-export function useEventSelection(props: UseEventSelectionOptions) {
+export function useEventSelection(props: EventSelectionPropsHook) {
   const [selectedEventIds, setSelectedEventIds] = useState<
     Set<CalendarEvent['id']>
   >(() => new Set());

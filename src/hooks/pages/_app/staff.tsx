@@ -40,14 +40,14 @@ export interface StaffMember {
   id: string;
   memberId: string;
   odataUserId: string;
-  name: string;
-  email: string;
-  image?: string;
+  name: string | null;
+  email: string | null;
+  image?: string | null;
   role: StaffRole;
   status: StaffStatus;
   createdAt: Date;
   dentistId?: string;
-  commissionRate?: number;
+  commissionRate?: number | null;
   color?: string;
 }
 
@@ -60,8 +60,8 @@ interface UseMembersData {
   createdAt: Date;
   user?: {
     id: string;
-    name: string;
-    email: string;
+    name: string | null;
+    email: string | null;
     image?: string | null;
   };
 }
@@ -76,7 +76,7 @@ interface UseInvitationsData {
   inviterId: string;
 }
 
-interface UseStaffOptions {
+interface StaffPropsHook {
   membersData: UseMembersData[] | unknown;
   invitationsData: UseInvitationsData[] | unknown;
   dentistsData?: { data: ConvexDentistDto[] } | null;
@@ -104,45 +104,45 @@ function matchesStaffTabFilter(
 
 export type StaffHook = ReturnType<typeof useStaff>;
 
-export function useStaff(options: UseStaffOptions) {
+export function useStaff(props:StaffPropsHook) {
   const { t, i18n } = useTranslation();
-  const { tabFilter, onTabFilterChange } = options;
+  const { tabFilter, onTabFilterChange } = props;
   const locale = i18n.language as 'ar' | 'en';
   const dateLocale = locale === 'ar' ? ar : enUS;
 
   const editStaffDialog = useEditStaffDialog({
-    dentistsData: options.dentistsData ?? null
+    dentistsData: props.dentistsData ?? null
   });
   const editDentistDialog = useEditDentistDialog();
   const deleteStaffDialog = useDeleteStaffDialog();
   const inviteMemberDialog = useInviteMemberDialog();
 
-  const membersArray = Array.isArray(options.membersData)
-    ? options.membersData
+  const membersArray = Array.isArray(props.membersData)
+    ? props.membersData
     : [];
 
-  const invitationsArray = Array.isArray(options.invitationsData)
-    ? options.invitationsData
+  const invitationsArray = Array.isArray(props.invitationsData)
+    ? props.invitationsData
     : [];
 
   const dentistByUserId = useMemo(() => {
-    const dentistsArray = Array.isArray(options.dentistsData?.data)
-      ? options.dentistsData.data
+    const dentistsArray = Array.isArray(props.dentistsData?.data)
+      ? props.dentistsData.data
       : [];
     const map = new Map<
       string,
-      { id: string; commissionRate: number; color: string }
+      { id: string; commissionRate: number | null; color?: string }
     >();
     for (const d of dentistsArray) {
       map.set(d.userId, {
         id: d.id,
-        commissionRate: d.commissionRate ?? 0,
-        color: d.color ?? '#4f46e5'
+        commissionRate: d.commissionRate,
+        color: d.color
       });
     }
 
     return map;
-  }, [options.dentistsData]);
+  }, [props.dentistsData]);
 
   const dentistUserIdSet = useMemo(
     () => new Set(dentistByUserId.keys()),
@@ -158,10 +158,10 @@ export function useStaff(options: UseStaffOptions) {
           id: member.id,
           memberId: member.id,
           odataUserId: member.userId,
-          name: member.user?.name ?? t('staff.defaults.name'),
-          email: member.user?.email ?? '',
-          image: member.user?.image ?? undefined,
-          role: (member.role as StaffRole) ?? 'dentist',
+          name: member.user?.name ?? null,
+          email: member.user?.email ?? null,
+          image: member.user?.image ?? null,
+          role: member.role as StaffRole,
           status: 'active' as StaffStatus,
           createdAt: new Date(member.createdAt),
           ...(dentistMeta
@@ -175,7 +175,11 @@ export function useStaff(options: UseStaffOptions) {
       }
     );
 
-    const memberEmailSet = new Set(members.map((m) => m.email.toLowerCase()));
+    const memberEmailSet = new Set(
+      members
+        .map((m) => m.email?.trim().toLowerCase())
+        .filter((e): e is string => Boolean(e))
+    );
 
     const invitations: StaffMember[] = invitationsArray
       .filter((invitation: UseInvitationsData) => {
@@ -188,16 +192,16 @@ export function useStaff(options: UseStaffOptions) {
         id: invitation.id,
         memberId: invitation.id,
         odataUserId: '',
-        name: t('staff.defaults.pendingName'),
+        name: null,
         email: invitation.email,
-        image: undefined,
-        role: (invitation.role as StaffRole) ?? 'dentist',
+        image: null,
+        role: invitation.role as StaffRole,
         status: 'pending' as StaffStatus,
         createdAt: new Date(invitation.expiresAt)
       }));
 
     return [...members, ...invitations];
-  }, [dentistByUserId, invitationsArray, membersArray, t]);
+  }, [dentistByUserId, invitationsArray, membersArray]);
 
   const data = useMemo(() => {
     let rows =
@@ -205,7 +209,7 @@ export function useStaff(options: UseStaffOptions) {
         ? allStaff
         : allStaff.filter((staff) => matchesStaffTabFilter(staff, tabFilter));
 
-    const sort = options.tableSorting?.[0];
+    const sort = props.tableSorting?.[0];
     if (sort?.id === 'status') {
       rows = [...rows].sort((a, b) => {
         const cmp = a.status.localeCompare(b.status);
@@ -213,12 +217,12 @@ export function useStaff(options: UseStaffOptions) {
           return sort.desc ? -cmp : cmp;
         }
 
-        return a.name.localeCompare(b.name);
+        return (a.name ?? '').localeCompare(b.name ?? '');
       });
     }
 
     return rows;
-  }, [allStaff, options.tableSorting, tabFilter]);
+  }, [allStaff, props.tableSorting, tabFilter]);
 
   const openDeleteDialogFn = deleteStaffDialog.openDialog;
   const openDeleteDialog = useCallback(
@@ -226,8 +230,8 @@ export function useStaff(options: UseStaffOptions) {
       const deleteData: DeleteStaffData = {
         memberId: staff.memberId,
         odataUserId: staff.odataUserId,
-        name: staff.name,
-        email: staff.email,
+        name: staff.name ?? '',
+        email: staff.email ?? '',
         role: staff.role,
         status: staff.status as StaffDeleteStatus
       };
@@ -245,9 +249,9 @@ export function useStaff(options: UseStaffOptions) {
       const editData: EditDentistData = {
         dentistId: staff.dentistId,
         userId: staff.odataUserId,
-        name: staff.name,
-        email: staff.email,
-        image: staff.image,
+        name: staff.name ?? '',
+        email: staff.email ?? '',
+        image: staff.image ?? undefined,
         commissionRate: staff.commissionRate ?? 0,
         color: staff.color ?? '#4f46e5'
       };
@@ -293,15 +297,25 @@ export function useStaff(options: UseStaffOptions) {
         cell: (info) => {
           const staff = info.row.original;
 
+          const nameLabel =
+            staff.status === 'pending'
+              ? t('staff.defaults.pendingName')
+              : staff.name?.trim()
+                ? staff.name
+                : t('staff.defaults.name');
+          const emailDisplay = staff.email?.trim()
+            ? staff.email
+            : '-';
+
           return (
             <div className="flex items-center gap-3">
-              <UserAvatar name={staff.name} imageUrl={staff.image} size="md" />
+              <UserAvatar name={nameLabel} imageUrl={staff.image} size="md" />
               <div className="flex flex-col min-w-0">
                 <TruncateText className="font-medium text-text-primary w-fit">
-                  {staff.name}
+                  {nameLabel}
                 </TruncateText>
                 <TruncateText className="text-sm text-text-secondary">
-                  {staff.email}
+                  {emailDisplay}
                 </TruncateText>
               </div>
             </div>
@@ -364,7 +378,9 @@ export function useStaff(options: UseStaffOptions) {
 
           return (
             <span className="text-text-secondary text-sm">
-              {isDentist && typeof staff.commissionRate === 'number'
+              {isDentist &&
+              staff.commissionRate !== null &&
+              staff.commissionRate !== undefined
                 ? `${staff.commissionRate}%`
                 : '-'}
             </span>
@@ -453,8 +469,8 @@ export function useStaff(options: UseStaffOptions) {
         const canDelete = canDeleteStaffFn({
           memberId: staff.memberId,
           odataUserId: staff.odataUserId,
-          name: staff.name,
-          email: staff.email,
+          name: staff.name ?? '',
+          email: staff.email ?? '',
           role: staff.role,
           status: staff.status as StaffDeleteStatus
         });
@@ -510,8 +526,8 @@ export function useStaff(options: UseStaffOptions) {
     inviteMemberDialog,
     tabFilter,
     handleTabFilterChange: onTabFilterChange,
-    isLoading: options.isLoading ?? false,
-    isFetching: (options.isFetching ?? false) || inviteMemberDialog.isMutating,
+    isLoading: props.isLoading ?? false,
+    isFetching: (props.isFetching ?? false) || inviteMemberDialog.isMutating,
     onRowClick: handleRowClick
   };
 }

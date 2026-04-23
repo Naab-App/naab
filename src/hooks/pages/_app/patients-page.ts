@@ -1,134 +1,74 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { GetPatientsQueryParams, PatientSortBy } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
-import { useNavigate, useSearch } from '@tanstack/react-router';
-import { useQuery } from 'convex/react';
-import { useResolvedPaginatedQueryData } from '@/hooks/common/resolved-paginated-query-data';
-import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
+import { useSearch } from '@tanstack/react-router';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
-import { useServerSort } from '@/hooks/common/sorting';
+import { useTablePageQuery } from '@/hooks/common/table-page-query';
 import { usePatients } from '@/hooks/pages/_app/patients';
-import { usePatientFilterFields } from '@/hooks/pages/_app/patients/filter-fields';
+import { getPatientFilterFields } from '@/constants/pages/_app/patients/filter-fields';
+import { useConvexAppLivePatientsListStore } from '@/stores/convex-app-live-patients-list';
 
 const COLUMN_SORT_MAPPING: ColumnSortMapping<PatientSortBy> = {
   name: 'fullName',
   family: 'familyName',
   phone: 'phone',
-  status: 'status',
   totalAmount: 'totalInvoiced',
   totalPaid: 'totalPaid',
   totalUnpaid: 'totalUnpaid'
 };
 
-const DEFAULT_TAB_FILTER = 'all';
+type PatientTabFilter = 'all' | 'active' | 'inactive';
 
-function buildPatientsQueryParams(
-  tab: string,
-  search: string | undefined,
-  filter: string | undefined
-): GetPatientsQueryParams {
-  const params: GetPatientsQueryParams = {};
-  if (tab === 'active') params.isActive = true;
-  if (tab === 'inactive') params.isActive = false;
-  if (search) params.search = search;
-  if (filter) params.filter = filter;
+const DEFAULT_TAB_FILTER: PatientTabFilter = 'all';
 
-  return params;
+function patientsTabToParams(
+  tab: PatientTabFilter
+): Partial<GetPatientsQueryParams> {
+  if (tab === 'active') return { isActive: true };
+  if (tab === 'inactive') return { isActive: false };
+
+  return {};
 }
 
-export type UsePatientsPageReturn = ReturnType<typeof usePatientsPage>;
+export type PatientsPageResultHook = ReturnType<typeof usePatientsPage>;
 
 export function usePatientsPage() {
-  const navigate = useNavigate();
-  const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
+  const { t } = useTranslation();
   const { tab, filters } = useSearch({ from: '/_app/patients' });
-  const tabFilter = tab ?? DEFAULT_TAB_FILTER;
-  const [search, setSearch] = useState<string>('');
-  const patientFilterFields = usePatientFilterFields();
-  const serverSort = useServerSort(COLUMN_SORT_MAPPING);
+  const filterFields = useMemo(() => getPatientFilterFields(t), [t]);
 
-  const handleFiltersChange = useCallback(
-    (encoded: string | undefined) => {
-      navigate({
-        from: '/patients',
-        to: '/patients',
-        search: (prev) => ({ ...prev, filters: encoded }),
-        replace: true
-      });
-    },
-    [navigate]
-  );
-
-  const serverFilters = useServerAdvancedFilters({
-    fields: patientFilterFields,
+  const tablePage = useTablePageQuery({
+    route: { to: '/patients' },
+    defaultTab: DEFAULT_TAB_FILTER,
+    currentTab: tab,
+    currentFilters: filters,
+    filterFields,
     feature: 'patients',
-    initialFilterParam: filters,
-    onFiltersChange: handleFiltersChange
+    columnSortMapping: COLUMN_SORT_MAPPING,
+    query: convexApi.patients.list,
+    tabToParams: patientsTabToParams
   });
 
-  const queryParams = useMemo(() => {
-    const params = buildPatientsQueryParams(
-      tabFilter,
-      search || undefined,
-      serverFilters.serializedFilter
-    );
-    if (serverSort.sortParams.sortBy) {
-      params.sortBy = serverSort.sortParams.sortBy;
-      params.sortOrder = serverSort.sortParams.sortOrder;
-    }
-
-    return params;
-  }, [
-    tabFilter,
-    search,
-    serverFilters.serializedFilter,
-    serverSort.sortParams
-  ]);
-
-  const patientsData = useQuery(
-    convexApi.patients.list,
-    convexAuthedQuerySkip ? 'skip' : queryParams
+  const setPatientsListLiveParams = useConvexAppLivePatientsListStore(
+    (s) => s.setPatientsListLiveParams
   );
-  const isPatientsLoading =
-    !convexAuthedQuerySkip && patientsData === undefined;
-
-  const resolvedPatientsData = useResolvedPaginatedQueryData(
-    patientsData,
-    isPatientsLoading,
-    !convexAuthedQuerySkip
-  );
-
-  const handleTabFilterChange = useCallback(
-    (value: 'all' | 'active' | 'inactive') => {
-      navigate({
-        to: '/patients',
-        search: (prev) => ({
-          ...prev,
-          tab: value === DEFAULT_TAB_FILTER ? undefined : value
-        })
-      });
-    },
-    [navigate]
-  );
+  useEffect(() => {
+    setPatientsListLiveParams(tablePage.queryParams);
+  }, [tablePage.queryParams, setPatientsListLiveParams]);
 
   const patients = usePatients({
-    patientsData: resolvedPatientsData,
-    isLoading: isPatientsLoading,
-    isFetching: isPatientsLoading,
-    tabFilter,
-    onTabFilterChange: handleTabFilterChange
+    patientsData: tablePage.data,
+    isLoading: tablePage.isLoading,
+    isFetching: tablePage.isFetching,
+    tabFilter: tablePage.tabFilter,
+    onTabFilterChange: tablePage.onTabFilterChange
   });
-
-  const prefetchTabData = useCallback(async (value: string) => {
-    void value;
-  }, []);
 
   return {
     patients,
-    onTabPrefetch: prefetchTabData,
-    advancedFilters: serverFilters.advancedFilters,
-    onSearchChange: setSearch,
-    serverSort
+    advancedFilters: tablePage.advancedFilters,
+    onSearchChange: tablePage.onSearchChange,
+    tableSort: tablePage.tableSort
   };
 }

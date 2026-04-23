@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import type { CalendarEvent } from '@/@types/common/big-calendar';
-import type { UseRangeViewDndOptions } from '@/@types/common/components/big-calendar/views/range-view/calendar-range-view/use-range-view-dnd';
+import type { RangeViewDndPropsHook } from '@/@types/common/components/big-calendar/views/range-view/calendar-range-view/use-range-view-dnd';
 import { useDndMonitor } from '@dnd-kit/core';
 import { addDays, addMinutes, differenceInMinutes, parseISO } from 'date-fns';
 import {
@@ -15,7 +15,7 @@ import {
   getWeekdayIndexInTimeZone
 } from '@/utils/common/time-zone';
 
-export function useRangeViewDnd(options: UseRangeViewDndOptions) {
+export function useRangeViewDnd(props:RangeViewDndPropsHook) {
   const {
     pixelsPerHour,
     rangeDays,
@@ -23,7 +23,7 @@ export function useRangeViewDnd(options: UseRangeViewDndOptions) {
     workingHours,
     gridRef,
     direction
-  } = options;
+  } = props;
 
   const [activeEvent, setActiveEvent] = useState<CalendarEvent | null>(null);
   const [dragType, setDragType] = useState<

@@ -61,7 +61,6 @@ const SKIP_HOOKS = new Set([
   'useSession',
   'useSendSmsDialog',
   'usePatientDialog',
-  'useTogglePatientStatusDialog',
   'useMobileSidebarDialog',
   'useReservationsCalendar',
   'useSchedulePage',

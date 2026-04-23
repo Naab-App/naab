@@ -1,6 +1,5 @@
 import type { ConvexMedicine } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { useQuery } from 'convex/react';
 
 type MedicineSortBy =
@@ -14,7 +13,7 @@ type MedicineSortBy =
 
 type MedicineTab = 'single' | 'multiple';
 
-interface UseConvexMedicinesListOptions {
+interface ConvexMedicinesListPropsHook {
   enabled?: boolean;
   search?: string;
   sortBy?: MedicineSortBy;
@@ -25,35 +24,31 @@ interface UseConvexMedicinesListOptions {
 const EMPTY_MEDICINES: ConvexMedicine[] = [];
 
 export function useConvexActiveClinic() {
-  const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
-  const activeClinic = useQuery(
-    convexApi.clinics.getActive,
-    convexAuthedQuerySkip ? 'skip' : {}
-  );
+  const activeClinic = useQuery(convexApi.clinics.getActive, {});
 
   return {
     activeClinic,
     activeClinicId: activeClinic?.id ?? null,
-    isLoading: !convexAuthedQuerySkip && activeClinic === undefined
+    isLoading: activeClinic === undefined
   };
 }
 
 export function useConvexMedicinesList(
-  options: UseConvexMedicinesListOptions = {}
+  props:ConvexMedicinesListPropsHook = {}
 ) {
   const convexActiveClinic = useConvexActiveClinic();
   const activeClinicId = convexActiveClinic.activeClinicId;
-  const shouldSkip = activeClinicId === null || options.enabled === false;
+  const shouldSkip = activeClinicId === null || props.enabled === false;
   const result = useQuery(
     convexApi.medicines.list,
     shouldSkip
       ? 'skip'
       : {
           clinicId: activeClinicId,
-          search: options.search,
-          sortBy: options.sortBy,
-          sortOrder: options.sortOrder,
-          tab: options.tab
+          search: props.search,
+          sortBy: props.sortBy,
+          sortOrder: props.sortOrder,
+          tab: props.tab
         }
   );
 

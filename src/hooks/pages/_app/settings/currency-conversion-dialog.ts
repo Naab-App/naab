@@ -1,6 +1,5 @@
-﻿import { useCallback, useEffect, useState } from 'react';
-import { api } from '@/lib/convex/live-data';
-import { useQueryClient } from '@/lib/convex/live-state';
+import { useCallback, useEffect, useState } from 'react';
+import { api as convexApi } from '@/lib/convex/api';
 import { recoverActiveCurrencyConversion } from '@/lib/currency-conversion';
 import { ApiError } from '@/lib/errors/api-error';
 import { ERROR_CODES } from '@/lib/errors/constants';
@@ -12,6 +11,7 @@ import {
 } from '@/constants/pages/_app/settings/currency-conversion';
 import { useCurrencyStore } from '@/stores/currency';
 import { handleApiError } from '@/utils/common/handle-api-error';
+import { useMutation } from 'convex/react';
 
 interface UseCurrencyConversionDialogProps {
   isOpen: boolean;
@@ -25,12 +25,13 @@ const RATE_INPUT_PATTERN = /^\d*(\.\d*)?$/;
 export function useCurrencyConversionDialog(
   props: UseCurrencyConversionDialogProps
 ) {
-  const queryClient = useQueryClient();
   const setActiveConversion = useCurrencyStore(
     (state) => state.setActiveConversion
   );
-  const createConversionMutation =
-    api.clinics.hooks.useCreateCurrencyConversion();
+  const createConversionMutation = useMutation(
+    convexApi.currencyConversions.create
+  );
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [rateInput, setRateInput] = useState('');
   const [rateSubmitInvalid, setRateSubmitInvalid] = useState(false);
 
@@ -84,6 +85,7 @@ export function useCurrencyConversionDialog(
     const previousStableCurrency = previousState.stableCurrency;
 
     try {
+      setIsSubmitting(true);
       const previewConversion: ActiveClinicCurrencyConversion = {
         conversionId: `local-currency-conversion-${crypto.randomUUID()}`,
         sourceCurrency: props.sourceCurrency,
@@ -94,7 +96,7 @@ export function useCurrencyConversionDialog(
 
       setActiveConversion(previewConversion);
 
-      const batch = await createConversionMutation.mutateAsync({
+      const batch = await createConversionMutation({
         targetCurrency: props.targetCurrency,
         rate: trimmedRate,
         idempotencyKey: crypto.randomUUID()
@@ -112,7 +114,7 @@ export function useCurrencyConversionDialog(
 
       if (apiError.isCode(ERROR_CODES.CURRENCY_CONVERSION_IN_PROGRESS)) {
         const recoveredConversion = await recoverActiveCurrencyConversion(
-          queryClient,
+          undefined,
           props.sourceCurrency
         );
 
@@ -132,21 +134,17 @@ export function useCurrencyConversionDialog(
       }
 
       handleApiError(error);
+    } finally {
+      setIsSubmitting(false);
     }
-  }, [
-    createConversionMutation,
-    props,
-    queryClient,
-    setActiveConversion,
-    trimmedRate
-  ]);
+  }, [createConversionMutation, props, setActiveConversion, trimmedRate]);
 
   return {
     sourceCurrency: props.sourceCurrency,
     targetCurrency: props.targetCurrency,
     rateInput,
     rateSubmitInvalid,
-    isSubmitting: createConversionMutation.isPending,
+    isSubmitting,
     handleRateChange,
     handleOpenChange,
     handleConfirm

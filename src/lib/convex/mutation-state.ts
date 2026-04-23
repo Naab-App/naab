@@ -1,16 +1,16 @@
-﻿import { useCallback, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import type {
   MutateCallbacks,
   MutationStatus,
   UseMutationOptions
 } from '@/@types/common/lib/mutation-state';
 
-export type { UseMutationOptions } from '@/@types/common/lib/mutation-state';
+export type {
+  MutationListenerOptions,
+  UseMutationOptions
+} from '@/@types/common/lib/mutation-state';
 
-/**
- * @deprecated Prefer `useMutation` from live-state (same implementation,
- *   TanStack-style name). Kept for a few call sites that use the old name.
- */
+/** Local `mutationFn` helper; for Convex RPCs prefer `useMutation` from `convex/react`. */
 export function useAsyncMutation<
   TData,
   TError = Error,

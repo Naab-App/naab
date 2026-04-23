@@ -1,5 +1,4 @@
-﻿import type { InvoiceListItem } from '@/lib/convex/api';
-import type { QueryClient } from '@/lib/convex/live-state';
+import type { InvoiceListItem } from '@/lib/convex/api';
 
 export interface PaymentPreviewHint {
   paymentId?: string;
@@ -12,6 +11,5 @@ export interface PaymentPreviewHint {
 
 export interface PreviewPaymentReceiptOptions {
   invoice: InvoiceListItem;
-  queryClient?: QueryClient;
   paymentHint?: PaymentPreviewHint;
 }

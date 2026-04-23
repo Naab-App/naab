@@ -8,7 +8,7 @@ import {
   PopoverTrigger,
   usePopoverMode
 } from '@/components/ui/popover';
-import type { UseColumnSettingsReturn } from '@/hooks/common/column-settings';
+import type { ColumnSettingsResultHook } from '@/hooks/common/column-settings';
 import { cn } from '@/utils/common/cn';
 
 const LazyColumnSettingsContent = lazy(() =>
@@ -35,7 +35,7 @@ function ColumnSettingsPopoverHeader() {
 }
 
 interface ColumnSettingsPopoverProps {
-  columnSettings: UseColumnSettingsReturn;
+  columnSettings: ColumnSettingsResultHook;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }

@@ -3,7 +3,7 @@ import type { FileRouteTypes } from '@/routeTree.gen';
 import type { Icon } from '@phosphor-icons/react';
 import { useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { isPathActive } from '@/components/pages/_app/side-bar/navigation-links/navigation-link';
+import { isPathActive } from '@/components/pages/_app/side-bar/navigation-links/navigation-link/navigation-link';
 import type { SidebarHook } from '@/hooks/pages/_app/sidebar';
 import { useSidebarNavStore } from '@/stores/sidebar-nav';
 
@@ -62,7 +62,7 @@ function findActiveGroupKey(
 
 export type NavigationLinksHook = ReturnType<typeof useNavigationLinks>;
 
-interface UseNavigationLinksOptions {
+interface NavigationLinksPropsHook {
   sidebar: SidebarHook;
   patientLinks: NavigationLinkConfig[];
   clinicLinks: NavigationLinkConfig[];
@@ -74,18 +74,18 @@ export const sidebarNavPathnameSyncRef = {
   prevPathname: ''
 };
 
-export function useSidebarNavPathnameSync(options: UseNavigationLinksOptions) {
+export function useSidebarNavPathnameSync(props:NavigationLinksPropsHook) {
   const currentPathname = useRouterState({
     select: (state) => state.location.pathname
   });
 
   const allConfigLinks = useMemo(
     () => [
-      ...options.patientLinks,
-      ...options.clinicLinks,
-      ...options.settingsLinks
+      ...props.patientLinks,
+      ...props.clinicLinks,
+      ...props.settingsLinks
     ],
-    [options.patientLinks, options.clinicLinks, options.settingsLinks]
+    [props.patientLinks, props.clinicLinks, props.settingsLinks]
   );
 
   const activeGroupKeyForPath = useMemo(
@@ -136,7 +136,7 @@ export function useSidebarNavPathnameSync(options: UseNavigationLinksOptions) {
   ]);
 }
 
-export function useNavigationLinks(options: UseNavigationLinksOptions) {
+export function useNavigationLinks(props:NavigationLinksPropsHook) {
   const { t } = useTranslation();
   const currentPathname = useRouterState({
     select: (state) => state.location.pathname
@@ -144,19 +144,19 @@ export function useNavigationLinks(options: UseNavigationLinksOptions) {
 
   const allConfigLinks = useMemo(
     () => [
-      ...options.patientLinks,
-      ...options.clinicLinks,
-      ...options.settingsLinks
+      ...props.patientLinks,
+      ...props.clinicLinks,
+      ...props.settingsLinks
     ],
-    [options.patientLinks, options.clinicLinks, options.settingsLinks]
+    [props.patientLinks, props.clinicLinks, props.settingsLinks]
   );
   const initialActiveGroupKey = useMemo(() => {
-    if (!options.sidebar.isOpen) {
+    if (!props.sidebar.isOpen) {
       return null;
     }
 
     return findActiveGroupKey(currentPathname, allConfigLinks);
-  }, [options.sidebar.isOpen, currentPathname, allConfigLinks]);
+  }, [props.sidebar.isOpen, currentPathname, allConfigLinks]);
 
   const expandedKeys = useSidebarNavStore((state) => state.expandedKeys);
   const setExpandedKeysWithContext = useSidebarNavStore(
@@ -164,7 +164,7 @@ export function useNavigationLinks(options: UseNavigationLinksOptions) {
   );
   const resolvedExpandedKeys =
     sidebarNavPathnameSyncRef.isFirstPathnameEffect &&
-    options.sidebar.isOpen &&
+    props.sidebar.isOpen &&
     expandedKeys.length === 0 &&
     initialActiveGroupKey
       ? [initialActiveGroupKey]
@@ -185,11 +185,11 @@ export function useNavigationLinks(options: UseNavigationLinksOptions) {
 
   const filterLinks = useMemo(
     () => ({
-      patient: options.patientLinks,
-      clinic: options.clinicLinks,
-      settings: options.settingsLinks
+      patient: props.patientLinks,
+      clinic: props.clinicLinks,
+      settings: props.settingsLinks
     }),
-    [options.patientLinks, options.clinicLinks, options.settingsLinks]
+    [props.patientLinks, props.clinicLinks, props.settingsLinks]
   );
 
   return {

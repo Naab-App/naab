@@ -1,9 +1,9 @@
-﻿import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type {
   CreatePrescriptionRequest,
   PrescriptionResponse
 } from '@/lib/convex/api';
-import { api } from '@/lib/convex/live-data';
+import { hooks as prescriptionsHooks } from '@/lib/convex/data/prescriptions';
 import {
   type PrescriptionFormValues,
   createPrescriptionFormSchema
@@ -101,8 +101,8 @@ export function PrescriptionDialog(props: PrescriptionDialogProps) {
     }
   }, [props.open, props.prescription, form]);
 
-  const createMutation = api.prescriptions.hooks.useCreatePrescription();
-  const updateMutation = api.prescriptions.hooks.useUpdatePrescription();
+  const createMutation = prescriptionsHooks.useCreatePrescription();
+  const updateMutation = prescriptionsHooks.useUpdatePrescription();
 
   const handleSubmit = form.handleSubmit((values) => {
     const suggestionMap = new Map(

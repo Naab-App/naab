@@ -37,7 +37,7 @@ export interface FamilyRow {
   memberCount: number;
 }
 
-interface UseFamiliesOptions {
+interface FamiliesPropsHook {
   familiesData: ConvexFamilyDto[];
   isLoading?: boolean;
   isFetching?: boolean;
@@ -81,7 +81,7 @@ function getFormValuesFromFamily(family: FamilyRow): FamilyFormSchema {
   return { name: family.name };
 }
 
-export function useFamilies(options: UseFamiliesOptions) {
+export function useFamilies(props:FamiliesPropsHook) {
   const { t } = useTranslation();
   const createFamilyMutation = useMutation(convexApi.families.create);
   const updateFamilyMutation = useMutation(convexApi.families.update);
@@ -89,14 +89,14 @@ export function useFamilies(options: UseFamiliesOptions) {
 
   const data: FamilyRow[] = useMemo(
     () =>
-      options.familiesData.map((f) => ({
+      props.familiesData.map((f) => ({
         id: f.id,
         name: f.name,
         headPatientId: f.headPatientId,
         headPatientName: f.headPatientName,
         memberCount: f.memberCount
       })),
-    [options.familiesData]
+    [props.familiesData]
   );
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -330,10 +330,10 @@ export function useFamilies(options: UseFamiliesOptions) {
     action,
     rowActions,
     labels,
-    isLoading: options.isLoading ?? false,
-    isFetching: options.isFetching ?? false,
-    tabFilter: options.tabFilter,
-    handleTabFilterChange: options.onTabFilterChange,
+    isLoading: props.isLoading ?? false,
+    isFetching: props.isFetching ?? false,
+    tabFilter: props.tabFilter,
+    handleTabFilterChange: props.onTabFilterChange,
     handleRowClick,
     handleRowHover,
     familyDialog: familyDialogState,

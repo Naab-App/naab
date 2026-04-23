@@ -1,4 +1,4 @@
-﻿import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { expandIsraelPalestinePhoneForNationalInput } from '@/lib/common/normalize-israel-palestine-phone';
 import { type BranchListResponse, api as convexApi } from '@/lib/convex/api';
 import { handleConvexError } from '@/lib/convex/errors';
@@ -11,7 +11,6 @@ import { useMutation, useQuery } from 'convex/react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { useSubscriptionLimit } from '@/hooks/common/subscription-limit';
 import { getApiErrorMessage } from '@/utils/common/handle-api-error';
 
 export type BranchToEdit = BranchListResponse['data'][number];
@@ -34,9 +33,6 @@ export function useAddBranchDialog() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const isEditMode = Boolean(editingBranch);
-
-  const branchLimit = useSubscriptionLimit('branches');
-  const isLimitReached = !isEditMode && !branchLimit.allowed;
 
   const formSchema = useMemo(() => createAddBranchFormSchema(t), [t]);
   const form = useForm<AddBranchDialogFormSchema>({
@@ -134,8 +130,6 @@ export function useAddBranchDialog() {
     openDialog,
     closeDialog,
     form,
-    onSubmit,
-    branchLimit,
-    isLimitReached
+    onSubmit
   };
 }

@@ -12,8 +12,6 @@ import type {
   DeepSearchConfig
 } from '@/@types/core/command-palette';
 import { type ConvexClinicMemberRow, api as convexApi } from '@/lib/convex/api';
-import { api } from '@/lib/convex/live-data';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { useRouter } from '@tanstack/react-router';
 import { useQuery } from 'convex/react';
 import { useTranslation } from 'react-i18next';
@@ -27,6 +25,7 @@ import {
   ENTITY_LIST_NAV_ITEMS
 } from '@/constants/core/command-palette';
 import { useDebounce } from '@/hooks/common/debounce';
+import { usePatientSummaryList } from '@/hooks/common/use-patient-summary-list';
 import { useDirection } from '@/hooks/common/direction';
 import {
   useCommandPaletteEntityList,
@@ -341,27 +340,18 @@ export function useCommandPalette() {
   const shouldLoadPatientSummaryList =
     currentLevel.type === 'patients' || shouldPrefetchPatients;
 
-  const patientsSummaryQuery = api.patients.hooks.useInfinitePatientsSummary(
+  const patientsSummaryQuery = usePatientSummaryList(
     patientsSearchQuery ?? '',
-    {
-      enabled: shouldLoadPatientSummaryList
-    }
+    shouldLoadPatientSummaryList
   );
 
-  const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
-  const activeClinic = useQuery(
-    convexApi.clinics.getActive,
-    convexAuthedQuerySkip ? 'skip' : {}
-  );
+  const activeClinic = useQuery(convexApi.clinics.getActive, {});
   const staffRows = useQuery(
     convexApi.clinicMembers.list,
-    convexAuthedQuerySkip || !activeClinic?.id || !shouldLoadStaff ? 'skip' : {}
+    !activeClinic?.id || !shouldLoadStaff ? 'skip' : {}
   );
   const isStaffLoading =
-    shouldLoadStaff &&
-    !convexAuthedQuerySkip &&
-    Boolean(activeClinic?.id) &&
-    staffRows === undefined;
+    shouldLoadStaff && Boolean(activeClinic?.id) && staffRows === undefined;
 
   const entityListLevel =
     currentLevel.type === 'entityList' ? currentLevel : null;
@@ -378,10 +368,7 @@ export function useCommandPalette() {
     [currentLevel, t]
   );
 
-  const patientsData = useMemo(
-    () => patientsSummaryQuery.data?.pages.flatMap((page) => page.data) ?? [],
-    [patientsSummaryQuery.data]
-  );
+  const patientsData = patientsSummaryQuery.patients;
 
   const patientsGroupItems = useMemo<CommandPaletteItem[]>(() => {
     if (!patientsData.length) {
@@ -753,7 +740,7 @@ export function useCommandPalette() {
   const isGlobalSearchVisible = canShowGlobalSearch;
 
   const isFetchingVisibleResults =
-    (currentLevel.type === 'patients' && patientsSummaryQuery.isFetching) ||
+    (currentLevel.type === 'patients' && patientsSummaryQuery.isPending) ||
     (currentLevel.type === 'staff' && isStaffLoading) ||
     (currentLevel.type === 'entityList' && entityList.isFetching) ||
     (isGlobalSearchVisible &&
@@ -780,7 +767,7 @@ export function useCommandPalette() {
   const isWaitingForSearchData =
     (currentLevel.type === 'patients' &&
       patientsSearchQuery !== undefined &&
-      !patientsSummaryQuery.data &&
+      patientsSummaryQuery.raw === undefined &&
       !patientsSummaryQuery.isError) ||
     (currentLevel.type === 'staff' && isStaffLoading) ||
     (isGlobalSearchVisible &&
@@ -880,14 +867,7 @@ export function useCommandPalette() {
 
   const hasNextPage = patientsSummaryQuery.hasNextPage;
 
-  const fetchNextPage = useCallback(() => {
-    if (
-      patientsSummaryQuery.hasNextPage &&
-      !patientsSummaryQuery.isFetchingNextPage
-    ) {
-      patientsSummaryQuery.fetchNextPage();
-    }
-  }, [patientsSummaryQuery]);
+  const fetchNextPage = patientsSummaryQuery.fetchNextPage;
 
   const onSelectItem = useCallback(
     (item: CommandPaletteItem) => {

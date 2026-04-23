@@ -902,20 +902,6 @@
     "action": {
       "addPatient": "Add Patient"
     },
-    "deactivate": {
-      "success": "Patient deactivated successfully",
-      "error": "Failed to deactivate patient",
-      "dialogTitle": "Deactivate patient?",
-      "dialogDescription": "Deactivating {{name}} will archive past reservations in history and permanently delete only upcoming reservations that did not happen yet. You can reactivate this patient at any time.",
-      "confirmButton": "Deactivate"
-    },
-    "activate": {
-      "success": "Patient activated successfully",
-      "error": "Failed to activate patient",
-      "dialogTitle": "Activate patient?",
-      "dialogDescription": "Activating {{name}} will restore all their visits to the calendar and reservations.",
-      "confirmButton": "Activate"
-    },
     "labels": {
       "entries_one": "patient",
       "entries_other": "patients",
@@ -932,10 +918,6 @@
       "gender": {
         "male": "Male",
         "female": "Female"
-      },
-      "dentitionType": {
-        "adult": "Adult",
-        "child": "Child"
       }
     },
     "patientDialog": {
@@ -946,11 +928,6 @@
       "phoneLabel": "Phone",
       "phonePlaceholder": "Enter phone number",
       "genderLabel": "Gender",
-      "dentitionTypeLabel": "Dentition Type",
-      "dentitionType": {
-        "adult": "Adult",
-        "child": "Child"
-      },
       "dateOfBirthLabel": "Date of Birth",
       "dateOfBirthPlaceholder": "Select date of birth",
       "validation": {
@@ -1250,13 +1227,6 @@
       "CURRENCY_ALREADY_SET": "This clinic already uses the selected currency.",
       "CONVERSION_NOT_FOUND": "Currency conversion request not found."
     }
-  },
-  "subscriptionLimits": {
-    "branches": "Branch limit reached ({{used}}/{{limit}}). Upgrade your plan to add more.",
-    "dentists": "Dentist limit reached ({{used}}/{{limit}}). Upgrade your plan to add more.",
-    "patients": "Patient limit reached ({{used}}/{{limit}}). Upgrade your plan to add more.",
-    "teamMembers": "Team member limit reached ({{used}}/{{limit}}). Upgrade your plan to add more.",
-    "storage": "Storage limit reached ({{used}} MB/{{limit}} MB). Upgrade your plan for more storage."
   },
   "branches": {
     "columns": {

@@ -1,4 +1,4 @@
-﻿import type { InvoiceListItem, InvoicePayment } from '@/lib/convex/api';
+import type { InvoiceListItem, InvoicePayment } from '@/lib/convex/api';
 import {
   ArrowCounterClockwiseIcon,
   PencilSimpleIcon

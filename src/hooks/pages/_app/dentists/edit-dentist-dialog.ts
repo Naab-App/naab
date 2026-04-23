@@ -34,8 +34,6 @@ export function useEditDentistDialog() {
   const [selectedDentist, setSelectedDentist] =
     useState<EditDentistData | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const canUpdateDentist = true;
-  const canDeleteDentist = true;
   const formSchema = useMemo(() => createEditDentistFormSchema(t), [t]);
   const form = useForm<EditDentistDialogFormSchema>({
     defaultValues: EDIT_DENTIST_DEFAULT_VALUES,
@@ -115,8 +113,8 @@ export function useEditDentistDialog() {
 
   return {
     isOpen,
-    canUpdateDentist,
-    canDeleteDentist,
+    canUpdateDentist: true,
+    canDeleteDentist: true,
     openDialog,
     closeDialog,
     form,

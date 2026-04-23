@@ -8,7 +8,7 @@ import { DurationTiles } from '@/components/common/date-time-picker/duration-til
 import { PickerConflictError } from '@/components/common/date-time-picker/picker-conflict-error';
 import { Button } from '@/components/ui/button';
 import { Drawer, DrawerContent, DrawerFooter } from '@/components/ui/drawer';
-import type { UseDateTimePickerReturn } from '@/hooks/common/date-time-picker';
+import type { DateTimePickerResultHook } from '@/hooks/common/date-time-picker';
 import { cn } from '@/utils/common/cn';
 import type { LocalizedMessage } from '@/utils/common/localized-message';
 
@@ -19,7 +19,7 @@ interface PickerMobileContentProps {
   includesDate: boolean;
   includesTime: boolean;
   showDuration: boolean;
-  dateTimePicker: UseDateTimePickerReturn;
+  dateTimePicker: DateTimePickerResultHook;
   dateTimeInputRef: React.RefObject<{
     focusTime: () => void;
     focusDate: () => void;

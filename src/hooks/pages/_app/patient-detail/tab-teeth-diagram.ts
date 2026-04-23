@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { StockItemListItem } from '@/lib/convex/api';
 import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core';
 import {
@@ -28,16 +28,16 @@ export interface VisitStockItem {
   maxQuantity?: number;
 }
 
-interface UseTabTeethDiagramOptions {
+interface TabTeethDiagramPropsHook {
   patientDetail: PatientDetailHook;
 }
 
-export function useTabTeethDiagram(options: UseTabTeethDiagramOptions) {
-  const diagram = useTeethDiagram(options.patientDetail);
+export function useTabTeethDiagram(props:TabTeethDiagramPropsHook) {
+  const diagram = useTeethDiagram(props.patientDetail);
   const navigate = useNavigate();
   const sidebarVisits = useSidebarVisits({
     diagram,
-    patientDetail: options.patientDetail,
+    patientDetail: props.patientDetail,
     onFiltersChange: diagram.setVisitFilters
   });
   const { isMobile } = useBreakpoint();
@@ -113,7 +113,7 @@ export function useTabTeethDiagram(options: UseTabTeethDiagramOptions) {
   useEffect(() => {
     const selectedVisitId = diagram.selectedVisitId ?? undefined;
     if (
-      !options.patientDetail.patientId ||
+      !props.patientDetail.patientId ||
       diagram.visitIdFromUrl === selectedVisitId
     ) {
       return;
@@ -125,7 +125,7 @@ export function useTabTeethDiagram(options: UseTabTeethDiagramOptions) {
 
     navigate({
       to: '/patients/$patientId',
-      params: { patientId: options.patientDetail.patientId },
+      params: { patientId: props.patientDetail.patientId },
       search: {
         tab: 'teeth-diagram',
         visitId: selectedVisitId
@@ -136,7 +136,7 @@ export function useTabTeethDiagram(options: UseTabTeethDiagramOptions) {
     diagram.selectedVisitId,
     diagram.visitIdFromUrl,
     navigate,
-    options.patientDetail.patientId
+    props.patientDetail.patientId
   ]);
 
   const handleDragStart = useCallback((event: DragStartEvent) => {

@@ -25,7 +25,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/menu';
-import type { UseAdvancedFiltersReturn } from '@/hooks/common/advanced-filters';
+import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters';
 import {
   getDefaultOperatorForField,
   getDefaultValueForField,
@@ -35,7 +35,7 @@ import {
 import { cn } from '@/utils/common/cn';
 
 interface FilterRuleRowProps {
-  advancedFilters: UseAdvancedFiltersReturn;
+  advancedFilters: AdvancedFiltersResultHook;
   rule: FilterRule;
   parentGroupId: string;
   isFirst: boolean;

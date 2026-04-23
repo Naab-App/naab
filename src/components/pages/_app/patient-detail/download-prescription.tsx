@@ -1,6 +1,7 @@
-﻿import type { DownloadPrescriptionOptions } from '@/@types/pages/_app/patient-detail/download-prescription';
+import type { DownloadPrescriptionOptions } from '@/@types/pages/_app/patient-detail/download-prescription';
 import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/lib/common/normalize-israel-palestine-phone';
-import { api } from '@/lib/convex/live-data';
+import { functions as clinicsFunctions } from '@/lib/convex/data/requests/clinics';
+import { functions as prescriptionsFunctions } from '@/lib/convex/data/requests/prescriptions';
 import type { PrescriptionPDFData } from '@/components/pages/_app/patient-detail/prescription-pdf';
 import { printPdfBlob } from '@/utils/common/pdf-preview';
 import { fetchCachedImageDataUri } from '@/utils/common/remote-assets';
@@ -14,20 +15,11 @@ export async function downloadPrescription(
       import('@/components/pages/_app/patient-detail/prescription-pdf')
     ]);
 
-  const clinicOpts = api.clinics.queryOptions.active();
-  const prescriptionOpts = api.prescriptions.queryOptions.detail(
-    options.prescription.id
-  );
-
   const [activeClinic, prescriptionDetail] = await Promise.all([
-    options.queryClient
-      ? options.queryClient.fetchQuery(clinicOpts).catch(() => null)
-      : api.clinics.functions.getActiveClinic().catch(() => null),
-    options.queryClient
-      ? options.queryClient.fetchQuery(prescriptionOpts).catch(() => null)
-      : api.prescriptions.functions
-          .getPrescription(options.prescription.id)
-          .catch(() => null)
+    clinicsFunctions.getActiveClinic().catch(() => null),
+    prescriptionsFunctions
+      .getPrescription(options.prescription.id)
+      .catch(() => null)
   ]);
   registerPrescriptionFonts();
 
@@ -35,7 +27,6 @@ export async function downloadPrescription(
 
   const clinicLogo = activeClinic?.logo
     ? await fetchCachedImageDataUri(activeClinic.logo, {
-        queryClient: options.queryClient,
         grayscale: true
       })
     : null;

@@ -1,6 +1,7 @@
-﻿import * as React from 'react';
+import * as React from 'react';
 import type { BulkRestockItem, StockItemListItem } from '@/lib/convex/api';
-import { api } from '@/lib/convex/live-data';
+import { api as convexApi } from '@/lib/convex/api';
+import { useMutation } from 'convex/react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
@@ -26,11 +27,9 @@ export function useRestockDialog() {
   const [recordExpense, setRecordExpense] = React.useState(true);
   const [hasAttemptedSubmit, setHasAttemptedSubmit] = React.useState(false);
 
-  const bulkRestockMutation = api.stock.hooks.useBulkRestock({
-    onError: () => {
-      toast.error(t('stock.restockDialog.error'));
-    }
-  });
+  const bulkRestock = useMutation(
+    convexApi.stockItems.bulkRestockForActiveClinic
+  );
 
   const handleOpen = React.useCallback(() => {
     setSelectedBranchId('');
@@ -130,21 +129,25 @@ export function useRestockDialog() {
       quantity: item.quantity
     }));
 
-    bulkRestockMutation.mutate({
+    void bulkRestock({
       branchId: selectedBranchId,
       items: restockItems,
       notes: notes || undefined,
       recordExpense
-    });
-
-    toast.success(t('stock.restockDialog.success'));
-    handleClose();
+    })
+      .then(() => {
+        toast.success(t('stock.restockDialog.success'));
+        handleClose();
+      })
+      .catch(() => {
+        toast.error(t('stock.restockDialog.error'));
+      });
   }, [
     selectedBranchId,
     items,
     notes,
     recordExpense,
-    bulkRestockMutation,
+    bulkRestock,
     t,
     handleClose
   ]);

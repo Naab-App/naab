@@ -1,6 +1,8 @@
-﻿import { useMemo } from 'react';
+import { useMemo } from 'react';
 import type { PopularTreatmentItem } from '@/lib/convex/api';
-import { api } from '@/lib/convex/live-data';
+import { api as convexApi } from '@/lib/convex/api';
+import { mapConvexPopularTreatmentsToResponse } from '@/lib/convex/dashboard-mappers';
+import { useQuery } from 'convex/react';
 
 export interface TreatmentItem {
   title: string;
@@ -31,16 +33,18 @@ const TREATMENT_COLORS = [
 const DEFAULT_TREATMENT_COLOR = 'var(--primary)';
 
 export function usePopularTreatmentsSection() {
-  const query = api.dashboard.hooks.useGetPopularTreatments();
-
-  const canViewTreatments = true;
+  const popularRaw = useQuery(convexApi.dashboard.getPopularTreatments, {});
+  const queryData =
+    popularRaw !== undefined
+      ? mapConvexPopularTreatmentsToResponse(popularRaw)
+      : undefined;
 
   const treatments = useMemo<TreatmentItem[]>(() => {
-    if (!query.data?.data || query.data.data.length === 0) {
+    if (!queryData?.data || queryData.data.length === 0) {
       return [];
     }
 
-    const top10 = query.data.data.slice(0, 10);
+    const top10 = queryData.data.slice(0, 10);
     const totalCount = top10.reduce(
       (sum: number, item: PopularTreatmentItem) => {
         return sum + item.count;
@@ -78,7 +82,7 @@ export function usePopularTreatmentsSection() {
       percentage: floored[index],
       color: TREATMENT_COLORS[index] ?? DEFAULT_TREATMENT_COLOR
     }));
-  }, [query.data]);
+  }, [queryData]);
 
   const gaugeSegments = useMemo<GaugeSegment[]>(() => {
     return treatments.map((treatment) => ({
@@ -97,8 +101,7 @@ export function usePopularTreatmentsSection() {
     treatments,
     gaugeSegments,
     totalCount,
-    canViewTreatments,
-    isLoading: query.isLoading,
+    isLoading: popularRaw === undefined,
     isEmpty: treatments.length === 0
   };
 }

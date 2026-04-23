@@ -15,7 +15,6 @@ export * from '@/components/common/date-time-input';
 export * from '@/components/common/date-time-picker';
 export * from '@/components/dialogts/common/delete-confirmation-dialog';
 export * from '@/components/dialogts/common/delete-visit-dialog';
-export * from '@/components/common/dentition-type-select';
 export * from '@/components/dialogts/common/dialog-wrapper';
 export * from '@/components/common/dynamic-tooltip';
 export * from '@/components/common/form-wrapper';

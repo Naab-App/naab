@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { VisitResponse } from '@/lib/convex/api';
 import { addMinutes } from 'date-fns';
 import type { VisitStockItem } from '@/hooks/pages/_app/patient-detail/tab-teeth-diagram';
@@ -29,7 +29,7 @@ function resolveDurationMinutes(
 
 export { resolveDurationMinutes };
 
-interface UseSidebarVisitCardOptions {
+interface SidebarVisitCardPropsHook {
   visit: VisitResponse;
   dentists: TeethDiagramHook['dentistOptions'];
   branches: TeethDiagramHook['branchOptions'];
@@ -39,9 +39,9 @@ interface UseSidebarVisitCardOptions {
   useVisits?: boolean;
 }
 
-export function useSidebarVisitCard(options: UseSidebarVisitCardOptions) {
+export function useSidebarVisitCard(props: SidebarVisitCardPropsHook) {
   const { visit, dentists, branches, stockItems, onUpdateVisit, onPayInvoice } =
-    options;
+    props;
 
   const visitCardPickersCoordinator = useVisitCardPickersCoordinator();
 

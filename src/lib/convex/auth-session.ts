@@ -1,4 +1,4 @@
-﻿import { flushSync } from 'react-dom';
+import { flushSync } from 'react-dom';
 import type { SessionResponse } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
 import { getRegisteredConvexSignOutAction } from '@/lib/convex/auth-actions-bridge';

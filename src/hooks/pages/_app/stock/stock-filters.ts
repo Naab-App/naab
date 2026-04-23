@@ -1,5 +1,7 @@
-﻿import { useEffect, useMemo } from 'react';
-import { api } from '@/lib/convex/live-data';
+import { useEffect, useMemo } from 'react';
+import { api as convexApi } from '@/lib/convex/api';
+import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
+import { useQuery } from 'convex/react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 
 export type StockFiltersHook = ReturnType<typeof useStockFilters>;
@@ -10,9 +12,10 @@ export function useStockFilters() {
     from: '/_app/stock'
   });
 
-  const { data: branchesData } = api.branches.hooks.useGetBranches(
-    { isActive: true },
-    { staleTime: 5 * 60 * 1000 }
+  const authedQuerySkip = useConvexAuthedQuerySkip();
+  const branchesData = useQuery(
+    convexApi.branches.listPage,
+    authedQuerySkip ? 'skip' : { isActive: true }
   );
 
   const branches = useMemo(() => {

@@ -1,4 +1,4 @@
-﻿import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import type {
   DataTableAction,
   DataTableTabsConfig
@@ -15,7 +15,6 @@ import { useTranslation } from 'react-i18next';
 import { CopyableText } from '@/components/common/copyable-text/copyable-text';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
-import { useSubscriptionLimit } from '@/hooks/common/subscription-limit';
 import { useEntityActions } from '@/hooks/core/entity-actions';
 import { useAddBranchDialog } from '@/hooks/pages/_app/branches/add-branch-dialog';
 import { formatDate } from '@/utils/common/date-format';
@@ -26,14 +25,14 @@ export type BranchTabFilter = 'all' | BranchStatus;
 export interface Branch {
   id: string;
   name: string;
-  phone: string;
-  address: string;
+  phone: string | null;
+  address: string | null;
   isActive: boolean;
   status: BranchStatus;
   createdAt: string;
 }
 
-interface UseBranchesOptions {
+interface BranchesPropsHook {
   branchesData: BranchListResponse;
   isLoading?: boolean;
   isFetching?: boolean;
@@ -45,8 +44,8 @@ function mapBranch(branch: BranchListResponse['data'][number]): Branch {
   return {
     id: branch.id,
     name: branch.name,
-    phone: branch.phone ?? '',
-    address: branch.address ?? '',
+    phone: branch.phone,
+    address: branch.address,
     isActive: branch.isActive,
     status: branch.isActive ? 'active' : 'inactive',
     createdAt: branch.createdAt
@@ -55,17 +54,16 @@ function mapBranch(branch: BranchListResponse['data'][number]): Branch {
 
 export type BranchesHook = ReturnType<typeof useBranches>;
 
-export function useBranches(options: UseBranchesOptions) {
+export function useBranches(props:BranchesPropsHook) {
   const { t, i18n } = useTranslation();
-  const { tabFilter, onTabFilterChange: handleTabFilterChange } = options;
+  const { tabFilter, onTabFilterChange: handleTabFilterChange } = props;
 
   const addBranchDialog = useAddBranchDialog();
-  const branchLimit = useSubscriptionLimit('branches');
   const entityActions = useEntityActions('branches');
 
   const rawBranches = useMemo(
-    () => options.branchesData.data ?? [],
-    [options.branchesData.data]
+    () => props.branchesData.data ?? [],
+    [props.branchesData.data]
   );
   const data = useMemo<Branch[]>(
     () => rawBranches.map(mapBranch),
@@ -96,8 +94,8 @@ export function useBranches(options: UseBranchesOptions) {
         header: t('branches.columns.phone'),
         meta: { align: 'center' },
         cell: (info) => {
-          const value = info.getValue<string>();
-          if (!value) {
+          const value = info.getValue<string | null>();
+          if (!value?.trim()) {
             return <span className="text-text-tertiary">-</span>;
           }
 
@@ -110,13 +108,14 @@ export function useBranches(options: UseBranchesOptions) {
         accessorKey: 'address',
         header: t('branches.columns.address'),
         cell: (info) => {
-          const value = info.getValue<string>();
+          const value = info.getValue<string | null>();
+          const display = value?.trim() ? value : null;
 
           return (
             <TruncateText
-              className={value ? 'text-text-primary' : 'text-text-tertiary'}
+              className={display ? 'text-text-primary' : 'text-text-tertiary'}
             >
-              {value || '-'}
+              {display ?? '-'}
             </TruncateText>
           );
         }
@@ -175,11 +174,9 @@ export function useBranches(options: UseBranchesOptions) {
     () => ({
       label: t('branches.action.addBranch'),
       icon: PlusIcon,
-      onClick: () => addBranchDialog.openDialog(),
-      disabled: !branchLimit.allowed,
-      disabledReason: branchLimit.message ?? undefined
+      onClick: () => addBranchDialog.openDialog()
     }),
-    [addBranchDialog, branchLimit.allowed, branchLimit.message, t]
+    [addBranchDialog, t]
   );
 
   const labels = useMemo(
@@ -222,8 +219,8 @@ export function useBranches(options: UseBranchesOptions) {
     action,
     labels,
     addBranchDialog,
-    isLoading: options.isLoading ?? false,
-    isFetching: options.isFetching ?? false,
+    isLoading: props.isLoading ?? false,
+    isFetching: props.isFetching ?? false,
     tabFilter,
     handleTabFilterChange,
     handleRowClick,

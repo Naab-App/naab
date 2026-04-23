@@ -1,7 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
 import { handleConvexError } from '@/lib/convex/errors';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import type { StaffRole } from '@/schemas/pages/_app/staff/edit-staff-dialog';
 import { useMutation, useQuery } from 'convex/react';
 import { useTranslation } from 'react-i18next';
@@ -25,18 +24,11 @@ export function useDeleteStaffDialog() {
     null
   );
   const deleteInFlightRef = useRef(false);
-  const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
-  const currentUser = useQuery(
-    convexApi.users.getCurrentUser,
-    convexAuthedQuerySkip ? 'skip' : {}
-  );
-  const activeClinic = useQuery(
-    convexApi.clinics.getActive,
-    convexAuthedQuerySkip ? 'skip' : {}
-  );
+  const currentUser = useQuery(convexApi.users.getCurrentUser, {});
+  const activeClinic = useQuery(convexApi.clinics.getActive, {});
   const membershipContext = useQuery(
     convexApi.clinicMembers.getContext,
-    convexAuthedQuerySkip || !activeClinic?.id ? 'skip' : {}
+    !activeClinic?.id ? 'skip' : {}
   );
   const currentUserRole = membershipContext?.role ?? null;
   const currentUserId = currentUser?._id;

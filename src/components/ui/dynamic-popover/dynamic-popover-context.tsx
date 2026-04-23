@@ -188,7 +188,7 @@ export function DynamicPopover(props: DynamicPopoverProps) {
   );
 }
 
-export interface UseDynamicPopoverTriggerResult {
+export interface DynamicPopoverTriggerResultHook {
   ref: React.RefObject<HTMLElement | null>;
   isActive: boolean;
   toggle: () => void;
@@ -202,7 +202,7 @@ export interface UseDynamicPopoverTriggerResult {
 export function useDynamicPopoverTrigger(
   panelId: PanelId,
   index: number
-): UseDynamicPopoverTriggerResult {
+): DynamicPopoverTriggerResultHook {
   const {
     registerTrigger,
     unregisterTrigger,

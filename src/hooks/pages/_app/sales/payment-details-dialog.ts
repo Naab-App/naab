@@ -1,7 +1,9 @@
-﻿import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import { useQuery } from 'convex/react';
 import type { InvoiceListItem } from '@/lib/convex/api';
-import { api } from '@/lib/convex/live-data';
-import { useQueryClient } from '@/lib/convex/live-state';
+import { api as convexApi } from '@/lib/convex/api';
+import { fetchInvoiceDetails } from '@/lib/convex/imperative/fetch-invoice';
+import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { parseNumeric } from '@/utils/common/currency';
 import { previewPaymentReceipt } from '@/utils/pages/sales';
 
@@ -17,23 +19,39 @@ export type UsePaymentDetailsDialogHook = ReturnType<
 >;
 
 export function usePaymentDetailsDialog() {
-  const queryClient = useQueryClient();
+  const authedQuerySkip = useConvexAuthedQuerySkip();
+  const activeClinic = useQuery(
+    convexApi.clinics.getActive,
+    authedQuerySkip ? 'skip' : {}
+  );
   const [isOpen, setIsOpen] = useState(false);
   const [invoice, setInvoice] = useState<InvoiceListItem | null>(null);
   const [isPrinting, setIsPrinting] = useState(false);
 
   const shouldFetchDetail = isOpen && !!invoice?.id;
-  const invoiceDetailQuery = api.invoices.hooks.useGetInvoice(
-    invoice?.id ?? '',
-    {
-      enabled: shouldFetchDetail,
-      staleTime: 0,
-      refetchOnMount: 'always'
+  const invoiceDetailArgs = useMemo(() => {
+    if (
+      authedQuerySkip ||
+      !activeClinic?.id ||
+      !shouldFetchDetail ||
+      !invoice?.id
+    ) {
+      return 'skip' as const;
     }
+
+    return { clinicId: activeClinic.id, invoiceId: invoice.id };
+  }, [authedQuerySkip, activeClinic?.id, shouldFetchDetail, invoice?.id]);
+  const invoiceDetail = useQuery(
+    convexApi.invoices.getDetailed,
+    invoiceDetailArgs
   );
+  const invoiceDetailPending =
+    !authedQuerySkip &&
+    shouldFetchDetail &&
+    invoiceDetail === undefined;
 
   const invoiceSnapshot =
-    (invoiceDetailQuery.data as InvoiceListItem | null) ?? invoice;
+    (invoiceDetail as InvoiceListItem | null) ?? invoice;
 
   const subtotal = invoiceSnapshot
     ? parseNumeric(invoiceSnapshot.totalAmount)
@@ -45,7 +63,7 @@ export function usePaymentDetailsDialog() {
     : 0;
 
   const payments =
-    invoiceDetailQuery.data?.payments?.filter(isPrintablePayment) ?? [];
+    invoiceDetail?.payments?.filter(isPrintablePayment) ?? [];
   const latestPayment = payments.reduce<null | { receivedAt: string }>(
     (latest, current) => {
       if (!latest) return current;
@@ -68,11 +86,7 @@ export function usePaymentDetailsDialog() {
     (invoiceData: InvoiceListItem) => {
       void (async () => {
         try {
-          const freshInvoice = await queryClient.fetchQuery({
-            queryKey: api.invoices.keys.detail(invoiceData.id),
-            queryFn: () => api.invoices.functions.getInvoice(invoiceData.id),
-            staleTime: 0
-          });
+          const freshInvoice = await fetchInvoiceDetails(invoiceData.id);
           setInvoice(freshInvoice as InvoiceListItem);
         } catch {
           setInvoice(invoiceData);
@@ -80,7 +94,7 @@ export function usePaymentDetailsDialog() {
         setIsOpen(true);
       })();
     },
-    [queryClient]
+    []
   );
 
   const closeDialog = useCallback(() => {
@@ -93,15 +107,14 @@ export function usePaymentDetailsDialog() {
     setIsPrinting(true);
     try {
       await previewPaymentReceipt({
-        invoice: invoiceSnapshot,
-        queryClient
+        invoice: invoiceSnapshot
       });
     } catch (error) {
       console.error('Failed to preview payment receipt PDF:', error);
     } finally {
       setIsPrinting(false);
     }
-  }, [invoiceSnapshot, queryClient]);
+  }, [invoiceSnapshot]);
 
   return {
     isOpen,
@@ -112,7 +125,7 @@ export function usePaymentDetailsDialog() {
     paidAmount,
     paidAt,
     isPrinting,
-    isLoading: shouldFetchDetail && invoiceDetailQuery.isPending,
+    isLoading: invoiceDetailPending,
     openDialog,
     closeDialog,
     handlePrintReceipt

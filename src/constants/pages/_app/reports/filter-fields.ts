@@ -1,0 +1,42 @@
+import type { FilterFieldDefinition } from '@/@types/common/advanced-filters';
+import type { TFunction } from 'i18next';
+
+export function getReportFilterFields(t: TFunction): FilterFieldDefinition[] {
+  return [
+    {
+      id: 'entityType',
+      label: t('reports.columns.entityType'),
+      type: 'enum',
+      options: [
+        { label: t('reports.entityType.expenses'), value: 'expenses' },
+        { label: t('reports.entityType.invoices'), value: 'invoices' }
+      ]
+    },
+    {
+      id: 'format',
+      label: t('reports.columns.format'),
+      type: 'enum',
+      options: [
+        { label: t('reports.format.csv'), value: 'csv' },
+        { label: t('reports.format.xlsx'), value: 'xlsx' }
+      ]
+    },
+    {
+      id: 'status',
+      label: t('reports.columns.status'),
+      type: 'enum',
+      options: [
+        { label: t('reports.status.pending'), value: 'pending' },
+        { label: t('reports.status.processing'), value: 'processing' },
+        { label: t('reports.status.completed'), value: 'completed' },
+        { label: t('reports.status.failed'), value: 'failed' },
+        { label: t('reports.status.cancelled'), value: 'cancelled' }
+      ]
+    },
+    {
+      id: 'createdByName',
+      label: t('reports.columns.createdBy'),
+      type: 'string'
+    }
+  ];
+}

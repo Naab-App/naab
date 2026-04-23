@@ -27,20 +27,20 @@ import {
   downloadConvexExportFile,
   useCancelConvexExportJob
 } from '@/hooks/common/convex-reports';
-import type { UseAdvancedFiltersReturn } from '@/hooks/common/advanced-filters';
+import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters';
 import { formatDate } from '@/utils/common/date-format';
 
 export const DEFAULT_TAB_FILTER = 'all' as const;
 
 export type ReportsTabFilter = 'all' | ExportEntityType;
 
-export interface UseReportsTableOptions {
+export interface ReportsTablePropsHook {
   onOpenExportDialog: () => void;
   exportJobs: ExportJobResponse[];
   isQueryLoading: boolean;
   tabFilter: ReportsTabFilter;
   onTabFilterChange: (value: ReportsTabFilter) => void;
-  advancedFilters: UseAdvancedFiltersReturn;
+  advancedFilters: AdvancedFiltersResultHook;
   onSearchChange: (value: string) => void;
   currentUserId: string | null;
 }
@@ -77,10 +77,10 @@ function triggerBrowserDownload(blob: Blob, fileName: string) {
 
 export type ReportsTableHook = ReturnType<typeof useReportsTable>;
 
-export function useReportsTable(options: UseReportsTableOptions) {
+export function useReportsTable(props:ReportsTablePropsHook) {
   const { t, i18n } = useTranslation();
-  const tabFilter = options.tabFilter;
-  const currentUserId = options.currentUserId;
+  const tabFilter = props.tabFilter;
+  const currentUserId = props.currentUserId;
 
   const [downloadingExportId, setDownloadingExportId] = useState<string | null>(
     null
@@ -235,9 +235,10 @@ export function useReportsTable(options: UseReportsTableOptions) {
     meta: { align: 'center', actionsWidth: 108 }
   };
 
-  const columns: ColumnDef<ExportJobResponse>[] = canReadAnyExports
-    ? [...baseColumns, actionsColumn]
-    : baseColumns;
+  const columns: ColumnDef<ExportJobResponse>[] = [
+    ...baseColumns,
+    actionsColumn
+  ];
 
   const tabs: DataTableTabsConfig<ExportJobResponse> = {
     field: 'entityType',
@@ -247,13 +248,11 @@ export function useReportsTable(options: UseReportsTableOptions) {
     ]
   };
 
-  const action: DataTableAction | null = canReadAnyExports
-    ? {
-        label: t('reports.actions.export'),
-        icon: FileArrowDownIcon,
-        onClick: options.onOpenExportDialog
-      }
-    : null;
+  const action: DataTableAction | null = {
+    label: t('reports.actions.export'),
+    icon: FileArrowDownIcon,
+    onClick: props.onOpenExportDialog
+  };
 
   const labels = {
     allTabLabel: t('reports.tabs.all'),
@@ -270,70 +269,60 @@ export function useReportsTable(options: UseReportsTableOptions) {
 
   const rowActions: DataTableRowActionsConfig<ExportJobResponse> | undefined =
     useMemo(
-      () =>
-        canReadAnyExports
-          ? {
-              mode: 'inline',
-              inlineStyle: 'icon',
-              enableRowContextMenu: true,
-              actionsColumnWidth: 108,
-              getActions: (exportJob) => {
-                const canCancel =
-                  exportJob.createdByUserId === currentUserId &&
-                  (exportJob.status === 'pending' ||
-                    exportJob.status === 'processing') &&
-                  canReadEntityType(exportJob.entityType);
-                const canDownload =
-                  exportJob.status === 'completed' &&
-                  canReadEntityType(exportJob.entityType);
-                const isDownloading = downloadingExportId === exportJob.id;
-                const downloadInlineVariant:
-                  | DataTableInlineButtonVariant
-                  | undefined =
-                  downloadSuccessExportId === exportJob.id
-                    ? 'success'
-                    : undefined;
+      () => ({
+        mode: 'inline',
+        inlineStyle: 'icon',
+        enableRowContextMenu: true,
+        actionsColumnWidth: 108,
+        getActions: (exportJob) => {
+          const canCancel =
+            exportJob.createdByUserId === currentUserId &&
+            (exportJob.status === 'pending' ||
+              exportJob.status === 'processing');
+          const canDownload = exportJob.status === 'completed';
+          const isDownloading = downloadingExportId === exportJob.id;
+          const downloadInlineVariant:
+            | DataTableInlineButtonVariant
+            | undefined =
+            downloadSuccessExportId === exportJob.id ? 'success' : undefined;
 
-                return [
-                  ...(canDownload
-                    ? [
-                        {
-                          key: 'download',
-                          label: t('reports.actions.download'),
-                          icon: DownloadSimpleIcon,
-                          disabled: isDownloading,
-                          inlineButtonVariant: downloadInlineVariant,
-                          inlineButtonClassName:
-                            downloadInlineVariant === 'success'
-                              ? COPY_CONTROL_TRANSITION_CLASSNAME
-                              : undefined,
-                          onClick: () => {
-                            void handleDownloadExport(exportJob);
-                          }
-                        }
-                      ]
-                    : []),
-                  ...(canCancel
-                    ? [
-                        {
-                          key: 'cancel',
-                          label: t('reports.actions.cancel'),
-                          icon: ProhibitIcon,
-                          destructive: true,
-                          disabled: cancellingExportId !== null,
-                          onClick: () => {
-                            void handleCancelExport(exportJob);
-                          }
-                        }
-                      ]
-                    : [])
-                ];
-              }
-            }
-          : undefined,
+          return [
+            ...(canDownload
+              ? [
+                  {
+                    key: 'download',
+                    label: t('reports.actions.download'),
+                    icon: DownloadSimpleIcon,
+                    disabled: isDownloading,
+                    inlineButtonVariant: downloadInlineVariant,
+                    inlineButtonClassName:
+                      downloadInlineVariant === 'success'
+                        ? COPY_CONTROL_TRANSITION_CLASSNAME
+                        : undefined,
+                    onClick: () => {
+                      void handleDownloadExport(exportJob);
+                    }
+                  }
+                ]
+              : []),
+            ...(canCancel
+              ? [
+                  {
+                    key: 'cancel',
+                    label: t('reports.actions.cancel'),
+                    icon: ProhibitIcon,
+                    destructive: true,
+                    disabled: cancellingExportId !== null,
+                    onClick: () => {
+                      void handleCancelExport(exportJob);
+                    }
+                  }
+                ]
+              : [])
+          ];
+        }
+      }),
       [
-        canReadAnyExports,
-        canReadEntityType,
         cancellingExportId,
         currentUserId,
         downloadSuccessExportId,
@@ -345,11 +334,11 @@ export function useReportsTable(options: UseReportsTableOptions) {
     );
 
   const rawData = useMemo(
-    () => options.exportJobs,
-    [options.exportJobs]
+    () => props.exportJobs,
+    [props.exportJobs]
   );
   const isReportsTableFetching =
-    options.isQueryLoading || cancellingExportId !== null;
+    props.isQueryLoading || cancellingExportId !== null;
 
   return {
     columns,
@@ -358,11 +347,11 @@ export function useReportsTable(options: UseReportsTableOptions) {
     action,
     rowActions,
     labels,
-    advancedFilters: options.advancedFilters,
-    onSearchChange: options.onSearchChange,
-    isLoading: options.isQueryLoading,
+    advancedFilters: props.advancedFilters,
+    onSearchChange: props.onSearchChange,
+    isLoading: props.isQueryLoading,
     isFetching: isReportsTableFetching,
     tabFilter,
-    handleTabFilterChange: options.onTabFilterChange
+    handleTabFilterChange: props.onTabFilterChange
   };
 }

@@ -9,7 +9,7 @@ import {
   calculateSnappedResizeTopMinutes
 } from '@/utils/common/big-calendar';
 
-interface UseDoctorViewDndOptions {
+interface DoctorViewDndPropsHook {
   pixelsPerHour: number;
   isRtlLayout: boolean;
   viewportElement: HTMLElement | null;
@@ -26,7 +26,7 @@ interface UseDoctorViewDndOptions {
 
 const TIME_COLUMN_WIDTH = 72;
 
-export function useDoctorViewDnd(props: UseDoctorViewDndOptions) {
+export function useDoctorViewDnd(props: DoctorViewDndPropsHook) {
   const [activeEvent, setActiveEvent] = useState<CalendarEvent | null>(null);
   const [dragType, setDragType] = useState<
     'move' | 'resize' | 'resize-top' | null

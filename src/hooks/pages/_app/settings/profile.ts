@@ -1,7 +1,8 @@
-﻿import { useCallback, useEffect, useRef, useState } from 'react';
-import { api } from '@/lib/convex/live-data';
-import { useQuery } from '@/lib/convex/live-state';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { api as convexApi } from '@/lib/convex/api';
+import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { useTranslation } from 'react-i18next';
+import { useQuery as useConvexQuery } from 'convex/react';
 import { toast } from 'sonner';
 import { COPY_FEEDBACK_MS } from '@/constants/common/copy-control';
 import { usePermissions } from '@/hooks/common/permissions';
@@ -21,32 +22,39 @@ export function useProfile() {
   const copyEmailTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
     null
   );
-  const sessionQuery = useQuery(api.auth.queryOptions.session());
+  const authedQuerySkip = useConvexAuthedQuerySkip();
+  const currentUser = useConvexQuery(
+    convexApi.users.getCurrentUser,
+    authedQuerySkip ? 'skip' : {}
+  );
   const permissions = usePermissions();
-  const user = sessionQuery.data?.data?.user;
-  const listAccountsQuery = api.auth.hooks.useListAccounts({
-    enabled: Boolean(user?.id)
-  });
+  const listAccounts = useConvexQuery(
+    convexApi.users.listCurrentUserAuthAccounts,
+    authedQuerySkip || !currentUser ? 'skip' : {}
+  );
   const profileData = {
-    id: user?.id ?? '',
-    name: user?.name ?? '',
-    email: user?.email ?? '',
-    image: user?.image ?? null,
-    emailVerified: user?.emailVerified ?? false,
+    id: currentUser?._id ?? '',
+    name: currentUser?.name ?? '',
+    email: currentUser?.email ?? '',
+    image: currentUser?.image ?? null,
+    emailVerified: Boolean(currentUser?.emailVerificationTime),
     twoFactorEnabled:
-      (user as { twoFactorEnabled?: boolean })?.twoFactorEnabled ?? false,
+      (currentUser as { twoFactorEnabled?: boolean } | null)?.twoFactorEnabled ??
+      false,
     role: permissions.role || 'member',
-    createdAt: user?.createdAt ?? null
+    createdAt: currentUser?._creationTime
+      ? new Date(currentUser._creationTime).toISOString()
+      : null
   };
-  const hasPassword = listAccountsQuery.data
-    ? listAccountsQuery.data.some(
+  const hasPassword = listAccounts
+    ? listAccounts.some(
         (account) =>
           account.providerId === 'password' ||
           account.providerId === 'credential'
       )
     : true;
   const isPasswordStatusLoading =
-    Boolean(user?.id) && listAccountsQuery.isPending;
+    Boolean(currentUser) && listAccounts === undefined;
   const avatarUpload = useUserAvatarUpload({
     userId: profileData.id
   });

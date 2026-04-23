@@ -12,7 +12,7 @@ import { withLatinNumeralsIfArabic } from '@/utils/common/date-format';
 
 type DateTimePickerMode = 'date' | 'time' | 'datetime';
 
-interface UseDateTimePickerOptions {
+interface DateTimePickerPropsHook {
   value?: Date | null;
   onChange?: (date: Date | null) => void;
   duration?: number;
@@ -22,25 +22,25 @@ interface UseDateTimePickerOptions {
   open?: boolean;
 }
 
-export function useDateTimePicker(options: UseDateTimePickerOptions) {
-  const mode = options.mode ?? 'datetime';
+export function useDateTimePicker(props:DateTimePickerPropsHook) {
+  const mode = props.mode ?? 'datetime';
   const includesDate = mode === 'date' || mode === 'datetime';
   const includesTime = mode === 'time' || mode === 'datetime';
 
   const [selectedDate, setSelectedDate] = React.useState<Date | null>(
-    options.value ?? (includesDate ? new Date() : null)
+    props.value ?? (includesDate ? new Date() : null)
   );
   const [selectedDuration, setSelectedDuration] = React.useState<
     number | undefined
-  >(options.duration ?? options.defaultDuration);
+  >(props.duration ?? props.defaultDuration);
   const [currentMonth, setCurrentMonth] = React.useState(
-    options.value ?? new Date()
+    props.value ?? new Date()
   );
   const [hours, setHours] = React.useState(
-    (options.value ?? new Date()).getHours()
+    (props.value ?? new Date()).getHours()
   );
   const [minutes, setMinutes] = React.useState(
-    (options.value ?? new Date()).getMinutes()
+    (props.value ?? new Date()).getMinutes()
   );
   const [selectionMode, setSelectionMode] = React.useState<'hour' | 'minute'>(
     'hour'
@@ -61,27 +61,27 @@ export function useDateTimePicker(options: UseDateTimePickerOptions) {
   }, [selectedDate]);
 
   React.useEffect(() => {
-    setTimeInput(formatTimeInput(hours, minutes, options.locale));
-  }, [hours, minutes, options.locale]);
+    setTimeInput(formatTimeInput(hours, minutes, props.locale));
+  }, [hours, minutes, props.locale]);
 
   React.useEffect(() => {
-    if (options.value) {
-      setSelectedDate(options.value);
-      setCurrentMonth(new Date(options.value));
-      setHours(options.value.getHours());
-      setMinutes(options.value.getMinutes());
-    } else if (options.value === null) {
+    if (props.value) {
+      setSelectedDate(props.value);
+      setCurrentMonth(new Date(props.value));
+      setHours(props.value.getHours());
+      setMinutes(props.value.getMinutes());
+    } else if (props.value === null) {
       setSelectedDate(null);
     }
-  }, [options.value]);
+  }, [props.value]);
 
   React.useEffect(() => {
-    if (options.open) {
-      if (options.value) {
-        setSelectedDate(options.value);
-        setCurrentMonth(new Date(options.value));
-        setHours(options.value.getHours());
-        setMinutes(options.value.getMinutes());
+    if (props.open) {
+      if (props.value) {
+        setSelectedDate(props.value);
+        setCurrentMonth(new Date(props.value));
+        setHours(props.value.getHours());
+        setMinutes(props.value.getMinutes());
       } else {
         const now = new Date();
         if (includesDate) {
@@ -96,15 +96,15 @@ export function useDateTimePicker(options: UseDateTimePickerOptions) {
         setHours(now.getHours());
         setMinutes(now.getMinutes());
       }
-      setSelectedDuration(options.duration ?? options.defaultDuration);
+      setSelectedDuration(props.duration ?? props.defaultDuration);
       setDateInputError(false);
       setTimeInputError(false);
     }
-  }, [options.open, mode, includesDate]);
+  }, [props.open, mode, includesDate]);
 
   React.useEffect(() => {
-    setSelectedDuration(options.duration ?? options.defaultDuration);
-  }, [options.duration, options.defaultDuration]);
+    setSelectedDuration(props.duration ?? props.defaultDuration);
+  }, [props.duration, props.defaultDuration]);
 
   const buildDateTime = React.useCallback(
     (
@@ -281,10 +281,10 @@ export function useDateTimePicker(options: UseDateTimePickerOptions) {
 
   const handleTimeInputBlur = React.useCallback(() => {
     if (timeInputError) {
-      setTimeInput(formatTimeInput(hours, minutes, options.locale));
+      setTimeInput(formatTimeInput(hours, minutes, props.locale));
       setTimeInputError(false);
     }
-  }, [timeInputError, hours, minutes, options.locale]);
+  }, [timeInputError, hours, minutes, props.locale]);
 
   const handleDateShortcut = React.useCallback(
     (day: number) => {
@@ -400,7 +400,7 @@ export function useDateTimePicker(options: UseDateTimePickerOptions) {
   const hourAngle = ((hours % 12) / 12) * 360;
   const minuteAngle = (minutes / 60) * 360;
 
-  const pickerLocale = options.locale ?? 'en-US';
+  const pickerLocale = props.locale ?? 'en-US';
   const monthName = currentMonth.toLocaleString(pickerLocale, {
     month: 'long',
     year: 'numeric',
@@ -487,4 +487,4 @@ export function useDateTimePicker(options: UseDateTimePickerOptions) {
   };
 }
 
-export type UseDateTimePickerReturn = ReturnType<typeof useDateTimePicker>;
+export type DateTimePickerResultHook = ReturnType<typeof useDateTimePicker>;

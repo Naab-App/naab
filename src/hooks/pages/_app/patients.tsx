@@ -1,4 +1,4 @@
-﻿import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type {
   DataTableAction,
   DataTableRowActionsConfig,
@@ -6,52 +6,38 @@ import type {
 } from '@/@types/common/data-table';
 import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/lib/common/normalize-israel-palestine-phone';
 import type { PatientListResponse } from '@/lib/convex/api';
-import {
-  CheckCircleIcon,
-  MinusCircleIcon,
-  PencilSimpleIcon,
-  PlusIcon,
-  StethoscopeIcon
-} from '@phosphor-icons/react';
+import { PencilSimpleIcon, PlusIcon, StethoscopeIcon } from '@phosphor-icons/react';
 import { useNavigate } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { CopyableText } from '@/components/common/copyable-text/copyable-text';
 import { TruncateText } from '@/components/common/truncate-text';
 import { UserAvatar } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
-import { useSubscriptionLimit } from '@/hooks/common/subscription-limit';
-import { useDeletePatientDialog } from '@/hooks/pages/_app/patients/delete-patient-dialog';
 import { usePatientDialog } from '@/hooks/pages/_app/patients/patient-dialog';
-import { useTogglePatientStatusDialog } from '@/hooks/pages/_app/patients/toggle-patient-status-dialog';
-import { formatCurrency } from '@/utils/common/currency';
-
-export type PatientStatus = 'active' | 'inactive';
+import { formatCurrency, parseNumeric } from '@/utils/common/currency';
 
 export interface Patient {
   id: string;
-  customId?: string;
+  customId: string | null;
   name: string;
-  family: string;
-  phone: string;
-  email: string;
-  address: string;
+  family: string | null | undefined;
+  phone: string | null;
+  email: string | null;
+  address: string | null;
   registered: string;
   totalPaid: number;
   totalUnpaid: number;
   totalAmount: number;
   isActive: boolean;
-  status: PatientStatus;
   gender: 'male' | 'female' | 'other' | null;
-  dentitionType: 'adult' | 'child';
   dateOfBirth: string | null;
-  avatar?: string;
+  avatar: string | null;
   allergyIds: string[];
 }
 
 type PatientTabFilter = 'all' | 'active' | 'inactive';
 
-interface UsePatientsOptions {
+interface PatientsPropsHook {
   patientsData: PatientListResponse;
   isLoading?: boolean;
   isFetching?: boolean;
@@ -61,22 +47,19 @@ interface UsePatientsOptions {
 
 export type PatientsHook = ReturnType<typeof usePatients>;
 
-export function usePatients(options: UsePatientsOptions) {
+export function usePatients(props:PatientsPropsHook) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { tabFilter, onTabFilterChange } = options;
+  const { tabFilter, onTabFilterChange } = props;
 
-  const deletePatientDialog = useDeletePatientDialog();
-  const patientLimit = useSubscriptionLimit('patients');
   const [dialogPatient, setDialogPatient] = useState<Patient | null>(null);
   const patientDialog = usePatientDialog({
     patient: dialogPatient
       ? {
           patientId: dialogPatient.id,
           patientName: dialogPatient.name,
-          patientPhone: dialogPatient.phone ?? null,
-          patientGender: dialogPatient.gender ?? null,
-          patientDentitionType: dialogPatient.dentitionType,
+          patientPhone: dialogPatient.phone,
+          patientGender: dialogPatient.gender,
           patientDateOfBirth: dialogPatient.dateOfBirth,
           currentAllergyIds: dialogPatient.allergyIds
         }
@@ -85,41 +68,28 @@ export function usePatients(options: UsePatientsOptions) {
       setDialogPatient(null);
     }
   });
-  const toggleStatusDialog = useTogglePatientStatusDialog();
 
-  const patientsDataItems = options.patientsData.data;
+  const patientsDataItems = props.patientsData.data;
   const data: Patient[] = useMemo(
     () =>
-      patientsDataItems?.map((p) => {
-        const name = p.fullName;
-        const address = p.address ?? '';
-        const createdAt = p.createdAt;
-        const isActive = p.isActive ?? true;
-
-        return {
-          id: p.id,
-          customId: p.customId ?? undefined,
-          name,
-          family: p.family?.name ?? '',
-          phone: p.phone ?? '',
-          email: p.email ?? '',
-          address,
-          registered: createdAt,
-          totalPaid: p.totalPaid ?? 0,
-          totalUnpaid: p.totalUnpaid ?? 0,
-          totalAmount: (p.totalPaid ?? 0) + (p.totalUnpaid ?? 0),
-          isActive,
-          status: isActive ? 'active' : 'inactive',
-          gender: p.gender ?? null,
-          dentitionType:
-            ((p as typeof p & { dentitionType?: string }).dentitionType as
-              | 'adult'
-              | 'child') ?? 'adult',
-          dateOfBirth: p.dateOfBirth ?? null,
-          avatar: p.photoUrl ?? undefined,
-          allergyIds: p.allergies?.map((a) => a.allergyId) ?? []
-        };
-      }) ?? [],
+      patientsDataItems?.map((p) => ({
+        id: p.id,
+        customId: p.customId,
+        name: p.fullName,
+        family: p.family?.name,
+        phone: p.phone,
+        email: p.email,
+        address: p.address,
+        registered: p.createdAt,
+        totalPaid: p.totalPaid,
+        totalUnpaid: p.totalUnpaid,
+        totalAmount: p.totalPaid + p.totalUnpaid,
+        isActive: p.isActive,
+        gender: p.gender,
+        dateOfBirth: p.dateOfBirth,
+        avatar: p.photoUrl,
+        allergyIds: p.allergies.map((a) => a.allergyId)
+      })) ?? [],
     [patientsDataItems]
   );
 
@@ -159,11 +129,11 @@ export function usePatients(options: UsePatientsOptions) {
         header: t('patients.columns.family'),
         meta: { columnSettingsDefaultVisible: false },
         cell: (info) => {
-          const familyName = info.getValue<string>();
+          const familyName = info.getValue<string | null | undefined>();
 
           return (
             <TruncateText className="text-text-primary">
-              {familyName || '-'}
+              {familyName?.trim() ? familyName : '-'}
             </TruncateText>
           );
         }
@@ -172,8 +142,8 @@ export function usePatients(options: UsePatientsOptions) {
         accessorKey: 'phone',
         header: t('patients.columns.phone'),
         cell: (info) => {
-          const phone = info.getValue<string>();
-          if (!phone) {
+          const phone = info.getValue<string | null | undefined>();
+          if (!phone?.trim()) {
             return <span className="text-text-primary">-</span>;
           }
 
@@ -189,57 +159,39 @@ export function usePatients(options: UsePatientsOptions) {
         }
       },
       {
-        accessorKey: 'status',
-        header: t('patients.columns.status'),
-        meta: { align: 'center' },
-        cell: (info) => {
-          const patient = info.row.original;
-
-          return (
-            <Badge
-              variant={patient.isActive ? 'success' : 'secondary'}
-              icon={
-                patient.isActive ? (
-                  <CheckCircleIcon weight="bold" />
-                ) : (
-                  <MinusCircleIcon weight="bold" />
-                )
-              }
-              className="uppercase tracking-wide"
-            >
-              {patient.isActive
-                ? t('patients.status.active')
-                : t('patients.status.inactive')}
-            </Badge>
-          );
-        }
-      },
-      {
         accessorKey: 'totalAmount',
         header: t('patients.columns.totalAmount'),
         meta: { align: 'center' },
-        cell: (info) => (
-          <span dir="ltr" className="font-medium text-text-primary">
-            {formatCurrency(info.getValue<number>())}
-          </span>
-        )
+        cell: (info) => {
+          const value = parseNumeric(info.getValue<number | null | undefined>());
+
+          return (
+            <span dir="ltr" className="font-medium text-text-primary">
+              {formatCurrency(value)}
+            </span>
+          );
+        }
       },
       {
         accessorKey: 'totalPaid',
         header: t('patients.columns.totalPaid'),
         meta: { align: 'center' },
-        cell: (info) => (
-          <span dir="ltr" className="text-success font-medium">
-            {formatCurrency(info.getValue<number>())}
-          </span>
-        )
+        cell: (info) => {
+          const value = parseNumeric(info.getValue<number | null | undefined>());
+
+          return (
+            <span dir="ltr" className="text-success font-medium">
+              {formatCurrency(value)}
+            </span>
+          );
+        }
       },
       {
         accessorKey: 'totalUnpaid',
         header: t('patients.columns.totalUnpaid'),
         meta: { align: 'center' },
         cell: (info) => {
-          const value = info.getValue<number>();
+          const value = parseNumeric(info.getValue<number | null | undefined>());
 
           return (
             <span
@@ -267,7 +219,7 @@ export function usePatients(options: UsePatientsOptions) {
 
   const tabs = useMemo<DataTableTabsConfig<Patient>>(
     () => ({
-      field: 'status',
+      field: 'isActive',
       tabs: [
         { label: t('patients.tabs.active'), value: 'active' },
         { label: t('patients.tabs.inactive'), value: 'inactive' }
@@ -280,17 +232,13 @@ export function usePatients(options: UsePatientsOptions) {
     setDialogPatient(null);
     openPatientDialog();
   }, [openPatientDialog]);
-  const patientLimitAllowed = patientLimit.allowed;
-  const patientLimitMessage = patientLimit.message;
   const action = useMemo<DataTableAction | null>(
     () => ({
       label: t('patients.action.addPatient'),
       icon: PlusIcon,
-      onClick: () => openAddDialog(),
-      disabled: !patientLimitAllowed,
-      disabledReason: patientLimitMessage ?? undefined
+      onClick: () => openAddDialog()
     }),
-    [openAddDialog, patientLimitAllowed, patientLimitMessage, t]
+    [openAddDialog, t]
   );
 
   const labels = useMemo(
@@ -348,13 +296,8 @@ export function usePatients(options: UsePatientsOptions) {
     rowActions,
     labels,
     patientDialog,
-    deletePatientDialog,
-    toggleStatusDialog,
-    isLoading: options.isLoading ?? false,
-    isFetching:
-      (options.isFetching ?? false) ||
-      deletePatientDialog.isDeleting ||
-      toggleStatusDialog.isLoading,
+    isLoading: props.isLoading ?? false,
+    isFetching: props.isFetching ?? false,
     tabFilter,
     handleTabFilterChange: onTabFilterChange,
     handleRowClick,

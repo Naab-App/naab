@@ -8,7 +8,7 @@ import { DurationInput } from '@/components/common/date-time-picker/duration-inp
 import { DurationTiles } from '@/components/common/date-time-picker/duration-tiles';
 import { PickerConflictError } from '@/components/common/date-time-picker/picker-conflict-error';
 import { Button } from '@/components/ui/button';
-import type { UseDateTimePickerReturn } from '@/hooks/common/date-time-picker';
+import type { DateTimePickerResultHook } from '@/hooks/common/date-time-picker';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
 import type { LocalizedMessage } from '@/utils/common/localized-message';
@@ -22,7 +22,7 @@ interface PickerDesktopContentProps {
   includesDate: boolean;
   includesTime: boolean;
   showDuration: boolean;
-  dateTimePicker: UseDateTimePickerReturn;
+  dateTimePicker: DateTimePickerResultHook;
   dateTimeInputRef: React.RefObject<{
     focusTime: () => void;
     focusDate: () => void;

@@ -6,11 +6,11 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger
 } from '@/components/ui/menu';
-import type { UseAdvancedFiltersReturn } from '@/hooks/common/advanced-filters';
+import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters';
 import { cn } from '@/utils/common/cn';
 
 interface GroupActionsMenuProps {
-  advancedFilters: UseAdvancedFiltersReturn;
+  advancedFilters: AdvancedFiltersResultHook;
   groupId: string;
   parentGroupId: string;
 }

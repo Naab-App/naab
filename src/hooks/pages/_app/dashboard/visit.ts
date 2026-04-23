@@ -6,13 +6,13 @@ import type {
   TodayVisitsSectionHook
 } from '@/hooks/pages/_app/dashboard/today-visits-section';
 
-interface UseVisitOptions {
+interface VisitPropsHook {
   visit: TodayVisit;
   todayVisits: TodayVisitsSectionHook;
 }
 
-export function useVisit(options: UseVisitOptions) {
-  const { visit, todayVisits } = options;
+export function useVisit(props:VisitPropsHook) {
+  const { visit, todayVisits } = props;
   const [isContextMenuOpen, setIsContextMenuOpen] = useState(false);
   const [hasHoursSegment, setHasHoursSegment] = useState(
     () => differenceInHours(visit.startTime, new Date()) > 0

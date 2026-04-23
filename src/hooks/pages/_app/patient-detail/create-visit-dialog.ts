@@ -1,5 +1,7 @@
-﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { api } from '@/lib/convex/live-data';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { api as convexApi } from '@/lib/convex/api';
+import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
+import { usePatientSummaryList } from '@/hooks/common/use-patient-summary-list';
 import {
   type CreateVisitDialogFormSchema,
   createVisitFormSchema
@@ -7,12 +9,12 @@ import {
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useDebouncer } from '@tanstack/react-pacer';
 import { addMinutes, differenceInMinutes, format } from 'date-fns';
+import { useMutation, useQuery } from 'convex/react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
 import { useSession } from '@/hooks/common/session';
-import { useSubscriptionLimit } from '@/hooks/common/subscription-limit';
 import type {
   CreateVisitDialogOpenOptions,
   CreateVisitDialogPatient
@@ -23,7 +25,7 @@ import { handleApiError } from '@/utils/common/handle-api-error';
 
 const DEFAULT_DURATION_MINUTES = 15;
 
-interface UseCreateVisitDialogOptions {
+interface CreateVisitDialogPropsHook {
   defaultPatientId?: string;
   defaultPatient?: CreateVisitDialogPatient | null;
   isPatientContext?: boolean;
@@ -103,12 +105,10 @@ const getDefaultValues = (
 
 export type CreateVisitDialogHook = ReturnType<typeof useCreateVisitDialog>;
 
-export function useCreateVisitDialog(options: UseCreateVisitDialogOptions) {
+export function useCreateVisitDialog(props: CreateVisitDialogPropsHook) {
   const { t } = useTranslation();
   const formSchema = useMemo(() => createVisitFormSchema(t), [t]);
   const sessionQuery = useSession();
-  const visitLimit = useSubscriptionLimit('visits');
-
   const isOpen = useDialogsStore((state) => state.isOpen('createVisit'));
   const openFn = useDialogsStore((state) => state.open);
   const closeFn = useDialogsStore((state) => state.close);
@@ -123,28 +123,29 @@ export function useCreateVisitDialog(options: UseCreateVisitDialogOptions) {
     openFn('createVisit', payload);
   const editData = openOptions?.editData ?? null;
   const defaultPatientId =
-    options.defaultPatientId ?? options.defaultPatient?.id;
+    props.defaultPatientId ?? props.defaultPatient?.id;
 
   const currentUserId = sessionQuery.data?.user?.id;
   const [isDateTimePickerOpen, setIsDateTimePickerOpen] = useState(false);
   const dateTimePickerTriggerRef = useRef<HTMLButtonElement>(null);
+  const authedQuerySkip = useConvexAuthedQuerySkip();
 
-  const dentistsSummaryQuery = api.dentists.hooks.useGetDentistsSummary(
-    { page: 1, limit: 100 },
-    { enabled: isOpen }
+  const dentistsSummaryData = useQuery(
+    convexApi.dentists.summary,
+    isOpen && !authedQuerySkip ? { page: 1, limit: 100 } : 'skip'
   );
-  const branchesQuery = api.branches.hooks.useGetBranches(
-    { limit: 100, isActive: true },
-    { enabled: isOpen }
+  const branchesData = useQuery(
+    convexApi.branches.listPage,
+    isOpen && !authedQuerySkip ? { limit: 100, isActive: true } : 'skip'
   );
 
   const branchOptions = useMemo(
-    () => branchesQuery.data?.data ?? [],
-    [branchesQuery.data?.data]
+    () => branchesData?.data ?? [],
+    [branchesData?.data]
   );
   const dentistOptions = useMemo(
-    () => dentistsSummaryQuery.data?.data ?? [],
-    [dentistsSummaryQuery.data?.data]
+    () => dentistsSummaryData?.data ?? [],
+    [dentistsSummaryData?.data]
   );
 
   const currentUserDentist = useMemo(() => {
@@ -192,7 +193,7 @@ export function useCreateVisitDialog(options: UseCreateVisitDialogOptions) {
   ]);
 
   const seedPatient = useMemo(() => {
-    const patient = openOptions?.patient ?? options.defaultPatient ?? null;
+    const patient = openOptions?.patient ?? props.defaultPatient ?? null;
     if (!patient) return null;
 
     return {
@@ -201,9 +202,8 @@ export function useCreateVisitDialog(options: UseCreateVisitDialogOptions) {
       photoUrl: patient.photoUrl ?? null,
       customId: patient.customId ?? null
     };
-  }, [openOptions?.patient, options.defaultPatient]);
+  }, [openOptions?.patient, props.defaultPatient]);
 
-  const PAGE_SIZE = 20;
   const [patientSearchInput, setPatientSearchInput] = useState('');
   const [debouncedPatientSearch, setDebouncedPatientSearch] = useState('');
 
@@ -215,15 +215,12 @@ export function useCreateVisitDialog(options: UseCreateVisitDialogOptions) {
     () => null
   );
 
-  const patientsQuery = api.patients.hooks.useInfinitePatientsSummary(
-    debouncedPatientSearch,
-    { enabled: isOpen && !options.isPatientContext, limit: PAGE_SIZE }
+  const patientsQuery = usePatientSummaryList(
+    debouncedPatientSearch || undefined,
+    Boolean(isOpen && !props.isPatientContext)
   );
 
-  const patientItems = useMemo(
-    () => patientsQuery.data?.pages.flatMap((page) => page.data) ?? [],
-    [patientsQuery.data?.pages]
-  );
+  const patientItems = patientsQuery.patients;
 
   const setPatientSearchQuery = useCallback(
     (value: string) => {
@@ -243,21 +240,9 @@ export function useCreateVisitDialog(options: UseCreateVisitDialogOptions) {
 
   const isPatientSearching = patientSearchInput !== debouncedPatientSearch;
 
-  const createVisitMutation = api.visits.hooks.useCreateVisit({
-    onSuccess: () => {
-      closeFn('createVisit');
-    },
-    onError: (error) => {
-      clearPendingVisitCreateSelection();
-      handleApiError(error);
-    }
-  });
-
-  const updateVisitMutation = api.visits.hooks.useUpdateVisit({
-    onSuccess: () => {
-      closeFn('createVisit');
-    }
-  });
+  const createVisitMutation = useMutation(convexApi.visits.create);
+  const updateVisitMutation = useMutation(convexApi.visits.update);
+  const [isSubmittingVisit, setIsSubmittingVisit] = useState(false);
 
   const closeDialog = () => {
     clearPendingVisitCreateSelection();
@@ -279,45 +264,54 @@ export function useCreateVisitDialog(options: UseCreateVisitDialogOptions) {
     const startDate = buildDateTime(values.date, values.startTime);
     const endDate = buildDateTime(values.date, values.endTime);
 
+    setIsSubmittingVisit(true);
+
     if (isEditMode && editData) {
       closeFn('createVisit');
-      updateVisitMutation.mutate(
-        {
-          visitId: editData.id,
-          body: {
+      void (async () => {
+        try {
+          await updateVisitMutation({
+            visitId: editData.id,
             dentistId: values.dentistId,
             title: values.title || null,
             notes: values.notes || null,
             scheduledAt: startDate.toISOString(),
             endTime: endDate.toISOString()
-          },
-          patientId: values.patientId
-        },
-        { onError: (error) => handleApiError(error) }
-      );
+          });
+        } catch (error) {
+          handleApiError(error);
+        } finally {
+          setIsSubmittingVisit(false);
+        }
+      })();
     } else {
       closeFn('createVisit');
-      createVisitMutation.mutate({
-        patientId: values.patientId,
-        dentistId: values.dentistId,
-        branchId: values.branchId,
-        title: values.title || null,
-        notes: values.notes || null,
-        scheduledAt: startDate.toISOString(),
-        endTime: endDate.toISOString()
-      });
+      void (async () => {
+        try {
+          await createVisitMutation({
+            patientId: values.patientId,
+            dentistId: values.dentistId,
+            branchId: values.branchId,
+            title: values.title || null,
+            notes: values.notes || null,
+            scheduledAt: startDate.toISOString(),
+            endTime: endDate.toISOString()
+          });
+        } catch (error) {
+          clearPendingVisitCreateSelection();
+          handleApiError(error);
+        } finally {
+          setIsSubmittingVisit(false);
+        }
+      })();
     }
   });
-
-  const isLimitReached = !isEditMode && !visitLimit.allowed;
-  const canModifyVisit = true;
-  const canCreateVisit = true;
 
   return {
     isOpen,
     isEditMode,
     editData,
-    isPatientContext: options.isPatientContext ?? false,
+    isPatientContext: props.isPatientContext ?? false,
     openDialog,
     closeDialog,
     form,
@@ -325,23 +319,20 @@ export function useCreateVisitDialog(options: UseCreateVisitDialogOptions) {
     seedPatient,
     dentists: dentistOptions,
     branches: branchOptions,
-    isDentistsLoading: dentistsSummaryQuery.isFetching,
-    isBranchesLoading: branchesQuery.isFetching,
-    isSubmitting:
-      createVisitMutation.isPending || updateVisitMutation.isPending,
+    isDentistsLoading: isOpen && !authedQuerySkip && dentistsSummaryData === undefined,
+    isBranchesLoading: isOpen && !authedQuerySkip && branchesData === undefined,
+    isSubmitting: isSubmittingVisit,
     isDateTimePickerOpen,
     setIsDateTimePickerOpen,
     dateTimePickerTriggerRef,
-    visitLimit,
-    isLimitReached,
-    canCreateVisit,
-    canModifyVisit,
+    canCreateVisit: true,
+    canModifyVisit: true,
     patientList: {
       items: patientItems,
       isLoading: patientsQuery.isLoading && patientItems.length === 0,
       isFetching: patientsQuery.isFetching || isPatientSearching,
       isFetchingNextPage: patientsQuery.isFetchingNextPage,
-      hasNextPage: patientsQuery.hasNextPage ?? false,
+      hasNextPage: patientsQuery.hasNextPage,
       fetchNextPage: patientsQuery.fetchNextPage,
       searchQuery: patientSearchInput,
       setSearchQuery: setPatientSearchQuery

@@ -63,14 +63,14 @@ export function useToothPopoverItemHighlight(itemKey: string) {
   return { itemRef, onMouseEnter };
 }
 
-interface UseToothPopoverContentOptions {
+interface ToothPopoverContentPropsHook {
   toothNumber: number;
   diagram: TeethDiagramHook;
   onEmpty?: () => void;
 }
 
-export function useToothPopoverContent(options: UseToothPopoverContentOptions) {
-  const { diagram, toothNumber, onEmpty } = options;
+export function useToothPopoverContent(props:ToothPopoverContentPropsHook) {
+  const { diagram, toothNumber, onEmpty } = props;
 
   const addedTreatments = useMemo(() => {
     const items: Array<{

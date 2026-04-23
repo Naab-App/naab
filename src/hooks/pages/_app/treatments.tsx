@@ -1,4 +1,4 @@
-﻿import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type {
   DataTableAction,
   DataTableRowActionsConfig,
@@ -37,13 +37,13 @@ export type TreatmentStatus = 'active' | 'inactive';
 export interface TreatmentRow {
   id: string;
   name: string;
-  price: number;
+  price: string;
   color: string;
   isActive: boolean;
   status: TreatmentStatus;
 }
 
-interface UseTreatmentsOptions {
+interface TreatmentsPropsHook {
   treatmentsData: TreatmentListResponse;
   isLoading?: boolean;
   isFetching?: boolean;
@@ -70,29 +70,25 @@ function getFormValuesFromTreatment(
 ): TreatmentFormSchema {
   return {
     name: treatment.name,
-    price: treatment.price,
+    price: parseNumeric(treatment.price),
     color: treatment.color,
     isActive: treatment.isActive,
     sortOrder: 0
   };
 }
 
-export function useTreatments(options: UseTreatmentsOptions) {
+export function useTreatments(props:TreatmentsPropsHook) {
   const { t } = useTranslation();
 
   const data: TreatmentRow[] =
-    options.treatmentsData.data?.map((treatment) => {
-      const isActive = treatment.isActive ?? true;
-
-      return {
-        id: treatment.id,
-        name: treatment.name,
-        price: parseNumeric(treatment.price),
-        color: treatment.color,
-        isActive,
-        status: isActive ? 'active' : 'inactive'
-      };
-    }) ?? [];
+    props.treatmentsData.data?.map((treatment) => ({
+      id: treatment.id,
+      name: treatment.name,
+      price: treatment.price,
+      color: treatment.color,
+      isActive: treatment.isActive,
+      status: treatment.isActive ? 'active' : 'inactive'
+    })) ?? [];
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedTreatment, setSelectedTreatment] =
@@ -185,7 +181,7 @@ export function useTreatments(options: UseTreatmentsOptions) {
       header: t('treatments.columns.price'),
       cell: (info) => (
         <span className="text-text-primary">
-          {formatCurrency(info.getValue<number>())}
+          {formatCurrency(parseNumeric(info.getValue<string>()))}
         </span>
       )
     },
@@ -320,10 +316,10 @@ export function useTreatments(options: UseTreatmentsOptions) {
     action,
     rowActions,
     labels,
-    isLoading: options.isLoading ?? false,
-    isFetching: options.isFetching ?? false,
-    tabFilter: options.tabFilter,
-    handleTabFilterChange: options.onTabFilterChange,
+    isLoading: props.isLoading ?? false,
+    isFetching: props.isFetching ?? false,
+    tabFilter: props.tabFilter,
+    handleTabFilterChange: props.onTabFilterChange,
     handleRowClick,
     handleRowHover,
     treatmentDialog: dialogState

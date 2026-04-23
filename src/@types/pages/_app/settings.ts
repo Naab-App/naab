@@ -42,9 +42,6 @@ export interface BillingPlan {
   descriptionKey: string;
   price: number;
   priceAnnual?: number;
-  branchesLimit: number;
-  dentistsLimit: number;
-  patientsLimit: number;
   isCurrent: boolean;
   actionLabelKey: string;
   actionDisabled?: boolean;

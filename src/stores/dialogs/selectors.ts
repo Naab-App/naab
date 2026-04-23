@@ -1,19 +1,6 @@
-﻿import { useCallback, useMemo } from 'react';
-import type {
-  BranchListResponse,
-  PatientSummaryListResponse,
-  SubscriptionUsageResponse
-} from '@/lib/convex/api';
-import { branchesKeys } from '@/lib/convex/live-data/branches/keys';
-import { getBranchesFn } from '@/lib/convex/live-data/branches/requests';
-import {
-  PATIENTS_QUERY_GC_TIME,
-  PATIENTS_QUERY_STALE_TIME
-} from '@/lib/convex/live-data/patients/cache-policy';
-import { patientsKeys } from '@/lib/convex/live-data/patients/keys';
-import { getPatientsSummaryFn } from '@/lib/convex/live-data/patients/requests';
-import { subscriptionsKeys } from '@/lib/convex/live-data/subscriptions/keys';
-import type { QueryClient } from '@/lib/convex/live-state';
+import { useCallback, useMemo } from 'react';
+import { api as convexApi } from '@/lib/convex/api';
+import { convexClient } from '@/lib/convex/client';
 import type { TFunction } from 'i18next';
 import { toast } from 'sonner';
 import {
@@ -46,7 +33,6 @@ interface VisitValidationContext {
 }
 
 export async function openCreateVisitWithValidation(
-  queryClient: QueryClient,
   t: TFunction,
   options?: CreateVisitDialogOpenOptions,
   validation?: VisitValidationContext
@@ -62,26 +48,19 @@ export async function openCreateVisitWithValidation(
     return false;
   }
 
-  const cachedPatients = queryClient.getQueryData<PatientSummaryListResponse>(
-    patientsKeys.summary({ page: 1, limit: 20 })
-  );
+  if (!convexClient) {
+    return false;
+  }
 
   let hasPatients = false;
-
-  if (cachedPatients) {
-    hasPatients = cachedPatients.data.length > 0;
-  } else {
-    try {
-      const patients = await queryClient.fetchQuery({
-        queryKey: patientsKeys.summary({ page: 1, limit: 20 }),
-        queryFn: () => getPatientsSummaryFn({ page: 1, limit: 20 }),
-        staleTime: PATIENTS_QUERY_STALE_TIME,
-        gcTime: PATIENTS_QUERY_GC_TIME
-      });
-      hasPatients = patients.data.length > 0;
-    } catch {
-      hasPatients = false;
-    }
+  try {
+    const patients = await convexClient.query(convexApi.patients.getSummary, {
+      page: 1,
+      limit: 20
+    });
+    hasPatients = patients.data.length > 0;
+  } catch {
+    hasPatients = false;
   }
 
   if (!hasPatients) {
@@ -95,26 +74,16 @@ export async function openCreateVisitWithValidation(
     return false;
   }
 
-  const branchParams = { limit: 100, isActive: true };
-  const cachedBranches = queryClient.getQueryData<BranchListResponse>(
-    branchesKeys.list(branchParams)
-  );
-
+  const branchParams = { page: 1, limit: 100, isActive: true as const };
   let hasBranches = false;
-
-  if (cachedBranches) {
-    hasBranches = cachedBranches.data.length > 0;
-  } else {
-    try {
-      const branches = await queryClient.fetchQuery({
-        queryKey: branchesKeys.list(branchParams),
-        queryFn: () => getBranchesFn(branchParams),
-        staleTime: 1000 * 60 * 5
-      });
-      hasBranches = branches.data.length > 0;
-    } catch {
-      hasBranches = false;
-    }
+  try {
+    const branches = await convexClient.query(
+      convexApi.branches.listPage,
+      branchParams
+    );
+    hasBranches = branches.data.length > 0;
+  } catch {
+    hasBranches = false;
   }
 
   if (!hasBranches) {
@@ -126,24 +95,6 @@ export async function openCreateVisitWithValidation(
     );
 
     return false;
-  }
-
-  const cachedUsage = queryClient.getQueryData<SubscriptionUsageResponse>(
-    subscriptionsKeys.usage()
-  );
-
-  if (cachedUsage) {
-    const visitUsage = cachedUsage.visits;
-    if (visitUsage && !visitUsage.unlimited && visitUsage.remaining <= 0) {
-      toast.error(
-        t('subscriptionLimits.visits', {
-          used: visitUsage.used,
-          limit: visitUsage.limit
-        })
-      );
-
-      return false;
-    }
   }
 
   useDialogsStore.getState().open('createVisit', options);

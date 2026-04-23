@@ -8,7 +8,7 @@ export interface CountDownSegment {
   value: number;
 }
 
-interface UseCountDownOptions {
+interface CountDownPropsHook {
   targetDate: Date;
   onDisplaySegmentsChange?: (segments: CountDownSegment[]) => void;
 }
@@ -34,10 +34,10 @@ const getSegments = (totalSeconds: number): CountDownSegment[] => {
   ];
 };
 
-export function useCountDown(options: UseCountDownOptions) {
+export function useCountDown(props:CountDownPropsHook) {
   const resolvedTargetDate = useMemo(
-    () => options.targetDate ?? new Date(),
-    [options.targetDate]
+    () => props.targetDate ?? new Date(),
+    [props.targetDate]
   );
   const [secondsLeft, setSecondsLeft] = useState(() =>
     getSecondsLeft(resolvedTargetDate)
@@ -83,7 +83,7 @@ export function useCountDown(options: UseCountDownOptions) {
     return segments;
   }, [segments]);
 
-  const onDisplaySegmentsChange = options.onDisplaySegmentsChange;
+  const onDisplaySegmentsChange = props.onDisplaySegmentsChange;
   useEffect(() => {
     onDisplaySegmentsChange?.(displaySegments);
   }, [displaySegments, onDisplaySegmentsChange]);

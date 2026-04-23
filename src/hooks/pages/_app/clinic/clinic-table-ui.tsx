@@ -15,7 +15,7 @@ import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import { useDentistEarningsColumns } from '@/hooks/common/table-columns/dentist-earnings-columns';
 import { useRecentTransactionsColumns } from '@/hooks/common/table-columns/recent-transactions-columns';
-import { formatCurrency } from '@/utils/common/currency';
+import { formatCurrency, parseNumeric } from '@/utils/common/currency';
 import { formatDate } from '@/utils/common/date-format';
 
 function getExpenseCategoryLabelKey(expense: Expense): string {
@@ -92,7 +92,7 @@ export function useClinicTableUi() {
         meta: { align: 'center' },
         cell: (info) => (
           <span className="font-medium text-error">
-            {formatNegativeCurrency(info.getValue<number>())}
+            {formatNegativeCurrency(parseNumeric(info.getValue<string>()))}
           </span>
         )
       },

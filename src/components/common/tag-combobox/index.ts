@@ -6,11 +6,11 @@ export {
 } from './tag-combobox';
 export {
   getTagComboboxDefaultSearchableText,
-  type UseTagComboboxOptions,
+  type TagComboboxPropsHook,
   useTagCombobox
 } from './use-tag-combobox';
 export {
-  type UseTagComboboxListHighlightOptions,
-  type UseTagComboboxListHighlightResult,
+  type TagComboboxListHighlightPropsHook,
+  type TagComboboxListHighlightResultHook,
   useTagComboboxListHighlight
 } from './use-tag-combobox-list-highlight';

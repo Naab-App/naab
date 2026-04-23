@@ -1,9 +1,8 @@
-﻿import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { expandIsraelPalestinePhoneForNationalInput } from '@/lib/common/normalize-israel-palestine-phone';
 import type { AllergyResponse } from '@/lib/convex/api';
+import { api as convexApi } from '@/lib/convex/api';
 import { handleConvexError } from '@/lib/convex/errors';
-import { api } from '@/lib/convex/live-data';
-import { useQueryClient } from '@/lib/convex/live-state';
 import {
   type PatientFormSchema,
   createPatientFormSchema
@@ -12,7 +11,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { useSubscriptionLimit } from '@/hooks/common/subscription-limit';
+import { useMutation, useQuery } from 'convex/react';
 import {
   formatDateOnlyToISO,
   parseDateOnlyStringToLocalDate
@@ -29,7 +28,6 @@ interface PatientData {
   patientName: string;
   patientPhone: string | null;
   patientGender: 'male' | 'female' | 'other' | null;
-  patientDentitionType?: 'adult' | 'child';
   patientDateOfBirth?: string | null;
   currentAllergyIds?: string[];
 }
@@ -41,48 +39,53 @@ interface PatientDialogOptions {
 
 export function usePatientDialog(options?: PatientDialogOptions) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
   const patient = options?.patient ?? null;
   const patientId = patient?.patientId ?? null;
   const patientName = patient?.patientName ?? '';
   const patientPhone = patient?.patientPhone ?? '';
   const patientGender = patient?.patientGender ?? null;
-  const patientDentitionType = patient?.patientDentitionType ?? 'adult';
   const patientDateOfBirth = patient?.patientDateOfBirth ?? null;
   const [isOpen, setIsOpen] = useState(false);
+  const [isWorking, setIsWorking] = useState(false);
+
+  const activeClinic = useQuery(convexApi.clinics.getActive, {});
+  const clinicId = activeClinic?.id;
+
+  const fullPatient = useQuery(
+    convexApi.patients.get,
+    isOpen && patientId ? { patientId } : 'skip'
+  );
+
   const [selectedAllergyIds, setSelectedAllergyIds] = useState<string[]>([]);
-  const patientLimit = useSubscriptionLimit('patients');
-  const isLimitReached = !patientLimit.allowed;
   const isEditMode = !!patientId;
 
-  const allergiesQuery = api.allergies.hooks.useGetAllergies(undefined, {
-    enabled: isOpen
-  });
-  const patientAllergiesQuery = api.allergies.hooks.useGetPatientAllergies(
-    patientId ?? '',
-    {
-      enabled: isOpen && isEditMode && !!patientId
-    }
-  );
-  const currentAllergyIds = useMemo(
-    () =>
-      patientAllergiesQuery.data?.data.map((allergy) => allergy.allergyId) ??
-      patient?.currentAllergyIds ??
-      [],
-    [patient?.currentAllergyIds, patientAllergiesQuery.data?.data]
+  const allergiesList = useQuery(
+    convexApi.allergies.list,
+    isOpen && clinicId ? { clinicId } : 'skip'
   );
 
-  const assignAllergiesMutation = api.allergies.hooks.useAssignPatientAllergies(
-    {
-      onError: (error) => {
-        handleConvexError(error, { forceToast: true });
-      }
-    }
+  const patientAllergiesList = useQuery(
+    convexApi.patientAllergies.listForPatient,
+    isOpen && isEditMode && patientId && clinicId
+      ? { clinicId, patientId }
+      : 'skip'
+  );
+
+  const currentAllergyIds = useMemo(
+    () =>
+      patientAllergiesList?.data.map((allergy) => allergy.allergyId) ??
+      patient?.currentAllergyIds ??
+      [],
+    [patient?.currentAllergyIds, patientAllergiesList?.data]
+  );
+
+  const assignAllergiesMutation = useMutation(
+    convexApi.patientAllergies.setForPatient
   );
 
   const allAllergies = useMemo<AllergyResponse[]>(
-    () => allergiesQuery.data?.data ?? [],
-    [allergiesQuery.data?.data]
+    () => allergiesList?.data ?? [],
+    [allergiesList?.data]
   );
 
   const dangerAllergies = useMemo(
@@ -98,14 +101,18 @@ export function usePatientDialog(options?: PatientDialogOptions) {
 
   const defaultFormValues = useMemo(() => {
     if (patientId) {
+      const name = fullPatient?.fullName ?? patientName;
+      const phoneRaw = fullPatient?.phone ?? patientPhone;
+      const gender = fullPatient?.gender ?? patientGender;
       return {
-        name: patientName,
-        phone: patientPhone
-          ? expandIsraelPalestinePhoneForNationalInput(patientPhone)
+        name,
+        phone: phoneRaw
+          ? expandIsraelPalestinePhoneForNationalInput(phoneRaw)
           : '',
-        gender: patientGender === 'other' ? null : patientGender,
-        dentitionType: patientDentitionType,
-        dateOfBirth: parseDateOnlyStringToLocalDate(patientDateOfBirth)
+        gender: gender === 'other' || gender === null ? null : gender,
+        dateOfBirth: parseDateOnlyStringToLocalDate(
+          fullPatient?.dateOfBirth ?? patientDateOfBirth
+        )
       };
     }
 
@@ -113,12 +120,11 @@ export function usePatientDialog(options?: PatientDialogOptions) {
       name: '',
       phone: '',
       gender: null as 'male' | 'female' | null,
-      dentitionType: 'adult' as const,
       dateOfBirth: null
     };
   }, [
+    fullPatient,
     patientDateOfBirth,
-    patientDentitionType,
     patientGender,
     patientId,
     patientName,
@@ -154,18 +160,8 @@ export function usePatientDialog(options?: PatientDialogOptions) {
     }
   }, [currentAllergyIds, defaultFormValues, isEditMode, isOpen, resetForm]);
 
-  const createPatientMutation = api.patients.hooks.useCreatePatient({
-    onError: (error) => {
-      toast.error(getApiErrorMessage(error));
-    }
-  });
-
-  const updatePatientMutation = api.patients.hooks.useUpdatePatient({
-    onSuccess: () => {
-      setIsOpen(false);
-      options?.onSuccess?.();
-    }
-  });
+  const createPatientMutation = useMutation(convexApi.patients.create);
+  const updatePatientMutation = useMutation(convexApi.patients.update);
 
   const openDialog = useCallback(() => setIsOpen(true), []);
 
@@ -177,71 +173,79 @@ export function usePatientDialog(options?: PatientDialogOptions) {
     async (values: PatientFormSchema) => {
       const fullName = values.name;
 
+      if (!clinicId) {
+        toast.error(getApiErrorMessage(new Error('No active clinic')));
+        return;
+      }
+
       if (isEditMode && patientId) {
         const allergyIds = [...selectedAllergyIds];
         setIsOpen(false);
-        updatePatientMutation.mutate(
-          {
+        setIsWorking(true);
+        try {
+          await updatePatientMutation({
             patientId,
-            body: {
-              fullName,
-              phone: values.phone?.trim() || null,
-              gender: values.gender ?? null,
-              dentitionType: values.dentitionType,
-              dateOfBirth: values.dateOfBirth
-                ? formatDateOnlyToISO(values.dateOfBirth)
-                : null
-            }
-          },
-          {
-            onSuccess: () => {
-              assignAllergiesMutation.mutate({
-                patientId,
-                body: { allergyIds }
-              });
-            },
-            onError: (error) => {
-              handleApiError(error);
-            }
+            fullName,
+            phone: values.phone?.trim() || null,
+            gender: values.gender ?? null,
+            dateOfBirth: values.dateOfBirth
+              ? formatDateOnlyToISO(values.dateOfBirth)
+              : null
+          });
+          try {
+            await assignAllergiesMutation({
+              clinicId,
+              patientId,
+              allergyIds
+            });
+          } catch (assignError) {
+            handleConvexError(assignError, { forceToast: true });
           }
-        );
+          options?.onSuccess?.();
+        } catch (error) {
+          handleApiError(error);
+        } finally {
+          setIsWorking(false);
+        }
       } else {
         const allergyIdsToAssign = [...selectedAllergyIds];
 
         setIsOpen(false);
-        createPatientMutation.mutate(
-          {
+        setIsWorking(true);
+        try {
+          const created = await createPatientMutation({
             fullName,
             ...(values.phone?.trim() ? { phone: values.phone.trim() } : {}),
             ...(values.gender ? { gender: values.gender } : {}),
-            ...(values.dentitionType
-              ? { dentitionType: values.dentitionType }
-              : {}),
             ...(values.dateOfBirth
               ? { dateOfBirth: formatDateOnlyToISO(values.dateOfBirth) }
               : {})
-          },
-          {
-            onSuccess: (created) => {
-              if (allergyIdsToAssign.length === 0 || !created.id) {
-                return;
-              }
-
-              assignAllergiesMutation.mutate({
+          });
+          if (allergyIdsToAssign.length > 0 && created.id) {
+            try {
+              await assignAllergiesMutation({
+                clinicId,
                 patientId: created.id,
-                body: { allergyIds: allergyIdsToAssign }
+                allergyIds: allergyIdsToAssign
               });
+            } catch (assignError) {
+              handleConvexError(assignError, { forceToast: true });
             }
           }
-        );
+        } catch (error) {
+          toast.error(getApiErrorMessage(error));
+        } finally {
+          setIsWorking(false);
+        }
       }
     },
     [
       assignAllergiesMutation,
+      clinicId,
       createPatientMutation,
       isEditMode,
+      options,
       patientId,
-      queryClient,
       selectedAllergyIds,
       updatePatientMutation
     ]
@@ -249,8 +253,10 @@ export function usePatientDialog(options?: PatientDialogOptions) {
 
   const onSubmit = handleFormSubmit(submitHandler);
 
-  const isSubmitting =
-    createPatientMutation.isPending || updatePatientMutation.isPending;
+  const isSubmitting = isWorking;
+
+  const allergiesIsLoading =
+    isOpen && !!clinicId && allergiesList === undefined;
 
   return {
     isOpen,
@@ -260,15 +266,13 @@ export function usePatientDialog(options?: PatientDialogOptions) {
     onSubmit,
     isEditMode,
     isSubmitting,
-    patientLimit,
-    isLimitReached,
     allergies: {
       all: allAllergies,
       danger: dangerAllergies,
       normal: normalAllergies,
       selectedIds: selectedAllergyIds,
       setSelectedIds: setSelectedAllergyIds,
-      isLoading: allergiesQuery.isLoading
+      isLoading: allergiesIsLoading
     }
   };
 }

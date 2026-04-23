@@ -1,5 +1,6 @@
-﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { api } from '@/lib/convex/live-data';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { api as convexApi } from '@/lib/convex/api';
+import { useMutation } from 'convex/react';
 import {
   type EditNameDialogFormSchema,
   createEditNameFormSchema
@@ -62,20 +63,20 @@ export function useEditNameDialog(options: EditNameDialogOptions) {
     setIsOpen(false);
   }, []);
 
-  const updateUserMutation = api.users.hooks.useUpdateUser({
-    onSuccess: () => {
-      closeDialog();
-    }
-  });
+  const updateUser = useMutation(convexApi.settings.updateCurrentUser);
 
   const handleClose = closeDialog;
 
   const onSubmit = form.handleSubmit((values) => {
     handleClose();
-    updateUserMutation.mutate(
-      { name: values.name },
-      { onError: (error) => handleApiError(error) }
-    );
+    void (async () => {
+      try {
+        await updateUser({ name: values.name });
+        closeDialog();
+      } catch (error) {
+        handleApiError(error);
+      }
+    })();
   });
 
   return {

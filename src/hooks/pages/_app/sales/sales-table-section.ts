@@ -1,24 +1,22 @@
-﻿import { type MouseEvent, type PointerEvent, useCallback } from 'react';
+import { type MouseEvent, type PointerEvent, useCallback } from 'react';
 import type { InvoiceListItem } from '@/lib/convex/api';
-import { useQueryClient } from '@/lib/convex/live-state';
 import { useDeleteInvoiceDialog } from '@/hooks/pages/_app/sales/delete-invoice-dialog';
 import { usePaymentDetailsDialog } from '@/hooks/pages/_app/sales/payment-details-dialog';
 import { prefetchInvoiceThenOpenPaymentDialogForSales } from '@/hooks/pages/_app/sales/payment-dialog';
 import { useSalesPage } from '@/hooks/pages/_app/sales/sales-page';
 import { cn } from '@/utils/common/cn';
 
-interface UseSalesTableSectionOptions {
+interface SalesTableSectionPropsHook {
   onOpenExportDialog?: () => void;
 }
 
 export type SalesTableSectionHook = ReturnType<typeof useSalesTableSection>;
 
-export function useSalesTableSection(options: UseSalesTableSectionOptions) {
-  const queryClient = useQueryClient();
+export function useSalesTableSection(props:SalesTableSectionPropsHook) {
   const deleteInvoiceDialog = useDeleteInvoiceDialog();
   const salesTable = useSalesPage({
     onDeleteInvoice: deleteInvoiceDialog.openDialog,
-    onOpenExportDialog: options.onOpenExportDialog
+    onOpenExportDialog: props.onOpenExportDialog
   });
   const paymentDetailsDialog = usePaymentDetailsDialog();
 
@@ -28,10 +26,10 @@ export function useSalesTableSection(options: UseSalesTableSectionOptions) {
       if (invoice.status === 'paid') {
         openPaymentDetailsDialog(invoice);
       } else {
-        prefetchInvoiceThenOpenPaymentDialogForSales(queryClient, invoice);
+        prefetchInvoiceThenOpenPaymentDialogForSales(invoice);
       }
     },
-    [openPaymentDetailsDialog, queryClient]
+    [openPaymentDetailsDialog]
   );
 
   const isInvoiceRowClickable = useCallback(

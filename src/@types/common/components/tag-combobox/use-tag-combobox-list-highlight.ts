@@ -3,7 +3,7 @@ import type { MutableRefObject } from 'react';
 
 export type GetItemId<T> = (item: T) => string;
 
-export interface UseTagComboboxListHighlightOptions<T> {
+export interface TagComboboxListHighlightPropsHook<T> {
   isOpen: boolean;
   search: string;
   filteredItems: T[];
@@ -11,7 +11,7 @@ export interface UseTagComboboxListHighlightOptions<T> {
   listContainerElement: HTMLDivElement | null;
 }
 
-export interface UseTagComboboxListHighlightResult {
+export interface TagComboboxListHighlightResultHook {
   highlightedIndex: number;
   highlightedIndexRef: MutableRefObject<number>;
   slabHighlight: FloatingSlabState | null;

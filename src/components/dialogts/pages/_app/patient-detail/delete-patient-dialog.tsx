@@ -2,35 +2,17 @@ import { useTranslation } from 'react-i18next';
 import { DeleteConfirmationDialog } from '@/components/dialogts/common/delete-confirmation-dialog/delete-confirmation-dialog';
 import type { PatientHeaderHook } from '@/hooks/pages/_app/patient-detail/patient-header';
 
-type DeletePatientDialogProps =
-  | {
-      patientHeader: PatientHeaderHook;
-    }
-  | {
-      isOpen: boolean;
-      onClose: () => void;
-      onConfirm: () => void;
-      patientName: string;
-      isDeleting?: boolean;
-    };
+type DeletePatientDialogProps = { patientHeader: PatientHeaderHook };
 
 export function DeletePatientDialog(props: DeletePatientDialogProps) {
   const { t } = useTranslation();
-  const isPatientHeaderMode = 'patientHeader' in props;
-  const isDeleting = isPatientHeaderMode
-    ? props.patientHeader.patientDetail.isDeletingPatient
-    : (props.isDeleting ?? false);
-  const patientName = isPatientHeaderMode
-    ? (props.patientHeader.patient?.name ?? '')
-    : props.patientName;
+  const { patientHeader } = props;
+  const isDeleting = patientHeader.patientDetail.isDeletingPatient;
+  const patientName = patientHeader.patient?.name ?? '';
 
   const handleOpenChange = (nextOpen: boolean) => {
     if (!nextOpen && !isDeleting) {
-      if (isPatientHeaderMode) {
-        props.patientHeader.closeDeletePatientDialog();
-      } else {
-        props.onClose();
-      }
+      patientHeader.closeDeletePatientDialog();
     }
   };
 
@@ -38,21 +20,12 @@ export function DeletePatientDialog(props: DeletePatientDialogProps) {
     if (isDeleting) {
       return;
     }
-    if (isPatientHeaderMode) {
-      props.patientHeader.patientDetail.deletePatient();
-
-      return;
-    }
-    props.onConfirm();
+    patientHeader.patientDetail.deletePatient();
   };
 
   return (
     <DeleteConfirmationDialog
-      open={
-        isPatientHeaderMode
-          ? props.patientHeader.isDeletePatientOpen
-          : props.isOpen
-      }
+      open={patientHeader.isDeletePatientOpen}
       onOpenChange={handleOpenChange}
       title={t('patientDetail.deleteDialog.title')}
       description={t('patientDetail.deleteDialog.description', {

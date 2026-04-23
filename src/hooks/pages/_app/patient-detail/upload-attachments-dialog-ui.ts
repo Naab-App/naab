@@ -6,13 +6,12 @@ import {
   useState
 } from 'react';
 import { usePermissions } from '@/hooks/common/permissions';
-import { useSubscriptionLimit } from '@/hooks/common/subscription-limit';
 import type { UploadAttachmentsDialogHook } from '@/hooks/pages/_app/patient-detail/upload-attachments-dialog';
 import { getPatientAttachmentDropPayload } from '@/utils/common/patient-attachment-upload';
 
 const DRAG_LEAVE_TIMEOUT_MS = 200;
 
-interface UseUploadAttachmentsDialogUiOptions {
+interface UploadAttachmentsDialogUiPropsHook {
   uploadAttachmentsDialog: UploadAttachmentsDialogHook;
 }
 
@@ -21,7 +20,7 @@ export type UploadAttachmentsDialogUiHook = ReturnType<
 >;
 
 export function useUploadAttachmentsDialogUi(
-  options: UseUploadAttachmentsDialogUiOptions
+  props:UploadAttachmentsDialogUiPropsHook
 ) {
   const { isPermissionsReady } = usePermissions();
   const canUploadByPermission = isPermissionsReady;
@@ -31,8 +30,7 @@ export function useUploadAttachmentsDialogUi(
   const fileTriggerRef = useRef<HTMLDivElement>(null);
   const dragTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const filePickerFocusCleanupRef = useRef<(() => void) | null>(null);
-  const storageLimit = useSubscriptionLimit('storage');
-  const isStorageFull = !storageLimit.allowed;
+  const isStorageFull = false;
 
   const {
     isOpen,
@@ -44,7 +42,7 @@ export function useUploadAttachmentsDialogUi(
     acceptedFileTypes,
     maxFileSize,
     attachedCount
-  } = options.uploadAttachmentsDialog;
+  } = props.uploadAttachmentsDialog;
 
   const hasFiles = pendingUploads.length > 0;
   const canUpload = !isStorageFull && canUploadByPermission;

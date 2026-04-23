@@ -37,7 +37,7 @@ function shouldAcceptSessionReplayFinish(
   return actualMs + getSessionReplayTimelineEndSlackMs(endMs) >= endMs;
 }
 
-interface UseSessionReplayPlayerBarOptions {
+interface SessionReplayPlayerBarPropsHook {
   sessionReplayId: string;
   replayer: Replayer | null;
   totalDurationMs: number;
@@ -53,7 +53,7 @@ export type SessionReplayPlayerBarHook = ReturnType<
 >;
 
 export function useSessionReplayPlayerBar(
-  options: UseSessionReplayPlayerBarOptions
+  props:SessionReplayPlayerBarPropsHook
 ) {
   const { isAbove } = useBreakpoint();
   const [currentMs, setCurrentMs] = useState(0);
@@ -75,35 +75,35 @@ export function useSessionReplayPlayerBar(
   const scrubDocListenersRef = useRef<(() => void) | null>(null);
 
   const includeSubSeconds = isAbove('lg');
-  const sliderMax = getReplayBookmarkSliderMax(options.totalDurationMs);
+  const sliderMax = getReplayBookmarkSliderMax(props.totalDurationMs);
   const currentTimeText = formatSessionReplayTime(currentMs, includeSubSeconds);
   const totalTimeText = formatSessionReplayTime(
-    options.totalDurationMs,
+    props.totalDurationMs,
     includeSubSeconds
   );
   const initialRangeValue = Math.min(Math.round(currentMs), sliderMax);
   const rangeValueText = `${formatSessionReplayTime(initialRangeValue, includeSubSeconds)} / ${totalTimeText}`;
-  const bugDescriptionText = options.bugReport?.description?.trim() ?? '';
+  const bugDescriptionText = props.bugReport?.description?.trim() ?? '';
 
   const bookmarkMarkers = useMemo(() => {
-    if (!options.replayBookmarks.length || sliderMax <= 0) {
+    if (!props.replayBookmarks.length || sliderMax <= 0) {
       return [];
     }
 
-    return options.replayBookmarks.map((bookmark) => ({
+    return props.replayBookmarks.map((bookmark) => ({
       description: bookmark.description,
       id: bookmark.id,
       left: Math.min(100, Math.max(0, (bookmark.offsetMs / sliderMax) * 100)),
       title: bookmark.title
     }));
-  }, [options.replayBookmarks, sliderMax]);
+  }, [props.replayBookmarks, sliderMax]);
 
   useEffect(() => {
     setVisible(true);
-  }, [options.sessionReplayId]);
+  }, [props.sessionReplayId]);
 
   useEffect(() => {
-    if (!options.replayer) {
+    if (!props.replayer) {
       playbackEndedRef.current = false;
       scrubbingActiveRef.current = false;
       setCurrentMs(0);
@@ -117,23 +117,23 @@ export function useSessionReplayPlayerBar(
 
     playbackEndedRef.current = false;
     scrubbingActiveRef.current = false;
-    setCurrentMs(Math.round(options.replayer.getCurrentTime()));
-    setSpeed(options.replayer.config.speed ?? 1);
+    setCurrentMs(Math.round(props.replayer.getCurrentTime()));
+    setSpeed(props.replayer.config.speed ?? 1);
     setIsPlaying(true);
-  }, [options.replayer]);
+  }, [props.replayer]);
 
   useEffect(() => {
     if (bugInfoOpen) {
-      options.replayer?.pause();
+      props.replayer?.pause();
     }
-  }, [bugInfoOpen, options.replayer]);
+  }, [bugInfoOpen, props.replayer]);
 
   useEffect(() => {
-    if (!options.replayer) {
+    if (!props.replayer) {
       return;
     }
 
-    const replayer = options.replayer;
+    const replayer = props.replayer;
     const onStart = () => {
       playbackEndedRef.current = false;
       if (scrubbingActiveRef.current) {
@@ -151,7 +151,7 @@ export function useSessionReplayPlayerBar(
     };
     const onFinish = () => {
       const actualMs = Math.round(replayer.getCurrentTime());
-      const endMs = Math.max(0, Math.round(options.totalDurationMs));
+      const endMs = Math.max(0, Math.round(props.totalDurationMs));
 
       if (!shouldAcceptSessionReplayFinish(actualMs, endMs)) {
         return;
@@ -171,10 +171,10 @@ export function useSessionReplayPlayerBar(
       replayer.off(ReplayerEvents.Pause, onPause);
       replayer.off(ReplayerEvents.Finish, onFinish);
     };
-  }, [options.replayer, options.totalDurationMs]);
+  }, [props.replayer, props.totalDurationMs]);
 
   useEffect(() => {
-    if (!isPlaying || !options.replayer) {
+    if (!isPlaying || !props.replayer) {
       return;
     }
 
@@ -182,7 +182,7 @@ export function useSessionReplayPlayerBar(
 
     const tick = () => {
       if (!scrubbingActiveRef.current) {
-        setCurrentMs(Math.round(options.replayer?.getCurrentTime() ?? 0));
+        setCurrentMs(Math.round(props.replayer?.getCurrentTime() ?? 0));
       }
 
       raf = requestAnimationFrame(tick);
@@ -193,21 +193,21 @@ export function useSessionReplayPlayerBar(
     return () => {
       cancelAnimationFrame(raf);
     };
-  }, [isPlaying, options.replayer]);
+  }, [isPlaying, props.replayer]);
 
   const togglePlay = useCallback(() => {
-    if (!options.replayer) {
+    if (!props.replayer) {
       return;
     }
 
     if (isPlaying) {
-      options.replayer.pause();
+      props.replayer.pause();
 
       return;
     }
 
-    const currentTime = Math.round(options.replayer.getCurrentTime());
-    const endTime = Math.max(0, Math.round(options.totalDurationMs));
+    const currentTime = Math.round(props.replayer.getCurrentTime());
+    const endTime = Math.max(0, Math.round(props.totalDurationMs));
     const endSlackMs = getSessionReplayTimelineEndSlackMs(endTime);
     const isAtEnd =
       endTime > 0 &&
@@ -215,32 +215,32 @@ export function useSessionReplayPlayerBar(
 
     if (isAtEnd) {
       playbackEndedRef.current = false;
-      options.replayer.play(0);
+      props.replayer.play(0);
 
       return;
     }
 
-    options.replayer.play(currentTime);
-  }, [isPlaying, options.replayer, options.totalDurationMs]);
+    props.replayer.play(currentTime);
+  }, [isPlaying, props.replayer, props.totalDurationMs]);
 
   useEffect(() => {
-    options.togglePlaybackRef.current = togglePlay;
+    props.togglePlaybackRef.current = togglePlay;
 
     return () => {
-      options.togglePlaybackRef.current = null;
+      props.togglePlaybackRef.current = null;
     };
-  }, [options.togglePlaybackRef, togglePlay]);
+  }, [props.togglePlaybackRef, togglePlay]);
 
   const restart = useCallback(() => {
-    options.replayer?.play(0);
-  }, [options.replayer]);
+    props.replayer?.play(0);
+  }, [props.replayer]);
 
   const applySpeed = useCallback(
     (nextSpeed: number) => {
       setSpeed(nextSpeed);
-      options.replayer?.setConfig({ speed: nextSpeed });
+      props.replayer?.setConfig({ speed: nextSpeed });
     },
-    [options.replayer]
+    [props.replayer]
   );
 
   const removeScrubDocumentListeners = useCallback(() => {
@@ -249,7 +249,7 @@ export function useSessionReplayPlayerBar(
   }, []);
 
   const finalizeScrub = useCallback(() => {
-    if (!scrubInitRef.current || !options.replayer) {
+    if (!scrubInitRef.current || !props.replayer) {
       return;
     }
 
@@ -275,17 +275,17 @@ export function useSessionReplayPlayerBar(
     }
 
     if (wasPlayingBeforeScrubRef.current) {
-      options.replayer.play(nextValue);
+      props.replayer.play(nextValue);
     } else {
-      options.replayer.pause(nextValue);
+      props.replayer.pause(nextValue);
       setCurrentMs(nextValue);
     }
 
     hapticTap('selection');
-  }, [options.replayer, removeScrubDocumentListeners, sliderMax]);
+  }, [props.replayer, removeScrubDocumentListeners, sliderMax]);
 
   const scheduleScrubFrame = useCallback(() => {
-    if (scrubFrameRafRef.current !== 0 || !options.replayer) {
+    if (scrubFrameRafRef.current !== 0 || !props.replayer) {
       return;
     }
 
@@ -293,17 +293,17 @@ export function useSessionReplayPlayerBar(
       scrubFrameRafRef.current = 0;
       const target = scrubFramePendingRef.current;
 
-      if (target === null || !scrubInitRef.current || !options.replayer) {
+      if (target === null || !scrubInitRef.current || !props.replayer) {
         return;
       }
 
-      options.replayer.pause(target);
+      props.replayer.pause(target);
     });
-  }, [options.replayer]);
+  }, [props.replayer]);
 
   const handleRangePointerDown = useCallback(
     (event: PointerEvent<HTMLInputElement>) => {
-      if (event.button !== 0 || scrubInitRef.current || !options.replayer) {
+      if (event.button !== 0 || scrubInitRef.current || !props.replayer) {
         return;
       }
 
@@ -313,7 +313,7 @@ export function useSessionReplayPlayerBar(
       wasPlayingBeforeScrubRef.current = isPlaying;
 
       if (isPlaying) {
-        options.replayer.pause();
+        props.replayer.pause();
       }
 
       const initialValue = Math.round(
@@ -321,10 +321,10 @@ export function useSessionReplayPlayerBar(
       );
 
       scrubFramePendingRef.current = initialValue;
-      options.replayer.pause(initialValue);
+      props.replayer.pause(initialValue);
       event.currentTarget.setAttribute(
         'aria-valuetext',
-        `${formatSessionReplayTime(initialValue, includeSubSeconds)} / ${formatSessionReplayTime(options.totalDurationMs, includeSubSeconds)}`
+        `${formatSessionReplayTime(initialValue, includeSubSeconds)} / ${formatSessionReplayTime(props.totalDurationMs, includeSubSeconds)}`
       );
 
       if (timePrimaryRef.current) {
@@ -352,15 +352,15 @@ export function useSessionReplayPlayerBar(
       finalizeScrub,
       includeSubSeconds,
       isPlaying,
-      options.replayer,
-      options.totalDurationMs,
+      props.replayer,
+      props.totalDurationMs,
       sliderMax
     ]
   );
 
   const handleRangeInput = useCallback(
     (event: FormEvent<HTMLInputElement>) => {
-      if (!options.replayer) {
+      if (!props.replayer) {
         return;
       }
 
@@ -375,17 +375,17 @@ export function useSessionReplayPlayerBar(
         wasPlayingBeforeScrubRef.current = isPlaying;
 
         if (isPlaying) {
-          options.replayer.pause();
+          props.replayer.pause();
         }
 
-        options.replayer.pause(nextValue);
+        props.replayer.pause(nextValue);
       }
 
       scrubFramePendingRef.current = nextValue;
       scheduleScrubFrame();
       event.currentTarget.setAttribute(
         'aria-valuetext',
-        `${formatSessionReplayTime(nextValue, includeSubSeconds)} / ${formatSessionReplayTime(options.totalDurationMs, includeSubSeconds)}`
+        `${formatSessionReplayTime(nextValue, includeSubSeconds)} / ${formatSessionReplayTime(props.totalDurationMs, includeSubSeconds)}`
       );
 
       if (timePrimaryRef.current) {
@@ -398,8 +398,8 @@ export function useSessionReplayPlayerBar(
     [
       includeSubSeconds,
       isPlaying,
-      options.replayer,
-      options.totalDurationMs,
+      props.replayer,
+      props.totalDurationMs,
       scheduleScrubFrame,
       sliderMax
     ]
@@ -452,13 +452,13 @@ export function useSessionReplayPlayerBar(
 
     rangeRef.current.setAttribute(
       'aria-valuetext',
-      `${formatSessionReplayTime(rangeValue, includeSubSeconds)} / ${formatSessionReplayTime(options.totalDurationMs, includeSubSeconds)}`
+      `${formatSessionReplayTime(rangeValue, includeSubSeconds)} / ${formatSessionReplayTime(props.totalDurationMs, includeSubSeconds)}`
     );
   }, [
     currentMs,
     includeSubSeconds,
     isScrubbing,
-    options.totalDurationMs,
+    props.totalDurationMs,
     sliderMax
   ]);
 
@@ -500,7 +500,7 @@ export function useSessionReplayPlayerBar(
     },
     {
       conflictBehavior: 'allow',
-      enabled: options.isEnabled,
+      enabled: props.isEnabled,
       ignoreInputs: true,
       preventDefault: false
     }
@@ -518,7 +518,7 @@ export function useSessionReplayPlayerBar(
     },
     {
       conflictBehavior: 'allow',
-      enabled: options.isEnabled,
+      enabled: props.isEnabled,
       ignoreInputs: true,
       preventDefault: false
     }
@@ -536,7 +536,7 @@ export function useSessionReplayPlayerBar(
     },
     {
       conflictBehavior: 'allow',
-      enabled: options.isEnabled && !speedMenuOpen && !bugInfoOpen,
+      enabled: props.isEnabled && !speedMenuOpen && !bugInfoOpen,
       ignoreInputs: true,
       preventDefault: false
     }
@@ -556,7 +556,7 @@ export function useSessionReplayPlayerBar(
         return;
       }
 
-      if (!options.bugReport) {
+      if (!props.bugReport) {
         return;
       }
 
@@ -566,9 +566,9 @@ export function useSessionReplayPlayerBar(
     {
       conflictBehavior: 'allow',
       enabled:
-        options.isEnabled &&
+        props.isEnabled &&
         !speedMenuOpen &&
-        (bugInfoOpen || Boolean(options.bugReport)),
+        (bugInfoOpen || Boolean(props.bugReport)),
       ignoreInputs: true,
       preventDefault: false
     }
@@ -578,7 +578,7 @@ export function useSessionReplayPlayerBar(
     bookmarkMarkers,
     bugDescriptionText,
     bugInfoOpen,
-    bugReport: options.bugReport,
+    bugReport: props.bugReport,
     currentMs,
     currentTimeText,
     includeSubSeconds,
@@ -588,7 +588,7 @@ export function useSessionReplayPlayerBar(
     openBugInfo,
     rangeRef,
     rangeValueText,
-    replayBookmarks: options.replayBookmarks,
+    replayBookmarks: props.replayBookmarks,
     restart,
     speed,
     speedMenuOpen,
@@ -596,7 +596,7 @@ export function useSessionReplayPlayerBar(
     timePrimaryRef,
     togglePlay,
     toggleVisible,
-    totalDurationMs: options.totalDurationMs,
+    totalDurationMs: props.totalDurationMs,
     totalTimeText,
     visible,
     handleBugInfoOpenChange,

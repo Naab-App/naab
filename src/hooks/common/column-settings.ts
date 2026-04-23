@@ -19,13 +19,13 @@ interface ColumnInfo {
   visible: boolean;
 }
 
-interface UseColumnSettingsOptions<TData> {
+interface ColumnSettingsPropsHook<TData> {
   tableId: string;
   columns: ColumnDef<TData, unknown>[];
   minVisibleColumns?: number;
 }
 
-export interface UseColumnSettingsReturn {
+export interface ColumnSettingsResultHook {
   columns: ColumnInfo[];
   columnOrder: string[];
   columnVisibility: VisibilityState;
@@ -141,10 +141,10 @@ function isAtMinVisibleColumns(columns: ColumnInfo[], min: number): boolean {
 }
 
 export function useColumnSettings<TData>(
-  options: UseColumnSettingsOptions<TData>
-): UseColumnSettingsReturn {
-  const { tableId, columns: rawColumns } = options;
-  const minVisible = options.minVisibleColumns ?? 1;
+  props:ColumnSettingsPropsHook<TData>
+): ColumnSettingsResultHook {
+  const { tableId, columns: rawColumns } = props;
+  const minVisible = props.minVisibleColumns ?? 1;
   const { preferences, isLoading: isPreferencesLoading } =
     useLiveUserPreferences();
   const tablePreferences = preferences?.tablePreferences ?? {};

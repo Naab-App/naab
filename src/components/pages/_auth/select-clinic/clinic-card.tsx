@@ -11,27 +11,22 @@ interface ClinicCardProps {
   ownerName: string | null;
   role?: string | null;
   isSelected: boolean;
-  hasAccess: boolean;
   onSelect: (id: string) => void;
 }
 
 export function ClinicCard(props: ClinicCardProps) {
   const { t } = useTranslation();
-  const isDisabled = !props.hasAccess;
 
   return (
     <button
       type="button"
       data-select-clinic-card=""
-      onClick={() => !isDisabled && props.onSelect(props.id)}
-      disabled={isDisabled}
+      onClick={() => props.onSelect(props.id)}
       className={cn(
         'flex min-w-0 items-center outline-none justify-between bg-background-surface/50 rounded-2xl px-5 border py-4 transition-colors duration-150 text-start w-full overflow-hidden',
-        isDisabled
-          ? 'cursor-not-allowed opacity-60'
-          : props.isSelected
-            ? 'border-border-dark cursor-default'
-            : 'cursor-pointer hover:bg-background-surface active:bg-background-surface/70 focus-within:bg-background-elevated/80 focus-visible:border-border-dark'
+        props.isSelected
+          ? 'border-border-dark cursor-default'
+          : 'cursor-pointer hover:bg-background-surface active:bg-background-surface/70 focus-within:bg-background-elevated/80 focus-visible:border-border-dark'
       )}
     >
       <div className="flex min-w-0 flex-1 items-center gap-x-3 overflow-hidden">
@@ -68,7 +63,7 @@ export function ClinicCard(props: ClinicCardProps) {
         </div>
       </div>
       <div className="flex items-center gap-x-2 shrink-0">
-        {props.isSelected && props.hasAccess && (
+        {props.isSelected && (
           <CheckIcon weight="regular" className="size-5" />
         )}
       </div>

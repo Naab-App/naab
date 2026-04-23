@@ -191,7 +191,7 @@ function SidebarTreatmentsDndComponent(props: SidebarTreatmentsDndProps) {
                       standaloneTreatmentDialog.openEditDialog({
                         id: treatment.id,
                         name: treatment.name,
-                        price: parseNumeric(treatment.price),
+                        price: treatment.price,
                         color: treatment.color,
                         isActive,
                         status: isActive ? 'active' : 'inactive'

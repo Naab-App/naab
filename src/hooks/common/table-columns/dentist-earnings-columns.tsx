@@ -1,20 +1,20 @@
-﻿import { useMemo } from 'react';
+import { useMemo } from 'react';
 import type { DentistEarning } from '@/lib/convex/api';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
-import { formatCurrency } from '@/utils/common/currency';
+import { formatCurrency, parseNumeric } from '@/utils/common/currency';
 
-interface UseDentistEarningsColumnsOptions {
+interface DentistEarningsColumnsPropsHook {
   translationPrefix: string;
   earningsAlign?: 'start' | 'end';
 }
 
 export function useDentistEarningsColumns(
-  options: UseDentistEarningsColumnsOptions
+  props:DentistEarningsColumnsPropsHook
 ) {
   const { t } = useTranslation();
-  const { translationPrefix: prefix, earningsAlign = 'end' } = options;
+  const { translationPrefix: prefix, earningsAlign = 'end' } = props;
 
   return useMemo<ColumnDef<DentistEarning>[]>(
     () => [
@@ -55,7 +55,7 @@ export function useDentistEarningsColumns(
         meta: { align: earningsAlign },
         cell: (info) => (
           <span className="font-medium text-success">
-            {formatCurrency(info.getValue<number>())}
+            {formatCurrency(parseNumeric(info.getValue<string>()))}
           </span>
         )
       }

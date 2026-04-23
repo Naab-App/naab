@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { CalendarEvent } from '@/@types/common/big-calendar';
 import type {
   InvoiceListItem,
@@ -10,11 +10,8 @@ import type {
 } from '@/lib/convex/api';
 
 import { api as convexApi } from '@/lib/convex/api';
-import { convexClient } from '@/lib/convex/client';
-import { api } from '@/lib/convex/live-data';
-import { GC_TIME, STALE_TIME } from '@/lib/convex/live-data/common/constants';
-import { useQuery, useQueryClient } from '@/lib/convex/live-state';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
+import { hooks as visitsHooks } from '@/lib/convex/data/visits';
+import { functions as invoicesFunctions } from '@/lib/convex/data/requests/invoices';
 import { useNavigate } from '@tanstack/react-router';
 import { useQuery as useConvexQuery } from 'convex/react';
 import { addMinutes, parseISO } from 'date-fns';
@@ -30,7 +27,6 @@ import {
 } from '@/utils/common/visit-status';
 
 type ApiVisit = VisitListResponse['data'][number];
-const TODAY_VISITS_QUERY_KEY = ['dashboard', 'today-visits'] as const;
 
 function toIso(ms: number | null | undefined): string | null {
   if (ms == null || Number.isNaN(ms)) {
@@ -112,31 +108,6 @@ function getTodayVisitsReferenceTimestampMs(
     ) +
     timezoneOffsetMinutes * 60 * 1000
   );
-}
-
-function getTodayVisitsQueryKey(
-  referenceTimestamp: number,
-  timezoneOffsetMinutes: number
-) {
-  return [
-    ...TODAY_VISITS_QUERY_KEY,
-    timezoneOffsetMinutes,
-    referenceTimestamp
-  ] as const;
-}
-
-async function fetchTodayVisits(
-  referenceTimestamp: number,
-  timezoneOffsetMinutes: number
-) {
-  if (!convexClient) {
-    throw new Error('Convex client is not configured');
-  }
-
-  return await convexClient.query(convexApi.dashboard.getTodayVisits, {
-    referenceTimestamp,
-    timezoneOffsetMinutes
-  });
 }
 
 function convexTodayRowToTodayVisit(
@@ -224,22 +195,13 @@ export type TodayVisitsSectionHook = ReturnType<typeof useTodayVisitsSection>;
 export function useTodayVisitsSection() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const paymentDialog = usePaymentDialog();
-  const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
   const [clockMs, setClockMs] = useState(() => Date.now());
   const [pendingDeleteVisits, setPendingDeleteVisits] = useState<TodayVisit[]>(
     []
   );
 
-  const canRead = true;
-  const canViewPatient = true;
-  const canUpdateVisit = true;
-  const canDeleteVisit = true;
-  const canReadInvoices = true;
-  const canCreatePayments = true;
-
-  const isEnabled = !convexAuthedQuerySkip && canRead;
+  const isEnabled = true;
   const timezoneOffsetMinutes = useMemo(
     () => new Date().getTimezoneOffset(),
     []
@@ -270,11 +232,6 @@ export function useTodayVisitsSection() {
     return () => window.clearInterval(id);
   }, [timezoneOffsetMinutes]);
 
-  const todayVisitsQueryKey = useMemo(
-    () => getTodayVisitsQueryKey(referenceTimestamp, timezoneOffsetMinutes),
-    [referenceTimestamp, timezoneOffsetMinutes]
-  );
-
   const liveTodayVisits = useConvexQuery(
     convexApi.dashboard.getTodayVisits,
     isEnabled
@@ -285,45 +242,27 @@ export function useTodayVisitsSection() {
       : 'skip'
   );
 
-  const todayVisitsQuery = useQuery({
-    queryKey: todayVisitsQueryKey,
-    queryFn: () => fetchTodayVisits(referenceTimestamp, timezoneOffsetMinutes),
-    staleTime: STALE_TIME.DEFAULT,
-    gcTime: GC_TIME.DEFAULT,
-    enabled: isEnabled
-  });
-
-  useEffect(() => {
-    if (liveTodayVisits === undefined) {
-      return;
-    }
-
-    queryClient.setQueryData(todayVisitsQueryKey, liveTodayVisits);
-  }, [liveTodayVisits, queryClient, todayVisitsQueryKey]);
-
-  const updateVisit = api.visits.hooks.useUpdateVisit({
+  const updateVisit = visitsHooks.useUpdateVisit({
     onError: (error) => {
       toast.error(getApiErrorMessage(error));
     }
   });
 
-  const deleteVisit = api.visits.hooks.useDeleteVisit({
+  const deleteVisit = visitsHooks.useDeleteVisit({
     onError: (error) => {
       toast.error(getApiErrorMessage(error));
     }
   });
 
   const visits = useMemo(() => {
-    const todayVisitsRows = liveTodayVisits ?? todayVisitsQuery.data;
-
-    if (!todayVisitsRows) {
+    if (!liveTodayVisits) {
       return [];
     }
 
-    return todayVisitsRows
+    return liveTodayVisits
       .map((row) => convexTodayRowToTodayVisit(row, clockMs))
       .sort((a, b) => a.startTime.getTime() - b.startTime.getTime());
-  }, [clockMs, liveTodayVisits, todayVisitsQuery.data]);
+  }, [clockMs, liveTodayVisits]);
 
   const handleVisitClick = useCallback(
     (visit: TodayVisit) => {
@@ -389,15 +328,13 @@ export function useTodayVisitsSection() {
       }
 
       try {
-        const invoice = await queryClient.ensureQueryData(
-          api.invoices.queryOptions.detail(visit.invoiceId)
-        );
+        const invoice = await invoicesFunctions.getInvoice(visit.invoiceId);
         paymentDialog.openDialog(invoice as InvoiceListItem);
       } catch (error) {
         toast.error(getApiErrorMessage(error));
       }
     },
-    [paymentDialog, queryClient]
+    [paymentDialog]
   );
 
   const handleDeleteVisit = useCallback((visit: TodayVisit) => {
@@ -435,20 +372,17 @@ export function useTodayVisitsSection() {
     [pendingDeleteVisits]
   );
 
-  const isLoading =
-    isEnabled &&
-    liveTodayVisits === undefined &&
-    todayVisitsQuery.data === undefined;
+  const isLoading = isEnabled && liveTodayVisits === undefined;
 
   return {
     visits,
     isLoading,
-    isFetching: todayVisitsQuery.isFetching,
+    isFetching: false,
     isEmpty: visits.length === 0,
-    canViewPatient,
-    canUpdateVisit,
-    canDeleteVisit,
-    canPayInvoice: canReadInvoices && canCreatePayments,
+    canViewPatient: true,
+    canUpdateVisit: true,
+    canDeleteVisit: true,
+    canPayInvoice: true,
     handleVisitClick,
     handleVisitHover,
     handleViewPatient,

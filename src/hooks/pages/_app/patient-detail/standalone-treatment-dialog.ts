@@ -1,12 +1,13 @@
-﻿import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import { api as convexApi } from '@/lib/convex/api';
 import { handleConvexError } from '@/lib/convex/errors';
-import { api } from '@/lib/convex/live-data';
 import {
   type TreatmentFormInputSchema,
   type TreatmentFormSchema,
   createTreatmentFormSchema
 } from '@/schemas/pages/_app/treatments/treatment-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useMutation } from 'convex/react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -14,6 +15,7 @@ import type {
   TreatmentRow,
   TreatmentsHook
 } from '@/hooks/pages/_app/treatments';
+import { parseNumeric } from '@/utils/common/currency';
 import { getTreatmentCreateFormDefaults } from '@/utils/pages/_app/treatments/treatment-create-defaults';
 
 function getFormValuesFromTreatment(
@@ -21,7 +23,7 @@ function getFormValuesFromTreatment(
 ): TreatmentFormSchema {
   return {
     name: treatment.name,
-    price: treatment.price,
+    price: parseNumeric(treatment.price),
     color: treatment.color,
     isActive: treatment.isActive,
     sortOrder: 0
@@ -43,8 +45,8 @@ export function useStandaloneTreatmentDialog(): TreatmentsHook['treatmentDialog'
     reValidateMode: 'onChange'
   });
 
-  const createMutation = api.treatments.hooks.useCreateTreatment();
-  const updateMutation = api.treatments.hooks.useUpdateTreatment();
+  const createMutation = useMutation(convexApi.treatments.create);
+  const updateMutation = useMutation(convexApi.treatments.update);
 
   const openCreateDialog = useCallback(() => {
     setSelectedTreatment(null);
@@ -65,7 +67,7 @@ export function useStandaloneTreatmentDialog(): TreatmentsHook['treatmentDialog'
     setIsOpen(false);
   }, []);
 
-  const isSubmitting = createMutation.isPending || updateMutation.isPending;
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const onSubmit = form.handleSubmit(async (values) => {
     const payload = {
@@ -75,20 +77,23 @@ export function useStandaloneTreatmentDialog(): TreatmentsHook['treatmentDialog'
       isActive: selectedTreatment ? values.isActive : true
     };
 
+    setIsSubmitting(true);
     try {
       if (selectedTreatment) {
-        await updateMutation.mutateAsync({
+        await updateMutation({
           treatmentId: selectedTreatment.id,
-          body: payload
+          ...payload
         });
         toast.success(t('treatments.toasts.updateSuccess'));
       } else {
-        await createMutation.mutateAsync(payload);
+        await createMutation(payload);
         toast.success(t('treatments.toasts.createSuccess'));
       }
       closeDialog();
     } catch (error) {
       handleConvexError(error, { form });
+    } finally {
+      setIsSubmitting(false);
     }
   });
 

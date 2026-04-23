@@ -917,20 +917,6 @@
     "action": {
       "addPatient": "إضافة مريض"
     },
-    "deactivate": {
-      "success": "تم إلغاء تفعيل المريض بنجاح",
-      "error": "فشل في إلغاء تفعيل المريض",
-      "dialogTitle": "إلغاء تفعيل المريض؟",
-      "dialogDescription": "إلغاء تفعيل {{name}} سيؤرشف الحجوزات السابقة في السجل، وسيحذف نهائياً فقط الحجوزات القادمة التي لم تحدث بعد. يمكنك إعادة تفعيل المريض في أي وقت.",
-      "confirmButton": "إلغاء التفعيل"
-    },
-    "activate": {
-      "success": "تم تفعيل المريض بنجاح",
-      "error": "فشل في تفعيل المريض",
-      "dialogTitle": "تفعيل المريض؟",
-      "dialogDescription": "تفعيل {{name}} سيُعيد جميع زياراته إلى التقويم والحجوزات.",
-      "confirmButton": "تفعيل"
-    },
     "labels": {
       "entries_zero": "مريض",
       "entries_one": "مريض",
@@ -955,10 +941,6 @@
       "gender": {
         "male": "ذكر",
         "female": "أنثى"
-      },
-      "dentitionType": {
-        "adult": "بالغ",
-        "child": "طفل"
       }
     },
     "patientDialog": {
@@ -978,11 +960,6 @@
         "phoneInvalid": "رقم الهاتف غير صالح",
         "dateOfBirthInvalid": "الرجاء إدخال تاريخ ميلاد صالح",
         "dateOfBirthFuture": "لا يمكن أن يكون تاريخ الميلاد في المستقبل"
-      },
-      "dentitionTypeLabel": "نوع الأسنان",
-      "dentitionType": {
-        "adult": "بالغ",
-        "child": "طفل"
       }
     },
     "gender": {
@@ -1286,13 +1263,6 @@
       "CURRENCY_ALREADY_SET": "تستخدم العيادة العملة المحددة بالفعل.",
       "CONVERSION_NOT_FOUND": "لم يتم العثور على طلب تحويل العملة."
     }
-  },
-  "subscriptionLimits": {
-    "branches": "لقد وصلت للحد الأقصى من الفروع",
-    "dentists": "لقد وصلت للحد الأقصى من الأطباء",
-    "patients": "لقد وصلت للحد الأقصى من المرضى",
-    "teamMembers": "لقد وصلت للحد الأقصى من أعضاء الفريق",
-    "storage": "لقد وصلت للحد الأقصى من مساحة التخزين ({{used}} MB/{{limit}} MB). قم بترقية خطتك للحصول على مساحة أكبر."
   },
   "branches": {
     "columns": {

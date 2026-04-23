@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { usePermissions } from '@/hooks/common/permissions';
-import type { LimitCheckResult } from '@/hooks/common/subscription-limit';
 import type {
   PatientAttachment,
   PatientAttachmentsHook
@@ -9,13 +8,12 @@ import { isPdfFile } from '@/utils/common/pdf-preview';
 
 export type AttachmentsSectionHook = ReturnType<typeof useAttachmentsSection>;
 
-interface UseAttachmentsSectionOptions {
+interface AttachmentsSectionPropsHook {
   patientAttachments: PatientAttachmentsHook;
-  storageLimit: LimitCheckResult;
   patientId: string | undefined;
 }
 
-export function useAttachmentsSection(options: UseAttachmentsSectionOptions) {
+export function useAttachmentsSection(props:AttachmentsSectionPropsHook) {
   const { isPermissionsReady } = usePermissions();
   const canView = isPermissionsReady;
   const canUpload = isPermissionsReady;
@@ -33,11 +31,11 @@ export function useAttachmentsSection(options: UseAttachmentsSectionOptions) {
   useEffect(() => {
     setSelectedImageAttachmentIds(new Set());
     setBulkDeleteDialogOpen(false);
-  }, [options.patientId]);
+  }, [props.patientId]);
 
   useEffect(() => {
     const existingIds = new Set(
-      options.patientAttachments.attachments.map((a) => a.id)
+      props.patientAttachments.attachments.map((a) => a.id)
     );
     setSelectedImageAttachmentIds((prev) => {
       let changed = false;
@@ -52,7 +50,7 @@ export function useAttachmentsSection(options: UseAttachmentsSectionOptions) {
 
       return changed ? next : prev;
     });
-  }, [options.patientAttachments.attachments]);
+  }, [props.patientAttachments.attachments]);
 
   const selectedImageAttachmentCount = selectedImageAttachmentIds.size;
 
@@ -86,7 +84,7 @@ export function useAttachmentsSection(options: UseAttachmentsSectionOptions) {
     }
 
     if (isPdfFile(attachment.name, attachment.contentType)) {
-      void options.patientAttachments.handlePreviewPdf(attachment);
+      void props.patientAttachments.handlePreviewPdf(attachment);
     }
   };
 
@@ -108,7 +106,7 @@ export function useAttachmentsSection(options: UseAttachmentsSectionOptions) {
 
   const confirmBulkDelete = () => {
     const existingIds = new Set(
-      options.patientAttachments.attachments.map((a) => a.id)
+      props.patientAttachments.attachments.map((a) => a.id)
     );
     const ids = [...selectedImageAttachmentIds].filter((id) =>
       existingIds.has(id)
@@ -119,7 +117,7 @@ export function useAttachmentsSection(options: UseAttachmentsSectionOptions) {
 
       return;
     }
-    options.patientAttachments.bulkDeleteAttachments(ids, {
+    props.patientAttachments.bulkDeleteAttachments(ids, {
       onSuccess: () => {
         setBulkDeleteDialogOpen(false);
         setSelectedImageAttachmentIds(new Set());
@@ -130,9 +128,9 @@ export function useAttachmentsSection(options: UseAttachmentsSectionOptions) {
   const isAttachmentSelected = (attachmentId: string) =>
     selectedImageAttachmentIds.has(attachmentId);
 
-  const isStorageFull = !options.storageLimit.allowed;
-  const storageMessage = options.storageLimit.message ?? undefined;
-  const hasAttachments = options.patientAttachments.attachments.length > 0;
+  const isStorageFull = false;
+  const storageMessage = undefined;
+  const hasAttachments = props.patientAttachments.attachments.length > 0;
 
   return {
     canView,

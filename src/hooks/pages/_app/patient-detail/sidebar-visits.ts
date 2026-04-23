@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type {
   InvoiceListItem,
@@ -7,12 +7,9 @@ import type {
   VisitResponse
 } from '@/lib/convex/api';
 
-import { api } from '@/lib/convex/live-data';
-import {
-  mergePendingPatientInvoiceFromCreatedTreatmentPlan,
-  refetchPatientInvoicesWithVisitDetails
-} from '@/lib/convex/live-data/invoices/cache-utils';
-import { useQueryClient } from '@/lib/convex/live-state';
+import { functions as invoicesFunctions } from '@/lib/convex/data/requests/invoices';
+import { hooks as treatmentPlansHooks } from '@/lib/convex/data/treatment-plans';
+import { functions as treatmentPlansFunctions } from '@/lib/convex/data/requests/treatment-plans';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
@@ -46,7 +43,7 @@ export type SidebarListItem =
 
 export type SidebarVisitsHook = ReturnType<typeof useSidebarVisits>;
 
-interface UseSidebarVisitsOptions {
+interface SidebarVisitsPropsHook {
   diagram: TeethDiagramHook;
   patientDetail: PatientDetailHook;
   onFiltersChange: (filters: VisitListFilters) => void;
@@ -260,20 +257,14 @@ function getSidebarListItemTimestamp(item: SidebarListItem): number {
   return firstVisit ? getVisitSortTimestamp(firstVisit) : 0;
 }
 
-export function useSidebarVisits(options: UseSidebarVisitsOptions) {
+export function useSidebarVisits(props:SidebarVisitsPropsHook) {
   const { t, i18n } = useTranslation();
-  const { diagram, patientDetail, onFiltersChange } = options;
-  const queryClient = useQueryClient();
+  const { diagram, patientDetail, onFiltersChange } = props;
   const openDialog = useDialogsStore((state) => state.open);
   const { isMobile, isBelow } = useBreakpoint();
   const direction = useDirection();
   const useDrawerMode = isBelow('xl');
   const useVisits = useUserPreferencesStore((s) => s.appearance.useVisits);
-  const canCreateVisit = true;
-  const canCreateTreatmentPlanFromVisit = true;
-  const canDeleteVisit = true;
-  const canDeleteTreatmentPlan = true;
-  const canPayInvoice = true;
   const visitRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const visitEntranceTimeoutIdsRef = useRef<Map<string, number>>(new Map());
   const visitEntranceBaselineRef = useRef(false);
@@ -304,7 +295,7 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
   const [visitEntranceIds, setVisitEntranceIds] = useState<Set<string>>(
     () => new Set()
   );
-  const treatmentPlansQuery = api.treatmentPlans.hooks.useGetTreatmentPlans(
+  const treatmentPlansQuery = treatmentPlansHooks.useGetTreatmentPlans(
     patientDetail.patientId
       ? {
           patientId: patientDetail.patientId,
@@ -318,23 +309,11 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
     }
   );
   const createTreatmentPlanMutation =
-    api.treatmentPlans.hooks.useCreateTreatmentPlan();
+    treatmentPlansHooks.useCreateTreatmentPlan();
   const deleteTreatmentPlanMutation =
-    api.treatmentPlans.hooks.useDeleteTreatmentPlan({
+    treatmentPlansHooks.useDeleteTreatmentPlan({
       onSuccess: () => {
         toast.success(t('teethDiagram.deleteTreatmentPlanDialog.success'));
-        if (patientDetail.patientId) {
-          void queryClient.fetchQuery({
-            ...api.patients.queryOptions.detail(patientDetail.patientId),
-            staleTime: 0
-          });
-          void queryClient.invalidateQueries({
-            queryKey: api.visits.keys.toothHistoryByPatient(
-              patientDetail.patientId
-            )
-          });
-        }
-        void queryClient.invalidateQueries({ queryKey: api.visits.keys.all });
       },
       onError: (error) => {
         toast.error(getApiErrorMessage(error));
@@ -431,11 +410,9 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
         return;
       }
 
-      void queryClient.prefetchQuery(
-        api.invoices.queryOptions.detail(invoiceId)
-      );
+      void invoicesFunctions.getInvoice(invoiceId).catch(() => undefined);
     },
-    [queryClient]
+    []
   );
 
   const prefetchTreatmentPlanInvoice = useCallback(
@@ -478,12 +455,12 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
         treatmentPlanId &&
         !treatmentPlanId.startsWith('local-treatment-plan-')
       ) {
-        void queryClient.prefetchQuery(
-          api.treatmentPlans.queryOptions.detail(treatmentPlanId)
-        );
+        void treatmentPlansFunctions
+          .getTreatmentPlan(treatmentPlanId)
+          .catch(() => undefined);
       }
     },
-    [prefetchInvoiceById, queryClient]
+    [prefetchInvoiceById]
   );
 
   const handlePayInvoiceById = useCallback(
@@ -494,11 +471,7 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
       }
 
       try {
-        const invoice = await queryClient.fetchQuery({
-          queryKey: api.invoices.keys.detail(invoiceId),
-          queryFn: () => api.invoices.functions.getInvoice(invoiceId),
-          staleTime: 0
-        });
+        const invoice = await invoicesFunctions.getInvoice(invoiceId);
         flushSync(() => {
           openDialog('payment', {
             invoice: invoice as InvoiceListItem,
@@ -510,7 +483,7 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
         toast.error(getApiErrorMessage(error));
       }
     },
-    [openDialog, queryClient]
+    [openDialog]
   );
 
   const handlePayTreatmentPlanInvoice = useCallback(
@@ -535,10 +508,9 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
         !treatmentPlanId.startsWith('local-treatment-plan-')
       ) {
         try {
-          const plan = await queryClient.fetchQuery({
-            ...api.treatmentPlans.queryOptions.detail(treatmentPlanId),
-            staleTime: 0
-          });
+          const plan = await treatmentPlansFunctions.getTreatmentPlan(
+            treatmentPlanId
+          );
           resolvedInvoiceId = plan.invoice?.id ?? null;
           resolvedStatus = plan.invoice?.status ?? null;
         } catch (error) {
@@ -556,7 +528,7 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
 
       await handlePayInvoiceById(resolvedInvoiceId, resolvedStatus);
     },
-    [handlePayInvoiceById, queryClient, t]
+    [handlePayInvoiceById, t]
   );
 
   const prefetchInvoice = useCallback(
@@ -710,17 +682,6 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
               : entry
           )
         );
-        if (patientDetail.patientId) {
-          mergePendingPatientInvoiceFromCreatedTreatmentPlan(
-            queryClient,
-            patientDetail.patientId,
-            createdPlan
-          );
-          void refetchPatientInvoicesWithVisitDetails(
-            queryClient,
-            patientDetail.patientId
-          );
-        }
         treatmentPlanRenderIdByPlanIdRef.current.set(
           createdPlan.id,
           treatmentPlanRenderId
@@ -772,7 +733,6 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
       diagram.visits,
       handleCreateVisitInTreatmentPlan,
       patientDetail.patientId,
-      queryClient,
       t
     ]
   );
@@ -1068,11 +1028,11 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
     setPendingDeleteTreatmentPlan,
     handleRequestDeleteTreatmentPlan,
     handleConfirmDeleteTreatmentPlan,
-    canCreateVisit,
-    canCreateTreatmentPlanFromVisit,
-    canDeleteVisit,
-    canDeleteTreatmentPlan,
-    canPayInvoice,
+    canCreateVisit: true,
+    canCreateTreatmentPlanFromVisit: true,
+    canDeleteVisit: true,
+    canDeleteTreatmentPlan: true,
+    canPayInvoice: true,
     visitEntranceIds
   };
 }

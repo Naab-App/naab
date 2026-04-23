@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import type { CalendarView, RangeDays } from '@/@types/common/big-calendar';
 import { useHotkey } from '@tanstack/react-hotkeys';
 
-interface UseCalendarHotkeysOptions {
+interface CalendarHotkeysPropsHook {
   view: CalendarView;
   isFullScreen: boolean | undefined;
   onFullScreenToggle: (() => void) | undefined;
@@ -13,7 +13,7 @@ interface UseCalendarHotkeysOptions {
   setRangeDays: (days: RangeDays) => void;
 }
 
-export function useCalendarHotkeys(props: UseCalendarHotkeysOptions) {
+export function useCalendarHotkeys(props: CalendarHotkeysPropsHook) {
   const {
     view,
     isFullScreen,

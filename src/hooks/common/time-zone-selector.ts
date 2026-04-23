@@ -48,12 +48,12 @@ function addToRecentTimeZones(timeZone: string): string[] {
   return updated;
 }
 
-interface UseTimeZoneSelectorOptions {
+interface TimeZoneSelectorPropsHook {
   value: string;
   onChange: (timeZone: string) => void;
 }
 
-export function useTimeZoneSelector(options: UseTimeZoneSelectorOptions) {
+export function useTimeZoneSelector(props:TimeZoneSelectorPropsHook) {
   const { i18n } = useTranslation();
   const [isOpen, setIsOpen] = React.useState(false);
   const [query, setQuery] = React.useState('');
@@ -72,8 +72,8 @@ export function useTimeZoneSelector(options: UseTimeZoneSelectorOptions) {
   );
 
   const selectedOption = React.useMemo(
-    () => allOptions.find((o) => o.value === options.value),
-    [allOptions, options.value]
+    () => allOptions.find((o) => o.value === props.value),
+    [allOptions, props.value]
   );
 
   const recentOptions = React.useMemo(() => {
@@ -129,13 +129,13 @@ export function useTimeZoneSelector(options: UseTimeZoneSelectorOptions) {
 
   const handleSelect = React.useCallback(
     (timeZone: string) => {
-      options.onChange(timeZone);
+      props.onChange(timeZone);
       setRecentValues(addToRecentTimeZones(timeZone));
       setIsOpen(false);
       setQuery('');
       setHighlightedIndex(-1);
     },
-    [options]
+    [props]
   );
 
   const handleKeyDown = React.useCallback(
@@ -186,7 +186,7 @@ export function useTimeZoneSelector(options: UseTimeZoneSelectorOptions) {
       if (open) {
         const selectedFlatIndex = flatItems.findIndex(
           (item) =>
-            item.type === 'option' && item.option.value === options.value
+            item.type === 'option' && item.option.value === props.value
         );
         const initialIndex = selectedFlatIndex >= 0 ? selectedFlatIndex : -1;
         setHighlightedIndex(initialIndex);
@@ -200,7 +200,7 @@ export function useTimeZoneSelector(options: UseTimeZoneSelectorOptions) {
         setHighlightedIndex(-1);
       }
     },
-    [flatItems, options.value, virtualizer]
+    [flatItems, props.value, virtualizer]
   );
 
   React.useEffect(() => {
@@ -221,7 +221,7 @@ export function useTimeZoneSelector(options: UseTimeZoneSelectorOptions) {
     }
   }, [optionIndices, highlightedIndex]);
 
-  const triggerLabel = selectedOption?.compactOffsetLabel ?? options.value;
+  const triggerLabel = selectedOption?.compactOffsetLabel ?? props.value;
 
   return {
     isOpen,

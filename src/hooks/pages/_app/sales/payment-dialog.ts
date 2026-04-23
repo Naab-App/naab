@@ -1,17 +1,14 @@
 ﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useMutation, useQuery } from 'convex/react';
 import type {
   AddInvoicePaymentRequest,
   InvoiceListItem,
-  InvoicePersonSummary,
-  InvoiceResponse
+  InvoicePersonSummary
 } from '@/lib/convex/api';
-import { api } from '@/lib/convex/live-data';
-import { resolveDentistCommissionRate } from '@/lib/convex/live-data/common/financial-context';
-import type { DentistContext } from '@/lib/convex/live-data/invoices/cache-utils';
-import type { QueryClient } from '@/lib/convex/live-state';
-import { useQueryClient } from '@/lib/convex/live-state';
+import { api as convexApi } from '@/lib/convex/api';
+import { fetchInvoiceDetails } from '@/lib/convex/imperative/fetch-invoice';
+import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { toast } from 'sonner';
-import { usePermissions } from '@/hooks/common/permissions';
 import type { VisitDetails } from '@/stores/dialogs/store';
 import { useDialogsStore } from '@/stores/dialogs/store';
 import { parseNumeric } from '@/utils/common/currency';
@@ -48,36 +45,32 @@ type InvoiceParty =
   | InvoicePersonSummary
   | NonNullable<InvoiceListItem['patient']>;
 
-function extractDentistContext(
-  invoice: InvoiceListItem | InvoiceResponse | null,
-  myDentistId: string | null,
-  queryClient: QueryClient
-): DentistContext | undefined {
-  if (!invoice || !myDentistId) return undefined;
-
-  const visit = invoice.visit;
-
-  const invoiceDentistId = visit?.dentistId ?? null;
-  let commissionRate: number | null =
-    visit?.commissionRate !== undefined && visit?.commissionRate !== null
-      ? visit.commissionRate
-      : null;
-
-  if (invoiceDentistId && commissionRate === null) {
-    commissionRate = resolveDentistCommissionRate(
-      queryClient,
-      invoiceDentistId,
-      null
-    );
+function parsePaymentAmount(value: number | string): number {
+  const parsed =
+    typeof value === 'number' ? value : Number.parseFloat(String(value));
+  if (!Number.isFinite(parsed)) {
+    throw new Error('Invalid invoice amount');
   }
 
-  if (!invoiceDentistId) return undefined;
+  return parsed;
+}
 
-  return {
-    myDentistId,
-    invoiceDentistId,
-    commissionRate: commissionRate ?? 0
-  };
+function mapUiPaymentMethodToConvex(
+  method: AddInvoicePaymentRequest['paymentMethod']
+): 'bank_transfer' | 'card' | 'cash' | 'credit' {
+  switch (method) {
+    case 'bank_transfer':
+      return 'bank_transfer';
+    case 'credit':
+      return 'credit';
+    case 'credit_card':
+      return 'card';
+    case 'cash':
+    case null:
+    case undefined:
+    default:
+      return 'cash';
+  }
 }
 
 let salesPaymentPrefetchRequestVersion = 0;
@@ -90,7 +83,6 @@ function isPrintablePayment(payment: {
 }
 
 export function prefetchInvoiceThenOpenPaymentDialogForSales(
-  queryClient: QueryClient,
   invoiceData: InvoiceListItem
 ): void {
   const openWithInvoice = (invoiceForDialog: InvoiceListItem) => {
@@ -106,11 +98,7 @@ export function prefetchInvoiceThenOpenPaymentDialogForSales(
   void (async () => {
     const requestVersion = ++salesPaymentPrefetchRequestVersion;
     try {
-      const freshInvoice = await queryClient.fetchQuery({
-        queryKey: api.invoices.keys.detail(invoiceData.id),
-        queryFn: () => api.invoices.functions.getInvoice(invoiceData.id),
-        staleTime: 0
-      });
+      const freshInvoice = await fetchInvoiceDetails(invoiceData.id);
       if (salesPaymentPrefetchRequestVersion !== requestVersion) {
         return;
       }
@@ -125,8 +113,11 @@ export function prefetchInvoiceThenOpenPaymentDialogForSales(
 }
 
 export function usePaymentDialog() {
-  const queryClient = useQueryClient();
-  const permissions = usePermissions();
+  const authedQuerySkip = useConvexAuthedQuerySkip();
+  const activeClinic = useQuery(
+    convexApi.clinics.getActive,
+    authedQuerySkip ? 'skip' : {}
+  );
   const openFn = useDialogsStore((state) => state.open);
   const closeFn = useDialogsStore((state) => state.close);
   const setExtrasFn = useDialogsStore((state) => state.setExtras);
@@ -152,28 +143,41 @@ export function usePaymentDialog() {
   const [paymentResult, setPaymentResult] = useState<PaymentResult | null>(
     null
   );
+  const [isPaymentMutationPending, setIsPaymentMutationPending] =
+    useState(false);
 
-  const addPaymentMutation = api.invoices.hooks.useAddInvoicePayment();
-
-  const shouldFetchInvoiceDetail = isOpen && !!invoice?.id;
-  const invoiceDetailQuery = api.invoices.hooks.useGetInvoice(
-    invoice?.id ?? '',
-    {
-      enabled: shouldFetchInvoiceDetail,
-      staleTime: 0,
-      refetchOnMount: 'always'
+  const createPayment = useMutation(convexApi.payments.create);
+  const invoiceIdForQuery = invoice?.id ?? '';
+  const shouldFetchInvoiceDetail = isOpen && !!invoiceIdForQuery;
+  const invoiceDetailArgs = useMemo(() => {
+    if (
+      authedQuerySkip ||
+      !activeClinic?.id ||
+      !shouldFetchInvoiceDetail
+    ) {
+      return 'skip' as const;
     }
-  );
-  const invoiceSnapshot = invoiceDetailQuery.data ?? invoice;
-  const isInvoiceLoading =
-    shouldFetchInvoiceDetail && invoiceDetailQuery.isPending;
 
-  const openDialog = useCallback(
-    (invoiceData: InvoiceListItem) => {
-      prefetchInvoiceThenOpenPaymentDialogForSales(queryClient, invoiceData);
-    },
-    [queryClient]
+    return { clinicId: activeClinic.id, invoiceId: invoiceIdForQuery };
+  }, [
+    authedQuerySkip,
+    activeClinic?.id,
+    shouldFetchInvoiceDetail,
+    invoiceIdForQuery
+  ]);
+  const invoiceDetailData = useQuery(
+    convexApi.invoices.getDetailed,
+    invoiceDetailArgs
   );
+  const invoiceSnapshot = invoiceDetailData ?? invoice;
+  const isInvoiceLoading =
+    !authedQuerySkip &&
+    shouldFetchInvoiceDetail &&
+    invoiceDetailData === undefined;
+
+  const openDialog = useCallback((invoiceData: InvoiceListItem) => {
+    prefetchInvoiceThenOpenPaymentDialogForSales(invoiceData);
+  }, []);
 
   const closeDialog = () => {
     closeFn('payment');
@@ -269,6 +273,29 @@ export function usePaymentDialog() {
     };
   };
 
+  const submitPaymentToServer = useCallback(
+    async (payload: { invoiceId: string; body: AddInvoicePaymentRequest }) => {
+      if (!activeClinic?.id) {
+        throw new Error('No active clinic');
+      }
+      if (!invoice) {
+        throw new Error('No invoice');
+      }
+      await createPayment({
+        clinicId: activeClinic.id,
+        invoiceId: payload.invoiceId,
+        paidByPatientId: (selectedPatientId || invoice.patientId) as string,
+        amount: parsePaymentAmount(payload.body.amount),
+        method: mapUiPaymentMethodToConvex(payload.body.paymentMethod),
+        notes: payload.body.notes,
+        paidAt: payload.body.receivedAt
+          ? new Date(payload.body.receivedAt).getTime()
+          : undefined
+      });
+    },
+    [activeClinic?.id, createPayment, invoice, selectedPatientId]
+  );
+
   const handlePayWithBackgroundSync = (): boolean => {
     const payload = buildPaymentPayload();
     if (!payload) return false;
@@ -285,24 +312,17 @@ export function usePaymentDialog() {
 
     pendingPaymentInvoiceIdRef.current = payload.invoiceId;
 
-    const dentistContext = extractDentistContext(
-      invoiceSnapshot,
-      permissions.dentistId,
-      queryClient
-    );
-
-    const paymentPromise = addPaymentMutation
-      .mutateAsync({
-        invoiceId: payload.invoiceId,
-        body: payload.body,
-        dentistContext
-      })
+    setIsPaymentMutationPending(true);
+    const paymentPromise = submitPaymentToServer(payload)
       .then(() => true)
       .catch((error) => {
         console.error('Failed to add payment:', error);
         toast.error(getApiErrorMessage(error));
 
         return false;
+      })
+      .finally(() => {
+        setIsPaymentMutationPending(false);
       });
 
     pendingPaymentPromiseRef.current = paymentPromise;
@@ -320,22 +340,15 @@ export function usePaymentDialog() {
     const payload = buildPaymentPayload();
     if (!payload) return false;
 
-    const dentistContext = extractDentistContext(
-      invoiceSnapshot,
-      permissions.dentistId,
-      queryClient
-    );
-
+    setIsPaymentMutationPending(true);
     try {
-      await addPaymentMutation.mutateAsync({
-        invoiceId: payload.invoiceId,
-        body: payload.body,
-        dentistContext
-      });
+      await submitPaymentToServer(payload);
     } catch (error) {
       console.error('Failed to add payment:', error);
 
       return false;
+    } finally {
+      setIsPaymentMutationPending(false);
     }
 
     setPaymentResult(payload.result);
@@ -364,7 +377,6 @@ export function usePaymentDialog() {
     try {
       await previewPaymentReceipt({
         invoice,
-        queryClient,
         paymentHint: paymentResult
           ? {
               paidAt: paymentResult.paidAt,
@@ -441,7 +453,7 @@ export function usePaymentDialog() {
     }
 
     const payments =
-      invoiceDetailQuery.data?.payments?.filter(isPrintablePayment) ?? [];
+      invoiceDetailData?.payments?.filter(isPrintablePayment) ?? [];
     const latestPayment = payments.reduce<null | { receivedAt: string }>(
       (latest, current) => {
         if (!latest) return current;
@@ -467,7 +479,7 @@ export function usePaymentDialog() {
     };
   }, [
     invoiceSnapshot,
-    invoiceDetailQuery.data?.payments,
+    invoiceDetailData?.payments,
     paidAmount,
     paymentResult
   ]);
@@ -486,7 +498,7 @@ export function usePaymentDialog() {
     }
 
     const invoiceRecord = invoice as Record<string, unknown> | null;
-    const detailRecord = invoiceDetailQuery.data as
+    const detailRecord = invoiceDetailData as
       | Record<string, unknown>
       | undefined;
 
@@ -506,7 +518,7 @@ export function usePaymentDialog() {
       startTime: visit.startTime,
       dentistName: visit.dentistName
     }));
-  }, [invoice, invoiceDetailQuery.data]);
+  }, [invoice, invoiceDetailData]);
 
   const treatments: InvoiceTreatment[] = useMemo(() => {
     interface RawTreatment {
@@ -516,7 +528,7 @@ export function usePaymentDialog() {
       effectivePrice: number | string | null | undefined;
     }
     const invoiceRecord = invoice as Record<string, unknown> | null;
-    const detailRecord = invoiceDetailQuery.data as
+    const detailRecord = invoiceDetailData as
       | Record<string, unknown>
       | undefined;
     const passedTreatments = (invoiceRecord?.treatments ??
@@ -536,12 +548,12 @@ export function usePaymentDialog() {
       toothNumber: t.toothNumber,
       effectivePrice: parseNumeric(t.effectivePrice)
     }));
-  }, [invoice, invoiceDetailQuery.data]);
+  }, [invoice, invoiceDetailData]);
 
   const invoiceWithDuration = invoice as
     | (InvoiceListItem & { totalDurationMinutes?: number | null })
     | null;
-  const invoiceDetailWithDuration = invoiceDetailQuery.data as
+  const invoiceDetailWithDuration = invoiceDetailData as
     | { totalDurationMinutes?: number | null }
     | undefined;
   const totalDurationMinutes =
@@ -550,9 +562,9 @@ export function usePaymentDialog() {
     0;
 
   const invoicePatient: InvoiceParty | null =
-    invoiceDetailQuery.data?.patient ?? invoice?.patient ?? null;
+    invoiceDetailData?.patient ?? invoice?.patient ?? null;
   const billingPatient: InvoiceParty | null =
-    invoiceDetailQuery.data?.billingPatient ??
+    invoiceDetailData?.billingPatient ??
     invoice?.billingPatient ??
     invoicePatient;
   const isBillingToFamilyHead = Boolean(
@@ -563,7 +575,7 @@ export function usePaymentDialog() {
 
   return {
     isOpen,
-    invoice: (invoiceDetailQuery.data as InvoiceListItem | null) ?? invoice,
+    invoice: (invoiceDetailData as InvoiceListItem | null) ?? invoice,
     invoicePatient,
     billingPatient,
     billToName: billingPatient?.fullName ?? '-',
@@ -590,7 +602,7 @@ export function usePaymentDialog() {
     cashAmountReplaceSessionId,
     setCashAmount: setCashAmountWithRef,
     isPaymentComplete,
-    isPaymentPending: addPaymentMutation.isPending,
+    isPaymentPending: isPaymentMutationPending,
     isInvoiceLoading,
     paymentResult: derivedPaymentResult,
     defaultStep,

@@ -1,4 +1,4 @@
-﻿import { useCallback, useState } from 'react';
+import { useCallback, useState } from 'react';
 import type { CashFlowPeriod } from '@/lib/convex/api';
 import { DEFAULT_PERIOD } from '@/components/pages/_app/dashboard/total-visitors-section/constants';
 import { useSensitiveNumbers } from '@/hooks/common/sensitive-numbers';

@@ -84,13 +84,15 @@ export function AllPatientsTableSection() {
                 <SelectItem value="all">
                   {t('dashboard.allCustomers.filters.allStatuses')}
                 </SelectItem>
-                {Object.entries(allPatientsTable.statusMeta).map(
-                  ([value, meta]) => (
-                    <SelectItem key={value} value={value} className="w-full">
-                      {meta.label}
-                    </SelectItem>
-                  )
-                )}
+                {allPatientsTable.filterStatusOptions.map((option) => (
+                  <SelectItem
+                    key={option.value}
+                    value={option.value}
+                    className="w-full"
+                  >
+                    {option.label}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           }

@@ -1,12 +1,14 @@
-﻿import * as React from 'react';
+import * as React from 'react';
 import type { StockItemListItem } from '@/lib/convex/api';
-import { api } from '@/lib/convex/live-data';
+import { api as convexApi } from '@/lib/convex/api';
+import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { useDebouncer } from '@tanstack/react-pacer';
 import { useVirtualizer } from '@tanstack/react-virtual';
+import { useQuery } from 'convex/react';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
 
-interface UseProductPickerOptions {
+interface ProductPickerPropsHook {
   branchId: string;
   selectedIds: Set<string>;
   onSelect: (item: StockItemListItem) => void;
@@ -17,7 +19,7 @@ interface UseProductPickerOptions {
 const SCROLL_THRESHOLD = 0.8;
 const PAGE_SIZE = 250;
 
-export function useProductPicker(options: UseProductPickerOptions) {
+export function useProductPicker(props:ProductPickerPropsHook) {
   const [isOpen, setIsOpen] = React.useState(false);
   const [inputValue, setInputValue] = React.useState('');
   const [debouncedSearch, setDebouncedSearch] = React.useState('');
@@ -35,26 +37,36 @@ export function useProductPicker(options: UseProductPickerOptions) {
     () => null
   );
 
-  const stockItemsQuery = api.stock.hooks.useInfiniteStockItems(
-    {
+  const authedQuerySkip = useConvexAuthedQuerySkip();
+  const listParams = React.useMemo(
+    () => ({
+      page: 1,
+      limit: PAGE_SIZE,
       search: debouncedSearch || undefined,
-      branchId: options.branchId || undefined,
-      ...(options.excludeOutOfStock
+      branchId: props.branchId || undefined,
+      ...(props.excludeOutOfStock
         ? { excludeOutOfStock: 'true' as const }
         : {})
-    },
-    { enabled: isOpen && !!options.branchId, limit: PAGE_SIZE }
+    }),
+    [debouncedSearch, props.branchId, props.excludeOutOfStock]
   );
-  const { fetchNextPage, hasNextPage, isFetchingNextPage } = stockItemsQuery;
+  const stockList = useQuery(
+    convexApi.stockItems.listPageForActiveClinic,
+    isOpen && props.branchId && !authedQuerySkip ? listParams : 'skip'
+  );
+
+  const fetchNextPage = React.useCallback(async () => undefined, []);
+  const hasNextPage = false;
+  const isFetchingNextPage = false;
 
   const filteredItems = React.useMemo(() => {
-    const rows = stockItemsQuery.data?.pages.flatMap((page) => page.data) ?? [];
-    if (!options.excludeOutOfStock) {
+    const rows = stockList?.data ?? [];
+    if (!props.excludeOutOfStock) {
       return rows;
     }
 
     return rows.filter((item) => Math.floor(Number(item.quantity ?? 0)) > 0);
-  }, [options.excludeOutOfStock, stockItemsQuery.data?.pages]);
+  }, [props.excludeOutOfStock, stockList?.data]);
 
   const virtualizer = useVirtualizer({
     count: filteredItems.length,
@@ -87,13 +99,13 @@ export function useProductPicker(options: UseProductPickerOptions) {
 
   const handleSelect = React.useCallback(
     (item: StockItemListItem) => {
-      if (options.selectedIds.has(item.id)) {
-        options.onRemove(item.id);
+      if (props.selectedIds.has(item.id)) {
+        props.onRemove(item.id);
       } else {
-        options.onSelect(item);
+        props.onSelect(item);
       }
     },
-    [options]
+    [props]
   );
 
   const handleKeyDown = React.useCallback(
@@ -162,18 +174,21 @@ export function useProductPicker(options: UseProductPickerOptions) {
   }, [isOpen]);
 
   const isSearching = inputValue !== debouncedSearch;
+  const listLoading =
+    Boolean(isOpen && props.branchId && !authedQuerySkip) &&
+    stockList === undefined;
 
   return {
     isOpen,
     searchQuery: inputValue,
     filteredItems,
     virtualizer,
-    isLoading: stockItemsQuery.isLoading && filteredItems.length === 0,
-    isFetching: stockItemsQuery.isFetching || isSearching,
-    isFetchingNextPage: stockItemsQuery.isFetchingNextPage,
-    hasNextPage: stockItemsQuery.hasNextPage,
-    fetchNextPage: stockItemsQuery.fetchNextPage,
-    selectedIds: options.selectedIds,
+    isLoading: listLoading && filteredItems.length === 0,
+    isFetching: listLoading || isSearching,
+    isFetchingNextPage,
+    hasNextPage,
+    fetchNextPage,
+    selectedIds: props.selectedIds,
     setScrollElement,
     searchInputRef,
     setSearchQuery,

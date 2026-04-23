@@ -12,7 +12,7 @@ import type { ColumnDef } from '@tanstack/react-table';
 import type { TFunction } from 'i18next';
 import type { BadgeProps } from '@/components/ui/badge';
 import { Badge } from '@/components/ui/badge';
-import type { UseSubscriptionResult } from '@/hooks/common/subscription';
+import type { SubscriptionResultHook } from '@/hooks/common/subscription';
 import { formatDate } from '@/utils/common/date-format';
 
 interface I18nLike {
@@ -22,26 +22,26 @@ interface I18nLike {
 export interface SubscriptionInfo {
   id: string;
   plan: BillingPlanId;
-  periodEnd: string;
+  periodEnd: string | null;
   status: 'active' | 'trialing' | 'past_due' | 'canceled' | 'inactive';
 }
 
-interface UseBillingHistoryTableOptions {
+interface BillingHistoryTablePropsHook {
   t: TFunction;
   i18n: I18nLike;
-  subscriptionData: UseSubscriptionResult;
+  subscriptionData: SubscriptionResultHook;
   isManagingSubscription: boolean;
   handleManageSubscription: () => void | Promise<void>;
 }
 
-export function useBillingHistoryTable(options: UseBillingHistoryTableOptions) {
+export function useBillingHistoryTable(props:BillingHistoryTablePropsHook) {
   const {
     t,
     i18n,
     subscriptionData,
     isManagingSubscription,
     handleManageSubscription
-  } = options;
+  } = props;
 
   const normalizedPlanId = subscriptionData.plan ?? 'starter';
   const normalizedStatusKey: SubscriptionInfo['status'] =
@@ -57,7 +57,7 @@ export function useBillingHistoryTable(options: UseBillingHistoryTableOptions) {
       ? {
           id: subscriptionData.subscription.id ?? subscriptionData.plan,
           plan: normalizedPlanId,
-          periodEnd: subscriptionData.subscription.periodEnd ?? '',
+          periodEnd: subscriptionData.subscription.periodEnd,
           status: normalizedStatusKey
         }
       : null;
@@ -127,8 +127,8 @@ export function useBillingHistoryTable(options: UseBillingHistoryTableOptions) {
       accessorKey: 'periodEnd',
       header: t('settings.billing.history.columns.renewalDate'),
       cell: (info) => {
-        const periodEnd = info.getValue<string>();
-        if (!periodEnd) {
+        const periodEnd = info.getValue<string | null>();
+        if (!periodEnd?.trim()) {
           return <span className="text-text-secondary">-</span>;
         }
 

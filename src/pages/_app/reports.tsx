@@ -15,7 +15,6 @@ export function ReportsPage() {
         reportsTable={reportsPage.reportsTable}
         highlightedRowId={reportsPage.highlightedRowId}
         onHighlightHandled={reportsPage.onHighlightHandled}
-        onTabPrefetch={reportsPage.onTabPrefetch}
       />
       <ExportDialog exportDialog={exportDialog} />
     </div>

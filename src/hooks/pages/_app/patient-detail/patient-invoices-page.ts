@@ -5,12 +5,12 @@ import { useDeleteInvoiceDialog } from '@/hooks/pages/_app/sales/delete-invoice-
 import { usePaymentDialog } from '@/hooks/pages/_app/sales/payment-dialog';
 import { useInvoicesTable } from '@/hooks/pages/_app/sales/sales-table';
 
-interface UsePatientInvoicesPageOptions {
+interface PatientInvoicesPagePropsHook {
   patientDetail: PatientDetailHook;
 }
 
-export function usePatientInvoicesPage(options: UsePatientInvoicesPageOptions) {
-  const patientId = options.patientDetail.patientId;
+export function usePatientInvoicesPage(props:PatientInvoicesPagePropsHook) {
+  const patientId = props.patientDetail.patientId;
   const deleteInvoiceDialog = useDeleteInvoiceDialog();
   const paymentDialog = usePaymentDialog();
   const invoicesTable = useInvoicesTable({

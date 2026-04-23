@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
-interface UseAvatarUploadOptions {
+interface AvatarUploadPropsHook {
   name: string;
   imageUrl?: string | null;
   disabled?: boolean;
@@ -18,41 +18,41 @@ function isBlobUrl(url: string | null | undefined): url is string {
   return typeof url === 'string' && url.startsWith('blob:');
 }
 
-export function useAvatarUpload(options: UseAvatarUploadOptions) {
+export function useAvatarUpload(props: AvatarUploadPropsHook) {
   const { t } = useTranslation();
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isLocallyProcessing, setIsLocallyProcessing] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-  const previousImageUrlRef = useRef(options.imageUrl);
+  const previousImageUrlRef = useRef(props.imageUrl);
   const blobUrlRef = useRef<string | null>(null);
 
-  const disabled = options.disabled ?? false;
-  const isUploading = options.isUploading ?? false;
-  const isDeleting = options.isDeleting ?? false;
+  const disabled = props.disabled ?? false;
+  const isUploading = props.isUploading ?? false;
+  const isDeleting = props.isDeleting ?? false;
   const isDisabled = disabled || isUploading || isLocallyProcessing;
-  const currentImage = previewUrl ?? options.imageUrl ?? null;
+  const currentImage = previewUrl ?? props.imageUrl ?? null;
 
   const initials = useMemo(() => {
-    if (!options.name) return '';
+    if (!props.name) return '';
 
-    return options.name
+    return props.name
       .split(' ')
       .filter(Boolean)
       .map((part) => part[0])
       .join('')
       .toUpperCase()
       .slice(0, 2);
-  }, [options.name]);
+  }, [props.name]);
 
   useEffect(() => {
-    if (previousImageUrlRef.current !== options.imageUrl) {
-      previousImageUrlRef.current = options.imageUrl;
+    if (previousImageUrlRef.current !== props.imageUrl) {
+      previousImageUrlRef.current = props.imageUrl;
       if (previewUrl) {
         setPreviewUrl(null);
       }
     }
-  }, [options.imageUrl, previewUrl]);
+  }, [props.imageUrl, previewUrl]);
 
   useEffect(() => {
     return () => {
@@ -96,10 +96,10 @@ export function useAvatarUpload(options: UseAvatarUploadOptions) {
       const file = event.target.files?.[0];
       if (!file) return;
 
-      if (options.onValidate) {
-        const validationMessage = options.onValidate(file);
+      if (props.onValidate) {
+        const validationMessage = props.onValidate(file);
         if (validationMessage) {
-          options.onError?.(new Error(validationMessage));
+          props.onError?.(new Error(validationMessage));
           event.target.value = '';
 
           return;
@@ -117,7 +117,7 @@ export function useAvatarUpload(options: UseAvatarUploadOptions) {
       });
 
       try {
-        await options.onUpload(file, nextPreviewUrl);
+        await props.onUpload(file, nextPreviewUrl);
         toast.success(t('fileUpload.photoUploaded'), {
           id: toastId,
           duration: 4000
@@ -135,7 +135,7 @@ export function useAvatarUpload(options: UseAvatarUploadOptions) {
         event.target.value = '';
       }
     },
-    [isDisabled, options, revokePreviousBlob, t]
+    [isDisabled, props, revokePreviousBlob, t]
   );
 
   const openDeleteDialog = useCallback(() => {
@@ -150,14 +150,14 @@ export function useAvatarUpload(options: UseAvatarUploadOptions) {
 
   const handleConfirmDelete = useCallback(async () => {
     try {
-      await options.onDelete?.();
+      await props.onDelete?.();
       revokePreviousBlob();
       setPreviewUrl(null);
       setIsDeleteDialogOpen(false);
     } catch {
       void 0;
     }
-  }, [options, revokePreviousBlob]);
+  }, [props, revokePreviousBlob]);
 
   return {
     inputRef,

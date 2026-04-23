@@ -1,6 +1,4 @@
-﻿import { useEffect } from 'react';
-import { api } from '@/lib/convex/live-data';
-import { useQueryClient } from '@/lib/convex/live-state';
+import { hooks as branchesHooks } from '@/lib/convex/data/branches';
 import { PackageIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
@@ -23,25 +21,13 @@ interface RestockDialogProps {
 
 export function RestockDialog(props: RestockDialogProps) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
   const restockDialog = props.restockDialog;
   const hasPreloadedBranches = props.branches !== undefined;
 
-  const { data: branchesData } = api.branches.hooks.useGetBranches(undefined, {
+  const { data: branchesData } = branchesHooks.useGetBranches(undefined, {
     enabled: restockDialog.isOpen && !hasPreloadedBranches
   });
   const branches = props.branches ?? branchesData?.data ?? [];
-
-  useEffect(() => {
-    if (restockDialog.isOpen && restockDialog.selectedBranchId) {
-      queryClient.prefetchQuery(
-        api.stock.queryOptions.list({
-          branchId: restockDialog.selectedBranchId,
-          limit: 100
-        })
-      );
-    }
-  }, [queryClient, restockDialog.isOpen, restockDialog.selectedBranchId]);
 
   return (
     <DialogWrapper

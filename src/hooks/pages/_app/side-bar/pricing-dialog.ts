@@ -1,5 +1,7 @@
-﻿import { useCallback, useMemo, useState } from 'react';
-import { api } from '@/lib/convex/live-data';
+import { useCallback, useMemo, useState } from 'react';
+import { api as convexApi } from '@/lib/convex/api';
+import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
+import { useMutation, useQuery } from 'convex/react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useSubscription } from '@/hooks/common/subscription';
@@ -117,12 +119,15 @@ export function usePricingDialog(initialOpen = false): PricingDialogHook {
   const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
   const [isUpgrading, setIsUpgrading] = useState(false);
 
-  const { data: activeClinic } = api.clinics.hooks.useGetActiveClinic();
+  const authedQuerySkip = useConvexAuthedQuerySkip();
+  const activeClinicData = useQuery(
+    convexApi.clinics.getActive,
+    authedQuerySkip ? 'skip' : {}
+  );
   const displayCurrency = useCurrencyStore((state) => state.stableCurrency);
-  const organizationId = activeClinic?.id;
+  const organizationId = activeClinicData?.id;
   const subscriptionData = useSubscription(organizationId);
-  const changePlanMutation =
-    api.subscriptions.hooks.useChangeSubscriptionPlan();
+  const changePlanMutation = useMutation(convexApi.subscriptions.changePlan);
   const currentPlanId = subscriptionData.plan;
   const isTrialing = subscriptionData.isTrialing;
   const trialDaysRemaining = subscriptionData.trialDaysRemaining;
@@ -144,9 +149,9 @@ export function usePricingDialog(initialOpen = false): PricingDialogHook {
       setIsUpgrading(true);
 
       try {
-        await changePlanMutation.mutateAsync({
+        await changePlanMutation({
           clinicId: organizationId,
-          plan: planId as 'starter' | 'professional' | 'enterprise'
+          plan: planId.toUpperCase() as 'STARTER' | 'PROFESSIONAL' | 'ENTERPRISE'
         });
         setOpen(false);
       } catch (error) {

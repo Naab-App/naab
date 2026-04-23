@@ -9,11 +9,11 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import type { UsePaymentDialogHook } from '@/hooks/pages/_app/sales/payment-dialog';
 
-interface UseCashPaymentStepOptions {
+interface CashPaymentStepPropsHook {
   paymentDialog: UsePaymentDialogHook;
 }
 
-export function useCashPaymentStep(options: UseCashPaymentStepOptions) {
+export function useCashPaymentStep(props:CashPaymentStepPropsHook) {
   const { t } = useTranslation();
   const [hasError, setHasError] = useState(false);
 
@@ -29,22 +29,22 @@ export function useCashPaymentStep(options: UseCashPaymentStepOptions) {
   });
 
   useEffect(() => {
-    const numericValue = parseFloat(options.paymentDialog.cashAmount) || 0;
+    const numericValue = parseFloat(props.paymentDialog.cashAmount) || 0;
     form.setValue('amount', numericValue, { shouldValidate: false });
-  }, [options.paymentDialog.cashAmount, form]);
+  }, [props.paymentDialog.cashAmount, form]);
 
   const handleAmountChange = useCallback(
     (value: string) => {
       const numericValue = parseFloat(value) || 0;
       form.setValue('amount', numericValue);
-      options.paymentDialog.setCashAmount(value);
+      props.paymentDialog.setCashAmount(value);
 
       if (numericValue > 0 && hasError) {
         setHasError(false);
         form.clearErrors('amount');
       }
     },
-    [form, options.paymentDialog, hasError]
+    [form, props.paymentDialog, hasError]
   );
 
   const validate = useCallback(async (): Promise<boolean> => {
@@ -61,12 +61,12 @@ export function useCashPaymentStep(options: UseCashPaymentStepOptions) {
       return false;
     }
 
-    return options.paymentDialog.handlePayWithBackgroundSync();
-  }, [validate, options.paymentDialog]);
+    return props.paymentDialog.handlePayWithBackgroundSync();
+  }, [validate, props.paymentDialog]);
 
   const errorMessage = form.formState.errors.amount?.message;
 
-  const isLoading = options.paymentDialog.isPaymentPending;
+  const isLoading = props.paymentDialog.isPaymentPending;
 
   return {
     form,

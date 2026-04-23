@@ -12,7 +12,7 @@ interface DragToCreatePreview {
   currentMinute: number;
 }
 
-interface UseDragToCreateOptions {
+interface DragToCreatePropsHook {
   canCreate: boolean;
   firstHour: number;
   pixelsPerHour: number;
@@ -69,7 +69,7 @@ export function getPersistedDragToCreatePreviewStyle(
   };
 }
 
-export function useDragToCreate(options: UseDragToCreateOptions) {
+export function useDragToCreate(props:DragToCreatePropsHook) {
   const {
     canCreate,
     firstHour,
@@ -77,7 +77,7 @@ export function useDragToCreate(options: UseDragToCreateOptions) {
     onRangeSelect,
     onClick,
     setEscapeCancelAction
-  } = options;
+  } = props;
 
   const [preview, setPreview] = useState<DragToCreatePreview | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);

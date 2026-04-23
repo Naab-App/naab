@@ -8,15 +8,15 @@ export type ColumnSortMapping<TSortBy extends string = string> = Record<
   TSortBy
 >;
 
-export interface SortingParams<T extends string = string> {
+export interface TableSortParams<T extends string = string> {
   sortBy?: T;
   sortOrder?: SortOrder;
 }
 
-export function getSortingParams<T extends string>(
+export function getTableSortParams<T extends string>(
   sorting: SortingState,
   columnMapping: ColumnSortMapping<T>
-): SortingParams<T> {
+): TableSortParams<T> {
   if (sorting.length === 0) return {};
 
   const [sort] = sorting;
@@ -54,16 +54,16 @@ export function applyColumnSortMapping<TData, TValue>(
   });
 }
 
-export type ServerSortHook = ReturnType<typeof useServerSort>;
+export type TableSortHook = ReturnType<typeof useTableSort>;
 
-export function useServerSort<TSortBy extends string>(
+export function useTableSort<TSortBy extends string>(
   mapping: ColumnSortMapping<TSortBy>,
   initialSorting: SortingState = []
 ) {
   const [sorting, setSorting] = useState<SortingState>(initialSorting);
 
   const sortParams = useMemo(
-    () => getSortingParams(sorting, mapping),
+    () => getTableSortParams(sorting, mapping),
     [sorting, mapping]
   );
 

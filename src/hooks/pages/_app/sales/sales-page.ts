@@ -10,14 +10,14 @@ import {
   type InvoiceTabFilter
 } from '@/hooks/pages/_app/sales/sales-table';
 
-interface UseSalesPageOptions {
+interface SalesPagePropsHook {
   onDeleteInvoice?: (invoice: InvoiceListItem) => void;
   onOpenExportDialog?: () => void;
 }
 
-export type UseSalesPageReturn = ReturnType<typeof useSalesPage>;
+export type SalesPageResultHook = ReturnType<typeof useSalesPage>;
 
-export function useSalesPage(options?: UseSalesPageOptions) {
+export function useSalesPage(props?:SalesPagePropsHook) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { tab, filters } = useSearch({ from: '/_app/sales' });
@@ -39,7 +39,7 @@ export function useSalesPage(options?: UseSalesPageOptions) {
   );
 
   const invoicesTable = useInvoicesTable({
-    onDeleteInvoice: options?.onDeleteInvoice,
+    onDeleteInvoice: props?.onDeleteInvoice,
     status: statusParam,
     initialFilterParam: filters,
     onFiltersChange: handleFiltersChange
@@ -59,11 +59,11 @@ export function useSalesPage(options?: UseSalesPageOptions) {
     });
   };
 
-  const action: DataTableAction | null = options?.onOpenExportDialog
+  const action: DataTableAction | null = props?.onOpenExportDialog
     ? {
         label: t('reports.actions.export'),
         icon: FileArrowDownIcon,
-        onClick: options.onOpenExportDialog
+        onClick: props.onOpenExportDialog
       }
     : null;
 

@@ -1,4 +1,4 @@
-﻿import { useMemo } from 'react';
+import { useMemo } from 'react';
 import type { SubscriptionPlan, SubscriptionStatus } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
 import { useQuery } from 'convex/react';
@@ -15,7 +15,7 @@ export interface SubscriptionSnapshot {
   stripeSubscriptionId: string | null;
 }
 
-export interface UseSubscriptionResult {
+export interface SubscriptionResultHook {
   subscription: SubscriptionSnapshot | null;
   isLoading: boolean;
   isError: boolean;
@@ -48,7 +48,7 @@ function calculateDaysRemaining(
 
 export function useSubscription(
   organizationId?: string
-): UseSubscriptionResult {
+): SubscriptionResultHook {
   const data = useQuery(
     organizationId
       ? convexApi.subscriptions.getForClinic

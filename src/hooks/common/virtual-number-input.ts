@@ -8,7 +8,7 @@ import {
 } from 'react';
 import { useHotkey } from '@tanstack/react-hotkeys';
 
-export interface UseVirtualNumberInputOptions {
+export interface VirtualNumberInputPropsHook {
   initialValue?: string;
   onChange?: (value: string) => void;
   maxDecimals?: number;
@@ -29,17 +29,17 @@ function isEditableTarget(target: EventTarget | null): boolean {
 }
 
 export function useVirtualNumberInput(
-  options: UseVirtualNumberInputOptions = {}
+  props:VirtualNumberInputPropsHook = {}
 ) {
-  const initialValue = options.initialValue ?? '';
-  const maxDecimals = options.maxDecimals ?? 2;
-  const maxValue = options.maxValue;
-  const replaceFirstDigitSessionId = options.replaceFirstDigitSessionId;
+  const initialValue = props.initialValue ?? '';
+  const maxDecimals = props.maxDecimals ?? 2;
+  const maxValue = props.maxValue;
+  const replaceFirstDigitSessionId = props.replaceFirstDigitSessionId;
 
   const [internalValue, setInternalValue] = useState(initialValue);
-  const onChangeRef = useRef(options.onChange);
+  const onChangeRef = useRef(props.onChange);
   const replaceFirstDigitPendingRef = useRef(false);
-  const isControlled = options.initialValue !== undefined;
+  const isControlled = props.initialValue !== undefined;
 
   useEffect(() => {
     if (replaceFirstDigitSessionId === undefined) {
@@ -49,10 +49,10 @@ export function useVirtualNumberInput(
   }, [replaceFirstDigitSessionId]);
 
   useLayoutEffect(() => {
-    onChangeRef.current = options.onChange;
-  }, [options.onChange]);
+    onChangeRef.current = props.onChange;
+  }, [props.onChange]);
 
-  const value = isControlled ? (options.initialValue ?? '') : internalValue;
+  const value = isControlled ? (props.initialValue ?? '') : internalValue;
 
   const formatDisplayValue = useCallback(
     (val: string): string => {

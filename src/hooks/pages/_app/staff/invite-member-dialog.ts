@@ -1,7 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { type ConvexClinicRole, api as convexApi } from '@/lib/convex/api';
 import { handleConvexError } from '@/lib/convex/errors';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import {
   INVITABLE_STAFF_ROLES,
   type InvitableStaffRole,
@@ -13,8 +12,6 @@ import { useMutation, useQuery } from 'convex/react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { useSubscriptionLimit } from '@/hooks/common/subscription-limit';
-
 export interface InvitableRoleOption {
   id: string;
   /** Canonical name from the BE (`admin`, `dentist`, ...); used for i18n. */
@@ -72,21 +69,12 @@ export function useInviteMemberDialog() {
   const [isOpen, setIsOpen] = useState(false);
   const [isSuccessClosing, setIsSuccessClosing] = useState(false);
   const [isMutating, setIsMutating] = useState(false);
-  const teamMemberLimit = useSubscriptionLimit('teamMembers');
-  const isLimitReached = !teamMemberLimit.allowed;
-  const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
-  const currentUser = useQuery(
-    convexApi.users.getCurrentUser,
-    convexAuthedQuerySkip ? 'skip' : {}
-  );
-  const activeClinic = useQuery(
-    convexApi.clinics.getActive,
-    convexAuthedQuerySkip ? 'skip' : {}
-  );
+  const currentUser = useQuery(convexApi.users.getCurrentUser, {});
+  const activeClinic = useQuery(convexApi.clinics.getActive, {});
   const inviteMember = useMutation(convexApi.clinicMembers.invite);
   const roles = useQuery(
     convexApi.roles.listForClinic,
-    convexAuthedQuerySkip || !activeClinic?.id ? 'skip' : {}
+    !activeClinic?.id ? 'skip' : {}
   );
   const userEmail = currentUser?.email ?? undefined;
 
@@ -155,8 +143,7 @@ export function useInviteMemberDialog() {
   });
 
   const isSubmitting = isMutating || isSuccessClosing;
-  const isLoadingRoles =
-    !convexAuthedQuerySkip && Boolean(activeClinicId) && roles === undefined;
+  const isLoadingRoles = Boolean(activeClinicId) && roles === undefined;
 
   return {
     isOpen,
@@ -167,8 +154,6 @@ export function useInviteMemberDialog() {
     isSubmitting,
     isMutating,
     isLoadingRoles,
-    teamMemberLimit,
-    isLimitReached,
     invitableRoles
   };
 }

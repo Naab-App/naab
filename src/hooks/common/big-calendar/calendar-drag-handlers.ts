@@ -55,7 +55,7 @@ function getMoveDurationMinutes(calendarEvent: CalendarEvent): number {
   return duration;
 }
 
-interface UseCalendarDragHandlersOptions {
+interface CalendarDragHandlersPropsHook {
   calendarZoom: number;
   direction: 'ltr' | 'rtl';
   rangeDays: number | undefined;
@@ -80,7 +80,7 @@ interface UseCalendarDragHandlersOptions {
   ) => void;
 }
 
-export function useCalendarDragHandlers(props: UseCalendarDragHandlersOptions) {
+export function useCalendarDragHandlers(props: CalendarDragHandlersPropsHook) {
   const pixelsPerHour = getPixelsPerHour(props.calendarZoom);
   const [activeEvent, setActiveEvent] = useState<CalendarEvent | null>(null);
   const [activeEventId, setActiveEventId] = useState<

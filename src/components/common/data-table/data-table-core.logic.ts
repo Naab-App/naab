@@ -5,7 +5,7 @@ import type {
   DataTableCoreLogicResult,
   HeaderAriaSort,
   SortState,
-  UseDataTableCoreLogicOptions
+  DataTableCoreLogicPropsHook
 } from '@/@types/common/components/data-table/data-table-core.logic';
 import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core';
 import { MouseSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core';
@@ -155,10 +155,10 @@ export function getAriaSort(
 }
 
 export function useDataTableCoreLogic<TData>(
-  options: UseDataTableCoreLogicOptions<TData>
+  props:DataTableCoreLogicPropsHook<TData>
 ): DataTableCoreLogicResult<TData> {
   const { isMobile } = useBreakpoint();
-  const { onColumnReorder, rowActions, table } = options;
+  const { onColumnReorder, rowActions, table } = props;
   const isDndEnabled = Boolean(onColumnReorder);
 
   const [activeColumnId, setActiveColumnId] = useState<string | null>(null);

@@ -9,8 +9,8 @@ import type { CalendarEvent } from '@/@types/common/big-calendar';
 import type {
   ColumnOverflowState,
   HorizontalOverflowState,
-  UseColumnOverflowOptions,
-  UseHorizontalColumnOverflowOptions
+  ColumnOverflowPropsHook,
+  HorizontalColumnOverflowPropsHook
 } from '@/@types/common/components/big-calendar/shared/overflow-indicators';
 import { DEFAULT_PIXELS_PER_HOUR } from '@/utils/common/big-calendar';
 import type { TimeGridMinuteBounds } from '@/utils/common/big-calendar-segments';
@@ -53,7 +53,7 @@ const EMPTY_STATE: ColumnOverflowState = {
 };
 
 export function useColumnOverflow(
-  options: UseColumnOverflowOptions
+  props:ColumnOverflowPropsHook
 ): ColumnOverflowState {
   const {
     scrollAreaRef,
@@ -62,7 +62,7 @@ export function useColumnOverflow(
     headerOffset = 0,
     pixelsPerHour = DEFAULT_PIXELS_PER_HOUR,
     scrollState: externalScrollState
-  } = options;
+  } = props;
 
   const [scrollState, setScrollState] = useState({
     scrollTop: 0,
@@ -247,7 +247,7 @@ const EMPTY_HORIZONTAL_STATE: HorizontalOverflowState = {
 };
 
 export function useHorizontalColumnOverflow(
-  options: UseHorizontalColumnOverflowOptions
+  props:HorizontalColumnOverflowPropsHook
 ): HorizontalOverflowState {
   const {
     scrollAreaRef,
@@ -257,7 +257,7 @@ export function useHorizontalColumnOverflow(
     stickyColumnWidth,
     isRtl,
     scrollState: externalScrollState
-  } = options;
+  } = props;
 
   const [scrollState, setScrollState] = useState({
     normalizedScrollLeft: 0,

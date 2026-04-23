@@ -1,27 +1,36 @@
-﻿import { api } from '@/lib/convex/live-data';
+import { api as convexApi } from '@/lib/convex/api';
+import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
+import { useQuery } from 'convex/react';
 import { useTranslation } from 'react-i18next';
 import { useClinicLogoUpload } from '@/hooks/pages/_app/settings/clinic-logo-upload';
 import { useEditClinicNameDialog } from '@/hooks/pages/_app/settings/edit-clinic-name-dialog';
 import { useTransferOwnershipDialog } from '@/hooks/pages/_app/settings/transfer-ownership-dialog';
 
-interface UseClinicSettingsOptions {
+interface ClinicSettingsPropsHook {
   isOwner: boolean;
 }
 
 export type ClinicSettingsHook = ReturnType<typeof useClinicSettings>;
 
-export function useClinicSettings(options: UseClinicSettingsOptions) {
+export function useClinicSettings(props: ClinicSettingsPropsHook) {
   const { t } = useTranslation();
+  const authedQuerySkip = useConvexAuthedQuerySkip();
 
-  const activeClinicQuery = api.clinics.hooks.useGetActiveClinic();
-  const clinic = activeClinicQuery.data;
+  const activeClinicData = useQuery(
+    convexApi.clinics.getActive,
+    authedQuerySkip ? 'skip' : {}
+  );
 
-  const eligibleOwnersQuery = api.clinics.hooks.useGetEligibleOwners({
-    enabled: options.isOwner
-  });
+  const eligibleOwnersData = useQuery(
+    convexApi.accountDeletion.getEligibleOwners,
+    props.isOwner && !authedQuerySkip ? {} : 'skip'
+  );
+
+  const clinic = activeClinicData;
+
   const hasEligibleOwners =
-    eligibleOwnersQuery.isLoading ||
-    (eligibleOwnersQuery.data?.owners ?? []).length > 0;
+    (props.isOwner && !authedQuerySkip && eligibleOwnersData === undefined) ||
+    (eligibleOwnersData?.owners ?? []).length > 0;
   const transferDisabledReason = hasEligibleOwners
     ? null
     : t('settings.clinic.transferOwnership.noEligibleOwners');

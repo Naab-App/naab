@@ -1,5 +1,6 @@
-﻿import { useEffect, useRef, useState } from 'react';
-import { api } from '@/lib/convex/live-data';
+import { useEffect, useRef, useState } from 'react';
+import { api as convexApi } from '@/lib/convex/api';
+import { useQuery } from 'convex/react';
 import { useSubscription } from '@/hooks/common/subscription';
 import { usePricingDialog } from '@/hooks/pages/_app/side-bar/pricing-dialog';
 import type { SidebarHook } from '@/hooks/pages/_app/sidebar';
@@ -43,13 +44,13 @@ function useSparkleColor() {
 
 export type UpgradeReminderHook = ReturnType<typeof useUpgradeReminder>;
 
-interface UseUpgradeReminderOptions {
+interface UpgradeReminderPropsHook {
   sidebar: SidebarHook;
 }
 
-export function useUpgradeReminder(options: UseUpgradeReminderOptions) {
-  const { data: activeClinic, isLoading: isClinicLoading } =
-    api.clinics.hooks.useGetActiveClinic();
+export function useUpgradeReminder(props:UpgradeReminderPropsHook) {
+  const activeClinic = useQuery(convexApi.clinics.getActive, {});
+  const isClinicLoading = activeClinic === undefined;
   const organizationId = activeClinic?.id;
   const pricingDialog = usePricingDialog();
   const subscription = useSubscription(organizationId);
@@ -85,21 +86,21 @@ export function useUpgradeReminder(options: UseUpgradeReminderOptions) {
     : 0;
 
   const hasBeenCollapsedRef = useRef(false);
-  const prevIsOpenRef = useRef(options.sidebar.isOpen);
+  const prevIsOpenRef = useRef(props.sidebar.isOpen);
 
   useEffect(() => {
-    const isOpen = options.sidebar.isOpen;
+    const isOpen = props.sidebar.isOpen;
     if (prevIsOpenRef.current && !isOpen) {
       hasBeenCollapsedRef.current = true;
     }
     prevIsOpenRef.current = isOpen;
-  }, [options.sidebar.isOpen]);
+  }, [props.sidebar.isOpen]);
 
   const shouldAnimateOnExpand =
-    hasBeenCollapsedRef.current && options.sidebar.isOpen;
+    hasBeenCollapsedRef.current && props.sidebar.isOpen;
 
   return {
-    sidebar: options.sidebar,
+    sidebar: props.sidebar,
     shouldAnimateOnExpand,
     pricingDialog,
     subscription,

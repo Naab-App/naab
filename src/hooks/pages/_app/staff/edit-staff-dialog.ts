@@ -1,7 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { type ConvexDentistDto, api as convexApi } from '@/lib/convex/api';
 import { handleConvexError } from '@/lib/convex/errors';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import {
   type EditStaffDialogFormSchema,
   type StaffRole,
@@ -12,8 +11,6 @@ import { useMutation, useQuery } from 'convex/react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { useSubscriptionLimit } from '@/hooks/common/subscription-limit';
-
 export type UseEditStaffDialogHook = ReturnType<typeof useEditStaffDialog>;
 
 export interface EditStaffData {
@@ -27,11 +24,11 @@ export interface EditStaffData {
   dentistId?: string;
 }
 
-interface UseEditStaffDialogOptions {
+interface EditStaffDialogPropsHook {
   dentistsData: { data: ConvexDentistDto[] } | null;
 }
 
-export function useEditStaffDialog(options: UseEditStaffDialogOptions) {
+export function useEditStaffDialog(props:EditStaffDialogPropsHook) {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [selectedStaff, setSelectedStaff] = useState<EditStaffData | null>(
@@ -42,24 +39,13 @@ export function useEditStaffDialog(options: UseEditStaffDialogOptions) {
     useState(false);
   const [pendingDentistRemoval, setPendingDentistRemoval] = useState(false);
 
-  const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
-  const currentUser = useQuery(
-    convexApi.users.getCurrentUser,
-    convexAuthedQuerySkip ? 'skip' : {}
-  );
-  const activeClinic = useQuery(
-    convexApi.clinics.getActive,
-    convexAuthedQuerySkip ? 'skip' : {}
-  );
+  const currentUser = useQuery(convexApi.users.getCurrentUser, {});
+  const activeClinic = useQuery(convexApi.clinics.getActive, {});
   const activeClinicId = activeClinic?.id ?? null;
   const roles = useQuery(
     convexApi.roles.listForClinic,
-    convexAuthedQuerySkip || !activeClinicId ? 'skip' : {}
+    !activeClinicId ? 'skip' : {}
   );
-  const dentistLimit = useSubscriptionLimit('dentists');
-
-  const canUpdateRoles = true;
-
   const formSchema = useMemo(() => createEditStaffFormSchema(t), [t]);
 
   const form = useForm<EditStaffDialogFormSchema>({
@@ -77,40 +63,36 @@ export function useEditStaffDialog(options: UseEditStaffDialogOptions) {
   const removeDentist = useMutation(convexApi.dentists.remove);
 
   const isDentist = useMemo(() => {
-    if (!selectedStaff || !options.dentistsData?.data) return false;
+    if (!selectedStaff || !props.dentistsData?.data) return false;
 
-    return options.dentistsData.data.some(
+    return props.dentistsData.data.some(
       (d) => d.userId === selectedStaff.userId
     );
-  }, [selectedStaff, options.dentistsData]);
+  }, [selectedStaff, props.dentistsData]);
 
   const dentistId = useMemo(() => {
-    if (!selectedStaff || !options.dentistsData?.data) return undefined;
+    if (!selectedStaff || !props.dentistsData?.data) return undefined;
 
-    return options.dentistsData.data.find(
+    return props.dentistsData.data.find(
       (d) => d.userId === selectedStaff.userId
     )?.id;
-  }, [selectedStaff, options.dentistsData]);
+  }, [selectedStaff, props.dentistsData]);
 
   const canToggleDentist = useMemo(() => {
     if (!selectedStaff) return false;
     if (selectedStaff.currentRole === 'dentist') return false;
-    if (!isDentist && !dentistLimit.allowed) return false;
 
     return true;
-  }, [selectedStaff, isDentist, dentistLimit.allowed]);
+  }, [selectedStaff]);
 
   const dentistToggleDisabledReason = useMemo(() => {
     if (!selectedStaff) return null;
     if (selectedStaff.currentRole === 'dentist') {
       return t('staff.editStaffDialog.dentistRoleNote');
     }
-    if (!isDentist && !dentistLimit.allowed) {
-      return dentistLimit.message;
-    }
 
     return null;
-  }, [selectedStaff, isDentist, dentistLimit, t]);
+  }, [selectedStaff, t]);
 
   const openDialog = (staff: EditStaffData) => {
     setSelectedStaff(staff);
@@ -220,7 +202,7 @@ export function useEditStaffDialog(options: UseEditStaffDialogOptions) {
 
   return {
     isOpen,
-    canUpdateRoles,
+    canUpdateRoles: true,
     openDialog,
     closeDialog,
     form,
@@ -239,7 +221,6 @@ export function useEditStaffDialog(options: UseEditStaffDialogOptions) {
     openRemoveDentistConfirm,
     closeRemoveDentistConfirm,
     handleAddAsDentist,
-    handleRemoveFromDentists,
-    dentistLimit
+    handleRemoveFromDentists
   };
 }

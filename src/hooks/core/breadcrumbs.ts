@@ -1,11 +1,5 @@
-﻿import type {
-  ListClinicStaffResponse,
-  StockItemResponse
-} from '@/lib/convex/api';
-
-import { api } from '@/lib/convex/live-data';
-import type { QueryClient } from '@/lib/convex/live-state';
-import { useQueryClient } from '@/lib/convex/live-state';
+import { api as convexApi } from '@/lib/convex/api';
+import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import {
   BuildingsIcon,
   CalendarCheckIcon,
@@ -23,6 +17,8 @@ import {
   WarningDiamondIcon
 } from '@phosphor-icons/react';
 import { useRouter, useRouterState } from '@tanstack/react-router';
+import { useQuery } from 'convex/react';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDirection } from '@/hooks/common/direction';
 
@@ -131,39 +127,6 @@ const ROUTE_METADATA: Record<
   }
 };
 
-interface ResolvedName {
-  name: string | null;
-  isLoading: boolean;
-}
-
-function resolveStockItemName(
-  queryClient: QueryClient,
-  stockId: string
-): ResolvedName {
-  const stockData = queryClient.getQueryData<StockItemResponse>(
-    api.stock.keys.detail(stockId)
-  );
-  if (!stockData) return { name: null, isLoading: true };
-
-  return { name: stockData.name || null, isLoading: false };
-}
-
-function resolveStaffMemberName(
-  queryClient: QueryClient,
-  memberId: string
-): ResolvedName {
-  const allStaffQueries = queryClient.getQueriesData<ListClinicStaffResponse>({
-    queryKey: api.clinics.keys.staff()
-  });
-  for (const [, data] of allStaffQueries) {
-    if (!data?.members) continue;
-    const member = data.members.find((m) => m.id === memberId);
-    if (member) return { name: member.user.name, isLoading: false };
-  }
-
-  return { name: null, isLoading: true };
-}
-
 function normalizePathname(pathname: string) {
   if (pathname === '/') return '/';
 
@@ -192,9 +155,9 @@ function trimTrailingLoadingItems(items: BreadcrumbItem[]): BreadcrumbItem[] {
 
 export function useBreadcrumbs(): BreadcrumbsHook {
   const router = useRouter();
-  const queryClient = useQueryClient();
   const translation = useTranslation();
   const direction = useDirection();
+  const authedQuerySkip = useConvexAuthedQuerySkip();
   const currentPathname = useRouterState({
     select: (state) => state.location.pathname
   });
@@ -213,11 +176,45 @@ export function useBreadcrumbs(): BreadcrumbsHook {
     segments[2] === 'edit';
 
   const breadcrumbPatientId = isPatientDetail && segments[1] ? segments[1] : '';
+  const staffMemberId = isStaffDetail && segments[1] ? segments[1] : '';
+  const stockEditId =
+    isStockEdit && segments[1] ? segments[1] : '';
 
-  const patientBreadcrumbQuery = api.patients.hooks.useGetPatient(
-    breadcrumbPatientId,
-    { enabled: Boolean(breadcrumbPatientId) }
+  const patientBreadcrumbData = useQuery(
+    convexApi.patients.get,
+    breadcrumbPatientId && !authedQuerySkip
+      ? { patientId: breadcrumbPatientId }
+      : 'skip'
   );
+
+  const clinicMembers = useQuery(
+    convexApi.clinicMembers.list,
+    isStaffDetail && !authedQuerySkip ? {} : 'skip'
+  );
+  const staffMemberName = useMemo(() => {
+    if (!staffMemberId || !clinicMembers) {
+      return null;
+    }
+    const row = clinicMembers.find((m) => m.memberId === staffMemberId);
+
+    return row?.user?.name ?? null;
+  }, [clinicMembers, staffMemberId]);
+  const isStaffMemberLoading =
+    isStaffDetail &&
+    !authedQuerySkip &&
+    clinicMembers === undefined;
+
+  const stockItemRow = useQuery(
+    convexApi.stockItems.getForActiveClinic,
+    stockEditId && !authedQuerySkip
+      ? { stockItemId: stockEditId }
+      : 'skip'
+  );
+  const stockEditName = stockItemRow?.name ?? null;
+  const isStockItemLoading =
+    Boolean(stockEditId) &&
+    !authedQuerySkip &&
+    stockItemRow === undefined;
 
   const metadata = ROUTE_METADATA[primaryPath];
 
@@ -245,11 +242,11 @@ export function useBreadcrumbs(): BreadcrumbsHook {
     if (isPatientDetail) {
       const patientId = segments[1];
       if (!patientId) return [{ ...primaryItem, isCurrent: true }];
-      const name = patientBreadcrumbQuery.data?.fullName ?? null;
+      const name = patientBreadcrumbData?.fullName ?? null;
       const isLoading =
         Boolean(breadcrumbPatientId) &&
-        patientBreadcrumbQuery.isPending &&
-        !patientBreadcrumbQuery.data;
+        !authedQuerySkip &&
+        patientBreadcrumbData === undefined;
 
       return [
         primaryItem,
@@ -268,7 +265,6 @@ export function useBreadcrumbs(): BreadcrumbsHook {
       if (!memberId) return [{ ...primaryItem, isCurrent: true }];
 
       const staffMetadata = ROUTE_METADATA['/staff'];
-      const member = resolveStaffMemberName(queryClient, memberId);
 
       return [
         {
@@ -281,10 +277,10 @@ export function useBreadcrumbs(): BreadcrumbsHook {
         },
         {
           href: normalizedPathname,
-          label: member.name || translation.t('breadcrumbs.staffMember'),
+          label: staffMemberName || translation.t('breadcrumbs.staffMember'),
           icon: UserIcon,
           isCurrent: true,
-          isLoading: member.isLoading
+          isLoading: isStaffMemberLoading
         }
       ];
     }
@@ -315,7 +311,6 @@ export function useBreadcrumbs(): BreadcrumbsHook {
       if (!stockId) return [{ ...primaryItem, isCurrent: true }];
 
       const stockMetadata = ROUTE_METADATA['/stock'];
-      const stockItem = resolveStockItemName(queryClient, stockId);
 
       return [
         {
@@ -328,10 +323,10 @@ export function useBreadcrumbs(): BreadcrumbsHook {
         },
         {
           href: normalizedPathname,
-          label: stockItem.name || translation.t('breadcrumbs.editStock'),
+          label: stockEditName || translation.t('breadcrumbs.editStock'),
           icon: PackageIcon,
           isCurrent: true,
-          isLoading: stockItem.isLoading
+          isLoading: isStockItemLoading
         }
       ];
     }

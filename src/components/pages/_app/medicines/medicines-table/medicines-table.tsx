@@ -1,12 +1,12 @@
 import { DataTablePage } from '@/components/common/data-table/data-table-page';
 import { DeleteMedicineDialog } from '@/components/dialogts/pages/_app/medicines/delete-medicine-dialog';
 import { MedicineDialog } from '@/components/dialogts/pages/_app/medicines/medicine-dialog';
-import type { ServerSortHook } from '@/hooks/common/sorting';
+import type { TableSortHook } from '@/hooks/common/sorting';
 import type { MedicinesHook } from '@/hooks/pages/_app/medicines';
 
 interface MedicinesTableProps {
   medicines: MedicinesHook;
-  serverSort: ServerSortHook;
+  tableSort: TableSortHook;
   highlightedRowId?: string;
   onHighlightHandled?: () => void;
 }
@@ -33,10 +33,10 @@ export function MedicinesTable(props: MedicinesTableProps) {
         onHighlightHandled={props.onHighlightHandled}
         searchResetToken={props.highlightedRowId}
         getRowId={(row) => row.id}
-        columnSortMapping={props.serverSort.columnSortMapping}
-        onSortingChange={props.serverSort.onSortingChange}
+        columnSortMapping={props.tableSort.columnSortMapping}
+        onSortingChange={props.tableSort.onSortingChange}
         serverSideSearch
-        serverSideTabs
+        manualTabFilter
       />
       <MedicineDialog
         isOpen={props.medicines.medicineDialog.isOpen}

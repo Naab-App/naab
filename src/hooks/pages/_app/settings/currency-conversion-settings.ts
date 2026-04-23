@@ -10,12 +10,12 @@ export type CurrencyConversionSettingsHook = ReturnType<
   typeof useCurrencyConversionSettings
 >;
 
-interface UseCurrencyConversionSettingsOptions {
+interface CurrencyConversionSettingsPropsHook {
   isOwner: boolean;
 }
 
 export function useCurrencyConversionSettings(
-  options: UseCurrencyConversionSettingsOptions
+  props:CurrencyConversionSettingsPropsHook
 ) {
   const currentCurrency = useCurrencyStore((state) => state.currency);
   const stableCurrency = useCurrencyStore((state) => state.stableCurrency);
@@ -24,7 +24,7 @@ export function useCurrencyConversionSettings(
     useState<SupportedClinicCurrency | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
-  const canEdit = options.isOwner && !activeConversion;
+  const canEdit = props.isOwner && !activeConversion;
 
   const handleCurrencyChange = useCallback(
     (value: string) => {
@@ -61,7 +61,7 @@ export function useCurrencyConversionSettings(
     pendingCurrency,
     isDialogOpen,
     canEdit,
-    isOwner: options.isOwner,
+    isOwner: props.isOwner,
     dialog,
     handleCurrencyChange,
     handleCloseDialog

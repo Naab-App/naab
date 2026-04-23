@@ -1,7 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
 import { convexClient } from '@/lib/convex/client';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { FunnelIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
@@ -12,7 +11,7 @@ import {
   PopoverTrigger
 } from '@/components/ui/popover';
 import {
-  type UseAdvancedFiltersReturn,
+  type AdvancedFiltersResultHook,
   useAdvancedFiltersSelector
 } from '@/hooks/common/advanced-filters';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
@@ -27,14 +26,13 @@ const LazyAdvancedFilterBuilder = lazy(() =>
 );
 
 interface AdvancedFilterTriggerProps {
-  advancedFilters: UseAdvancedFiltersReturn;
+  advancedFilters: AdvancedFiltersResultHook;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }
 
 export function AdvancedFilterTrigger(props: AdvancedFilterTriggerProps) {
   const { t } = useTranslation();
-  const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
   const { isBelow } = useBreakpoint();
   const [internalOpen, setInternalOpen] = useState(false);
   const isControlled = props.open !== undefined;
@@ -54,12 +52,12 @@ export function AdvancedFilterTrigger(props: AdvancedFilterTriggerProps) {
   );
 
   const prefetchSavedFilters = useCallback(() => {
-    if (!feature || convexAuthedQuerySkip || !convexClient) {
+    if (!feature || !convexClient) {
       return;
     }
 
     void convexClient.query(convexApi.savedFilters.list, { feature });
-  }, [convexAuthedQuerySkip, feature]);
+  }, [feature]);
 
   const handleOpenChange = useCallback(
     (open: boolean) => {

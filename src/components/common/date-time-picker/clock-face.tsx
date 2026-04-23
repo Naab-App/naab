@@ -1,10 +1,10 @@
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
-import type { UseDateTimePickerReturn } from '@/hooks/common/date-time-picker';
+import type { DateTimePickerResultHook } from '@/hooks/common/date-time-picker';
 import { cn } from '@/utils/common/cn';
 
 interface ClockFaceProps {
-  dateTimePicker: UseDateTimePickerReturn;
+  dateTimePicker: DateTimePickerResultHook;
 }
 
 export function ClockFace(props: ClockFaceProps) {

@@ -1,8 +1,8 @@
-﻿import { useMemo, useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import {
-  type PaginatedResponse,
+  type PaginatedListResponse,
   createEmptyPaginatedResponse
-} from '@/lib/convex/live-data/common/api-helpers';
+} from '@/lib/convex/paginated-list-helpers';
 
 /**
  * While a list query is refetching, `data` can be undefined briefly even with
@@ -10,11 +10,11 @@ import {
  * DataTable think there are zero rows) by holding the last resolved response.
  */
 export function useResolvedPaginatedQueryData<TItem>(
-  data: PaginatedResponse<TItem> | undefined,
+  data: PaginatedListResponse<TItem> | undefined,
   isFetching: boolean,
   enabled: boolean
-): PaginatedResponse<TItem> {
-  const lastRef = useRef<PaginatedResponse<TItem> | undefined>(undefined);
+): PaginatedListResponse<TItem> {
+  const lastRef = useRef<PaginatedListResponse<TItem> | undefined>(undefined);
 
   const resolved = useMemo(() => {
     if (!enabled) {

@@ -3,14 +3,14 @@ import type { FilterFieldDefinition } from '@/@types/common/advanced-filters';
 import type { ColumnDef } from '@tanstack/react-table';
 import { deriveFilterFields } from '@/components/common/data-table/advanced-filters/derive-filter-fields';
 import {
-  type UseAdvancedFiltersReturn,
+  type AdvancedFiltersResultHook,
   useAdvancedFilters,
   useAdvancedFiltersSelector
 } from '@/hooks/common/advanced-filters';
 
-interface UseTableAdvancedFiltersResult<TData> {
+export interface TableAdvancedFiltersResultHook<TData> {
   data: TData[];
-  advancedFilters: UseAdvancedFiltersReturn | undefined;
+  advancedFilters: AdvancedFiltersResultHook | undefined;
 }
 
 export function useTableAdvancedFilters<TData, TValue = unknown>(
@@ -18,7 +18,7 @@ export function useTableAdvancedFilters<TData, TValue = unknown>(
   data: TData[],
   filterFields?: FilterFieldDefinition[],
   feature?: string
-): UseTableAdvancedFiltersResult<TData> {
+): TableAdvancedFiltersResultHook<TData> {
   const resolvedFilterFields = useMemo(
     () => filterFields ?? deriveFilterFields(columns, data),
     [filterFields, columns, data]

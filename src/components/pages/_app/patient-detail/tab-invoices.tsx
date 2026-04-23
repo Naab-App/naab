@@ -1,4 +1,4 @@
-﻿import type { MouseEvent, PointerEvent } from 'react';
+import type { MouseEvent, PointerEvent } from 'react';
 import type { InvoiceListItem } from '@/lib/convex/api';
 import { DataTablePage } from '@/components/common/data-table/data-table-page';
 import { DeleteInvoiceDialog } from '@/components/dialogts/pages/_app/sales/sales-table-section/delete-invoice-dialog';
@@ -60,8 +60,8 @@ export function TabInvoices(props: TabInvoicesProps) {
         renderExpandedRow={renderExpandedInvoiceRow}
         shouldIgnoreRowClick={shouldIgnoreRowClick}
         getRowClassName={getRowClassName}
-        columnSortMapping={invoicesTable.serverSort.columnSortMapping}
-        onSortingChange={invoicesTable.serverSort.onSortingChange}
+        columnSortMapping={invoicesTable.tableSort.columnSortMapping}
+        onSortingChange={invoicesTable.tableSort.onSortingChange}
         containerClassName="px-0"
       />
       <DeleteInvoiceDialog

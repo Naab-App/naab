@@ -126,7 +126,7 @@ interface UseMembersData {
   };
 }
 
-interface UseStaffDetailOptions {
+interface StaffDetailPropsHook {
   clinicId: string | null;
   memberId: string;
   membersData: UseMembersData[];
@@ -150,11 +150,10 @@ export interface StaffMemberForList {
 
 export type UseStaffDetailHook = ReturnType<typeof useStaffDetail>;
 
-export function useStaffDetail(options: UseStaffDetailOptions) {
+export function useStaffDetail(props:StaffDetailPropsHook) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { searchQuery, setSearchQuery } = options;
-  const canEditPermissions = true;
+  const { searchQuery, setSearchQuery } = props;
   const [pendingPermissions, setPendingPermissions] =
     useState<Set<string> | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -164,15 +163,15 @@ export function useStaffDetail(options: UseStaffDetailOptions) {
   );
 
   const dentistUserIdSet = useMemo(() => {
-    const dentistsArray = Array.isArray(options.dentistsData?.data)
-      ? options.dentistsData.data
+    const dentistsArray = Array.isArray(props.dentistsData?.data)
+      ? props.dentistsData.data
       : [];
 
     return new Set(dentistsArray.map((dentist) => dentist.userId));
-  }, [options.dentistsData]);
+  }, [props.dentistsData]);
 
   const allMembers: StaffMemberForList[] = useMemo(() => {
-    return options.membersData.map((member) => ({
+    return props.membersData.map((member) => ({
       id: member.id,
       userId: member.userId,
       name: member.user.name,
@@ -181,7 +180,7 @@ export function useStaffDetail(options: UseStaffDetailOptions) {
       role: member.role,
       isDentist: dentistUserIdSet.has(member.userId)
     }));
-  }, [options.membersData, dentistUserIdSet]);
+  }, [props.membersData, dentistUserIdSet]);
 
   const filteredMembers = useMemo(() => {
     const needle = searchQuery.trim().toLowerCase();
@@ -201,15 +200,15 @@ export function useStaffDetail(options: UseStaffDetailOptions) {
     });
   }, [allMembers, searchQuery]);
 
-  const selectedMemberId = options.memberId;
+  const selectedMemberId = props.memberId;
 
   const selectedMember = useMemo(() => {
     return allMembers.find((m) => m.id === selectedMemberId) ?? null;
   }, [allMembers, selectedMemberId]);
 
   const rawPermissionGroups: ConvexPermissionGroup[] = useMemo(() => {
-    return options.groupedPermissions?.groups ?? [];
-  }, [options.groupedPermissions]);
+    return props.groupedPermissions?.groups ?? [];
+  }, [props.groupedPermissions]);
 
   const permissionGroups: ConvexPermissionGroup[] = useMemo(() => {
     return mergeStaffAndRolesForDisplay(rawPermissionGroups);
@@ -220,10 +219,10 @@ export function useStaffDetail(options: UseStaffDetailOptions) {
   }, [rawPermissionGroups]);
 
   const serverPermissions = useMemo(() => {
-    const perms = options.memberPermissions?.permissions ?? [];
+    const perms = props.memberPermissions?.permissions ?? [];
 
     return new Set(perms);
-  }, [options.memberPermissions]);
+  }, [props.memberPermissions]);
 
   const enabledPermissions = useMemo(() => {
     return pendingPermissions ?? serverPermissions;
@@ -236,7 +235,7 @@ export function useStaffDetail(options: UseStaffDetailOptions) {
   }, [pendingPermissions, serverPermissions]);
 
   const hasCustomPermissions =
-    options.memberPermissions?.hasCustomPermissions ?? false;
+    props.memberPermissions?.hasCustomPermissions ?? false;
 
   useEffect(() => {
     setPendingPermissions(null);
@@ -261,7 +260,6 @@ export function useStaffDetail(options: UseStaffDetailOptions) {
 
   const handleTogglePermission = useCallback(
     (_permissionId: string, permissionName: string) => {
-      if (!canEditPermissions) return;
       const currentPermissions = pendingPermissions
         ? new Set(pendingPermissions)
         : new Set(serverPermissions);
@@ -324,17 +322,11 @@ export function useStaffDetail(options: UseStaffDetailOptions) {
           : currentPermissions
       );
     },
-    [
-      canEditPermissions,
-      pendingPermissions,
-      permissionActionsMap,
-      serverPermissions
-    ]
+    [pendingPermissions, permissionActionsMap, serverPermissions]
   );
 
   const handleSaveChanges = useCallback(() => {
-    if (!canEditPermissions) return;
-    if (!pendingPermissions || !options.clinicId) return;
+    if (!pendingPermissions || !props.clinicId) return;
 
     void (async () => {
       try {
@@ -351,8 +343,7 @@ export function useStaffDetail(options: UseStaffDetailOptions) {
       }
     })();
   }, [
-    canEditPermissions,
-    options.clinicId,
+    props.clinicId,
     pendingPermissions,
     selectedMemberId,
     setMemberPermissions,
@@ -378,8 +369,8 @@ export function useStaffDetail(options: UseStaffDetailOptions) {
     handleTogglePermission,
     handleSaveChanges,
     handleDiscardChanges,
-    canEditPermissions,
-    isLoading: options.isLoading,
+    canEditPermissions: true,
+    isLoading: props.isLoading,
     isSaving
   };
 }

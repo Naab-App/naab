@@ -1,22 +1,20 @@
 import type { ConvexNotification } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { useQuery } from 'convex/react';
 
 const EMPTY_NOTIFICATIONS: ConvexNotification[] = [];
 
-interface UseConvexNotificationsOptions {
+interface ConvexNotificationsPropsHook {
   limit?: number;
   unreadOnly?: boolean;
 }
 
 export function useConvexNotifications(
-  options: UseConvexNotificationsOptions = {}
+  props: ConvexNotificationsPropsHook = {}
 ) {
-  const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
   const notifications = useQuery(
     convexApi.notifications.listMine,
-    convexAuthedQuerySkip ? 'skip' : options
+    props
   );
 
   return {
@@ -26,10 +24,9 @@ export function useConvexNotifications(
 }
 
 export function useConvexUnreadNotificationsCount() {
-  const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
   const unreadCount = useQuery(
     convexApi.notifications.getUnreadCount,
-    convexAuthedQuerySkip ? 'skip' : {}
+    {}
   );
 
   return {

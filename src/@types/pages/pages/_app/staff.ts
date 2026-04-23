@@ -5,8 +5,8 @@ export interface StaffPageMemberRow {
   createdAt: Date;
   user?: {
     id: string;
-    name: string;
-    email: string;
+    name: string | null;
+    email: string | null;
     image?: string | null;
   };
 }
@@ -24,6 +24,6 @@ export interface StaffPagePendingRow {
 export interface StaffPageDentistRow {
   id: string;
   userId: string;
-  commissionRate: number;
-  color: string;
+  commissionRate: number | null;
+  color?: string;
 }

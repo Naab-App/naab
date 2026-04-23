@@ -4,7 +4,7 @@ import type { MedicineTabFilter } from '@/schemas/routes/_app/medicines';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useConvexMedicinesList } from '@/hooks/common/convex-medicines';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
-import { useServerSort } from '@/hooks/common/sorting';
+import { useTableSort } from '@/hooks/common/sorting';
 import { useMedicines } from '@/hooks/pages/_app/medicines';
 
 const COLUMN_SORT_MAPPING: ColumnSortMapping<MedicineSortBy> = {
@@ -16,7 +16,7 @@ const COLUMN_SORT_MAPPING: ColumnSortMapping<MedicineSortBy> = {
   updatedAt: 'updatedAt'
 };
 
-export type UseMedicinesPageReturn = ReturnType<typeof useMedicinesPage>;
+export type MedicinesPageResultHook = ReturnType<typeof useMedicinesPage>;
 
 export function useMedicinesPage() {
   const navigate = useNavigate();
@@ -26,12 +26,12 @@ export function useMedicinesPage() {
   const tab = searchParams?.tab;
   const filters = searchParams?.filters;
   const [search, setSearch] = useState('');
-  const serverSort = useServerSort(COLUMN_SORT_MAPPING);
+  const tableSort = useTableSort(COLUMN_SORT_MAPPING);
   const tabFilter = (tab ?? 'all') as MedicineTabFilter;
   const medicinesQuery = useConvexMedicinesList({
     search: search || undefined,
-    sortBy: serverSort.sortParams.sortBy,
-    sortOrder: serverSort.sortParams.sortOrder,
+    sortBy: tableSort.sortParams.sortBy,
+    sortOrder: tableSort.sortParams.sortOrder,
     tab: tabFilter === 'all' ? undefined : tabFilter
   });
 
@@ -96,6 +96,6 @@ export function useMedicinesPage() {
     medicines,
     highlightedRowId: highlightId,
     onHighlightHandled: handleHighlightHandled,
-    serverSort
+    tableSort
   };
 }

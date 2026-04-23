@@ -1,7 +1,6 @@
 import { PencilSimpleIcon, UsersIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { AgePicker } from '@/components/common';
-import { DentitionTypeSelect } from '@/components/common/dentition-type-select/dentition-type-select';
 import { Form } from '@/components/common/form-wrapper';
 import { GenderSelect } from '@/components/common/gender-select/gender-select';
 import { LimitedButton } from '@/components/common/limited-button';
@@ -11,7 +10,7 @@ import {
   DialogCancelButton,
   DialogFooter
 } from '@/components/dialogts/ui/dialog';
-import { PatientAllergySelector } from '@/components/pages/_app/patients/patients-table/patient-allergy-selector';
+import { PatientAllergySelector } from './patient-allergy-selector';
 import {
   FormControl,
   FormField,
@@ -103,26 +102,6 @@ export function PatientDialog(props: PatientDialogProps) {
           />
           <FormField
             control={dialog.form.control}
-            name="dentitionType"
-            render={({ field }) => (
-              <FormItem className={dialog.isEditMode ? 'hidden' : undefined}>
-                <FormLabel>
-                  {t('patients.patientDialog.dentitionTypeLabel')}
-                </FormLabel>
-                <FormControl>
-                  <DentitionTypeSelect
-                    value={field.value}
-                    onChange={field.onChange}
-                    disabled={dialog.isSubmitting}
-                    translationPrefix="patients.patientDialog"
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={dialog.form.control}
             name="phone"
             render={({ field }) => (
               <FormItem>
@@ -180,15 +159,7 @@ export function PatientDialog(props: PatientDialogProps) {
             type="submit"
             variant="primary"
             layout="grow"
-            disabled={
-              dialog.isSubmitting ||
-              (!dialog.isEditMode && dialog.isLimitReached)
-            }
-            disabledReason={
-              !dialog.isEditMode && dialog.isLimitReached
-                ? dialog.patientLimit.message
-                : null
-            }
+            disabled={dialog.isSubmitting}
           >
             {saveLabel}
           </LimitedButton>

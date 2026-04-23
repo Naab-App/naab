@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { usePermissions } from '@/hooks/common/permissions';
-import { useSubscriptionLimit } from '@/hooks/common/subscription-limit';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { useGlobalDropOverlay } from '@/hooks/pages/_app/patient-detail/global-drop-overlay';
 import { useUploadAttachmentsDialog } from '@/hooks/pages/_app/patient-detail/upload-attachments-dialog';
@@ -32,8 +31,7 @@ export function usePatientAttachmentDropLayer(
   const uploadAttachmentsDialogUi = useUploadAttachmentsDialogUi({
     uploadAttachmentsDialog
   });
-  const storageLimit = useSubscriptionLimit('storage');
-  const isStorageFull = !storageLimit.allowed;
+  const isStorageFull = false;
 
   const pendingDropFilesRef = useRef<File[]>([]);
   const pendingDropHasDirectoriesRef = useRef(false);
@@ -133,7 +131,6 @@ export function usePatientAttachmentDropLayer(
     openUploadDialog,
     canViewAttachments,
     canUploadAttachments,
-    isStorageFull,
-    storageLimit
+    isStorageFull
   };
 }

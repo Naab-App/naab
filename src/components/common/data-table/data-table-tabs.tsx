@@ -7,7 +7,6 @@ interface DataTableTabsProps<TData> {
   dataTable: DataTableHook<TData>;
   tabsConfig: DataTableTabsConfig<TData>;
   onTabHover?: (value: string) => void;
-  onTabPrefetch?: (value: string) => Promise<void>;
   allLabel?: string;
 }
 

@@ -16,7 +16,7 @@ import type {
 } from '@/@types/common/components/tag-combobox/tag-combobox';
 import { CheckIcon, MagnifyingGlassIcon } from '@phosphor-icons/react';
 import {
-  type UseTagComboboxOptions,
+  type TagComboboxPropsHook,
   getTagComboboxDefaultSearchableText,
   useTagCombobox
 } from './use-tag-combobox';
@@ -42,7 +42,7 @@ export type {
 const TagComboboxHighlightContext =
   createContext<TagComboboxHighlightContextValue | null>(null);
 
-export interface TagComboboxProps<T> extends UseTagComboboxOptions<T> {
+export interface TagComboboxProps<T> extends TagComboboxPropsHook<T> {
   placeholder: string;
   emptyLabel: string;
   noMatchLabel: string;

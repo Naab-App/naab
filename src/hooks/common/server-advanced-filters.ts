@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { FilterFieldDefinition } from '@/@types/common/advanced-filters';
 import {
-  type UseAdvancedFiltersReturn,
+  type AdvancedFiltersResultHook,
   useAdvancedFilters
 } from '@/hooks/common/advanced-filters';
 import { serializeFilterForBackend } from '@/utils/common/filter-serializer';
@@ -10,25 +10,25 @@ import {
   encodeFiltersToUrl
 } from '@/utils/common/filter-url';
 
-interface UseServerAdvancedFiltersOptions {
+export interface ServerAdvancedFilterPropsHook {
   fields: FilterFieldDefinition[];
   feature?: string;
   initialFilterParam?: string;
   onFiltersChange?: (encoded: string | undefined) => void;
 }
 
-interface UseServerAdvancedFiltersResult {
-  advancedFilters: UseAdvancedFiltersReturn;
+export interface ServerAdvancedFilterResultHook {
+  advancedFilters: AdvancedFiltersResultHook;
   serializedFilter: string | undefined;
 }
 
 export function useServerAdvancedFilters(
-  options: UseServerAdvancedFiltersOptions
-): UseServerAdvancedFiltersResult {
+  props: ServerAdvancedFilterPropsHook
+): ServerAdvancedFilterResultHook {
   const initialRoot = useMemo(() => {
-    if (!options.initialFilterParam) return undefined;
+    if (!props.initialFilterParam) return undefined;
 
-    return decodeFiltersFromUrl(options.initialFilterParam) ?? undefined;
+    return decodeFiltersFromUrl(props.initialFilterParam) ?? undefined;
   }, []);
 
   const initialBackendFilter = useMemo(() => {
@@ -41,21 +41,21 @@ export function useServerAdvancedFilters(
     initialBackendFilter
   );
 
-  const onFiltersChangeRef = useRef(options.onFiltersChange);
-  onFiltersChangeRef.current = options.onFiltersChange;
+  const onFiltersChangeRef = useRef(props.onFiltersChange);
+  onFiltersChangeRef.current = props.onFiltersChange;
 
   const handleApply = useCallback((filter: string | undefined) => {
     setSerializedFilter(filter);
   }, []);
 
   const advancedFilters = useAdvancedFilters({
-    fields: options.fields,
-    feature: options.feature,
+    fields: props.fields,
+    feature: props.feature,
     initialRoot,
     onApply: handleApply
   });
 
-  const prevEncodedRef = useRef<string | undefined>(options.initialFilterParam);
+  const prevEncodedRef = useRef<string | undefined>(props.initialFilterParam);
 
   useEffect(() => {
     const snapshot = advancedFilters.getSnapshot();

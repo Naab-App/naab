@@ -1,6 +1,10 @@
-﻿import { useMemo } from 'react';
-import type { TreasurySummaryResponse } from '@/lib/convex/api';
-import { api } from '@/lib/convex/live-data';
+import { useMemo } from 'react';
+import { api as convexApi, type TreasurySummaryResponse } from '@/lib/convex/api';
+import {
+  buildTreasurySummaryConvexArgs,
+  mapConvexTreasurySummaryToResponse
+} from '@/lib/convex/treasury-mappers';
+import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import {
   BankIcon,
   ChartLineUpIcon,
@@ -8,6 +12,7 @@ import {
   UsersIcon,
   WalletIcon
 } from '@phosphor-icons/react';
+import { useQuery } from 'convex/react';
 import { useTranslation } from 'react-i18next';
 import { formatCurrency, parseNumeric } from '@/utils/common/currency';
 
@@ -72,19 +77,32 @@ function buildClinicCards(
 
 export function useClinic() {
   const { t } = useTranslation();
-  const summaryQuery = api.treasury.hooks.useGetTreasurySummary();
+  const authedQuerySkip = useConvexAuthedQuerySkip();
+  const args = useMemo(() => buildTreasurySummaryConvexArgs(undefined), []);
+  const liveSummary = useQuery(
+    convexApi.treasury.getSummary,
+    authedQuerySkip ? 'skip' : args
+  );
+  const summary: TreasurySummaryResponse | undefined = useMemo(
+    () =>
+      liveSummary === undefined
+        ? undefined
+        : mapConvexTreasurySummaryToResponse(liveSummary),
+    [liveSummary]
+  );
+  const isPending = !authedQuerySkip && liveSummary === undefined;
 
   const cards = useMemo(() => {
-    if (!summaryQuery.data) {
+    if (!summary) {
       return [] as ClinicStatCard[];
     }
 
-    return buildClinicCards(summaryQuery.data, t);
-  }, [summaryQuery.data, t]);
+    return buildClinicCards(summary, t);
+  }, [summary, t]);
 
   return {
-    summary: summaryQuery.data,
+    summary,
     cards,
-    isPending: summaryQuery.isPending
+    isPending
   };
 }

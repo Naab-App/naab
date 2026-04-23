@@ -1,8 +1,8 @@
 import type { KeyboardEvent, MouseEvent } from 'react';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import type { UseTagComboboxOptions } from '@/@types/common/components/tag-combobox/use-tag-combobox';
+import type { TagComboboxPropsHook } from '@/@types/common/components/tag-combobox/use-tag-combobox';
 
-export type { UseTagComboboxOptions } from '@/@types/common/components/tag-combobox/use-tag-combobox';
+export type { TagComboboxPropsHook } from '@/@types/common/components/tag-combobox/use-tag-combobox';
 
 export function getTagComboboxDefaultSearchableText<T>(item: T): string {
   if (item && typeof item === 'object' && 'name' in item) {
@@ -13,14 +13,14 @@ export function getTagComboboxDefaultSearchableText<T>(item: T): string {
   return '';
 }
 
-export function useTagCombobox<T>(options: UseTagComboboxOptions<T>) {
+export function useTagCombobox<T>(props:TagComboboxPropsHook<T>) {
   const {
     items,
     selectedIds,
     onSelectedIdsChange,
     getItemId,
     getSearchableText: getSearchableTextProp
-  } = options;
+  } = props;
 
   const getSearchableText =
     getSearchableTextProp ?? getTagComboboxDefaultSearchableText;

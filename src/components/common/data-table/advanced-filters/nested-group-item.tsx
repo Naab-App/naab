@@ -5,10 +5,10 @@ import type {
 import { FilterConnector } from './filter-connector';
 import { FilterGroupContent } from './filter-group-content';
 import { GroupActionsMenu } from './group-actions-menu';
-import type { UseAdvancedFiltersReturn } from '@/hooks/common/advanced-filters';
+import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters';
 
 interface NestedGroupItemProps {
-  advancedFilters: UseAdvancedFiltersReturn;
+  advancedFilters: AdvancedFiltersResultHook;
   group: FilterGroup;
   parentGroupId: string;
   parentConnector: FilterConnectorType;

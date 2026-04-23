@@ -14,7 +14,7 @@ import {
 } from '@/utils/common/advanced-filter-defaults';
 import { serializeFilterForBackend } from '@/utils/common/filter-serializer';
 
-interface UseAdvancedFiltersOptions {
+interface AdvancedFiltersPropsHook {
   fields: FilterFieldDefinition[];
   feature?: string;
   initialRoot?: FilterGroup;
@@ -48,7 +48,7 @@ export interface AdvancedFiltersSnapshot {
 
 type StoreListener = () => void;
 
-export interface UseAdvancedFiltersReturn {
+export interface AdvancedFiltersResultHook {
   readonly root: FilterGroup;
   readonly isActive: boolean;
   readonly activeRuleCount: number;
@@ -74,7 +74,7 @@ export interface UseAdvancedFiltersReturn {
   getSnapshot: () => AdvancedFiltersSnapshot;
 }
 
-interface AdvancedFiltersController extends UseAdvancedFiltersReturn {
+interface AdvancedFiltersController extends AdvancedFiltersResultHook {
   setFields: (fields: FilterFieldDefinition[]) => void;
 }
 
@@ -641,32 +641,32 @@ function createAdvancedFiltersController(
 }
 
 export function useAdvancedFilters(
-  options: UseAdvancedFiltersOptions
-): UseAdvancedFiltersReturn {
-  const onApplyRef = useRef(options.onApply);
-  onApplyRef.current = options.onApply;
+  props:AdvancedFiltersPropsHook
+): AdvancedFiltersResultHook {
+  const onApplyRef = useRef(props.onApply);
+  onApplyRef.current = props.onApply;
 
   const controllerRef = useRef<AdvancedFiltersController | undefined>(
     undefined
   );
   if (!controllerRef.current) {
     controllerRef.current = createAdvancedFiltersController(
-      options.fields,
-      options.feature,
+      props.fields,
+      props.feature,
       () => onApplyRef.current,
-      options.initialRoot
+      props.initialRoot
     );
   }
 
   useEffect(() => {
-    controllerRef.current?.setFields(options.fields);
-  }, [options.fields]);
+    controllerRef.current?.setFields(props.fields);
+  }, [props.fields]);
 
   return controllerRef.current;
 }
 
 export function useAdvancedFiltersSelector<TSelected>(
-  advancedFilters: UseAdvancedFiltersReturn,
+  advancedFilters: AdvancedFiltersResultHook,
   selector: (snapshot: AdvancedFiltersSnapshot) => TSelected
 ): TSelected {
   return useSyncExternalStore(

@@ -44,3 +44,15 @@ export interface MutateCallbacks<TData, TError, TVariables, TContext> {
     context: TContext | undefined
   ) => void;
 }
+
+export type MutationListenerOptions<
+  TData,
+  TError = Error,
+  TVariables = void,
+  TContext = unknown
+> = Partial<
+  Pick<
+    UseMutationOptions<TData, TError, TVariables, TContext>,
+    'onSuccess' | 'onError' | 'onSettled'
+  >
+>;

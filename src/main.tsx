@@ -1,4 +1,4 @@
-﻿import { StrictMode, Suspense, lazy } from 'react';
+import { StrictMode, Suspense, lazy } from 'react';
 import {
   ensureLocaleLoaded,
   getBootstrapLocale,

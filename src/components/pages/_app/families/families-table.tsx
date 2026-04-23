@@ -2,15 +2,15 @@ import { DataTablePage } from '@/components/common/data-table/data-table-page';
 import { DeleteFamilyDialog } from '@/components/dialogts/pages/_app/families/delete-family-dialog';
 import { FamilyDetailsDialog } from '@/components/dialogts/pages/_app/families/family-details-dialog';
 import { FamilyDialog } from '@/components/dialogts/pages/_app/families/family-dialog';
-import type { UseAdvancedFiltersReturn } from '@/hooks/common/advanced-filters';
-import type { ServerSortHook } from '@/hooks/common/sorting';
+import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters';
+import type { TableSortHook } from '@/hooks/common/sorting';
 import type { FamiliesHook } from '@/hooks/pages/_app/families';
 
 interface FamiliesTableProps {
   families: FamiliesHook;
-  advancedFilters: UseAdvancedFiltersReturn;
+  advancedFilters: AdvancedFiltersResultHook;
   onSearchChange: (value: string) => void;
-  serverSort: ServerSortHook;
+  tableSort: TableSortHook;
 }
 
 export function FamiliesTable(props: FamiliesTableProps) {
@@ -32,9 +32,9 @@ export function FamiliesTable(props: FamiliesTableProps) {
         onTabFilterChange={props.families.handleTabFilterChange}
         onRowClick={props.families.handleRowClick}
         onRowHover={props.families.handleRowHover}
-        columnSortMapping={props.serverSort.columnSortMapping}
-        onSortingChange={props.serverSort.onSortingChange}
-        serverSideTabs
+        columnSortMapping={props.tableSort.columnSortMapping}
+        onSortingChange={props.tableSort.onSortingChange}
+        manualTabFilter
       />
       <FamilyDialog familyDialog={props.families.familyDialog} />
       <DeleteFamilyDialog deleteDialog={props.families.deleteDialog} />

@@ -1,4 +1,3 @@
-﻿import { useCallback } from 'react';
 import type { SettingsTab } from '@/@types/pages/_app/settings';
 import { useTranslation } from 'react-i18next';
 import { type Tab, Tabs } from '@/components/common/custom-tabs';
@@ -14,9 +13,6 @@ interface SettingsTabsProps {
 
 export function SettingsTabs(props: SettingsTabsProps) {
   const { t } = useTranslation();
-  const handleTabPrefetch = useCallback(async (value: string) => {
-    void value;
-  }, []);
   const tabs: Tab[] = [
     { label: t('settings.tabs.profile'), value: 'profile' },
     { label: t('settings.tabs.clinic'), value: 'clinic' },
@@ -70,7 +66,6 @@ export function SettingsTabs(props: SettingsTabsProps) {
           tabs={tabs}
           activeTab={props.settings.activeTab}
           onTabChange={handleTabChange}
-          onTabPrefetch={handleTabPrefetch}
           showAllTab={false}
         />
       </div>

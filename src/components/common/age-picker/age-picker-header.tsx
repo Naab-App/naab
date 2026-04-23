@@ -1,11 +1,11 @@
 import * as React from 'react';
 import type { FlexibleParseResult } from '@/schemas/common/date-time-picker';
 import { useTranslation } from 'react-i18next';
-import type { UseAgePickerReturn } from '@/hooks/common/age-picker';
+import type { AgePickerResultHook } from '@/hooks/common/age-picker';
 import { cn } from '@/utils/common/cn';
 
 interface AgePickerHeaderProps {
-  agePicker: UseAgePickerReturn;
+  agePicker: AgePickerResultHook;
   onActiveSegmentChange: (segment: 'year' | 'monthDay') => void;
   forceTextStart?: boolean;
 }

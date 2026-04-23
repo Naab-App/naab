@@ -1,7 +1,7 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type {
-  UseTagComboboxListHighlightOptions,
-  UseTagComboboxListHighlightResult
+  TagComboboxListHighlightPropsHook,
+  TagComboboxListHighlightResultHook
 } from '@/@types/common/components/tag-combobox/use-tag-combobox-list-highlight';
 import {
   type FloatingSlabState,
@@ -9,8 +9,8 @@ import {
 } from '@/components/ui/floating-list-slab';
 
 export type {
-  UseTagComboboxListHighlightOptions,
-  UseTagComboboxListHighlightResult
+  TagComboboxListHighlightPropsHook,
+  TagComboboxListHighlightResultHook
 } from '@/@types/common/components/tag-combobox/use-tag-combobox-list-highlight';
 
 function clampIndex(index: number, length: number): number {
@@ -22,10 +22,10 @@ function clampIndex(index: number, length: number): number {
 }
 
 export function useTagComboboxListHighlight<T>(
-  options: UseTagComboboxListHighlightOptions<T>
-): UseTagComboboxListHighlightResult {
+  props: TagComboboxListHighlightPropsHook<T>
+): TagComboboxListHighlightResultHook {
   const { isOpen, search, filteredItems, getItemId, listContainerElement } =
-    options;
+    props;
 
   const length = filteredItems.length;
 

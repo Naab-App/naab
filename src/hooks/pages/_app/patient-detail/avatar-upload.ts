@@ -1,11 +1,9 @@
-﻿import { useCallback, useMemo } from 'react';
-import type { PatientListResponse } from '@/lib/convex/api';
+import { useCallback, useMemo, useState } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
 import { convexClient } from '@/lib/convex/client';
 import { uploadFileToConvexStorage } from '@/lib/convex/convex-storage-upload';
-import { api } from '@/lib/convex/live-data';
-import { useMutation, useQueryClient } from '@/lib/convex/live-state';
-import { useMutation as useConvexMutation } from 'convex/react';
+import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
+import { useMutation, useQuery } from 'convex/react';
 import { useTranslation } from 'react-i18next';
 
 const FALLBACK_MAX_IMAGE_SIZE = 5 * 1024 * 1024;
@@ -16,111 +14,31 @@ const FALLBACK_ALLOWED_IMAGE_TYPES = [
   'image/gif'
 ];
 
-interface UsePatientAvatarUploadOptions {
+interface PatientAvatarUploadPropsHook {
   patientId: string;
   currentPhotoUrl?: string | null;
 }
 
-interface UploadAvatarVariables {
-  file: File;
-  previewUrl: string;
-}
-
-interface DeleteAvatarVariables {
-  currentPhotoUrl: string | null;
-}
-
-export function usePatientAvatarUpload(options: UsePatientAvatarUploadOptions) {
+export function usePatientAvatarUpload(props: PatientAvatarUploadPropsHook) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const generateUploadUrl = useConvexMutation(
+  const [isUploading, setIsUploading] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const authedQuerySkip = useConvexAuthedQuerySkip();
+  const uploadConfig = useQuery(
+    convexApi.uploads.getConfig,
+    authedQuerySkip ? 'skip' : {}
+  );
+  const generateUploadUrl = useMutation(
     convexApi.uploads.generateUploadUrl
   );
-  const savePatientPhoto = useConvexMutation(
-    convexApi.uploads.savePatientPhoto
-  );
-  const removePatientPhoto = useConvexMutation(
+  const savePatientPhoto = useMutation(convexApi.uploads.savePatientPhoto);
+  const removePatientPhoto = useMutation(
     convexApi.uploads.removePatientPhoto
   );
 
-  const uploadMutation = useMutation({
-    mutationKey: ['patients', 'avatar', options.patientId],
-    mutationFn: async ({ file }: UploadAvatarVariables) => {
-      if (!convexClient) {
-        throw new Error('Convex client is not configured');
-      }
-
-      const { uploadUrl } = await generateUploadUrl({
-        category: 'patient-photo'
-      });
-      const storageId = await uploadFileToConvexStorage(
-        uploadUrl,
-        file,
-        file.type || 'application/octet-stream'
-      );
-      const result = await savePatientPhoto({
-        patientId: options.patientId,
-        storageId
-      });
-      const photoUrl = result.photoUrl;
-      if (!photoUrl) {
-        throw new Error('No photo URL returned');
-      }
-
-      return { photoUrl };
-    },
-    onSuccess: (data) => {
-      queryClient.setQueryData(
-        api.patients.keys.detail(options.patientId),
-        (old) => (old ? { ...old, photoUrl: data.photoUrl } : old)
-      );
-      queryClient.setQueriesData<PatientListResponse>(
-        { queryKey: api.patients.keys.lists() },
-        (old) => {
-          if (!old) return old;
-
-          return {
-            ...old,
-            data: old.data.map((p) =>
-              p.id === options.patientId ? { ...p, photoUrl: data.photoUrl } : p
-            )
-          };
-        }
-      );
-    }
-  });
-
-  const deleteMutation = useMutation({
-    mutationKey: ['patients', 'avatar', 'delete', options.patientId],
-    mutationFn: async (_variables: DeleteAvatarVariables) => {
-      await removePatientPhoto({ patientId: options.patientId });
-    },
-    onSuccess: () => {
-      queryClient.setQueryData(
-        api.patients.keys.detail(options.patientId),
-        (old) => (old ? { ...old, photoUrl: null } : old)
-      );
-      queryClient.setQueriesData<PatientListResponse>(
-        { queryKey: api.patients.keys.lists() },
-        (old) => {
-          if (!old) return old;
-
-          return {
-            ...old,
-            data: old.data.map((p) =>
-              p.id === options.patientId ? { ...p, photoUrl: null } : p
-            )
-          };
-        }
-      );
-    }
-  });
-
-  const uploadConfigQuery = api.uploads.hooks.useUploadConfig();
   const allowedTypes =
-    uploadConfigQuery.data?.allowedImageTypes ?? FALLBACK_ALLOWED_IMAGE_TYPES;
-  const maxImageSize =
-    uploadConfigQuery.data?.maxImageSize ?? FALLBACK_MAX_IMAGE_SIZE;
+    uploadConfig?.allowedImageTypes ?? FALLBACK_ALLOWED_IMAGE_TYPES;
+  const maxImageSize = uploadConfig?.maxImageSize ?? FALLBACK_MAX_IMAGE_SIZE;
 
   const formatMaxSize = useCallback((bytes: number) => {
     const sizeMb = bytes / 1024 / 1024;
@@ -150,26 +68,46 @@ export function usePatientAvatarUpload(options: UsePatientAvatarUploadOptions) {
     [allowedTypes, formatMaxSize, maxImageSize, t]
   );
 
-  const { mutateAsync: uploadMutateAsync } = uploadMutation;
-  const { mutateAsync: deleteMutateAsync } = deleteMutation;
-
   const uploadAvatar = useCallback(
-    async (file: File, previewUrl: string) => {
+    async (file: File, _previewUrl: string) => {
       const validationMessage = validateFile(file);
       if (validationMessage) {
         throw new Error(validationMessage);
       }
 
-      await uploadMutateAsync({ file, previewUrl });
+      if (!convexClient) {
+        throw new Error('Convex client is not configured');
+      }
+
+      setIsUploading(true);
+      try {
+        const { uploadUrl } = await generateUploadUrl({
+          category: 'patient-photo'
+        });
+        const storageId = await uploadFileToConvexStorage(
+          uploadUrl,
+          file,
+          file.type || 'application/octet-stream'
+        );
+        await savePatientPhoto({
+          patientId: props.patientId,
+          storageId
+        });
+      } finally {
+        setIsUploading(false);
+      }
     },
-    [validateFile, uploadMutateAsync]
+    [generateUploadUrl, props.patientId, savePatientPhoto, validateFile]
   );
 
   const deleteAvatar = useCallback(async () => {
-    await deleteMutateAsync({
-      currentPhotoUrl: options.currentPhotoUrl ?? null
-    });
-  }, [deleteMutateAsync, options.currentPhotoUrl]);
+    setIsDeleting(true);
+    try {
+      await removePatientPhoto({ patientId: props.patientId });
+    } finally {
+      setIsDeleting(false);
+    }
+  }, [props.patientId, removePatientPhoto]);
 
   const accept = useMemo(() => [...allowedTypes].join(','), [allowedTypes]);
 
@@ -178,7 +116,7 @@ export function usePatientAvatarUpload(options: UsePatientAvatarUploadOptions) {
     uploadAvatar,
     deleteAvatar,
     validateFile,
-    isUploading: uploadMutation.isPending,
-    isDeleting: deleteMutation.isPending
+    isUploading,
+    isDeleting
   };
 }

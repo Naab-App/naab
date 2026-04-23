@@ -7,14 +7,14 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select';
-import type { UseBigCalendarReturn } from '@/hooks/common/big-calendar';
+import type { BigCalendarResultHook } from '@/hooks/common/big-calendar';
 
 const RANGE_OPTIONS: RangeDays[] = [1, 2, 3, 4, 5, 6, 7];
 
 export interface RangeDaysSelectProps {
-  view: UseBigCalendarReturn['view'];
-  rangeDays: UseBigCalendarReturn['rangeDays'];
-  setRangeDays: UseBigCalendarReturn['setRangeDays'];
+  view: BigCalendarResultHook['view'];
+  rangeDays: BigCalendarResultHook['rangeDays'];
+  setRangeDays: BigCalendarResultHook['setRangeDays'];
 }
 
 export function RangeDaysSelect(props: RangeDaysSelectProps) {

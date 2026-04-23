@@ -8,7 +8,7 @@ import type {
 import { useBreakpoint } from '@/hooks/common/breakpoint';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 
-interface UseCenterPanelOptions {
+interface CenterPanelPropsHook {
   diagram: TeethDiagramHook;
 }
 
@@ -78,7 +78,7 @@ function areTreatmentCatalogMapsEqual(
   });
 }
 
-export function useCenterPanel(options: UseCenterPanelOptions) {
+export function useCenterPanel(props:CenterPanelPropsHook) {
   const { t } = useTranslation();
   const { isMobile } = useBreakpoint();
   const translate = useCallback((key: string) => t(key), [t]);
@@ -86,11 +86,11 @@ export function useCenterPanel(options: UseCenterPanelOptions) {
   const previousTeethDataRef = useRef<TeethData | null>(null);
   const previousTreatmentCatalogMapRef =
     useRef<ToothTreatmentCatalogMap | null>(null);
-  const selectedToothNumber = options.diagram.selectedToothNumber;
-  const selectTooth = options.diagram.selectTooth;
-  const toothTreatmentMap = options.diagram.toothTreatmentMap;
-  const treatmentsCatalog = options.diagram.treatmentsCatalog;
-  const visits = options.diagram.visits;
+  const selectedToothNumber = props.diagram.selectedToothNumber;
+  const selectTooth = props.diagram.selectTooth;
+  const toothTreatmentMap = props.diagram.toothTreatmentMap;
+  const treatmentsCatalog = props.diagram.treatmentsCatalog;
+  const visits = props.diagram.visits;
 
   const teethData: TeethData = useMemo(() => {
     const data: TeethData = {};

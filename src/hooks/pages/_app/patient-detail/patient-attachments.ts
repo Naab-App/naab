@@ -1,6 +1,6 @@
-﻿import { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { PatientAttachment as ApiPatientAttachment } from '@/lib/convex/api';
-import { api } from '@/lib/convex/live-data';
+import { hooks as patientAttachmentsHooks } from '@/lib/convex/data/patient-attachments';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
@@ -19,7 +19,7 @@ export interface PatientAttachment extends ApiPatientAttachment {
   uploadedAt: string;
 }
 
-interface UsePatientAttachmentsOptions {
+interface PatientAttachmentsPropsHook {
   patientDetail: PatientDetailHook;
   enabled?: boolean;
 }
@@ -49,26 +49,26 @@ function isPdfAttachment(attachment: PatientAttachment): boolean {
   return isPdfFile(attachment.name, attachment.contentType);
 }
 
-export function usePatientAttachments(options: UsePatientAttachmentsOptions) {
+export function usePatientAttachments(props:PatientAttachmentsPropsHook) {
   const { t } = useTranslation();
-  const patientId = options.patientDetail.patient?.id;
-  const isEnabled = options.enabled ?? true;
+  const patientId = props.patientDetail.patient?.id;
+  const isEnabled = props.enabled ?? true;
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const [pendingDeleteName, setPendingDeleteName] = useState<string | null>(
     null
   );
 
   const attachmentsQuery =
-    api.patientAttachments.hooks.useInfinitePatientAttachments(
+    patientAttachmentsHooks.useInfinitePatientAttachments(
       { patientId: patientId ?? '' },
       { enabled: !!patientId && isEnabled }
     );
 
   const deleteAttachmentMutation =
-    api.patientAttachments.hooks.useDeletePatientAttachment();
+    patientAttachmentsHooks.useDeletePatientAttachment();
 
   const bulkDeleteAttachmentsMutation =
-    api.patientAttachments.hooks.useBulkDeletePatientAttachments();
+    patientAttachmentsHooks.useBulkDeletePatientAttachments();
 
   const attachments = useMemo(() => {
     return attachmentsQuery.data?.pages.flatMap((page) => page.data) ?? [];

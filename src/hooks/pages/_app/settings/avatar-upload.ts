@@ -1,12 +1,9 @@
-﻿import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
 import { convexClient } from '@/lib/convex/client';
 import { uploadFileToConvexStorage } from '@/lib/convex/convex-storage-upload';
-import { api } from '@/lib/convex/live-data';
-import { usersKeys } from '@/lib/convex/live-data/users/keys';
-import type { QueryKey } from '@/lib/convex/live-state';
-import { useMutation, useQueryClient } from '@/lib/convex/live-state';
-import { useMutation as useConvexMutation } from 'convex/react';
+import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
+import { useMutation, useQuery } from 'convex/react';
 import { useTranslation } from 'react-i18next';
 
 const FALLBACK_MAX_IMAGE_SIZE = 5 * 1024 * 1024;
@@ -26,322 +23,32 @@ function preloadImage(src: string): Promise<void> {
   });
 }
 
-interface UseUserAvatarUploadOptions {
+interface UserAvatarUploadPropsHook {
   userId: string;
 }
 
-interface UploadAvatarVariables {
-  file: File;
-  previewUrl: string;
-}
-
-interface DeleteAvatarVariables {
-  currentImageUrl: string | null;
-}
-
-interface SessionData {
-  data: {
-    user: {
-      id: string;
-      name: string;
-      email: string;
-      image: string | null;
-      emailVerified: boolean;
-      createdAt: string;
-      updatedAt: string;
-    };
-    session: unknown;
-  } | null;
-  error: unknown;
-}
-
-type QueryDataSnapshot = Array<[QueryKey, unknown]>;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
-}
-
-function updateItemUserImage(
-  item: unknown,
-  userId: string,
-  nextImage: string | null
-): unknown {
-  if (!isRecord(item)) return item;
-
-  const userRecord = isRecord(item.user) ? item.user : null;
-
-  const matchesUserId =
-    (typeof item.userId === 'string' && item.userId === userId) ||
-    (typeof userRecord?.id === 'string' && userRecord.id === userId);
-
-  if (!matchesUserId || !userRecord || userRecord.image === nextImage) {
-    return item;
-  }
-
-  return {
-    ...item,
-    user: { ...userRecord, image: nextImage }
-  };
-}
-
-function updateListUserImage(
-  queryData: unknown,
-  userId: string,
-  nextImage: string | null,
-  listKey: string
-): unknown {
-  if (queryData === undefined) return queryData;
-
-  if (Array.isArray(queryData)) {
-    return mapWithChangeDetection(queryData, userId, nextImage);
-  }
-
-  if (!isRecord(queryData)) return queryData;
-
-  const items = queryData[listKey];
-  if (!Array.isArray(items)) return queryData;
-
-  const nextItems = mapWithChangeDetection(items, userId, nextImage);
-  if (nextItems === items) return queryData;
-
-  return { ...queryData, [listKey]: nextItems };
-}
-
-function mapWithChangeDetection(
-  items: unknown[],
-  userId: string,
-  nextImage: string | null
-): unknown[] {
-  let didChange = false;
-  const next = items.map((item) => {
-    const updated = updateItemUserImage(item, userId, nextImage);
-    if (updated !== item) didChange = true;
-
-    return updated;
-  });
-
-  return didChange ? next : items;
-}
-
-function updateQueriesUserImage(
-  queries: QueryDataSnapshot,
-  userId: string,
-  nextImage: string | null,
-  listKey: string,
-  setQueryData: (key: QueryKey, data: unknown) => void
-) {
-  for (const [queryKey, queryData] of queries) {
-    const next = updateListUserImage(queryData, userId, nextImage, listKey);
-    if (next !== queryData) {
-      setQueryData(queryKey, next);
-    }
-  }
-}
-
-const AFFECTED_QUERY_KEYS = {
-  session: () => api.auth.keys.getSession,
-  dentistLists: () => api.dentists.keys.lists(),
-  clinicMembers: () => ['clinic-members'] as const,
-  clinicStaff: () => api.clinics.keys.staff()
-} as const;
-
-export function useUserAvatarUpload(options: UseUserAvatarUploadOptions) {
+export function useUserAvatarUpload(props: UserAvatarUploadPropsHook) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const generateUploadUrl = useConvexMutation(
+  const [isUploading, setIsUploading] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const authedQuerySkip = useConvexAuthedQuerySkip();
+  const uploadConfig = useQuery(
+    convexApi.uploads.getConfig,
+    authedQuerySkip ? 'skip' : {}
+  );
+  const generateUploadUrl = useMutation(
     convexApi.uploads.generateUploadUrl
   );
-  const saveCurrentUserAvatar = useConvexMutation(
+  const saveCurrentUserAvatar = useMutation(
     convexApi.uploads.saveCurrentUserAvatar
   );
-  const removeCurrentUserAvatar = useConvexMutation(
+  const removeCurrentUserAvatar = useMutation(
     convexApi.uploads.removeCurrentUserAvatar
   );
 
-  const uploadMutation = useMutation<
-    { imageUrl: string },
-    unknown,
-    UploadAvatarVariables,
-    void
-  >({
-    mutationKey: ['users', 'avatar', options.userId],
-    mutationFn: async (variables: UploadAvatarVariables) => {
-      if (!convexClient) {
-        throw new Error('Convex client is not configured');
-      }
-
-      const { uploadUrl } = await generateUploadUrl({
-        category: 'user-avatar'
-      });
-      const storageId = await uploadFileToConvexStorage(
-        uploadUrl,
-        variables.file,
-        variables.file.type || 'application/octet-stream'
-      );
-      const result = await saveCurrentUserAvatar({ storageId });
-      const imageUrl = result.imageUrl;
-      if (!imageUrl) {
-        throw new Error('No image URL returned');
-      }
-
-      await preloadImage(imageUrl);
-
-      return { imageUrl };
-    },
-    onSuccess: (data) => {
-      queryClient.setQueryData<SessionData>(
-        AFFECTED_QUERY_KEYS.session(),
-        (old) => {
-          if (!old?.data?.user) return old;
-
-          return {
-            ...old,
-            data: {
-              ...old.data,
-              user: { ...old.data.user, image: data.imageUrl }
-            }
-          };
-        }
-      );
-
-      const setter = queryClient.setQueryData.bind(queryClient);
-
-      updateQueriesUserImage(
-        queryClient.getQueriesData({
-          queryKey: AFFECTED_QUERY_KEYS.dentistLists()
-        }),
-        options.userId,
-        data.imageUrl,
-        'data',
-        setter
-      );
-
-      updateQueriesUserImage(
-        queryClient.getQueriesData({
-          queryKey: AFFECTED_QUERY_KEYS.clinicMembers()
-        }),
-        options.userId,
-        data.imageUrl,
-        'members',
-        setter
-      );
-
-      updateQueriesUserImage(
-        queryClient.getQueriesData({
-          queryKey: AFFECTED_QUERY_KEYS.clinicStaff()
-        }),
-        options.userId,
-        data.imageUrl,
-        'members',
-        setter
-      );
-
-      queryClient.invalidateQueries({
-        queryKey: AFFECTED_QUERY_KEYS.session(),
-        refetchType: 'none'
-      });
-      queryClient.invalidateQueries({ queryKey: usersKeys.all });
-      queryClient.invalidateQueries({
-        queryKey: AFFECTED_QUERY_KEYS.dentistLists(),
-        refetchType: 'none'
-      });
-      queryClient.invalidateQueries({
-        queryKey: AFFECTED_QUERY_KEYS.clinicMembers(),
-        refetchType: 'none'
-      });
-      queryClient.invalidateQueries({
-        queryKey: AFFECTED_QUERY_KEYS.clinicStaff(),
-        exact: false,
-        refetchType: 'none'
-      });
-    }
-  });
-
-  const deleteMutation = useMutation<
-    void,
-    unknown,
-    DeleteAvatarVariables,
-    void
-  >({
-    mutationKey: ['users', 'avatar', 'delete', options.userId],
-    mutationFn: async (_variables: DeleteAvatarVariables) => {
-      await removeCurrentUserAvatar({});
-    },
-    onSuccess: () => {
-      queryClient.setQueryData<SessionData>(
-        AFFECTED_QUERY_KEYS.session(),
-        (old) => {
-          if (!old?.data?.user) return old;
-
-          return {
-            ...old,
-            data: {
-              ...old.data,
-              user: { ...old.data.user, image: null }
-            }
-          };
-        }
-      );
-
-      const setter = queryClient.setQueryData.bind(queryClient);
-
-      updateQueriesUserImage(
-        queryClient.getQueriesData({
-          queryKey: AFFECTED_QUERY_KEYS.dentistLists()
-        }),
-        options.userId,
-        null,
-        'data',
-        setter
-      );
-
-      updateQueriesUserImage(
-        queryClient.getQueriesData({
-          queryKey: AFFECTED_QUERY_KEYS.clinicMembers()
-        }),
-        options.userId,
-        null,
-        'members',
-        setter
-      );
-
-      updateQueriesUserImage(
-        queryClient.getQueriesData({
-          queryKey: AFFECTED_QUERY_KEYS.clinicStaff()
-        }),
-        options.userId,
-        null,
-        'members',
-        setter
-      );
-
-      queryClient.invalidateQueries({
-        queryKey: AFFECTED_QUERY_KEYS.session(),
-        refetchType: 'none'
-      });
-      queryClient.invalidateQueries({ queryKey: usersKeys.all });
-      queryClient.invalidateQueries({
-        queryKey: AFFECTED_QUERY_KEYS.dentistLists()
-      });
-      queryClient.invalidateQueries({
-        queryKey: AFFECTED_QUERY_KEYS.clinicMembers()
-      });
-      queryClient.invalidateQueries({
-        queryKey: AFFECTED_QUERY_KEYS.clinicStaff(),
-        exact: false
-      });
-    }
-  });
-  const { mutateAsync: uploadAvatarAsync, isPending: isUploading } =
-    uploadMutation;
-  const { mutateAsync: deleteAvatarAsync, isPending: isDeleting } =
-    deleteMutation;
-
-  const uploadConfigQuery = api.uploads.hooks.useUploadConfig();
   const allowedTypes =
-    uploadConfigQuery.data?.allowedImageTypes ?? FALLBACK_ALLOWED_IMAGE_TYPES;
-  const maxImageSize =
-    uploadConfigQuery.data?.maxImageSize ?? FALLBACK_MAX_IMAGE_SIZE;
+    uploadConfig?.allowedImageTypes ?? FALLBACK_ALLOWED_IMAGE_TYPES;
+  const maxImageSize = uploadConfig?.maxImageSize ?? FALLBACK_MAX_IMAGE_SIZE;
 
   const formatMaxSize = useCallback((bytes: number) => {
     const sizeMb = bytes / 1024 / 1024;
@@ -372,31 +79,55 @@ export function useUserAvatarUpload(options: UseUserAvatarUploadOptions) {
   );
 
   const uploadAvatar = useCallback(
-    async (file: File, previewUrl: string) => {
+    async (file: File, _previewUrl: string) => {
       const validationMessage = validateFile(file);
       if (validationMessage) {
         throw new Error(validationMessage);
       }
 
-      if (!options.userId) {
+      if (!props.userId) {
         throw new Error(t('errors.default'));
       }
 
-      await uploadAvatarAsync({ file, previewUrl });
+      if (!convexClient) {
+        throw new Error('Convex client is not configured');
+      }
+
+      setIsUploading(true);
+      try {
+        const { uploadUrl } = await generateUploadUrl({
+          category: 'user-avatar'
+        });
+        const storageId = await uploadFileToConvexStorage(
+          uploadUrl,
+          file,
+          file.type || 'application/octet-stream'
+        );
+        const result = await saveCurrentUserAvatar({ storageId });
+        const imageUrl = result.imageUrl;
+        if (!imageUrl) {
+          throw new Error('No image URL returned');
+        }
+        await preloadImage(imageUrl);
+      } finally {
+        setIsUploading(false);
+      }
     },
-    [validateFile, uploadAvatarAsync, options.userId, t]
+    [generateUploadUrl, props.userId, saveCurrentUserAvatar, t, validateFile]
   );
 
-  const canUpload = Boolean(options.userId);
+  const canUpload = Boolean(props.userId);
 
   const accept = useMemo(() => [...allowedTypes].join(','), [allowedTypes]);
 
   const deleteAvatar = useCallback(async () => {
-    const currentImageUrl =
-      queryClient.getQueryData<SessionData>(AFFECTED_QUERY_KEYS.session())?.data
-        ?.user?.image ?? null;
-    await deleteAvatarAsync({ currentImageUrl });
-  }, [deleteAvatarAsync, queryClient]);
+    setIsDeleting(true);
+    try {
+      await removeCurrentUserAvatar({});
+    } finally {
+      setIsDeleting(false);
+    }
+  }, [removeCurrentUserAvatar]);
 
   return {
     accept,

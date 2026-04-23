@@ -1,4 +1,4 @@
-﻿import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type {
   DataTableAction,
   DataTableRowActionsConfig,
@@ -8,8 +8,7 @@ import type {
   PrescriptionResponse,
   PrescriptionStatus
 } from '@/lib/convex/api';
-import { api } from '@/lib/convex/live-data';
-import { useQueryClient } from '@/lib/convex/live-state';
+import { hooks as prescriptionsHooks } from '@/lib/convex/data/prescriptions';
 import {
   EyeIcon,
   NotepadIcon,
@@ -26,7 +25,7 @@ import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import type { PatientPrescriptionsPageResult } from '@/hooks/pages/_app/patient-detail/patient-prescriptions-page';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
-interface UsePrescriptionsTableOptions extends Pick<
+interface PrescriptionsTablePropsHook extends Pick<
   PatientPrescriptionsPageResult,
   | 'data'
   | 'advancedFilters'
@@ -46,9 +45,8 @@ function normalizeTabFilter(value: string): 'all' | PrescriptionStatus {
   return 'all';
 }
 
-export function usePrescriptionsTable(options: UsePrescriptionsTableOptions) {
+export function usePrescriptionsTable(props:PrescriptionsTablePropsHook) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
   const {
     data,
     advancedFilters,
@@ -56,7 +54,7 @@ export function usePrescriptionsTable(options: UsePrescriptionsTableOptions) {
     onTabFilterChange,
     isLoading,
     isFetching
-  } = options;
+  } = props;
 
   const handleTabFilterChange = useCallback(
     (value: string) => {
@@ -72,7 +70,7 @@ export function usePrescriptionsTable(options: UsePrescriptionsTableOptions) {
     null
   );
 
-  const deleteMutation = api.prescriptions.hooks.useDeletePrescription({
+  const deleteMutation = prescriptionsHooks.useDeletePrescription({
     onSuccess: () => {
       toast.success(t('patientDetail.prescriptions.deleteDialog.success'));
       setDeleteTarget(null);
@@ -113,17 +111,16 @@ export function usePrescriptionsTable(options: UsePrescriptionsTableOptions) {
       try {
         await previewPrescription({
           prescription,
-          patientName: options.patientDetail.patient.fullName,
-          patientPhone: options.patientDetail.patient.phone,
-          patientAge: options.patientDetail.patient.age,
-          patientGender: options.patientDetail.patient.gender,
-          queryClient
+          patientName: props.patientDetail.patient.fullName,
+          patientPhone: props.patientDetail.patient.phone,
+          patientAge: props.patientDetail.patient.age,
+          patientGender: props.patientDetail.patient.gender
         });
       } catch {
         toast.error(t('patientDetail.prescriptions.previewError'));
       }
     },
-    [options.patientDetail.patient, t, queryClient]
+    [props.patientDetail.patient, t]
   );
 
   const statusBadgeVariant = useCallback((status: string) => {

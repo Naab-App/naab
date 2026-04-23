@@ -1,21 +1,21 @@
-﻿import { useMemo } from 'react';
+import { useMemo } from 'react';
 import type { RecentTransaction } from '@/lib/convex/api';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
-import { formatCurrency } from '@/utils/common/currency';
+import { formatCurrency, parseNumeric } from '@/utils/common/currency';
 import { formatDate } from '@/utils/common/date-format';
 
-interface UseRecentTransactionsColumnsOptions {
+interface RecentTransactionsColumnsPropsHook {
   translationPrefix: string;
   dateAlign?: 'start' | 'end';
 }
 
 export function useRecentTransactionsColumns(
-  options: UseRecentTransactionsColumnsOptions
+  props:RecentTransactionsColumnsPropsHook
 ) {
   const { t, i18n } = useTranslation();
-  const { translationPrefix: prefix, dateAlign = 'end' } = options;
+  const { translationPrefix: prefix, dateAlign = 'end' } = props;
 
   return useMemo<ColumnDef<RecentTransaction>[]>(
     () => [
@@ -45,7 +45,7 @@ export function useRecentTransactionsColumns(
         meta: { align: 'center' },
         cell: (info) => (
           <span className="font-medium text-text-primary">
-            {formatCurrency(info.getValue<number>())}
+            {formatCurrency(parseNumeric(info.getValue<string>()))}
           </span>
         )
       },
@@ -56,7 +56,7 @@ export function useRecentTransactionsColumns(
         meta: { align: 'center' },
         cell: (info) => (
           <span className="font-medium text-success">
-            {formatCurrency(info.getValue<number>())}
+            {formatCurrency(parseNumeric(info.getValue<string>()))}
           </span>
         )
       },
@@ -67,7 +67,7 @@ export function useRecentTransactionsColumns(
         meta: { align: 'center' },
         cell: (info) => (
           <span className="text-text-secondary">
-            {formatCurrency(info.getValue<number>())}
+            {formatCurrency(parseNumeric(info.getValue<string>()))}
           </span>
         )
       },

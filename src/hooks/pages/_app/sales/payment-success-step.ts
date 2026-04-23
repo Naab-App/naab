@@ -1,21 +1,21 @@
 import { useCallback, useState } from 'react';
 import type { UsePaymentDialogHook } from '@/hooks/pages/_app/sales/payment-dialog';
 
-interface UsePaymentSuccessStepOptions {
+interface PaymentSuccessStepPropsHook {
   paymentDialog: UsePaymentDialogHook;
 }
 
-export function usePaymentSuccessStep(options: UsePaymentSuccessStepOptions) {
+export function usePaymentSuccessStep(props:PaymentSuccessStepPropsHook) {
   const [isPrinting, setIsPrinting] = useState(false);
 
   const handlePrintReceipt = useCallback(async () => {
     setIsPrinting(true);
     try {
-      await options.paymentDialog.handlePrintReceipt();
+      await props.paymentDialog.handlePrintReceipt();
     } finally {
       setIsPrinting(false);
     }
-  }, [options.paymentDialog]);
+  }, [props.paymentDialog]);
 
   return {
     isPrinting,

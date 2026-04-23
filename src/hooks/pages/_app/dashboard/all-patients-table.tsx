@@ -1,59 +1,36 @@
-﻿import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { PatientSortBy } from '@/lib/convex/api';
-import { api } from '@/lib/convex/live-data';
-import { CheckCircleIcon, MinusCircleIcon } from '@phosphor-icons/react';
+import { useDashboardListPatients } from '@/hooks/pages/_app/dashboard/use-dashboard-list-patients';
 import { useRouter } from '@tanstack/react-router';
 import type { ColumnDef, SortingState } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
-import { Badge } from '@/components/ui/badge';
 import { DASHBOARD_ALL_PATIENTS_SKIP_LOADING_KEY } from '@/constants/pages/_app/dashboard';
 import { type DataTableHook, useDataTable } from '@/hooks/common/data-table';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
-import { useServerSort } from '@/hooks/common/sorting';
+import { useTableSort } from '@/hooks/common/sorting';
 
 const DASHBOARD_PATIENTS_SORT_MAPPING: ColumnSortMapping<PatientSortBy> = {
   name: 'fullName',
   phone: 'phone',
-  gender: 'gender',
-  status: 'status'
+  gender: 'gender'
 };
 
 export type PatientGender = 'male' | 'female' | 'other';
 
-export type PatientStatus = 'active' | 'inactive';
-
-export type FilterStatus = PatientStatus | 'all';
+export type FilterStatus = 'all' | 'active' | 'inactive';
 
 export interface PatientRow {
   id: string;
   name: string;
-  phone: string;
+  phone: string | null;
   gender: PatientGender | null;
-  isActive: boolean;
-  status: PatientStatus;
 }
-
-type BadgeVariant = 'success' | 'secondary';
-
-const PATIENT_STATUS_META: Record<
-  PatientStatus,
-  { labelKey: string; variant: BadgeVariant }
-> = {
-  active: {
-    labelKey: 'dashboard.allCustomers.status.active',
-    variant: 'success'
-  },
-  inactive: {
-    labelKey: 'dashboard.allCustomers.status.inactive',
-    variant: 'secondary'
-  }
-};
 
 export interface AllPatientsTableHook {
   dataTable: DataTableHook<PatientRow>;
   patients: PatientRow[];
-  statusMeta: Record<PatientStatus, { label: string; variant: BadgeVariant }>;
+  filterStatusOptions: { value: 'active' | 'inactive'; label: string }[];
   searchTerm: string;
   statusFilter: FilterStatus;
   sorting: SortingState;
@@ -102,7 +79,7 @@ export function useAllPatientsTable(): AllPatientsTableHook {
   const [settledQueryStateKey, setSettledQueryStateKey] = useState<
     string | null
   >(null);
-  const serverSort = useServerSort(DASHBOARD_PATIENTS_SORT_MAPPING);
+  const tableSort = useTableSort(DASHBOARD_PATIENTS_SORT_MAPPING);
   const [resetKey, setResetKey] = useState(0);
 
   const isActiveFilter =
@@ -116,11 +93,11 @@ export function useAllPatientsTable(): AllPatientsTableHook {
     isLoading: dentistPatientsLoading,
     goToNextPage: goToNextDentistPatientPage,
     goToPreviousPage: goToPreviousDentistPatientPage
-  } = api.dashboard.hooks.useDashboardListPatients({
+  } = useDashboardListPatients({
     search: searchTerm,
     isActive: isActiveFilter,
-    sortBy: serverSort.sortParams.sortBy,
-    sortOrder: serverSort.sortParams.sortOrder
+    sortBy: tableSort.sortParams.sortBy,
+    sortOrder: tableSort.sortParams.sortOrder
   });
 
   const queryStateKey = useMemo(
@@ -128,15 +105,15 @@ export function useAllPatientsTable(): AllPatientsTableHook {
       getDashboardPatientsQueryStateKey({
         search: searchTerm.trim(),
         statusFilter,
-        sortBy: serverSort.sortParams.sortBy,
-        sortOrder: serverSort.sortParams.sortOrder,
+        sortBy: tableSort.sortParams.sortBy,
+        sortOrder: tableSort.sortParams.sortOrder,
         pageIndex: dentistPatientPageIndex
       }),
     [
       searchTerm,
       statusFilter,
-      serverSort.sortParams.sortBy,
-      serverSort.sortParams.sortOrder,
+      tableSort.sortParams.sortBy,
+      tableSort.sortParams.sortOrder,
       dentistPatientPageIndex
     ]
   );
@@ -145,10 +122,8 @@ export function useAllPatientsTable(): AllPatientsTableHook {
     return dentistPatientRows.map((row) => ({
       id: row.id,
       name: row.fullName,
-      phone: row.phone ?? '',
-      gender: (row.gender as PatientGender | null) ?? null,
-      isActive: row.isActive,
-      status: row.status
+      phone: row.phone,
+      gender: (row.gender as PatientGender | null) ?? null
     }));
   }, [dentistPatientRows]);
 
@@ -187,17 +162,19 @@ export function useAllPatientsTable(): AllPatientsTableHook {
     [isQueryStateTransitioning, queryPatients, settledPatients]
   );
 
-  const statusMeta = useMemo(() => {
-    return (Object.keys(PATIENT_STATUS_META) as PatientStatus[]).reduce(
-      (acc, key) => {
-        const meta = PATIENT_STATUS_META[key];
-        acc[key] = { label: t(meta.labelKey), variant: meta.variant };
-
-        return acc;
+  const filterStatusOptions = useMemo(
+    () => [
+      {
+        value: 'active' as const,
+        label: t('dashboard.allCustomers.status.active')
       },
-      {} as Record<PatientStatus, { label: string; variant: BadgeVariant }>
-    );
-  }, [t]);
+      {
+        value: 'inactive' as const,
+        label: t('dashboard.allCustomers.status.inactive')
+      }
+    ],
+    [t]
+  );
 
   const columns = useMemo<ColumnDef<PatientRow>[]>(
     () => [
@@ -216,7 +193,11 @@ export function useAllPatientsTable(): AllPatientsTableHook {
         accessorKey: 'phone',
         id: 'phone',
         header: t('dashboard.allCustomers.table.headers.phone'),
-        cell: ({ row }) => <span dir="ltr">{row.original.phone || '-'}</span>
+        cell: ({ row }) => (
+          <span dir="ltr">
+            {row.original.phone?.trim() ? row.original.phone : '-'}
+          </span>
+        )
       },
       {
         accessorKey: 'gender',
@@ -228,34 +209,9 @@ export function useAllPatientsTable(): AllPatientsTableHook {
 
           return t(`dashboard.allCustomers.gender.${gender}`);
         }
-      },
-      {
-        accessorKey: 'status',
-        id: 'status',
-        header: t('dashboard.allCustomers.table.headers.status'),
-        cell: ({ row }) => {
-          const status = row.original.status;
-          const meta = statusMeta[status];
-
-          return (
-            <Badge
-              variant={meta.variant}
-              icon={
-                status === 'active' ? (
-                  <CheckCircleIcon weight="bold" />
-                ) : (
-                  <MinusCircleIcon weight="bold" />
-                )
-              }
-              className="uppercase tracking-wide text-xs px-2 py-0.5"
-            >
-              <span className="hidden sm:inline">{meta.label}</span>
-            </Badge>
-          );
-        }
       }
     ],
-    [t, statusMeta]
+    [t]
   );
 
   const handleServerPageChange = useCallback(
@@ -277,8 +233,8 @@ export function useAllPatientsTable(): AllPatientsTableHook {
   const dataTable = useDataTable({
     columns,
     data: allPatients,
-    initialSorting: serverSort.sorting,
-    onSortingChange: serverSort.onSortingChange,
+    initialSorting: tableSort.sorting,
+    onSortingChange: tableSort.onSortingChange,
     columnSortMapping: DASHBOARD_PATIENTS_SORT_MAPPING,
     serverPagination: {
       page: dentistPatientPageIndex + 1,
@@ -294,7 +250,7 @@ export function useAllPatientsTable(): AllPatientsTableHook {
 
   const handleSortingChange = useCallback(
     (columnId: string) => {
-      serverSort.onSortingChange(
+      tableSort.onSortingChange(
         ((previousSorting: SortingState) => {
           const currentSort = previousSorting.find(
             (item) => item.id === columnId
@@ -307,10 +263,10 @@ export function useAllPatientsTable(): AllPatientsTableHook {
           }
 
           return [];
-        })(serverSort.sorting)
+        })(tableSort.sorting)
       );
     },
-    [serverSort]
+    [tableSort]
   );
 
   const handleResetFilters = useCallback(() => {
@@ -334,10 +290,10 @@ export function useAllPatientsTable(): AllPatientsTableHook {
   return {
     dataTable,
     patients: allPatients,
-    statusMeta,
+    filterStatusOptions,
     searchTerm,
     statusFilter,
-    sorting: serverSort.sorting,
+    sorting: tableSort.sorting,
     setStatusFilter,
     filtersAreActive,
     handleResetFilters,

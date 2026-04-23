@@ -5,9 +5,6 @@ interface ReportsTableProps {
   reportsTable: ReportsTableHook;
   highlightedRowId?: string;
   onHighlightHandled?: () => void;
-  onTabPrefetch?: (
-    value: Parameters<ReportsTableHook['handleTabFilterChange']>[0]
-  ) => Promise<void>;
 }
 
 export function ReportsTable(props: ReportsTableProps) {
@@ -26,12 +23,11 @@ export function ReportsTable(props: ReportsTableProps) {
       tabs={props.reportsTable.tabs}
       tabFilter={props.reportsTable.tabFilter}
       onTabFilterChange={props.reportsTable.handleTabFilterChange}
-      onTabPrefetch={props.onTabPrefetch}
       highlightedRowId={props.highlightedRowId}
       onHighlightHandled={props.onHighlightHandled}
       searchResetToken={props.highlightedRowId}
       getRowId={(row) => row.id}
-      serverSideTabs
+      manualTabFilter
     />
   );
 }

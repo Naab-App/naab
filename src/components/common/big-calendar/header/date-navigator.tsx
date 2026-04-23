@@ -9,19 +9,19 @@ import {
   PopoverContent,
   PopoverTrigger
 } from '@/components/ui/popover';
-import type { UseBigCalendarReturn } from '@/hooks/common/big-calendar';
+import type { BigCalendarResultHook } from '@/hooks/common/big-calendar';
 import { useMouseImmediatePress } from '@/hooks/common/mouse-immediate-press';
 import { useSimpleDatePicker } from '@/hooks/common/simple-date-picker';
 import { rangeText } from '@/utils/common/big-calendar';
 
 export interface DateNavigatorProps {
-  view: UseBigCalendarReturn['view'];
-  selectedDate: UseBigCalendarReturn['selectedDate'];
-  weekStartsOn: UseBigCalendarReturn['weekStartsOn'];
-  rangeDays: UseBigCalendarReturn['rangeDays'];
-  setSelectedDate: UseBigCalendarReturn['setSelectedDate'];
-  goToPrevious: UseBigCalendarReturn['goToPrevious'];
-  goToNext: UseBigCalendarReturn['goToNext'];
+  view: BigCalendarResultHook['view'];
+  selectedDate: BigCalendarResultHook['selectedDate'];
+  weekStartsOn: BigCalendarResultHook['weekStartsOn'];
+  rangeDays: BigCalendarResultHook['rangeDays'];
+  setSelectedDate: BigCalendarResultHook['setSelectedDate'];
+  goToPrevious: BigCalendarResultHook['goToPrevious'];
+  goToNext: BigCalendarResultHook['goToNext'];
 }
 
 export function DateNavigator(props: DateNavigatorProps) {

@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   AddToothTreatmentRequest,
   BatchSyncOperations,
@@ -8,14 +8,12 @@ import type {
   VisitResponse,
   VisitStockItemResponse
 } from '@/lib/convex/api';
-import { api } from '@/lib/convex/live-data';
-import {
-  mergePendingPatientInvoicesFromVisits,
-  refetchPatientInvoicesWithVisitDetails
-} from '@/lib/convex/live-data/invoices/cache-utils';
-import { patientsKeys } from '@/lib/convex/live-data/patients/keys';
-import type { BatchSyncDentistContext } from '@/lib/convex/live-data/visits/cache-utils';
-import { keepPreviousData, useQueryClient } from '@/lib/convex/live-state';
+import { hooks as dentistsHooks } from '@/lib/convex/data/dentists';
+import { hooks as branchesHooks } from '@/lib/convex/data/branches';
+import { hooks as visitsHooks } from '@/lib/convex/data/visits';
+import { hooks as treatmentsHooks } from '@/lib/convex/data/treatments';
+import type { BatchSyncDentistContext } from '@/lib/convex/visit-batch-sync-types';
+import { keepPreviousData } from '@/lib/convex/api';
 import { useSearch } from '@tanstack/react-router';
 import { addMinutes } from 'date-fns';
 import { useTranslation } from 'react-i18next';
@@ -564,7 +562,6 @@ export type TeethDiagramHook = ReturnType<typeof useTeethDiagram>;
 
 export function useTeethDiagram(patientDetail: PatientDetailHook) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
   const patientId = patientDetail.patientId;
   const visitIdFromUrl = useSearch({
     from: '/_app/patients_/$patientId',
@@ -609,11 +606,11 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
   const currentUserId = sessionQuery.data?.user?.id;
   const useVisits = useUserPreferencesStore((s) => s.appearance.useVisits);
 
-  const dentistsSummaryQuery = api.dentists.hooks.useGetDentistsSummary({
+  const dentistsSummaryQuery = dentistsHooks.useGetDentistsSummary({
     page: 1,
     limit: 100
   });
-  const branchesQuery = api.branches.hooks.useGetBranches({
+  const branchesQuery = branchesHooks.useGetBranches({
     limit: 100,
     isActive: true
   });
@@ -646,7 +643,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     (state) => state.consumePending
   );
 
-  const visitsQuery = api.visits.hooks.useGetVisits(
+  const visitsQuery = visitsHooks.useGetVisits(
     {
       patientId,
       limit: 500,
@@ -656,7 +653,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
       placeholderData: keepPreviousData
     }
   );
-  const allVisitsQuery = api.visits.hooks.useGetVisits(
+  const allVisitsQuery = visitsHooks.useGetVisits(
     { patientId, limit: 500 },
     { placeholderData: keepPreviousData }
   );
@@ -664,8 +661,8 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     () => allVisitsQuery.data?.data ?? [],
     [allVisitsQuery.data]
   );
-  const toothHistoryQuery = api.visits.hooks.useGetToothHistory(patientId);
-  const treatmentsSummaryQuery = api.treatments.hooks.useGetTreatmentsSummary(
+  const toothHistoryQuery = visitsHooks.useGetToothHistory(patientId);
+  const treatmentsSummaryQuery = treatmentsHooks.useGetTreatmentsSummary(
     {
       isActive: 'true',
       search: debouncedCatalogSearch.trim() || undefined
@@ -1145,8 +1142,8 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     return map;
   }, [selectedVisit, visits]);
 
-  const batchSyncMutation = api.visits.hooks.useBatchSyncVisits({
-    onSuccess: (data, variables) => {
+  const batchSyncMutation = visitsHooks.useBatchSyncVisits({
+    onSuccess: (data) => {
       removalPreAppliedPatientPriceDeltaRef.current = 0;
       const snapshot = savingSnapshotRef.current;
       const createdVisitIds = data.createdVisitIds ?? [];
@@ -1159,41 +1156,6 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
         return;
       }
 
-      if (
-        variables.syncInvoices &&
-        variables.patientId &&
-        invoicesRefetchAfterFirstTreatmentRef.current
-      ) {
-        const visitIdsFromAdds = new Set<string>();
-        for (const add of snapshot.addTreatments) {
-          const vid = add.visitId;
-          if (vid.startsWith('temp-')) {
-            const idx = snapshot.createVisits.findIndex(
-              (cv) => cv.tempId === vid
-            );
-            const realId = createdVisitIds[idx];
-            if (realId) {
-              visitIdsFromAdds.add(realId);
-            }
-          } else {
-            visitIdsFromAdds.add(vid);
-          }
-        }
-        const visitsWithInvoiceForAdds = data.data.filter(
-          (v) => v.invoiceId && visitIdsFromAdds.has(v.id)
-        );
-        if (visitsWithInvoiceForAdds.length > 0) {
-          mergePendingPatientInvoicesFromVisits(
-            queryClient,
-            variables.patientId,
-            visitsWithInvoiceForAdds
-          );
-        }
-        void refetchPatientInvoicesWithVisitDetails(
-          queryClient,
-          variables.patientId
-        );
-      }
       invoicesRefetchAfterFirstTreatmentRef.current = false;
       snapshot.createVisits.forEach((pv, index) => {
         const realId = createdVisitIds[index];
@@ -1429,10 +1391,6 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
       if (queuedRemoval) {
         const priceDelta = -parseNumeric(targetTreatment.effectivePrice);
         removalPreAppliedPatientPriceDeltaRef.current += priceDelta;
-        void queryClient.invalidateQueries({
-          queryKey: patientsKeys.detail(patientId)
-        });
-        void queryClient.invalidateQueries({ queryKey: patientsKeys.lists() });
 
         if (targetVisit.invoiceStatus === 'paid') {
           const amount = parseNumeric(targetTreatment.effectivePrice);
@@ -1444,7 +1402,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
         }
       }
     },
-    [visits, t, queryClient, patientId]
+    [visits, t, patientId]
   );
 
   const handleUpdateToothTreatmentPrice = useCallback(
@@ -1913,14 +1871,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
   ]);
 
   const handleDiscardChanges = useCallback(() => {
-    const cumulative = removalPreAppliedPatientPriceDeltaRef.current;
     removalPreAppliedPatientPriceDeltaRef.current = 0;
-    if (cumulative !== 0) {
-      void queryClient.invalidateQueries({
-        queryKey: patientsKeys.detail(patientId)
-      });
-      void queryClient.invalidateQueries({ queryKey: patientsKeys.lists() });
-    }
 
     setPendingChanges(EMPTY_PENDING);
     setSessionPriceOverridesByVisitId({});
@@ -1931,7 +1882,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     if (firstServerVisit && selectedVisitId?.startsWith('temp-')) {
       setSelectedVisitId(firstServerVisit.id);
     }
-  }, [serverVisits, selectedVisitId, queryClient, patientId]);
+  }, [serverVisits, selectedVisitId, patientId]);
 
   const isSelectedVisitLocked = useMemo(
     () => isVisitEditLocked(selectedVisit),

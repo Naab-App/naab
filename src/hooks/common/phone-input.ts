@@ -9,14 +9,14 @@ import {
 } from '@/constants/common/countries';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
 
-interface UsePhoneInputOptions {
+interface PhoneInputPropsHook {
   defaultCountryCode?: string;
   value?: string;
   onChange?: (value: string) => void;
 }
 
-export function usePhoneInput(options: UsePhoneInputOptions = {}) {
-  const { defaultCountryCode, value, onChange } = options;
+export function usePhoneInput(props:PhoneInputPropsHook = {}) {
+  const { defaultCountryCode, value, onChange } = props;
 
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = React.useState(false);

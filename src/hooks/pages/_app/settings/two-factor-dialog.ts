@@ -12,15 +12,15 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
 
-interface UseTwoFactorDialogOptions {
+interface TwoFactorDialogPropsHook {
   email: string;
   isEnabled: boolean;
 }
 
 export type TwoFactorDialogStep = 'password' | 'verify';
 
-export function useTwoFactorDialog(options: UseTwoFactorDialogOptions) {
-  const { isEnabled } = options;
+export function useTwoFactorDialog(props:TwoFactorDialogPropsHook) {
+  const { isEnabled } = props;
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const otpFormSchema = useMemo(

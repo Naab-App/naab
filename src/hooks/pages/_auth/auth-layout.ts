@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
 import { performConvexAuthLogout } from '@/lib/convex/auth-session';
 import { useNavigate, useRouterState } from '@tanstack/react-router';

@@ -288,7 +288,6 @@ export interface ConvexDashboardPatientRow {
   phone: string | null;
   gender: 'male' | 'female' | 'other' | null;
   isActive: boolean;
-  status: 'active' | 'inactive';
   lastVisitAt: number | null;
   createdAt: number;
 }
@@ -446,46 +445,10 @@ type ConvexSubscriptionState =
 
 type ConvexSubscriptionPlan = 'STARTER' | 'PROFESSIONAL' | 'ENTERPRISE';
 
-interface ConvexSubscriptionLimits {
-  maxBranches: number;
-  maxDentists: number;
-  maxPatients: number;
-  maxVisits: number;
-  maxStorageMb: number;
-  maxTeamMembers: number;
-}
-
-interface ConvexSubscriptionUsage {
-  branches: number;
-  dentists: number;
-  patients: number;
-  visits: number;
-  storageMb: number;
-  teamMembers: number;
-}
-
-interface ConvexSubscriptionUsageDetail {
-  used: number;
-  limit: number;
-  remaining: number;
-  unlimited: boolean;
-  percentUsed: number;
-}
-
-interface ConvexSubscriptionUsageResponse {
-  branches: ConvexSubscriptionUsageDetail;
-  dentists: ConvexSubscriptionUsageDetail;
-  patients: ConvexSubscriptionUsageDetail;
-  visits: ConvexSubscriptionUsageDetail;
-  teamMembers: ConvexSubscriptionUsageDetail;
-}
-
 interface ConvexClinicSubscriptionInfo {
   clinicId: string;
   plan: ConvexSubscriptionPlan;
   status: ConvexSubscriptionState;
-  limits: ConvexSubscriptionLimits;
-  usage: ConvexSubscriptionUsage;
   billingReferenceId: string | null;
   trialEnd: string | null;
   periodEnd: string | null;
@@ -501,7 +464,6 @@ interface ConvexSubscriptionPlanItem {
   id: ConvexSubscriptionPlan;
   name: string;
   trialDays: number;
-  limits: ConvexSubscriptionLimits;
 }
 
 export interface ConvexMedicine {
@@ -809,14 +771,6 @@ export interface ConvexMemberPermissionsResponse {
 
 type ConvexPatientGender = 'male' | 'female' | 'other';
 
-type ConvexPatientDentitionType = 'adult' | 'child';
-
-type ConvexPatientDashboardStatus =
-  | 'active'
-  | 'followUp'
-  | 'completed'
-  | 'inactive';
-
 interface ConvexPatientFamilySummary {
   id: string;
   name: string | null;
@@ -839,7 +793,6 @@ interface ConvexPatient {
   dateOfBirth: string | null;
   age: number | null;
   gender: ConvexPatientGender | null;
-  dentitionType: ConvexPatientDentitionType;
   address: string | null;
   city: string | null;
   state: string | null;
@@ -855,7 +808,6 @@ interface ConvexPatient {
   linkCode: string;
   linkToken: string;
   isActive: boolean;
-  status: ConvexPatientDashboardStatus;
   balance: number;
   totalInvoiced: number;
   totalPaid: number;
@@ -1289,7 +1241,7 @@ interface PublicApiType {
       {
         search?: string;
         isActive?: boolean;
-        sortBy?: 'fullName' | 'phone' | 'gender' | 'status' | 'createdAt';
+        sortBy?: 'fullName' | 'phone' | 'gender' | 'isActive' | 'createdAt';
         sortOrder?: 'asc' | 'desc';
         referenceTimestamp: number;
         paginationOpts: { numItems: number; cursor: string | null };
@@ -1804,12 +1756,6 @@ interface PublicApiType {
       { clinicId: string },
       ConvexClinicSubscriptionInfo
     >;
-    getUsage: FunctionReference<
-      'query',
-      'public',
-      Record<string, never>,
-      ConvexSubscriptionUsageResponse
-    >;
     getPlans: FunctionReference<
       'query',
       'public',
@@ -1973,7 +1919,6 @@ interface PublicApiType {
         search?: string;
         filter?: string;
         isActive?: boolean;
-        status?: ConvexPatientDashboardStatus;
         gender?: ConvexPatientGender;
         familyId?: string;
         primaryDentistId?: string;
@@ -1987,7 +1932,7 @@ interface PublicApiType {
           | 'totalPaid'
           | 'totalUnpaid'
           | 'availableBalance'
-          | 'status'
+          | 'isActive'
           | 'lastVisitAt';
         sortOrder?: 'asc' | 'desc';
       },
@@ -2021,7 +1966,6 @@ interface PublicApiType {
         email?: string;
         dateOfBirth?: string;
         gender?: ConvexPatientGender;
-        dentitionType?: ConvexPatientDentitionType;
         address?: string;
         city?: string;
         state?: string;
@@ -2045,7 +1989,6 @@ interface PublicApiType {
         email?: string | null;
         dateOfBirth?: string | null;
         gender?: ConvexPatientGender | null;
-        dentitionType?: ConvexPatientDentitionType;
         address?: string | null;
         city?: string | null;
         state?: string | null;

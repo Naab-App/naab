@@ -1,15 +1,20 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import type {
   DentistSortBy,
   TransactionSortBy,
   TreasuryQueryParams
 } from '@/lib/convex/api';
-import { api } from '@/lib/convex/live-data';
-import { keepPreviousData } from '@/lib/convex/live-state';
+import { api as convexApi } from '@/lib/convex/api';
+import {
+  buildTreasurySummaryConvexArgs,
+  mapConvexTreasurySummaryToResponse
+} from '@/lib/convex/treasury-mappers';
+import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { useNavigate, useSearch } from '@tanstack/react-router';
+import { useQuery } from 'convex/react';
 import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
-import { useServerSort } from '@/hooks/common/sorting';
+import { useTableSort } from '@/hooks/common/sorting';
 import { useTreasuryTableUi } from '@/hooks/pages/_app/treasury/treasury-table-ui';
 
 const DENTIST_SORT_MAPPING: ColumnSortMapping<DentistSortBy> = {
@@ -50,8 +55,8 @@ export function useTreasuryPage() {
 
   const [dentistSearch, setDentistSearch] = useState('');
   const [transactionSearch, setTransactionSearch] = useState('');
-  const dentistSort = useServerSort(DENTIST_SORT_MAPPING);
-  const transactionSort = useServerSort(TRANSACTION_SORT_MAPPING);
+  const dentistSort = useTableSort(DENTIST_SORT_MAPPING);
+  const transactionSort = useTableSort(TRANSACTION_SORT_MAPPING);
 
   const handleFiltersChange = useCallback(
     (encoded: string | undefined) => {
@@ -69,14 +74,14 @@ export function useTreasuryPage() {
   const transactionFilterParam =
     tabFilter === 'transactions' ? filters : undefined;
 
-  const dentistServerFilters = useServerAdvancedFilters({
+  const dentistTableFilters = useServerAdvancedFilters({
     fields: [],
     feature: 'treasury-dentists',
     initialFilterParam: dentistFilterParam,
     onFiltersChange:
       tabFilter === 'top-doctors' ? handleFiltersChange : undefined
   });
-  const transactionServerFilters = useServerAdvancedFilters({
+  const transactionTableFilters = useServerAdvancedFilters({
     fields: [],
     feature: 'treasury-transactions',
     initialFilterParam: transactionFilterParam,
@@ -90,8 +95,8 @@ export function useTreasuryPage() {
       tabFilter === 'top-doctors' ? dentistSearch : transactionSearch;
     const activeFilter =
       tabFilter === 'top-doctors'
-        ? dentistServerFilters.serializedFilter
-        : transactionServerFilters.serializedFilter;
+        ? dentistTableFilters.serializedFilter
+        : transactionTableFilters.serializedFilter;
     if (activeSearch) {
       params.search = activeSearch;
     }
@@ -112,16 +117,46 @@ export function useTreasuryPage() {
     tabFilter,
     dentistSearch,
     transactionSearch,
-    dentistServerFilters.serializedFilter,
-    transactionServerFilters.serializedFilter,
+    dentistTableFilters.serializedFilter,
+    transactionTableFilters.serializedFilter,
     dentistSort.sortParams,
     transactionSort.sortParams
   ]);
 
-  const summaryQuery = api.treasury.hooks.useGetTreasurySummary(
-    summaryQueryParams,
-    { placeholderData: keepPreviousData }
+  const authedQuerySkip = useConvexAuthedQuerySkip();
+  const summaryArgs = useMemo(
+    () => buildTreasurySummaryConvexArgs(summaryQueryParams),
+    [summaryQueryParams]
   );
+  const liveSummary = useQuery(
+    convexApi.treasury.getSummary,
+    authedQuerySkip ? 'skip' : summaryArgs
+  );
+  const summaryMapped = useMemo(
+    () =>
+      liveSummary === undefined
+        ? undefined
+        : mapConvexTreasurySummaryToResponse(liveSummary),
+    [liveSummary]
+  );
+  const previousSummaryRef = useRef<ReturnType<
+    typeof mapConvexTreasurySummaryToResponse
+  > | null>(null);
+  if (summaryMapped !== undefined) {
+    previousSummaryRef.current = summaryMapped;
+  }
+  const summaryData = summaryMapped ?? previousSummaryRef.current ?? undefined;
+  const summaryQuery = {
+    data: summaryData,
+    isLoading:
+      !authedQuerySkip &&
+      liveSummary === undefined &&
+      previousSummaryRef.current === null,
+    isFetching:
+      !authedQuerySkip &&
+      liveSummary === undefined &&
+      previousSummaryRef.current !== null
+  };
 
   const handleTabFilterChange = useCallback(
     (value: string) => {
@@ -153,9 +188,9 @@ export function useTreasuryPage() {
     transactionColumns,
     dentistsData,
     transactionsData,
-    dentistAdvancedFilters: dentistServerFilters.advancedFilters,
+    dentistAdvancedFilters: dentistTableFilters.advancedFilters,
     onDentistSearchChange: setDentistSearch,
-    transactionAdvancedFilters: transactionServerFilters.advancedFilters,
+    transactionAdvancedFilters: transactionTableFilters.advancedFilters,
     onTransactionSearchChange: setTransactionSearch,
     dentistSort,
     transactionSort,

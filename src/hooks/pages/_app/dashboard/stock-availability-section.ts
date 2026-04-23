@@ -1,6 +1,8 @@
-﻿import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { DashboardStockOverviewCriticalItem } from '@/lib/convex/api';
-import { api } from '@/lib/convex/live-data';
+import { api as convexApi } from '@/lib/convex/api';
+import { mapConvexStockOverviewToResponse } from '@/lib/convex/dashboard-mappers';
+import { useQuery } from 'convex/react';
 import { useTranslation } from 'react-i18next';
 import type { LowStockBranchItem } from '@/components/pages/_app/dashboard/stock-availability-section/stock-item';
 import { STOCK_COLORS } from '@/constants/pages/_app/dashboard';
@@ -54,20 +56,27 @@ export function useStockAvailabilitySection() {
 
   const showQuantity = containerWidth === 0 || containerWidth >= 270;
 
-  const stockOverviewQuery = api.dashboard.hooks.useGetStockOverview();
-  const branches = stockOverviewQuery.data?.branches;
+  const stockOverviewRaw = useQuery(
+    convexApi.dashboard.getStockOverviewForActiveClinic,
+    {}
+  );
+  const stockOverviewData =
+    stockOverviewRaw !== undefined
+      ? mapConvexStockOverviewToResponse(stockOverviewRaw)
+      : undefined;
+  const branches = stockOverviewData?.branches;
   const criticalItems = useMemo(
     () =>
       mapCriticalToLowStock(
-        stockOverviewQuery.data?.criticalItems ?? [],
+        stockOverviewData?.criticalItems ?? [],
         branches
       ),
-    [stockOverviewQuery.data?.criticalItems, branches]
+    [stockOverviewData?.criticalItems, branches]
   );
 
-  const lowStockCount = stockOverviewQuery.data?.counts.lowStock ?? 0;
-  const outOfStockCount = stockOverviewQuery.data?.counts.outOfStock ?? 0;
-  const availableCount = stockOverviewQuery.data?.counts.available ?? 0;
+  const lowStockCount = stockOverviewData?.counts.lowStock ?? 0;
+  const outOfStockCount = stockOverviewData?.counts.outOfStock ?? 0;
+  const availableCount = stockOverviewData?.counts.available ?? 0;
 
   const segments = [
     {
@@ -102,7 +111,11 @@ export function useStockAvailabilitySection() {
     restockDialog,
     containerRef,
     showQuantity,
-    stockOverviewQuery,
+    stockOverviewQuery: {
+      data: stockOverviewData,
+      isLoading: stockOverviewRaw === undefined,
+      isFetching: false
+    },
     criticalItems,
     branches,
     segments,

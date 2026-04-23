@@ -4,6 +4,7 @@ import {
   useRouterState
 } from '@tanstack/react-router';
 import { AppHeader } from '@/components/core/app-header';
+import { ConvexAppShellLiveSubscribers } from '@/components/core/convex-app-shell-live-subscribers';
 import { CurrencyConversionOverlay } from '@/components/core/currency-conversion-overlay/currency-conversion-overlay';
 import { Sidebar } from '@/components/pages/_app/side-bar/sidebar';
 import { useCurrencyConversionMonitor } from '@/hooks/core/currency-conversion-monitor';
@@ -52,6 +53,7 @@ function RouteComponent() {
         </div>
       </main>
       <CurrencyConversionOverlay />
+      <ConvexAppShellLiveSubscribers />
     </>
   );
 }

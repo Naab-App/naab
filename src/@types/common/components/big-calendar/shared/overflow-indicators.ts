@@ -9,7 +9,7 @@ export interface ScrollAreaViewportState {
   viewportWidth: number;
 }
 
-export interface UseColumnOverflowOptions {
+export interface ColumnOverflowPropsHook {
   scrollAreaRef: RefObject<HTMLDivElement | null>;
   eventsByColumnId: Map<string, TimeGridMinuteBounds[]>;
   earliestEventHour: number;
@@ -25,7 +25,7 @@ export interface ColumnOverflowState {
   hasAnyBelow: boolean;
 }
 
-export interface UseHorizontalColumnOverflowOptions {
+export interface HorizontalColumnOverflowPropsHook {
   scrollAreaRef: RefObject<HTMLDivElement | null>;
   doctors: Array<{ id: string }>;
   eventsByColumnId: Map<string, CalendarEvent[]>;

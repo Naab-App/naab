@@ -10,7 +10,7 @@ export interface MousePosition {
   y: number;
 }
 
-interface UseGlobalDropOverlayOptions {
+interface GlobalDropOverlayPropsHook {
   onDrop: (dataTransfer: DataTransfer | null | undefined) => void;
   isEnabled?: boolean;
   isStorageFull?: boolean;
@@ -18,14 +18,14 @@ interface UseGlobalDropOverlayOptions {
 
 export type GlobalDropOverlayHook = ReturnType<typeof useGlobalDropOverlay>;
 
-export function useGlobalDropOverlay(options: UseGlobalDropOverlayOptions) {
+export function useGlobalDropOverlay(props:GlobalDropOverlayPropsHook) {
   const [isDragging, setIsDragging] = useState(false);
   const [dragClass, setDragClass] =
     useState<PatientAttachmentDragClass>('indeterminate');
   const dragCounter = useRef(0);
-  const { onDrop } = options;
-  const isEnabled = options.isEnabled ?? true;
-  const isStorageFull = options.isStorageFull ?? false;
+  const { onDrop } = props;
+  const isEnabled = props.isEnabled ?? true;
+  const isStorageFull = props.isStorageFull ?? false;
 
   const mouseRef = useRef<MousePosition>({ x: 0.5, y: 0.5 });
   const [mousePos, setMousePos] = useState<MousePosition>({ x: 0.5, y: 0.5 });

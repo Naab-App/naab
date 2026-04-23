@@ -1,5 +1,6 @@
-﻿import type { ReactNode } from 'react';
-import { useCallback, useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
+import { useQuery } from 'convex/react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   DataTableRowActionsConfig,
   DataTableTabsConfig
@@ -7,12 +8,14 @@ import type {
 import type {
   GetInvoicesQueryParams,
   InvoiceListItem,
+  InvoiceListResponse,
   InvoicePayment,
   InvoiceSortBy,
   InvoiceStatus
 } from '@/lib/convex/api';
-import { api } from '@/lib/convex/live-data';
-import { keepPreviousData, useQueryClient } from '@/lib/convex/live-state';
+import { api as convexApi } from '@/lib/convex/api';
+import { convexClient } from '@/lib/convex/client';
+import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import {
   CalendarCheckIcon,
   CaretDownIcon,
@@ -39,8 +42,8 @@ import { Badge } from '@/components/ui/badge';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
-import { useServerSort } from '@/hooks/common/sorting';
-import { useInvoiceFilterFields } from '@/hooks/pages/_app/sales/filter-fields';
+import { useTableSort } from '@/hooks/common/sorting';
+import { getInvoiceFilterFields } from '@/constants/pages/_app/sales/filter-fields';
 import { formatCurrency } from '@/utils/common/currency';
 import { formatDate } from '@/utils/common/date-format';
 
@@ -156,7 +159,7 @@ function invoiceHasOrderItemsForPreview(invoice: InvoiceListItem): boolean {
 
 export const DEFAULT_SALES_TAB_FILTER: InvoiceTabFilter = 'all';
 
-interface UseInvoicesTableOptions {
+interface InvoicesTablePropsHook {
   onDeleteInvoice?: (invoice: InvoiceListItem) => void;
   patientId?: string;
   status?: InvoiceStatus;
@@ -164,59 +167,124 @@ interface UseInvoicesTableOptions {
   onFiltersChange?: (encoded: string | undefined) => void;
 }
 
-export function useInvoicesTable(options?: UseInvoicesTableOptions) {
+export function useInvoicesTable(props?:InvoicesTablePropsHook) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
+  const authedQuerySkip = useConvexAuthedQuerySkip();
+  const activeClinic = useQuery(
+    convexApi.clinics.getActive,
+    authedQuerySkip ? 'skip' : {}
+  );
+  const previousInvoicesRef = useRef<InvoiceListResponse | undefined>(
+    undefined
+  );
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
   const [search, setSearch] = useState('');
   const { isMobile } = useBreakpoint();
-  const invoiceFilterFields = useInvoiceFilterFields();
-  const serverFilters = useServerAdvancedFilters({
+  const invoiceFilterFields = useMemo(
+    () => getInvoiceFilterFields(t),
+    [t]
+  );
+  const tableFilters = useServerAdvancedFilters({
     fields: invoiceFilterFields,
     feature: 'sales',
-    initialFilterParam: options?.initialFilterParam,
-    onFiltersChange: options?.onFiltersChange
+    initialFilterParam: props?.initialFilterParam,
+    onFiltersChange: props?.onFiltersChange
   });
-  const serverSort = useServerSort(INVOICES_SORT_MAPPING);
+  const tableSort = useTableSort(INVOICES_SORT_MAPPING);
 
-  const onDeleteInvoice = options?.onDeleteInvoice;
+  const onDeleteInvoice = props?.onDeleteInvoice;
 
   const queryParams = useMemo(() => {
-    const params: GetInvoicesQueryParams = {
-      include: 'payments,visitDetails'
-    };
-    if (options?.patientId) {
-      params.patientId = options.patientId;
+    const params: GetInvoicesQueryParams = {};
+    if (props?.patientId) {
+      params.patientId = props.patientId;
     }
-    if (options?.status) {
-      params.status = options.status;
+    if (props?.status) {
+      params.status = props.status;
     }
     if (search) {
       params.search = search;
     }
-    if (serverFilters.serializedFilter) {
-      params.filter = serverFilters.serializedFilter;
+    if (tableFilters.serializedFilter) {
+      params.filter = tableFilters.serializedFilter;
     }
-    if (serverSort.sortParams.sortBy) {
-      params.sortBy = serverSort.sortParams.sortBy;
-      params.sortOrder = serverSort.sortParams.sortOrder;
+    if (tableSort.sortParams.sortBy) {
+      params.sortBy = tableSort.sortParams.sortBy;
+      params.sortOrder = tableSort.sortParams.sortOrder;
     }
 
     return params;
   }, [
-    options?.patientId,
-    options?.status,
+    props?.patientId,
+    props?.status,
     search,
-    serverFilters.serializedFilter,
-    serverSort.sortParams
+    tableFilters.serializedFilter,
+    tableSort.sortParams
   ]);
 
-  const shouldFetch = options?.patientId ? Boolean(options.patientId) : true;
-  const invoicesQuery = api.invoices.hooks.useGetInvoices(queryParams, {
-    enabled: shouldFetch,
-    placeholderData: keepPreviousData
-  });
+  const shouldFetch = props?.patientId ? Boolean(props.patientId) : true;
+  const invoicesListArgs = useMemo(() => {
+    if (!shouldFetch || authedQuerySkip || !activeClinic?.id) {
+      return 'skip' as const;
+    }
+
+    return {
+      clinicId: activeClinic.id,
+      filter: queryParams.filter,
+      limit: queryParams.limit,
+      page: queryParams.page,
+      patientId: queryParams.patientId,
+      search: queryParams.search,
+      sortBy: queryParams.sortBy,
+      sortOrder: queryParams.sortOrder,
+      status: queryParams.status
+    };
+  }, [
+    shouldFetch,
+    authedQuerySkip,
+    activeClinic?.id,
+    queryParams.filter,
+    queryParams.limit,
+    queryParams.page,
+    queryParams.patientId,
+    queryParams.search,
+    queryParams.sortBy,
+    queryParams.sortOrder,
+    queryParams.status
+  ]);
+  const invoicesLive = useQuery(
+    convexApi.invoices.listDetailedPage,
+    invoicesListArgs
+  );
+  useEffect(() => {
+    if (invoicesLive !== undefined) {
+      previousInvoicesRef.current = invoicesLive;
+    }
+  }, [invoicesLive]);
+  const activeClinicLoading = !authedQuerySkip && activeClinic === undefined;
+  const listData: InvoiceListResponse | undefined =
+    invoicesLive !== undefined
+      ? invoicesLive
+      : activeClinicLoading
+        ? previousInvoicesRef.current
+        : undefined;
+  const isListLoading =
+    shouldFetch &&
+    (activeClinicLoading ||
+      (invoicesListArgs !== 'skip' && invoicesLive === undefined && !listData));
+
+  const refetch = useCallback(async () => {
+    if (!convexClient || invoicesListArgs === 'skip') {
+      return { data: listData };
+    }
+    const data = (await convexClient.query(
+      convexApi.invoices.listDetailedPage,
+      invoicesListArgs
+    )) as InvoiceListResponse;
+
+    return { data };
+  }, [invoicesListArgs, listData]);
 
   const toggleRowExpansion = useCallback((rowId: string) => {
     setExpandedRows((prev) => {
@@ -242,16 +310,13 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
     []
   );
 
-  const handlePreview = useCallback(
-    async (invoice: InvoiceListItem) => {
-      try {
-        await previewInvoice(invoice, queryClient);
-      } catch (error) {
-        console.error('Failed to preview invoice PDF:', error);
-      }
-    },
-    [queryClient]
-  );
+  const handlePreview = useCallback(async (invoice: InvoiceListItem) => {
+    try {
+      await previewInvoice(invoice);
+    } catch (error) {
+      console.error('Failed to preview invoice PDF:', error);
+    }
+  }, []);
 
   const handleNavigateToPatient = useCallback(
     (invoice: InvoiceListItem) => {
@@ -552,7 +617,7 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
     ]
   );
 
-  const invoices = invoicesQuery.data?.data ?? [];
+  const invoices = listData?.data ?? [];
 
   return {
     columns,
@@ -560,18 +625,18 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
     tabs,
     labels,
     rowActions,
-    advancedFilters: serverFilters.advancedFilters,
+    advancedFilters: tableFilters.advancedFilters,
     onSearchChange: setSearch,
     expandedRows,
     toggleRowExpansion,
     isRowExpanded,
     canExpand,
-    isLoading: invoicesQuery.isLoading,
-    isFetching: invoicesQuery.isFetching,
-    isError: invoicesQuery.isError,
-    error: invoicesQuery.error,
-    refetch: invoicesQuery.refetch,
-    serverSort
+    isLoading: isListLoading,
+    isFetching: isListLoading,
+    isError: false,
+    error: null,
+    refetch,
+    tableSort
   };
 }
 

@@ -14,20 +14,8 @@ const BETTER_AUTH_SESSION_COOKIE_NAMES = [
   '__Secure-better-auth.session_token'
 ] as const;
 
-let queryClientRef: {
-  cancelQueries: () => Promise<void>;
-  clear: () => void;
-} | null = null;
-
 let setLoggingOutGlobalRef: ((value: boolean) => void) | null = null;
 let isClientLogoutState = false;
-
-export function registerQueryClient(client: {
-  cancelQueries: () => Promise<void>;
-  clear: () => void;
-}): void {
-  queryClientRef = client;
-}
 
 export function registerSetLoggingOutGlobal(
   fn: (value: boolean) => void
@@ -61,11 +49,6 @@ export function clearPersistedQueryCache(): void {
 }
 
 async function clearClientAuthState(): Promise<void> {
-  if (queryClientRef) {
-    await queryClientRef.cancelQueries();
-    queryClientRef.clear();
-  }
-
   clearPersistedQueryCache();
   clearBetterAuthCookieCache();
 }

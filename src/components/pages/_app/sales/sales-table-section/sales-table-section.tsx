@@ -1,4 +1,4 @@
-﻿import type { InvoiceListItem } from '@/lib/convex/api';
+import type { InvoiceListItem } from '@/lib/convex/api';
 import { DataTablePage } from '@/components/common/data-table/data-table-page';
 import { PaymentDetailsDialog } from '@/components/dialogts/pages/_app/sales/payment-details-dialog';
 import { DeleteInvoiceDialog } from '@/components/dialogts/pages/_app/sales/sales-table-section/delete-invoice-dialog';
@@ -58,9 +58,9 @@ export function SalesTableSection(props: SalesTableSectionProps) {
         renderExpandedRow={renderExpandedInvoiceRow}
         tabFilter={salesTable.tabFilter}
         onTabFilterChange={salesTable.handleTabFilterChange}
-        columnSortMapping={salesTable.serverSort.columnSortMapping}
-        onSortingChange={salesTable.serverSort.onSortingChange}
-        serverSideTabs
+        columnSortMapping={salesTable.tableSort.columnSortMapping}
+        onSortingChange={salesTable.tableSort.onSortingChange}
+        manualTabFilter
       />
       <DeleteInvoiceDialog deleteInvoiceDialog={deleteInvoiceDialog} />
       <PaymentDetailsDialog paymentDetailsDialog={paymentDetailsDialog} />

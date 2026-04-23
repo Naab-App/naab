@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { useParams } from '@tanstack/react-router';
 import { useQuery } from 'convex/react';
 import { StaffDetail } from '@/components/pages/_app/staff-detail/staff-detail';
@@ -10,27 +9,23 @@ import type { ConvexDentistDto } from '@/lib/convex/api';
 export function StaffDetailPage() {
   const { memberId } = useParams({ from: '/_app/staff_/$memberId' });
   const [searchQuery, setSearchQuery] = useState('');
-  const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
-  const activeClinic = useQuery(
-    convexApi.clinics.getActive,
-    convexAuthedQuerySkip ? 'skip' : {}
-  );
+  const activeClinic = useQuery(convexApi.clinics.getActive, {});
   const clinicId = activeClinic?.id ?? null;
   const memberRows = useQuery(
     convexApi.clinicMembers.list,
-    convexAuthedQuerySkip || !clinicId ? 'skip' : {}
+    !clinicId ? 'skip' : {}
   );
   const dentistsData = useQuery(
     convexApi.dentists.list,
-    convexAuthedQuerySkip || !clinicId ? 'skip' : { page: 1, limit: 100 }
+    !clinicId ? 'skip' : { page: 1, limit: 100 }
   );
   const groupedPermissions = useQuery(
     convexApi.memberPermissions.getGrouped,
-    convexAuthedQuerySkip || !clinicId ? 'skip' : {}
+    !clinicId ? 'skip' : {}
   );
   const memberPermissions = useQuery(
     convexApi.memberPermissions.getMember,
-    convexAuthedQuerySkip || !clinicId ? 'skip' : { memberId }
+    !clinicId ? 'skip' : { memberId }
   );
 
   const staffDetail = useStaffDetail({
@@ -73,15 +68,9 @@ export function StaffDetailPage() {
     groupedPermissions: groupedPermissions ?? null,
     memberPermissions: memberPermissions ?? null,
     isLoading:
-      (!convexAuthedQuerySkip &&
-        Boolean(clinicId) &&
-        memberRows === undefined) ||
-      (!convexAuthedQuerySkip &&
-        Boolean(clinicId) &&
-        groupedPermissions === undefined) ||
-      (!convexAuthedQuerySkip &&
-        Boolean(clinicId) &&
-        memberPermissions === undefined),
+      (Boolean(clinicId) && memberRows === undefined) ||
+      (Boolean(clinicId) && groupedPermissions === undefined) ||
+      (Boolean(clinicId) && memberPermissions === undefined),
     searchQuery,
     setSearchQuery
   });

@@ -1,6 +1,6 @@
-﻿import { useLayoutEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import type { FilterView } from '@/@types/common/components/data-table/advanced-filters/advanced-filter-builder';
-import { api } from '@/lib/convex/live-data';
+import { hooks as savedFiltersHooks } from '@/lib/convex/data/saved-filters';
 import {
   BookmarkSimpleIcon,
   FloppyDiskIcon,
@@ -22,7 +22,7 @@ import {
   TooltipTrigger
 } from '@/components/ui/tooltip';
 import {
-  type UseAdvancedFiltersReturn,
+  type AdvancedFiltersResultHook,
   useAdvancedFiltersSelector
 } from '@/hooks/common/advanced-filters';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
@@ -65,7 +65,7 @@ function ViewSwitchIconButton(props: {
 }
 
 interface AdvancedFilterBuilderProps {
-  advancedFilters: UseAdvancedFiltersReturn;
+  advancedFilters: AdvancedFiltersResultHook;
   onClose?: () => void;
 }
 
@@ -147,14 +147,14 @@ function FilterBuilderContent(
     (snapshot) => snapshot.feature
   );
 
-  const createMutation = api.savedFilters.hooks.useCreateSavedFilter({
+  const createMutation = savedFiltersHooks.useCreateSavedFilter({
     onSuccess: (data) => {
       props.advancedFilters.setSavedFilter({ id: data.id, name: data.name });
       setSaveDialogOpen(false);
     }
   });
 
-  const updateMutation = api.savedFilters.hooks.useUpdateSavedFilter({
+  const updateMutation = savedFiltersHooks.useUpdateSavedFilter({
     onSuccess: (data) => {
       props.advancedFilters.setSavedFilter({ id: data.id, name: data.name });
       setSaveDialogOpen(false);

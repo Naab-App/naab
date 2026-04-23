@@ -4,7 +4,7 @@ import type {
 } from '@/@types/common/big-calendar';
 import type {
   ActiveMoveLaneSnapshot,
-  UseBigCalendarReturn
+  BigCalendarResultHook
 } from '@/hooks/common/big-calendar';
 
 export interface CalendarDragOverlayState {
@@ -15,7 +15,7 @@ export interface CalendarDragOverlayState {
   previewHeight: number | null;
 }
 
-export interface CalendarContextValue extends UseBigCalendarReturn {
+export interface CalendarContextValue extends BigCalendarResultHook {
   dragOverlay: CalendarDragOverlayState | null;
   pixelsPerHour: number;
   activeEventId: CalendarEvent['id'] | null;

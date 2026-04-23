@@ -1,12 +1,13 @@
-﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { EligibleOwner } from '@/lib/convex/api';
-import { api } from '@/lib/convex/live-data';
-import { useQueryClient } from '@/lib/convex/live-state';
+import { api as convexApi } from '@/lib/convex/api';
+import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import {
   type TransferOwnershipPasswordFormSchema,
   createTransferOwnershipPasswordSchema
 } from '@/schemas/pages/_app/settings/transfer-ownership-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useMutation, useQuery } from 'convex/react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -17,7 +18,7 @@ export type TransferOwnershipStep = 'select' | 'password';
 
 export function useTransferOwnershipDialog() {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
+  const authedQuerySkip = useConvexAuthedQuerySkip();
   const [isOpen, setIsOpen] = useState(false);
 
   const passwordFormSchema = useMemo(
@@ -30,12 +31,14 @@ export function useTransferOwnershipDialog() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const passwordInputRef = useRef<HTMLInputElement | null>(null);
 
-  const eligibleOwnersQuery = api.clinics.hooks.useGetEligibleOwners({
-    enabled: isOpen
-  });
-  const transferMutation = api.clinics.hooks.useTransferClinicOwnership();
+  const eligibleOwnersData = useQuery(
+    convexApi.accountDeletion.getEligibleOwners,
+    isOpen && !authedQuerySkip ? {} : 'skip'
+  );
+  const isEligibleOwnersLoading = isOpen && !authedQuerySkip && eligibleOwnersData === undefined;
+  const transferMutation = useMutation(convexApi.clinics.transferOwnership);
 
-  const eligibleOwners = eligibleOwnersQuery.data?.owners ?? [];
+  const eligibleOwners = eligibleOwnersData?.owners ?? [];
   const selectedOwner = eligibleOwners.find(
     (o: EligibleOwner) => o.userId === selectedOwnerId
   );
@@ -79,27 +82,20 @@ export function useTransferOwnershipDialog() {
       return;
     }
     setIsSubmitting(true);
-    transferMutation.mutate(
-      { newOwnerId: selectedOwnerId, password: values.password },
-      {
-        onSuccess: () => {
-          toast.success(t('settings.clinic.transferOwnership.success'));
-          closeDialog();
-          void queryClient.invalidateQueries({
-            queryKey: api.clinics.keys.all
-          });
-          void queryClient.invalidateQueries({
-            queryKey: api.auth.keys.getSession
-          });
-        },
-        onError: (error) => {
-          handleApiError(error);
-        },
-        onSettled: () => {
-          setIsSubmitting(false);
-        }
+    void (async () => {
+      try {
+        await transferMutation({
+          newOwnerId: selectedOwnerId,
+          password: values.password
+        });
+        toast.success(t('settings.clinic.transferOwnership.success'));
+        closeDialog();
+      } catch (error) {
+        handleApiError(error);
+      } finally {
+        setIsSubmitting(false);
       }
-    );
+    })();
   });
 
   const handleClose = useCallback(() => {
@@ -114,6 +110,7 @@ export function useTransferOwnershipDialog() {
     step,
     setStep,
     eligibleOwners,
+    isEligibleOwnersLoading,
     selectedOwnerId,
     setSelectedOwnerId,
     selectedOwner,

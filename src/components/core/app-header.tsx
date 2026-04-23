@@ -1,4 +1,4 @@
-﻿import { Suspense, lazy, useCallback, useState } from 'react';
+import { Suspense, lazy, useCallback, useState } from 'react';
 import { performConvexAuthLogout } from '@/lib/convex/auth-session';
 import {
   CaretLeftIcon,
@@ -47,7 +47,6 @@ export function AppHeader() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [activePanelId, setActivePanelId] = useState<string | null>(null);
-
   const session = useSession();
   const permissions = usePermissions();
   const user = session.data?.user;

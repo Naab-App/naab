@@ -1,4 +1,4 @@
-﻿import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   fetchCachedRemoteAssetBlob,
   isRemoteAssetCached,
@@ -7,7 +7,7 @@ import {
   shouldUseRemoteAssetQuery
 } from '@/utils/common/remote-assets';
 
-interface UseCachedImageSrcOptions {
+interface CachedImageSrcPropsHook {
   keepPreviousWhileLoading?: boolean;
 }
 
@@ -164,9 +164,9 @@ export function isImageSrcCached(src: string | null | undefined): boolean {
 
 export function useCachedImageSrc(
   src: string | null | undefined,
-  options?: UseCachedImageSrcOptions
+  props?:CachedImageSrcPropsHook
 ): string | null {
-  const keepPreviousWhileLoading = options?.keepPreviousWhileLoading ?? true;
+  const keepPreviousWhileLoading = props?.keepPreviousWhileLoading ?? true;
   const normalizedSrc = normalizeImageSrc(src);
   const shouldLoadRemoteAsset =
     Boolean(normalizedSrc) && shouldUseRemoteAssetQuery(normalizedSrc);
