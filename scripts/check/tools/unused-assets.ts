@@ -1,4 +1,4 @@
-import { groupCounts, pluralize, sortCountEntries } from './summary';
+import { groupCounts, pluralize, sortCountEntries } from '../summary';
 
 interface UnusedAsset {
   file: string;
@@ -17,7 +17,7 @@ const MAX_SCOPE_ROWS = 6;
 const verbose = process.argv.includes('--verbose');
 
 const proc = Bun.spawn(
-  ['bun', 'run', 'scripts/find-unused-assets.ts', '--json'],
+  ['bun', 'run', 'scripts/check/tools/find-unused-assets.ts', '--json'],
   {
     stdout: 'pipe',
     stderr: 'inherit'
@@ -94,7 +94,7 @@ if (verbose) {
 } else {
   console.log();
   console.log(
-    'Run "bun run scripts/check/unused-assets.ts --verbose" for the full asset list.'
+    'Run "bun run scripts/check/tools/unused-assets.ts --verbose" for the full asset list.'
   );
 }
 

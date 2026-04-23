@@ -42,7 +42,11 @@ export function AddBranchDialog(props: AddBranchDialogProps) {
   return (
     <DialogWrapper
       open={props.addBranchDialog.isOpen}
-      onOpenChange={props.addBranchDialog.closeDialog}
+      onOpenChange={(open) => {
+        if (!open) {
+          props.addBranchDialog.closeDialog();
+        }
+      }}
       title={dialogTitle}
       icon={dialogIcon}
       hideFooter

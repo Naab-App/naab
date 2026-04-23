@@ -46,7 +46,11 @@ export function PatientDialog(props: PatientDialogProps) {
   return (
     <DialogWrapper
       open={dialog.isOpen}
-      onOpenChange={dialog.closeDialog}
+      onOpenChange={(open) => {
+        if (!open) {
+          dialog.closeDialog();
+        }
+      }}
       title={title}
       icon={icon}
       isLoading={dialog.isSubmitting}

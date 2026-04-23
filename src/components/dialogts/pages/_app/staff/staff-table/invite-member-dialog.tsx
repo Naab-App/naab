@@ -47,7 +47,11 @@ export function InviteMemberDialog(props: InviteMemberDialogProps) {
   return (
     <DialogWrapper
       open={props.inviteMemberDialog.isOpen}
-      onOpenChange={props.inviteMemberDialog.closeDialog}
+      onOpenChange={(open) => {
+        if (!open) {
+          props.inviteMemberDialog.closeDialog();
+        }
+      }}
       title={t('staff.inviteMemberDialog.title')}
       icon={EnvelopeSimpleIcon}
       isLoading={props.inviteMemberDialog.isSubmitting}

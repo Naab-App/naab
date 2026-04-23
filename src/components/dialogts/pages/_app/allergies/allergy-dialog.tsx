@@ -53,7 +53,11 @@ export function AllergyDialog(props: AllergyDialogProps) {
   return (
     <DialogWrapper
       open={dialog.isOpen}
-      onOpenChange={dialog.closeDialog}
+      onOpenChange={(open) => {
+        if (!open) {
+          dialog.closeDialog();
+        }
+      }}
       title={title}
       icon={WarningDiamondIcon}
       isLoading={dialog.isSubmitting}

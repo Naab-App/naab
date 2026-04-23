@@ -34,6 +34,9 @@ const tooltipPopupVariants = cva(
   }
 );
 
+const tooltipViewportClassName =
+  "relative size-full overflow-clip px-(--viewport-inline-padding) py-1 [--viewport-inline-padding:--spacing(2)] data-instant:transition-none **:data-current:opacity-100 **:data-previous:opacity-100 **:data-current:translate-y-0 **:data-previous:translate-y-0 **:data-current:transition-[opacity,transform] **:data-previous:transition-[opacity,transform] **:data-current:duration-200 **:data-previous:duration-180 **:data-current:ease-[cubic-bezier(0.22,1,0.36,1)] **:data-previous:ease-[cubic-bezier(0.22,1,0.36,1)] **:data-previous:w-[calc(var(--popup-width)-2*var(--viewport-inline-padding))] **:data-previous:truncate **:data-current:data-ending-style:opacity-0 **:data-current:data-starting-style:opacity-0 **:data-previous:data-ending-style:opacity-0 **:data-previous:data-starting-style:opacity-0 [&[data-activation-direction~='right']_[data-current][data-starting-style]]:translate-y-3 [&[data-activation-direction~='down']_[data-current][data-starting-style]]:translate-y-3 [&[data-activation-direction~='right']_[data-previous][data-ending-style]]:-translate-y-3 [&[data-activation-direction~='down']_[data-previous][data-ending-style]]:-translate-y-3 [&[data-activation-direction~='left']_[data-current][data-starting-style]]:-translate-y-3 [&[data-activation-direction~='up']_[data-current][data-starting-style]]:-translate-y-3 [&[data-activation-direction~='left']_[data-previous][data-ending-style]]:translate-y-3 [&[data-activation-direction~='up']_[data-previous][data-ending-style]]:translate-y-3";
+
 export interface DynamicTooltipPayload {
   label: ReactNode;
   width?: number;
@@ -165,8 +168,8 @@ export function DynamicTooltipProvider(props: DynamicTooltipProviderProps) {
                       );
                     }}
                   >
-                    <div
-                      className="px-(--viewport-inline-padding) py-1 [--viewport-inline-padding:--spacing(2)]"
+                    <TooltipPrimitive.Viewport
+                      className={tooltipViewportClassName}
                       data-slot="dynamic-tooltip-viewport"
                     >
                       <div className="whitespace-normal break-words">
@@ -176,7 +179,7 @@ export function DynamicTooltipProvider(props: DynamicTooltipProviderProps) {
                             | undefined}
                         />
                       </div>
-                    </div>
+                    </TooltipPrimitive.Viewport>
                   </TooltipPrimitive.Popup>
                 </TooltipPrimitive.Positioner>
               </TooltipPrimitive.Portal>

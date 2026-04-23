@@ -2,7 +2,7 @@
 /**
  * Prettier plugin that removes blank lines between adjacent JSX elements.
  *
- * Must be listed LAST in the prettier plugins array so its parsers take
+ * Must be listed LAST in the prettier `plugins` array so its parsers take
  * precedence. It chains with @trivago/prettier-plugin-sort-imports by
  * importing and calling its preprocess before applying its own transform.
  */

@@ -198,7 +198,6 @@ export function useSessionRecording() {
           const replayPageUrl = `${window.location.origin}/session-replay/${data.id}`;
           reset();
           toast.defaultLayer.success(t('sessionRecording.toast.submitted'), {
-            description: replayPageUrl,
             duration: 8000,
             action: {
               label: t('sessionRecording.toast.openReplay'),

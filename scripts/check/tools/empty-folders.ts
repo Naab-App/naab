@@ -147,7 +147,9 @@ if (emptyFolders.length > 0) {
 }
 
 if (onlyIndexFolders.length > 0) {
-  console.log(`== Folders with only an index file (${onlyIndexFolders.length}) ==`);
+  console.log(
+    `== Folders with only an index file (${onlyIndexFolders.length}) ==`
+  );
   for (const finding of onlyIndexFolders) {
     console.log(`- ${formatRelative(finding.folder)} [${finding.indexFile}]`);
   }

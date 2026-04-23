@@ -2765,6 +2765,7 @@
     "shortcuts": {
       "openSearch": "فتح البحث",
       "openKeyboardShortcuts": "فتح اختصارات لوحة المفاتيح",
+      "toggleSidebar": "طيّ الشريط الجانبي أو توسعته",
       "toggleTheme": "تبديل المظهر",
       "addPatient": "إضافة مريض جديد",
       "switchClinic": "تبديل العيادة",
@@ -3263,7 +3264,7 @@
     "searchTreatments": "البحث في العلاجات...",
     "catalogDragHint": "قم بسحب العلاج إلى السن لإضافته",
     "placeOnTooth": "أفلت العلاج على السن",
-    "attachMedicalEquipment": "ارفاق معدات طبية",
+    "attachMedicalEquipment": "إرفاق معدات",
     "noTreatmentsFound": "لا توجد علاجات",
     "noTreatmentsInCatalogDescription": "لا توجد علاجات في القائمة بعد.",
     "noTreatmentsSearchDescription": "حاول تعديل البحث",

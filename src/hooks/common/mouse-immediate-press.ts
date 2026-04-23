@@ -114,6 +114,10 @@ export function useMouseImmediatePress() {
         if (skipNextClickRef.current) {
           skipNextClickRef.current = false;
           clearPointerUpCleanup();
+          // DismissableLayer / other document listeners may still see this click
+          // from the same gesture as pointerdown-activated onPress; stop it.
+          event.preventDefault();
+          event.stopPropagation();
 
           return;
         }

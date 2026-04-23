@@ -27,7 +27,11 @@ export function ExportDialog(props: ExportDialogProps) {
   return (
     <DialogWrapper
       open={props.exportDialog.isOpen}
-      onOpenChange={props.exportDialog.closeDialog}
+      onOpenChange={(open) => {
+        if (!open) {
+          props.exportDialog.closeDialog();
+        }
+      }}
       title={t('reports.exportDialog.title')}
       icon={FileArrowDownIcon}
       hideFooter

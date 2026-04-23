@@ -22,7 +22,7 @@ const ALWAYS_USED_PATTERNS: RegExp[] = [
   /\.config\.(?:ts|js|mjs|cjs)$/,
   /\/eslint\.config\.(?:js|ts|mjs|cjs)$/,
   /\/prettier\.config\.(?:js|ts|mjs|cjs)$/,
-  /\/scripts\/[^/]+\.(?:ts|js|mjs)$/
+  /\/scripts\/.*\.(?:ts|tsx|js|jsx|mjs|cjs)$/
 ];
 
 const TEST_PATTERNS: RegExp[] = [

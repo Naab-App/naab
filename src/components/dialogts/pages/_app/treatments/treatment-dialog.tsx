@@ -38,7 +38,11 @@ export function TreatmentDialog(props: TreatmentDialogProps) {
   return (
     <DialogWrapper
       open={dialog.isOpen}
-      onOpenChange={dialog.closeDialog}
+      onOpenChange={(open) => {
+        if (!open) {
+          dialog.closeDialog();
+        }
+      }}
       title={title}
       icon={ToothIcon}
       hideFooter

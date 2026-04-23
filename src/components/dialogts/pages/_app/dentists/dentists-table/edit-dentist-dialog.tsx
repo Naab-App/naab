@@ -73,7 +73,11 @@ export function EditDentistDialog(props: EditDentistDialogProps) {
     return (
       <DeleteConfirmationDialog
         open={editDentistDialog.isOpen}
-        onOpenChange={editDentistDialog.closeDialog}
+        onOpenChange={(open) => {
+          if (!open) {
+            editDentistDialog.closeDialog();
+          }
+        }}
         title={t('dentists.editDentistDialog.deleteConfirmTitle')}
         description={t('dentists.editDentistDialog.deleteConfirmDescription', {
           name: editDentistDialog.selectedDentist?.name

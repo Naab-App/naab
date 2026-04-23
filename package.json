@@ -8,8 +8,8 @@
     "preview": "vite preview",
     "tsc": "tsc --noEmit --pretty",
     "check": "bun run scripts/check/index.ts",
-    "find:unused-exports": "bun run scripts/find-unused-exports.ts",
-    "fix:unused-exports": "bun run scripts/remove-unused-exports.ts",
+    "find:unused-exports": "bun run scripts/check/tools/find-unused-exports.ts",
+    "fix:unused-exports": "bun run scripts/check/tools/remove-unused-exports.ts",
     "prepare": "husky"
   },
   "dependencies": {

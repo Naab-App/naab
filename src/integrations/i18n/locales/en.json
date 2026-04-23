@@ -2641,6 +2641,7 @@
     "shortcuts": {
       "openSearch": "Open search",
       "openKeyboardShortcuts": "Open keyboard shortcuts",
+      "toggleSidebar": "Toggle sidebar",
       "toggleTheme": "Toggle theme",
       "addPatient": "Add new patient",
       "switchClinic": "Switch clinic",
@@ -3123,7 +3124,7 @@
     "searchTreatments": "Search in treatments...",
     "catalogDragHint": "Drag the treatment to the tooth to add it",
     "placeOnTooth": "Drop the treatment on a tooth",
-    "attachMedicalEquipment": "Attach medical equipment",
+    "attachMedicalEquipment": "Attach equipment",
     "noTreatmentsFound": "No treatments found",
     "noTreatmentsInCatalogDescription": "No treatments in your catalog yet.",
     "noTreatmentsSearchDescription": "Try adjusting your search",

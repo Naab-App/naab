@@ -43,7 +43,11 @@ export function EditStaffDialog(props: EditStaffDialogProps) {
     return (
       <DeleteConfirmationDialog
         open={editStaffDialog.isOpen}
-        onOpenChange={editStaffDialog.closeDialog}
+        onOpenChange={(open) => {
+          if (!open) {
+            editStaffDialog.closeDialog();
+          }
+        }}
         title={t('staff.editStaffDialog.removeDentistConfirmTitle')}
         description={t(
           'staff.editStaffDialog.removeDentistConfirmDescription',
@@ -70,7 +74,11 @@ export function EditStaffDialog(props: EditStaffDialogProps) {
     return (
       <DeleteConfirmationDialog
         open={editStaffDialog.isOpen}
-        onOpenChange={editStaffDialog.closeDialog}
+        onOpenChange={(open) => {
+          if (!open) {
+            editStaffDialog.closeDialog();
+          }
+        }}
         title={t('staff.editStaffDialog.removeConfirmTitle')}
         description={t('staff.editStaffDialog.removeConfirmDescription', {
           name: editStaffDialog.selectedStaff?.name
@@ -95,7 +103,11 @@ export function EditStaffDialog(props: EditStaffDialogProps) {
   return (
     <DialogWrapper
       open={editStaffDialog.isOpen}
-      onOpenChange={editStaffDialog.closeDialog}
+      onOpenChange={(open) => {
+        if (!open) {
+          editStaffDialog.closeDialog();
+        }
+      }}
       title={t('staff.editStaffDialog.title')}
       icon={PencilSimpleIcon}
       hideFooter

@@ -6,15 +6,17 @@ import {
   printGroupResults
 } from './reporter';
 import { runTask } from './runner';
-import { buildEmptyFoldersTasks } from './tasks/empty-folders';
-import { buildEslintTasks } from './tasks/eslint';
-import { buildI18nTasks } from './tasks/i18n';
-import { buildPrettierTasks } from './tasks/prettier';
-import { buildStructureTasks } from './tasks/structure';
-import { buildTscTasks } from './tasks/tsc';
-import { buildUnusedAssetsTasks } from './tasks/unused-assets';
-import { buildUnusedComponentsTasks } from './tasks/unused-components';
-import { buildUnusedExportsTasks } from './tasks/unused-exports';
+import {
+  buildEmptyFoldersTasks,
+  buildEslintTasks,
+  buildI18nTasks,
+  buildPrettierTasks,
+  buildStructureTasks,
+  buildTscTasks,
+  buildUnusedAssetsTasks,
+  buildUnusedComponentsTasks,
+  buildUnusedExportsTasks
+} from './define-tasks';
 import type { Task } from './types';
 
 const mode = process.argv[2] ?? 'check';

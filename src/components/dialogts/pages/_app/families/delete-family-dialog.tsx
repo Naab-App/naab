@@ -20,7 +20,11 @@ export function DeleteFamilyDialog(props: DeleteFamilyDialogProps) {
   return (
     <DialogWrapper
       open={dialog.isOpen}
-      onOpenChange={dialog.close}
+      onOpenChange={(open) => {
+        if (!open) {
+          dialog.close();
+        }
+      }}
       title={t('families.dialog.deleteTitle')}
       icon={TrashIcon}
       onConfirm={dialog.confirm}

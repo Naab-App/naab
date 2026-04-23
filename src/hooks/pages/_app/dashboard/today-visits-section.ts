@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { CalendarEvent } from '@/@types/common/big-calendar';
 import { api } from '@/lib/app-data';
+import { GC_TIME, STALE_TIME } from '@/lib/app-data/common/constants';
 import type { InvoiceListItem } from '@/lib/domain-types/invoices';
 import type {
   InvoiceStatus,
@@ -10,8 +11,9 @@ import type {
 } from '@/lib/domain-types/visits';
 import type { ConvexDashboardTodayVisit } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
+import { convexClient } from '@/lib/convex/client';
 import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
-import { useQueryClient } from '@/lib/react-query-compat';
+import { useQuery, useQueryClient } from '@/lib/react-query-compat';
 import { useNavigate } from '@tanstack/react-router';
 import { useQuery as useConvexQuery } from 'convex/react';
 import { addMinutes, parseISO } from 'date-fns';
@@ -27,6 +29,7 @@ import {
 } from '@/utils/common/visit-status';
 
 type ApiVisit = VisitListResponse['data'][number];
+const TODAY_VISITS_QUERY_KEY = ['dashboard', 'today-visits'] as const;
 
 function toIso(ms: number | null | undefined): string | null {
   if (ms == null || Number.isNaN(ms)) {
@@ -84,6 +87,52 @@ function convexTodayRowToVisitResponse(
     createdAt: stamp,
     updatedAt: stamp
   };
+}
+
+function getTodayVisitsReferenceTimestampMs(
+  nowMs: number,
+  timezoneOffsetMinutes: number
+): number {
+  const localNow = nowMs - timezoneOffsetMinutes * 60 * 1000;
+  const localDate = new Date(localNow);
+
+  return (
+    Date.UTC(
+      localDate.getUTCFullYear(),
+      localDate.getUTCMonth(),
+      localDate.getUTCDate(),
+      12,
+      0,
+      0,
+      0
+    ) +
+    timezoneOffsetMinutes * 60 * 1000
+  );
+}
+
+function getTodayVisitsQueryKey(
+  referenceTimestamp: number,
+  timezoneOffsetMinutes: number
+) {
+  return [
+    ...TODAY_VISITS_QUERY_KEY,
+    timezoneOffsetMinutes,
+    referenceTimestamp
+  ] as const;
+}
+
+async function fetchTodayVisits(
+  referenceTimestamp: number,
+  timezoneOffsetMinutes: number
+) {
+  if (!convexClient) {
+    throw new Error('Convex client is not configured');
+  }
+
+  return await convexClient.query(convexApi.dashboard.getTodayVisits, {
+    referenceTimestamp,
+    timezoneOffsetMinutes
+  });
 }
 
 function convexTodayRowToTodayVisit(
@@ -189,6 +238,9 @@ export function useTodayVisitsSection() {
     () => new Date().getTimezoneOffset(),
     []
   );
+  const [referenceTimestamp, setReferenceTimestamp] = useState(() =>
+    getTodayVisitsReferenceTimestampMs(Date.now(), timezoneOffsetMinutes)
+  );
 
   useEffect(() => {
     const id = window.setInterval(() => {
@@ -198,15 +250,50 @@ export function useTodayVisitsSection() {
     return () => window.clearInterval(id);
   }, []);
 
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const next = getTodayVisitsReferenceTimestampMs(
+        Date.now(),
+        timezoneOffsetMinutes
+      );
+      setReferenceTimestamp((previous) =>
+        previous === next ? previous : next
+      );
+    }, 60_000);
+
+    return () => window.clearInterval(id);
+  }, [timezoneOffsetMinutes]);
+
+  const todayVisitsQueryKey = useMemo(
+    () => getTodayVisitsQueryKey(referenceTimestamp, timezoneOffsetMinutes),
+    [referenceTimestamp, timezoneOffsetMinutes]
+  );
+
   const liveTodayVisits = useConvexQuery(
     convexApi.dashboard.getTodayVisits,
     isEnabled
       ? {
-          referenceTimestamp: clockMs,
+          referenceTimestamp,
           timezoneOffsetMinutes
         }
       : 'skip'
   );
+
+  const todayVisitsQuery = useQuery({
+    queryKey: todayVisitsQueryKey,
+    queryFn: () => fetchTodayVisits(referenceTimestamp, timezoneOffsetMinutes),
+    staleTime: STALE_TIME.DEFAULT,
+    gcTime: GC_TIME.DEFAULT,
+    enabled: isEnabled
+  });
+
+  useEffect(() => {
+    if (liveTodayVisits === undefined) {
+      return;
+    }
+
+    queryClient.setQueryData(todayVisitsQueryKey, liveTodayVisits);
+  }, [liveTodayVisits, queryClient, todayVisitsQueryKey]);
 
   const updateVisit = api.visits.hooks.useUpdateVisit({
     onError: (error) => {
@@ -221,14 +308,16 @@ export function useTodayVisitsSection() {
   });
 
   const visits = useMemo(() => {
-    if (!liveTodayVisits) {
+    const todayVisitsRows = liveTodayVisits ?? todayVisitsQuery.data;
+
+    if (!todayVisitsRows) {
       return [];
     }
 
-    return liveTodayVisits
+    return todayVisitsRows
       .map((row) => convexTodayRowToTodayVisit(row, clockMs))
       .sort((a, b) => a.startTime.getTime() - b.startTime.getTime());
-  }, [liveTodayVisits, clockMs]);
+  }, [clockMs, liveTodayVisits, todayVisitsQuery.data]);
 
   const handleVisitClick = useCallback(
     (visit: TodayVisit) => {
@@ -340,12 +429,15 @@ export function useTodayVisitsSection() {
     [pendingDeleteVisits]
   );
 
-  const isLoading = isEnabled && liveTodayVisits === undefined;
+  const isLoading =
+    isEnabled &&
+    liveTodayVisits === undefined &&
+    todayVisitsQuery.data === undefined;
 
   return {
     visits,
     isLoading,
-    isFetching: false,
+    isFetching: todayVisitsQuery.isFetching,
     isEmpty: visits.length === 0,
     canViewPatient,
     canUpdateVisit,

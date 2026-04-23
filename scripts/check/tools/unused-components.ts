@@ -1,4 +1,4 @@
-import { groupCounts, pluralize, sortCountEntries } from './summary';
+import { groupCounts, pluralize, sortCountEntries } from '../summary';
 
 interface UnusedComponent {
   file: string;
@@ -16,7 +16,7 @@ const MAX_REFERENCE_ROWS = 10;
 const verbose = process.argv.includes('--verbose');
 
 const proc = Bun.spawn(
-  ['bun', 'run', 'scripts/find-unused-components.ts', '--json'],
+  ['bun', 'run', 'scripts/check/tools/find-unused-components.ts', '--json'],
   {
     stdout: 'pipe',
     stderr: 'inherit'
@@ -95,7 +95,7 @@ if (verbose) {
 } else {
   console.log();
   console.log(
-    'Run "bun run scripts/check/unused-components.ts --verbose" for the full file list.'
+    'Run "bun run scripts/check/tools/unused-components.ts --verbose" for the full file list.'
   );
 }
 

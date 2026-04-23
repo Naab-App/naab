@@ -193,7 +193,10 @@ function shouldDeferAppearanceEnterSave(target: HTMLElement | null) {
 
 export function useSettings() {
   const { t, i18n } = useTranslation();
-  const store = useUserPreferencesStore();
+  const setAppearance = useUserPreferencesStore((s) => s.setAppearance);
+  const setRemoteSyncPaused = useUserPreferencesStore(
+    (s) => s.setRemoteSyncPaused
+  );
   const appearance = useUserPreferencesStore((state) => state.appearance);
   const navigate = useNavigate();
   const { tab } = useSearch({ from: '/_app/settings' });
@@ -224,14 +227,14 @@ export function useSettings() {
   const shouldWarnOnLeave = isDirty && activeTab === 'appearance';
 
   useEffect(() => {
-    store.setRemoteSyncPaused(activeTab === 'appearance' && isDirty);
-  }, [activeTab, isDirty, store]);
+    setRemoteSyncPaused(activeTab === 'appearance' && isDirty);
+  }, [activeTab, isDirty, setRemoteSyncPaused]);
 
   useEffect(() => {
     return () => {
-      store.setRemoteSyncPaused(false);
+      setRemoteSyncPaused(false);
     };
-  }, [store]);
+  }, [setRemoteSyncPaused]);
 
   useEffect(() => {
     if (activeTab !== 'appearance' || isDirty) {
@@ -295,16 +298,16 @@ export function useSettings() {
   const handleThemeChange = useCallback(
     (theme: ThemeMode) => {
       form.setValue('theme', theme, { shouldDirty: true });
-      store.setAppearance({ theme });
+      setAppearance({ theme });
       applyThemeMode(theme);
     },
-    [form, store]
+    [form, setAppearance]
   );
 
   const handleLanguageChange = useCallback(
     (language: LanguagePreference) => {
       form.setValue('language', language, { shouldDirty: true });
-      store.setAppearance({ language });
+      setAppearance({ language });
       const resolved = resolveLanguagePreference(language);
       void ensureLocaleLoaded(resolved)
         .then(() => i18n.changeLanguage(resolved))
@@ -312,13 +315,13 @@ export function useSettings() {
       document.documentElement.dir = getDirection(resolved);
       document.documentElement.lang = resolved;
     },
-    [form, i18n, store]
+    [form, i18n, setAppearance]
   );
 
   const handleSidebarChange = useCallback(
     (sidebar: SidebarPreference) => {
       form.setValue('sidebar', sidebar, { shouldDirty: true });
-      const nextAppearance: Parameters<typeof store.setAppearance>[0] = {
+      const nextAppearance: Parameters<typeof setAppearance>[0] = {
         sidebar
       };
       if (sidebar === 'open') {
@@ -328,17 +331,17 @@ export function useSettings() {
       } else if (sidebar === 'remember') {
         nextAppearance.sidebarLastOpen = appearanceEntrySidebarOpenRef.current;
       }
-      store.setAppearance(nextAppearance);
+      setAppearance(nextAppearance);
     },
-    [form, store]
+    [form, setAppearance]
   );
 
   const handleHideNumbersChange = useCallback(
     (hideNumbers: boolean) => {
       form.setValue('hideNumbers', hideNumbers, { shouldDirty: true });
-      store.setAppearance({ hideNumbers });
+      setAppearance({ hideNumbers });
     },
-    [form, store]
+    [form, setAppearance]
   );
 
   const handleOpenCommandPaletteOnTypeChange = useCallback(
@@ -346,18 +349,18 @@ export function useSettings() {
       form.setValue('openCommandPaletteOnType', openCommandPaletteOnType, {
         shouldDirty: true
       });
-      store.setAppearance({ openCommandPaletteOnType });
+      setAppearance({ openCommandPaletteOnType });
     },
-    [form, store]
+    [form, setAppearance]
   );
 
   const handleReduceMotionChange = useCallback(
     (reduceMotion: boolean) => {
       form.setValue('reduceMotion', reduceMotion, { shouldDirty: true });
-      store.setAppearance({ reduceMotion });
+      setAppearance({ reduceMotion });
       applyReduceMotion(reduceMotion);
     },
-    [form, store]
+    [form, setAppearance]
   );
 
   const handleUnsavedChangesBehaviourChange = useCallback(
@@ -372,17 +375,17 @@ export function useSettings() {
   const handleCalendarZoomChange = useCallback(
     (calendarZoom: number) => {
       form.setValue('calendarZoom', calendarZoom, { shouldDirty: true });
-      store.setAppearance({ calendarZoom });
+      setAppearance({ calendarZoom });
     },
-    [form, store]
+    [form, setAppearance]
   );
 
   const handleUseVisitsChange = useCallback(
     (useVisits: boolean) => {
       form.setValue('useVisits', useVisits, { shouldDirty: true });
-      store.setAppearance({ useVisits });
+      setAppearance({ useVisits });
     },
-    [form, store]
+    [form, setAppearance]
   );
 
   const handleAlwaysShowNumpadChange = useCallback(
@@ -390,9 +393,9 @@ export function useSettings() {
       form.setValue('alwaysShowNumpad', alwaysShowNumpad, {
         shouldDirty: true
       });
-      store.setAppearance({ alwaysShowNumpad });
+      setAppearance({ alwaysShowNumpad });
     },
-    [form, store]
+    [form, setAppearance]
   );
 
   const saveAppearance = useCallback(
@@ -410,7 +413,7 @@ export function useSettings() {
           nextAppearance.sidebarLastOpen = false;
         }
 
-        store.setAppearance(nextAppearance);
+        setAppearance(nextAppearance);
         await commitUserPreferencesUpdate(
           buildAppearancePreferencesUpdate(
             useUserPreferencesStore.getState().appearance
@@ -447,7 +450,7 @@ export function useSettings() {
         setIsSaving(false);
       }
     },
-    [form, store, i18n, t]
+    [form, setAppearance, i18n, t]
   );
 
   const submitAppearanceForm = useMemo(
@@ -484,9 +487,9 @@ export function useSettings() {
       savedAppearance.sidebar,
       savedAppearance.sidebarLastOpen
     );
-    store.setAppearance(savedAppearance);
+    setAppearance(savedAppearance);
     form.reset(getAppearanceDefaults(savedAppearance));
-  }, [form, store, i18n]);
+  }, [form, setAppearance, i18n]);
 
   const { dialog: unsavedChangesDialog } = useUnsavedChanges({
     isDirty: shouldWarnOnLeave,

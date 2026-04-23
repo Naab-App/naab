@@ -14,7 +14,7 @@ const config = {
   endOfLine: 'lf',
   plugins: [
     '@trivago/prettier-plugin-sort-imports',
-    './scripts/prettier-plugin-jsx-no-blank-lines.js'
+    './scripts/tooling/prettier-custom-rules/index.js'
   ],
   importOrder: [
     '^react$',

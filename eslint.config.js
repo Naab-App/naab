@@ -8,7 +8,7 @@ import eslintPluginReactHooks from 'eslint-plugin-react-hooks';
 import eslintPluginUnusedImports from 'eslint-plugin-unused-imports';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
-import localRules from './eslint-local-rules/index.js';
+import customRules from './scripts/tooling/eslint-custom-rules/index.js';
 
 export default tseslint.config(
   {
@@ -26,7 +26,7 @@ export default tseslint.config(
       'src/routes/routeTree.gen.ts',
       'src/@types/generated/**',
       '.github/skills/**',
-      'eslint-local-rules/**'
+      'scripts/tooling/eslint-custom-rules/**'
     ]
   },
   js.configs.recommended,
@@ -45,7 +45,7 @@ export default tseslint.config(
       '@tanstack/query': eslintPluginQuery,
       import: eslintPluginImport,
       'unused-imports': eslintPluginUnusedImports,
-      local: localRules
+      local: customRules
     },
     settings: {
       react: {
@@ -187,7 +187,7 @@ export default tseslint.config(
       'src/routes/**/*',
       '*.config.*',
       'vite.config.*',
-      'scripts/prettier-plugin-*.js',
+      'scripts/tooling/prettier-custom-rules/**',
       'eslint.config.js'
     ],
     rules: {

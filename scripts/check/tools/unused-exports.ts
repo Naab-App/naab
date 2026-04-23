@@ -3,7 +3,7 @@ import {
   groupCounts,
   pluralize,
   sortCountEntries
-} from './summary';
+} from '../summary';
 
 interface UnusedExport {
   file: string;
@@ -24,7 +24,13 @@ const MAX_HOTSPOT_FILES = 12;
 const verbose = process.argv.includes('--verbose');
 
 const proc = Bun.spawn(
-  ['bun', 'run', 'scripts/find-unused-exports.ts', '--json', '--exclude-tests'],
+  [
+    'bun',
+    'run',
+    'scripts/check/tools/find-unused-exports.ts',
+    '--json',
+    '--exclude-tests'
+  ],
   {
     stdout: 'pipe',
     stderr: 'inherit'
@@ -125,7 +131,7 @@ if (verbose) {
 } else {
   console.log();
   console.log(
-    'Run "bun run scripts/check/unused-exports.ts --verbose" for the full symbol list.'
+    'Run "bun run scripts/check/tools/unused-exports.ts --verbose" for the full symbol list.'
   );
 }
 

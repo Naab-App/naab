@@ -33,6 +33,10 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
       {
         labelKey: 'keyboardShortcuts.shortcuts.openKeyboardShortcuts',
         keys: ['ctrl', '/']
+      },
+      {
+        labelKey: 'keyboardShortcuts.shortcuts.toggleSidebar',
+        keys: ['ctrl', 'D']
       }
       // {
       //   labelKey: 'keyboardShortcuts.shortcuts.toggleTheme',

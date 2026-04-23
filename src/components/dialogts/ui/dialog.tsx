@@ -162,7 +162,6 @@ function Dialog(
         open={open}
         onOpenChange={handleOpenChange}
         {...rootProps}
-        modal={false}
       />
     </DialogContext.Provider>
   );

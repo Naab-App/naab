@@ -19,7 +19,11 @@ export function DeleteAllergyDialog(props: DeleteAllergyDialogProps) {
   return (
     <DialogWrapper
       open={dialog.isOpen}
-      onOpenChange={dialog.close}
+      onOpenChange={(open) => {
+        if (!open) {
+          dialog.close();
+        }
+      }}
       title={t('allergies.deleteAllergyDialog.title')}
       icon={TrashIcon}
       isLoading={dialog.isDeleting}

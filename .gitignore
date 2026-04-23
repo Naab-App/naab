@@ -5,6 +5,10 @@ dist
 dist-ssr
 *.local
 count.txt
+lighthouse-*.json
+preview.*.log
+tsc-err*.txt
+tsc-out.txt
 .env
 .nitro
 .tanstack
