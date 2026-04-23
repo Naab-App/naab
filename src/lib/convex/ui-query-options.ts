@@ -6,23 +6,15 @@ import { api } from '@/lib/convex/convex-server-api';
 type CanonicalList = FunctionReturnType<typeof api.patients.list>;
 export type ConvexListMeta = CanonicalList['meta'];
 
-export interface ConvexDataHookOptions<TData> {
+/** Options for Convex `useQuery`-based data hooks. Subscriptions are live; there is no client cache. */
+export interface ConvexQueryHookOptions {
+  /** When `false`, the hook passes `'skip'` to `useQuery`. */
   enabled?: boolean;
-  placeholderData?:
-    | TData
-    | ((previousData: TData | undefined) => TData | undefined);
-  refetchInterval?: number | false;
-  refetchOnWindowFocus?: boolean;
-  refetchOnReconnect?: boolean | 'always';
-  refetchOnMount?: boolean | 'always';
-  staleTime?: number;
-  gcTime?: number;
-}
-
-export function keepPreviousData<TData>(
-  previousData: TData | undefined
-): TData | undefined {
-  return previousData;
+  /**
+   * When the query re-runs and `data` is temporarily `undefined`, keep showing the last
+   * value until the subscription updates (stale-while-revalidate for UI).
+   */
+  staleWhileRevalidate?: boolean;
 }
 
 export interface PaginatedResponse<TData> {

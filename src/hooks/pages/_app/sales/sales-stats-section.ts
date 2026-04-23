@@ -83,6 +83,6 @@ export function useSalesStatsSection() {
 
   return {
     cards,
-    isPending: salesRaw === undefined
+    isLoading: salesRaw === undefined
   };
 }

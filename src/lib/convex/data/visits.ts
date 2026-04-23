@@ -1,14 +1,5 @@
-import { useMemo, useRef } from 'react';
+import { useMemo } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
-import { useMutation } from '@/lib/convex/mutation-state';
-import { useQuery as useConvexQuery } from '@/lib/convex/convex-react-bindings';
-import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
-import type {
-  BatchSyncDentistContext,
-  UpdateVisitMutationVariables
-} from '@/lib/convex/data/visit-types';
-import { functions } from '@/lib/convex/data/requests/visits';
 import type {
   AddToothTreatmentRequest,
   BatchSyncRequest,
@@ -21,6 +12,19 @@ import type {
   VisitResponse,
   VisitsQueryOptions
 } from '@/lib/convex/api';
+import { useAsyncRequest } from '@/lib/convex/async-request';
+import { useQuery as useConvexQuery } from '@/lib/convex/convex-react-bindings';
+import {
+  type MutationCallbacks,
+  withMutationCallbacks
+} from '@/lib/convex/data/mutation-callbacks';
+import { functions } from '@/lib/convex/data/requests/visits';
+import type {
+  BatchSyncDentistContext,
+  UpdateVisitMutationVariables
+} from '@/lib/convex/data/visit-types';
+import { useRetainedQueryResult } from '@/lib/convex/retained-query-result';
+import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 
 function useActiveClinicId() {
   const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
@@ -37,16 +41,8 @@ function useActiveClinicId() {
 }
 
 export const hooks = {
-  useGetVisits: (
-    filters: VisitListFilters,
-    options?: VisitsQueryOptions<
-      Awaited<ReturnType<typeof functions.getVisits>>
-    >
-  ) => {
+  useGetVisits: (filters: VisitListFilters, options?: VisitsQueryOptions) => {
     const activeClinicId = useActiveClinicId();
-    const previousDataRef = useRef<
-      Awaited<ReturnType<typeof functions.getVisits>> | undefined
-    >(undefined);
     const enabled = options?.enabled ?? true;
     const queryArgs = useMemo(() => {
       if (
@@ -109,47 +105,27 @@ export const hooks = {
       filters.unpaidOnly,
       filters.upcomingOnly
     ]);
-    const query = useConvexQuery(convexApi.visits.listDetailed, queryArgs);
-
-    if (query !== undefined) {
-      previousDataRef.current = query as Awaited<
-        ReturnType<typeof functions.getVisits>
-      >;
-    }
-
-    const shouldUsePlaceholder = options?.placeholderData !== undefined;
-    const data =
-      query !== undefined
-        ? (query as Awaited<ReturnType<typeof functions.getVisits>>)
-        : shouldUsePlaceholder && activeClinicId.isLoading
-          ? previousDataRef.current
-          : undefined;
-    const isLoading =
-      enabled &&
-      (activeClinicId.isLoading ||
-        (queryArgs !== 'skip' && query === undefined && data === undefined));
+    const query = useConvexQuery(convexApi.visits.listDetailed, queryArgs) as
+      | Awaited<ReturnType<typeof functions.getVisits>>
+      | undefined;
+    const { data, isLoading } = useRetainedQueryResult({
+      query,
+      enabled,
+      keepPrevious:
+        options?.staleWhileRevalidate === true &&
+        activeClinicId.isLoading &&
+        queryArgs !== 'skip',
+      isBaseLoading: activeClinicId.isLoading
+    });
 
     return {
       data,
-      error: null,
-      isError: false,
-      isFetching: isLoading,
-      isLoading,
-      isPending: isLoading,
-      refetch: async () => ({
-        data: await functions.getVisits(filters)
-      })
+      isLoading
     };
   },
 
-  useGetVisit: (
-    visitId: string,
-    options?: VisitsQueryOptions<Awaited<ReturnType<typeof functions.getVisit>>>
-  ) => {
+  useGetVisit: (visitId: string, options?: VisitsQueryOptions) => {
     const activeClinicId = useActiveClinicId();
-    const previousDataRef = useRef<
-      Awaited<ReturnType<typeof functions.getVisit>> | undefined
-    >(undefined);
     const enabled = (options?.enabled ?? true) && !!visitId;
     const queryArgs = useMemo(() => {
       if (
@@ -171,49 +147,27 @@ export const hooks = {
       enabled,
       visitId
     ]);
-    const query = useConvexQuery(convexApi.visits.getDetailed, queryArgs);
-
-    if (query !== undefined) {
-      previousDataRef.current = query as Awaited<
-        ReturnType<typeof functions.getVisit>
-      >;
-    }
-
-    const shouldUsePlaceholder = options?.placeholderData !== undefined;
-    const data =
-      query !== undefined
-        ? (query as Awaited<ReturnType<typeof functions.getVisit>>)
-        : shouldUsePlaceholder && activeClinicId.isLoading
-          ? previousDataRef.current
-          : undefined;
-    const isLoading =
-      enabled &&
-      (activeClinicId.isLoading ||
-        (queryArgs !== 'skip' && query === undefined && data === undefined));
+    const query = useConvexQuery(convexApi.visits.getDetailed, queryArgs) as
+      | Awaited<ReturnType<typeof functions.getVisit>>
+      | undefined;
+    const { data, isLoading } = useRetainedQueryResult({
+      query,
+      enabled,
+      keepPrevious:
+        options?.staleWhileRevalidate === true &&
+        activeClinicId.isLoading &&
+        queryArgs !== 'skip',
+      isBaseLoading: activeClinicId.isLoading
+    });
 
     return {
       data,
-      error: null,
-      isError: false,
-      isFetching: isLoading,
-      isLoading,
-      isPending: isLoading,
-      refetch: async () => ({
-        data: await functions.getVisit(visitId)
-      })
+      isLoading
     };
   },
 
-  useGetToothHistory: (
-    patientId: string,
-    options?: VisitsQueryOptions<
-      Awaited<ReturnType<typeof functions.getToothHistory>>
-    >
-  ) => {
+  useGetToothHistory: (patientId: string, options?: VisitsQueryOptions) => {
     const activeClinicId = useActiveClinicId();
-    const previousDataRef = useRef<
-      Awaited<ReturnType<typeof functions.getToothHistory>> | undefined
-    >(undefined);
     const enabled = (options?.enabled ?? true) && !!patientId;
     const queryArgs = useMemo(() => {
       if (
@@ -238,49 +192,28 @@ export const hooks = {
     const query = useConvexQuery(
       convexApi.visits.getToothHistoryByPatient,
       queryArgs
-    );
-
-    if (query !== undefined) {
-      previousDataRef.current = query as Awaited<
-        ReturnType<typeof functions.getToothHistory>
-      >;
-    }
-
-    const shouldUsePlaceholder = options?.placeholderData !== undefined;
-    const data =
-      query !== undefined
-        ? (query as Awaited<ReturnType<typeof functions.getToothHistory>>)
-        : shouldUsePlaceholder && activeClinicId.isLoading
-          ? previousDataRef.current
-          : undefined;
-    const isLoading =
-      enabled &&
-      (activeClinicId.isLoading ||
-        (queryArgs !== 'skip' && query === undefined && data === undefined));
+    ) as Awaited<ReturnType<typeof functions.getToothHistory>> | undefined;
+    const { data, isLoading } = useRetainedQueryResult({
+      query,
+      enabled,
+      keepPrevious:
+        options?.staleWhileRevalidate === true &&
+        activeClinicId.isLoading &&
+        queryArgs !== 'skip',
+      isBaseLoading: activeClinicId.isLoading
+    });
 
     return {
       data,
-      error: null,
-      isError: false,
-      isFetching: isLoading,
-      isLoading,
-      isPending: isLoading,
-      refetch: async () => ({
-        data: await functions.getToothHistory(patientId)
-      })
+      isLoading
     };
   },
 
   useGetPatientPunctuality: (
     patientId: string,
-    options?: VisitsQueryOptions<
-      Awaited<ReturnType<typeof functions.getPatientPunctuality>>
-    >
+    options?: VisitsQueryOptions
   ) => {
     const activeClinicId = useActiveClinicId();
-    const previousDataRef = useRef<
-      Awaited<ReturnType<typeof functions.getPatientPunctuality>> | undefined
-    >(undefined);
     const enabled = (options?.enabled ?? true) && !!patientId;
     const queryArgs = useMemo(() => {
       if (
@@ -305,55 +238,31 @@ export const hooks = {
     const query = useConvexQuery(
       convexApi.visits.getPatientPunctuality,
       queryArgs
-    );
-
-    if (query !== undefined) {
-      previousDataRef.current = query as Awaited<
-        ReturnType<typeof functions.getPatientPunctuality>
-      >;
-    }
-
-    const shouldUsePlaceholder = options?.placeholderData !== undefined;
-    const data =
-      query !== undefined
-        ? (query as Awaited<ReturnType<typeof functions.getPatientPunctuality>>)
-        : shouldUsePlaceholder && activeClinicId.isLoading
-          ? previousDataRef.current
-          : undefined;
-    const isLoading =
-      enabled &&
-      (activeClinicId.isLoading ||
-        (queryArgs !== 'skip' && query === undefined && data === undefined));
+    ) as
+      | Awaited<ReturnType<typeof functions.getPatientPunctuality>>
+      | undefined;
+    const { data, isLoading } = useRetainedQueryResult({
+      query,
+      enabled,
+      keepPrevious:
+        options?.staleWhileRevalidate === true &&
+        activeClinicId.isLoading &&
+        queryArgs !== 'skip',
+      isBaseLoading: activeClinicId.isLoading
+    });
 
     return {
       data,
-      error: null,
-      isError: false,
-      isFetching: isLoading,
-      isLoading,
-      isPending: isLoading,
-      refetch: async () => ({
-        data: await functions.getPatientPunctuality(patientId)
-      })
+      isLoading
     };
   },
 
   useCreateVisit: (
     options?: MutationCallbacks<VisitResponse, CreateVisitRequest, void>
   ) => {
-    return useMutation({
-      mutationKey: ['visits', 'create'] as const,
-      mutationFn: functions.createVisit,
-      onError: (error, variables) => {
-        options?.onError?.(error, variables, undefined);
-      },
-      onSettled: (data, error, variables) => {
-        options?.onSettled?.(data, error, variables, undefined);
-      },
-      onSuccess: (data, variables) => {
-        options?.onSuccess?.(data, variables, undefined);
-      }
-    });
+    return useAsyncRequest(
+      withMutationCallbacks(functions.createVisit, options)
+    );
   },
 
   useUpdateVisit: (
@@ -363,20 +272,13 @@ export const hooks = {
       void
     >
   ) => {
-    return useMutation({
-      mutationKey: ['visits', 'update'] as const,
-      mutationFn: ({ visitId, body }: UpdateVisitMutationVariables) =>
-        functions.updateVisit(visitId, body),
-      onError: (error, variables) => {
-        options?.onError?.(error, variables, undefined);
-      },
-      onSettled: (data, error, variables) => {
-        options?.onSettled?.(data, error, variables, undefined);
-      },
-      onSuccess: (data, variables) => {
-        options?.onSuccess?.(data, variables, undefined);
-      }
-    });
+    return useAsyncRequest(
+      withMutationCallbacks(
+        ({ visitId, body }: UpdateVisitMutationVariables) =>
+          functions.updateVisit(visitId, body),
+        options
+      )
+    );
   },
 
   useDeleteVisit: (
@@ -386,20 +288,13 @@ export const hooks = {
       void
     >
   ) => {
-    return useMutation({
-      mutationKey: ['visits', 'delete'] as const,
-      mutationFn: ({ visitId }: { visitId: string; patientId: string }) =>
-        functions.deleteVisit(visitId),
-      onError: (error, variables) => {
-        options?.onError?.(error, variables, undefined);
-      },
-      onSettled: (data, error, variables) => {
-        options?.onSettled?.(data, error, variables, undefined);
-      },
-      onSuccess: (data, variables) => {
-        options?.onSuccess?.(data, variables, undefined);
-      }
-    });
+    return useAsyncRequest(
+      withMutationCallbacks(
+        ({ visitId }: { visitId: string; patientId: string }) =>
+          functions.deleteVisit(visitId),
+        options
+      )
+    );
   },
 
   useAddToothTreatment: (
@@ -408,35 +303,19 @@ export const hooks = {
       { visitId: string; body: AddToothTreatmentRequest; patientId: string }
     >
   ) => {
-    return useMutation({
-      mutationKey: ['visits', 'tooth-treatments', 'add'] as const,
-      mutationFn: ({
-        visitId,
-        body
-      }: {
-        visitId: string;
-        body: AddToothTreatmentRequest;
-        patientId: string;
-      }) => functions.addToothTreatment(visitId, body),
-      onSettled: (data, error, variables, context) => {
-        options?.onSettled?.(
-          data as ToothTreatmentResponse | undefined,
-          error,
-          variables,
-          context
-        );
-      },
-      onSuccess: (data, variables, context) => {
-        options?.onSuccess?.(
-          data as unknown as ToothTreatmentResponse,
-          variables,
-          context
-        );
-      },
-      onError: (error, variables, context) => {
-        options?.onError?.(error, variables, context);
-      }
-    });
+    return useAsyncRequest(
+      withMutationCallbacks(
+        ({
+          visitId,
+          body
+        }: {
+          visitId: string;
+          body: AddToothTreatmentRequest;
+          patientId: string;
+        }) => functions.addToothTreatment(visitId, body),
+        options
+      )
+    );
   },
 
   useUpdateToothTreatment: (
@@ -450,28 +329,21 @@ export const hooks = {
       }
     >
   ) => {
-    return useMutation({
-      mutationKey: ['visits', 'tooth-treatments', 'update'] as const,
-      mutationFn: ({
-        visitId,
-        toothTreatmentId,
-        body
-      }: {
-        visitId: string;
-        toothTreatmentId: string;
-        body: UpdateToothTreatmentRequest;
-        patientId: string;
-      }) => functions.updateToothTreatment(visitId, toothTreatmentId, body),
-      onSettled: (data, error, variables, context) => {
-        options?.onSettled?.(data, error, variables, context);
-      },
-      onSuccess: (data, variables, context) => {
-        options?.onSuccess?.(data, variables, context);
-      },
-      onError: (error, variables, context) => {
-        options?.onError?.(error, variables, context);
-      }
-    });
+    return useAsyncRequest(
+      withMutationCallbacks(
+        ({
+          visitId,
+          toothTreatmentId,
+          body
+        }: {
+          visitId: string;
+          toothTreatmentId: string;
+          body: UpdateToothTreatmentRequest;
+          patientId: string;
+        }) => functions.updateToothTreatment(visitId, toothTreatmentId, body),
+        options
+      )
+    );
   },
 
   useRemoveToothTreatment: (
@@ -480,26 +352,19 @@ export const hooks = {
       { visitId: string; toothTreatmentId: string; patientId: string }
     >
   ) => {
-    return useMutation({
-      mutationKey: ['visits', 'tooth-treatments', 'remove'] as const,
-      mutationFn: ({
-        visitId,
-        toothTreatmentId
-      }: {
-        visitId: string;
-        toothTreatmentId: string;
-        patientId: string;
-      }) => functions.removeToothTreatment(visitId, toothTreatmentId),
-      onSettled: (data, error, variables, context) => {
-        options?.onSettled?.(data, error, variables, context);
-      },
-      onSuccess: (data, variables, context) => {
-        options?.onSuccess?.(data, variables, context);
-      },
-      onError: (error, variables, context) => {
-        options?.onError?.(error, variables, context);
-      }
-    });
+    return useAsyncRequest(
+      withMutationCallbacks(
+        ({
+          visitId,
+          toothTreatmentId
+        }: {
+          visitId: string;
+          toothTreatmentId: string;
+          patientId: string;
+        }) => functions.removeToothTreatment(visitId, toothTreatmentId),
+        options
+      )
+    );
   },
 
   useSyncVisitInvoices: (
@@ -508,19 +373,9 @@ export const hooks = {
       SyncVisitInvoicesRequest
     >
   ) => {
-    return useMutation({
-      mutationKey: ['visits', 'sync-invoices'] as const,
-      mutationFn: functions.syncVisitInvoices,
-      onSuccess: (data, variables, context) => {
-        options?.onSuccess?.(data, variables, context);
-      },
-      onSettled: (data, error, variables, context) => {
-        options?.onSettled?.(data, error, variables, context);
-      },
-      onError: (error, variables, context) => {
-        options?.onError?.(error, variables, context);
-      }
-    });
+    return useAsyncRequest(
+      withMutationCallbacks(functions.syncVisitInvoices, options)
+    );
   },
 
   useBatchSyncVisits: (
@@ -530,25 +385,18 @@ export const hooks = {
       void
     >
   ) => {
-    return useMutation({
-      mutationKey: ['visits', 'batch-sync'] as const,
-      mutationFn: ({
-        dentistContext: _dentistContext,
-        preAppliedPatientPriceDelta: _preAppliedPatientPriceDelta,
-        ...request
-      }: BatchSyncRequest & {
-        dentistContext?: BatchSyncDentistContext | null;
-      }) => functions.batchSync(request),
-      onSuccess: (data, variables) => {
-        options?.onSuccess?.(data, variables, undefined);
-      },
-      onSettled: (data, error, variables) => {
-        options?.onSettled?.(data, error, variables, undefined);
-      },
-      onError: (error, variables) => {
-        options?.onError?.(error, variables, undefined);
-      }
-    });
+    return useAsyncRequest(
+      withMutationCallbacks(
+        ({
+          dentistContext: _dentistContext,
+          preAppliedPatientPriceDelta: _preAppliedPatientPriceDelta,
+          ...request
+        }: BatchSyncRequest & {
+          dentistContext?: BatchSyncDentistContext | null;
+        }) => functions.batchSync(request),
+        options
+      )
+    );
   }
 };
 

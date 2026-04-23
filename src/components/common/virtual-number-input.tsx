@@ -23,7 +23,7 @@ export function VirtualNumberInput(props: VirtualNumberInputProps) {
   const hasError = props.hasError ?? false;
 
   const virtualInput = useVirtualNumberInput({
-    initialValue: props.value ?? '',
+    initialValue: props.value,
     onChange: props.onChange,
     maxDecimals: props.maxDecimals ?? 2,
     maxValue: props.maxValue,

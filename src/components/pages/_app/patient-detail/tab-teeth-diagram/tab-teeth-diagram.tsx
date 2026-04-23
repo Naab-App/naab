@@ -1,24 +1,23 @@
 import { useCallback } from 'react';
 import { DndContext, DragOverlay, pointerWithin } from '@dnd-kit/core';
 import { snapCenterToCursor } from '@dnd-kit/modifiers';
-import { PriceOverrideDialog } from '@/components/dialogts/pages/_app/patient-detail/tab-teeth-diagram/price-override-dialog';
 import { CenterPanel } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/center-panel';
 import { TreatmentDragOverlay } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/draggable-treatment-card';
 import { SidebarVisits } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-visits';
 import { TeethDiagramWorkspace } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/teeth-diagram-workspace';
-import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
-import { useTabTeethDiagram } from '@/hooks/pages/_app/patient-detail/tab-teeth-diagram';
+import type { StandaloneTreatmentDialogHook } from '@/hooks/pages/_app/patient-detail/standalone-treatment-dialog';
+import type { TabTeethDiagramHook } from '@/hooks/pages/_app/patient-detail/tab-teeth-diagram';
 
 export type { VisitStockItem } from '@/hooks/pages/_app/patient-detail/tab-teeth-diagram';
 
 interface TabTeethDiagramProps {
-  patientDetail: PatientDetailHook;
+  tabTeethDiagram: TabTeethDiagramHook;
+  standaloneTreatmentDialog: StandaloneTreatmentDialogHook;
+  onOpenStockDialog: () => void;
 }
 
 export function TabTeethDiagram(props: TabTeethDiagramProps) {
-  const tabTeethDiagram = useTabTeethDiagram({
-    patientDetail: props.patientDetail
-  });
+  const { tabTeethDiagram } = props;
 
   const isToothDropDisabled = useCallback(
     (toothNumber: number) => {
@@ -65,6 +64,8 @@ export function TabTeethDiagram(props: TabTeethDiagramProps) {
                 onUpdateStockItemQuantity={
                   tabTeethDiagram.handleUpdateStockItemQuantity
                 }
+                onOpenStockDialog={props.onOpenStockDialog}
+                standaloneTreatmentDialog={props.standaloneTreatmentDialog}
               >
                 <CenterPanel
                   diagram={tabTeethDiagram.diagram}
@@ -83,7 +84,6 @@ export function TabTeethDiagram(props: TabTeethDiagramProps) {
           </DragOverlay>
         </DndContext>
       </div>
-      <PriceOverrideDialog diagram={tabTeethDiagram.diagram} />
     </>
   );
 }

@@ -6,6 +6,7 @@ import type {
 } from '@/@types/common/data-table';
 import type { AllergyResponse, DangerLevel } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
+import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
 import { handleConvexError } from '@/lib/convex/errors';
 import {
   type AllergyFormSchema,
@@ -21,13 +22,11 @@ import {
 } from '@phosphor-icons/react';
 import { ERROR_CODES } from '@shared/errors';
 import type { ColumnDef } from '@tanstack/react-table';
-import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
-import { useEntityActions } from '@/hooks/core/entity-actions';
 
 export interface AllergyRow {
   id: string;
@@ -83,7 +82,7 @@ function getFormValuesFromAllergy(allergy: AllergyRow): AllergyFormSchema {
   };
 }
 
-export function useAllergies(props:AllergiesPropsHook) {
+export function useAllergies(props: AllergiesPropsHook) {
   const { t } = useTranslation();
 
   const data: AllergyRow[] = useMemo(
@@ -362,14 +361,7 @@ export function useAllergies(props:AllergiesPropsHook) {
     confirm: confirmDelete
   };
 
-  const entityActions = useEntityActions('allergies');
-
-  const handleRowHover = useCallback(
-    (allergy: AllergyRow) => {
-      entityActions.prefetch({ id: allergy.id, name: allergy.name });
-    },
-    [entityActions]
-  );
+  const handleRowHover = useCallback((_allergy: AllergyRow) => undefined, []);
 
   return {
     columns,

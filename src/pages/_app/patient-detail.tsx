@@ -1,15 +1,43 @@
+import { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { UploadAttachmentsDialog } from '@/components/dialogts/pages/_app/patient-detail/tab-patient-information/upload-attachments-dialog/upload-attachments-dialog';
-import { PatientDialog } from '@/components/dialogts/pages/_app/patients/patients-table/patient-dialog';
+import { PatientDetailDialogs } from '@/components/dialogts/pages/_app/patient-detail/patient-detail-dialog/patient-detail-dialogs';
 import { PatientHeader } from '@/components/pages/_app/patient-detail/patient-header/patient-header';
 import { PatientTabs } from '@/components/pages/_app/patient-detail/patient-tabs';
 import { GlobalDropOverlay } from '@/components/pages/_app/patient-detail/tab-patient-information/global-drop-overlay';
 import { usePatientDetail } from '@/hooks/pages/_app/patient-detail';
 import { usePatientAttachmentDropLayer } from '@/hooks/pages/_app/patient-detail/patient-attachment-drop-layer';
+import { usePatientHeader } from '@/hooks/pages/_app/patient-detail/patient-header';
+import { usePatientInvoicesPage } from '@/hooks/pages/_app/patient-detail/patient-invoices-page';
+import { usePatientPrescriptionsPage } from '@/hooks/pages/_app/patient-detail/patient-prescriptions-page';
+import { usePrescriptionsTable } from '@/hooks/pages/_app/patient-detail/prescriptions-table';
+import { useStandaloneTreatmentDialog } from '@/hooks/pages/_app/patient-detail/standalone-treatment-dialog';
+import { useTabPatientInformationPage } from '@/hooks/pages/_app/patient-detail/tab-patient-information';
+import { useTabTeethDiagram } from '@/hooks/pages/_app/patient-detail/tab-teeth-diagram';
+import { useTabVisitHistory } from '@/hooks/pages/_app/patient-detail/tab-visit-history';
 
 export function PatientDetailPage() {
   const patientDetail = usePatientDetail({});
   const attachmentDropLayer = usePatientAttachmentDropLayer(patientDetail);
+  const patientHeader = usePatientHeader({ patientDetail });
+  const patientInformationPage = useTabPatientInformationPage({
+    patientDetail,
+    attachmentDropLayer
+  });
+  const tabTeethDiagram = useTabTeethDiagram({ patientDetail });
+  const tabVisitHistory = useTabVisitHistory(
+    patientDetail.patientId,
+    patientDetail.patient?.fullName
+  );
+  const patientInvoicesPage = usePatientInvoicesPage({ patientDetail });
+  const patientPrescriptionsPage = usePatientPrescriptionsPage({
+    patientDetail
+  });
+  const prescriptionsTable = usePrescriptionsTable({
+    patientDetail,
+    ...patientPrescriptionsPage
+  });
+  const standaloneTreatmentDialog = useStandaloneTreatmentDialog();
+  const [stockItemsDialogOpen, setStockItemsDialogOpen] = useState(false);
   const isPatientInformationTab =
     patientDetail.activeTab === 'patient-information';
   if (!patientDetail.isPatientReady) {
@@ -30,14 +58,8 @@ export function PatientDetailPage() {
           <GlobalDropOverlay
             globalDropOverlay={attachmentDropLayer.globalDropOverlay}
           />{' '}
-          <UploadAttachmentsDialog
-            uploadAttachmentsDialogUi={
-              attachmentDropLayer.uploadAttachmentsDialogUi
-            }
-          />{' '}
         </>
       )}{' '}
-      <PatientDialog patientDialog={patientDetail.editPatientDialog} />{' '}
       <AnimatePresence initial={false}>
         {' '}
         {isPatientInformationTab && (
@@ -50,7 +72,7 @@ export function PatientDetailPage() {
             style={{ overflow: 'hidden' }}
           >
             {' '}
-            <PatientHeader patientDetail={patientDetail} />{' '}
+            <PatientHeader patientHeader={patientHeader} />{' '}
           </motion.div>
         )}{' '}
       </AnimatePresence>{' '}
@@ -58,9 +80,28 @@ export function PatientDetailPage() {
         {' '}
         <PatientTabs
           patientDetail={patientDetail}
-          attachmentDropLayer={attachmentDropLayer}
+          patientInformationPage={patientInformationPage}
+          tabTeethDiagram={tabTeethDiagram}
+          tabVisitHistory={tabVisitHistory}
+          patientInvoicesPage={patientInvoicesPage}
+          prescriptionsTable={prescriptionsTable}
+          standaloneTreatmentDialog={standaloneTreatmentDialog}
+          onOpenStockDialog={() => setStockItemsDialogOpen(true)}
         />{' '}
       </div>{' '}
+      <PatientDetailDialogs
+        patientDetail={patientDetail}
+        patientHeader={patientHeader}
+        attachmentDropLayer={attachmentDropLayer}
+        patientInformationPage={patientInformationPage}
+        tabTeethDiagram={tabTeethDiagram}
+        tabVisitHistory={tabVisitHistory}
+        patientInvoicesPage={patientInvoicesPage}
+        prescriptionsTable={prescriptionsTable}
+        standaloneTreatmentDialog={standaloneTreatmentDialog}
+        stockItemsDialogOpen={stockItemsDialogOpen}
+        setStockItemsDialogOpen={setStockItemsDialogOpen}
+      />
     </div>
   );
 }

@@ -90,7 +90,7 @@ export function useClinic() {
         : mapConvexTreasurySummaryToResponse(liveSummary),
     [liveSummary]
   );
-  const isPending = !authedQuerySkip && liveSummary === undefined;
+  const isLoading = !authedQuerySkip && liveSummary === undefined;
 
   const cards = useMemo(() => {
     if (!summary) {
@@ -103,6 +103,6 @@ export function useClinic() {
   return {
     summary,
     cards,
-    isPending
+    isLoading
   };
 }

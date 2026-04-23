@@ -1,6 +1,12 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import type { PanInfo } from 'motion/react';
-import { animate, motion, useMotionValue, useTransform } from 'motion/react';
+import {
+  animate,
+  motion,
+  type MotionValue,
+  type PanInfo,
+  useMotionValue,
+  useTransform
+} from 'motion/react';
 import { useDirection } from '@/hooks/common/direction';
 import type { ScheduleVisit } from '@/hooks/pages/_app/schedule/schedule-page';
 import { VisitCard } from '@/pages/_app/schedule/components/visit-card';
@@ -29,6 +35,63 @@ const CARD_STACK_TRANSITION = {
   mass: 1.05
 } as const;
 
+interface StackLayerMotion {
+  y: MotionValue<number>;
+  scale: MotionValue<number>;
+  opacity: MotionValue<number>;
+  ghostOpacity: MotionValue<number>;
+}
+
+function useStackLayerMotion(
+  progress: MotionValue<number>,
+  fromOffset: number
+): StackLayerMotion {
+  const toOffset = fromOffset - 1;
+
+  return {
+    y: useTransform(
+      progress,
+      [0, 1],
+      [fromOffset * CARD_Y_OFFSET, toOffset * CARD_Y_OFFSET]
+    ),
+    scale: useTransform(
+      progress,
+      [0, 1],
+      [1 - SCALE_STEP * fromOffset, 1 - SCALE_STEP * toOffset]
+    ),
+    opacity: useTransform(
+      progress,
+      [0, 1],
+      [1 - OPACITY_STEP * fromOffset, 1 - OPACITY_STEP * toOffset]
+    ),
+    ghostOpacity: useTransform(progress, [0, 1], [0, 1 - OPACITY_STEP * toOffset])
+  };
+}
+
+function getBaseStackStyle(offset: number) {
+  return {
+    y: offset * CARD_Y_OFFSET,
+    scale: 1 - offset * SCALE_STEP,
+    opacity: 1 - offset * OPACITY_STEP
+  };
+}
+
+function getStackStyle(
+  offset: number,
+  isGhost: boolean,
+  layerMotion?: StackLayerMotion
+) {
+  if (!layerMotion) {
+    return getBaseStackStyle(offset);
+  }
+
+  return {
+    y: layerMotion.y,
+    scale: layerMotion.scale,
+    opacity: isGhost ? layerMotion.ghostOpacity : layerMotion.opacity
+  };
+}
+
 export function SwipeableCardStack(props: SwipeableCardStackProps) {
   const total = props.visits.length;
   const [activeIndex, setActiveIndex] = useState(0);
@@ -44,40 +107,12 @@ export function SwipeableCardStack(props: SwipeableCardStackProps) {
 
     return Math.min(signed / SWIPE_PROGRESS_DISTANCE, 1);
   });
-
-  const y1 = useTransform(progress, [0, 1], [CARD_Y_OFFSET, 0]);
-  const scale1 = useTransform(progress, [0, 1], [1 - SCALE_STEP, 1]);
-  const opacity1 = useTransform(progress, [0, 1], [1 - OPACITY_STEP, 1]);
-
-  const y2 = useTransform(progress, [0, 1], [CARD_Y_OFFSET * 2, CARD_Y_OFFSET]);
-  const scale2 = useTransform(
-    progress,
-    [0, 1],
-    [1 - SCALE_STEP * 2, 1 - SCALE_STEP]
-  );
-  const opacity2 = useTransform(
-    progress,
-    [0, 1],
-    [1 - OPACITY_STEP * 2, 1 - OPACITY_STEP]
-  );
-
-  const y3 = useTransform(
-    progress,
-    [0, 1],
-    [CARD_Y_OFFSET * 3, CARD_Y_OFFSET * 2]
-  );
-  const scale3 = useTransform(
-    progress,
-    [0, 1],
-    [1 - SCALE_STEP * 3, 1 - SCALE_STEP * 2]
-  );
-
-  const opacity2Ghost = useTransform(progress, [0, 1], [0, 1 - OPACITY_STEP]);
-  const opacity3Ghost = useTransform(
-    progress,
-    [0, 1],
-    [0, 1 - OPACITY_STEP * 2]
-  );
+  const stackLayerMotions = [
+    undefined,
+    useStackLayerMotion(progress, 1),
+    useStackLayerMotion(progress, 2),
+    useStackLayerMotion(progress, 3)
+  ] as const;
 
   const visibleCount = Math.min(MAX_VISIBLE_CARDS, total);
   const renderCount = total > 1 ? visibleCount + 1 : 1;
@@ -147,23 +182,11 @@ export function SwipeableCardStack(props: SwipeableCardStackProps) {
           .map(({ visit, offset }) => {
             const isTop = offset === 0;
             const isGhost = total > 1 && offset === visibleCount;
-
-            const baseY = offset * CARD_Y_OFFSET;
-            const baseScale = 1 - offset * SCALE_STEP;
-            const baseOpacity = 1 - offset * OPACITY_STEP;
-
-            const stackStyle =
-              offset === 1
-                ? { y: y1, scale: scale1, opacity: opacity1 }
-                : offset === 2
-                  ? {
-                      y: y2,
-                      scale: scale2,
-                      opacity: isGhost ? opacity2Ghost : opacity2
-                    }
-                  : offset === 3
-                    ? { y: y3, scale: scale3, opacity: opacity3Ghost }
-                    : { y: baseY, scale: baseScale, opacity: baseOpacity };
+            const stackStyle = getStackStyle(
+              offset,
+              isGhost,
+              stackLayerMotions[offset]
+            );
 
             return (
               <motion.div

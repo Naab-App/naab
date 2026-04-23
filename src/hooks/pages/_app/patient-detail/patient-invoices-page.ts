@@ -9,7 +9,7 @@ interface PatientInvoicesPagePropsHook {
   patientDetail: PatientDetailHook;
 }
 
-export function usePatientInvoicesPage(props:PatientInvoicesPagePropsHook) {
+export function usePatientInvoicesPage(props: PatientInvoicesPagePropsHook) {
   const patientId = props.patientDetail.patientId;
   const deleteInvoiceDialog = useDeleteInvoiceDialog();
   const paymentDialog = usePaymentDialog();
@@ -34,3 +34,5 @@ export function usePatientInvoicesPage(props:PatientInvoicesPagePropsHook) {
     handleRowClick
   };
 }
+
+export type PatientInvoicesPageHook = ReturnType<typeof usePatientInvoicesPage>;

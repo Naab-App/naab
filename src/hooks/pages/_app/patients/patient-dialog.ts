@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { expandIsraelPalestinePhoneForNationalInput } from '@/lib/common/normalize-israel-palestine-phone';
 import type { AllergyResponse } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
+import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
+import { hooks as patientsHooks } from '@/lib/convex/data/patients';
 import { handleConvexError } from '@/lib/convex/errors';
 import {
   type PatientFormSchema,
@@ -11,7 +13,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
 import {
   formatDateOnlyToISO,
   parseDateOnlyStringToLocalDate
@@ -51,10 +52,11 @@ export function usePatientDialog(options?: PatientDialogOptions) {
   const activeClinic = useQuery(convexApi.clinics.getActive, {});
   const clinicId = activeClinic?.id;
 
-  const fullPatient = useQuery(
-    convexApi.patients.get,
-    isOpen && patientId ? { patientId } : 'skip'
-  );
+  const fullPatientQuery = patientsHooks.useGetPatient(patientId ?? '', {
+    enabled: isOpen && !!patientId,
+    staleWhileRevalidate: true
+  });
+  const fullPatient = fullPatientQuery.data;
 
   const [selectedAllergyIds, setSelectedAllergyIds] = useState<string[]>([]);
   const isEditMode = !!patientId;
@@ -160,8 +162,8 @@ export function usePatientDialog(options?: PatientDialogOptions) {
     }
   }, [currentAllergyIds, defaultFormValues, isEditMode, isOpen, resetForm]);
 
-  const createPatientMutation = useMutation(convexApi.patients.create);
-  const updatePatientMutation = useMutation(convexApi.patients.update);
+  const createPatientMutation = patientsHooks.useCreatePatient();
+  const updatePatientMutation = patientsHooks.useUpdatePatient();
 
   const openDialog = useCallback(() => setIsOpen(true), []);
 
@@ -183,14 +185,16 @@ export function usePatientDialog(options?: PatientDialogOptions) {
         setIsOpen(false);
         setIsWorking(true);
         try {
-          await updatePatientMutation({
+          await updatePatientMutation.mutateAsync({
             patientId,
-            fullName,
-            phone: values.phone?.trim() || null,
-            gender: values.gender ?? null,
-            dateOfBirth: values.dateOfBirth
-              ? formatDateOnlyToISO(values.dateOfBirth)
-              : null
+            body: {
+              fullName,
+              phone: values.phone?.trim() || null,
+              gender: values.gender ?? null,
+              dateOfBirth: values.dateOfBirth
+                ? formatDateOnlyToISO(values.dateOfBirth)
+                : null
+            }
           });
           try {
             await assignAllergiesMutation({
@@ -213,7 +217,7 @@ export function usePatientDialog(options?: PatientDialogOptions) {
         setIsOpen(false);
         setIsWorking(true);
         try {
-          const created = await createPatientMutation({
+          const created = await createPatientMutation.mutateAsync({
             fullName,
             ...(values.phone?.trim() ? { phone: values.phone.trim() } : {}),
             ...(values.gender ? { gender: values.gender } : {}),

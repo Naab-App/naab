@@ -11,6 +11,7 @@ import {
 import type { InvoiceListItem, InvoicePayment } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
 import { convexClient } from '@/lib/convex/client';
+import { functions as patientsFunctions } from '@/lib/convex/data/patients';
 import { fetchInvoiceDetails } from '@/lib/convex/imperative/fetch-invoice';
 import type { PaymentPDFData } from '@/components/pages/_app/sales/payment-pdf';
 import { parseNumeric } from '@/utils/common/currency';
@@ -40,8 +41,44 @@ function normalizePaymentMethod(
   return null;
 }
 
+function getPaymentTimestamp(payment: InvoicePayment): number {
+  return new Date(payment.receivedAt).getTime();
+}
+
 function isPrintablePayment(payment: InvoicePayment): boolean {
   return !payment.isReadOnly && payment.sourceType !== 'patient_balance';
+}
+
+function matchesPaymentHint(
+  payment: InvoicePayment,
+  paymentHint: PaymentPreviewHint
+): boolean {
+  const normalizedHintMethod = normalizePaymentMethod(
+    paymentHint.paymentMethod
+  );
+  const paidAtMatches = paymentHint.paidAt
+    ? getPaymentTimestamp(payment) === paymentHint.paidAt.getTime()
+    : true;
+  const amountMatches =
+    typeof paymentHint.amountPaid !== 'number' ||
+    Math.abs(parseNumeric(payment.amount) - paymentHint.amountPaid) < 0.001;
+  const methodMatches =
+    !normalizedHintMethod ||
+    normalizePaymentMethod(payment.paymentMethod) === normalizedHintMethod;
+
+  return paidAtMatches && amountMatches && methodMatches;
+}
+
+function getLatestPayment(payments: InvoicePayment[]): InvoicePayment | null {
+  return payments.reduce<InvoicePayment | null>((latest, current) => {
+    if (!latest) {
+      return current;
+    }
+
+    return getPaymentTimestamp(current) > getPaymentTimestamp(latest)
+      ? current
+      : latest;
+  }, null);
 }
 
 function selectPayment(
@@ -55,51 +92,26 @@ function selectPayment(
   }
 
   if (paymentHint?.paymentId) {
-    const matchedById = printablePayments.find(
+    const paymentById = printablePayments.find(
       (payment) => payment.id === paymentHint.paymentId
     );
 
-    if (matchedById) {
-      return matchedById;
+    if (paymentById) {
+      return paymentById;
     }
   }
 
-  if (paymentHint) {
-    const matchedByMeta = printablePayments.find((payment) => {
-      const paidAtMatches = paymentHint.paidAt
-        ? new Date(payment.receivedAt).getTime() ===
-          paymentHint.paidAt.getTime()
-        : true;
-      const amountMatches =
-        typeof paymentHint.amountPaid === 'number'
-          ? Math.abs(parseNumeric(payment.amount) - paymentHint.amountPaid) <
-            0.001
-          : true;
-      const normalizedHintMethod = normalizePaymentMethod(
-        paymentHint.paymentMethod
-      );
-      const methodMatches = normalizedHintMethod
-        ? normalizePaymentMethod(payment.paymentMethod) === normalizedHintMethod
-        : true;
+  const paymentByHint = paymentHint
+    ? printablePayments.find((payment) =>
+        matchesPaymentHint(payment, paymentHint)
+      )
+    : null;
 
-      return paidAtMatches && amountMatches && methodMatches;
-    });
-
-    if (matchedByMeta) {
-      return matchedByMeta;
-    }
+  if (paymentByHint) {
+    return paymentByHint;
   }
 
-  return printablePayments.reduce<InvoicePayment | null>((latest, current) => {
-    if (!latest) {
-      return current;
-    }
-
-    return new Date(current.receivedAt).getTime() >
-      new Date(latest.receivedAt).getTime()
-      ? current
-      : latest;
-  }, null);
+  return getLatestPayment(printablePayments);
 }
 
 function getReceiptNumber(payment: InvoicePayment | null): string {
@@ -158,6 +170,48 @@ function resolveReceiptPatientName(params: {
   );
 }
 
+function resolveReceiptAmounts(params: {
+  effectiveInvoice: InvoiceListItem;
+  selectedPayment: InvoicePayment | null;
+  paymentHint?: PaymentPreviewHint;
+}): { amountApplied: number; remainingBalance: number } {
+  const invoiceTotal = parseNumeric(params.effectiveInvoice.totalAmount);
+  const totalPaid = parseNumeric(params.effectiveInvoice.paidAmount);
+  const selectedPaymentAmount = params.selectedPayment
+    ? parseNumeric(params.selectedPayment.amount)
+    : null;
+  const amountApplied = Math.max(
+    selectedPaymentAmount ?? params.paymentHint?.amountPaid ?? totalPaid,
+    0
+  );
+  const totalPaidAfterPayment =
+    params.paymentHint && !params.selectedPayment
+      ? totalPaid + amountApplied
+      : totalPaid;
+
+  return {
+    amountApplied,
+    remainingBalance: Math.max(
+      invoiceTotal - Math.min(totalPaidAfterPayment, invoiceTotal),
+      0
+    )
+  };
+}
+
+function resolvePaymentDate(params: {
+  effectiveInvoice: InvoiceListItem;
+  selectedPayment: InvoicePayment | null;
+  paymentHint?: PaymentPreviewHint;
+}): Date {
+  if (params.selectedPayment?.receivedAt) {
+    return new Date(params.selectedPayment.receivedAt);
+  }
+
+  return (
+    params.paymentHint?.paidAt ?? new Date(params.effectiveInvoice.updatedAt)
+  );
+}
+
 export async function previewPaymentReceipt(
   options: PreviewPaymentReceiptOptions
 ) {
@@ -190,10 +244,8 @@ export async function previewPaymentReceipt(
     : null;
 
   const patientDetail = options.invoice.patientId
-    ? await convexClient
-        .query(convexApi.patients.get, {
-          patientId: options.invoice.patientId
-        })
+    ? await patientsFunctions
+        .getPatient(options.invoice.patientId)
         .catch(() => null)
     : null;
   const patientName = resolveReceiptPatientName({
@@ -203,26 +255,16 @@ export async function previewPaymentReceipt(
   });
   const payments = invoiceDetails?.payments ?? options.invoice.payments ?? [];
   const selectedPayment = selectPayment(payments, options.paymentHint);
-  const invoiceTotal = parseNumeric(effectiveInvoice.totalAmount);
-  const totalPaid = parseNumeric(effectiveInvoice.paidAmount);
-  const selectedPaymentAmount = selectedPayment
-    ? parseNumeric(selectedPayment.amount)
-    : null;
-  const amountApplied = Math.max(
-    selectedPaymentAmount ?? options.paymentHint?.amountPaid ?? totalPaid,
-    0
-  );
-  const totalPaidAfterPayment =
-    options.paymentHint && !selectedPayment
-      ? totalPaid + amountApplied
-      : totalPaid;
-  const remainingBalance = Math.max(
-    invoiceTotal - Math.min(totalPaidAfterPayment, invoiceTotal),
-    0
-  );
-  const paymentDate = selectedPayment?.receivedAt
-    ? new Date(selectedPayment.receivedAt)
-    : (options.paymentHint?.paidAt ?? new Date(effectiveInvoice.updatedAt));
+  const { amountApplied, remainingBalance } = resolveReceiptAmounts({
+    effectiveInvoice,
+    selectedPayment,
+    paymentHint: options.paymentHint
+  });
+  const paymentDate = resolvePaymentDate({
+    effectiveInvoice,
+    selectedPayment,
+    paymentHint: options.paymentHint
+  });
 
   const paymentPdfData: PaymentPDFData = {
     language: locale,

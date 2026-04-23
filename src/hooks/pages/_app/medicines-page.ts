@@ -55,7 +55,7 @@ export function useMedicinesPage() {
   const medicines = useMedicines({
     medicinesData: medicinesQuery.medicines,
     isLoading: medicinesQuery.isLoading,
-    isFetching: medicinesQuery.isFetching,
+    isFetching: medicinesQuery.isLoading,
     tabFilter,
     onTabFilterChange: handleTabFilterChange,
     onSearchChange: handleSearchChange

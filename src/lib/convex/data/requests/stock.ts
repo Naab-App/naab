@@ -1,7 +1,4 @@
 import { api as convexApi } from '@/lib/convex/api';
-import { castConvexArgs } from '@/lib/convex/cast-convex-args';
-import { convexClient } from '@/lib/convex/client';
-import type { FunctionArgs } from 'convex/server';
 import type {
   AddBranchStockRequest,
   AddBranchStockResponse,
@@ -20,6 +17,9 @@ import type {
   UpdateStockItemResponse,
   VendorsResponse
 } from '@/lib/convex/api';
+import { castConvexArgs } from '@/lib/convex/cast-convex-args';
+import { convexClient } from '@/lib/convex/client';
+import type { FunctionArgs } from 'convex/server';
 
 function requireConvexClient() {
   if (!convexClient) {
@@ -29,7 +29,7 @@ function requireConvexClient() {
   return convexClient;
 }
 
-function stripPreviewFields<T extends { imageUrl?: string | null }>(
+export function stripPreviewFields<T extends { imageUrl?: string | null }>(
   body: T
 ): Omit<T, 'imageUrl'> {
   const { imageUrl: _imageUrl, ...payload } = body;

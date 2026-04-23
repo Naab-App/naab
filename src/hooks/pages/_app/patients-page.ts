@@ -1,13 +1,17 @@
-import { useEffect, useMemo } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useMemo, useState } from 'react';
 import type { GetPatientsQueryParams, PatientSortBy } from '@/lib/convex/api';
-import { api as convexApi } from '@/lib/convex/api';
+import { hooks as patientsHooks } from '@/lib/convex/data/patients';
 import { useSearch } from '@tanstack/react-router';
-import type { ColumnSortMapping } from '@/hooks/common/sorting';
-import { useTablePageQuery } from '@/hooks/common/table-page-query';
-import { usePatients } from '@/hooks/pages/_app/patients';
+import { useTranslation } from 'react-i18next';
 import { getPatientFilterFields } from '@/constants/pages/_app/patients/filter-fields';
-import { useConvexAppLivePatientsListStore } from '@/stores/convex-app-live-patients-list';
+import { useResolvedPaginatedQueryData } from '@/hooks/common/resolved-paginated-query-data';
+import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
+import type { ColumnSortMapping } from '@/hooks/common/sorting';
+import { useTableSort } from '@/hooks/common/sorting';
+import { useUrlFilterSync } from '@/hooks/common/url-filter-sync';
+import { useUrlTabFilter } from '@/hooks/common/url-tab-filter';
+import { usePatients } from '@/hooks/pages/_app/patients';
+import { combineSerializedBackendFilters } from '@/utils/common/filter-serializer';
 
 const COLUMN_SORT_MAPPING: ColumnSortMapping<PatientSortBy> = {
   name: 'fullName',
@@ -37,38 +41,77 @@ export function usePatientsPage() {
   const { t } = useTranslation();
   const { tab, filters } = useSearch({ from: '/_app/patients' });
   const filterFields = useMemo(() => getPatientFilterFields(t), [t]);
-
-  const tablePage = useTablePageQuery({
-    route: { to: '/patients' },
+  const [search, setSearch] = useState('');
+  const tableSort = useTableSort(COLUMN_SORT_MAPPING);
+  const urlTab = useUrlTabFilter<PatientTabFilter>({
+    to: '/patients',
     defaultTab: DEFAULT_TAB_FILTER,
-    currentTab: tab,
-    currentFilters: filters,
-    filterFields,
+    currentTab: tab
+  });
+  const { onFiltersChange } = useUrlFilterSync({ to: '/patients' });
+  const tableFilters = useServerAdvancedFilters({
+    fields: filterFields,
     feature: 'patients',
-    columnSortMapping: COLUMN_SORT_MAPPING,
-    query: convexApi.patients.list,
-    tabToParams: patientsTabToParams
+    initialFilterParam: filters,
+    onFiltersChange
   });
 
-  const setPatientsListLiveParams = useConvexAppLivePatientsListStore(
-    (s) => s.setPatientsListLiveParams
+  const queryParams = useMemo(() => {
+    const tabParams = patientsTabToParams(urlTab.tabFilter);
+    const tabParamsRecord = tabParams as Record<string, unknown>;
+    const tabFilterSerialized =
+      typeof tabParamsRecord.filter === 'string'
+        ? tabParamsRecord.filter
+        : undefined;
+    const { filter: _omitTabFilter, ...tabRest } = tabParamsRecord;
+
+    const merged: Record<string, unknown> = {
+      ...tabRest
+    };
+    if (search) {
+      merged.search = search;
+    }
+    const combinedFilter = combineSerializedBackendFilters([
+      tableFilters.serializedFilter,
+      tabFilterSerialized
+    ]);
+    if (combinedFilter) {
+      merged.filter = combinedFilter;
+    }
+    if (tableSort.sortParams.sortBy) {
+      merged.sortBy = tableSort.sortParams.sortBy;
+      merged.sortOrder = tableSort.sortParams.sortOrder;
+    }
+
+    return merged as GetPatientsQueryParams;
+  }, [
+    search,
+    tableFilters.serializedFilter,
+    tableSort.sortParams,
+    urlTab.tabFilter
+  ]);
+
+  const patientsListQuery = patientsHooks.useGetPatients(queryParams, {
+    staleWhileRevalidate: true
+  });
+  const patientsData = useResolvedPaginatedQueryData(
+    patientsListQuery.data,
+    patientsListQuery.isLoading,
+    true
   );
-  useEffect(() => {
-    setPatientsListLiveParams(tablePage.queryParams);
-  }, [tablePage.queryParams, setPatientsListLiveParams]);
 
   const patients = usePatients({
-    patientsData: tablePage.data,
-    isLoading: tablePage.isLoading,
-    isFetching: tablePage.isFetching,
-    tabFilter: tablePage.tabFilter,
-    onTabFilterChange: tablePage.onTabFilterChange
+    patientsData,
+    isLoading: patientsListQuery.isLoading,
+    isFetching: patientsListQuery.isFetching,
+    tabFilter: urlTab.tabFilter,
+    onTabFilterChange: urlTab.onTabFilterChange
   });
 
   return {
     patients,
-    advancedFilters: tablePage.advancedFilters,
-    onSearchChange: tablePage.onSearchChange,
-    tableSort: tablePage.tableSort
+    advancedFilters: tableFilters.advancedFilters,
+    onSearchChange: setSearch,
+    tableSort
   };
 }

@@ -5,13 +5,13 @@ import {
 } from '@/lib/convex/paginated-list-helpers';
 
 /**
- * While a list query is refetching, `data` can be undefined briefly even with
- * `placeholderData`. Avoid substituting an empty paginated shell (which makes
- * DataTable think there are zero rows) by holding the last resolved response.
+ * While a list query re-runs, `data` can be undefined briefly. Avoid substituting
+ * an empty paginated shell (which makes DataTable think there are zero rows) by
+ * holding the last resolved response.
  */
 export function useResolvedPaginatedQueryData<TItem>(
   data: PaginatedListResponse<TItem> | undefined,
-  isFetching: boolean,
+  isLoading: boolean,
   enabled: boolean
 ): PaginatedListResponse<TItem> {
   const lastRef = useRef<PaginatedListResponse<TItem> | undefined>(undefined);
@@ -27,12 +27,12 @@ export function useResolvedPaginatedQueryData<TItem>(
 
       return data;
     }
-    if (isFetching && lastRef.current != null) {
+    if (isLoading && lastRef.current != null) {
       return lastRef.current;
     }
 
     return createEmptyPaginatedResponse<TItem>();
-  }, [data, enabled, isFetching]);
+  }, [data, enabled, isLoading]);
 
   return resolved;
 }

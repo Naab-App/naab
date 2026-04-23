@@ -14,22 +14,24 @@ export type ClinicSettingsHook = ReturnType<typeof useClinicSettings>;
 
 export function useClinicSettings(props: ClinicSettingsPropsHook) {
   const { t } = useTranslation();
-  const authedQuerySkip = useConvexAuthedQuerySkip();
+  const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
 
   const activeClinicData = useQuery(
     convexApi.clinics.getActive,
-    authedQuerySkip ? 'skip' : {}
+    convexAuthedQuerySkip ? 'skip' : {}
   );
 
   const eligibleOwnersData = useQuery(
     convexApi.accountDeletion.getEligibleOwners,
-    props.isOwner && !authedQuerySkip ? {} : 'skip'
+    props.isOwner && !convexAuthedQuerySkip ? {} : 'skip'
   );
 
   const clinic = activeClinicData;
 
   const hasEligibleOwners =
-    (props.isOwner && !authedQuerySkip && eligibleOwnersData === undefined) ||
+    (props.isOwner &&
+      !convexAuthedQuerySkip &&
+      eligibleOwnersData === undefined) ||
     (eligibleOwnersData?.owners ?? []).length > 0;
   const transferDisabledReason = hasEligibleOwners
     ? null

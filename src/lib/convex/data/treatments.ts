@@ -1,23 +1,32 @@
 import { useMemo, useRef } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
-import { useMutation } from '@/lib/convex/mutation-state';
-import { useQuery as useConvexQuery } from '@/lib/convex/convex-react-bindings';
-import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
-import {
-  functions,
-  toConvexTreatmentListArgs,
-  toConvexTreatmentSummaryArgs
-} from '@/lib/convex/data/requests/treatments';
 import type {
   CreateTreatmentRequest,
   CreateTreatmentResponse,
   GetTreatmentsQueryParams,
   GetTreatmentsSummaryQueryParams,
+  TreatmentListResponse,
+  TreatmentResponse,
+  TreatmentSummaryListResponse,
   TreatmentsQueryOptions,
   UpdateTreatmentRequest,
   UpdateTreatmentResponse
 } from '@/lib/convex/api';
+import { castConvexArgs } from '@/lib/convex/cast-convex-args';
+import {
+  useMutation as useConvexMutation,
+  useQuery as useConvexQuery
+} from '@/lib/convex/convex-react-bindings';
+import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
+import {
+  toConvexCreateTreatmentBody,
+  toConvexTreatmentListArgs,
+  toConvexTreatmentSummaryArgs,
+  toConvexUpdateTreatmentBody
+} from '@/lib/convex/data/requests/treatments';
+import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
+import { useConvexMutationRequest } from '@/lib/convex/use-convex-mutation-request';
+import type { FunctionArgs } from 'convex/server';
 
 function resolveTreatmentsEnabled(
   convexAuthedQuerySkip: boolean,
@@ -29,15 +38,13 @@ function resolveTreatmentsEnabled(
 export const hooks = {
   useGetTreatments: (
     params?: GetTreatmentsQueryParams,
-    options?: TreatmentsQueryOptions<
-      Awaited<ReturnType<typeof functions.getTreatments>>
-    >
+    options?: TreatmentsQueryOptions
   ) => {
     const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
-    const previousDataRef = useRef<
-      Awaited<ReturnType<typeof functions.getTreatments>> | undefined
-    >(undefined);
-    const { placeholderData, enabled, ...restOptions } = options ?? {};
+    const previousDataRef = useRef<TreatmentListResponse | undefined>(
+      undefined
+    );
+    const { enabled, staleWhileRevalidate } = options ?? {};
     const isEnabled = resolveTreatmentsEnabled(convexAuthedQuerySkip, enabled);
     const queryArgs = useMemo(() => {
       if (!isEnabled) {
@@ -49,16 +56,14 @@ export const hooks = {
     const query = useConvexQuery(convexApi.treatments.listPage, queryArgs);
 
     if (query !== undefined) {
-      previousDataRef.current = query as Awaited<
-        ReturnType<typeof functions.getTreatments>
-      >;
+      previousDataRef.current = query as TreatmentListResponse;
     }
 
-    const shouldUsePlaceholder = placeholderData !== undefined;
+    const showLastWhileRevalidating = staleWhileRevalidate === true;
     const data =
       query !== undefined
-        ? (query as Awaited<ReturnType<typeof functions.getTreatments>>)
-        : shouldUsePlaceholder && !convexAuthedQuerySkip
+        ? (query as TreatmentListResponse)
+        : showLastWhileRevalidating && !convexAuthedQuerySkip
           ? previousDataRef.current
           : undefined;
     const isLoading =
@@ -68,29 +73,19 @@ export const hooks = {
 
     return {
       data,
-      error: null,
-      isError: false,
-      isFetching: isLoading,
-      isLoading,
-      isPending: isLoading,
-      refetch: async () => ({
-        data: await functions.getTreatments(params)
-      }),
-      ...restOptions
+      isLoading
     };
   },
 
   useGetTreatmentsSummary: (
     params?: GetTreatmentsSummaryQueryParams,
-    options?: TreatmentsQueryOptions<
-      Awaited<ReturnType<typeof functions.getTreatmentsSummary>>
-    >
+    options?: TreatmentsQueryOptions
   ) => {
     const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
-    const previousDataRef = useRef<
-      Awaited<ReturnType<typeof functions.getTreatmentsSummary>> | undefined
-    >(undefined);
-    const { enabled, placeholderData, ...restOptions } = options ?? {};
+    const previousDataRef = useRef<TreatmentSummaryListResponse | undefined>(
+      undefined
+    );
+    const { enabled, staleWhileRevalidate } = options ?? {};
     const isEnabled = resolveTreatmentsEnabled(convexAuthedQuerySkip, enabled);
     const queryArgs = useMemo(() => {
       if (!isEnabled) {
@@ -102,16 +97,14 @@ export const hooks = {
     const query = useConvexQuery(convexApi.treatments.summary, queryArgs);
 
     if (query !== undefined) {
-      previousDataRef.current = query as Awaited<
-        ReturnType<typeof functions.getTreatmentsSummary>
-      >;
+      previousDataRef.current = query as TreatmentSummaryListResponse;
     }
 
-    const shouldUsePlaceholder = placeholderData !== undefined;
+    const showLastWhileRevalidating = staleWhileRevalidate === true;
     const data =
       query !== undefined
-        ? (query as Awaited<ReturnType<typeof functions.getTreatmentsSummary>>)
-        : shouldUsePlaceholder && !convexAuthedQuerySkip
+        ? (query as TreatmentSummaryListResponse)
+        : showLastWhileRevalidating && !convexAuthedQuerySkip
           ? previousDataRef.current
           : undefined;
     const isLoading =
@@ -121,29 +114,14 @@ export const hooks = {
 
     return {
       data,
-      error: null,
-      isError: false,
-      isFetching: isLoading,
-      isLoading,
-      isPending: isLoading,
-      refetch: async () => ({
-        data: await functions.getTreatmentsSummary(params)
-      }),
-      ...restOptions
+      isLoading
     };
   },
 
-  useGetTreatment: (
-    treatmentId: string,
-    options?: TreatmentsQueryOptions<
-      Awaited<ReturnType<typeof functions.getTreatment>>
-    >
-  ) => {
+  useGetTreatment: (treatmentId: string, options?: TreatmentsQueryOptions) => {
     const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
-    const previousDataRef = useRef<
-      Awaited<ReturnType<typeof functions.getTreatment>> | undefined
-    >(undefined);
-    const { enabled, placeholderData, ...restOptions } = options ?? {};
+    const previousDataRef = useRef<TreatmentResponse | undefined>(undefined);
+    const { enabled, staleWhileRevalidate } = options ?? {};
     const isEnabled =
       !!treatmentId && resolveTreatmentsEnabled(convexAuthedQuerySkip, enabled);
     const queryArgs = useMemo(() => {
@@ -156,16 +134,14 @@ export const hooks = {
     const query = useConvexQuery(convexApi.treatments.get, queryArgs);
 
     if (query !== undefined) {
-      previousDataRef.current = query as Awaited<
-        ReturnType<typeof functions.getTreatment>
-      >;
+      previousDataRef.current = query as TreatmentResponse;
     }
 
-    const shouldUsePlaceholder = placeholderData !== undefined;
+    const showLastWhileRevalidating = staleWhileRevalidate === true;
     const data =
       query !== undefined
-        ? (query as Awaited<ReturnType<typeof functions.getTreatment>>)
-        : shouldUsePlaceholder && !convexAuthedQuerySkip
+        ? (query as TreatmentResponse)
+        : showLastWhileRevalidating && !convexAuthedQuerySkip
           ? previousDataRef.current
           : undefined;
     const isLoading =
@@ -175,15 +151,7 @@ export const hooks = {
 
     return {
       data,
-      error: null,
-      isError: false,
-      isFetching: isLoading,
-      isLoading,
-      isPending: isLoading,
-      refetch: async () => ({
-        data: await functions.getTreatment(treatmentId)
-      }),
-      ...restOptions
+      isLoading
     };
   },
 
@@ -194,18 +162,16 @@ export const hooks = {
       void
     >
   ) => {
-    return useMutation({
-      mutationKey: ['treatments', 'create'] as const,
-      mutationFn: functions.createTreatment,
-      onError: (error, variables) => {
-        options?.onError?.(error, variables, undefined);
-      },
-      onSettled: (data, error, variables) => {
-        options?.onSettled?.(data, error, variables, undefined);
-      },
-      onSuccess: (data, variables) => {
-        options?.onSuccess?.(data, variables, undefined);
-      }
+    const createTreatment = useConvexMutation(convexApi.treatments.create);
+
+    return useConvexMutationRequest({
+      mutation: (body: CreateTreatmentRequest) =>
+        createTreatment(
+          castConvexArgs<FunctionArgs<typeof convexApi.treatments.create>>({
+            ...toConvexCreateTreatmentBody(body)
+          })
+        ),
+      ...options
     });
   },
 
@@ -216,24 +182,22 @@ export const hooks = {
       void
     >
   ) => {
+    const updateTreatment = useConvexMutation(convexApi.treatments.update);
+
     interface Variables {
       treatmentId: string;
       body: UpdateTreatmentRequest;
     }
 
-    return useMutation({
-      mutationKey: ['treatments', 'update'] as const,
-      mutationFn: ({ treatmentId, body }: Variables) =>
-        functions.updateTreatment(treatmentId, body),
-      onError: (error, variables) => {
-        options?.onError?.(error, variables, undefined);
-      },
-      onSettled: (data, error, variables) => {
-        options?.onSettled?.(data, error, variables, undefined);
-      },
-      onSuccess: (data, variables) => {
-        options?.onSuccess?.(data, variables, undefined);
-      }
+    return useConvexMutationRequest({
+      mutation: ({ treatmentId, body }: Variables) =>
+        updateTreatment(
+          castConvexArgs<FunctionArgs<typeof convexApi.treatments.update>>({
+            treatmentId,
+            ...toConvexUpdateTreatmentBody(body)
+          })
+        ),
+      ...options
     });
   }
 };

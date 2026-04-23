@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { Id } from '@convex-be/_generated/dataModel';
 import type { PatientResponse } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
+import { useQuery } from '@/lib/convex/convex-react-bindings';
+import { hooks as patientsHooks } from '@/lib/convex/data/patients';
+import type { Id } from '@convex-be/_generated/dataModel';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
 import { usePatientDialog } from '@/hooks/pages/_app/patients/patient-dialog';
 import { useConnectionStore } from '@/stores/connection';
 import { useDialogsStore } from '@/stores/dialogs/store';
@@ -94,7 +95,7 @@ const EMPTY_PATIENT: PatientData = {
 
 export type PatientDetailHook = ReturnType<typeof usePatientDetail>;
 
-export function usePatientDetail(props:PatientDetailPropsHook) {
+export function usePatientDetail(props: PatientDetailPropsHook) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const routeParams = useParams({ from: '/_app/patients_/$patientId' });
@@ -112,10 +113,10 @@ export function usePatientDetail(props:PatientDetailPropsHook) {
 
   const activeClinic = useQuery(convexApi.clinics.getActive, {});
 
-  const patientRecord = useQuery(
-    convexApi.patients.get,
-    patientId ? { patientId } : 'skip'
-  );
+  const patientRecordQuery = patientsHooks.useGetPatient(patientId, {
+    enabled: Boolean(patientId),
+    staleWhileRevalidate: true
+  });
 
   const patientAllergiesResponse = useQuery(
     convexApi.patientAllergies.listForPatient,
@@ -124,26 +125,22 @@ export function usePatientDetail(props:PatientDetailPropsHook) {
       : 'skip'
   );
 
-  const deletePatientMutation = useMutation(convexApi.patients.remove);
-  const [isDeletingPatient, setIsDeletingPatient] = useState(false);
+  const deletePatientMutation = patientsHooks.useDeletePatient();
 
   const handleDeletePatient = useCallback(async () => {
     if (!patientId) {
       return;
     }
-    setIsDeletingPatient(true);
     try {
-      await deletePatientMutation({ patientId });
+      await deletePatientMutation.mutateAsync(patientId);
       toast.success(t('patientDetail.deleteSuccess'));
       navigate({ to: '/patients' });
     } catch {
       toast.error(t('errors.default'));
-    } finally {
-      setIsDeletingPatient(false);
     }
   }, [deletePatientMutation, navigate, patientId, t]);
 
-  const patientData = patientRecord ?? props.patientData ?? null;
+  const patientData = patientRecordQuery.data ?? props.patientData ?? null;
   const isPatientReady = Boolean(patientData);
   const livePatientAllergies = patientAllergiesResponse?.data;
 
@@ -294,7 +291,7 @@ export function usePatientDetail(props:PatientDetailPropsHook) {
     isUploadDialogOpen,
     setIsUploadDialogOpen,
     deletePatient: handleDeletePatient,
-    isDeletingPatient,
+    isDeletingPatient: deletePatientMutation.isPending,
     editPatientDialog
   };
 }

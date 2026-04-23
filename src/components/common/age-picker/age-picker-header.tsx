@@ -10,123 +10,19 @@ interface AgePickerHeaderProps {
   forceTextStart?: boolean;
 }
 
-function YearField(props: {
+interface EditableSegmentFieldProps {
   value: string;
   placeholder: string;
   onInput: (input: string) => FlexibleParseResult;
   onApply?: () => void;
   onFocus: () => void;
+  inputMode: React.HTMLAttributes<HTMLInputElement>['inputMode'];
   direction?: 'ltr' | 'rtl';
   forceTextStart?: boolean;
-}) {
-  const [isEditing, setIsEditing] = React.useState(false);
-  const [editValue, setEditValue] = React.useState('');
-  const inputRef = React.useRef<HTMLInputElement>(null);
-
-  function beginEditing() {
-    setIsEditing(true);
-    setEditValue(props.value);
-  }
-
-  React.useEffect(() => {
-    if (isEditing && inputRef.current) {
-      if (document.activeElement !== inputRef.current) {
-        inputRef.current.focus();
-        inputRef.current.select();
-      }
-    }
-  }, [isEditing]);
-
-  React.useEffect(() => {
-    if (isEditing) {
-      setEditValue(props.value);
-    }
-  }, [props.value, isEditing]);
-
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      const trimmed = editValue.trim();
-      if (!trimmed) {
-        setIsEditing(false);
-
-        return;
-      }
-      const result = props.onInput(trimmed);
-      if (!result.ok) return;
-      if ('changed' in result && result.changed) return;
-      props.onApply?.();
-      setIsEditing(false);
-    } else if (e.key === 'Escape') {
-      setIsEditing(false);
-    }
-  };
-
-  const processInput = () => {
-    const trimmed = editValue.trim();
-    if (trimmed) {
-      void props.onInput(trimmed);
-    }
-    setIsEditing(false);
-  };
-
-  const handleBlur = () => {
-    if (editValue.trim()) {
-      processInput();
-    } else {
-      setIsEditing(false);
-    }
-  };
-
-  const isRtl = props.direction === 'rtl';
-  const textAlignment = props.forceTextStart
-    ? 'text-start'
-    : isRtl
-      ? 'text-end'
-      : 'text-start';
-
-  return (
-    <input
-      ref={inputRef}
-      type="text"
-      inputMode="numeric"
-      autoComplete="off"
-      spellCheck={false}
-      readOnly={!isEditing}
-      value={isEditing ? editValue : props.value}
-      onChange={(e) => {
-        if (isEditing) {
-          setEditValue(e.target.value);
-        }
-      }}
-      onFocus={() => {
-        props.onFocus();
-        if (!isEditing) {
-          beginEditing();
-        }
-      }}
-      onKeyDown={handleKeyDown}
-      onBlur={handleBlur}
-      placeholder={props.placeholder}
-      aria-invalid={false}
-      className={cn(
-        'min-w-0 w-full bg-transparent border-none outline-none text-sm text-foreground',
-        'placeholder:text-muted-foreground',
-        textAlignment
-      )}
-    />
-  );
+  ariaInvalid?: boolean;
 }
 
-function MonthDayField(props: {
-  value: string;
-  placeholder: string;
-  onInput: (input: string) => FlexibleParseResult;
-  onApply?: () => void;
-  onFocus: () => void;
-  direction?: 'ltr' | 'rtl';
-  forceTextStart?: boolean;
-}) {
+function EditableSegmentField(props: EditableSegmentFieldProps) {
   const [isEditing, setIsEditing] = React.useState(false);
   const [editValue, setEditValue] = React.useState('');
   const inputRef = React.useRef<HTMLInputElement>(null);
@@ -197,7 +93,7 @@ function MonthDayField(props: {
     <input
       ref={inputRef}
       type="text"
-      inputMode="text"
+      inputMode={props.inputMode}
       autoComplete="off"
       spellCheck={false}
       readOnly={!isEditing}
@@ -216,6 +112,7 @@ function MonthDayField(props: {
       onKeyDown={handleKeyDown}
       onBlur={handleBlur}
       placeholder={props.placeholder}
+      aria-invalid={props.ariaInvalid}
       className={cn(
         'min-w-0 w-full bg-transparent border-none outline-none text-sm text-foreground',
         'placeholder:text-muted-foreground',
@@ -238,11 +135,12 @@ export function AgePickerHeader(props: AgePickerHeaderProps) {
         )}
       >
         <div className="min-w-0 flex-1 basis-0 px-1.5">
-          <MonthDayField
+          <EditableSegmentField
             value={props.agePicker.monthDayDisplay}
             placeholder={t('common.agePicker.monthDayPlaceholder')}
             onInput={props.agePicker.handleFlexibleMonthDayInput}
             onFocus={() => props.onActiveSegmentChange('monthDay')}
+            inputMode="text"
             direction={direction}
             forceTextStart={props.forceTextStart}
           />
@@ -252,11 +150,13 @@ export function AgePickerHeader(props: AgePickerHeaderProps) {
           aria-hidden
         />
         <div className="min-w-0 flex-1 basis-0 px-1.5">
-          <YearField
+          <EditableSegmentField
             value={props.agePicker.yearDisplay}
             placeholder={t('common.agePicker.yearPlaceholder')}
             onInput={props.agePicker.handleFlexibleYearInput}
             onFocus={() => props.onActiveSegmentChange('year')}
+            inputMode="numeric"
+            ariaInvalid={false}
             direction={direction}
             forceTextStart={props.forceTextStart}
           />

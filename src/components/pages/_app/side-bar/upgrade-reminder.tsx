@@ -2,7 +2,7 @@ import { Suspense, lazy } from 'react';
 import { CaretRightIcon, LightningIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
-import { PricingDialog } from '@/components/dialogts/pages/_app/side-bar/pricing-dialog/pricing-dialog';
+import { PricingDialog } from '@/components/dialogts/common/pricing-dialog/pricing-dialog';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';

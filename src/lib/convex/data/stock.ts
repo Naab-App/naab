@@ -1,27 +1,39 @@
 import { useMemo, useRef } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
-import { useMutation } from '@/lib/convex/mutation-state';
-import { useQuery as useConvexQuery } from '@/lib/convex/convex-react-bindings';
-import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
-import { functions } from '@/lib/convex/data/requests/stock';
 import type {
   AddBranchStockRequest,
   AddBranchStockResponse,
+  BranchStockListResponse,
   BulkRestockRequest,
   BulkRestockResponse,
+  CategoriesResponse,
   CreateStockItemRequest,
   CreateStockItemResponse,
   GetStockItemsQueryParams,
   StockItemListResponse,
+  StockItemResponse,
   StockQueryOptions,
   UpdateBranchStockRequest,
   UpdateBranchStockResponse,
   UpdateStockItemRequest,
-  UpdateStockItemResponse
+  UpdateStockItemResponse,
+  VendorsResponse
 } from '@/lib/convex/api';
+import { castConvexArgs } from '@/lib/convex/cast-convex-args';
+import {
+  useMutation as useConvexMutation,
+  useQuery as useConvexQuery
+} from '@/lib/convex/convex-react-bindings';
+import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
+import { stripPreviewFields } from '@/lib/convex/data/requests/stock';
+import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
+import { useConvexMutationRequest } from '@/lib/convex/use-convex-mutation-request';
+import type { FunctionArgs } from 'convex/server';
 
-type InfiniteData<T> = { pages: T[]; pageParams: unknown[] };
+interface InfiniteData<T> {
+  pages: T[];
+  pageParams: unknown[];
+}
 
 function resolveStockQueryEnabled(
   convexAuthedQuerySkip: boolean,
@@ -33,14 +45,12 @@ function resolveStockQueryEnabled(
 export const hooks = {
   useGetStockItems: (
     params?: GetStockItemsQueryParams,
-    options?: StockQueryOptions<
-      Awaited<ReturnType<typeof functions.getStockItems>>
-    >
+    options?: StockQueryOptions
   ) => {
     const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
-    const previousDataRef = useRef<
-      Awaited<ReturnType<typeof functions.getStockItems>> | undefined
-    >(undefined);
+    const previousDataRef = useRef<StockItemListResponse | undefined>(
+      undefined
+    );
     const { enabled, ...rest } = options ?? {};
     const isEnabled = resolveStockQueryEnabled(convexAuthedQuerySkip, enabled);
     const normalizedParams = params ?? {};
@@ -50,31 +60,21 @@ export const hooks = {
     );
 
     if (liveList !== undefined) {
-      previousDataRef.current = liveList as Awaited<
-        ReturnType<typeof functions.getStockItems>
-      >;
+      previousDataRef.current = liveList as StockItemListResponse;
     }
 
     const data =
       liveList !== undefined
-        ? (liveList as Awaited<ReturnType<typeof functions.getStockItems>>)
+        ? (liveList as StockItemListResponse)
         : convexAuthedQuerySkip
           ? previousDataRef.current
           : undefined;
     const isLoading =
-      isEnabled &&
-      (convexAuthedQuerySkip || (isEnabled && data === undefined));
+      isEnabled && (convexAuthedQuerySkip || (isEnabled && data === undefined));
 
     return {
       data,
-      error: null,
-      isError: false,
-      isFetching: isLoading,
       isLoading,
-      isPending: isLoading,
-      refetch: async () => ({
-        data: await functions.getStockItems(params)
-      }),
       ...rest
     };
   },
@@ -109,28 +109,21 @@ export const hooks = {
       } satisfies InfiniteData<StockItemListResponse>;
     }, [liveList]);
 
-    const isPending =
+    const isLoading =
       isEnabled && (convexAuthedQuerySkip || liveList === undefined);
 
     return {
       data,
-      isPending,
+      isLoading,
       fetchNextPage: async () => undefined,
       hasNextPage: false,
-      isFetchingNextPage: false
+      isLoadingNextPage: false
     };
   },
 
-  useGetStockItem: (
-    stockItemId: string,
-    options?: StockQueryOptions<
-      Awaited<ReturnType<typeof functions.getStockItem>>
-    >
-  ) => {
+  useGetStockItem: (stockItemId: string, options?: StockQueryOptions) => {
     const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
-    const previousDataRef = useRef<
-      Awaited<ReturnType<typeof functions.getStockItem>> | undefined
-    >(undefined);
+    const previousDataRef = useRef<StockItemResponse | undefined>(undefined);
     const { enabled, ...rest } = options ?? {};
     const isEnabled =
       Boolean(stockItemId) &&
@@ -141,31 +134,21 @@ export const hooks = {
     );
 
     if (liveStockItem !== undefined) {
-      previousDataRef.current = liveStockItem as Awaited<
-        ReturnType<typeof functions.getStockItem>
-      >;
+      previousDataRef.current = liveStockItem as StockItemResponse;
     }
 
     const data =
       liveStockItem !== undefined
-        ? (liveStockItem as Awaited<ReturnType<typeof functions.getStockItem>>)
+        ? (liveStockItem as StockItemResponse)
         : convexAuthedQuerySkip
           ? previousDataRef.current
           : undefined;
     const isLoading =
-      isEnabled &&
-      (convexAuthedQuerySkip || (isEnabled && data === undefined));
+      isEnabled && (convexAuthedQuerySkip || (isEnabled && data === undefined));
 
     return {
       data,
-      error: null,
-      isError: false,
-      isFetching: isLoading,
       isLoading,
-      isPending: isLoading,
-      refetch: async () => ({
-        data: await functions.getStockItem(stockItemId)
-      }),
       ...rest
     };
   },
@@ -173,15 +156,18 @@ export const hooks = {
   useCreateStockItem: (
     options?: MutationCallbacks<CreateStockItemResponse, CreateStockItemRequest>
   ) => {
-    return useMutation({
-      mutationKey: ['stock', 'create'] as const,
-      mutationFn: functions.createStockItem,
-      onSuccess: (data, variables, context) => {
-        options?.onSuccess?.(data, variables, context);
-      },
-      onError: (error, variables, context) => {
-        options?.onError?.(error, variables, context);
-      }
+    const createStockItem = useConvexMutation(
+      convexApi.stockItems.createForActiveClinic
+    );
+
+    return useConvexMutationRequest({
+      mutation: (body: CreateStockItemRequest) =>
+        createStockItem(
+          castConvexArgs<
+            FunctionArgs<typeof convexApi.stockItems.createForActiveClinic>
+          >(stripPreviewFields(body))
+        ),
+      ...options
     });
   },
 
@@ -191,55 +177,53 @@ export const hooks = {
       { stockItemId: string; body: UpdateStockItemRequest }
     >
   ) => {
-    return useMutation({
-      mutationKey: ['stock', 'update'] as const,
-      mutationFn: ({
+    const updateStockItem = useConvexMutation(
+      convexApi.stockItems.updateForActiveClinic
+    );
+
+    return useConvexMutationRequest({
+      mutation: ({
         stockItemId,
         body
       }: {
         stockItemId: string;
         body: UpdateStockItemRequest;
-      }) => functions.updateStockItem(stockItemId, body),
-      onSuccess: (data, variables, context) => {
-        options?.onSuccess?.(data, variables, context);
-      },
-      onError: (error, variables, context) => {
-        options?.onError?.(error, variables, context);
-      },
-      onSettled: (data, error, variables, context) => {
-        options?.onSettled?.(data, error, variables, context);
-      }
+      }) =>
+        updateStockItem(
+          castConvexArgs<
+            FunctionArgs<typeof convexApi.stockItems.updateForActiveClinic>
+          >({
+            stockItemId,
+            ...stripPreviewFields(body)
+          })
+        ),
+      ...options
     });
   },
 
   useDeleteStockItem: (
     options?: MutationCallbacks<{ stockItemId: string }, string>
   ) => {
-    return useMutation({
-      mutationKey: ['stock', 'delete'] as const,
-      mutationFn: functions.deleteStockItem,
-      onSuccess: (data, stockItemId, context) => {
-        options?.onSuccess?.(data, stockItemId, context);
-      },
-      onError: (error, stockItemId, context) => {
-        options?.onError?.(error, stockItemId, context);
-      },
-      onSettled: (data, error, stockItemId, context) => {
-        options?.onSettled?.(data, error, stockItemId, context);
-      }
+    const deleteStockItem = useConvexMutation(
+      convexApi.stockItems.removeForActiveClinic
+    );
+
+    return useConvexMutationRequest({
+      mutation: (stockItemId: string) =>
+        deleteStockItem(
+          castConvexArgs<
+            FunctionArgs<typeof convexApi.stockItems.removeForActiveClinic>
+          >({ stockItemId })
+        ),
+      ...options
     });
   },
 
-  useGetBranchStocks: (
-    stockItemId: string,
-    options?: StockQueryOptions<
-      Awaited<ReturnType<typeof functions.getBranchStocks>>
-    >
-  ) => {
+  useGetBranchStocks: (stockItemId: string, options?: StockQueryOptions) => {
     const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
-    const previousDataRef = useRef<
-      Awaited<ReturnType<typeof functions.getBranchStocks>> | undefined
-    >(undefined);
+    const previousDataRef = useRef<BranchStockListResponse | undefined>(
+      undefined
+    );
     const { enabled, ...rest } = options ?? {};
     const isEnabled =
       Boolean(stockItemId) &&
@@ -250,33 +234,21 @@ export const hooks = {
     );
 
     if (liveBranchStocks !== undefined) {
-      previousDataRef.current = liveBranchStocks as Awaited<
-        ReturnType<typeof functions.getBranchStocks>
-      >;
+      previousDataRef.current = liveBranchStocks as BranchStockListResponse;
     }
 
     const data =
       liveBranchStocks !== undefined
-        ? (liveBranchStocks as Awaited<
-            ReturnType<typeof functions.getBranchStocks>
-          >)
+        ? (liveBranchStocks as BranchStockListResponse)
         : convexAuthedQuerySkip
           ? previousDataRef.current
           : undefined;
     const isLoading =
-      isEnabled &&
-      (convexAuthedQuerySkip || (isEnabled && data === undefined));
+      isEnabled && (convexAuthedQuerySkip || (isEnabled && data === undefined));
 
     return {
       data,
-      error: null,
-      isError: false,
-      isFetching: isLoading,
       isLoading,
-      isPending: isLoading,
-      refetch: async () => ({
-        data: await functions.getBranchStocks(stockItemId)
-      }),
       ...rest
     };
   },
@@ -287,24 +259,30 @@ export const hooks = {
       { stockItemId: string; body: AddBranchStockRequest }
     >
   ) => {
-    return useMutation({
-      mutationKey: ['stock', 'branchStock', 'add'] as const,
-      mutationFn: ({
+    const addBranchStock = useConvexMutation(
+      convexApi.stockItems.addBranchStockForActiveClinic
+    );
+
+    return useConvexMutationRequest({
+      mutation: ({
         stockItemId,
         body
       }: {
         stockItemId: string;
         body: AddBranchStockRequest;
-      }) => functions.addBranchStock(stockItemId, body),
-      onSuccess: (data, variables, context) => {
-        options?.onSuccess?.(data, variables, context);
-      },
-      onError: (error, variables, context) => {
-        options?.onError?.(error, variables, context);
-      },
-      onSettled: (data, error, variables, context) => {
-        options?.onSettled?.(data, error, variables, context);
-      }
+      }) =>
+        addBranchStock(
+          castConvexArgs<
+            FunctionArgs<
+              typeof convexApi.stockItems.addBranchStockForActiveClinic
+            >
+          >({
+            stockItemId,
+            branchId: body.branchId,
+            quantity: body.quantity
+          })
+        ),
+      ...options
     });
   },
 
@@ -314,9 +292,12 @@ export const hooks = {
       { stockItemId: string; branchId: string; body: UpdateBranchStockRequest }
     >
   ) => {
-    return useMutation({
-      mutationKey: ['stock', 'branchStock', 'update'] as const,
-      mutationFn: ({
+    const updateBranchStock = useConvexMutation(
+      convexApi.stockItems.updateBranchStockForActiveClinic
+    );
+
+    return useConvexMutationRequest({
+      mutation: ({
         stockItemId,
         branchId,
         body
@@ -324,46 +305,43 @@ export const hooks = {
         stockItemId: string;
         branchId: string;
         body: UpdateBranchStockRequest;
-      }) => functions.updateBranchStock(stockItemId, branchId, body),
-      onSuccess: (data, variables, context) => {
-        options?.onSuccess?.(data, variables, context);
-      },
-      onError: (error, variables, context) => {
-        options?.onError?.(error, variables, context);
-      },
-      onSettled: (data, error, variables, context) => {
-        options?.onSettled?.(data, error, variables, context);
-      }
+      }) =>
+        updateBranchStock(
+          castConvexArgs<
+            FunctionArgs<
+              typeof convexApi.stockItems.updateBranchStockForActiveClinic
+            >
+          >({
+            stockItemId,
+            branchId,
+            quantity: body.quantity
+          })
+        ),
+      ...options
     });
   },
 
   useBulkRestock: (
     options?: MutationCallbacks<BulkRestockResponse, BulkRestockRequest>
   ) => {
-    return useMutation({
-      mutationKey: ['stock', 'bulkRestock'] as const,
-      mutationFn: functions.bulkRestock,
-      onSuccess: (data, variables, context) => {
-        options?.onSuccess?.(data, variables, context);
-      },
-      onError: (error, variables, context) => {
-        options?.onError?.(error, variables, context);
-      },
-      onSettled: (data, error, variables, context) => {
-        options?.onSettled?.(data, error, variables, context);
-      }
+    const bulkRestock = useConvexMutation(
+      convexApi.stockItems.bulkRestockForActiveClinic
+    );
+
+    return useConvexMutationRequest({
+      mutation: (body: BulkRestockRequest) =>
+        bulkRestock(
+          castConvexArgs<
+            FunctionArgs<typeof convexApi.stockItems.bulkRestockForActiveClinic>
+          >(body)
+        ),
+      ...options
     });
   },
 
-  useGetStockCategories: (
-    options?: StockQueryOptions<
-      Awaited<ReturnType<typeof functions.getStockCategories>>
-    >
-  ) => {
+  useGetStockCategories: (options?: StockQueryOptions) => {
     const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
-    const previousDataRef = useRef<
-      Awaited<ReturnType<typeof functions.getStockCategories>> | undefined
-    >(undefined);
+    const previousDataRef = useRef<CategoriesResponse | undefined>(undefined);
     const { enabled, ...rest } = options ?? {};
     const isEnabled = resolveStockQueryEnabled(convexAuthedQuerySkip, enabled);
     const liveCategories = useConvexQuery(
@@ -372,46 +350,28 @@ export const hooks = {
     );
 
     if (liveCategories !== undefined) {
-      previousDataRef.current = liveCategories as Awaited<
-        ReturnType<typeof functions.getStockCategories>
-      >;
+      previousDataRef.current = liveCategories as CategoriesResponse;
     }
 
     const data =
       liveCategories !== undefined
-        ? (liveCategories as Awaited<
-            ReturnType<typeof functions.getStockCategories>
-          >)
+        ? (liveCategories as CategoriesResponse)
         : convexAuthedQuerySkip
           ? previousDataRef.current
           : undefined;
     const isLoading =
-      isEnabled &&
-      (convexAuthedQuerySkip || (isEnabled && data === undefined));
+      isEnabled && (convexAuthedQuerySkip || (isEnabled && data === undefined));
 
     return {
       data,
-      error: null,
-      isError: false,
-      isFetching: isLoading,
       isLoading,
-      isPending: isLoading,
-      refetch: async () => ({
-        data: await functions.getStockCategories()
-      }),
       ...rest
     };
   },
 
-  useGetStockVendors: (
-    options?: StockQueryOptions<
-      Awaited<ReturnType<typeof functions.getStockVendors>>
-    >
-  ) => {
+  useGetStockVendors: (options?: StockQueryOptions) => {
     const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
-    const previousDataRef = useRef<
-      Awaited<ReturnType<typeof functions.getStockVendors>> | undefined
-    >(undefined);
+    const previousDataRef = useRef<VendorsResponse | undefined>(undefined);
     const { enabled, ...rest } = options ?? {};
     const isEnabled = resolveStockQueryEnabled(convexAuthedQuerySkip, enabled);
     const liveVendors = useConvexQuery(
@@ -420,29 +380,21 @@ export const hooks = {
     );
 
     if (liveVendors !== undefined) {
-      previousDataRef.current = liveVendors as Awaited<
-        ReturnType<typeof functions.getStockVendors>
-      >;
+      previousDataRef.current = liveVendors as VendorsResponse;
     }
 
     const data =
       liveVendors !== undefined
-        ? (liveVendors as Awaited<ReturnType<typeof functions.getStockVendors>>)
+        ? (liveVendors as VendorsResponse)
         : convexAuthedQuerySkip
           ? previousDataRef.current
           : undefined;
     const isLoading =
-      isEnabled &&
-      (convexAuthedQuerySkip || (isEnabled && data === undefined));
+      isEnabled && (convexAuthedQuerySkip || (isEnabled && data === undefined));
 
     return {
       data,
-      error: null,
-      isError: false,
-      isFetching: isLoading,
       isLoading,
-      isPending: isLoading,
-      refetch: async () => ({ data: await functions.getStockVendors() }),
       ...rest
     };
   }

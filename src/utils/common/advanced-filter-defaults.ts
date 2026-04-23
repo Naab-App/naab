@@ -60,3 +60,64 @@ export function getDefaultValueForField(
 
   return isMultiValueOperator(operator) ? [] : '';
 }
+
+function isEmptyRuleValue(value: FilterRule['value']): boolean {
+  return value === '' || (Array.isArray(value) && value.length === 0);
+}
+
+function toMultiValue(
+  value: FilterRule['value'],
+  fallbackValue: FilterRule['value']
+): string[] {
+  if (Array.isArray(value)) {
+    return value.length > 0
+      ? value
+      : Array.isArray(fallbackValue)
+        ? fallbackValue
+        : [];
+  }
+
+  if (value === '') {
+    return Array.isArray(fallbackValue) ? fallbackValue : [];
+  }
+
+  return [String(value)];
+}
+
+function toSingleValue(
+  value: FilterRule['value'],
+  fallbackValue: FilterRule['value']
+): FilterRule['value'] {
+  if (!Array.isArray(value)) {
+    return isEmptyRuleValue(value) ? fallbackValue : value;
+  }
+
+  return value.length > 0 ? value[0] : fallbackValue;
+}
+
+export function getRuleValueForOperator(
+  fields: FilterFieldDefinition[],
+  rule: Pick<FilterRule, 'field' | 'operator' | 'value'>,
+  nextOperator: FilterOperator
+): FilterRule['value'] {
+  const fallbackValue = getDefaultValueForField(
+    fields,
+    rule.field,
+    nextOperator
+  );
+
+  if (isNoValueOperator(nextOperator)) {
+    return '';
+  }
+
+  const wasMultiValue = isMultiValueOperator(rule.operator);
+  const isNextMultiValue = isMultiValueOperator(nextOperator);
+
+  if (wasMultiValue === isNextMultiValue) {
+    return isEmptyRuleValue(rule.value) ? fallbackValue : rule.value;
+  }
+
+  return isNextMultiValue
+    ? toMultiValue(rule.value, fallbackValue)
+    : toSingleValue(rule.value, fallbackValue);
+}

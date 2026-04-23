@@ -1,4 +1,4 @@
-import { useMutation } from '@/lib/convex/mutation-state';
+import { useAsyncRequest } from '@/lib/convex/async-request';
 import { api as convexApi } from '@/lib/convex/api';
 import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { useMemo } from 'react';
@@ -46,14 +46,7 @@ export const hooks = {
     const isLoading =
       isEnabled && (convexAuthedQuerySkip || data === undefined);
 
-    return {
-      data,
-      isLoading,
-      isPending: isLoading,
-      isFetching: isLoading,
-      isError: false,
-      error: null
-    };
+    return { data, isLoading };
   },
 
   useInfinitePatientAttachments: (
@@ -92,15 +85,15 @@ export const hooks = {
       };
     }, [liveList]);
 
-    const isPending =
+    const isLoading =
       isEnabled && (convexAuthedQuerySkip || liveList === undefined);
 
     return {
       data,
-      isPending,
+      isLoading,
       fetchNextPage: async () => {},
       hasNextPage: false,
-      isFetchingNextPage: false
+      isLoadingNextPage: false
     };
   },
 
@@ -119,14 +112,7 @@ export const hooks = {
     const isLoading =
       isEnabled && (convexAuthedQuerySkip || data === undefined);
 
-    return {
-      data,
-      isLoading,
-      isPending: isLoading,
-      isFetching: isLoading,
-      isError: false,
-      error: null
-    };
+    return { data, isLoading };
   },
 
   useCreatePatientAttachment: (
@@ -136,14 +122,13 @@ export const hooks = {
       void
     >
   ) => {
-    return useMutation<
+    return useAsyncRequest<
       CreatePatientAttachmentResponse,
       Error,
       CreatePatientAttachmentRequest,
       void
     >({
-      mutationKey: ['patient-attachments', 'create'] as const,
-      mutationFn: functions.createPatientAttachment,
+      request: functions.createPatientAttachment,
       onError: (error, variables) => {
         options?.onError?.(error, variables, undefined);
       },
@@ -173,10 +158,9 @@ export const hooks = {
       patientId?: string;
     }
 
-    return useMutation<UpdatePatientAttachmentResponse, Error, Variables, void>(
+    return useAsyncRequest<UpdatePatientAttachmentResponse, Error, Variables, void>(
       {
-        mutationKey: ['patient-attachments', 'update'] as const,
-        mutationFn: ({ attachmentId, body }) =>
+        request: ({ attachmentId, body }) =>
           functions.updatePatientAttachment(attachmentId, body),
         onError: (error, variables) => {
           options?.onError?.(error, variables, undefined);
@@ -198,14 +182,13 @@ export const hooks = {
       void
     >
   ) => {
-    return useMutation<
+    return useAsyncRequest<
       void,
       Error,
       { attachmentId: string; patientId: string },
       void
     >({
-      mutationKey: ['patient-attachments', 'delete'] as const,
-      mutationFn: async ({ attachmentId }) => {
+      request: async ({ attachmentId }) => {
         await functions.deletePatientAttachment(attachmentId);
       },
       onError: (error, variables) => {
@@ -227,14 +210,13 @@ export const hooks = {
       undefined
     >
   ) => {
-    return useMutation<
+    return useAsyncRequest<
       BulkDeletePatientAttachmentsResponse,
       Error,
       BulkDeletePatientAttachmentsRequest,
       undefined
     >({
-      mutationKey: ['patient-attachments', 'bulk-delete'] as const,
-      mutationFn: functions.bulkDeletePatientAttachments,
+      request: functions.bulkDeletePatientAttachments,
       onSettled: (data, error, variables) => {
         options?.onSettled?.(data, error, variables, undefined);
       },

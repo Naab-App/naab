@@ -78,7 +78,7 @@ function useEntityListData(
       entityType === 'stock' && canQuery && stockPage === undefined;
     const loadingReports = entityType === 'reports' && exportsQuery.isLoading;
     const loadingMedicines =
-      entityType === 'medicines' && medicinesQuery.isFetching;
+      entityType === 'medicines' && medicinesQuery.isLoading;
 
     switch (entityType) {
       case 'branches':
@@ -147,7 +147,7 @@ function useEntityListData(
     exportsQuery.data,
     exportsQuery.isLoading,
     medicinesQuery.medicines,
-    medicinesQuery.isFetching
+    medicinesQuery.isLoading
   ]);
 }
 

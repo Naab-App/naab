@@ -154,7 +154,7 @@ export function useSchedulePage(): SchedulePageResultHook {
       end: end.toISOString()
     },
     {
-      placeholderData: (previousData) => previousData
+      staleWhileRevalidate: true
     }
   );
 
@@ -210,6 +210,6 @@ export function useSchedulePage(): SchedulePageResultHook {
   return {
     ...sections,
     isLoading: visitsQuery.isLoading || branchesQuery.isLoading,
-    isFetching: visitsQuery.isFetching
+    isFetching: visitsQuery.isLoading
   };
 }

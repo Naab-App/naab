@@ -1,4 +1,4 @@
-import { ExportDialog } from '@/components/dialogts/pages/_app/reports/export-dialog';
+import { SalesDialogs } from '@/components/dialogts/pages/_app/sales/sales-dialog/sales-dialogs';
 import { SalesStatsSection } from '@/components/pages/_app/sales/sales-stats-section/sales-stats-section';
 import { SalesTableSection } from '@/components/pages/_app/sales/sales-table-section/sales-table-section';
 import { useExportDialog } from '@/hooks/pages/_app/reports/export-dialog';
@@ -24,7 +24,10 @@ export function SalesPage() {
         {' '}
         <SalesTableSection salesTableSection={salesTableSection} />{' '}
       </div>{' '}
-      <ExportDialog exportDialog={exportDialog} />{' '}
+      <SalesDialogs
+        exportDialog={exportDialog}
+        salesTableSection={salesTableSection}
+      />{' '}
     </div>
   );
 }

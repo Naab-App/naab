@@ -1,13 +1,13 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BigCalendar } from '@/components/common/big-calendar/big-calendar';
-import { DeleteVisitDialog } from '@/components/dialogts/common/delete-visit-dialog/delete-visit-dialog';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
-import { useTabVisitHistory } from '@/hooks/pages/_app/patient-detail/tab-visit-history';
+import type { TabVisitHistoryHook } from '@/hooks/pages/_app/patient-detail/tab-visit-history';
 
 interface TabVisitHistoryProps {
   patientDetail: PatientDetailHook;
+  tabVisitHistory: TabVisitHistoryHook;
 }
 
 const VISIT_HISTORY_CALENDAR_CLASS_NAMES = {
@@ -19,13 +19,7 @@ export function TabVisitHistory(props: TabVisitHistoryProps) {
   const { t } = useTranslation();
   const { isMobile } = useBreakpoint();
   const patientDetail = props.patientDetail;
-  const patient = patientDetail.patient;
-  const patientName = patient?.fullName;
-
-  const tabVisitHistory = useTabVisitHistory(
-    patientDetail.patientId,
-    patientName
-  );
+  const tabVisitHistory = props.tabVisitHistory;
 
   const canEditVisit = true;
   const visitHistoryRenderers = useMemo(
@@ -85,7 +79,6 @@ export function TabVisitHistory(props: TabVisitHistoryProps) {
         onFullScreenToggle={patientDetail.toggleFullScreen}
         patientsCount={1}
       />
-      <DeleteVisitDialog dialog={tabVisitHistory.deleteVisitDialog} />
     </div>
   );
 }

@@ -45,7 +45,7 @@ function normalizeTabFilter(value: string): 'all' | PrescriptionStatus {
   return 'all';
 }
 
-export function usePrescriptionsTable(props:PrescriptionsTablePropsHook) {
+export function usePrescriptionsTable(props: PrescriptionsTablePropsHook) {
   const { t } = useTranslation();
   const {
     data,
@@ -298,3 +298,5 @@ export function usePrescriptionsTable(props:PrescriptionsTablePropsHook) {
     confirmDelete
   };
 }
+
+export type PrescriptionsTableHook = ReturnType<typeof usePrescriptionsTable>;

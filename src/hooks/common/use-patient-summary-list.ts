@@ -1,7 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import { api as convexApi } from '@/lib/convex/api';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
-import { useQuery } from '@/lib/convex/convex-react-bindings';
+import { hooks as patientsHooks } from '@/lib/convex/data/patients';
 
 const DEFAULT_LIMIT = 200;
 
@@ -13,32 +11,23 @@ export function usePatientSummaryList(
   search: string | undefined,
   enabled: boolean
 ) {
-  const authedQuerySkip = useConvexAuthedQuerySkip();
-  const data = useQuery(
-    convexApi.patients.getSummary,
-    authedQuerySkip || !enabled
-      ? 'skip'
-      : {
-          search: search && search.length > 0 ? search : undefined,
-          page: 1,
-          limit: DEFAULT_LIMIT
-        }
+  const summaryQuery = patientsHooks.useInfinitePatientsSummary(search ?? '', {
+    enabled,
+    limit: DEFAULT_LIMIT
+  });
+  const rows = useMemo(
+    () => summaryQuery.data?.pages.flatMap((page) => page?.data ?? []) ?? [],
+    [summaryQuery.data?.pages]
   );
-
-  const rows = useMemo(() => data?.data ?? [], [data]);
-  const isPending = !authedQuerySkip && enabled && data === undefined;
   const fetchNextPage = useCallback(async () => undefined, []);
 
   return {
-    data: data === undefined ? undefined : { pages: [{ data: rows }], pageParams: [1] },
+    data: summaryQuery.data,
     patients: rows,
-    isPending,
-    isLoading: isPending && rows.length === 0,
-    isFetching: isPending,
-    isFetchingNextPage: false,
-    hasNextPage: false,
+    isLoading: summaryQuery.isLoading,
+    isLoadingNextPage: summaryQuery.isLoadingNextPage,
+    hasNextPage: summaryQuery.hasNextPage,
     fetchNextPage,
-    isError: false,
-    raw: data
+    raw: summaryQuery.data?.pages[0]
   };
 }

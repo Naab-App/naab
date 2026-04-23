@@ -6,12 +6,9 @@ import { convexClient } from '@/lib/convex/client';
 import { clearPersistedQueryCache, setClientLogoutState } from '@/lib/logout';
 import { getRouterInstance, navigateTo } from '@/lib/router';
 import {
-  CONVEX_AUTH_SESSION_QUERY_KEY,
   SESSION_SYNC_MAX_ATTEMPTS,
   SESSION_SYNC_RETRY_DELAY_MS
 } from '@/constants/core/auth-session';
-
-export { CONVEX_AUTH_SESSION_QUERY_KEY } from '@/constants/core/auth-session';
 
 export interface ConvexAuthSessionUser {
   id: string;
@@ -93,15 +90,6 @@ export function toLegacySessionResponse(
     },
     error: null
   } as SessionResponse;
-}
-
-export function convexAuthSessionQueryOptions() {
-  return {
-    queryKey: CONVEX_AUTH_SESSION_QUERY_KEY,
-    queryFn: fetchFreshConvexAuthSession,
-    staleTime: 0,
-    retry: false
-  } as const;
 }
 
 function setCachedConvexAuthSessionSnapshot(session: ConvexAuthSession): void {

@@ -6,7 +6,9 @@ import {
   useRef,
   useState
 } from 'react';
-import { useHotkey } from '@tanstack/react-hotkeys';
+
+const DECIMAL_KEYS = new Set(['.', ',']);
+const DIGIT_PATTERN = /^\d$/;
 
 export interface VirtualNumberInputPropsHook {
   initialValue?: string;
@@ -28,339 +30,199 @@ function isEditableTarget(target: EventTarget | null): boolean {
   );
 }
 
-export function useVirtualNumberInput(
-  props:VirtualNumberInputPropsHook = {}
-) {
+function normalizeLeadingZeros(value: string): string {
+  if (!value.startsWith('0') || value.length <= 1 || value[1] === '.') {
+    return value;
+  }
+
+  return value.replace(/^0+/, '') || '0';
+}
+
+function clampToMaxValue(
+  value: string,
+  maxValue: number | undefined,
+  maxDecimals: number
+): string {
+  if (maxValue === undefined) {
+    return value;
+  }
+
+  const numericValue = Number.parseFloat(value);
+  if (Number.isNaN(numericValue) || numericValue <= maxValue) {
+    return value;
+  }
+
+  return value.includes('.') ? maxValue.toFixed(maxDecimals) : String(maxValue);
+}
+
+function formatDisplayParts(value: string, maxDecimals: number) {
+  const [integerPart, decimalPart] = value.split('.');
+  const hasDot = value.includes('.');
+  const enteredDecimals = decimalPart ?? '';
+  const paddingDecimals = '0'.repeat(
+    Math.max(0, maxDecimals - enteredDecimals.length)
+  );
+
+  return {
+    integerPart: Number.parseInt(integerPart || '0', 10).toLocaleString(
+      'en-US'
+    ),
+    hasDot,
+    enteredDecimals,
+    paddingDecimals
+  };
+}
+
+export function useVirtualNumberInput(props: VirtualNumberInputPropsHook = {}) {
   const initialValue = props.initialValue ?? '';
   const maxDecimals = props.maxDecimals ?? 2;
-  const maxValue = props.maxValue;
-  const replaceFirstDigitSessionId = props.replaceFirstDigitSessionId;
-
+  const isControlled = props.initialValue !== undefined;
   const [internalValue, setInternalValue] = useState(initialValue);
   const onChangeRef = useRef(props.onChange);
   const replaceFirstDigitPendingRef = useRef(false);
-  const isControlled = props.initialValue !== undefined;
+  const value = isControlled ? initialValue : internalValue;
+  const valueRef = useRef(value);
 
   useEffect(() => {
-    if (replaceFirstDigitSessionId === undefined) {
+    if (props.replaceFirstDigitSessionId === undefined) {
       return;
     }
+
     replaceFirstDigitPendingRef.current = true;
-  }, [replaceFirstDigitSessionId]);
+  }, [props.replaceFirstDigitSessionId]);
 
   useLayoutEffect(() => {
     onChangeRef.current = props.onChange;
   }, [props.onChange]);
 
-  const value = isControlled ? (props.initialValue ?? '') : internalValue;
-
-  const formatDisplayValue = useCallback(
-    (val: string): string => {
-      if (!val) return '';
-
-      const num = parseFloat(val);
-      if (Number.isNaN(num)) return val;
-
-      const [intPart, decimalPart = ''] = val.split('.');
-      const formattedInt = parseInt(intPart || '0', 10).toLocaleString('en-US');
-      const paddedDecimals = decimalPart.padEnd(maxDecimals, '0');
-
-      return `${formattedInt}.${paddedDecimals}`;
-    },
-    [maxDecimals]
-  );
-
-  const valueRef = useRef(value);
   useEffect(() => {
     valueRef.current = value;
   }, [value]);
 
-  const canHandleKey = useCallback((event: KeyboardEvent) => {
-    return !isEditableTarget(event.target);
+  const commitValue = useCallback(
+    (nextValue: string) => {
+      if (!isControlled) {
+        setInternalValue(nextValue);
+      }
+
+      onChangeRef.current?.(nextValue);
+    },
+    [isControlled]
+  );
+
+  const getWritableValue = useCallback(() => {
+    if (replaceFirstDigitPendingRef.current) {
+      replaceFirstDigitPendingRef.current = false;
+
+      return '';
+    }
+
+    return valueRef.current;
   }, []);
 
   const removeLastCharacter = useCallback(() => {
     replaceFirstDigitPendingRef.current = false;
-    const currentValue = valueRef.current;
-    const newValue = currentValue.slice(0, -1);
-    setInternalValue(newValue);
-    onChangeRef.current?.(newValue);
-  }, []);
-
-  const clearValue = useCallback(() => {
-    replaceFirstDigitPendingRef.current = false;
-    setInternalValue('');
-    onChangeRef.current?.('');
-  }, []);
-
-  const appendDecimalPoint = useCallback(() => {
-    let currentValue = valueRef.current;
-    if (replaceFirstDigitPendingRef.current) {
-      replaceFirstDigitPendingRef.current = false;
-      currentValue = '';
-    }
-    if (currentValue.includes('.')) return;
-    const newValue = currentValue === '' ? '0.' : `${currentValue}.`;
-    setInternalValue(newValue);
-    onChangeRef.current?.(newValue);
-  }, []);
-
-  const appendDigit = useCallback(
-    (key: string) => {
-      let currentValue = valueRef.current;
-      if (replaceFirstDigitPendingRef.current) {
-        replaceFirstDigitPendingRef.current = false;
-        currentValue = '';
-      }
-      const decimalIndex = currentValue.indexOf('.');
-      if (decimalIndex !== -1) {
-        const decimals = currentValue.length - decimalIndex - 1;
-        if (decimals >= maxDecimals) return;
-      }
-
-      let newValue = currentValue + key;
-
-      if (
-        newValue.startsWith('0') &&
-        newValue.length > 1 &&
-        newValue[1] !== '.'
-      ) {
-        newValue = newValue.replace(/^0+/, '') || '0';
-      }
-
-      if (maxValue !== undefined) {
-        const numValue = parseFloat(newValue);
-        if (!Number.isNaN(numValue) && numValue > maxValue) {
-          const hasDecimals = newValue.includes('.');
-          newValue = hasDecimals
-            ? maxValue.toFixed(maxDecimals)
-            : String(maxValue);
-        }
-      }
-
-      setInternalValue(newValue);
-      onChangeRef.current?.(newValue);
-    },
-    [maxDecimals, maxValue]
-  );
-
-  useHotkey(
-    'Backspace',
-    (event: KeyboardEvent) => {
-      if (!canHandleKey(event)) return;
-      removeLastCharacter();
-    },
-    {
-      ignoreInputs: false,
-      preventDefault: true,
-      requireReset: false
-    }
-  );
-
-  useHotkey(
-    'Delete',
-    (event: KeyboardEvent) => {
-      if (!canHandleKey(event)) return;
-      clearValue();
-    },
-    {
-      ignoreInputs: false,
-      preventDefault: true,
-      requireReset: false
-    }
-  );
-
-  useHotkey(
-    '.',
-    (event: KeyboardEvent) => {
-      if (!canHandleKey(event)) return;
-      appendDecimalPoint();
-    },
-    {
-      ignoreInputs: false,
-      preventDefault: true,
-      requireReset: false
-    }
-  );
-
-  useHotkey(
-    ',',
-    (event: KeyboardEvent) => {
-      if (!canHandleKey(event)) return;
-      appendDecimalPoint();
-    },
-    {
-      ignoreInputs: false,
-      preventDefault: true,
-      requireReset: false
-    }
-  );
-
-  useHotkey(
-    '0',
-    (event: KeyboardEvent) => {
-      if (!canHandleKey(event)) return;
-      appendDigit('0');
-    },
-    {
-      ignoreInputs: false,
-      preventDefault: true,
-      requireReset: false
-    }
-  );
-
-  useHotkey(
-    '1',
-    (event: KeyboardEvent) => {
-      if (!canHandleKey(event)) return;
-      appendDigit('1');
-    },
-    {
-      ignoreInputs: false,
-      preventDefault: true,
-      requireReset: false
-    }
-  );
-
-  useHotkey(
-    '2',
-    (event: KeyboardEvent) => {
-      if (!canHandleKey(event)) return;
-      appendDigit('2');
-    },
-    {
-      ignoreInputs: false,
-      preventDefault: true,
-      requireReset: false
-    }
-  );
-
-  useHotkey(
-    '3',
-    (event: KeyboardEvent) => {
-      if (!canHandleKey(event)) return;
-      appendDigit('3');
-    },
-    {
-      ignoreInputs: false,
-      preventDefault: true,
-      requireReset: false
-    }
-  );
-
-  useHotkey(
-    '4',
-    (event: KeyboardEvent) => {
-      if (!canHandleKey(event)) return;
-      appendDigit('4');
-    },
-    {
-      ignoreInputs: false,
-      preventDefault: true,
-      requireReset: false
-    }
-  );
-
-  useHotkey(
-    '5',
-    (event: KeyboardEvent) => {
-      if (!canHandleKey(event)) return;
-      appendDigit('5');
-    },
-    {
-      ignoreInputs: false,
-      preventDefault: true,
-      requireReset: false
-    }
-  );
-
-  useHotkey(
-    '6',
-    (event: KeyboardEvent) => {
-      if (!canHandleKey(event)) return;
-      appendDigit('6');
-    },
-    {
-      ignoreInputs: false,
-      preventDefault: true,
-      requireReset: false
-    }
-  );
-
-  useHotkey(
-    '7',
-    (event: KeyboardEvent) => {
-      if (!canHandleKey(event)) return;
-      appendDigit('7');
-    },
-    {
-      ignoreInputs: false,
-      preventDefault: true,
-      requireReset: false
-    }
-  );
-
-  useHotkey(
-    '8',
-    (event: KeyboardEvent) => {
-      if (!canHandleKey(event)) return;
-      appendDigit('8');
-    },
-    {
-      ignoreInputs: false,
-      preventDefault: true,
-      requireReset: false
-    }
-  );
-
-  useHotkey(
-    '9',
-    (event: KeyboardEvent) => {
-      if (!canHandleKey(event)) return;
-      appendDigit('9');
-    },
-    {
-      ignoreInputs: false,
-      preventDefault: true,
-      requireReset: false
-    }
-  );
+    commitValue(valueRef.current.slice(0, -1));
+  }, [commitValue]);
 
   const clear = useCallback(() => {
     replaceFirstDigitPendingRef.current = false;
-    setInternalValue('');
-    onChangeRef.current?.('');
-  }, []);
+    commitValue('');
+  }, [commitValue]);
 
-  const setValueExternal = useCallback((newValue: string) => {
-    setInternalValue(newValue);
-    onChangeRef.current?.(newValue);
-  }, []);
+  const appendDecimalPoint = useCallback(() => {
+    const currentValue = getWritableValue();
+    if (currentValue.includes('.')) {
+      return;
+    }
 
-  const displayValue = formatDisplayValue(value);
-  const isEmpty = value === '' || value === '0';
-  const numericValue = parseFloat(value) || 0;
+    commitValue(currentValue === '' ? '0.' : `${currentValue}.`);
+  }, [commitValue, getWritableValue]);
 
-  const displayParts = useMemo(() => {
-    const [intPart, decimalPart] = value.split('.');
-    const hasDot = value.includes('.');
-    const enteredDecimals = decimalPart ?? '';
-    const paddingDecimals = '0'.repeat(
-      Math.max(0, maxDecimals - enteredDecimals.length)
-    );
-    const formattedInt = parseInt(intPart || '0', 10).toLocaleString('en-US');
+  const appendDigit = useCallback(
+    (digit: string) => {
+      const currentValue = getWritableValue();
+      const decimalIndex = currentValue.indexOf('.');
 
-    return {
-      integerPart: formattedInt,
-      hasDot,
-      enteredDecimals,
-      paddingDecimals
+      if (decimalIndex !== -1) {
+        const decimalsCount = currentValue.length - decimalIndex - 1;
+        if (decimalsCount >= maxDecimals) {
+          return;
+        }
+      }
+
+      const nextValue = clampToMaxValue(
+        normalizeLeadingZeros(`${currentValue}${digit}`),
+        props.maxValue,
+        maxDecimals
+      );
+
+      commitValue(nextValue);
+    },
+    [commitValue, getWritableValue, maxDecimals, props.maxValue]
+  );
+
+  const handleKeyDown = useCallback(
+    (event: KeyboardEvent) => {
+      if (
+        isEditableTarget(event.target) ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey
+      ) {
+        return;
+      }
+
+      if (event.key === 'Backspace') {
+        event.preventDefault();
+        removeLastCharacter();
+
+        return;
+      }
+
+      if (event.key === 'Delete') {
+        event.preventDefault();
+        clear();
+
+        return;
+      }
+
+      if (DECIMAL_KEYS.has(event.key)) {
+        event.preventDefault();
+        appendDecimalPoint();
+
+        return;
+      }
+
+      if (!DIGIT_PATTERN.test(event.key)) {
+        return;
+      }
+
+      event.preventDefault();
+      appendDigit(event.key);
+    },
+    [appendDecimalPoint, appendDigit, clear, removeLastCharacter]
+  );
+
+  useEffect(() => {
+    document.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [value, maxDecimals]);
+  }, [handleKeyDown]);
+
+  const displayParts = useMemo(
+    () => formatDisplayParts(value, maxDecimals),
+    [maxDecimals, value]
+  );
+  const displayValue = `${displayParts.integerPart}.${displayParts.enteredDecimals}${displayParts.paddingDecimals}`;
+  const isEmpty = value === '' || value === '0';
+  const numericValue = Number.parseFloat(value) || 0;
 
   return {
     value,
-    setValue: setValueExternal,
+    setValue: commitValue,
     displayValue,
     displayParts,
     isEmpty,

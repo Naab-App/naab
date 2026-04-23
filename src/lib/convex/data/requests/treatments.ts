@@ -1,7 +1,4 @@
 import { api as convexApi } from '@/lib/convex/api';
-import { castConvexArgs } from '@/lib/convex/cast-convex-args';
-import { convexClient } from '@/lib/convex/client';
-import type { FunctionArgs } from 'convex/server';
 import type {
   CreateTreatmentRequest,
   CreateTreatmentResponse,
@@ -13,6 +10,9 @@ import type {
   UpdateTreatmentRequest,
   UpdateTreatmentResponse
 } from '@/lib/convex/api';
+import { castConvexArgs } from '@/lib/convex/cast-convex-args';
+import { convexClient } from '@/lib/convex/client';
+import type { FunctionArgs } from 'convex/server';
 
 function requireConvexClient() {
   if (!convexClient) {
@@ -61,7 +61,7 @@ export function toConvexTreatmentSummaryArgs(
   };
 }
 
-function toConvexCreateTreatmentBody(body: CreateTreatmentRequest) {
+export function toConvexCreateTreatmentBody(body: CreateTreatmentRequest) {
   return {
     name: body.name,
     code: body.code ?? undefined,
@@ -73,7 +73,7 @@ function toConvexCreateTreatmentBody(body: CreateTreatmentRequest) {
   };
 }
 
-function toConvexUpdateTreatmentBody(body: UpdateTreatmentRequest) {
+export function toConvexUpdateTreatmentBody(body: UpdateTreatmentRequest) {
   return {
     ...(Object.prototype.hasOwnProperty.call(body, 'name')
       ? { name: body.name }

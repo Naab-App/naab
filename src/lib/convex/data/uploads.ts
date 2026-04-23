@@ -1,7 +1,5 @@
-import {
-  type UseMutationOptions,
-  useMutation
-} from '@/lib/convex/mutation-state';
+import type { AsyncRequestListenerOptions } from '@/lib/convex/async-request';
+import { useAsyncRequest } from '@/lib/convex/async-request';
 
 import { api as convexApi } from '@/lib/convex/api';
 import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
@@ -20,7 +18,6 @@ export const hooks = {
   }): {
     data: UploadConfigResponse | undefined;
     isLoading: boolean;
-    isFetching: boolean;
   } => {
     const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
     const enabled = options?.enabled ?? true;
@@ -35,30 +32,27 @@ export const hooks = {
 
     return {
       data: query,
-      isLoading,
-      isFetching: isLoading
+      isLoading
     };
   },
 
   usePresignedUploadUrl: (
-    options?: UseMutationOptions<
+    options?: AsyncRequestListenerOptions<
       PresignedUploadResult,
       Error,
       PresignedUploadInput
     >
   ) => {
-    return useMutation({
-      mutationKey: ['uploads', 'presigned'] as const,
-      mutationFn: functions.getPresignedUploadUrl,
+    return useAsyncRequest({
+      request: functions.getPresignedUploadUrl,
       ...options
     });
   },
   useDeleteFile: (
-    options?: UseMutationOptions<void, Error, DeleteFileInput>
+    options?: AsyncRequestListenerOptions<void, Error, DeleteFileInput>
   ) => {
-    return useMutation({
-      mutationKey: ['uploads', 'delete'] as const,
-      mutationFn: functions.deleteFile,
+    return useAsyncRequest({
+      request: functions.deleteFile,
       ...options
     });
   }

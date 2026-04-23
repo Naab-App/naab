@@ -1,28 +1,23 @@
 import type { ReactNode } from 'react';
-import { memo, useCallback, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useMemo, useRef } from 'react';
 import type { StockItemListItem, VisitResponse } from '@/lib/convex/api';
 
 import { BriefcaseIcon, CalendarIcon, TrashIcon } from '@phosphor-icons/react';
 import { DateTimePicker } from '@/components/common/date-time-picker/date-time-picker';
-import { StockItemsDialog } from '@/components/dialogts/pages/_app/patient-detail/tab-teeth-diagram/stock-items-dialog';
 import {
   SidebarTreatmentsDnd,
   type SidebarTreatmentsDndDiagram
 } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-treatments-dnd';
 import { Button, buttonVariants } from '@/components/ui/button';
 import {
-  resolveDurationMinutes,
+  formatVisitScheduleLabel,
   useSidebarVisitCard
 } from '@/hooks/pages/_app/patient-detail/sidebar-visit-card';
 import type { SidebarVisitsHook } from '@/hooks/pages/_app/patient-detail/sidebar-visits';
+import type { StandaloneTreatmentDialogHook } from '@/hooks/pages/_app/patient-detail/standalone-treatment-dialog';
 import type { VisitStockItem } from '@/hooks/pages/_app/patient-detail/tab-teeth-diagram';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 import { cn } from '@/utils/common/cn';
-import {
-  formatDayMonth,
-  formatDurationHumanReadable,
-  formatTime
-} from '@/utils/common/date-format';
 
 const WORKSPACE_VISIT_ACTION_LABEL_ROW = cn(
   'justify-start pe-3 ps-[10px] text-[13px] font-medium',
@@ -54,6 +49,8 @@ interface TeethDiagramWorkspaceProps {
     stockItemId: string,
     quantity: number
   ) => void;
+  onOpenStockDialog: () => void;
+  standaloneTreatmentDialog: StandaloneTreatmentDialogHook;
   children: ReactNode;
 }
 
@@ -82,23 +79,12 @@ function TeethDiagramWorkspaceDateToolbar(
 
   const useVisits = props.useVisits ?? true;
 
-  const visitDateLabel =
-    props.visit.scheduledAt != null
-      ? (() => {
-          const datePart = `${formatDayMonth(props.locale, props.visit.scheduledAt)}، ${formatTime(props.locale, props.visit.scheduledAt)}`;
-          if (!props.visit.endTime || !useVisits) return datePart;
-          const durationText = formatDurationHumanReadable(
-            resolveDurationMinutes(
-              props.visit.scheduledAt,
-              props.visit.endTime
-            ),
-            props.locale as 'ar' | 'en'
-          );
-          if (!durationText) return datePart;
-
-          return `${datePart} (${durationText})`;
-        })()
-      : props.notScheduledLabel;
+  const visitDateLabel = formatVisitScheduleLabel({
+    visit: props.visit,
+    locale: props.locale,
+    notScheduledLabel: props.notScheduledLabel,
+    includeDuration: useVisits
+  });
 
   return (
     <>
@@ -328,7 +314,6 @@ const MemoizedTeethDiagramWorkspaceVisitActions = memo(
 );
 
 export function TeethDiagramWorkspace(props: TeethDiagramWorkspaceProps) {
-  const [stockDialogOpen, setStockDialogOpen] = useState(false);
   const selectedVisit = props.diagram.selectedVisit;
   const branchId =
     selectedVisit?.branchId ?? props.diagram.branchOptions[0]?.id ?? '';
@@ -348,7 +333,6 @@ export function TeethDiagramWorkspace(props: TeethDiagramWorkspaceProps) {
   selectedVisitRef.current = selectedVisit;
   priceOverridesRef.current = props.diagram.priceOverrides;
   openPriceOverrideDialogRef.current = props.diagram.openPriceOverrideDialog;
-  const handleOpenStockDialog = useCallback(() => setStockDialogOpen(true), []);
   const handleRequestDelete = props.sidebarVisits.handleRequestDelete;
   const handleRequestDeleteCurrentVisit = useCallback(() => {
     const currentVisit = selectedVisitRef.current;
@@ -441,7 +425,7 @@ export function TeethDiagramWorkspace(props: TeethDiagramWorkspaceProps) {
         useVisits={useVisits}
         canDeleteVisit={canDeleteVisit}
         branchId={branchId}
-        onOpenStockDialog={handleOpenStockDialog}
+        onOpenStockDialog={props.onOpenStockDialog}
         onRequestDeleteCurrentVisit={handleRequestDeleteCurrentVisit}
         attachMedicalEquipmentLabel={attachMedicalEquipmentLabel}
         deleteLabel={deleteLabel}
@@ -452,8 +436,8 @@ export function TeethDiagramWorkspace(props: TeethDiagramWorkspaceProps) {
     branchId,
     canDeleteVisit,
     deleteLabel,
-    handleOpenStockDialog,
     handleRequestDeleteCurrentVisit,
+    props.onOpenStockDialog,
     selectedVisit?.id,
     useVisits
   ]);
@@ -493,32 +477,11 @@ export function TeethDiagramWorkspace(props: TeethDiagramWorkspaceProps) {
             <SidebarTreatmentsDnd
               diagram={sidebarTreatmentsDiagram}
               layout="figma-panel"
+              standaloneTreatmentDialog={props.standaloneTreatmentDialog}
             />
           </div>
         </div>
       </div>
-      {selectedVisit ? (
-        <StockItemsDialog
-          open={stockDialogOpen}
-          onOpenChange={setStockDialogOpen}
-          branchId={branchId}
-          stockItems={stockItems}
-          onSelectStockItem={(item, quantity) => {
-            props.onSelectStockItem(selectedVisit.id, item, quantity);
-          }}
-          onUpdateStockItemQuantity={(stockItemId, quantity) => {
-            props.onUpdateStockItemQuantity(
-              selectedVisit.id,
-              stockItemId,
-              quantity
-            );
-          }}
-          onRemoveStockItem={(itemId) => {
-            props.onRemoveStockItem(selectedVisit.id, itemId);
-          }}
-          t={props.sidebarVisits.t}
-        />
-      ) : null}
     </div>
   );
 }

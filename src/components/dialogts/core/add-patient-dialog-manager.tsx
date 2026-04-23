@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { PatientDialog } from '@/components/dialogts/pages/_app/patients/patients-table/patient-dialog';
+import { PatientDialog } from '@/components/dialogts/pages/_app/patients/patients-dialog/patient-dialog';
 import { usePatientDialog } from '@/hooks/pages/_app/patients/patient-dialog';
 import { useDialogsStore } from '@/stores/dialogs/store';
 

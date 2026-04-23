@@ -1,4 +1,4 @@
-import { PaymentDialog } from '@/components/dialogts/pages/_app/sales/payment-dialog/payment-dialog';
+import { PaymentDialog } from '@/components/dialogts/core/payment-dialog/payment-dialog';
 import { usePaymentDialog } from '@/hooks/pages/_app/sales/payment-dialog';
 
 export function PaymentDialogManager() {

@@ -5,10 +5,16 @@ import { TabAppearance } from '@/components/pages/_app/settings/tab-appearance/t
 import { TabBilling } from '@/components/pages/_app/settings/tab-billing/tab-billing';
 import { TabClinic } from '@/components/pages/_app/settings/tab-clinic/tab-clinic';
 import { TabProfile } from '@/components/pages/_app/settings/tab-profile/tab-profile';
+import type { ClinicSettingsHook } from '@/hooks/pages/_app/settings/clinic-settings';
+import type { CurrencyConversionSettingsHook } from '@/hooks/pages/_app/settings/currency-conversion-settings';
+import type { ProfileHook } from '@/hooks/pages/_app/settings/profile';
 import type { SettingsHook } from '@/hooks/pages/_app/settings/settings';
 
 interface SettingsTabsProps {
   settings: SettingsHook;
+  profile: ProfileHook;
+  clinic: ClinicSettingsHook;
+  currencyConversion: CurrencyConversionSettingsHook;
 }
 
 export function SettingsTabs(props: SettingsTabsProps) {
@@ -31,9 +37,14 @@ export function SettingsTabs(props: SettingsTabsProps) {
   const renderTabContent = () => {
     switch (props.settings.activeTab) {
       case 'profile':
-        return <TabProfile />;
+        return <TabProfile profile={props.profile} />;
       case 'clinic':
-        return <TabClinic />;
+        return (
+          <TabClinic
+            clinic={props.clinic}
+            currencyConversion={props.currencyConversion}
+          />
+        );
       case 'appearance':
         return <TabAppearance settings={props.settings} />;
       case 'notifications':
@@ -52,10 +63,10 @@ export function SettingsTabs(props: SettingsTabsProps) {
         return props.settings.canAccessBilling ? (
           <TabBilling />
         ) : (
-          <TabProfile />
+          <TabProfile profile={props.profile} />
         );
       default:
-        return <TabProfile />;
+        return <TabProfile profile={props.profile} />;
     }
   };
 

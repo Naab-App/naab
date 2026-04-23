@@ -7,12 +7,16 @@ import {
   useState
 } from 'react';
 import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/lib/common/normalize-israel-palestine-phone';
-import { api as convexApi, type PatientPunctualityResponse } from '@/lib/convex/api';
-import { castConvexArgs } from '@/lib/convex/cast-convex-args';
-import { convexClient } from '@/lib/convex/client';
-import type { FunctionArgs } from 'convex/server';
+import {
+  type PatientPunctualityResponse,
+  api as convexApi
+} from '@/lib/convex/api';
+import { useQuery } from '@/lib/convex/convex-react-bindings';
+import {
+  functions as patientFunctions,
+  hooks as patientsHooks
+} from '@/lib/convex/data/patients';
 import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
-import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { COPY_FEEDBACK_MS } from '@/constants/common/copy-control';
@@ -33,7 +37,7 @@ interface PatientHeaderPropsHook {
   patientDetail: PatientDetailHook;
 }
 
-export function usePatientHeader(props:PatientHeaderPropsHook) {
+export function usePatientHeader(props: PatientHeaderPropsHook) {
   const { t } = useTranslation();
   const [isDeletePatientOpen, setIsDeletePatientOpen] = useState(false);
   const [isQrDialogOpen, setIsQrDialogOpen] = useState(false);
@@ -48,16 +52,16 @@ export function usePatientHeader(props:PatientHeaderPropsHook) {
 
   const patient = props.patientDetail.patient;
   const patientId = props.patientDetail.patientId;
-  const authedQuerySkip = useConvexAuthedQuerySkip();
+  const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
 
   const activeClinicData = useQuery(
     convexApi.clinics.getActive,
-    authedQuerySkip ? 'skip' : {}
+    convexAuthedQuerySkip ? 'skip' : {}
   );
 
   const punctualityData = useQuery(
     convexApi.visits.getPatientPunctuality,
-    patientId && activeClinicData?.id && !authedQuerySkip
+    patientId && activeClinicData?.id && !convexAuthedQuerySkip
       ? { clinicId: activeClinicData.id, patientId }
       : 'skip'
   );
@@ -66,7 +70,7 @@ export function usePatientHeader(props:PatientHeaderPropsHook) {
     punctuality?.lateVisits ?? punctuality?.data?.lateVisits ?? 0;
   const isOftenLate = lateVisits >= 3;
 
-  const regenerateLinkMutation = useMutation(convexApi.patients.regenerateLink);
+  const regenerateLinkMutation = patientsHooks.useRegenerateLink();
 
   const badgeItems = useMemo((): BadgeStackItem[] => {
     const items: BadgeStackItem[] = [];
@@ -222,14 +226,7 @@ export function usePatientHeader(props:PatientHeaderPropsHook) {
 
     if (!linkToken) {
       try {
-        const patientData = convexClient
-          ? await convexClient.query(
-              convexApi.patients.get,
-              castConvexArgs<FunctionArgs<typeof convexApi.patients.get>>({
-                patientId
-              })
-            )
-          : null;
+        const patientData = await patientFunctions.getPatient(patientId);
         linkToken = patientData?.linkToken?.trim() ?? '';
       } catch {
         return;
@@ -259,7 +256,7 @@ export function usePatientHeader(props:PatientHeaderPropsHook) {
   const handleRegenerateLink = () => {
     void (async () => {
       try {
-        await regenerateLinkMutation({ patientId: props.patientDetail.patientId });
+        await regenerateLinkMutation.mutateAsync(props.patientDetail.patientId);
         toast.success(t('patientDetail.linkCode.regenerateSuccess'));
       } catch (error) {
         handleApiError(error);

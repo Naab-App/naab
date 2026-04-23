@@ -137,25 +137,44 @@ function deepCloneItem(item: FilterItem): FilterItem {
   };
 }
 
-function findAndUpdateInGroup(
-  group: FilterGroup,
-  targetGroupId: string,
-  updater: (items: FilterItem[]) => FilterItem[]
-): FilterGroup {
-  if (group.id === targetGroupId) {
-    return { ...group, items: updater(group.items) };
+function mapFilterItem(
+  item: FilterItem,
+  transforms: {
+    group?: (group: FilterGroup) => FilterGroup;
+    rule?: (rule: FilterRule) => FilterRule;
+  }
+): FilterItem {
+  if (item.type === 'group') {
+    const nextGroup: FilterGroup = {
+      ...item,
+      items: item.items.map((child) => mapFilterItem(child, transforms))
+    };
+
+    return transforms.group ? transforms.group(nextGroup) : nextGroup;
   }
 
-  return {
-    ...group,
-    items: group.items.map((item) => {
-      if (item.type === 'group') {
-        return findAndUpdateInGroup(item, targetGroupId, updater);
-      }
+  return transforms.rule ? transforms.rule(item) : item;
+}
 
-      return item;
-    })
-  };
+function mapFilterGroup(
+  group: FilterGroup,
+  transforms: {
+    group?: (group: FilterGroup) => FilterGroup;
+    rule?: (rule: FilterRule) => FilterRule;
+  }
+): FilterGroup {
+  return mapFilterItem(group, transforms) as FilterGroup;
+}
+
+function updateGroup(
+  group: FilterGroup,
+  targetGroupId: string,
+  updater: (group: FilterGroup) => FilterGroup
+): FilterGroup {
+  return mapFilterGroup(group, {
+    group: (currentGroup) =>
+      currentGroup.id === targetGroupId ? updater(currentGroup) : currentGroup
+  });
 }
 
 function updateRuleInGroup(
@@ -163,53 +182,34 @@ function updateRuleInGroup(
   ruleId: string,
   updates: Partial<FilterRule>
 ): FilterGroup {
-  return {
-    ...group,
-    items: group.items.map((item) => {
-      if (item.type === 'rule' && item.id === ruleId) {
-        return { ...item, ...updates };
-      }
-      if (item.type === 'group') {
-        return updateRuleInGroup(item, ruleId, updates);
-      }
-
-      return item;
-    })
-  };
+  return mapFilterGroup(group, {
+    rule: (rule) => (rule.id === ruleId ? { ...rule, ...updates } : rule)
+  });
 }
 
-function updateGroupConnectorInTree(
+function forEachRule(
   group: FilterGroup,
-  groupId: string,
-  connector: FilterConnector
-): FilterGroup {
-  if (group.id === groupId) {
-    return { ...group, connector };
+  visitor: (rule: FilterRule) => void
+): void {
+  for (const item of group.items) {
+    if (item.type === 'rule') {
+      visitor(item);
+
+      continue;
+    }
+
+    forEachRule(item, visitor);
   }
-
-  return {
-    ...group,
-    items: group.items.map((item) => {
-      if (item.type === 'group') {
-        return updateGroupConnectorInTree(item, groupId, connector);
-      }
-
-      return item;
-    })
-  };
 }
 
 function countRulesInGroup(group: FilterGroup): number {
   let count = 0;
-  for (const item of group.items) {
-    if (item.type === 'rule') {
-      if (isRuleValid(item)) {
-        count++;
-      }
-    } else {
-      count += countRulesInGroup(item);
+
+  forEachRule(group, (rule) => {
+    if (isRuleValid(rule)) {
+      count += 1;
     }
-  }
+  });
 
   return count;
 }
@@ -358,23 +358,17 @@ function evaluateGroup<TData>(
 ): boolean {
   if (group.items.length === 0) return true;
 
-  if (group.connector === 'and') {
-    return group.items.every((item) => {
-      if (item.type === 'rule') {
-        return evaluateRule(row, item, fields);
-      }
-
-      return evaluateGroup(row, item, fields);
-    });
-  }
-
-  return group.items.some((item) => {
+  const evaluateItem = (item: FilterItem) => {
     if (item.type === 'rule') {
       return evaluateRule(row, item, fields);
     }
 
     return evaluateGroup(row, item, fields);
-  });
+  };
+
+  return group.connector === 'and'
+    ? group.items.every(evaluateItem)
+    : group.items.some(evaluateItem);
 }
 
 function areGroupsEqual(a: FilterGroup, b: FilterGroup): boolean {
@@ -500,58 +494,65 @@ function createAdvancedFiltersController(
     },
     addRule(groupId: string) {
       updateDraftRoot((previousRoot) =>
-        findAndUpdateInGroup(previousRoot, groupId, (items) => [
-          ...items,
-          createEmptyRule(state.fields)
-        ])
+        updateGroup(previousRoot, groupId, (group) => ({
+          ...group,
+          items: [...group.items, createEmptyRule(state.fields)]
+        }))
       );
     },
     addGroup(parentGroupId: string) {
       updateDraftRoot((previousRoot) =>
-        findAndUpdateInGroup(previousRoot, parentGroupId, (items) => [
-          ...items,
-          createEmptyGroup(state.fields)
-        ])
+        updateGroup(previousRoot, parentGroupId, (group) => ({
+          ...group,
+          items: [...group.items, createEmptyGroup(state.fields)]
+        }))
       );
     },
     removeItem(itemId: string, parentGroupId: string) {
       updateDraftRoot((previousRoot) =>
-        findAndUpdateInGroup(previousRoot, parentGroupId, (items) =>
-          items.filter((item) => item.id !== itemId)
-        )
+        updateGroup(previousRoot, parentGroupId, (group) => ({
+          ...group,
+          items: group.items.filter((item) => item.id !== itemId)
+        }))
       );
     },
     duplicateItem(itemId: string, parentGroupId: string) {
       updateDraftRoot((previousRoot) =>
-        findAndUpdateInGroup(previousRoot, parentGroupId, (items) => {
-          const index = items.findIndex((item) => item.id === itemId);
-          if (index === -1) return items;
-          const cloned = deepCloneItem(items[index]);
-          const newItems = [...items];
+        updateGroup(previousRoot, parentGroupId, (group) => {
+          const index = group.items.findIndex((item) => item.id === itemId);
+          if (index === -1) return group;
+          const cloned = deepCloneItem(group.items[index]);
+          const newItems = [...group.items];
           newItems.splice(index + 1, 0, cloned);
 
-          return newItems;
+          return {
+            ...group,
+            items: newItems
+          };
         })
       );
     },
     turnIntoGroup(ruleId: string, parentGroupId: string) {
       updateDraftRoot((previousRoot) =>
-        findAndUpdateInGroup(previousRoot, parentGroupId, (items) => {
-          const index = items.findIndex(
+        updateGroup(previousRoot, parentGroupId, (group) => {
+          const index = group.items.findIndex(
             (item) => item.id === ruleId && item.type === 'rule'
           );
-          if (index === -1) return items;
-          const rule = items[index] as FilterRule;
+          if (index === -1) return group;
+          const rule = group.items[index] as FilterRule;
           const newGroup: FilterGroup = {
             id: createId(),
             type: 'group',
             connector: 'and',
             items: [rule]
           };
-          const newItems = [...items];
+          const newItems = [...group.items];
           newItems[index] = newGroup;
 
-          return newItems;
+          return {
+            ...group,
+            items: newItems
+          };
         })
       );
     },
@@ -562,7 +563,10 @@ function createAdvancedFiltersController(
     },
     updateGroupConnector(groupId: string, connector: FilterConnector) {
       updateDraftRoot((previousRoot) =>
-        updateGroupConnectorInTree(previousRoot, groupId, connector)
+        updateGroup(previousRoot, groupId, (group) => ({
+          ...group,
+          connector
+        }))
       );
     },
     clearAll() {

@@ -13,7 +13,6 @@ import { hooks as branchesHooks } from '@/lib/convex/data/branches';
 import { hooks as visitsHooks } from '@/lib/convex/data/visits';
 import { hooks as treatmentsHooks } from '@/lib/convex/data/treatments';
 import type { BatchSyncDentistContext } from '@/lib/convex/visit-batch-sync-types';
-import { keepPreviousData } from '@/lib/convex/api';
 import { useSearch } from '@tanstack/react-router';
 import { addMinutes } from 'date-fns';
 import { useTranslation } from 'react-i18next';
@@ -650,12 +649,12 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
       ...visitFilters
     },
     {
-      placeholderData: keepPreviousData
+      staleWhileRevalidate: true
     }
   );
   const allVisitsQuery = visitsHooks.useGetVisits(
     { patientId, limit: 500 },
-    { placeholderData: keepPreviousData }
+    { staleWhileRevalidate: true }
   );
   const allPatientVisits = useMemo(
     () => allVisitsQuery.data?.data ?? [],
@@ -668,7 +667,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
       search: debouncedCatalogSearch.trim() || undefined
     },
     {
-      placeholderData: keepPreviousData
+      staleWhileRevalidate: true
     }
   );
 
@@ -1092,7 +1091,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
 
   const isCatalogFiltering =
     catalogSearch !== debouncedCatalogSearch ||
-    treatmentsSummaryQuery.isFetching;
+    treatmentsSummaryQuery.isLoading;
 
   const filteredToothHistory = useMemo(() => {
     if (!selectedToothNumber) return toothHistory;
@@ -1952,6 +1951,6 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     isSaving,
 
     isLoading: visitsQuery.isLoading || toothHistoryQuery.isLoading,
-    isFetching: visitsQuery.isFetching
+    isVisitsLoading: visitsQuery.isLoading
   };
 }

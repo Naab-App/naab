@@ -16,7 +16,6 @@ import { useTranslation } from 'react-i18next';
 import { ProductImage } from '@/components/common/product-image';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
-import { useEntityActions } from '@/hooks/core/entity-actions';
 import { formatCurrency, parseNumeric } from '@/utils/common/currency';
 
 export type StockStatusTab = 'all' | StockStatus;
@@ -44,7 +43,7 @@ interface StockPropsHook {
 
 export type StockHook = ReturnType<typeof useStock>;
 
-export function useStock(props:StockPropsHook) {
+export function useStock(props: StockPropsHook) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { tabFilter, onTabFilterChange: handleTabFilterChange } = props;
@@ -223,18 +222,11 @@ export function useStock(props:StockPropsHook) {
     [onRestockClick, t]
   );
 
-  const entityActions = useEntityActions('stock');
-
   const handleRowClick = (item: StockItem) => {
     navigate({ to: '/stock/$stockId/edit', params: { stockId: item.id } });
   };
 
-  const handleRowHover = useCallback(
-    (item: StockItem) => {
-      entityActions.prefetch({ id: item.id, name: item.name });
-    },
-    [entityActions]
-  );
+  const handleRowHover = useCallback((_item: StockItem) => undefined, []);
 
   return {
     columns,

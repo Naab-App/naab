@@ -740,7 +740,7 @@ export function useCommandPalette() {
   const isGlobalSearchVisible = canShowGlobalSearch;
 
   const isFetchingVisibleResults =
-    (currentLevel.type === 'patients' && patientsSummaryQuery.isPending) ||
+    (currentLevel.type === 'patients' && patientsSummaryQuery.isLoading) ||
     (currentLevel.type === 'staff' && isStaffLoading) ||
     (currentLevel.type === 'entityList' && entityList.isFetching) ||
     (isGlobalSearchVisible &&
@@ -767,8 +767,7 @@ export function useCommandPalette() {
   const isWaitingForSearchData =
     (currentLevel.type === 'patients' &&
       patientsSearchQuery !== undefined &&
-      patientsSummaryQuery.raw === undefined &&
-      !patientsSummaryQuery.isError) ||
+      patientsSummaryQuery.raw === undefined) ||
     (currentLevel.type === 'staff' && isStaffLoading) ||
     (isGlobalSearchVisible &&
       (isStaffLoading || globalEntitySearch.isFetching));
@@ -858,12 +857,12 @@ export function useCommandPalette() {
     isSearchTransitioning || isFetchingVisibleResults || isWaitingForSearchData;
 
   const isFetching =
-    patientsSummaryQuery.isFetching ||
+    patientsSummaryQuery.isLoading ||
     isStaffLoading ||
     entityList.isFetching ||
     globalEntitySearch.isFetching;
 
-  const isFetchingNextPage = patientsSummaryQuery.isFetchingNextPage;
+  const isFetchingNextPage = patientsSummaryQuery.isLoadingNextPage;
 
   const hasNextPage = patientsSummaryQuery.hasNextPage;
 

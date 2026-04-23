@@ -22,6 +22,7 @@ export async function runTask(task: Task): Promise<TaskResult> {
     stdout,
     stderr,
     durationMs: Math.round(performance.now() - start),
-    group: task.group
+    group: task.group,
+    showOutputAlways: task.showOutputAlways
   };
 }

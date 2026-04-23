@@ -11,7 +11,7 @@ import {
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { FilterGroupContent } from '@/components/common/data-table/advanced-filters/filter-group-content';
-import { SaveFilterDialog } from '@/components/common/data-table/advanced-filters/save-filter-dialog';
+import { SaveFilterDialog } from '@/components/dialogts/common/save-filter-dialog/save-filter-dialog';
 import { SavedFiltersList } from '@/components/common/data-table/advanced-filters/saved-filters-list';
 import { Button } from '@/components/ui/button';
 import { DrawerFooter } from '@/components/ui/drawer';

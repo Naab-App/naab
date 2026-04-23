@@ -55,7 +55,6 @@ export function useConvexMedicinesList(
   return {
     activeClinicId,
     medicines: result?.data ?? EMPTY_MEDICINES,
-    isLoading: !shouldSkip && result === undefined,
-    isFetching: !shouldSkip && result === undefined
+    isLoading: !shouldSkip && result === undefined
   };
 }

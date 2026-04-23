@@ -29,8 +29,7 @@ import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters'
 import {
   getDefaultOperatorForField,
   getDefaultValueForField,
-  isMultiValueOperator,
-  isNoValueOperator
+  getRuleValueForOperator
 } from '@/utils/common/advanced-filter-defaults';
 import { cn } from '@/utils/common/cn';
 
@@ -82,45 +81,13 @@ export function FilterRuleRow(props: FilterRuleRowProps) {
   const handleOperatorChange = useCallback(
     (operator: string) => {
       const nextOperator = operator as FilterOperator;
-      const isMultiSelect = isMultiValueOperator(nextOperator);
-      const wasMultiSelect = isMultiValueOperator(rule.operator);
-      const defaultValue = getDefaultValueForField(
-        props.advancedFilters.fields,
-        rule.field,
-        nextOperator
-      );
-
-      let newValue: string | number | boolean | string[] = rule.value;
-      if (isNoValueOperator(nextOperator)) {
-        newValue = '';
-      } else if (isMultiSelect && !wasMultiSelect) {
-        if (Array.isArray(rule.value)) {
-          newValue =
-            rule.value.length > 0
-              ? rule.value
-              : Array.isArray(defaultValue)
-                ? defaultValue
-                : [];
-        } else if (rule.value === '') {
-          newValue = Array.isArray(defaultValue) ? defaultValue : [];
-        } else {
-          newValue = [String(rule.value)];
-        }
-      } else if (!isMultiSelect && wasMultiSelect) {
-        newValue =
-          Array.isArray(rule.value) && rule.value.length > 0
-            ? rule.value[0]
-            : defaultValue;
-      } else if (
-        rule.value === '' ||
-        (Array.isArray(rule.value) && rule.value.length === 0)
-      ) {
-        newValue = defaultValue;
-      }
-
       props.advancedFilters.updateRule(rule.id, {
         operator: nextOperator,
-        value: newValue
+        value: getRuleValueForOperator(
+          props.advancedFilters.fields,
+          rule,
+          nextOperator
+        )
       });
     },
     [props.advancedFilters, rule.field, rule.id, rule.operator, rule.value]

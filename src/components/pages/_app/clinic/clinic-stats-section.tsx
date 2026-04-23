@@ -6,7 +6,7 @@ import { useClinic } from '@/hooks/pages/_app/clinic/clinic';
 export function ClinicStatsSection() {
   const clinic = useClinic();
 
-  if (clinic.isPending) {
+  if (clinic.isLoading) {
     return (
       <ScrollableCardStrip className="px-2.5 md:px-6 scroll-ps-2.5 md:scroll-ps-6 scroll-pe-2.5 md:scroll-pe-6">
         {[0, 1, 2, 3, 4].map((i) => (

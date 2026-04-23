@@ -1,4 +1,7 @@
+import { useMemo } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
+import { useQuery } from '@/lib/convex/convex-react-bindings';
+import { hooks as patientsHooks } from '@/lib/convex/data/patients';
 import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import {
   BuildingsIcon,
@@ -17,8 +20,6 @@ import {
   WarningDiamondIcon
 } from '@phosphor-icons/react';
 import { useRouter, useRouterState } from '@tanstack/react-router';
-import { useQuery } from '@/lib/convex/convex-react-bindings';
-import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDirection } from '@/hooks/common/direction';
 
@@ -177,15 +178,16 @@ export function useBreadcrumbs(): BreadcrumbsHook {
 
   const breadcrumbPatientId = isPatientDetail && segments[1] ? segments[1] : '';
   const staffMemberId = isStaffDetail && segments[1] ? segments[1] : '';
-  const stockEditId =
-    isStockEdit && segments[1] ? segments[1] : '';
+  const stockEditId = isStockEdit && segments[1] ? segments[1] : '';
 
-  const patientBreadcrumbData = useQuery(
-    convexApi.patients.get,
-    breadcrumbPatientId && !authedQuerySkip
-      ? { patientId: breadcrumbPatientId }
-      : 'skip'
+  const patientBreadcrumbQuery = patientsHooks.useGetPatient(
+    breadcrumbPatientId,
+    {
+      enabled: isPatientDetail && !authedQuerySkip,
+      staleWhileRevalidate: true
+    }
   );
+  const patientBreadcrumbData = patientBreadcrumbQuery.data;
 
   const clinicMembers = useQuery(
     convexApi.clinicMembers.list,
@@ -200,21 +202,15 @@ export function useBreadcrumbs(): BreadcrumbsHook {
     return row?.user?.name ?? null;
   }, [clinicMembers, staffMemberId]);
   const isStaffMemberLoading =
-    isStaffDetail &&
-    !authedQuerySkip &&
-    clinicMembers === undefined;
+    isStaffDetail && !authedQuerySkip && clinicMembers === undefined;
 
   const stockItemRow = useQuery(
     convexApi.stockItems.getForActiveClinic,
-    stockEditId && !authedQuerySkip
-      ? { stockItemId: stockEditId }
-      : 'skip'
+    stockEditId && !authedQuerySkip ? { stockItemId: stockEditId } : 'skip'
   );
   const stockEditName = stockItemRow?.name ?? null;
   const isStockItemLoading =
-    Boolean(stockEditId) &&
-    !authedQuerySkip &&
-    stockItemRow === undefined;
+    Boolean(stockEditId) && !authedQuerySkip && stockItemRow === undefined;
 
   const metadata = ROUTE_METADATA[primaryPath];
 

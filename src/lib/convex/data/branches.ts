@@ -1,14 +1,8 @@
-import { useMemo, useRef } from 'react';
+import { useMemo } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
-import { useMutation } from '@/lib/convex/mutation-state';
-import { useQuery as useConvexQuery } from '@/lib/convex/convex-react-bindings';
-import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
-import {
-  functions,
-  toConvexBranchListArgs
-} from '@/lib/convex/data/requests/branches';
 import type {
+  BranchListResponse,
+  BranchResponse,
   BranchesQueryOptions,
   CreateBranchRequest,
   CreateBranchResponse,
@@ -16,6 +10,15 @@ import type {
   UpdateBranchRequest,
   UpdateBranchResponse
 } from '@/lib/convex/api';
+import {
+  useMutation as useConvexMutation,
+  useQuery as useConvexQuery
+} from '@/lib/convex/convex-react-bindings';
+import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
+import { toConvexBranchListArgs } from '@/lib/convex/data/requests/branches';
+import { useRetainedQueryResult } from '@/lib/convex/retained-query-result';
+import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
+import { useConvexMutationRequest } from '@/lib/convex/use-convex-mutation-request';
 
 function resolveBranchesEnabled(
   convexAuthedQuerySkip: boolean,
@@ -27,15 +30,10 @@ function resolveBranchesEnabled(
 export const hooks = {
   useGetBranches: (
     params?: GetBranchesQueryParams,
-    options?: BranchesQueryOptions<
-      Awaited<ReturnType<typeof functions.getBranches>>
-    >
+    options?: BranchesQueryOptions
   ) => {
     const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
-    const previousDataRef = useRef<
-      Awaited<ReturnType<typeof functions.getBranches>> | undefined
-    >(undefined);
-    const { placeholderData, enabled } = options ?? {};
+    const { enabled, staleWhileRevalidate } = options ?? {};
     const isEnabled = resolveBranchesEnabled(convexAuthedQuerySkip, enabled);
     const queryArgs = useMemo(() => {
       if (!isEnabled) {
@@ -45,52 +43,28 @@ export const hooks = {
       return toConvexBranchListArgs(params);
     }, [isEnabled, params]);
 
-    const query = useConvexQuery(convexApi.branches.listPage, queryArgs);
-
-    if (query !== undefined) {
-      previousDataRef.current = query as Awaited<
-        ReturnType<typeof functions.getBranches>
-      >;
-    }
-
-    const shouldUsePlaceholder = placeholderData !== undefined;
-    const data =
-      query !== undefined
-        ? (query as Awaited<ReturnType<typeof functions.getBranches>>)
-        : shouldUsePlaceholder &&
-            !convexAuthedQuerySkip &&
-            queryArgs !== 'skip'
-          ? previousDataRef.current
-          : undefined;
-    const isLoading =
-      isEnabled &&
-      (convexAuthedQuerySkip ||
-        (queryArgs !== 'skip' && query === undefined && data === undefined));
+    const query = useConvexQuery(convexApi.branches.listPage, queryArgs) as
+      | BranchListResponse
+      | undefined;
+    const { data, isLoading } = useRetainedQueryResult({
+      query,
+      enabled: isEnabled,
+      keepPrevious:
+        staleWhileRevalidate === true &&
+        !convexAuthedQuerySkip &&
+        queryArgs !== 'skip',
+      isBaseLoading: convexAuthedQuerySkip
+    });
 
     return {
       data,
-      error: null,
-      isError: false,
-      isFetching: isLoading,
-      isLoading,
-      isPending: isLoading,
-      refetch: async () => ({
-        data: await functions.getBranches(params)
-      })
+      isLoading
     };
   },
 
-  useGetBranch: (
-    branchId: string,
-    options?: BranchesQueryOptions<
-      Awaited<ReturnType<typeof functions.getBranch>>
-    >
-  ) => {
+  useGetBranch: (branchId: string, options?: BranchesQueryOptions) => {
     const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
-    const previousDataRef = useRef<
-      Awaited<ReturnType<typeof functions.getBranch>> | undefined
-    >(undefined);
-    const { placeholderData, enabled } = options ?? {};
+    const { enabled, staleWhileRevalidate } = options ?? {};
     const isEnabled =
       !!branchId && resolveBranchesEnabled(convexAuthedQuerySkip, enabled);
     const queryArgs = useMemo(() => {
@@ -101,56 +75,33 @@ export const hooks = {
       return { branchId };
     }, [branchId, isEnabled]);
 
-    const query = useConvexQuery(convexApi.branches.get, queryArgs);
-
-    if (query !== undefined) {
-      previousDataRef.current = query as Awaited<
-        ReturnType<typeof functions.getBranch>
-      >;
-    }
-
-    const shouldUsePlaceholder = placeholderData !== undefined;
-    const data =
-      query !== undefined
-        ? (query as Awaited<ReturnType<typeof functions.getBranch>>)
-        : shouldUsePlaceholder &&
-            !convexAuthedQuerySkip &&
-            queryArgs !== 'skip'
-          ? previousDataRef.current
-          : undefined;
-    const isLoading =
-      isEnabled &&
-      (convexAuthedQuerySkip ||
-        (queryArgs !== 'skip' && query === undefined && data === undefined));
+    const query = useConvexQuery(convexApi.branches.get, queryArgs) as
+      | BranchResponse
+      | undefined;
+    const { data, isLoading } = useRetainedQueryResult({
+      query,
+      enabled: isEnabled,
+      keepPrevious:
+        staleWhileRevalidate === true &&
+        !convexAuthedQuerySkip &&
+        queryArgs !== 'skip',
+      isBaseLoading: convexAuthedQuerySkip
+    });
 
     return {
       data,
-      error: null,
-      isError: false,
-      isFetching: isLoading,
-      isLoading,
-      isPending: isLoading,
-      refetch: async () => ({
-        data: await functions.getBranch(branchId)
-      })
+      isLoading
     };
   },
 
   useCreateBranch: (
     options?: MutationCallbacks<CreateBranchResponse, CreateBranchRequest, void>
   ) => {
-    return useMutation({
-      mutationKey: ['branches', 'create'] as const,
-      mutationFn: functions.createBranch,
-      onSuccess: (data, variables) => {
-        options?.onSuccess?.(data, variables, undefined);
-      },
-      onError: (error, variables) => {
-        options?.onError?.(error, variables, undefined);
-      },
-      onSettled: (data, error, variables) => {
-        options?.onSettled?.(data, error, variables, undefined);
-      }
+    const createBranch = useConvexMutation(convexApi.branches.create);
+
+    return useConvexMutationRequest({
+      mutation: (body: CreateBranchRequest) => createBranch(body),
+      ...options
     });
   },
 
@@ -161,42 +112,31 @@ export const hooks = {
       void
     >
   ) => {
+    const updateBranch = useConvexMutation(convexApi.branches.update);
+
     interface Variables {
       branchId: string;
       body: UpdateBranchRequest;
     }
 
-    return useMutation({
-      mutationKey: ['branches', 'update'] as const,
-      mutationFn: ({ branchId, body }: Variables) =>
-        functions.updateBranch(branchId, body),
-      onSuccess: (data, variables) => {
-        options?.onSuccess?.(data, variables, undefined);
-      },
-      onError: (error, variables) => {
-        options?.onError?.(error, variables, undefined);
-      },
-      onSettled: (data, error, variables) => {
-        options?.onSettled?.(data, error, variables, undefined);
-      }
+    return useConvexMutationRequest({
+      mutation: ({ branchId, body }: Variables) =>
+        updateBranch({
+          branchId,
+          ...body
+        }),
+      ...options
     });
   },
 
   useDeleteBranch: (options?: MutationCallbacks<void, string, void>) => {
-    return useMutation({
-      mutationKey: ['branches', 'delete'] as const,
-      mutationFn: async (branchId: string) => {
-        await functions.deleteBranch(branchId);
+    const deleteBranch = useConvexMutation(convexApi.branches.remove);
+
+    return useConvexMutationRequest({
+      mutation: async (branchId: string) => {
+        await deleteBranch({ branchId });
       },
-      onSettled: (data, error, branchId) => {
-        options?.onSettled?.(data, error, branchId, undefined);
-      },
-      onSuccess: (data, branchId) => {
-        options?.onSuccess?.(data, branchId, undefined);
-      },
-      onError: (error, branchId) => {
-        options?.onError?.(error, branchId, undefined);
-      }
+      ...options
     });
   }
 };

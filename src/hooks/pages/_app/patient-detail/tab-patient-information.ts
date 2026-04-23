@@ -252,3 +252,7 @@ export function useTabPatientInformationPage(
     openUploadDialog
   };
 }
+
+export type TabPatientInformationPageHook = ReturnType<
+  typeof useTabPatientInformationPage
+>;

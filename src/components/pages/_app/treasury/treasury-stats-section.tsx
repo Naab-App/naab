@@ -6,7 +6,7 @@ import { useTreasury } from '@/hooks/pages/_app/treasury/treasury';
 export function TreasuryStatsSection() {
   const treasury = useTreasury();
 
-  if (treasury.isPending) {
+  if (treasury.isLoading) {
     return (
       <ScrollableCardStrip>
         {[0, 1, 2].map((i) => (

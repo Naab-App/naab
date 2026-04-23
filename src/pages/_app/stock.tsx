@@ -1,4 +1,4 @@
-import { RestockDialog } from '@/components/dialogts/pages/_app/stock/restock-dialog/restock-dialog';
+import { StockDialogs } from '@/components/dialogts/pages/_app/stock/stock-dialog/stock-dialogs';
 import { StockTable } from '@/components/pages/_app/stock/stock-table';
 import { useStockPage } from '@/hooks/pages/_app/stock-page';
 
@@ -8,7 +8,7 @@ export function StockPage() {
   return (
     <>
       <StockTable {...stockTablePage} />
-      <RestockDialog restockDialog={restockDialog} />
+      <StockDialogs restockDialog={restockDialog} />
     </>
   );
 }

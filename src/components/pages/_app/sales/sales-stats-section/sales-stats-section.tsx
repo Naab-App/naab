@@ -27,7 +27,7 @@ export function SalesStatsSection() {
     hasMounted.current = true;
   }
 
-  if (salesStatsSection.isPending) {
+  if (salesStatsSection.isLoading) {
     return (
       <ScrollableCardStrip className="[--stat-gap:1rem] gap-[var(--stat-gap)] px-2.5 md:px-6 scroll-ps-2.5 md:scroll-ps-6 scroll-pe-2.5 md:scroll-pe-6">
         {[0, 1, 2].map((i) => (

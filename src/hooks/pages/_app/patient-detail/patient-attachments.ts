@@ -169,10 +169,10 @@ export function usePatientAttachments(props:PatientAttachmentsPropsHook) {
   return {
     attachments: mappedAttachments,
     isUploading: false,
-    isLoading: attachmentsQuery.isPending,
+    isLoading: attachmentsQuery.isLoading,
     fetchNextAttachmentsPage: attachmentsQuery.fetchNextPage,
     hasNextAttachmentsPage: attachmentsQuery.hasNextPage ?? false,
-    isFetchingNextAttachmentsPage: attachmentsQuery.isFetchingNextPage,
+    isFetchingNextAttachmentsPage: attachmentsQuery.isLoadingNextPage,
     isDeleteDialogOpen: !!pendingDeleteId,
     pendingDeleteName,
     bulkDeleteAttachments,

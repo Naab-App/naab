@@ -5,6 +5,7 @@ import type {
   DataTableTabsConfig
 } from '@/@types/common/data-table';
 import { type TreatmentListResponse, api as convexApi } from '@/lib/convex/api';
+import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
 import { handleConvexError } from '@/lib/convex/errors';
 import {
   type TreatmentFormInputSchema,
@@ -21,14 +22,12 @@ import {
   PlusIcon
 } from '@phosphor-icons/react';
 import type { ColumnDef } from '@tanstack/react-table';
-import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
 import type { UseFormReturn } from 'react-hook-form';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
-import { useEntityActions } from '@/hooks/core/entity-actions';
 import { formatCurrency, parseNumeric } from '@/utils/common/currency';
 import { getTreatmentCreateFormDefaults } from '@/utils/pages/_app/treatments/treatment-create-defaults';
 
@@ -77,7 +76,7 @@ function getFormValuesFromTreatment(
   };
 }
 
-export function useTreatments(props:TreatmentsPropsHook) {
+export function useTreatments(props: TreatmentsPropsHook) {
   const { t } = useTranslation();
 
   const data: TreatmentRow[] =
@@ -300,13 +299,9 @@ export function useTreatments(props:TreatmentsPropsHook) {
     onSubmit
   };
 
-  const entityActions = useEntityActions('treatments');
-
   const handleRowHover = useCallback(
-    (treatment: TreatmentRow) => {
-      entityActions.prefetch({ id: treatment.id, name: treatment.name });
-    },
-    [entityActions]
+    (_treatment: TreatmentRow) => undefined,
+    []
   );
 
   return {

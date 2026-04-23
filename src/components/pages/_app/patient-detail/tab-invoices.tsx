@@ -1,22 +1,17 @@
 import type { MouseEvent, PointerEvent } from 'react';
 import type { InvoiceListItem } from '@/lib/convex/api';
 import { DataTablePage } from '@/components/common/data-table/data-table-page';
-import { DeleteInvoiceDialog } from '@/components/dialogts/pages/_app/sales/sales-table-section/delete-invoice-dialog';
 import { InvoicePaymentsExpansionRow } from '@/components/pages/_app/sales/sales-table-section/invoice-payments-expansion-row';
-import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
-import { usePatientInvoicesPage } from '@/hooks/pages/_app/patient-detail/patient-invoices-page';
+import type { PatientInvoicesPageHook } from '@/hooks/pages/_app/patient-detail/patient-invoices-page';
 import { cn } from '@/utils/common/cn';
 
 interface TabInvoicesProps {
-  patientDetail: PatientDetailHook;
+  patientInvoicesPage: PatientInvoicesPageHook;
 }
 
 export function TabInvoices(props: TabInvoicesProps) {
-  const patientInvoicesTable = usePatientInvoicesPage({
-    patientDetail: props.patientDetail
-  });
-
-  const { invoicesTable } = patientInvoicesTable;
+  const { patientInvoicesPage } = props;
+  const { invoicesTable } = patientInvoicesPage;
 
   const renderExpandedInvoiceRow = (
     invoice: InvoiceListItem,
@@ -52,9 +47,9 @@ export function TabInvoices(props: TabInvoicesProps) {
         isFetching={invoicesTable.isFetching}
         rowActions={invoicesTable.rowActions}
         labels={invoicesTable.labels}
-        advancedFilters={patientInvoicesTable.advancedFilters}
-        onSearchChange={patientInvoicesTable.onSearchChange}
-        onRowClick={patientInvoicesTable.handleRowClick}
+        advancedFilters={patientInvoicesPage.advancedFilters}
+        onSearchChange={patientInvoicesPage.onSearchChange}
+        onRowClick={patientInvoicesPage.handleRowClick}
         canExpand={invoicesTable.canExpand}
         isRowExpanded={(invoice) => invoicesTable.isRowExpanded(invoice.id)}
         renderExpandedRow={renderExpandedInvoiceRow}
@@ -63,9 +58,6 @@ export function TabInvoices(props: TabInvoicesProps) {
         columnSortMapping={invoicesTable.tableSort.columnSortMapping}
         onSortingChange={invoicesTable.tableSort.onSortingChange}
         containerClassName="px-0"
-      />
-      <DeleteInvoiceDialog
-        deleteInvoiceDialog={patientInvoicesTable.deleteInvoiceDialog}
       />
     </>
   );

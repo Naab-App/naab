@@ -1,4 +1,4 @@
-import { useMutation } from '@/lib/convex/mutation-state';
+import { useAsyncRequest } from '@/lib/convex/async-request';
 import { useMemo, useRef } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
 import { castConvexArgs } from '@/lib/convex/cast-convex-args';
@@ -39,9 +39,7 @@ function useActiveClinicId() {
 export const hooks = {
   useGetTreatmentPlans: (
     filters?: UnbrandConvexIds<GetTreatmentPlansQueryParams>,
-    options?: TreatmentPlansQueryOptions<
-      Awaited<ReturnType<typeof functions.getTreatmentPlans>>
-    >
+    options?: TreatmentPlansQueryOptions
   ) => {
     const activeClinicId = useActiveClinicId();
     const previousDataRef = useRef<
@@ -89,11 +87,11 @@ export const hooks = {
       >;
     }
 
-    const shouldUsePlaceholder = options?.placeholderData !== undefined;
+    const showLastWhileRevalidating = options?.staleWhileRevalidate === true;
     const data =
       query !== undefined
         ? (query as Awaited<ReturnType<typeof functions.getTreatmentPlans>>)
-        : shouldUsePlaceholder && activeClinicId.isLoading
+        : showLastWhileRevalidating && activeClinicId.isLoading
           ? previousDataRef.current
           : undefined;
     const isLoading =
@@ -103,22 +101,13 @@ export const hooks = {
 
     return {
       data,
-      error: null,
-      isError: false,
-      isFetching: isLoading,
       isLoading,
-      isPending: isLoading,
-      refetch: async () => ({
-        data: await functions.getTreatmentPlans(filters)
-      })
     };
   },
 
   useGetTreatmentPlan: (
     treatmentPlanId: string,
-    options?: TreatmentPlansQueryOptions<
-      Awaited<ReturnType<typeof functions.getTreatmentPlan>>
-    >
+    options?: TreatmentPlansQueryOptions
   ) => {
     const activeClinicId = useActiveClinicId();
     const previousDataRef = useRef<
@@ -145,11 +134,11 @@ export const hooks = {
       >;
     }
 
-    const shouldUsePlaceholder = options?.placeholderData !== undefined;
+    const showLastWhileRevalidating = options?.staleWhileRevalidate === true;
     const data =
       query !== undefined
         ? (query as Awaited<ReturnType<typeof functions.getTreatmentPlan>>)
-        : shouldUsePlaceholder && activeClinicId.isLoading
+        : showLastWhileRevalidating && activeClinicId.isLoading
           ? previousDataRef.current
           : undefined;
     const isLoading =
@@ -159,14 +148,7 @@ export const hooks = {
 
     return {
       data,
-      error: null,
-      isError: false,
-      isFetching: isLoading,
       isLoading,
-      isPending: isLoading,
-      refetch: async () => ({
-        data: await functions.getTreatmentPlan(treatmentPlanId)
-      })
     };
   },
 
@@ -177,14 +159,13 @@ export const hooks = {
       void
     >
   ) => {
-    return useMutation<
+    return useAsyncRequest<
       CreateTreatmentPlanResponse,
       Error,
       CreateTreatmentPlanMutationVariables,
       void
     >({
-      mutationKey: ['treatment-plans', 'create'] as const,
-      mutationFn: ({ clientTempId: _clientTempId, ...body }) =>
+      request: ({ clientTempId: _clientTempId, ...body }) =>
         functions.createTreatmentPlan(body),
       onError: (error, variables) => {
         options?.onError?.(error, variables, undefined);
@@ -205,14 +186,13 @@ export const hooks = {
       void
     >
   ) => {
-    return useMutation<
+    return useAsyncRequest<
       UpdateTreatmentPlanResponse,
       Error,
       { treatmentPlanId: string; body: UpdateTreatmentPlanRequest },
       void
     >({
-      mutationKey: ['treatment-plans', 'update'] as const,
-      mutationFn: ({ treatmentPlanId, body }) =>
+      request: ({ treatmentPlanId, body }) =>
         functions.updateTreatmentPlan(treatmentPlanId, body),
       onError: (error, variables) => {
         options?.onError?.(error, variables, undefined);
@@ -227,9 +207,8 @@ export const hooks = {
   },
 
   useDeleteTreatmentPlan: (options?: MutationCallbacks<void, string, void>) => {
-    return useMutation<void, Error, string, void>({
-      mutationKey: ['treatment-plans', 'delete'] as const,
-      mutationFn: async (treatmentPlanId) => {
+    return useAsyncRequest<void, Error, string, void>({
+      request: async (treatmentPlanId) => {
         await functions.deleteTreatmentPlan(treatmentPlanId);
       },
       onError: (error, treatmentPlanId) => {

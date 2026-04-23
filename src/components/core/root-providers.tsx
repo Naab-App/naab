@@ -3,7 +3,9 @@ import { Suspense, lazy } from 'react';
 import { Provider as I18nProvider } from '@/integrations/i18n/root-provider';
 import { ConvexAuthActionRegistrar } from '@/lib/convex/auth-actions-bridge';
 import { ConvexRootProvider } from '@/lib/convex/provider';
+import { queryClient } from '@/lib/convex/react-query';
 import { HotkeysProvider } from '@tanstack/react-hotkeys';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { MotionConfig } from 'motion/react';
 import { ThemeProvider } from 'next-themes';
 import { SignOutConfirmationDialog } from '@/components/dialogts/common/sign-out-confirmation-dialog/sign-out-confirmation-dialog';
@@ -55,16 +57,18 @@ export function RootProviders(props: RootProvidersProps) {
           >
             <I18nProvider>
               <ConvexRootProvider>
-                <ConvexAuthActionRegistrar />
-                <GlobalInitializer />
-                <Toaster />
-                <DialogLayerToaster />
-                <SignOutConfirmationDialog />
-                <Suspense fallback={null}>
-                  <LazySentryRootBoundary>
-                    {props.children}
-                  </LazySentryRootBoundary>
-                </Suspense>
+                <QueryClientProvider client={queryClient}>
+                  <ConvexAuthActionRegistrar />
+                  <GlobalInitializer />
+                  <Toaster />
+                  <DialogLayerToaster />
+                  <SignOutConfirmationDialog />
+                  <Suspense fallback={null}>
+                    <LazySentryRootBoundary>
+                      {props.children}
+                    </LazySentryRootBoundary>
+                  </Suspense>
+                </QueryClientProvider>
               </ConvexRootProvider>
             </I18nProvider>
           </ThemeProvider>

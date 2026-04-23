@@ -12,21 +12,15 @@ import { AttachmentsSection } from '@/components/pages/_app/patient-detail/tab-p
 import { InformationItemsGrid } from '@/components/pages/_app/patient-detail/tab-patient-information/information-items-grid';
 import { InformationSection } from '@/components/pages/_app/patient-detail/tab-patient-information/information-section';
 import { Separator } from '@/components/ui/separator';
-import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
-import type { PatientAttachmentDropLayerHook } from '@/hooks/pages/_app/patient-detail/patient-attachment-drop-layer';
-import { useTabPatientInformationPage } from '@/hooks/pages/_app/patient-detail/tab-patient-information';
+import type { TabPatientInformationPageHook } from '@/hooks/pages/_app/patient-detail/tab-patient-information';
 
 interface TabPatientInformationProps {
-  patientDetail: PatientDetailHook;
-  attachmentDropLayer: PatientAttachmentDropLayerHook;
+  page: TabPatientInformationPageHook;
 }
 
 export function TabPatientInformation(props: TabPatientInformationProps) {
   const { t } = useTranslation();
-  const page = useTabPatientInformationPage({
-    patientDetail: props.patientDetail,
-    attachmentDropLayer: props.attachmentDropLayer
-  });
+  const { page } = props;
   const sections = page.sections;
   const hasContactInformation = sections.contact.items.some(
     (item) => !item.isPlaceholder

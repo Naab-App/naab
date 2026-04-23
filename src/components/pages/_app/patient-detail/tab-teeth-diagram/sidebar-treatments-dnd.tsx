@@ -8,7 +8,6 @@ import {
   PlusIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import { TreatmentDialog } from '@/components/dialogts/pages/_app/treatments/treatment-dialog';
 import { DraggableTreatmentCard } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/draggable-treatment-card';
 import { SidebarLoadingOverlay } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/sidebar-loading-overlay';
 import {
@@ -25,7 +24,7 @@ import {
   EmptyTitle
 } from '@/components/ui/empty';
 import { Input } from '@/components/ui/input';
-import { useStandaloneTreatmentDialog } from '@/hooks/pages/_app/patient-detail/standalone-treatment-dialog';
+import type { StandaloneTreatmentDialogHook } from '@/hooks/pages/_app/patient-detail/standalone-treatment-dialog';
 import { cn } from '@/utils/common/cn';
 import { parseNumeric } from '@/utils/common/currency';
 
@@ -34,13 +33,14 @@ export type { SidebarTreatmentsDndDiagram } from '@/@types/pages/_app/patient-de
 interface SidebarTreatmentsDndProps {
   diagram: SidebarTreatmentsDndDiagram;
   layout?: 'default' | 'figma-panel';
+  standaloneTreatmentDialog: StandaloneTreatmentDialogHook;
 }
 
 function SidebarTreatmentsDndComponent(props: SidebarTreatmentsDndProps) {
   const { diagram, layout = 'default' } = props;
   const { t } = useTranslation();
   const canUpdateTreatments = true;
-  const standaloneTreatmentDialog = useStandaloneTreatmentDialog();
+  const standaloneTreatmentDialog = props.standaloneTreatmentDialog;
 
   const isCatalogEmpty = diagram.treatmentsCatalog.length === 0;
   const isFilteredCatalogEmpty = diagram.filteredCatalog.length === 0;
@@ -246,7 +246,6 @@ function SidebarTreatmentsDndComponent(props: SidebarTreatmentsDndProps) {
           {catalogSearchAndList}
         </div>
       )}
-      <TreatmentDialog treatmentDialog={standaloneTreatmentDialog} />
     </>
   );
 }
@@ -257,6 +256,8 @@ function areSidebarTreatmentsDndPropsEqual(
 ): boolean {
   return (
     previousProps.layout === nextProps.layout &&
+    previousProps.standaloneTreatmentDialog ===
+      nextProps.standaloneTreatmentDialog &&
     previousProps.diagram.selectedVisitId ===
       nextProps.diagram.selectedVisitId &&
     previousProps.diagram.canOpenPriceOverride ===

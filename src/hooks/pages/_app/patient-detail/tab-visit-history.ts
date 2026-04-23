@@ -77,12 +77,9 @@ export function useTabVisitHistory(
     limit: 100,
     isActive: true
   });
-  const patientDentistsQuery = patientsHooks.useGetPatientDentists(
-    patientId,
-    {
-      placeholderData: (previousData) => previousData
-    }
-  );
+  const patientDentistsQuery = patientsHooks.useGetPatientDentists(patientId, {
+    staleWhileRevalidate: true
+  });
   const visitsQuery = visitsHooks.useGetVisits({ patientId });
 
   const dentistOptions = useMemo(
@@ -556,3 +553,5 @@ export function useTabVisitHistory(
     isLoading: visitsQuery.isLoading
   };
 }
+
+export type TabVisitHistoryHook = ReturnType<typeof useTabVisitHistory>;

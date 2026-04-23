@@ -11,6 +11,7 @@ const GROUPS = [
   'empty-folders',
   'unused-assets',
   'unused-components',
+  'component-placement',
   'unused-exports'
 ] as const;
 
@@ -24,6 +25,7 @@ const GROUP_COLORS: Record<string, string> = {
   'empty-folders': COLORS.cyan,
   'unused-assets': COLORS.cyan,
   'unused-components': COLORS.cyan,
+  'component-placement': COLORS.cyan,
   'unused-exports': COLORS.cyan
 };
 
@@ -75,8 +77,12 @@ export function printGroupResults(results: TaskResult[]): TaskResult[] {
       printAggregatedGroup(group, groupResults, groupFailed, color);
     }
 
-    if (groupFailed.length > 0) {
-      printGroupErrors(groupFailed);
+    const groupOutputs = groupResults.filter(
+      (result) => result.exitCode !== 0 || result.showOutputAlways
+    );
+
+    if (groupOutputs.length > 0) {
+      printGroupErrors(groupOutputs);
     }
 
     allFailed.push(...groupFailed);

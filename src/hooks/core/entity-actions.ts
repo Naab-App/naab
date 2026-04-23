@@ -17,7 +17,6 @@ export interface EntityActionItem {
 }
 
 export interface EntityActions {
-  prefetch: (item: EntityActionItem) => void;
   click: (item: EntityActionItem) => void;
 }
 
@@ -59,8 +58,6 @@ export function useEntityActions(entityType: EntityActionType): EntityActions {
     },
     []
   );
-
-  const prefetch = useCallback((_item: EntityActionItem) => undefined, []);
 
   const click = useCallback(
     (item: EntityActionItem) => {
@@ -201,5 +198,5 @@ export function useEntityActions(entityType: EntityActionType): EntityActions {
     [entityType, resolveStockHighlightBranchId, router]
   );
 
-  return useMemo(() => ({ prefetch, click }), [prefetch, click]);
+  return useMemo(() => ({ click }), [click]);
 }

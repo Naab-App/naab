@@ -4,7 +4,6 @@ import {
   useRouterState
 } from '@tanstack/react-router';
 import { AppHeader } from '@/components/core/app-header';
-import { ConvexAppShellLiveSubscribers } from '@/components/core/convex-app-shell-live-subscribers';
 import { CurrencyConversionOverlay } from '@/components/core/currency-conversion-overlay/currency-conversion-overlay';
 import { Sidebar } from '@/components/pages/_app/side-bar/sidebar';
 import { useCurrencyConversionMonitor } from '@/hooks/core/currency-conversion-monitor';
@@ -13,6 +12,7 @@ import { useAuthStore } from '@/stores/auth';
 import { cn } from '@/utils/common/cn';
 
 export const Route = createFileRoute('/_app')({
+  // TanStack Router route cache, not Convex query caching.
   staleTime: 1000 * 60 * 5,
   component: RouteComponent
 });
@@ -53,7 +53,6 @@ function RouteComponent() {
         </div>
       </main>
       <CurrencyConversionOverlay />
-      <ConvexAppShellLiveSubscribers />
     </>
   );
 }

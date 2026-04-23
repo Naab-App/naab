@@ -1,4 +1,3 @@
-import { RestockDialog } from '@/components/dialogts/pages/_app/stock/restock-dialog/restock-dialog';
 import { LowStockList } from '@/components/pages/_app/dashboard/stock-availability-section/low-stock-list';
 import { StockProgressWithLegend } from '@/components/pages/_app/dashboard/stock-availability-section/stock-progress-with-legend';
 import { StockSectionHeader } from '@/components/pages/_app/dashboard/stock-availability-section/stock-section-header';
@@ -11,7 +10,6 @@ interface StockAvailabilitySectionProps {
 
 export function StockAvailabilitySection(props: StockAvailabilitySectionProps) {
   const {
-    restockDialog,
     containerRef,
     showQuantity,
     stockOverviewQuery,
@@ -43,7 +41,6 @@ export function StockAvailabilitySection(props: StockAvailabilitySectionProps) {
           />
         )}
       </CardContent>
-      <RestockDialog restockDialog={restockDialog} branches={branches} />
     </Card>
   );
 }

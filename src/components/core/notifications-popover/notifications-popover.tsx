@@ -1,15 +1,14 @@
 import { useCallback, useState } from 'react';
 import type { ConvexNotification } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
+import { useMutation as useConvexMutation } from '@/lib/convex/convex-react-bindings';
 import { handleConvexError } from '@/lib/convex/errors';
 import { BellIcon } from '@phosphor-icons/react';
 import { useNavigate } from '@tanstack/react-router';
-import { useMutation as useConvexMutation } from '@/lib/convex/convex-react-bindings';
 import { useTranslation } from 'react-i18next';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { NotificationItem } from '@/components/core/notifications-popover/notification-item';
 import { NotificationsHeader } from '@/components/core/notifications-popover/notifications-header';
-import { NOTIFICATIONS_POPOVER_LIMIT } from '@/components/core/notifications-popover/query-options';
 import { useDynamicPopover } from '@/components/ui/dynamic-popover';
 import {
   Empty,
@@ -18,6 +17,7 @@ import {
   EmptyMedia,
   EmptyTitle
 } from '@/components/ui/empty';
+import { NOTIFICATIONS_POPOVER_LIMIT } from '@/constants/core/notifications-popover';
 import { useDirection } from '@/hooks/common/direction';
 import {
   useConvexNotifications,

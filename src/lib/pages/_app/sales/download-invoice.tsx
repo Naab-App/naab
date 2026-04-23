@@ -8,6 +8,7 @@ import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/lib/common/norm
 import type { InvoiceListItem, InvoicePayment } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
 import { convexClient } from '@/lib/convex/client';
+import { functions as patientsFunctions } from '@/lib/convex/data/patients';
 import { queryFamily } from '@/lib/convex/family-helpers';
 import { fetchInvoiceDetails } from '@/lib/convex/imperative/fetch-invoice';
 import type { InvoiceData } from '@/components/pages/_app/sales/invoice-pdf/invoice-pdf';
@@ -80,9 +81,7 @@ export async function downloadInvoice(invoice: InvoiceListItem) {
         })
       : Promise.resolve(null),
     effectivePatientId
-      ? convexClient
-          .query(convexApi.patients.get, { patientId: effectivePatientId })
-          .catch(() => null)
+      ? patientsFunctions.getPatient(effectivePatientId).catch(() => null)
       : Promise.resolve(null)
   ]);
 

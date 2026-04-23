@@ -1,12 +1,5 @@
-import { useMutation } from '@/lib/convex/mutation-state';
-import { useQuery as useConvexQuery } from '@/lib/convex/convex-react-bindings';
 import { useMemo, useRef } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
-import { castConvexArgs } from '@/lib/convex/cast-convex-args';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
-import type { UnbrandConvexIds } from '@/lib/convex/unbrand-convex-ids';
-import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
-import { functions } from '@/lib/convex/data/requests/prescriptions';
 import type {
   CreatePrescriptionRequest,
   GetPrescriptionsFilters,
@@ -15,6 +8,17 @@ import type {
   PrescriptionsQueryOptions,
   UpdatePrescriptionRequest
 } from '@/lib/convex/api';
+import { useAsyncRequest } from '@/lib/convex/async-request';
+import { castConvexArgs } from '@/lib/convex/cast-convex-args';
+import {
+  useMutation as useConvexMutation,
+  useQuery as useConvexQuery
+} from '@/lib/convex/convex-react-bindings';
+import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
+import { functions } from '@/lib/convex/data/requests/prescriptions';
+import type { UnbrandConvexIds } from '@/lib/convex/unbrand-convex-ids';
+import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
+import { useConvexMutationRequest } from '@/lib/convex/use-convex-mutation-request';
 import type { FunctionArgs } from 'convex/server';
 
 interface UpdatePrescriptionVariables {
@@ -35,7 +39,7 @@ function normalizeListResponse(
 export const hooks = {
   useGetPrescriptions: (
     filters: UnbrandConvexIds<GetPrescriptionsFilters>,
-    options?: PrescriptionsQueryOptions<PrescriptionListResponse>
+    options?: PrescriptionsQueryOptions
   ) => {
     const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
     const previousDataRef = useRef<PrescriptionListResponse | undefined>(
@@ -61,11 +65,11 @@ export const hooks = {
     if (normalized !== undefined) {
       previousDataRef.current = normalized;
     }
-    const shouldUsePlaceholder = options?.placeholderData !== undefined;
+    const showLastWhileRevalidating = options?.staleWhileRevalidate === true;
     const data =
       normalized !== undefined
         ? normalized
-        : shouldUsePlaceholder && queryArgs !== 'skip'
+        : showLastWhileRevalidating && queryArgs !== 'skip'
           ? previousDataRef.current
           : undefined;
     const isLoading =
@@ -75,20 +79,13 @@ export const hooks = {
 
     return {
       data,
-      error: null,
-      isError: false,
-      isFetching: isLoading,
-      isLoading,
-      isPending: isLoading,
-      refetch: async () => ({
-        data: await functions.getPrescriptions(filters.patientId)
-      })
+      isLoading
     };
   },
 
   useGetPrescription: (
     prescriptionId: string,
-    options?: PrescriptionsQueryOptions<PrescriptionResponse>
+    options?: PrescriptionsQueryOptions
   ) => {
     const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
     const previousDataRef = useRef<PrescriptionResponse | undefined>(undefined);
@@ -104,11 +101,11 @@ export const hooks = {
     if (query !== undefined) {
       previousDataRef.current = query as PrescriptionResponse;
     }
-    const shouldUsePlaceholder = options?.placeholderData !== undefined;
+    const showLastWhileRevalidating = options?.staleWhileRevalidate === true;
     const data =
       query !== undefined
         ? (query as PrescriptionResponse)
-        : shouldUsePlaceholder && queryArgs !== 'skip'
+        : showLastWhileRevalidating && queryArgs !== 'skip'
           ? previousDataRef.current
           : undefined;
     const isLoading =
@@ -118,14 +115,7 @@ export const hooks = {
 
     return {
       data,
-      error: null,
-      isError: false,
-      isFetching: isLoading,
-      isLoading,
-      isPending: isLoading,
-      refetch: async () => ({
-        data: await functions.getPrescription(prescriptionId)
-      })
+      isLoading
     };
   },
 
@@ -135,8 +125,8 @@ export const hooks = {
       CreatePrescriptionRequest
     >
   ) => {
-    return useMutation({
-      mutationFn: (body: CreatePrescriptionRequest) =>
+    return useAsyncRequest({
+      request: (body: CreatePrescriptionRequest) =>
         functions.createPrescription(body),
       onError: (error, variables, context) => {
         callbacks?.onError?.(error, variables, context);
@@ -156,8 +146,8 @@ export const hooks = {
       UpdatePrescriptionVariables
     >
   ) => {
-    return useMutation({
-      mutationFn: ({ prescriptionId, body }: UpdatePrescriptionVariables) =>
+    return useAsyncRequest({
+      request: ({ prescriptionId, body }: UpdatePrescriptionVariables) =>
         functions.updatePrescription(prescriptionId, body),
       onError: (error, variables, context) => {
         callbacks?.onError?.(error, variables, context);
@@ -174,9 +164,16 @@ export const hooks = {
   useDeletePrescription: (
     callbacks?: MutationCallbacks<{ success: true }, string>
   ) => {
-    return useMutation({
-      mutationFn: (prescriptionId: string) =>
-        functions.deletePrescription(prescriptionId),
+    const deletePrescription = useConvexMutation(
+      convexApi.prescriptions.remove
+    );
+
+    return useConvexMutationRequest({
+      mutation: async (prescriptionId: string) => {
+        await deletePrescription({ prescriptionId: prescriptionId as never });
+
+        return { success: true as const };
+      },
       onError: (error, prescriptionId, context) => {
         callbacks?.onError?.(error, prescriptionId, context);
       },

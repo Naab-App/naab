@@ -4,8 +4,14 @@ import { addMinutes } from 'date-fns';
 import type { VisitStockItem } from '@/hooks/pages/_app/patient-detail/tab-teeth-diagram';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 import { useVisitCardPickersCoordinator } from '@/hooks/pages/_app/patient-detail/visit-card-pickers-coordinator';
+import {
+  formatDayMonth,
+  formatDurationHumanReadable,
+  formatTime
+} from '@/utils/common/date-format';
 
 const DEFAULT_DURATION_MINUTES = 30;
+const FALLBACK_DURATION_LOCALE = 'en';
 
 function resolveDurationMinutes(
   scheduledAt: string | null | undefined,
@@ -29,6 +35,76 @@ function resolveDurationMinutes(
 
 export { resolveDurationMinutes };
 
+function resolveDurationLocale(locale: string): 'ar' | 'en' {
+  if (locale.startsWith('ar')) {
+    return 'ar';
+  }
+
+  return FALLBACK_DURATION_LOCALE;
+}
+
+function isCoordinatedPickerOpen(
+  coordinator: ReturnType<typeof useVisitCardPickersCoordinator>,
+  visitId: string,
+  kind: 'dentist' | 'branch',
+  fallbackOpen: boolean
+) {
+  if (!coordinator) {
+    return fallbackOpen;
+  }
+
+  return (
+    coordinator.active?.visitId === visitId && coordinator.active?.kind === kind
+  );
+}
+
+function updateCoordinatedPickerOpenState(
+  coordinator: NonNullable<ReturnType<typeof useVisitCardPickersCoordinator>>,
+  visitId: string,
+  kind: 'dentist' | 'branch',
+  open: boolean
+) {
+  coordinator.setActive((previous) => {
+    if (open) {
+      return { visitId, kind };
+    }
+
+    if (previous?.visitId === visitId && previous?.kind === kind) {
+      return null;
+    }
+
+    return previous;
+  });
+}
+
+interface FormatVisitScheduleLabelOptions {
+  visit: Pick<VisitResponse, 'scheduledAt' | 'endTime'>;
+  locale: string;
+  notScheduledLabel: string;
+  includeDuration?: boolean;
+}
+
+export function formatVisitScheduleLabel(
+  options: FormatVisitScheduleLabelOptions
+) {
+  const { visit, locale, notScheduledLabel, includeDuration = true } = options;
+  if (!visit.scheduledAt) {
+    return notScheduledLabel;
+  }
+
+  const datePart = `${formatDayMonth(locale, visit.scheduledAt)}, ${formatTime(locale, visit.scheduledAt)}`;
+  if (!includeDuration || !visit.endTime) {
+    return datePart;
+  }
+
+  const durationText = formatDurationHumanReadable(
+    resolveDurationMinutes(visit.scheduledAt, visit.endTime),
+    resolveDurationLocale(locale)
+  );
+
+  return durationText ? `${datePart} (${durationText})` : datePart;
+}
+
 interface SidebarVisitCardPropsHook {
   visit: VisitResponse;
   dentists: TeethDiagramHook['dentistOptions'];
@@ -49,29 +125,29 @@ export function useSidebarVisitCard(props: SidebarVisitCardPropsHook) {
   const [localDentistPopoverOpen, setLocalDentistPopoverOpen] = useState(false);
   const [localBranchPopoverOpen, setLocalBranchPopoverOpen] = useState(false);
 
-  const isDentistPopoverOpen = visitCardPickersCoordinator
-    ? visitCardPickersCoordinator.active?.visitId === visit.id &&
-      visitCardPickersCoordinator.active?.kind === 'dentist'
-    : localDentistPopoverOpen;
+  const isDentistPopoverOpen = isCoordinatedPickerOpen(
+    visitCardPickersCoordinator,
+    visit.id,
+    'dentist',
+    localDentistPopoverOpen
+  );
 
-  const isBranchPopoverOpen = visitCardPickersCoordinator
-    ? visitCardPickersCoordinator.active?.visitId === visit.id &&
-      visitCardPickersCoordinator.active?.kind === 'branch'
-    : localBranchPopoverOpen;
+  const isBranchPopoverOpen = isCoordinatedPickerOpen(
+    visitCardPickersCoordinator,
+    visit.id,
+    'branch',
+    localBranchPopoverOpen
+  );
 
   const setIsDentistPopoverOpen = useCallback(
     (open: boolean) => {
       if (visitCardPickersCoordinator) {
-        visitCardPickersCoordinator.setActive((prev) => {
-          if (open) {
-            return { visitId: visit.id, kind: 'dentist' };
-          }
-          if (prev?.visitId === visit.id && prev?.kind === 'dentist') {
-            return null;
-          }
-
-          return prev;
-        });
+        updateCoordinatedPickerOpenState(
+          visitCardPickersCoordinator,
+          visit.id,
+          'dentist',
+          open
+        );
 
         return;
       }
@@ -87,16 +163,12 @@ export function useSidebarVisitCard(props: SidebarVisitCardPropsHook) {
   const setIsBranchPopoverOpen = useCallback(
     (open: boolean) => {
       if (visitCardPickersCoordinator) {
-        visitCardPickersCoordinator.setActive((prev) => {
-          if (open) {
-            return { visitId: visit.id, kind: 'branch' };
-          }
-          if (prev?.visitId === visit.id && prev?.kind === 'branch') {
-            return null;
-          }
-
-          return prev;
-        });
+        updateCoordinatedPickerOpenState(
+          visitCardPickersCoordinator,
+          visit.id,
+          'branch',
+          open
+        );
 
         return;
       }

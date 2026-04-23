@@ -1,36 +1,35 @@
 import { useTranslation } from 'react-i18next';
-import { CurrencyConversionDialog } from '@/components/dialogts/pages/_app/settings/tab-clinic/currency-conversion-dialog';
-import { EditClinicNameDialog } from '@/components/dialogts/pages/_app/settings/tab-clinic/edit-clinic-name-dialog';
-import { TransferOwnershipDialog } from '@/components/dialogts/pages/_app/settings/tab-clinic/transfer-ownership-dialog';
 import { ClinicLogo } from '@/components/pages/_app/settings/tab-clinic/clinic-logo';
 import { CurrencyConversionRow } from '@/components/pages/_app/settings/tab-clinic/currency-conversion-row';
 import { ProfileRow } from '@/components/pages/_app/settings/tab-profile/profile-row';
-import { usePermissions } from '@/hooks/common/permissions';
-import { useClinicSettings } from '@/hooks/pages/_app/settings/clinic-settings';
-import { useCurrencyConversionSettings } from '@/hooks/pages/_app/settings/currency-conversion-settings';
+import type { ClinicSettingsHook } from '@/hooks/pages/_app/settings/clinic-settings';
+import type { CurrencyConversionSettingsHook } from '@/hooks/pages/_app/settings/currency-conversion-settings';
 
-export function TabClinic() {
+interface TabClinicProps {
+  clinic: ClinicSettingsHook;
+  currencyConversion: CurrencyConversionSettingsHook;
+}
+
+export function TabClinic(props: TabClinicProps) {
   const { t } = useTranslation();
-  const { isOwner } = usePermissions();
-  const clinic = useClinicSettings({ isOwner });
-  const currencyConversion = useCurrencyConversionSettings({ isOwner });
+  const isOwner = props.currencyConversion.isOwner;
 
   return (
     <div className="flex flex-col">
-      <ClinicLogo clinic={clinic} />
+      <ClinicLogo clinic={props.clinic} />
       <ProfileRow
         label={t('settings.clinic.clinicName')}
-        value={clinic.clinicData.name || '-'}
+        value={props.clinic.clinicData.name || '-'}
         action={
           isOwner
             ? {
                 label: t('settings.clinic.change'),
-                onClick: clinic.handleEditName
+                onClick: props.clinic.handleEditName
               }
             : undefined
         }
       />
-      <CurrencyConversionRow currencyConversion={currencyConversion} />
+      <CurrencyConversionRow currencyConversion={props.currencyConversion} />
       {isOwner && (
         <ProfileRow
           label={t('settings.clinic.transferOwnership.label')}
@@ -41,16 +40,13 @@ export function TabClinic() {
           }
           action={{
             label: t('settings.clinic.transferOwnership.action'),
-            onClick: clinic.handleTransferOwnership,
-            disabled: !clinic.hasEligibleOwners,
-            disabledReason: clinic.transferDisabledReason,
+            onClick: props.clinic.handleTransferOwnership,
+            disabled: !props.clinic.hasEligibleOwners,
+            disabledReason: props.clinic.transferDisabledReason,
             variant: 'outline'
           }}
         />
       )}
-      <EditClinicNameDialog clinic={clinic} />
-      <TransferOwnershipDialog clinic={clinic} />
-      <CurrencyConversionDialog currencyConversion={currencyConversion} />
     </div>
   );
 }

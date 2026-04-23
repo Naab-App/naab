@@ -1,14 +1,17 @@
+import { DashboardDialogs } from '@/components/dialogts/pages/_app/dashboard/dashboard-dialog/dashboard-dialogs';
 import { AllPatientsTableSection } from '@/components/pages/_app/dashboard/all-patients-table-section/all-patients-table-section';
 import { KpiCardsSection } from '@/components/pages/_app/dashboard/kpi-cards-section/kpi-cards-section';
 import { PopularTreatmentsSection } from '@/components/pages/_app/dashboard/popular-treatments-section/popular-treatments-section';
 import { StockAvailabilitySection } from '@/components/pages/_app/dashboard/stock-availability-section/stock-availability-section';
 import { TodayVisitsSection } from '@/components/pages/_app/dashboard/today-visits-section/today-visits-section';
+import { useTodayVisitsSection } from '@/hooks/pages/_app/dashboard/today-visits-section';
 import { TotalVisitorsSection } from '@/components/pages/_app/dashboard/total-visitors-section/total-visitors-section';
 import { useStockAvailabilitySection } from '@/hooks/pages/_app/dashboard/stock-availability-section';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 
 export function DashboardPage() {
   const stockAvailabilitySection = useStockAvailabilitySection();
+  const todayVisits = useTodayVisitsSection();
   const useVisits = useUserPreferencesStore((s) => s.appearance.useVisits);
 
   return (
@@ -29,7 +32,7 @@ export function DashboardPage() {
           {useVisits && (
             <div className="w-full sm:w-1/2 xl:w-full sm:flex min-h-0">
               {' '}
-              <TodayVisitsSection />{' '}
+              <TodayVisitsSection todayVisits={todayVisits} />{' '}
             </div>
           )}{' '}
           <div className="w-full sm:w-1/2 xl:w-full sm:flex min-h-0">
@@ -45,6 +48,10 @@ export function DashboardPage() {
         {' '}
         <AllPatientsTableSection />{' '}
       </div>{' '}
+      <DashboardDialogs
+        todayVisits={todayVisits}
+        stockAvailabilitySection={stockAvailabilitySection}
+      />
     </div>
   );
 }

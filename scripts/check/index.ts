@@ -1,5 +1,7 @@
 import { cpus } from 'node:os';
 import {
+  buildDialogStructureTasks,
+  buildComponentPlacementTasks,
   buildEmptyFoldersTasks,
   buildEslintTasks,
   buildI18nTasks,
@@ -29,20 +31,24 @@ const eslintTasks = buildEslintTasks(eslintChunks, isCheck);
 const prettierTasks = buildPrettierTasks(prettierChunks, isCheck);
 const tscTasks = buildTscTasks(isCheck);
 const structureTasks = buildStructureTasks(isCheck);
+const dialogStructureTasks = buildDialogStructureTasks(isCheck);
 const i18nTasks = buildI18nTasks(isCheck);
 const emptyFoldersTasks = buildEmptyFoldersTasks(isCheck);
 const unusedAssetsTasks = buildUnusedAssetsTasks(isCheck);
 const unusedComponentsTasks = buildUnusedComponentsTasks(isCheck);
+const componentPlacementTasks = buildComponentPlacementTasks(isCheck);
 
 const allTasks: Task[] = [
   ...eslintTasks,
   ...prettierTasks,
   ...tscTasks,
   ...structureTasks,
+  ...dialogStructureTasks,
   ...i18nTasks,
   ...emptyFoldersTasks,
   ...unusedAssetsTasks,
-  ...unusedComponentsTasks
+  ...unusedComponentsTasks,
+  ...componentPlacementTasks
 ];
 
 printBanner({
@@ -56,10 +62,12 @@ printBanner({
   checkGroups: [
     { name: 'tsc', count: tscTasks.length },
     { name: 'structure', count: structureTasks.length },
+    { name: 'dialog-structure', count: dialogStructureTasks.length },
     { name: 'i18n', count: i18nTasks.length },
     { name: 'empty-folders', count: emptyFoldersTasks.length },
     { name: 'unused-assets', count: unusedAssetsTasks.length },
-    { name: 'unused-components', count: unusedComponentsTasks.length }
+    { name: 'unused-components', count: unusedComponentsTasks.length },
+    { name: 'component-placement', count: componentPlacementTasks.length }
   ]
 });
 

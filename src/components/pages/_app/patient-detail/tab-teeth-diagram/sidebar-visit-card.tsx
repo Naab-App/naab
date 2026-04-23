@@ -16,7 +16,7 @@ import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
 import { useMouseImmediatePress } from '@/hooks/common/mouse-immediate-press';
 import {
-  resolveDurationMinutes,
+  formatVisitScheduleLabel,
   useSidebarVisitCard
 } from '@/hooks/pages/_app/patient-detail/sidebar-visit-card';
 import type { VisitStockItem } from '@/hooks/pages/_app/patient-detail/tab-teeth-diagram';
@@ -27,14 +27,6 @@ import {
   formatCurrencyAmountOnly,
   parseNumeric
 } from '@/utils/common/currency';
-import {
-  formatDayMonth,
-  formatDurationHumanReadable,
-  formatTime
-} from '@/utils/common/date-format';
-
-export const sidebarVisitCardRootClass =
-  'group relative w-full border border-solid border-border-default bg-background-base text-start shadow-none transition-[border-color,box-shadow,background-color] duration-200';
 
 const visitCardChipClass =
   'flex min-h-0 items-center border-0 bg-visit-card-chip-fill px-2 py-2.5 shadow-none rounded-xl';
@@ -49,10 +41,15 @@ const visitCardDateTextClass =
 
 const VISIT_CARD_MORPH_DURATION_SECONDS = 0.38;
 
+export const sidebarVisitCardRootClass =
+  'group relative w-full rounded-2xl border-solid bg-background-base text-start shadow-none';
+
 const VISIT_BODY_LAYOUT_TRANSITION = {
   duration: VISIT_CARD_MORPH_DURATION_SECONDS,
   ease: [0.16, 1, 0.3, 1] as const
 };
+
+const NO_MOTION_TRANSITION = { duration: 0 } as const;
 
 const VISIT_BODY_STYLE_TRANSITION = {
   duration: VISIT_CARD_MORPH_DURATION_SECONDS,
@@ -87,23 +84,11 @@ interface VisitCardScheduleTextProps {
 }
 
 function VisitCardScheduleText(props: VisitCardScheduleTextProps) {
-  const label =
-    props.visit.scheduledAt != null
-      ? (() => {
-          const datePart = `${formatDayMonth(props.locale, props.visit.scheduledAt)}, ${formatTime(props.locale, props.visit.scheduledAt)}`;
-          if (!props.visit.endTime) return datePart;
-          const durationText = formatDurationHumanReadable(
-            resolveDurationMinutes(
-              props.visit.scheduledAt,
-              props.visit.endTime
-            ),
-            props.locale as 'ar' | 'en'
-          );
-          if (!durationText) return datePart;
-
-          return `${datePart} (${durationText})`;
-        })()
-      : props.notScheduledLabel;
+  const label = formatVisitScheduleLabel({
+    visit: props.visit,
+    locale: props.locale,
+    notScheduledLabel: props.notScheduledLabel
+  });
 
   return (
     <span className={visitCardDateTextClass} dir="auto">
@@ -242,6 +227,53 @@ interface SidebarVisitCardSummaryProps {
   visit: VisitResponse;
 }
 
+interface SidebarSummaryChipProps {
+  icon: typeof ToothIcon | typeof FirstAidKitIcon;
+  count: number;
+  label: string;
+}
+
+function SidebarSummaryChip(props: SidebarSummaryChipProps) {
+  const Icon = props.icon;
+
+  return (
+    <div className={visitCardChipStaticClass}>
+      <Icon
+        size={16}
+        weight="duotone"
+        aria-hidden="true"
+        className="size-4 shrink-0 text-text-primary"
+      />
+      <span className="min-w-0 flex-1 text-start">
+        <span className="text-text-primary">{props.label}</span>{' '}
+        <span
+          className="font-medium text-text-primary tabular-nums"
+          dir="ltr"
+          translate="no"
+        >
+          ({props.count})
+        </span>
+      </span>
+    </div>
+  );
+}
+
+function SidebarVisitCardSection(props: {
+  disabled: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <motion.div
+      layout={!props.disabled}
+      transition={
+        props.disabled ? NO_MOTION_TRANSITION : VISIT_BODY_LAYOUT_TRANSITION
+      }
+    >
+      {props.children}
+    </motion.div>
+  );
+}
+
 function SidebarVisitCardSummary(props: SidebarVisitCardSummaryProps) {
   return (
     <div className="grid grid-cols-2 gap-1">
@@ -267,46 +299,16 @@ function SidebarVisitCardSummary(props: SidebarVisitCardSummaryProps) {
       />
       {props.showVisitSummary ? (
         <div className="contents">
-          <div className={visitCardChipStaticClass}>
-            <ToothIcon
-              size={16}
-              weight="duotone"
-              aria-hidden="true"
-              className="size-4 shrink-0 text-text-primary"
-            />
-            <span className="min-w-0 flex-1 text-start">
-              <span className="text-text-primary">
-                {props.t('teethDiagram.treatmentsChipLabel')}
-              </span>{' '}
-              <span
-                className="font-medium text-text-primary tabular-nums"
-                dir="ltr"
-                translate="no"
-              >
-                ({props.sidebarVisitCard.treatmentCount})
-              </span>
-            </span>
-          </div>
-          <div className={visitCardChipStaticClass}>
-            <FirstAidKitIcon
-              size={16}
-              weight="duotone"
-              aria-hidden="true"
-              className="size-4 shrink-0 text-text-primary"
-            />
-            <span className="min-w-0 flex-1 text-start">
-              <span className="text-text-primary">
-                {props.t('teethDiagram.equipmentChipLabel')}
-              </span>{' '}
-              <span
-                className="font-medium text-text-primary tabular-nums"
-                dir="ltr"
-                translate="no"
-              >
-                ({props.sidebarVisitCard.stockItemCount})
-              </span>
-            </span>
-          </div>
+          <SidebarSummaryChip
+            icon={ToothIcon}
+            count={props.sidebarVisitCard.treatmentCount}
+            label={props.t('teethDiagram.treatmentsChipLabel')}
+          />
+          <SidebarSummaryChip
+            icon={FirstAidKitIcon}
+            count={props.sidebarVisitCard.stockItemCount}
+            label={props.t('teethDiagram.equipmentChipLabel')}
+          />
         </div>
       ) : null}
     </div>
@@ -349,26 +351,22 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
   });
   const variant = props.variant ?? 'standalone';
   const showVisits = props.useVisits ?? true;
-  const showSchedule = variant === 'nested' ? true : showVisits;
-  const showVisitSummary = variant === 'nested' ? true : showVisits;
+  const isNested = variant === 'nested';
+  const layoutEnabled = !isNested;
+  const showSchedule = isNested || showVisits;
+  const showVisitSummary = isNested || showVisits;
   const showAddVisitButton =
-    variant === 'standalone' && showVisits && Boolean(props.onAddVisit);
-  const showFooter = variant === 'standalone';
+    layoutEnabled && showVisits && Boolean(props.onAddVisit);
+  const showFooter = layoutEnabled;
   const cardDir = i18n.dir() as 'rtl' | 'ltr';
   const visitBodyLayoutId = `visit-card-body-${visit.id}`;
-  const standaloneCardStateClass = isSelected ? 'ring-1 ring-primary/10' : '';
-  const nestedCardStateClass = isSelected
-    ? 'border-[color:color-mix(in_srgb,var(--primary)_75%,var(--border-default))]'
-    : '';
-  const visitBodyAnimate =
-    variant === 'nested'
-      ? NESTED_VISIT_BODY_ANIMATE
-      : STANDALONE_VISIT_BODY_ANIMATE;
-  const isNested = variant === 'nested';
+  const visitBodyAnimate = isNested
+    ? NESTED_VISIT_BODY_ANIMATE
+    : STANDALONE_VISIT_BODY_ANIMATE;
   const systemReducedMotion = useReducedMotion();
   const visitMorphTransition =
     systemReducedMotion || isNested
-      ? { duration: 0 }
+      ? NO_MOTION_TRANSITION
       : {
           ...VISIT_BODY_STYLE_TRANSITION,
           layout: {
@@ -405,7 +403,7 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
 
   return (
     <motion.div
-      layout={!isNested}
+      layout={layoutEnabled}
       dir={cardDir}
       role="button"
       tabIndex={0}
@@ -423,17 +421,18 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
       animate={outerShellAnimate}
       transition={outerShellTransition}
       className={cn(
-        'group relative w-full rounded-2xl border-solid bg-background-base text-start shadow-none',
-        variant === 'standalone' && 'cursor-pointer overflow-hidden',
-        variant === 'standalone' && standaloneCardStateClass,
-        variant === 'nested' &&
-          'cursor-pointer overflow-hidden border border-border-default text-start',
-        variant === 'nested' && nestedCardStateClass
+        sidebarVisitCardRootClass,
+        'cursor-pointer overflow-hidden',
+        layoutEnabled && isSelected && 'ring-1 ring-primary/10',
+        isNested && 'border border-border-default text-start',
+        isNested &&
+          isSelected &&
+          'border-[color:color-mix(in_srgb,var(--primary)_75%,var(--border-default))]'
       )}
     >
-      <div className={cn('flex flex-col', variant === 'standalone' && 'gap-2')}>
+      <div className={cn('flex flex-col', layoutEnabled && 'gap-2')}>
         <motion.div
-          layout={!isNested}
+          layout={layoutEnabled}
           layoutId={isNested ? undefined : visitBodyLayoutId}
           initial={false}
           animate={visitBodyAnimate}
@@ -441,12 +440,7 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
           className="flex flex-col gap-2 bg-background-base shadow-none"
           style={isNested ? undefined : VISIT_BODY_STATIC_STYLE}
         >
-          <motion.div
-            layout={!isNested}
-            transition={
-              isNested ? { duration: 0 } : VISIT_BODY_LAYOUT_TRANSITION
-            }
-          >
+          <SidebarVisitCardSection disabled={!layoutEnabled}>
             <SidebarVisitCardHeader
               deleteTooltip={props.t('common.delete')}
               locale={props.locale}
@@ -455,13 +449,8 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
               showSchedule={showSchedule}
               visit={visit}
             />
-          </motion.div>
-          <motion.div
-            layout={!isNested}
-            transition={
-              isNested ? { duration: 0 } : VISIT_BODY_LAYOUT_TRANSITION
-            }
-          >
+          </SidebarVisitCardSection>
+          <SidebarVisitCardSection disabled={!layoutEnabled}>
             <SidebarVisitCardSummary
               dentists={props.dentists}
               branches={props.branches}
@@ -470,7 +459,7 @@ export const SidebarVisitCard = memo(function SidebarVisitCard(
               t={props.t}
               visit={visit}
             />
-          </motion.div>
+          </SidebarVisitCardSection>
         </motion.div>
         {showAddVisitButton ? (
           <div className="px-4 pb-2">

@@ -1,35 +1,34 @@
 import { useTranslation } from 'react-i18next';
-import { DeleteAccountDialog } from '@/components/dialogts/pages/_app/settings/tab-profile/delete-account-dialog';
-import { EditNameDialog } from '@/components/dialogts/pages/_app/settings/tab-profile/edit-name-dialog';
-import { PasswordDialog } from '@/components/dialogts/pages/_app/settings/tab-profile/password-dialog';
-// import { TwoFactorDialog } from '@/components/dialogts/pages/_app/settings/tab-profile/two-factor-dialog';
 import { ProfileAvatar } from '@/components/pages/_app/settings/tab-profile/profile-avatar';
 import { ProfileRow } from '@/components/pages/_app/settings/tab-profile/profile-row';
 import { COPY_CONTROL_TRANSITION_CLASSNAME } from '@/constants/common/copy-control';
-import { useProfile } from '@/hooks/pages/_app/settings/profile';
+import type { ProfileHook } from '@/hooks/pages/_app/settings/profile';
 import { useAppUpdateStore } from '@/stores/app-update';
 
-export function TabProfile() {
+interface TabProfileProps {
+  profile: ProfileHook;
+}
+
+export function TabProfile(props: TabProfileProps) {
   const { t } = useTranslation();
-  const profile = useProfile();
   const updateAvailable = useAppUpdateStore((s) => s.updateAvailable);
   const formatRole = (role: string) => {
     return t(`settings.profile.roles.${role}` as never);
   };
-  const passwordActionLabel = profile.isPasswordStatusLoading
+  const passwordActionLabel = props.profile.isPasswordStatusLoading
     ? t('settings.password.checking')
-    : profile.hasPassword
+    : props.profile.hasPassword
       ? t('settings.password.changeAction')
       : t('settings.password.setAction');
-  const passwordStatus = profile.isPasswordStatusLoading
+  const passwordStatus = props.profile.isPasswordStatusLoading
     ? t('settings.password.checking')
-    : profile.hasPassword
+    : props.profile.hasPassword
       ? t('settings.password.statusSet')
       : t('settings.password.statusNotSet');
 
   return (
     <div className="flex flex-col">
-      <ProfileAvatar profile={profile} />
+      <ProfileAvatar profile={props.profile} />
       {updateAvailable && (
         <ProfileRow
           label={t('settings.profile.appUpdate')}
@@ -43,36 +42,36 @@ export function TabProfile() {
       )}
       <ProfileRow
         label={t('settings.profile.fullName')}
-        value={profile.profileData.name || '-'}
+        value={props.profile.profileData.name || '-'}
         action={{
           label: t('settings.profile.change'),
-          onClick: profile.handleEditName
+          onClick: props.profile.handleEditName
         }}
       />
       <ProfileRow
         label={t('settings.profile.userId')}
         value={
           <span className="font-mono text-xs bg-background-surface px-2 py-1 rounded">
-            {profile.profileData.id.slice(0, 8)}...
-            {profile.profileData.id.slice(-4)}
+            {props.profile.profileData.id.slice(0, 8)}...
+            {props.profile.profileData.id.slice(-4)}
           </span>
         }
         action={{
           label: t('settings.profile.copy'),
-          onClick: profile.handleCopyId,
-          variant: profile.isIdCopied ? 'success' : 'outline',
+          onClick: props.profile.handleCopyId,
+          variant: props.profile.isIdCopied ? 'success' : 'outline',
           className: COPY_CONTROL_TRANSITION_CLASSNAME
         }}
       />
       <ProfileRow
         label={t('settings.profile.email')}
-        value={profile.profileData.email || '-'}
+        value={props.profile.profileData.email || '-'}
         action={
-          profile.profileData.email
+          props.profile.profileData.email
             ? {
                 label: t('settings.profile.copy'),
-                onClick: profile.handleCopyEmail,
-                variant: profile.isEmailCopied ? 'success' : 'outline',
+                onClick: props.profile.handleCopyEmail,
+                variant: props.profile.isEmailCopied ? 'success' : 'outline',
                 className: COPY_CONTROL_TRANSITION_CLASSNAME
               }
             : undefined
@@ -82,7 +81,7 @@ export function TabProfile() {
         label={t('settings.profile.role')}
         value={
           <span className="capitalize">
-            {formatRole(profile.profileData.role)}
+            {formatRole(props.profile.profileData.role)}
           </span>
         }
       />
@@ -91,9 +90,9 @@ export function TabProfile() {
         value={passwordStatus}
         action={{
           label: passwordActionLabel,
-          onClick: profile.handleOpenPasswordDialog,
-          disabled: profile.isPasswordStatusLoading,
-          variant: profile.hasPassword ? 'outline' : 'primary'
+          onClick: props.profile.handleOpenPasswordDialog,
+          disabled: props.profile.isPasswordStatusLoading,
+          variant: props.profile.hasPassword ? 'outline' : 'primary'
         }}
       />
       {/* <ProfileRow
@@ -120,14 +119,10 @@ export function TabProfile() {
         }
         action={{
           label: t('settings.deleteAccount.action'),
-          onClick: profile.handleDeleteAccount,
+          onClick: props.profile.handleDeleteAccount,
           variant: 'destructive'
         }}
       />
-      <EditNameDialog profile={profile} />
-      <DeleteAccountDialog profile={profile} />
-      <PasswordDialog profile={profile} />
-      {/* <TwoFactorDialog profile={profile} /> */}
     </div>
   );
 }

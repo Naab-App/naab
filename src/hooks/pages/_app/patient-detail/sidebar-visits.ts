@@ -321,10 +321,10 @@ export function useSidebarVisits(props:SidebarVisitsPropsHook) {
     });
 
   useEffect(() => {
-    if (!diagram.isFetching && isFilterChanging) {
+    if (!diagram.isVisitsLoading && isFilterChanging) {
       setIsFilterChanging(false);
     }
-  }, [diagram.isFetching, isFilterChanging]);
+  }, [diagram.isVisitsLoading, isFilterChanging]);
 
   useEffect(() => {
     return () => {

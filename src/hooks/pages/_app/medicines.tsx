@@ -5,6 +5,7 @@ import type {
   DataTableTabsConfig
 } from '@/@types/common/data-table';
 import { type ConvexMedicine, api as convexApi } from '@/lib/convex/api';
+import { useMutation } from '@/lib/convex/convex-react-bindings';
 import { handleConvexError } from '@/lib/convex/errors';
 import type { MedicineTabFilter } from '@/schemas/routes/_app/medicines';
 import {
@@ -14,12 +15,10 @@ import {
   TrashIcon
 } from '@phosphor-icons/react';
 import type { ColumnDef } from '@tanstack/react-table';
-import { useMutation } from '@/lib/convex/convex-react-bindings';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { TruncateText } from '@/components/common/truncate-text';
 import { useConvexActiveClinic } from '@/hooks/common/convex-medicines';
-import { useEntityActions } from '@/hooks/core/entity-actions';
 
 export interface MedicineRow extends ConvexMedicine {}
 
@@ -50,7 +49,7 @@ interface DeleteDialogState {
 
 export type MedicinesHook = ReturnType<typeof useMedicines>;
 
-export function useMedicines(props:MedicinesPropsHook) {
+export function useMedicines(props: MedicinesPropsHook) {
   const { t } = useTranslation();
   const convexActiveClinic = useConvexActiveClinic();
   const removeMedicine = useMutation(convexApi.medicines.remove);
@@ -260,14 +259,7 @@ export function useMedicines(props:MedicinesPropsHook) {
     confirm: confirmDelete
   };
 
-  const entityActions = useEntityActions('medicines');
-
-  const handleRowHover = useCallback(
-    (medicine: MedicineRow) => {
-      entityActions.prefetch({ id: medicine.id, name: medicine.name });
-    },
-    [entityActions]
-  );
+  const handleRowHover = useCallback((_medicine: MedicineRow) => undefined, []);
 
   return {
     columns: columnsWithActions,

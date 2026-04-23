@@ -28,11 +28,13 @@ export interface VisitStockItem {
   maxQuantity?: number;
 }
 
+export type TabTeethDiagramHook = ReturnType<typeof useTabTeethDiagram>;
+
 interface TabTeethDiagramPropsHook {
   patientDetail: PatientDetailHook;
 }
 
-export function useTabTeethDiagram(props:TabTeethDiagramPropsHook) {
+export function useTabTeethDiagram(props: TabTeethDiagramPropsHook) {
   const diagram = useTeethDiagram(props.patientDetail);
   const navigate = useNavigate();
   const sidebarVisits = useSidebarVisits({

@@ -10,12 +10,23 @@ import type {
   PatientDetailHook,
   PatientDetailTab
 } from '@/hooks/pages/_app/patient-detail';
-import type { PatientAttachmentDropLayerHook } from '@/hooks/pages/_app/patient-detail/patient-attachment-drop-layer';
+import type { PatientInvoicesPageHook } from '@/hooks/pages/_app/patient-detail/patient-invoices-page';
+import type { PrescriptionsTableHook } from '@/hooks/pages/_app/patient-detail/prescriptions-table';
+import type { StandaloneTreatmentDialogHook } from '@/hooks/pages/_app/patient-detail/standalone-treatment-dialog';
+import type { TabPatientInformationPageHook } from '@/hooks/pages/_app/patient-detail/tab-patient-information';
+import type { TabTeethDiagramHook } from '@/hooks/pages/_app/patient-detail/tab-teeth-diagram';
+import type { TabVisitHistoryHook } from '@/hooks/pages/_app/patient-detail/tab-visit-history';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 
 interface PatientTabsProps {
   patientDetail: PatientDetailHook;
-  attachmentDropLayer: PatientAttachmentDropLayerHook;
+  patientInformationPage: TabPatientInformationPageHook;
+  tabTeethDiagram: TabTeethDiagramHook;
+  tabVisitHistory: TabVisitHistoryHook;
+  patientInvoicesPage: PatientInvoicesPageHook;
+  prescriptionsTable: PrescriptionsTableHook;
+  standaloneTreatmentDialog: StandaloneTreatmentDialogHook;
+  onOpenStockDialog: () => void;
 }
 
 export function PatientTabs(props: PatientTabsProps) {
@@ -54,36 +65,34 @@ export function PatientTabs(props: PatientTabsProps) {
   const renderTabContent = () => {
     switch (props.patientDetail.activeTab) {
       case 'patient-information':
+        return <TabPatientInformation page={props.patientInformationPage} />;
+      case 'teeth-diagram':
         return (
-          <TabPatientInformation
-            patientDetail={props.patientDetail}
-            attachmentDropLayer={props.attachmentDropLayer}
+          <TabTeethDiagram
+            tabTeethDiagram={props.tabTeethDiagram}
+            standaloneTreatmentDialog={props.standaloneTreatmentDialog}
+            onOpenStockDialog={props.onOpenStockDialog}
           />
         );
-      case 'teeth-diagram':
-        return <TabTeethDiagram patientDetail={props.patientDetail} />;
       case 'visit-history':
         if (!useVisits) {
-          return (
-            <TabPatientInformation
-              patientDetail={props.patientDetail}
-              attachmentDropLayer={props.attachmentDropLayer}
-            />
-          );
+          return <TabPatientInformation page={props.patientInformationPage} />;
         }
 
-        return <TabVisitHistory patientDetail={props.patientDetail} />;
-      case 'invoices':
-        return <TabInvoices patientDetail={props.patientDetail} />;
-      case 'prescriptions':
-        return <TabPrescriptions patientDetail={props.patientDetail} />;
-      default:
         return (
-          <TabPatientInformation
+          <TabVisitHistory
             patientDetail={props.patientDetail}
-            attachmentDropLayer={props.attachmentDropLayer}
+            tabVisitHistory={props.tabVisitHistory}
           />
         );
+      case 'invoices':
+        return <TabInvoices patientInvoicesPage={props.patientInvoicesPage} />;
+      case 'prescriptions':
+        return (
+          <TabPrescriptions prescriptionsTable={props.prescriptionsTable} />
+        );
+      default:
+        return <TabPatientInformation page={props.patientInformationPage} />;
     }
   };
 

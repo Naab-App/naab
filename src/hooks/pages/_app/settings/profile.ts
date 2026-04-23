@@ -22,15 +22,15 @@ export function useProfile() {
   const copyEmailTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
     null
   );
-  const authedQuerySkip = useConvexAuthedQuerySkip();
+  const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
   const currentUser = useConvexQuery(
     convexApi.users.getCurrentUser,
-    authedQuerySkip ? 'skip' : {}
+    convexAuthedQuerySkip ? 'skip' : {}
   );
   const permissions = usePermissions();
   const listAccounts = useConvexQuery(
     convexApi.users.listCurrentUserAuthAccounts,
-    authedQuerySkip || !currentUser ? 'skip' : {}
+    convexAuthedQuerySkip || !currentUser ? 'skip' : {}
   );
   const profileData = {
     id: currentUser?._id ?? '',
@@ -39,8 +39,8 @@ export function useProfile() {
     image: currentUser?.image ?? null,
     emailVerified: Boolean(currentUser?.emailVerificationTime),
     twoFactorEnabled:
-      (currentUser as { twoFactorEnabled?: boolean } | null)?.twoFactorEnabled ??
-      false,
+      (currentUser as { twoFactorEnabled?: boolean } | null)
+        ?.twoFactorEnabled ?? false,
     role: permissions.role || 'member',
     createdAt: currentUser?._creationTime
       ? new Date(currentUser._creationTime).toISOString()

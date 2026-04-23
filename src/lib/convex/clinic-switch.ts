@@ -8,7 +8,6 @@ import type { AnyRouter } from '@tanstack/react-router';
 import { invalidateClinicSwitchRoutes } from '@/utils/common/invalidate-clinic-switch-routes';
 
 interface SwitchClinicRuntimeDeps {
-  queryClient?: unknown;
   router: AnyRouter;
 }
 

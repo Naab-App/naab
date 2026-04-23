@@ -1,15 +1,20 @@
 /**
- * `useQuery` / `useMutation` from `convex/react` with args widened so
- * `Id<"table">` fields accept plain `string` (e.g. from routes). Pass-through at runtime.
+ * `convex/react` bindings with frontend-friendly args:
+ * - `useQuery` stays the subscribed read path for UI state
+ * - `useMutation` stays the direct single-mutation path
+ * - `Id<"table">` args accept plain strings from routes and URLs
  */
 import { useMemo } from 'react';
+import type { UnbrandConvexIds } from '@/lib/convex/unbrand-convex-ids';
 import {
   useMutation as baseUseMutation,
   useQuery as baseUseQuery
 } from 'convex/react';
-import type { FunctionArgs, FunctionReference, FunctionReturnType } from 'convex/server';
-
-import type { UnbrandConvexIds } from '@/lib/convex/unbrand-convex-ids';
+import type {
+  FunctionArgs,
+  FunctionReference,
+  FunctionReturnType
+} from 'convex/server';
 
 type EmptyObject = Record<string, never>;
 
@@ -28,10 +33,12 @@ export function useQuery<Query extends FunctionReference<'query'>>(
   ) as Query['_returnType'] | undefined;
 }
 
-export interface ReactMutationLoose<Mutation extends FunctionReference<'mutation'>> {
-  (args: UnbrandConvexIds<FunctionArgs<Mutation>>): Promise<
-    FunctionReturnType<Mutation>
-  >;
+export interface ReactMutationLoose<
+  Mutation extends FunctionReference<'mutation'>
+> {
+  (
+    args: UnbrandConvexIds<FunctionArgs<Mutation>>
+  ): Promise<FunctionReturnType<Mutation>>;
   withOptimisticUpdate(
     optimistic: import('convex/react').ReactMutation<Mutation>['withOptimisticUpdate'] extends (
       o: infer O
@@ -46,6 +53,7 @@ function wrapMutation<M extends FunctionReference<'mutation'>>(
 ): ReactMutationLoose<M> {
   const wrapped = (args: UnbrandConvexIds<FunctionArgs<M>>) =>
     m(args as FunctionArgs<M>);
+
   Object.assign(wrapped, {
     withOptimisticUpdate: (
       optimistic: Parameters<
@@ -53,6 +61,7 @@ function wrapMutation<M extends FunctionReference<'mutation'>>(
       >[0]
     ) => wrapMutation(m.withOptimisticUpdate(optimistic))
   });
+
   return wrapped as ReactMutationLoose<M>;
 }
 
@@ -60,5 +69,6 @@ export function useMutation<M extends FunctionReference<'mutation'>>(
   mutation: M
 ): ReactMutationLoose<M> {
   const m = baseUseMutation(mutation);
+
   return useMemo(() => wrapMutation(m), [m]);
 }

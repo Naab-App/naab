@@ -1,18 +1,25 @@
-export interface MutationCallbacks<TData, TVariables, TContext = unknown> {
-  onSuccess?: (
-    data: TData,
-    variables: TVariables,
-    context: TContext | undefined
-  ) => void | Promise<void>;
-  onError?: (
-    error: Error,
-    variables: TVariables,
-    context: TContext | undefined
-  ) => void | Promise<void>;
-  onSettled?: (
-    data: TData | undefined,
-    error: Error | null,
-    variables: TVariables,
-    context: TContext | undefined
-  ) => void | Promise<void>;
+import type {
+  AsyncRequestListenerOptions,
+  UseAsyncRequestOptions
+} from '@/lib/convex/async-request';
+
+export type MutationCallbacks<
+  TData,
+  TVariables,
+  TContext = unknown
+> = AsyncRequestListenerOptions<TData, Error, TVariables, TContext>;
+
+export function withMutationCallbacks<TData, TVariables, TContext = unknown>(
+  request: UseAsyncRequestOptions<
+    TData,
+    Error,
+    TVariables,
+    TContext
+  >['request'],
+  callbacks?: MutationCallbacks<TData, TVariables, TContext>
+): UseAsyncRequestOptions<TData, Error, TVariables, TContext> {
+  return {
+    request,
+    ...callbacks
+  };
 }

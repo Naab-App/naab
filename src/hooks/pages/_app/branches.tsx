@@ -15,7 +15,6 @@ import { useTranslation } from 'react-i18next';
 import { CopyableText } from '@/components/common/copyable-text/copyable-text';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
-import { useEntityActions } from '@/hooks/core/entity-actions';
 import { useAddBranchDialog } from '@/hooks/pages/_app/branches/add-branch-dialog';
 import { formatDate } from '@/utils/common/date-format';
 
@@ -54,12 +53,11 @@ function mapBranch(branch: BranchListResponse['data'][number]): Branch {
 
 export type BranchesHook = ReturnType<typeof useBranches>;
 
-export function useBranches(props:BranchesPropsHook) {
+export function useBranches(props: BranchesPropsHook) {
   const { t, i18n } = useTranslation();
   const { tabFilter, onTabFilterChange: handleTabFilterChange } = props;
 
   const addBranchDialog = useAddBranchDialog();
-  const entityActions = useEntityActions('branches');
 
   const rawBranches = useMemo(
     () => props.branchesData.data ?? [],
@@ -205,12 +203,7 @@ export function useBranches(props:BranchesPropsHook) {
     [addBranchDialog, originalBranchesMap]
   );
 
-  const handleRowHover = useCallback(
-    (branch: Branch) => {
-      entityActions.prefetch({ id: branch.id, name: branch.name });
-    },
-    [entityActions]
-  );
+  const handleRowHover = useCallback((_branch: Branch) => undefined, []);
 
   return {
     columns,

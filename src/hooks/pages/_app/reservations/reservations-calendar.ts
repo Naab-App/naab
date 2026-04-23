@@ -6,16 +6,14 @@ import type {
   VisibleHours,
   WorkingHours
 } from '@/@types/common/big-calendar';
-import type {
-  DentistListResponse,
-  VisitListResponse
-} from '@/lib/convex/api';
+import type { DentistListResponse, VisitListResponse } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
+import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
+import { hooks as patientsHooks } from '@/lib/convex/data/patients';
 import { fetchInvoiceDetails } from '@/lib/convex/imperative/fetch-invoice';
 import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { addMinutes, startOfDay } from 'date-fns';
-import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useDeleteDialogState } from '@/hooks/common/delete-dialog-state';
@@ -249,19 +247,11 @@ export function useReservationsCalendar() {
 
   const dentistsData = useQuery(convexApi.dentists.list, dentistsArgs);
 
-  const patientsSummaryArgs = useMemo(() => {
-    if (authedQuerySkip || !activeClinic?.id) {
-      return 'skip' as const;
-    }
-
-    return { page: 1, limit: 500 };
-  }, [activeClinic?.id, authedQuerySkip]);
-
-  const patientsSummary = useQuery(
-    convexApi.patients.getSummary,
-    patientsSummaryArgs
+  const patientsSummary = patientsHooks.useGetPatientsSummary(
+    { page: 1, limit: 500 },
+    { enabled: !authedQuerySkip && !!activeClinic?.id }
   );
-  const patientsCount = patientsSummary?.data?.length ?? 0;
+  const patientsCount = patientsSummary.data?.data.length ?? 0;
 
   const doctors = useMemo(() => {
     const doctorsMap = new Map<string, CalendarDoctor>();
@@ -377,6 +367,87 @@ export function useReservationsCalendar() {
     setIsFullScreen((prev) => !prev);
   }, []);
 
+  const getEventRouteTarget = useCallback((event: CalendarEvent) => {
+    if (!event.patientId || !event.visitId) {
+      return null;
+    }
+
+    return {
+      patientId: event.patientId,
+      visitId: event.visitId
+    };
+  }, []);
+
+  const getPatientRouteTarget = useCallback((event: CalendarEvent) => {
+    if (!event.patientId) {
+      return null;
+    }
+
+    return { patientId: event.patientId };
+  }, []);
+
+  const getMutableVisitId = useCallback(
+    (
+      event: CalendarEvent,
+      targetDentistIds: Array<string | null | undefined> = []
+    ) => {
+      if (event.isReadOnly) {
+        return null;
+      }
+      if (!canInteractWithDentist(event.dentistId)) {
+        return null;
+      }
+      if (
+        targetDentistIds.some(
+          (targetDentistId) =>
+            !targetDentistId || !canInteractWithDentist(targetDentistId)
+        )
+      ) {
+        return null;
+      }
+      if (!event.visitId || !event.patientId) {
+        return null;
+      }
+
+      return String(event.visitId);
+    },
+    [canInteractWithDentist]
+  );
+
+  const updateVisit = useCallback(
+    (
+      event: CalendarEvent,
+      update: Record<string, number | string | null>,
+      options?: { targetDentistIds?: Array<string | null | undefined> }
+    ) => {
+      const visitId = getMutableVisitId(event, options?.targetDentistIds);
+      if (!visitId) {
+        return;
+      }
+
+      void updateVisitMutation({ visitId, ...update }).catch((error) => {
+        toast.error(getApiErrorMessage(error));
+      });
+    },
+    [getMutableVisitId, updateVisitMutation]
+  );
+
+  const navigateToEventVisit = useCallback(
+    (event: CalendarEvent) => {
+      const target = getEventRouteTarget(event);
+      if (!target) {
+        return;
+      }
+
+      navigate({
+        to: '/patients/$patientId',
+        params: { patientId: target.patientId },
+        search: { tab: 'teeth-diagram', visitId: target.visitId }
+      });
+    },
+    [getEventRouteTarget, navigate]
+  );
+
   const handleTimeSlotWithDoctorPress = useCallback(
     (date: Date, _hour: number, _minute: number, doctorId: string) => {
       const canCreateForSelectedDoctor = canCreateVisitForDentist(doctorId);
@@ -436,51 +507,29 @@ export function useReservationsCalendar() {
 
   const handleEventPress = useCallback(
     (event: CalendarEvent) => {
-      if (!event.patientId || !event.visitId) return;
-
-      navigate({
-        to: '/patients/$patientId',
-        params: { patientId: event.patientId },
-        search: { tab: 'teeth-diagram', visitId: event.visitId }
-      });
+      navigateToEventVisit(event);
     },
-    [navigate]
+    [navigateToEventVisit]
   );
 
   const handleEventDrop = useCallback(
     (event: CalendarEvent, newStartDate: Date, newEndDate: Date) => {
-      if (event.isReadOnly) return;
-      if (!canInteractWithDentist(event.dentistId)) return;
-      if (!event.visitId) return;
-      if (!event.patientId) return;
-
-      void updateVisitMutation({
-        visitId: String(event.visitId),
+      updateVisit(event, {
         scheduledAt: newStartDate.getTime(),
         endTime: newEndDate.getTime()
-      }).catch((error) => {
-        toast.error(getApiErrorMessage(error));
       });
     },
-    [canInteractWithDentist, updateVisitMutation]
+    [updateVisit]
   );
 
   const handleEventResize = useCallback(
     (event: CalendarEvent, newStartDate: Date, newEndDate: Date) => {
-      if (event.isReadOnly) return;
-      if (!canInteractWithDentist(event.dentistId)) return;
-      if (!event.visitId) return;
-      if (!event.patientId) return;
-
-      void updateVisitMutation({
-        visitId: String(event.visitId),
+      updateVisit(event, {
         scheduledAt: newStartDate.getTime(),
         endTime: newEndDate.getTime()
-      }).catch((error) => {
-        toast.error(getApiErrorMessage(error));
       });
     },
-    [canInteractWithDentist, updateVisitMutation]
+    [updateVisit]
   );
 
   const handleEventDoctorChange = useCallback(
@@ -490,67 +539,56 @@ export function useReservationsCalendar() {
       newStartDate: Date,
       newEndDate: Date
     ) => {
-      if (event.isReadOnly) return;
-      if (!canInteractWithDentist(event.dentistId)) return;
-      if (!canInteractWithDentist(newDoctorId)) return;
-      if (!event.visitId) return;
-      if (!event.patientId) return;
-
       const toDoctor = doctors.find((d) => d.id === newDoctorId);
       if (!toDoctor) return;
 
-      void updateVisitMutation({
-        visitId: String(event.visitId),
-        dentistId: newDoctorId,
-        scheduledAt: newStartDate.getTime(),
-        endTime: newEndDate.getTime()
-      }).catch((error) => {
-        toast.error(getApiErrorMessage(error));
-      });
+      updateVisit(
+        event,
+        {
+          dentistId: newDoctorId,
+          scheduledAt: newStartDate.getTime(),
+          endTime: newEndDate.getTime()
+        },
+        { targetDentistIds: [newDoctorId] }
+      );
     },
-    [canInteractWithDentist, doctors, updateVisitMutation, t]
+    [doctors, updateVisit]
   );
 
   const executeDeleteVisits = useCallback(
     (events: CalendarEvent[]) => {
       events.forEach((event) => {
-        if (!event.visitId || !event.patientId) return;
+        const visitId = getMutableVisitId(event);
+        if (!visitId) return;
 
-        void deleteVisitMutation({ visitId: String(event.visitId) }).catch(
-          (error) => {
-            toast.error(getApiErrorMessage(error));
-          }
-        );
+        void deleteVisitMutation({ visitId }).catch((error) => {
+          toast.error(getApiErrorMessage(error));
+        });
       });
     },
-    [deleteVisitMutation]
+    [deleteVisitMutation, getMutableVisitId]
   );
 
   const deleteDialog = useDeleteDialogState(executeDeleteVisits);
 
   const handleEventsDelete = useCallback(
     (eventsToDelete: CalendarEvent[]) => {
-      const deletableEvents = eventsToDelete.filter((event) => {
-        if (event.isReadOnly) return false;
-        if (!canInteractWithDentist(event.dentistId)) return false;
-
-        return Boolean(event.visitId && event.patientId);
-      });
+      const deletableEvents = eventsToDelete.filter(
+        (event) => getMutableVisitId(event) !== null
+      );
 
       deleteDialog.open(deletableEvents);
     },
-    [canInteractWithDentist, deleteDialog.open]
+    [deleteDialog.open, getMutableVisitId]
   );
 
   const handlePatientArrivalChange = useCallback(
     (event: CalendarEvent, patientArrived: boolean) => {
-      if (event.isReadOnly) return;
-      if (!canInteractWithDentist(event.dentistId)) return;
-      if (!event.visitId) return;
-      if (!event.patientId) return;
+      const visitId = getMutableVisitId(event);
+      if (!visitId) return;
 
       void updateVisitMutation({
-        visitId: String(event.visitId),
+        visitId,
         patientArrivedAt: patientArrived ? Date.now() : null
       })
         .then(() => {
@@ -564,59 +602,48 @@ export function useReservationsCalendar() {
           toast.error(getApiErrorMessage(error));
         });
     },
-    [canInteractWithDentist, updateVisitMutation, t]
+    [getMutableVisitId, updateVisitMutation, t]
   );
 
   const handleShowDetails = useCallback(
     (event: CalendarEvent) => {
-      if (!event.patientId || !event.visitId) return;
-
-      navigate({
-        to: '/patients/$patientId',
-        params: { patientId: event.patientId },
-        search: { tab: 'teeth-diagram', visitId: event.visitId }
-      });
+      navigateToEventVisit(event);
     },
-    [navigate]
+    [navigateToEventVisit]
   );
 
   const handleViewPatientPress = useCallback(
     (event: CalendarEvent) => {
-      if (!event.patientId) return;
+      const target = getPatientRouteTarget(event);
+      if (!target) return;
 
       navigate({
         to: '/patients/$patientId',
-        params: { patientId: event.patientId }
+        params: { patientId: target.patientId }
       });
     },
-    [navigate]
+    [getPatientRouteTarget, navigate]
   );
 
-  const handlePayInvoicePress = useCallback(
-    async (event: CalendarEvent) => {
-      if (!event.invoiceId) return;
-      if (
-        event.invoiceStatus === 'paid' ||
-        event.invoiceStatus === 'cancelled'
-      ) {
-        return;
-      }
+  const handlePayInvoicePress = useCallback(async (event: CalendarEvent) => {
+    if (!event.invoiceId) return;
+    if (event.invoiceStatus === 'paid' || event.invoiceStatus === 'cancelled') {
+      return;
+    }
 
-      try {
-        const invoice = await fetchInvoiceDetails(event.invoiceId);
-        const shouldOpenOnSuccessStep = invoice.status === 'paid';
-        useDialogsStore.getState().open('payment', {
-          invoice: invoice as never,
-          defaultStep: shouldOpenOnSuccessStep ? 2 : 0,
-          source: 'sales',
-          visitDetails: null
-        });
-      } catch (error) {
-        toast.error(getApiErrorMessage(error));
-      }
-    },
-    []
-  );
+    try {
+      const invoice = await fetchInvoiceDetails(event.invoiceId);
+      const shouldOpenOnSuccessStep = invoice.status === 'paid';
+      useDialogsStore.getState().open('payment', {
+        invoice: invoice as never,
+        defaultStep: shouldOpenOnSuccessStep ? 2 : 0,
+        source: 'sales',
+        visitDetails: null
+      });
+    } catch (error) {
+      toast.error(getApiErrorMessage(error));
+    }
+  }, []);
 
   const visitsInViewLabel =
     visitsInSelectedTimelineCount === 1

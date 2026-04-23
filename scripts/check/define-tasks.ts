@@ -80,6 +80,21 @@ export function buildStructureTasks(isCheck: boolean): Task[] {
   ];
 }
 
+export function buildDialogStructureTasks(isCheck: boolean): Task[] {
+  if (!isCheck) {
+    return [];
+  }
+
+  return [
+    {
+      label: 'dialog-structure',
+      cmd: ['bun', 'run', 'scripts/check/tools/enforce-dialog-structure.ts'],
+      color: COLORS.cyan,
+      group: 'dialog-structure'
+    }
+  ];
+}
+
 export function buildI18nTasks(isCheck: boolean): Task[] {
   if (!isCheck) {
     return [];
@@ -142,6 +157,22 @@ export function buildUnusedComponentsTasks(isCheck: boolean): Task[] {
       cmd: ['bun', 'run', 'scripts/check/tools/unused-components.ts'],
       color: COLORS.cyan,
       group: 'unused-components'
+    }
+  ];
+}
+
+export function buildComponentPlacementTasks(isCheck: boolean): Task[] {
+  if (!isCheck) {
+    return [];
+  }
+
+  return [
+    {
+      label: 'component-placement',
+      cmd: ['bun', 'run', 'scripts/check/tools/component-placement.ts'],
+      color: COLORS.cyan,
+      group: 'component-placement',
+      showOutputAlways: true
     }
   ];
 }

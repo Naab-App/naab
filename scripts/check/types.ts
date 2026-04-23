@@ -3,6 +3,7 @@ export interface Task {
   cmd: string[];
   color: string;
   group?: string;
+  showOutputAlways?: boolean;
 }
 
 export interface TaskResult {
@@ -12,4 +13,5 @@ export interface TaskResult {
   stderr: string;
   durationMs: number;
   group?: string;
+  showOutputAlways?: boolean;
 }

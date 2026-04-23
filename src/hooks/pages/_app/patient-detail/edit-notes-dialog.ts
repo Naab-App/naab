@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { api as convexApi } from '@/lib/convex/api';
+import { hooks as patientsHooks } from '@/lib/convex/data/patients';
 import {
   type EditNotesDialogFormSchema,
   createEditNotesFormSchema
 } from '@/schemas/pages/_app/patient-detail/edit-notes-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation } from '@/lib/convex/convex-react-bindings';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -74,7 +73,7 @@ export function useEditNotesDialog(options: EditNotesDialogOptions) {
     };
   }, [options.isOpen, options.currentNotes, form]);
 
-  const updatePatientMutation = useMutation(convexApi.patients.update);
+  const updatePatientMutation = patientsHooks.useUpdatePatient();
 
   const handleClose = () => {
     options.onClose();
@@ -89,9 +88,11 @@ export function useEditNotesDialog(options: EditNotesDialogOptions) {
     options.onClose();
     void (async () => {
       try {
-        await updatePatientMutation({
+        await updatePatientMutation.mutateAsync({
           patientId: options.patientId,
-          notes: values.notes
+          body: {
+            notes: values.notes
+          }
         });
       } catch {
         toast.error(t('patientDetail.editNotesDialog.saveFailed'));

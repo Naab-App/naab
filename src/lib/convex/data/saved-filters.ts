@@ -1,24 +1,33 @@
-import {
-  useMutation,
-  type MutationListenerOptions
-} from '@/lib/convex/mutation-state';
-
-import { useQuery as useConvexQuery } from '@/lib/convex/convex-react-bindings';
 import { api as convexApi } from '@/lib/convex/api';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
-import { functions } from '@/lib/convex/data/requests/saved-filters';
 import type {
   CreateSavedFilterRequest,
   SavedFilterResponse,
   SavedFiltersQueryOptions,
   UpdateSavedFilterRequest
 } from '@/lib/convex/api';
+import type { AsyncRequestListenerOptions } from '@/lib/convex/async-request';
+import { castConvexArgs } from '@/lib/convex/cast-convex-args';
+import {
+  useMutation as useConvexMutation,
+  useQuery as useConvexQuery
+} from '@/lib/convex/convex-react-bindings';
+import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
+import { useConvexMutationRequest } from '@/lib/convex/use-convex-mutation-request';
+import type { FunctionArgs } from 'convex/server';
+
+function toUpdateSavedFilterArgs(
+  filterId: string,
+  body: UpdateSavedFilterRequest
+): FunctionArgs<typeof convexApi.savedFilters.update> {
+  return castConvexArgs<FunctionArgs<typeof convexApi.savedFilters.update>>({
+    filterId,
+    ...(body.name !== undefined ? { name: body.name } : {}),
+    ...(body.filterData !== undefined ? { filterData: body.filterData } : {})
+  });
+}
 
 export const hooks = {
-  useGetSavedFilters: (
-    feature: string,
-    options?: SavedFiltersQueryOptions<SavedFilterResponse[]>
-  ) => {
+  useGetSavedFilters: (feature: string, options?: SavedFiltersQueryOptions) => {
     const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
     const featureEnabled = !!feature;
     const userEnabled = options?.enabled !== false;
@@ -33,53 +42,62 @@ export const hooks = {
 
     return {
       data: list,
-      isLoading,
-      isPending: isLoading,
-      isError: false,
-      error: null
+      isLoading
     };
   },
 
   useCreateSavedFilter: (
-    options?: MutationListenerOptions<
+    options?: AsyncRequestListenerOptions<
       SavedFilterResponse,
       Error,
       CreateSavedFilterRequest
     >
   ) => {
-    return useMutation({
-      mutationKey: ['saved-filters', 'create'] as const,
-      mutationFn: functions.createSavedFilter,
+    const createSavedFilter = useConvexMutation(convexApi.savedFilters.create);
+
+    return useConvexMutationRequest({
+      mutation: (body: CreateSavedFilterRequest) =>
+        createSavedFilter(
+          castConvexArgs<FunctionArgs<typeof convexApi.savedFilters.create>>(
+            body
+          )
+        ),
       ...options
     });
   },
 
   useUpdateSavedFilter: (
-    options?: MutationListenerOptions<
+    options?: AsyncRequestListenerOptions<
       SavedFilterResponse,
       Error,
       { filterId: string; body: UpdateSavedFilterRequest; feature: string }
     >
   ) => {
-    return useMutation({
-      mutationKey: ['saved-filters', 'update'] as const,
-      mutationFn: ({ filterId, body }) =>
-        functions.updateSavedFilter(filterId, body),
+    const updateSavedFilter = useConvexMutation(convexApi.savedFilters.update);
+
+    return useConvexMutationRequest({
+      mutation: ({ filterId, body }) =>
+        updateSavedFilter(toUpdateSavedFilterArgs(filterId, body)),
       ...options
     });
   },
 
   useDeleteSavedFilter: (
-    options?: MutationListenerOptions<
+    options?: AsyncRequestListenerOptions<
       undefined,
       Error,
       { filterId: string; feature: string }
     >
   ) => {
-    return useMutation({
-      mutationKey: ['saved-filters', 'delete'] as const,
-      mutationFn: async ({ filterId }) => {
-        await functions.deleteSavedFilter(filterId);
+    const deleteSavedFilter = useConvexMutation(convexApi.savedFilters.remove);
+
+    return useConvexMutationRequest({
+      mutation: async ({ filterId }) => {
+        await deleteSavedFilter(
+          castConvexArgs<FunctionArgs<typeof convexApi.savedFilters.remove>>({
+            filterId
+          })
+        );
 
         return undefined;
       },

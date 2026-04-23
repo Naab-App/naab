@@ -71,7 +71,7 @@ export function useTreasury() {
         : mapConvexTreasurySummaryToResponse(liveSummary),
     [liveSummary]
   );
-  const isPending = !authedQuerySkip && liveSummary === undefined;
+  const isLoading = !authedQuerySkip && liveSummary === undefined;
 
   const cards = useMemo(() => {
     if (!summary) {
@@ -84,6 +84,6 @@ export function useTreasury() {
   return {
     summary,
     cards,
-    isPending
+    isLoading
   };
 }

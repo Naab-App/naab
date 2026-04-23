@@ -1,6 +1,5 @@
 // @ts-check
 import js from '@eslint/js';
-import eslintPluginQuery from '@tanstack/eslint-plugin-query';
 import eslintConfigPrettier from 'eslint-config-prettier';
 import eslintPluginImport from 'eslint-plugin-import';
 import eslintPluginReact from 'eslint-plugin-react';
@@ -42,7 +41,6 @@ export default tseslint.config(
     plugins: {
       react: eslintPluginReact,
       'react-hooks': eslintPluginReactHooks,
-      '@tanstack/query': eslintPluginQuery,
       import: eslintPluginImport,
       'unused-imports': eslintPluginUnusedImports,
       local: customRules
@@ -68,11 +66,6 @@ export default tseslint.config(
       'react-hooks/incompatible-library': 'off',
       'react-hooks/globals': 'off',
       'react-hooks/static-components': 'off',
-
-      '@tanstack/query/exhaustive-deps': 'warn',
-      '@tanstack/query/no-rest-destructuring': 'warn',
-      '@tanstack/query/no-unstable-deps': 'warn',
-      '@tanstack/query/stable-query-client': 'warn',
 
       '@typescript-eslint/consistent-type-imports': [
         'error',

@@ -109,3 +109,7 @@ export function useStandaloneTreatmentDialog(): TreatmentsHook['treatmentDialog'
     onSubmit
   };
 }
+
+export type StandaloneTreatmentDialogHook = ReturnType<
+  typeof useStandaloneTreatmentDialog
+>;

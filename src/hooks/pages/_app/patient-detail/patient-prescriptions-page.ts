@@ -46,7 +46,7 @@ export function usePatientPrescriptionsPage(
     tabFilter,
     onTabFilterChange: setTabFilter,
     isLoading: prescriptionsQuery.isLoading,
-    isFetching: prescriptionsQuery.isFetching
+    isFetching: prescriptionsQuery.isLoading
   };
 }
 
