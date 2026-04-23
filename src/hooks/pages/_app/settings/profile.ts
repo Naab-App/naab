@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
 import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { useTranslation } from 'react-i18next';
-import { useQuery as useConvexQuery } from 'convex/react';
+import { useQuery as useConvexQuery } from '@/lib/convex/convex-react-bindings';
 import { toast } from 'sonner';
 import { COPY_FEEDBACK_MS } from '@/constants/common/copy-control';
 import { usePermissions } from '@/hooks/common/permissions';

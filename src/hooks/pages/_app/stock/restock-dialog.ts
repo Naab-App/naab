@@ -1,7 +1,7 @@
 import * as React from 'react';
 import type { BulkRestockItem, StockItemListItem } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
-import { useMutation } from 'convex/react';
+import { useMutation } from '@/lib/convex/convex-react-bindings';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 

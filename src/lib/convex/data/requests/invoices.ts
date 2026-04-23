@@ -1,5 +1,7 @@
 import { api as convexApi } from '@/lib/convex/api';
+import { castConvexArgs } from '@/lib/convex/cast-convex-args';
 import { convexClient } from '@/lib/convex/client';
+import type { FunctionArgs } from 'convex/server';
 import { functions as clinicSetupFunctions } from '@/lib/convex/data/requests/clinic-setup';
 import type {
   AddInvoicePaymentRequest,
@@ -69,7 +71,7 @@ async function getInvoicesFn(
 
   return (await requireConvexClient().query(
     convexApi.invoices.listDetailedPage,
-    {
+    castConvexArgs<FunctionArgs<typeof convexApi.invoices.listDetailedPage>>({
       clinicId,
       filter: params?.filter,
       limit: params?.limit,
@@ -79,17 +81,20 @@ async function getInvoicesFn(
       sortBy: params?.sortBy,
       sortOrder: params?.sortOrder,
       status: params?.status
-    }
+    })
   )) as InvoiceListResponse;
 }
 
 async function getInvoiceFn(invoiceId: string): Promise<InvoiceResponse> {
   const clinicId = await getActiveClinicId();
 
-  return (await requireConvexClient().query(convexApi.invoices.getDetailed, {
-    clinicId,
-    invoiceId
-  })) as InvoiceResponse;
+  return (await requireConvexClient().query(
+    convexApi.invoices.getDetailed,
+    castConvexArgs<FunctionArgs<typeof convexApi.invoices.getDetailed>>({
+      clinicId,
+      invoiceId
+    })
+  )) as InvoiceResponse;
 }
 
 async function createInvoiceFn(
@@ -98,14 +103,14 @@ async function createInvoiceFn(
   const clinicId = await getActiveClinicId();
   const response = await requireConvexClient().mutation(
     convexApi.invoices.create,
-    {
+    castConvexArgs<FunctionArgs<typeof convexApi.invoices.create>>({
       clinicId,
       treatmentPlanId:
         typeof body.treatmentPlanId === 'string'
           ? body.treatmentPlanId
           : undefined,
       visitId: typeof body.visitId === 'string' ? body.visitId : undefined
-    }
+    })
   );
 
   return (await getInvoiceFn(response.invoiceId)) as CreateInvoiceResponse;
@@ -133,10 +138,13 @@ async function issueInvoiceFn(
 ): Promise<IssueInvoiceResponse> {
   const clinicId = await getActiveClinicId();
 
-  await requireConvexClient().mutation(convexApi.invoices.issue, {
-    clinicId,
-    invoiceId
-  });
+  await requireConvexClient().mutation(
+    convexApi.invoices.issue,
+    castConvexArgs<FunctionArgs<typeof convexApi.invoices.issue>>({
+      clinicId,
+      invoiceId
+    })
+  );
 
   return (await getInvoiceFn(invoiceId)) as IssueInvoiceResponse;
 }
@@ -147,11 +155,14 @@ async function cancelInvoiceById(
 ) {
   const clinicId = await getActiveClinicId();
 
-  await requireConvexClient().mutation(convexApi.invoices.cancel, {
-    cancellationReason,
-    clinicId,
-    invoiceId
-  });
+  await requireConvexClient().mutation(
+    convexApi.invoices.cancel,
+    castConvexArgs<FunctionArgs<typeof convexApi.invoices.cancel>>({
+      cancellationReason,
+      clinicId,
+      invoiceId
+    })
+  );
 }
 
 async function cancelInvoiceFn(
@@ -175,7 +186,7 @@ async function addInvoicePaymentFn(
   const invoice = await getInvoiceFn(invoiceId);
   const response = await requireConvexClient().mutation(
     convexApi.payments.create,
-    {
+    castConvexArgs<FunctionArgs<typeof convexApi.payments.create>>({
       amount: parseAmount(body.amount),
       clinicId,
       invoiceId,
@@ -186,7 +197,7 @@ async function addInvoicePaymentFn(
         typeof body.paidByPatientId === 'string'
           ? body.paidByPatientId
           : invoice.patientId
-    }
+    })
   );
   const freshInvoice = await getInvoiceFn(invoiceId);
   const payment = freshInvoice.payments?.find(
@@ -207,11 +218,14 @@ async function updateInvoicePaymentFn(
 ): Promise<AddInvoicePaymentResponse> {
   const clinicId = await getActiveClinicId();
 
-  await requireConvexClient().mutation(convexApi.payments.update, {
-    amount: parseAmount(body.amount),
-    clinicId,
-    paymentId
-  });
+  await requireConvexClient().mutation(
+    convexApi.payments.update,
+    castConvexArgs<FunctionArgs<typeof convexApi.payments.update>>({
+      amount: parseAmount(body.amount),
+      clinicId,
+      paymentId
+    })
+  );
   const freshInvoice = await getInvoiceFn(invoiceId);
   const payment = freshInvoice.payments?.find(
     (currentPayment) => currentPayment.id === paymentId
@@ -228,19 +242,25 @@ async function deleteInvoicePaymentFn(invoiceId: string, paymentId: string) {
   void invoiceId;
   const clinicId = await getActiveClinicId();
 
-  return await requireConvexClient().mutation(convexApi.payments.remove, {
-    clinicId,
-    paymentId
-  });
+  return await requireConvexClient().mutation(
+    convexApi.payments.remove,
+    castConvexArgs<FunctionArgs<typeof convexApi.payments.remove>>({
+      clinicId,
+      paymentId
+    })
+  );
 }
 
 async function deleteInvoiceFn(invoiceId: string) {
   const clinicId = await getActiveClinicId();
 
-  return await requireConvexClient().mutation(convexApi.invoices.remove, {
-    clinicId,
-    invoiceId
-  });
+  return await requireConvexClient().mutation(
+    convexApi.invoices.remove,
+    castConvexArgs<FunctionArgs<typeof convexApi.invoices.remove>>({
+      clinicId,
+      invoiceId
+    })
+  );
 }
 
 export const functions = {

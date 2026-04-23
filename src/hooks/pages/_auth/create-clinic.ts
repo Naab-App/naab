@@ -8,7 +8,7 @@ import {
 } from '@/schemas/pages/_auth/create-clinic';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from '@tanstack/react-router';
-import { useMutation, useQuery } from 'convex/react';
+import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/create-clinic';

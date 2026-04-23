@@ -5,7 +5,7 @@ import {
   type EditClinicNameFormSchema,
   createEditClinicNameSchema
 } from '@/schemas/pages/_app/settings/edit-clinic-name-dialog';
-import { useMutation, useQuery } from 'convex/react';
+import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';

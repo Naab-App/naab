@@ -5,7 +5,7 @@ import type {
 } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
 import { getCashFlowReferenceTimestampMs } from '@/lib/convex/dashboard-mappers';
-import { useQuery as useConvexQuery } from 'convex/react';
+import { useQuery as useConvexQuery } from '@/lib/convex/convex-react-bindings';
 
 const DASHBOARD_PATIENTS_PAGE_SIZE = 10;
 

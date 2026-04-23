@@ -156,7 +156,9 @@ export async function downloadInvoice(invoice: InvoiceListItem) {
   const treatmentCountLabel = t('sales.invoicePdf.treatmentCount', {
     count: treatments.length
   });
-  const effectiveDueDate = effectiveInvoice.dueDate ?? invoice.dueDate;
+  const effectiveDueDate =
+    (effectiveInvoice as { dueDate?: string | null }).dueDate ??
+    (invoice as { dueDate?: string | null }).dueDate;
   const effectiveCreatedAt = effectiveInvoice.createdAt ?? invoice.createdAt;
   const payments = invoiceDetails?.payments?.filter(isPrintablePayment) ?? [];
   const latestPayment = payments.reduce<InvoicePayment | null>(
@@ -173,13 +175,13 @@ export async function downloadInvoice(invoice: InvoiceListItem) {
 
   const isPaid = effectiveStatus === 'paid';
   const isPartiallyPaid = effectiveStatus === 'partial';
-  const invoiceForPdf: InvoiceListItem = {
+  const invoiceForPdf = {
     ...invoice,
     status: effectiveStatus,
     totalAmount: String(subtotal),
     paidAmount: String(paidAmount),
     dueDate: effectiveDueDate ?? null
-  };
+  } as unknown as InvoiceListItem;
   const labels: InvoiceData['labels'] = {
     issueDate: t('sales.invoicePdf.issueDate'),
     invoiceNumber: t('sales.invoicePdf.invoiceNo'),

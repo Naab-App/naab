@@ -6,7 +6,7 @@ import {
 } from '@/lib/convex/treasury-mappers';
 import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { BankIcon, ChartLineUpIcon, UsersIcon } from '@phosphor-icons/react';
-import { useQuery } from 'convex/react';
+import { useQuery } from '@/lib/convex/convex-react-bindings';
 import { useTranslation } from 'react-i18next';
 import { formatCurrency } from '@/utils/common/currency';
 

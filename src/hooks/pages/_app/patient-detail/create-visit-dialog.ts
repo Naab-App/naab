@@ -9,7 +9,7 @@ import {
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useDebouncer } from '@tanstack/react-pacer';
 import { addMinutes, differenceInMinutes, format } from 'date-fns';
-import { useMutation, useQuery } from 'convex/react';
+import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -275,8 +275,8 @@ export function useCreateVisitDialog(props: CreateVisitDialogPropsHook) {
             dentistId: values.dentistId,
             title: values.title || null,
             notes: values.notes || null,
-            scheduledAt: startDate.toISOString(),
-            endTime: endDate.toISOString()
+            scheduledAt: startDate.getTime(),
+            endTime: endDate.getTime()
           });
         } catch (error) {
           handleApiError(error);
@@ -294,8 +294,8 @@ export function useCreateVisitDialog(props: CreateVisitDialogPropsHook) {
             branchId: values.branchId,
             title: values.title || null,
             notes: values.notes || null,
-            scheduledAt: startDate.toISOString(),
-            endTime: endDate.toISOString()
+            scheduledAt: startDate.getTime(),
+            endTime: endDate.getTime()
           });
         } catch (error) {
           clearPendingVisitCreateSelection();

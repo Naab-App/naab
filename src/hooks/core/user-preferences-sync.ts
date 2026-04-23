@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { useConvexAuth, useQuery } from 'convex/react';
+import { useConvexAuth } from 'convex/react';
+import { useQuery } from '@/lib/convex/convex-react-bindings';
 
 import { type ConvexUserPreferences, api as convexApi } from '@/lib/convex/api';
 import type { ServerUserPreferences } from '@/stores/user-preferences';
@@ -8,9 +9,7 @@ import { useUserPreferencesStore } from '@/stores/user-preferences';
 function toServerUserPreferences(
   preferences: ConvexUserPreferences
 ): ServerUserPreferences {
-  return {
-    ...preferences
-  };
+  return { ...preferences } as ServerUserPreferences;
 }
 
 export function useLiveUserPreferences() {

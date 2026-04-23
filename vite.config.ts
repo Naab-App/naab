@@ -176,6 +176,12 @@ export default defineConfig(({ mode }) => {
     resolve: {
       alias: [
         {
+          find: '@convex-be',
+          replacement: fileURLToPath(
+            new URL('../naab-be-convex/convex', import.meta.url)
+          )
+        },
+        {
           find: /^sonner$/,
           replacement: fileURLToPath(
             new URL('./src/components/ui/sonner.tsx', import.meta.url)

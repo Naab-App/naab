@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
-import { useQuery } from 'convex/react';
+import { useQuery } from '@/lib/convex/convex-react-bindings';
 import { useSubscription } from '@/hooks/common/subscription';
 import { usePricingDialog } from '@/hooks/pages/_app/side-bar/pricing-dialog';
 import type { SidebarHook } from '@/hooks/pages/_app/sidebar';

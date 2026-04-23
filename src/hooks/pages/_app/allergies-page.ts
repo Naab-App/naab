@@ -4,7 +4,7 @@ import type { AllergySortBy, GetAllergiesQueryParams } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
 import type { AllergyTabFilter } from '@/schemas/routes/_app/allergies';
 import { useSearch } from '@tanstack/react-router';
-import { useQuery } from 'convex/react';
+import { useQuery } from '@/lib/convex/convex-react-bindings';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useTablePageQuery } from '@/hooks/common/table-page-query';
 import { useUrlEditIdConsumer } from '@/hooks/common/url-edit-id-consumer';

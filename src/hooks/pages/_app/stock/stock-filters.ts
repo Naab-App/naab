@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
 import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
-import { useQuery } from 'convex/react';
+import { useQuery } from '@/lib/convex/convex-react-bindings';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 
 export type StockFiltersHook = ReturnType<typeof useStockFilters>;

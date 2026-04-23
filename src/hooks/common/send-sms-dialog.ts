@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { api as convexApi } from '@/lib/convex/api';
-import { useQuery } from 'convex/react';
+import { useQuery } from '@/lib/convex/convex-react-bindings';
 import {
   CalendarIcon,
   ClockIcon,

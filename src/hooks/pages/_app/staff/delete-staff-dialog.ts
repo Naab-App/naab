@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
 import { handleConvexError } from '@/lib/convex/errors';
 import type { StaffRole } from '@/schemas/pages/_app/staff/edit-staff-dialog';
-import { useMutation, useQuery } from 'convex/react';
+import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 

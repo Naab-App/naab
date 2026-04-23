@@ -3,7 +3,7 @@ import {
   type MutationListenerOptions
 } from '@/lib/convex/mutation-state';
 
-import { useQuery as useConvexQuery } from 'convex/react';
+import { useQuery as useConvexQuery } from '@/lib/convex/convex-react-bindings';
 import { api as convexApi } from '@/lib/convex/api';
 import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { functions } from '@/lib/convex/data/requests/saved-filters';

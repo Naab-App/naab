@@ -13,7 +13,7 @@ import { api as convexApi } from '@/lib/convex/api';
 import { hooks as visitsHooks } from '@/lib/convex/data/visits';
 import { functions as invoicesFunctions } from '@/lib/convex/data/requests/invoices';
 import { useNavigate } from '@tanstack/react-router';
-import { useQuery as useConvexQuery } from 'convex/react';
+import { useQuery as useConvexQuery } from '@/lib/convex/convex-react-bindings';
 import { addMinutes, parseISO } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';

@@ -13,7 +13,7 @@ import type {
 } from '@/@types/core/command-palette';
 import { type ConvexClinicMemberRow, api as convexApi } from '@/lib/convex/api';
 import { useRouter } from '@tanstack/react-router';
-import { useQuery } from 'convex/react';
+import { useQuery } from '@/lib/convex/convex-react-bindings';
 import { useTranslation } from 'react-i18next';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
 import type {

@@ -15,7 +15,7 @@ import { fetchInvoiceDetails } from '@/lib/convex/imperative/fetch-invoice';
 import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { addMinutes, startOfDay } from 'date-fns';
-import { useMutation, useQuery } from 'convex/react';
+import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useDeleteDialogState } from '@/hooks/common/delete-dialog-state';
@@ -456,8 +456,8 @@ export function useReservationsCalendar() {
 
       void updateVisitMutation({
         visitId: String(event.visitId),
-        scheduledAt: newStartDate.toISOString(),
-        endTime: newEndDate.toISOString()
+        scheduledAt: newStartDate.getTime(),
+        endTime: newEndDate.getTime()
       }).catch((error) => {
         toast.error(getApiErrorMessage(error));
       });
@@ -474,8 +474,8 @@ export function useReservationsCalendar() {
 
       void updateVisitMutation({
         visitId: String(event.visitId),
-        scheduledAt: newStartDate.toISOString(),
-        endTime: newEndDate.toISOString()
+        scheduledAt: newStartDate.getTime(),
+        endTime: newEndDate.getTime()
       }).catch((error) => {
         toast.error(getApiErrorMessage(error));
       });
@@ -502,8 +502,8 @@ export function useReservationsCalendar() {
       void updateVisitMutation({
         visitId: String(event.visitId),
         dentistId: newDoctorId,
-        scheduledAt: newStartDate.toISOString(),
-        endTime: newEndDate.toISOString()
+        scheduledAt: newStartDate.getTime(),
+        endTime: newEndDate.getTime()
       }).catch((error) => {
         toast.error(getApiErrorMessage(error));
       });
@@ -551,7 +551,7 @@ export function useReservationsCalendar() {
 
       void updateVisitMutation({
         visitId: String(event.visitId),
-        patientArrivedAt: patientArrived ? new Date().toISOString() : null
+        patientArrivedAt: patientArrived ? Date.now() : null
       })
         .then(() => {
           toast.success(

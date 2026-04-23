@@ -2,7 +2,7 @@ import type { ConvexTreasurySummary } from '@/lib/convex/api';
 import type {
   TreasuryQueryParams,
   TreasurySummaryResponse
-} from '@/lib/convex/api-types';
+} from '@/lib/convex/api';
 
 export function mapConvexTreasurySummaryToResponse(
   raw: ConvexTreasurySummary

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
 import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { useMutation } from '@/lib/convex/mutation-state';
-import { useQuery as useConvexQuery } from 'convex/react';
+import { useQuery as useConvexQuery } from '@/lib/convex/convex-react-bindings';
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
 import { functions } from '@/lib/convex/data/requests/patients';
 import type {
@@ -46,7 +46,7 @@ function toPatientListArgs(params?: GetPatientsQueryParams) {
     isActive: params?.isActive,
     gender: params?.gender,
     familyId: params?.familyId,
-    primaryDentistId: params?.visitedByDentistId,
+    primaryDentistId: params?.primaryDentistId,
     sortBy: params?.sortBy,
     sortOrder: params?.sortOrder
   };

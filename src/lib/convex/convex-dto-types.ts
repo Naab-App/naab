@@ -1,4 +1,5 @@
-import type { Permission } from '@/@types/generated/permissions';
+﻿import type { Permission } from '@/@types/generated/permissions';
+import type { FunctionArgs } from 'convex/server';
 import type {
   ConvexClinicSelectionItem,
   ConvexCurrentUser,
@@ -6,36 +7,14 @@ import type {
   ConvexInvoicePayment,
   ConvexInvoiceReadModel,
   ConvexInvoiceStatus,
-  ConvexInvoiceTreatmentPlanSummary,
-  ConvexInvoiceVisitDetails,
-  ConvexInvoiceVisitSummary,
-  ConvexListMeta,
   ConvexSavedFilter
-} from '@/lib/convex/api';
-
-export interface LegacyDataHookOptions<TData> {
-  enabled?: boolean;
-  placeholderData?:
-    | TData
-    | ((previousData: TData | undefined) => TData | undefined);
-  refetchInterval?: number | false;
-  refetchOnWindowFocus?: boolean;
-  refetchOnReconnect?: boolean | 'always';
-  refetchOnMount?: boolean | 'always';
-  staleTime?: number;
-  gcTime?: number;
-}
-
-export function keepPreviousData<TData>(
-  previousData: TData | undefined
-): TData | undefined {
-  return previousData;
-}
-
-export interface PaginatedResponse<TData> {
-  data: TData[];
-  meta: ConvexListMeta;
-}
+} from '@/lib/convex/convex-inference';
+import { api } from '@/lib/convex/convex-server-api';
+import type {
+  ConvexDataHookOptions,
+  ConvexListMeta,
+  PaginatedResponse
+} from '@/lib/convex/ui-query-options';
 
 // Source: migrated Convex API type: account-deletion.ts
 
@@ -77,25 +56,14 @@ export interface InitiateAccountDeletionResponse {
   ownershipTransferred?: boolean;
 }
 
-export type AccountDeletionQueryOptions<TData> = LegacyDataHookOptions<TData>;
+export type AccountDeletionQueryOptions<TData> = ConvexDataHookOptions<TData>;
 
 // Source: migrated Convex API type: allergies.ts
 
-export type DangerLevel = 'danger' | 'normal';
+export type DangerLevel = NonNullable<GetAllergiesQueryParams['dangerLevel']>;
 
-export type AllergySortBy =
-  | 'name'
-  | 'dangerLevel'
-  | 'description'
-  | 'createdAt';
-
-export interface GetAllergiesQueryParams {
-  dangerLevel?: DangerLevel;
-  search?: string;
-  filter?: string;
-  sortBy?: AllergySortBy;
-  sortOrder?: 'asc' | 'desc';
-}
+export type GetAllergiesQueryParams = FunctionArgs<typeof api.allergies.list>;
+export type AllergySortBy = NonNullable<GetAllergiesQueryParams['sortBy']>;
 
 export interface AllergyResponse {
   id: string;
@@ -139,7 +107,7 @@ export interface AssignPatientAllergiesRequest {
   allergyIds: string[];
 }
 
-export type AllergiesQueryOptions<TData> = LegacyDataHookOptions<TData>;
+export type AllergiesQueryOptions<TData> = ConvexDataHookOptions<TData>;
 
 // Source: migrated Convex API type: auth.ts
 
@@ -166,7 +134,7 @@ export type ListAccountsResponse = Awaited<
   ReturnType<typeof import('@/lib/auth-accounts').listCurrentUserAuthAccounts>
 >;
 
-export type AuthQueryOptions<TData> = LegacyDataHookOptions<TData>;
+export type AuthQueryOptions<TData> = ConvexDataHookOptions<TData>;
 
 // Source: migrated Convex API type: branches.ts
 
@@ -229,26 +197,10 @@ export interface UpdateBranchRequest {
 
 export type UpdateBranchResponse = BranchDto;
 
-export type BranchSortBy =
-  | 'name'
-  | 'phone'
-  | 'address'
-  | 'isActive'
-  | 'createdAt';
+export type GetBranchesQueryParams = FunctionArgs<typeof api.branches.listPage>;
+export type BranchSortBy = NonNullable<GetBranchesQueryParams['sortBy']>;
 
-export interface GetBranchesQueryParams {
-  page?: number;
-  limit?: number;
-  includeInactive?: boolean;
-  isActive?: boolean;
-  isMain?: boolean;
-  search?: string;
-  filter?: string;
-  sortBy?: BranchSortBy;
-  sortOrder?: 'asc' | 'desc';
-}
-
-export type BranchesQueryOptions<TData> = LegacyDataHookOptions<TData>;
+export type BranchesQueryOptions<TData> = ConvexDataHookOptions<TData>;
 
 // Source: migrated Convex API type: clinics.ts
 
@@ -342,8 +294,6 @@ export interface CurrencyConversionBatchResponse {
 }
 
 export type GetCurrencyConversionResponse = CurrencyConversionBatchResponse;
-export type GetActiveCurrencyConversionResponse =
-  CurrencyConversionBatchResponse | null;
 
 export interface CancelClinicInvitationRequest {
   invitationId: string;
@@ -395,7 +345,7 @@ export interface GetActiveClinicMemberRoleResponse {
   role?: ClinicMemberRole;
 }
 
-export type ClinicsQueryOptions<TData> = LegacyDataHookOptions<TData>;
+export type ClinicsQueryOptions<TData> = ConvexDataHookOptions<TData>;
 
 export interface ClinicWithOwner {
   id: string;
@@ -644,7 +594,7 @@ export interface DashboardInitResponse {
   popularTreatments: PopularTreatmentsResponse;
 }
 
-export type DashboardQueryOptions<TData> = LegacyDataHookOptions<TData>;
+export type DashboardQueryOptions<TData> = ConvexDataHookOptions<TData>;
 
 // Source: migrated Convex API type: dentists.ts
 
@@ -717,30 +667,11 @@ export interface UpdateDentistRequest {
 export type UpdateDentistResponse = DentistDto;
 export type RestoreDentistResponse = DentistResponse;
 
-export interface GetDentistsQueryParams {
-  page?: number;
-  limit?: number;
-  search?: string;
-  specialization?: string;
-  hasCommission?: string;
-  sortBy?: 'name' | 'phone' | 'commissionRate' | 'createdAt';
-  sortOrder?: 'asc' | 'desc';
-  mustInclude?: string;
-}
+export type GetDentistsQueryParams = FunctionArgs<typeof api.dentists.list>;
+export type GetDentistsSummaryQueryParams = FunctionArgs<typeof api.dentists.summary>;
+export type GetDentistScheduleQueryParams = FunctionArgs<typeof api.dentists.getSchedule>;
 
-export interface GetDentistsSummaryQueryParams {
-  page?: number;
-  limit?: number;
-  search?: string;
-  mustInclude?: string;
-}
-
-export interface GetDentistScheduleQueryParams {
-  startDate?: string | null;
-  endDate?: string | null;
-}
-
-export type DentistsQueryOptions<TData> = LegacyDataHookOptions<TData>;
+export type DentistsQueryOptions<TData> = ConvexDataHookOptions<TData>;
 
 /** Rows from `dentists.eligibleMembers` in Convex. */
 export interface EligibleMemberRow {
@@ -830,7 +761,7 @@ export interface CreateExpenseRequest {
   }>;
 }
 
-export type ExpenseQueryOptions<TData> = LegacyDataHookOptions<TData>;
+export type ExpenseQueryOptions<TData> = ConvexDataHookOptions<TData>;
 
 // Source: migrated Convex API type: invitations.ts
 export interface PendingInvitationClinic {
@@ -879,51 +810,9 @@ export interface InvoicePersonSummary {
   address?: string | null;
 }
 
-type InvoiceCore = Omit<
-  ConvexInvoiceReadModel,
-  | 'billingPatient'
-  | 'patient'
-  | 'payments'
-  | 'totalDurationMinutes'
-  | 'treatmentPlan'
-  | 'treatments'
-  | 'visit'
-  | 'visitDetails'
-  | 'visits'
->;
-
-export interface InvoiceListItem extends InvoiceCore {
-  dueDate?: null | string;
-  refundedAmount?: number | string;
-  billingPatient?: InvoicePersonSummary | null;
-  patient?: InvoicePersonSummary | null;
-  payments?: InvoicePayment[];
-  totalDurationMinutes?: number;
-  treatmentPlan?: ConvexInvoiceTreatmentPlanSummary | null;
-  treatments?: ConvexInvoiceReadModel['treatments'];
-  visit?: ConvexInvoiceVisitSummary | null;
-  visitDetails?: ConvexInvoiceVisitDetails | null;
-  visits?: ConvexInvoiceVisitSummary[];
-}
-
-export interface InvoiceResponse extends InvoiceCore {
-  dueDate?: null | string;
-  refundedAmount?: number | string;
-  billingPatient?: InvoicePersonSummary | null;
-  patient?: InvoicePersonSummary | null;
-  payments?: InvoicePayment[];
-  totalDurationMinutes?: number;
-  treatmentPlan?: ConvexInvoiceTreatmentPlanSummary | null;
-  treatments?: ConvexInvoiceReadModel['treatments'];
-  visit?: ConvexInvoiceVisitSummary | null;
-  visitDetails?: ConvexInvoiceVisitDetails | null;
-  visits?: ConvexInvoiceVisitSummary[];
-}
-
-export interface InvoiceListResponse {
-  data: InvoiceListItem[];
-  meta: ConvexInvoiceListResponse['meta'];
-}
+export type InvoiceListItem = ConvexInvoiceReadModel;
+export type InvoiceResponse = ConvexInvoiceReadModel;
+export type InvoiceListResponse = ConvexInvoiceListResponse;
 
 export type InvoiceStatus = ConvexInvoiceStatus;
 
@@ -1007,7 +896,7 @@ export type GetInvoicesQueryParams = Omit<
   filter?: string;
 };
 
-export type InvoicesQueryOptions<TData> = LegacyDataHookOptions<TData>;
+export type InvoicesQueryOptions<TData> = ConvexDataHookOptions<TData>;
 
 // Source: migrated Convex API type: patient-attachments.ts
 
@@ -1058,11 +947,9 @@ export interface UpdatePatientAttachmentRequest {
 
 export type UpdatePatientAttachmentResponse = PatientAttachment;
 
-export interface GetPatientAttachmentsQueryParams {
-  patientId: string;
-  page?: number;
-  limit?: number;
-}
+export type GetPatientAttachmentsQueryParams = FunctionArgs<
+  typeof api.patientAttachments.listPageForPatient
+>;
 
 export interface BulkDeletePatientAttachmentsRequest {
   patientId: string;
@@ -1074,7 +961,7 @@ export interface BulkDeletePatientAttachmentsResponse {
 }
 
 export type PatientAttachmentsQueryOptions<TData> =
-  LegacyDataHookOptions<TData>;
+  ConvexDataHookOptions<TData>;
 
 // Source: migrated Convex API type: patients.ts
 
@@ -1210,44 +1097,16 @@ export interface UpdatePatientRequest {
 export type UpdatePatientResponse = PatientResponse;
 export type RestorePatientResponse = PatientResponse;
 
-export type PatientSortBy =
-  | 'createdAt'
-  | 'fullName'
-  | 'familyName'
-  | 'gender'
-  | 'phone'
-  | 'totalInvoiced'
-  | 'totalPaid'
-  | 'totalUnpaid'
-  | 'availableBalance'
-  | 'isActive'
-  | 'lastVisitAt';
-
-export interface GetPatientsQueryParams {
-  page?: number;
-  limit?: number;
-  isActive?: boolean;
-  gender?: 'male' | 'female' | 'other';
-  familyId?: string;
-  mustInclude?: string;
-  visitedByDentistId?: string;
-  search?: string;
-  filter?: string;
-  sortBy?: PatientSortBy;
-  sortOrder?: 'asc' | 'desc';
-}
-
-export interface GetPatientsSummaryQueryParams {
-  page?: number;
-  limit?: number;
-  search?: string;
-}
-
-export type PatientsQueryOptions<TData> = LegacyDataHookOptions<TData>;
-
-export interface GetToothHistoryQueryParams {
+export type GetPatientsQueryParams = FunctionArgs<typeof api.patients.list>;
+export type PatientSortBy = NonNullable<GetPatientsQueryParams['sortBy']>;
+export type GetPatientsSummaryQueryParams = FunctionArgs<typeof api.patients.getSummary>;
+export type PatientsQueryOptions<TData> = ConvexDataHookOptions<TData>;
+export type GetToothHistoryQueryParams = FunctionArgs<
+  typeof api.visits.getToothHistoryByPatient
+> & {
+  /** Client-side filter; not sent to Convex. */
   toothNumber?: number;
-}
+};
 
 export interface RegenerateLinkResponse {
   linkCode: string;
@@ -1294,13 +1153,13 @@ export interface SetMemberPermissionsRequest {
   permissionIds: string[];
 }
 
-export type PermissionsQueryOptions<TData> = LegacyDataHookOptions<TData>;
+export type PermissionsQueryOptions<TData> = ConvexDataHookOptions<TData>;
 
 // Source: migrated Convex API type: prescriptions.ts
 
-export interface GetPrescriptionsFilters {
-  patientId: string;
-}
+export type GetPrescriptionsFilters = FunctionArgs<
+  typeof api.prescriptions.listDetailedForPatient
+>;
 
 export type PrescriptionStatus = 'active' | 'cancelled' | 'completed';
 
@@ -1362,7 +1221,7 @@ export interface UpdatePrescriptionRequest {
 
 export type MedicationInput = CreatePrescriptionMedicationInput;
 
-export type PrescriptionsQueryOptions<TData> = LegacyDataHookOptions<TData>;
+export type PrescriptionsQueryOptions<TData> = ConvexDataHookOptions<TData>;
 
 export interface DeletePrescriptionResponse {
   success: true;
@@ -1383,37 +1242,17 @@ export interface UpdateSavedFilterRequest {
   filterData?: Record<string, unknown>;
 }
 
-export interface GetSavedFiltersParams {
-  feature: string;
-}
+export type GetSavedFiltersParams = FunctionArgs<typeof api.savedFilters.list>;
 
-export type SavedFiltersQueryOptions<TData> = LegacyDataHookOptions<TData>;
+export type SavedFiltersQueryOptions<TData> = ConvexDataHookOptions<TData>;
 
 // Source: migrated Convex API type: stock.ts
 
-export type StockStatus = 'in_stock' | 'low_stock' | 'out_of_stock';
-
-export type StockSortBy =
-  | 'name'
-  | 'category'
-  | 'sku'
-  | 'vendor'
-  | 'quantity'
-  | 'assetValue'
-  | 'createdAt'
-  | 'updatedAt';
-
-export interface GetStockItemsQueryParams {
-  page?: number;
-  limit?: number;
-  search?: string;
-  filter?: string;
-  branchId?: string;
-  status?: StockStatus;
-  excludeOutOfStock?: string;
-  sortBy?: StockSortBy;
-  sortOrder?: 'asc' | 'desc';
-}
+export type GetStockItemsQueryParams = FunctionArgs<
+  typeof api.stockItems.listPageForActiveClinic
+>;
+export type StockSortBy = NonNullable<GetStockItemsQueryParams['sortBy']>;
+export type StockStatus = NonNullable<GetStockItemsQueryParams['status']>;
 
 export interface StockItemListItem {
   id: string;
@@ -1512,7 +1351,7 @@ export type UpdateBranchStockResponse = BranchStockResponse;
 export type CategoriesResponse = string[];
 export type VendorsResponse = string[];
 
-export type StockQueryOptions<TData> = LegacyDataHookOptions<TData>;
+export type StockQueryOptions<TData> = ConvexDataHookOptions<TData>;
 
 export interface BulkRestockItem {
   stockItemId: string;
@@ -1595,7 +1434,7 @@ export interface RestoreSubscriptionRequest {
 
 export type RestoreSubscriptionResponse = SubscriptionInfoResponse;
 
-export type SubscriptionsQueryOptions<TData> = LegacyDataHookOptions<TData>;
+export type SubscriptionsQueryOptions<TData> = ConvexDataHookOptions<TData>;
 
 // Source: migrated Convex API type: super-admin.ts
 
@@ -1626,17 +1465,13 @@ export interface SuperAdminBugReportsListResponse {
 export type SuperAdminBugReportListItem =
   SuperAdminBugReportsListResponse['data'][number];
 
-export interface GetSuperAdminBugReportsQueryParams {
-  page?: number;
-  limit?: number;
-  search?: string;
-  organizationId?: string;
-  reportedByUserId?: string;
-}
+export type GetSuperAdminBugReportsQueryParams = FunctionArgs<
+  typeof api.bugReports.adminList
+>;
 
 export type SuperAdminBugReportDetailResponse = Record<string, unknown>;
 
-export type SuperAdminQueryOptions<TData> = LegacyDataHookOptions<TData>;
+export type SuperAdminQueryOptions<TData> = ConvexDataHookOptions<TData>;
 
 // Source: migrated Convex API type: treasury.ts
 
@@ -1706,7 +1541,7 @@ export interface TreasurySummaryResponse {
   recentTransactions: RecentTransaction[];
 }
 
-export type TreasuryQueryOptions<TData> = LegacyDataHookOptions<TData>;
+export type TreasuryQueryOptions<TData> = ConvexDataHookOptions<TData>;
 
 // Source: migrated Convex API type: treatment-plans.ts
 
@@ -1773,18 +1608,17 @@ export interface UpdateTreatmentPlanRequest {
 }
 export type UpdateTreatmentPlanResponse = TreatmentPlanResponse;
 
-export type TreatmentPlanSortBy = 'createdAt' | 'title';
+export type GetTreatmentPlansQueryParams = FunctionArgs<
+  typeof api.treatmentPlans.listDetailed
+>;
+export type TreatmentPlanSortBy = NonNullable<
+  GetTreatmentPlansQueryParams['sortBy']
+>;
+export type TreatmentPlanSortOrder = NonNullable<
+  GetTreatmentPlansQueryParams['sortOrder']
+>;
 
-export interface GetTreatmentPlansQueryParams {
-  patientId?: string;
-  search?: string;
-  page?: number;
-  limit?: number;
-  sortBy?: TreatmentPlanSortBy;
-  sortOrder?: 'asc' | 'desc';
-}
-
-export type TreatmentPlansQueryOptions<TData> = LegacyDataHookOptions<TData>;
+export type TreatmentPlansQueryOptions<TData> = ConvexDataHookOptions<TData>;
 
 // Source: migrated Convex API type: treatments.ts
 
@@ -1825,30 +1659,15 @@ export type TreatmentResponse = TreatmentDto;
 export type CreateTreatmentResponse = TreatmentDto & { treatmentId?: string };
 export type UpdateTreatmentResponse = TreatmentDto & { treatmentId?: string };
 
-export type TreatmentSortBy =
-  | 'name'
-  | 'code'
-  | 'isActive'
-  | 'price'
-  | 'color'
-  | 'sortOrder'
-  | 'createdAt'
-  | 'updatedAt';
+export type GetTreatmentsQueryParams = FunctionArgs<typeof api.treatments.listPage>;
+export type TreatmentSortBy = NonNullable<GetTreatmentsQueryParams['sortBy']>;
+export type TreatmentListSortOrder = NonNullable<
+  GetTreatmentsQueryParams['sortOrder']
+>;
 
-export interface GetTreatmentsQueryParams {
-  page?: number;
-  limit?: number;
-  isActive?: boolean;
-  search?: string;
-  filter?: string;
-  sortBy?: TreatmentSortBy;
-  sortOrder?: 'asc' | 'desc';
-}
-
-export interface GetTreatmentsSummaryQueryParams {
-  search?: string;
-  isActive?: boolean | 'true' | 'false';
-}
+export type GetTreatmentsSummaryQueryParams = FunctionArgs<
+  typeof api.treatments.summary
+>;
 
 export interface CreateTreatmentRequest {
   name: string;
@@ -1870,7 +1689,7 @@ export interface UpdateTreatmentRequest {
   isActive?: boolean;
 }
 
-export type TreatmentsQueryOptions<TData> = LegacyDataHookOptions<TData>;
+export type TreatmentsQueryOptions<TData> = ConvexDataHookOptions<TData>;
 
 // Source: migrated Convex API type: uploads.ts
 export interface UploadConfigResponse {
@@ -1983,7 +1802,7 @@ export interface ResetPasswordResponse {
   success: boolean;
 }
 
-export type UsersQueryOptions<TData> = LegacyDataHookOptions<TData>;
+export type UsersQueryOptions<TData> = ConvexDataHookOptions<TData>;
 
 // Source: migrated Convex API type: visits.ts
 
@@ -2049,7 +1868,7 @@ export interface VisitResponse {
   stockItems: VisitStockItemResponse[];
   invoiceId?: string | null;
   invoiceStatus?: InvoiceStatus | null;
-  /** Payments allocated to this visit’s invoice; absent or null when there is no invoice. */
+  /** Payments allocated to this visitâ€™s invoice; absent or null when there is no invoice. */
   invoicePaidAmount?: number | null;
   createdAt: string;
   updatedAt: string;
@@ -2190,4 +2009,4 @@ export interface BatchSyncResponse {
   createdVisitIds: string[];
 }
 
-export type VisitsQueryOptions<TData> = LegacyDataHookOptions<TData>;
+export type VisitsQueryOptions<TData> = ConvexDataHookOptions<TData>;

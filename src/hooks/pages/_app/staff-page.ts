@@ -9,7 +9,7 @@ import { api as convexApi } from '@/lib/convex/api';
 import type { ConvexClinicMemberRow, StaffSortBy } from '@/lib/convex/api';
 import type { StaffSearch } from '@/schemas/routes/_app/staff';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { useQuery } from 'convex/react';
+import { useQuery } from '@/lib/convex/convex-react-bindings';
 import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
 import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useTableSort } from '@/hooks/common/sorting';

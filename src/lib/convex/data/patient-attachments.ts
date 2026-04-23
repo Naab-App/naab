@@ -2,7 +2,7 @@ import { useMutation } from '@/lib/convex/mutation-state';
 import { api as convexApi } from '@/lib/convex/api';
 import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { useMemo } from 'react';
-import { useQuery as useConvexQuery } from 'convex/react';
+import { useQuery as useConvexQuery } from '@/lib/convex/convex-react-bindings';
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
 import { PATIENT_ATTACHMENTS_PAGE_SIZE } from '@/constants/pages/_app/patient-detail';
 import { functions } from '@/lib/convex/data/requests/patient-attachments';

@@ -21,7 +21,7 @@ import {
 } from '@phosphor-icons/react';
 import { ERROR_CODES } from '@shared/errors';
 import type { ColumnDef } from '@tanstack/react-table';
-import { useMutation, useQuery } from 'convex/react';
+import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';

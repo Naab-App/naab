@@ -1,6 +1,7 @@
 import { useMutation } from '@/lib/convex/mutation-state';
 import { useMemo, useRef } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
+import { castConvexArgs } from '@/lib/convex/cast-convex-args';
 import type {
   CreateTreatmentPlanRequest,
   CreateTreatmentPlanResponse,
@@ -10,9 +11,11 @@ import type {
   UpdateTreatmentPlanResponse
 } from '@/lib/convex/api';
 import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
-import { useQuery as useConvexQuery } from 'convex/react';
+import { useQuery as useConvexQuery } from '@/lib/convex/convex-react-bindings';
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
 import { functions } from '@/lib/convex/data/requests/treatment-plans';
+import type { FunctionArgs } from 'convex/server';
+import type { UnbrandConvexIds } from '@/lib/convex/unbrand-convex-ids';
 
 export interface CreateTreatmentPlanMutationVariables
   extends CreateTreatmentPlanRequest {
@@ -35,7 +38,7 @@ function useActiveClinicId() {
 
 export const hooks = {
   useGetTreatmentPlans: (
-    filters?: GetTreatmentPlansQueryParams,
+    filters?: UnbrandConvexIds<GetTreatmentPlansQueryParams>,
     options?: TreatmentPlansQueryOptions<
       Awaited<ReturnType<typeof functions.getTreatmentPlans>>
     >
@@ -54,15 +57,16 @@ export const hooks = {
         return 'skip' as const;
       }
 
-      return {
-        clinicId: activeClinicId.activeClinicId,
+      return castConvexArgs<
+        FunctionArgs<typeof convexApi.treatmentPlans.listDetailed>
+      >({
         patientId: filters?.patientId,
         search: filters?.search,
         page: filters?.page,
         limit: filters?.limit,
         sortBy: filters?.sortBy,
         sortOrder: filters?.sortOrder
-      };
+      });
     }, [
       activeClinicId.activeClinicId,
       activeClinicId.shouldSkip,
@@ -122,25 +126,14 @@ export const hooks = {
     >(undefined);
     const enabled = (options?.enabled ?? true) && !!treatmentPlanId;
     const queryArgs = useMemo(() => {
-      if (
-        !enabled ||
-        activeClinicId.shouldSkip ||
-        !activeClinicId.activeClinicId ||
-        !treatmentPlanId
-      ) {
+      if (!enabled || activeClinicId.shouldSkip || !treatmentPlanId) {
         return 'skip' as const;
       }
 
-      return {
-        clinicId: activeClinicId.activeClinicId,
-        treatmentPlanId
-      };
-    }, [
-      activeClinicId.activeClinicId,
-      activeClinicId.shouldSkip,
-      enabled,
-      treatmentPlanId
-    ]);
+      return castConvexArgs<
+        FunctionArgs<typeof convexApi.treatmentPlans.getDetailed>
+      >({ treatmentPlanId });
+    }, [activeClinicId.shouldSkip, enabled, treatmentPlanId]);
     const query = useConvexQuery(
       convexApi.treatmentPlans.getDetailed,
       queryArgs

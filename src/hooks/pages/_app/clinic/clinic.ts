@@ -12,7 +12,7 @@ import {
   UsersIcon,
   WalletIcon
 } from '@phosphor-icons/react';
-import { useQuery } from 'convex/react';
+import { useQuery } from '@/lib/convex/convex-react-bindings';
 import { useTranslation } from 'react-i18next';
 import { formatCurrency, parseNumeric } from '@/utils/common/currency';
 

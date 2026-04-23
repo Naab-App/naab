@@ -3,7 +3,7 @@ import { api as convexApi } from '@/lib/convex/api';
 import { convexClient } from '@/lib/convex/client';
 import { uploadFileToConvexStorage } from '@/lib/convex/convex-storage-upload';
 import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
-import { useMutation, useQuery } from 'convex/react';
+import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
 import { useTranslation } from 'react-i18next';
 
 const FALLBACK_MAX_IMAGE_SIZE = 5 * 1024 * 1024;

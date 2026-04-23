@@ -1,5 +1,6 @@
 import { api as convexApi } from '@/lib/convex/api';
 import type { ConvexFamilyDto } from '@/lib/convex/api';
+import { asConvexId } from '@/lib/convex/convex-ids';
 import { convexClient } from '@/lib/convex/client';
 
 function requireConvexClientForFamily() {
@@ -12,6 +13,6 @@ function requireConvexClientForFamily() {
 
 export async function queryFamily(familyId: string): Promise<ConvexFamilyDto> {
   return requireConvexClientForFamily().query(convexApi.families.get, {
-    familyId
+    familyId: asConvexId('families', familyId)
   });
 }

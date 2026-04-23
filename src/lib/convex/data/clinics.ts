@@ -1,5 +1,5 @@
 import { useMutation } from '@/lib/convex/mutation-state';
-import { useQuery as useConvexQuery } from 'convex/react';
+import { useQuery as useConvexQuery } from '@/lib/convex/convex-react-bindings';
 import { useMemo, useRef } from 'react';
 import type { ConvexBranch, ConvexClinicMemberRow } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';

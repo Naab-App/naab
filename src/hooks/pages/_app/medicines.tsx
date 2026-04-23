@@ -14,7 +14,7 @@ import {
   TrashIcon
 } from '@phosphor-icons/react';
 import type { ColumnDef } from '@tanstack/react-table';
-import { useMutation } from 'convex/react';
+import { useMutation } from '@/lib/convex/convex-react-bindings';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { TruncateText } from '@/components/common/truncate-text';

@@ -8,7 +8,7 @@ import type {
 } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
 import { useNavigate } from '@tanstack/react-router';
-import { useMutation } from 'convex/react';
+import { useMutation } from '@/lib/convex/convex-react-bindings';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import {
@@ -167,7 +167,9 @@ export function useStaffDetail(props:StaffDetailPropsHook) {
       ? props.dentistsData.data
       : [];
 
-    return new Set(dentistsArray.map((dentist) => dentist.userId));
+    return new Set<string>(
+      dentistsArray.map((dentist) => String(dentist.userId))
+    );
   }, [props.dentistsData]);
 
   const allMembers: StaffMemberForList[] = useMemo(() => {

@@ -11,7 +11,7 @@ import {
 } from '@/constants/pages/_app/settings/currency-conversion';
 import { useCurrencyStore } from '@/stores/currency';
 import { handleApiError } from '@/utils/common/handle-api-error';
-import { useMutation } from 'convex/react';
+import { useMutation } from '@/lib/convex/convex-react-bindings';
 
 interface UseCurrencyConversionDialogProps {
   isOpen: boolean;

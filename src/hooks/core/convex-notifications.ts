@@ -1,6 +1,6 @@
 import type { ConvexNotification } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
-import { useQuery } from 'convex/react';
+import { useQuery } from '@/lib/convex/convex-react-bindings';
 
 const EMPTY_NOTIFICATIONS: ConvexNotification[] = [];
 

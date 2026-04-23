@@ -8,6 +8,8 @@ import {
 } from 'react';
 import type { FamilyCandidatePatient } from '@/@types/pages/_app/families/family-details-dialog';
 import { api as convexApi } from '@/lib/convex/api';
+import { castConvexArgs } from '@/lib/convex/cast-convex-args';
+import type { FunctionArgs } from 'convex/server';
 import type {
   ConvexFamilyDto,
   ConvexFamilyMember,
@@ -30,7 +32,7 @@ import {
   XIcon
 } from '@phosphor-icons/react';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { useQuery as useConvexQuery, useMutation } from 'convex/react';
+import { useQuery as useConvexQuery, useMutation } from '@/lib/convex/convex-react-bindings';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
@@ -122,7 +124,7 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
     !!props.familyId && props.isOpen && family === undefined;
   const members = family?.members ?? [];
   const memberIds = useMemo(
-    () => new Set(members.map((member) => member.id)),
+    () => new Set(members.map((member) => String(member.id))),
     [members]
   );
 
@@ -207,9 +209,12 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
       const results = await Promise.all(
         patientItems.map(async (item) => {
           try {
-            const detail = (await client.query(convexApi.patients.get, {
-              patientId: item.id
-            })) as PatientResponse;
+            const detail = (await client.query(
+              convexApi.patients.get,
+              castConvexArgs<FunctionArgs<typeof convexApi.patients.get>>({
+                patientId: item.id
+              })
+            )) as PatientResponse;
             return [item.id, getPatientFamilyId(detail)] as const;
           } catch {
             return [item.id, null] as const;
@@ -308,8 +313,10 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
       }
 
       const freshMembers = freshFamily.members ?? [];
-      const freshMemberIds = new Set(freshMembers.map((m) => m.id));
-      const isMemberInCurrentFamily = freshMemberIds.has(patient.id);
+      const freshMemberIds = new Set(
+        freshMembers.map((m) => String(m.id))
+      );
+      const isMemberInCurrentFamily = freshMemberIds.has(String(patient.id));
 
       let patientFamilyId = patientFamilyMap[patient.id];
 
@@ -321,7 +328,9 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
         try {
           const patientDetail = (await convexClient.query(
             convexApi.patients.get,
-            { patientId: patient.id }
+            castConvexArgs<FunctionArgs<typeof convexApi.patients.get>>({
+              patientId: patient.id
+            })
           )) as PatientResponse;
           patientFamilyId = getPatientFamilyId(patientDetail);
         } catch (error) {

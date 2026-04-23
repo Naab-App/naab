@@ -5,7 +5,7 @@ import type {
   ConvexCommandPaletteUnifiedEntitySearchResult,
   StockItemListItem
 } from '@/lib/convex/api';
-import { useQuery } from 'convex/react';
+import { useQuery } from '@/lib/convex/convex-react-bindings';
 import type {
   CommandPaletteGroup,
   CommandPaletteItem

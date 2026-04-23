@@ -1,5 +1,7 @@
 import { api as convexApi } from '@/lib/convex/api';
+import { castConvexArgs } from '@/lib/convex/cast-convex-args';
 import { convexClient } from '@/lib/convex/client';
+import type { FunctionArgs } from 'convex/server';
 import type {
   CreateTreatmentRequest,
   CreateTreatmentResponse,
@@ -53,16 +55,9 @@ export function toConvexTreatmentSummaryArgs(
     return {};
   }
 
-  const isActive =
-    params.isActive === 'true'
-      ? true
-      : params.isActive === 'false'
-        ? false
-        : undefined;
-
   return {
     search: params.search,
-    isActive
+    isActive: params.isActive
   };
 }
 
@@ -110,7 +105,9 @@ async function getTreatmentsFn(
 ): Promise<TreatmentListResponse> {
   return (await requireConvexClient().query(
     convexApi.treatments.listPage,
-    toConvexTreatmentListArgs(params)
+    castConvexArgs<FunctionArgs<typeof convexApi.treatments.listPage>>(
+      toConvexTreatmentListArgs(params)
+    )
   )) as TreatmentListResponse;
 }
 
@@ -119,30 +116,41 @@ async function getTreatmentsSummaryFn(
 ): Promise<TreatmentSummaryListResponse> {
   return (await requireConvexClient().query(
     convexApi.treatments.summary,
-    toConvexTreatmentSummaryArgs(params)
+    castConvexArgs<FunctionArgs<typeof convexApi.treatments.summary>>(
+      toConvexTreatmentSummaryArgs(params)
+    )
   )) as TreatmentSummaryListResponse;
 }
 
 async function getTreatmentFn(treatmentId: string): Promise<TreatmentResponse> {
-  return (await requireConvexClient().query(convexApi.treatments.get, {
-    treatmentId
-  })) as TreatmentResponse;
+  return (await requireConvexClient().query(
+    convexApi.treatments.get,
+    castConvexArgs<FunctionArgs<typeof convexApi.treatments.get>>({
+      treatmentId
+    })
+  )) as TreatmentResponse;
 }
 
 async function createTreatmentFn(body: CreateTreatmentRequest) {
-  return (await requireConvexClient().mutation(convexApi.treatments.create, {
-    ...toConvexCreateTreatmentBody(body)
-  })) as CreateTreatmentResponse;
+  return (await requireConvexClient().mutation(
+    convexApi.treatments.create,
+    castConvexArgs<FunctionArgs<typeof convexApi.treatments.create>>({
+      ...toConvexCreateTreatmentBody(body)
+    })
+  )) as CreateTreatmentResponse;
 }
 
 async function updateTreatmentFn(
   treatmentId: string,
   body: UpdateTreatmentRequest
 ) {
-  return (await requireConvexClient().mutation(convexApi.treatments.update, {
-    treatmentId,
-    ...toConvexUpdateTreatmentBody(body)
-  })) as UpdateTreatmentResponse;
+  return (await requireConvexClient().mutation(
+    convexApi.treatments.update,
+    castConvexArgs<FunctionArgs<typeof convexApi.treatments.update>>({
+      treatmentId,
+      ...toConvexUpdateTreatmentBody(body)
+    })
+  )) as UpdateTreatmentResponse;
 }
 
 export const functions = {

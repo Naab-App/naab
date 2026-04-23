@@ -1,5 +1,7 @@
 import { api as convexApi } from '@/lib/convex/api';
+import { castConvexArgs } from '@/lib/convex/cast-convex-args';
 import { convexClient } from '@/lib/convex/client';
+import type { FunctionArgs } from 'convex/server';
 import { functions as clinicSetupFunctions } from '@/lib/convex/data/requests/clinic-setup';
 import type {
   CreateDentistRequest,
@@ -36,35 +38,42 @@ async function getActiveClinicId() {
 async function getDentistsFn(params?: GetDentistsQueryParams) {
   await getActiveClinicId();
 
-  return await requireConvexClient().query(convexApi.dentists.list, {
-    page: params?.page,
-    limit: params?.limit,
-    search: params?.search,
-    specialization: params?.specialization,
-    hasCommission: params?.hasCommission,
-    sortBy: params?.sortBy,
-    sortOrder: params?.sortOrder,
-    mustInclude: params?.mustInclude
-  });
+  return await requireConvexClient().query(
+    convexApi.dentists.list,
+    castConvexArgs<FunctionArgs<typeof convexApi.dentists.list>>({
+      page: params?.page,
+      limit: params?.limit,
+      search: params?.search,
+      specialization: params?.specialization,
+      hasCommission: params?.hasCommission,
+      sortBy: params?.sortBy,
+      sortOrder: params?.sortOrder,
+      mustInclude: params?.mustInclude
+    })
+  );
 }
 
 async function getDentistsSummaryFn(params?: GetDentistsSummaryQueryParams) {
   await getActiveClinicId();
 
-  return await requireConvexClient().query(convexApi.dentists.summary, {
-    page: params?.page,
-    limit: params?.limit,
-    search: params?.search,
-    mustInclude: params?.mustInclude
-  });
+  return await requireConvexClient().query(
+    convexApi.dentists.summary,
+    castConvexArgs<FunctionArgs<typeof convexApi.dentists.summary>>({
+      page: params?.page,
+      limit: params?.limit,
+      search: params?.search,
+      mustInclude: params?.mustInclude
+    })
+  );
 }
 
 async function getDentistFn(dentistId: string) {
   await getActiveClinicId();
 
-  return await requireConvexClient().query(convexApi.dentists.get, {
-    dentistId
-  });
+  return await requireConvexClient().query(
+    convexApi.dentists.get,
+    castConvexArgs<FunctionArgs<typeof convexApi.dentists.get>>({ dentistId })
+  );
 }
 
 async function createDentistFn(
@@ -72,13 +81,16 @@ async function createDentistFn(
 ): Promise<CreateDentistResponse> {
   await getActiveClinicId();
 
-  return (await requireConvexClient().mutation(convexApi.dentists.create, {
-    memberId: body.memberId,
-    licenseNumber: body.licenseNumber ?? null,
-    specialization: body.specialization ?? null,
-    phone: body.phone ?? null,
-    bio: body.bio ?? null
-  })) as CreateDentistResponse;
+  return (await requireConvexClient().mutation(
+    convexApi.dentists.create,
+    castConvexArgs<FunctionArgs<typeof convexApi.dentists.create>>({
+      memberId: body.memberId,
+      licenseNumber: body.licenseNumber ?? null,
+      specialization: body.specialization ?? null,
+      phone: body.phone ?? null,
+      bio: body.bio ?? null
+    })
+  )) as CreateDentistResponse;
 }
 
 async function updateDentistFn(
@@ -87,35 +99,39 @@ async function updateDentistFn(
 ): Promise<UpdateDentistResponse> {
   await getActiveClinicId();
 
-  return (await requireConvexClient().mutation(convexApi.dentists.update, {
-    dentistId,
-    ...(Object.prototype.hasOwnProperty.call(body, 'licenseNumber')
-      ? { licenseNumber: body.licenseNumber ?? null }
-      : {}),
-    ...(Object.prototype.hasOwnProperty.call(body, 'specialization')
-      ? { specialization: body.specialization ?? null }
-      : {}),
-    ...(Object.prototype.hasOwnProperty.call(body, 'phone')
-      ? { phone: body.phone ?? null }
-      : {}),
-    ...(Object.prototype.hasOwnProperty.call(body, 'bio')
-      ? { bio: body.bio ?? null }
-      : {}),
-    ...(Object.prototype.hasOwnProperty.call(body, 'commissionRate')
-      ? { commissionRate: body.commissionRate }
-      : {}),
-    ...(Object.prototype.hasOwnProperty.call(body, 'color')
-      ? { color: body.color }
-      : {})
-  })) as UpdateDentistResponse;
+  return (await requireConvexClient().mutation(
+    convexApi.dentists.update,
+    castConvexArgs<FunctionArgs<typeof convexApi.dentists.update>>({
+      dentistId,
+      ...(Object.prototype.hasOwnProperty.call(body, 'licenseNumber')
+        ? { licenseNumber: body.licenseNumber ?? null }
+        : {}),
+      ...(Object.prototype.hasOwnProperty.call(body, 'specialization')
+        ? { specialization: body.specialization ?? null }
+        : {}),
+      ...(Object.prototype.hasOwnProperty.call(body, 'phone')
+        ? { phone: body.phone ?? null }
+        : {}),
+      ...(Object.prototype.hasOwnProperty.call(body, 'bio')
+        ? { bio: body.bio ?? null }
+        : {}),
+      ...(Object.prototype.hasOwnProperty.call(body, 'commissionRate')
+        ? { commissionRate: body.commissionRate }
+        : {}),
+      ...(Object.prototype.hasOwnProperty.call(body, 'color')
+        ? { color: body.color }
+        : {})
+    })
+  )) as UpdateDentistResponse;
 }
 
 async function deleteDentistFn(dentistId: string) {
   await getActiveClinicId();
 
-  return await requireConvexClient().mutation(convexApi.dentists.remove, {
-    dentistId
-  });
+  return await requireConvexClient().mutation(
+    convexApi.dentists.remove,
+    castConvexArgs<FunctionArgs<typeof convexApi.dentists.remove>>({ dentistId })
+  );
 }
 
 async function restoreDentistFn(
@@ -123,9 +139,10 @@ async function restoreDentistFn(
 ): Promise<RestoreDentistResponse> {
   await getActiveClinicId();
 
-  return (await requireConvexClient().mutation(convexApi.dentists.restore, {
-    dentistId
-  })) as RestoreDentistResponse;
+  return (await requireConvexClient().mutation(
+    convexApi.dentists.restore,
+    castConvexArgs<FunctionArgs<typeof convexApi.dentists.restore>>({ dentistId })
+  )) as RestoreDentistResponse;
 }
 
 async function getDentistScheduleFn(
@@ -134,11 +151,14 @@ async function getDentistScheduleFn(
 ) {
   await getActiveClinicId();
 
-  return await requireConvexClient().query(convexApi.dentists.getSchedule, {
-    dentistId,
-    startDate: params?.startDate,
-    endDate: params?.endDate
-  });
+  return await requireConvexClient().query(
+    convexApi.dentists.getSchedule,
+    castConvexArgs<FunctionArgs<typeof convexApi.dentists.getSchedule>>({
+      dentistId,
+      startDate: params?.startDate,
+      endDate: params?.endDate
+    })
+  );
 }
 
 async function getEligibleMembersFn(): Promise<EligibleMembersResponse> {
@@ -159,7 +179,9 @@ async function promoteMemberFn(
 
   return (await requireConvexClient().mutation(
     convexApi.dentists.promoteMember,
-    { memberId: body.memberId }
+    castConvexArgs<FunctionArgs<typeof convexApi.dentists.promoteMember>>({
+      memberId: body.memberId
+    })
   )) as PromoteMemberResponse;
 }
 

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
 import { useNavigate } from '@tanstack/react-router';
-import { useQuery } from 'convex/react';
+import { useQuery } from '@/lib/convex/convex-react-bindings';
 import { useTranslation } from 'react-i18next';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 

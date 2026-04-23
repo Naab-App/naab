@@ -1,5 +1,7 @@
 import { api as convexApi } from '@/lib/convex/api';
+import { castConvexArgs } from '@/lib/convex/cast-convex-args';
 import { convexClient } from '@/lib/convex/client';
+import type { FunctionArgs } from 'convex/server';
 import type { ConvexBranch, ConvexClinicMemberRow } from '@/lib/convex/api';
 import type {
   CancelClinicInvitationRequest,
@@ -117,7 +119,7 @@ export async function getClinicsWithOwnerFn(): Promise<ClinicListWithOwnerRespon
 export async function createClinicFn(body: CreateClinicRequest) {
   return (await requireConvexClient().mutation(
     convexApi.clinics.create,
-    body
+    castConvexArgs<FunctionArgs<typeof convexApi.clinics.create>>(body)
   )) as CreateClinicResponse;
 }
 
@@ -132,11 +134,13 @@ export async function updateClinicFn(body: UpdateClinicRequest) {
 
   return (await requireConvexClient().mutation(
     convexApi.settings.updateClinicProfile,
-    {
+    castConvexArgs<
+      FunctionArgs<typeof convexApi.settings.updateClinicProfile>
+    >({
       clinicId: active.id,
       ...(body.data.name !== undefined ? { name: body.data.name } : {}),
       ...(body.data.logo !== undefined ? { logo: body.data.logo } : {})
-    }
+    })
   )) as UpdateClinicResponse;
 }
 
@@ -148,9 +152,12 @@ export async function deleteClinicFn(
 }
 
 export async function switchClinicFn(body: SwitchClinicRequest) {
-  await requireConvexClient().mutation(convexApi.clinics.setActive, {
-    clinicId: body.organizationId
-  });
+  await requireConvexClient().mutation(
+    convexApi.clinics.setActive,
+    castConvexArgs<FunctionArgs<typeof convexApi.clinics.setActive>>({
+      clinicId: body.organizationId
+    })
+  );
   const next = await requireConvexClient().query(
     convexApi.clinics.getActive,
     {}
@@ -179,9 +186,12 @@ export async function getActiveClinicFn(): Promise<GetActiveClinicResponse> {
   }
   const [doc, branchRows] = await Promise.all([
     requireConvexClient().query(convexApi.clinics.get, {}),
-    requireConvexClient().query(convexApi.branches.list, {
-      clinicId: active.id
-    })
+    requireConvexClient().query(
+      convexApi.branches.list,
+      castConvexArgs<FunctionArgs<typeof convexApi.branches.list>>({
+        clinicId: active.id
+      })
+    )
   ]);
   const branches: ConvexBranch[] = Array.isArray(branchRows) ? branchRows : [];
   const mappedBranches = branches.map((b) => ({
@@ -209,7 +219,9 @@ export async function cancelClinicInvitationFn(
 ) {
   return (await requireConvexClient().mutation(
     convexApi.clinicMembers.cancelInvite,
-    { memberId: body.invitationId }
+    castConvexArgs<
+      FunctionArgs<typeof convexApi.clinicMembers.cancelInvite>
+    >({ memberId: body.invitationId })
   )) as CancelClinicInvitationResponse;
 }
 
@@ -390,7 +402,9 @@ export async function transferClinicOwnershipFn(
 ): Promise<TransferClinicOwnershipResponse> {
   return (await requireConvexClient().mutation(
     convexApi.clinics.transferOwnership,
-    { newOwnerId: body.newOwnerId, password: body.password }
+    castConvexArgs<
+      FunctionArgs<typeof convexApi.clinics.transferOwnership>
+    >({ newOwnerId: body.newOwnerId, password: body.password })
   )) as TransferClinicOwnershipResponse;
 }
 
@@ -399,21 +413,26 @@ export async function createCurrencyConversionFn(
 ): Promise<CurrencyConversionBatchResponse> {
   return (await requireConvexClient().mutation(
     convexApi.currencyConversions.create,
-    {
+    castConvexArgs<
+      FunctionArgs<typeof convexApi.currencyConversions.create>
+    >({
       targetCurrency: body.targetCurrency,
       rate: body.rate,
       idempotencyKey: body.idempotencyKey,
       note: body.note
-    }
+    })
   )) as CurrencyConversionBatchResponse;
 }
 
 export async function getCurrencyConversionFn(
   conversionId: string
 ): Promise<CurrencyConversionBatchResponse> {
-  return (await requireConvexClient().query(convexApi.currencyConversions.get, {
-    conversionId
-  })) as CurrencyConversionBatchResponse;
+  return (await requireConvexClient().query(
+    convexApi.currencyConversions.get,
+    castConvexArgs<
+      FunctionArgs<typeof convexApi.currencyConversions.get>
+    >({ conversionId })
+  )) as CurrencyConversionBatchResponse;
 }
 
 export async function getActiveCurrencyConversionFn(): Promise<GetActiveCurrencyConversionResponse> {

@@ -1,5 +1,7 @@
 import { api as convexApi } from '@/lib/convex/api';
+import { castConvexArgs } from '@/lib/convex/cast-convex-args';
 import { convexClient } from '@/lib/convex/client';
+import type { FunctionArgs } from 'convex/server';
 import { uploadFileToConvexStorage } from '@/lib/convex/convex-storage-upload';
 import type {
   DeleteFileInput,
@@ -44,9 +46,12 @@ async function uploadToPresignedUrlFn(
 }
 
 async function deleteFileFn(input: DeleteFileInput): Promise<void> {
-  await requireConvexClient().mutation(convexApi.uploads.deleteFile, {
-    storageId: input.storageId
-  });
+  await requireConvexClient().mutation(
+    convexApi.uploads.deleteFile,
+    castConvexArgs<FunctionArgs<typeof convexApi.uploads.deleteFile>>({
+      storageId: input.storageId
+    })
+  );
 }
 
 export const functions = {

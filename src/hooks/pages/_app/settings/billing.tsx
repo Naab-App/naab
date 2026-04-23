@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import type { BillingPlan, BillingPlanId } from '@/@types/pages/_app/settings';
 import { api as convexApi } from '@/lib/convex/api';
 import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
-import { useMutation, useQuery } from 'convex/react';
+import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useSubscription } from '@/hooks/common/subscription';

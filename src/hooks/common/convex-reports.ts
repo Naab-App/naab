@@ -8,8 +8,10 @@ import type {
 } from '@/@types/pages/_app/reports';
 import type { ConvexBranch } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
+import { castConvexArgs } from '@/lib/convex/cast-convex-args';
 import { convexClient } from '@/lib/convex/client';
-import { useMutation, useQuery } from 'convex/react';
+import type { FunctionArgs } from 'convex/server';
+import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
 
 const DEFAULT_EXPORT_LIST_LIMIT = 50;
 
@@ -131,17 +133,21 @@ export function useCancelConvexExportJob() {
 export async function getConvexExportJob(
   exportJobId: string
 ): Promise<ExportJobResponse> {
-  return await requireConvexClient().query(convexApi.exports.get, {
-    exportJobId
-  });
+  return await requireConvexClient().query(
+    convexApi.exports.get,
+    castConvexArgs<FunctionArgs<typeof convexApi.exports.get>>({ exportJobId })
+  );
 }
 
 export async function getConvexExportDownloadUrl(
   exportJobId: string
 ): Promise<ExportDownloadUrlResponse> {
-  return await requireConvexClient().query(convexApi.exports.getDownloadUrl, {
-    exportJobId
-  });
+  return await requireConvexClient().query(
+    convexApi.exports.getDownloadUrl,
+    castConvexArgs<FunctionArgs<typeof convexApi.exports.getDownloadUrl>>({
+      exportJobId
+    })
+  );
 }
 
 export async function downloadConvexExportFile(

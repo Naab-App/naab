@@ -6,7 +6,7 @@ import type {
 } from '@/@types/pages/_app/reports';
 import { api as convexApi } from '@/lib/convex/api';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { useQuery } from 'convex/react';
+import { useQuery } from '@/lib/convex/convex-react-bindings';
 import { useConvexExportJobs } from '@/hooks/common/convex-reports';
 import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
 import {

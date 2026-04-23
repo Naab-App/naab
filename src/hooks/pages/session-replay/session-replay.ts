@@ -17,7 +17,7 @@ import { handleConvexError } from '@/lib/convex/errors';
 import type { eventWithTime } from '@rrweb/types';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import { getRouteApi } from '@tanstack/react-router';
-import { useMutation, useQuery } from 'convex/react';
+import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
 import { useTranslation } from 'react-i18next';
 import { EventType, Replayer } from 'rrweb';
 import { toast } from 'sonner';

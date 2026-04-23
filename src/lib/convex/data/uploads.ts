@@ -5,7 +5,7 @@ import {
 
 import { api as convexApi } from '@/lib/convex/api';
 import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
-import { useQuery as useConvexQuery } from 'convex/react';
+import { useQuery as useConvexQuery } from '@/lib/convex/convex-react-bindings';
 import { functions } from '@/lib/convex/data/requests/uploads';
 import type {
   DeleteFileInput,

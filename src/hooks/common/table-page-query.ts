@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { FilterFieldDefinition } from '@/@types/common/advanced-filters';
 import type { FileRouteTypes } from '@/routeTree.gen';
-import { useQuery } from 'convex/react';
+import { useQuery } from '@/lib/convex/convex-react-bindings';
 import type { FunctionReference } from 'convex/server';
 import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters';
 import { useResolvedPaginatedQueryData } from '@/hooks/common/resolved-paginated-query-data';

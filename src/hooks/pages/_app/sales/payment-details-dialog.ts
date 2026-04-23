@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { useQuery } from 'convex/react';
+import { useQuery } from '@/lib/convex/convex-react-bindings';
 import type { InvoiceListItem } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
 import { fetchInvoiceDetails } from '@/lib/convex/imperative/fetch-invoice';

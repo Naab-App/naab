@@ -54,6 +54,7 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
     "paths": {
+      "@convex-be/*": ["../naab-be-convex/convex/*"],
       "@/*": ["./src/*"],
       "@shared/*": ["../shared/*"],
       "sonner": ["./src/components/ui/sonner.tsx"],

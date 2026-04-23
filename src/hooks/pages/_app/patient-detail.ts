@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { Id } from '@convex-be/_generated/dataModel';
 import type { PatientResponse } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { useMutation, useQuery } from 'convex/react';
+import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
 import { usePatientDialog } from '@/hooks/pages/_app/patients/patient-dialog';
 import { useConnectionStore } from '@/stores/connection';
 import { useDialogsStore } from '@/stores/dialogs/store';
@@ -101,7 +102,7 @@ export function usePatientDetail(props:PatientDetailPropsHook) {
     from: '/_app/patients_/$patientId',
     select: (s) => s.tab
   });
-  const patientId = routeParams.patientId;
+  const patientId = routeParams.patientId as Id<'patients'>;
   const normalizedTab = tab === 'visit-history' ? 'visit-history' : tab;
   const activeTab = normalizedTab ?? DEFAULT_PATIENT_TAB;
 

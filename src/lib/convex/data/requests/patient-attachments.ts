@@ -1,5 +1,7 @@
 import { api as convexApi } from '@/lib/convex/api';
+import { castConvexArgs } from '@/lib/convex/cast-convex-args';
 import { convexClient } from '@/lib/convex/client';
+import type { FunctionArgs } from 'convex/server';
 import type {
   BulkDeletePatientAttachmentsRequest,
   BulkDeletePatientAttachmentsResponse,
@@ -25,20 +27,25 @@ async function getPatientAttachmentsFn(
 ): Promise<PatientAttachmentListResponse> {
   return await requireConvexClient().query(
     convexApi.patientAttachments.listPageForPatient,
-    {
+    castConvexArgs<
+      FunctionArgs<typeof convexApi.patientAttachments.listPageForPatient>
+    >({
       patientId: params.patientId,
       page: params.page,
       limit: params.limit
-    }
+    })
   );
 }
 
 async function getPatientAttachmentFn(
   attachmentId: string
 ): Promise<PatientAttachmentResponse> {
-  return await requireConvexClient().query(convexApi.patientAttachments.get, {
-    attachmentId
-  });
+  return await requireConvexClient().query(
+    convexApi.patientAttachments.get,
+    castConvexArgs<FunctionArgs<typeof convexApi.patientAttachments.get>>({
+      attachmentId
+    })
+  );
 }
 
 async function createPatientAttachmentFn(
@@ -46,12 +53,14 @@ async function createPatientAttachmentFn(
 ): Promise<CreatePatientAttachmentResponse> {
   return await requireConvexClient().mutation(
     convexApi.patientAttachments.confirmUpload,
-    {
+    castConvexArgs<
+      FunctionArgs<typeof convexApi.patientAttachments.confirmUpload>
+    >({
       patientId: body.patientId,
       storageId: body.storageId,
       fileName: body.filename,
       notes: body.notes ?? undefined
-    }
+    })
   );
 }
 
@@ -61,17 +70,20 @@ async function updatePatientAttachmentFn(
 ): Promise<UpdatePatientAttachmentResponse> {
   return await requireConvexClient().mutation(
     convexApi.patientAttachments.update,
-    {
+    castConvexArgs<FunctionArgs<typeof convexApi.patientAttachments.update>>({
       attachmentId,
       notes: body.notes
-    }
+    })
   );
 }
 
 async function deletePatientAttachmentFn(attachmentId: string): Promise<void> {
-  await requireConvexClient().mutation(convexApi.patientAttachments.remove, {
-    attachmentId
-  });
+  await requireConvexClient().mutation(
+    convexApi.patientAttachments.remove,
+    castConvexArgs<FunctionArgs<typeof convexApi.patientAttachments.remove>>({
+      attachmentId
+    })
+  );
 }
 
 async function bulkDeletePatientAttachmentsFn(

@@ -664,7 +664,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
   const toothHistoryQuery = visitsHooks.useGetToothHistory(patientId);
   const treatmentsSummaryQuery = treatmentsHooks.useGetTreatmentsSummary(
     {
-      isActive: 'true',
+      isActive: true,
       search: debouncedCatalogSearch.trim() || undefined
     },
     {

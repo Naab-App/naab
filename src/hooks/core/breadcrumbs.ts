@@ -17,7 +17,7 @@ import {
   WarningDiamondIcon
 } from '@phosphor-icons/react';
 import { useRouter, useRouterState } from '@tanstack/react-router';
-import { useQuery } from 'convex/react';
+import { useQuery } from '@/lib/convex/convex-react-bindings';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDirection } from '@/hooks/common/direction';

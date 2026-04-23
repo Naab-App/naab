@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import type { CurrencyConversionBatchResponse } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
 import { convexClient } from '@/lib/convex/client';
-import { useQuery } from 'convex/react';
+import { useQuery } from '@/lib/convex/convex-react-bindings';
 import {
   CURRENCY_CONVERSION_STATUS_MAX_WAIT_MS,
   refreshClinicCurrencyQueries

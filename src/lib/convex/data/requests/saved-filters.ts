@@ -1,5 +1,7 @@
 import { api as convexApi } from '@/lib/convex/api';
+import { castConvexArgs } from '@/lib/convex/cast-convex-args';
 import { convexClient } from '@/lib/convex/client';
+import type { FunctionArgs } from 'convex/server';
 import type {
   CreateSavedFilterRequest,
   GetSavedFiltersParams,
@@ -18,9 +20,12 @@ function requireConvexClient() {
 async function getSavedFiltersFn(
   params: GetSavedFiltersParams
 ): Promise<SavedFilterResponse[]> {
-  return await requireConvexClient().query(convexApi.savedFilters.list, {
-    feature: params.feature
-  });
+  return await requireConvexClient().query(
+    convexApi.savedFilters.list,
+    castConvexArgs<FunctionArgs<typeof convexApi.savedFilters.list>>({
+      feature: params.feature
+    })
+  );
 }
 
 async function createSavedFilterFn(
@@ -28,7 +33,7 @@ async function createSavedFilterFn(
 ): Promise<SavedFilterResponse> {
   return await requireConvexClient().mutation(
     convexApi.savedFilters.create,
-    body
+    castConvexArgs<FunctionArgs<typeof convexApi.savedFilters.create>>(body)
   );
 }
 
@@ -50,14 +55,17 @@ async function updateSavedFilterFn(
 
   return await requireConvexClient().mutation(
     convexApi.savedFilters.update,
-    args
+    castConvexArgs<FunctionArgs<typeof convexApi.savedFilters.update>>(args)
   );
 }
 
 async function deleteSavedFilterFn(filterId: string) {
-  await requireConvexClient().mutation(convexApi.savedFilters.remove, {
-    filterId
-  });
+  await requireConvexClient().mutation(
+    convexApi.savedFilters.remove,
+    castConvexArgs<FunctionArgs<typeof convexApi.savedFilters.remove>>({
+      filterId
+    })
+  );
 }
 
 export const functions = {

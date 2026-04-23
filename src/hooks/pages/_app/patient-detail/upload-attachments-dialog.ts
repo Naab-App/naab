@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { PatientAttachment } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
+import { castConvexArgs } from '@/lib/convex/cast-convex-args';
 import { convexClient } from '@/lib/convex/client';
+import type { FunctionArgs } from 'convex/server';
 import { uploadFileToConvexStorage } from '@/lib/convex/convex-storage-upload';
 import { hooks as patientAttachmentsHooks } from '@/lib/convex/data/patient-attachments';
 import { hooks as uploadsHooks } from '@/lib/convex/data/uploads';
-import { useMutation as useConvexMutation } from 'convex/react';
+import { useMutation as useConvexMutation } from '@/lib/convex/convex-react-bindings';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { getApiErrorMessageMetadata } from '@/utils/common/handle-api-error';
@@ -176,11 +178,13 @@ export function useUploadAttachmentsDialog(
 
         const created = await convexClient.mutation(
           convexApi.patientAttachments.confirmUpload,
-          {
+          castConvexArgs<
+            FunctionArgs<typeof convexApi.patientAttachments.confirmUpload>
+          >({
             patientId: options.patientId,
             storageId,
             fileName: file.name
-          }
+          })
         );
 
         const createdAttachment = created as PatientAttachment;

@@ -1,5 +1,5 @@
 import { api as convexApi } from '@/lib/convex/api';
-import { useQuery } from 'convex/react';
+import { useQuery } from '@/lib/convex/convex-react-bindings';
 
 export function usePermissions() {
   const activeClinic = useQuery(convexApi.clinics.getActive, {});

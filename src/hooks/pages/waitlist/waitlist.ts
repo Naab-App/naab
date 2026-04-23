@@ -6,7 +6,7 @@ import {
   createWaitlistFormSchema
 } from '@/schemas/pages/waitlist/waitlist';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation } from 'convex/react';
+import { useMutation } from '@/lib/convex/convex-react-bindings';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';

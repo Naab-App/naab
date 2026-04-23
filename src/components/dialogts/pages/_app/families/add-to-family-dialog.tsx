@@ -8,7 +8,7 @@ import {
   UsersFourIcon,
   XIcon
 } from '@phosphor-icons/react';
-import { useQuery as useConvexQuery, useMutation } from 'convex/react';
+import { useQuery as useConvexQuery, useMutation } from '@/lib/convex/convex-react-bindings';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { LoadingSpinner } from '@/components/common/loading-spinner';

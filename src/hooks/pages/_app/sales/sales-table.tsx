@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useQuery } from 'convex/react';
+import { useQuery } from '@/lib/convex/convex-react-bindings';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   DataTableRowActionsConfig,
@@ -14,7 +14,9 @@ import type {
   InvoiceStatus
 } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
+import { castConvexArgs } from '@/lib/convex/cast-convex-args';
 import { convexClient } from '@/lib/convex/client';
+import type { FunctionArgs } from 'convex/server';
 import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import {
   CalendarCheckIcon,
@@ -229,7 +231,9 @@ export function useInvoicesTable(props?:InvoicesTablePropsHook) {
       return 'skip' as const;
     }
 
-    return {
+    return castConvexArgs<
+      FunctionArgs<typeof convexApi.invoices.listDetailedPage>
+    >({
       clinicId: activeClinic.id,
       filter: queryParams.filter,
       limit: queryParams.limit,
@@ -239,7 +243,7 @@ export function useInvoicesTable(props?:InvoicesTablePropsHook) {
       sortBy: queryParams.sortBy,
       sortOrder: queryParams.sortOrder,
       status: queryParams.status
-    };
+    });
   }, [
     shouldFetch,
     authedQuerySkip,
@@ -280,7 +284,7 @@ export function useInvoicesTable(props?:InvoicesTablePropsHook) {
     }
     const data = (await convexClient.query(
       convexApi.invoices.listDetailedPage,
-      invoicesListArgs
+      invoicesListArgs as FunctionArgs<typeof convexApi.invoices.listDetailedPage>
     )) as InvoiceListResponse;
 
     return { data };
@@ -449,27 +453,28 @@ export function useInvoicesTable(props?:InvoicesTablePropsHook) {
       header: t('sales.table.columns.status'),
       cell: (info) => {
         const status = info.getValue<InvoiceStatus>();
-        const statusMeta: Record<
-          InvoiceStatus,
-          { variant: BadgeVariant; icon: ReactNode }
-        > = {
+        const statusMeta = {
           draft: {
-            variant: 'outline',
+            variant: 'outline' as const,
             icon: <PencilSimpleIcon weight="bold" />
           },
-          pending: { variant: 'warning', icon: <ClockIcon weight="bold" /> },
-          partial: { variant: 'default', icon: <PercentIcon weight="bold" /> },
-          paid: { variant: 'success', icon: <CheckCircleIcon weight="bold" /> },
+          pending: { variant: 'warning' as const, icon: <ClockIcon weight="bold" /> },
+          partial: { variant: 'default' as const, icon: <PercentIcon weight="bold" /> },
+          paid: { variant: 'success' as const, icon: <CheckCircleIcon weight="bold" /> },
           overdue: {
-            variant: 'destructive',
+            variant: 'destructive' as const,
             icon: <WarningCircleIcon weight="bold" />
           },
           cancelled: {
-            variant: 'secondary',
+            variant: 'secondary' as const,
             icon: <ProhibitIcon weight="bold" />
           }
-        };
-        const meta = statusMeta[status];
+        } satisfies Record<
+          string,
+          { variant: BadgeVariant; icon: ReactNode }
+        >;
+        const meta =
+          statusMeta[status as keyof typeof statusMeta] ?? statusMeta.draft;
 
         return (
           <Badge variant={meta.variant} icon={meta.icon}>

@@ -4,7 +4,7 @@ import { api as convexApi } from '@/lib/convex/api';
 import { handleConvexError } from '@/lib/convex/errors';
 import { BellIcon } from '@phosphor-icons/react';
 import { useNavigate } from '@tanstack/react-router';
-import { useMutation as useConvexMutation } from 'convex/react';
+import { useMutation as useConvexMutation } from '@/lib/convex/convex-react-bindings';
 import { useTranslation } from 'react-i18next';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { NotificationItem } from '@/components/core/notifications-popover/notification-item';

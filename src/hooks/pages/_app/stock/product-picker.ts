@@ -4,7 +4,7 @@ import { api as convexApi } from '@/lib/convex/api';
 import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { useDebouncer } from '@tanstack/react-pacer';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { useQuery } from 'convex/react';
+import { useQuery } from '@/lib/convex/convex-react-bindings';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
 

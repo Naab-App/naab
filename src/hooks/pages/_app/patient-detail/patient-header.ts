@@ -8,9 +8,11 @@ import {
 } from 'react';
 import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/lib/common/normalize-israel-palestine-phone';
 import { api as convexApi, type PatientPunctualityResponse } from '@/lib/convex/api';
+import { castConvexArgs } from '@/lib/convex/cast-convex-args';
 import { convexClient } from '@/lib/convex/client';
+import type { FunctionArgs } from 'convex/server';
 import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
-import { useMutation, useQuery } from 'convex/react';
+import { useMutation, useQuery } from '@/lib/convex/convex-react-bindings';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { COPY_FEEDBACK_MS } from '@/constants/common/copy-control';
@@ -221,7 +223,12 @@ export function usePatientHeader(props:PatientHeaderPropsHook) {
     if (!linkToken) {
       try {
         const patientData = convexClient
-          ? await convexClient.query(convexApi.patients.get, { patientId })
+          ? await convexClient.query(
+              convexApi.patients.get,
+              castConvexArgs<FunctionArgs<typeof convexApi.patients.get>>({
+                patientId
+              })
+            )
           : null;
         linkToken = patientData?.linkToken?.trim() ?? '';
       } catch {

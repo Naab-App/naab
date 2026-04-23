@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import type { PopularTreatmentItem } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
 import { mapConvexPopularTreatmentsToResponse } from '@/lib/convex/dashboard-mappers';
-import { useQuery } from 'convex/react';
+import { useQuery } from '@/lib/convex/convex-react-bindings';
 
 export interface TreatmentItem {
   title: string;

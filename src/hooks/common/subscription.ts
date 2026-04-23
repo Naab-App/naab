@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import type { SubscriptionPlan, SubscriptionStatus } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
-import { useQuery } from 'convex/react';
+import { useQuery } from '@/lib/convex/convex-react-bindings';
 
 export type SubscriptionState = SubscriptionStatus | 'none';
 

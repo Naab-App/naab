@@ -1,5 +1,7 @@
 import { api as convexApi } from '@/lib/convex/api';
+import { castConvexArgs } from '@/lib/convex/cast-convex-args';
 import { convexClient } from '@/lib/convex/client';
+import type { FunctionArgs } from 'convex/server';
 import type {
   AddBranchStockRequest,
   AddBranchStockResponse,
@@ -40,7 +42,9 @@ export async function getStockItemsFn(
 ): Promise<StockItemListResponse> {
   return await requireConvexClient().query(
     convexApi.stockItems.listPageForActiveClinic,
-    params ?? {}
+    castConvexArgs<
+      FunctionArgs<typeof convexApi.stockItems.listPageForActiveClinic>
+    >(params ?? {})
   );
 }
 
@@ -49,7 +53,9 @@ export async function getStockItemFn(
 ): Promise<StockItemResponse> {
   return await requireConvexClient().query(
     convexApi.stockItems.getForActiveClinic,
-    { stockItemId }
+    castConvexArgs<
+      FunctionArgs<typeof convexApi.stockItems.getForActiveClinic>
+    >({ stockItemId })
   );
 }
 
@@ -58,7 +64,9 @@ export async function getBranchStocksFn(
 ): Promise<BranchStockListResponse> {
   return await requireConvexClient().query(
     convexApi.stockItems.getBranchStocksForActiveClinic,
-    { stockItemId }
+    castConvexArgs<
+      FunctionArgs<typeof convexApi.stockItems.getBranchStocksForActiveClinic>
+    >({ stockItemId })
   );
 }
 
@@ -90,7 +98,9 @@ export async function createStockItemFn(
 ): Promise<CreateStockItemResponse> {
   return await requireConvexClient().mutation(
     convexApi.stockItems.createForActiveClinic,
-    stripPreviewFields(body)
+    castConvexArgs<
+      FunctionArgs<typeof convexApi.stockItems.createForActiveClinic>
+    >(stripPreviewFields(body))
   );
 }
 
@@ -100,17 +110,21 @@ export async function updateStockItemFn(
 ): Promise<UpdateStockItemResponse> {
   return await requireConvexClient().mutation(
     convexApi.stockItems.updateForActiveClinic,
-    {
+    castConvexArgs<
+      FunctionArgs<typeof convexApi.stockItems.updateForActiveClinic>
+    >({
       stockItemId,
       ...stripPreviewFields(body)
-    }
+    })
   );
 }
 
 export async function deleteStockItemFn(stockItemId: string) {
   return await requireConvexClient().mutation(
     convexApi.stockItems.removeForActiveClinic,
-    { stockItemId }
+    castConvexArgs<
+      FunctionArgs<typeof convexApi.stockItems.removeForActiveClinic>
+    >({ stockItemId })
   );
 }
 
@@ -120,11 +134,13 @@ export async function addBranchStockFn(
 ): Promise<AddBranchStockResponse> {
   return await requireConvexClient().mutation(
     convexApi.stockItems.addBranchStockForActiveClinic,
-    {
+    castConvexArgs<
+      FunctionArgs<typeof convexApi.stockItems.addBranchStockForActiveClinic>
+    >({
       stockItemId,
       branchId: body.branchId,
       quantity: body.quantity
-    }
+    })
   );
 }
 
@@ -135,11 +151,13 @@ export async function updateBranchStockFn(
 ): Promise<UpdateBranchStockResponse> {
   return await requireConvexClient().mutation(
     convexApi.stockItems.updateBranchStockForActiveClinic,
-    {
+    castConvexArgs<
+      FunctionArgs<typeof convexApi.stockItems.updateBranchStockForActiveClinic>
+    >({
       stockItemId,
       branchId,
       quantity: body.quantity
-    }
+    })
   );
 }
 
@@ -148,7 +166,9 @@ export async function bulkRestockFn(
 ): Promise<BulkRestockResponse> {
   return await requireConvexClient().mutation(
     convexApi.stockItems.bulkRestockForActiveClinic,
-    body
+    castConvexArgs<
+      FunctionArgs<typeof convexApi.stockItems.bulkRestockForActiveClinic>
+    >(body)
   );
 }
 

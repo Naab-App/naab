@@ -1,5 +1,8 @@
 import { api as convexApi } from '@/lib/convex/api';
+import { asConvexId, asConvexIdIfPresent } from '@/lib/convex/convex-ids';
+import { castConvexArgs } from '@/lib/convex/cast-convex-args';
 import { convexClient } from '@/lib/convex/client';
+import type { FunctionArgs } from 'convex/server';
 import type {
   CreatePatientRequest,
   CreatePatientResponse,
@@ -25,7 +28,9 @@ function requireConvexClient() {
   return convexClient;
 }
 
-function toPatientListArgs(params?: GetPatientsQueryParams) {
+function toPatientListArgs(
+  params?: GetPatientsQueryParams
+): FunctionArgs<typeof convexApi.patients.list> {
   return {
     page: params?.page,
     limit: params?.limit,
@@ -33,8 +38,8 @@ function toPatientListArgs(params?: GetPatientsQueryParams) {
     filter: params?.filter,
     isActive: params?.isActive,
     gender: params?.gender,
-    familyId: params?.familyId,
-    primaryDentistId: params?.visitedByDentistId,
+    familyId: asConvexIdIfPresent('families', params?.familyId),
+    primaryDentistId: asConvexIdIfPresent('dentists', params?.primaryDentistId),
     sortBy: params?.sortBy,
     sortOrder: params?.sortOrder
   };
@@ -63,46 +68,55 @@ export async function getPatientFn(
   patientId: string
 ): Promise<PatientResponse> {
   return await requireConvexClient().query(convexApi.patients.get, {
-    patientId
+    patientId: asConvexId('patients', patientId)
   });
 }
 
 export async function getPatientDentistsFn(
   patientId: string
 ): Promise<PatientDentistsResponse> {
-  return await requireConvexClient().query(convexApi.patients.getDentists, {
-    patientId
-  });
+  return await requireConvexClient().query(
+    convexApi.patients.getDentists,
+    { patientId: asConvexId('patients', patientId) }
+  );
 }
 
 export async function createPatientFn(
   body: CreatePatientRequest
 ): Promise<CreatePatientResponse> {
-  return await requireConvexClient().mutation(convexApi.patients.create, body);
+  return await requireConvexClient().mutation(
+    convexApi.patients.create,
+    castConvexArgs<FunctionArgs<typeof convexApi.patients.create>>(body)
+  );
 }
 
 export async function updatePatientFn(
   patientId: string,
   body: UpdatePatientRequest
 ): Promise<UpdatePatientResponse> {
-  return await requireConvexClient().mutation(convexApi.patients.update, {
-    patientId,
-    ...body
-  });
+  return await requireConvexClient().mutation(
+    convexApi.patients.update,
+    castConvexArgs<FunctionArgs<typeof convexApi.patients.update>>({
+      patientId,
+      ...body
+    })
+  );
 }
 
 export async function deletePatientFn(patientId: string): Promise<void> {
-  await requireConvexClient().mutation(convexApi.patients.remove, {
-    patientId
-  });
+  await requireConvexClient().mutation(
+    convexApi.patients.remove,
+    { patientId: asConvexId('patients', patientId) }
+  );
 }
 
 export async function restorePatientFn(
   patientId: string
 ): Promise<RestorePatientResponse> {
-  return await requireConvexClient().mutation(convexApi.patients.restore, {
-    patientId
-  });
+  return await requireConvexClient().mutation(
+    convexApi.patients.restore,
+    { patientId: asConvexId('patients', patientId) }
+  );
 }
 
 export async function getToothHistoryFn(
@@ -111,7 +125,7 @@ export async function getToothHistoryFn(
 ): Promise<ToothHistoryResponse> {
   const response = await requireConvexClient().query(
     convexApi.visits.getToothHistoryByPatient,
-    { patientId }
+    { patientId: asConvexId('patients', patientId) }
   );
 
   if (params?.toothNumber === undefined) {
@@ -130,9 +144,7 @@ export async function regenerateLinkFn(
 ): Promise<RegenerateLinkResponse> {
   return await requireConvexClient().mutation(
     convexApi.patients.regenerateLink,
-    {
-      patientId
-    }
+    { patientId: asConvexId('patients', patientId) }
   );
 }
 

@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
 import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { useRouterState } from '@tanstack/react-router';
-import { useQuery } from 'convex/react';
+import { useQuery } from '@/lib/convex/convex-react-bindings';
 import { CreateVisitDialog } from '@/components/dialogts/pages/_app/patient-detail/create-visit-dialog';
 import { useCreateVisitDialog } from '@/hooks/pages/_app/patient-detail/create-visit-dialog';
 import type { CreateVisitDialogPatient } from '@/stores/dialogs/store';

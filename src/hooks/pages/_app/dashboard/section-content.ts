@@ -6,7 +6,7 @@ import {
   mapConvexCashFlowToResponse
 } from '@/lib/convex/dashboard-mappers';
 import type { CashFlowResponse } from '@/lib/convex/api';
-import { useQuery } from 'convex/react';
+import { useQuery } from '@/lib/convex/convex-react-bindings';
 import { useTranslation } from 'react-i18next';
 import { getCashFlowYAxisScale } from '@/components/pages/_app/dashboard/total-visitors-section/chart-axis';
 import type { ChartConfig } from '@/components/ui/chart';

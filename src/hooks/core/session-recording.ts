@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
+import { castConvexArgs } from '@/lib/convex/cast-convex-args';
 import { convexClient } from '@/lib/convex/client';
+import type { FunctionArgs } from 'convex/server';
 import { uploadFileToConvexStorage } from '@/lib/convex/convex-storage-upload';
 import { handleConvexError } from '@/lib/convex/errors';
 import { useTranslation } from 'react-i18next';
@@ -171,29 +173,34 @@ export function useSessionRecording() {
           const client = requireConvexClient();
           const upload = await client.mutation(
             convexApi.bugReports.generateUploadUrl,
-            {
+            castConvexArgs<
+              FunctionArgs<typeof convexApi.bugReports.generateUploadUrl>
+            >({
               clinicId: organizationId,
               contentType: BUG_REPORT_REPLAY_CONTENT_TYPE
-            }
+            })
           );
           const storageId = await uploadFileToConvexStorage(
             upload.uploadUrl,
             replayFile,
             BUG_REPORT_REPLAY_CONTENT_TYPE
           );
-          const data = await client.mutation(convexApi.bugReports.create, {
-            clinicId: organizationId,
-            title,
-            description: description.length > 0 ? description : null,
-            currentUrl: window.location.href,
-            userAgent: navigator.userAgent,
-            recordedAt,
-            durationMs,
-            eventCount: events.length,
-            storageId,
-            replayContentType: BUG_REPORT_REPLAY_CONTENT_TYPE,
-            replaySizeBytes: replayFile.size
-          });
+          const data = await client.mutation(
+            convexApi.bugReports.create,
+            castConvexArgs<FunctionArgs<typeof convexApi.bugReports.create>>({
+              clinicId: organizationId,
+              title,
+              description: description.length > 0 ? description : null,
+              currentUrl: window.location.href,
+              userAgent: navigator.userAgent,
+              recordedAt,
+              durationMs,
+              eventCount: events.length,
+              storageId,
+              replayContentType: BUG_REPORT_REPLAY_CONTENT_TYPE,
+              replaySizeBytes: replayFile.size
+            })
+          );
 
           const replayPageUrl = `${window.location.origin}/session-replay/${data.id}`;
           reset();

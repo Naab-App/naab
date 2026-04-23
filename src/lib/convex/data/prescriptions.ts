@@ -1,8 +1,10 @@
 import { useMutation } from '@/lib/convex/mutation-state';
-import { useQuery as useConvexQuery } from 'convex/react';
+import { useQuery as useConvexQuery } from '@/lib/convex/convex-react-bindings';
 import { useMemo, useRef } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
+import { castConvexArgs } from '@/lib/convex/cast-convex-args';
 import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
+import type { UnbrandConvexIds } from '@/lib/convex/unbrand-convex-ids';
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
 import { functions } from '@/lib/convex/data/requests/prescriptions';
 import type {
@@ -13,6 +15,7 @@ import type {
   PrescriptionsQueryOptions,
   UpdatePrescriptionRequest
 } from '@/lib/convex/api';
+import type { FunctionArgs } from 'convex/server';
 
 interface UpdatePrescriptionVariables {
   prescriptionId: string;
@@ -31,7 +34,7 @@ function normalizeListResponse(
 
 export const hooks = {
   useGetPrescriptions: (
-    filters: GetPrescriptionsFilters,
+    filters: UnbrandConvexIds<GetPrescriptionsFilters>,
     options?: PrescriptionsQueryOptions<PrescriptionListResponse>
   ) => {
     const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
@@ -44,7 +47,9 @@ export const hooks = {
         return 'skip' as const;
       }
 
-      return { patientId: filters.patientId as never };
+      return castConvexArgs<
+        FunctionArgs<typeof convexApi.prescriptions.listDetailedForPatient>
+      >({ patientId: filters.patientId });
     }, [convexAuthedQuerySkip, enabled, filters.patientId]);
     const query = useConvexQuery(
       convexApi.prescriptions.listDetailedForPatient,
