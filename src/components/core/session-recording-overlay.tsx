@@ -40,7 +40,7 @@ export function SessionRecordingOverlay(props: SessionRecordingOverlayProps) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 20 }}
             transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-            className={`${SESSION_RECORDING_RRWEB_BLOCK_CLASS} fixed bottom-5 left-1/2 -translate-x-1/2 z-[9999] flex items-center gap-3 rounded-xl border border-border-default bg-background-base ps-4 pe-2 py-2 shadow-lg`}
+            className={`${SESSION_RECORDING_RRWEB_BLOCK_CLASS} fixed bottom-5 start-1/2 -translate-x-1/2 rtl:translate-x-1/2 z-[9999] flex items-center gap-3 rounded-xl border border-border-default bg-background-base ps-4 pe-2 py-2 shadow-lg`}
           >
             <span className="relative flex size-3">
               <span className="absolute inline-flex size-full animate-ping rounded-full bg-red-400 opacity-75" />

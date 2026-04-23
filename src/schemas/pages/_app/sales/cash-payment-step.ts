@@ -1,7 +1,6 @@
 import type { TFunction } from 'i18next';
 import z from 'zod';
-
-const MAX_AMOUNT = 99999;
+import { CASH_PAYMENT_MAX_AMOUNT } from '@/constants/pages/_app/sales';
 
 export function createCashPaymentSchema(t: TFunction) {
   return z.object({
@@ -10,7 +9,7 @@ export function createCashPaymentSchema(t: TFunction) {
       .gt(0, {
         message: t('sales.paymentDialog.cashStep.amountMustBeGreaterThanZero')
       })
-      .max(MAX_AMOUNT, {
+      .max(CASH_PAYMENT_MAX_AMOUNT, {
         message: t('common.validation.numberExceededMax')
       })
   });
@@ -20,4 +19,4 @@ export type CashPaymentFormSchema = z.infer<
   ReturnType<typeof createCashPaymentSchema>
 >;
 
-export const CASH_PAYMENT_MAX_AMOUNT = MAX_AMOUNT;
+export { CASH_PAYMENT_MAX_AMOUNT } from '@/constants/pages/_app/sales';

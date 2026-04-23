@@ -1,4 +1,9 @@
 import * as React from 'react';
+import type {
+  DialogContextValue,
+  DialogInteractOutsideEvent,
+  DialogPointerDownOutsideEvent
+} from '@/@types/common/dialogts/ui/dialog';
 import { XIcon } from '@phosphor-icons/react';
 import { Presence } from '@radix-ui/react-presence';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
@@ -35,29 +40,7 @@ const REDUCED_LOADING_ANIMATION = {
   transition: INSTANT_TRANSITION
 };
 
-interface DialogContextValue {
-  dialogId: string;
-  open: boolean;
-  isMobile: boolean;
-  disableAnimations: boolean;
-  onClose: () => void;
-  onEnterSubmit?: () => void;
-  isEnterDisabled?: () => boolean;
-}
-
 const DialogContext = React.createContext<DialogContextValue | null>(null);
-
-type DialogContentPrimitiveProps = React.ComponentProps<
-  typeof DialogPrimitive.Content
->;
-
-type DialogInteractOutsideEvent = Parameters<
-  NonNullable<DialogContentPrimitiveProps['onInteractOutside']>
->[0];
-
-type DialogPointerDownOutsideEvent = Parameters<
-  NonNullable<DialogContentPrimitiveProps['onPointerDownOutside']>
->[0];
 
 function isPortaledPopoverTarget(target: EventTarget | null) {
   if (!(target instanceof Element)) return false;

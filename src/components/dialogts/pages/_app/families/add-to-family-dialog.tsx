@@ -9,9 +9,9 @@ import {
   UsersFourIcon,
   XIcon
 } from '@phosphor-icons/react';
+import { useQuery as useConvexQuery, useMutation } from 'convex/react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { useMutation, useQuery as useConvexQuery } from 'convex/react';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { TruncateText } from '@/components/common/truncate-text';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';

@@ -1,4 +1,5 @@
-import type { VisitResponse } from '@/lib/domain-types/visits';
+﻿import type { BranchOption } from '@/@types/pages/_app/patient-detail/tab-teeth-diagram/sidebar-visit-card/branch-picker-popover';
+import type { VisitResponse } from '@/lib/convex/api';
 import { BuildingsIcon, CheckIcon } from '@phosphor-icons/react';
 import type { TFunction } from 'i18next';
 import { TruncateText } from '@/components/common/truncate-text';
@@ -9,8 +10,6 @@ import {
 } from '@/components/ui/popover';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 import { cn } from '@/utils/common/cn';
-
-type BranchOption = TeethDiagramHook['branchOptions'][number];
 
 function formatBranchLocation(
   branch: BranchOption | undefined,

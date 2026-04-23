@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
 import { getRouterInstance } from '@/lib/router';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { useRouter, useRouterState } from '@tanstack/react-router';
 import { useQuery as useConvexQuery } from 'convex/react';
 import { useAuthStore } from '@/stores/auth';
@@ -24,21 +23,20 @@ export function useSubscriptionGate() {
     router: router ?? undefined,
     select: (state) => state.matches.some((match) => isAppRoute(match.routeId))
   });
-  const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
   const gateAllowed =
     isProtectedAppRoute && !isLoggingOut && connectionIssue === null;
   const activeClinic = useConvexQuery(
     convexApi.clinics.getActive,
-    gateAllowed && !convexAuthedQuerySkip ? {} : 'skip'
+    gateAllowed ? {} : 'skip'
   );
   const subscriptionInfo = useConvexQuery(
     convexApi.subscriptions.getForActiveClinic,
-    gateAllowed && !convexAuthedQuerySkip ? {} : 'skip'
+    gateAllowed ? {} : 'skip'
   );
   const activeClinicId =
     activeClinic === undefined ? null : (activeClinic?.id ?? null);
   useEffect(() => {
-    if (!gateAllowed || convexAuthedQuerySkip) {
+    if (!gateAllowed) {
       clearBlock();
 
       return;
@@ -61,13 +59,5 @@ export function useSubscriptionGate() {
       return;
     }
     clearBlock();
-  }, [
-    activeClinic,
-    activeClinicId,
-    clearBlock,
-    convexAuthedQuerySkip,
-    gateAllowed,
-    setBlock,
-    subscriptionInfo
-  ]);
+  }, [activeClinic, activeClinicId, clearBlock, gateAllowed, setBlock, subscriptionInfo]);
 }

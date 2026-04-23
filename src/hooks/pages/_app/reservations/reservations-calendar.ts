@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+﻿import { useCallback, useEffect, useMemo, useState } from 'react';
 import type {
   CalendarDoctor,
   CalendarEvent,
@@ -6,11 +6,14 @@ import type {
   VisibleHours,
   WorkingHours
 } from '@/@types/common/big-calendar';
-import { api } from '@/lib/app-data';
-import type { DentistListResponse } from '@/lib/domain-types/dentists';
-import type { InvoiceListItem } from '@/lib/domain-types/invoices';
-import type { VisitListResponse } from '@/lib/domain-types/visits';
-import { useQuery, useQueryClient } from '@/lib/react-query-compat';
+import type {
+  DentistListResponse,
+  InvoiceListItem,
+  VisitListResponse
+} from '@/lib/convex/api';
+
+import { api } from '@/lib/convex/live-data';
+import { useQuery, useQueryClient } from '@/lib/convex/live-state';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { addMinutes, startOfDay } from 'date-fns';
 import { useTranslation } from 'react-i18next';

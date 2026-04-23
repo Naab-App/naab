@@ -5,8 +5,12 @@ import type {
 } from '@/@types/common/data-table';
 import { api as convexApi } from '@/lib/convex/api';
 import type { ConvexFamilyDto } from '@/lib/convex/api';
-import { queryFamily } from '@/lib/convex/family-helpers';
 import { handleConvexError } from '@/lib/convex/errors';
+import { queryFamily } from '@/lib/convex/family-helpers';
+import {
+  type FamilyFormSchema,
+  createFamilyFormSchema
+} from '@/schemas/pages/_app/families/family-dialog';
 import type { FamilyTabFilter } from '@/schemas/routes/_app/families';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
@@ -14,14 +18,16 @@ import {
   PlusIcon,
   UsersFourIcon
 } from '@phosphor-icons/react';
-import { useMutation } from 'convex/react';
 import type { ColumnDef } from '@tanstack/react-table';
+import { useMutation } from 'convex/react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { z } from 'zod';
 import { TruncateText } from '@/components/common/truncate-text';
-import { getApiErrorMessage, handleApiError } from '@/utils/common/handle-api-error';
+import {
+  getApiErrorMessage,
+  handleApiError
+} from '@/utils/common/handle-api-error';
 
 export interface FamilyRow {
   id: string;
@@ -35,27 +41,9 @@ interface UseFamiliesOptions {
   familiesData: ConvexFamilyDto[];
   isLoading?: boolean;
   isFetching?: boolean;
-  tabFilter?: FamilyTabFilter;
-  onTabFilterChange?: (value: FamilyTabFilter) => void;
+  tabFilter: FamilyTabFilter;
+  onTabFilterChange: (value: FamilyTabFilter) => void;
 }
-
-function createFamilyFormSchema(t: (key: string) => string) {
-  return z.object({
-    name: z
-      .string()
-      .trim()
-      .min(1, {
-        message: t('families.dialog.validation.nameRequired')
-      })
-      .max(100, {
-        message: t('families.dialog.validation.nameMax')
-      })
-  });
-}
-
-export type FamilyFormSchema = z.infer<
-  ReturnType<typeof createFamilyFormSchema>
->;
 
 interface FamilyDialogState {
   isOpen: boolean;
@@ -164,7 +152,9 @@ export function useFamilies(options: UseFamiliesOptions) {
         toast.success(t('families.toast.created'));
       }
     } catch (error) {
-      handleConvexError(error, { onUnknown: (unknown) => handleApiError(unknown) });
+      handleConvexError(error, {
+        onUnknown: (unknown) => handleApiError(unknown)
+      });
     }
   });
 
@@ -342,7 +332,7 @@ export function useFamilies(options: UseFamiliesOptions) {
     labels,
     isLoading: options.isLoading ?? false,
     isFetching: options.isFetching ?? false,
-    tabFilter: options.tabFilter ?? 'all',
+    tabFilter: options.tabFilter,
     handleTabFilterChange: options.onTabFilterChange,
     handleRowClick,
     handleRowHover,

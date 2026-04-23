@@ -13,6 +13,7 @@ const EN_PATH = 'src/integrations/i18n/locales/en.json';
 
 function flattenKeys(obj: Record<string, unknown>, prefix = ''): Set<string> {
   const keys = new Set<string>();
+
   for (const [key, value] of Object.entries(obj)) {
     const fullKey = prefix ? `${prefix}.${key}` : key;
     if (value && typeof value === 'object' && !Array.isArray(value)) {
@@ -66,41 +67,41 @@ const duration = Math.round(performance.now() - start);
 
 if (missingInAr.length === 0 && missingInEn.length === 0) {
   console.warn(
-    `  ${COLORS.green}✓${COLORS.reset} All i18n keys are in sync (${arKeys.size} ar, ${enKeys.size} en) ${COLORS.dim}${duration}ms${COLORS.reset}`
+    `  ${COLORS.green}OK${COLORS.reset} All i18n base keys are in sync (${arBaseKeys.size} ar base, ${enBaseKeys.size} en base; ${arKeys.size} ar leaves, ${enKeys.size} en leaves) ${COLORS.dim}${duration}ms${COLORS.reset}`
   );
   process.exit(0);
-} else {
-  if (missingInAr.length > 0) {
-    console.warn(
-      `  ${COLORS.red}✗${COLORS.reset} ${COLORS.cyan}Missing in ar.json${COLORS.reset} ${COLORS.dim}(${missingInAr.length} keys)${COLORS.reset}`
-    );
-    for (const key of missingInAr.slice(0, 15)) {
-      console.warn(`    ${COLORS.yellow}${key}${COLORS.reset}`);
-    }
-    if (missingInAr.length > 15) {
-      console.warn(
-        `    ${COLORS.dim}... and ${missingInAr.length - 15} more${COLORS.reset}`
-      );
-    }
-  }
-
-  if (missingInEn.length > 0) {
-    console.warn(
-      `  ${COLORS.red}✗${COLORS.reset} ${COLORS.cyan}Missing in en.json${COLORS.reset} ${COLORS.dim}(${missingInEn.length} keys)${COLORS.reset}`
-    );
-    for (const key of missingInEn.slice(0, 15)) {
-      console.warn(`    ${COLORS.yellow}${key}${COLORS.reset}`);
-    }
-    if (missingInEn.length > 15) {
-      console.warn(
-        `    ${COLORS.dim}... and ${missingInEn.length - 15} more${COLORS.reset}`
-      );
-    }
-  }
-
-  const total = missingInAr.length + missingInEn.length;
-  console.warn(
-    `\n  ${COLORS.red}${total} mismatched keys${COLORS.reset} ${COLORS.dim}${duration}ms${COLORS.reset}`
-  );
-  process.exit(1);
 }
+
+if (missingInAr.length > 0) {
+  console.warn(
+    `  ${COLORS.red}ERR${COLORS.reset} ${COLORS.cyan}Missing in ar.json${COLORS.reset} ${COLORS.dim}(${missingInAr.length} keys)${COLORS.reset}`
+  );
+  for (const key of missingInAr.slice(0, 15)) {
+    console.warn(`    ${COLORS.yellow}${key}${COLORS.reset}`);
+  }
+  if (missingInAr.length > 15) {
+    console.warn(
+      `    ${COLORS.dim}... and ${missingInAr.length - 15} more${COLORS.reset}`
+    );
+  }
+}
+
+if (missingInEn.length > 0) {
+  console.warn(
+    `  ${COLORS.red}ERR${COLORS.reset} ${COLORS.cyan}Missing in en.json${COLORS.reset} ${COLORS.dim}(${missingInEn.length} keys)${COLORS.reset}`
+  );
+  for (const key of missingInEn.slice(0, 15)) {
+    console.warn(`    ${COLORS.yellow}${key}${COLORS.reset}`);
+  }
+  if (missingInEn.length > 15) {
+    console.warn(
+      `    ${COLORS.dim}... and ${missingInEn.length - 15} more${COLORS.reset}`
+    );
+  }
+}
+
+const total = missingInAr.length + missingInEn.length;
+console.warn(
+  `\n  ${COLORS.red}${total} mismatched keys${COLORS.reset} ${COLORS.dim}${duration}ms${COLORS.reset}`
+);
+process.exit(1);

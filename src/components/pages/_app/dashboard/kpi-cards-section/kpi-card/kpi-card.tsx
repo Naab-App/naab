@@ -1,20 +1,11 @@
-import type { Icon } from '@phosphor-icons/react';
+import type { KpiCardData } from '@/@types/pages/_app/dashboard/kpi-cards-section/kpi-card/kpi-card';
 import { KpiCardContent } from '@/components/pages/_app/dashboard/kpi-cards-section/kpi-card/kpi-card-content';
 import { KpiCardHeader } from '@/components/pages/_app/dashboard/kpi-cards-section/kpi-card/kpi-card-header';
 import { Card } from '@/components/ui/card';
 import { useSensitiveNumbers } from '@/hooks/common/sensitive-numbers';
 import { cn } from '@/utils/common/cn';
 
-export interface KpiCardData {
-  titleKey: string;
-  descriptionKey: string;
-  value: string;
-  icon: Icon;
-  change: {
-    value: string;
-    type: 'increase' | 'decrease';
-  };
-}
+export type { KpiCardData } from '@/@types/pages/_app/dashboard/kpi-cards-section/kpi-card/kpi-card';
 
 export interface KpiCardProps {
   kpiCard: KpiCardData;

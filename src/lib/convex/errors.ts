@@ -17,6 +17,24 @@ export interface ConvexErrorMapping {
   i18nKey: string;
 }
 
+export function isPermissionError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') {
+    return false;
+  }
+
+  const candidate = error as {
+    data?: unknown;
+    isPermissionError?: boolean;
+    status?: number;
+  };
+
+  return (
+    candidate.isPermissionError === true ||
+    candidate.status === 403 ||
+    candidate.data === ERROR_CODES.INSUFFICIENT_PERMISSIONS
+  );
+}
+
 /**
  * To add a new code with custom UX (form field vs toast):
  *   1. Add it to `/Naab/shared/errors.ts`.

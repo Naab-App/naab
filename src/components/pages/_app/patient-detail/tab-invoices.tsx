@@ -1,10 +1,10 @@
-import type { MouseEvent, PointerEvent } from 'react';
-import type { InvoiceListItem } from '@/lib/domain-types/invoices';
+﻿import type { MouseEvent, PointerEvent } from 'react';
+import type { InvoiceListItem } from '@/lib/convex/api';
 import { DataTablePage } from '@/components/common/data-table/data-table-page';
 import { DeleteInvoiceDialog } from '@/components/dialogts/pages/_app/sales/sales-table-section/delete-invoice-dialog';
 import { InvoicePaymentsExpansionRow } from '@/components/pages/_app/sales/sales-table-section/invoice-payments-expansion-row';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
-import { usePatientInvoicesTable } from '@/hooks/pages/_app/patient-detail/invoices-table';
+import { usePatientInvoicesPage } from '@/hooks/pages/_app/patient-detail/patient-invoices-page';
 import { cn } from '@/utils/common/cn';
 
 interface TabInvoicesProps {
@@ -12,7 +12,7 @@ interface TabInvoicesProps {
 }
 
 export function TabInvoices(props: TabInvoicesProps) {
-  const patientInvoicesTable = usePatientInvoicesTable({
+  const patientInvoicesTable = usePatientInvoicesPage({
     patientDetail: props.patientDetail
   });
 

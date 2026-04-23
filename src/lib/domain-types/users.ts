@@ -22,35 +22,47 @@ export type UpdateUserResponse = ConvexCurrentUser;
 export interface DeleteUserRequest {
   password?: string;
 }
-export type DeleteUserResponse = { success: boolean };
+export interface DeleteUserResponse {
+  success: boolean;
+}
 
 export interface ChangeEmailRequest {
   newEmail: string;
   callbackURL?: string;
 }
-export type ChangeEmailResponse = { success: boolean };
+export interface ChangeEmailResponse {
+  success: boolean;
+}
 
 export interface ChangePasswordRequest {
   currentPassword: string;
   newPassword: string;
 }
-export type ChangePasswordResponse = { success: boolean };
+export interface ChangePasswordResponse {
+  success: boolean;
+}
 
 export interface SendVerificationEmailRequest {
   callbackURL?: string;
 }
-export type SendVerificationEmailResponse = { success: boolean };
+export interface SendVerificationEmailResponse {
+  success: boolean;
+}
 
 export interface RequestPasswordResetRequest {
   email: string;
   redirectTo?: string;
 }
-export type RequestPasswordResetResponse = { success: boolean };
+export interface RequestPasswordResetResponse {
+  success: boolean;
+}
 
 export interface ResetPasswordRequest {
   token: string;
   newPassword: string;
 }
-export type ResetPasswordResponse = { success: boolean };
+export interface ResetPasswordResponse {
+  success: boolean;
+}
 
 export type UsersQueryOptions<TData> = LegacyDataHookOptions<TData>;

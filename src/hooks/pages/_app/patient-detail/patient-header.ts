@@ -6,12 +6,15 @@ import {
   useRef,
   useState
 } from 'react';
-import { api } from '@/lib/app-data';
-import { subscriptionsKeys } from '@/lib/app-data/subscriptions/keys';
-import type { SubscriptionUsageResponse } from '@/lib/domain-types/subscriptions';
-import type { PatientPunctualityResponse } from '@/lib/domain-types/visits';
 import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/lib/common/normalize-israel-palestine-phone';
-import { useQueryClient } from '@/lib/react-query-compat';
+import type {
+  SubscriptionUsageResponse,
+  PatientPunctualityResponse
+} from '@/lib/convex/api';
+
+import { api } from '@/lib/convex/live-data';
+import { subscriptionsKeys } from '@/lib/convex/live-data/subscriptions/keys';
+import { useQueryClient } from '@/lib/convex/live-state';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { COPY_FEEDBACK_MS } from '@/constants/common/copy-control';

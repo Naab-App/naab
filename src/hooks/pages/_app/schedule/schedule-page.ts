@@ -1,7 +1,7 @@
-import { useMemo } from 'react';
-import { api } from '@/lib/app-data';
-import type { VisitListResponse } from '@/lib/domain-types/visits';
-import { useQuery } from '@/lib/react-query-compat';
+﻿import { useMemo } from 'react';
+import type { VisitListResponse } from '@/lib/convex/api';
+import { api } from '@/lib/convex/live-data';
+import { useQuery } from '@/lib/convex/live-state';
 import { addMinutes, format, isAfter, parseISO, startOfDay } from 'date-fns';
 import { isVisitLate } from '@/utils/common/visit-status';
 

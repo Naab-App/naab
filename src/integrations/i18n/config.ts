@@ -1,12 +1,19 @@
+import type {
+  LanguagePreference,
+  Locale,
+  TranslationResource
+} from '@/@types/core/integrations/i18n/config';
 import { ENFORCE_ENGLISH_ONLY } from '@/config/feature-flags';
-import type en from '@/integrations/i18n/locales/en.json';
 import i18n from 'i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
 import { initReactI18next } from 'react-i18next';
+import {
+  LANGUAGE_STORAGE_KEY,
+  RTL_LANGUAGES,
+  SUPPORTED_LANGUAGES
+} from '@/constants/core/i18n';
 
 export const defaultNS = 'translation';
-
-type TranslationResource = typeof en;
 
 export const resources = {
   en: {
@@ -17,15 +24,16 @@ export const resources = {
   }
 } as const;
 
-export type Locale = keyof typeof resources;
-export type LanguagePreference = Locale | 'system';
+export type {
+  LanguagePreference,
+  Locale
+} from '@/@types/core/integrations/i18n/config';
 
-const ALL_LANGUAGES: Locale[] = ['en', 'ar'];
-export const SUPPORTED_LANGUAGES: Locale[] = ENFORCE_ENGLISH_ONLY
-  ? ['en']
-  : ALL_LANGUAGES;
-export const RTL_LANGUAGES: Locale[] = ['ar'];
-export const LANGUAGE_STORAGE_KEY = 'clinic-manager:language';
+export {
+  LANGUAGE_STORAGE_KEY,
+  RTL_LANGUAGES,
+  SUPPORTED_LANGUAGES
+} from '@/constants/core/i18n';
 
 const FALLBACK_LOCALE: Locale = ENFORCE_ENGLISH_ONLY ? 'en' : 'ar';
 

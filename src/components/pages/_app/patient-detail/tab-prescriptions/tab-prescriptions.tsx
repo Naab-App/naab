@@ -2,6 +2,7 @@ import { DataTablePage } from '@/components/common/data-table/data-table-page';
 import { DeletePrescriptionDialog } from '@/components/dialogts/pages/_app/patients/patient-detail/prescription-dialog/delete-prescription-dialog';
 import { PrescriptionDialog } from '@/components/dialogts/pages/_app/patients/patient-detail/prescription-dialog/prescription-dialog';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
+import { usePatientPrescriptionsPage } from '@/hooks/pages/_app/patient-detail/patient-prescriptions-page';
 import { usePrescriptionsTable } from '@/hooks/pages/_app/patient-detail/prescriptions-table';
 
 interface TabPrescriptionsProps {
@@ -9,8 +10,12 @@ interface TabPrescriptionsProps {
 }
 
 export function TabPrescriptions(props: TabPrescriptionsProps) {
-  const prescriptionsTable = usePrescriptionsTable({
+  const patientPrescriptionsPage = usePatientPrescriptionsPage({
     patientDetail: props.patientDetail
+  });
+  const prescriptionsTable = usePrescriptionsTable({
+    patientDetail: props.patientDetail,
+    ...patientPrescriptionsPage
   });
 
   return (

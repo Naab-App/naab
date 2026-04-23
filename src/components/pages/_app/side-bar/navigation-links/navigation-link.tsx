@@ -1,5 +1,6 @@
 import { useCallback, useRef } from 'react';
-import { type Icon, type IconProps } from '@phosphor-icons/react';
+import type { NavigationLinkData } from '@/@types/pages/_app/side-bar/navigation-links/navigation-link';
+import type { IconProps } from '@phosphor-icons/react';
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
 import { DynamicTooltipTrigger } from '@/components/common/dynamic-tooltip';
 import { ExpandChevron } from '@/components/pages/_app/side-bar/navigation-links/navigation-link/expand-chevron';
@@ -41,19 +42,6 @@ const DEFAULT_ICON_PROPS: IconProps = {
   weight: 'duotone',
   className: 'size-5 shrink-0'
 };
-
-interface NavigationLinkChild {
-  icon: Icon;
-  label: string;
-  href: string;
-}
-
-interface NavigationLinkData {
-  icon: Icon;
-  label: string;
-  href?: string;
-  nestedLinks?: NavigationLinkChild[];
-}
 
 interface NavigationLinkProps {
   navigationLink: NavigationLinkData;

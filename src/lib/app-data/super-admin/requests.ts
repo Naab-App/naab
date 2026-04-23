@@ -10,6 +10,7 @@ function requireConvexClient() {
   if (!convexClient) {
     throw new Error('Convex client is not configured');
   }
+
   return convexClient;
 }
 

@@ -1,14 +1,13 @@
-import { useCallback, useMemo, useState } from 'react';
-import { api } from '@/lib/app-data';
-import type { BranchListResponse } from '@/lib/domain-types/branches';
+﻿import { useCallback, useMemo, useState } from 'react';
 import { expandIsraelPalestinePhoneForNationalInput } from '@/lib/common/normalize-israel-palestine-phone';
+import { type BranchListResponse, api as convexApi } from '@/lib/convex/api';
 import { handleConvexError } from '@/lib/convex/errors';
 import {
   type AddBranchDialogFormSchema,
   createAddBranchFormSchema
 } from '@/schemas/pages/_app/branches/add-branch-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useQueryClient } from '@/lib/react-query-compat';
+import { useMutation, useQuery } from 'convex/react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -28,11 +27,11 @@ function toOptionalTrimmedValue(value: string | undefined): string | undefined {
 }
 
 export function useAddBranchDialog() {
-  const queryClient = useQueryClient();
   const { t } = useTranslation();
 
   const [isOpen, setIsOpen] = useState(false);
   const [editingBranch, setEditingBranch] = useState<BranchToEdit | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const isEditMode = Boolean(editingBranch);
 
@@ -52,38 +51,9 @@ export function useAddBranchDialog() {
     reValidateMode: 'onChange'
   });
 
-  const createBranchMutation = api.branches.hooks.useCreateBranch({
-    onSuccess: () => {
-      toast.success(t('toast.success.branchCreated'));
-    },
-    onError: (error) => {
-      handleConvexError(error, {
-        forceToast: true,
-        onUnknown: (unknownError: unknown) => {
-          toast.error(getApiErrorMessage(unknownError));
-        }
-      });
-    },
-    onSettled: () => {
-      void queryClient.invalidateQueries({
-        queryKey: api.clinics.keys.active
-      });
-    }
-  });
-
-  const updateBranchMutation = api.branches.hooks.useUpdateBranch({
-    onSuccess: () => {
-      toast.success(t('toast.success.branchUpdated'));
-    },
-    onError: (error) => {
-      handleConvexError(error, {
-        forceToast: true,
-        onUnknown: (unknownError: unknown) => {
-          toast.error(getApiErrorMessage(unknownError));
-        }
-      });
-    }
-  });
+  const activeClinic = useQuery(convexApi.clinics.getActive, {});
+  const createBranchMutation = useMutation(convexApi.branches.create);
+  const updateBranchMutation = useMutation(convexApi.branches.update);
 
   const openDialog = useCallback(
     (branch?: BranchToEdit) => {
@@ -115,36 +85,51 @@ export function useAddBranchDialog() {
     setIsOpen(false);
   }, []);
 
-  const onSubmit = form.handleSubmit((values) => {
+  const onSubmit = form.handleSubmit(async (values) => {
     const phone = toOptionalTrimmedValue(values.phone);
     const address = toOptionalTrimmedValue(values.address);
 
-    if (isEditMode && editingBranch) {
-      updateBranchMutation.mutate({
-        branchId: editingBranch.id,
-        body: {
+    setIsSubmitting(true);
+    try {
+      if (isEditMode && editingBranch) {
+        await updateBranchMutation({
+          ...(activeClinic ? { clinicId: activeClinic.id } : {}),
+          branchId: editingBranch.id,
           name: values.name,
           ...(phone ? { phone } : {}),
           ...(address ? { address } : {}),
           isActive: values.isActive
+        });
+        toast.success(t('toast.success.branchUpdated'));
+      } else {
+        await createBranchMutation({
+          ...(activeClinic ? { clinicId: activeClinic.id } : {}),
+          name: values.name,
+          code: values.name.toLowerCase().replace(/\s+/g, '-').slice(0, 20),
+          ...(phone ? { phone } : {}),
+          ...(address ? { address } : {}),
+          isActive: values.isActive
+        });
+        toast.success(t('toast.success.branchCreated'));
+      }
+
+      setIsOpen(false);
+    } catch (error) {
+      handleConvexError(error, {
+        forceToast: true,
+        onUnknown: (unknownError: unknown) => {
+          toast.error(getApiErrorMessage(unknownError));
         }
       });
-    } else {
-      createBranchMutation.mutate({
-        name: values.name,
-        code: values.name.toLowerCase().replace(/\s+/g, '-').slice(0, 20),
-        ...(phone ? { phone } : {}),
-        ...(address ? { address } : {}),
-        isActive: values.isActive
-      });
+    } finally {
+      setIsSubmitting(false);
     }
-
-    setIsOpen(false);
   });
 
   return {
     isOpen,
     isEditMode,
+    isSubmitting,
     editingBranch,
     openDialog,
     closeDialog,

@@ -1,13 +1,14 @@
-import { api } from '@/lib/app-data';
-import type { InvoiceListItem, InvoicePayment } from '@/lib/domain-types/invoices';
-import { queryFamily } from '@/lib/convex/family-helpers';
+﻿import type { Translate } from '@/@types/pages/_app/sales/download-invoice';
 import {
   ensureLocaleLoaded,
   i18n,
   resolveLocale
 } from '@/integrations/i18n/config';
 import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/lib/common/normalize-israel-palestine-phone';
-import type { QueryClient } from '@/lib/react-query-compat';
+import type { InvoiceListItem, InvoicePayment } from '@/lib/convex/api';
+import { queryFamily } from '@/lib/convex/family-helpers';
+import { api } from '@/lib/convex/live-data';
+import type { QueryClient } from '@/lib/convex/live-state';
 import type { InvoiceData } from '@/components/pages/_app/sales/invoice-pdf/invoice-pdf';
 import { parseNumeric } from '@/utils/common/currency';
 import { printPdfBlob } from '@/utils/common/pdf-preview';
@@ -33,11 +34,6 @@ function getPatientPhone(
 
   return null;
 }
-
-type Translate = (
-  key: string,
-  options?: Record<string, number | string>
-) => string;
 
 function getStatusLabel(
   status: InvoiceListItem['status'],

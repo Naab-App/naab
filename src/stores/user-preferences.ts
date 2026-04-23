@@ -118,6 +118,21 @@ const DEFAULT_DIRTY_FIELDS: DirtyAppearanceFields = {
   language: false
 };
 
+const createStorage = (): Storage => {
+  if (typeof window === 'undefined') {
+    return {
+      length: 0,
+      clear: () => undefined,
+      getItem: () => null,
+      key: () => null,
+      setItem: () => undefined,
+      removeItem: () => undefined
+    } satisfies Storage;
+  }
+
+  return window.localStorage;
+};
+
 function sanitizeCalendarZoom(zoom: number): number {
   return snapCalendarZoom(zoom);
 }
@@ -143,6 +158,23 @@ function withoutLegacyAppearanceFields(
   const { darkColorScheme: _legacyDarkScheme, ...rest } = appearance;
 
   return rest;
+}
+
+function dedupeStarredColors(colors: string[]): string[] {
+  const normalizedColors = new Set<string>();
+  const nextColors: string[] = [];
+
+  for (const color of colors) {
+    const normalizedColor = color.toLowerCase();
+    if (normalizedColors.has(normalizedColor)) {
+      continue;
+    }
+
+    normalizedColors.add(normalizedColor);
+    nextColors.push(color);
+  }
+
+  return nextColors;
 }
 
 export const useUserPreferencesStore = create<UserPreferencesState>()(
@@ -198,6 +230,11 @@ export const useUserPreferencesStore = create<UserPreferencesState>()(
           appearance: {
             ...state.appearance,
             ...appearance,
+            ...(appearance.starredColors === undefined
+              ? {}
+              : {
+                  starredColors: dedupeStarredColors(appearance.starredColors)
+                }),
             ...(appearance.calendarZoom === undefined
               ? {}
               : { calendarZoom: sanitizeCalendarZoom(appearance.calendarZoom) })
@@ -218,44 +255,65 @@ export const useUserPreferencesStore = create<UserPreferencesState>()(
       },
       updateStarredColor: (oldColor, newColor) => {
         const normalizedOldColor = oldColor.toLowerCase();
-        const starredColors = get().appearance.starredColors.map((c) =>
-          c.toLowerCase() === normalizedOldColor ? newColor : c
+        const starredColors = dedupeStarredColors(
+          get().appearance.starredColors.map((c) =>
+            c.toLowerCase() === normalizedOldColor ? newColor : c
+          )
         );
         set((state) => ({
           appearance: { ...state.appearance, starredColors }
         }));
       },
       isColorStarred: (color): boolean => {
-        const state = useUserPreferencesStore.getState();
         const normalizedColor = color.toLowerCase();
 
-        return state.appearance.starredColors.some(
+        return get().appearance.starredColors.some(
           (c: string) => c.toLowerCase() === normalizedColor
         );
       },
       setDirtyField: (field, isDirty) =>
-        set((state) => ({
-          dirtyFields: { ...state.dirtyFields, [field]: isDirty }
-        })),
+        set((state) =>
+          state.dirtyFields[field] === isDirty
+            ? state
+            : {
+                dirtyFields: { ...state.dirtyFields, [field]: isDirty }
+              }
+        ),
       clearDirtyFields: () =>
-        set(() => ({
-          dirtyFields: DEFAULT_DIRTY_FIELDS
-        })),
+        set((state) =>
+          state.dirtyFields.theme || state.dirtyFields.language
+            ? {
+                dirtyFields: DEFAULT_DIRTY_FIELDS
+              }
+            : state
+        ),
       setRemoteSyncPaused: (isRemoteSyncPaused) =>
-        set(() => ({
-          isRemoteSyncPaused
-        })),
+        set((state) =>
+          state.isRemoteSyncPaused === isRemoteSyncPaused
+            ? state
+            : {
+                isRemoteSyncPaused
+              }
+        ),
       syncFromServer: (serverPreferences) => {
         const { dirtyFields, appearance } = get();
-        const mergedAppearance: AppearancePreferences = {
+        const serverAppearance: AppearancePreferences = {
           ...appearance,
           ...serverPreferences.appearance,
-          theme: dirtyFields.theme
-            ? appearance.theme
-            : serverPreferences.appearance.theme,
+          calendarZoom: sanitizeCalendarZoom(
+            serverPreferences.appearance.calendarZoom
+          ),
+          starredColors: dedupeStarredColors(
+            serverPreferences.appearance.starredColors
+          )
+        };
+        const mergedAppearance: AppearancePreferences = {
+          ...appearance,
+          ...serverAppearance,
+          theme: dirtyFields.theme ? appearance.theme : serverAppearance.theme,
           language: dirtyFields.language
             ? appearance.language
-            : serverPreferences.appearance.language
+            : serverAppearance.language
         };
         const systemTimeZone = getSystemTimeZone();
         const timeZone =
@@ -278,7 +336,7 @@ export const useUserPreferencesStore = create<UserPreferencesState>()(
     }),
     {
       name: STORAGE_KEY,
-      storage: createJSONStorage(() => localStorage),
+      storage: createJSONStorage(createStorage),
       partialize: (state) => ({
         calendar: state.calendar,
         appearance: state.appearance,
@@ -313,6 +371,10 @@ export const useUserPreferencesStore = create<UserPreferencesState>()(
           appearance: {
             ...DEFAULT_APPEARANCE,
             ...withoutLegacyAppearanceFields(persisted?.appearance),
+            starredColors: dedupeStarredColors(
+              persisted?.appearance?.starredColors ??
+                DEFAULT_APPEARANCE.starredColors
+            ),
             calendarZoom: sanitizeCalendarZoom(
               persisted?.appearance?.calendarZoom ??
                 DEFAULT_APPEARANCE.calendarZoom

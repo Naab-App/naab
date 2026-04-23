@@ -1,3 +1,4 @@
+import type { DynamicTooltipPositionSide } from '@/@types/pages/_app/side-bar/mobile-sidebar-drawer';
 import { DynamicTooltipProvider } from '@/components/common/dynamic-tooltip';
 import { ClinicSwitcher } from '@/components/pages/_app/side-bar/clinic-switcher';
 import { NavigationLinks } from '@/components/pages/_app/side-bar/navigation-links/navigation-links';
@@ -8,11 +9,6 @@ import type { ClinicSwitcherHook } from '@/hooks/pages/_app/side-bar/clinic-swit
 import type { NavigationLinksHook } from '@/hooks/pages/_app/side-bar/navigation-links';
 import type { UpgradeReminderHook } from '@/hooks/pages/_app/side-bar/upgrade-reminder';
 import type { SidebarHook } from '@/hooks/pages/_app/sidebar';
-import type { ComponentProps } from 'react';
-
-type DynamicTooltipPositionSide = NonNullable<
-  ComponentProps<typeof DynamicTooltipProvider>['side']
->;
 
 interface MobileSidebarDrawerProps {
   direction: 'ltr' | 'rtl';

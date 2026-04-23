@@ -7,3 +7,4 @@ export const DEFAULT_SESSION_REPLAY_VIEWPORT = {
 };
 
 export const SESSION_REPLAY_SPEED_OPTIONS = [0.5, 1, 1.5, 2] as const;
+export const REPLAY_BOOKMARK_MIN_CENTER_DISTANCE_PX = 40;

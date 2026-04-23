@@ -1,18 +1,14 @@
-import { api } from '@/lib/app-data';
-import type { GetActiveClinicResponse } from '@/lib/domain-types/clinics';
 import { api as convexApi } from '@/lib/convex/api';
-import { convexClient } from '@/lib/convex/client';
 import {
   syncFreshConvexAuthSession,
   toLegacySessionResponse
 } from '@/lib/convex/auth-session';
-import { clearQueryCacheExceptAuth } from '@/utils/common/clear-query-cache-except-auth';
-import { invalidateClinicSwitchRoutes } from '@/utils/common/invalidate-clinic-switch-routes';
-import type { QueryClient } from '@/lib/react-query-compat';
+import { convexClient } from '@/lib/convex/client';
 import type { AnyRouter } from '@tanstack/react-router';
+import { invalidateClinicSwitchRoutes } from '@/utils/common/invalidate-clinic-switch-routes';
 
 interface SwitchClinicRuntimeDeps {
-  queryClient: QueryClient;
+  queryClient?: unknown;
   router: AnyRouter;
 }
 
@@ -25,8 +21,8 @@ function requireConvexClient() {
 }
 
 /**
- * After Convex has updated the user's `activeClinicId` (via `clinics.setActive`
- * or `clinics.create`), sync TanStack Query + the router.
+ * After Convex updates the user's active clinic, sync the Convex auth snapshot
+ * and invalidate TanStack Router so loaders/guards read the live Convex state.
  */
 export async function executeConvexClinicSwitch(
   deps: SwitchClinicRuntimeDeps
@@ -34,9 +30,7 @@ export async function executeConvexClinicSwitch(
   activeOrganizationId: string;
   userId: string;
 }> {
-  const { queryClient, router } = deps;
-
-  const convexSession = await syncFreshConvexAuthSession(queryClient);
+  const convexSession = await syncFreshConvexAuthSession();
 
   if (!convexSession.user) {
     throw new Error('Failed to activate clinic');
@@ -59,16 +53,8 @@ export async function executeConvexClinicSwitch(
       activeOrganizationId
     };
   }
-  queryClient.setQueryData(api.auth.keys.getSession, legacy);
 
-  await clearQueryCacheExceptAuth(queryClient);
-
-  queryClient.setQueryData(
-    api.clinics.keys.active,
-    activeClinic as unknown as GetActiveClinicResponse
-  );
-
-  await invalidateClinicSwitchRoutes(router);
+  await invalidateClinicSwitchRoutes(deps.router);
 
   return {
     activeOrganizationId,

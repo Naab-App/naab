@@ -123,9 +123,7 @@ async function getTreatmentsSummaryFn(
   )) as TreatmentSummaryListResponse;
 }
 
-async function getTreatmentFn(
-  treatmentId: string
-): Promise<TreatmentResponse> {
+async function getTreatmentFn(treatmentId: string): Promise<TreatmentResponse> {
   return (await requireConvexClient().query(convexApi.treatments.get, {
     treatmentId
   })) as TreatmentResponse;

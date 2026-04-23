@@ -1,4 +1,3 @@
-import { TranslateIcon } from '@phosphor-icons/react';
 import {
   type MouseEvent,
   type PointerEvent as ReactPointerEvent,
@@ -21,8 +20,9 @@ import {
   i18n,
   resolveLocale
 } from '@/integrations/i18n/config';
-import { cn } from '@/utils/common/cn';
+import { TranslateIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import { cn } from '@/utils/common/cn';
 
 const LANGUAGE_CHANGE_SUPPRESS_TOOLTIP_MS = 400;
 const LONG_PRESS_DURATION_MS = 1000;
@@ -212,6 +212,7 @@ export function GuestQuickActions() {
       if (longPressActivatedRef.current) {
         longPressActivatedRef.current = false;
         event.preventDefault();
+
         return;
       }
       setIsTooltipPinned(false);

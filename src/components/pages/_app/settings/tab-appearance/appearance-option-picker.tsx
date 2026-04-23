@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { AppearancePickerOption } from '@/@types/pages/_app/settings/tab-appearance/appearance-option-picker';
 import {
   Select,
   SelectContent,
@@ -8,12 +8,6 @@ import {
 } from '@/components/ui/select';
 import { Tabs, TabsList, TabsTab } from '@/components/ui/tabs';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
-
-interface AppearancePickerOption {
-  value: string;
-  label: string;
-  icon?: ReactNode;
-}
 
 interface AppearanceOptionPickerProps {
   value: string;

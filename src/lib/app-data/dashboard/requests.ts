@@ -31,7 +31,9 @@ const CASH_FLOW_REFERENCE_INTERVAL_MS = 60 * 60 * 1000;
  * Stable reference instant for Convex `getCashFlow` (hourly boundary). Matches
  * backend expectation so the query stays cacheable and deterministic.
  */
-export function getCashFlowReferenceTimestampMs(nowMs: number = Date.now()): number {
+export function getCashFlowReferenceTimestampMs(
+  nowMs: number = Date.now()
+): number {
   return (
     Math.floor(nowMs / CASH_FLOW_REFERENCE_INTERVAL_MS) *
     CASH_FLOW_REFERENCE_INTERVAL_MS
@@ -111,8 +113,11 @@ async function getPopularTreatmentsFn(): Promise<PopularTreatmentsResponse> {
   return mapConvexPopularTreatmentsToResponse(raw);
 }
 
-async function getVisitorStatsFn(_days: number = 90): Promise<VisitorStatsResponse> {
+async function getVisitorStatsFn(
+  _days: number = 90
+): Promise<VisitorStatsResponse> {
   void _days;
+
   return { data: [] };
 }
 

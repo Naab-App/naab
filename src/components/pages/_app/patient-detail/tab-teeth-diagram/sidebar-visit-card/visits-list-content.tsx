@@ -8,8 +8,9 @@ import {
   useRef,
   useState
 } from 'react';
-import type { StockItemListItem } from '@/lib/domain-types/stock';
-import type { VisitResponse } from '@/lib/domain-types/visits';
+import type { StableVisitCardActions } from '@/@types/pages/_app/patient-detail/tab-teeth-diagram/sidebar-visit-card/visits-list-content';
+import type { StockItemListItem, VisitResponse } from '@/lib/convex/api';
+
 import {
   CalendarBlankIcon,
   CalendarIcon,
@@ -72,16 +73,6 @@ interface VisitsListContentProps {
     stockItemId: string,
     quantity: number
   ) => void;
-}
-
-interface StableVisitCardActions {
-  onSelect: () => void;
-  onDelete: () => void;
-  onPayInvoice: () => Promise<void>;
-  onSelectStockItem: (item: StockItemListItem, quantity: number) => void;
-  onRemoveStockItem: (itemId: string) => void;
-  onUpdateStockItemQuantity: (stockItemId: string, quantity: number) => void;
-  onAddVisit: () => void;
 }
 
 function areVisitStockItemsEqual(

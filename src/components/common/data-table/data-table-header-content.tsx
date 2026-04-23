@@ -1,13 +1,9 @@
+import type { DataTableHeaderAlignClasses } from '@/@types/common/components/data-table/data-table-header-content';
 import { CaretDownIcon, CaretUpIcon } from '@phosphor-icons/react';
 import { flexRender } from '@tanstack/react-table';
 import type { Header } from '@tanstack/react-table';
 import { TruncateText } from '@/components/common/truncate-text';
 import { cn } from '@/utils/common/cn';
-
-interface DataTableHeaderAlignClasses {
-  text: string;
-  justify: string;
-}
 
 interface DataTableHeaderContentProps<TData> {
   header: Header<TData, unknown>;

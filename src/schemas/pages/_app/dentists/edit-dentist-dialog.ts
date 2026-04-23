@@ -14,9 +14,6 @@ export function createEditDentistFormSchema(t: TFunction) {
       .max(100, {
         message: t('common.validation.numberExceededMax')
       })
-      .max(99999, {
-        message: t('common.validation.numberExceededMax')
-      })
       .nullish(),
     color: z.string().regex(/^#[0-9a-fA-F]{6}$/, {
       message: t('dentists.editDentistDialog.validation.colorInvalid')

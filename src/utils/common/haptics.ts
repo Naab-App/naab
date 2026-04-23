@@ -1,3 +1,6 @@
+import type { HapticTapIntensity } from '@/@types/common/utils/haptics';
+
+export type { HapticTapIntensity } from '@/@types/common/utils/haptics';
 /**
  * Web Vibration API haptics — tuned for short pulses so feedback feels immediate.
  * Honors `prefers-reduced-motion` and app `data-reduce-motion` (see applyReduceMotion).
@@ -47,8 +50,6 @@ function primeVibrator(): void {
     // ignore
   }
 }
-
-export type HapticTapIntensity = 'light' | 'medium' | 'selection';
 
 export function hapticTap(intensity: HapticTapIntensity = 'light'): void {
   if (!allowVibrate()) {

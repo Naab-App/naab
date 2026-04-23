@@ -16,12 +16,11 @@ function requireConvexClient() {
   return convexClient;
 }
 
-function nullToUndef(
-  s: string | null | undefined
-): string | undefined {
+function nullToUndef(s: string | null | undefined): string | undefined {
   if (s === null || s === undefined) {
     return undefined;
   }
+
   return s;
 }
 
@@ -96,9 +95,7 @@ async function updatePrescriptionFn(
   await requireConvexClient().mutation(convexApi.prescriptions.update, {
     prescriptionId: prescriptionId as never,
     clinicalDiagnosis:
-      body.clinicalDiagnosis === undefined
-        ? undefined
-        : body.clinicalDiagnosis,
+      body.clinicalDiagnosis === undefined ? undefined : body.clinicalDiagnosis,
     notes: body.notes === undefined ? undefined : body.notes,
     medications:
       body.medications === undefined

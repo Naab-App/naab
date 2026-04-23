@@ -1,7 +1,4 @@
-import {
-  type UseMutationOptions,
-  useMutation
-} from '@/lib/react-query-compat';
+import { type UseMutationOptions, useMutation } from '@/lib/react-query-compat';
 import { api as convexApi } from '@/lib/convex/api';
 import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { useQuery as useConvexQuery } from 'convex/react';
@@ -15,9 +12,9 @@ import type {
 } from './types';
 
 export const hooks = {
-  useUploadConfig: (
-    options?: { enabled?: boolean }
-  ): {
+  useUploadConfig: (options?: {
+    enabled?: boolean;
+  }): {
     data: UploadConfigResponse | undefined;
     isLoading: boolean;
     isFetching: boolean;
@@ -30,7 +27,8 @@ export const hooks = {
     );
     const isLoading =
       enabled &&
-      (convexAuthedQuerySkip || (query === undefined && !convexAuthedQuerySkip));
+      (convexAuthedQuerySkip ||
+        (query === undefined && !convexAuthedQuerySkip));
 
     return {
       data: query,

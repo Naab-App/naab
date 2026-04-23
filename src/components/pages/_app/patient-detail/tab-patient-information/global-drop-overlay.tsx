@@ -1,5 +1,6 @@
 import { useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import type { OrbConfig } from '@/@types/pages/_app/patient-detail/tab-patient-information/global-drop-overlay';
 import {
   CloudArrowUpIcon,
   ProhibitIcon,
@@ -19,21 +20,6 @@ const SPRING_ENTER = {
   damping: 18,
   mass: 0.8
 };
-
-interface OrbConfig {
-  anchor: { cx: number; cy: number };
-  gradientCenter: { gx: number; gy: number };
-  depth: number;
-  size: string;
-  colors: [string, string];
-  blur: number;
-  drift: { x: number[]; y: number[] };
-  driftDuration: number;
-  rotate: number[];
-  rotateDuration: number;
-  scalePulse: number[];
-  scaleDuration: number;
-}
 
 function createAuroraOrbs(palette: {
   P: string;

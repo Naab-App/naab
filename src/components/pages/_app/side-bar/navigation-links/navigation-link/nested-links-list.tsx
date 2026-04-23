@@ -1,17 +1,11 @@
 import type { CSSProperties } from 'react';
-import type { Icon } from '@phosphor-icons/react';
+import type { NestedLink } from '@/@types/pages/_app/side-bar/navigation-links/navigation-link/nested-links-list';
 import { Link } from '@tanstack/react-router';
 import { DynamicTooltipTrigger } from '@/components/common/dynamic-tooltip';
 import { isPathActive } from '@/components/pages/_app/side-bar/navigation-links/navigation-link';
 import { buttonVariants } from '@/components/ui/button';
 import { useDirection } from '@/hooks/common/direction';
 import { cn } from '@/utils/common/cn';
-
-interface NestedLink {
-  icon: Icon;
-  label: string;
-  href: string;
-}
 
 interface NestedLinksListProps {
   links: NestedLink[];

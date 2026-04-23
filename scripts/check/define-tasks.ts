@@ -11,10 +11,7 @@ import type { Task } from './types';
 const ESLINT_BIN = resolve('node_modules/eslint/bin/eslint.js');
 const PRETTIER_BIN = resolve('node_modules/prettier/bin/prettier.cjs');
 
-export function buildEslintTasks(
-  chunks: string[][],
-  isCheck: boolean
-): Task[] {
+export function buildEslintTasks(chunks: string[][], isCheck: boolean): Task[] {
   return chunks.map((chunk, index) => ({
     label: `eslint [${index + 1}/${chunks.length}]`,
     cmd: [
@@ -145,21 +142,6 @@ export function buildUnusedComponentsTasks(isCheck: boolean): Task[] {
       cmd: ['bun', 'run', 'scripts/check/tools/unused-components.ts'],
       color: COLORS.cyan,
       group: 'unused-components'
-    }
-  ];
-}
-
-export function buildUnusedExportsTasks(isCheck: boolean): Task[] {
-  if (!isCheck) {
-    return [];
-  }
-
-  return [
-    {
-      label: 'unused-exports',
-      cmd: ['bun', 'run', 'scripts/check/tools/unused-exports.ts'],
-      color: COLORS.cyan,
-      group: 'unused-exports'
     }
   ];
 }

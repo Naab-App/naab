@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { api } from '@/lib/app-data';
-import type { StockItemListItem } from '@/lib/domain-types/stock';
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { DraftStockItem } from '@/@types/pages/_app/patient-detail/tab-teeth-diagram/stock-items-dialog';
+import type { StockItemListItem } from '@/lib/convex/api';
+import { api } from '@/lib/convex/live-data';
+import { useQueryClient } from '@/lib/convex/live-state';
 import {
   CheckIcon,
   CubeIcon,
@@ -8,7 +10,6 @@ import {
   PlusIcon,
   SpinnerIcon
 } from '@phosphor-icons/react';
-import { useQueryClient } from '@/lib/react-query-compat';
 import type { TFunction } from 'i18next';
 import { ProductImage } from '@/components/common/product-image/product-image';
 import { QuantityStepper } from '@/components/common/quantity-stepper/quantity-stepper';
@@ -37,10 +38,6 @@ import {
 import type { VisitStockItem } from '@/hooks/pages/_app/patient-detail/tab-teeth-diagram';
 import { useProductPicker } from '@/hooks/pages/_app/stock/product-picker';
 import { cn } from '@/utils/common/cn';
-
-interface DraftStockItem extends VisitStockItem {
-  assetValue?: number | string;
-}
 
 interface StockItemsDialogProps {
   open: boolean;

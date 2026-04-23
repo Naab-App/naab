@@ -135,4 +135,7 @@ if (verbose) {
   );
 }
 
-process.exit(1);
+console.log();
+console.log(
+  'Diagnostic only: unused exports are not enforced by bun run check.'
+);

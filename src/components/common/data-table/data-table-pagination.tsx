@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { DataTablePaginationLabels } from '@/@types/common/components/data-table/data-table-pagination';
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
@@ -14,12 +15,6 @@ import type { DataTableHook } from '@/hooks/common/data-table';
 import { useDirection } from '@/hooks/common/direction';
 import { useMouseImmediatePress } from '@/hooks/common/mouse-immediate-press';
 import { usePageCapabilitiesStore } from '@/stores/page-capabilities';
-
-interface DataTablePaginationLabels {
-  previousLabel?: string;
-  nextLabel?: string;
-  documentsKey?: string;
-}
 
 interface DataTablePaginationProps<TData> {
   dataTable: DataTableHook<TData>;

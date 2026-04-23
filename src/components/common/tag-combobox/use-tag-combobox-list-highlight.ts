@@ -1,35 +1,17 @@
-import {
-  type MutableRefObject,
-  useCallback,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState
-} from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type {
+  UseTagComboboxListHighlightOptions,
+  UseTagComboboxListHighlightResult
+} from '@/@types/common/components/tag-combobox/use-tag-combobox-list-highlight';
 import {
   type FloatingSlabState,
   getFloatingSlabLayout
 } from '@/components/ui/floating-list-slab';
 
-type GetItemId<T> = (item: T) => string;
-
-export interface UseTagComboboxListHighlightOptions<T> {
-  isOpen: boolean;
-  search: string;
-  filteredItems: T[];
-  getItemId: GetItemId<T>;
-  listContainerElement: HTMLDivElement | null;
-}
-
-export interface UseTagComboboxListHighlightResult {
-  highlightedIndex: number;
-  highlightedIndexRef: MutableRefObject<number>;
-  slabHighlight: FloatingSlabState | null;
-  setHighlightIndex: (index: number) => void;
-  requestHighlightForRow: (index: number) => void;
-  onArrowDown: () => void;
-  onArrowUp: () => void;
-}
+export type {
+  UseTagComboboxListHighlightOptions,
+  UseTagComboboxListHighlightResult
+} from '@/@types/common/components/tag-combobox/use-tag-combobox-list-highlight';
 
 function clampIndex(index: number, length: number): number {
   if (length <= 0) {

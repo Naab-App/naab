@@ -1,17 +1,10 @@
 import type { ReactNode } from 'react';
+import type { BlockChartDataPoint } from '@/@types/common/components/block-chart/types';
 
-export interface BlockChartSegment {
-  value: number;
-  color: string;
-  label?: string;
-}
-
-export interface BlockChartDataPoint {
-  segments: BlockChartSegment[];
-  label: string;
-  xAxisLabel?: string;
-  metadata?: Record<string, unknown>;
-}
+export type {
+  BlockChartDataPoint,
+  BlockChartSegment
+} from '@/@types/common/components/block-chart/types';
 
 export interface BlockChartProps {
   data: BlockChartDataPoint[];

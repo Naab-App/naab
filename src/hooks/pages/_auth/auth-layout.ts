@@ -1,7 +1,6 @@
-import { useCallback, useEffect } from 'react';
+﻿import { useCallback, useEffect } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
 import { performConvexAuthLogout } from '@/lib/convex/auth-session';
-import { useQueryClient } from '@/lib/react-query-compat';
 import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { useConvexAuth, useQuery as useConvexQuery } from 'convex/react';
 import { useAuthStore } from '@/stores/auth';
@@ -25,7 +24,6 @@ function isConvexAuthSetupSurface(pathname: string): boolean {
 }
 
 export function useAuthLayout() {
-  const queryClient = useQueryClient();
   const navigate = useNavigate();
   const pathname = useRouterState({
     select: (state) => state.location.pathname
@@ -46,8 +44,8 @@ export function useAuthLayout() {
       return;
     }
 
-    void performConvexAuthLogout(queryClient);
-  }, [isAuthLoading, isAuthenticated, isLoggingOut, pathname, queryClient]);
+    void performConvexAuthLogout();
+  }, [isAuthLoading, isAuthenticated, isLoggingOut, pathname]);
 
   const shouldShowSignOut =
     pathname.startsWith('/select-clinic') ||
@@ -92,8 +90,8 @@ export function useAuthLayout() {
   ]);
 
   const handleSignOut = useCallback(() => {
-    void performConvexAuthLogout(queryClient);
-  }, [queryClient]);
+    void performConvexAuthLogout();
+  }, []);
 
   return {
     shouldShowSignOut,

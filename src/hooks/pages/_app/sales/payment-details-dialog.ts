@@ -1,7 +1,7 @@
-import { useCallback, useState } from 'react';
-import { api } from '@/lib/app-data';
-import type { InvoiceListItem } from '@/lib/domain-types/invoices';
-import { useQueryClient } from '@/lib/react-query-compat';
+﻿import { useCallback, useState } from 'react';
+import type { InvoiceListItem } from '@/lib/convex/api';
+import { api } from '@/lib/convex/live-data';
+import { useQueryClient } from '@/lib/convex/live-state';
 import { parseNumeric } from '@/utils/common/currency';
 import { previewPaymentReceipt } from '@/utils/pages/sales';
 

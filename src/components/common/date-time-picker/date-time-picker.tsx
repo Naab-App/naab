@@ -1,4 +1,8 @@
 import * as React from 'react';
+import type {
+  ConflictCheckParams,
+  DateTimePickerMode
+} from '@/@types/common/components/date-time-picker/date-time-picker';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import { useTranslation } from 'react-i18next';
 import { PickerDesktopContent } from '@/components/common/date-time-picker/picker-desktop-content';
@@ -8,12 +12,7 @@ import { useDateTimePicker } from '@/hooks/common/date-time-picker';
 import { useDialogSubmit } from '@/hooks/common/dialog-submit';
 import type { LocalizedMessage } from '@/utils/common/localized-message';
 
-type DateTimePickerMode = 'date' | 'time' | 'datetime';
-
-export interface ConflictCheckParams {
-  date: Date;
-  durationMinutes: number;
-}
+export type { ConflictCheckParams } from '@/@types/common/components/date-time-picker/date-time-picker';
 
 interface DateTimePickerProps {
   value?: Date | null;

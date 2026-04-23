@@ -1,10 +1,10 @@
-import { useCallback, useMemo } from 'react';
-import { api } from '@/lib/app-data';
-import type { PatientListResponse } from '@/lib/domain-types/patients';
-import { uploadFileToConvexStorage } from '@/lib/convex/convex-storage-upload';
+﻿import { useCallback, useMemo } from 'react';
+import type { PatientListResponse } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
 import { convexClient } from '@/lib/convex/client';
-import { useMutation, useQueryClient } from '@/lib/react-query-compat';
+import { uploadFileToConvexStorage } from '@/lib/convex/convex-storage-upload';
+import { api } from '@/lib/convex/live-data';
+import { useMutation, useQueryClient } from '@/lib/convex/live-state';
 import { useMutation as useConvexMutation } from 'convex/react';
 import { useTranslation } from 'react-i18next';
 
@@ -36,7 +36,9 @@ export function usePatientAvatarUpload(options: UsePatientAvatarUploadOptions) {
   const generateUploadUrl = useConvexMutation(
     convexApi.uploads.generateUploadUrl
   );
-  const savePatientPhoto = useConvexMutation(convexApi.uploads.savePatientPhoto);
+  const savePatientPhoto = useConvexMutation(
+    convexApi.uploads.savePatientPhoto
+  );
   const removePatientPhoto = useConvexMutation(
     convexApi.uploads.removePatientPhoto
   );

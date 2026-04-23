@@ -28,6 +28,7 @@ export function useMedicationSuggestions() {
   return {
     suggestions,
     isLoading:
-      convexActiveClinic.activeClinicId !== null && suggestionsQuery === undefined
+      convexActiveClinic.activeClinicId !== null &&
+      suggestionsQuery === undefined
   };
 }

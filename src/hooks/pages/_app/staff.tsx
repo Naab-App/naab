@@ -12,7 +12,6 @@ import {
   TrashIcon,
   UserPlusIcon
 } from '@phosphor-icons/react';
-import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef, SortingState } from '@tanstack/react-table';
 import { formatDistanceToNow } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
@@ -31,7 +30,7 @@ import {
 import { useEditStaffDialog } from '@/hooks/pages/_app/staff/edit-staff-dialog';
 import { useInviteMemberDialog } from '@/hooks/pages/_app/staff/invite-member-dialog';
 
-type StaffTabFilter = Exclude<StaffSearch['tab'], undefined>;
+export type StaffTabFilter = Exclude<StaffSearch['tab'], undefined>;
 
 const DEFAULT_TAB_FILTER: StaffTabFilter = 'all';
 
@@ -84,6 +83,8 @@ interface UseStaffOptions {
   isLoading?: boolean;
   isFetching?: boolean;
   tableSorting?: SortingState;
+  tabFilter: StaffTabFilter;
+  onTabFilterChange: (value: string) => void;
 }
 
 function matchesStaffTabFilter(
@@ -105,9 +106,7 @@ export type StaffHook = ReturnType<typeof useStaff>;
 
 export function useStaff(options: UseStaffOptions) {
   const { t, i18n } = useTranslation();
-  const navigate = useNavigate();
-  const { tab } = useSearch({ from: '/_app/staff' });
-  const tabFilter = (tab ?? DEFAULT_TAB_FILTER) as StaffTabFilter;
+  const { tabFilter, onTabFilterChange } = options;
   const locale = i18n.language as 'ar' | 'en';
   const dateLocale = locale === 'ar' ? ar : enUS;
 
@@ -489,22 +488,6 @@ export function useStaff(options: UseStaffOptions) {
     [canDeleteStaffFn, openDeleteDialog, openEditDentistDialog, t]
   );
 
-  const handleTabFilterChange = useCallback(
-    (value: string) => {
-      navigate({
-        to: '/staff',
-        search: (prev) => ({
-          ...prev,
-          tab:
-            value === DEFAULT_TAB_FILTER
-              ? undefined
-              : (value as StaffSearch['tab'])
-        })
-      });
-    },
-    [navigate]
-  );
-
   const handleRowClick = useCallback(
     (staff: StaffMember) => {
       if (staff.dentistId) {
@@ -526,7 +509,7 @@ export function useStaff(options: UseStaffOptions) {
     deleteStaffDialog,
     inviteMemberDialog,
     tabFilter,
-    handleTabFilterChange,
+    handleTabFilterChange: onTabFilterChange,
     isLoading: options.isLoading ?? false,
     isFetching: (options.isFetching ?? false) || inviteMemberDialog.isMutating,
     onRowClick: handleRowClick

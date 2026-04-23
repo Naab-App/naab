@@ -59,26 +59,26 @@ async function getAllergiesFn(params?: GetAllergiesQueryParams) {
 async function createAllergyFn(body: CreateAllergyRequest) {
   const clinicId = await getActiveClinicId();
 
-  return await requireConvexClient().mutation(convexApi.allergies.create, {
+  return (await requireConvexClient().mutation(convexApi.allergies.create, {
     clinicId,
     name: body.name,
     dangerLevel: body.dangerLevel,
     ...(body.description !== undefined ? { description: body.description } : {})
-  }) as AllergyResponse;
+  })) as AllergyResponse;
 }
 
 async function updateAllergyFn(allergyId: string, body: UpdateAllergyRequest) {
   const clinicId = await getActiveClinicId();
 
-  return await requireConvexClient().mutation(convexApi.allergies.update, {
+  return (await requireConvexClient().mutation(convexApi.allergies.update, {
     clinicId,
     allergyId,
     ...(body.name !== undefined ? { name: body.name } : {}),
-    ...(body.description !== undefined ? { description: body.description } : {}),
-    ...(body.dangerLevel !== undefined
-      ? { dangerLevel: body.dangerLevel }
-      : {})
-  }) as AllergyResponse;
+    ...(body.description !== undefined
+      ? { description: body.description }
+      : {}),
+    ...(body.dangerLevel !== undefined ? { dangerLevel: body.dangerLevel } : {})
+  })) as AllergyResponse;
 }
 
 async function deleteAllergyFn(allergyId: string) {

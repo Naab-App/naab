@@ -89,4 +89,8 @@ export const functions = {
   getSubscriptionPlans: fetchSubscriptionPlans
 };
 
-export { changeSubscriptionPlanFn, cancelSubscriptionFn, restoreSubscriptionFn };
+export {
+  changeSubscriptionPlanFn,
+  cancelSubscriptionFn,
+  restoreSubscriptionFn
+};

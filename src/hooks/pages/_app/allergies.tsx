@@ -1,12 +1,16 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+﻿import { useCallback, useMemo, useRef, useState } from 'react';
 import type {
   DataTableAction,
   DataTableRowActionsConfig,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
-import { api } from '@/lib/app-data';
-import type { AllergyResponse, DangerLevel } from '@/lib/domain-types/allergies';
+import type { AllergyResponse, DangerLevel } from '@/lib/convex/api';
+import { api as convexApi } from '@/lib/convex/api';
 import { handleConvexError } from '@/lib/convex/errors';
+import {
+  type AllergyFormSchema,
+  createAllergyFormSchema
+} from '@/schemas/pages/_app/allergies/allergy-dialog';
 import type { AllergyTabFilter } from '@/schemas/routes/_app/allergies';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
@@ -15,15 +19,15 @@ import {
   TrashIcon,
   WarningDiamondIcon
 } from '@phosphor-icons/react';
+import { ERROR_CODES } from '@shared/errors';
 import type { ColumnDef } from '@tanstack/react-table';
+import { useMutation, useQuery } from 'convex/react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { z } from 'zod';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
 import { useEntityActions } from '@/hooks/core/entity-actions';
-import { ERROR_CODES } from '@shared/errors';
 
 export interface AllergyRow {
   id: string;
@@ -36,35 +40,9 @@ interface UseAllergiesOptions {
   allergiesData: AllergyResponse[];
   isLoading?: boolean;
   isFetching?: boolean;
-  tabFilter?: AllergyTabFilter;
-  onTabFilterChange?: (value: AllergyTabFilter) => void;
+  tabFilter: AllergyTabFilter;
+  onTabFilterChange: (value: AllergyTabFilter) => void;
 }
-
-function createAllergyFormSchema(t: (key: string) => string) {
-  return z.object({
-    name: z
-      .string()
-      .trim()
-      .min(1, {
-        message: t('allergies.addAllergyDialog.validation.nameRequired')
-      })
-      .max(100, {
-        message: t('allergies.addAllergyDialog.validation.nameMax')
-      }),
-    dangerLevel: z.enum(['danger', 'normal']),
-    description: z
-      .string()
-      .max(500, {
-        message: t('allergies.addAllergyDialog.validation.descriptionMax')
-      })
-      .optional()
-      .nullable()
-  });
-}
-
-export type AllergyFormSchema = z.infer<
-  ReturnType<typeof createAllergyFormSchema>
->;
 
 interface AllergyDialogState {
   isOpen: boolean;
@@ -136,15 +114,12 @@ export function useAllergies(options: UseAllergiesOptions) {
     reValidateMode: 'onChange'
   });
 
-  const createAllergyMutation = api.allergies.hooks.useCreateAllergy();
-
-  const updateAllergyMutation = api.allergies.hooks.useUpdateAllergy();
-
-  const deleteAllergyMutation = api.allergies.hooks.useDeleteAllergy({
-    onError: (error) => {
-      handleConvexError(error, { forceToast: true });
-    }
-  });
+  const activeClinic = useQuery(convexApi.clinics.getActive, {});
+  const createAllergyMutation = useMutation(convexApi.allergies.create);
+  const updateAllergyMutation = useMutation(convexApi.allergies.update);
+  const deleteAllergyMutation = useMutation(convexApi.allergies.remove);
+  const [isSavingAllergy, setIsSavingAllergy] = useState(false);
+  const [isDeletingAllergy, setIsDeletingAllergy] = useState(false);
 
   const openCreateDialog = useCallback(() => {
     setSelectedAllergy(null);
@@ -173,14 +148,23 @@ export function useAllergies(options: UseAllergiesOptions) {
     };
 
     try {
+      if (!activeClinic) {
+        throw new Error('No active clinic selected');
+      }
+
+      setIsSavingAllergy(true);
       if (selectedAllergy) {
-        await updateAllergyMutation.mutateAsync({
+        await updateAllergyMutation({
+          clinicId: activeClinic.id,
           allergyId: selectedAllergy.id,
-          body: payload
+          ...payload
         });
         toast.success(t('allergies.toast.updated'));
       } else {
-        await createAllergyMutation.mutateAsync(payload);
+        await createAllergyMutation({
+          clinicId: activeClinic.id,
+          ...payload
+        });
         toast.success(t('allergies.toast.created'));
       }
       closeDialog();
@@ -191,6 +175,8 @@ export function useAllergies(options: UseAllergiesOptions) {
           [ERROR_CODES.ALLERGY_ALREADY_ASSIGNED]: 'name'
         }
       });
+    } finally {
+      setIsSavingAllergy(false);
     }
   });
 
@@ -215,19 +201,37 @@ export function useAllergies(options: UseAllergiesOptions) {
 
   const confirmDelete = useCallback(() => {
     if (!deleteTarget) return;
-    if (deleteAllergyMutation.isPending || deleteInFlightRef.current) return;
+    if (isDeletingAllergy || deleteInFlightRef.current) return;
 
     deleteInFlightRef.current = true;
     closeDeleteDialog();
-    deleteAllergyMutation.mutate(deleteTarget.id, {
-      onSuccess: () => {
+    setIsDeletingAllergy(true);
+    void (async () => {
+      try {
+        if (!activeClinic) {
+          throw new Error('No active clinic selected');
+        }
+
+        await deleteAllergyMutation({
+          clinicId: activeClinic.id,
+          allergyId: deleteTarget.id
+        });
         void toast.success(t('allergies.toast.deleted'));
-      },
-      onSettled: () => {
+      } catch (error) {
+        handleConvexError(error, { forceToast: true });
+      } finally {
+        setIsDeletingAllergy(false);
         deleteInFlightRef.current = false;
       }
-    });
-  }, [closeDeleteDialog, deleteAllergyMutation, deleteTarget, t]);
+    })();
+  }, [
+    activeClinic,
+    closeDeleteDialog,
+    deleteAllergyMutation,
+    deleteTarget,
+    isDeletingAllergy,
+    t
+  ]);
 
   const baseColumns: ColumnDef<AllergyRow>[] = [
     {
@@ -261,7 +265,7 @@ export function useAllergies(options: UseAllergiesOptions) {
 
         return (
           <TruncateText className="text-text-secondary">
-            {desc || '—'}
+            {desc || 'â€”'}
           </TruncateText>
         );
       }
@@ -337,8 +341,7 @@ export function useAllergies(options: UseAllergiesOptions) {
   const allergyDialogState: AllergyDialogState = {
     isOpen: isDialogOpen,
     isEditMode: selectedAllergy !== null,
-    isSubmitting:
-      createAllergyMutation.isPending || updateAllergyMutation.isPending,
+    isSubmitting: isSavingAllergy,
     selectedAllergy,
     form,
     openCreateDialog,
@@ -349,7 +352,7 @@ export function useAllergies(options: UseAllergiesOptions) {
 
   const deleteDialogState: DeleteDialogState = {
     isOpen: isDeleteOpen,
-    isDeleting: deleteAllergyMutation.isPending,
+    isDeleting: isDeletingAllergy,
     allergy: deleteTarget,
     open: (allergy) => {
       setDeleteTarget(allergy);
@@ -377,7 +380,7 @@ export function useAllergies(options: UseAllergiesOptions) {
     labels,
     isLoading: options.isLoading ?? false,
     isFetching: options.isFetching ?? false,
-    tabFilter: options.tabFilter ?? 'all',
+    tabFilter: options.tabFilter,
     handleTabFilterChange: options.onTabFilterChange,
     handleRowClick,
     handleRowHover,

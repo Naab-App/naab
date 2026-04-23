@@ -1,3 +1,4 @@
+import type { PriorityActionKey } from '@/@types/pages/_app/patient-detail/patient-header/patient-header-actions';
 import {
   CalendarPlusIcon,
   DotsThreeVerticalIcon,
@@ -18,8 +19,6 @@ import { cn } from '@/utils/common/cn';
 interface PatientHeaderActionsProps {
   patientHeader: PatientHeaderHook;
 }
-
-type PriorityActionKey = 'addVisit' | 'call' | 'uploadFiles';
 
 export function PatientHeaderActions(props: PatientHeaderActionsProps) {
   const { t } = useTranslation();

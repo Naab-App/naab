@@ -1,13 +1,8 @@
-import type { CalendarEvent } from '@/@types/common/big-calendar';
+import type { DeleteVisitDialogState } from '@/@types/common/dialogts/delete-visit-dialog/delete-visit-dialog';
 import { useTranslation } from 'react-i18next';
 import { DeleteConfirmationDialog } from '@/components/dialogts/common/delete-confirmation-dialog/delete-confirmation-dialog';
 
-export interface DeleteVisitDialogState {
-  isOpen: boolean;
-  events: CalendarEvent[];
-  closeDialog: () => void;
-  confirmDelete: () => void;
-}
+export type { DeleteVisitDialogState } from '@/@types/common/dialogts/delete-visit-dialog/delete-visit-dialog';
 
 interface DeleteVisitDialogProps {
   dialog: DeleteVisitDialogState;

@@ -1,7 +1,10 @@
 import { useEffect } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
-import { useMutation, useQuery, useQueryClient } from '@/lib/react-query-compat';
+import {
+  useMutation,
+  useQuery,
+  useQueryClient
+} from '@/lib/react-query-compat';
 import { useQuery as useConvexQuery } from 'convex/react';
 import { GC_TIME, STALE_TIME } from '../common/constants';
 import { createCachedListPlaceholderData } from '../common/query-placeholders';
@@ -13,7 +16,11 @@ import {
   onSuccessUpdateTreatment
 } from './cache-utils';
 import { keys } from './keys';
-import { functions } from './requests';
+import {
+  functions,
+  toConvexTreatmentListArgs,
+  toConvexTreatmentSummaryArgs
+} from './requests';
 import type {
   CreateTreatmentRequest,
   CreateTreatmentResponse,
@@ -23,10 +30,6 @@ import type {
   UpdateTreatmentRequest,
   UpdateTreatmentResponse
 } from './types';
-import {
-  toConvexTreatmentListArgs,
-  toConvexTreatmentSummaryArgs
-} from './requests';
 
 function syncTreatmentListCaches(
   queryClient: ReturnType<typeof useQueryClient>,
@@ -56,11 +59,8 @@ function syncTreatmentDetailCache(
   queryClient.setQueryData(keys.detail(treatmentId), response);
 }
 
-function resolveTreatmentsEnabled(
-  convexAuthedQuerySkip: boolean,
-  enabled: unknown
-) {
-  return enabled === false ? false : !convexAuthedQuerySkip;
+function resolveTreatmentsEnabled(enabled: unknown) {
+  return enabled !== false;
 }
 
 export const hooks = {
@@ -71,9 +71,8 @@ export const hooks = {
     >
   ) => {
     const queryClient = useQueryClient();
-    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
     const { placeholderData, enabled, ...queryOptions } = options ?? {};
-    const isEnabled = resolveTreatmentsEnabled(convexAuthedQuerySkip, enabled);
+    const isEnabled = resolveTreatmentsEnabled(enabled);
     const liveTreatments = useConvexQuery(
       convexApi.treatments.listPage,
       isEnabled ? toConvexTreatmentListArgs(params) : 'skip'
@@ -113,9 +112,8 @@ export const hooks = {
     >
   ) => {
     const queryClient = useQueryClient();
-    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
     const { enabled, ...queryOptions } = options ?? {};
-    const isEnabled = resolveTreatmentsEnabled(convexAuthedQuerySkip, enabled);
+    const isEnabled = resolveTreatmentsEnabled(enabled);
     const liveSummary = useConvexQuery(
       convexApi.treatments.summary,
       isEnabled ? toConvexTreatmentSummaryArgs(params) : 'skip'
@@ -152,11 +150,9 @@ export const hooks = {
     >
   ) => {
     const queryClient = useQueryClient();
-    const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
     const { enabled, ...queryOptions } = options ?? {};
     const isEnabled =
-      !!treatmentId &&
-      resolveTreatmentsEnabled(convexAuthedQuerySkip, enabled);
+      !!treatmentId && resolveTreatmentsEnabled(enabled);
     const liveTreatment = useConvexQuery(
       convexApi.treatments.get,
       isEnabled ? { treatmentId } : 'skip'

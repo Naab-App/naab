@@ -35,7 +35,9 @@ export interface PrescriptionResponse {
   updatedAt: string;
 }
 
-export type PrescriptionListResponse = { data: PrescriptionResponse[] };
+export interface PrescriptionListResponse {
+  data: PrescriptionResponse[];
+}
 
 export interface CreatePrescriptionMedicationInput {
   drugName: string;

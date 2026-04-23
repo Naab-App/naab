@@ -1,4 +1,6 @@
-export const REPLAY_BOOKMARK_MIN_CENTER_DISTANCE_PX = 40;
+import { REPLAY_BOOKMARK_MIN_CENTER_DISTANCE_PX } from '@/constants/pages/session-replay';
+
+export { REPLAY_BOOKMARK_MIN_CENTER_DISTANCE_PX } from '@/constants/pages/session-replay';
 
 export function getReplayBookmarkSliderMax(totalDurationMs: number): number {
   return Math.max(Math.round(totalDurationMs), 1);

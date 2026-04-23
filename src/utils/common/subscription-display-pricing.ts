@@ -1,11 +1,10 @@
+import type {
+  SubscriptionPlanDisplayAmounts,
+  SubscriptionPlanId
+} from '@/@types/common/utils/subscription-display-pricing';
 import type { ClinicCurrency } from '@/stores/currency';
 
-type SubscriptionPlanId = 'starter' | 'professional' | 'enterprise';
-
-export interface SubscriptionPlanDisplayAmounts {
-  annualPerMonth: number;
-  monthlyPerMonth: number;
-}
+export type { SubscriptionPlanDisplayAmounts } from '@/@types/common/utils/subscription-display-pricing';
 
 const USD_AMOUNTS: Record<SubscriptionPlanId, SubscriptionPlanDisplayAmounts> =
   {

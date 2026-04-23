@@ -3,18 +3,14 @@ import { create } from 'zustand';
 interface PendingAddVisitState {
   patientId: string | null;
   setPending: (patientId: string) => void;
-  clearPending: (patientId: string) => void;
   consumePending: (patientId: string) => boolean;
 }
 
 export const usePendingAddVisitStore = create<PendingAddVisitState>()(
   (set, get) => ({
     patientId: null,
-    setPending: (patientId) => set({ patientId }),
-    clearPending: (patientId) =>
-      set((state) =>
-        state.patientId === patientId ? { patientId: null } : state
-      ),
+    setPending: (patientId) =>
+      set((state) => (state.patientId === patientId ? state : { patientId })),
     consumePending: (patientId) => {
       const { patientId: pending } = get();
       if (pending === patientId) {

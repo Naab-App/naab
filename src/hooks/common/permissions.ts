@@ -1,16 +1,11 @@
 import { api as convexApi } from '@/lib/convex/api';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { useQuery } from 'convex/react';
 
 export function usePermissions() {
-  const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
-  const activeClinic = useQuery(
-    convexApi.clinics.getActive,
-    convexAuthedQuerySkip ? 'skip' : {}
-  );
+  const activeClinic = useQuery(convexApi.clinics.getActive, {});
   const permissionsData = useQuery(
     convexApi.clinicMembers.getContext,
-    convexAuthedQuerySkip || !activeClinic?.id ? 'skip' : {}
+    !activeClinic?.id ? 'skip' : {}
   );
 
   const canUsePermissions = !!permissionsData;
@@ -27,7 +22,6 @@ export function usePermissions() {
     : 0;
 
   const isPermissionsReady =
-    !convexAuthedQuerySkip &&
     activeClinic !== undefined &&
     activeClinic !== null &&
     permissionsData !== undefined;

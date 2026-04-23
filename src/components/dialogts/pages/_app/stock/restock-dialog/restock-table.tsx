@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import type { RestockItem } from '@/@types/pages/_app/stock/restock-dialog/restock-table';
 import { PackageIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { QuantityStepper } from '@/components/common/quantity-stepper/quantity-stepper';
@@ -16,13 +17,6 @@ import {
   TableHeader,
   TableRow
 } from '@/components/ui/table';
-
-interface RestockItem {
-  stockItemId: string;
-  name: string;
-  quantity: number;
-  maxQuantity?: number;
-}
 
 interface RestockTableProps {
   items: RestockItem[];

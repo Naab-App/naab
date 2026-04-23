@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
+import type { HideNumbersState } from '@/components/common/sensitive-section/sensitive-section.types';
 import { useSensitiveNumbers } from '@/hooks/common/sensitive-numbers';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
-
-type HideNumbersState = ReturnType<typeof useSensitiveNumbers>;
 
 interface SensitiveValueProps {
   value: ReactNode;

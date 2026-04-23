@@ -1,4 +1,8 @@
 import type { CalendarEvent } from '@/@types/common/big-calendar';
+import type {
+  CalendarDayWindow,
+  CalendarEventRenderSegment
+} from '@/@types/common/utils/big-calendar-segments';
 import { addDays, differenceInMinutes, parseISO } from 'date-fns';
 import {
   createDateInTimeZone,
@@ -7,31 +11,13 @@ import {
   getTimePartsInTimeZone
 } from '@/utils/common/time-zone';
 
+export type {
+  CalendarDayWindow,
+  CalendarEventRenderSegment,
+  TimeGridMinuteBounds
+} from '@/@types/common/utils/big-calendar-segments';
+
 const MINUTES_PER_DAY = 24 * 60;
-
-export interface CalendarDayWindow {
-  dayKey: string;
-  start: Date;
-  end: Date;
-}
-
-export interface TimeGridMinuteBounds {
-  startMinutes: number;
-  endMinutes: number;
-}
-
-export interface CalendarEventRenderSegment extends TimeGridMinuteBounds {
-  id: CalendarEvent['id'];
-  segmentKey: string;
-  dragInstanceId: string;
-  event: CalendarEvent;
-  startDate: string;
-  endDate: string;
-  dayKey: string;
-  doctorId?: string;
-  isStartSegment: boolean;
-  isEndSegment: boolean;
-}
 
 function clampMinuteBounds(value: number): number {
   if (Number.isNaN(value)) return 0;

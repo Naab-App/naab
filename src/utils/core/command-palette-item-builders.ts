@@ -1,4 +1,10 @@
 import type { CommandPaletteLevelState } from '@/@types/core/command-palette';
+import type {
+  BuildEntityItemsParams,
+  BuildPatientItemsParams,
+  BuildStaffItemsParams,
+  TabCommandPaletteConfig
+} from '@/@types/core/utils/command-palette-item-builders';
 import type { SettingsTab } from '@/@types/pages/_app/settings';
 import {
   CalendarCheckIcon,
@@ -14,20 +20,10 @@ import { ENTITY_LIST_NAV_ITEMS } from '@/constants/core/command-palette';
 import type { PatientDetailTab } from '@/hooks/pages/_app/patient-detail';
 import type { InvoiceTabFilter } from '@/hooks/pages/_app/sales/sales-table';
 
-export interface CommandPalettePatientSummary {
-  id: string;
-  fullName: string;
-  customId?: string | null;
-}
-
-export interface CommandPaletteStaffMemberSummary {
-  id: string;
-  user: {
-    name: string;
-    email: string;
-  };
-  role: string;
-}
+export type {
+  CommandPalettePatientSummary,
+  CommandPaletteStaffMemberSummary
+} from '@/@types/core/utils/command-palette-item-builders';
 
 function applyItemLimit<T>(items: T[], limit?: number): T[] {
   if (typeof limit !== 'number') {
@@ -48,18 +44,6 @@ function createOptionalSubLevelHandler<T>(
   return () => {
     onOpenSubLevel(item);
   };
-}
-
-interface BuildEntityItemsParams<T> {
-  items: T[];
-  idPrefix: string;
-  limit?: number;
-  icon: CommandPaletteItem['icon'];
-  onSelect: (item: T) => void;
-  onOpenSubLevel?: (item: T) => void;
-  getItemId: (item: T) => string;
-  getLabel: (item: T) => string;
-  getKeywords: (item: T) => string[];
 }
 
 function buildEntityItems<T>(
@@ -109,14 +93,6 @@ export function getCommandPaletteBreadcrumb(
   }
 }
 
-interface BuildPatientItemsParams {
-  patients: CommandPalettePatientSummary[];
-  idPrefix: string;
-  limit?: number;
-  onSelect: (patient: CommandPalettePatientSummary) => void;
-  onOpenSubLevel?: (patient: CommandPalettePatientSummary) => void;
-}
-
 export function buildPatientItems(
   params: BuildPatientItemsParams
 ): CommandPaletteItem[] {
@@ -135,13 +111,6 @@ export function buildPatientItems(
   });
 }
 
-interface BuildStaffItemsParams {
-  staffMembers: CommandPaletteStaffMemberSummary[];
-  idPrefix: string;
-  limit?: number;
-  onSelect: (member: CommandPaletteStaffMemberSummary) => void;
-}
-
 export function buildStaffItems(
   params: BuildStaffItemsParams
 ): CommandPaletteItem[] {
@@ -155,13 +124,6 @@ export function buildStaffItems(
     getLabel: (member) => member.user.name,
     getKeywords: (member) => [member.user.name, member.user.email, member.role]
   });
-}
-
-interface TabCommandPaletteConfig<TTab extends string> {
-  idPrefix: string;
-  tabs: Array<{ tab: TTab; labelKey: string }>;
-  icon: CommandPaletteItem['icon'];
-  onSelectTab: (tab: TTab) => void;
 }
 
 function buildTabCommandPaletteItems<TTab extends string>(

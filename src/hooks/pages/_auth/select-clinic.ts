@@ -1,14 +1,13 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+﻿import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  api as convexApi,
-  type ConvexClinicSelectionItem
+  type ConvexClinicSelectionItem,
+  api as convexApi
 } from '@/lib/convex/api';
 import { executeConvexClinicSwitch } from '@/lib/convex/clinic-switch';
 import { handleConvexError } from '@/lib/convex/errors';
 import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { ERROR_CODES } from '@shared/errors';
 import { useRouter } from '@tanstack/react-router';
-import { useQueryClient } from '@/lib/react-query-compat';
 import { useMutation, useQuery } from 'convex/react';
 
 const STALE_LIST_CODES = new Set<string>([
@@ -46,7 +45,6 @@ function toUnifiedItem(
 
 export function useSelectClinic() {
   const router = useRouter();
-  const queryClient = useQueryClient();
   const [selectedClinicId, setSelectedClinicId] = useState<string | null>(null);
   const [isNavigating, setIsNavigating] = useState(false);
   const [acceptingId, setAcceptingId] = useState<string | null>(null);
@@ -156,7 +154,7 @@ export function useSelectClinic() {
       if (effectiveClinicId !== activeClinicId) {
         await switchClinic({ clinicId: effectiveClinicId });
       }
-        await executeConvexClinicSwitch({ queryClient, router });
+      await executeConvexClinicSwitch({ router });
       await router.navigate({ to: '/dashboard', replace: true });
     } catch (error) {
       setIsNavigating(false);
@@ -166,14 +164,7 @@ export function useSelectClinic() {
         setSelectedClinicId(null);
       }
     }
-  }, [
-    activeClinicId,
-    clinics,
-    queryClient,
-    router,
-    selectedClinicId,
-    switchClinic
-  ]);
+  }, [activeClinicId, clinics, router, selectedClinicId, switchClinic]);
 
   const handleAcceptInvitation = useCallback(
     async (clinicId: string) => {

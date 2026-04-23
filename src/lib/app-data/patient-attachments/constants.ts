@@ -1,1 +1,1 @@
-export const PATIENT_ATTACHMENTS_PAGE_SIZE = 5;
+export { PATIENT_ATTACHMENTS_PAGE_SIZE } from '@/constants/pages/_app/patient-detail';

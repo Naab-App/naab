@@ -94,7 +94,9 @@ function findToothTreatment(
   return treatment;
 }
 
-async function getVisitsFn(filters: VisitListFilters): Promise<VisitListResponse> {
+async function getVisitsFn(
+  filters: VisitListFilters
+): Promise<VisitListResponse> {
   const clinicId = await getActiveClinicId();
 
   return await requireConvexClient().query(convexApi.visits.listDetailed, {
@@ -127,17 +129,20 @@ async function getVisitFn(visitId: string): Promise<VisitResponse> {
 
 async function createVisitFn(body: CreateVisitRequest): Promise<VisitResponse> {
   const clinicId = await getActiveClinicId();
-  const created = (await requireConvexClient().mutation(convexApi.visits.create, {
-    clinicId,
-    patientId: body.patientId,
-    dentistId: body.dentistId,
-    branchId: body.branchId,
-    treatmentPlanId: body.treatmentPlanId ?? undefined,
-    title: body.title ?? undefined,
-    notes: body.notes ?? undefined,
-    scheduledAt: parseOptionalTimestamp(body.scheduledAt),
-    endTime: parseOptionalTimestamp(body.endTime)
-  })) as unknown as { visitId: string };
+  const created = (await requireConvexClient().mutation(
+    convexApi.visits.create,
+    {
+      clinicId,
+      patientId: body.patientId,
+      dentistId: body.dentistId,
+      branchId: body.branchId,
+      treatmentPlanId: body.treatmentPlanId ?? undefined,
+      title: body.title ?? undefined,
+      notes: body.notes ?? undefined,
+      scheduledAt: parseOptionalTimestamp(body.scheduledAt),
+      endTime: parseOptionalTimestamp(body.endTime)
+    }
+  )) as unknown as { visitId: string };
 
   return await getVisitFn(created.visitId);
 }
@@ -244,7 +249,9 @@ async function removeToothTreatmentFn(
   );
 }
 
-async function getToothHistoryFn(patientId: string): Promise<ToothHistoryResponse> {
+async function getToothHistoryFn(
+  patientId: string
+): Promise<ToothHistoryResponse> {
   const clinicId = await getActiveClinicId();
 
   return await requireConvexClient().query(
@@ -261,10 +268,13 @@ async function getPatientPunctualityFn(
 ): Promise<PatientPunctualityResponse> {
   const clinicId = await getActiveClinicId();
 
-  return await requireConvexClient().query(convexApi.visits.getPatientPunctuality, {
-    clinicId,
-    patientId
-  });
+  return await requireConvexClient().query(
+    convexApi.visits.getPatientPunctuality,
+    {
+      clinicId,
+      patientId
+    }
+  );
 }
 
 async function syncVisitInvoicesFn(
@@ -284,13 +294,10 @@ async function batchSyncFn(body: BatchSyncRequest): Promise<BatchSyncResponse> {
   const clinicId = await getActiveClinicId();
   const { preAppliedPatientPriceDelta: _preApplied, ...payload } = body;
 
-  return await requireConvexClient().mutation(
-    convexApi.visits.batchSync,
-    {
-      clinicId,
-      ...payload
-    } as Parameters<ReturnType<typeof requireConvexClient>['mutation']>[1]
-  );
+  return await requireConvexClient().mutation(convexApi.visits.batchSync, {
+    clinicId,
+    ...payload
+  } as Parameters<ReturnType<typeof requireConvexClient>['mutation']>[1]);
 }
 
 export const functions = {

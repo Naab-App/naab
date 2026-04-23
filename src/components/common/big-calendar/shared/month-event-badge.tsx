@@ -1,5 +1,6 @@
 import { type CSSProperties, memo, useMemo } from 'react';
 import type { CalendarEvent } from '@/@types/common/big-calendar';
+import type { MonthEventBadgeVariant } from '@/@types/common/components/big-calendar/shared/month-event-badge';
 import { addMinutes, parseISO } from 'date-fns';
 import { useTheme } from 'next-themes';
 import { useTranslation } from 'react-i18next';
@@ -9,8 +10,6 @@ import { MonthCellBadge } from '@/components/common/big-calendar/shared/month-ev
 import { useCalendarUiNow } from '@/hooks/common/calendar-ui-now';
 import { formatTimeInTimeZone } from '@/utils/common/time-zone';
 import { deriveCalendarEventLateAndColor } from '@/utils/common/visit-status';
-
-type MonthEventBadgeVariant = 'default' | 'month-cell';
 
 interface MonthEventBadgeProps {
   event: CalendarEvent;

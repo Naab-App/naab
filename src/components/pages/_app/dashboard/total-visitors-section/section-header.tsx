@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import type { CashFlowPeriod } from '@/lib/domain-types/dashboard';
+﻿import type { ReactNode } from 'react';
+import type { CashFlowPeriod } from '@/lib/convex/api';
 import { useTranslation } from 'react-i18next';
 import { PERIOD_OPTIONS } from '@/components/pages/_app/dashboard/total-visitors-section/constants';
 import { CardHeader, CardTitle } from '@/components/ui/card';

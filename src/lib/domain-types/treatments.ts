@@ -26,12 +26,14 @@ export interface TreatmentSummaryDto {
   sortOrder: number;
 }
 
-export type TreatmentListResponse = {
+export interface TreatmentListResponse {
   data: TreatmentDto[];
   meta: ConvexListMeta;
-};
+}
 
-export type TreatmentSummaryListResponse = { data: TreatmentSummaryDto[] };
+export interface TreatmentSummaryListResponse {
+  data: TreatmentSummaryDto[];
+}
 export type TreatmentResponse = TreatmentDto;
 export type CreateTreatmentResponse = TreatmentDto & { treatmentId?: string };
 export type UpdateTreatmentResponse = TreatmentDto & { treatmentId?: string };
@@ -46,7 +48,7 @@ export type TreatmentSortBy =
   | 'createdAt'
   | 'updatedAt';
 
-export type GetTreatmentsQueryParams = {
+export interface GetTreatmentsQueryParams {
   page?: number;
   limit?: number;
   isActive?: boolean;
@@ -54,12 +56,12 @@ export type GetTreatmentsQueryParams = {
   filter?: string;
   sortBy?: TreatmentSortBy;
   sortOrder?: 'asc' | 'desc';
-};
+}
 
-export type GetTreatmentsSummaryQueryParams = {
+export interface GetTreatmentsSummaryQueryParams {
   search?: string;
   isActive?: boolean | 'true' | 'false';
-};
+}
 
 export interface CreateTreatmentRequest {
   name: string;

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { Branch } from '@/@types/pages/_app/stock/restock-dialog/branch-selector';
 import { BuildingsIcon, CaretDownIcon, CheckIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
@@ -9,12 +10,7 @@ import {
 } from '@/components/ui/popover';
 import { cn } from '@/utils/common/cn';
 
-export interface Branch {
-  id: string;
-  name: string;
-  code: string;
-  address?: string | null;
-}
+export type { Branch } from '@/@types/pages/_app/stock/restock-dialog/branch-selector';
 
 interface BranchSelectorProps {
   branches: Branch[];

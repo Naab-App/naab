@@ -6,6 +6,12 @@ import {
   useState
 } from 'react';
 import type { CalendarEvent } from '@/@types/common/big-calendar';
+import type {
+  ColumnOverflowState,
+  HorizontalOverflowState,
+  UseColumnOverflowOptions,
+  UseHorizontalColumnOverflowOptions
+} from '@/@types/common/components/big-calendar/shared/overflow-indicators';
 import { DEFAULT_PIXELS_PER_HOUR } from '@/utils/common/big-calendar';
 import type { TimeGridMinuteBounds } from '@/utils/common/big-calendar-segments';
 import {
@@ -14,13 +20,6 @@ import {
 } from '@/utils/common/rtl-scroll';
 
 const VIEWPORT_SELECTOR = '[data-slot="scroll-area-viewport"]';
-
-interface ScrollAreaViewportState {
-  scrollTop: number;
-  viewportHeight: number;
-  scrollLeft: number;
-  viewportWidth: number;
-}
 
 function getScrollViewport(
   scrollAreaRef: RefObject<HTMLDivElement | null>
@@ -44,22 +43,6 @@ function getEventPixelBounds(
     ((event.endMinutes - firstHourMinutes) / 60) * pixelsPerHour;
 
   return { topPixels, bottomPixels };
-}
-
-interface UseColumnOverflowOptions {
-  scrollAreaRef: RefObject<HTMLDivElement | null>;
-  eventsByColumnId: Map<string, TimeGridMinuteBounds[]>;
-  earliestEventHour: number;
-  headerOffset?: number;
-  pixelsPerHour?: number;
-  scrollState?: Pick<ScrollAreaViewportState, 'scrollTop' | 'viewportHeight'>;
-}
-
-interface ColumnOverflowState {
-  columnsWithAbove: Set<string>;
-  columnsWithBelow: Set<string>;
-  hasAnyAbove: boolean;
-  hasAnyBelow: boolean;
 }
 
 const EMPTY_STATE: ColumnOverflowState = {
@@ -256,21 +239,6 @@ function hasEventsInPhysicalRange(
   }
 
   return false;
-}
-
-interface UseHorizontalColumnOverflowOptions {
-  scrollAreaRef: RefObject<HTMLDivElement | null>;
-  doctors: Array<{ id: string }>;
-  eventsByColumnId: Map<string, CalendarEvent[]>;
-  columnWidth: number;
-  stickyColumnWidth: number;
-  isRtl: boolean;
-  scrollState?: Pick<ScrollAreaViewportState, 'scrollLeft' | 'viewportWidth'>;
-}
-
-interface HorizontalOverflowState {
-  hasAnyLeft: boolean;
-  hasAnyRight: boolean;
 }
 
 const EMPTY_HORIZONTAL_STATE: HorizontalOverflowState = {

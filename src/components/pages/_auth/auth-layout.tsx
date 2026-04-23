@@ -1,8 +1,8 @@
 import { Suspense, lazy } from 'react';
+import { appEnv } from '@/config/env';
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import { useRouterState } from '@tanstack/react-router';
 import { AuthLayoutShell } from '@/components/pages/_auth/auth-layout-shell';
-import { appEnv } from '@/config/env';
 import {
   isAuthBootstrapRoute,
   isAuthGuestBootstrapRoute

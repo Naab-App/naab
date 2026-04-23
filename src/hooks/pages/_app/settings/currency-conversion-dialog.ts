@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
-import { api } from '@/lib/app-data';
+﻿import { useCallback, useEffect, useState } from 'react';
+import { api } from '@/lib/convex/live-data';
+import { useQueryClient } from '@/lib/convex/live-state';
 import { recoverActiveCurrencyConversion } from '@/lib/currency-conversion';
 import { ApiError } from '@/lib/errors/api-error';
 import { ERROR_CODES } from '@/lib/errors/constants';
-import { useQueryClient } from '@/lib/react-query-compat';
 import {
   type ActiveClinicCurrencyConversion,
   type SupportedClinicCurrency,

@@ -9,6 +9,11 @@ import {
   useRef,
   useState
 } from 'react';
+import type {
+  TagComboboxHighlightContextValue,
+  TagComboboxRenderOptionContext,
+  TagComboboxRenderTagContext
+} from '@/@types/common/components/tag-combobox/tag-combobox';
 import { CheckIcon, MagnifyingGlassIcon } from '@phosphor-icons/react';
 import {
   type UseTagComboboxOptions,
@@ -19,7 +24,6 @@ import { useTagComboboxListHighlight } from './use-tag-combobox-list-highlight';
 import { TruncateText } from '@/components/common/truncate-text';
 import {
   FloatingListSlabLayer,
-  type FloatingSlabState,
   isSlabOverItem
 } from '@/components/ui/floating-list-slab';
 import {
@@ -30,22 +34,13 @@ import {
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
 
-interface TagComboboxHighlightContextValue {
-  slab: FloatingSlabState | null;
-}
+export type {
+  TagComboboxRenderOptionContext,
+  TagComboboxRenderTagContext
+} from '@/@types/common/components/tag-combobox/tag-combobox';
 
 const TagComboboxHighlightContext =
   createContext<TagComboboxHighlightContextValue | null>(null);
-
-export interface TagComboboxRenderTagContext {
-  onRemove: () => void;
-}
-
-export interface TagComboboxRenderOptionContext {
-  selected: boolean;
-  onSelect: () => void;
-  isUnderSlab: boolean;
-}
 
 export interface TagComboboxProps<T> extends UseTagComboboxOptions<T> {
   placeholder: string;

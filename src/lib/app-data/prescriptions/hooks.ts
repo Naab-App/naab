@@ -25,6 +25,7 @@ function normalizeListResponse(
   if (list === undefined) {
     return undefined;
   }
+
   return { data: list };
 }
 
@@ -85,9 +86,7 @@ export const hooks = {
     options?: PrescriptionsQueryOptions<PrescriptionResponse>
   ) => {
     const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
-    const previousDataRef = useRef<PrescriptionResponse | undefined>(
-      undefined
-    );
+    const previousDataRef = useRef<PrescriptionResponse | undefined>(undefined);
     const enabled = (options?.enabled ?? true) && Boolean(prescriptionId);
     const queryArgs = useMemo(() => {
       if (!enabled || convexAuthedQuerySkip || !prescriptionId) {
@@ -119,12 +118,17 @@ export const hooks = {
       isFetching: isLoading,
       isLoading,
       isPending: isLoading,
-      refetch: async () => ({ data: await functions.getPrescription(prescriptionId) })
+      refetch: async () => ({
+        data: await functions.getPrescription(prescriptionId)
+      })
     };
   },
 
   useCreatePrescription: (
-    callbacks?: MutationCallbacks<PrescriptionResponse, CreatePrescriptionRequest>
+    callbacks?: MutationCallbacks<
+      PrescriptionResponse,
+      CreatePrescriptionRequest
+    >
   ) => {
     return useMutation({
       mutationFn: (body: CreatePrescriptionRequest) =>

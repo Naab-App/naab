@@ -1,0 +1,1 @@
+export const PATIENT_ATTACHMENTS_PAGE_SIZE = 5;

@@ -1,4 +1,5 @@
 import * as React from 'react';
+import type { ActiveSegment } from '@/@types/common/components/age-picker/age-picker';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import { useTranslation } from 'react-i18next';
 import { AgePickerDesktopContent } from '@/components/common/age-picker/age-picker-desktop-content';
@@ -6,8 +7,6 @@ import { useAgePicker } from '@/hooks/common/age-picker';
 import { useDialogSubmit } from '@/hooks/common/dialog-submit';
 import { cn } from '@/utils/common/cn';
 import { withLatinNumeralsIfArabic } from '@/utils/common/date-format';
-
-type ActiveSegment = 'year' | 'monthDay';
 
 interface AgePickerProps {
   value?: Date | null;

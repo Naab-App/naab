@@ -60,8 +60,9 @@ export const hooks = {
     );
 
     if (query !== undefined) {
-      previousDataRef.current =
-        query as Awaited<ReturnType<typeof functions.getExpenses>>;
+      previousDataRef.current = query as Awaited<
+        ReturnType<typeof functions.getExpenses>
+      >;
     }
 
     const shouldUsePlaceholder = options?.placeholderData !== undefined;
@@ -110,8 +111,9 @@ export const hooks = {
     const query = useConvexQuery(convexApi.expenses.get, queryArgs);
 
     if (query !== undefined) {
-      previousDataRef.current =
-        query as Awaited<ReturnType<typeof functions.getExpense>>;
+      previousDataRef.current = query as Awaited<
+        ReturnType<typeof functions.getExpense>
+      >;
     }
 
     const shouldUsePlaceholder = options?.placeholderData !== undefined;

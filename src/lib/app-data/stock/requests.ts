@@ -76,7 +76,9 @@ export async function getStockVendorsFn(): Promise<VendorsResponse> {
   );
 }
 
-export async function generateStockUploadUrlFn(): Promise<{ uploadUrl: string }> {
+export async function generateStockUploadUrlFn(): Promise<{
+  uploadUrl: string;
+}> {
   return await requireConvexClient().mutation(
     convexApi.stockItems.generateUploadUrlForActiveClinic,
     {}

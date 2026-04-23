@@ -2,7 +2,10 @@ import type { QueryClient } from '@/lib/react-query-compat';
 import { auth } from '../auth/index';
 import { dentistsKeys } from '../dentists/keys';
 import { clinicsKeys } from './keys';
-import type { CurrencyConversionBatchResponse, ListClinicStaffResponse } from './types';
+import type {
+  CurrencyConversionBatchResponse,
+  ListClinicStaffResponse
+} from './types';
 
 const clinicMembersKeys = {
   all: ['clinic-members'] as const
@@ -87,9 +90,11 @@ export function persistInviteIntendedRole(
   syncPersistedInviteRoles();
 }
 
-export function resolveInviteIntendedRole(
-  invitation: { id: string; email: string; role: string }
-): string {
+export function resolveInviteIntendedRole(invitation: {
+  id: string;
+  email: string;
+  role: string;
+}): string {
   loadPersistedInviteRoles();
 
   const persistedRole = persistedInviteRolesById.get(invitation.id);
@@ -162,14 +167,8 @@ export function onSuccessCurrencyConversion(
   queryClient: QueryClient,
   data: CurrencyConversionBatchResponse
 ): void {
-  queryClient.setQueryData(
-    clinicsKeys.activeCurrencyConversion,
-    data
-  );
-  queryClient.setQueryData(
-    clinicsKeys.currencyConversionDetail(data.id),
-    data
-  );
+  queryClient.setQueryData(clinicsKeys.activeCurrencyConversion, data);
+  queryClient.setQueryData(clinicsKeys.currencyConversionDetail(data.id), data);
 }
 
 export function onSettledStaff(queryClient: QueryClient): void {

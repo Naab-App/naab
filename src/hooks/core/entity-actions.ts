@@ -1,6 +1,6 @@
-import { useCallback, useMemo } from 'react';
-import { api } from '@/lib/app-data';
-import { useQueryClient } from '@/lib/react-query-compat';
+﻿import { useCallback, useMemo } from 'react';
+import { api as convexApi } from '@/lib/convex/api';
+import { convexClient } from '@/lib/convex/client';
 import { useRouter } from '@tanstack/react-router';
 
 export type EntityActionType =
@@ -22,17 +22,22 @@ export interface EntityActions {
 }
 
 export function useEntityActions(entityType: EntityActionType): EntityActions {
-  const queryClient = useQueryClient();
   const router = useRouter();
 
   const resolveStockHighlightBranchId = useCallback(
     async (stockItemId: string) => {
+      if (!convexClient) {
+        return undefined;
+      }
+
       const [stockDetail, branchesResponse] = await Promise.all([
-        queryClient
-          .ensureQueryData(api.stock.queryOptions.detail(stockItemId))
+        convexClient
+          .query(convexApi.stockItems.getForActiveClinic, {
+            stockItemId
+          })
           .catch(() => undefined),
-        queryClient
-          .ensureQueryData(api.branches.queryOptions.list({ isActive: true }))
+        convexClient
+          .query(convexApi.branches.listPage, { isActive: true })
           .catch(() => undefined)
       ]);
 
@@ -52,7 +57,7 @@ export function useEntityActions(entityType: EntityActionType): EntityActions {
 
       return defaultBranchStock?.branchId ?? branchStocks[0]?.branchId;
     },
-    [queryClient]
+    []
   );
 
   const prefetch = useCallback((_item: EntityActionItem) => undefined, []);

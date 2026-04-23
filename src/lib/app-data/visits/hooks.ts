@@ -51,18 +51,22 @@ export const hooks = {
       Awaited<ReturnType<typeof functions.getVisits>>
     >
   ) => {
-    const activeClinic = useActiveClinicId();
+    const activeClinicId = useActiveClinicId();
     const previousDataRef = useRef<
       Awaited<ReturnType<typeof functions.getVisits>> | undefined
     >(undefined);
     const enabled = options?.enabled ?? true;
     const queryArgs = useMemo(() => {
-      if (!enabled || activeClinic.shouldSkip || !activeClinic.activeClinicId) {
+      if (
+        !enabled ||
+        activeClinicId.shouldSkip ||
+        !activeClinicId.activeClinicId
+      ) {
         return 'skip' as const;
       }
 
       return {
-        clinicId: activeClinic.activeClinicId,
+        clinicId: activeClinicId.activeClinicId,
         patientId: filters.patientId,
         dentistId: filters.dentistId,
         status:
@@ -95,8 +99,8 @@ export const hooks = {
         sortOrder: filters.sortOrder
       };
     }, [
-      activeClinic.activeClinicId,
-      activeClinic.shouldSkip,
+      activeClinicId.activeClinicId,
+      activeClinicId.shouldSkip,
       enabled,
       filters.date,
       filters.dentistId,
@@ -116,20 +120,21 @@ export const hooks = {
     const query = useConvexQuery(convexApi.visits.listDetailed, queryArgs);
 
     if (query !== undefined) {
-      previousDataRef.current =
-        query as Awaited<ReturnType<typeof functions.getVisits>>;
+      previousDataRef.current = query as Awaited<
+        ReturnType<typeof functions.getVisits>
+      >;
     }
 
     const shouldUsePlaceholder = options?.placeholderData !== undefined;
     const data =
       query !== undefined
         ? (query as Awaited<ReturnType<typeof functions.getVisits>>)
-        : shouldUsePlaceholder && activeClinic.isLoading
+        : shouldUsePlaceholder && activeClinicId.isLoading
           ? previousDataRef.current
           : undefined;
     const isLoading =
       enabled &&
-      (activeClinic.isLoading ||
+      (activeClinicId.isLoading ||
         (queryArgs !== 'skip' && query === undefined && data === undefined));
 
     return {
@@ -149,7 +154,7 @@ export const hooks = {
     visitId: string,
     options?: VisitsQueryOptions<Awaited<ReturnType<typeof functions.getVisit>>>
   ) => {
-    const activeClinic = useActiveClinicId();
+    const activeClinicId = useActiveClinicId();
     const previousDataRef = useRef<
       Awaited<ReturnType<typeof functions.getVisit>> | undefined
     >(undefined);
@@ -157,40 +162,41 @@ export const hooks = {
     const queryArgs = useMemo(() => {
       if (
         !enabled ||
-        activeClinic.shouldSkip ||
-        !activeClinic.activeClinicId ||
+        activeClinicId.shouldSkip ||
+        !activeClinicId.activeClinicId ||
         !visitId
       ) {
         return 'skip' as const;
       }
 
       return {
-        clinicId: activeClinic.activeClinicId,
+        clinicId: activeClinicId.activeClinicId,
         visitId
       };
     }, [
-      activeClinic.activeClinicId,
-      activeClinic.shouldSkip,
+      activeClinicId.activeClinicId,
+      activeClinicId.shouldSkip,
       enabled,
       visitId
     ]);
     const query = useConvexQuery(convexApi.visits.getDetailed, queryArgs);
 
     if (query !== undefined) {
-      previousDataRef.current =
-        query as Awaited<ReturnType<typeof functions.getVisit>>;
+      previousDataRef.current = query as Awaited<
+        ReturnType<typeof functions.getVisit>
+      >;
     }
 
     const shouldUsePlaceholder = options?.placeholderData !== undefined;
     const data =
       query !== undefined
         ? (query as Awaited<ReturnType<typeof functions.getVisit>>)
-        : shouldUsePlaceholder && activeClinic.isLoading
+        : shouldUsePlaceholder && activeClinicId.isLoading
           ? previousDataRef.current
           : undefined;
     const isLoading =
       enabled &&
-      (activeClinic.isLoading ||
+      (activeClinicId.isLoading ||
         (queryArgs !== 'skip' && query === undefined && data === undefined));
 
     return {
@@ -212,7 +218,7 @@ export const hooks = {
       Awaited<ReturnType<typeof functions.getToothHistory>>
     >
   ) => {
-    const activeClinic = useActiveClinicId();
+    const activeClinicId = useActiveClinicId();
     const previousDataRef = useRef<
       Awaited<ReturnType<typeof functions.getToothHistory>> | undefined
     >(undefined);
@@ -220,20 +226,20 @@ export const hooks = {
     const queryArgs = useMemo(() => {
       if (
         !enabled ||
-        activeClinic.shouldSkip ||
-        !activeClinic.activeClinicId ||
+        activeClinicId.shouldSkip ||
+        !activeClinicId.activeClinicId ||
         !patientId
       ) {
         return 'skip' as const;
       }
 
       return {
-        clinicId: activeClinic.activeClinicId,
+        clinicId: activeClinicId.activeClinicId,
         patientId
       };
     }, [
-      activeClinic.activeClinicId,
-      activeClinic.shouldSkip,
+      activeClinicId.activeClinicId,
+      activeClinicId.shouldSkip,
       enabled,
       patientId
     ]);
@@ -243,20 +249,21 @@ export const hooks = {
     );
 
     if (query !== undefined) {
-      previousDataRef.current =
-        query as Awaited<ReturnType<typeof functions.getToothHistory>>;
+      previousDataRef.current = query as Awaited<
+        ReturnType<typeof functions.getToothHistory>
+      >;
     }
 
     const shouldUsePlaceholder = options?.placeholderData !== undefined;
     const data =
       query !== undefined
         ? (query as Awaited<ReturnType<typeof functions.getToothHistory>>)
-        : shouldUsePlaceholder && activeClinic.isLoading
+        : shouldUsePlaceholder && activeClinicId.isLoading
           ? previousDataRef.current
           : undefined;
     const isLoading =
       enabled &&
-      (activeClinic.isLoading ||
+      (activeClinicId.isLoading ||
         (queryArgs !== 'skip' && query === undefined && data === undefined));
 
     return {
@@ -278,7 +285,7 @@ export const hooks = {
       Awaited<ReturnType<typeof functions.getPatientPunctuality>>
     >
   ) => {
-    const activeClinic = useActiveClinicId();
+    const activeClinicId = useActiveClinicId();
     const previousDataRef = useRef<
       Awaited<ReturnType<typeof functions.getPatientPunctuality>> | undefined
     >(undefined);
@@ -286,20 +293,20 @@ export const hooks = {
     const queryArgs = useMemo(() => {
       if (
         !enabled ||
-        activeClinic.shouldSkip ||
-        !activeClinic.activeClinicId ||
+        activeClinicId.shouldSkip ||
+        !activeClinicId.activeClinicId ||
         !patientId
       ) {
         return 'skip' as const;
       }
 
       return {
-        clinicId: activeClinic.activeClinicId,
+        clinicId: activeClinicId.activeClinicId,
         patientId
       };
     }, [
-      activeClinic.activeClinicId,
-      activeClinic.shouldSkip,
+      activeClinicId.activeClinicId,
+      activeClinicId.shouldSkip,
       enabled,
       patientId
     ]);
@@ -309,20 +316,21 @@ export const hooks = {
     );
 
     if (query !== undefined) {
-      previousDataRef.current =
-        query as Awaited<ReturnType<typeof functions.getPatientPunctuality>>;
+      previousDataRef.current = query as Awaited<
+        ReturnType<typeof functions.getPatientPunctuality>
+      >;
     }
 
     const shouldUsePlaceholder = options?.placeholderData !== undefined;
     const data =
       query !== undefined
         ? (query as Awaited<ReturnType<typeof functions.getPatientPunctuality>>)
-        : shouldUsePlaceholder && activeClinic.isLoading
+        : shouldUsePlaceholder && activeClinicId.isLoading
           ? previousDataRef.current
           : undefined;
     const isLoading =
       enabled &&
-      (activeClinic.isLoading ||
+      (activeClinicId.isLoading ||
         (queryArgs !== 'skip' && query === undefined && data === undefined));
 
     return {
@@ -339,11 +347,7 @@ export const hooks = {
   },
 
   useCreateVisit: (
-    options?: MutationCallbacks<
-      VisitResponse,
-      CreateVisitRequest,
-      void
-    >
+    options?: MutationCallbacks<VisitResponse, CreateVisitRequest, void>
   ) => {
     const queryClient = useQueryClient();
 

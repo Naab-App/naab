@@ -1,14 +1,13 @@
+import { optionalEnumSearchParam } from '@/schemas/common/search-params';
 import { z } from 'zod';
 
 export const settingsSearchSchema = z.object({
-  tab: z
-    .enum([
-      'profile',
-      'clinic',
-      'appearance',
-      'notifications',
-      'security',
-      'billing'
-    ])
-    .optional()
+  tab: optionalEnumSearchParam([
+    'profile',
+    'clinic',
+    'appearance',
+    'notifications',
+    'security',
+    'billing'
+  ])
 });

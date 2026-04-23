@@ -1,11 +1,8 @@
+import type { CalendarPickerModel } from '@/@types/common/components/date-time-picker/calendar-picker';
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { IconButton } from '@/components/ui/icon-button';
-import type { UseAgePickerReturn } from '@/hooks/common/age-picker';
-import type { UseDateTimePickerReturn } from '@/hooks/common/date-time-picker';
 import { cn } from '@/utils/common/cn';
-
-type CalendarPickerModel = UseDateTimePickerReturn | UseAgePickerReturn;
 
 interface CalendarPickerProps {
   dateTimePicker: CalendarPickerModel;

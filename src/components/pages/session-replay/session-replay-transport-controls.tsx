@@ -1,12 +1,16 @@
 import { memo } from 'react';
-import { useTranslation } from 'react-i18next';
 import {
   ArrowCounterClockwiseIcon,
   PauseIcon,
   PlayIcon
 } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
 import { IconButton } from '@/components/ui/icon-button';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger
+} from '@/components/ui/tooltip';
 import { cn } from '@/utils/common/cn';
 
 export interface SessionReplayTransportControlsProps {

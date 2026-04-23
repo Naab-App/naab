@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { type Icon, type IconProps } from '@phosphor-icons/react';
+import type { Icon, IconProps } from '@phosphor-icons/react';
 import { type VariantProps, cva } from 'class-variance-authority';
 import { AnimatePresence, motion } from 'motion/react';
 import {
@@ -80,8 +80,7 @@ const buttonVariants = cva(
       },
       {
         variant: 'input',
-        class:
-          '!h-10 !min-h-10 !py-0 !px-0 gap-x-0 text-sm items-stretch'
+        class: '!h-10 !min-h-10 !py-0 !px-0 gap-x-0 text-sm items-stretch'
       }
     ],
     defaultVariants: {

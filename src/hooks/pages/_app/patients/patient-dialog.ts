@@ -1,14 +1,14 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { api } from '@/lib/app-data';
-import type { AllergyResponse } from '@/lib/domain-types/allergies';
+﻿import { useCallback, useEffect, useMemo, useState } from 'react';
 import { expandIsraelPalestinePhoneForNationalInput } from '@/lib/common/normalize-israel-palestine-phone';
+import type { AllergyResponse } from '@/lib/convex/api';
 import { handleConvexError } from '@/lib/convex/errors';
+import { api } from '@/lib/convex/live-data';
+import { useQueryClient } from '@/lib/convex/live-state';
 import {
   type PatientFormSchema,
   createPatientFormSchema
 } from '@/schemas/pages/_app/patients/patient-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useQueryClient } from '@/lib/react-query-compat';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -72,11 +72,13 @@ export function usePatientDialog(options?: PatientDialogOptions) {
     [patient?.currentAllergyIds, patientAllergiesQuery.data?.data]
   );
 
-  const assignAllergiesMutation = api.allergies.hooks.useAssignPatientAllergies({
-    onError: (error) => {
-      handleConvexError(error, { forceToast: true });
+  const assignAllergiesMutation = api.allergies.hooks.useAssignPatientAllergies(
+    {
+      onError: (error) => {
+        handleConvexError(error, { forceToast: true });
+      }
     }
-  });
+  );
 
   const allAllergies = useMemo<AllergyResponse[]>(
     () => allergiesQuery.data?.data ?? [],

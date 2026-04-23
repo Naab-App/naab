@@ -1,5 +1,6 @@
-import { useLayoutEffect, useState } from 'react';
-import { api } from '@/lib/app-data';
+﻿import { useLayoutEffect, useState } from 'react';
+import type { FilterView } from '@/@types/common/components/data-table/advanced-filters/advanced-filter-builder';
+import { api } from '@/lib/convex/live-data';
 import {
   BookmarkSimpleIcon,
   FloppyDiskIcon,
@@ -27,8 +28,6 @@ import {
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
 import { serializeFilterForBackend } from '@/utils/common/filter-serializer';
-
-type FilterView = 'empty' | 'builder' | 'list';
 
 function ViewSwitchIconButton(props: {
   variant: 'outline';

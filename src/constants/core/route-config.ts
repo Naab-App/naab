@@ -1,17 +1,14 @@
-import type { FileRouteTypes } from '@/routeTree.gen';
+import type {
+  Route,
+  RouteConfig,
+  RouteType
+} from '@/@types/core/constants/route-config';
 
-export type Route = FileRouteTypes['fullPaths'];
-
-export type RouteType =
-  | 'guest'
-  | 'public'
-  | 'setup'
-  | 'protected'
-  | 'superAdmin';
-
-export interface RouteConfig {
-  type: RouteType;
-}
+export type {
+  Route,
+  RouteConfig,
+  RouteType
+} from '@/@types/core/constants/route-config';
 
 export const ROUTE_CONFIG: Record<Route, RouteConfig> = {
   '/': { type: 'protected' },

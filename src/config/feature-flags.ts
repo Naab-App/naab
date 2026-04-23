@@ -1,1 +1,4 @@
-export const ENFORCE_ENGLISH_ONLY = false;
+export {
+  BALANCE_SYSTEM_ENABLED,
+  ENFORCE_ENGLISH_ONLY
+} from '@/constants/core/feature-flags';

@@ -1,20 +1,13 @@
+import type {
+  TimeZoneDateParts,
+  TimeZoneOption
+} from '@/@types/common/utils/time-zone';
 import { isArabicLocale } from '@/utils/common/date-format';
 
-export interface TimeZoneOption {
-  value: string;
-  offsetLabel: string;
-  compactOffsetLabel: string;
-  offsetMinutes: number;
-  longName: string;
-  city: string;
-  searchLabel: string;
-}
-
-export interface TimeZoneDateParts {
-  year: number;
-  month: number;
-  day: number;
-}
+export type {
+  TimeZoneDateParts,
+  TimeZoneOption
+} from '@/@types/common/utils/time-zone';
 
 const DEFAULT_TIME_ZONE = 'UTC';
 const DEFAULT_LOCALE = 'en-US';
@@ -29,6 +22,9 @@ const TIME_PARTS_FORMATTER_OPTIONS: Intl.DateTimeFormatOptions = {
   minute: '2-digit',
   hourCycle: 'h23'
 };
+const OFFSET_LABEL_REGEX = /^GMT([+-])(\d{1,2})(?::?(\d{2}))?$/;
+const NORMALIZED_OFFSET_LABEL_REGEX = /^GMT([+-])(\d{2}):(\d{2})$/;
+const MAX_TIME_ZONE_OPTIONS_CACHE_SIZE = 24;
 
 const WEEKDAY_INDEX_BY_SHORT: Record<string, number> = {
   sun: 0,
@@ -41,6 +37,8 @@ const WEEKDAY_INDEX_BY_SHORT: Record<string, number> = {
 };
 
 const cachedOptionsByKey = new Map<string, TimeZoneOption[]>();
+const canonicalTimeZoneCache = new Map<string, string | null>();
+let cachedSupportedTimeZones: string[] | null = null;
 
 function resolveTimeZone(timeZone?: string): string {
   return getCanonicalTimeZone(timeZone) ?? getSystemTimeZone();
@@ -104,7 +102,7 @@ function normalizeOffsetLabel(rawLabel: string | null): string {
     .trim();
   if (normalized === 'GMT') return 'GMT+00:00';
 
-  const match = normalized.match(/^GMT([+-])(\d{1,2})(?::?(\d{2}))?$/);
+  const match = normalized.match(OFFSET_LABEL_REGEX);
   if (!match) return 'GMT+00:00';
 
   const sign = match[1];
@@ -115,7 +113,7 @@ function normalizeOffsetLabel(rawLabel: string | null): string {
 }
 
 function offsetMinutesFromLabel(offsetLabel: string): number {
-  const match = offsetLabel.match(/^GMT([+-])(\d{2}):(\d{2})$/);
+  const match = offsetLabel.match(NORMALIZED_OFFSET_LABEL_REGEX);
   if (!match) return 0;
 
   const sign = match[1] === '-' ? -1 : 1;
@@ -126,7 +124,7 @@ function offsetMinutesFromLabel(offsetLabel: string): number {
 }
 
 function compactOffsetLabel(offsetLabel: string): string {
-  const match = offsetLabel.match(/^GMT([+-])(\d{2}):(\d{2})$/);
+  const match = offsetLabel.match(NORMALIZED_OFFSET_LABEL_REGEX);
   if (!match) return offsetLabel;
 
   const sign = match[1];
@@ -164,17 +162,30 @@ export function getCanonicalTimeZone(
   if (!timeZone) {
     return null;
   }
+  if (canonicalTimeZoneCache.has(timeZone)) {
+    return canonicalTimeZoneCache.get(timeZone) ?? null;
+  }
 
   try {
-    return new Intl.DateTimeFormat(DEFAULT_PARTS_LOCALE, {
+    const canonicalTimeZone = new Intl.DateTimeFormat(DEFAULT_PARTS_LOCALE, {
       timeZone
     }).resolvedOptions().timeZone;
+
+    canonicalTimeZoneCache.set(timeZone, canonicalTimeZone);
+
+    return canonicalTimeZone;
   } catch {
+    canonicalTimeZoneCache.set(timeZone, null);
+
     return null;
   }
 }
 
 export function getSupportedTimeZones(): string[] {
+  if (cachedSupportedTimeZones) {
+    return [...cachedSupportedTimeZones];
+  }
+
   const supportedValuesOf = (
     Intl as unknown as {
       supportedValuesOf?: (key: 'timeZone') => string[];
@@ -185,7 +196,9 @@ export function getSupportedTimeZones(): string[] {
     try {
       const supported = supportedValuesOf('timeZone');
       if (supported.length > 0) {
-        return supported;
+        cachedSupportedTimeZones = supported;
+
+        return [...cachedSupportedTimeZones];
       }
     } catch {
       void 0;
@@ -194,10 +207,14 @@ export function getSupportedTimeZones(): string[] {
 
   const systemTimeZone = getSystemTimeZone();
   if (systemTimeZone === DEFAULT_TIME_ZONE) {
-    return [DEFAULT_TIME_ZONE];
+    cachedSupportedTimeZones = [DEFAULT_TIME_ZONE];
+
+    return [...cachedSupportedTimeZones];
   }
 
-  return [DEFAULT_TIME_ZONE, systemTimeZone];
+  cachedSupportedTimeZones = [DEFAULT_TIME_ZONE, systemTimeZone];
+
+  return [...cachedSupportedTimeZones];
 }
 
 export function getTimeZoneOffsetLabel(
@@ -453,6 +470,10 @@ export function getTimeZoneOptions(
 
       return compareByLocale(a.value, b.value, locale);
     });
+
+  if (cachedOptionsByKey.size >= MAX_TIME_ZONE_OPTIONS_CACHE_SIZE) {
+    cachedOptionsByKey.clear();
+  }
 
   cachedOptionsByKey.set(cacheKey, options);
 

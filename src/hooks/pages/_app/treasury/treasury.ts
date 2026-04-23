@@ -1,6 +1,6 @@
-import { useMemo } from 'react';
-import { api } from '@/lib/app-data';
-import type { TreasurySummaryResponse } from '@/lib/domain-types/treasury';
+﻿import { useMemo } from 'react';
+import type { TreasurySummaryResponse } from '@/lib/convex/api';
+import { api } from '@/lib/convex/live-data';
 import { BankIcon, ChartLineUpIcon, UsersIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { formatCurrency } from '@/utils/common/currency';
@@ -56,6 +56,7 @@ export function useTreasury() {
     if (!summaryQuery.data) {
       return [] as TreasuryStatCard[];
     }
+
     return buildTreasuryCards(summaryQuery.data, t);
   }, [summaryQuery.data, t]);
 

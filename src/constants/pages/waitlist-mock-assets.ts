@@ -4,3 +4,6 @@ import dashboardMockupEnWebp from '@/assets/pages/_app/waitlist/dashboard-mockup
 export const WAITLIST_DASHBOARD_MOCKUP_AR_SRC = dashboardMockupArWebp;
 
 export const WAITLIST_DASHBOARD_MOCKUP_EN_SRC = dashboardMockupEnWebp;
+
+export const WAITLIST_SCREEN_MOCK_ASPECT_RATIO =
+  '152910053 / 100000000' as const;

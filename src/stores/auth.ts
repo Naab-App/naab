@@ -7,5 +7,8 @@ interface AuthState {
 
 export const useAuthStore = create<AuthState>()((set) => ({
   isLoggingOut: false,
-  setLoggingOut: (value: boolean) => set({ isLoggingOut: value })
+  setLoggingOut: (value: boolean) =>
+    set((state) =>
+      state.isLoggingOut === value ? state : { isLoggingOut: value }
+    )
 }));

@@ -43,7 +43,9 @@ export function StaffDetailPage() {
           id: member.memberId,
           userId: member.userId,
           role: member.role ?? 'dentist',
-          createdAt: new Date(member.acceptedAt ?? member.joinedAt).toISOString(),
+          createdAt: new Date(
+            member.acceptedAt ?? member.joinedAt
+          ).toISOString(),
           user: {
             id: member.userId,
             name: member.user?.name ?? 'Member',
@@ -71,7 +73,9 @@ export function StaffDetailPage() {
     groupedPermissions: groupedPermissions ?? null,
     memberPermissions: memberPermissions ?? null,
     isLoading:
-      (!convexAuthedQuerySkip && Boolean(clinicId) && memberRows === undefined) ||
+      (!convexAuthedQuerySkip &&
+        Boolean(clinicId) &&
+        memberRows === undefined) ||
       (!convexAuthedQuerySkip &&
         Boolean(clinicId) &&
         groupedPermissions === undefined) ||

@@ -1,14 +1,10 @@
+import type { LocalizedMessage } from '@/@types/common/utils/localized-message';
 import type { TFunction } from 'i18next';
 
-export interface LocalizedMessageValues {
-  [key: string]: number | string;
-}
-
-export interface LocalizedMessage {
-  fallback?: string;
-  key?: string;
-  values?: LocalizedMessageValues;
-}
+export type {
+  LocalizedMessage,
+  LocalizedMessageValues
+} from '@/@types/common/utils/localized-message';
 
 export function resolveLocalizedMessage(
   t: TFunction,

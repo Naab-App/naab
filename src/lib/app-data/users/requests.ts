@@ -22,6 +22,7 @@ function requireConvexClient() {
   if (!convexClient) {
     throw new Error('Convex client is not configured');
   }
+
   return convexClient;
 }
 
@@ -33,6 +34,7 @@ async function getAccountInfoFn(): Promise<AccountInfoResponse> {
   if (!user) {
     throw new Error('Not authenticated');
   }
+
   return {
     user: {
       id: String(user._id),
@@ -54,6 +56,7 @@ async function updateUserFn(
       {}
     )) as UpdateUserResponse;
   }
+
   return (await requireConvexClient().mutation(
     convexApi.settings.updateCurrentUser,
     {

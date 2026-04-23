@@ -8,15 +8,11 @@ import z from 'zod';
  * Convex (so custom roles + admin overrides still work), but this ordering
  * drives how the default system roles are displayed.
  */
-export const INVITABLE_STAFF_ROLES = [
-  'admin',
-  'dentist',
-  'receptionist'
-] as const;
-export type InvitableStaffRole = (typeof INVITABLE_STAFF_ROLES)[number];
+export { INVITABLE_STAFF_ROLES } from '@/constants/pages/_app/staff';
+export type { InvitableStaffRole } from '@/constants/pages/_app/staff';
 
 export function isValidEmail(value: string): boolean {
-  return z.string().email().safeParse(value).success;
+  return z.string().trim().email().safeParse(value).success;
 }
 
 export function createInviteMemberFormSchema(t: TFunction, userEmail?: string) {
@@ -25,6 +21,7 @@ export function createInviteMemberFormSchema(t: TFunction, userEmail?: string) {
       .string({
         message: t('staff.inviteMemberDialog.validation.emailRequired')
       })
+      .trim()
       .min(1, {
         message: t('staff.inviteMemberDialog.validation.emailRequired')
       })

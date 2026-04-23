@@ -54,7 +54,7 @@ export function ScrollableCardStrip(props: ScrollableCardStripProps) {
         aria-label={t('common.scrollToPreviousCard')}
         {...(previousCardPress ?? {})}
         className={cn(
-          'absolute inset-y-0 left-0 z-10 flex w-12 items-center justify-start ps-2 transition-opacity duration-300',
+          'absolute inset-y-0 start-0 z-10 flex w-12 items-center justify-start ps-2 transition-opacity duration-300',
           touchScreen.isPrimaryTouch ? 'pointer-events-none' : 'cursor-pointer',
           showLeftHint
             ? !touchScreen.isPrimaryTouch && 'pointer-events-auto'
@@ -62,7 +62,7 @@ export function ScrollableCardStrip(props: ScrollableCardStripProps) {
         )}
       >
         <CaretLeftIcon
-          className="size-4 text-text-secondary animate-scroll-hint-left"
+          className="size-4 text-text-secondary animate-scroll-hint-left rtl:rotate-180"
           weight="bold"
         />
       </button>
@@ -71,7 +71,7 @@ export function ScrollableCardStrip(props: ScrollableCardStripProps) {
         aria-label={t('common.scrollToNextCard')}
         {...(nextCardPress ?? {})}
         className={cn(
-          'absolute inset-y-0 right-0 z-10 flex w-12 items-center justify-end pe-2 transition-opacity duration-300',
+          'absolute inset-y-0 end-0 z-10 flex w-12 items-center justify-end pe-2 transition-opacity duration-300',
           touchScreen.isPrimaryTouch ? 'pointer-events-none' : 'cursor-pointer',
           showRightHint
             ? !touchScreen.isPrimaryTouch && 'pointer-events-auto'
@@ -79,7 +79,7 @@ export function ScrollableCardStrip(props: ScrollableCardStripProps) {
         )}
       >
         <CaretRightIcon
-          className="size-4 text-text-secondary animate-scroll-hint-right"
+          className="size-4 text-text-secondary animate-scroll-hint-right rtl:rotate-180"
           weight="bold"
         />
       </button>

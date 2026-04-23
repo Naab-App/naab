@@ -1,11 +1,11 @@
-import { useCallback, useMemo } from 'react';
-import { api } from '@/lib/app-data';
-import { clinicsKeys } from '@/lib/app-data/clinics/keys';
-import type { GetActiveClinicResponse } from '@/lib/domain-types/clinics';
-import { uploadFileToConvexStorage } from '@/lib/convex/convex-storage-upload';
+﻿import { useCallback, useMemo } from 'react';
+import type { GetActiveClinicResponse } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
 import { convexClient } from '@/lib/convex/client';
-import { useMutation, useQueryClient } from '@/lib/react-query-compat';
+import { uploadFileToConvexStorage } from '@/lib/convex/convex-storage-upload';
+import { api } from '@/lib/convex/live-data';
+import { clinicsKeys } from '@/lib/convex/live-data/clinics/keys';
+import { useMutation, useQueryClient } from '@/lib/convex/live-state';
 import { useMutation as useConvexMutation } from 'convex/react';
 import { useTranslation } from 'react-i18next';
 

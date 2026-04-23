@@ -47,23 +47,24 @@ function isIgnoredPath(filePath: string): boolean {
   return IGNORED_SEGMENTS.some((segment) => normalized.includes(segment));
 }
 
-function listFiles(pattern: string): string[] {
+async function listFiles(pattern: string): Promise<string[]> {
   const files: string[] = [];
   const glob = new Bun.Glob(pattern);
 
-  return (async () => {
-    for await (const file of glob.scan({ cwd: repoRoot, onlyFiles: true })) {
-      if (!isIgnoredPath(file)) {
-        files.push(normalize(join(repoRoot, file)));
-      }
+  for await (const file of glob.scan({ cwd: repoRoot, onlyFiles: true })) {
+    const fullPath = normalize(join(repoRoot, file));
+    if (!isIgnoredPath(file) && existsSync(fullPath)) {
+      files.push(fullPath);
     }
+  }
 
-    return files.sort();
-  })();
+  return files.sort();
 }
 
 function isCodeFile(filePath: string): boolean {
-  return CODE_EXTENSIONS.includes(extname(filePath) as (typeof CODE_EXTENSIONS)[number]);
+  return CODE_EXTENSIONS.includes(
+    extname(filePath) as (typeof CODE_EXTENSIONS)[number]
+  );
 }
 
 function isComponentCandidate(filePath: string): CandidateKind {
@@ -100,7 +101,10 @@ function resolveImportPath(
   return null;
 }
 
-function resolveFromBase(basePath: string, codeFiles: Set<string>): string | null {
+function resolveFromBase(
+  basePath: string,
+  codeFiles: Set<string>
+): string | null {
   const candidates = [
     basePath,
     ...CODE_EXTENSIONS.map((extension) => `${basePath}${extension}`),
@@ -121,6 +125,10 @@ function collectDependencies(
   filePath: string,
   codeFiles: Set<string>
 ): string[] {
+  if (!existsSync(filePath)) {
+    return [];
+  }
+
   const content = readFileSync(filePath, 'utf8');
   const dependencies = new Set<string>();
   const importPatterns = [
@@ -203,7 +211,9 @@ for (const filePath of codeFiles) {
   }
 }
 
-const entrypoints = DEFAULT_ENTRYPOINTS.map((entrypoint) => normalize(join(repoRoot, entrypoint)))
+const entrypoints = DEFAULT_ENTRYPOINTS.map((entrypoint) =>
+  normalize(join(repoRoot, entrypoint))
+)
   .filter((entrypoint) => existsSync(entrypoint))
   .filter((entrypoint) => graph.has(entrypoint));
 
@@ -243,7 +253,9 @@ const candidates = componentFiles
     };
   })
   .filter((candidate) => !candidate.reachable)
-  .filter((candidate) => options.includeSupport || candidate.kind === 'component')
+  .filter(
+    (candidate) => options.includeSupport || candidate.kind === 'component'
+  )
   .sort((left, right) => left.file.localeCompare(right.file));
 
 if (options.json) {
@@ -276,7 +288,9 @@ if (options.json) {
   console.log(`Entrypoints: ${entrypoints.map(formatRelative).join(', ')}`);
   console.log(
     `Unused component files: ${byKind.component.length}${
-      options.includeSupport ? ` | unused support files: ${byKind.support.length}` : ''
+      options.includeSupport
+        ? ` | unused support files: ${byKind.support.length}`
+        : ''
     }`
   );
   console.log();

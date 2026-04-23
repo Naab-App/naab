@@ -1,15 +1,18 @@
 import { useEffect } from 'react';
+import type { MedicineDialogTarget } from '@/@types/pages/_app/medicines/medicine-dialog';
+import { api as convexApi } from '@/lib/convex/api';
+import { handleConvexError } from '@/lib/convex/errors';
+import {
+  type MedicineFormValues,
+  createMedicineFormSchema
+} from '@/schemas/pages/_app/medicines/medicine-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { PillIcon } from '@phosphor-icons/react';
 import { ERROR_CODES } from '@shared/errors';
-import { api as convexApi } from '@/lib/convex/api';
-import { handleConvexError } from '@/lib/convex/errors';
 import { useMutation } from 'convex/react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { z } from 'zod';
-import { useConvexActiveClinic } from '@/hooks/common/convex-medicines';
 import { Form } from '@/components/common/form-wrapper';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import {
@@ -25,37 +28,9 @@ import {
   FormMessage
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { useConvexActiveClinic } from '@/hooks/common/convex-medicines';
 
-function createMedicineSchema(t: (key: string) => string) {
-  return z.object({
-    drugName: z
-      .string()
-      .trim()
-      .min(1, {
-        message: t('medicinesPage.addDialog.validation.drugNameRequired')
-      })
-      .max(255, {
-        message: t('medicinesPage.addDialog.validation.drugNameMax')
-      }),
-    dosage: z.string().optional().default(''),
-    route: z.string().optional().default(''),
-    frequency: z.string().optional().default(''),
-    duration: z.string().optional().default(''),
-    specialInstructions: z.string().optional().default('')
-  });
-}
-
-type MedicineFormValues = z.infer<ReturnType<typeof createMedicineSchema>>;
-
-export interface MedicineDialogTarget {
-  id: string;
-  name: string;
-  dosage: string | null;
-  route: string | null;
-  frequency: string | null;
-  duration: string | null;
-  specialInstructions: string | null;
-}
+export type { MedicineDialogTarget } from '@/@types/pages/_app/medicines/medicine-dialog';
 
 interface MedicineDialogProps {
   isOpen: boolean;
@@ -71,7 +46,7 @@ export function MedicineDialog(props: MedicineDialogProps) {
   const updateMedicine = useMutation(convexApi.medicines.update);
 
   const form = useForm<MedicineFormValues>({
-    resolver: zodResolver(createMedicineSchema(t)) as never,
+    resolver: zodResolver(createMedicineFormSchema(t)) as never,
     defaultValues: {
       drugName: '',
       dosage: '',

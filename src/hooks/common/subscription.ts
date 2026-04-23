@@ -1,9 +1,7 @@
-import { useMemo } from 'react';
-import { api } from '@/lib/app-data';
-import type {
-  SubscriptionPlan,
-  SubscriptionStatus
-} from '@/lib/domain-types/subscriptions';
+﻿import { useMemo } from 'react';
+import type { SubscriptionPlan, SubscriptionStatus } from '@/lib/convex/api';
+import { api as convexApi } from '@/lib/convex/api';
+import { useQuery } from 'convex/react';
 
 export type SubscriptionState = SubscriptionStatus | 'none';
 
@@ -51,8 +49,14 @@ function calculateDaysRemaining(
 export function useSubscription(
   organizationId?: string
 ): UseSubscriptionResult {
-  const { data, isLoading, isError, refetch } =
-    api.subscriptions.hooks.useSubscriptionInfo(organizationId);
+  const data = useQuery(
+    organizationId
+      ? convexApi.subscriptions.getForClinic
+      : convexApi.subscriptions.getForActiveClinic,
+    organizationId ? { clinicId: organizationId } : {}
+  );
+  const isLoading = data === undefined;
+  const isError = false;
 
   return useMemo(() => {
     const status = (data?.status as SubscriptionState | undefined) ?? null;
@@ -63,7 +67,7 @@ export function useSubscription(
     const billingReferenceId = data?.billingReferenceId ?? null;
     const subscription =
       data && status && status !== 'none' && plan
-          ? {
+        ? {
             id:
               billingReferenceId ??
               data.stripeSubscriptionId ??
@@ -114,9 +118,7 @@ export function useSubscription(
       trialEnd,
       hasAccess,
       billingReferenceId,
-      refetch: () => {
-        void refetch();
-      }
+      refetch: () => {}
     };
-  }, [data, isError, isLoading, organizationId, refetch]);
+  }, [data, isError, isLoading, organizationId]);
 }

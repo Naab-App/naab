@@ -1,4 +1,5 @@
 import { memo } from 'react';
+import type { SidebarTreatmentsDndDiagram } from '@/@types/pages/_app/patient-detail/tab-teeth-diagram/sidebar-treatments-dnd';
 import {
   InfoIcon,
   MagnifyingGlassIcon,
@@ -25,28 +26,10 @@ import {
 } from '@/components/ui/empty';
 import { Input } from '@/components/ui/input';
 import { useStandaloneTreatmentDialog } from '@/hooks/pages/_app/patient-detail/standalone-treatment-dialog';
-import type {
-  PriceOverrideState,
-  TeethDiagramHook
-} from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 import { cn } from '@/utils/common/cn';
 import { parseNumeric } from '@/utils/common/currency';
 
-type SidebarTreatmentCatalogItem = TeethDiagramHook['filteredCatalog'][number];
-
-export interface SidebarTreatmentsDndDiagram {
-  selectedVisitId: string | null;
-  catalogSearch: string;
-  setCatalogSearch: (value: string) => void;
-  treatmentsCatalog: SidebarTreatmentCatalogItem[];
-  filteredCatalog: SidebarTreatmentCatalogItem[];
-  isCatalogFiltering: boolean;
-  priceOverridesKey: string;
-  priceOverridesSize: number;
-  getOverriddenPrice: (treatmentId: string) => number | undefined;
-  openPriceOverrideDialog: (state: PriceOverrideState) => void;
-  canOpenPriceOverride: boolean;
-}
+export type { SidebarTreatmentsDndDiagram } from '@/@types/pages/_app/patient-detail/tab-teeth-diagram/sidebar-treatments-dnd';
 
 interface SidebarTreatmentsDndProps {
   diagram: SidebarTreatmentsDndDiagram;
@@ -148,9 +131,8 @@ function SidebarTreatmentsDndComponent(props: SidebarTreatmentsDndProps) {
           )}
         >
           {diagram.filteredCatalog.map((treatment) => {
-            const isProvisionalTreatment = treatment.id.startsWith(
-              'local-treatment-'
-            );
+            const isProvisionalTreatment =
+              treatment.id.startsWith('local-treatment-');
 
             const card = (
               <DraggableTreatmentCard

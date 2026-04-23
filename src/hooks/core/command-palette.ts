@@ -11,11 +11,8 @@ import type {
   CommandPaletteRootLevel,
   DeepSearchConfig
 } from '@/@types/core/command-palette';
-import { api } from '@/lib/app-data';
-import {
-  api as convexApi,
-  type ConvexClinicMemberRow
-} from '@/lib/convex/api';
+import { type ConvexClinicMemberRow, api as convexApi } from '@/lib/convex/api';
+import { api } from '@/lib/convex/live-data';
 import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { useRouter } from '@tanstack/react-router';
 import { useQuery } from 'convex/react';
@@ -358,9 +355,7 @@ export function useCommandPalette() {
   );
   const staffRows = useQuery(
     convexApi.clinicMembers.list,
-    convexAuthedQuerySkip || !activeClinic?.id || !shouldLoadStaff
-      ? 'skip'
-      : {}
+    convexAuthedQuerySkip || !activeClinic?.id || !shouldLoadStaff ? 'skip' : {}
   );
   const isStaffLoading =
     shouldLoadStaff &&
@@ -761,7 +756,8 @@ export function useCommandPalette() {
     (currentLevel.type === 'patients' && patientsSummaryQuery.isFetching) ||
     (currentLevel.type === 'staff' && isStaffLoading) ||
     (currentLevel.type === 'entityList' && entityList.isFetching) ||
-    (isGlobalSearchVisible && (isStaffLoading || globalEntitySearch.isFetching));
+    (isGlobalSearchVisible &&
+      (isStaffLoading || globalEntitySearch.isFetching));
 
   const isSearchTransitioning =
     (currentLevel.type === 'root' &&
@@ -787,7 +783,8 @@ export function useCommandPalette() {
       !patientsSummaryQuery.data &&
       !patientsSummaryQuery.isError) ||
     (currentLevel.type === 'staff' && isStaffLoading) ||
-    (isGlobalSearchVisible && (isStaffLoading || globalEntitySearch.isFetching));
+    (isGlobalSearchVisible &&
+      (isStaffLoading || globalEntitySearch.isFetching));
 
   const shouldKeepPreviousResults =
     hasActiveSearchQuery &&

@@ -1,4 +1,4 @@
-export type LegacyDataHookOptions<TData> = {
+export interface LegacyDataHookOptions<TData> {
   enabled?: boolean;
   placeholderData?:
     | TData
@@ -9,7 +9,7 @@ export type LegacyDataHookOptions<TData> = {
   refetchOnMount?: boolean | 'always';
   staleTime?: number;
   gcTime?: number;
-};
+}
 
 /** Replaces @tanstack/react-query `keepPreviousData` for placeholderData. */
 export function keepPreviousData<TData>(

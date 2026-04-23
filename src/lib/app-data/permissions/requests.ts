@@ -12,6 +12,7 @@ function requireConvexClient() {
   if (!convexClient) {
     throw new Error('Convex client is not configured');
   }
+
   return convexClient;
 }
 
@@ -20,6 +21,7 @@ async function getMyPermissionsFn() {
     convexApi.clinicMembers.getContext,
     {}
   );
+
   return {
     isOwner: ctx.isOwner,
     role: ctx.role,
@@ -60,6 +62,7 @@ async function setMemberPermissionsFn(
   const permissionNames = body.permissionIds
     .map((id) => idToName.get(id))
     .filter((n): n is string => Boolean(n));
+
   return (await requireConvexClient().mutation(
     convexApi.memberPermissions.setMember,
     { memberId, permissionNames }

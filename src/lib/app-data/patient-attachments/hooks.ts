@@ -183,31 +183,28 @@ export const hooks = {
       patientId?: string;
     }
 
-    return useMutation<
-      UpdatePatientAttachmentResponse,
-      Error,
-      Variables,
-      void
-    >({
-      mutationKey: keys.update,
-      mutationFn: ({ attachmentId, body }) =>
-        functions.updatePatientAttachment(attachmentId, body),
-      onError: (error, variables) => {
-        options?.onError?.(error, variables, undefined);
-      },
-      onSuccess: (data, variables) => {
-        setPatientAttachmentFromResponse(
-          queryClient,
-          variables.attachmentId,
-          data
-        );
-        options?.onSuccess?.(data, variables, undefined);
-      },
-      onSettled: (data, error, variables) => {
-        void queryClient.invalidateQueries({ queryKey: keys.all });
-        options?.onSettled?.(data, error, variables, undefined);
+    return useMutation<UpdatePatientAttachmentResponse, Error, Variables, void>(
+      {
+        mutationKey: keys.update,
+        mutationFn: ({ attachmentId, body }) =>
+          functions.updatePatientAttachment(attachmentId, body),
+        onError: (error, variables) => {
+          options?.onError?.(error, variables, undefined);
+        },
+        onSuccess: (data, variables) => {
+          setPatientAttachmentFromResponse(
+            queryClient,
+            variables.attachmentId,
+            data
+          );
+          options?.onSuccess?.(data, variables, undefined);
+        },
+        onSettled: (data, error, variables) => {
+          void queryClient.invalidateQueries({ queryKey: keys.all });
+          options?.onSettled?.(data, error, variables, undefined);
+        }
       }
-    });
+    );
   },
 
   useDeletePatientAttachment: (

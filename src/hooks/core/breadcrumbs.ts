@@ -1,6 +1,11 @@
-import { api } from '@/lib/app-data';
-import type { ListClinicStaffResponse } from '@/lib/domain-types/clinics';
-import type { StockItemResponse } from '@/lib/domain-types/stock';
+﻿import type {
+  ListClinicStaffResponse,
+  StockItemResponse
+} from '@/lib/convex/api';
+
+import { api } from '@/lib/convex/live-data';
+import type { QueryClient } from '@/lib/convex/live-state';
+import { useQueryClient } from '@/lib/convex/live-state';
 import {
   BuildingsIcon,
   CalendarCheckIcon,
@@ -17,8 +22,6 @@ import {
   UsersIcon,
   WarningDiamondIcon
 } from '@phosphor-icons/react';
-import type { QueryClient } from '@/lib/react-query-compat';
-import { useQueryClient } from '@/lib/react-query-compat';
 import { useRouter, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { useDirection } from '@/hooks/common/direction';

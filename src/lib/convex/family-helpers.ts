@@ -10,9 +10,7 @@ function requireConvexClientForFamily() {
   return convexClient;
 }
 
-export async function queryFamily(
-  familyId: string
-): Promise<ConvexFamilyDto> {
+export async function queryFamily(familyId: string): Promise<ConvexFamilyDto> {
   return requireConvexClientForFamily().query(convexApi.families.get, {
     familyId
   });

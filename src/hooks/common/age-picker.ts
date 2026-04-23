@@ -3,10 +3,11 @@ import {
   type FlexibleParseResult,
   parseFlexibleMonthDayInYear
 } from '@/schemas/common/date-time-picker';
+import { AGE_PICKER_YEARS_PER_PAGE } from '@/constants/common/age-picker';
 import { withLatinNumeralsIfArabic } from '@/utils/common/date-format';
 
 const MIN_YEAR = 1800;
-export const AGE_PICKER_YEARS_PER_PAGE = 24;
+export { AGE_PICKER_YEARS_PER_PAGE } from '@/constants/common/age-picker';
 
 function clampDayInMonth(year: number, month: number, day: number): number {
   const dim = new Date(year, month + 1, 0).getDate();

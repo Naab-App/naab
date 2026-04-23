@@ -7,23 +7,10 @@ import {
   useRef,
   useState
 } from 'react';
+import type { TruncateTextElement } from '@/@types/common/components/truncate-text';
 import { isLtrOnlyText } from '@/lib/text-direction';
 import { useDirection } from '@/hooks/common/direction';
 import { cn } from '@/utils/common/cn';
-
-type TruncateTextElement =
-  | 'span'
-  | 'p'
-  | 'div'
-  | 'h1'
-  | 'h2'
-  | 'h3'
-  | 'h4'
-  | 'h5'
-  | 'h6'
-  | 'label'
-  | 'a'
-  | 'button';
 
 type TruncateTextProps<T extends TruncateTextElement = 'span'> = Omit<
   ComponentPropsWithoutRef<T>,
@@ -95,7 +82,7 @@ export function TruncateText<T extends TruncateTextElement = 'span'>(
       dir={dir}
       title={mergedTitle}
       className={cn(
-        'block min-w-0 max-w-full truncate',
+        'block min-w-0 max-w-fit truncate',
         dir === 'ltr' && 'truncate-ltr',
         props.className
       )}

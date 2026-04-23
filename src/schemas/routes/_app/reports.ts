@@ -1,7 +1,11 @@
+import {
+  optionalEnumSearchParam,
+  optionalStringSearchParam
+} from '@/schemas/common/search-params';
 import { z } from 'zod';
 
 export const reportsSearchSchema = z.object({
-  tab: z.enum(['all', 'payments', 'invoices', 'expenses']).optional(),
-  filters: z.string().optional(),
-  highlightId: z.string().optional()
+  tab: optionalEnumSearchParam(['all', 'payments', 'invoices', 'expenses']),
+  filters: optionalStringSearchParam,
+  highlightId: optionalStringSearchParam
 });

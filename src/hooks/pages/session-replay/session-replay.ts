@@ -1,12 +1,12 @@
 import {
+  type MutableRefObject,
+  type RefObject,
   useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
-  useState,
-  type MutableRefObject,
-  type RefObject
+  useState
 } from 'react';
 import type {
   ConvexBugReportDetail,
@@ -14,10 +14,10 @@ import type {
 } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
 import { handleConvexError } from '@/lib/convex/errors';
+import { useQuery as useTanStackQuery } from '@/lib/convex/live-state';
 import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import type { eventWithTime } from '@rrweb/types';
 import { useHotkey } from '@tanstack/react-hotkeys';
-import { useQuery as useTanStackQuery } from '@/lib/react-query-compat';
 import { getRouteApi } from '@tanstack/react-router';
 import { useMutation, useQuery } from 'convex/react';
 import { useTranslation } from 'react-i18next';
@@ -176,9 +176,7 @@ export function useSessionReplay(): SessionReplayHook {
 
   const bugReport = useQuery(
     convexApi.bugReports.get,
-    isValidSessionReplayId &&
-      Boolean(clinicId) &&
-      !convexAuthedQuerySkip
+    isValidSessionReplayId && Boolean(clinicId) && !convexAuthedQuerySkip
       ? { clinicId: clinicId as string, bugReportId: sessionReplayId }
       : 'skip'
   );
@@ -257,13 +255,13 @@ export function useSessionReplay(): SessionReplayHook {
 
   const isLoadingReplay = Boolean(
     isValidSessionReplayId &&
-      (replayUrlData === undefined || replayPayloadQuery.isLoading)
+    (replayUrlData === undefined || replayPayloadQuery.isLoading)
   );
 
   const hasReplayError = Boolean(
     isValidSessionReplayId &&
-      !isLoadingReplay &&
-      (replayPayloadQuery.isError || !preparedReplayEvents?.length)
+    !isLoadingReplay &&
+    (replayPayloadQuery.isError || !preparedReplayEvents?.length)
   );
 
   const hasPlayerBar = Boolean(
@@ -272,9 +270,9 @@ export function useSessionReplay(): SessionReplayHook {
 
   const isPlayerBarHotkeysEnabled = Boolean(
     isValidSessionReplayId &&
-      preparedReplayEvents?.length &&
-      replayerInstance &&
-      totalDurationMs > 0
+    preparedReplayEvents?.length &&
+    replayerInstance &&
+    totalDurationMs > 0
   );
 
   const canAddReplayBookmarks = Boolean(session.data);
@@ -348,7 +346,12 @@ export function useSessionReplay(): SessionReplayHook {
         toast.error(t('admin.replays.bookmarks.seekBarNotReady'));
       });
     });
-  }, [handleBookmarkDialogOpenChange, replayerInstance, t, validateBookmarkPlacement]);
+  }, [
+    handleBookmarkDialogOpenChange,
+    replayerInstance,
+    t,
+    validateBookmarkPlacement
+  ]);
 
   const submitReplayBookmark = useCallback(
     (input: { description: string; title: string }) => {

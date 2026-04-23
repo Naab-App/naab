@@ -1,39 +1,19 @@
-import { format } from 'date-fns';
-import type { Locale } from 'date-fns/locale';
 import type {
-  TodayVisit,
-  TodayVisitsSectionHook
-} from '@/hooks/pages/_app/dashboard/today-visits-section';
+  GetVisitActionStateParams,
+  GetVisitDisplayLabelsParams,
+  GetVisitTimingStateParams,
+  VisitActionState,
+  VisitDisplayLabels,
+  VisitTimingState
+} from '@/@types/pages/_app/dashboard/today-visits-section/visit.helpers';
+import { format } from 'date-fns';
 import { isVisitPatientAttendanceToggleable } from '@/utils/common/visit-status';
 
-export interface VisitTimingState {
-  isPast: boolean;
-  isCurrent: boolean;
-  isUpcoming: boolean;
-  timeLabel: string;
-}
-
-export interface VisitDisplayLabels {
-  patientLabel: string;
-  dentistLabel: string;
-}
-
-export interface VisitActionState {
-  canShowDetails: boolean;
-  canViewPatient: boolean;
-  canTogglePatientArrival: boolean;
-  patientArrived: boolean;
-  canPayInvoice: boolean;
-  canDelete: boolean;
-  hasAnyAction: boolean;
-}
-
-interface GetVisitTimingStateParams {
-  visit: TodayVisit;
-  now: Date;
-  locale: Locale;
-  happeningNowLabel: string;
-}
+export type {
+  VisitActionState,
+  VisitDisplayLabels,
+  VisitTimingState
+} from '@/@types/pages/_app/dashboard/today-visits-section/visit.helpers';
 
 export function getVisitTimingState(
   params: GetVisitTimingStateParams
@@ -53,12 +33,6 @@ export function getVisitTimingState(
   };
 }
 
-interface GetVisitDisplayLabelsParams {
-  visit: TodayVisit;
-  unknownPatientLabel: string;
-  unknownDentistLabel: string;
-}
-
 export function getVisitDisplayLabels(
   params: GetVisitDisplayLabelsParams
 ): VisitDisplayLabels {
@@ -68,11 +42,6 @@ export function getVisitDisplayLabels(
     patientLabel: visit.patientName || unknownPatientLabel,
     dentistLabel: visit.dentistName || unknownDentistLabel
   };
-}
-
-interface GetVisitActionStateParams {
-  visit: TodayVisit;
-  todayVisits: TodayVisitsSectionHook;
 }
 
 export function getVisitActionState(

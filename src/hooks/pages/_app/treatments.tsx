@@ -1,11 +1,11 @@
-import { useCallback, useMemo, useState } from 'react';
+﻿import { useCallback, useMemo, useState } from 'react';
 import type {
   DataTableAction,
   DataTableRowActionsConfig,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
-import { api } from '@/lib/app-data';
-import type { TreatmentListResponse } from '@/lib/domain-types/treatments';
+import { type TreatmentListResponse, api as convexApi } from '@/lib/convex/api';
+import { handleConvexError } from '@/lib/convex/errors';
 import {
   type TreatmentFormInputSchema,
   type TreatmentFormSchema,
@@ -21,6 +21,7 @@ import {
   PlusIcon
 } from '@phosphor-icons/react';
 import type { ColumnDef } from '@tanstack/react-table';
+import { useMutation, useQuery } from 'convex/react';
 import type { UseFormReturn } from 'react-hook-form';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -28,7 +29,6 @@ import { toast } from 'sonner';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
 import { useEntityActions } from '@/hooks/core/entity-actions';
-import { handleConvexError } from '@/lib/convex/errors';
 import { formatCurrency, parseNumeric } from '@/utils/common/currency';
 import { getTreatmentCreateFormDefaults } from '@/utils/pages/_app/treatments/treatment-create-defaults';
 
@@ -47,8 +47,8 @@ interface UseTreatmentsOptions {
   treatmentsData: TreatmentListResponse;
   isLoading?: boolean;
   isFetching?: boolean;
-  tabFilter?: TreatmentTabFilter;
-  onTabFilterChange?: (value: TreatmentTabFilter) => void;
+  tabFilter: TreatmentTabFilter;
+  onTabFilterChange: (value: TreatmentTabFilter) => void;
 }
 
 interface TreatmentDialogState {
@@ -107,8 +107,10 @@ export function useTreatments(options: UseTreatmentsOptions) {
     reValidateMode: 'onChange'
   });
 
-  const createTreatmentMutation = api.treatments.hooks.useCreateTreatment();
-  const updateTreatmentMutation = api.treatments.hooks.useUpdateTreatment();
+  const activeClinic = useQuery(convexApi.clinics.getActive, {});
+  const createTreatmentMutation = useMutation(convexApi.treatments.create);
+  const updateTreatmentMutation = useMutation(convexApi.treatments.update);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const openCreateDialog = useCallback(() => {
     setSelectedTreatment(null);
@@ -129,9 +131,6 @@ export function useTreatments(options: UseTreatmentsOptions) {
     setIsDialogOpen(false);
   }, []);
 
-  const isSubmitting =
-    createTreatmentMutation.isPending || updateTreatmentMutation.isPending;
-
   const onSubmit = form.handleSubmit(async (values) => {
     const payload = {
       name: values.name.trim(),
@@ -141,19 +140,26 @@ export function useTreatments(options: UseTreatmentsOptions) {
     };
 
     try {
+      setIsSubmitting(true);
       if (selectedTreatment) {
-        await updateTreatmentMutation.mutateAsync({
+        await updateTreatmentMutation({
+          ...(activeClinic ? { clinicId: activeClinic.id } : {}),
           treatmentId: selectedTreatment.id,
-          body: payload
+          ...payload
         });
         toast.success(t('treatments.toasts.updateSuccess'));
       } else {
-        await createTreatmentMutation.mutateAsync(payload);
+        await createTreatmentMutation({
+          ...(activeClinic ? { clinicId: activeClinic.id } : {}),
+          ...payload
+        });
         toast.success(t('treatments.toasts.createSuccess'));
       }
       closeDialog();
     } catch (error) {
       handleConvexError(error, { form });
+    } finally {
+      setIsSubmitting(false);
     }
   });
 
@@ -316,7 +322,7 @@ export function useTreatments(options: UseTreatmentsOptions) {
     labels,
     isLoading: options.isLoading ?? false,
     isFetching: options.isFetching ?? false,
-    tabFilter: options.tabFilter ?? 'all',
+    tabFilter: options.tabFilter,
     handleTabFilterChange: options.onTabFilterChange,
     handleRowClick,
     handleRowHover,

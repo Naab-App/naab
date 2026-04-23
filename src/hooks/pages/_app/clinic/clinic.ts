@@ -1,6 +1,6 @@
-import { useMemo } from 'react';
-import { api } from '@/lib/app-data';
-import type { TreasurySummaryResponse } from '@/lib/domain-types/treasury';
+﻿import { useMemo } from 'react';
+import type { TreasurySummaryResponse } from '@/lib/convex/api';
+import { api } from '@/lib/convex/live-data';
 import {
   BankIcon,
   ChartLineUpIcon,
@@ -78,6 +78,7 @@ export function useClinic() {
     if (!summaryQuery.data) {
       return [] as ClinicStatCard[];
     }
+
     return buildClinicCards(summaryQuery.data, t);
   }, [summaryQuery.data, t]);
 

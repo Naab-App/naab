@@ -1,6 +1,6 @@
-import { useMemo } from 'react';
-import { api } from '@/lib/app-data';
-import type { PopularTreatmentItem } from '@/lib/domain-types/dashboard';
+﻿import { useMemo } from 'react';
+import type { PopularTreatmentItem } from '@/lib/convex/api';
+import { api } from '@/lib/convex/live-data';
 
 export interface TreatmentItem {
   title: string;

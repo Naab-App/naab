@@ -1,10 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useQuery } from '@/lib/react-query-compat';
+﻿import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
+  fetchCachedRemoteAssetBlob,
   isRemoteAssetCached,
   normalizeRemoteAssetUrl,
   prefetchCachedRemoteAsset,
-  remoteAssetQueryOptions,
   shouldUseRemoteAssetQuery
 } from '@/utils/common/remote-assets';
 
@@ -172,46 +171,54 @@ export function useCachedImageSrc(
   const shouldLoadRemoteAsset =
     Boolean(normalizedSrc) && shouldUseRemoteAssetQuery(normalizedSrc);
 
-  const remoteAssetQuery = useQuery({
-    ...remoteAssetQueryOptions(normalizedSrc ?? ''),
-    enabled: shouldLoadRemoteAsset
-  });
-
   const remoteBlobRef = useRef<Blob | null>(null);
   const [remoteObjectUrl, setRemoteObjectUrl] = useState<string | null>(null);
+  const [remoteLoadFailed, setRemoteLoadFailed] = useState(false);
 
   const [resolvedSrc, setResolvedSrc] = useState<string | null>(() => {
     return normalizedSrc;
   });
 
   useLayoutEffect(() => {
-    if (!shouldLoadRemoteAsset) {
+    if (!shouldLoadRemoteAsset || !normalizedSrc) {
       if (remoteBlobRef.current) {
         releaseSharedRemoteObjectUrl(remoteBlobRef.current);
         remoteBlobRef.current = null;
       }
 
       setRemoteObjectUrl(null);
+      setRemoteLoadFailed(false);
 
       return;
     }
 
-    if (!remoteAssetQuery.data) {
-      return;
-    }
+    let isCancelled = false;
 
-    if (remoteBlobRef.current === remoteAssetQuery.data) {
-      setRemoteObjectUrl(getSharedRemoteObjectUrl(remoteAssetQuery.data));
+    setRemoteLoadFailed(false);
+    void fetchCachedRemoteAssetBlob(normalizedSrc)
+      .then((blob) => {
+        if (isCancelled) return;
 
-      return;
-    }
+        if (remoteBlobRef.current === blob) {
+          setRemoteObjectUrl(getSharedRemoteObjectUrl(blob));
 
-    releaseSharedRemoteObjectUrl(remoteBlobRef.current);
-    remoteBlobRef.current = remoteAssetQuery.data;
+          return;
+        }
 
-    const next = retainSharedRemoteObjectUrl(remoteAssetQuery.data);
-    setRemoteObjectUrl(next);
-  }, [remoteAssetQuery.data, shouldLoadRemoteAsset]);
+        releaseSharedRemoteObjectUrl(remoteBlobRef.current);
+        remoteBlobRef.current = blob;
+        setRemoteObjectUrl(retainSharedRemoteObjectUrl(blob));
+      })
+      .catch(() => {
+        if (!isCancelled) {
+          setRemoteLoadFailed(true);
+        }
+      });
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [normalizedSrc, shouldLoadRemoteAsset]);
 
   useEffect(() => {
     return () => {
@@ -287,7 +294,7 @@ export function useCachedImageSrc(
       return remoteObjectUrl;
     }
 
-    if (remoteAssetQuery.isError) {
+    if (remoteLoadFailed) {
       return normalizedSrc;
     }
 

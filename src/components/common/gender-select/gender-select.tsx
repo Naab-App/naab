@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import type { Gender } from '@/@types/common/components/gender-select/gender-select';
 import { GenderFemaleIcon, GenderMaleIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import type {
@@ -6,8 +7,6 @@ import type {
   CardSelectProps
 } from '@/components/common/card-select/card-select';
 import { CardSelect } from '@/components/common/card-select/card-select';
-
-type Gender = 'male' | 'female';
 
 export function GenderSelect(props: Omit<CardSelectProps<Gender>, 'options'>) {
   const { t } = useTranslation();

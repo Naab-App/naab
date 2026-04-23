@@ -16,14 +16,23 @@ export const useSubscriptionGateStore = create<SubscriptionGateState>()(
     blockedOrganizationId: null,
     reason: null,
     setBlock: ({ organizationId, reason }) =>
-      set({
-        blockedOrganizationId: organizationId,
-        reason
-      }),
+      set((state) =>
+        state.blockedOrganizationId === organizationId &&
+        state.reason === reason
+          ? state
+          : {
+              blockedOrganizationId: organizationId,
+              reason
+            }
+      ),
     clearBlock: () =>
-      set({
-        blockedOrganizationId: null,
-        reason: null
-      })
+      set((state) =>
+        state.blockedOrganizationId === null && state.reason === null
+          ? state
+          : {
+              blockedOrganizationId: null,
+              reason: null
+            }
+      )
   })
 );

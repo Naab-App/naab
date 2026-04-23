@@ -1,10 +1,10 @@
-import { type MouseEvent, type PointerEvent, useCallback } from 'react';
-import type { InvoiceListItem } from '@/lib/domain-types/invoices';
-import { useQueryClient } from '@/lib/react-query-compat';
+﻿import { type MouseEvent, type PointerEvent, useCallback } from 'react';
+import type { InvoiceListItem } from '@/lib/convex/api';
+import { useQueryClient } from '@/lib/convex/live-state';
 import { useDeleteInvoiceDialog } from '@/hooks/pages/_app/sales/delete-invoice-dialog';
 import { usePaymentDetailsDialog } from '@/hooks/pages/_app/sales/payment-details-dialog';
 import { prefetchInvoiceThenOpenPaymentDialogForSales } from '@/hooks/pages/_app/sales/payment-dialog';
-import { useSalesTable } from '@/hooks/pages/_app/sales/sales-table';
+import { useSalesPage } from '@/hooks/pages/_app/sales/sales-page';
 import { cn } from '@/utils/common/cn';
 
 interface UseSalesTableSectionOptions {
@@ -16,7 +16,7 @@ export type SalesTableSectionHook = ReturnType<typeof useSalesTableSection>;
 export function useSalesTableSection(options: UseSalesTableSectionOptions) {
   const queryClient = useQueryClient();
   const deleteInvoiceDialog = useDeleteInvoiceDialog();
-  const salesTable = useSalesTable({
+  const salesTable = useSalesPage({
     onDeleteInvoice: deleteInvoiceDialog.openDialog,
     onOpenExportDialog: options.onOpenExportDialog
   });

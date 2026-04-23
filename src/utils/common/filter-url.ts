@@ -1,25 +1,12 @@
 import type {
-  FilterConnector,
   FilterGroup,
   FilterItem,
-  FilterOperator,
   FilterRule
 } from '@/@types/common/advanced-filters';
-
-interface CompactRule {
-  t: 'r';
-  f: string;
-  o: FilterOperator;
-  v: string | number | boolean | string[];
-}
-
-interface CompactGroup {
-  t: 'g';
-  c: FilterConnector;
-  i: CompactItem[];
-}
-
-type CompactItem = CompactRule | CompactGroup;
+import type {
+  CompactGroup,
+  CompactItem
+} from '@/@types/common/utils/filter-url';
 
 function compactItem(item: FilterItem): CompactItem {
   if (item.type === 'rule') {

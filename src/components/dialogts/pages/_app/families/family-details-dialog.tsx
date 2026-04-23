@@ -6,16 +6,19 @@ import {
   useRef,
   useState
 } from 'react';
-import { api } from '@/lib/app-data';
+import type { FamilyCandidatePatient } from '@/@types/pages/_app/families/family-details-dialog';
 import { api as convexApi } from '@/lib/convex/api';
-import type { ConvexFamilyDto, ConvexFamilyMember } from '@/lib/convex/api';
-import { queryFamily } from '@/lib/convex/family-helpers';
-import { handleConvexError } from '@/lib/convex/errors';
-import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import type {
-  PatientResponse,
-  PatientSummaryListResponse
-} from '@/lib/domain-types/patients';
+  ConvexFamilyDto,
+  ConvexFamilyMember,
+  PatientResponse
+} from '@/lib/convex/api';
+
+import { handleConvexError } from '@/lib/convex/errors';
+import { queryFamily } from '@/lib/convex/family-helpers';
+import { api } from '@/lib/convex/live-data';
+import { useQueries, useQueryClient } from '@/lib/convex/live-state';
+import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import {
   CheckIcon,
   CrownIcon,
@@ -27,9 +30,8 @@ import {
   UsersFourIcon,
   XIcon
 } from '@phosphor-icons/react';
-import { useQueries, useQueryClient } from '@/lib/react-query-compat';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { useMutation, useQuery as useConvexQuery } from 'convex/react';
+import { useQuery as useConvexQuery, useMutation } from 'convex/react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
@@ -63,8 +65,6 @@ interface FamilyDetailsDialogProps {
   familyId: string | null;
   onClose: () => void;
 }
-
-type FamilyCandidatePatient = PatientSummaryListResponse['data'][number];
 
 const SCROLL_THRESHOLD = 0.8;
 const PICKER_PAGE_SIZE = 20;
@@ -245,7 +245,9 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
       });
       toast.success(t('families.toast.memberUpdated'));
     } catch (error) {
-      handleConvexError(error, { onUnknown: (unknown) => handleApiError(unknown) });
+      handleConvexError(error, {
+        onUnknown: (unknown) => handleApiError(unknown)
+      });
     } finally {
       setIsMemberMutating(false);
     }
@@ -273,7 +275,9 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
       });
       toast.success(t('families.toast.memberUpdated'));
     } catch (error) {
-      handleConvexError(error, { onUnknown: (unknown) => handleApiError(unknown) });
+      handleConvexError(error, {
+        onUnknown: (unknown) => handleApiError(unknown)
+      });
     } finally {
       setIsMemberMutating(false);
     }
@@ -335,7 +339,9 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
           });
           toast.success(t('families.toast.memberUpdated'));
         } catch (error) {
-          handleConvexError(error, { onUnknown: (unknown) => handleApiError(unknown) });
+          handleConvexError(error, {
+            onUnknown: (unknown) => handleApiError(unknown)
+          });
         } finally {
           setIsMemberMutating(false);
         }
@@ -364,7 +370,9 @@ function FamilyDetailsDialogContent(props: FamilyDetailsDialogProps) {
         });
         toast.success(t('families.toast.memberUpdated'));
       } catch (error) {
-        handleConvexError(error, { onUnknown: (unknown) => handleApiError(unknown) });
+        handleConvexError(error, {
+          onUnknown: (unknown) => handleApiError(unknown)
+        });
       } finally {
         setIsMemberMutating(false);
       }

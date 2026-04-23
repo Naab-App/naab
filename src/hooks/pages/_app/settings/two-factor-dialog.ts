@@ -132,6 +132,7 @@ export function useTwoFactorDialog(options: UseTwoFactorDialogOptions) {
       setIsSendingCode(true);
       try {
         toast.error(t('settings.twoFactor.unavailable'));
+
         return false;
       } finally {
         setIsSendingCode(false);
@@ -139,16 +140,20 @@ export function useTwoFactorDialog(options: UseTwoFactorDialogOptions) {
     },
     [t]
   );
-  const sendCodeForDisable = useCallback(async (password: string) => {
-    void password;
-    setIsSendingCode(true);
-    try {
-      toast.error(t('settings.twoFactor.unavailable'));
-      return false;
-    } finally {
-      setIsSendingCode(false);
-    }
-  }, [t]);
+  const sendCodeForDisable = useCallback(
+    async (password: string) => {
+      void password;
+      setIsSendingCode(true);
+      try {
+        toast.error(t('settings.twoFactor.unavailable'));
+
+        return false;
+      } finally {
+        setIsSendingCode(false);
+      }
+    },
+    [t]
+  );
   const onPasswordSubmit = passwordForm.handleSubmit(async (values) => {
     if (isEnabled) {
       await sendCodeForDisable(values.password);

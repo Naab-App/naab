@@ -6,7 +6,10 @@ import {
 import { GC_TIME, STALE_TIME } from '../common/constants';
 import { functions as requestFunctions } from './requests';
 import { keys } from './keys';
-import type { InitiateAccountDeletionRequest, InitiateAccountDeletionResponse } from './types';
+import type {
+  InitiateAccountDeletionRequest,
+  InitiateAccountDeletionResponse
+} from './types';
 
 export const hooks = {
   useGetOwnedClinics: () => {

@@ -1,20 +1,17 @@
-import { flushSync } from 'react-dom';
-import type { SessionResponse } from '@/lib/domain-types/auth';
+﻿import { flushSync } from 'react-dom';
+import type { SessionResponse } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
 import { getRegisteredConvexSignOutAction } from '@/lib/convex/auth-actions-bridge';
 import { convexClient } from '@/lib/convex/client';
 import { clearPersistedQueryCache, setClientLogoutState } from '@/lib/logout';
 import { getRouterInstance, navigateTo } from '@/lib/router';
-import type { QueryClient } from '@/lib/react-query-compat';
+import {
+  CONVEX_AUTH_SESSION_QUERY_KEY,
+  SESSION_SYNC_MAX_ATTEMPTS,
+  SESSION_SYNC_RETRY_DELAY_MS
+} from '@/constants/core/auth-session';
 
-const SESSION_SYNC_MAX_ATTEMPTS = 10;
-const SESSION_SYNC_RETRY_DELAY_MS = 200;
-const LEGACY_AUTH_SESSION_QUERY_KEY = ['auth', 'session'] as const;
-
-export const CONVEX_AUTH_SESSION_QUERY_KEY = [
-  'convex-auth',
-  'session'
-] as const;
+export { CONVEX_AUTH_SESSION_QUERY_KEY } from '@/constants/core/auth-session';
 
 export interface ConvexAuthSessionUser {
   id: string;
@@ -116,30 +113,16 @@ export function getCachedConvexAuthSessionSnapshot(): ConvexAuthSession | null {
 }
 
 export function getCachedConvexAuthSession(
-  queryClient?: QueryClient
+  _cache?: unknown
 ): ConvexAuthSession | null {
-  if (!queryClient) {
-    return getCachedConvexAuthSessionSnapshot();
-  }
-
-  return (
-    queryClient.getQueryData<ConvexAuthSession>(
-      CONVEX_AUTH_SESSION_QUERY_KEY
-    ) ?? getCachedConvexAuthSessionSnapshot()
-  );
+  return getCachedConvexAuthSessionSnapshot();
 }
 
 export function setCachedConvexAuthSession(
-  queryClient: QueryClient | undefined,
+  _cache: unknown,
   session: ConvexAuthSession
 ): void {
   setCachedConvexAuthSessionSnapshot(session);
-
-  if (!queryClient) {
-    return;
-  }
-
-  queryClient.setQueryData(CONVEX_AUTH_SESSION_QUERY_KEY, session);
 }
 
 export async function fetchFreshConvexAuthSession(): Promise<ConvexAuthSession> {
@@ -182,53 +165,21 @@ export async function waitForAuthenticatedConvexAuthSession(
 }
 
 export async function syncFreshConvexAuthSession(
-  queryClient: QueryClient
+  _cache?: unknown
 ): Promise<ConvexAuthSession> {
-  await queryClient.cancelQueries({
-    queryKey: CONVEX_AUTH_SESSION_QUERY_KEY
-  });
-  queryClient.removeQueries({
-    queryKey: CONVEX_AUTH_SESSION_QUERY_KEY
-  });
-  queryClient.removeQueries({
-    queryKey: LEGACY_AUTH_SESSION_QUERY_KEY
-  });
-
   const session = await waitForAuthenticatedConvexAuthSession();
-  setCachedConvexAuthSession(queryClient, session);
+  setCachedConvexAuthSession(undefined, session);
 
   return session;
 }
 
-export function clearConvexAuthSession(queryClient?: QueryClient): void {
+export function clearConvexAuthSession(_cache?: unknown): void {
   cachedConvexAuthSessionSnapshot = null;
-
-  if (!queryClient) {
-    return;
-  }
-
-  queryClient.removeQueries({
-    queryKey: CONVEX_AUTH_SESSION_QUERY_KEY
-  });
-  queryClient.removeQueries({
-    queryKey: LEGACY_AUTH_SESSION_QUERY_KEY
-  });
 }
 
-export function markConvexAuthSessionLoggedOut(
-  queryClient?: QueryClient
-): void {
+export function markConvexAuthSessionLoggedOut(_cache?: unknown): void {
   const loggedOutSession = buildConvexAuthSession(null);
   setCachedConvexAuthSessionSnapshot(loggedOutSession);
-
-  if (!queryClient) {
-    return;
-  }
-
-  queryClient.setQueryData(CONVEX_AUTH_SESSION_QUERY_KEY, loggedOutSession);
-  queryClient.removeQueries({
-    queryKey: LEGACY_AUTH_SESSION_QUERY_KEY
-  });
 }
 
 let isPerformingConvexAuthLogout = false;
@@ -254,9 +205,7 @@ async function navigateConvexLogoutToSignIn(): Promise<void> {
  * guard does not bounce the user back onto the setup surface while Convex auth
  * finishes propagating the sign-out.
  */
-export async function performConvexAuthLogout(
-  queryClient?: QueryClient
-): Promise<void> {
+export async function performConvexAuthLogout(_cache?: unknown): Promise<void> {
   if (isPerformingConvexAuthLogout) {
     return;
   }
@@ -270,12 +219,7 @@ export async function performConvexAuthLogout(
   let hasStartedSignInNavigation = false;
 
   try {
-    if (queryClient) {
-      await queryClient.cancelQueries();
-      queryClient.clear();
-    }
-
-    markConvexAuthSessionLoggedOut(queryClient);
+    markConvexAuthSessionLoggedOut();
     hasSeededLoggedOutState = true;
     clearPersistedQueryCache();
 
@@ -288,7 +232,7 @@ export async function performConvexAuthLogout(
     }
   } catch (error) {
     if (!hasSeededLoggedOutState) {
-      markConvexAuthSessionLoggedOut(queryClient);
+      markConvexAuthSessionLoggedOut();
       clearPersistedQueryCache();
     }
 
@@ -299,7 +243,7 @@ export async function performConvexAuthLogout(
     throw error;
   } finally {
     if (!hasSeededLoggedOutState) {
-      markConvexAuthSessionLoggedOut(queryClient);
+      markConvexAuthSessionLoggedOut();
       clearPersistedQueryCache();
     }
 

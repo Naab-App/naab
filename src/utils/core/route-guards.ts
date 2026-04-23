@@ -1,11 +1,12 @@
-import { api } from '@/lib/app-data';
-import type { SessionResponse } from '@/lib/domain-types/auth';
+import type { SessionProperties } from '@/@types/core/utils/route-guards';
 import { i18n } from '@/integrations/i18n/config';
-import { getGlobalQueryClient } from '@/lib/react-query-compat';
+import type { SessionResponse } from '@/lib/convex/api';
+import { api as convexApi } from '@/lib/convex/api';
 import {
   fetchFreshConvexAuthSession,
   getCachedConvexAuthSession
 } from '@/lib/convex/auth-session';
+import { convexClient } from '@/lib/convex/client';
 import {
   isClientLogoutInProgress,
   performSignInEntryCleanup
@@ -14,29 +15,28 @@ import { redirect } from '@tanstack/react-router';
 import { toast } from 'sonner';
 import { type Route, getRouteType } from '@/constants/core/route-config';
 import { resolveConvexSetupEntryPath } from '@/utils/core/convex-setup-entry';
-import { shouldUseLegacyBackendForPathname } from '@/utils/core/legacy-backend-route-scope';
 import { hasWaitlistAdminBypass } from '@/utils/core/waitlist-admin-bypass';
 
-export interface SessionProperties {
-  user?: NonNullable<SessionResponse['data']>['user'];
-  isAuthenticated: boolean;
-  isEmailVerified: boolean;
-  activeOrganizationId?: string;
-}
+export type { SessionProperties } from '@/@types/core/utils/route-guards';
 
-function getSessionPropertiesFromResponse(
-  sessionResponse: SessionResponse | undefined
-): SessionProperties {
-  const sessionData = sessionResponse?.data;
-  const sessionUser = sessionData?.user;
+function toSessionUser(
+  user: {
+    id: string;
+    name: string;
+    email: string;
+    emailVerified: boolean;
+  } | null
+): NonNullable<SessionResponse['data']>['user'] | undefined {
+  if (!user) {
+    return undefined;
+  }
 
   return {
-    user: sessionUser,
-    isAuthenticated: Boolean(sessionUser),
-    isEmailVerified: Boolean(sessionUser?.emailVerified),
-    activeOrganizationId:
-      sessionData?.session?.activeOrganizationId ?? undefined
-  };
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    emailVerified: user.emailVerified
+  } as NonNullable<SessionResponse['data']>['user'];
 }
 
 function getConvexSessionPropertiesFromCache(): SessionProperties | null {
@@ -45,68 +45,63 @@ function getConvexSessionPropertiesFromCache(): SessionProperties | null {
     return null;
   }
 
-  const user = session.user;
-
   return {
-    user: user
-      ? ({
-          id: user.id,
-          name: user.name,
-          email: user.email,
-          emailVerified: user.emailVerified
-        } as NonNullable<SessionResponse['data']>['user'])
-      : undefined,
+    user: toSessionUser(session.user),
     isAuthenticated: session.isAuthenticated,
-    isEmailVerified: Boolean(user?.emailVerified),
+    isEmailVerified: Boolean(session.user?.emailVerified),
     activeOrganizationId: undefined
   };
 }
 
-async function fetchLegacySessionProperties(): Promise<SessionProperties> {
-  try {
-    const queryClient = getGlobalQueryClient();
-    const sessionResponse = await queryClient.fetchQuery({
-      ...api.auth.queryOptions.session(),
-      queryFn: api.auth.functions.getFreshSession,
-      staleTime: 0,
-      retry: false
-    });
+async function fetchConvexActiveOrganizationId(): Promise<string | undefined> {
+  if (!convexClient) {
+    return undefined;
+  }
 
-    return getSessionPropertiesFromResponse(sessionResponse);
+  try {
+    const activeClinic = await convexClient.query(
+      convexApi.clinics.getActive,
+      {}
+    );
+
+    return activeClinic ? String(activeClinic.id) : undefined;
   } catch {
-    return getSessionPropertiesFromResponse(undefined);
+    return undefined;
   }
 }
 
 async function fetchConvexSessionProperties(): Promise<SessionProperties> {
   const session = await fetchFreshConvexAuthSession();
-  const user = session.user;
+  const activeOrganizationId =
+    session.isAuthenticated && session.user
+      ? await fetchConvexActiveOrganizationId()
+      : undefined;
 
   return {
-    user: user
-      ? ({
-          id: user.id,
-          name: user.name,
-          email: user.email,
-          emailVerified: user.emailVerified
-        } as NonNullable<SessionResponse['data']>['user'])
-      : undefined,
+    user: toSessionUser(session.user),
     isAuthenticated: session.isAuthenticated,
-    isEmailVerified: Boolean(user?.emailVerified),
-    activeOrganizationId: undefined
+    isEmailVerified: Boolean(session.user?.emailVerified),
+    activeOrganizationId
   };
 }
 
-function getCachedLegacySessionProperties(): SessionProperties | null {
-  const queryClient = getGlobalQueryClient();
-  const cachedSession = queryClient.getQueryData(api.auth.keys.getSession) as
-    | SessionResponse
-    | undefined;
+async function getConvexRouteSession(): Promise<SessionProperties> {
+  const cachedSession = getConvexSessionPropertiesFromCache();
+
   if (!cachedSession) {
-    return null;
+    return await fetchConvexSessionProperties();
   }
 
-  return getSessionPropertiesFromResponse(cachedSession);
+  if (cachedSession.isAuthenticated) {
+    return {
+      ...cachedSession,
+      activeOrganizationId:
+        cachedSession.activeOrganizationId ??
+        (await fetchConvexActiveOrganizationId())
+    };
+  }
+
+  return cachedSession;
 }
 
 function getVerifyEmailSearch(
@@ -131,7 +126,7 @@ function readIsSuperAdmin(user: SessionProperties['user']): boolean {
   );
 }
 
-function assertSuperAdminAccess(session: SessionProperties): void {
+function assertAuthenticated(session: SessionProperties): void {
   if (!session.isAuthenticated) {
     throw redirect({ to: '/sign-in', replace: true });
   }
@@ -143,6 +138,10 @@ function assertSuperAdminAccess(session: SessionProperties): void {
       replace: true
     });
   }
+}
+
+function assertSuperAdminAccess(session: SessionProperties): void {
+  assertAuthenticated(session);
 
   if (!readIsSuperAdmin(session.user)) {
     toast.error(i18n.t('admin.replays.accessDenied'));
@@ -156,25 +155,15 @@ async function redirectToConvexSetupEntry(): Promise<never> {
   throw redirect({ to: target, replace: true });
 }
 
-async function redirectFromConvexSession(
+async function redirectAuthenticatedGuest(
   session: SessionProperties
-): Promise<never> {
-  if (!session.isAuthenticated) {
-    throw redirect({ to: '/sign-in', replace: true });
+): Promise<void> {
+  if (session.isAuthenticated && session.isEmailVerified) {
+    await redirectToConvexSetupEntry();
   }
-
-  if (!session.isEmailVerified) {
-    throw redirect({
-      to: '/verify-email',
-      search: getVerifyEmailSearch(session),
-      replace: true
-    });
-  }
-
-  return redirectToConvexSetupEntry();
 }
 
-function guardConvexOnlyRoute(routePath: Route): void | Promise<void> {
+function guardConvexRoute(routePath: Route): void | Promise<void> {
   const routeType = getRouteType(routePath);
   const cachedSession = getConvexSessionPropertiesFromCache();
 
@@ -182,56 +171,38 @@ function guardConvexOnlyRoute(routePath: Route): void | Promise<void> {
     case 'public':
       return;
     case 'guest': {
-      if (cachedSession?.isAuthenticated && cachedSession.isEmailVerified) {
-        return redirectToConvexSetupEntry();
-      }
-
       if (cachedSession) {
-        return;
+        return redirectAuthenticatedGuest(cachedSession);
       }
 
       return (async () => {
-        const session = await fetchConvexSessionProperties();
-        if (session.isAuthenticated && session.isEmailVerified) {
-          await redirectToConvexSetupEntry();
-        }
+        await redirectAuthenticatedGuest(await fetchConvexSessionProperties());
       })();
     }
     case 'setup': {
       if (cachedSession) {
-        if (!cachedSession.isAuthenticated) {
-          throw redirect({ to: '/sign-in', replace: true });
-        }
-
-        if (!cachedSession.isEmailVerified) {
-          throw redirect({
-            to: '/verify-email',
-            search: getVerifyEmailSearch(cachedSession),
-            replace: true
-          });
-        }
+        assertAuthenticated(cachedSession);
 
         return;
       }
 
       return (async () => {
-        const session = await fetchConvexSessionProperties();
-        if (!session.isAuthenticated) {
-          throw redirect({ to: '/sign-in', replace: true });
-        }
-
-        if (!session.isEmailVerified) {
-          throw redirect({
-            to: '/verify-email',
-            search: getVerifyEmailSearch(session),
-            replace: true
-          });
-        }
+        assertAuthenticated(await fetchConvexSessionProperties());
       })();
     }
     case 'superAdmin':
+      return (async () => {
+        assertSuperAdminAccess(await getConvexRouteSession());
+      })();
     case 'protected':
-      break;
+      return (async () => {
+        const session = await getConvexRouteSession();
+        assertAuthenticated(session);
+
+        if (!session.activeOrganizationId) {
+          await redirectToConvexSetupEntry();
+        }
+      })();
   }
 }
 
@@ -274,115 +245,9 @@ export function guardRoute(routePath: Route): void | Promise<void> {
     })();
   }
 
-  if (isClientLogoutInProgress()) {
+  if (isClientLogoutInProgress() || routePath === '/oauth-callback') {
     return;
   }
 
-  if (routePath === '/oauth-callback') {
-    return;
-  }
-
-  if (!shouldUseLegacyBackendForPathname(routePath)) {
-    return guardConvexOnlyRoute(routePath);
-  }
-
-  const routeType = getRouteType(routePath);
-  const cachedSession = getCachedLegacySessionProperties();
-
-  switch (routeType) {
-    case 'public':
-      return;
-    case 'guest': {
-      if (cachedSession?.isAuthenticated && cachedSession.isEmailVerified) {
-        const target = cachedSession.activeOrganizationId
-          ? '/dashboard'
-          : '/select-clinic';
-        throw redirect({ to: target, replace: true });
-      }
-
-      if (cachedSession) {
-        return;
-      }
-
-      return (async () => {
-        const session = await fetchLegacySessionProperties();
-        if (session.isAuthenticated && session.isEmailVerified) {
-          const target = session.activeOrganizationId
-            ? '/dashboard'
-            : '/select-clinic';
-          throw redirect({ to: target, replace: true });
-        }
-      })();
-    }
-    case 'setup':
-      return;
-    case 'superAdmin': {
-      if (cachedSession?.isAuthenticated) {
-        assertSuperAdminAccess(cachedSession);
-
-        return;
-      }
-
-      if (cachedSession && !cachedSession.isAuthenticated) {
-        const convexSession = getConvexSessionPropertiesFromCache();
-        if (convexSession?.isAuthenticated) {
-          return redirectFromConvexSession(convexSession);
-        }
-      }
-
-      return (async () => {
-        const session = await fetchLegacySessionProperties();
-        if (!session.isAuthenticated) {
-          const convexSession = await fetchConvexSessionProperties();
-          await redirectFromConvexSession(convexSession);
-        }
-
-        assertSuperAdminAccess(session);
-      })();
-    }
-    case 'protected': {
-      if (cachedSession?.isAuthenticated) {
-        if (!cachedSession.isEmailVerified) {
-          throw redirect({
-            to: '/verify-email',
-            search: getVerifyEmailSearch(cachedSession),
-            replace: true
-          });
-        }
-
-        if (!cachedSession.activeOrganizationId) {
-          throw redirect({ to: '/select-clinic', replace: true });
-        }
-
-        return;
-      }
-
-      if (cachedSession && !cachedSession.isAuthenticated) {
-        const convexSession = getConvexSessionPropertiesFromCache();
-        if (convexSession?.isAuthenticated) {
-          return redirectFromConvexSession(convexSession);
-        }
-      }
-
-      return (async () => {
-        const session = await fetchLegacySessionProperties();
-        if (!session.isAuthenticated) {
-          const convexSession = await fetchConvexSessionProperties();
-          await redirectFromConvexSession(convexSession);
-        }
-
-        if (!session.isEmailVerified) {
-          throw redirect({
-            to: '/verify-email',
-            search: getVerifyEmailSearch(session),
-            replace: true
-          });
-        }
-
-        if (!session.activeOrganizationId) {
-          throw redirect({ to: '/select-clinic', replace: true });
-        }
-      })();
-    }
-  }
+  return guardConvexRoute(routePath);
 }

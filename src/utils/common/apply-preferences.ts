@@ -1,12 +1,17 @@
+import type {
+  AccentPalette,
+  ColorTransitionCoords,
+  ForegroundOverride,
+  Rgb
+} from '@/@types/common/utils/apply-preferences';
 import type { FontSize, ThemeMode } from '@/stores/user-preferences';
+import { PWA_THEME_COLOR } from '@/constants/common/pwa';
 import { persistThemeMode } from '@/utils/common/theme-storage';
 
-export interface ColorTransitionCoords {
-  x: number;
-  y: number;
-}
-
-export type ForegroundOverride = 'auto' | 'dark' | 'light';
+export type {
+  ColorTransitionCoords,
+  ForegroundOverride
+} from '@/@types/common/utils/apply-preferences';
 
 const DEFAULT_PRIMARY_COLOR = '#2e6acd';
 const ACCENT_OVERRIDES_STYLE_ID = 'dms-accent-overrides';
@@ -204,33 +209,6 @@ function adjustBrightness(hex: string, percent: number): string {
   const B = Math.max(0, Math.min(255, (num & 0x0000ff) + amt));
 
   return `#${((1 << 24) | (R << 16) | (G << 8) | B).toString(16).slice(1)}`;
-}
-
-interface AccentPalette {
-  light: {
-    primaryLight: string;
-    primaryLightActive: string;
-    secondary: string;
-    secondaryHover: string;
-    secondaryActive: string;
-    secondaryForeground: string;
-    textStatePrimary: string;
-  };
-  dark: {
-    primaryLight: string;
-    primaryLightActive: string;
-    secondary: string;
-    secondaryHover: string;
-    secondaryActive: string;
-    secondaryForeground: string;
-    textStatePrimary: string;
-  };
-}
-
-interface Rgb {
-  r: number;
-  g: number;
-  b: number;
 }
 
 function applyAccentPalette(primary: string) {
@@ -431,7 +409,7 @@ function rgbToHex(rgb: Rgb): string {
   return `#${r}${g}${b}`;
 }
 
-export const PWA_THEME_COLOR = '#0a0a0a';
+export { PWA_THEME_COLOR } from '@/constants/common/pwa';
 
 export function syncPwaThemeColor(): void {
   if (typeof document === 'undefined') {

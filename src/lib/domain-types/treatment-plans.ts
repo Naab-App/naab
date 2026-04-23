@@ -2,7 +2,7 @@ import type { ConvexListMeta } from '@/lib/convex/api';
 import type { LegacyDataHookOptions } from './legacy-query-options';
 import type { VisitStatus } from './visits';
 
-export type VisitSummaryForTreatmentPlan = {
+export interface VisitSummaryForTreatmentPlan {
   id: string;
   dentistId: string;
   branchId: string;
@@ -17,7 +17,7 @@ export type VisitSummaryForTreatmentPlan = {
   notes?: string | null;
   createdAt: string;
   updatedAt: string;
-};
+}
 
 export interface TreatmentPlanInvoiceSnapshot {
   id: string;
@@ -31,7 +31,7 @@ export interface TreatmentPlanInvoiceSnapshot {
 }
 
 /** Mirrors `buildTreatmentPlanReadModel` in `naab-be-convex/convex/model/readModels.ts`. */
-export type TreatmentPlanResponse = {
+export interface TreatmentPlanResponse {
   id: string;
   patientId: string;
   organizationId: string;
@@ -40,12 +40,12 @@ export type TreatmentPlanResponse = {
   visits: VisitSummaryForTreatmentPlan[];
   createdAt: string;
   updatedAt: string;
-};
+}
 
-export type TreatmentPlansListResponse = {
+export interface TreatmentPlansListResponse {
   data: TreatmentPlanResponse[];
   meta: ConvexListMeta;
-};
+}
 
 export type TreatmentPlanListItem = TreatmentPlanResponse;
 
@@ -58,22 +58,22 @@ export interface CreateTreatmentPlanRequest {
 }
 
 export type CreateTreatmentPlanResponse = TreatmentPlanResponse;
-export type UpdateTreatmentPlanRequest = {
+export interface UpdateTreatmentPlanRequest {
   title?: string | null;
   notes?: string | null;
   dentistId?: string;
-};
+}
 export type UpdateTreatmentPlanResponse = TreatmentPlanResponse;
 
 export type TreatmentPlanSortBy = 'createdAt' | 'title';
 
-export type GetTreatmentPlansQueryParams = {
+export interface GetTreatmentPlansQueryParams {
   patientId?: string;
   search?: string;
   page?: number;
   limit?: number;
   sortBy?: TreatmentPlanSortBy;
   sortOrder?: 'asc' | 'desc';
-};
+}
 
 export type TreatmentPlansQueryOptions<TData> = LegacyDataHookOptions<TData>;

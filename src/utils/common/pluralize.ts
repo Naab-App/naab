@@ -1,10 +1,6 @@
-export type ArabicPluralForm =
-  | 'zero'
-  | 'one'
-  | 'two'
-  | 'few'
-  | 'many'
-  | 'other';
+import type { ArabicPluralForm } from '@/@types/common/utils/pluralize';
+
+export type { ArabicPluralForm } from '@/@types/common/utils/pluralize';
 
 export function getArabicPluralForm(count: number): ArabicPluralForm {
   const absCount = Math.abs(count);

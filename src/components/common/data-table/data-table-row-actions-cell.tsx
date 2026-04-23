@@ -5,8 +5,7 @@ import type {
 } from '@/@types/common/data-table';
 import { DotsThreeVerticalIcon } from '@phosphor-icons/react';
 import { renderActionIcon } from '@/components/common/data-table/data-table-row-action-utils';
-import { DisabledTooltipButton } from '@/components/common/disabled-tooltip-button';
-import { Button } from '@/components/ui/button';
+import { LimitedButton } from '@/components/common/limited-button';
 import { IconButton } from '@/components/ui/icon-button';
 import {
   Menu,
@@ -116,30 +115,14 @@ export function DataTableRowActionsCell<TData>(
             : undefined;
 
         return isIconStyle ? (
-          action.disabled && action.disabledReason ? (
-            <span
-              key={action.key}
-              className="inline-flex"
-              onClick={(event) => event.stopPropagation()}
-              onPointerDown={(event) => event.stopPropagation()}
-            >
-              <DisabledTooltipButton
-                kind="icon"
-                variant={resolvedIconVariant}
-                size={resolvedIconSize}
-                className={cn(
-                  'size-9',
-                  iconRowGhostClasses,
-                  action.inlineButtonClassName
-                )}
-                reason={action.disabledReason}
-              >
-                {renderActionIcon(action.icon, 'size-5')}
-              </DisabledTooltipButton>
-            </span>
-          ) : (
-            <IconButton
-              key={action.key}
+          <span
+            key={action.key}
+            className="inline-flex"
+            onClick={(event) => event.stopPropagation()}
+            onPointerDown={(event) => event.stopPropagation()}
+          >
+            <LimitedButton
+              kind="icon"
               variant={resolvedIconVariant}
               size={resolvedIconSize}
               className={cn(
@@ -149,6 +132,7 @@ export function DataTableRowActionsCell<TData>(
               )}
               tooltip={action.label}
               disabled={action.disabled}
+              disabledReason={action.disabledReason}
               onPointerDown={(event) => {
                 event.stopPropagation();
                 actionPress.onPointerDown(event);
@@ -167,14 +151,15 @@ export function DataTableRowActionsCell<TData>(
               }}
               icon={renderActionIcon(action.icon, 'size-5')}
             />
-          )
+          </span>
         ) : (
-          <Button
+          <LimitedButton
             key={action.key}
             variant={resolvedTextVariant}
             size={action.inlineButtonSize ?? 'sm'}
             className={action.inlineButtonClassName}
             disabled={action.disabled}
+            disabledReason={action.disabledReason}
             onPointerDown={(event) => {
               event.stopPropagation();
               actionPress.onPointerDown(event);
@@ -194,7 +179,7 @@ export function DataTableRowActionsCell<TData>(
           >
             {renderActionIcon(action.icon)}
             <span>{action.label}</span>
-          </Button>
+          </LimitedButton>
         );
       })}
     </div>

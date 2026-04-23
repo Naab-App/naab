@@ -1,5 +1,6 @@
 import type { KeyboardEvent, MouseEvent } from 'react';
 import { forwardRef } from 'react';
+import type { ToothSchemaConfig } from '@/@types/common/components/teeth-schema/tooth-schema';
 import type { ToothColorPalette } from '@/components/common/teeth-schema/treatment-colors';
 import type { ToothStatus } from '@/components/common/teeth-schema/types';
 import { cn } from '@/utils/common/cn';
@@ -8,12 +9,6 @@ import {
   getToothColors
 } from '@/utils/common/tooth-schema/colors';
 import { renderToothSvg } from '@/utils/common/tooth-schema/render-tooth-svg';
-
-interface ToothSchemaConfig {
-  tooth: number;
-  className?: string;
-  size?: number;
-}
 
 interface ToothSchemaProps {
   config: ToothSchemaConfig;

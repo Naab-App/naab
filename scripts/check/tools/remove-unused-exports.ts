@@ -59,7 +59,10 @@ function loadProgram(): ts.Program {
   }
   const configFile = ts.readConfigFile(configPath, ts.sys.readFile);
   if (configFile.error) {
-    console.error('Failed to read tsconfig.json:', configFile.error.messageText);
+    console.error(
+      'Failed to read tsconfig.json:',
+      configFile.error.messageText
+    );
     process.exit(1);
   }
   const parsed = ts.parseJsonConfigFileContent(
@@ -219,7 +222,10 @@ function findExportModifier(
   const fullText = sf.getFullText();
   const start = exportMod.getStart(sf);
   let end = exportMod.getEnd();
-  while (end < fullText.length && (fullText[end] === ' ' || fullText[end] === '\t')) {
+  while (
+    end < fullText.length &&
+    (fullText[end] === ' ' || fullText[end] === '\t')
+  ) {
     end += 1;
   }
   return { start, end };
@@ -313,7 +319,10 @@ function findOwningStatement(decl: ts.Declaration): ts.Statement | null {
   return null;
 }
 
-function applyPlanToFile(plan: FilePlan): { newSource: string; removed: number } {
+function applyPlanToFile(plan: FilePlan): {
+  newSource: string;
+  removed: number;
+} {
   const { sf, unusedNamesByStmt } = plan;
   const source = sf.getFullText();
   const removals: Removal[] = [];
@@ -331,13 +340,21 @@ function applyPlanToFile(plan: FilePlan): { newSource: string; removed: number }
       ts.isEnumDeclaration(stmt) ||
       ts.isModuleDeclaration(stmt)
     ) {
-      if (stmt.name && ts.isIdentifier(stmt.name) && unusedNames.has(stmt.name.text)) {
+      if (
+        stmt.name &&
+        ts.isIdentifier(stmt.name) &&
+        unusedNames.has(stmt.name.text)
+      ) {
         const expanded = expandToLineBoundaries(
           source,
           getStartIncludingJsDoc(stmt, sf),
           stmt.getEnd()
         );
-        removals.push({ start: expanded.start, end: expanded.end, replacement: '' });
+        removals.push({
+          start: expanded.start,
+          end: expanded.end,
+          replacement: ''
+        });
         removed += 1;
       }
       continue;
@@ -362,7 +379,11 @@ function applyPlanToFile(plan: FilePlan): { newSource: string; removed: number }
           getStartIncludingJsDoc(stmt, sf),
           stmt.getEnd()
         );
-        removals.push({ start: expanded.start, end: expanded.end, replacement: '' });
+        removals.push({
+          start: expanded.start,
+          end: expanded.end,
+          replacement: ''
+        });
       } else {
         const newText = rebuildVariableStatement(stmt, usedDecls, sf);
         removals.push({
@@ -385,7 +406,11 @@ function applyPlanToFile(plan: FilePlan): { newSource: string; removed: number }
             getStartIncludingJsDoc(stmt, sf),
             stmt.getEnd()
           );
-          removals.push({ start: expanded.start, end: expanded.end, replacement: '' });
+          removals.push({
+            start: expanded.start,
+            end: expanded.end,
+            replacement: ''
+          });
           removed += 1;
         }
         continue;
@@ -410,7 +435,11 @@ function applyPlanToFile(plan: FilePlan): { newSource: string; removed: number }
             getStartIncludingJsDoc(stmt, sf),
             stmt.getEnd()
           );
-          removals.push({ start: expanded.start, end: expanded.end, replacement: '' });
+          removals.push({
+            start: expanded.start,
+            end: expanded.end,
+            replacement: ''
+          });
         } else {
           const newText = rebuildNamedExports(stmt, usedElements, sf);
           removals.push({
@@ -431,7 +460,11 @@ function applyPlanToFile(plan: FilePlan): { newSource: string; removed: number }
           getStartIncludingJsDoc(stmt, sf),
           stmt.getEnd()
         );
-        removals.push({ start: expanded.start, end: expanded.end, replacement: '' });
+        removals.push({
+          start: expanded.start,
+          end: expanded.end,
+          replacement: ''
+        });
         removed += 1;
       }
     }
@@ -490,10 +523,16 @@ for (const [filePath, plan] of plans) {
   fileChanges.push({ path: filePath, removed: result.removed });
 }
 
-console.log(`Removed ${totalRemoved} export entries`);
-console.log(`Files modified: ${fileChanges.length}`);
+console.log(
+  `${options.apply ? 'Removed' : 'Would remove'} ${totalRemoved} export entries`
+);
+console.log(
+  `${options.apply ? 'Files modified' : 'Files that would change'}: ${fileChanges.length}`
+);
 for (const change of fileChanges) {
-  console.log(`  - ${toPosix(relative(repoRoot, change.path))} (${change.removed})`);
+  console.log(
+    `  - ${toPosix(relative(repoRoot, change.path))} (${change.removed})`
+  );
 }
 
 function rollback(reason: string): never {
@@ -515,7 +554,9 @@ if (!options.apply) {
 
 if (options.fix && fileChanges.length > 0) {
   console.log('');
-  console.log('Running eslint --fix on modified files to clean up unused imports...');
+  console.log(
+    'Running eslint --fix on modified files to clean up unused imports...'
+  );
   const filesToFix = fileChanges.map((change) =>
     toPosix(relative(repoRoot, change.path))
   );
@@ -532,7 +573,12 @@ if (options.fix && fileChanges.length > 0) {
   }
 
   const eslintBin = resolve(repoRoot, 'node_modules', '.bin', 'eslint');
-  const args = [eslintBin, '--fix', '--no-error-on-unmatched-pattern', ...filesToFix];
+  const args = [
+    eslintBin,
+    '--fix',
+    '--no-error-on-unmatched-pattern',
+    ...filesToFix
+  ];
   const eslint = spawnSync('bun', args, { stdio: 'inherit', cwd: repoRoot });
   if (eslint.status !== 0) {
     console.warn(
@@ -585,5 +631,7 @@ if (options.verify) {
 
 console.log('');
 console.log('Done.');
-console.log(`Removed ${totalRemoved} unused exports across ${fileChanges.length} files.`);
+console.log(
+  `Removed ${totalRemoved} unused exports across ${fileChanges.length} files.`
+);
 void extname;

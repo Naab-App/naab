@@ -1,40 +1,69 @@
-import { useCallback, useMemo, useState } from 'react';
+﻿import { useCallback, useMemo, useState } from 'react';
 import type {
   DataTableAction,
   DataTableRowActionsConfig,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
-import { api } from '@/lib/app-data';
 import type {
   PrescriptionResponse,
   PrescriptionStatus
-} from '@/lib/domain-types/prescriptions';
+} from '@/lib/convex/api';
+import { api } from '@/lib/convex/live-data';
+import { useQueryClient } from '@/lib/convex/live-state';
 import {
   EyeIcon,
   NotepadIcon,
   PlusIcon,
   TrashIcon
 } from '@phosphor-icons/react';
-import { useQueryClient } from '@/lib/react-query-compat';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { TruncateText } from '@/components/common/truncate-text';
 import { downloadPrescription as previewPrescription } from '@/components/pages/_app/patient-detail/download-prescription';
 import { Badge } from '@/components/ui/badge';
-import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
-import { usePrescriptionFilterFields } from '@/hooks/pages/_app/patient-detail/prescriptions-filter-fields';
+import type { PatientPrescriptionsPageResult } from '@/hooks/pages/_app/patient-detail/patient-prescriptions-page';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
-interface UsePrescriptionsTableOptions {
+interface UsePrescriptionsTableOptions extends Pick<
+  PatientPrescriptionsPageResult,
+  | 'data'
+  | 'advancedFilters'
+  | 'tabFilter'
+  | 'onTabFilterChange'
+  | 'isLoading'
+  | 'isFetching'
+> {
   patientDetail: PatientDetailHook;
+}
+
+function normalizeTabFilter(value: string): 'all' | PrescriptionStatus {
+  if (value === 'active' || value === 'cancelled') {
+    return value;
+  }
+
+  return 'all';
 }
 
 export function usePrescriptionsTable(options: UsePrescriptionsTableOptions) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const patientId = options.patientDetail.patientId;
+  const {
+    data,
+    advancedFilters,
+    tabFilter,
+    onTabFilterChange,
+    isLoading,
+    isFetching
+  } = options;
+
+  const handleTabFilterChange = useCallback(
+    (value: string) => {
+      onTabFilterChange(normalizeTabFilter(value));
+    },
+    [onTabFilterChange]
+  );
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingPrescription, setEditingPrescription] =
@@ -42,16 +71,6 @@ export function usePrescriptionsTable(options: UsePrescriptionsTableOptions) {
   const [deleteTarget, setDeleteTarget] = useState<PrescriptionResponse | null>(
     null
   );
-  const [tabFilter, setTabFilter] = useState<'all' | PrescriptionStatus>('all');
-  const prescriptionFilterFields = usePrescriptionFilterFields();
-  const serverFilters = useServerAdvancedFilters({
-    fields: prescriptionFilterFields,
-    feature: 'prescriptions'
-  });
-
-  const prescriptionsQuery = api.prescriptions.hooks.useGetPrescriptions({
-    patientId
-  });
 
   const deleteMutation = api.prescriptions.hooks.useDeletePrescription({
     onSuccess: () => {
@@ -62,14 +81,6 @@ export function usePrescriptionsTable(options: UsePrescriptionsTableOptions) {
       handleApiError(error);
     }
   });
-
-  const baseRows = useMemo(
-    () => prescriptionsQuery.data?.data ?? [],
-    [prescriptionsQuery.data]
-  );
-  const data = useMemo((): PrescriptionResponse[] => {
-    return serverFilters.advancedFilters.filterData(baseRows);
-  }, [baseRows, serverFilters.advancedFilters, serverFilters.serializedFilter]);
 
   const openCreateDialog = useCallback(() => {
     setEditingPrescription(null);
@@ -135,7 +146,7 @@ export function usePrescriptionsTable(options: UsePrescriptionsTableOptions) {
         header: t('patientDetail.prescriptions.columns.clinicalDiagnosis'),
         cell: ({ row }) => {
           const diagnosis = row.original.clinicalDiagnosis;
-          if (!diagnosis) return '—';
+          if (!diagnosis) return '\u2014';
 
           return (
             <TruncateText className="text-text-primary">
@@ -158,7 +169,7 @@ export function usePrescriptionsTable(options: UsePrescriptionsTableOptions) {
         header: t('patientDetail.prescriptions.columns.dentist'),
         cell: ({ row }) => (
           <TruncateText className="text-text-primary">
-            {row.original.dentistName ?? '—'}
+            {row.original.dentistName ?? '\u2014'}
           </TruncateText>
         )
       },
@@ -276,11 +287,11 @@ export function usePrescriptionsTable(options: UsePrescriptionsTableOptions) {
     rowActions,
     action,
     labels,
-    advancedFilters: serverFilters.advancedFilters,
+    advancedFilters,
     tabFilter,
-    handleTabFilterChange: setTabFilter,
-    isLoading: prescriptionsQuery.isLoading,
-    isFetching: prescriptionsQuery.isFetching,
+    handleTabFilterChange,
+    isLoading,
+    isFetching,
     dialogOpen,
     editingPrescription,
     openCreateDialog,

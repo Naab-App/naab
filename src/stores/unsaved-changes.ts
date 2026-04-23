@@ -15,13 +15,10 @@ interface UnsavedChangesState {
   registerForm: (id: string, name?: string, onDiscard?: () => void) => void;
   unregisterForm: (id: string) => void;
   updateFormDiscard: (id: string, onDiscard: () => void) => void;
-  hasUnsavedChanges: () => boolean;
-  getFormCount: () => number;
 
   requestAction: (action: () => void) => boolean;
   confirmDiscard: () => void;
   cancelDiscard: () => void;
-  closeDialog: () => void;
 }
 
 export const useUnsavedChangesStore = create<UnsavedChangesState>()(
@@ -32,6 +29,15 @@ export const useUnsavedChangesStore = create<UnsavedChangesState>()(
 
     registerForm: (id: string, name?: string, onDiscard?: () => void) => {
       set((state) => {
+        const existing = state.forms.get(id);
+        if (
+          existing &&
+          existing.name === name &&
+          existing.onDiscard === onDiscard
+        ) {
+          return state;
+        }
+
         const forms = new Map(state.forms);
         forms.set(id, { id, name, onDiscard });
 
@@ -53,6 +59,7 @@ export const useUnsavedChangesStore = create<UnsavedChangesState>()(
       set((state) => {
         const existing = state.forms.get(id);
         if (!existing) return state;
+        if (existing.onDiscard === onDiscard) return state;
         const forms = new Map(state.forms);
         forms.set(id, { ...existing, onDiscard });
 
@@ -60,13 +67,9 @@ export const useUnsavedChangesStore = create<UnsavedChangesState>()(
       });
     },
 
-    hasUnsavedChanges: () => get().forms.size > 0,
-
-    getFormCount: () => get().forms.size,
-
     requestAction: (action: () => void) => {
-      const hasChanges = get().hasUnsavedChanges();
-      if (!hasChanges) {
+      const { forms } = get();
+      if (forms.size === 0) {
         action();
 
         return true;
@@ -75,7 +78,6 @@ export const useUnsavedChangesStore = create<UnsavedChangesState>()(
       const { unsavedChangesBehaviour } =
         useUserPreferencesStore.getState().appearance;
       if (unsavedChangesBehaviour === 'discard') {
-        const { forms } = get();
         for (const form of forms.values()) {
           form.onDiscard?.();
         }
@@ -102,10 +104,6 @@ export const useUnsavedChangesStore = create<UnsavedChangesState>()(
 
     cancelDiscard: () => {
       set({ pendingAction: null, isConfirmDialogOpen: false });
-    },
-
-    closeDialog: () => {
-      set({ isConfirmDialogOpen: false });
     }
   })
 );

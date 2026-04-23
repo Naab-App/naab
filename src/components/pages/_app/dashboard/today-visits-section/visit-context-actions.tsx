@@ -1,4 +1,5 @@
 import * as React from 'react';
+import type { VisitContextAction } from '@/@types/pages/_app/dashboard/today-visits-section/visit-context-actions';
 import {
   ReceiptIcon,
   ToothIcon,
@@ -16,15 +17,6 @@ import type {
   TodayVisit,
   TodayVisitsSectionHook
 } from '@/hooks/pages/_app/dashboard/today-visits-section';
-
-interface VisitContextAction {
-  key: string;
-  icon: React.ReactNode;
-  label: string;
-  onSelect: () => void;
-  destructive?: boolean;
-  separatorBefore?: boolean;
-}
 
 interface VisitContextActionsProps {
   visit: TodayVisit;

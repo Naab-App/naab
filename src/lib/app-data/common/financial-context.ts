@@ -22,8 +22,8 @@ export function calculateCommissionShare(
   amount: number,
   commissionRate: number
 ): number {
-  const rate =
-    commissionRate > 1 ? commissionRate / 100 : commissionRate;
+  const rate = commissionRate > 1 ? commissionRate / 100 : commissionRate;
+
   return Math.round(amount * rate * 100) / 100;
 }
 

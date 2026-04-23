@@ -1,4 +1,4 @@
-type RtlScrollBehavior = 'negative' | 'reverse' | 'default';
+import type { RtlScrollBehavior } from '@/@types/common/utils/rtl-scroll';
 
 let rtlScrollBehaviorCache: RtlScrollBehavior | null = null;
 

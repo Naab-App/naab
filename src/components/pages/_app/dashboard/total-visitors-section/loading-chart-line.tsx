@@ -8,11 +8,10 @@ const LINE_LOW =
   'M 15 82 L 25 78 L 35 80 L 45 76 L 55 81 L 62 75 L 72 73 L 82 77 L 92 70';
 const AREA_CLOSE = ' L 92 85 L 15 85 Z';
 
-export const TOTAL_VISITORS_CHART_OUTER_CLASSNAME =
-  'relative w-full min-w-0 flex-none shrink-0 overflow-visible h-[200px] md:h-[280px]';
-
-export const TOTAL_VISITORS_CHART_CLASSNAME =
-  '!mx-0 !h-full !min-h-0 !w-full !overflow-visible flex aspect-auto justify-center text-xs min-w-0 [&_.recharts-surface]:overflow-visible [&_.recharts-wrapper]:overflow-visible [&_svg]:overflow-visible';
+export {
+  TOTAL_VISITORS_CHART_CLASSNAME,
+  TOTAL_VISITORS_CHART_OUTER_CLASSNAME
+} from '@/constants/pages/_app/dashboard';
 
 interface LoadingChartLineProps {
   className?: string;

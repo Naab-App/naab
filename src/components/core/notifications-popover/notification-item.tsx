@@ -2,8 +2,8 @@ import type { ConvexNotification } from '@/lib/convex/api';
 import {
   ArrowSquareOutIcon,
   BellIcon,
-  CalendarSlashIcon,
   CalendarPlusIcon,
+  CalendarSlashIcon,
   CheckIcon,
   ClockCountdownIcon,
   CoinsIcon,
@@ -22,11 +22,11 @@ import {
   ContextMenuItem,
   ContextMenuTrigger
 } from '@/components/ui/context-menu';
+import { cn } from '@/utils/common/cn';
 import {
   getConvexNotificationCopy,
   getConvexNotificationTimestamp
 } from '@/utils/core/convex-notifications';
-import { cn } from '@/utils/common/cn';
 
 interface NotificationItemProps {
   notification: ConvexNotification;
@@ -174,9 +174,7 @@ export function NotificationItem(props: NotificationItemProps) {
           {copy.title}
         </p>
         {hasBody(copy.body) && (
-          <p className="line-clamp-2 text-xs text-text-tertiary">
-            {copy.body}
-          </p>
+          <p className="line-clamp-2 text-xs text-text-tertiary">{copy.body}</p>
         )}
         <p className="mt-0.5 text-xs text-text-tertiary">{timeAgo}</p>
       </div>

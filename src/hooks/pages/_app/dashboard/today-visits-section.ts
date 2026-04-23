@@ -1,19 +1,20 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+﻿import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { CalendarEvent } from '@/@types/common/big-calendar';
-import { api } from '@/lib/app-data';
-import { GC_TIME, STALE_TIME } from '@/lib/app-data/common/constants';
-import type { InvoiceListItem } from '@/lib/domain-types/invoices';
 import type {
+  InvoiceListItem,
   InvoiceStatus,
   VisitListResponse,
   VisitResponse,
-  VisitStatus
-} from '@/lib/domain-types/visits';
-import type { ConvexDashboardTodayVisit } from '@/lib/convex/api';
+  VisitStatus,
+  ConvexDashboardTodayVisit
+} from '@/lib/convex/api';
+
 import { api as convexApi } from '@/lib/convex/api';
 import { convexClient } from '@/lib/convex/client';
+import { api } from '@/lib/convex/live-data';
+import { GC_TIME, STALE_TIME } from '@/lib/convex/live-data/common/constants';
+import { useQuery, useQueryClient } from '@/lib/convex/live-state';
 import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
-import { useQuery, useQueryClient } from '@/lib/react-query-compat';
 import { useNavigate } from '@tanstack/react-router';
 import { useQuery as useConvexQuery } from 'convex/react';
 import { addMinutes, parseISO } from 'date-fns';
@@ -46,9 +47,13 @@ function convexTodayRowToVisitResponse(
   const scheduledAt = toIso(row.scheduledAt);
   const endTimeIso = toIso(row.endTime);
   const patientArrivedAt = toIso(row.patientArrivedAt);
-  const scheduledDate = scheduledAt ? new Date(scheduledAt) : new Date(row.scheduledAt);
+  const scheduledDate = scheduledAt
+    ? new Date(scheduledAt)
+    : new Date(row.scheduledAt);
   const endDate = endTimeIso ? new Date(endTimeIso) : null;
-  const patientArrivedDate = patientArrivedAt ? new Date(patientArrivedAt) : null;
+  const patientArrivedDate = patientArrivedAt
+    ? new Date(patientArrivedAt)
+    : null;
   const lateByMinutes = computeVisitLateByMinutes(
     row.status,
     scheduledDate,
@@ -56,8 +61,7 @@ function convexTodayRowToVisitResponse(
     new Date(nowMs),
     endDate
   );
-  const stamp =
-    scheduledAt ?? new Date(row.scheduledAt).toISOString();
+  const stamp = scheduledAt ?? new Date(row.scheduledAt).toISOString();
 
   return {
     id: row.id,
@@ -140,7 +144,9 @@ function convexTodayRowToTodayVisit(
   nowMs: number
 ): TodayVisit {
   const raw = convexTodayRowToVisitResponse(row, nowMs);
-  const startTime = raw.scheduledAt ? parseISO(raw.scheduledAt) : new Date(row.scheduledAt);
+  const startTime = raw.scheduledAt
+    ? parseISO(raw.scheduledAt)
+    : new Date(row.scheduledAt);
   const endTime = raw.endTime
     ? parseISO(raw.endTime)
     : addMinutes(startTime, 30);

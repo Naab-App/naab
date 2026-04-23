@@ -25,23 +25,38 @@ export function createStockFormSchema(t: TFunction) {
             message: t('stock.form.validation.nameMax')
           })
       ),
-    category: z.string().max(STOCK.CATEGORY_MAX_LENGTH, {
-      message: t('stock.form.validation.categoryMax')
-    }),
+    category: z
+      .string()
+      .trim()
+      .max(STOCK.CATEGORY_MAX_LENGTH, {
+        message: t('stock.form.validation.categoryMax')
+      }),
     imageUrl: z.union([
       z.literal(''),
-      z.string().url({ message: t('stock.form.validation.imageUrlInvalid') })
+      z
+        .string()
+        .trim()
+        .url({ message: t('stock.form.validation.imageUrlInvalid') })
     ]),
     imageStorageId: z.string().nullable(),
-    sku: z.string().max(STOCK.SKU_MAX_LENGTH, {
-      message: t('stock.form.validation.skuMax')
-    }),
-    vendor: z.string().max(STOCK.VENDOR_MAX_LENGTH, {
-      message: t('stock.form.validation.vendorMax')
-    }),
-    description: z.string().max(STOCK.DESCRIPTION_MAX_LENGTH, {
-      message: t('stock.form.validation.descriptionMax')
-    }),
+    sku: z
+      .string()
+      .trim()
+      .max(STOCK.SKU_MAX_LENGTH, {
+        message: t('stock.form.validation.skuMax')
+      }),
+    vendor: z
+      .string()
+      .trim()
+      .max(STOCK.VENDOR_MAX_LENGTH, {
+        message: t('stock.form.validation.vendorMax')
+      }),
+    description: z
+      .string()
+      .trim()
+      .max(STOCK.DESCRIPTION_MAX_LENGTH, {
+        message: t('stock.form.validation.descriptionMax')
+      }),
     assetValue: z
       .number({ message: t('stock.form.validation.priceRequired') })
       .max(99999, { message: t('common.validation.numberExceededMax') })

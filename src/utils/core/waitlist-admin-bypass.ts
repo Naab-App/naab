@@ -1,3 +1,5 @@
+import { IS_WAITLIST_ROUTE_GATE_DISABLED } from '@/constants/core/waitlist-admin-bypass';
+
 const WAITLIST_ADMIN_STORAGE_KEY = 'admin';
 const WAITLIST_ADMIN_STORAGE_VALUE = 'admin';
 
@@ -5,7 +7,7 @@ const WAITLIST_ADMIN_STORAGE_VALUE = 'admin';
  * When true, {@link hasWaitlistAdminBypass} always succeeds and the app no longer
  * redirects visitors to `/waitlist`. Set back to false to restore the gate.
  */
-export const IS_WAITLIST_ROUTE_GATE_DISABLED = true;
+export { IS_WAITLIST_ROUTE_GATE_DISABLED } from '@/constants/core/waitlist-admin-bypass';
 
 export function enableWaitlistAdminBypass(): void {
   if (typeof window === 'undefined') {

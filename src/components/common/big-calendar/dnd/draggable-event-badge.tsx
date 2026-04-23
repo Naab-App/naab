@@ -24,13 +24,14 @@ import {
 } from '@/components/ui/drawer';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { useTouchScreen } from '@/hooks/common/touch-screen';
+import { MIN_BADGE_HEIGHT_PX } from '@/constants/common/big-calendar-dnd';
 import { cn } from '@/utils/common/cn';
 
 const DOUBLE_TAP_INTERVAL_MS = 320;
 const DOUBLE_TAP_MAX_DISTANCE_PX = 32;
 const MOVE_CANCEL_DOUBLE_TAP_PX = 14;
 
-export const MIN_BADGE_HEIGHT_PX = 22;
+export { MIN_BADGE_HEIGHT_PX } from '@/constants/common/big-calendar-dnd';
 const MAX_RESIZE_HANDLE_HEIGHT_PX = 12;
 const MIN_RESIZE_HANDLE_HEIGHT_PX = 4;
 const MIN_DRAG_CENTER_ZONE_HEIGHT_PX = 12;

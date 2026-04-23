@@ -212,8 +212,8 @@ export const hooks = {
       convexAuthedQuerySkip,
       enabled
     );
-    const [referenceTimestamp, setReferenceTimestamp] = useState(
-      () => Date.now()
+    const [referenceTimestamp, setReferenceTimestamp] = useState(() =>
+      Date.now()
     );
     const timezoneOffsetMinutes = useMemo(
       () => new Date().getTimezoneOffset(),
@@ -230,9 +230,7 @@ export const hooks = {
 
     const liveSalesStats = useConvexQuery(
       convexApi.dashboard.getSalesStats,
-      isEnabled
-        ? { referenceTimestamp, timezoneOffsetMinutes }
-        : 'skip'
+      isEnabled ? { referenceTimestamp, timezoneOffsetMinutes } : 'skip'
     );
 
     useEffect(() => {
@@ -323,12 +321,7 @@ export const hooks = {
           sortBy: filters.sortBy,
           sortOrder: filters.sortOrder
         }),
-      [
-        filters.search,
-        filters.isActive,
-        filters.sortBy,
-        filters.sortOrder
-      ]
+      [filters.search, filters.isActive, filters.sortBy, filters.sortOrder]
     );
     const prevFilterKeyRef = useRef(filterKey);
 
@@ -399,8 +392,7 @@ export const hooks = {
     const rows: ConvexDashboardPatientRow[] = live?.page ?? [];
     const totalCount = live?.totalCount ?? 0;
     const isDone = live?.isDone ?? true;
-    const isLoading =
-      live === undefined && isEnabled && !convexAuthedQuerySkip;
+    const isLoading = live === undefined && isEnabled && !convexAuthedQuerySkip;
 
     const goToNextPage = useCallback(() => {
       if (!live || live.isDone || !live.continueCursor) {

@@ -1,5 +1,9 @@
 import * as React from 'react';
 import * as ReactDOM from 'react-dom';
+import type {
+  ActiveSegment,
+  PickerPosition
+} from '@/@types/common/components/age-picker/age-picker-desktop-content';
 import { useTranslation } from 'react-i18next';
 import { AgePickerHeader } from '@/components/common/age-picker/age-picker-header';
 import { YearGridPanel } from '@/components/common/age-picker/year-grid-panel';
@@ -7,15 +11,6 @@ import { CalendarPicker } from '@/components/common/date-time-picker/calendar-pi
 import { Button } from '@/components/ui/button';
 import type { UseAgePickerReturn } from '@/hooks/common/age-picker';
 import { cn } from '@/utils/common/cn';
-
-type ActiveSegment = 'year' | 'monthDay';
-
-interface PickerPosition {
-  top?: number;
-  bottom?: number;
-  left: number;
-  transformX: 'center' | 'left' | 'right';
-}
 
 interface AgePickerDesktopContentProps {
   open: boolean;

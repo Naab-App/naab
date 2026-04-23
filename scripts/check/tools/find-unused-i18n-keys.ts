@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { extname, join, normalize, relative, resolve } from 'node:path';
 
 const repoRoot = resolve('.');
@@ -20,8 +20,7 @@ const IGNORED_SEGMENTS = [
 
 const PLURAL_SUFFIX_REGEX = /_(zero|one|two|few|many|other)$/;
 
-const KEY_LIKE_REGEX =
-  /^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)+$/;
+const KEY_LIKE_REGEX = /^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)+$/;
 
 const LITERAL_STRING_REGEX = /(['"])((?:\\[\s\S]|(?!\1)[^\\\n])*)\1/g;
 
@@ -58,23 +57,23 @@ async function listCodeFiles(): Promise<string[]> {
   const glob = new Bun.Glob('**/*');
 
   for await (const file of glob.scan({ cwd: repoRoot, onlyFiles: true })) {
+    const fullPath = normalize(join(repoRoot, file));
     if (isIgnoredPath(file)) {
       continue;
     }
     if (!SCAN_EXTENSIONS.has(extname(file))) {
       continue;
     }
-    files.push(normalize(join(repoRoot, file)));
+    if (!existsSync(fullPath)) {
+      continue;
+    }
+    files.push(fullPath);
   }
 
   return files.sort();
 }
 
-function flattenLocale(
-  value: unknown,
-  prefix: string,
-  acc: Set<string>
-): void {
+function flattenLocale(value: unknown, prefix: string, acc: Set<string>): void {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     return;
   }
@@ -114,6 +113,10 @@ interface Usage {
 }
 
 function collectUsageFromFile(filePath: string, usage: Usage): void {
+  if (!existsSync(filePath)) {
+    return;
+  }
+
   const content = readFileSync(filePath, 'utf8');
 
   LITERAL_STRING_REGEX.lastIndex = 0;
@@ -345,9 +348,7 @@ for (const file of codeFiles) {
   collectUsageFromFile(file, usage);
 }
 
-const unused = candidateKeys
-  .filter((key) => !isKeyUsed(key, usage))
-  .sort();
+const unused = candidateKeys.filter((key) => !isKeyUsed(key, usage)).sort();
 
 interface DeletionSummary {
   enRemovedCandidates: number;
@@ -443,7 +444,7 @@ if (options.json) {
   } else if (options.write) {
     console.log();
     console.log('Nothing to delete.');
-  } else {
+  } else if (unused.length > 0) {
     console.log();
     console.log('Dry run only. Re-run with --write to delete the keys above.');
   }

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import {
   dirname,
   extname,
@@ -12,7 +12,13 @@ const repoRoot = resolve('.');
 const srcRoot = join(repoRoot, 'src');
 
 const CODE_EXTENSIONS = ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs'] as const;
-const IGNORED_SEGMENTS = ['/node_modules/', '/dist/', '/.git/', '/build/', '/.cache/'] as const;
+const IGNORED_SEGMENTS = [
+  '/node_modules/',
+  '/dist/',
+  '/.git/',
+  '/build/',
+  '/.cache/'
+] as const;
 
 const ALWAYS_USED_PATTERNS: RegExp[] = [
   /\/main\.tsx$/,
@@ -131,11 +137,15 @@ function isTestFile(filePath: string): boolean {
 }
 
 function isAlwaysUsedFile(filePath: string): boolean {
-  return ALWAYS_USED_PATTERNS.some((pattern) => pattern.test(toPosix(filePath)));
+  return ALWAYS_USED_PATTERNS.some((pattern) =>
+    pattern.test(toPosix(filePath))
+  );
 }
 
 function isCodeFile(filePath: string): boolean {
-  return CODE_EXTENSIONS.includes(extname(filePath) as (typeof CODE_EXTENSIONS)[number]);
+  return CODE_EXTENSIONS.includes(
+    extname(filePath) as (typeof CODE_EXTENSIONS)[number]
+  );
 }
 
 async function listFiles(pattern: string): Promise<string[]> {
@@ -143,8 +153,9 @@ async function listFiles(pattern: string): Promise<string[]> {
   const glob = new Bun.Glob(pattern);
 
   for await (const file of glob.scan({ cwd: repoRoot, onlyFiles: true })) {
-    if (!isIgnoredPath(file)) {
-      files.push(normalize(join(repoRoot, file)));
+    const fullPath = normalize(join(repoRoot, file));
+    if (!isIgnoredPath(file) && existsSync(fullPath)) {
+      files.push(fullPath);
     }
   }
 
@@ -157,7 +168,9 @@ function resolveImportPath(
   codeFiles: Set<string>
 ): string | null {
   if (specifier === 'sonner') {
-    const sonnerPath = normalize(join(srcRoot, 'components', 'ui', 'sonner.tsx'));
+    const sonnerPath = normalize(
+      join(srcRoot, 'components', 'ui', 'sonner.tsx')
+    );
     return codeFiles.has(sonnerPath) ? sonnerPath : null;
   }
 
@@ -179,7 +192,10 @@ function resolveImportPath(
   return null;
 }
 
-function resolveFromBase(basePath: string, codeFiles: Set<string>): string | null {
+function resolveFromBase(
+  basePath: string,
+  codeFiles: Set<string>
+): string | null {
   const candidates = [
     basePath,
     ...CODE_EXTENSIONS.flatMap((extension) => [
@@ -269,7 +285,10 @@ function stripComments(source: string): string {
 
     if (ch === '/' && next === '*') {
       i += 2;
-      while (i < source.length && !(source[i] === '*' && source[i + 1] === '/')) {
+      while (
+        i < source.length &&
+        !(source[i] === '*' && source[i + 1] === '/')
+      ) {
         if (source[i] === '\n') result += '\n';
         i += 1;
       }
@@ -426,7 +445,9 @@ function collectTopLevelBindings(source: string, start: number): string[] {
   return names;
 }
 
-function splitNamedClause(clause: string): { imported: string; local: string }[] {
+function splitNamedClause(
+  clause: string
+): { imported: string; local: string }[] {
   return clause
     .split(',')
     .map((part) => part.trim())
@@ -440,7 +461,9 @@ function splitNamedClause(clause: string): { imported: string; local: string }[]
       if (match) return { imported: match[1], local: match[1] };
       return null;
     })
-    .filter((entry): entry is { imported: string; local: string } => Boolean(entry));
+    .filter((entry): entry is { imported: string; local: string } =>
+      Boolean(entry)
+    );
 }
 
 function parseImports(source: string): ImportRecord[] {
@@ -474,7 +497,11 @@ function parseImports(source: string): ImportRecord[] {
     let remaining = clause;
 
     const defaultMatch = remaining.match(/^([\w$]+)\s*(?:,\s*)?/);
-    if (defaultMatch && !remaining.startsWith('{') && !remaining.startsWith('*')) {
+    if (
+      defaultMatch &&
+      !remaining.startsWith('{') &&
+      !remaining.startsWith('*')
+    ) {
       defaultLocal = defaultMatch[1];
       remaining = remaining.slice(defaultMatch[0].length).trim();
     }
@@ -532,11 +559,20 @@ function parseExports(source: string): FileExports {
   }
 
   const patterns: { regex: RegExp; kind: ExportKind }[] = [
-    { regex: /^[ \t]*export\s+(?:async\s+)?function\s*\*?\s+([\w$]+)/gm, kind: 'function' },
-    { regex: /^[ \t]*export\s+(?:abstract\s+)?class\s+([\w$]+)/gm, kind: 'class' },
+    {
+      regex: /^[ \t]*export\s+(?:async\s+)?function\s*\*?\s+([\w$]+)/gm,
+      kind: 'function'
+    },
+    {
+      regex: /^[ \t]*export\s+(?:abstract\s+)?class\s+([\w$]+)/gm,
+      kind: 'class'
+    },
     { regex: /^[ \t]*export\s+interface\s+([\w$]+)/gm, kind: 'interface' },
     { regex: /^[ \t]*export\s+enum\s+([\w$]+)/gm, kind: 'enum' },
-    { regex: /^[ \t]*export\s+(?:declare\s+)?namespace\s+([\w$]+)/gm, kind: 'namespace' },
+    {
+      regex: /^[ \t]*export\s+(?:declare\s+)?namespace\s+([\w$]+)/gm,
+      kind: 'namespace'
+    },
     { regex: /^[ \t]*export\s+type\s+([\w$]+)\s*[<=]/gm, kind: 'type' }
   ];
 
@@ -567,7 +603,8 @@ function parseExports(source: string): FileExports {
   }
 
   // export { a, b as c };  and  export { a, b } from '...';
-  const namedExportRe = /^[ \t]*export\s+(?:type\s+)?\{([^}]+)\}(?:\s*from\s+(['"])([^'"]+)\2)?/gm;
+  const namedExportRe =
+    /^[ \t]*export\s+(?:type\s+)?\{([^}]+)\}(?:\s*from\s+(['"])([^'"]+)\2)?/gm;
   while ((m = namedExportRe.exec(source))) {
     const inside = m[1];
     const fromSource = m[3];
@@ -588,7 +625,8 @@ function parseExports(source: string): FileExports {
   }
 
   // export * from '...' and export * as ns from '...'
-  const wildcardRe = /^[ \t]*export\s+(?:type\s+)?\*(?:\s+as\s+([\w$]+))?\s+from\s+(['"])([^'"]+)\2/gm;
+  const wildcardRe =
+    /^[ \t]*export\s+(?:type\s+)?\*(?:\s+as\s+([\w$]+))?\s+from\s+(['"])([^'"]+)\2/gm;
   while ((m = wildcardRe.exec(source))) {
     const ns = m[1];
     const src = m[3];
@@ -616,6 +654,10 @@ const fileExports = new Map<string, FileExports>();
 const fileImports = new Map<string, ImportRecord[]>();
 
 for (const file of codeFiles) {
+  if (!existsSync(file)) {
+    continue;
+  }
+
   const raw = readFileSync(file, 'utf8');
   const stripped = stripComments(raw);
   fileSources.set(file, stripped);
@@ -630,7 +672,10 @@ for (const file of codeFiles) {
 
 const usedExports = new Set<string>();
 
-function exposedNamesOf(file: string, visited: Set<string> = new Set()): Set<string> {
+function exposedNamesOf(
+  file: string,
+  visited: Set<string> = new Set()
+): Set<string> {
   if (visited.has(file)) return new Set();
   visited.add(file);
 
@@ -651,7 +696,11 @@ function exposedNamesOf(file: string, visited: Set<string> = new Set()): Set<str
   return names;
 }
 
-function markExportUsed(file: string, name: string, visited: Set<string> = new Set()): void {
+function markExportUsed(
+  file: string,
+  name: string,
+  visited: Set<string> = new Set()
+): void {
   const key = `${file}:${name}`;
   if (visited.has(key)) return;
   visited.add(key);
@@ -704,7 +753,10 @@ function processNamespaceImport(
   let m: RegExpExecArray | null;
   while ((m = dotRe.exec(importerSource))) accessed.add(m[1]);
 
-  const indexedRe = new RegExp(`\\b${escapeRegex(localName)}\\[\\s*['"]([\\w$]+)['"]\\s*\\]`, 'g');
+  const indexedRe = new RegExp(
+    `\\b${escapeRegex(localName)}\\[\\s*['"]([\\w$]+)['"]\\s*\\]`,
+    'g'
+  );
   while ((m = indexedRe.exec(importerSource))) accessed.add(m[1]);
 
   if (accessed.size === 0) {
@@ -762,8 +814,10 @@ for (const [file, exports] of fileExports) {
     if (isAlwaysUsed) continue;
     const key = `${file}:${ownExport.name}`;
     if (usedExports.has(key)) continue;
-    if (options.filterKinds && !options.filterKinds.has(ownExport.kind)) continue;
-    if (options.filterPath && !toPosix(file).includes(options.filterPath)) continue;
+    if (options.filterKinds && !options.filterKinds.has(ownExport.kind))
+      continue;
+    if (options.filterPath && !toPosix(file).includes(options.filterPath))
+      continue;
     unused.push({
       file,
       name: ownExport.name,

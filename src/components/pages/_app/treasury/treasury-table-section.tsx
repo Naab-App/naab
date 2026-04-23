@@ -2,14 +2,14 @@ import { Tabs } from '@/components/common/custom-tabs';
 import { DataTablePage } from '@/components/common/data-table/data-table-page';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
-import { useTreasuryTables } from '@/hooks/pages/_app/treasury/treasury-tables';
+import { useTreasuryPage } from '@/hooks/pages/_app/treasury/treasury-page';
 import { cn } from '@/utils/common/cn';
 
 export function TreasuryTableSection() {
-  const treasuryTables = useTreasuryTables();
+  const treasuryPage = useTreasuryPage();
   const { isMobile } = useBreakpoint();
 
-  if (treasuryTables.isLoading) {
+  if (treasuryPage.isLoading) {
     return (
       <div className="flex flex-col flex-1 min-h-0 w-full px-4 md:pt-4 pb-4 items-center justify-center">
         <LoadingSpinner size="lg" />
@@ -23,39 +23,39 @@ export function TreasuryTableSection() {
     <div className="flex flex-col flex-1 min-h-0 w-full">
       <div className="px-4 md:px-6 md:pt-4 shrink-0">
         <Tabs
-          tabs={treasuryTables.tabs.tabs}
-          activeTab={treasuryTables.tabFilter}
-          onTabChange={treasuryTables.handleTabFilterChange}
+          tabs={treasuryPage.tabs.tabs}
+          activeTab={treasuryPage.tabFilter}
+          onTabChange={treasuryPage.handleTabFilterChange}
           inlineBleedClassName="-mx-4 md:-mx-6"
         />
       </div>
-      {treasuryTables.tabFilter === 'top-doctors' && (
+      {treasuryPage.tabFilter === 'top-doctors' && (
         <DataTablePage
           tableId="treasury-top-doctors"
-          columns={treasuryTables.dentistColumns}
-          data={treasuryTables.dentistsData}
-          isLoading={treasuryTables.isLoading}
-          isFetching={treasuryTables.isFetching}
-          labels={treasuryTables.labels.topDoctors}
-          advancedFilters={treasuryTables.dentistAdvancedFilters}
-          onSearchChange={treasuryTables.onDentistSearchChange}
-          columnSortMapping={treasuryTables.dentistSort.columnSortMapping}
-          onSortingChange={treasuryTables.dentistSort.onSortingChange}
+          columns={treasuryPage.dentistColumns}
+          data={treasuryPage.dentistsData}
+          isLoading={treasuryPage.isLoading}
+          isFetching={treasuryPage.isFetching}
+          labels={treasuryPage.labels.topDoctors}
+          advancedFilters={treasuryPage.dentistAdvancedFilters}
+          onSearchChange={treasuryPage.onDentistSearchChange}
+          columnSortMapping={treasuryPage.dentistSort.columnSortMapping}
+          onSortingChange={treasuryPage.dentistSort.onSortingChange}
           containerClassName={tableContainerClassName}
         />
       )}
-      {treasuryTables.tabFilter === 'transactions' && (
+      {treasuryPage.tabFilter === 'transactions' && (
         <DataTablePage
           tableId="treasury-transactions"
-          columns={treasuryTables.transactionColumns}
-          data={treasuryTables.transactionsData}
-          isLoading={treasuryTables.isLoading}
-          isFetching={treasuryTables.isFetching}
-          labels={treasuryTables.labels.transactions}
-          advancedFilters={treasuryTables.transactionAdvancedFilters}
-          onSearchChange={treasuryTables.onTransactionSearchChange}
-          columnSortMapping={treasuryTables.transactionSort.columnSortMapping}
-          onSortingChange={treasuryTables.transactionSort.onSortingChange}
+          columns={treasuryPage.transactionColumns}
+          data={treasuryPage.transactionsData}
+          isLoading={treasuryPage.isLoading}
+          isFetching={treasuryPage.isFetching}
+          labels={treasuryPage.labels.transactions}
+          advancedFilters={treasuryPage.transactionAdvancedFilters}
+          onSearchChange={treasuryPage.onTransactionSearchChange}
+          columnSortMapping={treasuryPage.transactionSort.columnSortMapping}
+          onSortingChange={treasuryPage.transactionSort.onSortingChange}
           containerClassName={tableContainerClassName}
         />
       )}

@@ -1,7 +1,6 @@
+import type { SentryModule } from '@/@types/core/integrations/sentry/facade';
 import { isSentryEnabled } from '@/integrations/sentry/sentry-env';
 import type { Breadcrumb } from '@sentry/react';
-
-type SentryModule = typeof import('@sentry/react');
 
 let sdk: SentryModule | null = null;
 

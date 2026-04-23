@@ -1,19 +1,10 @@
-import type { ClinicWithOwner } from '@/lib/domain-types/clinics';
-import type { SubscriptionInfoResponse } from '@/lib/domain-types/subscriptions';
+import type {
+  ClinicAccessSnapshot,
+  SubscriptionAccessSnapshot,
+  SubscriptionBlockerReason
+} from '@/@types/common/utils/subscription-access';
 
-export type SubscriptionBlockerReason =
-  | 'trial-expired'
-  | 'subscription-required';
-
-type SubscriptionAccessSnapshot = Pick<
-  SubscriptionInfoResponse,
-  'hasAccess' | 'isTrialExpired' | 'status'
->;
-
-type ClinicAccessSnapshot = Pick<
-  ClinicWithOwner,
-  'hasAccess' | 'isTrialExpired'
->;
+export type { SubscriptionBlockerReason } from '@/@types/common/utils/subscription-access';
 
 export function getSubscriptionBlockerReason(
   snapshot?: SubscriptionAccessSnapshot | null

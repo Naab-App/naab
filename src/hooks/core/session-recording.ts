@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useSession } from '@/hooks/common/session';
 import { api as convexApi } from '@/lib/convex/api';
 import { convexClient } from '@/lib/convex/client';
 import { uploadFileToConvexStorage } from '@/lib/convex/convex-storage-upload';
@@ -8,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { record } from 'rrweb';
 import { toast } from 'sonner';
 import { SESSION_RECORDING_RRWEB_BLOCK_CLASS } from '@/constants/core/session-recording-rrweb-block';
+import { useSession } from '@/hooks/common/session';
 import { useSessionRecordingStore } from '@/stores/session-recording';
 
 const BUG_REPORT_REPLAY_CONTENT_TYPE = 'application/json' as const;
@@ -46,7 +46,6 @@ export function useSessionRecording() {
   const { t } = useTranslation();
   const session = useSession();
   const status = useSessionRecordingStore((s) => s.status);
-  const events = useSessionRecordingStore((s) => s.events);
   const startedAt = useSessionRecordingStore((s) => s.startedAt);
   const beginRecording = useSessionRecordingStore((s) => s.beginRecording);
   const attachStopFn = useSessionRecordingStore((s) => s.attachStopFn);
@@ -148,6 +147,7 @@ export function useSessionRecording() {
       setIsSubmitting(true);
 
       const state = useSessionRecordingStore.getState();
+      const events = state.getEventsSnapshot();
       const durationMs = Math.max(0, Date.now() - (startedAt ?? Date.now()));
       const recordedAt = new Date(startedAt ?? Date.now()).toISOString();
       const replayPayload = {
@@ -157,7 +157,7 @@ export function useSessionRecording() {
         duration: durationMs,
         userAgent: navigator.userAgent,
         url: window.location.href,
-        events: state.events
+        events
       };
 
       const replayFile = new File(
@@ -189,7 +189,7 @@ export function useSessionRecording() {
             userAgent: navigator.userAgent,
             recordedAt,
             durationMs,
-            eventCount: state.events.length,
+            eventCount: events.length,
             storageId,
             replayContentType: BUG_REPORT_REPLAY_CONTENT_TYPE,
             replaySizeBytes: replayFile.size
@@ -220,7 +220,6 @@ export function useSessionRecording() {
   return {
     status,
     isSubmitting,
-    events,
     elapsed,
     startedAt,
     toggleRecording,

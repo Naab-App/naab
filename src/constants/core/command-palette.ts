@@ -1,5 +1,7 @@
-import type { FileRouteTypes } from '@/routeTree.gen';
-import type { Icon } from '@phosphor-icons/react';
+import type {
+  CommandPaletteGroup,
+  EntityListNavItem
+} from '@/@types/core/constants/command-palette';
 import {
   BuildingsIcon,
   CalendarCheckIcon,
@@ -15,39 +17,13 @@ import {
   UsersIcon,
   WarningDiamondIcon
 } from '@phosphor-icons/react';
-import type { EntityActionType } from '@/hooks/core/entity-actions';
 
-type Route = FileRouteTypes['fullPaths'];
-
-export type CommandPaletteGroupId = 'navigation';
-
-export interface CommandPaletteItem {
-  id: string;
-  labelKey: string;
-  icon: Icon;
-  keywords?: string[];
-  keywordsKey?: string;
-  to?: Route;
-  onSelect?: () => void;
-  onOpenSubLevel?: () => void;
-  closeOnSelect?: boolean;
-}
-
-export interface CommandPaletteGroup {
-  id: CommandPaletteGroupId | string;
-  labelKey: string;
-  items: CommandPaletteItem[];
-}
-
-export interface EntityListNavItem {
-  id: string;
-  entityType: EntityActionType;
-  labelKey: string;
-  groupLabelKey: string;
-  icon: Icon;
-  keywordsKey: string;
-  to: Route;
-}
+export type {
+  CommandPaletteGroup,
+  CommandPaletteGroupId,
+  CommandPaletteItem,
+  EntityListNavItem
+} from '@/@types/core/constants/command-palette';
 
 export const ENTITY_LIST_NAV_ITEMS: EntityListNavItem[] = [
   {

@@ -119,7 +119,8 @@ function formatMs(ms: number): string {
 }
 
 function printResult(result: TaskResult, color: string): void {
-  const icon = result.exitCode === 0 ? `${COLORS.green}✓` : `${COLORS.red}✗`;
+  const icon =
+    result.exitCode === 0 ? `${COLORS.green}OK` : `${COLORS.red}FAIL`;
   const time = `${COLORS.dim}${formatMs(result.durationMs)}${COLORS.reset}`;
   console.warn(`  ${icon} ${color}${result.label}${COLORS.reset} ${time}`);
 }
@@ -135,7 +136,7 @@ function printAggregatedGroup(
     ...groupResults.map((result) => result.durationMs)
   );
   const icon =
-    groupFailed.length === 0 ? `${COLORS.green}✓` : `${COLORS.red}✗`;
+    groupFailed.length === 0 ? `${COLORS.green}OK` : `${COLORS.red}FAIL`;
 
   console.warn(
     `  ${icon} ${color}${group}${COLORS.reset} ${COLORS.dim}${groupResults.length} workers, wall ${formatMs(maxDuration)} (${groupPassed}/${groupResults.length} passed)${COLORS.reset}`

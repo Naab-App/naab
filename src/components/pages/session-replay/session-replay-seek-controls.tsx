@@ -1,7 +1,11 @@
 import { useTranslation } from 'react-i18next';
 import type { SessionReplayHook } from '@/hooks/pages/session-replay/session-replay';
 import type { SessionReplayPlayerBarHook } from '@/hooks/pages/session-replay/session-replay-player-bar';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger
+} from '@/components/ui/tooltip';
 import { cn } from '@/utils/common/cn';
 import { tSessionReplay } from '@/utils/pages/session-replay/session-replay-i18n';
 
@@ -18,8 +22,13 @@ export function SessionReplaySeekControls(
   return (
     <>
       <p className="min-w-0 shrink-0 font-mono text-[10px] font-medium leading-tight tabular-nums text-text-secondary sm:text-[11px]">
-        <span ref={props.playerBar.timePrimaryRef} className="text-text-primary">
-          {!props.playerBar.isScrubbing ? props.playerBar.currentTimeText : null}
+        <span
+          ref={props.playerBar.timePrimaryRef}
+          className="text-text-primary"
+        >
+          {!props.playerBar.isScrubbing
+            ? props.playerBar.currentTimeText
+            : null}
         </span>
         <span className="mx-0.5 text-text-tertiary">/</span>
         <span>{props.playerBar.totalTimeText}</span>
@@ -59,7 +68,9 @@ export function SessionReplaySeekControls(
                 className="max-w-xs text-start"
                 positionerClassName="z-[60]"
               >
-                <p className="font-medium leading-snug">{bookmarkMarker.title}</p>
+                <p className="font-medium leading-snug">
+                  {bookmarkMarker.title}
+                </p>
                 {bookmarkMarker.description ? (
                   <p className="mt-1 text-sm leading-snug text-text-secondary">
                     {bookmarkMarker.description}

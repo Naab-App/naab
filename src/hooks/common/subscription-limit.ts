@@ -1,9 +1,7 @@
-import { useMemo } from 'react';
-import { api } from '@/lib/app-data';
-import type {
-  LimitType,
-  SubscriptionUsageResponse
-} from '@/lib/domain-types/subscriptions';
+﻿import { useMemo } from 'react';
+import type { LimitType, SubscriptionUsageResponse } from '@/lib/convex/api';
+import { api as convexApi } from '@/lib/convex/api';
+import { useQuery } from 'convex/react';
 import { useTranslation } from 'react-i18next';
 import { usePermissions } from '@/hooks/common/permissions';
 
@@ -98,9 +96,10 @@ function computeLimitCheck(
 export function useSubscriptionLimit(type: LimitType): LimitCheckResult {
   const { t, i18n } = useTranslation();
   const { isPermissionsReady } = usePermissions();
-  const { data: usage } = api.subscriptions.hooks.useSubscriptionUsage({
-    enabled: isPermissionsReady
-  });
+  const usage = useQuery(
+    convexApi.subscriptions.getUsage,
+    isPermissionsReady ? {} : 'skip'
+  );
   const currentLanguage = i18n.resolvedLanguage ?? i18n.language;
 
   return useMemo(

@@ -1,10 +1,4 @@
-type IdleWindow = Window & {
-  requestIdleCallback?: (
-    callback: IdleRequestCallback,
-    options?: IdleRequestOptions
-  ) => number;
-  cancelIdleCallback?: (handle: number) => void;
-};
+import type { IdleWindow } from '@/@types/common/lib/schedule-after-first-paint';
 
 export function scheduleAfterFirstPaint(
   task: () => void,

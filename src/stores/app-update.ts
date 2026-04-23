@@ -7,5 +7,10 @@ interface AppUpdateState {
 
 export const useAppUpdateStore = create<AppUpdateState>((set) => ({
   updateAvailable: false,
-  setUpdateAvailable: (available) => set({ updateAvailable: available })
+  setUpdateAvailable: (available) =>
+    set((state) =>
+      state.updateAvailable === available
+        ? state
+        : { updateAvailable: available }
+    )
 }));

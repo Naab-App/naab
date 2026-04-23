@@ -1,22 +1,29 @@
-export const CASH_FLOW_CHART_MARGIN_TOP = 12;
-export const CASH_FLOW_CHART_MARGIN_BOTTOM = 12;
-export const CASH_FLOW_X_AXIS_HEIGHT = 22;
+import type {
+  CashFlowYAxisLabel,
+  CashFlowYAxisScale
+} from '@/@types/pages/_app/dashboard/total-visitors-section/chart-axis';
+import {
+  CASH_FLOW_CHART_MARGIN_BOTTOM,
+  CASH_FLOW_CHART_MARGIN_TOP,
+  CASH_FLOW_X_AXIS_HEIGHT
+} from '@/constants/pages/_app/dashboard';
+
+export type {
+  CashFlowYAxisLabel,
+  CashFlowYAxisScale
+} from '@/@types/pages/_app/dashboard/total-visitors-section/chart-axis';
+
+export {
+  CASH_FLOW_CHART_MARGIN_BOTTOM,
+  CASH_FLOW_CHART_MARGIN_TOP,
+  CASH_FLOW_X_AXIS_HEIGHT
+} from '@/constants/pages/_app/dashboard';
 
 const EMPTY_CHART_DOMAIN: [number, number] = [0, 400];
 const EMPTY_CHART_TICKS = [100, 200, 300, 400];
 const TARGET_TICK_COUNT = 4;
 const CASH_FLOW_X_AXIS_PADDING_MOBILE = 8;
 const CASH_FLOW_X_AXIS_PADDING_DESKTOP = 12;
-
-export interface CashFlowYAxisScale {
-  domain: [number, number];
-  ticks: number[];
-}
-
-export interface CashFlowYAxisLabel {
-  value: number;
-  topPercent: number;
-}
 
 export function getCashFlowAxisLayoutDirection() {
   return 'ltr' as const;

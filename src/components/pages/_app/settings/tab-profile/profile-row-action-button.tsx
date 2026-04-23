@@ -1,16 +1,8 @@
+import type { ProfileRowAction } from '@/@types/pages/_app/settings/tab-profile/profile-row-action-button';
 import { LimitedButton } from '@/components/common/limited-button';
-import type { ButtonProps } from '@/components/ui/button';
 import { cn } from '@/utils/common/cn';
 
-export interface ProfileRowAction {
-  label: string;
-  onClick: () => void;
-  disabled?: boolean;
-  loading?: boolean;
-  disabledReason?: string | null;
-  variant?: ButtonProps['variant'];
-  className?: string;
-}
+export type { ProfileRowAction } from '@/@types/pages/_app/settings/tab-profile/profile-row-action-button';
 
 interface ProfileRowActionButtonProps {
   action: ProfileRowAction;

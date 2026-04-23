@@ -6,6 +6,7 @@ import {
   useRef,
   useState
 } from 'react';
+import type { ToolbarPanel } from '@/@types/common/components/data-table/data-table-action-bar';
 import type { DataTableAction } from '@/@types/common/data-table';
 import type { Icon } from '@phosphor-icons/react';
 import {
@@ -27,8 +28,6 @@ import type { DataTableHook } from '@/hooks/common/data-table';
 import { useMouseImmediatePress } from '@/hooks/common/mouse-immediate-press';
 import { usePageCapabilitiesStore } from '@/stores/page-capabilities';
 import { cn } from '@/utils/common/cn';
-
-type ToolbarPanel = 'none' | 'filters' | 'columns';
 
 const LazyMobileSearchDrawer = lazy(() =>
   import('@/components/common/data-table/data-table-action-bar/mobile-search-drawer').then(

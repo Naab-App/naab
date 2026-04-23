@@ -13,10 +13,7 @@ export type SubscriptionStatus =
 
 export type SubscriptionPlan = 'starter' | 'professional' | 'enterprise';
 
-export type ConvexSubscriptionPlan =
-  | 'STARTER'
-  | 'PROFESSIONAL'
-  | 'ENTERPRISE';
+export type ConvexSubscriptionPlan = 'STARTER' | 'PROFESSIONAL' | 'ENTERPRISE';
 
 export interface SubscriptionUsageDetail {
   used: number;

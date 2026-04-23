@@ -1,7 +1,6 @@
+import type { MetricAttributes } from '@/@types/core/integrations/sentry/metrics';
 import { getSentrySdk } from '@/integrations/sentry/facade';
 import { isSentryEnabled } from '@/integrations/sentry/sentry-env';
-
-type MetricAttributes = Record<string, string | number | boolean>;
 
 export function incrementCounter(
   name: string,

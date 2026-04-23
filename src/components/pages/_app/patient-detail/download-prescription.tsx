@@ -1,19 +1,9 @@
-import { api } from '@/lib/app-data';
-import type { PrescriptionResponse } from '@/lib/domain-types/prescriptions';
+﻿import type { DownloadPrescriptionOptions } from '@/@types/pages/_app/patient-detail/download-prescription';
 import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/lib/common/normalize-israel-palestine-phone';
-import type { QueryClient } from '@/lib/react-query-compat';
+import { api } from '@/lib/convex/live-data';
 import type { PrescriptionPDFData } from '@/components/pages/_app/patient-detail/prescription-pdf';
 import { printPdfBlob } from '@/utils/common/pdf-preview';
 import { fetchCachedImageDataUri } from '@/utils/common/remote-assets';
-
-interface DownloadPrescriptionOptions {
-  prescription: PrescriptionResponse;
-  patientName: string;
-  patientPhone?: string | null;
-  patientAge?: number | null;
-  patientGender?: string | null;
-  queryClient?: QueryClient;
-}
 
 export async function downloadPrescription(
   options: DownloadPrescriptionOptions

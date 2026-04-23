@@ -1,10 +1,14 @@
+import {
+  optionalEnumSearchParam,
+  optionalStringSearchParam
+} from '@/schemas/common/search-params';
 import { z } from 'zod';
 
 export const allergiesSearchSchema = z.object({
-  tab: z.enum(['all', 'danger', 'normal']).optional(),
-  filters: z.string().optional(),
-  editId: z.string().optional(),
-  highlightId: z.string().optional()
+  tab: optionalEnumSearchParam(['all', 'danger', 'normal']),
+  filters: optionalStringSearchParam,
+  editId: optionalStringSearchParam,
+  highlightId: optionalStringSearchParam
 });
 
 export type AllergiesSearch = z.infer<typeof allergiesSearchSchema>;

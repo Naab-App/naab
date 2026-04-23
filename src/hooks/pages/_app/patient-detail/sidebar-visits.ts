@@ -1,14 +1,18 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { api } from '@/lib/app-data';
+import type {
+  InvoiceListItem,
+  TreatmentPlanListItem,
+  VisitListFilters,
+  VisitResponse
+} from '@/lib/convex/api';
+
+import { api } from '@/lib/convex/live-data';
 import {
   mergePendingPatientInvoiceFromCreatedTreatmentPlan,
   refetchPatientInvoicesWithVisitDetails
-} from '@/lib/app-data/invoices/cache-utils';
-import type { InvoiceListItem } from '@/lib/domain-types/invoices';
-import type { TreatmentPlanListItem } from '@/lib/domain-types/treatment-plans';
-import type { VisitListFilters, VisitResponse } from '@/lib/domain-types/visits';
-import { useQueryClient } from '@/lib/react-query-compat';
+} from '@/lib/convex/live-data/invoices/cache-utils';
+import { useQueryClient } from '@/lib/convex/live-state';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
@@ -865,10 +869,7 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
       (treatmentPlansQuery.data?.data ?? []).map((plan) => [plan.id, plan])
     );
     const pendingTreatmentPlanIdByVisitId = new Map(
-      pendingTreatmentPlans.map((entry) => [
-        entry.baseVisitId,
-        entry.plan.id
-      ])
+      pendingTreatmentPlans.map((entry) => [entry.baseVisitId, entry.plan.id])
     );
 
     for (const entry of pendingTreatmentPlans) {
@@ -880,8 +881,7 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
 
     for (const visit of sortedVisits) {
       const treatmentPlanId =
-        visit.treatmentPlanId ??
-        pendingTreatmentPlanIdByVisitId.get(visit.id);
+        visit.treatmentPlanId ?? pendingTreatmentPlanIdByVisitId.get(visit.id);
 
       if (!treatmentPlanId) {
         standaloneItems.push({ type: 'visit', visit });
@@ -934,12 +934,7 @@ export function useSidebarVisits(options: UseSidebarVisitsOptions) {
     return [...standaloneItems, ...treatmentPlanItems].sort(
       (a, b) => getSidebarListItemTimestamp(a) - getSidebarListItemTimestamp(b)
     );
-  }, [
-    pendingTreatmentPlans,
-    sortedVisits,
-    t,
-    treatmentPlansQuery.data?.data
-  ]);
+  }, [pendingTreatmentPlans, sortedVisits, t, treatmentPlansQuery.data?.data]);
 
   const visitTreatmentPlanMap = useMemo(() => {
     const map = new Map<string, string>();

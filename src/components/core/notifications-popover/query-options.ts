@@ -1,6 +1,6 @@
 import { NotificationsContent } from '@/components/core/notifications-popover/notifications-popover';
 
-export const NOTIFICATIONS_POPOVER_LIMIT = 20;
+export { NOTIFICATIONS_POPOVER_LIMIT } from '@/constants/core/notifications-popover';
 
 const loadNotificationsPopover = async () => ({ NotificationsContent });
 

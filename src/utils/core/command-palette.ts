@@ -1,12 +1,14 @@
-import type { DeepSearchConfig } from '@/@types/core/command-palette';
+import type {
+  CommandPaletteTranslate,
+  FilterGroupsParams,
+  GetDeepSearchItemsParams
+} from '@/@types/core/utils/command-palette';
 import type {
   CommandPaletteGroup,
   CommandPaletteItem
 } from '@/constants/core/command-palette';
 
-export interface CommandPaletteTranslate {
-  (key: string, options?: Record<string, unknown>): unknown;
-}
+export type { CommandPaletteTranslate } from '@/@types/core/utils/command-palette';
 
 export function normalizeQuery(value: string): string {
   return value.trim().toLowerCase();
@@ -68,12 +70,6 @@ function itemMatchesQuery(
   return searchText.includes(normalizedQuery);
 }
 
-interface FilterGroupsParams {
-  groups: CommandPaletteGroup[];
-  query: string;
-  t: CommandPaletteTranslate;
-}
-
 export function filterGroups(
   params: FilterGroupsParams
 ): CommandPaletteGroup[] {
@@ -92,12 +88,6 @@ export function filterGroups(
       };
     })
     .filter((group) => group.items.length > 0);
-}
-
-interface GetDeepSearchItemsParams {
-  configs: DeepSearchConfig[];
-  query: string;
-  t: CommandPaletteTranslate;
 }
 
 export function getDeepSearchItems(

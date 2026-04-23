@@ -1,13 +1,11 @@
+import type { ToothColorPalette } from '@/@types/common/components/teeth-schema/treatment-colors';
 import type {
   ToothData,
   ToothTreatmentCatalogItem,
   ToothTreatmentCatalogMap
 } from '@/components/common/teeth-schema/types';
 
-export interface ToothColorPalette {
-  fill: string;
-  accent: string;
-}
+export type { ToothColorPalette } from '@/@types/common/components/teeth-schema/treatment-colors';
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));

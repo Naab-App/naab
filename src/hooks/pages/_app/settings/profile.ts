@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { api } from '@/lib/app-data';
-import { useQuery } from '@/lib/react-query-compat';
+﻿import { useCallback, useEffect, useRef, useState } from 'react';
+import { api } from '@/lib/convex/live-data';
+import { useQuery } from '@/lib/convex/live-state';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { COPY_FEEDBACK_MS } from '@/constants/common/copy-control';

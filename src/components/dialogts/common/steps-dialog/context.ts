@@ -1,45 +1,13 @@
 'use client';
 
 import * as React from 'react';
-import type { Icon, IconWeight } from '@phosphor-icons/react';
+import type { StepsDialogContextValue } from '@/@types/common/dialogts/steps-dialog/context';
 
-export interface StepConfig {
-  title: string;
-  icon: Icon;
-  iconWeight?: IconWeight;
-  headerAction?: React.ReactNode;
-  footer?: React.ReactNode;
-  hideFooter?: boolean;
-  showBackButton?: boolean;
-  backLabel?: string;
-  onBack?: () => void;
-  nextLabel?: string;
-  onNext?: () => undefined | boolean | Promise<undefined | boolean>;
-  nextDisabled?: boolean;
-  isLoading?: boolean;
-  preventBack?: boolean;
-}
-
-export type StepsDialogPresentation = 'dialog' | 'drawer';
-
-export interface StepsDialogContextValue {
-  dialogId: string;
-  presentation: StepsDialogPresentation;
-  open: boolean;
-  visualOpen: boolean;
-  activeStep: number;
-  setActiveStep: React.Dispatch<React.SetStateAction<number>>;
-  totalSteps: number;
-  setTotalSteps: React.Dispatch<React.SetStateAction<number>>;
-  direction: number;
-  goNext: () => void;
-  goPrevious: () => void;
-  isFirstStep: boolean;
-  isLastStep: boolean;
-  stepConfigs: Map<number, StepConfig>;
-  registerStepConfig: (index: number, config: StepConfig) => void;
-  unregisterStepConfig: (index: number) => void;
-}
+export type {
+  StepConfig,
+  StepsDialogContextValue,
+  StepsDialogPresentation
+} from '@/@types/common/dialogts/steps-dialog/context';
 
 export const StepsDialogContext =
   React.createContext<StepsDialogContextValue | null>(null);
@@ -55,23 +23,8 @@ export function useStepsDialog() {
   return context;
 }
 
-export const OVERLAY_ANIMATION = {
-  initial: { opacity: 0 },
-  animate: { opacity: 1 },
-  exit: { opacity: 0 },
-  transition: { duration: 0.2, ease: 'easeInOut' as const }
-};
-
-export const LOADING_ANIMATION = {
-  initial: { opacity: 0 },
-  animate: { opacity: 1 },
-  exit: { opacity: 0 },
-  transition: { duration: 0.2 }
-};
-
-export const CONTENT_ANIMATION = {
-  initial: { opacity: 0, scale: 0.99 },
-  animate: { opacity: 1, scale: 1 },
-  exit: { opacity: 0, scale: 0.95 },
-  transition: { duration: 0.2, ease: 'easeInOut' as const }
-};
+export {
+  CONTENT_ANIMATION,
+  LOADING_ANIMATION,
+  OVERLAY_ANIMATION
+} from '@/constants/common/steps-dialog';

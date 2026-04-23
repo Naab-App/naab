@@ -1,18 +1,18 @@
-import type { ReactNode } from 'react';
+﻿import type { ReactNode } from 'react';
 import { useCallback, useMemo, useState } from 'react';
 import type {
-  DataTableAction,
   DataTableRowActionsConfig,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
-import { api } from '@/lib/app-data';
 import type {
   GetInvoicesQueryParams,
   InvoiceListItem,
   InvoicePayment,
   InvoiceSortBy,
   InvoiceStatus
-} from '@/lib/domain-types/invoices';
+} from '@/lib/convex/api';
+import { api } from '@/lib/convex/live-data';
+import { keepPreviousData, useQueryClient } from '@/lib/convex/live-state';
 import {
   CalendarCheckIcon,
   CaretDownIcon,
@@ -20,7 +20,6 @@ import {
   CheckCircleIcon,
   ClockIcon,
   EyeIcon,
-  FileArrowDownIcon,
   PencilSimpleIcon,
   PercentIcon,
   ProhibitIcon,
@@ -30,8 +29,7 @@ import {
   UserIcon,
   WarningCircleIcon
 } from '@phosphor-icons/react';
-import { keepPreviousData, useQueryClient } from '@/lib/react-query-compat';
-import { useNavigate, useSearch } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
@@ -156,7 +154,7 @@ function invoiceHasOrderItemsForPreview(invoice: InvoiceListItem): boolean {
   return (invoice.treatments?.length ?? 0) > 0;
 }
 
-const DEFAULT_TAB_FILTER: InvoiceTabFilter = 'all';
+export const DEFAULT_SALES_TAB_FILTER: InvoiceTabFilter = 'all';
 
 interface UseInvoicesTableOptions {
   onDeleteInvoice?: (invoice: InvoiceListItem) => void;
@@ -166,11 +164,6 @@ interface UseInvoicesTableOptions {
   onFiltersChange?: (encoded: string | undefined) => void;
 }
 
-interface UseSalesTableOptions {
-  onDeleteInvoice?: (invoice: InvoiceListItem) => void;
-  onOpenExportDialog?: () => void;
-}
-
 export function useInvoicesTable(options?: UseInvoicesTableOptions) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
@@ -178,9 +171,6 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
   const [search, setSearch] = useState('');
   const { isMobile } = useBreakpoint();
-  const canDeleteInvoice = true;
-  const canReadPatient = true;
-  const canReadVisit = true;
   const invoiceFilterFields = useInvoiceFilterFields();
   const serverFilters = useServerAdvancedFilters({
     fields: invoiceFilterFields,
@@ -464,15 +454,9 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
       actionsColumnWidth: 132,
       getActions: (invoice) => {
         const canDelete =
-          Boolean(onDeleteInvoice) &&
-          invoice.status !== 'cancelled' &&
-          canDeleteInvoice;
-        const canOpenPatientDetails =
-          canReadPatient && Boolean(invoice.patientId);
-        const canOpenVisit =
-          canReadPatient &&
-          canReadVisit &&
-          Boolean(invoice.patientId && invoice.visitId);
+          Boolean(onDeleteInvoice) && invoice.status !== 'cancelled';
+        const canOpenPatientDetails = Boolean(invoice.patientId);
+        const canOpenVisit = Boolean(invoice.patientId && invoice.visitId);
         const canExpandRow = canExpand(invoice);
         const expanded = expandedRows.has(invoice.id);
         const hasSubTableItems = (invoice.payments?.length ?? 0) > 0;
@@ -556,10 +540,7 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
       }
     }),
     [
-      canDeleteInvoice,
       canExpand,
-      canReadPatient,
-      canReadVisit,
       expandedRows,
       handlePreview,
       handleNavigateToPatient,
@@ -594,62 +575,3 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
   };
 }
 
-export function useSalesTable(options?: UseSalesTableOptions) {
-  const { t } = useTranslation();
-  const navigate = useNavigate();
-  const { tab, filters } = useSearch({ from: '/_app/sales' });
-  const tabFilter = tab ?? DEFAULT_TAB_FILTER;
-  const canReadAnyExports = true;
-
-  const statusParam =
-    tabFilter === 'all' ? undefined : (tabFilter as InvoiceStatus);
-
-  const handleFiltersChange = useCallback(
-    (encoded: string | undefined) => {
-      navigate({
-        from: '/sales',
-        to: '/sales',
-        search: (prev) => ({ ...prev, filters: encoded }),
-        replace: true
-      });
-    },
-    [navigate]
-  );
-
-  const invoicesTable = useInvoicesTable({
-    onDeleteInvoice: options?.onDeleteInvoice,
-    status: statusParam,
-    initialFilterParam: filters,
-    onFiltersChange: handleFiltersChange
-  });
-
-  const handleTabFilterChange = (value: string) => {
-    const nextTab = value as InvoiceTabFilter;
-    if (nextTab === tabFilter) {
-      return;
-    }
-    navigate({
-      to: '/sales',
-      search: (prev) => ({
-        ...prev,
-        tab: nextTab === DEFAULT_TAB_FILTER ? undefined : nextTab
-      })
-    });
-  };
-
-  const action: DataTableAction | null =
-    options?.onOpenExportDialog && canReadAnyExports
-      ? {
-          label: t('reports.actions.export'),
-          icon: FileArrowDownIcon,
-          onClick: options.onOpenExportDialog
-        }
-      : null;
-
-  return {
-    ...invoicesTable,
-    action,
-    tabFilter,
-    handleTabFilterChange
-  };
-}

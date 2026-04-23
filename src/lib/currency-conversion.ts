@@ -1,27 +1,14 @@
-import { api } from '@/lib/app-data';
-import type { GetActiveCurrencyConversionResponse } from '@/lib/domain-types/clinics';
-import type { QueryClient, QueryKey } from '@/lib/react-query-compat';
+import type { GetActiveCurrencyConversionResponse } from '@/lib/convex/api';
+import { api as convexApi } from '@/lib/convex/api';
+import { convexClient } from '@/lib/convex/client';
 import { mapBatchToActiveClinicCurrencyConversion } from '@/constants/pages/_app/settings/currency-conversion';
 import type { ClinicCurrency } from '@/stores/currency';
 import { useCurrencyStore } from '@/stores/currency';
 
-export const CURRENCY_CONVERSION_STATUS_POLL_INTERVAL_MS = 3000;
-export const CURRENCY_CONVERSION_STATUS_MAX_WAIT_MS = 10 * 60 * 1000;
-
-const CLINIC_QUERY_KEYS_TO_REFRESH: QueryKey[] = [
-  api.clinics.keys.active,
-  api.clinics.keys.activeCurrencyConversion,
-  api.branches.keys.all,
-  api.dashboard.keys.all,
-  api.dentists.keys.all,
-  api.expenses.keys.all,
-  api.invoices.keys.all,
-  api.stock.keys.all,
-  api.treatments.keys.all,
-  api.treatmentPlans.keys.all,
-  api.treasury.keys.all,
-  api.visits.keys.all
-];
+export {
+  CURRENCY_CONVERSION_STATUS_MAX_WAIT_MS,
+  CURRENCY_CONVERSION_STATUS_POLL_INTERVAL_MS
+} from '@/constants/pages/_app/settings/currency-conversion';
 
 export function applyCurrencyServerState(params: {
   clinicCurrency?: ClinicCurrency;
@@ -46,19 +33,20 @@ export function applyCurrencyServerState(params: {
 }
 
 export async function fetchActiveCurrencyConversion(
-  queryClient: QueryClient
+  _cache?: unknown
 ): Promise<GetActiveCurrencyConversionResponse> {
-  return queryClient.fetchQuery({
-    ...api.clinics.queryOptions.activeCurrencyConversion(),
-    staleTime: 0
-  });
+  if (!convexClient) {
+    return null;
+  }
+
+  return await convexClient.query(convexApi.currencyConversions.getActive, {});
 }
 
 export async function recoverActiveCurrencyConversion(
-  queryClient: QueryClient,
+  cache?: unknown,
   clinicCurrency?: ClinicCurrency
 ) {
-  const activeConversion = await fetchActiveCurrencyConversion(queryClient);
+  const activeConversion = await fetchActiveCurrencyConversion(cache);
 
   applyCurrencyServerState({
     clinicCurrency,
@@ -69,20 +57,7 @@ export async function recoverActiveCurrencyConversion(
 }
 
 export async function refreshClinicCurrencyQueries(
-  queryClient: QueryClient
+  _cache?: unknown
 ): Promise<void> {
-  await Promise.all(
-    CLINIC_QUERY_KEYS_TO_REFRESH.map((queryKey) =>
-      queryClient.invalidateQueries({ queryKey })
-    )
-  );
-
-  await Promise.all(
-    CLINIC_QUERY_KEYS_TO_REFRESH.map((queryKey) =>
-      queryClient.refetchQueries({
-        queryKey,
-        type: 'active'
-      })
-    )
-  );
+  // Convex subscriptions refresh affected reads automatically after mutations.
 }

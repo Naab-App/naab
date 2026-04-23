@@ -34,33 +34,74 @@ export const useCurrencyStore = create<CurrencyState>()((set) => ({
   stableCurrency: 'ILS',
   activeConversion: null,
   setCurrency: (currency) =>
-    set((state) => ({
-      stableCurrency: currency,
-      currency: state.activeConversion?.targetCurrency ?? currency
-    })),
+    set((state) => {
+      const nextCurrency = state.activeConversion?.targetCurrency ?? currency;
+      if (
+        state.stableCurrency === currency &&
+        state.currency === nextCurrency
+      ) {
+        return state;
+      }
+
+      return {
+        stableCurrency: currency,
+        currency: nextCurrency
+      };
+    }),
   setStableCurrency: (currency) =>
-    set((state) => ({
-      stableCurrency: currency,
-      currency: state.activeConversion?.targetCurrency ?? currency
-    })),
+    set((state) => {
+      const nextCurrency = state.activeConversion?.targetCurrency ?? currency;
+      if (
+        state.stableCurrency === currency &&
+        state.currency === nextCurrency
+      ) {
+        return state;
+      }
+
+      return {
+        stableCurrency: currency,
+        currency: nextCurrency
+      };
+    }),
   setActiveConversion: (conversion) =>
-    set({
-      activeConversion: conversion,
-      stableCurrency: conversion.sourceCurrency,
-      currency: conversion.targetCurrency
+    set((state) => {
+      if (
+        state.activeConversion === conversion &&
+        state.stableCurrency === conversion.sourceCurrency &&
+        state.currency === conversion.targetCurrency
+      ) {
+        return state;
+      }
+
+      return {
+        activeConversion: conversion,
+        stableCurrency: conversion.sourceCurrency,
+        currency: conversion.targetCurrency
+      };
     }),
   updateActiveConversionStatus: (status) =>
-    set((state) => ({
-      activeConversion: state.activeConversion
-        ? {
-            ...state.activeConversion,
-            status
-          }
-        : null
-    })),
+    set((state) => {
+      if (!state.activeConversion || state.activeConversion.status === status) {
+        return state;
+      }
+
+      return {
+        activeConversion: {
+          ...state.activeConversion,
+          status
+        }
+      };
+    }),
   clearActiveConversion: (nextStableCurrency) =>
     set((state) => {
       const stableCurrency = nextStableCurrency ?? state.stableCurrency;
+      if (
+        state.activeConversion === null &&
+        state.stableCurrency === stableCurrency &&
+        state.currency === stableCurrency
+      ) {
+        return state;
+      }
 
       return {
         activeConversion: null,

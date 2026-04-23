@@ -1,32 +1,29 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { api } from '@/lib/app-data';
-import type { EligibleOwner } from '@/lib/domain-types/clinics';
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { EligibleOwner } from '@/lib/convex/api';
+import { api } from '@/lib/convex/live-data';
+import { useQueryClient } from '@/lib/convex/live-state';
+import {
+  type TransferOwnershipPasswordFormSchema,
+  createTransferOwnershipPasswordSchema
+} from '@/schemas/pages/_app/settings/transfer-ownership-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useQueryClient } from '@/lib/react-query-compat';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { z } from 'zod';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 export type TransferOwnershipStep = 'select' | 'password';
-
-const createPasswordSchema = (t: (key: string) => string) =>
-  z.object({
-    password: z.string().refine((val) => val.trim().length > 0, {
-      message: t('settings.clinic.transferOwnership.passwordRequired')
-    })
-  });
-
-type PasswordFormSchema = z.infer<ReturnType<typeof createPasswordSchema>>;
 
 export function useTransferOwnershipDialog() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [isOpen, setIsOpen] = useState(false);
 
-  const passwordFormSchema = useMemo(() => createPasswordSchema(t), [t]);
+  const passwordFormSchema = useMemo(
+    () => createTransferOwnershipPasswordSchema(t),
+    [t]
+  );
 
   const [step, setStep] = useState<TransferOwnershipStep>('select');
   const [selectedOwnerId, setSelectedOwnerId] = useState<string | null>(null);
@@ -43,7 +40,7 @@ export function useTransferOwnershipDialog() {
     (o: EligibleOwner) => o.userId === selectedOwnerId
   );
 
-  const passwordForm = useForm<PasswordFormSchema>({
+  const passwordForm = useForm<TransferOwnershipPasswordFormSchema>({
     defaultValues: { password: '' },
     resolver: zodResolver(passwordFormSchema),
     mode: 'onSubmit',
@@ -88,8 +85,12 @@ export function useTransferOwnershipDialog() {
         onSuccess: () => {
           toast.success(t('settings.clinic.transferOwnership.success'));
           closeDialog();
-          void queryClient.invalidateQueries({ queryKey: api.clinics.keys.all });
-          void queryClient.invalidateQueries({ queryKey: api.auth.keys.getSession });
+          void queryClient.invalidateQueries({
+            queryKey: api.clinics.keys.all
+          });
+          void queryClient.invalidateQueries({
+            queryKey: api.auth.keys.getSession
+          });
         },
         onError: (error) => {
           handleApiError(error);

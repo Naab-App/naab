@@ -1,4 +1,5 @@
 import * as React from 'react';
+import type { MobileTab } from '@/@types/common/components/date-time-picker/picker-mobile-content';
 import { useTranslation } from 'react-i18next';
 import { DateTimeInput } from '@/components/common/date-time-input/date-time-input';
 import { CalendarPicker } from '@/components/common/date-time-picker/calendar-picker';
@@ -10,8 +11,6 @@ import { Drawer, DrawerContent, DrawerFooter } from '@/components/ui/drawer';
 import type { UseDateTimePickerReturn } from '@/hooks/common/date-time-picker';
 import { cn } from '@/utils/common/cn';
 import type { LocalizedMessage } from '@/utils/common/localized-message';
-
-type MobileTab = 'date' | 'time' | 'duration';
 
 interface PickerMobileContentProps {
   open: boolean;

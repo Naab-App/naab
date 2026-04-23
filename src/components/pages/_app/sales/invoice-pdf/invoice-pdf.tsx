@@ -1,4 +1,4 @@
-import type { InvoiceListItem } from '@/lib/domain-types/invoices';
+import type { InvoiceData } from '@/@types/pages/_app/sales/invoice-pdf/invoice-pdf';
 import { getDirection, resolveLocale } from '@/integrations/i18n/config';
 import {
   Document,
@@ -17,11 +17,17 @@ import {
 } from '@/utils/common/currency';
 import { formatDateLongDayFirst } from '@/utils/common/date-format';
 
+export type {
+  InvoiceData,
+  InvoicePDFLabels,
+  InvoiceTreatmentItem
+} from '@/@types/pages/_app/sales/invoice-pdf/invoice-pdf';
+
 const FALLBACK_VALUE = '-';
 
 const CURRENCY_LABELS: Record<string, Record<string, string>> = {
-  ILS: { ar: 'شيكل', en: 'ILS' },
-  USD: { ar: 'دولار', en: 'USD' }
+  ILS: { ar: 'Ø´ÙŠÙƒÙ„', en: 'ILS' },
+  USD: { ar: 'Ø¯ÙˆÙ„Ø§Ø±', en: 'USD' }
 };
 
 function getCurrencyLabel(language: string): string {
@@ -156,53 +162,6 @@ function truncateText(text: string, maxLength: number): string {
 }
 
 let areInvoiceFontsRegistered = false;
-
-export interface InvoiceTreatmentItem {
-  id: string;
-  treatmentName: string;
-  toothNumber: number;
-  effectivePrice: number;
-}
-
-export interface InvoicePDFLabels {
-  issueDate: string;
-  invoiceNumber: string;
-  billTo: string;
-  familyHeadBadge: string;
-  treatmentInformation: string;
-  status: string;
-  treatment: string;
-  price: string;
-  noTreatmentsOnPlan: string;
-  subtotal: string;
-  tax: string;
-  paid: string;
-  total: string;
-}
-
-export interface InvoiceData {
-  language: string;
-  labels: InvoicePDFLabels;
-  invoice: InvoiceListItem;
-  treatments: InvoiceTreatmentItem[];
-  billToName: string;
-  billToPhone?: string | null;
-  isBillingToFamilyHead: boolean;
-  clinicName: string;
-  clinicLogo?: string | null;
-  treatmentCountLabel: string;
-  subtotal: number;
-  tax: number;
-  total: number;
-  invoiceDate: Date;
-  dueDate?: Date;
-  isPaid?: boolean;
-  isPartiallyPaid?: boolean;
-  paidAmount?: number;
-  statusLabel: string;
-  paymentMethod?: string;
-  paidAt?: Date;
-}
 
 export function registerInvoiceFonts() {
   if (areInvoiceFontsRegistered) {

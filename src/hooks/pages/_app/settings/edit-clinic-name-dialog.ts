@@ -1,28 +1,18 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { api } from '@/lib/app-data';
+﻿import { useCallback, useEffect, useMemo, useState } from 'react';
+import { api } from '@/lib/convex/live-data';
+import {
+  type EditClinicNameFormSchema,
+  createEditClinicNameSchema
+} from '@/schemas/pages/_app/settings/edit-clinic-name-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { z } from 'zod';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 interface UseEditClinicNameDialogOptions {
   currentName: string;
 }
-
-const createEditClinicNameSchema = (t: (key: string) => string) =>
-  z.object({
-    name: z
-      .string()
-      .trim()
-      .min(2, t('settings.clinic.editNameDialog.validation.minLength'))
-      .max(100, t('settings.clinic.editNameDialog.validation.maxLength'))
-  });
-
-type EditClinicNameFormSchema = z.infer<
-  ReturnType<typeof createEditClinicNameSchema>
->;
 
 export function useEditClinicNameDialog(
   options: UseEditClinicNameDialogOptions

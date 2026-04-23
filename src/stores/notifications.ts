@@ -12,8 +12,11 @@ interface NotificationsState {
 export const useNotificationsStore = create<NotificationsState>()((set) => ({
   isOpen: false,
   hasNewNotification: false,
-  open: () => set({ isOpen: true }),
-  close: () => set({ isOpen: false }),
+  open: () => set((state) => (state.isOpen ? state : { isOpen: true })),
+  close: () => set((state) => (state.isOpen ? { isOpen: false } : state)),
   toggle: () => set((state) => ({ isOpen: !state.isOpen })),
-  setHasNewNotification: (value: boolean) => set({ hasNewNotification: value })
+  setHasNewNotification: (value: boolean) =>
+    set((state) =>
+      state.hasNewNotification === value ? state : { hasNewNotification: value }
+    )
 }));

@@ -1,7 +1,11 @@
 import { useEffect } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
 import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
-import { useMutation, useQuery, useQueryClient } from '@/lib/react-query-compat';
+import {
+  useMutation,
+  useQuery,
+  useQueryClient
+} from '@/lib/react-query-compat';
 import { useQuery as useConvexQuery } from 'convex/react';
 import { GC_TIME, STALE_TIME } from '../common/constants';
 import { createCachedListPlaceholderData } from '../common/query-placeholders';
@@ -187,9 +191,7 @@ export const hooks = {
     });
   },
 
-  useDeleteBranch: (
-    options?: MutationCallbacks<void, string, void>
-  ) => {
+  useDeleteBranch: (options?: MutationCallbacks<void, string, void>) => {
     const queryClient = useQueryClient();
 
     return useMutation({

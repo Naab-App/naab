@@ -1,4 +1,4 @@
-import type { StockItemListItem } from '@/lib/domain-types/stock';
+﻿import type { StockItemListItem } from '@/lib/convex/api';
 import {
   CalendarBlankIcon,
   PlusIcon,

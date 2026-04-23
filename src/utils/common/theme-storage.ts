@@ -1,6 +1,7 @@
+import { THEME_STORAGE_KEY } from '@/constants/common/theme-storage';
 import type { ThemeMode } from '@/stores/user-preferences';
 
-export const THEME_STORAGE_KEY = 'dms-theme';
+export { THEME_STORAGE_KEY } from '@/constants/common/theme-storage';
 
 const USER_PREFERENCES_STORAGE_KEY = 'user-preferences';
 

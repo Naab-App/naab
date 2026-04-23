@@ -1,19 +1,8 @@
-import type { Dispatch, SetStateAction } from 'react';
+import type { SetStateAction } from 'react';
 import { createContext } from 'react';
+import type { DialogStackContextType } from '@/@types/common/dialogts/vendor/kibo-ui/dialog-stack/dialog-stack-context';
 
-export interface DialogStackContextType {
-  dialogId: string;
-  activeIndex: number;
-  setActiveIndex: Dispatch<SetStateAction<number>>;
-  totalDialogs: number;
-  setTotalDialogs: Dispatch<SetStateAction<number>>;
-  heights: number[];
-  setHeight: (index: number, height: number) => void;
-  isOpen: boolean;
-  setIsOpen: Dispatch<SetStateAction<boolean>>;
-  clickable: boolean;
-  onOverlayBack?: (activeIndex: number) => void;
-}
+export type { DialogStackContextType } from '@/@types/common/dialogts/vendor/kibo-ui/dialog-stack/dialog-stack-context';
 
 const noopSetState = <T>(_value: SetStateAction<T>) => {};
 const noopSetHeight = (_index: number, _height: number) => {};

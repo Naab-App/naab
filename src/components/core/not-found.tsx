@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
+import type { FloatingTooth } from '@/@types/core/components/not-found';
 import { HouseIcon } from '@phosphor-icons/react';
 import { useRouter } from '@tanstack/react-router';
 import { motion } from 'motion/react';
@@ -7,16 +8,6 @@ import { Button } from '@/components/ui/button';
 
 const MOLAR_PATH =
   'M168,24H88A56,56,0,0,0,32,79.75c0,42.72,8,75.4,14.7,95.28,8.72,25.8,20.62,45.49,32.64,54A15.67,15.67,0,0,0,88.47,232a16.09,16.09,0,0,0,16-14.9c.85-11.52,5-49.11,23.53-49.11s22.68,37.59,23.53,49.11a16.09,16.09,0,0,0,9.18,13.36,15.69,15.69,0,0,0,15.95-1.41c12-8.53,23.92-28.22,32.64-54C216,155.15,224,122.47,224,79.75A56,56,0,0,0,168,24Zm3,95.42A8,8,0,1,1,165,95.42L128,80.61,91,95.42A8,8,0,1,1,85,80.57L106.46,72,85,63.42A8,8,0,1,1,91,48.57l37,14.81,37-14.81A8,8,0,1,1,165,63.42L149.54,72Z';
-
-interface FloatingTooth {
-  id: number;
-  x: number;
-  y: number;
-  rotation: number;
-  delay: number;
-  duration: number;
-  opacity: number;
-}
 
 function generateTeeth(count: number): FloatingTooth[] {
   const teeth: FloatingTooth[] = [];

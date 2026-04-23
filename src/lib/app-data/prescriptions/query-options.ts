@@ -4,7 +4,9 @@ import { keys } from './keys';
 import { getPrescriptionFn, getPrescriptionsForPatient } from './requests';
 import type { GetPrescriptionsFilters } from './types';
 
-export function prescriptionsListQueryOptions(filters: GetPrescriptionsFilters) {
+export function prescriptionsListQueryOptions(
+  filters: GetPrescriptionsFilters
+) {
   return queryOptions({
     queryKey: keys.list(filters),
     queryFn: () => getPrescriptionsForPatient(filters.patientId),

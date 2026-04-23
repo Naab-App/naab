@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+﻿import { useCallback, useMemo } from 'react';
 import type {
   DataTableAction,
   DataTableRowActionsConfig,
@@ -8,9 +8,9 @@ import type {
   StockItemListItem,
   StockItemListResponse,
   StockStatus
-} from '@/lib/domain-types/stock';
+} from '@/lib/convex/api';
 import { PackageIcon, PlusIcon } from '@phosphor-icons/react';
-import { useNavigate, useSearch } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { ProductImage } from '@/components/common/product-image';
@@ -33,13 +33,13 @@ export interface StockItem {
   assetValue: string;
 }
 
-const DEFAULT_TAB_FILTER = 'all';
-
 interface UseStockOptions {
   stockData: StockItemListResponse;
   isLoading?: boolean;
   isFetching?: boolean;
   onRestockClick?: (item: StockItem) => void;
+  tabFilter: StockStatusTab;
+  onTabFilterChange: (value: StockStatusTab) => void;
 }
 
 export type StockHook = ReturnType<typeof useStock>;
@@ -47,8 +47,7 @@ export type StockHook = ReturnType<typeof useStock>;
 export function useStock(options: UseStockOptions) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { tab } = useSearch({ from: '/_app/stock' });
-  const tabFilter = (tab ?? DEFAULT_TAB_FILTER) as StockStatusTab;
+  const { tabFilter, onTabFilterChange: handleTabFilterChange } = options;
 
   const onRestockClick = options.onRestockClick;
 
@@ -223,16 +222,6 @@ export function useStock(options: UseStockOptions) {
     }),
     [onRestockClick, t]
   );
-
-  const handleTabFilterChange = (value: StockStatusTab) => {
-    navigate({
-      to: '/stock',
-      search: (prev) => ({
-        ...prev,
-        tab: value === DEFAULT_TAB_FILTER ? undefined : value
-      })
-    });
-  };
 
   const entityActions = useEntityActions('stock');
 

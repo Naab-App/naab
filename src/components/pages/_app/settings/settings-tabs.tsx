@@ -1,7 +1,5 @@
-import { useCallback } from 'react';
+﻿import { useCallback } from 'react';
 import type { SettingsTab } from '@/@types/pages/_app/settings';
-import { api } from '@/lib/app-data';
-import { useQueryClient } from '@/lib/react-query-compat';
 import { useTranslation } from 'react-i18next';
 import { type Tab, Tabs } from '@/components/common/custom-tabs';
 import { TabAppearance } from '@/components/pages/_app/settings/tab-appearance/tab-appearance';
@@ -16,19 +14,9 @@ interface SettingsTabsProps {
 
 export function SettingsTabs(props: SettingsTabsProps) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const handleTabPrefetch = useCallback(
-    async (value: string) => {
-      if (value !== 'billing' || !props.settings.canAccessBilling) {
-        return;
-      }
-      await queryClient.ensureQueryData({
-        queryKey: api.subscriptions.keys.plans(),
-        queryFn: api.subscriptions.functions.fetchSubscriptionPlans
-      });
-    },
-    [props.settings.canAccessBilling, queryClient]
-  );
+  const handleTabPrefetch = useCallback(async (value: string) => {
+    void value;
+  }, []);
   const tabs: Tab[] = [
     { label: t('settings.tabs.profile'), value: 'profile' },
     { label: t('settings.tabs.clinic'), value: 'clinic' },

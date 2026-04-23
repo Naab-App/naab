@@ -1,21 +1,13 @@
 import { useCallback } from 'react';
+import type {
+  BranchLookup,
+  LowStockBranchItem
+} from '@/@types/pages/_app/dashboard/stock-availability-section/stock-item';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Button } from '@/components/ui/button';
 
-export interface LowStockBranchItem {
-  stockItemId: string;
-  stockItemName: string;
-  branchId: string;
-  branchName: string;
-  quantity: number;
-  assetValue: number;
-}
-
-interface BranchLookup {
-  id: string;
-  name: string;
-}
+export type { LowStockBranchItem } from '@/@types/pages/_app/dashboard/stock-availability-section/stock-item';
 
 interface StockItemProps {
   item: LowStockBranchItem;

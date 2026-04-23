@@ -42,9 +42,6 @@ export function createVisitFormSchema(t: TFunction) {
         .max(480, {
           message: t('common.validation.numberExceededMax')
         })
-        .max(99999, {
-          message: t('common.validation.numberExceededMax')
-        })
         .optional(),
       date: z.string().optional().default(''),
       startTime: z.string().optional().default(''),

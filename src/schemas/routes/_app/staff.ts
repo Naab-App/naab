@@ -1,11 +1,20 @@
+import {
+  optionalEnumSearchParam,
+  optionalStringSearchParam
+} from '@/schemas/common/search-params';
 import { z } from 'zod';
 
 export const staffSearchSchema = z.object({
-  tab: z
-    .enum(['all', 'owner', 'admin', 'dentist', 'receptionist', 'member'])
-    .optional(),
-  memberId: z.string().optional(),
-  filters: z.string().optional()
+  tab: optionalEnumSearchParam([
+    'all',
+    'owner',
+    'admin',
+    'dentist',
+    'receptionist',
+    'member'
+  ]),
+  memberId: optionalStringSearchParam,
+  filters: optionalStringSearchParam
 });
 
 export type StaffSearch = z.infer<typeof staffSearchSchema>;

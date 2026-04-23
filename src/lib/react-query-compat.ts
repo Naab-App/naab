@@ -11,22 +11,22 @@ export { keepPreviousData };
 
 export type QueryKey = readonly unknown[];
 
-export type InfiniteData<T> = {
+export interface InfiniteData<T> {
   pages: T[];
   pageParams: unknown[];
-};
+}
 
 type QueryStatus = 'idle' | 'pending' | 'error' | 'success';
 type FetchStatus = 'fetching' | 'paused' | 'idle';
 
-type CacheEntry = {
+interface CacheEntry {
   data: unknown;
   dataUpdatedAt: number;
   staleTime: number;
   gcTime: number;
   gcDeadline: number;
   promise?: Promise<unknown>;
-};
+}
 
 const DEFAULT_STALE_TIME = 0;
 const DEFAULT_GC_TIME = 1000 * 60 * 30;
@@ -95,7 +95,10 @@ function getMatchingEntries(
         continue;
       }
 
-      if (filter.exact !== true && !queryKeyPrefixMatch(queryKey, filter.queryKey)) {
+      if (
+        filter.exact !== true &&
+        !queryKeyPrefixMatch(queryKey, filter.queryKey)
+      ) {
         continue;
       }
     }
@@ -124,7 +127,10 @@ function getCacheEntry(
   }
 
   if (options?.touch !== false) {
-    const gcTime = normalizeDuration(options?.gcTime ?? entry.gcTime, entry.gcTime);
+    const gcTime = normalizeDuration(
+      options?.gcTime ?? entry.gcTime,
+      entry.gcTime
+    );
     entry.gcTime = gcTime;
     entry.gcDeadline = createGcDeadline(gcTime);
   }
@@ -179,6 +185,7 @@ function updateCacheEntry(
 
   if (!next) {
     cache.delete(cacheKey);
+
     return;
   }
 
@@ -231,8 +238,7 @@ function resolveQueryState<TData, TError = Error>(
   });
   const cachedData = entry?.data as TData | undefined;
   const data =
-    cachedData ??
-    resolvePlaceholderData(options.placeholderData, previousData);
+    cachedData ?? resolvePlaceholderData(options.placeholderData, previousData);
 
   if (options.enabled === false) {
     return {
@@ -307,7 +313,10 @@ async function runQueryWithCache<T>(opts: {
 
   updateCacheEntry(opts.queryKey, (entry) => ({
     ...entry,
-    staleTime: normalizeDuration(opts.staleTime ?? entry.staleTime, DEFAULT_STALE_TIME),
+    staleTime: normalizeDuration(
+      opts.staleTime ?? entry.staleTime,
+      DEFAULT_STALE_TIME
+    ),
     gcTime: normalizeDuration(opts.gcTime ?? entry.gcTime, DEFAULT_GC_TIME),
     gcDeadline: createGcDeadline(
       normalizeDuration(opts.gcTime ?? entry.gcTime, DEFAULT_GC_TIME)
@@ -329,20 +338,24 @@ function queryKeyPrefixMatch(
       return false;
     }
   }
+
   return true;
 }
 
-export type InvalidateQueriesFilter = {
+export interface InvalidateQueriesFilter {
   queryKey?: QueryKey;
   exact?: boolean;
   refetchType?: 'active' | 'all' | 'none' | 'inactive' | (string & {});
   predicate?: (q: { queryKey: QueryKey }) => boolean;
   type?: string;
-};
+}
 
-type QueryClientType = {
+interface QueryClientType {
   invalidateQueries: (_filter?: InvalidateQueriesFilter) => Promise<void>;
-  getQueryData: <T>(key: QueryKey, filters?: { exact?: boolean }) => T | undefined;
+  getQueryData: <T>(
+    key: QueryKey,
+    filters?: { exact?: boolean }
+  ) => T | undefined;
   getQueriesData: <T>(
     filter:
       | { queryKey: QueryKey; exact?: boolean }
@@ -352,7 +365,12 @@ type QueryClientType = {
     key: QueryKey,
     value: T | ((old: T | undefined) => T | undefined)
   ) => void;
-  setQueriesData: <T>(options: { queryKey: QueryKey; exact?: boolean } | { predicate: (q: { queryKey: QueryKey }) => boolean }, updater: (old: T | undefined) => T | undefined) => void;
+  setQueriesData: <T>(
+    options:
+      | { queryKey: QueryKey; exact?: boolean }
+      | { predicate: (q: { queryKey: QueryKey }) => boolean },
+    updater: (old: T | undefined) => T | undefined
+  ) => void;
   removeQueries: (filter?: InvalidateQueriesFilter) => void;
   cancelQueries: (filter?: InvalidateQueriesFilter) => Promise<void>;
   getQueryCache: () => {
@@ -386,9 +404,11 @@ type QueryClientType = {
     gcTime?: number;
   }) => Promise<T>;
   refetchQueries: (filter?: InvalidateQueriesFilter) => Promise<void>;
-  getQueryState: (key: QueryKey) => { status: string; data?: unknown } | undefined;
+  getQueryState: (
+    key: QueryKey
+  ) => { status: string; data?: unknown } | undefined;
   clear: () => void;
-};
+}
 
 function createQueryClient(): QueryClientType {
   return {
@@ -407,13 +427,21 @@ function createQueryClient(): QueryClientType {
             return entry.data as T | undefined;
           }
         }
+
         return undefined;
       }
+
       return getCacheEntry(key)?.data as T | undefined;
     },
-    setQueryData: <T>(key: QueryKey, value: T | ((old: T | undefined) => T | undefined)) => {
+    setQueryData: <T>(
+      key: QueryKey,
+      value: T | ((old: T | undefined) => T | undefined)
+    ) => {
       const prev = getCacheEntry(key, { touch: false })?.data as T | undefined;
-      const next = typeof value === 'function' ? (value as (p: T | undefined) => T | undefined)(prev) : value;
+      const next =
+        typeof value === 'function'
+          ? (value as (p: T | undefined) => T | undefined)(prev)
+          : value;
       if (next === undefined) {
         cache.delete(keyString(key));
       } else {
@@ -421,7 +449,9 @@ function createQueryClient(): QueryClientType {
       }
     },
     setQueriesData: <T>(
-      filter: { queryKey: QueryKey; exact?: boolean } | { predicate: (q: { queryKey: QueryKey }) => boolean },
+      filter:
+        | { queryKey: QueryKey; exact?: boolean }
+        | { predicate: (q: { queryKey: QueryKey }) => boolean },
       updater: (old: T | undefined) => T | undefined
     ) => {
       if ('predicate' in filter) {
@@ -438,6 +468,7 @@ function createQueryClient(): QueryClientType {
             });
           }
         }
+
         return;
       }
       for (const { queryKey, entry } of getMatchingEntries({
@@ -459,6 +490,7 @@ function createQueryClient(): QueryClientType {
     removeQueries: (filter) => {
       if (!filter?.queryKey && !filter?.predicate) {
         cache.clear();
+
         return;
       }
       for (const { cacheKey } of getMatchingEntries(filter)) {
@@ -481,6 +513,7 @@ function createQueryClient(): QueryClientType {
             }
           });
         }
+
         return out;
       }
     }),
@@ -493,6 +526,7 @@ function createQueryClient(): QueryClientType {
       for (const match of getMatchingEntries(filter)) {
         out.push([match.queryKey, match.entry.data as T | undefined]);
       }
+
       return out;
     },
     fetchQuery: async <T>(opts: {
@@ -528,6 +562,7 @@ function createQueryClient(): QueryClientType {
       if (!entry || entry.data === undefined) {
         return undefined;
       }
+
       return { status: 'success', data: entry.data };
     },
     clear: () => {
@@ -546,7 +581,7 @@ export function useQueryClient(): QueryClientType {
   return globalClient;
 }
 
-export type UseQueryResult<TData, TError = Error> = {
+export interface UseQueryResult<TData, TError = Error> {
   data: TData | undefined;
   error: TError | null;
   isLoading: boolean;
@@ -557,7 +592,7 @@ export type UseQueryResult<TData, TError = Error> = {
   refetch: () => Promise<unknown>;
   status: 'error' | 'pending' | 'success';
   fetchStatus: FetchStatus;
-};
+}
 
 type QueryOptions<TData, _TError = Error> = {
   queryKey: QueryKey;
@@ -580,7 +615,10 @@ type QueryOptions<TData, _TError = Error> = {
       ) => TData | undefined);
 } & Record<string, unknown>;
 
-export type UseQueryOptions<TData, TError = Error> = QueryOptions<TData, TError>;
+export type UseQueryOptions<TData, TError = Error> = QueryOptions<
+  TData,
+  TError
+>;
 export type { QueryClientType as QueryClient };
 
 /** Callbacks only (for data hooks that supply `mutationFn` internally). */
@@ -590,7 +628,10 @@ export type MutationListenerOptions<
   TVariables = void,
   TContext = unknown
 > = Partial<
-  Pick<UMO<TData, TError, TVariables, TContext>, 'onSuccess' | 'onError' | 'onSettled'>
+  Pick<
+    UMO<TData, TError, TVariables, TContext>,
+    'onSuccess' | 'onError' | 'onSettled'
+  >
 >;
 
 export function useQuery<TData, TError = Error>(
@@ -606,6 +647,7 @@ export function useQuery<TData, TError = Error>(
 
   useEffect(() => {
     mounted.current = true;
+
     return () => {
       mounted.current = false;
     };
@@ -618,6 +660,7 @@ export function useQuery<TData, TError = Error>(
       setState((previousState) =>
         resolveQueryState(optionsRef.current, previousState.data)
       );
+
       return;
     }
     let cancelled = false;
@@ -690,6 +733,7 @@ export function useQuery<TData, TError = Error>(
           };
         });
       });
+
     return () => {
       cancelled = true;
     };
@@ -709,6 +753,7 @@ export function useQuery<TData, TError = Error>(
       status: 'success',
       fetchStatus: 'idle'
     });
+
     return { data };
   }, [options.gcTime, options.queryKey, options.staleTime]);
 
@@ -857,6 +902,7 @@ export function useQueries<TData = unknown>(options: {
                 fetchStatus: 'idle'
               };
             }
+
             return next;
           });
         })
@@ -872,6 +918,7 @@ export function useQueries<TData = unknown>(options: {
                 fetchStatus: 'idle'
               };
             }
+
             return next;
           });
         });
@@ -892,7 +939,11 @@ export function useInfiniteQuery<TData, TPageParam = unknown>(config: {
   queryKey: QueryKey;
   queryFn: (ctx: { pageParam: TPageParam }) => Promise<TData>;
   initialPageParam: TPageParam;
-  getNextPageParam: (last: TData, all: TData[], p: TPageParam) => TPageParam | undefined;
+  getNextPageParam: (
+    last: TData,
+    all: TData[],
+    p: TPageParam
+  ) => TPageParam | undefined;
   enabled?: boolean;
   staleTime?: number;
   gcTime?: number;
@@ -915,7 +966,9 @@ export function useInfiniteQuery<TData, TPageParam = unknown>(config: {
   const [pageParams, setPageParams] = useState<TPageParam[]>(
     (initialCachedData?.pageParams as TPageParam[] | undefined) ?? []
   );
-  const [nextParam, setNextParam] = useState<TPageParam | undefined>(config.initialPageParam);
+  const [nextParam, setNextParam] = useState<TPageParam | undefined>(
+    config.initialPageParam
+  );
   const [error, setError] = useState<Error | null>(null);
   const [status, setStatus] = useState<QueryStatus>(
     initialCachedData?.pages.length ? 'success' : 'idle'
@@ -935,7 +988,8 @@ export function useInfiniteQuery<TData, TPageParam = unknown>(config: {
         (cachedData.pageParams as TPageParam[] | undefined) ?? [];
       const lastPage = cachedData.pages[cachedData.pages.length - 1];
       const lastPageParam =
-        cachedPageParams[cachedPageParams.length - 1] ?? config.initialPageParam;
+        cachedPageParams[cachedPageParams.length - 1] ??
+        config.initialPageParam;
 
       setPages(cachedData.pages);
       setPageParams(cachedPageParams);
@@ -948,10 +1002,14 @@ export function useInfiniteQuery<TData, TPageParam = unknown>(config: {
     }
     setStatus('pending');
     try {
-      const first = await config.queryFn({ pageParam: config.initialPageParam });
+      const first = await config.queryFn({
+        pageParam: config.initialPageParam
+      });
       setPages([first]);
       setPageParams([config.initialPageParam]);
-      setNextParam(config.getNextPageParam(first, [first], config.initialPageParam));
+      setNextParam(
+        config.getNextPageParam(first, [first], config.initialPageParam)
+      );
       setCacheEntry(
         config.queryKey,
         {
@@ -1000,6 +1058,7 @@ export function useInfiniteQuery<TData, TPageParam = unknown>(config: {
           );
           const nxp = config.getNextPageParam(last, nextPages, p);
           setNextParam(nxp);
+
           return nextPages;
         });
 

@@ -16,6 +16,7 @@ export const usePendingVisitCreateStore = create<PendingVisitCreateState>()(
   (set) => ({
     selection: null,
     setSelection: (selection) => set({ selection }),
-    clearSelection: () => set({ selection: null })
+    clearSelection: () =>
+      set((state) => (state.selection === null ? state : { selection: null }))
   })
 );

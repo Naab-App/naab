@@ -1,12 +1,12 @@
-import { useCallback, useMemo } from 'react';
-import { api } from '@/lib/app-data';
-import { usersKeys } from '@/lib/app-data/users/keys';
-import { uploadFileToConvexStorage } from '@/lib/convex/convex-storage-upload';
+﻿import { useCallback, useMemo } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
 import { convexClient } from '@/lib/convex/client';
+import { uploadFileToConvexStorage } from '@/lib/convex/convex-storage-upload';
+import { api } from '@/lib/convex/live-data';
+import { usersKeys } from '@/lib/convex/live-data/users/keys';
+import type { QueryKey } from '@/lib/convex/live-state';
+import { useMutation, useQueryClient } from '@/lib/convex/live-state';
 import { useMutation as useConvexMutation } from 'convex/react';
-import type { QueryKey } from '@/lib/react-query-compat';
-import { useMutation, useQueryClient } from '@/lib/react-query-compat';
 import { useTranslation } from 'react-i18next';
 
 const FALLBACK_MAX_IMAGE_SIZE = 5 * 1024 * 1024;
@@ -257,8 +257,12 @@ export function useUserAvatarUpload(options: UseUserAvatarUploadOptions) {
     }
   });
 
-  const deleteMutation = useMutation<void, unknown, DeleteAvatarVariables, void>(
-    {
+  const deleteMutation = useMutation<
+    void,
+    unknown,
+    DeleteAvatarVariables,
+    void
+  >({
     mutationKey: ['users', 'avatar', 'delete', options.userId],
     mutationFn: async (_variables: DeleteAvatarVariables) => {
       await removeCurrentUserAvatar({});

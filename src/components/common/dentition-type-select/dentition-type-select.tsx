@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import type { DentitionType } from '@/@types/common/components/dentition-type-select/dentition-type-select';
 import { BabyIcon, UserIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import type {
@@ -7,7 +8,7 @@ import type {
 } from '@/components/common/card-select/card-select';
 import { CardSelect } from '@/components/common/card-select/card-select';
 
-export type DentitionType = 'adult' | 'child';
+export type { DentitionType } from '@/@types/common/components/dentition-type-select/dentition-type-select';
 
 type DentitionTypeSelectProps = Omit<
   CardSelectProps<DentitionType>,

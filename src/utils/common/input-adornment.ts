@@ -1,6 +1,7 @@
+import type { InputAdornmentSize } from '@/@types/common/utils/input-adornment';
 import { cn } from '@/utils/common/cn';
 
-export type InputAdornmentSize = 'md' | 'lg' | 'xl' | '2xl' | '3xl';
+export type { InputAdornmentSize } from '@/@types/common/utils/input-adornment';
 
 const inputIconPadding = {
   md: { prefix: 'ps-3', suffix: 'pe-3' },

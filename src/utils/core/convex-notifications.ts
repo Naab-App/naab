@@ -1,17 +1,9 @@
+import type {
+  NotificationCopy,
+  NotificationCopyOptions,
+  NotificationMetadataRecord
+} from '@/@types/core/utils/convex-notifications';
 import type { ConvexNotification } from '@/lib/convex/api';
-import type { TFunction } from 'i18next';
-
-interface NotificationCopyOptions {
-  language: string;
-  t: TFunction;
-}
-
-interface NotificationCopy {
-  title: string;
-  body: string | null;
-}
-
-type NotificationMetadataRecord = NonNullable<ConvexNotification['metadata']>;
 
 function getMetadataRecord(
   notification: Pick<ConvexNotification, 'metadata'>

@@ -1,8 +1,9 @@
-import { useMemo } from 'react';
+﻿import { useMemo } from 'react';
 import type { CommandPaletteEntityListLevel } from '@/@types/core/command-palette';
-import {
-  type ConvexCommandPaletteUnifiedEntitySearchResult,
-  api as convexApi
+import { api as convexApi } from '@/lib/convex/api';
+import type {
+  ConvexCommandPaletteUnifiedEntitySearchResult,
+  StockItemListItem
 } from '@/lib/convex/api';
 import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import { useQuery } from 'convex/react';
@@ -11,13 +12,12 @@ import type {
   CommandPaletteItem
 } from '@/constants/core/command-palette';
 import { ENTITY_LIST_NAV_ITEMS } from '@/constants/core/command-palette';
-import { useConvexExportJobs } from '@/hooks/common/convex-reports';
 import { useConvexMedicinesList } from '@/hooks/common/convex-medicines';
+import { useConvexExportJobs } from '@/hooks/common/convex-reports';
 import type { EntityActionType } from '@/hooks/core/entity-actions';
 import { useEntityActions } from '@/hooks/core/entity-actions';
-import type { CommandPalettePatientSummary } from '@/utils/core/command-palette-item-builders';
 import { normalizeQuery } from '@/utils/core/command-palette';
-import type { StockItemListItem } from '@/lib/domain-types/stock';
+import type { CommandPalettePatientSummary } from '@/utils/core/command-palette-item-builders';
 
 interface EntityListItem {
   id: string;
@@ -54,9 +54,7 @@ function useEntityListData(
 
   const allergies = useQuery(
     convexApi.allergies.list,
-    canQuery && entityType === 'allergies' && clinicId
-      ? { clinicId }
-      : 'skip'
+    canQuery && entityType === 'allergies' && clinicId ? { clinicId } : 'skip'
   );
 
   const stockPage = useQuery(
@@ -83,8 +81,7 @@ function useEntityListData(
       entityType === 'allergies' && canQuery && allergies === undefined;
     const loadingStock =
       entityType === 'stock' && canQuery && stockPage === undefined;
-    const loadingReports =
-      entityType === 'reports' && exportsQuery.isLoading;
+    const loadingReports = entityType === 'reports' && exportsQuery.isLoading;
     const loadingMedicines =
       entityType === 'medicines' && medicinesQuery.isFetching;
 
@@ -208,7 +205,12 @@ const GLOBAL_SEARCH_LIMIT = 5;
 
 type UnifiedNonPatientBuckets = Pick<
   ConvexCommandPaletteUnifiedEntitySearchResult,
-  'branches' | 'treatments' | 'allergies' | 'stockItems' | 'medicines' | 'exportJobs'
+  | 'branches'
+  | 'treatments'
+  | 'allergies'
+  | 'stockItems'
+  | 'medicines'
+  | 'exportJobs'
 >;
 
 const UNIFIED_TO_ENTITY: {
@@ -297,22 +299,27 @@ export function useGlobalEntitySearch(
           close();
           if (entityType === 'branches') {
             branchActions.click(item);
+
             return;
           }
           if (entityType === 'treatments') {
             treatmentActions.click(item);
+
             return;
           }
           if (entityType === 'allergies') {
             allergyActions.click(item);
+
             return;
           }
           if (entityType === 'stock') {
             stockActions.click(item);
+
             return;
           }
           if (entityType === 'medicines') {
             medicineActions.click(item);
+
             return;
           }
           reportActions.click(item);

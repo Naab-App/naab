@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
-import type { CalendarEvent, WorkingHours } from '@/@types/common/big-calendar';
+import type { CalendarEvent } from '@/@types/common/big-calendar';
+import type { UseRangeViewDndOptions } from '@/@types/common/components/big-calendar/views/range-view/calendar-range-view/use-range-view-dnd';
 import { useDndMonitor } from '@dnd-kit/core';
 import { addDays, addMinutes, differenceInMinutes, parseISO } from 'date-fns';
 import {
@@ -13,15 +14,6 @@ import {
   getTimePartsInTimeZone,
   getWeekdayIndexInTimeZone
 } from '@/utils/common/time-zone';
-
-interface UseRangeViewDndOptions {
-  pixelsPerHour: number;
-  rangeDays: number;
-  selectedTimeZone: string;
-  workingHours: WorkingHours;
-  gridRef: React.RefObject<HTMLDivElement | null>;
-  direction: 'ltr' | 'rtl';
-}
 
 export function useRangeViewDnd(options: UseRangeViewDndOptions) {
   const {

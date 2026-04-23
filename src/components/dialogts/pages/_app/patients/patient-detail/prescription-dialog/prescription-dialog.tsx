@@ -1,9 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
-import { api } from '@/lib/app-data';
+﻿import { useEffect, useMemo, useState } from 'react';
 import type {
   CreatePrescriptionRequest,
   PrescriptionResponse
-} from '@/lib/domain-types/prescriptions';
+} from '@/lib/convex/api';
+import { api } from '@/lib/convex/live-data';
+import {
+  type PrescriptionFormValues,
+  createPrescriptionFormSchema
+} from '@/schemas/pages/_app/patient-detail/prescription-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   CaretDownIcon,
@@ -13,7 +17,6 @@ import {
 } from '@phosphor-icons/react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { z } from 'zod';
 import { Form } from '@/components/common/form-wrapper';
 import { TruncateText } from '@/components/common/truncate-text';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
@@ -38,15 +41,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { useMedicationSuggestions } from '@/hooks/common/medication-suggestions';
 import { cn } from '@/utils/common/cn';
-import { setLocalizedFormError } from '@/utils/common/form-errors';
 import { handleApiError } from '@/utils/common/handle-api-error';
-
-const prescriptionFormSchema = z.object({
-  clinicalDiagnosis: z.string().nullable().optional(),
-  drugNames: z.array(z.string())
-});
-
-export type PrescriptionFormValues = z.infer<typeof prescriptionFormSchema>;
 
 interface PrescriptionDialogProps {
   open: boolean;
@@ -79,7 +74,7 @@ export function PrescriptionDialog(props: PrescriptionDialogProps) {
   }, [medicationSuggestions.suggestions, props.prescription]);
 
   const form = useForm<PrescriptionFormValues>({
-    resolver: zodResolver(prescriptionFormSchema),
+    resolver: zodResolver(createPrescriptionFormSchema(t)),
     defaultValues: {
       clinicalDiagnosis: '',
       drugNames: []
@@ -110,19 +105,6 @@ export function PrescriptionDialog(props: PrescriptionDialogProps) {
   const updateMutation = api.prescriptions.hooks.useUpdatePrescription();
 
   const handleSubmit = form.handleSubmit((values) => {
-    if (values.drugNames.length === 0) {
-      setLocalizedFormError(form, 'drugNames', {
-        type: 'manual',
-        message: t(
-          'patientDetail.prescriptions.dialog.validation.atLeastOneMedication'
-        ),
-        i18nKey:
-          'patientDetail.prescriptions.dialog.validation.atLeastOneMedication'
-      });
-
-      return;
-    }
-
     const suggestionMap = new Map(
       medicationSuggestions.suggestions.map((suggestion) => [
         suggestion.drugName.trim().toLowerCase(),

@@ -1,6 +1,6 @@
-import type { FilterGroup } from '@/@types/common/advanced-filters';
-import { api } from '@/lib/app-data';
-import type { SavedFilterResponse } from '@/lib/domain-types/saved-filters';
+﻿import type { FilterGroup } from '@/@types/common/advanced-filters';
+import type { SavedFilterResponse } from '@/lib/convex/api';
+import { api } from '@/lib/convex/live-data';
 import {
   BookmarkSimpleIcon,
   FunnelIcon,

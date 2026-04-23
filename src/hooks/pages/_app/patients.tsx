@@ -1,11 +1,11 @@
-import { useCallback, useMemo, useState } from 'react';
+﻿import { useCallback, useMemo, useState } from 'react';
 import type {
   DataTableAction,
   DataTableRowActionsConfig,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
-import type { PatientListResponse } from '@/lib/domain-types/patients';
 import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/lib/common/normalize-israel-palestine-phone';
+import type { PatientListResponse } from '@/lib/convex/api';
 import {
   CheckCircleIcon,
   MinusCircleIcon,
@@ -13,7 +13,7 @@ import {
   PlusIcon,
   StethoscopeIcon
 } from '@phosphor-icons/react';
-import { useNavigate, useSearch } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { CopyableText } from '@/components/common/copyable-text/copyable-text';
@@ -49,12 +49,14 @@ export interface Patient {
   allergyIds: string[];
 }
 
-const DEFAULT_TAB_FILTER = 'all';
+type PatientTabFilter = 'all' | 'active' | 'inactive';
 
 interface UsePatientsOptions {
   patientsData: PatientListResponse;
   isLoading?: boolean;
   isFetching?: boolean;
+  tabFilter: PatientTabFilter;
+  onTabFilterChange: (value: PatientTabFilter) => void;
 }
 
 export type PatientsHook = ReturnType<typeof usePatients>;
@@ -62,8 +64,7 @@ export type PatientsHook = ReturnType<typeof usePatients>;
 export function usePatients(options: UsePatientsOptions) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { tab } = useSearch({ from: '/_app/patients' });
-  const tabFilter = tab ?? DEFAULT_TAB_FILTER;
+  const { tabFilter, onTabFilterChange } = options;
 
   const deletePatientDialog = useDeletePatientDialog();
   const patientLimit = useSubscriptionLimit('patients');
@@ -324,19 +325,6 @@ export function usePatients(options: UsePatientsOptions) {
     [handleEdit, t]
   );
 
-  const handleTabFilterChange = useCallback(
-    (value: 'all' | 'active' | 'inactive') => {
-      navigate({
-        to: '/patients',
-        search: (prev) => ({
-          ...prev,
-          tab: value === DEFAULT_TAB_FILTER ? undefined : value
-        })
-      });
-    },
-    [navigate]
-  );
-
   const handleRowClick = useCallback(
     (patient: Patient) => {
       if (!patient.isActive) {
@@ -368,7 +356,7 @@ export function usePatients(options: UsePatientsOptions) {
       deletePatientDialog.isDeleting ||
       toggleStatusDialog.isLoading,
     tabFilter,
-    handleTabFilterChange,
+    handleTabFilterChange: onTabFilterChange,
     handleRowClick,
     handleRowHover
   };

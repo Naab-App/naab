@@ -56,18 +56,22 @@ export const hooks = {
       Awaited<ReturnType<typeof functions.getInvoices>>
     >
   ) => {
-    const activeClinic = useActiveClinicId();
+    const activeClinicId = useActiveClinicId();
     const previousDataRef = useRef<
       Awaited<ReturnType<typeof functions.getInvoices>> | undefined
     >(undefined);
     const enabled = options?.enabled ?? true;
     const queryArgs = useMemo(() => {
-      if (!enabled || activeClinic.shouldSkip || !activeClinic.activeClinicId) {
+      if (
+        !enabled ||
+        activeClinicId.shouldSkip ||
+        !activeClinicId.activeClinicId
+      ) {
         return 'skip' as const;
       }
 
       return {
-        clinicId: activeClinic.activeClinicId,
+        clinicId: activeClinicId.activeClinicId,
         filter: params?.filter,
         limit: params?.limit,
         page: params?.page,
@@ -78,8 +82,8 @@ export const hooks = {
         status: params?.status
       };
     }, [
-      activeClinic.activeClinicId,
-      activeClinic.shouldSkip,
+      activeClinicId.activeClinicId,
+      activeClinicId.shouldSkip,
       enabled,
       params?.filter,
       params?.limit,
@@ -90,23 +94,27 @@ export const hooks = {
       params?.sortOrder,
       params?.status
     ]);
-    const query = useConvexQuery(convexApi.invoices.listDetailedPage, queryArgs);
+    const query = useConvexQuery(
+      convexApi.invoices.listDetailedPage,
+      queryArgs
+    );
 
     if (query !== undefined) {
-      previousDataRef.current =
-        query as Awaited<ReturnType<typeof functions.getInvoices>>;
+      previousDataRef.current = query as Awaited<
+        ReturnType<typeof functions.getInvoices>
+      >;
     }
 
     const shouldUsePlaceholder = options?.placeholderData !== undefined;
     const data =
       query !== undefined
         ? (query as Awaited<ReturnType<typeof functions.getInvoices>>)
-        : shouldUsePlaceholder && activeClinic.isLoading
+        : shouldUsePlaceholder && activeClinicId.isLoading
           ? previousDataRef.current
           : undefined;
     const isLoading =
       enabled &&
-      (activeClinic.isLoading ||
+      (activeClinicId.isLoading ||
         (queryArgs !== 'skip' && query === undefined && data === undefined));
 
     return {
@@ -128,7 +136,7 @@ export const hooks = {
       Awaited<ReturnType<typeof functions.getInvoice>>
     >
   ) => {
-    const activeClinic = useActiveClinicId();
+    const activeClinicId = useActiveClinicId();
     const previousDataRef = useRef<
       Awaited<ReturnType<typeof functions.getInvoice>> | undefined
     >(undefined);
@@ -136,40 +144,41 @@ export const hooks = {
     const queryArgs = useMemo(() => {
       if (
         !enabled ||
-        activeClinic.shouldSkip ||
-        !activeClinic.activeClinicId ||
+        activeClinicId.shouldSkip ||
+        !activeClinicId.activeClinicId ||
         !invoiceId
       ) {
         return 'skip' as const;
       }
 
       return {
-        clinicId: activeClinic.activeClinicId,
+        clinicId: activeClinicId.activeClinicId,
         invoiceId
       };
     }, [
-      activeClinic.activeClinicId,
-      activeClinic.shouldSkip,
+      activeClinicId.activeClinicId,
+      activeClinicId.shouldSkip,
       enabled,
       invoiceId
     ]);
     const query = useConvexQuery(convexApi.invoices.getDetailed, queryArgs);
 
     if (query !== undefined) {
-      previousDataRef.current =
-        query as Awaited<ReturnType<typeof functions.getInvoice>>;
+      previousDataRef.current = query as Awaited<
+        ReturnType<typeof functions.getInvoice>
+      >;
     }
 
     const shouldUsePlaceholder = options?.placeholderData !== undefined;
     const data =
       query !== undefined
         ? (query as Awaited<ReturnType<typeof functions.getInvoice>>)
-        : shouldUsePlaceholder && activeClinic.isLoading
+        : shouldUsePlaceholder && activeClinicId.isLoading
           ? previousDataRef.current
           : undefined;
     const isLoading =
       enabled &&
-      (activeClinic.isLoading ||
+      (activeClinicId.isLoading ||
         (queryArgs !== 'skip' && query === undefined && data === undefined));
 
     return {
@@ -266,11 +275,7 @@ export const hooks = {
   },
 
   useCancelInvoice: (
-    options?: MutationCallbacks<
-      CancelInvoiceResponse,
-      string,
-      unknown
-    >
+    options?: MutationCallbacks<CancelInvoiceResponse, string, unknown>
   ) => {
     return useAsyncMutation<CancelInvoiceResponse, Error, string, unknown>({
       mutationFn: (invoiceId) => functions.cancelInvoice(invoiceId),
@@ -385,11 +390,7 @@ export const hooks = {
   },
 
   useDeleteInvoice: (
-    options?: MutationCallbacks<
-      void,
-      DeleteInvoiceVariables,
-      unknown
-    >
+    options?: MutationCallbacks<void, DeleteInvoiceVariables, unknown>
   ) => {
     return useAsyncMutation<void, Error, DeleteInvoiceVariables, unknown>({
       mutationFn: async (variables: DeleteInvoiceVariables) => {

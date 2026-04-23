@@ -101,6 +101,8 @@ export function onSettledPatient(
     queryKey: patientsKeys.infiniteSummaries()
   });
   if (patientId) {
-    void queryClient.invalidateQueries({ queryKey: patientsKeys.detail(patientId) });
+    void queryClient.invalidateQueries({
+      queryKey: patientsKeys.detail(patientId)
+    });
   }
 }

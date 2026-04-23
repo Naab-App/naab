@@ -1,15 +1,15 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { api } from '@/lib/app-data';
-import { resolveDentistCommissionRate } from '@/lib/app-data/common/financial-context';
-import type { DentistContext } from '@/lib/app-data/invoices/cache-utils';
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   AddInvoicePaymentRequest,
   InvoiceListItem,
   InvoicePersonSummary,
   InvoiceResponse
-} from '@/lib/domain-types/invoices';
-import type { QueryClient } from '@/lib/react-query-compat';
-import { useQueryClient } from '@/lib/react-query-compat';
+} from '@/lib/convex/api';
+import { api } from '@/lib/convex/live-data';
+import { resolveDentistCommissionRate } from '@/lib/convex/live-data/common/financial-context';
+import type { DentistContext } from '@/lib/convex/live-data/invoices/cache-utils';
+import type { QueryClient } from '@/lib/convex/live-state';
+import { useQueryClient } from '@/lib/convex/live-state';
 import { toast } from 'sonner';
 import { usePermissions } from '@/hooks/common/permissions';
 import type { VisitDetails } from '@/stores/dialogs/store';

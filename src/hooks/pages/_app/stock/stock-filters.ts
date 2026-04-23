@@ -1,5 +1,5 @@
-import { useEffect, useMemo } from 'react';
-import { api } from '@/lib/app-data';
+﻿import { useEffect, useMemo } from 'react';
+import { api } from '@/lib/convex/live-data';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 
 export type StockFiltersHook = ReturnType<typeof useStockFilters>;

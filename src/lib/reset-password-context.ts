@@ -1,9 +1,7 @@
-const RESET_PASSWORD_CONTEXT_KEY = 'naab:reset-password-context';
+import type { ResetPasswordContext } from '@/@types/common/lib/reset-password-context';
 
-export interface ResetPasswordContext {
-  email: string;
-  otp: string;
-}
+export type { ResetPasswordContext } from '@/@types/common/lib/reset-password-context';
+const RESET_PASSWORD_CONTEXT_KEY = 'naab:reset-password-context';
 
 function isSessionStorageAvailable(): boolean {
   return (

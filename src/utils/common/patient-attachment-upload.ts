@@ -1,3 +1,15 @@
+import type {
+  DataTransferItemWithFsHandle,
+  DragDropItemWithEntry,
+  FileItemHint,
+  PatientAttachmentDragClass,
+  PatientAttachmentDropPayload
+} from '@/@types/common/utils/patient-attachment-upload';
+
+export type {
+  PatientAttachmentDragClass,
+  PatientAttachmentDropPayload
+} from '@/@types/common/utils/patient-attachment-upload';
 const PDF_MIME_TYPE = 'application/pdf';
 
 const IMAGE_EXTENSIONS = new Set([
@@ -23,24 +35,7 @@ const IMAGE_EXTENSIONS = new Set([
   'webp'
 ]);
 
-interface DragDropEntry {
-  isDirectory: boolean;
-}
-
-interface DragDropItemWithEntry {
-  webkitGetAsEntry?: () => DragDropEntry | null;
-}
-
-export interface PatientAttachmentDropPayload {
-  files: File[];
-  hasDirectories: boolean;
-}
-
-export const PATIENT_ATTACHMENT_ACCEPTED_FILE_TYPES = [
-  'image/*',
-  PDF_MIME_TYPE,
-  '.pdf'
-] as const;
+export { PATIENT_ATTACHMENT_ACCEPTED_FILE_TYPES } from '@/constants/common/patient-attachment-upload';
 
 function getFileExtension(fileName: string): string {
   const normalizedFileName = fileName.trim().toLowerCase();
@@ -87,13 +82,6 @@ export function getPatientAttachmentDropPayload(
     hasDirectories
   };
 }
-
-export type PatientAttachmentDragClass =
-  | 'has_allowed'
-  | 'only_disallowed'
-  | 'indeterminate';
-
-type FileItemHint = 'allowed' | 'disallowed' | 'unknown';
 
 function extensionToHint(ext: string): FileItemHint {
   if (!ext) {
@@ -191,10 +179,6 @@ function classifyDataTransferFileItem(item: DataTransferItem): FileItemHint {
 
   return 'unknown';
 }
-
-type DataTransferItemWithFsHandle = DataTransferItem & {
-  getAsFileSystemHandle?: () => Promise<FileSystemHandle | null>;
-};
 
 function aggregateHints(hints: FileItemHint[]): PatientAttachmentDragClass {
   if (hints.length === 0) {

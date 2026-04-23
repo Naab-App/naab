@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
-import { api } from '@/lib/app-data';
-import type { StockItemResponse } from '@/lib/domain-types/stock';
+﻿import { useEffect, useMemo, useState } from 'react';
+import type { StockItemResponse } from '@/lib/convex/api';
+import { api } from '@/lib/convex/live-data';
 import {
   type StockFormInputSchema,
   type StockFormSchema,
@@ -257,20 +257,24 @@ export function useStockFormPage(
 
         if (existing) {
           if (existing.quantity !== newQuantity) {
-            branchStockMutations.push(updateBranchStockMutation.mutateAsync({
-              stockItemId: options.stockItem.id,
-              branchId: branchStock.branchId,
-              body: { quantity: newQuantity }
-            }));
+            branchStockMutations.push(
+              updateBranchStockMutation.mutateAsync({
+                stockItemId: options.stockItem.id,
+                branchId: branchStock.branchId,
+                body: { quantity: newQuantity }
+              })
+            );
           }
         } else if (newQuantity > 0) {
-          branchStockMutations.push(addBranchStockMutation.mutateAsync({
-            stockItemId: options.stockItem.id,
-            body: {
-              branchId: branchStock.branchId,
-              quantity: newQuantity
-            }
-          }));
+          branchStockMutations.push(
+            addBranchStockMutation.mutateAsync({
+              stockItemId: options.stockItem.id,
+              body: {
+                branchId: branchStock.branchId,
+                quantity: newQuantity
+              }
+            })
+          );
         }
       }
       await Promise.all(branchStockMutations);

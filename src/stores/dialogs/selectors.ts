@@ -1,17 +1,19 @@
-import { useCallback, useMemo } from 'react';
-import { branchesKeys } from '@/lib/app-data/branches/keys';
-import { getBranchesFn } from '@/lib/app-data/branches/requests';
-import type { BranchListResponse } from '@/lib/domain-types/branches';
+﻿import { useCallback, useMemo } from 'react';
+import type {
+  BranchListResponse,
+  PatientSummaryListResponse,
+  SubscriptionUsageResponse
+} from '@/lib/convex/api';
+import { branchesKeys } from '@/lib/convex/live-data/branches/keys';
+import { getBranchesFn } from '@/lib/convex/live-data/branches/requests';
 import {
   PATIENTS_QUERY_GC_TIME,
   PATIENTS_QUERY_STALE_TIME
-} from '@/lib/app-data/patients/cache-policy';
-import { patientsKeys } from '@/lib/app-data/patients/keys';
-import { getPatientsSummaryFn } from '@/lib/app-data/patients/requests';
-import type { PatientSummaryListResponse } from '@/lib/domain-types/patients';
-import { subscriptionsKeys } from '@/lib/app-data/subscriptions/keys';
-import type { SubscriptionUsageResponse } from '@/lib/domain-types/subscriptions';
-import type { QueryClient } from '@/lib/react-query-compat';
+} from '@/lib/convex/live-data/patients/cache-policy';
+import { patientsKeys } from '@/lib/convex/live-data/patients/keys';
+import { getPatientsSummaryFn } from '@/lib/convex/live-data/patients/requests';
+import { subscriptionsKeys } from '@/lib/convex/live-data/subscriptions/keys';
+import type { QueryClient } from '@/lib/convex/live-state';
 import type { TFunction } from 'i18next';
 import { toast } from 'sonner';
 import {

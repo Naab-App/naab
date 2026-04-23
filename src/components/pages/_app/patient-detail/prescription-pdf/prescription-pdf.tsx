@@ -1,4 +1,4 @@
-import type { PrescriptionMedicationResponse } from '@/lib/domain-types/prescriptions';
+import type { PrescriptionPDFData } from '@/@types/pages/_app/patient-detail/prescription-pdf/prescription-pdf';
 import {
   Document,
   Font,
@@ -9,6 +9,8 @@ import {
   View
 } from '@react-pdf/renderer';
 import { formatDateLong } from '@/utils/common/date-format';
+
+export type { PrescriptionPDFData } from '@/@types/pages/_app/patient-detail/prescription-pdf/prescription-pdf';
 
 const MAX_CLINIC_NAME_LENGTH = 30;
 
@@ -42,21 +44,6 @@ export function registerPrescriptionFonts() {
     ]
   });
   arePrescriptionFontsRegistered = true;
-}
-
-export interface PrescriptionPDFData {
-  patientName: string;
-  patientPhone?: string | null;
-  patientAge?: number | null;
-  patientGender?: string | null;
-  dentistName: string;
-  clinicName: string;
-  clinicLogo?: string | null;
-  clinicalDiagnosis?: string | null;
-  notes?: string | null;
-  status: string;
-  medications: PrescriptionMedicationResponse[];
-  prescriptionDate: Date;
 }
 
 const CLINIC_LOGO_SIZE = 56;

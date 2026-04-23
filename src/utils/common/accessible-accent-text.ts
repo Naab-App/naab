@@ -1,11 +1,10 @@
-export interface Rgb {
-  r: number;
-  g: number;
-  b: number;
-}
+import type { Rgb } from '@/@types/common/utils/accessible-accent-text';
+export type { Rgb } from '@/@types/common/utils/accessible-accent-text';
 
-export const LIGHT_BACKGROUND_BASE_RGB: Rgb = { r: 255, g: 255, b: 255 };
-export const DARK_BACKGROUND_BASE_RGB: Rgb = { r: 14, g: 14, b: 14 };
+export {
+  DARK_BACKGROUND_BASE_RGB,
+  LIGHT_BACKGROUND_BASE_RGB
+} from '@/constants/common/accessible-accent-text';
 
 const BLACK: Rgb = { r: 0, g: 0, b: 0 };
 const WHITE: Rgb = { r: 255, g: 255, b: 255 };

@@ -2,10 +2,13 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { DragOverlay } from '@dnd-kit/core';
 import { useCalendarContext } from '@/components/common/big-calendar/calendar-context';
-import { MIN_BADGE_HEIGHT_PX } from '@/components/common/big-calendar/dnd/draggable-event-badge';
 import { MonthEventBadge } from '@/components/common/big-calendar/shared/month-event-badge';
+import {
+  DRAG_OVERLAY_Z_INDEX,
+  MIN_BADGE_HEIGHT_PX
+} from '@/constants/common/big-calendar-dnd';
 
-export const DRAG_OVERLAY_Z_INDEX = 60;
+export { DRAG_OVERLAY_Z_INDEX } from '@/constants/common/big-calendar-dnd';
 
 export function CalendarDragOverlay() {
   const { dragOverlay } = useCalendarContext();

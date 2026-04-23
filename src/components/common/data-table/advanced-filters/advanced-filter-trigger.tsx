@@ -1,9 +1,9 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
-import { FunnelIcon } from '@phosphor-icons/react';
-import { useTranslation } from 'react-i18next';
 import { api as convexApi } from '@/lib/convex/api';
 import { convexClient } from '@/lib/convex/client';
 import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
+import { FunnelIcon } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
 import { IconButton } from '@/components/ui/icon-button';
 import {
@@ -19,11 +19,11 @@ import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { cn } from '@/utils/common/cn';
 
 const LazyAdvancedFilterBuilder = lazy(() =>
-  import(
-    '@/components/common/data-table/advanced-filters/advanced-filter-builder'
-  ).then((module) => ({
-    default: module.AdvancedFilterBuilder
-  }))
+  import('@/components/common/data-table/advanced-filters/advanced-filter-builder').then(
+    (module) => ({
+      default: module.AdvancedFilterBuilder
+    })
+  )
 );
 
 interface AdvancedFilterTriggerProps {
@@ -127,7 +127,9 @@ export function AdvancedFilterTrigger(props: AdvancedFilterTriggerProps) {
         className="flex h-auto max-h-[50dvh] flex-col overflow-hidden sm:w-auto sm:max-w-4xl p-0"
       >
         {isOpen ? (
-          <Suspense fallback={<div className="p-4 text-sm text-text-tertiary" />}>
+          <Suspense
+            fallback={<div className="p-4 text-sm text-text-tertiary" />}
+          >
             <LazyAdvancedFilterBuilder
               advancedFilters={props.advancedFilters}
               onClose={() => handleOpenChange(false)}

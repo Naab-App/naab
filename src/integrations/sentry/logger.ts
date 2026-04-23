@@ -1,7 +1,6 @@
+import type { LogAttributes } from '@/@types/core/integrations/sentry/logger';
 import { getSentrySdk } from '@/integrations/sentry/facade';
 import { isSentryEnabled } from '@/integrations/sentry/sentry-env';
-
-type LogAttributes = Record<string, string | number | boolean>;
 
 export function logInfo(message: string, attributes?: LogAttributes): void {
   if (!isSentryEnabled()) {

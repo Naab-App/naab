@@ -1,13 +1,9 @@
+import type { AppEnv, RequiredEnvKey } from '@/@types/core/config/env';
+
 const REQUIRED_ENV_KEYS = [
   'VITE_WHATSAPP_NUMBER',
   'VITE_GOOGLE_OAUTH_CLIENT_ID'
 ] as const;
-
-type RequiredEnvKey = (typeof REQUIRED_ENV_KEYS)[number];
-
-type AppEnv = Record<RequiredEnvKey, string> & {
-  VITE_ENABLE_GOOGLE_OAUTH: boolean;
-};
 
 function isMissingEnvValue(value: unknown): boolean {
   return typeof value !== 'string' || value.trim().length === 0;

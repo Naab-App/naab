@@ -107,5 +107,7 @@ export function onSettledDentist(queryClient: QueryClient, id?: string): void {
 export function invalidateDentistTreasurySummary(
   queryClient: QueryClient
 ): void {
-  void queryClient.invalidateQueries({ queryKey: [...treasuryKeys.all, 'summary'] });
+  void queryClient.invalidateQueries({
+    queryKey: [...treasuryKeys.all, 'summary']
+  });
 }

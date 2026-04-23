@@ -4,9 +4,9 @@ import type {
   DataTableRowActionsConfig,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
-import type { MedicineTabFilter } from '@/schemas/routes/_app/medicines';
-import { api as convexApi, type ConvexMedicine } from '@/lib/convex/api';
+import { type ConvexMedicine, api as convexApi } from '@/lib/convex/api';
 import { handleConvexError } from '@/lib/convex/errors';
+import type { MedicineTabFilter } from '@/schemas/routes/_app/medicines';
 import {
   PencilSimpleIcon,
   PillIcon,
@@ -27,9 +27,9 @@ interface UseMedicinesOptions {
   medicinesData: MedicineRow[];
   isLoading?: boolean;
   isFetching?: boolean;
-  tabFilter?: MedicineTabFilter;
-  onTabFilterChange?: (value: MedicineTabFilter) => void;
-  onSearchChange?: (value: string) => void;
+  tabFilter: MedicineTabFilter;
+  onTabFilterChange: (value: MedicineTabFilter) => void;
+  onSearchChange: (value: string) => void;
 }
 
 interface MedicineDialogState {
@@ -278,7 +278,7 @@ export function useMedicines(options: UseMedicinesOptions) {
     labels,
     isLoading: options.isLoading ?? false,
     isFetching: options.isFetching ?? false,
-    tabFilter: options.tabFilter ?? 'all',
+    tabFilter: options.tabFilter,
     handleTabFilterChange: options.onTabFilterChange,
     onSearchChange: options.onSearchChange,
     handleRowHover,

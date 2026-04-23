@@ -1,5 +1,6 @@
+import { optionalUuidSearchParam } from '@/schemas/common/search-params';
 import { z } from 'zod';
 
 export const reservationsSearchSchema = z.object({
-  dentistId: z.string().uuid().optional()
+  dentistId: optionalUuidSearchParam
 });

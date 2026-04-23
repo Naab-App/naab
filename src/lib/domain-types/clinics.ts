@@ -58,7 +58,12 @@ export interface SwitchClinicRequest {
 }
 
 export interface SwitchClinicResponse {
-  activeOrganization: { id: string; name: string; slug: string; logo: string | null };
+  activeOrganization: {
+    id: string;
+    name: string;
+    slug: string;
+    logo: string | null;
+  };
 }
 
 export type GetActiveClinicResponse = ClinicResponse;
@@ -70,7 +75,7 @@ export interface CreateCurrencyConversionRequest {
   idempotencyKey?: string;
 }
 
-export type CurrencyConversionBatchResponse = {
+export interface CurrencyConversionBatchResponse {
   id: string;
   organizationId: string;
   fromCurrency: string;
@@ -83,7 +88,7 @@ export type CurrencyConversionBatchResponse = {
   errorMessage: string | null;
   affectedRowCounts: Record<string, number> | null;
   note: string | null;
-};
+}
 
 export type GetCurrencyConversionResponse = CurrencyConversionBatchResponse;
 export type GetActiveCurrencyConversionResponse =
@@ -110,23 +115,34 @@ export interface LeaveClinicRequest {
   organizationId: string;
 }
 
-export type LeaveClinicResponse = { success: boolean; clinicId: string; memberId: string };
+export interface LeaveClinicResponse {
+  success: boolean;
+  clinicId: string;
+  memberId: string;
+}
 
 export interface CheckClinicSlugRequest {
   slug: string;
 }
 
-export type CheckClinicSlugResponse = { available: boolean; slug: string };
+export interface CheckClinicSlugResponse {
+  available: boolean;
+  slug: string;
+}
 
 export interface HasClinicPermissionRequest {
   permission: string;
 }
 
-export type HasClinicPermissionResponse = { hasPermission: boolean };
+export interface HasClinicPermissionResponse {
+  hasPermission: boolean;
+}
 
 export type ClinicMemberRole = 'owner' | 'admin' | 'member';
 
-export type GetActiveClinicMemberRoleResponse = { role?: ClinicMemberRole };
+export interface GetActiveClinicMemberRoleResponse {
+  role?: ClinicMemberRole;
+}
 
 export type ClinicsQueryOptions<TData> = LegacyDataHookOptions<TData>;
 

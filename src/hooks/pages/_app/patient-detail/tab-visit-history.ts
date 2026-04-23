@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+﻿import { useCallback, useEffect, useMemo, useState } from 'react';
 import type {
   CalendarDoctor,
   CalendarEvent,
@@ -6,9 +6,9 @@ import type {
   CalendarView,
   RangeDays
 } from '@/@types/common/big-calendar';
-import { api } from '@/lib/app-data';
-import type { InvoiceListItem } from '@/lib/domain-types/invoices';
-import { useQueryClient } from '@/lib/react-query-compat';
+import type { InvoiceListItem } from '@/lib/convex/api';
+import { api } from '@/lib/convex/live-data';
+import { useQueryClient } from '@/lib/convex/live-state';
 import { useNavigate } from '@tanstack/react-router';
 import { addMinutes } from 'date-fns';
 import { useTranslation } from 'react-i18next';

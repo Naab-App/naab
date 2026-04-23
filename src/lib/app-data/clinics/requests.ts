@@ -39,6 +39,7 @@ function requireConvexClient() {
   if (!convexClient) {
     throw new Error('Convex client is not configured');
   }
+
   return convexClient;
 }
 
@@ -49,10 +50,15 @@ function toIso(ts: number | null | undefined): string {
 function mapMemberRow(
   row: ConvexClinicMemberRow,
   clinicId: string
-): { staff?: import('./types').StaffMember; invite?: import('./types').StaffInvitation } {
+): {
+  staff?: import('./types').StaffMember;
+  invite?: import('./types').StaffInvitation;
+} {
   const user = row.user;
   const displayName = user
-    ? [user.firstName, user.lastName].filter(Boolean).join(' ').trim() || user.name || ''
+    ? [user.firstName, user.lastName].filter(Boolean).join(' ').trim() ||
+      user.name ||
+      ''
     : '';
   const email = user?.email ?? '';
   const userDto = {
@@ -74,6 +80,7 @@ function mapMemberRow(
       }
     };
   }
+
   return {
     staff: {
       id: String(row.memberId),
@@ -94,6 +101,7 @@ export async function getClinicsFn() {
 
 export async function getClinicsWithOwnerFn(): Promise<ClinicListWithOwnerResponse> {
   const list = await getClinicsFn();
+
   return list.map((c) => ({
     id: c.id,
     name: c.name,
@@ -121,6 +129,7 @@ export async function updateClinicFn(body: UpdateClinicRequest) {
   if (!active) {
     throw new Error('No active clinic selected');
   }
+
   return (await requireConvexClient().mutation(
     convexApi.settings.updateClinicProfile,
     {
@@ -149,6 +158,7 @@ export async function switchClinicFn(body: SwitchClinicRequest) {
   if (!next) {
     throw new Error('No active clinic after switch');
   }
+
   return {
     activeOrganization: {
       id: next.id,
@@ -169,7 +179,9 @@ export async function getActiveClinicFn(): Promise<GetActiveClinicResponse> {
   }
   const [doc, branchRows] = await Promise.all([
     requireConvexClient().query(convexApi.clinics.get, {}),
-    requireConvexClient().query(convexApi.branches.list, { clinicId: active.id })
+    requireConvexClient().query(convexApi.branches.list, {
+      clinicId: active.id
+    })
   ]);
   const branches: ConvexBranch[] = Array.isArray(branchRows) ? branchRows : [];
   const mappedBranches = branches.map((b) => ({
@@ -178,6 +190,7 @@ export async function getActiveClinicFn(): Promise<GetActiveClinicResponse> {
     code: b.code,
     isMain: b.isMain
   }));
+
   return {
     id: String(doc._id),
     name: doc.name,
@@ -216,6 +229,7 @@ export async function listClinicInvitationsFn() {
     .filter((r) => r.status === 'pending')
     .map((r) => mapMemberRow(r, active.id).invite)
     .filter((x): x is NonNullable<typeof x> => Boolean(x));
+
   return { invitations: pending } as ListClinicInvitationsResponse;
 }
 
@@ -232,6 +246,7 @@ export async function getActiveClinicMemberFn() {
     throw new Error('No active member context');
   }
   const u = row.user;
+
   return {
     id: String(row.memberId),
     userId: String(row.userId),
@@ -261,7 +276,10 @@ export async function getActiveClinicMemberRoleFn() {
     convexApi.clinicMembers.getContext,
     {}
   );
-  return { role: ctx.role as 'owner' | 'admin' | 'member' } as GetActiveClinicMemberRoleResponse;
+
+  return {
+    role: ctx.role as 'owner' | 'admin' | 'member'
+  } as GetActiveClinicMemberRoleResponse;
 }
 
 export async function listUserInvitationsFn() {
@@ -271,9 +289,7 @@ export async function listUserInvitationsFn() {
   )) as ListUserInvitationsResponse;
 }
 
-export async function listClinicStaffFn(
-  params?: ListClinicStaffParams
-) {
+export async function listClinicStaffFn(params?: ListClinicStaffParams) {
   void params;
   const active = await requireConvexClient().query(
     convexApi.clinics.getActive,
@@ -296,11 +312,13 @@ export async function listClinicStaffFn(
       members.push(m.staff);
     }
   }
+
   return { members, invitations, meta: undefined } as ListClinicStaffResponse;
 }
 
 export async function leaveClinicFn(_body: LeaveClinicRequest) {
   void _body;
+
   return (await requireConvexClient().mutation(
     convexApi.clinics.leave,
     {}
@@ -308,15 +326,12 @@ export async function leaveClinicFn(_body: LeaveClinicRequest) {
 }
 
 export async function checkClinicSlugFn(body: CheckClinicSlugRequest) {
-  return (await requireConvexClient().query(
-    convexApi.clinics.checkSlug,
-    { slug: body.slug }
-  )) as CheckClinicSlugResponse;
+  return (await requireConvexClient().query(convexApi.clinics.checkSlug, {
+    slug: body.slug
+  })) as CheckClinicSlugResponse;
 }
 
-export async function hasClinicPermissionFn(
-  body?: HasClinicPermissionRequest
-) {
+export async function hasClinicPermissionFn(body?: HasClinicPermissionRequest) {
   const active = await requireConvexClient().query(
     convexApi.clinics.getActive,
     {}
@@ -328,6 +343,7 @@ export async function hasClinicPermissionFn(
     convexApi.clinicMembers.getContext,
     {}
   );
+
   return {
     hasPermission: ctx.permissions.includes(body.permission)
   } as HasClinicPermissionResponse;
@@ -352,6 +368,7 @@ export async function getEligibleOwnersFn(): Promise<EligibleOwnersResponse> {
     convexApi.accountDeletion.getEligibleOwners,
     {}
   );
+
   return {
     owners: owners
       .filter((o) => o.organizationId === active.id)
@@ -392,10 +409,9 @@ export async function createCurrencyConversionFn(
 export async function getCurrencyConversionFn(
   conversionId: string
 ): Promise<CurrencyConversionBatchResponse> {
-  return (await requireConvexClient().query(
-    convexApi.currencyConversions.get,
-    { conversionId }
-  )) as CurrencyConversionBatchResponse;
+  return (await requireConvexClient().query(convexApi.currencyConversions.get, {
+    conversionId
+  })) as CurrencyConversionBatchResponse;
 }
 
 export async function getActiveCurrencyConversionFn(): Promise<GetActiveCurrencyConversionResponse> {

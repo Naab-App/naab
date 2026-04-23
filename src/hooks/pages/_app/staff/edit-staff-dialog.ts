@@ -1,8 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import {
-  api as convexApi,
-  type ConvexDentistDto
-} from '@/lib/convex/api';
+import { type ConvexDentistDto, api as convexApi } from '@/lib/convex/api';
 import { handleConvexError } from '@/lib/convex/errors';
 import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
 import {
@@ -219,8 +216,7 @@ export function useEditStaffDialog(options: UseEditStaffDialogOptions) {
   const openRemoveDentistConfirm = () => setShowRemoveDentistConfirm(true);
   const closeRemoveDentistConfirm = () => setShowRemoveDentistConfirm(false);
 
-  const isCurrentUserSelected =
-    selectedStaff?.userId === currentUser?._id;
+  const isCurrentUserSelected = selectedStaff?.userId === currentUser?._id;
 
   return {
     isOpen,

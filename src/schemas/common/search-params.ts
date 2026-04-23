@@ -1,44 +1,27 @@
 import { z } from 'zod';
 
-function emptyStringToUndefined(value: unknown) {
-  if (typeof value === 'string' && value.trim() === '') {
-    return undefined;
-  }
+const optionalTrimmedSearchString = z
+  .string()
+  .trim()
+  .transform((value) => (value === '' ? undefined : value))
+  .optional();
 
-  return value;
-}
+export const optionalStringSearchParam = optionalTrimmedSearchString;
 
-function trimStringSearchParam(value: unknown) {
-  if (typeof value === 'string') {
-    const trimmed = value.trim();
-
-    return trimmed === '' ? undefined : trimmed;
-  }
-
-  return value;
-}
-
-export const optionalStringSearchParam = z.preprocess(
-  emptyStringToUndefined,
-  z.string().optional()
-);
-
-export const optionalUuidSearchParam = z.preprocess(
-  emptyStringToUndefined,
+export const optionalUuidSearchParam = optionalTrimmedSearchString.pipe(
   z.string().uuid().optional()
 );
 
-export const optionalEmailSearchParam = z.preprocess(
-  trimStringSearchParam,
+export const optionalEmailSearchParam = optionalTrimmedSearchString.pipe(
   z.string().email().optional()
 );
 
 export function optionalEnumSearchParam<const T extends string>(
   values: readonly [T, ...T[]]
 ) {
-  return z.preprocess(emptyStringToUndefined, z.enum(values).optional());
+  return optionalTrimmedSearchString.pipe(z.enum(values).optional());
 }
 
 export function optionalLiteralSearchParam<const T extends string>(value: T) {
-  return z.preprocess(emptyStringToUndefined, z.literal(value).optional());
+  return optionalTrimmedSearchString.pipe(z.literal(value).optional());
 }

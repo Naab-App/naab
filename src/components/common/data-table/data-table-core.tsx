@@ -1,9 +1,11 @@
 import type { KeyboardEvent, MouseEvent, PointerEvent, ReactNode } from 'react';
 import { Fragment, useEffect, useMemo, useRef } from 'react';
 import type {
-  DataTableRowActionsConfig,
-  ResolvedDataTableRowAction
-} from '@/@types/common/data-table';
+  DataTableCoreLabels,
+  HeaderRenderModel,
+  RowRenderModel
+} from '@/@types/common/components/data-table/data-table-core';
+import type { DataTableRowActionsConfig } from '@/@types/common/data-table';
 import { DndContext, closestCenter } from '@dnd-kit/core';
 import {
   restrictToHorizontalAxis,
@@ -54,12 +56,6 @@ import type { DataTableHook } from '@/hooks/common/data-table';
 import { useMouseImmediatePress } from '@/hooks/common/mouse-immediate-press';
 import { cn } from '@/utils/common/cn';
 
-interface DataTableCoreLabels {
-  emptyTitle?: string;
-  emptyDescription?: string;
-  emptyIcon?: React.ElementType;
-}
-
 interface DataTableCoreProps<TData> {
   dataTable: DataTableHook<TData>;
   containerClassName?: string;
@@ -88,28 +84,6 @@ interface DataTableCoreProps<TData> {
   highlightedRowId?: string;
   highlightVersion?: number;
   getRowId?: (row: TData) => string;
-}
-
-interface HeaderRenderModel<TData> {
-  header: Header<TData, unknown>;
-  alignClasses: ReturnType<typeof getAlignClasses>;
-  width: string | undefined;
-  minWidth: string | undefined;
-  canSort: boolean;
-  canDrag: boolean;
-  isPlaceholder: boolean;
-  ariaSort: 'ascending' | 'descending' | 'none' | undefined;
-}
-
-interface RowRenderModel<TData> {
-  id: string;
-  original: TData;
-  cells: Cell<TData, unknown>[];
-  rowActionItems: ResolvedDataTableRowAction<TData>[];
-  showContextMenu: boolean;
-  isClickable: boolean;
-  isExpanded: boolean;
-  canExpand: boolean;
 }
 
 const HEADER_BASE_CLASSES =

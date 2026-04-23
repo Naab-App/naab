@@ -1,14 +1,10 @@
+import type {
+  AssignedVisitTarget,
+  VisitAssignedNotificationMetadata
+} from '@/@types/core/utils/visit-assigned-notification';
 import type { ConvexNotification } from '@/lib/convex/api';
 
-interface VisitAssignedNotificationMetadata {
-  visitId: string | null;
-  patientId: string | null;
-}
-
-export interface AssignedVisitTarget {
-  patientId: string;
-  visitId: string;
-}
+export type { AssignedVisitTarget } from '@/@types/core/utils/visit-assigned-notification';
 
 const PATIENT_ACTION_URL_PATTERN = /^\/patients\/([^/?#]+)/;
 
@@ -43,10 +39,7 @@ function getPatientIdFromActionUrl(actionUrl: string | null): string | null {
 }
 
 export function resolveAssignedVisitTarget(
-  notification: Pick<
-    ConvexNotification,
-    'actionUrl' | 'entityId' | 'metadata'
-  >
+  notification: Pick<ConvexNotification, 'actionUrl' | 'entityId' | 'metadata'>
 ): AssignedVisitTarget | null {
   const metadata = getVisitAssignedNotificationMetadata(notification);
   const visitId = metadata.visitId ?? notification.entityId;

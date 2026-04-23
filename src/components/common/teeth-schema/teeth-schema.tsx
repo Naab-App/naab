@@ -1,5 +1,9 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { memo } from 'react';
+import type {
+  LabelOffset,
+  ToothConfig
+} from '@/@types/common/components/teeth-schema/teeth-schema';
 import { ToothSchema } from '@/components/common/teeth-schema/tooth-schema';
 import { resolveToothPaletteFromTreatments } from '@/components/common/teeth-schema/treatment-colors';
 import type {
@@ -9,17 +13,7 @@ import type {
 } from '@/components/common/teeth-schema/types';
 import { cn } from '@/utils/common/cn';
 
-interface LabelOffset {
-  x: number;
-  y: number;
-}
-
-export interface ToothConfig {
-  tooth: number;
-  size: number;
-  className: string;
-  labelOffset: LabelOffset;
-}
+export type { ToothConfig } from '@/@types/common/components/teeth-schema/teeth-schema';
 
 interface TeethSchemaProps {
   selectedTooth?: number | null;

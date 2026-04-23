@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { api } from '@/lib/app-data';
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { api } from '@/lib/convex/live-data';
+import { useQueryClient } from '@/lib/convex/live-state';
 import {
   OTP_RESEND_COOLDOWN_MS,
   clearOtpResendCooldown,
@@ -16,7 +17,6 @@ import {
 } from '@/schemas/pages/_auth/verify-otp';
 import { useAuthActions } from '@convex-dev/auth/react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useQueryClient } from '@/lib/react-query-compat';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';

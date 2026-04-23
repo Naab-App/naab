@@ -62,4 +62,5 @@ export interface BulkDeletePatientAttachmentsResponse {
   deletedCount: number;
 }
 
-export type PatientAttachmentsQueryOptions<TData> = LegacyDataHookOptions<TData>;
+export type PatientAttachmentsQueryOptions<TData> =
+  LegacyDataHookOptions<TData>;

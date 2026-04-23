@@ -16,7 +16,12 @@ export interface SuperAdminBugReportsListResponse {
     replaySizeBytes: number;
     createdAt: string;
   }>;
-  pagination: { page: number; limit: number; total: number; totalPages: number };
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
 }
 
 export type SuperAdminBugReportListItem =

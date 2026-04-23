@@ -1,14 +1,9 @@
+import type { Segment } from '@/@types/pages/_app/dashboard/stock-availability-section/stock-progress-with-legend';
 import { LegendItem } from '@/components/pages/_app/dashboard/stock-availability-section/legend-item';
 import { SegmentedProgress } from '@/components/ui/segmented-progress';
 import { Skeleton } from '@/components/ui/skeleton';
 import { STOCK_COLORS } from '@/constants/pages/_app/dashboard';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
-
-interface Segment {
-  value: number;
-  color: string;
-  label?: string;
-}
 
 interface StockProgressWithLegendProps {
   segments: Segment[];

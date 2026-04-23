@@ -1,7 +1,5 @@
 import type { DataTableAction } from '@/@types/common/data-table';
-import { DisabledTooltipButton } from '@/components/common/disabled-tooltip-button';
-import { Button } from '@/components/ui/button';
-import { IconButton } from '@/components/ui/icon-button';
+import { LimitedButton } from '@/components/common/limited-button';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { useMouseImmediatePress } from '@/hooks/common/mouse-immediate-press';
 
@@ -17,26 +15,28 @@ export function LimitedActionButton(props: LimitedActionButtonProps) {
   if (props.action.disabled && props.action.disabledReason) {
     if (isMobile) {
       return (
-        <DisabledTooltipButton
+        <LimitedButton
           kind="icon"
-          reason={props.action.disabledReason}
+          disabled
+          disabledReason={props.action.disabledReason}
           variant="primary"
           size="iconMd"
-        >
-          {Icon && <Icon weight="regular" className="size-4.5 md:size-5" />}
-        </DisabledTooltipButton>
+          icon={Icon ?? null}
+          iconProps={{ weight: 'regular', className: 'size-4.5 md:size-5' }}
+        />
       );
     }
 
     return (
-      <DisabledTooltipButton
-        reason={props.action.disabledReason}
+      <LimitedButton
+        disabled
+        disabledReason={props.action.disabledReason}
         variant="primary"
         size="lgTall"
       >
         {Icon && <Icon weight="regular" className="size-4.5 md:size-5" />}
         {props.action.label}
-      </DisabledTooltipButton>
+      </LimitedButton>
     );
   }
 
@@ -46,7 +46,8 @@ export function LimitedActionButton(props: LimitedActionButtonProps) {
     );
 
     return (
-      <IconButton
+      <LimitedButton
+        kind="icon"
         variant="primary"
         size="iconMd"
         icon={Icon ?? null}
@@ -66,7 +67,7 @@ export function LimitedActionButton(props: LimitedActionButtonProps) {
   );
 
   return (
-    <Button
+    <LimitedButton
       variant="primary"
       size="lgTall"
       onPointerDown={desktopActionPress.onPointerDown}
@@ -78,6 +79,6 @@ export function LimitedActionButton(props: LimitedActionButtonProps) {
       loading={props.action.loading}
     >
       {props.action.label}
-    </Button>
+    </LimitedButton>
   );
 }

@@ -1,4 +1,4 @@
-import { api } from '@/lib/app-data';
+﻿import { api } from '@/lib/convex/live-data';
 import { useParams } from '@tanstack/react-router';
 import { StockFormPage } from '@/components/pages/_app/stock/stock-form/stock-form-page';
 

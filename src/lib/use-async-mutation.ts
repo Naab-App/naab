@@ -3,12 +3,12 @@ import { useCallback, useRef, useState } from 'react';
 type MutationStatus = 'idle' | 'pending' | 'error' | 'success';
 
 /** TanStack Query v5 order: TData, TError, TVariables, TContext */
-export type UseMutationOptions<
+export interface UseMutationOptions<
   TData = unknown,
   TError = Error,
   TVariables = void,
   TContext = unknown
-> = {
+> {
   mutationFn: (variables: TVariables) => Promise<TData>;
   mutationKey?: readonly unknown[];
   onError?: (
@@ -27,9 +27,9 @@ export type UseMutationOptions<
     variables: TVariables,
     context: TContext | undefined
   ) => void;
-};
+}
 
-type MutateCallbacks<TData, TError, TVariables, TContext> = {
+interface MutateCallbacks<TData, TError, TVariables, TContext> {
   onSuccess?: (
     data: TData,
     variables: TVariables,
@@ -46,7 +46,7 @@ type MutateCallbacks<TData, TError, TVariables, TContext> = {
     variables: TVariables,
     context: TContext | undefined
   ) => void;
-};
+}
 
 /**
  * @deprecated Prefer `useMutation` from react-query-compat (same implementation,
@@ -57,7 +57,9 @@ export function useAsyncMutation<
   TError = Error,
   TVariables = void,
   TContext = unknown
->(config: UseMutationOptions<TData, TError, TVariables, TContext>): {
+>(
+  config: UseMutationOptions<TData, TError, TVariables, TContext>
+): {
   mutate: {
     (variables: TVariables): void;
     (
@@ -89,7 +91,9 @@ export function useMutation<
   TError = Error,
   TVariables = void,
   TContext = unknown
->(config: UseMutationOptions<TData, TError, TVariables, TContext>): {
+>(
+  config: UseMutationOptions<TData, TError, TVariables, TContext>
+): {
   mutate: {
     (variables: TVariables): void;
     (
@@ -115,12 +119,9 @@ export function useMutation<
   return useMutationImpl(config);
 }
 
-function useMutationImpl<
-  TData,
-  TError,
-  TVariables,
-  TContext
->(config: UseMutationOptions<TData, TError, TVariables, TContext>): {
+function useMutationImpl<TData, TError, TVariables, TContext>(
+  config: UseMutationOptions<TData, TError, TVariables, TContext>
+): {
   mutate: {
     (variables: TVariables): void;
     (
@@ -160,11 +161,7 @@ function useMutationImpl<
       let context: TContext | undefined;
       const onSuccess =
         callCallbacks?.onSuccess !== undefined
-          ? async (
-              d: TData,
-              v: TVariables,
-              ctx: TContext | undefined
-            ) => {
+          ? async (d: TData, v: TVariables, ctx: TContext | undefined) => {
               await c.onSuccess?.(d, v, ctx);
               await callCallbacks.onSuccess?.(d, v, ctx);
             }

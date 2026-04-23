@@ -173,7 +173,9 @@ function DialogListContent<T extends { id: string }>(
             <IconComponent size={24} weight="duotone" />
           </div>
           <DialogTitle className="flex-1 min-w-0 overflow-hidden">
-            <TruncateText className="w-full min-w-0">{props.title}</TruncateText>
+            <TruncateText className="w-full min-w-0">
+              {props.title}
+            </TruncateText>
           </DialogTitle>
           {props.titleExtra}
         </DialogHeader>

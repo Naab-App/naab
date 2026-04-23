@@ -114,7 +114,7 @@ export function useExportDialog(params?: UseExportDialogParams) {
     }
   };
 
-  const createExport = useCreateConvexExportJob();
+  const createConvexExportJob = useCreateConvexExportJob();
 
   const handleSubmit = async () => {
     if (isSubmitting) {
@@ -137,7 +137,7 @@ export function useExportDialog(params?: UseExportDialogParams) {
     );
 
     try {
-      const exportJob = await createExport(payload);
+      const exportJob = await createConvexExportJob(payload);
       const finalJob = await waitForConvexExportJobCompletion(exportJob.id);
 
       if (finalJob.status === 'completed') {

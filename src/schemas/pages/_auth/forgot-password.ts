@@ -5,6 +5,7 @@ export function createForgotPasswordFormSchema(t: TFunction) {
   return z.object({
     email: z
       .string({ message: t('forgotPassword.validation.emailRequired') })
+      .trim()
       .min(1, { message: t('forgotPassword.validation.emailRequired') })
       .email({ message: t('forgotPassword.validation.emailInvalid') })
   });

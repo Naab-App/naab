@@ -129,9 +129,12 @@ export async function getToothHistoryFn(
 export async function regenerateLinkFn(
   patientId: string
 ): Promise<RegenerateLinkResponse> {
-  return await requireConvexClient().mutation(convexApi.patients.regenerateLink, {
-    patientId
-  });
+  return await requireConvexClient().mutation(
+    convexApi.patients.regenerateLink,
+    {
+      patientId
+    }
+  );
 }
 
 export const functions = {

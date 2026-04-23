@@ -10,5 +10,6 @@ interface ConnectionState {
 export const useConnectionStore = create<ConnectionState>((set) => ({
   issue:
     typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : null,
-  setIssue: (issue) => set({ issue })
+  setIssue: (issue) =>
+    set((state) => (state.issue === issue ? state : { issue }))
 }));

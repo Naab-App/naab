@@ -1,14 +1,10 @@
+import type { BranchLookup } from '@/@types/pages/_app/dashboard/stock-availability-section/low-stock-list';
 import { useTranslation } from 'react-i18next';
 import { ScrollableListContainer } from '@/components/common/scrollable-list-container';
 import {
   type LowStockBranchItem,
   StockItem
 } from '@/components/pages/_app/dashboard/stock-availability-section/stock-item';
-
-interface BranchLookup {
-  id: string;
-  name: string;
-}
 
 interface LowStockListProps {
   items: LowStockBranchItem[];

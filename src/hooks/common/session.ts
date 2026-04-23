@@ -1,13 +1,36 @@
-import { api } from '@/lib/app-data';
-import { useQuery } from '@/lib/react-query-compat';
+import type { SessionResponse } from '@/lib/convex/api';
+import { api as convexApi } from '@/lib/convex/api';
+import { useQuery } from 'convex/react';
+
+type SessionData = NonNullable<SessionResponse['data']>;
 
 export function useSession() {
-  const query = useQuery(api.auth.queryOptions.session());
+  const user = useQuery(convexApi.users.getCurrentUser, {});
+  const activeClinic = useQuery(
+    convexApi.clinics.getActive,
+    !user ? 'skip' : {}
+  );
+  const isUserLoading = user === undefined;
+  const isActiveClinicLoading =
+    Boolean(user) && activeClinic === undefined;
+  const data: SessionData | null = user
+    ? {
+        session: {
+          activeOrganizationId: activeClinic?.id ?? null
+        },
+        user: {
+          id: user._id,
+          name: user.name ?? '',
+          email: user.email ?? '',
+          emailVerified: Boolean(user.emailVerificationTime)
+        }
+      }
+    : null;
 
   return {
-    data: query.data?.data ?? null,
-    isPending: query.isPending,
-    isLoading: query.isLoading,
-    error: query.error
+    data,
+    isPending: isUserLoading || isActiveClinicLoading,
+    isLoading: isUserLoading || isActiveClinicLoading,
+    error: null
   };
 }

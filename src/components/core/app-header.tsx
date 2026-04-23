@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useState } from 'react';
+﻿import { Suspense, lazy, useCallback, useState } from 'react';
 import { performConvexAuthLogout } from '@/lib/convex/auth-session';
 import {
   CaretLeftIcon,
@@ -6,7 +6,6 @@ import {
   ListIcon,
   MagnifyingGlassIcon
 } from '@phosphor-icons/react';
-import { useQueryClient } from '@/lib/react-query-compat';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
@@ -47,7 +46,6 @@ export function AppHeader() {
   const breadcrumbs = useBreadcrumbs();
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const [activePanelId, setActivePanelId] = useState<string | null>(null);
 
   const session = useSession();
@@ -66,8 +64,8 @@ export function AppHeader() {
   }, [navigate]);
 
   const performSignOut = useCallback(() => {
-    void performConvexAuthLogout(queryClient);
-  }, [queryClient]);
+    void performConvexAuthLogout();
+  }, []);
 
   const handleSignOut = useCallback(() => {
     requestAction(performSignOut);

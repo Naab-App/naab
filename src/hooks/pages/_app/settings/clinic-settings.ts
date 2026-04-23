@@ -1,4 +1,4 @@
-import { api } from '@/lib/app-data';
+﻿import { api } from '@/lib/convex/live-data';
 import { useTranslation } from 'react-i18next';
 import { useClinicLogoUpload } from '@/hooks/pages/_app/settings/clinic-logo-upload';
 import { useEditClinicNameDialog } from '@/hooks/pages/_app/settings/edit-clinic-name-dialog';

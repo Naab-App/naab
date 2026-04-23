@@ -1,35 +1,24 @@
+import type {
+  ActiveClinicCurrencyConversion,
+  CurrencyConversionBatchLike,
+  CurrencyConversionStatus,
+  SupportedClinicCurrency
+} from '@/@types/pages/constants/_app/settings/currency-conversion';
+
+export type {
+  ActiveClinicCurrencyConversion,
+  CurrencyConversionStatus,
+  SupportedClinicCurrency
+} from '@/@types/pages/constants/_app/settings/currency-conversion';
 export const SUPPORTED_CLINIC_CURRENCIES = ['ILS', 'USD'] as const;
-
-export type SupportedClinicCurrency =
-  (typeof SUPPORTED_CLINIC_CURRENCIES)[number];
-
-export type CurrencyConversionStatus =
-  | 'pending'
-  | 'processing'
-  | 'completed'
-  | 'failed';
-
-export interface ActiveClinicCurrencyConversion {
-  conversionId: string;
-  sourceCurrency: SupportedClinicCurrency;
-  targetCurrency: SupportedClinicCurrency;
-  rate: string;
-  status: CurrencyConversionStatus;
-}
-
-interface CurrencyConversionBatchLike {
-  id: string;
-  fromCurrency: string;
-  toCurrency: string;
-  rate: string;
-  status: string;
-}
 
 const DECIMAL_STRING_REGEX = /^\d+(\.\d+)?$/;
 const MAX_PRECISION = 30;
 const MAX_SCALE = 12;
 
 export const CLINIC_CURRENCY_CONVERSION_PREVIEW_BASE_AMOUNT = 100;
+export const CURRENCY_CONVERSION_STATUS_POLL_INTERVAL_MS = 3000;
+export const CURRENCY_CONVERSION_STATUS_MAX_WAIT_MS = 10 * 60 * 1000;
 
 export function isSupportedClinicCurrency(
   value: string

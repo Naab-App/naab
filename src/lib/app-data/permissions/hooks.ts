@@ -1,4 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from '@/lib/react-query-compat';
+import {
+  useMutation,
+  useQuery,
+  useQueryClient
+} from '@/lib/react-query-compat';
 import { STALE_TIME } from '../common/constants';
 import type { MutationCallbacks } from '../common/types';
 import { keys } from './keys';
@@ -68,12 +72,7 @@ export const hooks = {
       body: SetMemberPermissionsRequest;
     }
 
-    return useMutation<
-      MemberPermissionsResponse,
-      Error,
-      Variables,
-      void
-    >({
+    return useMutation<MemberPermissionsResponse, Error, Variables, void>({
       mutationKey: keys.setMember,
       mutationFn: ({ memberId, body }: Variables) =>
         functions.setMemberPermissions(memberId, body),

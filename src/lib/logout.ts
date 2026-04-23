@@ -1,11 +1,10 @@
-import { PERSISTED_QUERY_CACHE_STORAGE_KEY } from '@/lib/query-persistence-constants';
 import { getRegisteredConvexSignOutAction } from '@/lib/convex/auth-actions-bridge';
 import { navigateTo } from '@/lib/router';
 import { useAuthStore } from '@/stores/auth';
 
 const LEGACY_QUERY_CACHE_STORAGE_KEYS = [
   'dms-query-cache-v1',
-  PERSISTED_QUERY_CACHE_STORAGE_KEY
+  'dms-query-cache-v2'
 ] as const;
 const SIGN_OUT_TIMEOUT_MS = 3000;
 const BETTER_AUTH_SESSION_COOKIE_NAMES = [

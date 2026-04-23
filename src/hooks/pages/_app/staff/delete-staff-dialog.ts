@@ -64,11 +64,7 @@ export function useDeleteStaffDialog() {
     setIsOpen(false);
   };
   const confirmDelete = () => {
-    if (
-      deleteInFlightRef.current ||
-      !selectedStaff ||
-      !activeClinic?.id
-    ) {
+    if (deleteInFlightRef.current || !selectedStaff || !activeClinic?.id) {
       return;
     }
     deleteInFlightRef.current = true;

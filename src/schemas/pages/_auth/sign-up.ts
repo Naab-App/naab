@@ -5,16 +5,19 @@ export function createSignUpFormSchema(t: TFunction) {
   return z.object({
     firstName: z
       .string({ message: t('signUp.validation.firstNameRequired') })
+      .trim()
       .min(1, { message: t('signUp.validation.firstNameRequired') })
       .min(2, { message: t('signUp.validation.firstNameMin') })
       .max(50, { message: t('signUp.validation.firstNameMax') }),
     lastName: z
       .string({ message: t('signUp.validation.lastNameRequired') })
+      .trim()
       .min(1, { message: t('signUp.validation.lastNameRequired') })
       .min(2, { message: t('signUp.validation.lastNameMin') })
       .max(50, { message: t('signUp.validation.lastNameMax') }),
     email: z
       .string({ message: t('signUp.validation.emailRequired') })
+      .trim()
       .min(1, { message: t('signUp.validation.emailRequired') })
       .email({ message: t('signUp.validation.emailInvalid') })
       .max(255, { message: t('signUp.validation.emailMax') }),

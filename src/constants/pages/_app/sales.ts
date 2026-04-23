@@ -1,0 +1,1 @@
+export const CASH_PAYMENT_MAX_AMOUNT = 99999;

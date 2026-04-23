@@ -1,10 +1,11 @@
+import type { ConvexSetupEntryPath } from '@/@types/core/utils/convex-setup-entry';
 import {
-  api as convexApi,
-  type ConvexClinicSelectionItem
+  type ConvexClinicSelectionItem,
+  api as convexApi
 } from '@/lib/convex/api';
 import { convexClient } from '@/lib/convex/client';
 
-export type ConvexSetupEntryPath = '/create-clinic' | '/select-clinic';
+export type { ConvexSetupEntryPath } from '@/@types/core/utils/convex-setup-entry';
 
 function clinicsWithActiveMembership(
   clinics: ConvexClinicSelectionItem[]

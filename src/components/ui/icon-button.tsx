@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { type Icon, type IconProps } from '@phosphor-icons/react';
+import type { Icon, IconProps } from '@phosphor-icons/react';
 import { type VariantProps, cva } from 'class-variance-authority';
 import {
   LoadingSpinner,
@@ -125,16 +125,16 @@ function IconButton(props: IconButtonProps) {
     ...buttonProps
   } = props;
 
-  const tooltipHandleRef = React.useRef<ReturnType<typeof TooltipCreateHandle> | null>(
-    null
-  );
+  const tooltipHandleRef = React.useRef<ReturnType<
+    typeof TooltipCreateHandle
+  > | null>(null);
   if (tooltipHandleRef.current === null) {
     tooltipHandleRef.current = TooltipCreateHandle();
   }
   const tooltipTriggerId = React.useId().replace(/:/g, '');
-  const touchTooltipHoldTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(
-    null
-  );
+  const touchTooltipHoldTimerRef = React.useRef<ReturnType<
+    typeof setTimeout
+  > | null>(null);
   const openedByTouchLongPressRef = React.useRef(false);
 
   const clearTouchTooltipHold = React.useCallback(() => {

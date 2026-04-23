@@ -40,10 +40,7 @@ export const queryOptions = {
       staleTime: STALE_TIME.DEFAULT,
       gcTime: GC_TIME.DEFAULT
     }),
-  salesStats: (
-    referenceTimestamp: number,
-    timezoneOffsetMinutes: number
-  ) =>
+  salesStats: (referenceTimestamp: number, timezoneOffsetMinutes: number) =>
     tanstackQueryOptions({
       queryKey: keys.salesStats(),
       queryFn: () =>

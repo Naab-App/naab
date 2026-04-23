@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
-import { api } from '@/lib/app-data';
-import type { PatientAttachment } from '@/lib/domain-types/patient-attachments';
-import { uploadFileToConvexStorage } from '@/lib/convex/convex-storage-upload';
+﻿import { useCallback, useEffect, useState } from 'react';
+import type { PatientAttachment } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
 import { convexClient } from '@/lib/convex/client';
+import { uploadFileToConvexStorage } from '@/lib/convex/convex-storage-upload';
+import { api } from '@/lib/convex/live-data';
 import { useMutation as useConvexMutation } from 'convex/react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -83,7 +83,8 @@ export function useUploadAttachmentsDialog(
   }, [options.isOpen]);
 
   const uploadConfigQuery = api.uploads.hooks.useUploadConfig();
-  const maxFileSize = uploadConfigQuery.data?.maxFileSize ?? FALLBACK_MAX_FILE_SIZE;
+  const maxFileSize =
+    uploadConfigQuery.data?.maxFileSize ?? FALLBACK_MAX_FILE_SIZE;
   const acceptedFileTypes = PATIENT_ATTACHMENT_ACCEPTED_FILE_TYPES;
   const isUploading = activeUploadCount > 0;
 

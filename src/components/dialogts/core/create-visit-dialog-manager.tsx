@@ -1,5 +1,5 @@
-import { useMemo } from 'react';
-import { api } from '@/lib/app-data';
+﻿import { useMemo } from 'react';
+import { api } from '@/lib/convex/live-data';
 import { useRouterState } from '@tanstack/react-router';
 import { CreateVisitDialog } from '@/components/dialogts/pages/_app/patient-detail/create-visit-dialog';
 import { useCreateVisitDialog } from '@/hooks/pages/_app/patient-detail/create-visit-dialog';

@@ -1,7 +1,7 @@
-import type { ReactNode } from 'react';
+﻿import type { ReactNode } from 'react';
 import { memo, useCallback, useMemo, useRef, useState } from 'react';
-import type { StockItemListItem } from '@/lib/domain-types/stock';
-import type { VisitResponse } from '@/lib/domain-types/visits';
+import type { StockItemListItem, VisitResponse } from '@/lib/convex/api';
+
 import { BriefcaseIcon, CalendarIcon, TrashIcon } from '@phosphor-icons/react';
 import { DateTimePicker } from '@/components/common/date-time-picker/date-time-picker';
 import { StockItemsDialog } from '@/components/dialogts/pages/_app/patient-detail/tab-teeth-diagram/stock-items-dialog';
@@ -85,7 +85,7 @@ function TeethDiagramWorkspaceDateToolbar(
   const visitDateLabel =
     props.visit.scheduledAt != null
       ? (() => {
-          const datePart = `${formatDayMonth(props.locale, props.visit.scheduledAt)}، ${formatTime(props.locale, props.visit.scheduledAt)}`;
+          const datePart = `${formatDayMonth(props.locale, props.visit.scheduledAt)}ØŒ ${formatTime(props.locale, props.visit.scheduledAt)}`;
           if (!props.visit.endTime || !useVisits) return datePart;
           const durationText = formatDurationHumanReadable(
             resolveDurationMinutes(

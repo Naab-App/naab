@@ -75,10 +75,7 @@ export const hooks = {
             ...(params?.sortOrder ? { sortOrder: params.sortOrder } : {})
           }
         : 'skip';
-    const liveAllergies = useConvexQuery(
-      convexApi.allergies.list,
-      liveArgs
-    );
+    const liveAllergies = useConvexQuery(convexApi.allergies.list, liveArgs);
 
     useEffect(() => {
       if (!liveAllergies) {

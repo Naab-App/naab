@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { StockItemListItem } from '@/lib/domain-types/stock';
+﻿import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { StockItemListItem } from '@/lib/convex/api';
 import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core';
 import {
   PointerSensor,

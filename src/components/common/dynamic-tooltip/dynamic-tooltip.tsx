@@ -1,5 +1,4 @@
 'use client';
-
 import {
   type ReactNode,
   createContext,
@@ -9,11 +8,20 @@ import {
   useRef,
   useState
 } from 'react';
+import type {
+  DynamicTooltipHandle,
+  DynamicTooltipPayload
+} from '@/@types/common/components/dynamic-tooltip/dynamic-tooltip';
 import { Tooltip as TooltipPrimitive } from '@base-ui/react/tooltip';
 import { type VariantProps, cva } from 'class-variance-authority';
 import { type HTMLMotionProps, motion } from 'motion/react';
 import { Tooltip, TooltipCreateHandle } from '@/components/ui/tooltip';
 import { cn } from '@/utils/common/cn';
+
+export type {
+  DynamicTooltipHandle,
+  DynamicTooltipPayload
+} from '@/@types/common/components/dynamic-tooltip/dynamic-tooltip';
 
 const SIZE_TRANSITION = { type: 'spring', bounce: 0, duration: 0.25 } as const;
 const DEFAULT_TOOLTIP_CLOSE_MS = 1000;
@@ -36,15 +44,6 @@ const tooltipPopupVariants = cva(
 
 const tooltipViewportClassName =
   "relative size-full overflow-clip px-(--viewport-inline-padding) py-1 [--viewport-inline-padding:--spacing(2)] data-instant:transition-none **:data-current:opacity-100 **:data-previous:opacity-100 **:data-current:translate-y-0 **:data-previous:translate-y-0 **:data-current:transition-[opacity,transform] **:data-previous:transition-[opacity,transform] **:data-current:duration-200 **:data-previous:duration-180 **:data-current:ease-[cubic-bezier(0.22,1,0.36,1)] **:data-previous:ease-[cubic-bezier(0.22,1,0.36,1)] **:data-previous:w-[calc(var(--popup-width)-2*var(--viewport-inline-padding))] **:data-previous:truncate **:data-current:data-ending-style:opacity-0 **:data-current:data-starting-style:opacity-0 **:data-previous:data-ending-style:opacity-0 **:data-previous:data-starting-style:opacity-0 [&[data-activation-direction~='right']_[data-current][data-starting-style]]:translate-y-3 [&[data-activation-direction~='down']_[data-current][data-starting-style]]:translate-y-3 [&[data-activation-direction~='right']_[data-previous][data-ending-style]]:-translate-y-3 [&[data-activation-direction~='down']_[data-previous][data-ending-style]]:-translate-y-3 [&[data-activation-direction~='left']_[data-current][data-starting-style]]:-translate-y-3 [&[data-activation-direction~='up']_[data-current][data-starting-style]]:-translate-y-3 [&[data-activation-direction~='left']_[data-previous][data-ending-style]]:translate-y-3 [&[data-activation-direction~='up']_[data-previous][data-ending-style]]:translate-y-3";
-
-export interface DynamicTooltipPayload {
-  label: ReactNode;
-  width?: number;
-}
-
-export type DynamicTooltipHandle = ReturnType<
-  typeof TooltipCreateHandle<DynamicTooltipPayload>
->;
 
 export function createDynamicTooltipHandle(): DynamicTooltipHandle {
   return TooltipCreateHandle<DynamicTooltipPayload>();
@@ -160,7 +159,9 @@ export function DynamicTooltipProvider(props: DynamicTooltipProviderProps) {
                         <motion.div
                           {...(restPopupProps as unknown as HTMLMotionProps<'div'>)}
                           animate={
-                            payloadWidth != null ? { width: popupWidth } : undefined
+                            payloadWidth != null
+                              ? { width: popupWidth }
+                              : undefined
                           }
                           initial={false}
                           transition={SIZE_TRANSITION}
@@ -174,9 +175,9 @@ export function DynamicTooltipProvider(props: DynamicTooltipProviderProps) {
                     >
                       <div className="whitespace-normal break-words">
                         <DynamicTooltipLabel
-                          payloadFromRoot={payload as
-                            | DynamicTooltipPayload
-                            | undefined}
+                          payloadFromRoot={
+                            payload as DynamicTooltipPayload | undefined
+                          }
                         />
                       </div>
                     </TooltipPrimitive.Viewport>
@@ -207,14 +208,7 @@ export function DynamicTooltipTrigger(props: DynamicTooltipTriggerProps) {
   const [measuredWidth, setMeasuredWidth] = useState<number | undefined>(
     undefined
   );
-  const {
-    label,
-    disabled,
-    className,
-    render,
-    closeDelay,
-    ...rest
-  } = props;
+  const { label, disabled, className, render, closeDelay, ...rest } = props;
 
   useLayoutEffect(() => {
     if (disabled) {
@@ -265,7 +259,9 @@ export function DynamicTooltipTrigger(props: DynamicTooltipTriggerProps) {
         delay={0}
         disabled={disabled}
         handle={dynamicTooltipHandleContext}
-        payload={{ label, width: measuredWidth } satisfies DynamicTooltipPayload}
+        payload={
+          { label, width: measuredWidth } satisfies DynamicTooltipPayload
+        }
         render={render}
         {...rest}
       />

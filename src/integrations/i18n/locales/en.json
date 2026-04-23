@@ -205,13 +205,11 @@
     },
     "backendDown": {
       "title": "Server Unavailable",
-      "description": "We're having trouble connecting to our servers. Please try again in a moment.",
-      "tryAgain": "Try Again"
+      "description": "We're having trouble connecting to our servers. Please try again in a moment."
     },
     "rateLimited": {
       "title": "Request Limit Reached",
-      "description": "You've exceeded the allowed number of requests, Please try again later.",
-      "tryAgain": "Try Again"
+      "description": "You've exceeded the allowed number of requests, Please try again later."
     },
     "offline": {
       "title": "No Internet Connection",
@@ -1668,11 +1666,9 @@
   "pricingDialog": {
     "title": "Upgrade Your Practice",
     "mostPopular": "Most Popular",
-    "startTrial": "Start Free Trial",
     "upgradePlan": "Upgrade Plan",
     "currentPlan": "Current Plan",
     "trialPlan": "Trial Plan",
-    "contactUs": "Contact Us",
     "monthly": "/month",
     "billedMonthly": "billed monthly",
     "plans": {
@@ -1727,8 +1723,7 @@
     },
     "cancel": {
       "title": "Checkout Cancelled",
-      "description": "Your checkout was cancelled. No charges were made. You can try again anytime.",
-      "tryAgain": "Try Again"
+      "description": "Your checkout was cancelled. No charges were made. You can try again anytime."
     }
   },
   "settings": {
@@ -1747,12 +1742,10 @@
       "disable": "Disable",
       "passwordRequired": "You need to set a password before enabling two-factor authentication",
       "enableDialog": {
-        "title": "Enable Two-Factor Authentication",
-        "success": "Two-factor authentication enabled successfully"
+        "title": "Enable Two-Factor Authentication"
       },
       "disableDialog": {
-        "title": "Disable Two-Factor Authentication",
-        "success": "Two-factor authentication disabled successfully"
+        "title": "Disable Two-Factor Authentication"
       },
       "validation": {
         "passwordRequired": "Please enter your password"
@@ -1872,7 +1865,6 @@
         "backButton": "Back",
         "cancelButton": "Cancel",
         "continueButton": "Continue",
-        "codeSent": "We sent a verification code to your email",
         "verifyButton": "Transfer Ownership",
         "success": "Ownership transferred successfully"
       }
@@ -1919,7 +1911,6 @@
       "confirmEmailPrompt": "To confirm, enter your email address:",
       "cancelButton": "Cancel",
       "confirmButton": "Delete Account",
-      "success": "Your account has been deleted successfully",
       "clinicWarning": {
         "title": "Delete Clinics"
       }
@@ -2012,9 +2003,6 @@
     "billing": {
       "perMonth": "per month",
       "currentPlan": "Current plan",
-      "contactUs": "Contact Us",
-      "lowerPlanUnavailable": "Not available",
-      "manageBilling": "Manage Billing",
       "limits": {
         "branches_one": "{{count}} branch",
         "branches_other": "{{count}} branches"
@@ -2668,8 +2656,7 @@
       },
       "visitAssigned": {
         "title": "New Visit Assigned",
-        "description": "{{assignedBy}} assigned you a visit with {{patientName}}",
-        "action": "View Visit"
+        "description": "{{assignedBy}} assigned you a visit with {{patientName}}"
       },
       "permissionChanged": {
         "title": "Permissions Updated",
@@ -2687,12 +2674,7 @@
   },
   "healthCheck": {
     "title": "Connection Lost",
-    "description": "We're having trouble connecting to the server. Please check your internet connection or try again.",
-    "tryAgain": "Try Again"
-  },
-  "sse": {
-    "connectionFailed": "Connection to the server was lost. Real-time updates are unavailable.",
-    "retry": "Retry"
+    "description": "We're having trouble connecting to the server. Please check your internet connection or try again."
   },
   "fileUpload": {
     "uploading": "Uploading...",
@@ -2809,31 +2791,6 @@
         "notMember": "You are not a member of this clinic."
       }
     },
-    "subscription": {
-      "upgrade": {
-        "badRequest": "Unable to process upgrade request.",
-        "noPermission": "Only the clinic owner can upgrade the subscription."
-      },
-      "cancel": {
-        "noPermission": "Only the clinic owner can cancel the subscription.",
-        "notFound": "No active subscription found."
-      },
-      "restore": {
-        "noPermission": "Only the clinic owner can restore the subscription.",
-        "notFound": "No cancelled subscription found to restore."
-      },
-      "portal": {
-        "noPermission": "Only the clinic owner can access billing.",
-        "notFound": "No subscription found."
-      },
-      "status": {
-        "unauthorized": "Please sign in to view subscription status.",
-        "notFound": "No subscription found for this clinic."
-      },
-      "usage": {
-        "unauthorized": "Please sign in to view usage information."
-      }
-    },
     "accountDeletion": {
       "initiate": {
         "badRequest": "Unable to initiate account deletion.",
@@ -2885,35 +2842,6 @@
         "noPermission": "You don't have permission to update this dentist."
       }
     },
-    "invoices": {
-      "notFound": "Invoice not found.",
-      "create": {
-        "badRequest": "Please enter valid invoice information.",
-        "noPermission": "You don't have permission to create invoices."
-      },
-      "update": {
-        "badRequest": "Please enter valid invoice information.",
-        "noPermission": "You don't have permission to update this invoice."
-      },
-      "issue": {
-        "badRequest": "Unable to issue this invoice.",
-        "noPermission": "You don't have permission to issue invoices."
-      },
-      "cancel": {
-        "badRequest": "Cannot cancel this invoice. It may be paid or have payments.",
-        "noPermission": "You don't have permission to cancel this invoice."
-      }
-    },
-    "payments": {
-      "notFound": "Payment not found.",
-      "create": {
-        "badRequest": "Please enter valid payment information.",
-        "invoiceNotFound": "Invoice not found."
-      },
-      "refund": {
-        "noPermission": "You don't have permission to refund this payment."
-      }
-    },
     "uploads": {
       "presignedUrl": {
         "badRequest": "Unable to prepare file upload.",
@@ -2928,13 +2856,6 @@
         "badRequest": "Please select a valid file.",
         "noPermission": "You don't have permission to upload files.",
         "tooLarge": "File is too large. Please select a smaller file."
-      }
-    },
-    "bugReports": {
-      "create": {
-        "badRequest": "Unable to submit the bug report. Please review the details and try again.",
-        "uploadFailed": "Unable to upload the replay file. Please try again.",
-        "storageUnavailable": "Bug report storage is currently unavailable. Please try again in a moment."
       }
     },
     "roles": {
@@ -3289,7 +3210,6 @@
     "recording": "REC",
     "stop": "Stop",
     "toast": {
-      "submitting": "Submitting bug report…",
       "submitted": "Bug report submitted successfully",
       "openReplay": "Open replay"
     },

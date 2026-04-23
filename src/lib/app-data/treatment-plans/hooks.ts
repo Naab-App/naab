@@ -44,18 +44,22 @@ export const hooks = {
       Awaited<ReturnType<typeof functions.getTreatmentPlans>>
     >
   ) => {
-    const activeClinic = useActiveClinicId();
+    const activeClinicId = useActiveClinicId();
     const previousDataRef = useRef<
       Awaited<ReturnType<typeof functions.getTreatmentPlans>> | undefined
     >(undefined);
     const enabled = options?.enabled ?? true;
     const queryArgs = useMemo(() => {
-      if (!enabled || activeClinic.shouldSkip || !activeClinic.activeClinicId) {
+      if (
+        !enabled ||
+        activeClinicId.shouldSkip ||
+        !activeClinicId.activeClinicId
+      ) {
         return 'skip' as const;
       }
 
       return {
-        clinicId: activeClinic.activeClinicId,
+        clinicId: activeClinicId.activeClinicId,
         patientId: filters?.patientId,
         search: filters?.search,
         page: filters?.page,
@@ -64,8 +68,8 @@ export const hooks = {
         sortOrder: filters?.sortOrder
       };
     }, [
-      activeClinic.activeClinicId,
-      activeClinic.shouldSkip,
+      activeClinicId.activeClinicId,
+      activeClinicId.shouldSkip,
       enabled,
       filters?.limit,
       filters?.page,
@@ -80,20 +84,21 @@ export const hooks = {
     );
 
     if (query !== undefined) {
-      previousDataRef.current =
-        query as Awaited<ReturnType<typeof functions.getTreatmentPlans>>;
+      previousDataRef.current = query as Awaited<
+        ReturnType<typeof functions.getTreatmentPlans>
+      >;
     }
 
     const shouldUsePlaceholder = options?.placeholderData !== undefined;
     const data =
       query !== undefined
         ? (query as Awaited<ReturnType<typeof functions.getTreatmentPlans>>)
-        : shouldUsePlaceholder && activeClinic.isLoading
+        : shouldUsePlaceholder && activeClinicId.isLoading
           ? previousDataRef.current
           : undefined;
     const isLoading =
       enabled &&
-      (activeClinic.isLoading ||
+      (activeClinicId.isLoading ||
         (queryArgs !== 'skip' && query === undefined && data === undefined));
 
     return {
@@ -115,7 +120,7 @@ export const hooks = {
       Awaited<ReturnType<typeof functions.getTreatmentPlan>>
     >
   ) => {
-    const activeClinic = useActiveClinicId();
+    const activeClinicId = useActiveClinicId();
     const previousDataRef = useRef<
       Awaited<ReturnType<typeof functions.getTreatmentPlan>> | undefined
     >(undefined);
@@ -123,20 +128,20 @@ export const hooks = {
     const queryArgs = useMemo(() => {
       if (
         !enabled ||
-        activeClinic.shouldSkip ||
-        !activeClinic.activeClinicId ||
+        activeClinicId.shouldSkip ||
+        !activeClinicId.activeClinicId ||
         !treatmentPlanId
       ) {
         return 'skip' as const;
       }
 
       return {
-        clinicId: activeClinic.activeClinicId,
+        clinicId: activeClinicId.activeClinicId,
         treatmentPlanId
       };
     }, [
-      activeClinic.activeClinicId,
-      activeClinic.shouldSkip,
+      activeClinicId.activeClinicId,
+      activeClinicId.shouldSkip,
       enabled,
       treatmentPlanId
     ]);
@@ -146,20 +151,21 @@ export const hooks = {
     );
 
     if (query !== undefined) {
-      previousDataRef.current =
-        query as Awaited<ReturnType<typeof functions.getTreatmentPlan>>;
+      previousDataRef.current = query as Awaited<
+        ReturnType<typeof functions.getTreatmentPlan>
+      >;
     }
 
     const shouldUsePlaceholder = options?.placeholderData !== undefined;
     const data =
       query !== undefined
         ? (query as Awaited<ReturnType<typeof functions.getTreatmentPlan>>)
-        : shouldUsePlaceholder && activeClinic.isLoading
+        : shouldUsePlaceholder && activeClinicId.isLoading
           ? previousDataRef.current
           : undefined;
     const isLoading =
       enabled &&
-      (activeClinic.isLoading ||
+      (activeClinicId.isLoading ||
         (queryArgs !== 'skip' && query === undefined && data === undefined));
 
     return {
@@ -243,9 +249,7 @@ export const hooks = {
     });
   },
 
-  useDeleteTreatmentPlan: (
-    options?: MutationCallbacks<void, string, void>
-  ) => {
+  useDeleteTreatmentPlan: (options?: MutationCallbacks<void, string, void>) => {
     const queryClient = useQueryClient();
 
     return useMutation<void, Error, string, void>({

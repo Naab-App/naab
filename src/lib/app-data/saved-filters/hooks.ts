@@ -25,14 +25,11 @@ export const hooks = {
     const shouldRun = featureEnabled && userEnabled;
     const list = useConvexQuery(
       convexApi.savedFilters.list,
-      shouldRun && !convexAuthedQuerySkip
-        ? { feature }
-        : 'skip'
+      shouldRun && !convexAuthedQuerySkip ? { feature } : 'skip'
     );
     const isLoading =
       shouldRun &&
-      (convexAuthedQuerySkip ||
-        (list === undefined && !convexAuthedQuerySkip));
+      (convexAuthedQuerySkip || (list === undefined && !convexAuthedQuerySkip));
 
     return {
       data: list,

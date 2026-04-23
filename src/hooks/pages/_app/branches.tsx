@@ -1,16 +1,15 @@
-import { useCallback, useMemo } from 'react';
+﻿import { useCallback, useMemo } from 'react';
 import type {
   DataTableAction,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
-import type { BranchListResponse } from '@/lib/domain-types/branches';
+import type { BranchListResponse } from '@/lib/convex/api';
 import {
   BuildingsIcon,
   CheckCircleIcon,
   MinusCircleIcon,
   PlusIcon
 } from '@phosphor-icons/react';
-import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { CopyableText } from '@/components/common/copyable-text/copyable-text';
@@ -22,10 +21,7 @@ import { useAddBranchDialog } from '@/hooks/pages/_app/branches/add-branch-dialo
 import { formatDate } from '@/utils/common/date-format';
 
 export type BranchStatus = 'active' | 'inactive';
-type BranchTabFilter = 'all' | BranchStatus;
-
-const DEFAULT_TAB_FILTER: BranchTabFilter = 'all';
-const TAB_FILTERS: BranchTabFilter[] = ['all', 'active', 'inactive'];
+export type BranchTabFilter = 'all' | BranchStatus;
 
 export interface Branch {
   id: string;
@@ -41,14 +37,8 @@ interface UseBranchesOptions {
   branchesData: BranchListResponse;
   isLoading?: boolean;
   isFetching?: boolean;
-}
-
-function toBranchTabFilter(value: string | undefined): BranchTabFilter {
-  if (value && TAB_FILTERS.includes(value as BranchTabFilter)) {
-    return value as BranchTabFilter;
-  }
-
-  return DEFAULT_TAB_FILTER;
+  tabFilter: BranchTabFilter;
+  onTabFilterChange: (value: BranchTabFilter) => void;
 }
 
 function mapBranch(branch: BranchListResponse['data'][number]): Branch {
@@ -67,9 +57,7 @@ export type BranchesHook = ReturnType<typeof useBranches>;
 
 export function useBranches(options: UseBranchesOptions) {
   const { t, i18n } = useTranslation();
-  const navigate = useNavigate();
-  const { tab } = useSearch({ from: '/_app/branches' });
-  const tabFilter = toBranchTabFilter(tab);
+  const { tabFilter, onTabFilterChange: handleTabFilterChange } = options;
 
   const addBranchDialog = useAddBranchDialog();
   const branchLimit = useSubscriptionLimit('branches');
@@ -208,23 +196,6 @@ export function useBranches(options: UseBranchesOptions) {
       searchPlaceholder: t('common.dataTable.searchPlaceholders.branches')
     }),
     [t]
-  );
-
-  const handleTabFilterChange = useCallback(
-    (value: BranchTabFilter) => {
-      if (value === tabFilter) {
-        return;
-      }
-
-      navigate({
-        to: '/branches',
-        search: (previousSearch) => ({
-          ...previousSearch,
-          tab: value === DEFAULT_TAB_FILTER ? undefined : value
-        })
-      });
-    },
-    [navigate, tabFilter]
   );
 
   const handleRowClick = useCallback(

@@ -1,7 +1,8 @@
+import type {
+  DateInput,
+  SupportedDurationLocale
+} from '@/@types/common/utils/date-format';
 import { getArabicPluralForm } from '@/utils/common/pluralize';
-
-type DateInput = Date | string | number;
-type SupportedDurationLocale = 'ar' | 'en';
 
 const LOCALE_TAG_BY_LANGUAGE: Record<string, string> = {
   ar: 'ar-SA',
@@ -13,6 +14,9 @@ const SHORT_DATE_OPTIONS: Intl.DateTimeFormatOptions = {
   month: 'short',
   day: 'numeric'
 };
+const MAX_FORMATTER_CACHE_SIZE = 64;
+
+const formatterCache = new Map<string, Intl.DateTimeFormat>();
 
 function toDate(input: DateInput): Date {
   if (input instanceof Date) {
@@ -24,6 +28,26 @@ function toDate(input: DateInput): Date {
 
 function isValidDate(date: Date): boolean {
   return !Number.isNaN(date.getTime());
+}
+
+function getDateTimeFormatter(
+  locale: string,
+  options: Intl.DateTimeFormatOptions
+): Intl.DateTimeFormat {
+  const cacheKey = `${locale}|${JSON.stringify(options)}`;
+  const cachedFormatter = formatterCache.get(cacheKey);
+  if (cachedFormatter) {
+    return cachedFormatter;
+  }
+
+  if (formatterCache.size >= MAX_FORMATTER_CACHE_SIZE) {
+    formatterCache.clear();
+  }
+
+  const formatter = new Intl.DateTimeFormat(locale, options);
+  formatterCache.set(cacheKey, formatter);
+
+  return formatter;
 }
 
 export function formatDateOnlyToISO(
@@ -88,7 +112,7 @@ function formatWithDateTimeFormat(
     ? { ...options, numberingSystem: 'latn' }
     : options;
 
-  return new Intl.DateTimeFormat(toLocaleTag(locale), merged).format(date);
+  return getDateTimeFormatter(toLocaleTag(locale), merged).format(date);
 }
 
 function formatDatePartsDayFirst(
@@ -106,7 +130,7 @@ function formatDatePartsDayFirst(
     ...options,
     ...withLatinNumeralsIfArabic(locale)
   };
-  const formatter = new Intl.DateTimeFormat(tag, merged);
+  const formatter = getDateTimeFormatter(tag, merged);
   const parts = formatter.formatToParts(date);
   const ordered = [
     parts.find((part) => part.type === 'day')?.value,
@@ -201,7 +225,7 @@ export function formatDateTimeSpaceSeparatedDayFirst(
     month: 'short',
     day: 'numeric'
   });
-  const timePart = new Intl.DateTimeFormat(tag, {
+  const timePart = getDateTimeFormatter(tag, {
     timeStyle: 'short',
     ...digitOpts
   }).format(date);

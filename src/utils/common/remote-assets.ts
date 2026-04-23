@@ -1,22 +1,9 @@
-import { GC_TIME } from '@/lib/app-data/common/constants';
-import { getGlobalQueryClient } from '@/lib/react-query-compat';
-import { type QueryClient, queryOptions } from '@/lib/react-query-compat';
+import type {
+  FetchCachedImageDataUriOptions,
+  RemoteAssetClientOptions
+} from '@/@types/common/utils/remote-assets';
 
-const REMOTE_ASSET_QUERY_KEY = ['remote-assets'] as const;
-
-export const remoteAssetKeys = {
-  all: REMOTE_ASSET_QUERY_KEY,
-  detail: (url: string) =>
-    [...REMOTE_ASSET_QUERY_KEY, normalizeRemoteAssetUrl(url)] as const
-};
-
-interface RemoteAssetClientOptions {
-  queryClient?: QueryClient;
-}
-
-interface FetchCachedImageDataUriOptions extends RemoteAssetClientOptions {
-  grayscale?: boolean;
-}
+const remoteAssetBlobCache = new Map<string, Promise<Blob> | Blob>();
 
 function isDataOrBlobUrl(url: string): boolean {
   return url.startsWith('data:') || url.startsWith('blob:');
@@ -24,10 +11,6 @@ function isDataOrBlobUrl(url: string): boolean {
 
 function isHttpUrl(url: string): boolean {
   return /^https?:\/\//i.test(url);
-}
-
-function resolveQueryClient(options?: RemoteAssetClientOptions): QueryClient {
-  return options?.queryClient ?? getGlobalQueryClient();
 }
 
 export function normalizeRemoteAssetUrl(url: string): string {
@@ -101,24 +84,9 @@ async function fetchRemoteAssetBlobFn(url: string): Promise<Blob> {
   throw lastError ?? new Error('Failed to load remote asset');
 }
 
-export function remoteAssetQueryOptions(url: string) {
-  const normalizedUrl = normalizeRemoteAssetUrl(url);
-
-  return queryOptions({
-    queryKey: remoteAssetKeys.detail(normalizedUrl),
-    queryFn: () => fetchRemoteAssetBlobFn(normalizedUrl),
-    staleTime: Number.POSITIVE_INFINITY,
-    gcTime: GC_TIME.LONG,
-    retry: false,
-    refetchOnMount: false,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false
-  });
-}
-
 export async function fetchCachedRemoteAssetBlob(
   url: string,
-  options?: RemoteAssetClientOptions
+  _options?: RemoteAssetClientOptions
 ): Promise<Blob> {
   const normalizedUrl = normalizeRemoteAssetUrl(url);
 
@@ -132,9 +100,28 @@ export async function fetchCachedRemoteAssetBlob(
     throw new Error('Remote asset query requires an HTTP(S) URL');
   }
 
-  return resolveQueryClient(options).fetchQuery(
-    remoteAssetQueryOptions(normalizedUrl)
-  );
+  const cached = remoteAssetBlobCache.get(normalizedUrl);
+  if (cached instanceof Blob) {
+    return cached;
+  }
+  if (cached) {
+    return cached;
+  }
+
+  const promise = fetchRemoteAssetBlobFn(normalizedUrl)
+    .then((blob) => {
+      remoteAssetBlobCache.set(normalizedUrl, blob);
+
+      return blob;
+    })
+    .catch((error) => {
+      remoteAssetBlobCache.delete(normalizedUrl);
+
+      throw error;
+    });
+  remoteAssetBlobCache.set(normalizedUrl, promise);
+
+  return promise;
 }
 
 export async function prefetchCachedRemoteAsset(
@@ -145,12 +132,12 @@ export async function prefetchCachedRemoteAsset(
     return;
   }
 
-  await resolveQueryClient(options).prefetchQuery(remoteAssetQueryOptions(url));
+  await fetchCachedRemoteAssetBlob(url, options);
 }
 
 export function isRemoteAssetCached(
   url: string | null | undefined,
-  options?: RemoteAssetClientOptions
+  _options?: RemoteAssetClientOptions
 ): boolean {
   if (!url) {
     return false;
@@ -160,24 +147,18 @@ export function isRemoteAssetCached(
     return true;
   }
 
-  return (
-    resolveQueryClient(options).getQueryState(remoteAssetKeys.detail(url))
-      ?.status === 'success'
-  );
+  return remoteAssetBlobCache.has(normalizeRemoteAssetUrl(url));
 }
 
 export function invalidateCachedRemoteAsset(
   url: string,
-  options?: RemoteAssetClientOptions
+  _options?: RemoteAssetClientOptions
 ): void {
   if (!shouldUseRemoteAssetQuery(url)) {
     return;
   }
 
-  resolveQueryClient(options).removeQueries({
-    queryKey: remoteAssetKeys.detail(url),
-    exact: true
-  });
+  remoteAssetBlobCache.delete(normalizeRemoteAssetUrl(url));
 }
 
 async function convertBlobToDataUri(blob: Blob): Promise<string | null> {

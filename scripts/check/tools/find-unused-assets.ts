@@ -165,9 +165,7 @@ function detectScope(filePath: string): AssetScope | null {
 function buildPathNeedles(assetFile: string, scope: AssetScope): string[] {
   const fromRepo = toPosix(relative(repoRoot, assetFile));
   const ext = extname(fromRepo);
-  const fileNameNoExt = ext
-    ? basename(fromRepo, ext)
-    : basename(fromRepo);
+  const fileNameNoExt = ext ? basename(fromRepo, ext) : basename(fromRepo);
   const needles: string[] = [];
 
   if (scope === 'src/assets') {
@@ -368,9 +366,7 @@ if (options.json) {
   console.log(
     `Scanned ${assets.length} asset files across ${ASSET_ROOTS.join(', ')}.`
   );
-  console.log(
-    `Scanned ${scanFiles.length} source files for asset references.`
-  );
+  console.log(`Scanned ${scanFiles.length} source files for asset references.`);
   console.log(`Unused asset files: ${unused.length}`);
 
   const orderedCategories: AssetCategory[] = [

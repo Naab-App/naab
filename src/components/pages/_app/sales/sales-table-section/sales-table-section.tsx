@@ -1,4 +1,4 @@
-import type { InvoiceListItem } from '@/lib/domain-types/invoices';
+﻿import type { InvoiceListItem } from '@/lib/convex/api';
 import { DataTablePage } from '@/components/common/data-table/data-table-page';
 import { PaymentDetailsDialog } from '@/components/dialogts/pages/_app/sales/payment-details-dialog';
 import { DeleteInvoiceDialog } from '@/components/dialogts/pages/_app/sales/sales-table-section/delete-invoice-dialog';

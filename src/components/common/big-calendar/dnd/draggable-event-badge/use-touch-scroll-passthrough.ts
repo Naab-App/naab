@@ -1,16 +1,8 @@
 import { useCallback, useEffect, useRef } from 'react';
+import type { TouchState } from '@/@types/common/components/big-calendar/dnd/draggable-event-badge/use-touch-scroll-passthrough';
 
 const DRAG_ACTIVATION_DELAY = 200;
 const SCROLL_ACTIVATION_THRESHOLD = 8;
-
-interface TouchState {
-  startX: number;
-  startY: number;
-  startTime: number;
-  isScrolling: boolean;
-  lastX: number;
-  lastY: number;
-}
 
 function findScrollableParent(element: HTMLElement | null): HTMLElement | null {
   let current = element;

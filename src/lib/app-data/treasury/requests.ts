@@ -45,13 +45,9 @@ export function mapConvexTreasurySummaryToResponse(
 }
 
 /** Convex `getSummary` args; omits undefined keys for a stable query identity. */
-export function buildTreasurySummaryConvexArgs(
-  params?: TreasuryQueryParams
-) {
+export function buildTreasurySummaryConvexArgs(params?: TreasuryQueryParams) {
   return {
-    ...(params?.startDate !== undefined
-      ? { startDate: params.startDate }
-      : {}),
+    ...(params?.startDate !== undefined ? { startDate: params.startDate } : {}),
     ...(params?.endDate !== undefined ? { endDate: params.endDate } : {}),
     ...(params?.search !== undefined ? { search: params.search } : {}),
     ...(params?.filter !== undefined ? { filter: params.filter } : {}),
@@ -79,6 +75,7 @@ async function getTreasuryBalanceFn(
     args
   );
   const mapped = mapConvexTreasurySummaryToResponse(raw);
+
   return {
     totalRevenue: mapped.totalRevenue,
     clinicRevenue: mapped.clinicRevenue,
@@ -97,6 +94,7 @@ async function getTreasurySummaryFn(
     convexApi.treasury.getSummary,
     args
   );
+
   return mapConvexTreasurySummaryToResponse(raw);
 }
 

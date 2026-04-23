@@ -1,13 +1,7 @@
 import type { ToothColorPalette } from '@/components/common/teeth-schema/treatment-colors';
 import type { ToothStatus } from '@/components/common/teeth-schema/types';
-import type { ToothSvgStyle } from '@/utils/common/tooth-schema/types';
 
-export const DEFAULT_TOOTH_SVG_STYLE: ToothSvgStyle = {
-  fillRule: 'evenodd',
-  clipRule: 'evenodd',
-  strokeLinejoin: 'round',
-  strokeMiterlimit: 2
-};
+export { DEFAULT_TOOTH_SVG_STYLE } from '@/constants/common/tooth-schema';
 
 const DEFAULT_TOOTH_COLORS: Record<ToothStatus, ToothColorPalette> = {
   healthy: {

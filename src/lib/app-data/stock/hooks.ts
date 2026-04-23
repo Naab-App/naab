@@ -1,7 +1,11 @@
 import { useEffect, useMemo } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
 import { useConvexAuthedQuerySkip } from '@/lib/convex/use-authed-query-skip';
-import { useMutation, useQuery, useQueryClient } from '@/lib/react-query-compat';
+import {
+  useMutation,
+  useQuery,
+  useQueryClient
+} from '@/lib/react-query-compat';
 import { useQuery as useConvexQuery } from 'convex/react';
 import type { InfiniteData } from '@/lib/react-query-compat';
 import type { MutationCallbacks } from '../common/types';
@@ -98,10 +102,13 @@ export const hooks = {
         return;
       }
 
-      queryClient.setQueryData(keys.infiniteList({ ...(params ?? {}), limit }), {
-        pages: [liveList],
-        pageParams: [1]
-      } satisfies InfiniteData<StockItemListResponse>);
+      queryClient.setQueryData(
+        keys.infiniteList({ ...(params ?? {}), limit }),
+        {
+          pages: [liveList],
+          pageParams: [1]
+        } satisfies InfiniteData<StockItemListResponse>
+      );
     }, [limit, liveList, params, queryClient]);
 
     const data = useMemo(() => {
@@ -134,7 +141,9 @@ export const hooks = {
     const queryClient = useQueryClient();
     const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
     const { enabled, ...queryOptions } = options ?? {};
-    const isEnabled = Boolean(stockItemId) && resolveStockQueryEnabled(convexAuthedQuerySkip, enabled);
+    const isEnabled =
+      Boolean(stockItemId) &&
+      resolveStockQueryEnabled(convexAuthedQuerySkip, enabled);
     const liveStockItem = useConvexQuery(
       convexApi.stockItems.getForActiveClinic,
       isEnabled ? { stockItemId } : 'skip'
@@ -185,8 +194,13 @@ export const hooks = {
 
     return useMutation({
       mutationKey: keys.update,
-      mutationFn: ({ stockItemId, body }: { stockItemId: string; body: UpdateStockItemRequest }) =>
-        functions.updateStockItem(stockItemId, body),
+      mutationFn: ({
+        stockItemId,
+        body
+      }: {
+        stockItemId: string;
+        body: UpdateStockItemRequest;
+      }) => functions.updateStockItem(stockItemId, body),
       onSuccess: (data, variables, context) => {
         queryClient.setQueryData(keys.detail(variables.stockItemId), data);
         invalidateStockCaches(queryClient);
@@ -235,7 +249,9 @@ export const hooks = {
     const queryClient = useQueryClient();
     const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
     const { enabled, ...queryOptions } = options ?? {};
-    const isEnabled = Boolean(stockItemId) && resolveStockQueryEnabled(convexAuthedQuerySkip, enabled);
+    const isEnabled =
+      Boolean(stockItemId) &&
+      resolveStockQueryEnabled(convexAuthedQuerySkip, enabled);
     const liveBranchStocks = useConvexQuery(
       convexApi.stockItems.getBranchStocksForActiveClinic,
       isEnabled ? { stockItemId } : 'skip'
@@ -246,7 +262,10 @@ export const hooks = {
         return;
       }
 
-      queryClient.setQueryData(keys.branchStockList(stockItemId), liveBranchStocks);
+      queryClient.setQueryData(
+        keys.branchStockList(stockItemId),
+        liveBranchStocks
+      );
     }, [liveBranchStocks, queryClient, stockItemId]);
 
     return useQuery({
@@ -267,8 +286,13 @@ export const hooks = {
 
     return useMutation({
       mutationKey: keys.addBranchStock,
-      mutationFn: ({ stockItemId, body }: { stockItemId: string; body: AddBranchStockRequest }) =>
-        functions.addBranchStock(stockItemId, body),
+      mutationFn: ({
+        stockItemId,
+        body
+      }: {
+        stockItemId: string;
+        body: AddBranchStockRequest;
+      }) => functions.addBranchStock(stockItemId, body),
       onSuccess: (data, variables, context) => {
         queryClient.setQueryData<BranchStockListResponse>(
           keys.branchStockList(variables.stockItemId),
@@ -277,7 +301,14 @@ export const hooks = {
               return { data: [data] };
             }
 
-            return { data: [...current.data.filter((item) => item.branchId !== data.branchId), data] };
+            return {
+              data: [
+                ...current.data.filter(
+                  (item) => item.branchId !== data.branchId
+                ),
+                data
+              ]
+            };
           }
         );
         invalidateStockCaches(queryClient);

@@ -3,21 +3,17 @@ import type {
   FilterOperator,
   FilterRule
 } from '@/@types/common/advanced-filters';
+import type {
+  BackendFilterGroup,
+  BackendFilterNode,
+  BackendFilterRule
+} from '@/@types/common/utils/filter-serializer';
 
-export interface BackendFilterRule {
-  kind: 'rule';
-  field: string;
-  operator: string;
-  value?: unknown;
-}
-
-export interface BackendFilterGroup {
-  kind: 'group';
-  op: 'and' | 'or';
-  children: (BackendFilterRule | BackendFilterGroup)[];
-}
-
-export type BackendFilterNode = BackendFilterRule | BackendFilterGroup;
+export type {
+  BackendFilterGroup,
+  BackendFilterNode,
+  BackendFilterRule
+} from '@/@types/common/utils/filter-serializer';
 
 const OPERATOR_MAP: Record<
   FilterOperator,

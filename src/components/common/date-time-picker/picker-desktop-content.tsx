@@ -1,5 +1,6 @@
 import * as React from 'react';
 import * as ReactDOM from 'react-dom';
+import type { PickerPosition } from '@/@types/common/components/date-time-picker/picker-desktop-content';
 import { useTranslation } from 'react-i18next';
 import { DateTimeInput } from '@/components/common/date-time-input/date-time-input';
 import { CalendarPicker } from '@/components/common/date-time-picker/calendar-picker';
@@ -11,13 +12,6 @@ import type { UseDateTimePickerReturn } from '@/hooks/common/date-time-picker';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
 import type { LocalizedMessage } from '@/utils/common/localized-message';
-
-interface PickerPosition {
-  top?: number;
-  bottom?: number;
-  left: number;
-  transformX: 'center' | 'left' | 'right';
-}
 
 interface PickerDesktopContentProps {
   open: boolean;

@@ -1,31 +1,19 @@
-import { api } from '@/lib/app-data';
-import type { InvoiceListItem, InvoicePayment } from '@/lib/domain-types/invoices';
+﻿import type {
+  PaymentPreviewHint,
+  PreviewPaymentReceiptOptions
+} from '@/@types/pages/_app/sales/preview-payment';
 import {
   ensureLocaleLoaded,
   getDirection,
   i18n,
   resolveLocale
 } from '@/integrations/i18n/config';
-import type { QueryClient } from '@/lib/react-query-compat';
+import type { InvoiceListItem, InvoicePayment } from '@/lib/convex/api';
+import { api } from '@/lib/convex/live-data';
 import type { PaymentPDFData } from '@/components/pages/_app/sales/payment-pdf';
 import { parseNumeric } from '@/utils/common/currency';
 import { printPdfBlob } from '@/utils/common/pdf-preview';
 import { fetchCachedImageDataUri } from '@/utils/common/remote-assets';
-
-interface PaymentPreviewHint {
-  paymentId?: string;
-  paidAt?: Date;
-  amountPaid?: number;
-  amountReceived?: number;
-  changeMoney?: number;
-  paymentMethod?: string | null;
-}
-
-interface PreviewPaymentReceiptOptions {
-  invoice: InvoiceListItem;
-  queryClient?: QueryClient;
-  paymentHint?: PaymentPreviewHint;
-}
 
 function normalizePaymentMethod(
   value: string | null | undefined

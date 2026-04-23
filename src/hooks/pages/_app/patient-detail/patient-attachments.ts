@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
-import { api } from '@/lib/app-data';
-import type { PatientAttachment as ApiPatientAttachment } from '@/lib/domain-types/patient-attachments';
+﻿import { useMemo, useState } from 'react';
+import type { PatientAttachment as ApiPatientAttachment } from '@/lib/convex/api';
+import { api } from '@/lib/convex/live-data';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';

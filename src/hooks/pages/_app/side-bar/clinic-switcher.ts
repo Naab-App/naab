@@ -41,7 +41,9 @@ export function useClinicSwitcher() {
     !convexAuthedQuerySkip && activeClinic === undefined;
   const branchCount = branches?.length ?? 0;
   const isBranchCountLoading =
-    !convexAuthedQuerySkip && Boolean(activeClinic?.id) && branches === undefined;
+    !convexAuthedQuerySkip &&
+    Boolean(activeClinic?.id) &&
+    branches === undefined;
   const shouldShowClinicImageSkeleton =
     !!activeClinic?.logo &&
     clinicImageLoadingStatus !== 'loaded' &&

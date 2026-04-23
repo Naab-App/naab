@@ -1,8 +1,6 @@
-export interface Country {
-  code: string;
-  dialCode: string;
-  flag: string;
-}
+import type { Country } from '@/@types/common/constants/countries';
+
+export type { Country } from '@/@types/common/constants/countries';
 
 export const COUNTRIES: Country[] = [
   { code: 'AF', dialCode: '+93', flag: '🇦🇫' },

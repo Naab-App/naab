@@ -1,7 +1,7 @@
-import { useCallback, useState } from 'react';
-import { api } from '@/lib/app-data';
-import type { InvoiceListItem, InvoicePayment } from '@/lib/domain-types/invoices';
-import { useQueryClient } from '@/lib/react-query-compat';
+﻿import { useCallback, useState } from 'react';
+import type { InvoiceListItem, InvoicePayment } from '@/lib/convex/api';
+import { api } from '@/lib/convex/live-data';
+import { useQueryClient } from '@/lib/convex/live-state';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { previewPaymentReceipt } from '@/components/pages/_app/sales/preview-payment';

@@ -1,14 +1,12 @@
-import { DEFAULT_PIXELS_PER_HOUR } from '@/utils/common/big-calendar';
+import type { MinuteWindow } from '@/@types/common/utils/big-calendar-virtualization';
+import { DEFAULT_PIXELS_PER_HOUR } from '@/constants/common/big-calendar';
+
+export type { MinuteWindow } from '@/@types/common/utils/big-calendar-virtualization';
 
 const MINUTES_PER_HOUR = 60;
 const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR;
 
-export const EVENT_WINDOW_OVERSCAN_MINUTES = 120;
-
-export interface MinuteWindow {
-  start: number;
-  end: number;
-}
+export { EVENT_WINDOW_OVERSCAN_MINUTES } from '@/constants/common/big-calendar';
 
 export function getVisibleMinuteWindow(
   scrollTop: number,

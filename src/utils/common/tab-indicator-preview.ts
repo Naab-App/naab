@@ -1,22 +1,8 @@
-interface IndicatorPreviewPosition {
-  left: number;
-  width: number;
-}
-
-interface IndicatorPreviewRect {
-  left: number;
-  right: number;
-  top: number;
-  bottom: number;
-}
-
-interface GetPressPreviewIndicatorPositionParams {
-  activePosition: IndicatorPreviewPosition;
-  targetPosition: IndicatorPreviewPosition;
-  maxStretchPx?: number;
-  minStretchPx?: number;
-  stretchRatio?: number;
-}
+import type {
+  GetPressPreviewIndicatorPositionParams,
+  IndicatorPreviewPosition,
+  IndicatorPreviewRect
+} from '@/@types/common/utils/tab-indicator-preview';
 
 const DEFAULT_MAX_STRETCH_PX = 14;
 const DEFAULT_MIN_STRETCH_PX = 6;

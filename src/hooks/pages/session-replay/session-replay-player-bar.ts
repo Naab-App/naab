@@ -14,10 +14,10 @@ import type {
   ConvexBugReportDetail,
   ConvexReplayBookmark
 } from '@/lib/convex/api';
+import { useHotkey } from '@tanstack/react-hotkeys';
+import { type Replayer, ReplayerEvents } from 'rrweb';
 import { SESSION_REPLAY_SPEED_OPTIONS } from '@/constants/pages/session-replay';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
-import { useHotkey } from '@tanstack/react-hotkeys';
-import { ReplayerEvents, type Replayer } from 'rrweb';
 import { hapticTap } from '@/utils/common/haptics';
 import { getReplayBookmarkSliderMax } from '@/utils/pages/session-replay/replay-bookmark-separation';
 import { formatSessionReplayTime } from '@/utils/pages/session-replay/replay-time';
@@ -26,7 +26,10 @@ function getSessionReplayTimelineEndSlackMs(endMs: number): number {
   return Math.max(25, Math.min(100, endMs * 0.08));
 }
 
-function shouldAcceptSessionReplayFinish(actualMs: number, endMs: number): boolean {
+function shouldAcceptSessionReplayFinish(
+  actualMs: number,
+  endMs: number
+): boolean {
   if (endMs <= 0) {
     return true;
   }
@@ -333,10 +336,7 @@ export function useSessionReplayPlayerBar(
 
       const handleDocumentPointerUp = () => {
         document.removeEventListener('pointerup', handleDocumentPointerUp);
-        document.removeEventListener(
-          'pointercancel',
-          handleDocumentPointerUp
-        );
+        document.removeEventListener('pointercancel', handleDocumentPointerUp);
         scrubDocListenersRef.current = null;
         finalizeScrub();
       };
@@ -348,7 +348,14 @@ export function useSessionReplayPlayerBar(
         document.removeEventListener('pointercancel', handleDocumentPointerUp);
       };
     },
-    [finalizeScrub, includeSubSeconds, isPlaying, options.replayer, options.totalDurationMs, sliderMax]
+    [
+      finalizeScrub,
+      includeSubSeconds,
+      isPlaying,
+      options.replayer,
+      options.totalDurationMs,
+      sliderMax
+    ]
   );
 
   const handleRangeInput = useCallback(
@@ -388,7 +395,14 @@ export function useSessionReplayPlayerBar(
         );
       }
     },
-    [includeSubSeconds, isPlaying, options.replayer, options.totalDurationMs, scheduleScrubFrame, sliderMax]
+    [
+      includeSubSeconds,
+      isPlaying,
+      options.replayer,
+      options.totalDurationMs,
+      scheduleScrubFrame,
+      sliderMax
+    ]
   );
 
   const handleRangeBlur = useCallback(() => {

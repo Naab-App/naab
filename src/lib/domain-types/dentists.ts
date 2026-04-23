@@ -36,41 +36,41 @@ export interface DentistSummaryDto {
   };
 }
 
-export type DentistListResponse = {
+export interface DentistListResponse {
   data: DentistDto[];
   meta: ConvexListMeta;
-};
+}
 
-export type DentistSummaryListResponse = {
+export interface DentistSummaryListResponse {
   data: DentistSummaryDto[];
   meta: ConvexListMeta;
-};
+}
 
 export type DentistResponse = DentistDto;
 export type DentistScheduleResponse = Record<string, unknown>;
 
-export type CreateDentistRequest = {
+export interface CreateDentistRequest {
   memberId: string;
   licenseNumber?: string | null;
   specialization?: string | null;
   phone?: string | null;
   bio?: string | null;
-};
+}
 
 export type CreateDentistResponse = DentistDto;
-export type UpdateDentistRequest = {
+export interface UpdateDentistRequest {
   licenseNumber?: string | null;
   specialization?: string | null;
   phone?: string | null;
   bio?: string | null;
   commissionRate?: number;
   color?: string;
-};
+}
 
 export type UpdateDentistResponse = DentistDto;
 export type RestoreDentistResponse = DentistResponse;
 
-export type GetDentistsQueryParams = {
+export interface GetDentistsQueryParams {
   page?: number;
   limit?: number;
   search?: string;
@@ -79,24 +79,24 @@ export type GetDentistsQueryParams = {
   sortBy?: 'name' | 'phone' | 'commissionRate' | 'createdAt';
   sortOrder?: 'asc' | 'desc';
   mustInclude?: string;
-};
+}
 
-export type GetDentistsSummaryQueryParams = {
+export interface GetDentistsSummaryQueryParams {
   page?: number;
   limit?: number;
   search?: string;
   mustInclude?: string;
-};
+}
 
-export type GetDentistScheduleQueryParams = {
+export interface GetDentistScheduleQueryParams {
   startDate?: string | null;
   endDate?: string | null;
-};
+}
 
 export type DentistsQueryOptions<TData> = LegacyDataHookOptions<TData>;
 
 /** Rows from `dentists.eligibleMembers` in Convex. */
-export type EligibleMemberRow = {
+export interface EligibleMemberRow {
   memberId: string;
   userId: string;
   role: string;
@@ -106,9 +106,11 @@ export type EligibleMemberRow = {
     email: string;
     image: string | null;
   };
-};
+}
 
 export type EligibleMembersResponse = EligibleMemberRow[];
 
-export type PromoteMemberRequest = { memberId: string };
+export interface PromoteMemberRequest {
+  memberId: string;
+}
 export type PromoteMemberResponse = DentistDto;

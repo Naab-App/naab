@@ -1,10 +1,6 @@
 import { type MutableRefObject, useEffect } from 'react';
 import { REGEXP_ONLY_DIGITS } from 'input-otp';
-import {
-  type FieldValues,
-  type Path,
-  type UseFormReturn
-} from 'react-hook-form';
+import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
 import {
   FormControl,
   FormField,

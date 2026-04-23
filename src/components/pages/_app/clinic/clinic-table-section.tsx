@@ -1,14 +1,14 @@
-import type { Expense } from '@/lib/domain-types/expenses';
+﻿import type { Expense } from '@/lib/convex/api';
 import { Tabs } from '@/components/common/custom-tabs';
 import { DataTablePage } from '@/components/common/data-table/data-table-page';
 import { ExpenseDetailDialog } from '@/components/dialogts/pages/_app/clinic/expense-detail-dialog';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
-import { useClinicTables } from '@/hooks/pages/_app/clinic/clinic-tables';
+import { useClinicPage } from '@/hooks/pages/_app/clinic/clinic-page';
 import { useExpenseDetailDialog } from '@/hooks/pages/_app/clinic/expense-detail-dialog';
 import { cn } from '@/utils/common/cn';
 
 export function ClinicTableSection() {
-  const clinicTables = useClinicTables();
+  const clinicPage = useClinicPage();
   const expenseDetailDialog = useExpenseDetailDialog();
   const { isMobile } = useBreakpoint();
 
@@ -22,54 +22,54 @@ export function ClinicTableSection() {
     <div className="flex flex-col flex-1 min-h-0 w-full">
       <div className="px-4 md:pt-4 shrink-0">
         <Tabs
-          tabs={clinicTables.tabs.tabs}
-          activeTab={clinicTables.tabFilter}
-          onTabChange={clinicTables.handleTabFilterChange}
+          tabs={clinicPage.tabs.tabs}
+          activeTab={clinicPage.tabFilter}
+          onTabChange={clinicPage.handleTabFilterChange}
         />
       </div>
-      {clinicTables.tabFilter === 'top-doctors' && (
+      {clinicPage.tabFilter === 'top-doctors' && (
         <DataTablePage
           tableId="clinic-top-doctors"
-          columns={clinicTables.dentistColumns}
-          data={clinicTables.dentistsData}
-          isLoading={clinicTables.summaryIsLoading}
-          isFetching={clinicTables.summaryIsFetching}
-          labels={clinicTables.labels.topDoctors}
-          advancedFilters={clinicTables.dentistAdvancedFilters}
-          onSearchChange={clinicTables.onDentistSearchChange}
-          columnSortMapping={clinicTables.dentistSort.columnSortMapping}
-          onSortingChange={clinicTables.dentistSort.onSortingChange}
+          columns={clinicPage.dentistColumns}
+          data={clinicPage.dentistsData}
+          isLoading={clinicPage.summaryIsLoading}
+          isFetching={clinicPage.summaryIsFetching}
+          labels={clinicPage.labels.topDoctors}
+          advancedFilters={clinicPage.dentistAdvancedFilters}
+          onSearchChange={clinicPage.onDentistSearchChange}
+          columnSortMapping={clinicPage.dentistSort.columnSortMapping}
+          onSortingChange={clinicPage.dentistSort.onSortingChange}
           containerClassName={tableContainerClassName}
         />
       )}
-      {clinicTables.tabFilter === 'transactions' && (
+      {clinicPage.tabFilter === 'transactions' && (
         <DataTablePage
           tableId="clinic-transactions"
-          columns={clinicTables.transactionColumns}
-          data={clinicTables.transactionsData}
-          isLoading={clinicTables.summaryIsLoading}
-          isFetching={clinicTables.summaryIsFetching}
-          labels={clinicTables.labels.transactions}
-          advancedFilters={clinicTables.transactionAdvancedFilters}
-          onSearchChange={clinicTables.onTransactionSearchChange}
-          columnSortMapping={clinicTables.transactionSort.columnSortMapping}
-          onSortingChange={clinicTables.transactionSort.onSortingChange}
+          columns={clinicPage.transactionColumns}
+          data={clinicPage.transactionsData}
+          isLoading={clinicPage.summaryIsLoading}
+          isFetching={clinicPage.summaryIsFetching}
+          labels={clinicPage.labels.transactions}
+          advancedFilters={clinicPage.transactionAdvancedFilters}
+          onSearchChange={clinicPage.onTransactionSearchChange}
+          columnSortMapping={clinicPage.transactionSort.columnSortMapping}
+          onSortingChange={clinicPage.transactionSort.onSortingChange}
           containerClassName={tableContainerClassName}
         />
       )}
-      {clinicTables.tabFilter === 'expenses' && (
+      {clinicPage.tabFilter === 'expenses' && (
         <DataTablePage
           tableId="clinic-expenses"
-          columns={clinicTables.expenseColumns}
-          data={clinicTables.expensesData}
-          isLoading={clinicTables.expensesIsLoading}
-          isFetching={clinicTables.expensesIsFetching}
-          labels={clinicTables.labels.expenses}
-          advancedFilters={clinicTables.expenseAdvancedFilters}
-          onSearchChange={clinicTables.onExpenseSearchChange}
+          columns={clinicPage.expenseColumns}
+          data={clinicPage.expensesData}
+          isLoading={clinicPage.expensesIsLoading}
+          isFetching={clinicPage.expensesIsFetching}
+          labels={clinicPage.labels.expenses}
+          advancedFilters={clinicPage.expenseAdvancedFilters}
+          onSearchChange={clinicPage.onExpenseSearchChange}
           onRowClick={handleExpenseRowClick}
-          columnSortMapping={clinicTables.expenseSort.columnSortMapping}
-          onSortingChange={clinicTables.expenseSort.onSortingChange}
+          columnSortMapping={clinicPage.expenseSort.columnSortMapping}
+          onSortingChange={clinicPage.expenseSort.onSortingChange}
           containerClassName={tableContainerClassName}
         />
       )}

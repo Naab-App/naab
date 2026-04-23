@@ -1,5 +1,4 @@
-import { StrictMode, Suspense, lazy } from 'react';
-import { isPermissionError } from '@/lib/app-data/api-errors';
+﻿import { StrictMode, Suspense, lazy } from 'react';
 import {
   ensureLocaleLoaded,
   getBootstrapLocale,
@@ -8,6 +7,7 @@ import {
 } from '@/integrations/i18n/config';
 import { syncDocumentMeta } from '@/integrations/i18n/document-meta';
 import { convexDeploymentUrl } from '@/lib/convex/client';
+import { isPermissionError } from '@/lib/convex/errors';
 import { warmConnection } from '@/lib/network-warmup';
 import { setRouterInstance } from '@/lib/router';
 import { scheduleAfterFirstPaint } from '@/lib/schedule-after-first-paint';
@@ -26,7 +26,7 @@ import {
   isInvalidActiveOrganizationError,
   recoverInvalidActiveOrganization
 } from '@/utils/common/active-organization-recovery';
-import { clearLegacyApiCaches } from '@/utils/common/clear-legacy-api-caches';
+
 const SentryNavigationTracker = lazy(() =>
   import('@/components/core/sentry-navigation-tracker').then((m) => ({
     default: m.SentryNavigationTracker
@@ -367,7 +367,6 @@ function scheduleBackgroundAppWarmup() {
 function scheduleNonCriticalStartupTasks() {
   scheduleAfterFirstPaint(() => {
     registerServiceWorker();
-    void clearLegacyApiCaches();
   });
   scheduleBackgroundAppWarmup();
 }

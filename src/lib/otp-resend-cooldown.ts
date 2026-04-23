@@ -1,10 +1,7 @@
-export const OTP_RESEND_COOLDOWN_MS = 60_000;
+import type { OtpResendFlow } from '@/@types/common/lib/otp-resend-cooldown';
 
-export type OtpResendFlow =
-  | 'reset-password'
-  | 'email-verification'
-  | 'two-factor'
-  | 'settings-password-change';
+export type { OtpResendFlow } from '@/@types/common/lib/otp-resend-cooldown';
+export { OTP_RESEND_COOLDOWN_MS } from '@/constants/common/otp-resend-cooldown';
 
 function isLocalStorageAvailable(): boolean {
   return (

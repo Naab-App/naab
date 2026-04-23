@@ -1,5 +1,6 @@
 import { forwardRef, memo, useCallback, useMemo, useRef } from 'react';
 import type * as React from 'react';
+import type { DraggableTreatment } from '@/@types/pages/_app/patient-detail/tab-teeth-diagram/draggable-treatment-card';
 import { useDraggable } from '@dnd-kit/core';
 import { PencilSimpleIcon } from '@phosphor-icons/react';
 import { useTheme } from 'next-themes';
@@ -13,13 +14,7 @@ import {
 import { cn } from '@/utils/common/cn';
 import { formatCurrency } from '@/utils/common/currency';
 
-export interface DraggableTreatment {
-  id: string;
-  name: string;
-  color: string;
-  code?: string | null;
-  price?: number;
-}
+export type { DraggableTreatment } from '@/@types/pages/_app/patient-detail/tab-teeth-diagram/draggable-treatment-card';
 
 interface DraggableTreatmentCardProps extends Omit<
   React.ComponentPropsWithoutRef<'div'>,

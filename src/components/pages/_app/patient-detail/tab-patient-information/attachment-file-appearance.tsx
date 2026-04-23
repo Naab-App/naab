@@ -1,4 +1,10 @@
 import type { ReactElement } from 'react';
+import type {
+  AppearanceStyles,
+  AttachmentAppearance,
+  AttachmentAppearanceOptions,
+  FileVisualKind
+} from '@/@types/pages/_app/patient-detail/tab-patient-information/attachment-file-appearance';
 import {
   FileArchiveIcon,
   FileAudioIcon,
@@ -13,46 +19,8 @@ import {
   FirstAidKitIcon,
   ImageIcon
 } from '@phosphor-icons/react';
-import type { AttachmentType } from '@/hooks/pages/_app/patient-detail/patient-attachments';
 
-type FileVisualKind =
-  | 'xray'
-  | 'image'
-  | 'lab_result'
-  | 'pdf'
-  | 'word'
-  | 'spreadsheet'
-  | 'presentation'
-  | 'archive'
-  | 'audio'
-  | 'video'
-  | 'code'
-  | 'text'
-  | 'generic';
-
-interface AppearanceStyles {
-  iconBg: string;
-  iconColor: string;
-  ring: string;
-  badge: string;
-}
-
-interface AttachmentAppearanceOptions {
-  type?: AttachmentType;
-  contentType?: string;
-  fileName?: string;
-  extension?: string;
-}
-
-export interface AttachmentAppearance {
-  kind: FileVisualKind;
-  icon: ReactElement;
-  iconBgClassName: string;
-  iconColorClassName: string;
-  ringClassName: string;
-  iconClassName: string;
-  badgeClassName: string;
-}
+export type { AttachmentAppearance } from '@/@types/pages/_app/patient-detail/tab-patient-information/attachment-file-appearance';
 
 const APPEARANCE_BY_KIND: Record<FileVisualKind, AppearanceStyles> = {
   xray: {

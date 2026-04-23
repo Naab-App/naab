@@ -8,12 +8,15 @@ export function createWaitlistFormSchema(t: TFunction) {
   return z.object({
     firstName: z
       .string()
+      .trim()
       .max(NAME_MAX, { message: t('waitlist.validation.firstNameMaxLength') }),
     lastName: z
       .string()
+      .trim()
       .max(NAME_MAX, { message: t('waitlist.validation.lastNameMaxLength') }),
     email: z
       .string({ message: t('waitlist.validation.emailRequired') })
+      .trim()
       .min(1, { message: t('waitlist.validation.emailRequired') })
       .email({ message: t('waitlist.validation.emailInvalid') })
       .max(EMAIL_MAX, { message: t('waitlist.validation.emailMaxLength') })

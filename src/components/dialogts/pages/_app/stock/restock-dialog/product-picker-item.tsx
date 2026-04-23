@@ -1,4 +1,4 @@
-import type { StockItemListItem } from '@/lib/domain-types/stock';
+﻿import type { StockItemListItem } from '@/lib/convex/api';
 import { CheckIcon } from '@phosphor-icons/react';
 import type { VirtualItem } from '@tanstack/react-virtual';
 import { ProductImage } from '@/components/common/product-image/product-image';

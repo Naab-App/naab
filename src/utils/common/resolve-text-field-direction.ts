@@ -1,20 +1,13 @@
+import type {
+  ResolveTextFieldDirectionOptions,
+  TextFieldValue
+} from '@/@types/common/utils/resolve-text-field-direction';
 import { computeTextDirection } from '@/utils/common/compute-text-direction';
 
-export type TextDirection = 'ltr' | 'rtl';
-export type TextFieldValue =
-  | string
-  | number
-  | readonly string[]
-  | null
-  | undefined;
-
-interface ResolveTextFieldDirectionOptions {
-  fallbackDirection: TextDirection;
-  value?: TextFieldValue;
-  placeholder?: string;
-  type?: string;
-  inputMode?: string;
-}
+export type {
+  TextDirection,
+  TextFieldValue
+} from '@/@types/common/utils/resolve-text-field-direction';
 
 const FORCED_LTR_INPUT_TYPES = new Set(['email', 'password']);
 const NUMERIC_INPUT_MODES = new Set(['decimal', 'numeric']);

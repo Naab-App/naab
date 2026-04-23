@@ -1,7 +1,11 @@
+import {
+  optionalLiteralSearchParam,
+  optionalStringSearchParam
+} from '@/schemas/common/search-params';
 import { z } from 'zod';
 
 export const signUpSearchSchema = z.object({
-  oauth: z.literal('google').optional(),
-  error: z.string().optional(),
-  error_description: z.string().optional()
+  oauth: optionalLiteralSearchParam('google'),
+  error: optionalStringSearchParam,
+  error_description: optionalStringSearchParam
 });

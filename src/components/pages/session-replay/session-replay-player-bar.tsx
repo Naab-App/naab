@@ -1,6 +1,9 @@
+import { GaugeIcon, InfoIcon } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
+import type { Replayer } from 'rrweb';
+import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import { SessionReplaySeekControls } from '@/components/pages/session-replay/session-replay-seek-controls';
 import { SessionReplayTransportControls } from '@/components/pages/session-replay/session-replay-transport-controls';
-import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import { IconButton } from '@/components/ui/icon-button';
 import {
   Select,
@@ -9,15 +12,16 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { useSessionReplayPlayerBar } from '@/hooks/pages/session-replay/session-replay-player-bar';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger
+} from '@/components/ui/tooltip';
 import type { SessionReplayHook } from '@/hooks/pages/session-replay/session-replay';
+import { useSessionReplayPlayerBar } from '@/hooks/pages/session-replay/session-replay-player-bar';
+import { cn } from '@/utils/common/cn';
 import { formatDateTime } from '@/utils/common/date-format';
 import { formatSessionReplayTime } from '@/utils/pages/session-replay/replay-time';
-import { cn } from '@/utils/common/cn';
-import { GaugeIcon, InfoIcon } from '@phosphor-icons/react';
-import { useTranslation } from 'react-i18next';
-import type { Replayer } from 'rrweb';
 
 function formatSpeedOptionValue(value: number): string {
   if (!Number.isFinite(value)) {
@@ -26,12 +30,14 @@ function formatSpeedOptionValue(value: number): string {
   if (Number.isInteger(value)) {
     return String(value);
   }
+
   return value.toFixed(1);
 }
 
-function SessionReplayPlayerBarInner(
-  props: { replayer: Replayer; sessionReplay: SessionReplayHook }
-) {
+function SessionReplayPlayerBarInner(props: {
+  replayer: Replayer;
+  sessionReplay: SessionReplayHook;
+}) {
   const { t, i18n } = useTranslation();
   const { replayer, sessionReplay } = props;
   const playerBar = useSessionReplayPlayerBar({
@@ -227,7 +233,9 @@ interface SessionReplayPlayerBarProps {
   sessionReplay: SessionReplayHook;
 }
 
-export function SessionReplayPlayerBar({ sessionReplay }: SessionReplayPlayerBarProps) {
+export function SessionReplayPlayerBar({
+  sessionReplay
+}: SessionReplayPlayerBarProps) {
   if (!sessionReplay.replayer) {
     return null;
   }

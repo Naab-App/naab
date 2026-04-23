@@ -1,5 +1,5 @@
-import { type MouseEvent, memo, useCallback, useMemo } from 'react';
-import type { VisitResponse } from '@/lib/domain-types/visits';
+﻿import { type MouseEvent, memo, useCallback, useMemo } from 'react';
+import type { VisitResponse } from '@/lib/convex/api';
 import {
   FirstAidKitIcon,
   PlusCircleIcon,

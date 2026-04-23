@@ -1,11 +1,6 @@
-import {
-  type ComponentPropsWithoutRef,
-  type ComponentType,
-  useEffect,
-  useId,
-  useRef
-} from 'react';
-import { type VariantProps, cva } from 'class-variance-authority';
+import { type ComponentPropsWithoutRef, useEffect, useId, useRef } from 'react';
+import type { CardSelectOption } from '@/@types/common/components/card-select/card-select';
+import { cva } from 'class-variance-authority';
 import { cn } from '@/utils/common/cn';
 
 const cardSelectItemVariants = cva(
@@ -99,12 +94,7 @@ const cardSelectIconVariants = cva('size-5 transition-colors', {
   }
 });
 
-export interface CardSelectOption<T extends string> {
-  value: T;
-  label: string;
-  icon?: ComponentType<{ className?: string }>;
-  variant?: VariantProps<typeof cardSelectItemVariants>['variant'];
-}
+export type { CardSelectOption } from '@/@types/common/components/card-select/card-select';
 
 interface CardSelectOwnProps<T extends string> {
   options: CardSelectOption<T>[];

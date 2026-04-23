@@ -1,4 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from '@/lib/react-query-compat';
+import {
+  useMutation,
+  useQuery,
+  useQueryClient
+} from '@/lib/react-query-compat';
 import { auth } from '../auth/index';
 import { GC_TIME, STALE_TIME } from '../common/constants';
 import { createCachedListPlaceholderData } from '../common/query-placeholders';
@@ -72,11 +76,7 @@ export const hooks = {
     });
   },
   useCreateClinic: (
-    options?: MutationCallbacks<
-      CreateClinicResponse,
-      CreateClinicRequest,
-      void
-    >
+    options?: MutationCallbacks<CreateClinicResponse, CreateClinicRequest, void>
   ) => {
     const queryClient = useQueryClient();
 
@@ -97,11 +97,7 @@ export const hooks = {
     });
   },
   useUpdateClinic: (
-    options?: MutationCallbacks<
-      UpdateClinicResponse,
-      UpdateClinicRequest,
-      void
-    >
+    options?: MutationCallbacks<UpdateClinicResponse, UpdateClinicRequest, void>
   ) => {
     const queryClient = useQueryClient();
 
@@ -142,11 +138,7 @@ export const hooks = {
     });
   },
   useSwitchClinic: (
-    options?: MutationCallbacks<
-      SwitchClinicResponse,
-      SwitchClinicRequest,
-      void
-    >
+    options?: MutationCallbacks<SwitchClinicResponse, SwitchClinicRequest, void>
   ) => {
     const queryClient = useQueryClient();
 
@@ -276,11 +268,7 @@ export const hooks = {
     });
   },
   useLeaveClinic: (
-    options?: MutationCallbacks<
-      LeaveClinicResponse,
-      LeaveClinicRequest,
-      void
-    >
+    options?: MutationCallbacks<LeaveClinicResponse, LeaveClinicRequest, void>
   ) => {
     const queryClient = useQueryClient();
 
@@ -330,11 +318,7 @@ export const hooks = {
     });
   },
   useInviteByCode: (
-    options?: MutationCallbacks<
-      InviteByCodeResponse,
-      InviteByCodeRequest,
-      void
-    >
+    options?: MutationCallbacks<InviteByCodeResponse, InviteByCodeRequest, void>
   ) => {
     const queryClient = useQueryClient();
 

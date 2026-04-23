@@ -99,14 +99,17 @@ export function ClinicSwitcher(props: ClinicSwitcherProps) {
         {props.clinicSwitcher.isActiveClinicLoading ? (
           <Skeleton className="h-4 w-28" />
         ) : (
-          <TruncateText as="p" className="text-sm max-w-40">
+          <TruncateText as="p" className="text-sm max-w-40 w-fit">
             {props.clinicSwitcher.activeClinic?.name ?? '...'}
           </TruncateText>
         )}
         {props.clinicSwitcher.isBranchCountLoading ? (
           <Skeleton className="h-3 w-[55px]" />
         ) : (
-          <TruncateText as="p" className="text-xs text-text-tertiary max-w-40">
+          <TruncateText
+            as="p"
+            className="text-xs text-text-tertiary max-w-40 w-fit"
+          >
             {props.clinicSwitcher.t('settings.billing.limits.branches', {
               count: props.clinicSwitcher.branchCount
             })}

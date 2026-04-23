@@ -1,6 +1,10 @@
 import { GC_TIME, STALE_TIME } from '@/lib/app-data/common/constants';
 import type { UseQueryOptions } from '@/lib/react-query-compat';
-import { useMutation, useQuery, useQueryClient } from '@/lib/react-query-compat';
+import {
+  useMutation,
+  useQuery,
+  useQueryClient
+} from '@/lib/react-query-compat';
 import { keys } from './keys';
 import { functions } from './requests';
 import type { ActiveClinicSetupItem, ClinicSetupSelectionItem } from './types';

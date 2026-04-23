@@ -88,11 +88,7 @@ export const hooks = {
   },
 
   useChangeEmail: (
-    options?: MutationCallbacks<
-      ChangeEmailResponse,
-      ChangeEmailRequest,
-      void
-    >
+    options?: MutationCallbacks<ChangeEmailResponse, ChangeEmailRequest, void>
   ) => {
     const queryClient = useQueryClient();
 

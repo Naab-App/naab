@@ -1,4 +1,5 @@
-import { type ComponentProps, useState } from 'react';
+import { useState } from 'react';
+import type { PopoverOutsideInteractionEvent } from '@/@types/pages/_app/dentists/dentists-table/edit-dentist-dialog';
 import {
   PencilSimpleIcon,
   PercentIcon,
@@ -35,10 +36,6 @@ import type { UseEditDentistDialogHook } from '@/hooks/pages/_app/dentists/edit-
 interface EditDentistDialogProps {
   editDentistDialog: UseEditDentistDialogHook;
 }
-
-type PopoverOutsideInteractionEvent = Parameters<
-  NonNullable<ComponentProps<typeof PopoverContent>['onInteractOutside']>
->[0];
 
 export function EditDentistDialog(props: EditDentistDialogProps) {
   const { t } = useTranslation();

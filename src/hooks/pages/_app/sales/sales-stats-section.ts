@@ -1,5 +1,5 @@
-import { api } from '@/lib/app-data';
-import type { SalesStatsResponse } from '@/lib/domain-types/dashboard';
+﻿import type { SalesStatsResponse } from '@/lib/convex/api';
+import { api } from '@/lib/convex/live-data';
 import {
   CoinsIcon,
   ReceiptIcon,

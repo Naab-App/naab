@@ -6,11 +6,16 @@ import type {
   ConvexPermissionGroup,
   ConvexPermissionItem
 } from '@/lib/convex/api';
+import { api as convexApi } from '@/lib/convex/api';
 import { useNavigate } from '@tanstack/react-router';
 import { useMutation } from 'convex/react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { api as convexApi } from '@/lib/convex/api';
+import {
+  MERGED_RESOURCE_KEY,
+  PERMISSION_DEPENDENCY_ORDER,
+  RESOURCES_TO_MERGE
+} from '@/constants/pages/_app/staff-detail';
 
 function areStringSetsEqual(a: Set<string>, b: Set<string>) {
   if (a === b) return true;
@@ -22,17 +27,6 @@ function areStringSetsEqual(a: Set<string>, b: Set<string>) {
 
   return true;
 }
-
-const PERMISSION_DEPENDENCY_ORDER = [
-  'read',
-  'create',
-  'update',
-  'delete',
-  'manage'
-] as const;
-
-const MERGED_RESOURCE_KEY = 'staff_roles';
-const RESOURCES_TO_MERGE = new Set(['staff', 'roles']);
 
 function getDependencyResourceKey(resource: string) {
   if (RESOURCES_TO_MERGE.has(resource)) {
@@ -165,7 +159,9 @@ export function useStaffDetail(options: UseStaffDetailOptions) {
     useState<Set<string> | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
-  const setMemberPermissions = useMutation(convexApi.memberPermissions.setMember);
+  const setMemberPermissions = useMutation(
+    convexApi.memberPermissions.setMember
+  );
 
   const dentistUserIdSet = useMemo(() => {
     const dentistsArray = Array.isArray(options.dentistsData?.data)

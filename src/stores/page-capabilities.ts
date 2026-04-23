@@ -30,30 +30,40 @@ export const usePageCapabilitiesStore = create<PageCapabilitiesState>()(
         bigCalendarMountCount: state.bigCalendarMountCount + 1
       })),
     unregisterBigCalendarPage: () =>
-      set((state) => ({
-        bigCalendarMountCount: Math.max(0, state.bigCalendarMountCount - 1)
-      })),
+      set((state) =>
+        state.bigCalendarMountCount === 0
+          ? state
+          : {
+              bigCalendarMountCount: state.bigCalendarMountCount - 1
+            }
+      ),
     registerDataTablePage: () =>
       set((state) => ({
         dataTableMountCount: state.dataTableMountCount + 1
       })),
     unregisterDataTablePage: () =>
-      set((state) => ({
-        dataTableMountCount: Math.max(0, state.dataTableMountCount - 1)
-      })),
+      set((state) =>
+        state.dataTableMountCount === 0
+          ? state
+          : {
+              dataTableMountCount: state.dataTableMountCount - 1
+            }
+      ),
     registerTeethDiagramPage: () =>
       set((state) => ({
         teethDiagramMountCount: state.teethDiagramMountCount + 1
       })),
     unregisterTeethDiagramPage: () =>
-      set((state) => ({
-        teethDiagramMountCount: Math.max(0, state.teethDiagramMountCount - 1)
-      })),
+      set((state) =>
+        state.teethDiagramMountCount === 0
+          ? state
+          : {
+              teethDiagramMountCount: state.teethDiagramMountCount - 1
+            }
+      ),
     setDataTableFocusSearch: (fn) =>
       set((state) =>
-        state.dataTableFocusSearch === fn
-          ? state
-          : { dataTableFocusSearch: fn }
+        state.dataTableFocusSearch === fn ? state : { dataTableFocusSearch: fn }
       ),
     clearDataTableFocusSearch: () =>
       set((state) =>

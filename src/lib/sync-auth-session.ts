@@ -1,12 +1,11 @@
-import type { SessionResponse } from '@/lib/domain-types/auth';
+﻿import type { SessionResponse } from '@/lib/convex/api';
 import { api as convexApi } from '@/lib/convex/api';
-import { convexClient } from '@/lib/convex/client';
 import {
   fetchFreshConvexAuthSession,
   syncFreshConvexAuthSession,
   toLegacySessionResponse
 } from '@/lib/convex/auth-session';
-import type { QueryClient } from '@/lib/react-query-compat';
+import { convexClient } from '@/lib/convex/client';
 
 export async function fetchFreshConvexSession(): Promise<SessionResponse> {
   const session = await fetchFreshConvexAuthSession();
@@ -20,9 +19,7 @@ export async function fetchFreshConvexSession(): Promise<SessionResponse> {
       convexApi.clinics.getActive,
       {}
     );
-    const activeOrganizationId = activeClinic
-      ? String(activeClinic.id)
-      : null;
+    const activeOrganizationId = activeClinic ? String(activeClinic.id) : null;
 
     return toLegacySessionResponse(session, activeOrganizationId);
   } catch {
@@ -30,8 +27,6 @@ export async function fetchFreshConvexSession(): Promise<SessionResponse> {
   }
 }
 
-export async function syncFreshAuthSession(
-  queryClient: QueryClient
-): Promise<void> {
-  await syncFreshConvexAuthSession(queryClient);
+export async function syncFreshAuthSession(cache?: unknown): Promise<void> {
+  await syncFreshConvexAuthSession(cache);
 }

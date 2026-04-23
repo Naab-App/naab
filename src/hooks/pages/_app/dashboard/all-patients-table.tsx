@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { PatientSortBy } from '@/lib/domain-types/patients';
-import { api } from '@/lib/app-data';
+﻿import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { PatientSortBy } from '@/lib/convex/api';
+import { api } from '@/lib/convex/live-data';
 import { CheckCircleIcon, MinusCircleIcon } from '@phosphor-icons/react';
 import { useRouter } from '@tanstack/react-router';
 import type { ColumnDef, SortingState } from '@tanstack/react-table';
@@ -180,8 +180,7 @@ export function useAllPatientsTable(): AllPatientsTableHook {
   }, [dentistPatientsLoading, isQueryStateTransitioning, skipLoadingState]);
 
   const showLoadingState =
-    !skipLoadingState &&
-    (dentistPatientsLoading || isQueryStateTransitioning);
+    !skipLoadingState && (dentistPatientsLoading || isQueryStateTransitioning);
 
   const allPatients = useMemo(
     () => (isQueryStateTransitioning ? settledPatients : queryPatients),

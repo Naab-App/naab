@@ -1,7 +1,7 @@
-import { useCallback, useState } from 'react';
-import { api } from '@/lib/app-data';
-import type { DentistContext } from '@/lib/app-data/invoices/cache-utils';
-import type { InvoiceListItem } from '@/lib/domain-types/invoices';
+﻿import { useCallback, useState } from 'react';
+import type { InvoiceListItem } from '@/lib/convex/api';
+import { api } from '@/lib/convex/live-data';
+import type { DentistContext } from '@/lib/convex/live-data/invoices/cache-utils';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { usePermissions } from '@/hooks/common/permissions';

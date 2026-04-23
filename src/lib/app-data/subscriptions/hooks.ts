@@ -75,14 +75,17 @@ export const hooks = {
     const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
     const { enabled = true } = options ?? {};
     const isEnabled =
-      !!organizationId && resolveSubscriptionsEnabled(convexAuthedQuerySkip, enabled);
+      !!organizationId &&
+      resolveSubscriptionsEnabled(convexAuthedQuerySkip, enabled);
     const live = useConvexQuery(
       convexApi.subscriptions.getForActiveClinic,
       isEnabled ? {} : 'skip'
     );
     const isLoading = convexAuthedQuerySkip ? false : live === undefined;
     const data =
-      live === undefined ? undefined : (live as SubscriptionInfoResponse | null);
+      live === undefined
+        ? undefined
+        : (live as SubscriptionInfoResponse | null);
 
     useEffect(() => {
       syncSubscriptionInfoCache(queryClient, organizationId, data);
@@ -111,7 +114,10 @@ export const hooks = {
     const queryClient = useQueryClient();
     const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
     const { enabled } = options ?? {};
-    const isEnabled = resolveSubscriptionsEnabled(convexAuthedQuerySkip, enabled);
+    const isEnabled = resolveSubscriptionsEnabled(
+      convexAuthedQuerySkip,
+      enabled
+    );
     const live = useConvexQuery(
       convexApi.subscriptions.getUsage,
       isEnabled ? {} : 'skip'
@@ -146,7 +152,10 @@ export const hooks = {
     const queryClient = useQueryClient();
     const convexAuthedQuerySkip = useConvexAuthedQuerySkip();
     const { enabled } = options ?? {};
-    const isEnabled = resolveSubscriptionsEnabled(convexAuthedQuerySkip, enabled);
+    const isEnabled = resolveSubscriptionsEnabled(
+      convexAuthedQuerySkip,
+      enabled
+    );
     const live = useConvexQuery(
       convexApi.subscriptions.getPlans,
       isEnabled ? {} : 'skip'

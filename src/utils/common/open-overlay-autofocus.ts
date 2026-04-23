@@ -1,8 +1,8 @@
+import { OPEN_OVERLAY_FIRST_INPUT_SELECTOR } from '@/constants/common/open-overlay-autofocus';
 import { canAutoFocus } from '@/utils/common/can-auto-focus';
 import { scheduleSelectEndAfterControlledUpdate } from '@/utils/common/select-end-of-input-value';
 
-export const OPEN_OVERLAY_FIRST_INPUT_SELECTOR =
-  'input:not([type="hidden"]), textarea';
+export { OPEN_OVERLAY_FIRST_INPUT_SELECTOR } from '@/constants/common/open-overlay-autofocus';
 
 export function getFirstOpenOverlayTextField(
   container: HTMLElement

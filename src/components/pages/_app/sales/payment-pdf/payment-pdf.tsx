@@ -1,3 +1,4 @@
+import type { PaymentPDFData } from '@/@types/pages/_app/sales/payment-pdf/payment-pdf';
 import {
   Document,
   Font,
@@ -10,40 +11,16 @@ import {
 import { InvoiceCurrencyText } from '@/components/pages/_app/sales/invoice-pdf/invoice-pdf';
 import { formatDateTimeSpaceSeparatedDayFirst } from '@/utils/common/date-format';
 
+export type {
+  PaymentPDFData,
+  PaymentPDFLabels
+} from '@/@types/pages/_app/sales/payment-pdf/payment-pdf';
+
 const MAX_CLINIC_NAME_LENGTH = 30;
 const CLINIC_LOGO_SIZE = 56;
 const FALLBACK_VALUE = '-';
 
 let arePaymentFontsRegistered = false;
-
-export interface PaymentPDFLabels {
-  patient: string;
-  paymentInformation: string;
-  invoiceNumber: string;
-  receiptNumber: string;
-  paymentDate: string;
-  status: string;
-  summary: string;
-  amountApplied: string;
-  remainingBalanceAfterPayment: string;
-  notes: string;
-}
-
-export interface PaymentPDFData {
-  language: string;
-  direction: 'ltr' | 'rtl';
-  labels: PaymentPDFLabels;
-  clinicName: string;
-  clinicLogo?: string | null;
-  patientName: string;
-  invoiceNumber: string;
-  receiptNumber: string;
-  paymentDate: Date;
-  invoiceStatusLabel: string;
-  amountApplied: number;
-  remainingBalance: number;
-  notes?: string | null;
-}
 
 function truncateText(text: string, maxLength: number): string {
   if (text.length <= maxLength) {

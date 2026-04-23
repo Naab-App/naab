@@ -1,12 +1,12 @@
-import { useCallback, useEffect, useRef } from 'react';
-import { api } from '@/lib/app-data';
-import type { CurrencyConversionBatchResponse } from '@/lib/domain-types/clinics';
+﻿import { useCallback, useEffect, useRef } from 'react';
+import type { CurrencyConversionBatchResponse } from '@/lib/convex/api';
+import { api } from '@/lib/convex/live-data';
+import { useQueryClient } from '@/lib/convex/live-state';
 import {
   CURRENCY_CONVERSION_STATUS_MAX_WAIT_MS,
   CURRENCY_CONVERSION_STATUS_POLL_INTERVAL_MS,
   refreshClinicCurrencyQueries
 } from '@/lib/currency-conversion';
-import { useQueryClient } from '@/lib/react-query-compat';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import {

@@ -1,43 +1,16 @@
 import { useCallback, useMemo, useState } from 'react';
-import type { DataTableRowActionsConfig } from '@/@types/common/data-table';
+import type {
+  ColumnAlign,
+  ColumnSizingResult,
+  DataTableCoreLogicResult,
+  HeaderAriaSort,
+  SortState,
+  UseDataTableCoreLogicOptions
+} from '@/@types/common/components/data-table/data-table-core.logic';
 import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core';
 import { MouseSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core';
-import type { Cell, Column, Header, Table } from '@tanstack/react-table';
+import type { Cell, Column, Header } from '@tanstack/react-table';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
-
-type ColumnAlign = 'start';
-type SortState = 'asc' | 'desc' | false;
-type HeaderAriaSort = 'ascending' | 'descending' | 'none' | undefined;
-
-interface ColumnSizingResult {
-  widths: Record<string, string>;
-  minWidths: Record<string, string>;
-}
-
-interface UseDataTableCoreLogicOptions<TData> {
-  table: Table<TData>;
-  rowActions?: DataTableRowActionsConfig<TData>;
-  onColumnReorder?: (activeId: string, overId: string) => void;
-}
-
-interface DataTableCoreLogicResult<TData> {
-  isMobile: boolean;
-  isDndEnabled: boolean;
-  activeColumnId: string | null;
-  sensors: ReturnType<typeof useSensors>;
-  handleDragStart: (_event: DragStartEvent) => void;
-  handleDragEnd: (event: DragEndEvent) => void;
-  handleDragCancel: () => void;
-  sortableColumnIds: string[];
-  renderedLeafColumns: Column<TData, unknown>[];
-  filterHeaders: (
-    headers: Header<TData, unknown>[]
-  ) => Header<TData, unknown>[];
-  filterCells: (cells: Cell<TData, unknown>[]) => Cell<TData, unknown>[];
-  columnSizing: ColumnSizingResult;
-  fallbackColumnWidth: string | undefined;
-  visibleColumnsCount: number;
-}
 
 const ICON_ACTIONS_WIDTH = 70;
 const ACTIONS_WIDTH = 140;

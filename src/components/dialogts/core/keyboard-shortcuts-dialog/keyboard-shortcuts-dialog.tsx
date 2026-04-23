@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from 'react';
+import type { ShortcutGroup } from '@/@types/core/dialogts/keyboard-shortcuts-dialog/keyboard-shortcuts-dialog';
 import { KeyboardIcon } from '@phosphor-icons/react';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import { useNavigate, useRouterState } from '@tanstack/react-router';
@@ -13,14 +14,6 @@ import { useIsTablePage } from '@/hooks/core/is-table-page';
 import { useIsTeethDiagramPage } from '@/hooks/core/is-teeth-diagram-page';
 import { useConnectionStore } from '@/stores/connection';
 import { useDialogsStore } from '@/stores/dialogs/store';
-
-interface ShortcutGroup {
-  titleKey: string;
-  shortcuts: Array<{
-    labelKey: string;
-    keys: string[];
-  }>;
-}
 
 const SHORTCUT_GROUPS: ShortcutGroup[] = [
   {

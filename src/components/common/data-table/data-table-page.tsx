@@ -8,12 +8,12 @@ import {
   useState
 } from 'react';
 import type { FilterFieldDefinition } from '@/@types/common/advanced-filters';
+import type { DataTablePageLabels } from '@/@types/common/components/data-table/data-table-page';
 import type {
   DataTableAction,
   DataTableRowActionsConfig,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
-import type { Icon } from '@phosphor-icons/react';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import type {
   ColumnDef,
@@ -42,19 +42,6 @@ import { useConnectionStore } from '@/stores/connection';
 import { useDialogsStore } from '@/stores/dialogs/store';
 import { usePageCapabilitiesStore } from '@/stores/page-capabilities';
 import { cn } from '@/utils/common/cn';
-
-interface DataTablePageLabels {
-  allTabLabel?: string;
-  entriesKey?: string;
-  entriesIcon?: Icon;
-  previousLabel?: string;
-  nextLabel?: string;
-  documentsKey?: string;
-  emptyTitle?: string;
-  emptyDescription?: string;
-  emptyIcon?: React.ElementType;
-  searchPlaceholder?: string;
-}
 
 interface DataTablePageProps<TData, TValue, TTab extends string = string> {
   tableId?: string;
@@ -173,9 +160,7 @@ function DataTablePageInner<
       if (dialogsStore.hasOpenDialogs()) {
         dialogsStore.closeAll();
       }
-      usePageCapabilitiesStore
-        .getState()
-        .dataTableTogglePageSizeSelector?.();
+      usePageCapabilitiesStore.getState().dataTableTogglePageSizeSelector?.();
     },
     {
       enabled: areTableShortcutsEnabled,

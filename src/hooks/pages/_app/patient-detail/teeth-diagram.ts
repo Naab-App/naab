@@ -1,11 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { api } from '@/lib/app-data';
-import {
-  mergePendingPatientInvoicesFromVisits,
-  refetchPatientInvoicesWithVisitDetails
-} from '@/lib/app-data/invoices/cache-utils';
-import { type BatchSyncDentistContext } from '@/lib/app-data/visits/cache-utils';
-import { patientsKeys } from '@/lib/app-data/patients/keys';
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   AddToothTreatmentRequest,
   BatchSyncOperations,
@@ -14,8 +7,15 @@ import type {
   VisitListFilters,
   VisitResponse,
   VisitStockItemResponse
-} from '@/lib/domain-types/visits';
-import { keepPreviousData, useQueryClient } from '@/lib/react-query-compat';
+} from '@/lib/convex/api';
+import { api } from '@/lib/convex/live-data';
+import {
+  mergePendingPatientInvoicesFromVisits,
+  refetchPatientInvoicesWithVisitDetails
+} from '@/lib/convex/live-data/invoices/cache-utils';
+import { patientsKeys } from '@/lib/convex/live-data/patients/keys';
+import type { BatchSyncDentistContext } from '@/lib/convex/live-data/visits/cache-utils';
+import { keepPreviousData, useQueryClient } from '@/lib/convex/live-state';
 import { useSearch } from '@tanstack/react-router';
 import { addMinutes } from 'date-fns';
 import { useTranslation } from 'react-i18next';

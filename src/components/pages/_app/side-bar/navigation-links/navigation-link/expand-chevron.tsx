@@ -1,11 +1,7 @@
+import type { ChevronMotionTransition } from '@/@types/pages/_app/side-bar/navigation-links/navigation-link/expand-chevron';
 import { CaretRightIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'motion/react';
 import { cn } from '@/utils/common/cn';
-
-interface ChevronMotionTransition {
-  duration: number;
-  ease?: readonly [number, number, number, number];
-}
 
 interface ExpandChevronProps {
   isVisible: boolean;

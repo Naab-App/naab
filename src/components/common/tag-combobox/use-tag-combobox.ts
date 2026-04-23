@@ -1,18 +1,9 @@
-import type {
-  Dispatch,
-  KeyboardEvent,
-  MouseEvent,
-  SetStateAction
-} from 'react';
+import type { KeyboardEvent, MouseEvent } from 'react';
 import { useCallback, useMemo, useRef, useState } from 'react';
+import type { UseTagComboboxOptions } from '@/@types/common/components/tag-combobox/use-tag-combobox';
 
-export interface UseTagComboboxOptions<T> {
-  items: T[];
-  selectedIds: string[];
-  onSelectedIdsChange: Dispatch<SetStateAction<string[]>>;
-  getItemId: (item: T) => string;
-  getSearchableText?: (item: T) => string;
-}
+export type { UseTagComboboxOptions } from '@/@types/common/components/tag-combobox/use-tag-combobox';
+
 export function getTagComboboxDefaultSearchableText<T>(item: T): string {
   if (item && typeof item === 'object' && 'name' in item) {
     const name = (item as { name: unknown }).name;

@@ -1,11 +1,4 @@
 import { cpus } from 'node:os';
-import { discoverSourceFiles, splitChunks } from './discover';
-import {
-  printBanner,
-  printFinalSummary,
-  printGroupResults
-} from './reporter';
-import { runTask } from './runner';
 import {
   buildEmptyFoldersTasks,
   buildEslintTasks,
@@ -14,9 +7,11 @@ import {
   buildStructureTasks,
   buildTscTasks,
   buildUnusedAssetsTasks,
-  buildUnusedComponentsTasks,
-  buildUnusedExportsTasks
+  buildUnusedComponentsTasks
 } from './define-tasks';
+import { discoverSourceFiles, splitChunks } from './discover';
+import { printBanner, printFinalSummary, printGroupResults } from './reporter';
+import { runTask } from './runner';
 import type { Task } from './types';
 
 const mode = process.argv[2] ?? 'check';
@@ -38,7 +33,6 @@ const i18nTasks = buildI18nTasks(isCheck);
 const emptyFoldersTasks = buildEmptyFoldersTasks(isCheck);
 const unusedAssetsTasks = buildUnusedAssetsTasks(isCheck);
 const unusedComponentsTasks = buildUnusedComponentsTasks(isCheck);
-const unusedExportsTasks = buildUnusedExportsTasks(isCheck);
 
 const allTasks: Task[] = [
   ...eslintTasks,
@@ -48,8 +42,7 @@ const allTasks: Task[] = [
   ...i18nTasks,
   ...emptyFoldersTasks,
   ...unusedAssetsTasks,
-  ...unusedComponentsTasks,
-  ...unusedExportsTasks
+  ...unusedComponentsTasks
 ];
 
 printBanner({
@@ -66,8 +59,7 @@ printBanner({
     { name: 'i18n', count: i18nTasks.length },
     { name: 'empty-folders', count: emptyFoldersTasks.length },
     { name: 'unused-assets', count: unusedAssetsTasks.length },
-    { name: 'unused-components', count: unusedComponentsTasks.length },
-    { name: 'unused-exports', count: unusedExportsTasks.length }
+    { name: 'unused-components', count: unusedComponentsTasks.length }
   ]
 });
 

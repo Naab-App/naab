@@ -102,7 +102,11 @@ export const hooks = {
   },
 
   useCreateDentist: (
-    options?: MutationCallbacks<CreateDentistResponse, CreateDentistRequest, void>
+    options?: MutationCallbacks<
+      CreateDentistResponse,
+      CreateDentistRequest,
+      void
+    >
   ) => {
     const queryClient = useQueryClient();
 
@@ -235,7 +239,9 @@ export const hooks = {
       },
       onSettled: (data, error, variables) => {
         onSettledDentist(queryClient);
-        void queryClient.invalidateQueries({ queryKey: keys.eligibleMembers() });
+        void queryClient.invalidateQueries({
+          queryKey: keys.eligibleMembers()
+        });
         options?.onSettled?.(data, error, variables, undefined);
       },
       onSuccess: (data, variables) => {

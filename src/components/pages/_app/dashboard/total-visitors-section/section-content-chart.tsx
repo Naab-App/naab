@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useRef } from 'react';
+import type { ChartMouseEvent } from '@/@types/pages/_app/dashboard/total-visitors-section/section-content-chart';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { Area, AreaChart, XAxis, YAxis } from 'recharts';
@@ -38,19 +39,6 @@ const REFETCH_SPINNER_TRANSITION = {
   duration: 0.2,
   ease: [0.16, 1, 0.3, 1] as const
 };
-
-interface ChartMouseEvent {
-  activePayload?: Array<{
-    payload: {
-      originalDate?: string;
-      isMonthly?: boolean;
-      label?: string;
-      profit?: number;
-    };
-    value: number;
-    name: string;
-  }>;
-}
 
 export function SectionContentChart(props: SectionContentChartProps) {
   const { t } = useTranslation();

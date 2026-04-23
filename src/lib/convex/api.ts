@@ -7,38 +7,31 @@ import type {
   DentistListResponse,
   DentistResponse,
   DentistScheduleResponse,
-  DentistSummaryListResponse
-} from '@/lib/domain-types/dentists';
-import type { Expense, ExpenseListResponse } from '@/lib/domain-types/expenses';
-import type { PrescriptionResponse } from '@/lib/domain-types/prescriptions';
-import type {
+  DentistSummaryListResponse,
+  Expense,
+  ExpenseListResponse,
+  PrescriptionResponse,
   PatientAttachment,
-  PatientAttachmentListResponse
-} from '@/lib/domain-types/patient-attachments';
-import type { UploadConfigResponse } from '@/lib/domain-types/uploads';
-import type {
-  BranchStockResponse,
+  PatientAttachmentListResponse,
+  UploadConfigResponse,
   BranchStockListResponse,
+  BranchStockResponse,
   BulkRestockResponse,
   CategoriesResponse,
   StockItemListResponse,
   StockItemResponse,
-  VendorsResponse
-} from '@/lib/domain-types/stock';
-import type {
+  VendorsResponse,
   CreateTreatmentPlanResponse,
   TreatmentPlanResponse,
   TreatmentPlansListResponse,
-  UpdateTreatmentPlanResponse
-} from '@/lib/domain-types/treatment-plans';
-import type {
+  UpdateTreatmentPlanResponse,
   BatchSyncResponse,
   PatientPunctualityResponse,
   ToothHistoryResponse,
   ToothTreatmentResponse,
   VisitListResponse,
   VisitResponse
-} from '@/lib/domain-types/visits';
+} from '@/lib/convex/api-types';
 import { anyApi } from 'convex/server';
 import type { FunctionReference } from 'convex/server';
 import type { Value } from 'convex/values';
@@ -57,7 +50,7 @@ export interface ConvexCurrentUser {
   lastName?: string;
 }
 
-interface ConvexAuthAccountSummary {
+export interface ConvexAuthAccountSummary {
   providerId: string;
   providerAccountId: string;
 }
@@ -324,13 +317,7 @@ export interface ConvexDashboardTodayVisit {
   notes: string | null;
   totalPrice: number;
   invoiceId: string | null;
-  invoiceStatus:
-    | 'draft'
-    | 'pending'
-    | 'partial'
-    | 'paid'
-    | 'cancelled'
-    | null;
+  invoiceStatus: 'draft' | 'pending' | 'partial' | 'paid' | 'cancelled' | null;
   invoicePaidAmount: number | null;
 }
 
@@ -1472,7 +1459,12 @@ interface PublicApiType {
       },
       DentistSummaryListResponse
     >;
-    get: FunctionReference<'query', 'public', { dentistId: string }, DentistResponse>;
+    get: FunctionReference<
+      'query',
+      'public',
+      { dentistId: string },
+      DentistResponse
+    >;
     create: FunctionReference<
       'mutation',
       'public',
@@ -1540,7 +1532,12 @@ interface PublicApiType {
     >;
   };
   expenses: {
-    list: FunctionReference<'query', 'public', Record<string, never>, Expense[]>;
+    list: FunctionReference<
+      'query',
+      'public',
+      Record<string, never>,
+      Expense[]
+    >;
     listDetailed: FunctionReference<
       'query',
       'public',
@@ -1561,12 +1558,7 @@ interface PublicApiType {
       },
       ExpenseListResponse
     >;
-    get: FunctionReference<
-      'query',
-      'public',
-      { expenseId: string },
-      Expense
-    >;
+    get: FunctionReference<'query', 'public', { expenseId: string }, Expense>;
     create: FunctionReference<
       'mutation',
       'public',
@@ -2474,7 +2466,12 @@ interface PublicApiType {
     bulkRestockForActiveClinic: FunctionReference<
       'mutation',
       'public',
-      { branchId: string; items: Array<{ stockItemId: string; quantity: number }>; notes?: string; recordExpense?: boolean },
+      {
+        branchId: string;
+        items: Array<{ stockItemId: string; quantity: number }>;
+        notes?: string;
+        recordExpense?: boolean;
+      },
       BulkRestockResponse
     >;
   };
@@ -2745,7 +2742,10 @@ interface PublicApiType {
       'public',
       {
         clinicId: string;
-        contentType?: 'application/json' | 'application/gzip' | 'application/x-gzip';
+        contentType?:
+          | 'application/json'
+          | 'application/gzip'
+          | 'application/x-gzip';
       },
       { uploadUrl: string }
     >;
@@ -2762,7 +2762,10 @@ interface PublicApiType {
         durationMs: number;
         eventCount: number;
         storageId: string;
-        replayContentType?: 'application/json' | 'application/gzip' | 'application/x-gzip';
+        replayContentType?:
+          | 'application/json'
+          | 'application/gzip'
+          | 'application/x-gzip';
         replaySizeBytes?: number;
         metadata?: unknown;
       },
@@ -2824,7 +2827,12 @@ interface PublicApiType {
           replaySizeBytes: number;
           createdAt: string;
         }>;
-        pagination: { page: number; limit: number; total: number; totalPages: number };
+        pagination: {
+          page: number;
+          limit: number;
+          total: number;
+          totalPages: number;
+        };
       }
     >;
     adminGet: FunctionReference<
@@ -2869,3 +2877,5 @@ interface PublicApiType {
 }
 
 export const api = anyApi as unknown as PublicApiType;
+
+export * from './api-types';

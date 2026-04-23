@@ -1,7 +1,7 @@
-import type React from 'react';
+﻿import type React from 'react';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { api } from '@/lib/app-data';
-import { keepPreviousData } from '@/lib/react-query-compat';
+import { api } from '@/lib/convex/live-data';
+import { keepPreviousData } from '@/lib/convex/live-state';
 import { useTranslation } from 'react-i18next';
 import { getCashFlowYAxisScale } from '@/components/pages/_app/dashboard/total-visitors-section/chart-axis';
 import type { ChartConfig } from '@/components/ui/chart';

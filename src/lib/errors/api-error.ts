@@ -1,4 +1,3 @@
-import { ConvexError } from 'convex/values';
 import { getErrorTranslation } from '@/lib/errors/error-mapper';
 import type {
   ApiErrorDetails,
@@ -7,6 +6,7 @@ import type {
   FieldError,
   HttpError
 } from '@/lib/errors/types';
+import { ConvexError } from 'convex/values';
 import type { TFunction } from 'i18next';
 
 function extractFieldFromDetails(
@@ -84,9 +84,11 @@ export class ApiError extends Error {
     }
 
     if (error instanceof ConvexError) {
-      const data = (error.data ?? null) as
-        | { code?: unknown; details?: ErrorDetails; message?: unknown }
-        | null;
+      const data = (error.data ?? null) as {
+        code?: unknown;
+        details?: ErrorDetails;
+        message?: unknown;
+      } | null;
       const message =
         typeof data?.message === 'string'
           ? data.message

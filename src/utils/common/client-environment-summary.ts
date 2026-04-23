@@ -1,19 +1,9 @@
-export interface ClientEnvironmentSummary {
-  os: string;
-  browser: string;
-  dateTime: string;
-  timeZone: string;
-  pageUrl: string;
-  screen: string;
-  viewport: string;
-  uiLanguage: string;
-  browserLanguages: string;
-}
+import type {
+  ClientEnvironmentSummary,
+  NavigatorUserAgentData
+} from '@/@types/common/utils/client-environment-summary';
 
-interface NavigatorUserAgentData {
-  platform?: string;
-  brands?: readonly { brand: string; version: string }[];
-}
+export type { ClientEnvironmentSummary } from '@/@types/common/utils/client-environment-summary';
 
 function getNavigatorUserAgentData(): NavigatorUserAgentData | undefined {
   return (navigator as Navigator & { userAgentData?: NavigatorUserAgentData })

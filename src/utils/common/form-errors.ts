@@ -1,12 +1,7 @@
+import type { LocalizedFormErrorOptions } from '@/@types/common/utils/form-errors';
 import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
-import type { LocalizedMessageValues } from '@/utils/common/localized-message';
 
-export interface LocalizedFormErrorOptions {
-  i18nKey?: string;
-  i18nValues?: LocalizedMessageValues;
-  message: string;
-  type?: string;
-}
+export type { LocalizedFormErrorOptions } from '@/@types/common/utils/form-errors';
 
 export function setLocalizedFormError<
   TFieldValues extends FieldValues,

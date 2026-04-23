@@ -1,4 +1,5 @@
 import * as React from 'react';
+import type { Tab } from '@/@types/common/components/custom-tabs';
 import { motion } from 'motion/react';
 import { TruncateText } from '@/components/common/truncate-text';
 import { useTabIndicator } from '@/hooks/common/custom-tabs';
@@ -6,10 +7,7 @@ import { useMouseImmediatePress } from '@/hooks/common/mouse-immediate-press';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { cn } from '@/utils/common/cn';
 
-export interface Tab {
-  label: string;
-  value: string;
-}
+export type { Tab } from '@/@types/common/components/custom-tabs';
 
 interface TabsProps {
   tabs: Tab[];

@@ -21,10 +21,10 @@ export interface BranchDto {
   updatedAt: string;
 }
 
-export type BranchListResponse = {
+export interface BranchListResponse {
   data: BranchDto[];
   meta: ConvexListMeta;
-};
+}
 
 export type BranchResponse = BranchDto;
 
@@ -67,7 +67,7 @@ export type BranchSortBy =
   | 'isActive'
   | 'createdAt';
 
-export type GetBranchesQueryParams = {
+export interface GetBranchesQueryParams {
   page?: number;
   limit?: number;
   includeInactive?: boolean;
@@ -77,6 +77,6 @@ export type GetBranchesQueryParams = {
   filter?: string;
   sortBy?: BranchSortBy;
   sortOrder?: 'asc' | 'desc';
-};
+}
 
 export type BranchesQueryOptions<TData> = LegacyDataHookOptions<TData>;

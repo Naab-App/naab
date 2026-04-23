@@ -1,3 +1,4 @@
+import type { ApiErrorMessageMetadata } from '@/@types/common/utils/handle-api-error';
 import { getDefaultErrorKey, getEndpointErrorKey } from '@/config/api-errors';
 import { i18n } from '@/integrations/i18n/config';
 import { ApiError } from '@/lib/errors/api-error';
@@ -12,7 +13,8 @@ import type { ErrorDisplayMode, HandleErrorOptions } from '@/lib/errors/types';
 import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
 import { toast } from 'sonner';
 import { setLocalizedFormError } from '@/utils/common/form-errors';
-import type { LocalizedMessageValues } from '@/utils/common/localized-message';
+
+export type { ApiErrorMessageMetadata } from '@/@types/common/utils/handle-api-error';
 
 const OAUTH_ERROR_CODE_TO_TRANSLATION_KEY: Record<string, string> = {
   access_denied: 'errors.oauth.access_denied',
@@ -79,12 +81,6 @@ function getTranslatedMessage(apiError: ApiError): string {
   }
 
   return t(DEFAULT_ERROR_MESSAGE);
-}
-
-export interface ApiErrorMessageMetadata {
-  i18nKey?: string;
-  i18nValues?: LocalizedMessageValues;
-  message: string;
 }
 
 function getTranslatedMessageMetadata(

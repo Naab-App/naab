@@ -7,6 +7,19 @@ import type {
   VisibleHours,
   WorkingHours
 } from '@/@types/common/big-calendar';
+import type {
+  CalculateOverlapLayoutOptions,
+  CalendarEventTimeLike,
+  CalendarEventTimeLikeWithId,
+  EventDateRange,
+  NavigationDirection,
+  OverlapCluster,
+  OverlapLayoutEntry,
+  OverlapLayoutResult,
+  OverlapPosition,
+  ResizeBoundaryMode,
+  SlotSearchDirection
+} from '@/@types/common/utils/big-calendar';
 import {
   type Locale,
   addDays,
@@ -24,6 +37,11 @@ import {
   subMonths
 } from 'date-fns';
 import {
+  DEFAULT_PIXELS_PER_HOUR,
+  MINUTES_PER_SNAP,
+  PIXELS_PER_HOUR
+} from '@/constants/common/big-calendar';
+import {
   createDateInTimeZone,
   getDateKeyInTimeZone,
   getDatePartsInTimeZone,
@@ -31,47 +49,33 @@ import {
   getWeekdayIndexInTimeZone
 } from '@/utils/common/time-zone';
 
-export const DEFAULT_WORKING_HOURS: WorkingHours = {
-  0: { from: 0, to: 24 },
-  1: { from: 0, to: 24 },
-  2: { from: 0, to: 24 },
-  3: { from: 0, to: 24 },
-  4: { from: 0, to: 24 },
-  5: { from: 0, to: 24 },
-  6: { from: 0, to: 24 }
-};
+export type {
+  CalculateOverlapLayoutOptions,
+  ForcedOverlapLane,
+  OverlapCluster,
+  OverlapLayoutResult,
+  OverlapPosition,
+  ResizeBoundaryMode
+} from '@/@types/common/utils/big-calendar';
 
-export const DEFAULT_VISIBLE_HOURS: VisibleHours = { from: 0, to: 24 };
-
-export const DEFAULT_PIXELS_PER_HOUR = 200;
-export const PIXELS_PER_HOUR = DEFAULT_PIXELS_PER_HOUR;
-export const MINUTES_PER_SNAP = 5;
-export const SLOTS_PER_HOUR = 60 / MINUTES_PER_SNAP;
+export {
+  CLICK_SLOT_MINUTES,
+  CLICK_SLOTS_PER_HOUR,
+  DEFAULT_PIXELS_PER_HOUR,
+  DEFAULT_VISIBLE_HOURS,
+  DEFAULT_WORKING_HOURS,
+  MINUTES_PER_SNAP,
+  PIXELS_PER_HOUR,
+  SLOTS_PER_HOUR,
+  TIME_SLOT_MINUTES
+} from '@/constants/common/big-calendar';
 
 export function getPixelsPerHour(zoom: number): number {
   return DEFAULT_PIXELS_PER_HOUR * zoom;
 }
-export const TIME_SLOT_MINUTES = Array.from(
-  { length: SLOTS_PER_HOUR },
-  (_, i) => i * MINUTES_PER_SNAP
-);
-export const CLICK_SLOT_MINUTES = [0, 15, 30, 45];
-export const CLICK_SLOTS_PER_HOUR = 4;
 const MINUTES_PER_HOUR = 60;
 const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR;
 const TOTAL_MONTH_CELLS = 42;
-
-type NavigationDirection = 'previous' | 'next';
-type SlotSearchDirection = 'both' | 'forward' | 'backward';
-
-interface EventDateRange {
-  start: Date;
-  end: Date;
-}
-
-type CalendarEventTimeLike = Pick<CalendarEvent, 'startDate' | 'endDate'>;
-type CalendarEventTimeLikeWithId = CalendarEventTimeLike &
-  Pick<CalendarEvent, 'id'>;
 
 function getDateKeyFromLocalDate(date: Date): string {
   const year = date.getFullYear();
@@ -320,38 +324,6 @@ export function groupEvents(dayEvents: CalendarEvent[]) {
   }
 
   return groups;
-}
-
-export interface OverlapPosition {
-  column: number;
-  totalColumns: number;
-}
-
-export interface ForcedOverlapLane {
-  eventId: CalendarEvent['id'];
-  laneIndex: number;
-}
-
-export interface OverlapCluster {
-  eventIds: CalendarEvent['id'][];
-  totalColumns: number;
-}
-
-export interface CalculateOverlapLayoutOptions {
-  orderOverrides?: ReadonlyMap<CalendarEvent['id'], number>;
-  forcedLane?: ForcedOverlapLane | null;
-}
-
-export interface OverlapLayoutResult {
-  positions: Map<CalendarEvent['id'], OverlapPosition>;
-  clustersByEventId: Map<CalendarEvent['id'], OverlapCluster>;
-}
-
-interface OverlapLayoutEntry {
-  event: CalendarEventTimeLikeWithId;
-  index: number;
-  start: Date;
-  end: Date;
 }
 
 function doEntriesOverlap(a: OverlapLayoutEntry, b: OverlapLayoutEntry) {
@@ -1107,8 +1079,6 @@ export function resolveCreationSlot(
     endDate: addMinutes(adjustedStart, durationMinutes)
   };
 }
-
-export type ResizeBoundaryMode = 'day' | 'none';
 
 export function getMaxResizeEndTime(
   events: CalendarEvent[],
